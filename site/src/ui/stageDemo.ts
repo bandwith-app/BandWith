@@ -45,6 +45,8 @@ type Ui = { view: View; step: number; line: number; /** When Stop went down (ms 
 const HOLD_MS = 700;
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+/** A key as the app writes it: E♭m, not Ebm. */
+const keyText = (k: string) => k.replace(/^([A-G])b/, '$1♭');
 const n2 = (i: number) => String(i + 1).padStart(2, '0');
 /** A song's place in the setlist, as the strip writes it: 01/07. */
 export const place = (i: number) => `${n2(i)}/${String(SETLIST.length).padStart(2, '0')}`;
@@ -68,7 +70,7 @@ function listHtml(s: StageState) {
     const struck = s.struck.includes(i);
     return `<li class="sdl__row${cur ? ' is-cur' : ''}${struck ? ' is-struck' : ''}">` +
       `<button type="button" class="sdl__go" data-k="go-${i}" data-act="go" data-i="${i}" aria-label="Go to ${esc(x.title)}"${cur ? ' aria-current="true"' : ''}>` +
-      `<b>${n2(i)}</b><span class="sdl__t">${esc(x.title)}</span><em>${x.key}</em><i>${x.dur}</i></button>` +
+      `<b>${n2(i)}</b><span class="sdl__t">${esc(x.title)}</span><em>${keyText(x.key)}</em><i>${x.dur}</i></button>` +
       (cur ? '<span class="sdl__x" aria-hidden="true"></span>' :
         `<button type="button" class="sdl__x" data-k="x-${i}" data-act="strike" data-i="${i}" aria-label="${struck ? 'Bring back' : 'Skip'} ${esc(x.title)}${struck ? '' : ' tonight'}">${struck ? 'Bring back' : 'Skip'}</button>`) +
       `</li>`;
@@ -90,18 +92,18 @@ function leaderHtml(s: StageState, ui: Ui) {
   const song = SETLIST[s.leaderSong];
   const busy = s.count || s.playing;
   return `<div class="sdp__screen">` +
+    `<p class="sds__tag"><span class="sdp__st" data-tone="${st.tone}">${st.label}</span></p>` +
     `<div class="sds"><button type="button" class="sds__go" data-k="list" data-act="list" aria-expanded="${ui.view === 'list'}">` +
-    `<span class="sds__t"><b>${place(s.leaderSong)}</b><span>${esc(song.title)}</span></span><span class="sds__m"><i>${song.key}</i><span>Count-in · ${song.bpm} BPM</span></span><span class="sds__n">${nextLine(s, s.leaderSong)}</span></button>` +
+    `<span class="sds__t"><b>${place(s.leaderSong)}</b><span>${esc(song.title)}</span></span><span class="sds__m"><i data-i18n-skip>${keyText(song.key)} ·</i><span>Count-in · ${song.bpm} BPM</span></span><span class="sds__n">${nextLine(s, s.leaderSong)}</span></button>` +
     `<button type="button" class="sds__opt${ui.view === 'opts' ? ' is-on' : ''}" data-k="opts" data-act="opts" aria-expanded="${ui.view === 'opts'}" aria-label="Options">${ico('sliders')}</button></div>` +
     sectionBar(s.playing ? ui.line : -1) +
-    `<p class="sds__tag"><span class="sdp__st" data-tone="${st.tone}">${st.label}</span></p>` +
     `<div class="sdp__body">${ui.view === 'list' ? listHtml(s) : ui.view === 'opts' ? optionsHtml(s) : songHtml(s.playing ? ui.line : s.count ? 0 : -1)}</div>` +
     `<div class="sdp__bar sdp__bar--v2">` +
-    `<button type="button" class="sdp__b" data-k="prev" data-act="prev" aria-label="Prev">${ico('chevron-left')}</button>` +
+    `<button type="button" class="sdp__b" data-k="prev" data-act="prev" aria-label="Prev"${s.leaderSong ? '' : ' disabled'}>${ico('chevron-left')}</button>` +
     (busy ? `<span class="sdp__going" role="status">${s.count ? 'Count-in' : 'Playing'}</span>`
       : `<button type="button" class="sdp__b sdp__play" data-k="play" data-act="play">${ico('play')}<b data-i18n-skip>Play</b></button>`) +
     `<button type="button" class="sdp__b sdp__stop${ui.held ? ' is-held' : ''}"${ui.held ? ` style="--held:${Math.round(ui.held - performance.now())}ms"` : ''} data-k="stop" data-act="stop" aria-label="${s.playing ? 'Hold to stop' : 'Stop'}"${busy ? '' : ' disabled'}><i></i></button>` +
-    `<button type="button" class="sdp__b" data-k="next" data-act="next" aria-label="Next">${ico('chevron-right')}</button>` +
+    `<button type="button" class="sdp__b" data-k="next" data-act="next" aria-label="Next"${nextOf(s, s.leaderSong) < 0 ? ' disabled' : ''}>${ico('chevron-right')}</button>` +
     `</div></div>` + (s.count ? countHtml(ui.step) : '');
 }
 
@@ -122,7 +124,7 @@ function memberHtml(s: StageState, m: Member, ui: Ui, secondsLeft: number) {
       : `<span class="sdm__follow is-none" aria-hidden="true"></span>`) +
     `<p class="sdm__n">${place(m.song)}</p>` +
     `<p class="sdm__title">${esc(song.title)}</p>` +
-    `<p class="sdm__meta"><b>${song.key}</b><span>${song.bpm} BPM</span><span>${song.dur}</span></p>` +
+    `<p class="sdm__meta"><b>${keyText(song.key)}</b><span>${song.bpm} BPM</span><span>${song.dur}</span></p>` +
     `<div class="sds__bar sds__bar--sm" aria-hidden="true">${Array.from({ length: LINE_COUNT }, (_, i) => `<i${playing && i <= ui.line ? ' class="is-on"' : ''}></i>`).join('')}</div>` +
     `<p class="sdm__next">${nextLine(s, m.song)}</p>` +
     `<div class="sdp__bar sdp__bar--sm">` +

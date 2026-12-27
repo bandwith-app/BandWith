@@ -243,23 +243,28 @@ a.mk--sign:hover .mk__spot--lime, .nextch__grid:has(.nextch__link:hover) .mk__sp
 .fr-mgr__on { display: inline-flex; align-items: center; gap: .5em; color: #fff; }
 .fr-mgr__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .3em; }
 .fr-mgr__list li { display: grid; grid-template-columns: minmax(0, 1fr) 2.5em; gap: .45em; align-items: center; }
-.fr-mgr__row { display: grid; grid-template-columns: 1.7em minmax(0, 1fr) auto; gap: .6em; align-items: center; min-height: 2.75em; padding: .25em .8em; border-radius: .8em; border: 1.5px solid transparent; }
+.fr-mgr__row { display: grid; grid-template-columns: 1.7em minmax(0, 1fr); gap: .6em; align-items: center; min-height: 2.75em; padding: .25em .8em; border-radius: .8em; border: 1.5px solid transparent; }
 .fr-mgr__row > i { font-family: var(--font-mono); font-style: normal; font-size: 1.15em; color: #9a9996; }
-.fr-mgr__row > em { align-self: end; font-family: var(--font-mono); font-style: normal; font-size: .72em; line-height: 1.7; color: #c9c8c5; }
+.fr-mgr__title { display: flex; align-items: baseline; justify-content: space-between; gap: .6em; }
+.fr-mgr__title em { font-family: var(--font-mono); font-style: normal; font-size: .72em; line-height: 1.7; color: #c9c8c5; }
 .fr-mgr__song { min-width: 0; line-height: 1.2; }
 .fr-mgr__song b { display: block; font-weight: 600; font-size: .95em; letter-spacing: -0.01em; }
 .fr-mgr__song small { display: block; font-size: .76em; color: #9a9996; }
 .fr-mgr__list .is-on .fr-mgr__row { background: var(--lime); }
-.fr-mgr__list .is-on .fr-mgr__row, .fr-mgr__list .is-on .fr-mgr__row > *, .fr-mgr__list .is-on small { color: #000; }
+.fr-mgr__list .is-on .fr-mgr__row, .fr-mgr__list .is-on .fr-mgr__row > *, .fr-mgr__list .is-on em, .fr-mgr__list .is-on small { color: #000; }
 .fr-mgr__list .is-next .fr-mgr__row { border-color: var(--lime); }
-.fr-mgr__list .is-next .fr-mgr__row, .fr-mgr__list .is-next .fr-mgr__row > *, .fr-mgr__list .is-next small { color: var(--lime); }
+.fr-mgr__list .is-next .fr-mgr__row, .fr-mgr__list .is-next .fr-mgr__row > *, .fr-mgr__list .is-next em, .fr-mgr__list .is-next small { color: var(--lime); }
 .fr-mgr__list .is-next small span:first-child { font-weight: 600; }
 .fr-mgr__play { display: grid; place-items: center; width: 2.5em; height: 2.5em; border-radius: 50%; border: 1px solid rgba(255,255,255,.45); }
 .fr-mgr__play .ico { width: 1.2em; height: 1.2em; }
 .fr-mgr__line { height: 3px; border-radius: 2px; background: rgba(255,255,255,.14); }
 .fr-mgr__line i { display: block; width: 6%; height: 100%; border-radius: 2px; background: var(--lime); }
-.fr-mgr__bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1em; font-size: .72em; text-align: center; }
-.fr-mgr__stop { display: inline-flex; align-items: center; gap: .6em; height: 3.1em; padding: 0 1.3em; border-radius: 1.55em; background: #fff; color: #000; }
+.fr-mgr__bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; gap: .5em; font-size: min(.72em, 2.4vw); letter-spacing: 0; text-align: center; }
+.fr-mgr__btn { display: flex; align-items: center; justify-content: center; gap: .35em; min-width: 0; height: 3.4em; border-radius: 1.5em; background: #242424; color: #fff; }
+.fr-mgr__btn .ico { display: none; flex: none; width: 1.2em; height: 1.2em; }
+@media (min-width: 700px) { .fr-mgr__btn .ico { display: block; } } /* the longest words (Riproduzione, Siguiente) have the room on a phone */
+.fr-mgr__btn.is-off { color: #8a8986; background: #161616; }
+.fr-mgr__btn.is-stop { background: #fff; color: #000; }
 .fr-stop { display: inline-block; width: .8em; height: .8em; border-radius: .2em; border: 2px solid currentColor; }
 .fr-fan { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: min(8px, 1.6vw); padding-top: 22px; }
 .fr-fan::before { content: ""; position: absolute; left: 16.66%; right: 16.66%; top: 10px; height: 12px; border: 1.5px solid rgba(255,255,255,.3); border-bottom: 0; border-radius: 8px 8px 0 0; }
