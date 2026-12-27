@@ -150,7 +150,7 @@ export const PlanLimitSheet: React.FC<{
                  />
               )}
               <PillButton variant={!isAdmin && admin && onMessageAdmin ? 'outline' : undefined} onClick={close}>
-                {t('OK')}
+                {t('Close')}
               </PillButton>
             </>
           )}

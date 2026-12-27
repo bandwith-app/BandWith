@@ -203,7 +203,7 @@ export default function App() {
     if (!authLoading && isAuthenticated) dropUrlParams([START_PARAM]);
   }, [authLoading, isAuthenticated]);
 
-  // An invite code pasted in the app (Switch band › Join with a code, A-13): as a link opened here.
+  // An invite code pasted in the app (Switch band › Join a band, A-13): as a link opened here.
   useEffect(() => {
     const open = (e: Event) => {
       const token = (e as CustomEvent<string>).detail;

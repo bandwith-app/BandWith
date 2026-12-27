@@ -77,7 +77,7 @@ export interface BandDeskModeProps {
   actionItems?: DeskActionItem[];
   /**
    * Home's own "Your turn" list (UX audit 12-15 A-2): the same rows and
-   * actions in every posture, so nothing (a "Received" to confirm, a "Got it")
+   * actions in every posture, so nothing (a "Received" to confirm, a "Close")
    * is lost when the phone is half folded.
    */
   turn?: React.ReactNode;
@@ -244,7 +244,7 @@ export const BandDeskMode: React.FC<BandDeskModeProps> = ({
   const items = [...actionItems].sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent));
   const creates: { label: string; aria: string; kind: EventKind | null; run?: () => void }[] = [
     gigIsPersonal
-      ? { label: t('Personal gig'), aria: t('Add personal gig'), kind: 'personal' as const, run: onCreateGig }
+      ? { label: t('Personal gig'), aria: t('New personal gig'), kind: 'personal' as const, run: onCreateGig }
       : { label: t('Gig'), aria: t('New gig'), kind: 'gig' as const, run: onCreateGig },
     rehearsalIsProposal
       ? { label: t('Propose'), aria: t('Propose rehearsal'), kind: 'rehearsal' as const, run: onCreateRehearsal }

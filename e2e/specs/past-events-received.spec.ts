@@ -10,7 +10,7 @@ import { addGigAbroad } from '../support/abroad';
  * "Received" is what came in during the year, on the day it came in, as Analytics' "Money in":
  * the deposit of a gig still to play counts too, and the one kept from a cancelled gig.
  *
- * Demo, 16 Nov 2026: Summer Fest paid $1,500; Montauk $2,200 with the $700 deposit in; the
+ * Demo, 16 Nov 2026: Uptown Fest paid $1,500; Montauk $2,200 with the $700 deposit in; the
  * $960 deposit of the wedding still to play.
  */
 const openPastEvents = async (app: App) => {
@@ -32,12 +32,12 @@ test('@smoke Past events: received and still to collect, apart', async ({ app })
 
 test('a gig the client has not paid is never received', async ({ app }) => {
   await app.editDb((db) => {
-    const fest = db.events.find((e) => e.title === 'Summer Fest Opening')!;
+    const fest = db.events.find((e) => e.title === 'Uptown Fest Opening')!;
     fest.payment_status = 'pending';
     fest.deposit_paid = false;
   });
   await openPastEvents(app);
-  // Only the deposits of Montauk and the wedding came in; Summer Fest and the rest of Montauk are still to collect.
+  // Only the deposits of Montauk and the wedding came in; Uptown Fest and the rest of Montauk are still to collect.
   await expect(metric(app, 'Received in {year}')).toHaveAttribute('aria-label', `${app.t('Received in {year}', { year: 2026 })}: $1.7K`);
   await expect(metric(app, 'Still to collect')).toHaveAttribute('aria-label', `${app.t('Still to collect')}: $3K`);
 });

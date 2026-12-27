@@ -3,7 +3,7 @@
  * In Italian and Spanish the paper is a payment request (proforma) and says it isn't an invoice: there, an invoice comes
  * out of invoicing software with rules of its own, and this isn't one.
  */
-// Demo year: 2027 (Saturday, Jan 16)
+import { DEMO } from '../../content/demoDates';
 import { INTL_LOCALE } from '../../i18n/langs';
 import { amount, dayText, filled, flawed, list, missingIn, str, type Ctx, type Paper, type Values } from './form';
 import type { Block, Fact } from './doc';
@@ -27,10 +27,10 @@ export const invoice: Paper = {
     { name: 'How to pay', fields: [{ k: 'pay', l: 'Payment instructions', kind: 'area', rows: 3, must: true }, { k: 'other', l: 'Notes', kind: 'area', rows: 2 }] },
   ],
   example: (say, lang) => ({
-    number: '2027-001', date: '2027-01-18', due: '2027-02-01', currency: currencyIn(lang),
+    number: DEMO.invoiceNumber, date: DEMO.invoiced, due: DEMO.invoiceDue, currency: currencyIn(lang),
     band: 'Velvet Static', bandMail: '(555) 010-0142', bandAddr: '27 Sample St, Brooklyn, NY', bandTax: '',
     client: 'Emma Parker', clientMail: 'emma@example.com', clientAddr: '9 Example Ave, Beacon, NY', clientTax: '',
-    event: say('Hudson Valley Wedding'), gigDate: '2027-01-16',
+    event: say('Hudson Valley Wedding'), gigDate: DEMO.gig,
     items: [{ what: say('Live music, three sets'), qty: '1', price: plain(210000, lang) }, { what: say('PA and lights'), qty: '1', price: plain(30000, lang) }],
     taxName: '', taxRate: '', deposit: plain(60000, lang),
     pay: say('By check to Velvet Static, or by bank transfer. Call Leo at (555) 010-0142 for the account details.'), other: say('Thank you for having us.'),

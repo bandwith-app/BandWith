@@ -1035,7 +1035,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         zIndex={102}
         footer={
           paidPlan ? (
-            <PillButton variant="outline" onClick={closeDelete}>{t('OK')}</PillButton>
+            <PillButton variant="outline" onClick={closeDelete}>{t('Close')}</PillButton>
           ) : (
             <div className="grid grid-cols-2 gap-2">
               <PillButton variant="outline" onClick={closeDelete} disabled={deleting}>

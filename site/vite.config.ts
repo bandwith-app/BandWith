@@ -18,6 +18,7 @@ import { GIG_PAGE, INDEXED, NOT_FOUND, seoFiles } from './tools/seo';
 import { publicEnvError, publicEnvProblems } from './tools/env';
 import { academyIndex } from './src/content/homeAcademy';
 import { oldCssPlugin } from './tools/oldCss';
+import { BUILD_DAY } from './src/content/demoDates';
 
 const root = __dirname;
 const SHOTS = path.resolve(root, '../academy/public/shots');
@@ -88,11 +89,13 @@ function partials(): Plugin {
   };
 }
 
+/** Copies are for a build only: a test runner closes a server, whose output folder is a made-up name ("dummy-non-existing-folder"). */
 function academyShots(): Plugin {
+  let building = false;
   let outDir = path.resolve(root, 'dist');
   return {
     name: 'bw-academy-shots',
-    configResolved(c) { outDir = path.resolve(c.root, c.build.outDir); },
+    configResolved(c) { building = c.command === 'build'; outDir = path.resolve(c.root, c.build.outDir); },
     configureServer(server) {
       server.middlewares.use('/shots', (req, res, next) => {
         const file = path.join(SHOTS, decodeURIComponent((req.url ?? '').split('?')[0]));
@@ -102,6 +105,7 @@ function academyShots(): Plugin {
       });
     },
     closeBundle() {
+      if (!building) return;
       const out = path.join(outDir, 'shots');
       mkdirSync(out, { recursive: true });
       for (const f of readdirSync(SHOTS)) if (f.endsWith('.webp')) copyFileSync(path.join(SHOTS, f), path.join(out, f));
@@ -116,6 +120,7 @@ function academyShots(): Plugin {
  * any page previews the popup without it).
  */
 function geoApi(): Plugin {
+  let building = false;
   let outDir = path.resolve(root, 'dist');
   const answer = (_req: unknown, res: import('http').ServerResponse) => {
     const [country = null, region = ''] = (process.env.BW_GEO ?? '').toUpperCase().split('-').filter(Boolean);
@@ -125,10 +130,11 @@ function geoApi(): Plugin {
   };
   return {
     name: 'bw-geo',
-    configResolved(c) { outDir = path.resolve(c.root, c.build.outDir); },
+    configResolved(c) { building = c.command === 'build'; outDir = path.resolve(c.root, c.build.outDir); },
     configureServer(server) { server.middlewares.use('/api/geo', answer); },
     configurePreviewServer(server) { server.middlewares.use('/api/geo', answer); },
     closeBundle() {
+      if (!building) return;
       mkdirSync(path.join(outDir, 'api'), { recursive: true });
       copyFileSync(path.resolve(root, 'api/geo.js'), path.join(outDir, 'api/geo.js'));
     },
@@ -154,6 +160,8 @@ export default defineConfig({
   // The app's .env files (repo root): the site reads only VITE_SUPABASE_URL and
   // VITE_SUPABASE_PUBLISHABLE_KEY (public) for the beta counter and the waitlist.
   envDir: ENV_DIR,
+  // The demos' days are counted from the build's: the scripts get the same one the HTML was written with (content/demoDates.ts).
+  define: { __BW_BUILD_DAY__: JSON.stringify(BUILD_DAY) },
   plugins: [publicEnv(ENV_DIR), gigPage(), partials(), oldCssPlugin(), academyShots(), geoApi()],
   server: { port: 5180, host: '127.0.0.1' },
   preview: { port: 5181, host: '127.0.0.1' },

@@ -156,8 +156,8 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
       await openEvent(app, GIG);
     },
     PAST_GIG: async ({ app }) => {
-      await seedAnswer(app, 'Summer Fest Opening', 'pending');
-      await openEvent(app, 'Summer Fest Opening');
+      await seedAnswer(app, 'Uptown Fest Opening', 'pending');
+      await openEvent(app, 'Uptown Fest Opening');
     },
     ACCEPT: async ({ app }) => pageBtn(app, "I'm in").click(),
     DECLINE: async ({ app }) => pageBtn(app, "I can't").click(),

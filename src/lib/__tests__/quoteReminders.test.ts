@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  * A quote accepted (migration 246, owner's quote list 12-15 point 2): Home
  * keeps a card until it is dealt with. Admins: "Quote accepted – create the
  * gig". Members: "Date confirmed" (day, time, place, never the client or
- * money) until Got it, which is stored per account.
+ * money) until Close, which is stored per account.
  */
 const rpc = vi.fn();
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
@@ -58,7 +58,7 @@ describe('quote reminders (246)', () => {
     expect(res.data.map((r) => r.kind)).toEqual(['date_confirmed', 'create_gig']);
   });
 
-  it('Got it goes to the server and reloads every list on screen', async () => {
+  it('Close goes to the server and reloads every list on screen', async () => {
     const heard = vi.fn();
     window.addEventListener(DATE_HOLDS_CHANGED, heard);
     rpc.mockResolvedValueOnce({ data: true, error: null });

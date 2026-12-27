@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('Add personal gig: what the day holds already, under its date', () => {
+describe('New personal gig: what the day holds already, under its date', () => {
   it.each([
     ['a gig of a band', '2099-01-10', 'Jan 10 has a gig — Jan 13 is free.'],
     ['another personal date', '2099-01-11', 'Jan 11 has a personal event — Jan 13 is free.'],

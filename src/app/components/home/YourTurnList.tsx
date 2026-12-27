@@ -58,7 +58,7 @@ export interface YourTurnHandlers {
   /** The quote itself (admins): the same place its row in Quotes opens. */
   /** With what its button says: the same step as on the quote's row in Quotes. */
   onOpenQuote?: (quoteId: string, turn: QuoteTurn) => void;
-  /** 246: "Got it" on a confirmed date (members). */
+  /** 246: "Close" on a confirmed date (members). */
   onAckDate?: (quoteId: string) => void;
   /** A series ending in two weeks: 3 more months (admins, owner request Dec 15). */
   onExtendSeries?: (eventId: string) => void;
@@ -160,7 +160,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         // The band first: the card can come from a band other than the one on screen (Codex audit 12-17 #11).
         meta: [item.bandName, item.time, item.place].filter(Boolean).join(' · '),
         tone: 'gig',
-        action: t('Got it'),
+        action: t('Close'),
         onAction: () => h.onAckDate?.(item.quoteId),
       };
     case 'rsvp':

@@ -169,8 +169,8 @@ test.describe('a pedal turns the pages that are read', () => {
     const song = shownSong(app);
     await (await liveControl(app, app.page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Add note')).click();
     await app.settle();
-    const gotIt = app.button('Got it', { exact: true });
-    if (await gotIt.count()) await gotIt.first().click();
+    const goOn = app.button('Continue', { exact: true });
+    if (await goOn.count()) await goOn.first().click();
     const bar = app.page.getByText(app.t('Tap the line for your note')).filter({ visible: true }).first();
     await expect(bar).toBeVisible();
     for (const key of ['PageDown', 'ArrowRight']) await press(app, key);

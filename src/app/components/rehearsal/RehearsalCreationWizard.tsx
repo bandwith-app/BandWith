@@ -1621,7 +1621,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
                 className={cn('w-full h-7 rounded-lg', heatLevel(r) === 0 && 'bg-foreground/[0.08]', !inside && 'opacity-45')}
                 style={heatStyle(r)}
               />
-              <span className={cn('bw-label-xs text-[11px] tabular-nums', inside ? 'text-foreground' : 'text-muted-foreground')}>
+              <span className={cn('bw-label-xs tabular-nums', inside ? 'text-foreground' : 'text-muted-foreground')}>
                 {clockLabel(r.slotStart)}
               </span>
             </div>

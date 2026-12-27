@@ -56,6 +56,22 @@ every screen, in the messages the band gets and in the Academy.
 - `src/lib/i18n/__tests__/mainButtons.test.ts` reads every main button in the six languages. The few kept long are
   listed there, each with its reason.
 
+## One name per action
+
+The same action has the same name on every page. `oneWord.test.ts` ("one name per action") keeps the names we left
+from coming back.
+
+| What it does | English | Italian | German | Spanish | French | Portuguese |
+| --- | --- | --- | --- | --- | --- | --- |
+| shows the way there | Directions | Indicazioni | Route | Cómo llegar | Itinéraire | Como chegar |
+| the way into a band somebody else made | Join a band | Entra in una band | Tritt einer Band bei | Únete a una banda | Rejoins un groupe | Entre em uma banda |
+| the button that lets you in | Join | Entra | Beitreten | Unirme | Rejoindre | Entrar |
+| closes a notice that only needs closing | Close | Chiudi | Schließen | Cerrar | Fermer | Fechar |
+
+- The four entries of Create are all "New …": gig, rehearsal, quote, personal gig.
+- "Close" when nothing else happens. "Continue" when something comes after it. "Done" when it ends a piece of work.
+  Never "OK" or "Got it".
+
 ## Money has a direction
 
 English says "owed" and "due" both ways. Every other language says who pays whom:

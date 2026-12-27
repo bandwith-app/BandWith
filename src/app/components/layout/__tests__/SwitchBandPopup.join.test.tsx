@@ -20,7 +20,7 @@ describe('Switch band: join with a code', () => {
     window.addEventListener(INVITE_EVENT, (e) => opened((e as CustomEvent<string>).detail));
     const onClose = vi.fn();
     render(<SwitchBandPopup isOpen onClose={onClose} bands={[band]} selectedBand={band} onSelectBand={() => {}} onAddNewBand={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Join with a code' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Join a band' }));
     const field = screen.getByLabelText('Paste invite code or link');
     fireEvent.change(field, { target: { value: 'nope' } });
     fireEvent.click(screen.getByRole('button', { name: 'Join' }));

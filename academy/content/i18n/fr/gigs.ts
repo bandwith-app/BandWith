@@ -145,7 +145,7 @@ const gigs: AreaText = {
           items: [
             "Avec un seul groupe affiché, un jour libre dit combien sont libres, par exemple 4 sur 5.",
             "Tu ne peux pas jouer ce jour-là ? Touche **Je ne suis pas dispo ce jour-là**. Il est barré pour toi, et le groupe te voit occupé dans les comptes de disponibilité, le choix des dates et les sondages. **Finalement je suis dispo** l’annule.",
-            "**Qui est libre** ouvre une semaine de membres et de jours : un point quand ils sont libres, un cercle barré les jours marqués occupés, et les dates du groupe. Touche un jour pour voir combien sont libres ; les admins y trouvent **Répétition** et **Nouveau concert**.",
+            "**Qui est libre** ouvre une semaine de membres et de jours : un point quand ils sont libres, un cercle barré les jours marqués occupés, et les dates du groupe. Touche un jour pour voir combien sont libres ; les admins y trouvent **Nouvelle répétition** et **Nouveau concert**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Les autres calendriers ne sont jamais montrés par personne : ils comptent seulement dans le total. Le groupe voit que tu es occupé, jamais pourquoi." },
@@ -321,7 +321,7 @@ const gigs: AreaText = {
           title: "Salle",
           items: [
             "Pour un nouveau concert, tape dans **Lieu**, pour un concert déjà créé, dans **Salle / lieu**, et choisis une suggestion : un seul toucher suffit, même avec le clavier ouvert. Un lieu nommé remplit la salle et sa rue ; une simple adresse devient la salle elle-même. La ville, la région, le code postal et le pays sont remplis aussi.",
-            "Sur le concert, le nom de la salle est un lien : touche-le (ou **CARTE**) pour l’ouvrir dans ton app de cartes. **Notes** a **Copier** pour l’adresse complète et **Plans**.",
+            "Sur le concert, le nom de la salle est un lien : touche-le (ou **Itinéraire**) pour l’ouvrir dans ton app de cartes. **Notes** a **Copier** pour l’adresse complète et **Itinéraire**.",
             "Laisse la salle vide ou choisis **À déf.** quand tu ne la connais pas encore : la carte signale alors **Salle manquante**.",
           ],
         },
@@ -576,7 +576,7 @@ const gigs: AreaText = {
           title: "Le haut de la page",
           items: [
             "Le nombre de jours restants, le titre, et **Tu viens** si tu as dit oui.",
-            "La salle et son adresse : touche-les (ou **CARTE**) pour l’itinéraire. La météo apparaît quand le concert approche.",
+            "La salle et son adresse : touche-les (ou **Itinéraire**) pour l’itinéraire. La météo apparaît quand le concert approche.",
             "Les horaires ensemble : **Arrivée**, **Balance**, **Concert** et **Fin**. Les admins les touchent pour les changer.",
             "Chaque partie à portée de doigt : **Setlist**, **Kit matériel** (pour un membre, **Tu apportes**), **Formation**, **Fiche technique & scène** et **Argent** (pour un membre, **Ton cachet**).",
             "En haut à droite, **Live** ouvre le concert en Live ([[stage-mode]]) et **Options** (…) contient le reste. Quand tu fais défiler, Retour reste en haut, avec **APERÇU**, **SETLIST**, **FICHE TECHNIQUE & SCÈNE** et **ARGENT** (admins) pour sauter à une partie.",
@@ -1585,7 +1585,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Touche **Créer** et choisis **Ajouter un concert perso**.",
+            "Touche **Créer** et choisis **Nouveau concert perso**.",
             "Remplis **Date**, **Début**, **Fin** et **Nom**.",
             "Ajoute si tu veux **Lieu**, **Ton cachet** et **Notes**.",
             "Touche **Créer**.",

@@ -1,8 +1,7 @@
 /* ── Welcome on the iPhone Duo ───────────────────────────────────────────
    Owner report 12-17: on the closed Duo (cover display 466×678, home
-   indicator 34 below) Welcome was taller than the screen and "Join my band
-   (invite or email)" sat cut off at the bottom edge, with nothing saying the
-   page scrolled. The Duo as a book (951×669) and the closed Duo turned
+   indicator 34 below) Welcome was taller than the screen and "Join a band"
+   sat cut off at the bottom edge, with nothing saying the page scrolled. The Duo as a book (951×669) and the closed Duo turned
    (678×466) had the same problem.
 
    Owner rule: every element stays (lockup, dots, headline, line, the four
@@ -47,7 +46,7 @@
 @media (orientation: landscape) and (max-height: 500px) {
   :root[data-bw-rail] .bw-welcome .bw-welcome-body {
     display: grid;
-    /* The buttons' column: as wide as "Join my band (invite or email)". */
+    /* The buttons' column: as wide as "Join a band". */
     grid-template-columns: minmax(0, 1fr) 330px;
     grid-template-rows: auto auto auto 1fr;
     column-gap: 32px;

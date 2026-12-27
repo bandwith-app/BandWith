@@ -126,7 +126,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Das Blatt hat **Deinen Tarif ansehen** und **Nicht jetzt**, und **Pro testen**, wenn die Band Pro testen kann." },
-          { role: "member", text: "Das Blatt nennt den Admin, zum Beispiel „Alex Kim, der Admin, kümmert sich um den Tarif.“, mit einem Button, um ihm zu schreiben, und **OK**." },
+          { role: "member", text: "Das Blatt nennt den Admin, zum Beispiel „Alex Kim, der Admin, kümmert sich um den Tarif.“, mit einem Button, um ihm zu schreiben, und **Schließen**." },
         ],
       },
       { type: "note", tone: "tip", text: "Das Blatt öffnet sich nie über Live oder der Regie. Eine Zählung, die sich jeden Monat erneuert, beginnt am ersten Tag des Monats der Band von vorn." },

@@ -21,7 +21,7 @@ import { FormError, PillButton } from '@/app/components/bw';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { Check, Minus, Pause, Play, Plus, RotateCcw, SkipBack, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { Switch } from '@/app/components/ui/switch';
+import { Toggle } from '@/app/components/bw/Toggle';
 import { useT } from '@/lib/i18n';
 import { useKeepAwake } from '@/lib/posture';
 import { useHoldSound } from '@/lib/liveMode';
@@ -423,7 +423,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     return (
       <li data-together={line} data-on={on ? '' : undefined} className={cn('flex flex-col pl-2 border-l-[3px] border-b border-b-border', on ? joined : 'border-l-transparent')}>
         <label className="self-start flex items-center gap-3 min-h-11 pr-2 cursor-pointer">
-          <Switch
+          <Toggle
             checked={on}
             onCheckedChange={(v) => setTogether(line, v)}
             aria-label={t('Together: “{first}” and “{second}”', { first: all[line].text, second: all[pair.with].text })}

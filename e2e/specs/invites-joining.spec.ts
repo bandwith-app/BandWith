@@ -209,6 +209,6 @@ test('203: on two panes the "This invite expired" card can be pressed @smoke', a
   await expect(expired).toBeVisible();
   await expect.poll(() => layer(expired)).toEqual({ z: '91', onTop: true });
   await shot(app, '203-two-pane');
-  await expired.getByRole('button', { name: app.t('OK'), exact: true }).click({ timeout: 5000 });
+  await expired.getByRole('button', { name: app.t('Close'), exact: true }).last().click({ timeout: 5000 });
   await expect(expired).toHaveCount(0);
 });

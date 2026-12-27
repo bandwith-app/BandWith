@@ -179,6 +179,8 @@ Everything comes from `tools/seo.ts` at build time, so it can't drift from the p
   cache for `/assets`).
 - **Share cards**: `public/og/<page>-<lang>.jpg`, committed. After changing a
   title or a hero screen: `pnpm build:site && node site/tools/og-cards.mjs`.
+  The tool also writes the words each card shows (`tools/og-cards.json`): the
+  tests fail when a page's first screen says something else than its card.
 - **404**: `404.html`, noindex, no language copies, never in the sitemap.
 - `test/seo.test.ts` checks all of it on the built pages.
 - **On a live or preview URL**: `node scripts/site-seo-check.mjs [base]`

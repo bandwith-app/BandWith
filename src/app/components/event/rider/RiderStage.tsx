@@ -7,6 +7,7 @@ import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { BwSheet, Card, HeadName, IconButton, NavBackButton, useCollapsingHeader } from '@/app/components/bw/Screen';
 import { FormError, PillButton } from '@/app/components/bw/Form';
 import { showAppToast } from '@/lib/appToast';
+import { Toggle } from '@/app/components/bw/Toggle';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
@@ -1251,22 +1252,19 @@ const BringsEditorSheet: React.FC<{
             onChange={edit(setMixer)}
           />
         </label>
-        {!template && <button
-          type="button"
-          role="switch"
-          aria-checked={agreed}
-          onClick={() => {
-            haptic.tap();
-            sheet.edited();
-            setAgreed((a) => !a);
-          }}
-          className="flex items-center justify-between gap-3 min-h-12 rounded-full bg-foreground/[0.08] px-4 cursor-pointer"
-        >
-          <span className="bw-body-md">{t('The venue agreed to this')}</span>
-          <span className={cn('w-11 h-6 rounded-full p-0.5 transition-colors', agreed ? 'bg-foreground' : 'bg-foreground/25')}>
-            <span className={cn('block w-5 h-5 rounded-full bg-background transition-transform', agreed && 'translate-x-5')} />
-          </span>
-        </button>}
+        {!template && (
+          <label className="flex items-center justify-between gap-3 min-h-12 rounded-full bg-foreground/[0.08] px-4 cursor-pointer">
+            <span className="bw-body-md">{t('The venue agreed to this')}</span>
+            <Toggle
+              checked={agreed}
+              onCheckedChange={(on) => {
+                haptic.tap();
+                sheet.edited();
+                setAgreed(on);
+              }}
+            />
+          </label>
+        )}
       </div>
     </BwSheet>
   );

@@ -223,8 +223,8 @@ test('a form from the + menu: beside the list it plays on; a new gig takes the w
   const menu = two && (await plus.count()) > 0;
   if (menu) {
     // One in the page's column: the setlists stay beside it, with the player over them.
-    await openCreate(app, 'Add personal gig');
-    const form = app.page.getByRole('dialog', { name: app.t('Add personal gig') });
+    await openCreate(app, 'New personal gig');
+    const form = app.page.getByRole('dialog', { name: app.t('New personal gig') });
     await expect(form).toBeVisible();
     await expect(mini(app).getByRole('button', { name: app.t('Pause') })).toHaveCount(1);
     await expect(notice(app)).toHaveCount(0);

@@ -1,12 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import path from 'path';
 import { JSDOM } from 'jsdom';
 import { slotsFor, SLOTS } from '../src/ui/demos/rehearsals-polls';
 import { HERO_UI, pollHeroScreen } from '../src/content/heroUi';
-import { pollDays, dayLabel, nyToday } from '../src/content/demoDates';
+import { demoScene, monthOf, pollDays, dayLabel, longDay, monthDay, nyToday } from '../src/content/demoDates';
+import { calendarOf } from '../src/ui/demos/calendar-gigs';
+import { eventsOf, freeWeekends } from '../src/ui/demos/devices';
+import { buildSeed } from '../../src/lib/demo/seed';
+import { fromTemplate, isExample } from '../src/ui/setlistMaker/model';
 import { refreshPollDays } from '../src/ui/pollDays';
-import { makeTranslator } from '../src/i18n/translate';
+import { makeTranslator, translateTree } from '../src/i18n/translate';
 import { SAME } from '../src/i18n/same';
 import { it as IT } from '../src/i18n/dict/it';
 import { es as ES } from '../src/i18n/dict/es';
@@ -19,6 +23,9 @@ import { es as ES } from '../src/i18n/dict/es';
  * og card) and again in the browser, so a page built weeks ago still shows
  * days to come. Italian and Spanish format them (Intl), no fixed date keys.
  * Any fixed "Tue, Nov 17" left in site/src or the dictionaries names the right weekday.
+ *
+ * 12-27: the feature pages' demos were all in November 2026. Their gig is now a few months after the day the site is
+ * built (demoScene), every other day is counted from it, and the year is written only where a paper needs it.
  */
 const SRC = path.resolve(__dirname, '../src');
 const at = (iso: string) => new Date(iso);
@@ -115,6 +122,159 @@ describe('the demo, the hero and the translations use them', () => {
   });
 });
 
+/** Every day of two years, one of them a leap year, and the turns of the years around them. */
+const BUILDS = Array.from({ length: 3 * 366 }, (_, i) => plusDays('2026-12-27', i));
+
+/** One build for each month the gig can be in, on first, last and middle days. */
+const DAYS_OF_BUILDS = ['2027-01-01', '2027-01-31', '2027-02-28', '2027-03-15', '2027-04-30', '2027-05-01', '2027-06-10', '2027-07-31', '2027-08-15', '2027-09-30', '2027-10-31', '2027-11-30', '2027-12-31'];
+
+describe('the demo gig is a few months after the day the site is built', () => {
+  const between = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 864e5;
+
+  it('whatever the day: a Saturday, 68 to 105 days ahead, with everything around it in order', () => {
+    for (const b of BUILDS) {
+      const s = demoScene(b), ahead = between(b, s.gig);
+      expect(ahead >= 68 && ahead <= 105, `${b}: ${s.gig}, ${ahead} days`).toBe(true);
+      expect([s.quoteSent, s.roof, s.rehearsal, s.riderSent, s.teaching, s.gig, s.paidOut, s.invoiced, s.northwind].map(weekdayOf), b).toEqual([1, 0, 2, 2, 3, 6, 0, 1, 4]);
+      // The quote went out after the build, runs out before the gig, and the invoice follows it.
+      const order = [b, s.quoteSent, s.quoteUntil, s.roof, s.rehearsal, s.teaching, s.gig, s.paidOut, s.invoiced, s.northwind, s.invoiceDue];
+      expect([...new Set(order)].sort(), b).toEqual(order);
+      expect([s.quoteRef, s.invoiceNumber]).toEqual([`Q-${s.quoteSent.slice(0, 4)}-0014`, `${s.invoiced.slice(0, 4)}-001`]);
+    }
+  });
+
+  it('a page nobody builds again for two months still shows a gig to come', () => {
+    for (const b of BUILDS) expect(demoScene(b).gig > plusDays(b, 62), b).toBe(true);
+  });
+
+  it('the calendars draw that month: its first weekday, its length, six weeks, and nothing outside it', () => {
+    const lengths = new Set<number>();
+    for (const b of BUILDS.filter((x) => x.endsWith('-15'))) {
+      const s = demoScene(b), m = monthOf(s.gig), cal = calendarOf(s), days = Object.keys(cal.events).concat(Object.keys(cal.busy)).map(Number);
+      lengths.add(m.length);
+      expect(m.day(1).slice(0, 7), b).toBe(s.gig.slice(0, 7));
+      expect([m.day(1).slice(8), m.day(m.length).slice(8), m.day(m.length + 1).slice(8)], b).toEqual(['01', String(m.length), '01']);
+      expect((weekdayOf(m.day(1)) + 6) % 7, b).toBe(m.before);
+      expect(m.before + m.length + m.after, b).toBe(42);
+      expect(plusDays(m.day(1), -1).slice(8), b).toBe(String(m.last));
+      expect(days.every((d) => d >= 1 && d <= m.length), `${b}: ${days}`).toBe(true);
+      expect(eventsOf(s).every((e) => m.day(e.day).slice(0, 7) === s.gig.slice(0, 7)), b).toBe(true);
+      // The two calendars have the same gig, the same Rooftop session, and the wedding's day is open where it is being made.
+      expect(eventsOf(s).find((e) => e.id === 'wed')!.when, b).toBe(`${dayLabel(s.gig)} · 8:30 PM`);
+      expect(cal.events[eventsOf(s).find((e) => e.id === 'roof')!.day], b).toEqual(['gig', 'Rooftop Session']);
+      expect(cal.events[Number(s.gig.slice(8))], b).toBeUndefined();
+      expect(cal.today, b).toBe(Number(s.rehearsal.slice(8)));
+      expect(freeWeekends(s), b).toBe(Array.from({ length: m.length }, (_, i) => m.day(i + 1)).filter((d) => weekdayOf(d) === 6).length - 2);
+    }
+    expect([...lengths].sort()).toEqual([28, 29, 30, 31]);
+  });
+
+  it('the app’s pictures taken on the day it gives show the same Saturday', () => {
+    for (const b of DAYS_OF_BUILDS) {
+      const s = demoScene(b);
+      vi.useFakeTimers({ now: at(`${s.picturesOn}T16:00:00Z`) });
+      try {
+        const wedding = buildSeed().events.find((e) => e.title === 'Hudson Valley Wedding')!;
+        expect(wedding.event_date, b).toBe(s.gig);
+      } finally { vi.useRealTimers(); }
+    }
+  });
+
+  it('a rehearsal on the month’s last day: the next free day is in the next month, with its name', () => {
+    const b = BUILDS.find((x) => { const s = demoScene(x), m = monthOf(s.gig); return !!calendarOf(s).events[m.length]; })!, s = demoScene(b), m = monthOf(s.gig);
+    expect(calendarOf(s).conflict(m.length)).toEqual({ text: `${monthDay(m.day(m.length))} has a rehearsal`, next: null, nextLabel: monthDay(m.day(m.length + 1)) });
+    expect(monthDay(m.day(m.length + 1))).toMatch(/^[A-Z][a-z]{2} 1$/);
+  });
+});
+
+describe('every demo names that gig, whenever the site is built', () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); document.body.innerHTML = ''; });
+  /** The site as built on a day: every module that shows a day of the demo gig, loaded again. */
+  const built = async (day: string) => {
+    vi.stubEnv('BW_BUILD_DAY', day);
+    vi.resetModules();
+    const [dates, quotes, money, devices, roles, papers, sets, plot, cal, calScript, quotesScript, moneyScript] = await Promise.all([
+      import('../src/content/demoDates'), import('../src/content/demos/quotes-contracts'), import('../src/content/demos/money'), import('../src/content/demos/devices'),
+      import('../src/content/roles'), import('../src/ui/paper/view'), import('../src/ui/setlistMaker/model'), import('../src/content/guides/stagePlotMaker'),
+      import('../src/content/demos/calendar-gigs'), import('../src/ui/demos/calendar-gigs'), import('../src/ui/demos/quotes-contracts'), import('../src/ui/demos/money'),
+    ]);
+    return { dates, quotes, money, devices, roles, papers, sets, plot, cal, calScript, quotesScript, moneyScript };
+  };
+  const DAYS = DAYS_OF_BUILDS;
+  it.each(DAYS)('built on %s', async (day) => {
+    const m = await built(day), s = demoScene(day), when = dayLabel(s.gig), month = monthOf(s.gig);
+    expect(m.dates.BUILD_DAY).toBe(day);
+    const text = (html: string) => { const el = document.createElement('div'); el.innerHTML = html; return el.textContent!.replace(/\s+/g, ' '); };
+    const q = text(m.quotes.markup()), d = text(m.devices.markup());
+    expect(q).toContain(`Date${longDay(s.gig)}`);
+    expect(q).toContain(`Valid until${dayLabel(s.quoteUntil)}`);
+    expect(q).toContain(`Quote ${s.quoteRef}`);
+    expect(m.quotesScript.initialQuote().history[0].at).toBe(`${monthDay(s.quoteSent)}, 6:32 PM`);
+    expect(text(m.money.markup())).toContain(`Show over · ${when}`);
+    expect(m.moneyScript.turnMeta(m.moneyScript.initialMoney())).toContain(`Hudson Valley Wedding · ${monthDay(s.gig)}`);
+    expect(m.roles.GIG.when).toBe(`${when} · 8:30 PM`);
+    expect(d).toContain(`${when} · 8:30 PM`);
+    expect(d).toContain(month.name);
+    expect(m.sets.EVENT).toBe(`${when} · Glenwood Manor`);
+    const same = (x: string) => x;
+    expect([m.papers.PAPERS.contract.example(same, 'en').date, m.papers.PAPERS.rider.example(same, 'en').date, m.papers.PAPERS.invoice.example(same, 'en').gigDate]).toEqual([s.gig, s.gig, s.gig]);
+    // No year on a demo, but in the quote's number.
+    for (const x of [q, d, text(m.money.markup())]) expect(x.replace(/Q-\d{4}-0014/g, '')).not.toMatch(/\b20\d\d\b/);
+
+    // The New gig demo: every day of the month, as a visitor taps through it, in the three languages.
+    document.body.innerHTML = `<main>${m.cal.markup()}${m.devices.markup()}${m.quotes.markup()}${m.money.markup()}</main>`;
+    m.calScript.initCalendarGigsDemo(document.querySelector('[data-cg-demo]'), true);
+    const click = (sel: string) => document.querySelector<HTMLButtonElement>(sel)!.click();
+    const trs = ([['it', IT], ['es', ES]] as const).map(([lang, dict]) => makeTranslator(lang, dict, SAME));
+    const check = () => trs.forEach((tr) => {
+      const copy = document.querySelector('main')!.cloneNode(true) as HTMLElement;
+      translateTree(copy, tr);
+      expect([...tr.misses], tr.lang).toEqual([]);
+      const said = copy.outerHTML;
+      // Its day and its month in the page's language, and none of them left in English.
+      expect(said).toContain(dayLabel(s.gig, tr.lang));
+      expect(said).not.toMatch(/\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|January|February|March|April|June|July|August|September|October|November|December)\b|\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat), [A-Z]/);
+    });
+    expect(document.querySelectorAll('button.cgd')).toHaveLength(month.length);
+    check();
+    for (let n = 1; n <= month.length; n += 1) {
+      click(`button.cgd[data-day="${n}"]`);
+      expect(document.querySelector('[data-k="date"]')!.textContent).toBe(dayLabel(month.day(n)));
+      if (n % 5 === 0 || n === month.length) check();
+      click('[data-act="date"]');
+    }
+    click(`button.cgd[data-day="${Number(s.gig.slice(8))}"]`);
+    click('[data-act="create"]');
+    expect(text(document.querySelector('[data-cg-phone]')!.innerHTML)).toContain(`${when} · 8:30 PM · Venue TBD`);
+    check();
+  }, 30000);
+
+  it('a day that isn’t one stops the build', async () => {
+    await expect(built('2027-02-30')).rejects.toThrow('BW_BUILD_DAY is not a day');
+  });
+
+  it('a month as a heading is whole, even May, which a date tile writes short', () => {
+    for (const [lang, dict, may, sept] of [['it', IT, 'Maggio', 'Settembre'], ['es', ES, 'Mayo', 'Septiembre']] as const) {
+      const el = document.createElement('div');
+      el.innerHTML = '<p data-month>May</p><p data-month>September</p><p>May</p>';
+      const tr = makeTranslator(lang, dict, SAME);
+      translateTree(el, tr); translateTree(el, tr);
+      expect([...el.children].map((x) => x.textContent)).toEqual([may, sept, dict.May]);
+    }
+  });
+
+  it('a setlist kept here since an older build: its example event is still the example’s, in any language', () => {
+    const same = (x: string) => x, now = fromTemplate('original', same);
+    for (const event of ['Sat, Jan 16 · Glenwood Manor', 'Sab 16 gen · Glenwood Manor', 'Sáb 16 ene · Glenwood Manor']) {
+      const old = { ...now, event };
+      expect(isExample({ ...now, event: now.event }, same)).toBe(true);
+      expect([fromTemplate('bar', same, old).event, fromTemplate('blank', same, old).event]).toEqual([now.event, '']);
+    }
+    const mine = { ...now, event: 'Sat, Jan 16 · The Paper Kings’ night' };
+    expect(fromTemplate('bar', same, mine).event).toBe(mine.event);
+  });
+});
+
 describe('fixed dates left on the site', () => {
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   const EN_WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -157,5 +317,18 @@ describe('fixed dates left on the site', () => {
       }
     }
     expect(wrong).toEqual([]);
+  });
+
+  // What is played on the site: every day comes from demoDates.ts. The home's wedding, the previews and the days prices were read stay as written.
+  it('the demos, the makers, the templates and their dictionary entries write no day of their own', () => {
+    const DAY = /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|June|July|August|September|October|November|December) (?:\d{1,2}\b|20\d\d)|\b20\d\d-\d\d-\d\d\b/;
+    const code = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const files = [...sources(path.join(SRC, 'ui')), ...sources(path.join(SRC, 'content/demos')), ...sources(path.join(SRC, 'content/pages')), path.join(SRC, 'content/heroUi.ts'), path.join(SRC, 'content/roles.ts')];
+    expect(files.length).toBeGreaterThan(40);
+    expect(files.map((f) => [path.relative(SRC, f), DAY.exec(code(f))?.[0]]).filter(([, hit]) => hit)).toEqual([]);
+    for (const lang of ['it', 'es']) {
+      const keys = Object.keys(JSON.parse(readFileSync(path.join(SRC, `i18n/dict/${lang}.json`), 'utf8')) as Record<string, string>);
+      expect(keys.filter((k) => DAY.test(k) && !/(January 1|March 31), 2027|May 15|May 2027/.test(k))).toEqual([]);
+    }
   });
 });

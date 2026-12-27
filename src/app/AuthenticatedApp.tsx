@@ -7335,7 +7335,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           // In front of the hub, which stays as it was with the profile beside it (21: a typed name).
           onOpenBandSettings={() => withBand(() => openPricingOver('branding'))}
           onAddEntity={handleRequestCreateBand}
-          // Every band, New band and Join with a code, in the sheet Home opens; with no band, the way in with a code.
+          // Every band, New band and Join a band, in the sheet Home opens; with no band, the way in with a code.
           onSwitchBand={() => setIsBandSwitcherOpen(true)}
           onOpenPricing={() => withBand(() => openPricingOver('rates'))}
           // Over the hub: closing them returns to it (9).
@@ -8226,7 +8226,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               body={eventLoadError.message}
               icon={eventLoadError.kind === 'gone' ? <XCircle className="w-7 h-7" /> : <EyeOff className="w-7 h-7 text-foreground" />}
               onBack={() => setEventLoadError(null)}
-              backLabel="OK"
+              backLabel={t('Close')}
               // Taken off the gig (12-20 case 31): write to an admin, or clear its notices.
               actions={eventLoadError.removed ? [
                 ...(eventLoadError.removed.adminId

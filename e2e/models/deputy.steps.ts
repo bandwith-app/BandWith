@@ -10,7 +10,7 @@ const LENA = '10000004-0000-4000-8000-000000000004';
 const LUCA = '100007d0-0000-4000-8000-000000002000'; // band_deputies id(2000)
 const BAND = 'The Late Shift';
 const BRUNCH = 'Jazz Brunch';
-const SUMMER = 'Summer Wedding';
+const WEDDING = 'Nutley Wedding';
 const STREET = '30 Exchange Pl';
 
 const roster = (app: App) => app.page.getByRole('list', { name: app.t('Subs') }).filter({ visible: true }).first();
@@ -137,7 +137,7 @@ export const deputySteps = stepsFor(deputy, {
       await expect(card.getByRole('status').first()).toHaveText(app.t('Waiting for your answer'));
       for (const n of ["I'm in", 'Not sure yet', "I can't"]) await expect(answer(app, BRUNCH, n)).toBeVisible();
       await expect(card.getByText(STREET)).toHaveCount(0);
-      await expect(gig(app, SUMMER).getByRole('region', { name: app.t('Something changed') })).toBeVisible();
+      await expect(gig(app, WEDDING).getByRole('region', { name: app.t('Something changed') })).toBeVisible();
       await app.check('deputy gigs');
     },
     saidYes: async ({ app }) => {
@@ -154,10 +154,10 @@ export const deputySteps = stepsFor(deputy, {
       await answered(app, "You said you can't", 'unavailable', false);
     },
     stillOk: async ({ app }) => {
-      const card = gig(app, SUMMER);
+      const card = gig(app, WEDDING);
       await expect(card.getByRole('region', { name: app.t('Something changed') })).toHaveCount(0);
       await expect(card.getByRole('status').first()).toHaveText(app.t("You're booked"));
-      await expect.poll(async () => (await dbDeputyGig(app, SUMMER))?.changes).toEqual([]);
+      await expect.poll(async () => (await dbDeputyGig(app, WEDDING))?.changes).toEqual([]);
     },
     deputyHome: async ({ app }) => {
       await expect(app.page.getByRole('heading', { level: 1, name: app.t('Sub gigs') })).toBeVisible();
@@ -204,14 +204,14 @@ export const deputySteps = stepsFor(deputy, {
     },
     OPEN_CLAIM_LINK: ({ app }) => app.open(`/?deputy=${'d'.repeat(64)}`),
     OK: async ({ app }) => {
-      await app.page.getByRole('dialog', { name: app.t('Sub gigs') }).getByRole('button', { name: app.t('OK'), exact: true }).click();
+      await app.page.getByRole('dialog', { name: app.t('Sub gigs') }).getByRole('status').getByRole('button', { name: app.t('Close'), exact: true }).click();
     },
     YES: ({ app }) => answer(app, BRUNCH, "I'm in").click(),
     NOT_SURE: ({ app }) => answer(app, BRUNCH, 'Not sure yet').click(),
     NO: ({ app }) => answer(app, BRUNCH, "I can't").click(),
     CHANGE_ANSWER: ({ app }) => gig(app, BRUNCH).getByRole('button', { name: app.t('Change your answer') }).click(),
     CANCEL_CHANGE: ({ app }) => answer(app, BRUNCH, 'Cancel').click(),
-    STILL_OK: ({ app }) => gig(app, SUMMER).getByRole('button', { name: app.t('Still OK'), exact: true }).click(),
+    STILL_OK: ({ app }) => gig(app, WEDDING).getByRole('button', { name: app.t('Still OK'), exact: true }).click(),
     NO_BAND: async ({ app }) => {
       // Leaves the band and drops the cached band list before the app starts
       // (as a new device would): the IndexedDB cache is deleted before the

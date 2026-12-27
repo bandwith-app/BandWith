@@ -262,7 +262,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
             </PillButton>
           ) : (
             <PillButton size="md" onClick={() => setProblem(null)}>
-              {t('OK')}
+              {t('Close')}
             </PillButton>
           )}
         </motion.section>
@@ -365,7 +365,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
               className="flex-[1.4]"
               icon={busy === 'join' ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : undefined}
             >
-              {busy === 'join' ? t('Joining…') : t('Join band')}
+              {busy === 'join' ? t('Joining…') : t('Join')}
             </PillButton>
               </>
             )}

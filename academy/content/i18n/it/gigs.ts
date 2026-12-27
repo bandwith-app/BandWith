@@ -321,7 +321,7 @@ const gigs: AreaText = {
           title: "Locale",
           items: [
             "Su un gig nuovo scrivi in **Luogo**, su un gig già creato in **Locale / luogo**, e scegli un suggerimento: basta un tocco, anche con la tastiera aperta. Un luogo con un nome compila il locale e la via; un indirizzo semplice diventa il locale stesso. Vengono compilati anche città, regione, CAP e paese.",
-            "Sul gig, il nome del locale è un link: toccalo (o tocca **MAPPA**) per aprirlo nella tua app di mappe. **Note** ha **Copia** per l’indirizzo completo e **Mappe**.",
+            "Sul gig, il nome del locale è un link: toccalo (o tocca **Indicazioni**) per aprirlo nella tua app di mappe. **Note** ha **Copia** per l’indirizzo completo e **Indicazioni**.",
             "Lascia il locale vuoto o scegli **Da def.** quando non lo sai ancora: la scheda avvisa allora **Manca il locale**.",
           ],
         },
@@ -576,7 +576,7 @@ const gigs: AreaText = {
           title: "La parte alta della pagina",
           items: [
             "Quanti giorni mancano, il titolo, e **Ci sei** se hai detto sì.",
-            "Il locale e l’indirizzo: toccali (o tocca **MAPPA**) per le indicazioni. Il meteo compare quando il gig è vicino.",
+            "Il locale e l’indirizzo: toccali (o tocca **Indicazioni**) per le indicazioni. Il meteo compare quando il gig è vicino.",
             "Gli orari insieme: **Carico**, **Soundcheck**, **Show** e **Fine**. Gli admin li toccano per cambiarli.",
             "Ogni parte a un tocco: **Scaletta**, **Kit attrezzatura** (per un membro, **Tu porti**), **Formazione**, **Rider & palco** e **Soldi** (per un membro, **Il tuo compenso**).",
             "In alto a destra, **Live** apre il gig in Live ([[stage-mode]]) e **Opzioni** (…) ha il resto. Quando scorri, Indietro resta in alto, con **PANORAMICA**, **SCALETTA**, **RIDER & PALCO** e **SOLDI** (admin) per saltare a una parte.",
@@ -1585,7 +1585,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Tocca **Crea** e scegli **Aggiungi gig personale**.",
+            "Tocca **Crea** e scegli **Nuovo gig personale**.",
             "Compila **Data**, **Inizia**, **Termina** e **Nome**.",
             "Se vuoi, aggiungi **Luogo**, **Il tuo compenso** e **Note**.",
             "Tocca **Crea**.",

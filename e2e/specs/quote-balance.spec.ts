@@ -58,7 +58,7 @@ test.describe('Final balance as admin', () => {
     expect(b.bank.map((r) => r.value)).toEqual(expect.arrayContaining(['000123456789', '110000000']));
     expect(b.stripeUrl).toMatch(/^https:\/\/buy\.stripe\.com\//);
     // The client's language (English, as the quote): the bank reference too.
-    expect(b.reference).toBe('Q-2026-0014 · Balance');
+    expect(b.reference).toMatch(/^Q-\d{4}-0014 · Balance$/);
     expect(l.balance_sent_at).toBeTruthy();
     const db = await app.readDb();
     expect(db.quote_activity.some((a) => a.quote_id === QUOTE_ID && a.kind === 'balance_requested' && a.channel === 'email')).toBe(true);
@@ -269,7 +269,7 @@ test.describe('The client page and the deposit (168)', () => {
     await expect(pay.getByRole('heading', { name: 'Deposit to pay' })).toBeVisible();
     await expect(pay.getByText('000123456789')).toBeVisible();
     await expect(pay.getByRole('button', { name: 'Copy Account number' })).toBeVisible();
-    await expect(pay.getByText('Q-2026-0013 · Deposit')).toBeVisible();
+    await expect(pay.getByText(/^Q-\d{4}-0013 · Deposit$/)).toBeVisible();
     const card = pay.getByRole('link', { name: /Pay .* by card/ });
     await expect(card).toHaveAttribute('href', /^https:\/\/buy\.stripe\.com\//);
     await expect(card).toHaveAttribute('rel', /noopener/);

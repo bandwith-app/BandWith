@@ -95,7 +95,7 @@ describe('keyboard up: the room at the foot of a page', () => {
       for (const r of walk(await readCss(name))) {
         // A low view (max-height) is one the keys have already made low.
         if (/max-height/.test(r.media)) continue;
-        if (!/(^|[;\s])(display|position|flex|overflow|overflow-y|bottom|height|min-height|padding|padding-bottom|--bw-nav-bottom|--bw-nav-clear)\s*:/.test(r.body)) continue;
+        if (!/(^|[;\s])(display|position|flex|overflow|overflow-y|bottom|height|min-height|padding|padding-bottom|scroll-padding-bottom|--bw-nav-bottom|--bw-nav-clear)\s*:/.test(r.body)) continue;
         for (const part of r.selector.split(/,\s*(?=:root|html|\[data)/)) {
           if (!/data-keyboard="open"/.test(part) || /data-keyboard-covers|data-platform="android"/.test(part)) continue;
           // The Duo half folded: a sheet or a list goes up to the Display once and stays (616 > 182). Not a page with its bar at

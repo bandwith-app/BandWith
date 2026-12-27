@@ -88,9 +88,9 @@ test('Calendar and Band', async ({ app }) => {
   await wholeTitles(app);
 });
 
-test('Add personal gig: its name and its button whole', async ({ app }) => {
-  await openCreate(app, 'Add personal gig');
-  const form = app.page.getByRole('dialog', { name: app.t('Add personal gig') });
+test('New personal gig: its name and its button whole', async ({ app }) => {
+  await openCreate(app, 'New personal gig');
+  const form = app.page.getByRole('dialog', { name: app.t('New personal gig') });
   await expect(form).toBeVisible();
   await wholeTitles(app);
   // "Add personal …" said half of it.

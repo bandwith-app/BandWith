@@ -93,7 +93,7 @@
     "verdict": "false-positive",
     "note": "Pipeline chart bar: a tap toggles the amount label by opacity only"
   },
-  "dead-control|*|Dead control \"Year-end gala: €5,734\" on \"Quotes\"": {
+  "dead-control|*|Dead control \"Spring gala: €5,734\" on \"Quotes\"": {
     "verdict": "false-positive",
     "note": "Pipeline chart bar: a tap toggles the amount label by opacity only"
   },
