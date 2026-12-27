@@ -194,6 +194,8 @@ import { RiderStageContent, RiderStageScreen } from '@/app/components/event/ride
 import { useRailLayout } from '@/lib/deviceRegions';
 import { songSeen, type GigInside } from '@/lib/offline/gigInside';
 import { waitingGigSetlist, withWaitingSongs } from '@/lib/offline/gigSetlistKept';
+import { waitingLiveOrder, withWaitingOrder } from '@/lib/offline/liveOrderKept';
+import { LIVE_OUTBOX_EVENT } from '@/lib/liveOutbox';
 import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { quoteStands } from '@/lib/possibleGig';
 import { GigSetlistEditor, useGigSetlistDraft } from '@/app/components/event/GigSetlistEditor';
@@ -1004,10 +1006,33 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     };
   }, [event.eventId, event.setlistId, isPersonalGig]);
 
+  // Its order changed in Live with no signal: the page has it once Live is closed, and is read again if it is let go.
+  const liveOrderWaits = useRef(false);
+  useEffect(() => {
+    if (!event.setlistId || isPersonalGig) return;
+    const check = () => {
+      const order = waitingLiveOrder(currentUserId, event.setlistId);
+      if (order) {
+        liveOrderWaits.current = true;
+        // Live holds it itself while it is open.
+        if (!isStageOpen) setSetlistSongs((songs) => withWaitingOrder(songs, order));
+      } else if (liveOrderWaits.current) {
+        liveOrderWaits.current = false;
+        setSetlistReloadKey((k) => k + 1);
+      }
+    };
+    check();
+    window.addEventListener(LIVE_OUTBOX_EVENT, check);
+    return () => window.removeEventListener(LIVE_OUTBOX_EVENT, check);
+  }, [event.setlistId, isPersonalGig, currentUserId, isStageOpen]);
+
   // Fetch setlist songs
   useEffect(() => {
-    const waiting = async (songs: LiveSong[]) =>
-      withKeptSongs(withWaitingSongs(songs, await waitingGigSetlist(event.eventId, event.setlistId)), currentUserId, event.band_id);
+    const waiting = async (songs: LiveSong[]) => {
+      const edited = await waitingGigSetlist(event.eventId, event.setlistId);
+      const shown = edited ? withWaitingSongs(songs, edited) : withWaitingOrder(songs, waitingLiveOrder(currentUserId, event.setlistId));
+      return withKeptSongs(shown, currentUserId, event.band_id);
+    };
     let cancelled = false;
     if (!event.setlistId || isPersonalGig) {
       setSetlistSongs([]);

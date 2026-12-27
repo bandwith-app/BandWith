@@ -62,6 +62,7 @@ globalThis.ResizeObserver = class {
 
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
+import { queueLiveOp, writeLiveOutbox } from '@/lib/liveOutbox';
 
 const gig: EventData = {
   id: 1,
@@ -101,5 +102,45 @@ describe('EventDetail: no live pack, the kept repertoire has the setlist', () =>
       await new Promise((r) => setTimeout(r, 20));
     });
     expect(screen.queryAllByText('Harbor Lights').length).toBeGreaterThan(0);
+  });
+});
+
+// Update proof, Dec 26: 1.1.0 closed in Live with a new order waiting; 2.0 opened with no signal showed the old one.
+describe('EventDetail: an order made in Live waits for signal', () => {
+  const rows = ['Harbor Lights', 'Paper Boats', 'Night Ferry'].map((title, i) => ({ id: `ss${i + 1}`, song_id: `s${i + 1}`, set_number: 1, position: i + 1, song: { title } }));
+  const moved = [2, 0, 1].map((n, i) => ({ id: rows[n].id, setlist_id: 'sl-a', song_id: rows[n].song_id, set_number: 1, position: i + 1 }));
+  /** Which of the two comes first on the page (it folds the ones in between). */
+  const first = () => {
+    const text = document.body.textContent ?? '';
+    return text.indexOf('Night Ferry') < text.indexOf('Harbor Lights') ? 'Night Ferry' : 'Harbor Lights';
+  };
+  afterEach(() => localStorage.clear());
+
+  it('the gig opens in that order, and in the saved one once it is let go', async () => {
+    queueLiveOp('u-1', { kind: 'order', setlistId: 'sl-a', rows: moved, before: [] });
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig} />);
+    await act(async () => {
+      net.answer?.({ rows, error: null });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    await waitFor(() => expect(screen.queryAllByText('Night Ferry').length).toBeGreaterThan(0));
+    expect(first()).toBe('Night Ferry');
+    act(() => void writeLiveOutbox('u-1', []));
+    await act(async () => {
+      net.answer?.({ rows, error: null });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    await waitFor(() => expect(first()).toBe('Harbor Lights'));
+  });
+
+  it('an order made while the page is open shows on it', async () => {
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig} />);
+    await act(async () => {
+      net.answer?.({ rows, error: null });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    await waitFor(() => expect(first()).toBe('Harbor Lights'));
+    act(() => void queueLiveOp('u-1', { kind: 'order', setlistId: 'sl-a', rows: moved, before: [] }));
+    await waitFor(() => expect(first()).toBe('Night Ferry'));
   });
 });
