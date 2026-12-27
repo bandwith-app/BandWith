@@ -9335,7 +9335,6 @@ const dict: Dictionary = {
   "Ask the client about the change": "Perguntar ao cliente sobre a mudança",
   "The client didn’t accept on their page, so you can’t ask them there. If the change matters to them, tell them yourself.": "O cliente não aceitou na página dele, então não dá para perguntar por lá. Se a mudança for importante para o cliente, avise você mesmo.",
   "The client’s link is turned off, so you can’t ask them there. If the change matters to them, tell them yourself.": "O link do cliente está desativado, então não dá para perguntar por lá. Se a mudança for importante para o cliente, avise você mesmo.",
-  "You didn’t change anything the client accepted, so there’s nothing to ask them.": "Você não mudou nada do que o cliente aceitou, então não há nada para perguntar.",
   "Save anyway": "Salvar mesmo assim",
   "The quote says what the client accepted.": "O orçamento diz o que o cliente aceitou.",
   "The quote was not changed. Try again.": "O orçamento não mudou. Tente de novo.",
@@ -9553,6 +9552,12 @@ const dict: Dictionary = {
   "{n} notifications arrived during Live": "{n} notificações chegaram durante o Live",
   "In Settings, Apps, Phone, Incoming Calls, choose Banner, not Full Screen.": "Em Ajustes, Apps, Telefone, Ligações Recebidas, escolha Banner, não Tela Cheia.",
   "In Settings, Apps, FaceTime (or Phone), Incoming Calls, choose Banner, not Full Screen.": "Em Ajustes, Apps, FaceTime (ou Telefone), Ligações Recebidas, escolha Banner, não Tela Cheia.",
+  "The gig was canceled and the client got money back, so there’s no receipt.": "O show foi cancelado e o cliente recebeu dinheiro de volta, então não há recibo.",
+  "The gig and this balance are in different currencies, so a receipt can’t say how much was paid.": "O show e este saldo estão em moedas diferentes, então um recibo não pode dizer quanto foi pago.",
+  "Say how much the client paid first: the receipt says it too.": "Primeiro diga quanto o cliente pagou: o recibo também mostra isso.",
+  "The client’s page says the deposit was received.": "A página do cliente diz que o sinal foi recebido.",
+  "What a client paid for a gig": "O que um cliente pagou por um show",
+  "Saved. The client accepted this quote on {day}.": "Salvo. O cliente aceitou este orçamento em {day}.",
 };
 
 export default dict;

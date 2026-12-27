@@ -9335,7 +9335,6 @@ const dict: Dictionary = {
   "Ask the client about the change": "Den Kunden nach der Änderung fragen",
   "The client didn’t accept on their page, so you can’t ask them there. If the change matters to them, tell them yourself.": "Der Kunde hat nicht auf seiner Seite angenommen, dort kannst du nicht fragen. Wenn die Änderung ihn betrifft, sag es ihm selbst.",
   "The client’s link is turned off, so you can’t ask them there. If the change matters to them, tell them yourself.": "Der Link des Kunden ist deaktiviert, dort kannst du nicht fragen. Wenn die Änderung ihn betrifft, sag es ihm selbst.",
-  "You didn’t change anything the client accepted, so there’s nothing to ask them.": "Du hast nichts geändert, was der Kunde angenommen hat. Es gibt also nichts zu fragen.",
   "Save anyway": "Trotzdem speichern",
   "The quote says what the client accepted.": "Das Angebot sagt jetzt, was der Kunde angenommen hat.",
   "The quote was not changed. Try again.": "Das Angebot wurde nicht geändert. Versuch es noch einmal.",
@@ -9553,6 +9552,12 @@ const dict: Dictionary = {
   "{n} notifications arrived during Live": "{n} Mitteilungen kamen während Live an",
   "In Settings, Apps, Phone, Incoming Calls, choose Banner, not Full Screen.": "Wähle unter Einstellungen, Apps, Telefon, Eingehende Anrufe Banner, nicht Vollbild.",
   "In Settings, Apps, FaceTime (or Phone), Incoming Calls, choose Banner, not Full Screen.": "Wähle unter Einstellungen, Apps, FaceTime (oder Telefon), Eingehende Anrufe Banner, nicht Vollbild.",
+  "The gig was canceled and the client got money back, so there’s no receipt.": "Der Gig wurde abgesagt und der Kunde hat Geld zurückbekommen, deshalb gibt es keine Quittung.",
+  "The gig and this balance are in different currencies, so a receipt can’t say how much was paid.": "Der Gig und dieser Restbetrag haben verschiedene Währungen, deshalb kann eine Quittung nicht sagen, wie viel bezahlt wurde.",
+  "Say how much the client paid first: the receipt says it too.": "Sag zuerst, wie viel der Kunde bezahlt hat: Es steht auch auf der Quittung.",
+  "The client’s page says the deposit was received.": "Die Kundenseite zeigt die Anzahlung als erhalten.",
+  "What a client paid for a gig": "Was ein Kunde für einen Gig bezahlt hat",
+  "Saved. The client accepted this quote on {day}.": "Gespeichert. Der Kunde hat dieses Angebot am {day} angenommen.",
 };
 
 export default dict;

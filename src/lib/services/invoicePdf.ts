@@ -35,8 +35,8 @@ export interface InvoicePdfInput {
   venue?: string | null;
   /** Receipt: when the band recorded the money (ISO or YYYY-MM-DD). */
   paidOn?: string | null;
-  /** Receipt: the price and what came in as the gig has them now, when a price or an answer changed them after the balance (receiptMoney). */
-  gig?: { price: number; paid: number; currency: string | null } | null;
+  /** Receipt: the total, what came in and the rest, as the gig has them now (receiptMoney); none: the balance, paid. */
+  money?: { total: number; paid: number; due: number | null } | null;
   lang?: Locale;
   /** Generation date (tests pass a fixed one). */
   now?: Date;
@@ -66,11 +66,7 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
   const sym = currencySymbol(b.currency);
   const money = (v: number) => formatMoneyExact(v, sym, tag);
   const sentTotal = roundCents(Math.max(0, Number(b.total) || 0));
-  // Less than that is on the gig's record: a receipt never says more than came in.
-  const less = receipt && input.gig && (!input.gig.currency || input.gig.currency.toUpperCase() === b.currency.toUpperCase()) && input.gig.paid < sentTotal ? input.gig : null;
-  const total = less ? roundCents(less.price) : sentTotal;
-  const paid = less ? roundCents(less.paid) : sentTotal;
-  const due = receipt ? Math.max(0, roundCents(total - paid)) : roundCents(Math.max(0, Number(b.amount) || 0));
+  const { total, paid, due } = receipt ? input.money ?? { total: sentTotal, paid: sentTotal, due: 0 } : { total: sentTotal, paid: 0, due: roundCents(Math.max(0, Number(b.amount) || 0)) };
 
   const ops: string[] = [];
   let y = PAGE_H - MARGIN;
@@ -166,10 +162,12 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
       if (amount > 0) row(String(r?.label ?? ''), `-${money(amount)}`);
     }
   }
-  y -= 2;
-  rule(0.6);
-  y -= 22;
-  row(tr('Balance due'), money(due), true, 14);
+  if (due !== null) {
+    y -= 2;
+    rule(0.6);
+    y -= 22;
+    row(tr('Balance due'), money(due), true, 14);
+  }
   y -= 10;
 
   // How to pay (the invoice only): the ways the band picked.

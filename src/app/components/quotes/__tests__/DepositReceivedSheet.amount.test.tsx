@@ -6,11 +6,12 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
 
-const mocks = vi.hoisted(() => ({ record: vi.fn() }));
+const mocks = vi.hoisted(() => ({ record: vi.fn(), gig: {} as Record<string, unknown>, kept: vi.fn() }));
+vi.mock('@/lib/services/gigPayment', () => ({ setKept: mocks.kept }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
 vi.mock('@/lib/services/quoteLinks', () => ({
   getBalanceGig: vi.fn(async () => ({
-    data: { id: 'evt-1', status: 'tentative', currency: 'EUR', event_date: '2027-06-12', fee: 3000, deposit_amount: null, deposit_paid: false, payment_status: 'pending' },
+    data: { id: 'evt-1', status: 'tentative', currency: 'EUR', event_date: '2027-06-12', fee: 3000, deposit_amount: null, deposit_paid: false, payment_status: 'pending', ...mocks.gig },
     error: null,
   })),
 }));
@@ -44,6 +45,28 @@ describe('DepositReceivedSheet: the amount as typed', () => {
     fireEvent.click(button!);
     await waitFor(() => expect(mocks.record).toHaveBeenCalled());
     expect(mocks.record.mock.calls[0][1].amount).toBe(1250);
+  });
+
+  it('less came in than the deposit on record: that is what it says, and what Change starts from', async () => {
+    mocks.gig = { fee: 1000, status: 'confirmed', deposit_paid: true, deposit_amount: 800, payment_status: 'partial', paid_amount: null, kept_amount: 500 };
+    mocks.kept.mockResolvedValue({ error: null });
+    mocks.record.mockResolvedValue({ data: { eventId: 'evt-1', received: true, confirmed: true, created: false }, error: null });
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    const field = screen.getByRole('textbox') as HTMLInputElement;
+    expect(field.value).toBe('500');
+    // All of it after all: the amount on record is the same one, so the answer is written too.
+    fireEvent.change(field, { target: { value: '800' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.kept).toHaveBeenCalledWith('evt-1', 800));
+    expect(await screen.findByText('€800')).toBeTruthy();
+    // Paid in full since: the answer is the balance's to change.
+    cleanup();
+    mocks.gig = { ...mocks.gig, payment_status: 'paid', paid_amount: 1000, paid_later_amount: 500, kept_amount: null };
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    expect(await screen.findByText('€500')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
+    mocks.gig = {};
   });
 
   it('does not record text that is not an amount', async () => {

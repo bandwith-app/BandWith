@@ -49,7 +49,7 @@ export interface PendingCounts {
 }
 
 export interface PendingSources {
-  changes(userId: string): number;
+  changes(userId: string): number | Promise<number>;
   messages(userId: string): Promise<number>;
   edits(): Promise<number>;
   drafts(userId: string): number;
@@ -65,7 +65,11 @@ export interface PendingSenders {
 export const pendingTotal = (c: PendingCounts): number => c.changes + c.messages + c.edits + c.drafts;
 
 export const defaultPendingSources: PendingSources = {
-  changes: (userId) => waitingChanges(userId),
+  async changes(userId) {
+    // What an admin said a client paid waits on its own (gigPayment).
+    const { owedCount } = await import('./services/gigPayment');
+    return waitingChanges(userId) + owedCount();
+  },
   async messages(userId) {
     const { readChatOutboxAll } = await import('./offline/storage');
     return (await readChatOutboxAll(userId)).filter((e) => e.refused === undefined).length;
@@ -109,6 +113,8 @@ export async function countPending(userId: string | null | undefined, sources: P
 export const defaultPendingSenders: PendingSenders = {
   async changes(userId) {
     const { sendWaitingNow } = await import('@/app/hooks/useLiveOutbox');
+    const { settleOwed } = await import('./services/gigPayment');
+    await settleOwed();
     return sendWaitingNow(userId);
   },
   async messages(userId) {

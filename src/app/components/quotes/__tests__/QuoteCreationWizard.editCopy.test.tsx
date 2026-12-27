@@ -314,8 +314,19 @@ describe('a save on a quote changed since it was opened', () => {
       expect(takeAsk('q1')).toBe(true);
     });
 
+    it('accepted, and nothing they accepted changed: saved at once, with no question, and the day of their yes to say', async () => {
+      const { kept, onCreate, onClose } = await change();
+      server.quote = { ...answered('ACCEPTED'), respondedAt: '2026-11-15T15:00:00Z' };
+      client.can = 'same';
+      await close();
+      await waitFor(() => expect(kept).toHaveLength(1));
+      expect(screen.queryByRole('dialog', { name: /was accepted while you were editing/ })).toBeNull();
+      expect(onCreate.mock.lastCall![1]).toMatchObject({ share: false, send: false, acceptedOn: '2026-11-15T15:00:00Z' });
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(takeAsk('q1')).toBe(false);
+    });
+
     it.each([
-      ['same', /nothing to ask them/],
       ['linkOff', /link is turned off/],
       ['byBand', /didn’t accept on their page/],
     ])('accepted, and nothing can be asked (%s): "Save anyway", with the reason, and no question waits', async (can, why) => {

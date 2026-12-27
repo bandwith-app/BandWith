@@ -5,6 +5,8 @@ import { cn } from './utils';
 import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import { useT } from '@/lib/i18n';
 import { sendWaitingNow, useWaitingChanges } from '@/app/hooks/useLiveOutbox';
+import { useOwedCount } from '@/app/components/money/useMarkPaid';
+import { settleOwed } from '@/lib/services/gigPayment';
 import { updatedWhen, useLastSynced } from '@/lib/lastSynced';
 import { useHeldForPage } from '@/lib/stageSong';
 import { publishOfflineMark } from '@/lib/offlineMark';
@@ -291,9 +293,9 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
  * The app's bar, counting every change that waits on this phone: the offline
  * queue (gigs and rehearsals created, edited or deleted: `pendingCount`) and
  * the live outboxes (my notes, suggestions and the leader's order from Stage
- * mode, rehearsal notes: the count of the "waiting" tag). "Send now" sends
- * both. Chat messages are not counted: each one says "Waiting for connection"
- * in its own chat.
+ * mode, rehearsal notes: the count of the "waiting" tag), and what an admin
+ * said a client paid (gigPayment). "Send now" sends them all. Chat messages are
+ * not counted: each one says "Waiting for connection" in its own chat.
  */
 export const AppOfflineBanner: React.FC<OfflineBannerProps & { userId?: string | null }> = ({
   userId,
@@ -302,17 +304,18 @@ export const AppOfflineBanner: React.FC<OfflineBannerProps & { userId?: string |
   ...rest
 }) => {
   const live = useWaitingChanges(userId);
+  const owed = useOwedCount();
   const lastSyncedAt = useLastSynced();
   const sendNow =
-    onSyncNow || (userId && live > 0)
-      ? () => Promise.allSettled([onSyncNow?.(), userId ? sendWaitingNow(userId) : undefined])
+    onSyncNow || owed > 0 || (userId && live > 0)
+      ? () => Promise.allSettled([onSyncNow?.(), settleOwed(), userId ? sendWaitingNow(userId) : undefined])
       : undefined;
   const [waitingOpen, setWaitingOpen] = useState(false);
   return (
     <>
       <OfflineBanner
         {...rest}
-        pendingCount={pendingCount + live}
+        pendingCount={pendingCount + live + owed}
         onSyncNow={sendNow}
         lastSyncedAt={lastSyncedAt}
         onOpenWaiting={() => setWaitingOpen(true)}

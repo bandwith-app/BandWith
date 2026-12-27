@@ -1,15 +1,28 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { showAppToast } from '@/lib/appToast';
 import { useT } from '@/lib/i18n';
+import { onDeviceAccountChange } from '@/lib/deviceAccount';
 import { useOnline } from '@/lib/offline/useOnline';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
-import { GIG_PAID_CHANGED, setGigPaid, setRestPaid, setSaidPaid } from '@/lib/services/gigPayment';
+import { GIG_PAID_CHANGED, MONEY_OWED, owedCount, setGigPaid, setRestPaid, setSaidPaid } from '@/lib/services/gigPayment';
 
 /** Home, Money, the payouts it unlocks and the gig itself read the client's payment again. */
 export const tellPaidChanged = () => {
   window.dispatchEvent(new Event(PAYOUTS_CHANGED));
   window.dispatchEvent(new Event(GIG_PAID_CHANGED));
 };
+
+const onOwed = (tell: () => void) => {
+  window.addEventListener(MONEY_OWED, tell);
+  // Each account counts its own.
+  const off = onDeviceAccountChange(tell);
+  return () => {
+    window.removeEventListener(MONEY_OWED, tell);
+    off();
+  };
+};
+/** What an admin said of a client's money and waits on this device for a signal. */
+export const useOwedCount = (): number => useSyncExternalStore(onOwed, owedCount, () => 0);
 
 /**
  * "Mark as paid" for a gig with no final balance to close, the same from the gig, Money and the

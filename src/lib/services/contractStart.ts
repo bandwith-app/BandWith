@@ -3,6 +3,7 @@
  * cancellation) is read here for every gig at once, so the picker can say which gigs have one.
  */
 import { quoteContractTerms, type QuoteTerms } from '@/lib/contractForm';
+import { depositToCount } from '@/lib/paidAmount';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { acceptedView, readAcceptedVersions } from '@/lib/services/acceptedVersion';
 import type { ClientVersion } from '@/lib/services/quoteVersion';
@@ -38,7 +39,9 @@ export async function quoteTermsByGig(bandId: string): Promise<Record<string, Qu
     const { data: rows } = await getEventPrivate([...byGig.keys()]);
     for (const row of rows) {
       const p = row.private;
-      if (p?.deposit_paid === true && Number(p.deposit_amount) > 0) recorded[row.event_id] = Number(p.deposit_amount);
+      // What came in of it, when an admin said less.
+      const came = p?.deposit_paid === true ? depositToCount(Number(p.deposit_amount), p) : 0;
+      if (came > 0) recorded[row.event_id] = came;
     }
   } catch {
     /* the quotes' own deposits */
