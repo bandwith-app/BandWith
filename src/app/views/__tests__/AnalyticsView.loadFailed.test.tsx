@@ -124,7 +124,7 @@ describe('179: numbers that did not load are not zero', () => {
     const alert = await alertWith('Couldn’t load the money overview');
     expect(screen.queryByTestId('money-overview')).toBeNull();
     expect(screen.queryByTestId('money-owing')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Ask for the balance' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Request balance' })).toBeNull();
     // Not "Total revenue" in its place, as if nothing had happened.
     expect(screen.queryByText('Total revenue')).toBeNull();
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));

@@ -5,6 +5,7 @@
  * The caller puts `body` and `actions` in its sheet, or in the pane beside the list.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { Check, Loader2, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { IconButton } from '@/app/components/bw/Screen';
@@ -473,9 +474,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
       {!filledIn && (saving || (added.length > 0 && waiting.length === 0)) ? (
         <PillButton onClick={onDone} loading={saving}>{t('Done')}</PillButton>
       ) : (
-        <PillButton className={PILL_WRAPS} data-keep-keyboard="" onClick={() => void add()} disabled={!ready && (saving || waiting.length === 0)}>
-          {count > 1 ? t('Add {count} items', { count }) : t('Add')}
-        </PillButton>
+        <BottomAction words={t('Add')} about={count > 1 ? t('{count} items', { count }) : null} spoken={count > 1 ? t('Add {count} items', { count }) : undefined} className={PILL_WRAPS} data-keep-keyboard="" onClick={() => void add()} disabled={!ready && (saving || waiting.length === 0)} />
       )}
     </div>
   );

@@ -495,7 +495,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
             {!searchQuery && canEdit && (
               <div className="flex flex-wrap justify-center gap-2">
                 <PillButton size="md" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={openCreate}>
-                  {t('New to-do list')}
+                  {t('New list')}
                 </PillButton>
                 <PillButton
                   size="md"
@@ -564,7 +564,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
         {adds && (
           <div className="bw-sticky-cta sticky bottom-0 z-20 mt-auto -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={openCreate}>
-              {t('New to-do list')}
+              {t('New list')}
             </PillButton>
           </div>
         )}
@@ -585,8 +585,8 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
           canEdit && selectedTemplate ? (
             <div className="flex flex-col gap-2">
               {copyError && <FormError>{copyError}</FormError>}
-              <PillButton icon={<CheckSquare className="w-[18px] h-[18px]" />} onClick={handleUseTemplate}>
-                {t('Use on a gig')}
+              <PillButton spoken={t('Use on a gig')} icon={<CheckSquare className="w-[18px] h-[18px]" />} onClick={handleUseTemplate}>
+                {t('Choose gig')}
               </PillButton>
               {selectedTemplate.is_default && (
                 <PillButton
@@ -760,18 +760,18 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                 <SaveStatus save={persist} />
                 {!refused &&
                   (saved && !formDirty ? (
-                    <PillButton
+                    <PillButton spoken={t('Use on a gig')}
                       icon={<CheckSquare className="w-[18px] h-[18px]" />}
                       onClick={() => {
                         closeFormNow();
                         setUsingTemplate(saved);
                       }}
                     >
-                      {t('Use on a gig')}
+                      {t('Choose gig')}
                     </PillButton>
                   ) : (
-                    <PillButton onClick={handleSaveTemplate} loading={saving} idle={!!editingId && !formDirty && !persist.unsettled}>
-                      {editingId ? t('Save changes') : t('Save list')}
+                    <PillButton spoken={editingId ? t('Save changes') : undefined} onClick={handleSaveTemplate} loading={saving} idle={!!editingId && !formDirty && !persist.unsettled}>
+                      {editingId ? t('Save') : t('Save list')}
                     </PillButton>
                   ))}
               </div>

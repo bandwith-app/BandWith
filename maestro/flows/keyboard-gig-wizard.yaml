@@ -18,6 +18,16 @@ tags: [ios, android, keyboard]
 - tapOn: "(?i)new gig.*"
 # The client is asked on the first screen everywhere: phones' step "What"
 # (Dec 20) and the one-page composer of tablets.
+# One page (2.0): the client is a closed row under the day, the place and the band.
+- scrollUntilVisible:
+    element: "(?i)client( |$).*"
+    centerElement: true
+    timeout: 60000
+- tapOn: "(?i)client( |$).*"
+- scrollUntilVisible:
+    element: "e.g. Sarah Miller or Brooklyn Bowl"
+    centerElement: true
+    timeout: 30000
 - extendedWaitUntil:
     visible: "e.g. Sarah Miller or Brooklyn Bowl"
     timeout: 10000

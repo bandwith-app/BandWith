@@ -114,6 +114,36 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(deck()!.querySelector('[data-v2-now-next] [aria-label^="Now:"]')).toHaveAttribute('aria-label', `Now: ${lit}`);
   });
 
+  it('the next song opens at its top, not where the one before was left', () => {
+    tabletop();
+    const ui = (index: number) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={{ ...controls(null), index }} onClose={vi.fn()} />;
+    const { rerender } = render(ui(0));
+    const up = display()!;
+    up.scrollTo = (({ top }: { top: number }) => { up.scrollTop = top; }) as typeof up.scrollTo;
+    up.scrollTop = 1467;
+    // The same song drawn again stays where it is read.
+    rerender(ui(0));
+    expect(display()!.scrollTop).toBe(1467);
+    rerender(ui(1));
+    expect(display()).toBe(up);
+    expect(display()!.scrollTop).toBe(0);
+  });
+
+  it('a finger sideways on the upright half is the next song, as on every other screen', () => {
+    tabletop();
+    const live = controls(null);
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live} onClose={vi.fn()} />);
+    const words = display()!.querySelector('[data-v2-laptop-song]')!;
+    const touch = (type: string, x: number) => {
+      const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 200 });
+      Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'touch' } });
+      act(() => void words.dispatchEvent(e));
+    };
+    touch('pointerdown', 400);
+    touch('pointerup', 200);
+    expect(vi.mocked(live.select).mock.calls.length + vi.mocked(live.go).mock.calls.length).toBe(1);
+  });
+
   it('the big chords are in the key of the words above, when the setlist moves the key', () => {
     tabletop();
     const inD = [{ ...songs[0], key: 'D', ownKey: 'C' }, songs[1]];

@@ -104,8 +104,8 @@ export const DraftPreviewSheet: React.FC<{
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2">
-            <PillButton icon={<Pencil className="w-4 h-4" />} onClick={() => d && onContinue(d)}>
-              {tr('Continue editing')}
+            <PillButton spoken={tr('Continue editing')} icon={<Pencil className="w-4 h-4" />} onClick={() => d && onContinue(d)}>
+              {tr('Continue')}
             </PillButton>
             {/* Part U · U1.8: Delete is a quiet action; the red is for the confirm step. */}
             <PillButton

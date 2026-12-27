@@ -1,0 +1,58 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { handedLabels, mainButtons } from '@/test/mainButtons';
+import { loadAllDictionaries, TRANSLATED } from '@/test/dictionaries';
+
+/**
+ * 2.0: the main button of a page or a sheet is one or two large words, the verb a person would say. What it is
+ * about goes in the line above it (BottomAction `about`), the whole sentence to screen readers (`spoken`).
+ * A long one here: shorten it, or add it to KEPT with why it can't be.
+ */
+const LONGEST = 22;
+
+const KEPT: Record<string, string> = {
+  'Delete anyway': 'deletes: the words say what',
+  'Delete for everyone': 'deletes: the words say for whom',
+  'End residency': 'can’t be undone: the words say what ends',
+  'Revert to quote': 'takes the gig off the musicians’ calendars: the words say what it becomes',
+  'Stop and leave': 'stops the whole band: the words say both',
+  'Mark as signed': 'says the same as "Mark as sent" and "Mark as paid"',
+  'Mark all as sent': 'for every musician, beside each one’s own "Mark as sent"',
+  'Take the lead': 'the name of the thing, the same everywhere in Live',
+  'Yes, still to collect': 'one of two answers about money: each says itself in full',
+  'Only this date': 'one of the answers to "which dates?"',
+  'I can make it': 'an answer, as a person says it',
+  'Save draft': 'two words; French has no shorter one',
+  'New rider': 'two words; a rider is a "fiche technique" in French',
+};
+
+/** Files somebody else is changing now: theirs to shorten. */
+const LATER = ['band/DeputiesSection.tsx'];
+
+const SOURCES = import.meta.glob<string>(['/src/app/**/*.tsx', '!/src/app/**/__tests__/**'], { query: '?raw', import: 'default', eager: true });
+
+describe('the main buttons are one or two words, in six languages', () => {
+  let words: Awaited<ReturnType<typeof loadAllDictionaries>>;
+  beforeAll(async () => {
+    words = await loadAllDictionaries();
+  });
+
+  it('none is a sentence, has a name in it, or is long in another language', () => {
+    const long: string[] = [];
+    for (const [file, source] of Object.entries(SOURCES)) {
+      if (LATER.some((f) => file.endsWith(f))) continue;
+      for (const { line, labels } of [...mainButtons(source), ...handedLabels(source)])
+        for (const key of labels) {
+          const en = key.split('|')[0];
+          if (en in KEPT) continue;
+          const over = TRANSLATED.map((l) => words[l][key] ?? words[l][en] ?? '').filter((w) => w.length > LONGEST);
+          if (en.includes('{') || (en.split(/\s+/).length > 2 && en.length > 12) || over.length) long.push(`${file}:${line} "${en}" ${over.join(' / ')}`);
+        }
+    }
+    expect(long).toEqual([]);
+  });
+
+  it('every one kept long is still a button', () => {
+    const all = new Set(Object.values(SOURCES).flatMap((s) => [...mainButtons(s), ...handedLabels(s)].flatMap((b) => b.labels.map((k) => k.split('|')[0]))));
+    expect(Object.keys(KEPT).filter((k) => !all.has(k))).toEqual([]);
+  });
+});

@@ -588,7 +588,7 @@ const gigs: AreaText = {
           items: [
             "Devi ancora rispondere? Una barra fissa in basso chiede **Ci sei?** con **Ci sono** e **Non posso** ([[answer-a-gig-invitation]]).",
             "Prima del gig, gli admin: **Vedi cosa manca** elenca cosa manca ancora, ogni cosa con la sua strada ([[show-readiness]]). Se non manca niente, il pulsante non c’è.",
-            "Prima del gig, i membri: le cose da fare assegnate a te, oppure **Ripassa i brani**.",
+            "Prima del gig, i membri: le cose da fare assegnate a te, oppure **Vedi i brani**.",
             "Il giorno stesso: **Apri Live**. La pagina comincia con il prossimo orario, **Indicazioni** e, in una riga, cosa manca ancora.",
             "Dopo, per gli admin: **Segna come inviato** finché ci sono musicisti da pagare, quando il cliente ha pagato. Prima, il pulsante dice **Soldi**, con **Il cliente** · **Non ancora pagato** ([[fee-and-payouts-on-a-gig]]).",
           ],
@@ -650,7 +650,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Toccando una riga si apre il suo posto: la formazione, la scaletta (anche dalla riga dei testi), il rider o **Contratti & doc**. **Ancora nessun contratto** apre un nuovo contratto già compilato per questo gig: titolo, evento, cliente, email e data. Leggilo e tocca **Invia**. Indietro riporta al gig." },
-            { role: "member", text: "Non vede questo elenco: quello che manca lì tocca agli admin. Il pulsante in fondo al gig mostra le cose da fare del membro, oppure **Ripassa i brani**." },
+            { role: "member", text: "Non vede questo elenco: quello che manca lì tocca agli admin. Il pulsante in fondo al gig mostra le cose da fare del membro, oppure **Vedi i brani**." },
           ],
         },
         { type: "p", text: "La preparazione compare solo dopo che formazione e scaletta sono state caricate, così non mostra mai per errore “nessuna scaletta”." },

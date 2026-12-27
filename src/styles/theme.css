@@ -61,6 +61,7 @@
   --sheet-destructive: #FF8080; /* 8.4:1 on --sheet (the light red, #C41414, was 3.3:1) */
   --muted: #D3D1CE;
   --muted-fg: #5A5958; /* 4.59:1 on --muted (was #5C5B5A, 4.45:1) */
+  --explain-fg: #454443; /* the lines that explain (bw-body-sm) */
 
   /* ── Brand accent — Signal Lime ── */
   --primary: #D5FB46;
@@ -147,6 +148,7 @@
   --sheet-destructive: #FF8080;
   --muted: #434343;
   --muted-fg: #ADADAD;
+  --explain-fg: #D0D0D0;
 
   --primary: #D5FB46;
   --primary-fg: #000000;

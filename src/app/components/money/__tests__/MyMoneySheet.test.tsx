@@ -175,7 +175,7 @@ describe('My money', () => {
   it('downloads their own statement for the year shown', async () => {
     render(<MyMoneySheet {...props} />);
     await screen.findByText('Summer Fest Opening');
-    fireEvent.click(screen.getByRole('button', { name: 'Download statement' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download PDF: Download statement' }));
     await waitFor(() => expect(shareFile).toHaveBeenCalled());
     expect(buildStatementPdfReady).toHaveBeenCalledWith(expect.objectContaining({ bandName: 'Velvet Static', musician: 'Marta C.', from: '2026-01-01', to: '2026-12-31', rows, today: '2026-12-01' }));
     expect(shareFile.mock.calls[0][1]).toBe('Statement_Marta_C_2026.pdf');
@@ -204,7 +204,7 @@ describe('My money', () => {
     getMemberStatement.mockResolvedValueOnce({ data: [], error: new Error('offline') });
     render(<MyMoneySheet {...props} />);
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Download statement' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Download PDF: Download statement' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -405,7 +405,7 @@ describe('My money: one lime button', () => {
     getMemberStatement.mockResolvedValue({ data: [{ ...sent('a', 'Pier 17 Loft'), receivedAt: '2026-10-06T10:00:00Z' }], error: null });
     render(<MyMoneySheet {...props} />);
     await screen.findByText('Pier 17 Loft');
-    expect(lime()).toEqual(['Download statement']);
+    expect(lime()).toEqual(['Download PDF']);
   });
 
   it('still owed, nothing to confirm: the reminder to the admins, until it is sent', async () => {

@@ -479,7 +479,7 @@ const business: AreaModule = {
           title: 'From the calendar',
           items: [
             'Open the quote event on its day.',
-            'Tap **CONFIRM AS GIG**. You can tap **UNDO** on the "Quote confirmed as Gig!" message for 8 seconds.',
+            'Tap **Confirm gig**. You can tap **UNDO** on the "Quote confirmed as Gig!" message for 8 seconds.',
           ],
         },
         { type: 'p', text: 'The tentative event becomes a confirmed gig. If the quote had no event (an old quote), a new confirmed gig is created with the date, venue, client and total, and the quote\'s musicians become its lineup with their fees. The creator is confirmed; the others are asked to RSVP.' },
@@ -504,7 +504,7 @@ const business: AreaModule = {
       related: ['invoice-and-receipt', 'quote-to-gig', 'client-quote-page', 'branding-and-payment', 'money-overview', 'what-members-see-of-money'],
       body: [
         { type: 'steps', title: 'Send the balance', items: [
-          'Open the gig made from the accepted quote and tap **FINAL BALANCE** on the fee card (or, on the accepted quote, **Ask for the balance** or **Open** on the balance row).',
+          'Open the gig made from the accepted quote and tap **FINAL BALANCE** on the fee card (or, on the accepted quote, **Request balance** or **Open** on the balance row).',
           'Check the amount: the accepted total, minus the deposit received, minus **Other payments received**. If the gig fee differs from the quote, tap **Use the gig fee** or **Use the quote total**.',
           'Pick the due date: **On the gig day**, **7 days after**, **14 days after** or **Pick a date**.',
           'Choose the ways to pay: **Bank transfer**, **Card · Stripe link** and **Cash**, with an optional note.',
@@ -1086,7 +1086,7 @@ const business: AreaModule = {
           type: 'table',
           head: ['Part of the page', 'What it shows'],
           rows: [
-            ['**Clients owe you**', 'Who still owes the band, late ones first, with **Ask for the balance** or **Remind**. A gig with no quote has **Mark as paid**. A tap on the row opens the gig. See [[money-overview]].'],
+            ['**Clients owe you**', 'Who still owes the band, late ones first, with **Request balance** or **Remind**. A gig with no quote has **Mark as paid**. A tap on the row opens the gig. See [[money-overview]].'],
             ['**You owe musicians**', 'One line for each gig that is over and still owes musicians. A tap shows who is owed what; **Mark as sent** records the payment, once the client has paid. See [[payouts-due]].'],
             ['**My money**', 'Your own fees with this band. See [[my-money]].'],
             ['**This year · 2026**', 'Six numbers: **Booked** (the same as on Home), **Collected**, **To collect**, **Musicians**, **Expenses** and **Expected profit**. Below them, how many events the band has and the change from the previous period. See [[money-overview]].'],
@@ -1159,7 +1159,7 @@ const business: AreaModule = {
           items: [
             '**Clients owe you** is the first list of the page. A client is late, with the number of days, only after a due date you sent them. Without one, a gig already played says **Still to collect**, one ahead **Coming up**.',
             'Each line has the client, the gig, the invoice number when there is one, and the due date or the day of the gig. A tap on it opens the gig.',
-            'On a gig made from an accepted quote, tap **Ask for the balance**, or **Remind** when you already asked. The final balance sheet opens ([[final-balance]]). On a gig with no quote, **Remind** opens a ready message to send yourself, and **Mark as paid** closes it when the money has arrived.',
+            'On a gig made from an accepted quote, tap **Request balance**, or **Remind** when you already asked. The final balance sheet opens ([[final-balance]]). On a gig with no quote, **Remind** opens a ready message to send yourself, and **Mark as paid** closes it when the money has arrived.',
             'Nothing is ever sent by itself. A message you send yourself is not recorded by BandWith.',
           ],
         },
@@ -1427,7 +1427,7 @@ const business: AreaModule = {
     { q: 'Can members see a quote or its total?', a: 'No. Quotes are admin-only in the app and in the database. While a gig is still a quote, members only get a card asking them to keep the date free, with the day, the time and the place.', roles: ['admin', 'member'] },
     { q: 'Does the client need an account to accept?', a: 'No. The personal link opens a web page where they type their name, tick the box and tap Accept the quote.', roles: ['admin'] },
     { q: 'Is an accepted quote a signed contract?', a: 'No. It records the name, date and version the client accepted. For a signature, prepare a contract from the accepted quote.', roles: ['admin'] },
-    { q: 'The client accepted. Why is the gig not on the calendar yet?', a: 'A yes on the client page does not confirm the gig by itself. Open the quote and tap Create gig from quote, or tap CONFIRM AS GIG on the quote event.', roles: ['admin'] },
+    { q: 'The client accepted. Why is the gig not on the calendar yet?', a: 'A yes on the client page does not confirm the gig by itself. Open the quote and tap Create gig from quote, or tap Confirm gig on the quote event.', roles: ['admin'] },
     { q: 'I changed a quote after sending it. Does the client see the change?', a: 'Yes, their page shows the new version with "Updated on". After you save, Send the update opens: tap Email the update to let them know.', roles: ['admin'] },
     { q: 'Can I send the quote in Italian while my app is in English?', a: 'Yes. Pick IT under Client language on the share screen. It is remembered for that client on this device.', roles: ['admin'] },
     { q: 'Why does Booked on Home differ from Money in?', a: 'Booked adds up the fees of this year’s confirmed gigs, paid or not. Money in, in Money flow and in Analytics, is what has already arrived this year.', roles: ['admin'] },

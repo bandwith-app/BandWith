@@ -95,7 +95,7 @@ describe('New rehearsal: the one song picker', () => {
     expect(within(row).getByText('In set')).toBeTruthy();
     // Unticking a picked song takes it out of the rehearsal.
     fireEvent.click(row);
-    fireEvent.click(within(picker()).getByRole('button', { name: 'Update setlist' }));
+    fireEvent.click(within(picker()).getByRole('button', { name: 'Save: Update setlist' }));
     await waitFor(() => expect(screen.queryByText('Brooklyn Lights')).toBeNull());
     expect(screen.getByText('Harbor Fog')).toBeTruthy();
   });

@@ -88,11 +88,11 @@ describe('A possible gig on its own page', () => {
     render(<EventDetail {...base} isAdmin event={possible()} userResponse="pending" />);
     expect(within(screen.getByTestId('ed-answer-bar')).getByRole('button', { name: "I'm free" })).toBeTruthy();
     expect(lime()).toEqual(["I'm free"]);
-    expect(screen.getByRole('button', { name: 'CONFIRM AS GIG' }).getAttribute('data-variant')).toBe('outline');
+    expect(screen.getByRole('button', { name: 'Confirm gig' }).getAttribute('data-variant')).toBe('outline');
   });
 
   it('once I answered, Confirm is the lime one', () => {
     render(<EventDetail {...base} isAdmin event={possible()} userResponse="accepted" />);
-    expect(lime()).toEqual(['CONFIRM AS GIG']);
+    expect(lime()).toEqual(['Confirm gig']);
   });
 });

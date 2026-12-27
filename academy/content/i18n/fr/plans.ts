@@ -145,7 +145,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "steps",
         items: [
           "Ouvre **Groupe › Formule**.",
-          "Sous **Essaie Pro gratuitement pendant … jours**, touche **Démarrer l’essai**. Le groupe passe aussitôt en Pro.",
+          "Sous **Essaie Pro gratuitement pendant … jours**, touche **Essayer Pro**. Le groupe passe aussitôt en Pro.",
         ],
       },
       { type: "p", text: "Une feuille de limite propose aussi l’essai : touche-y **Essaie Pro gratuitement pendant … jours**." },

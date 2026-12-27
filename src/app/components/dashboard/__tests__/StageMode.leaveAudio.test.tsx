@@ -111,8 +111,8 @@ describe('241 · leaving Live while the audio plays to the mixer asks first', { 
     expect(onClose).not.toHaveBeenCalled();
     // Stay in Live is the first (primary) button; Stop and exit comes second.
     const buttons = within(sheet!).getAllByRole('button').map((b) => b.textContent?.trim());
-    expect(buttons.indexOf('Stay in Live')).toBeGreaterThanOrEqual(0);
-    expect(buttons.indexOf('Stay in Live')).toBeLessThan(buttons.indexOf('Stop and exit'));
+    expect(buttons.indexOf('Stay')).toBeGreaterThanOrEqual(0);
+    expect(buttons.indexOf('Stay')).toBeLessThan(buttons.indexOf('Stop and exit'));
     fireEvent.click(within(sheet!).getByRole('button', { name: 'Stay in Live' }));
     await waitFor(() => expect(ask()).toBeNull());
     expect(onClose).not.toHaveBeenCalled();

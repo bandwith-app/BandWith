@@ -234,7 +234,7 @@ test('to-do lists: with the phone\'s text at 200% every word is whole @smoke', a
   await app.settle();
   expect.soft(await cutText(app.page.locator('[data-todos]').filter({ visible: true }).last()), 'one list').toEqual([]);
   await shot(app, 'todo-list-large-text');
-  await app.button('Use on a gig', { exact: true }).filter({ visible: true }).last().click();
+  await app.button('Use on a gig').filter({ visible: true }).last().click();
   await app.settle();
   expect.soft(await cutText(sheetTitled(app, app.t('Add to…'))), 'where it is used').toEqual([]);
   await shot(app, 'todo-list-use-large-text');
@@ -302,7 +302,7 @@ test('238: a list opens to be changed: words, order, who does it each time @smok
   await app.page.getByRole('heading', { name: 'Corporate event prep', exact: true }).click();
   await app.settle();
   await expect(app.page.getByRole('textbox', { name: app.t('List name') })).toHaveValue('Corporate event prep');
-  await expect(app.page.getByRole('button', { name: app.t('Use on a gig'), exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(app.page.getByRole('button', { name: app.t('Use on a gig') }).filter({ visible: true })).toBeVisible();
   const arrow = (title: string) => app.page.getByRole('button', { name: app.t('Who and when: {title}', { title }) });
   await arrow('Collect invoice details').click();
   const words = app.page.getByRole('textbox', { name: app.t('To-do'), exact: true });
@@ -341,7 +341,7 @@ test('239: Required stays on the gig, at the top until done @smoke', async ({ ap
 test('239: a list goes on a gig from its page: Required and who come along, Undo takes them out @smoke', async ({ app }) => {
   await openHubPage(app, 'To-do lists');
   await app.page.getByRole('heading', { name: 'Before every rehearsal', exact: true }).click();
-  await sheetTitled(app, 'Before every rehearsal').getByRole('button', { name: app.t('Use on a gig'), exact: true }).click();
+  await sheetTitled(app, 'Before every rehearsal').getByRole('button', { name: app.t('Use on a gig') }).click();
   const addTo = app.page.getByRole('dialog').filter({ hasText: app.t('Add to…') }).last();
   await app.check('a list: add to…');
   await shot(app, '239-add-to');

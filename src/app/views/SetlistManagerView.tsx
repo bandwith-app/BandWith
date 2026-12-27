@@ -3245,14 +3245,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         </div>
                       </div>
                     ) : (
-                    <PillButton
+                    <PillButton spoken={t('Save setlist')}
                       onClick={handleSaveSetlist}
                       loading={setlistEditorSaving}
                       idle={!editorDirty}
                       disabled={!editingSetlistName.trim() || editorLoadFailed || setlistEditorSaving || editorLoadedId !== editingSetlistId}
                       icon={<Save className="w-[18px] h-[18px]" />}
                     >
-                      {t('Save setlist')}
+                      {t('Save')}
                     </PillButton>
                     )}
                   </div>

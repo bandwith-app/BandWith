@@ -44,7 +44,7 @@ const quote = {
 const markReceived = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Mark deposit received' }));
   await screen.findByText('Amount received');
-  const buttons = screen.getAllByRole('button', { name: 'Mark deposit received' });
+  const buttons = screen.getAllByRole('button', { name: /Mark deposit received$/ });
   fireEvent.click(buttons[buttons.length - 1]);
 };
 const LINEUP = 'Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.';

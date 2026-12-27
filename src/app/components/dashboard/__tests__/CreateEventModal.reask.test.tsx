@@ -108,7 +108,7 @@ describe('editing a gig with no start time', () => {
   it('saved as it is: still no start time', async () => {
     const onCreate = vi.fn(async () => true);
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={timeless as never} currentUserId="me" />);
-    fireEvent.click(screen.getByText('Save changes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as { details: { time: string; startTime: string } };
     expect(sent.details.time).toBe('');
@@ -130,7 +130,7 @@ describe('editing a gig with no end time', () => {
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={open_ended as never} currentUserId="me" />);
     fireEvent.click(screen.getByText('Date, time & venue'));
     expect((screen.getAllByTestId('cem-end-time')[0] as HTMLInputElement).value).toBe('');
-    fireEvent.click(screen.getByText('Save changes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as { details: { endTime: string } };
     expect(sent.details.endTime).toBe('');

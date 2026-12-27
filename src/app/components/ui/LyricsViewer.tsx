@@ -89,14 +89,15 @@ const Inline: React.FC<{ text: string; inks?: LineInks; from?: WordAt }> = ({ te
     <>
       {parseInline(text).map((part, k) => {
         const cls = part.bold ? 'font-bold' : part.italic ? 'italic' : undefined;
-        if (!inks?.words.size) return <span key={k} className={cls}>{part.text}</span>;
+        if (!inks?.words.size && !inks?.changed) return <span key={k} className={cls}>{part.text}</span>;
         const { pieces, to } = inWords(part.text, at);
         at = to;
         return (
           <span key={k} className={cls}>
             {pieces.map((p, i) => {
               const ink = inks.words.get(p.word);
-              return ink ? <span key={i} data-ink={ink} className="bw-ink" style={{ ['--ink' as string]: inkVar(ink) }}>{p.text}</span> : <React.Fragment key={i}>{p.text}</React.Fragment>;
+              const drawn = ink ? <span key={i} data-ink={ink} className="bw-ink" style={{ ['--ink' as string]: inkVar(ink) }}>{p.text}</span> : <React.Fragment key={i}>{p.text}</React.Fragment>;
+              return inks.changed?.words.has(p.word) ? <span key={i} data-changed="word">{drawn}</span> : drawn;
             })}
           </span>
         );
@@ -110,6 +111,10 @@ const lyricWords = (text: string): string => {
   const segments = splitChords(text);
   return segments ? segments.map((s) => s.text).join('').replace(/\s{2,}/g, ' ') : text;
 };
+
+/** What another version of the song doesn't have, by line as it is drawn ("section:line"): SongDiff marks it. */
+export const ChangedLines = React.createContext<Map<string, NonNullable<LineInks['changed']>> | undefined>(undefined);
+const ChangedChord: React.FC<{ on?: boolean; children: React.ReactNode }> = ({ on, children }) => (on ? <span data-changed="chord">{children}</span> : <>{children}</>);
 
 /**
  * Text with ChordPro-style chords (`[Am]words`): each chord sits above the
@@ -147,7 +152,7 @@ const ChordedText: React.FC<{ text: string; hideChords?: boolean; chordBase?: nu
             {/* Text first in the DOM: the box's baseline is the lyric's, the chord shows above it. */}
             {/* An inline-block's baseline is its last line: the word stays on the line, the chord sits above it. */}
             <span className="inline-block align-baseline" data-chord={index} style={ink && { ['--chord-ink' as string]: inkVar(ink) }}>
-              <span {...tap} className={cn('bw-chord block text-[0.62em] font-bold leading-[var(--bw-chord-line,1.3)] pr-[0.35em] whitespace-nowrap', tap.className)}><ChordToken token={chord} /></span>
+              <span {...tap} className={cn('bw-chord block text-[0.62em] font-bold leading-[var(--bw-chord-line,1.3)] pr-[0.35em] whitespace-nowrap', tap.className)}><ChangedChord on={inks?.changed?.chords.has(index)}><ChordToken token={chord} /></ChangedChord></span>
               <span className="bw-chord-word block whitespace-pre">{first}</span>
             </span>
             {/* A chord on a space already holds one: no double gap. */}
@@ -165,7 +170,7 @@ const ChordedText: React.FC<{ text: string; hideChords?: boolean; chordBase?: nu
  * gap between bars, "x2" a small note at the end. Each chord keeps its
  * data-chord index and .bw-chord box, so Live v2 lights it on the beat.
  */
-const ChordRow: React.FC<{ parts: ChordRowPart[] }> = ({ parts }) => {
+const ChordRow: React.FC<{ parts: ChordRowPart[]; inks?: LineInks }> = ({ parts, inks }) => {
   const { semitones, flats } = useTranspose();
   const tapOn = useChordTap();
   let nth = 0;
@@ -179,7 +184,7 @@ const ChordRow: React.FC<{ parts: ChordRowPart[] }> = ({ parts }) => {
           return (
             <span key={k} data-chord={index} className="inline-flex">
               <span {...tap} className={cn('bw-chord whitespace-nowrap', tap.className)}>
-                <ChordToken token={chord} />
+                <ChangedChord on={inks?.changed?.chords.has(index)}><ChordToken token={chord} /></ChangedChord>
               </span>
             </span>
           );
@@ -222,7 +227,7 @@ const LyricsLine: React.FC<{
   if (row) {
     return (
       <p data-line={at} data-chord-row="" className={cn('font-medium', !plain && voice !== 'mixed' && voiceClass(voice))}>
-        <ChordRow parts={row} />
+        <ChordRow parts={row} inks={inks} />
       </p>
     );
   }
@@ -340,6 +345,11 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   // An admin still reaches "Who sings what" on a song with neither (review H3), under the words:
   // above them it pushed the lines under the pinned buttons of a short screen. Not in Live.
   const colors = useBandInks(lyrics ?? '');
+  const changed = React.useContext(ChangedLines);
+  const inksOf = (at: string): LineInks | undefined => {
+    const [inks, marked] = [colors.lines?.get(at), changed?.get(at)];
+    return marked ? { words: inks?.words ?? new Map(), chords: inks?.chords ?? new Map(), changed: marked } : inks;
+  };
   const assignBelow = assign && !legendOnTop && showLegend && !!voiceAssignment?.onAssign && !voiceAssignment.live;
   return (
     <div data-inked={colors.any || undefined} className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={whole ? { ...inkStyle(colors.inks), position: 'relative', fontSize: size, lineHeight: `${Math.round(size * 1.45)}px`, ['--bw-chord-line' as string]: `${Math.round(size * 0.62 * 1.3)}px` } : { ...inkStyle(colors.inks), position: 'relative', fontSize: size, lineHeight: 1.45 }}>
@@ -356,12 +366,12 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
                 refs?.get(`${i}:${j}`) ? (
                   <React.Fragment key={j}>
                     <PickableLine refLine={refs.get(`${i}:${j}`)!} sectionName={s.name}>
-                      <SungLine line={line} hideChords={hideChords} mine={mine} plain={!voicesOn} at={`${i}:${j}`} whoOf={whoOf} dimmedOf={dimmedOf} inks={colors.lines?.get(`${i}:${j}`)} />
+                      <SungLine line={line} hideChords={hideChords} mine={mine} plain={!voicesOn} at={`${i}:${j}`} whoOf={whoOf} dimmedOf={dimmedOf} inks={inksOf(`${i}:${j}`)} />
                     </PickableLine>
                     <LineNotes id={`${i}:${j}`} line={line} />
                   </React.Fragment>
                 ) : (
-                  <SungLine key={j} line={line} hideChords={hideChords} mine={mine} plain={!voicesOn} at={`${i}:${j}`} whoOf={whoOf} dimmedOf={dimmedOf} inks={colors.lines?.get(`${i}:${j}`)} />
+                  <SungLine key={j} line={line} hideChords={hideChords} mine={mine} plain={!voicesOn} at={`${i}:${j}`} whoOf={whoOf} dimmedOf={dimmedOf} inks={inksOf(`${i}:${j}`)} />
                 )
               ) : (
                 <span key={j} className="block h-[0.8em]" aria-hidden />

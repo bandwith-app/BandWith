@@ -1,6 +1,7 @@
 import { askWhenOpen } from '@/lib/askAboutChange';
 import { useTravelCheck } from '@/lib/quoteTravelCheck';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useWayBack } from '@/app/hooks/useAfterClose';
 import { measureToastClear, useToastClear } from '@/app/hooks/useToastClear';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
@@ -404,6 +405,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           railChrome ? 'bg-accent-quote' : 'bg-background',
         )}
       >
+        <AboveButtonHome>
         {/* ═══ HERO (quote colour) ═══ */}
         {/* Back and More stay in reach while the page scrolls under them, as on the gig's page. */}
         <div ref={topBarRef} className="bw-quote-top sticky top-0 z-20 shrink-0 w-full bg-accent-quote text-accent-quote-foreground" data-testid="quote-top-bar">
@@ -544,6 +546,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 {parts}
               </>
             )}
+            {/* With large text what the next step is about, its button alone at the bottom. */}
+            <AboveButtonSlot className="" />
           </div>
         </div>
 
@@ -556,6 +560,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           className="bw-ed-primary-bar bw-quote-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 flex flex-col items-center gap-2 empty:hidden [&>*]:w-full [&>*]:max-w-[640px]"
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
         />
+        </AboveButtonHome>
       </motion.div>
 
       <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} overline={displayTitle} zIndex={130} actions={options}>

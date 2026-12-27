@@ -2965,7 +2965,7 @@
  "Your turn · {n}": "Tocca a te · {n}",
  "Your turn": "Tocca a te",
  "Still to collect": "Ancora da incassare",
- "Ask for the balance": "Chiedi il saldo",
+ "Request balance": "Chiedi il saldo",
  "The client · Not paid yet": "Il cliente · Non ancora pagato",
  "The client hasn’t paid yet. Mark the payment, then pay the band.": "Il cliente non ha ancora pagato. Segna il pagamento, poi paga la band.",
  "Pay": "Paga",

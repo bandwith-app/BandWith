@@ -40,7 +40,7 @@ describe('propose rehearsal: leaving (107)', () => {
     fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'Tighten the wedding set' } });
     svc.create.mockResolvedValue({ data: { id: 'p1' }, error: null });
     await act(async () => {
-      fireEvent.click(within(sheet).getByRole('button', { name: 'Submit to admin' }));
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Send: Submit to admin' }));
     });
     expect(svc.create).toHaveBeenCalledTimes(1);
   });
@@ -76,7 +76,7 @@ describe('propose rehearsal: sending (272, 316)', () => {
     const { onClose, toast } = await open();
     fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'Tighten the wedding set' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Submit to admin' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Send: Submit to admin' }));
     });
     expect(toast).not.toHaveBeenCalled();
     const alert = screen.getByRole('alert');
@@ -94,7 +94,7 @@ describe('propose rehearsal: sending (272, 316)', () => {
     await open();
     fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'Tighten the wedding set' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Submit to admin' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Send: Submit to admin' }));
     });
     expect(screen.getByRole('alert').textContent).toContain('Failed to submit proposal. Only band admins can do this.');
     expect(screen.queryByText(/row-level/)).toBeNull();
@@ -108,7 +108,7 @@ describe('propose rehearsal: its own save running (Dec 21 review)', () => {
     const { onClose } = await open();
     fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'Tighten the wedding set' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Submit to admin' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Send: Submit to admin' }));
     });
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog', { name: 'Leave without saving?' })).toBeNull();
@@ -128,7 +128,7 @@ describe('propose rehearsal: saved, not told (Dec 21 review)', () => {
     await open({ onSuccess });
     fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'Tighten the wedding set' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Submit to admin' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Send: Submit to admin' }));
     });
     expect(screen.getByRole('alert').textContent).toContain('The admin wasn’t told');
     expect(onSuccess).toHaveBeenCalledTimes(1);

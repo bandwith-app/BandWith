@@ -43,7 +43,7 @@ export const SoloStart: React.FC<SoloWaysProps & {
           <span className="bw-label-sm text-muted-foreground">{t('A gig only you see')}</span>
         </span>
         <PillButton variant="primary" icon={<CalendarPlus className="w-5 h-5" />} onClick={onAddDate}>
-          {t('Add your first date')}
+          {t('Add date')}
         </PillButton>
       </li>
       {onOpenMySongs && <MySongsRow onClick={onOpenMySongs} />}

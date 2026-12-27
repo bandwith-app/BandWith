@@ -264,7 +264,7 @@ export const UnsentChangesSignOut: React.FC = () => {
           </div>
         ) : locked ? (
           <div className="flex flex-col gap-2">
-            <PillButton onClick={() => done('cancel')}>{t('Unlock to send')}</PillButton>
+            <PillButton spoken={t('Unlock to send')} onClick={() => done('cancel')}>{t('Unlock')}</PillButton>
             {/* The wipe would delete what waits: kept as refused instead (AuthContext).
                 What can't be kept that way (a note deleted or ticked, a full list) waits for the unlock. */}
             <PillButton

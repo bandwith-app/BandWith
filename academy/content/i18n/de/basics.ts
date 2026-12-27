@@ -125,7 +125,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Einen alten Link geöffnet oder versehentlich darauf getippt? Tippe auf **Aktuelles Passwort behalten**, dann ändert sich nichts." },
-        { type: "p", text: "Link abgelaufen oder schon benutzt? Manche E-Mail-Apps öffnen Links vor dir und verbrauchen sie damit. Im Web zeigt BandWith **Link abgelaufen**: Tippe auf **Neuen Link senden**. In der App steht es auf dem Anmeldebildschirm: Tippe auf **Passwort vergessen?**. Öffne den neuen Link sofort, im selben Browser, in dem du ihn angefordert hast." },
+        { type: "p", text: "Link abgelaufen oder schon benutzt? Manche E-Mail-Apps öffnen Links vor dir und verbrauchen sie damit. Im Web zeigt BandWith **Link abgelaufen**: Tippe auf **Link senden**. In der App steht es auf dem Anmeldebildschirm: Tippe auf **Passwort vergessen?**. Öffne den neuen Link sofort, im selben Browser, in dem du ihn angefordert hast." },
         { type: "note", tone: "tip", text: "Nach einer Passwortänderung funktioniert die Anmeldung mit Face ID / Fingerabdruck für dieses Konto nicht mehr. Melde dich einmal mit dem neuen Passwort an, um sie wieder einzuschalten." },
         { type: "p", text: "Konten, die sich nur mit Google oder Apple anmelden, haben kein BandWith-Passwort: Das Passwort verwaltest du dann bei Google oder Apple." },
       ],

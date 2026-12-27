@@ -72,7 +72,7 @@ describe('quoteTurn: one state, one next step', () => {
     for (const step of ['send', 'reply', 'update', 'renew', 'link', 'match', 'remind', 'gig', 'deposit', 'balance'] as const) {
       expect(quoteStepLabel({ group: 'turn', state: 'sent', step }, t)).not.toMatch(/\bpay\b/i);
     }
-    expect(quoteStepLabel(turn({ status: 'ACCEPTED' }, { gig: 'confirmed', depositReceived: false }), t)).toBe('Mark as received');
+    expect(quoteStepLabel(turn({ status: 'ACCEPTED' }, { gig: 'confirmed', depositReceived: false }), t)).toBe('Mark received');
     expect(quoteStateText('deposit_due', t)).toBe('Accepted, deposit not here yet');
   });
 });

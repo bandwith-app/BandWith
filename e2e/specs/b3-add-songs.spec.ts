@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, openSongOptions, songAction, songPage } from '../support/songs';
+import { addLine, editorPart, openRepertoire, openSongOptions, openSuggest, songAction, songEditor, songPage, wordsBox } from '../support/songs';
 import { back } from '../support/flows';
 
 /**
@@ -160,9 +160,14 @@ test.describe('Adding songs (admin)', () => {
     const view = app.page.getByRole('dialog', { name: app.t('Suggestions') });
     await view.getByRole('button', { name: /Paper Boats/ }).first().click();
     await view.getByRole('button', { name: app.t('Accept with changes'), exact: true }).click();
-    const box = view.getByRole('textbox', { name: new RegExp(app.t('Text after your changes')) });
-    await box.fill(`${await box.inputValue()}\nOne more line from the admin`);
-    await back(app);
+    // The song's own editor, on what was suggested, with Accept where Save is.
+    const editor = view.getByTestId('song-editor');
+    await expect(editor.getByRole('button', { name: app.t('Accept with these changes'), exact: true })).toBeVisible();
+    await addLine(app, editor, 'One more line from the admin');
+    const box = wordsBox(editor, app);
+    const close = editor.getByRole('button', { name: app.t('Close the editor'), exact: true });
+    const leave = async () => ((await close.count()) ? close.click() : back(app));
+    await leave();
     await expect(app.page.getByText(app.t('Keep your edits?'))).toBeVisible();
     await app.check('Keep your edits?');
     await shot(app, '61');
@@ -171,8 +176,12 @@ test.describe('Adding songs (admin)', () => {
 
     // The list read fails: it says so, with Try again, never "Nothing to review".
     await app.page.evaluate(() => ((window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads = { song_suggestions: 'fail' }));
-    await back(app);
+    await leave();
     await app.page.getByRole('button', { name: app.t('Discard'), exact: true }).click();
+    await app.settle();
+    // Discarded: back on the suggestion, still to answer.
+    await expect(view.getByRole('button', { name: app.t('Accept'), exact: true })).toBeVisible();
+    await back(app);
     await app.settle();
     await back(app);
     await app.settle();
@@ -251,50 +260,62 @@ test.describe('Adding songs (admin)', () => {
 test.describe('Suggesting a change (member)', () => {
   test.use({ role: 'member' });
 
-  test('@smoke 58: every tab goes together; closing asks first', async ({ app }) => {
+  /** The X on a phone and a tablet; in Laptop pose it is the bar's Back. */
+  const leave = async (app: App) => {
+    const close = songEditor(app).getByRole('button', { name: app.t('Close the editor'), exact: true });
+    await ((await close.count()) ? close.click() : back(app));
+    await app.settle();
+    await expect(songEditor(app)).toHaveCount(0);
+  };
+
+  test('@smoke 58: the song’s own editor; closed, the draft is kept; sent, everything goes together and the song stays', async ({ app }) => {
     await openRepertoire(app);
-    await songAction(app, 'Paper Boats', 'Suggest a change');
-    const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Suggest to the band') }).last();
-    const lyrics = sheet.getByRole('textbox', { name: new RegExp(app.t('Lyrics with chords')) });
-    await lyrics.fill(`${await lyrics.inputValue()}\nEvery horn a bit louder`);
-    await sheet.getByRole('button', { name: new RegExp(`^${app.t('Note for the band')}`) }).click();
-    await sheet.getByRole('textbox', { name: new RegExp(app.t('Note for the whole band')) }).fill('We end on the chorus twice');
-    await expect(sheet.getByRole('button', { name: app.t('Send {count} changes', { count: 2 }) })).toBeVisible();
-    await sheet.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
-    await expect(app.page.getByRole('button', { name: app.t('Keep as a draft') })).toBeVisible();
-    await app.check('Suggest a change: leave question');
+    const editor = await openSuggest(app, 'Paper Boats');
+    const send = editor.getByRole('button', { name: new RegExp(`^${app.t('Send to the admin')}$`) });
+    await expect(send).toHaveAttribute('aria-disabled', 'true');
+    // As the song reads: nobody sees brackets.
+    expect(await wordsBox(editor, app).inputValue()).not.toMatch(/\[[A-G]/);
+    const before = (await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.lyrics;
+    await addLine(app, editor, 'Every horn a bit louder');
+    await editorPart(app, 'details');
+    await editor.getByRole('textbox', { name: new RegExp(app.t('Note for the whole band')) }).fill('We end on the chorus twice');
+    await app.check('Suggest a change: Details');
     await shot(app, '58');
-    await app.page.getByRole('button', { name: app.t('Keep as a draft') }).click();
-    await app.settle();
+    await leave(app);
+    await expect(app.page.getByText(app.t('Draft kept. Not sent yet.')).filter({ visible: true }).first()).toBeVisible();
     await expect(songPage(app)).toBeVisible();
-    // The row says for whom, under its name.
-    await (await openSongOptions(app)).getByRole('button', { name: new RegExp(`^${app.t('Suggest a change')}`) }).click();
+
+    await openSongOptions(app).then((o) => o.getByRole('button', { name: new RegExp(`^${app.t('Suggest a change')}`) }).click());
     await app.settle();
-    await expect(sheet.getByRole('textbox', { name: new RegExp(app.t('Lyrics with chords')) })).toHaveValue(/Every horn a bit louder/);
+    await expect(editor.getByText(app.t('Your draft is back. Not sent yet.'))).toBeVisible();
+    await expect(wordsBox(editor, app)).toHaveValue(/Every horn a bit louder/);
+    await app.check('Suggest a change: the draft is back');
+    await send.click();
+    await expect(app.page.getByText(app.t('Sent. The band’s song changes when an admin accepts it.')).filter({ visible: true }).first()).toBeVisible();
+    await expect(songEditor(app)).toHaveCount(0);
+    const db = await app.readDb();
+    const mine = db.song_suggestions.filter((x) => x.song_title === 'Paper Boats' && JSON.stringify(x.proposed).match(/Every horn a bit louder|We end on the chorus twice/));
+    expect(mine.map((x) => x.kind).sort()).toEqual(['lyrics', 'note']);
+    expect(db.songs.find((s) => s.title === 'Paper Boats')!.lyrics).toBe(before);
   });
 
   // Audit of #725, M4: the draft was gone without a word when the song had changed since.
-  test('@smoke 725-M4: the song changed since my draft: the draft is shown, to use or delete', async ({ app }) => {
+  test('@smoke 725-M4: the song changed since my draft: the draft is back, and it says what sending it does', async ({ app }) => {
     await openRepertoire(app);
-    await songAction(app, 'Paper Boats', 'Suggest a change');
-    const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Suggest to the band') }).last();
-    const lyrics = sheet.getByRole('textbox', { name: new RegExp(app.t('Lyrics with chords')) });
-    await lyrics.fill(`${await lyrics.inputValue()}\nEvery horn a bit louder`);
-    await sheet.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
-    await app.page.getByRole('button', { name: app.t('Keep as a draft') }).click();
-    await app.settle();
+    const editor = await openSuggest(app, 'Paper Boats');
+    await addLine(app, editor, 'Every horn a bit louder');
+    await leave(app);
     await app.editDb((db) => {
       const song = db.songs.find((s) => s.title === 'Paper Boats')!;
       song.lyrics = `${song.lyrics}\nA line the admin just wrote`;
     });
     await openRepertoire(app);
-    await songAction(app, 'Paper Boats', 'Suggest a change');
-    const draft = sheet.getByRole('region', { name: app.t('Your draft') });
-    await expect(draft).toContainText('Every horn a bit louder');
-    await expect(draft.getByText(app.t('The song changed since you wrote this draft.'))).toBeVisible();
+    await openSuggest(app, 'Paper Boats');
+    await expect(wordsBox(editor, app)).toHaveValue(/Every horn a bit louder/);
+    await expect(editor.getByText(app.t('Your draft is back. The band changed the song since: sent like this, your version takes the place of the new one.'))).toBeVisible();
     await app.check('Suggest a change: a draft older than the song');
     await shot(app, '725-m4');
-    await draft.getByRole('button', { name: app.t('Use my draft') }).click();
-    await expect(lyrics).toHaveValue(/Every horn a bit louder/);
+    await editor.getByRole('button', { name: app.t('Discard'), exact: true }).click();
+    await expect(wordsBox(editor, app)).toHaveValue(/A line the admin just wrote/);
   });
 });

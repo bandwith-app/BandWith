@@ -1,4 +1,5 @@
 import React from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { BwSheet, FormError, PillButton, Selector } from '@/app/components/bw';
 import { Check, Minus, Plus, RotateCcw, Upload } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -157,19 +158,17 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
   const footer =
     step === 'beat' ? (
       <PillButton onClick={() => void analyze()} disabled={!grid?.edgesMs.length}>
-        {t('Find the chords')}
+        {t('Find chords')}
       </PillButton>
     ) : step === 'analyzing' ? (
       <PillButton variant="outline" onClick={() => controller.current?.abort() ?? undefined} data-cancel-analysis>
         {t('Cancel')}
       </PillButton>
     ) : step === 'review' ? (
-      <PillButton icon={<Check className="w-5 h-5" />} onClick={() => (hasChart ? setStep('replace') : apply())} disabled={open_.length > 0}>
-        {open_.length ? t('{n} beats to check', { n: open_.length }) : t('Apply to draft')}
-      </PillButton>
+      <BottomAction words={t('Apply')} about={open_.length ? t('{n} beats to check', { n: open_.length }) : null} spoken={t('Apply to draft')} icon={<Check className="w-5 h-5" />} onClick={() => (hasChart ? setStep('replace') : apply())} disabled={open_.length > 0} />
     ) : step === 'replace' ? (
       <div className="flex flex-col gap-2">
-        <PillButton onClick={apply}>{t('Replace the chord chart')}</PillButton>
+        <BottomAction words={t('Replace')} about={t('The chord chart you have now')} spoken={t('Replace the chord chart')} onClick={apply} />
         <PillButton variant="outline" onClick={() => setStep('review')}>
           {t('Back to the chords')}
         </PillButton>

@@ -471,7 +471,7 @@ const business: AreaText = {
           title: "Pelo calendário",
           items: [
             "Abra o evento do orçamento no dia dele.",
-            "Toque em **CONFIRMAR SHOW**. Por 8 segundos, você pode tocar em **DESFAZER** na mensagem “Orçamento confirmado como show!”.",
+            "Toque em **Confirmar show**. Por 8 segundos, você pode tocar em **DESFAZER** na mensagem “Orçamento confirmado como show!”.",
           ],
         },
         { type: "p", text: "O evento provisório vira um show confirmado. Se o orçamento não tinha evento (um orçamento antigo), é criado um novo show confirmado com a data, o local, o cliente e o total, e os músicos do orçamento viram a formação com os seus cachês. Quem criou fica confirmado; os outros recebem o pedido de resposta." },
@@ -1419,7 +1419,7 @@ const business: AreaText = {
     { q: "Os membros podem ver um orçamento ou o total dele?", a: "Não. Os orçamentos são só para admins, no app e no banco de dados. Enquanto um show ainda é um orçamento, os membros só recebem um cartão pedindo para deixar a data livre, com o dia, a hora e o local.", roles: ["admin", "member"] },
     { q: "O cliente precisa de uma conta para aceitar?", a: "Não. O link pessoal abre uma página web onde ele digita o nome, marca a caixa e toca em Aceitar o orçamento.", roles: ["admin"] },
     { q: "Um orçamento aceito é um contrato assinado?", a: "Não. Ele registra o nome, a data e a versão que o cliente aceitou. Para ter uma assinatura, prepare um contrato a partir do orçamento aceito.", roles: ["admin"] },
-    { q: "O cliente aceitou. Por que o show ainda não está no calendário?", a: "Um sim na página do cliente não confirma o show sozinho. Abra o orçamento e toque em Criar show a partir do orçamento, ou toque em CONFIRMAR SHOW no evento do orçamento.", roles: ["admin"] },
+    { q: "O cliente aceitou. Por que o show ainda não está no calendário?", a: "Um sim na página do cliente não confirma o show sozinho. Abra o orçamento e toque em Criar show a partir do orçamento, ou toque em Confirmar show no evento do orçamento.", roles: ["admin"] },
     { q: "Mudei um orçamento depois de enviar. O cliente vê a mudança?", a: "Sim, a página dele mostra a nova versão com “Atualizado em”. Ao salvar, Enviar a atualização abre: toque no botão do email para avisá-lo.", roles: ["admin"] },
     { q: "Posso enviar o orçamento em italiano com o app em português?", a: "Sim. Escolha IT em Idioma do cliente na tela de compartilhamento. A escolha fica lembrada para esse cliente neste dispositivo.", roles: ["admin"] },
     { q: "Por que o total do ano na tela Início é diferente do dinheiro que entrou?", a: "Esse total soma os cachês dos shows confirmados deste ano, pagos ou não. O dinheiro que entrou, no fluxo de dinheiro e nas estatísticas, é o que já chegou este ano.", roles: ["admin"] },

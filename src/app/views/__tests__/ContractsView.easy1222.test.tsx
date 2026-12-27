@@ -259,7 +259,7 @@ describe('Where a contract stands, in words, and one thing to do next', () => {
     ['sent', { view_token: 'a'.repeat(64) }, 'Sent Nov 10 · not opened yet', 'Resend'],
     ['sent before it had a link', {}, 'Sent Nov 10 · not opened yet', 'Mark as signed'],
     ['viewed', { status: 'viewed', viewed_at: '2026-11-14T15:00:00Z' }, 'Viewed Nov 14 · not signed yet', 'Mark as signed'],
-    ['signed', { status: 'signed', signed_at: '2026-11-20T15:00:00Z' }, 'Marked as signed Nov 20 · no signed copy yet', 'Attach the signed copy'],
+    ['signed', { status: 'signed', signed_at: '2026-11-20T15:00:00Z' }, 'Marked as signed Nov 20 · no signed copy yet', 'Attach'],
     ['signed with its copy', { status: 'signed', signed_at: '2026-11-20T15:00:00Z', file_url: 'sb://x' }, 'Marked as signed Nov 20 · signed copy saved', null],
     ['changed', { status: 'draft' }, 'Changed since you sent it', 'Send again'],
     ['expired', { expires_at: '2026-01-02' }, 'Expired · never signed', 'Edit'],

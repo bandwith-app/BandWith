@@ -2825,7 +2825,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 {t('Cancel')}
               </PillButton>
               </AboveButton>
-              <PillButton
+              <PillButton spoken={t('Save changes')}
                 variant="primary"
                 size="lg"
                 icon={<Check className="w-5 h-5" />}
@@ -2833,7 +2833,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 disabled={!details.date}
                 loading={isSaving}
               >
-                {t('Save changes')}
+                {t('Save')}
               </PillButton>
             </div>
           </div>

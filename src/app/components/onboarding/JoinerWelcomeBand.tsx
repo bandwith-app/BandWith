@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { Capacitor } from '@capacitor/core';
 import { motion } from 'motion/react';
 import { AlertCircle, ArrowUpRight, RefreshCw } from '@/app/components/icons';
@@ -111,13 +112,15 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
               {t('Check again')}
             </PillButton>
           ) : request === null && onAskToJoin ? (
-            <PillButton onClick={onAskToJoin} loading={asking} aria-busy={asking}>
-              <span className="block max-w-[260px] truncate">{t('Ask to join as {email}', { email: mismatch.current })}</span>
-            </PillButton>
+            <BottomAction words={t('Ask to join')} about={t('As {email}', { email: mismatch.current })} spoken={t('Ask to join as {email}', { email: mismatch.current })} onClick={onAskToJoin} loading={asking} aria-busy={asking} />
           ) : null}
-          <PillButton variant={request === 'pending' || (request === null && onAskToJoin) ? 'outline' : 'primary'} onClick={onSwitchAccount}>
-            <span className="block max-w-[260px] truncate">{t('Sign out and use {email}', { email: mismatch.invited })}</span>
-          </PillButton>
+          {request === 'pending' || (request === null && onAskToJoin) ? (
+            <PillButton variant="outline" onClick={onSwitchAccount}>
+              <span className="block max-w-[260px] truncate">{t('Sign out and use {email}', { email: mismatch.invited })}</span>
+            </PillButton>
+          ) : (
+            <BottomAction words={t('Switch account')} about={t('To {name}', { name: mismatch.invited })} spoken={t('Sign out and use {email}', { email: mismatch.invited })} onClick={onSwitchAccount} />
+          )}
           {request !== 'pending' && !(request === null && onAskToJoin) && (
             <PillButton variant="outline" onClick={() => void askAdmin()}>
               <span className="block max-w-[260px] truncate">
@@ -130,15 +133,14 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
         </div>
       ) : (
         <PillButton
+          spoken={joining || error ? undefined : t('Join {band}', { band: bandName })}
           onClick={onComplete}
           loading={joining}
           aria-busy={joining}
           icon={error && !joining ? <RefreshCw className="w-5 h-5" /> : undefined}
           trailingIcon={!error ? <ArrowUpRight className="w-5 h-5" /> : undefined}
         >
-          <span className="block max-w-[240px] truncate">
-            {joining ? t('Joining…') : error ? t('Try again') : t('Join {band}', { band: bandName })}
-          </span>
+          {joining ? t('Joining…') : error ? t('Try again') : t('Join')}
         </PillButton>
       )}
     >

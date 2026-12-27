@@ -137,6 +137,13 @@ describe('a song in a list', () => {
   });
 });
 
+describe('The night’s times on a narrow phone', () => {
+  it('go two by two, never one against the other', () => {
+    render(<MusicDisplay times={[{ key: 'loadIn', label: 'Load-in', value: '15:00' }, { key: 'show', label: 'Show', value: '20:30' }]} songs={songs(3)} fact="3 songs" />);
+    expect(screen.getByTestId('display-times').firstElementChild?.className).toContain('@max-[380px]:grid-cols-2');
+  });
+});
+
 describe('MusicDisplay where the setlist is open already', () => {
   it('is only to read: no button and no arrow', () => {
     render(<MusicDisplay songs={songs(12)} fact="12 songs · 40 min" />);

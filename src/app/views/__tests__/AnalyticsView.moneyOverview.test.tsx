@@ -203,7 +203,7 @@ describe('Analytics: money overview (plan F6)', () => {
     expect(mocks.markSent).not.toHaveBeenCalled();
     expect(mocks.email).not.toHaveBeenCalled();
     // A gig whose balance was never asked offers to ask for it.
-    expect(within(card).getByRole('button', { name: /^Ask for the balance: / })).toBeTruthy();
+    expect(within(card).getByRole('button', { name: /^Request balance: / })).toBeTruthy();
   });
 
   it('musicians’ year totals add up to the Musicians tile', async () => {

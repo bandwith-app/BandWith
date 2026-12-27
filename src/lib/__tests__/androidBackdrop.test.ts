@@ -6,7 +6,7 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: () => ({ set, scrim }),
 }));
 
-import { navigationScrimBack, syncAndroidBackdrop, topSurfaceColor, resetAndroidBackdropForTests, resyncBackdropAfterSplash } from '../androidBackdrop';
+import { navigationScrimBack, syncAndroidBackdrop, topSurfaceColor, resetAndroidBackdropForTests, resyncBackdropAfterSplash, SETTLE_MS } from '../androidBackdrop';
 
 const flushFrames = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));
 
@@ -55,6 +55,18 @@ describe('androidBackdrop', () => {
     syncAndroidBackdrop(() => []);
     await flushFrames();
     expect(set).toHaveBeenLastCalledWith({ color: '#e5e3e0' });
+  });
+
+  it('a page that was still sliding in is read again once it has come to rest', async () => {
+    const gig = document.createElement('div');
+    gig.style.backgroundColor = 'rgb(215, 255, 60)';
+    let top: Element[] = [];
+    syncAndroidBackdrop(() => top);
+    await flushFrames();
+    expect(set).toHaveBeenLastCalledWith({ color: '#e5e3e0' });
+    document.body.appendChild(gig);
+    top = [gig];
+    await vi.waitFor(() => expect(set).toHaveBeenLastCalledWith({ color: '#d7ff3c' }), { timeout: SETTLE_MS + 1500 });
   });
 
   // Release checklist P10: a black strip behind the Android status bar on
