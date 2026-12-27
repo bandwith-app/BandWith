@@ -5034,19 +5034,19 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     // returns to the gig (6).
     refetchChats?.();
     const name = ev.title || t('Event chat');
-    setTimeout(() => {
-      setSelectedChat({
-        id: Date.now(),
-        uuid: chat.id,
-        type: 'event' as ChatType,
-        name,
-        initials: name.split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase(),
-        lastMessage: '',
-        time: 'now',
-        unread: 0,
-        status: 'received',
-      } as ChatItem);
-    }, 100);
+    // Waited for: until it is open, the gig's page takes no second press.
+    await new Promise((done) => setTimeout(done, 100));
+    setSelectedChat({
+      id: Date.now(),
+      uuid: chat.id,
+      type: 'event' as ChatType,
+      name,
+      initials: name.split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase(),
+      lastMessage: '',
+      time: 'now',
+      unread: 0,
+      status: 'received',
+    } as ChatItem);
   };
 
   const handleConfirmQuote = async (targetEvent?: EventData) => {

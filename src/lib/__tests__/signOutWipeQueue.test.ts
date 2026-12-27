@@ -34,13 +34,14 @@ vi.mock('../offline/storage', () => ({
   removeOfflineItem: vi.fn(async (k: string) => {
     idb.delete(k);
   }),
-  // As the real one: the legacy queue and every bw: entry, in IndexedDB and localStorage.
-  clearOfflineCache: vi.fn(async () => {
+  // As the real one: the legacy queue and every bw: entry but, asked to, an account's queue, in IndexedDB and localStorage.
+  clearOfflineCache: vi.fn(async (_prefix?: string, opts?: { keepPendingWrites?: boolean }) => {
+    const goes = (k: string) => k.startsWith('bw:') && !(opts?.keepPendingWrites && /^bw:offline_queue:[0-9a-f]{8}-/.test(k));
     idb.delete('bw_offline_mutation_queue');
-    for (const k of [...idb.keys()]) if (k.startsWith('bw:')) idb.delete(k);
+    for (const k of [...idb.keys()]) if (goes(k)) idb.delete(k);
     const ls = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '');
     localStorage.removeItem('bw_offline_mutation_queue');
-    for (const k of ls) if (k.startsWith('bw:')) localStorage.removeItem(k);
+    for (const k of ls) if (goes(k)) localStorage.removeItem(k);
     // Removed at once, done later (IndexedDB transactions).
     if (slow.clearMs) await new Promise((r) => setTimeout(r, slow.clearMs));
   }),
@@ -89,7 +90,7 @@ describe('#296 round 10: the failed-sign-out wipe and the offline queue', () => 
     expect(localStorage.getItem(`bw:offline_queue:${A}`)).toBe(JSON.stringify(edit('m7')));
   });
 
-  it('round 11: a slow read of one queue never loses the queues: both stay, both are written back', async () => {
+  it('round 11: a slow read of one queue never loses the queues: both stay', async () => {
     const B = '6f1c2a4e-2222-4a5b-9c3d-bbbbbbbbbbbb';
     idb.set(`bw:offline_queue:${A}`, edit('a1'));
     idb.set(`bw:offline_queue:${B}`, edit('b1'));
@@ -99,17 +100,19 @@ describe('#296 round 10: the failed-sign-out wipe and the offline queue', () => 
     expect(idb.get(`bw:offline_queue:${B}`)).toEqual(edit('b1'));
   }, 15_000);
 
-  it('round 11: a queue that can’t be read is reported; the ones read are still kept', async () => {
+  it('round 11: a queue that can’t be read stays, as the others do', async () => {
     const B = '6f1c2a4e-2222-4a5b-9c3d-bbbbbbbbbbbb';
     idb.set(`bw:offline_queue:${A}`, edit('a1'));
     idb.set(`bw:offline_queue:${B}`, edit('b1'));
     const storage = await import('../offline/storage');
-    vi.mocked(storage.getOfflineItem).mockImplementationOnce(async (k: string) => idb.get(k) as never).mockRejectedValueOnce(new Error('read failed'));
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.mocked(storage.getOfflineItem).mockImplementation(async (k: string) => {
+      if (k.endsWith(B)) throw new Error('read failed');
+      return idb.get(k) as never;
+    });
     await wipeAfterFailedSignOut();
+    vi.mocked(storage.getOfflineItem).mockImplementation(async (k: string) => (idb.has(k) ? idb.get(k) : null) as never);
     expect(idb.get(`bw:offline_queue:${A}`)).toEqual(edit('a1'));
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Could not read'), expect.any(Error));
-    warn.mockRestore();
+    expect(idb.get(`bw:offline_queue:${B}`)).toEqual(edit('b1'));
   });
 
   it('round 11: a mutation a sync pass sends during the wipe never comes back', async () => {
