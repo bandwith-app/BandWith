@@ -245,7 +245,7 @@ const business: AreaText = {
           items: [
             "Tippe auf der Seite **Band** auf **Preise & Angebote**, dann auf **Branding & Zahlung**. Im Teilen-Fenster eines Angebots tippst du auf **Branding & Zahlung**.",
             "Prüfe unter **Band-Identität, Logo & Unterschrift** Name, Beschreibung und Logo der Band. Zum Ändern tippe auf **Banddaten bearbeiten**: Sie werden an einer Stelle geändert, unter **Banddaten** auf der Seite **Band** ([[band-details]]).",
-            "Gib den **Vollständiger Name (Unterschrift)** ein und, wenn du magst, **Rolle / Titel (optional)**. Tippe für die **Unterschrift (optional)** auf **Bild hochladen** oder **Unterschrift zeichnen** und unterschreib über der Linie (**Löschen** beginnt neu).",
+            "Gib den **Vollständiger Name (Unterschrift)** ein und, wenn du magst, **Rolle / Titel (optional)**. Tippe für die **Unterschrift (optional)** auf **Bild hochladen** oder **Unterschrift zeichnen** und unterschreib über der Linie (**Leeren** beginnt neu).",
             "Wähle unter **Zahlung & Bankkonto** das **Kontoformat** (**Europa · IBAN**, **USA · ABA-Routing**, **Sonstige · SWIFT**), dann **Kontoinhaber** und die Kontodaten.",
             "Gib deine **Standard-Zahlungsbedingungen** ein, zum Beispiel „Anzahlung bei Buchung, Rest am Eventtag“.",
             "Füll **Kontakt & rechtliche Angaben der Band** aus, wenn deine Kunden sie brauchen (Buchungs-E-Mail, Telefon, Website, Firmenname, Steuernummer, Adresse).",

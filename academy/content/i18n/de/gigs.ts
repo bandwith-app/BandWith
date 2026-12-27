@@ -111,7 +111,7 @@ const gigs: AreaText = {
             "Tippe auf **Suche schließen** (oben links) oder drück Escape, um zurückzugehen. Beim Schließen wird die Suche geleert.",
           ],
         },
-        { type: "p", text: "Die Ergebnisse zeigen zuerst anstehende Termine, die nächsten zuerst, dann vergangene, die jüngsten zuerst. Gibt es keinen Treffer, sagt es die Seite, und **Löschen** leert die Suche." },
+        { type: "p", text: "Die Ergebnisse zeigen zuerst anstehende Termine, die nächsten zuerst, dann vergangene, die jüngsten zuerst. Gibt es keinen Treffer, sagt es die Seite, und mit **Leeren** ist die Suche wieder leer." },
         {
           type: "devices",
           rows: [
