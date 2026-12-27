@@ -587,7 +587,7 @@ const music: AreaText = {
           title: "Indications pour le groupe",
           items: [
             "Dans **Paroles et accords**, touche un mot, ou le nom d’une section, puis **Indications**.",
-            "Choisis **Stop**, **Tenir**, **Monter** ou **Doux**, ou écris tes propres mots, comme « batterie seule ».",
+            "Sur un mot, choisis **Stop**, **Tenir**, **Monter** ou **Doux** ; sur une section, **Sans batterie**, **Basse seule**, **Monter** ou **Doux**. Ou écris tes propres mots, comme « batterie seule ».",
             "Un morceau avec une grille a ses indications sur les mesures : touche une mesure, puis **Indications**. Si une partie revient, choisis si l’indication vaut à chaque fois ou seulement la 1re, la 2e fois, etc.",
             "Le groupe les lit au-dessus des paroles, sur la grille et sur les cases d’accords, pas sur une partition. Chacun peut les masquer dans **Mes réglages**, avec **Repères du groupe**.",
           ],
@@ -596,7 +596,7 @@ const music: AreaText = {
           type: "steps",
           title: "Positions d’accords pour guitare",
           items: [
-            "Sur un téléphone, touche un accord dans **Paroles et accords**, ou sa mesure dans **Grille**, puis **Dessiner sa position**. Sur un plus grand écran, comme une tablette, touche **Positions**. Il y a une carte par accord du morceau. Les flèches passent par les positions que l’appli connaît ; **Dessiner** crée la tienne.",
+            "Touche **Positions**, au-dessus des paroles. Sur un téléphone, tu peux aussi toucher un accord dans **Paroles et accords**, ou sa mesure dans **Grille**, puis **Dessiner sa position**. Il y a une carte par accord du morceau. Les flèches passent par les positions que l’appli connaît ; **Dessiner** crée la tienne.",
             "Active **Les montrer dans le morceau** et tout le groupe les voit avec les accords. Sinon, chacun peut quand même toucher un accord, au-dessus des paroles ou dans la grille, pour voir sa position.",
             "**Dessiner** est sur chaque carte : touche là où vont les doigts, et au-dessus d’une corde pour dire si elle est à vide ou non jouée. **À partir de la case** monte le long du manche. **Utiliser** garde ta position.",
           ],
@@ -627,7 +627,7 @@ const music: AreaText = {
             "L’éditeur signale quand les accords sonnent dans une autre tonalité que celle du morceau, avec un bouton pour les transposer, et quels accords sont sur les paroles mais pas dans la grille.",
           ],
         },
-        { type: "p", text: "Sur une tablette ou un ordinateur, **Aperçu** montre comment le morceau se lira pendant que tu écris, à côté de l’éditeur ou à sa place. Touche **Enregistrer** quand tu as fini : le groupe reçoit une notification push indiquant que les accords ont changé. La flèche en haut annule la dernière étape." },
+        { type: "p", text: "**Aperçu** montre comment le morceau se lira pendant que tu écris : à la place de l’éditeur, ou à côté sur un écran large. Touche **Enregistrer** quand tu as fini : le groupe reçoit une notification push indiquant que les accords ont changé. La flèche en haut annule la dernière étape." },
         {
           type: "roles",
           rows: [
@@ -656,10 +656,10 @@ const music: AreaText = {
           head: ["Partie", "Aspect"],
           rows: [
             ["**Voix principale**", "Texte normal. Les lignes sans partie sont la voix principale."],
-            ["**Seconde voix**", "Un trait de couleur sous les mots."],
-            ["**Chœurs**", "En italique et plus doux, avec une barre de couleur à gauche."],
-            ["**Tous**", "En gras : tout le monde chante."],
-            ["**Parlé**", "En petites capitales, en gris."],
+            ["**Seconde voix**", "Un trait de couleur continu sous les mots."],
+            ["**Chœurs**", "Un trait de couleur en tirets sous les mots."],
+            ["**Tous**", "En gras, avec un trait de couleur : tout le monde chante."],
+            ["**Parlé**", "Un trait de couleur en pointillé sous les mots."],
           ],
         },
         {
@@ -683,7 +683,7 @@ const music: AreaText = {
             "Tes notes et les notes de répétition restent sur leur ligne quand des parties sont ajoutées.",
           ],
         },
-        { type: "shot", id: "voice-parts-stage", caption: "Un morceau avec des parties vocales dans le Live : la légende en haut, les chœurs en italique avec une barre, la seconde voix soulignée." },
+        { type: "shot", id: "voice-parts-stage", caption: "Un morceau avec des parties vocales dans le Live : la légende en haut, la seconde voix sur un trait continu et les chœurs sur des tirets." },
       ],
     },
     {
@@ -710,7 +710,7 @@ const music: AreaText = {
           title: "Noms et couleurs",
           items: [
             "**Nommer les styles** donne à **Seconde voix**, **Chœurs**, **Tout** et **Parlé** les noms que tu veux pour ce morceau, par exemple « Theo et Sam ». Tout le monde les voit.",
-            "Sur une tablette ou un ordinateur, tu peux aussi donner une couleur aux mots sélectionnés, à un accord ou à tous, et à chaque style.",
+            "Donne une couleur aux mots sélectionnés, à un accord ou à tous et, dans **Nommer les styles**, à chaque style.",
           ],
         },
         {
@@ -1658,7 +1658,7 @@ const music: AreaText = {
             "La **Setlist** avec numéros, titres, tonalité et durée. Le morceau en cours est surligné. Les morceaux sautés ce soir sont barrés.",
             "**Précédent** et **Suivant** sont en bas, avec le bouton **Lumière du tempo** entre les deux et, pour l’admin qui mène, **Play**.",
             "Pour revenir au morceau, touche l’onglet au nom de ta vue de morceau (**Paroles**, **Paroles et accords** ou **Grille d’accords**), à côté de **Setlist**.",
-            "Quand il y a de la place (un téléphone à l’horizontale, une tablette en paysage, un appareil à double écran ouvert comme un livre), la setlist reste plutôt dans une colonne à côté du morceau. Touches-y un morceau pour y aller.",
+            "Sur un écran en paysage d’au moins 1000 px de large, et sur un appareil à double écran ouvert comme un livre, la setlist reste plutôt dans une colonne à côté du morceau. Touches-y un morceau pour y aller. Un téléphone à l’horizontale n’a que la bande.",
           ],
         },
         {
@@ -1696,7 +1696,7 @@ const music: AreaText = {
             "**Mettre le minuteur en pause** arrête le temps (une pause ne compte pas) et **Relancer le minuteur** repart ; le morceau a sa propre **Pause**. **Terminer** demande d’abord : **Continuer** ou **Terminer maintenant**.",
             "À la fin, tout le monde voit le **Résumé de la répétition** : le temps répété sans les pauses et les morceaux joués (chaque morceau à l’écran pendant que le temps défilait compte une fois). L’admin peut encore **Reprendre la répétition**.",
             "La séance est enregistrée : fermer le Live ou relancer l’app la conserve, et la page de la répétition l’affiche sous **SÉANCE DE RÉPÉTITION**. Une répétition récurrente a une séance par date.",
-            "Sans internet, le temps de l’admin continue et s’enregistre au retour en ligne. Sur un téléphone à double écran plié comme un ordinateur portable, l’écran au sol affiche le temps et, pour l’admin, **Mettre le minuteur en pause** / **Relancer le minuteur** et **Terminer la répétition** (avec une question : **Terminer la répétition ?**, **Continuer** ou **Terminer maintenant**). Avec les paroles à l’écran, il indique le morceau suivant. Une fois la répétition finie, **Résumé** rouvre le résumé, qui s’affiche toujours au-dessus de Live.",
+            "Sans internet, le temps de l’admin continue et s’enregistre au retour en ligne. Sur un téléphone à double écran plié comme un ordinateur portable, l’écran au sol affiche le temps et, pour l’admin, **Mettre le minuteur en pause** / **Relancer le minuteur** et **Terminer la répétition** (avec une question : **Terminer la répétition ?**, **Continuer** ou **Terminer maintenant**). Une carte au-dessus des boutons indique le morceau suivant. Une fois la répétition finie, **Résumé** rouvre le résumé, qui s’affiche toujours au-dessus de Live.",
           ],
         },
         {
@@ -1717,7 +1717,7 @@ const music: AreaText = {
           type: "list",
           title: "À travailler, et la répétition suivante",
           items: [
-            "Sur l’accueil, la liste À toi a chaque morceau avec des notes ouvertes pour toi ou pour le groupe (**À travailler : …**), de la répétition la plus récente ; son bouton ouvre la page du morceau. **À travailler** · **Tout voir** sous la liste ouvre la page **À travailler** (aussi depuis le Répertoire et la page du morceau), où tu touches **Travaillé** sur une note pour toi. Sur un téléphone à double écran plié comme un ordinateur portable, les morceaux sont dans **À faire** sur le bureau.",
+            "Sur l’accueil, la liste À toi a chaque morceau avec des notes ouvertes pour toi ou pour le groupe (**À travailler : …**), de la répétition la plus récente ; son bouton ouvre la page du morceau. **À travailler** · **Tout voir** sous la liste ouvre la page **À travailler** (aussi depuis le Répertoire et la page du morceau), où tu touches **Travaillé** sur une note pour toi. Sur un téléphone à double écran plié comme un ordinateur portable, les morceaux sont dans **À toi** sur le bureau.",
             "Sur la page **À travailler**, touche l’œil barré d’un morceau pour **Masquer de l’accueil**. Il t’attend sous **Masqué** ; **Afficher sur l’accueil** le ramène. Tu es seul à le voir, sur tous tes appareils, et une nouvelle note sur le morceau le remet sur l’accueil.",
             "La page du morceau affiche **Des répétitions** au-dessus du morceau, sous la note du groupe. Une note **Tempo** ou **Tonalité** qui donne la valeur (par exemple « Tempo : 96 » ou « Tonalité : Bb ») a un bouton : les admins **Appliquer au morceau : …** (il indique **Enregistrée : …** et le morceau affiche aussitôt la nouvelle valeur), les membres **Suggérer au groupe**.",
             "La page de la répétition suivante affiche **DE LA DERNIÈRE FOIS** : les notes ouvertes des répétitions précédentes sur ses morceaux. Les admins touchent **OK** quand le groupe l’a. Dans le Live, un badge sur chaque morceau ouvre ses notes de la dernière fois.",
@@ -2377,7 +2377,7 @@ const music: AreaText = {
           type: "list",
           title: "Ce que tu vois",
           items: [
-            "Une barre en haut compte tout ce qui attend sur cet appareil, par exemple **Hors ligne · 2 modifications en attente de réseau** (avec une seule, **Hors ligne · 1 modification en attente de réseau**). Sans rien en attente, elle indique quand l’app s’est mise à jour pour la dernière fois, par exemple « Hors ligne · mis à jour 19:05 », ou **Hors ligne · copie enregistrée** quand elle ne peut pas le dire. Elle s’affiche aussi par-dessus le Live.",
+            "Une barre en haut compte tout ce qui attend sur cet appareil, par exemple **Hors ligne · 2 modifications en attente de réseau** (avec une seule, **Hors ligne · 1 modification en attente de réseau**). Sans rien en attente, elle indique quand l’app s’est mise à jour pour la dernière fois, par exemple « Hors ligne · mis à jour 19:05 », ou **Hors ligne · copie enregistrée** quand elle ne peut pas le dire. Pendant le Live, elle n’apparaît pas et ne disparaît pas, pour que rien ne bouge quand tu joues : elle est au-dessus du Live seulement si elle y était à l’ouverture. Si le réseau tombe en plein concert, le Live le dit avec sa propre étiquette.",
             "La barre compte ces modifications avec les concerts et les répétitions créés ou modifiés sans réseau (voir [[offline-mode]]). Les messages de chat ne sont pas dans le compte : chaque message indique **En attente de connexion** ou **Non envoyé** dans son chat.",
             "Une étiquette ne compte que la partie scène, live et répétitions, par exemple **2 modifications en attente de réseau** : si une modification de concert attend aussi, le nombre de la barre est plus élevé. Dans le Live, l’étiquette est dans la setlist (touche le bandeau), sous le titre ; le bandeau lui-même indique « Hors ligne · contenu de … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil. Sur la page du concert ou de la répétition, elle est sous la setlist, dans la ligne hors ligne.",
             "Après que le leader a fait glisser un morceau sans réseau, le statut indique **Gardé sur cet appareil**, puis **Enregistré** une fois arrivé dans la setlist du groupe.",

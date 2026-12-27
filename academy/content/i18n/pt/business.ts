@@ -140,8 +140,8 @@ const business: AreaText = {
           type: "steps",
           title: "Responder a uma data reservada (membros)",
           items: [
-            "Abra a Início. Na lista do alto (Sua vez), **Possível show** mostra o dia, a hora e o local: toque na linha (ou em **Responder**) para abrir o cartão **Possível show – deixe a data livre**. Você também recebe uma notificação e um push; tocar neles abre o mesmo cartão.",
-            "Toque em **Estou livre** ou **Não posso**.",
+            "Abra a Início. Na lista do alto (Sua vez), **Possível show** mostra o dia, a hora e o local. Toque ali mesmo em **Estou livre** ou **Não posso**: **Desfazer** volta atrás por 10 segundos.",
+            "Um toque nas palavras abre o cartão **Possível show – deixe a data livre**, com as mesmas duas respostas. A notificação e o push também o abrem.",
             "Você pode mudar a resposta até o show ser confirmado. O cartão também fica nesse dia no seu calendário.",
           ],
         },

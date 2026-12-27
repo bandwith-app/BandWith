@@ -34,8 +34,7 @@ const people: AreaText = {
           items: [
             'Uma linha abaixo do título com o tamanho da banda, como “5 membros · 1 admin”. Um celular de duas telas dobrado como notebook mostra três contadores no lugar: **Total**, **Admins** e **Membros**.',
             'Uma linha por pessoa: foto ou iniciais, nome (o nome artístico, quando houver), instrumento e função (**Admin** ou **Membro**).',
-            'Toque numa linha para abrir a página da pessoa. Veja [[member-detail]].',
-            'Toque numa linha para abrir a página da pessoa: **Mensagem**, o e-mail dela e, na sua, **Sair da banda**. Os admins têm também **⋯** (**Ações para …**) em cada linha, que abre **Opções**: **E-mail**; na própria linha, **Sair da banda**; nas linhas dos outros, **Tornar admin** ou **Tornar membro** e **Remover da banda**.',
+            'Toque numa linha para abrir a página da pessoa: **Mensagem**, o e-mail dela e, na sua, **Sair da banda**. Os admins têm também **⋯** (**Ações para …**) em cada linha, que abre **Opções**: **E-mail**; na própria linha, **Sair da banda**; nas linhas dos outros, **Tornar admin** ou **Tornar membro** e **Remover da banda**. Veja [[member-detail]].',
             'Os admins também veem o botão **Convidar membro** embaixo e, abaixo da lista, a seção **Substitutos**. Veja [[deputies]].',
           ],
         },
@@ -133,7 +132,7 @@ const people: AreaText = {
             'Crie a sua conta ou entre com o endereço de e-mail para o qual o convite foi enviado. Você entra na banda assim que a conta estiver pronta.',
           ],
         },
-        { type: 'p', text: 'Criou a conta sem o link? Quando o app perguntar o que traz você aqui, toque em **Entrar na minha banda**: cole o código em **Código ou link de convite**, ou toque em **Pedir ao líder** para enviar a ele uma mensagem pronta. Um convite enviado para o seu e-mail aparece ali sozinho; **Verificar de novo** procura por ele.' },
+        { type: 'p', text: 'Criou a conta sem o link? Em **Como você começa?**, toque em **Tenho um convite**: cole o código em **Código ou link de convite**, ou toque em **Pedir ao líder** para enviar a ele uma mensagem pronta. Um convite enviado para o seu e-mail aparece ali sozinho; **Verificar de novo** procura por ele.' },
         {
           type: 'list',
           title: 'Se não funcionar',
@@ -692,8 +691,8 @@ const people: AreaText = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'A tela se chama **Equipamento e kits**. **Itens** e **Kits** são abas com as suas contagens. Em paisagem, uma coluna à esquerda traz as abas, a busca, os chips de categoria, as contagens por status e um único botão no pé: **Adicionar equipamento** (**Adicionar meu equipamento** para os membros), ou **Novo kit** em **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre ao lado da lista; em retrato desliza sobre a lista a partir da direita.' },
-            { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca e o botão principal ao lado, depois as abas **Itens** e **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre na página da direita.' },
+            { devices: ['tablet'], text: '**Próximo show**, **Itens** e **Kits** são abas. Em paisagem, uma coluna à esquerda traz as abas, a busca, os chips de categoria, as contagens por status e um único botão no pé: **Adicionar equipamento** (**Adicionar meu equipamento** para os membros), ou **Novo kit** em **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre ao lado da lista; em retrato desliza sobre a lista a partir da direita.' },
+            { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca e o botão principal ao lado, depois as abas **Próximo show**, **Itens** e **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre na página da direita.' },
           ],
         },
       ],
@@ -823,10 +822,10 @@ const people: AreaText = {
           type: 'steps',
           title: 'Pelo show',
           items: [
-            'Abra o show. Na seção **KIT DE EQUIPAMENTO**, toque em **ESCOLHER KIT** (ou **TROCAR** se já houver um).',
+            'Abra o show e toque no bloco **Kit de equipamento**. Se já houver um kit, o bloco diz **Você leva** ou **A banda leva**: abra e toque em **Trocar o kit**.',
             'Em **Kit para este show**, toque em **Adicionar kit** ao lado de cada kit de que você precisa. Toque em **Kit adicionado** para tirar um.',
             'Toque em **Pronto**.',
-            'Ainda não há kit na banda? O **KIT DE EQUIPAMENTO** do show diz **Nenhum kit ainda**: toque em **Criar um kit de equipamento**, digite ou marque o que vocês levam e toque em **Criar kit**. O novo kit vai para este show.',
+            'Ainda não há kit na banda? O bloco abre um novo: digite ou marque o que vocês levam e toque em **Criar kit**. Ele vai para este show.',
           ],
         },
         {
@@ -842,7 +841,7 @@ const people: AreaText = {
           type: 'steps',
           title: 'Carregar a van',
           items: [
-            'Abra o show e encontre **KIT DE EQUIPAMENTO**. O que está em conserto ou faltando vem primeiro.',
+            'Abra o show e toque no equipamento dele: **Você leva**, **A banda leva** ou **Kit de equipamento**. O que está em conserto ou faltando vem primeiro.',
             'Toque em um item quando ele estiver carregado: ele mostra **Carregado**, quem carregou e quando. Toque de novo para tirar a marca.',
             'Algo em conserto também pode ir: então mostra **Carregado mesmo assim**.',
             'A contagem no alto diz em que ponto você está, até “Todos os 13 carregados”.',
@@ -853,11 +852,11 @@ const people: AreaText = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Escolhe e muda os kits dos próximos shows da banda, e marca o que está carregado.' },
-            { role: 'member', text: 'Vê o kit do show, sem o botão ESCOLHER KIT, e marca o que está carregado nos shows em que toca.' },
+            { role: 'member', text: 'Vê o kit do show, quando há um, e marca o que está carregado nos shows em que toca.' },
           ],
         },
-        { type: 'note', tone: 'tip', text: 'Os kits são para shows da banda: ensaios, orçamentos e shows pessoais não têm a seção KIT DE EQUIPAMENTO. Usar um kit não muda o status dos itens.' },
-        { type: 'devices', rows: [{ devices: ['tablet'], text: 'A seção KIT DE EQUIPAMENTO fica na aba do rider do show, ou em VISÃO GERAL quando o rider não é necessário e a aba dele não aparece.' }] },
+        { type: 'note', tone: 'tip', text: 'Os kits são para shows da banda: ensaios, orçamentos e shows pessoais não têm kit de equipamento. Usar um kit não muda o status dos itens.' },
+        { type: 'devices', rows: [{ devices: ['tablet', 'web'], text: 'Num tablet ou computador o kit é uma seção da página do show: na aba do rider, ou em **VISÃO GERAL** quando o rider não é necessário e a aba dele não aparece. **Escolher um kit** adiciona o primeiro, e **EDITAR** ao lado do título o troca.' }] },
       ],
     },
 

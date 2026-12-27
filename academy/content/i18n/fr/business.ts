@@ -140,8 +140,8 @@ const business: AreaText = {
           type: "steps",
           title: "Répondre à une date en option (membres)",
           items: [
-            "Ouvre l’accueil. Dans la liste du haut (À toi), **Concert possible** affiche le jour, l’heure et le lieu : touche la ligne (ou **Répondre**) pour ouvrir la carte **Concert possible – garde la date libre**. Tu reçois aussi une notification et un push ; les toucher ouvre la même carte.",
-            "Touche **Je suis libre** ou **Je ne peux pas**.",
+            "Ouvre l’accueil. Dans la liste du haut (À toi), **Concert possible** affiche le jour, l’heure et le lieu. Touche **Je suis libre** ou **Je ne peux pas** sur place : **Annuler** revient en arrière pendant 10 secondes.",
+            "Toucher les mots ouvre la carte **Concert possible – garde la date libre**, avec les deux mêmes réponses. La notification et le push l’ouvrent aussi.",
             "Tu peux changer ta réponse tant que le concert n’est pas confirmé. La carte est aussi sur ce jour dans ton calendrier.",
           ],
         },

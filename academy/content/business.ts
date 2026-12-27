@@ -148,8 +148,8 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Answer a hold (members)',
           items: [
-            'Open Home. In the list at the top (Your turn), **Possible gig** shows the day, the time and the place: tap the line (or **Answer**) to open the card **Possible gig – keep the date free**. You also get a notification and a push; tapping it opens the same card.',
-            'Tap **I\'m free** or **I can\'t**.',
+            'Open Home. In the list at the top (Your turn), **Possible gig** shows the day, the time and the place. Tap **I\'m free** or **I can\'t** right there: **Undo** takes it back for 10 seconds.',
+            'A tap on the words opens the card **Possible gig – keep the date free**, with the same two answers. The notification and the push open it too.',
             'You can change your answer until the gig is confirmed. The card is also on that day in your calendar.',
           ],
         },
