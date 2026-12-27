@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>Quote · BandWith</title>
@@ -181,6 +181,7 @@
   .step small { display: block; margin-top: 2px; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--mute); }
   /* Where each step stands, in words: the one the client is on in black, the others quiet. */
   .step .st { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font: 500 13px/1 var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--mute); }
+  @media (max-width: 340px) { .step { grid-template-columns: 30px minmax(0, 1fr); } .step .n { align-self: start; margin-top: 4px; } .step .st { grid-column: 2; justify-self: start; } }
   .step.now .st { color: #000; font-weight: 700; }
   .step .st svg { display: block; flex: none; }
   .step.now::before { content: ''; position: absolute; left: calc(-1 * var(--pad)); top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--now-bar); }

@@ -36,6 +36,16 @@ describe('the pages opened from a link: their style', () => {
     for (const [page, text] of Object.entries({ ...HTML, ...CODE })) expect(text.length, page).toBeGreaterThan(100);
   });
 
+  // Dec 27, Chrome on Android at 200%: while the words were measured the page grew to 351 px, and with it the bar,
+  // whose sum was then left too large for it. Zooming in stays allowed.
+  it('the page is never wider than the phone, and can still be enlarged', () => {
+    for (const [page, text] of Object.entries(HTML)) {
+      const view = text.match(/<meta name="viewport" content="([^"]*)"/)?.[1] ?? '';
+      expect(view, page).toContain('minimum-scale=1');
+      expect(view, page).not.toMatch(/maximum-scale|user-scalable/);
+    }
+  });
+
   it('nothing to read is under 12 px, in the page or in its script', () => {
     const small: string[] = [];
     for (const [page, text] of Object.entries({ ...HTML, ...CODE })) {
