@@ -1,7 +1,7 @@
 import React from 'react';
 import { useT } from '@/lib/i18n';
 import { money } from '@/lib/currency';
-import { lineupPlaces } from '@/lib/readiness';
+import { lineupPlaces, placesIn } from '@/lib/readiness';
 import { withCovers } from '@/lib/covers';
 import { useGigReadinessState, type ReadinessGig } from '@/app/hooks/useGigReadiness';
 import { lineupNo, readinessItemLabel } from '@/app/components/event/ReadinessSection';
@@ -31,7 +31,7 @@ export const DeskFacts: React.FC<{
   if (band) lines.push(band);
   if (runs) {
     const item = readiness?.items.find((i) => i.key === 'lineup');
-    if (people?.length) lines.push([t('{done} of {total} in', item?.count ?? lineupPlaces(people)), item ? lineupNo(item, t) : ''].filter(Boolean).join(' · '));
+    if (people?.length) lines.push([placesIn(t, item?.count ?? lineupPlaces(people)), item ? lineupNo(item, t) : ''].filter(Boolean).join(' · '));
     else if (people && gig) lines.push(t('No musicians on the lineup yet'));
     const todo = readiness?.items.filter((i) => !i.done && i.key !== 'lineup') ?? [];
     if (todo.length > 0) lines.push(`${t('Still missing')}: ${todo.map((i) => readinessItemLabel(i, t)).join(' · ')}`);

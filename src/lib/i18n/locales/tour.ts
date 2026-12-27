@@ -28,10 +28,10 @@ const rows: Record<string, Record<Locale, string>> = {
   },
   'Missing answers, payouts due and your next gig, at a glance.': {
     it: 'Risposte mancanti, pagamenti da fare e il prossimo gig, a colpo d’occhio.',
-    es: 'Respuestas que faltan, pagos pendientes y tu próximo concierto, de un vistazo.',
+    es: 'Respuestas que faltan, pagos por hacer y tu próximo concierto, de un vistazo.',
     fr: 'Réponses manquantes, paiements à faire et ton prochain concert, en un coup d’œil.',
     de: 'Fehlende Antworten, offene Auszahlungen und dein nächster Gig auf einen Blick.',
-    pt: 'Respostas que faltam, pagamentos pendentes e seu próximo show, num relance.',
+    pt: 'Respostas que faltam, pagamentos a fazer e seu próximo show, num relance.',
   },
   'Every date, every answer': {
     it: 'Ogni data, ogni risposta',

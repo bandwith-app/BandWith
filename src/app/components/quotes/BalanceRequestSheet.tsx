@@ -961,7 +961,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
               ) : (
               <section className="rounded-[20px] bg-card p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="bw-label-sm text-muted-foreground">{t('Balance due')}</span>
+                  <span className="bw-label-sm text-muted-foreground">{t('Balance due', { context: 'toCollect' })}</span>
                   {plan.mode === 'paid' ? <span className="bw-label-sm">{paid ? paidWords(paid, gigMoney, t) : t('Paid')}</span> : link?.balance_sent_at ? <span className="bw-label-sm">{t('Asked')}</span> : null}
                 </div>
                 <span className="text-[40px] leading-none font-bold tracking-[-0.02em] tabular-nums break-all">

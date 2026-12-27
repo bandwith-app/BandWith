@@ -40,11 +40,13 @@ export const StatementGigList: React.FC<{
   focusEventId?: string | null;
   /** Several bands in one list (My money's All bands): each gig's band name (review L5). */
   bandOf?: (eventId: string) => string | null | undefined;
-}> = ({ rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf }) => {
+  /** Read by an admin: what is owed still goes out. */
+  toPay?: boolean;
+}> = ({ toPay, rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf }) => {
   const t = useT();
   const words = usePayoutWords();
   // One word per step (D-7): Coming up › Owed › Sent › Received.
-  const statusWord = { paid: t('Received'), sent: t('Sent, not received yet'), due: t('Owed', { context: 'payout' }), upcoming: t('Coming up') };
+  const statusWord = { paid: t('Received'), sent: t('Sent, not received yet'), due: toPay ? t('Owed', { context: 'toPay' }) : t('Owed', { context: 'payout' }), upcoming: t('Coming up') };
   const firstSent = (rows.find((r) => r.eventId === focusEventId && statementStatus(r, today) === 'sent') ?? rows.find((r) => statementStatus(r, today) === 'sent'))?.eventId;
   // The one lime button: the money to confirm, else the first still owed.
   const turn = (onConfirm && firstSent) || (onFlag ? rows.find((r) => statementStatus(r, today) === 'due' && !notes?.[r.eventId]?.flaggedAt)?.eventId : undefined);
@@ -293,7 +295,7 @@ export const StatementSheet: React.FC<{
                 </div>
               )}
               <div className="rounded-[20px] bg-card px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-due">
-                <span className="bw-label-xs text-muted-foreground">{t('OWED', { context: 'payout' })}</span>
+                <span className="bw-label-xs text-muted-foreground">{adminOnly ? t('OWED', { context: 'toPay' }) : t('OWED', { context: 'payout' })}</span>
                 <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.due, formatMoney)}</span>
               </div>
             </div>
@@ -306,7 +308,7 @@ export const StatementSheet: React.FC<{
             {rows.length === 0 ? (
               <p className="bw-body-sm text-muted-foreground">{t('No gigs in this period.')}</p>
             ) : (
-              <StatementGigList rows={rows} today={today} formatMoney={formatMoney} />
+              <StatementGigList rows={rows} today={today} formatMoney={formatMoney} toPay={adminOnly} />
             )}
           </>
         )}

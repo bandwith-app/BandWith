@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
+import { setLocalePref as setLocale, t } from '../i18n';
 import { coveredByDeputies } from '../services/deputies';
 import { withCovers } from '../covers';
-import { computeReadiness, notNeededOf, riderReadinessInput, type ReadinessInput } from '../readiness';
+import { computeReadiness, notNeededOf, placesIn, riderReadinessInput, type ReadinessInput } from '../readiness';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 
 const ready: ReadinessInput = {
@@ -213,5 +214,23 @@ describe('the lineup after a no', () => {
     expect(done(allYes)).toBe(false);
     expect(done(covered(allYes))).toBe(true);
     expect(done(allYes.filter((m) => m.status !== 'declined'))).toBe(true);
+  });
+});
+
+// 12-26: "1 sur 5 viennent" on Home. One place taken is a singular, and in French none is too.
+describe('how many of the lineup are in', () => {
+  afterEach(() => setLocale('en'));
+  const said = async (l: 'fr' | 'it' | 'es' | 'pt', done: number) => { await setLocale(l); return placesIn(t, { done, total: 5 }); };
+
+  it('one is a singular', async () => {
+    expect(await said('fr', 1)).toBe('1 sur 5 vient');
+    expect(await said('it', 1)).toBe('1 su 5 c’è');
+    expect(await said('es', 1)).toBe('1 de 5 confirmado');
+    expect(await said('pt', 1)).toBe('1 de 5 confirmado');
+  });
+  it('more than one is not, and none is one only in French', async () => {
+    expect(await said('fr', 3)).toBe('3 sur 5 viennent');
+    expect(await said('fr', 0)).toBe('0 sur 5 vient');
+    expect(await said('it', 0)).toBe('0 su 5 ci sono');
   });
 });

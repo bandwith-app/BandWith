@@ -129,3 +129,53 @@ describe('one word per thing (locales/WORDS.md)', () => {
     if (l === 'it') expect(texts).toContain('Scaletta');
   });
 });
+
+/**
+ * Money has a direction, and "owed" and "due" say it only in English.
+ * 12-26: the year-end page listed what the band still has to PAY its musicians as "Ancora da ricevere",
+ * and an admin read "Da ricevere" beside a musician the band had not paid yet.
+ * - pays: the band pays its musicians, read by an admin
+ * - gets: money that comes to the reader: a musician's own fee, or the client's to the band
+ * - client: read by the client, who pays the band
+ */
+describe('who pays whom', () => {
+  type Way = 'pays' | 'gets' | 'client';
+  const WAY: Record<string, Way> = {
+    'Still owed': 'pays', 'Owed|toPay': 'pays', 'OWED|toPay': 'pays', '{amount} owed|toPay': 'pays',
+    'Received {paid} · still owed {due}': 'pays', 'Received in {year} · still owed {due}': 'pays', 'Received {paid} · sent {sent} · still owed {due}': 'pays',
+    'Received {year}: {amount}, {owed} owed|toPay': 'pays', 'Received {year}: {amount}, {sent} not received yet, {owed} owed|toPay': 'pays',
+    'Gigs played, earned and still owed|toPay': 'pays',
+    'Payouts due': 'pays', 'Payouts due · {title}': 'pays', 'Payouts due · {count} · {amount}': 'pays', 'PAYOUTS DUE · {count}': 'pays', 'COMING UP|payouts': 'pays',
+    'Home shows what needs you next: missing answers, payouts due and the next gig.': 'pays', 'Missing answers, payouts due and your next gig, at a glance.': 'pays',
+    'Owed': 'gets', 'OWED': 'gets', 'Owed|payout': 'gets', 'OWED|payout': 'gets', '{amount} owed': 'gets',
+    'Received {year}: {amount}, {owed} owed': 'gets', 'Received {year}: {amount}, {sent} not received yet, {owed} owed': 'gets',
+    'Gigs played, earned and still owed': 'gets', "You're owed {amount}": 'gets', 'Owed to you': 'gets',
+    'To collect': 'gets', 'Still to collect': 'gets', 'Yes, still to collect': 'gets', '{paid} paid, {rest} still to collect': 'gets',
+    '{paid} was paid. Is the other {rest} still to collect?': 'gets', 'Still to collect in other currencies: {amounts}.': 'gets', 'Balance due|toCollect': 'gets',
+    'Balance due': 'client', 'Total due: {amount}': 'client', 'DUE': 'client',
+  };
+  /** The verbs of each way. A word that says no direction ("offen", "pendiente") is fine except where the band pays. */
+  const PAYS: Record<L, RegExp> = { it: /\bpagare\b|da fare/i, de: /auszu(zahlen)?|auszahlung/i, es: /\bpagar\b|pagos? por hacer|de pago\b/i, fr: /\bverser\b|paiements? à faire/i, pt: /\bpagar\b|pagamentos? a fazer/i };
+  const GETS: Record<L, RegExp> = { it: /\bricevere\b|incassare|\bspett|\bdevono\b/i, de: /\bzu\b.*erhalten|einzunehmen|steht zu/i, es: /\bcobrar\b|\brecibir\b|\bdeben\b/i, fr: /encaisser|recevoir|\bdoit\b/i, pt: /\breceber\b|\bdevem\b/i };
+  const CLIENT: Record<L, RegExp> = { it: /\bpagare\b/i, de: /offen/i, es: /pendiente|\bpagar\b/i, fr: /\bpayer\b/i, pt: /\bpagar\b/i };
+
+  // A new text about money owed has to be judged here, not guessed.
+  it('every text about money still to move has its way', () => {
+    const about = /\bowed\b|\bpayouts due\b|\bstill to collect\b|^to collect$|^(balance|total) due\b|^due(\||$)/i;
+    // "DUE|invoice" and "Due" are dates on a paper and on a task; "Who is owed" is read aloud over the band's list.
+    const dates = ['DUE|invoice', 'Due', 'Who is owed'];
+    expect(entries('it').map(([, , k]) => k).filter((k) => about.test(k) && !(k in WAY) && !dates.includes(k))).toEqual([]);
+    expect(Object.keys(WAY).filter((k) => !(k in DICTIONARIES.it))).toEqual([]);
+  });
+
+  it.each(LANGS)('no text points the wrong way in %s', (l) => {
+    const d = DICTIONARIES[l];
+    const off = Object.entries(WAY).filter(([k, way]) => {
+      const v = bare(d[k] ?? '');
+      if (way === 'pays') return !PAYS[l].test(v) || GETS[l].test(v);
+      if (way === 'gets') return PAYS[l].test(v);
+      return !CLIENT[l].test(v) || GETS[l].test(v);
+    });
+    expect(off.map(([k, way]) => `${k} (${way}) → ${d[k]}`)).toEqual([]);
+  });
+});

@@ -64,9 +64,9 @@ const rows: Record<string, Record<Locale, string>> = {
   'Home shows what needs you next: missing answers, payouts due and the next gig.': {
     it: 'La Home mostra cosa ti aspetta: risposte mancanti, pagamenti da fare e il prossimo gig.',
     es: 'Inicio muestra lo que te toca: respuestas pendientes, pagos por hacer y el próximo concierto.',
-    fr: 'L’accueil montre ce qui t’attend : réponses manquantes, paiements dus et le prochain concert.',
-    de: 'Start zeigt, was als Nächstes ansteht: fehlende Antworten, fällige Auszahlungen und den nächsten Gig.',
-    pt: 'O Início mostra o que precisa de você: respostas faltando, pagamentos devidos e o próximo show.',
+    fr: 'L’accueil montre ce qui t’attend : réponses manquantes, paiements à faire et le prochain concert.',
+    de: 'Start zeigt, was als Nächstes ansteht: fehlende Antworten, offene Auszahlungen und den nächsten Gig.',
+    pt: 'O Início mostra o que precisa de você: respostas faltando, pagamentos a fazer e o próximo show.',
   },
   'Create gigs, rehearsals, polls and quotes with +': {
     it: 'Crea gig, prove, sondaggi e preventivi con +',

@@ -125,7 +125,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
     : rows;
   const side = totals
     ? fold && totals.length > 0 ? musiciansTotal(totals) : year
-    : fold && error ? t("Couldn't load member stats.") : fold && rows?.length ? t('Gigs played, earned and still owed') : year;
+    : fold && error ? t("Couldn't load member stats.") : fold && rows?.length ? t('Gigs played, earned and still owed', { ...(isAdmin && { context: 'toPay' }) }) : year;
 
   return (
     <MoneyCard title={totals ? t('Musicians') : isAdmin ? t('Members') : t('Your year')} side={side} fold={fold} testId={totals ? 'money-musicians' : undefined}>
@@ -188,7 +188,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                       {((!fees && (owed > 0 || s.sent > 0)) || !s.is_active) && (
                         <div className="flex flex-wrap items-center gap-2">
                           {!fees && s.sent > 0 && <Tag>{t('{amount} not received yet', { amount: money(s.sent) })}</Tag>}
-                          {!fees && owed > 0 && <Tag>{t('{amount} owed', { amount: money(owed) })}</Tag>}
+                          {!fees && owed > 0 && <Tag>{t('{amount} owed', { amount: money(owed), ...(s.user_id !== currentUserId && { context: 'toPay' }) })}</Tag>}
                           {!s.is_active && <Tag>{t('Former member')}</Tag>}
                         </div>
                       )}
