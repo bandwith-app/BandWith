@@ -111,6 +111,18 @@ describe('a warning of the stage manager is whole', () => {
     expect(r.retry).toHaveBeenCalledOnce();
   });
 
+  // Dec 27, the Duo as a laptop: the stage manager's full screen lay over the sheet, and its Close couldn't be tapped.
+  it.each([['the card in Live', '0'], ['full screen', '1']])('%s: the sheet is on the page itself, over every screen of the stage', (_, full) => {
+    screenOf(390, 844);
+    localStorage.setItem('bw-regia-full-v1', full);
+    render(stage(regia({ outputWarning: 'speaker' })));
+    fireEvent.click(screen.getAllByRole('button', { name: starts(SHORT) }).pop()!);
+    const sheet = screen.getAllByRole('dialog', { name: 'Stage manager' }).pop()!;
+    expect(sheet).toHaveTextContent(FULL);
+    expect(sheet.parentElement).toBe(document.body);
+    expect(sheet.querySelector('.bw-stage-sheet-head')).toContainElement(within(sheet).getAllByRole('button', { name: 'Close' })[0]);
+  });
+
   it('two things to say on a short phone: one line, both in the sheet', () => {
     screenOf(466, 678);
     const r = regia({ outputWarning: 'speaker', loadedId: 'r1', status: 'error', error: { kind: 'load', title: 'Harbor Lights', reason: 'slow' } });
