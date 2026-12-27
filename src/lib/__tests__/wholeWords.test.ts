@@ -69,6 +69,20 @@ describe('a title at the phone’s larger text', () => {
     await vi.waitFor(() => expect(h.hasAttribute('data-whole')).toBe(false));
   });
 
+  // Dec 27: the contract's title stayed 7 px tall, for good, once its window had been as narrow as a finger for a moment.
+  it('made as small as it gets, it is still looked at: with room again it has its size back', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-whole') && written(this) < 8 ? 7 : 40;
+    });
+    line = 10;
+    const h = title('Superstition');
+    stop = installWholeWords(SCALE);
+    expect(written(h)).toBeLessThan(8);
+    line = 400;
+    window.dispatchEvent(new Event('resize'));
+    await vi.waitFor(() => expect(h.hasAttribute('data-whole')).toBe(false));
+  });
+
   it('a title that finds its own size measures without ours, then ours is tried again', async () => {
     const h = title('Superstition');
     stop = installWholeWords(SCALE);
