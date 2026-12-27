@@ -1,6 +1,9 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { FitText } from '../FitText';
+
+const text = vi.hoisted(() => ({ large: false, scale: 1 }));
+vi.mock('@/lib/textScale', () => ({ useLargeText: () => text.large, useTextScale: () => text.scale }));
 
 /**
  * jsdom has no layout: a tiny one for FitText's measuring. A 100 px box; each
@@ -29,6 +32,29 @@ beforeAll(() => {
 });
 afterAll(() => {
   for (const [k, d] of Object.entries(saved)) if (d) Object.defineProperty(HTMLElement.prototype, k, d);
+});
+
+describe('FitText at the phone’s larger text', () => {
+  afterEach(() => { text.large = false; text.scale = 1; });
+  // In this layout a written px is a seen one: at 130% the sizes are the enlarged ones, the box is the same.
+  const seen = (sizes: number[]) => sizes.map((s) => s * 1.3);
+
+  it('never smaller than at the normal text', () => {
+    // SEPTEMBER in 100 px: 16 fits at the normal text; at 130% 26 and 20.8 don't, 13 does and is smaller than 16.
+    const normal = render(<FitText text="SEPTEMBER" sizes={[20, 16, 10]} maxLines={2} wholeWords />);
+    expect((normal.container.firstElementChild as HTMLElement).style.fontSize).toBe('16px');
+    text.large = true;
+    text.scale = 1.3;
+    const { container } = render(<FitText text="SEPTEMBER" sizes={seen([20, 16, 10])} maxLines={2} wholeWords />);
+    expect(parseFloat((container.firstElementChild as HTMLElement).style.fontSize)).toBeCloseTo(16);
+  });
+
+  it('nothing is cut: every line of it is there', () => {
+    text.large = true;
+    text.scale = 2;
+    const { container } = render(<FitText text="HUDSON VALLEY WEDDING PARTY" sizes={[20, 16]} maxLines={1} />);
+    expect((container.firstElementChild as HTMLElement).style.webkitLineClamp).toBe('');
+  });
 });
 
 describe('FitText wholeWords (12-14: "SEPTEMBE / R" on the closed Duo)', () => {

@@ -60,7 +60,7 @@ import { useStageLive } from '../useStageLive';
 import { saveStageOrder } from '@/lib/services/songs';
 import { keepOrderOffline } from '@/lib/services/liveOutboxApi';
 import { setDeviceAccount } from '@/lib/deviceAccount';
-import { queueLiveOp, readLiveOutbox } from '@/lib/liveOutbox';
+import { keepRefused, queueLiveOp, readLiveOutbox, writeLiveOutbox } from '@/lib/liveOutbox';
 
 const SONGS = [
   { id: 'row-1', songId: 'song-1', setNumber: 1 },
@@ -128,5 +128,98 @@ describe('useStageLive: a reorder with no signal (audit #11)', () => {
     act(() => leader.result.current.move(0, 2));
     await waitFor(() => expect(leader.result.current.saveState).toBe('error'), { timeout: 3000 });
     expect(member.result.current.songs.map((s) => s.id)).toEqual(['row-1', 'row-2', 'row-3']);
+  });
+
+  const kept = (ids: number[]) => ids.map((n, i) => ({ id: `row-${n}`, setlist_id: 'list-1', song_id: `song-${n}`, set_number: 1, position: i + 1 }));
+  const was = (ids: number[]) => ids.map((n) => ({ id: `row-${n}`, songId: `song-${n}`, setNumber: 1 }));
+  const at = (ids: number[]) => ids.map((n) => SONGS[n - 1]);
+  const ids = (h: { result: { current: { songs: { id?: string }[] } } }) => h.result.current.songs.map((s) => s.id);
+
+  it('moved again while the first is being saved: the second waits for it and goes over it, nothing is taken back', async () => {
+    localStorage.clear();
+    setDeviceAccount('u-admin');
+    let answer = (_: { error: Error | null }) => {};
+    vi.mocked(saveStageOrder).mockReturnValueOnce(new Promise((r) => (answer = r)));
+    const leader = phone(true);
+    const member = phone(false);
+    act(() => leader.result.current.move(0, 2));
+    await waitFor(() => expect(saveStageOrder).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    act(() => leader.result.current.move(0, 1));
+    await waitFor(() => expect(readLiveOutbox('u-admin')).toMatchObject([{ kind: 'order', rows: [{ id: 'row-3' }, { id: 'row-2' }, { id: 'row-1' }], tried: [was([2, 3, 1])] }]), { timeout: 3000 });
+    expect(sendOrder).not.toHaveBeenCalled();
+    // Refused in the end, or landed: the newer one says how it went.
+    await act(async () => answer({ error: Object.assign(new Error('changed'), { code: 'BW_SETLIST_CONFLICT' }) }));
+    await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(1));
+    expect(saveStageOrder).toHaveBeenCalledTimes(1);
+    expect(ids(leader)).toEqual(['row-3', 'row-2', 'row-1']);
+    expect(ids(member)).toEqual(['row-3', 'row-2', 'row-1']);
+    expect(leader.result.current.saveState).not.toBe('error');
+  });
+
+  it('an order that waited is refused while Live is open: said, and everyone goes back to the saved one', async () => {
+    localStorage.clear();
+    setDeviceAccount('u-admin');
+    const op = { kind: 'order' as const, setlistId: 'list-1', eventId: 'gig-1', rows: kept([3, 1, 2]), before: was([1, 2, 3]) };
+    queueLiveOp('u-admin', op);
+    const leader = renderHook(({ songs }) => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs, open: true, isLeader: true }), { initialProps: { songs: at([3, 1, 2]) } });
+    const member = phone(false);
+    act(() => {
+      keepRefused('u-admin', op, 'refused', 'changed');
+      writeLiveOutbox('u-admin', []);
+    });
+    expect(leader.result.current.saveState).toBe('error');
+    expect(ids(leader)).toEqual(['row-1', 'row-2', 'row-3']);
+    // The page reads the setlist again: as somebody else left it.
+    leader.rerender({ songs: at([2, 1, 3]) });
+    expect(ids(leader)).toEqual(['row-2', 'row-1', 'row-3']);
+    expect(ids(member)).toEqual(['row-2', 'row-1', 'row-3']);
+  });
+
+  it('Live opened again with an order that waits: who is in, and who comes later, reads what the leader reads', async () => {
+    localStorage.clear();
+    setDeviceAccount('u-admin');
+    queueLiveOp('u-admin', { kind: 'order', setlistId: 'list-1', eventId: 'gig-1', rows: kept([3, 1, 2]), before: was([1, 2, 3]) });
+    const early = phone(false);
+    const leader = renderHook(() => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs: at([3, 1, 2]), open: true, isLeader: true }));
+    await waitFor(() => expect(ids(early)).toEqual(['row-3', 'row-1', 'row-2']), { timeout: 4000 });
+    const late = phone(false);
+    await waitFor(() => expect(ids(late)).toEqual(ids(leader)));
+    expect(late.result.current.songs[late.result.current.index].id).toBe(leader.result.current.songs[leader.result.current.index].id);
+  });
+
+  // Read again on Dec 27: the order went out once, and only if the leader hadn't changed song yet.
+  it('Live opened again with an order that waits, and the next song at once: the band reads that order, who comes later too', async () => {
+    localStorage.clear();
+    setDeviceAccount('u-admin');
+    queueLiveOp('u-admin', { kind: 'order', setlistId: 'list-1', eventId: 'gig-1', rows: kept([3, 1, 2]), before: was([1, 2, 3]) });
+    const early = phone(false);
+    const leader = renderHook(() => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs: at([3, 1, 2]), open: true, isLeader: true }));
+    act(() => leader.result.current.go(1));
+    expect(ids(early)).toEqual(['row-3', 'row-1', 'row-2']);
+    const late = phone(false);
+    await waitFor(() => expect(ids(late)).toEqual(['row-3', 'row-1', 'row-2']));
+    expect(late.result.current.songs[late.result.current.index].id).toBe('row-1');
+  });
+
+  it('nothing waits: the next song says no order, as always', () => {
+    localStorage.clear();
+    setDeviceAccount('u-admin');
+    const early = phone(false);
+    const leader = renderHook(() => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs: at([3, 1, 2]), open: true, isLeader: true }));
+    act(() => leader.result.current.go(1));
+    expect(ids(early)).toEqual(['row-1', 'row-2', 'row-3']);
+  });
+
+  it('the app goes away while the first is on its way and a second waits: the second is the one kept', async () => {
+    localStorage.clear();
+    setDeviceAccount('u-admin');
+    vi.mocked(saveStageOrder).mockReturnValueOnce(new Promise(() => {}));
+    const leader = phone(true);
+    act(() => leader.result.current.move(0, 2));
+    await waitFor(() => expect(saveStageOrder).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    act(() => leader.result.current.move(0, 1));
+    await waitFor(() => expect(readLiveOutbox('u-admin')).toHaveLength(1), { timeout: 3000 });
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    expect(readLiveOutbox('u-admin')).toMatchObject([{ kind: 'order', rows: [{ id: 'row-3' }, { id: 'row-2' }, { id: 'row-1' }], tried: [was([2, 3, 1])] }]);
   });
 });

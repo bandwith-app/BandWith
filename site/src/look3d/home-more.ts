@@ -1,9 +1,7 @@
 // @ts-nocheck
-// Home: the film with its chapters, and the 3D pads that open the app. The band's phones live on the app page.
-import { CHAPTERS as CH, FILM_END as END, PADS as ORDER, PAD_SHOT as SHOT, allAbout } from '../content/homeData';
+// Home: the 3D pads that open the app. The band's phones live on the app page.
+import { PADS as ORDER, PAD_LIGHT, PAD_TOP, allAbout, padShot } from '../content/homeData';
 import { LANG, t as tr } from '../i18n/runtime';
-const P = { pause: 'M8 5v14M16 5v14', play: 'M7 4.500v15l12-7.500z', loud: 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18.300 6.200a8.200 8.200 0 0 1 0 11.600', mute: 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5' };
-const svg = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 
 /* ---------- the same screen, a part each ---------- */
 const SONGS = [
@@ -19,24 +17,8 @@ const screen = (who, i) => { const s = SONGS[i], head = `<p class="lm"><span>0${
   return head + `<p class="lm2">Verse</p><div class="lch">${s.ch.map((c, k) => `<b class="${k ? '' : 'on'}">${c}</b>`).join('')}</div><div class="lly sm">${s.ly.map((l, k) => `<p><em>${s.ch[k]}</em>${l}</p>`).join('')}</div>`; };
 
 /* ---------- the pads ---------- */
-const TOP = { stage: '#000' };
 
 export function more({ gsap, ScrollTrigger, ic, still, small, $, $$, clamp, stage, shift }) {
-  /* film */
-  const v = $('#vid'), fr = $('#frame'), cc = $('#cc'), chap = $('#chap'), vp = $('#vplay'), pp = $('#vpp'), mu = $('#vmu'), fs = $('#vfs'); let loaded = false, wanted = !still, seen = false, grown = true, inView = false; const sync = () => { const s = grown && inView; if (s === seen) return; seen = s; if (seen && wanted) play(); else if (!seen && !v.paused) v.pause(); };
-  const cl = $$('li', chap);
-  const t0 = Math.max(0, Math.min(END, +new URLSearchParams(location.search).get('t') || 0)); // a chapter link from search (?t=93#film)
-  const load = () => { if (loaded) return; loaded = true; v.src = '/videos/film/one-gig.mp4'; if (t0) v.addEventListener('loadedmetadata', () => { v.currentTime = t0; }, { once: true }); const t = document.createElement('track'); t.kind = 'subtitles'; t.src = `/videos/film/one-gig.${LANG}.vtt`; t.srclang = LANG; t.label = { en: 'English', it: 'Italiano', es: 'Español' }[LANG]; v.append(t); t.track.mode = 'hidden'; cc.setAttribute('data-i18n-skip', ''); /* the captions come in the page's language already */ t.track.addEventListener('cuechange', () => { const c = t.track.activeCues[0]; cc.textContent = c ? c.text.replace(/\n/g, ' ') : ''; cc.classList.toggle('on', !!c); }); };
-  const ui = () => { pp.innerHTML = svg(v.paused ? 'play' : 'pause'); pp.setAttribute('aria-label', tr(v.paused ? 'Play' : 'Pause')); mu.innerHTML = svg(v.muted ? 'mute' : 'loud'); mu.setAttribute('aria-label', tr(v.muted ? 'Turn the sound on' : 'Turn the sound off')); fr.classList.toggle('sound', !v.muted); fr.classList.toggle('run', !v.paused || v.currentTime > 0); }; fs.innerHTML = svg('full'); ui();
-  const play = () => { load(); v.play().catch(() => { }); }; ['play', 'pause', 'volumechange'].forEach(e => v.addEventListener(e, ui));
-  vp.onclick = e => { e?.preventDefault(); load(); v.muted = false; v.currentTime = 0; wanted = true; play(); }; pp.onclick = () => { wanted = v.paused; v.paused ? play() : v.pause(); }; mu.onclick = () => { v.muted = !v.muted; if (v.paused) { wanted = true; play(); } };
-  v.onclick = () => { if (small() && v.muted) return vp.onclick(); pp.onclick(); }; fs.onclick = () => { load(); v.muted = false; play(); fr.requestFullscreen ? (document.fullscreenElement ? document.exitFullscreen() : fr.requestFullscreen().catch(() => { })) : v.webkitEnterFullscreen?.(); };
-  const mark = t => cl.forEach((l, i) => { const a = CH[i][0], b = CH[i + 1] ? CH[i + 1][0] : END, p = clamp((t - a) / (b - a)); l.classList.toggle('on', t >= a && t < b); l.style.setProperty('--p', p); });
-  cl.forEach((l, i) => $('button', l).onclick = () => { load(); wanted = true; const go = () => { v.currentTime = CH[i][0]; play(); mark(CH[i][0] + .01); }; v.readyState ? go() : (v.addEventListener('loadedmetadata', go, { once: true }), v.load()); });
-  gsap.ticker.add(() => { if (seen && !v.paused) mark(v.currentTime); }); v.addEventListener('seeked', () => mark(v.currentTime));
-  new IntersectionObserver(e => { if (e[0].isIntersecting) load(), v.preload = 'metadata'; }, { rootMargin: '1200px' }).observe(fr);
-  new IntersectionObserver(e => { inView = e[0].intersectionRatio > .55; sync(); }, { threshold: [0, .55, .6] }).observe(fr);
-
   /* pads */
   const T = JSON.parse($('#tools').textContent), pads = $('#pads'), kv = $('#kv'), kh = $('#kh'), kp = $('#kp'), ka = $('#ka'), ks = $$('#kseg button'); let cur = -1, size = 0, run = null; const DV = ['phone', 'tablet', 'web'], CLS = ['dmob', 'dtab', 'dweb'], DIM = [[780, 1688], [1600, 1112], [1800, 1125]];
   const pb = $$('button', pads);
@@ -45,8 +27,8 @@ export function more({ gsap, ScrollTrigger, ic, still, small, $, $$, clamp, stag
   const st = stage && stage(), three = !!st; if (three) { $('#all').classList.add('three'); pb.forEach((b, k) => { if (!KIT.some(x => x[1] === k)) b.hidden = true; }); }
   const seq = three ? KIT.map(x => x[1]) : ORDER.map((_, k) => k), padOf = i => { const x = KIT.find(x => x[1] === i); return x ? x[0] : -1; };
   let printed = false; const facesUp = () => { const z = small() ? 104 : 96; KIT.forEach(([p, , f]) => st.print(p, Object.assign([...f], { plain: 1, size: z }))); printed = true; st.sel = padOf(cur); };
-  const img = () => { const s = ORDER[cur][0]; return `<img src="/shots/${SHOT[s]}@${DV[size]}.webp" alt="${tr(T.find(t => t.s === s).n + ' in the app')}" width="${DIM[size][0]}" height="${DIM[size][1]}" decoding="async">`; };
-  const frame = () => { kv.innerHTML = `<div class="dev ${CLS[size]}" style="--top:${TOP[ORDER[cur][0]] || '#313131'}"><div class="dv">${size === 2 ? '<div class="db"><i></i><i></i><i></i><span>app.bandwith.fun</span></div>' : ''}<div class="kw"><div class="sw1">${img()}</div></div></div></div>`; kv.dataset.size = size; };
+  const img = () => { const s = ORDER[cur][0]; return `<img src="${padShot(s, DV[size])}" alt="${tr(T.find(t => t.s === s).n + ' in the app')}" width="${DIM[size][0]}" height="${DIM[size][1]}" decoding="async">`; };
+  const frame = () => { kv.innerHTML = `<div class="dev ${CLS[size]}" style="--top:${PAD_TOP[ORDER[cur][0]] || PAD_LIGHT}"><div class="dv">${size === 2 ? '<div class="db"><i></i><i></i><i></i><span>app.bandwith.fun</span></div>' : ''}<div class="kw"><div class="sw1">${img()}</div></div></div></div>`; kv.dataset.size = size; };
   const open = (i, user) => { if (user) { run && clearInterval(run); run = null; pads.classList.remove('auto'); } if (i === cur) return; const dir = i > cur ? 1 : -1, first = cur < 0; cur = i; const t = T.find(x => x.s === ORDER[i][0]); pb.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); if (three) { st.sel = padOf(i); if (Math.abs(st.T - 4) < .5) st.hit(padOf(i)); }
     const put = () => { kh.textContent = t.l; kp.textContent = t.d; $('span', ka).textContent = tr(allAbout(ORDER[i][1])); ka.href = `/features/${t.s}/`; }; if (first || still) put(); else gsap.to([kh, kp, ka], { opacity: 0, y: -8, duration: .18, ease: 'power2.in', onComplete() { put(); gsap.fromTo([kh, kp, ka], { opacity: 0, y: 14 }, { opacity: 1, y: 0, stagger: .05, duration: .55 }); } });
     if (first) return frame(); const w = $('.kw', kv), n = document.createElement('div'); n.className = 'sw1'; n.innerHTML = img(); if (still) { w.replaceChildren(n); return; } const old = [...w.children], im = $('img', n); w.append(n); gsap.set(n, { yPercent: 100 * dir }); const go = () => { gsap.to(n, { yPercent: 0, duration: .7 }); old.forEach(o => gsap.to(o, { yPercent: -30 * dir, duration: .7, onComplete: () => o.remove() })); }; im.decode ? im.decode().then(go, go) : go(); };
@@ -59,10 +41,6 @@ export function more({ gsap, ScrollTrigger, ic, still, small, $, $$, clamp, stag
   academy($, ic, ScrollTrigger);
 
   return { kitT(T) { if (!three) return; if (T > 3.3 && T < 4.7) { if (!printed) facesUp(); } else printed = false; }, scenes() { if (still) return;
-    if (!small() && innerHeight > 520 && innerWidth > innerHeight * .95) { grown = false; gsap.set(cl, { y: 90, autoAlpha: 0 }); gsap.set('#ov', { autoAlpha: 0 });
-      const tl = gsap.timeline({ scrollTrigger: { trigger: '#film', start: 'top top', end: 'bottom bottom', scrub: .4, invalidateOnRefresh: true, onUpdate: s => { grown = s.progress > .42; sync(); } } });
-      tl.fromTo('#frame', { scale: .34, y: () => innerHeight * .12, borderRadius: 120 }, { scale: 1, y: 0, borderRadius: 34, duration: 1, ease: 'power2.inOut' }, 0).to('#film h2', { autoAlpha: 0, y: -70, duration: .3, ease: 'power2.in' }, .12).to('#ov', { autoAlpha: 1, duration: .15 }, .85).to(cl, { y: 0, autoAlpha: 1, stagger: .04, duration: .28, ease: 'power3.out' }, .68).to({}, { duration: .45 }); gsap.from('#film h2', { yPercent: 40, opacity: 0, duration: 1, scrollTrigger: { trigger: '#film', start: 'top 45%' } }); }
-    else { gsap.from('#frame', { scale: .8, borderRadius: 60, ease: 'none', scrollTrigger: { trigger: '#frame', start: 'top bottom', end: 'top 35%', scrub: true } }); gsap.from(cl, { y: 50, opacity: 0, stagger: .06, duration: .8, clearProps: 'transform,opacity', scrollTrigger: { trigger: '#chap', start: 'top 88%' } }); }
     if (!three) gsap.from(pb, { scale: .5, opacity: 0, duration: .7, ease: 'back.out(1.600)', stagger: { grid: [4, 3], from: 'start', amount: .45 }, clearProps: 'transform,opacity', scrollTrigger: { trigger: '#pads', start: 'top 85%' } });
     new IntersectionObserver((e, o) => { if (!e[0].isIntersecting) return; o.disconnect(); run = setInterval(() => { if (!document.hidden) open(seq[(seq.indexOf(cur) + 1) % seq.length]); }, 4200); }, { threshold: .45 }).observe($('#all .kit'));
   } };

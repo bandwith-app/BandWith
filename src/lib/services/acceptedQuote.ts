@@ -7,6 +7,7 @@
  * it is now.
  */
 import { supabase } from '@/lib/supabase';
+import { acceptedStreet, type AcceptedAs } from '@/lib/acceptedAs';
 import { isTbdVenue } from '@/lib/venueTbd';
 
 const words = (v: unknown): string | null => String(v ?? '').replace(/\s+/g, ' ').trim() || null;
@@ -22,11 +23,16 @@ interface PlaceRow {
   venue?: string | null;
   venue_city?: string | null;
 }
+/** The quote's row, with what it said at their yes. */
+interface QuoteRow extends PlaceRow {
+  responded_at?: string | null;
+  presentation?: unknown;
+}
 const placeOf = (r: PlaceRow): AcceptedPlace => ({ venue: venue(r.venue_name || r.venue), city: words(r.venue_city) });
 export const samePlace = (a: AcceptedPlace, b: AcceptedPlace) => same(a.venue, b.venue) && same(a.city, b.city);
 
-/** The place the client accepted on their page, when the quote says another one now. Null: nothing to put right. */
-export async function acceptedPlaceBehind(quoteId: string, quote: PlaceRow): Promise<AcceptedPlace | null> {
+/** The place the client accepted on their page, when the quote says another one now. Null: nothing to put right. `street`: undefined, the quote's stays. */
+export async function acceptedPlaceBehind(quoteId: string, quote: QuoteRow): Promise<(AcceptedPlace & { street?: string | null }) | null> {
   const { data: link, error } = await supabase.from('quote_links').select('status, accepted_snapshot').eq('quote_id', quoteId).maybeSingle();
   if (error) throw error;
   const row = link as { status?: string | null; accepted_snapshot?: { venue?: unknown; city?: unknown } | null } | null;
@@ -37,7 +43,9 @@ export async function acceptedPlaceBehind(quoteId: string, quote: PlaceRow): Pro
   const { data: yes, error: yesError } = await supabase
     .from('quote_activity').select('actor_id, created_at').eq('quote_id', quoteId).eq('kind', 'accepted').order('created_at', { ascending: false }).limit(1);
   if (yesError) throw yesError;
-  return (Array.isArray(yes) && (yes[0] as { actor_id?: string | null } | undefined)?.actor_id) ? null : accepted;
+  return (Array.isArray(yes) && (yes[0] as { actor_id?: string | null } | undefined)?.actor_id)
+    ? null
+    : { ...accepted, street: acceptedStreet({ venue: quote.venue_name || quote.venue, trace: (quote.presentation as { acceptedAs?: AcceptedAs } | null | undefined)?.acceptedAs, respondedAt: quote.responded_at }, snap.venue) };
 }
 
 /**
@@ -46,9 +54,9 @@ export async function acceptedPlaceBehind(quoteId: string, quote: PlaceRow): Pro
  * band's own. An error stops the confirm: the new place is never taken in silence.
  */
 export async function giveGigAcceptedPlace(quoteId: string): Promise<void> {
-  const { data, error } = await supabase.from('quotes').select('id, venue_name, venue_city, converted_to_event_id').eq('id', quoteId).maybeSingle();
+  const { data, error } = await supabase.from('quotes').select('id, venue_name, venue_city, converted_to_event_id, responded_at, presentation').eq('id', quoteId).maybeSingle();
   if (error) throw error;
-  const quote = data as (PlaceRow & { converted_to_event_id?: string | null }) | null;
+  const quote = data as (QuoteRow & { converted_to_event_id?: string | null }) | null;
   if (!quote) return;
   const accepted = await acceptedPlaceBehind(quoteId, quote);
   if (!accepted) return;
@@ -61,8 +69,7 @@ export async function giveGigAcceptedPlace(quoteId: string): Promise<void> {
   if (!gig || !HOLDS.includes(String(gig.status || '').toLowerCase()) || !samePlace(placeOf(gig), placeOf(quote))) return;
   const { error: upError } = await supabase
     .from('events')
-    // The quote's address is the other place's.
-    .update({ venue_name: accepted.venue, venue: accepted.venue, venue_city: accepted.city, venue_address: null })
+    .update({ venue_name: accepted.venue, venue: accepted.venue, venue_city: accepted.city, ...(accepted.street === undefined ? {} : { venue_address: accepted.street }) })
     .eq('id', gig.id)
     .in('status', HOLDS);
   if (upError) throw upError;

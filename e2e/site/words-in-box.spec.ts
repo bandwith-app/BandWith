@@ -56,18 +56,6 @@ test.beforeEach(({}, info) => { test.skip(info.project.name !== 'site-desktop', 
 
 test.describe('narrow phones: words stay in their pills, tabs and buttons', () => {
   for (const [lang, base] of LANGS) {
-    for (const width of [320, 360, 390]) {
-      test(`${lang} at ${width}px: the home's word chips and community tabs`, async ({ browser }) => {
-        const page = await open(browser, `${base}/`, width, 700);
-        // "un sostituto", "una agencia": the chips cut their words
-        for (const b of await wordsInside(page, '#pick button')) expect(b.box[2], `"${b.text}" chip on the screen`).toBeLessThanOrEqual(width);
-        // "Encuentra un músico / un bolo / una banda": the three tabs wrote over each other
-        const tabs = await wordsInside(page, '#tabs button');
-        for (let i = 1; i < tabs.length; i++) expect(tabs[i].ink[0], `"${tabs[i].text}" starts after "${tabs[i - 1].text}"`).toBeGreaterThanOrEqual(tabs[i - 1].ink[2] + 4);
-        await page.context().close();
-      });
-    }
-
     test(`${lang} at 320px: Play beside the Wi‑Fi button, the store button, the yearly saving`, async ({ browser }) => {
       const page = await open(browser, `${base}/app/`, 320, 700);
       await wordsInside(page, '.lc .btn');
@@ -145,33 +133,6 @@ test.describe('narrow phones: words stay in their pills, tabs and buttons', () =
   });
 });
 
-test.describe('the home', () => {
-  for (const [lang, base] of LANGS) {
-    test(`${lang}: the agency grid on a 320px and a 360px phone: month over month, never across`, async ({ browser }) => {
-      for (const width of [320, 360]) {
-        const page = await open(browser, `${base}/`, width, 700);
-        const heads = (await boxes(page, '#grid > button')).slice(0, 5);
-        expect(heads.length).toBe(5);
-        for (let i = 1; i < heads.length; i++) expect(heads[i].ink[0], `${width}px: "${heads[i].text}" starts after "${heads[i - 1].text}"`).toBeGreaterThanOrEqual(heads[i - 1].ink[2] + 1);
-        const [ros] = await boxes(page, '#ros');
-        for (const n of await boxes(page, '#grid .n')) expect(n.ink[0], `${width}px: "${n.text}" inside the card`).toBeGreaterThanOrEqual(ros.box[0] + 6);
-        await page.context().close();
-      }
-    });
-
-    test(`${lang}: "Opening next" stands clear of the heading under it on a computer`, async ({ browser }) => {
-      for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
-        const page = await open(browser, `${base}/`, width, height);
-        // the heading's own box (its capitals nearly fill it): the label used to sit right on it.
-        // Both are read in one go: the page above them can still be settling, and would move one and not the other.
-        const gap = await page.evaluate(() => document.querySelector('.page .pl > h2')!.getBoundingClientRect().top - document.querySelector('.page .pl > .soon')!.getBoundingClientRect().bottom);
-        expect(gap, `${width}px: the heading starts under the label`).toBeGreaterThanOrEqual(6);
-        await page.context().close();
-      }
-    });
-  }
-});
-
 /**
  * 12-11, second pass (three independent reviews of the built site): things that did not work, or that
  * left the screen, on the pages nobody had opened in Italian and Spanish or on a phone held sideways.
@@ -201,7 +162,8 @@ test.describe('second review: what did not work', () => {
       await page.waitForTimeout(700);
       const m = await page.evaluate(() => {
         const menu = document.querySelector<HTMLElement>('#menu')!, lsw = menu.querySelector<HTMLElement>('.lsw')!;
-        const rows = [...menu.querySelectorAll<HTMLElement>(':scope > a')];
+        // "Use it in your browser" is there only where the header's button leads to a store.
+        const rows = [...menu.querySelectorAll<HTMLElement>(':scope > a')].filter((e) => e.offsetParent !== null || getComputedStyle(e).display !== 'none');
         const r = menu.getBoundingClientRect();
         const reach = rows.concat(lsw).map((e) => { e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return b.top >= r.top - 1 && b.bottom <= Math.min(innerHeight, r.bottom) + 1; });
         menu.scrollTop = menu.scrollHeight;
@@ -232,31 +194,16 @@ test.describe('second review: what did not work', () => {
 
   for (const [lang, base] of LANGS.slice(1)) {
     for (const [w, h] of [[360, 640], [390, 844], [820, 1180]] as const) {
-      test(`${lang} at ${w}×${h}: each of the hero's four words stays on the screen`, async ({ browser }) => {
+      test(`${lang} at ${w}×${h}: the last word of the title stays on the screen`, async ({ browser }) => {
         const page = await open(browser, `${base}/`, w, h);
-        const n = await page.locator('#pick button').count();
-        for (let i = 0; i < n; i++) {
-          await page.locator('#pick button').nth(i).click();
-          await page.waitForTimeout(250);
-          const [word] = await boxes(page, '#word');
-          expect(word.ink[2], `"${word.text}"`).toBeLessThanOrEqual(w - 4);
-        }
+        const [word] = await boxes(page, '#word');
+        expect(word.ink[2], `"${word.text}"`).toBeLessThanOrEqual(w - 4);
         await page.context().close();
       });
     }
   }
 
   for (const [lang, base] of LANGS) {
-    test(`${lang} at 951×600: the note under "Band with a page" is on the screen`, async ({ browser }) => {
-      const page = await open(browser, `${base}/`, 951, 600);
-      await page.locator('#page .note').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-      await page.waitForTimeout(400);
-      const [note] = await boxes(page, '#page .note');
-      const top = await page.evaluate(() => scrollY);
-      expect(note.ink[3] - top, 'the last line of the note').toBeLessThanOrEqual(600);
-      await page.context().close();
-    });
-
     for (const width of [951, 1280]) {
       test(`${lang} at ${width}px: the steps of the date timeline do not run into each other`, async ({ browser }) => {
         const page = await open(browser, `${base}/`, width, 700);

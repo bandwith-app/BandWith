@@ -4,8 +4,10 @@ import { PillButton } from '@/app/components/bw/Form';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { TransposeControl } from '@/app/components/ui/Transpose';
 import { cn } from '@/app/components/ui/utils';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { drawnKey } from '@/lib/accidentalShapes';
 import { useT } from '@/lib/i18n';
+import { useOnline } from '@/lib/offline/useOnline';
 import { ownKeyOf, setKeyAt, setShift } from '@/lib/songPage/setKeys';
 import { semitoneLabel, transposeKey } from '@/lib/transpose';
 
@@ -94,6 +96,9 @@ const SAY_OLDER_APPS = true;
 
 export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | null; set: string; /** Somebody else plays in this band. */ others?: boolean; onChange: (key: string | null) => void; onClose: () => void }> = ({ song, inSet, set, others, onChange, onClose }) => {
   const t = useT();
+  const online = useOnline();
+  // The app's messages stay off the keys.
+  const clear = useToastClear(true);
   // The song's name stays there while the sheet goes down.
   const last = React.useRef(song);
   if (song) last.current = song;
@@ -109,20 +114,22 @@ export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | nu
       ]
     : [];
   return (
-    <BwSheet open={!!song} onClose={onClose} overline={s?.title} title={t('Key in this setlist')} tone="light" zIndex={110} footer={<PillButton onClick={onClose}>{t('Done')}</PillButton>}>
+    <BwSheet open={!!song} onClose={onClose} overline={s?.title} title={t('Key in this setlist')} tone="light" zIndex={110} footer={<div ref={clear} className="flex flex-col"><PillButton onClick={onClose}>{t('Done')}</PillButton></div>}>
       {s && (
         <div className="flex flex-col gap-4 pb-2" data-set-key-sheet>
           {own ? (
             <>
               <div className="flex items-center justify-between gap-3 min-h-16 px-4 py-3 rounded-[16px] bg-card text-card-foreground">
                 <span className="bw-body-lg">{t('Key')}</span>
-                <TransposeControl songKey={own} semitones={n} onChange={(to) => onChange(setKeyAt(own, to))} />
+                <TransposeControl songKey={own} semitones={n} disabled={!online} onChange={(to) => onChange(setKeyAt(own, to))} />
               </div>
+              {/* Said here, before the tap (C-15): the change can't wait for the signal. */}
+              {!online && <p role="status" className="bw-body-md">{t('You’re offline. The key of a setlist is changed for the whole band: try again with a connection.')}</p>}
               <p className="bw-body-md">{t('For the whole band, only in {setlist}. The song stays in {key}.', { setlist: set, key: drawnKey(own) })}</p>
               <p role="status" className="bw-body-sm text-muted-foreground empty:hidden">{n ? stays.join(' ') : ''}</p>
               {SAY_OLDER_APPS && others && n !== 0 && <p className="bw-body-sm text-muted-foreground">{t('Members need BandWith 2.0 or later to see this key.')}</p>}
               {n !== 0 && (
-                <PillButton size="md" variant="outline" fullWidth={false} className="self-start normal-case" onClick={() => onChange(null)}>
+                <PillButton size="md" variant="outline" fullWidth={false} className="self-start normal-case" disabled={!online} onClick={() => onChange(null)}>
                   {t('Back to {key}', { key: drawnKey(own) })}
                 </PillButton>
               )}

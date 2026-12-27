@@ -1,7 +1,11 @@
 /** A setlist reordered in Live with no signal: what waits to be sent, and how the gig and Live show it. */
-import { readLiveOutbox, type LiveOp } from '../liveOutbox';
+import { readLiveOutbox, seenOf, type LiveOp, type OrderSeen } from '../liveOutbox';
 
 type LiveOrder = Extract<LiveOp, { kind: 'order' }>;
+
+export const seenRows = (order: OrderSeen[]) => order.map((b) => ({ ...(b.id ? { id: b.id } : {}), song_id: b.songId, set_number: b.setNumber ?? 1 }));
+/** What the server may hold while an order waits, all of it mine to save over: as it was before, or one of mine that landed. */
+export const versionsUnder = (op: LiveOrder) => [op.before, ...(op.tried ?? []), seenOf(op.rows)].map(seenRows);
 
 /** The order this person's device still has to send for a setlist; null: none waits. */
 export function waitingLiveOrder(userId?: string | null, setlistId?: string | null): LiveOrder | null {

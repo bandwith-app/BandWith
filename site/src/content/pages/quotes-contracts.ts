@@ -22,7 +22,7 @@ export const page: ChannelPage = {
       { title: 'Price it', body: 'Tap Create, then New quote. The client, the date, the place and the lineup from your pricing sheet are on one page, and the total updates as you type. Discount, deposit, travel and terms wait below, only if you need them.', shot: 'quote-wizard-review', region: [0.44, 0.83], badge: 'Priced on one page' },
       { title: 'Send it your way', body: 'Look at every page of the PDF first, as the client will get it. Pick the client language, then email, WhatsApp or text message, or copy the link. Each one carries a personal link with the total and your name.', shot: 'quote-share', region: [0.17, 0.66], badge: 'Sent' },
       { title: 'The client answers', body: 'On their page they accept with their name, decline, or write to you. The quote says where it stands: Sent, Viewed, Discussing, then Accepted or Declined. You reply from the quote.', shot: 'quote-client-confirmation', region: [0.1, 0.6], badge: 'Discussing' },
-      { title: 'Book it, sign it', body: 'Tap Create gig from quote and the date lands on the lineup’s calendars, each musician with their own fee. Prepare contract fills in the gig, client and date. Mark as signed when the copy comes back.', shot: 'contracts-list', region: [0.28, 0.6], badge: 'Signed' },
+      { title: 'Book it, sign it', body: 'On the accepted quote, tap Create gig and the date lands on the lineup’s calendars, each musician with their own fee. Prepare contract fills in the gig, client and date. Mark as signed when the copy comes back.', shot: 'contracts-list', region: [0.28, 0.6], badge: 'Signed' },
     ],
   },
   demo: {
@@ -44,7 +44,7 @@ export const page: ChannelPage = {
   },
   details: {
     heading: { lines: ['The small print,', 'taken care of.'] },
-    lead: 'Three things to know first. The other eight are sorted by where the deal stands.',
+    lead: 'Three things to know first. The other fourteen are sorted by where the deal stands.',
     featured: [
       {
         title: 'In the client’s language',
@@ -67,10 +67,19 @@ export const page: ChannelPage = {
     ],
     groups: [
       {
+        label: 'Your prices, your plan',
+        items: [
+          { title: 'Your price list', line: 'Rates or packages, extras, travel, sound and tax, saved once. Every new quote starts from them.' },
+          { title: 'Old quotes keep their price', line: 'Change the price list whenever you like: a quote you already saved doesn’t move.' },
+          { title: 'On the Free plan', line: 'One new client event a month, from the quote to the receipt. The client sees a small “Made with BandWith”.' },
+          { title: 'On Pro', line: 'No limit on client events, and no “Made with BandWith” on what the client sees.' },
+        ],
+      },
+      {
         label: 'While the client decides',
         items: [
           { title: 'The date is held', line: 'Saving a quote puts a tentative event on its date in the admins’ calendar while you wait.' },
-          { title: 'Edit after sending', line: 'The client’s page switches to the new version. Send the update tells them.' },
+          { title: 'Edit after sending', line: 'The client’s page switches to the new version. Tap Send, under The update, to tell them.' },
           { title: 'Whose turn it is', line: 'The list opens with the quotes that wait for you, then the ones that wait for the client. Each row has its next step.' },
           { title: 'A change after the yes', line: 'The quote says what differs from what the client accepted. Keep their version, or ask them about the change.' },
         ],
@@ -79,7 +88,9 @@ export const page: ChannelPage = {
         label: 'Getting paid',
         items: [
           { title: 'Then the final balance', line: 'FINAL BALANCE works out what’s left: the total, minus the deposit, minus other payments.' },
-          { title: 'Deposit, then paid', line: 'Mark deposit received, then Mark as paid: payouts, show readiness and analytics follow.' },
+          { title: 'Deposit, then paid', line: 'Mark received, under Deposit, then Mark as paid: payouts, show readiness and analytics follow.' },
+          { title: 'A numbered invoice', line: 'Send the balance and it takes the next number of your band’s own series, such as INV-2027-014, with its PDF.' },
+          { title: 'Paid, it’s the receipt', line: 'The same document, with the same number. It isn’t a tax invoice: where the law asks for one, issue your own.' },
         ],
       },
       {
@@ -96,6 +107,8 @@ export const page: ChannelPage = {
     { id: 'share-a-quote', title: 'Share a quote', line: 'A personal link or the PDF, by any channel.' },
     { id: 'client-quote-page', title: 'The client’s page', line: 'What the client sees, and how they answer.' },
     { id: 'final-balance', title: 'Final balance', line: 'Ask for what’s left, then mark it paid.' },
+    { id: 'invoice-and-receipt', title: 'Invoice and receipt', line: 'The balance as a numbered document, then its receipt.' },
+    { id: 'pricing-sheet', title: 'The price list', line: 'The prices every new quote starts from.' },
     { id: 'quote-to-gig', title: 'From quote to gig', line: 'Put the accepted date on everyone’s calendar.' },
     { id: 'create-a-contract', title: 'Create a contract', line: 'A performance agreement, filled in from the gig.' },
   ],

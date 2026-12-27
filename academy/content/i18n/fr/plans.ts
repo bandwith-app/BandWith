@@ -125,7 +125,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "La feuille a **Voir ta formule** et **Pas maintenant**, et **Essaie Pro gratuitement pendant … jours** quand le groupe peut essayer Pro." },
+          { role: "admin", text: "La feuille a **Voir ta formule** et **Pas maintenant**, et **Essayer Pro** quand le groupe peut essayer Pro." },
           { role: "member", text: "La feuille nomme l’admin, par exemple « Alex Kim, l’admin, s’occupe de la formule. », avec un bouton pour lui écrire, et **OK**." },
         ],
       },
@@ -148,7 +148,7 @@ export const plansTexts: AreaText['articles'] = [
           "Sous **Essaie Pro gratuitement pendant … jours**, touche **Essayer Pro**. Le groupe passe aussitôt en Pro.",
         ],
       },
-      { type: "p", text: "Une feuille de limite propose aussi l’essai : touche-y **Essaie Pro gratuitement pendant … jours**." },
+      { type: "p", text: "Une feuille de limite propose aussi l’essai : touche-y **Essayer Pro**." },
       {
         type: "list",
         items: [

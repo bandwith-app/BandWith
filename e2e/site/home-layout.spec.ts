@@ -122,16 +122,8 @@ test.describe('home: the pads never sit on the words', () => {
       await page.evaluate(() => document.fonts.ready);
       await settle(page);
 
-      // Hero: each word of "Band with …" in turn; the boxes of all four count (the pads don't move with the word).
-      const picks = page.locator('#pick button');
-      await expect(picks).toHaveCount(4);
-      const hero: Rect[] = [];
-      for (let k = 0; k < 4; k++) {
-        await picks.nth(k).click();
-        await expect(picks.nth(k)).toHaveAttribute('aria-pressed', 'true');
-        await page.evaluate(() => window.scrollTo(0, 0));
-        hero.push(...await boxes(page, ['.hero h1 .l b', '.hero .say p b', '.hero .say p span'], ['.hero .cta .btn:not(.cta-full)', '#snd', '#pick button']));
-      }
+      // Hero: the pads stay clear of the title, the words and the buttons.
+      const hero = await boxes(page, ['.hero h1 .l b', '.hero .say p b', '.hero .say p span'], ['.hero .cta .btn:not(.cta-full)', '#snd']);
       const top = await padPixelsIn(page, hero);
       expect(top.lit, 'the pads are on the first screen').toBeGreaterThan(500);
       clear(top.hits, 'hero');
@@ -181,7 +173,7 @@ test.describe('home: tap a pad, see what it does', () => {
     await expect(page.locator('#ka')).toHaveAttribute('href', '/features/money/');
     await expect(page.locator('#ka')).toContainText('All about money');
     await expect(kv.locator('.dev.dmob')).toHaveCount(1);
-    await expect(shot).toHaveAttribute('src', '/shots/money-overview@phone.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/money-overview@phone.webp');
     await expect(shot).toHaveAttribute('alt', 'Fees & payouts in the app');
     await loaded();
 
@@ -198,25 +190,25 @@ test.describe('home: tap a pad, see what it does', () => {
   test('Phone, Tablet, Computer: the same tool on another device, kept when another pad is picked', async ({ page }) => {
     const { pick, shot, loaded, kv } = await kit(page);
     await pick('quotes-contracts');
-    await expect(shot).toHaveAttribute('src', '/shots/quote-client-confirmation@phone.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/quote-client-confirmation@phone.webp');
     const seg = page.locator('#kseg button');
     await expect(seg).toHaveText(['Phone', 'Tablet', 'Computer']);
     await seg.nth(1).click();
     await expect(seg.nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect(kv).toHaveAttribute('data-size', '1');
     await expect(kv.locator('.dev.dtab')).toHaveCount(1);
-    await expect(shot).toHaveAttribute('src', '/shots/quote-client-confirmation@tablet.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/quote-client-confirmation@tablet.webp');
     await loaded();
     await seg.nth(2).click();
     await expect(kv).toHaveAttribute('data-size', '2');
     await expect(kv.locator('.dev.dweb')).toContainText('app.bandwith.fun');
-    await expect(shot).toHaveAttribute('src', '/shots/quote-client-confirmation@web.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/quote-client-confirmation@web.webp');
     await loaded();
     await pick('calendar-gigs');
-    await expect(shot).toHaveAttribute('src', '/shots/calendar-month@web.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/calendar-month@web.webp');
     await seg.nth(0).click();
     await expect(kv).toHaveAttribute('data-size', '0');
-    await expect(shot).toHaveAttribute('src', '/shots/calendar-month@phone.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/calendar-month@phone.webp');
     await expect(page.locator('#kseg [aria-pressed="true"]')).toHaveCount(1);
   });
 });

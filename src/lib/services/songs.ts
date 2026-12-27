@@ -7,6 +7,7 @@ import type { SongChart } from '../ireal';
 import { voicesKey } from '@/lib/voicesKey';
 import { withMyKeys } from '@/lib/songPage/setKeyOutbox';
 import { withoutGone } from '@/lib/heldDeletes';
+import { overMine, type SeenRow } from '@/lib/setlistOver';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { byNextNight, NIGHT_COLUMNS, toCome, type NightRow } from '@/lib/nextNight';
 
@@ -846,7 +847,7 @@ export const setlistOrder = (
       ...(opts?.withKeys ? { key: r.key ?? null } : {}),
     }));
 
-type SetlistExpected = SetlistState | Pick<SetlistState, 'songs'>;
+export type SetlistExpected = SetlistState | Pick<SetlistState, 'songs'>;
 
 /** `stored` is still what `expected` was, checked like 188 (ids and singers when expected has them). */
 export const setlistMatches = (stored: SetlistState, expected: SetlistState) =>
@@ -1142,12 +1143,15 @@ export const saveStageOrder = async (
   setlistId: string,
   rows: { id: string; song_id: string; set_number: number }[],
   /** With `id`: that row must still be in that place (188 checks row ids). */
-  saved: { songId: string; setNumber?: number; id?: string }[]
+  saved: { songId: string; setNumber?: number; id?: string }[],
+  /** Earlier orders of mine that may have landed: saved over them too. */
+  mine?: SeenRow[][]
 ): Promise<{ error: Error | null }> => {
-  const res = await replaceSetlistSongs(
-    setlistId,
-    rows.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number })),
-    { expected: { songs: saved.map((s) => ({ ...(s.id ? { id: s.id } : {}), song_id: s.songId, set_number: s.setNumber ?? 1 })) } }
+  const res = await overMine(
+    (expected: SetlistExpected) => replaceSetlistSongs(setlistId, rows.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number })), { expected }),
+    { songs: saved.map((s) => ({ ...(s.id ? { id: s.id } : {}), song_id: s.songId, set_number: s.setNumber ?? 1 })) },
+    mine,
+    rows
   );
   if (res.error) return { error: res.error };
   if (!res.conflict) return { error: null };

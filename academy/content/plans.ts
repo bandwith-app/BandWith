@@ -133,7 +133,7 @@ export const plansArticles: Article[] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "The sheet has **See your plan** and **Not now**, and **Try Pro free for … days** when the band can try Pro." },
+          { role: "admin", text: "The sheet has **See your plan** and **Not now**, and **Try Pro** when the band can try Pro." },
           { role: "member", text: "The sheet names the admin, for example “Alex Kim, the admin, looks after the plan.”, with a button to message them, and **OK**." },
         ],
       },
@@ -156,7 +156,7 @@ export const plansArticles: Article[] = [
           "Under **Try Pro free for … days**, tap **Try Pro**. The band is on Pro at once.",
         ],
       },
-      { type: "p", text: "A limit sheet offers the trial too: tap **Try Pro free for … days** there." },
+      { type: "p", text: "A limit sheet offers the trial too: tap **Try Pro** there." },
       {
         type: "list",
         items: [

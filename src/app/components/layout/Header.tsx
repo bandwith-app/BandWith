@@ -238,7 +238,7 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 {/* Band eyebrow: which band's calendar this is, at a glance. */}
                 <span className="bw-label-md text-foreground font-semibold truncate">{selectedBand.name}</span>
-                <span className="bw-label-md text-muted-foreground shrink-0">· {t('Schedule')}</span>
+                <span data-head-extra className="bw-label-md text-muted-foreground shrink-0">· {t('Schedule')}</span>
               </motion.span>
               <motion.div
                 initial={false}
@@ -389,9 +389,9 @@ export const Header: React.FC<HeaderProps> = ({
           {/* ═══ RIGHT: Stationary Bell & Identity Actions (Pinned at top-right, 0px vertical shift) ═══ */}
           {/* The Duo's rail holds icons only: this one keeps its words, in the page. */}
           {railOwnsChrome && activeTab === 'Chat' && (
-            <div className="absolute top-[3px] right-0 left-[124px] flex justify-end z-20"><NewChatButton /></div>
+            <div data-tab-actions className="absolute top-[3px] right-0 left-[124px] flex justify-end z-20"><NewChatButton /></div>
           )}
-          {!railOwnsChrome && <div className={cn('absolute top-[3px] right-0 flex items-center gap-2 z-20', activeTab === 'Chat' && 'left-[124px] justify-end')}>
+          {!railOwnsChrome && <div data-tab-actions={activeTab === 'Chat' ? '' : undefined} className={cn('absolute top-[3px] right-0 flex items-center gap-2 z-20', activeTab === 'Chat' && 'left-[124px] justify-end')}>
             {/* "?" opens the Academy guide for the tab; Home too, as on the Duo rail (UX audit A-14). */}
             {(activeTab === 'Chat' || activeTab === 'Events' || activeTab === 'Home') && (
               <AcademyHelpButton article={activeTab === 'Chat' ? 'the-chat-inbox' : activeTab === 'Events' ? 'calendar-overview' : 'home-screen'} />

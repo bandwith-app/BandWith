@@ -349,6 +349,8 @@ describe('a save on a quote changed since it was opened', () => {
       const quiet = Object.keys(typed).filter((k) => onlyOurs({ ...now, [k]: flip(k) } as never, now as never));
       expect(quiet.sort()).toEqual([
         'internalNotes', 'indoorOutdoor', 'clientPhone', 'clientEmail',
+        // How the form counts: what the client reads is the date and the price.
+        'validityDays', 'musicianFeesTyped',
         // Not written by an edit: the quote's own marks, and the sums the server works out from the fields above.
         'id', 'quoteNumber', 'status', 'createdAt', 'updatedAt', 'sentAt', 'eventTitle', 'subtotal', 'discount', 'net', 'vat', 'total',
         'discountAmount', 'netAmount', 'vatAmount', 'depositAmount',
@@ -364,10 +366,55 @@ describe('a save on a quote changed since it was opened', () => {
       expect(Object.keys(quoteUpdateRecord(again.onCreate.mock.lastCall![0], '', now as never)).sort()).toEqual(['client_name', 'edit_base_at']);
     });
 
+    describe('an old quote, with columns the form fills in by itself', () => {
+      const old = async (status: string) => {
+        const { dbQuoteToAppQuote } = await vi.importActual<typeof import('@/lib/services/quotes')>('@/lib/services/quotes');
+        return dbQuoteToAppQuote({ id: 'q1', quote_number: 'Q-2026-0012', band_id: 'b1', status, client_name: 'Maya Chen', client_email: 'maya@example.com', event_name: 'Chen wedding', event_date: '2027-06-12', venue_name: 'The Loft, Brooklyn', currency: 'USD', base_fee: 2400, subtotal: 2400, total: 2400, created_at: '2026-11-01T10:00:00Z', updated_at: status === 'sent' ? saved.updatedAt : '2026-11-16T12:00:00Z', musicians: [] } as never) as unknown as Record<string, unknown>;
+      };
+      const pressSave = () => fireEvent.click(screen.getAllByRole('button', { name: /^Save$/ })[0]);
+      const written = (q: Record<string, unknown>, now: Record<string, unknown>) => Object.keys(quoteUpdateRecord(q, '', now as never)).filter((k) => k !== 'edit_base_at').sort();
+
+      it.each(['sent', 'accepted'])('opened %s, nothing typed, accepted by now: nothing saved, nothing asked, and it closes', async (opened) => {
+        const { kept, onCreate } = saving();
+        const { onClose } = await edit(await old(opened), onCreate);
+        server.quote = await old('accepted');
+        pressSave();
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+        expect(kept).toEqual([]);
+        expect(client.of).toEqual([]);
+        expect(screen.queryByRole('dialog', { name: /was accepted while you were editing/ })).toBeNull();
+      });
+
+      it.each(['sent', 'accepted'])('opened %s, the place typed: only the place is saved over their yes', async (opened) => {
+        const calls: Record<string, unknown>[] = [];
+        const onCreate = vi.fn(async (q: Record<string, unknown>, opts?: { base?: unknown }) => {
+          if (opened === 'sent' && !opts?.base) return 'moved';
+          calls.push(q);
+          return true;
+        });
+        await edit(await old(opened), onCreate as never);
+        setName('The Loft, Brooklyn', 'Pier 60');
+        const now = await old('accepted');
+        server.quote = now;
+        client.can = 'same';
+        pressSave();
+        await waitFor(() => expect(calls).toHaveLength(1));
+        expect(written(calls[0], now).filter((k) => !['venue_country', 'venue_address', 'venue_city', 'presentation'].includes(k))).toEqual(['venue_name']);
+      });
+
+      it('a sent one keeps what its form shows, as before', async () => {
+        const sent = await old('sent');
+        const onCreate = vi.fn(async () => true);
+        await edit(sent, onCreate as never);
+        pressSave();
+        await waitFor(() => expect(onCreate).toHaveBeenCalled());
+        expect(written((onCreate.mock.calls as unknown[][])[0][0] as never, sent)).toContain('number_of_sets');
+      });
+    });
+
     it.each([
       ['linkOff', /link is turned off/],
       ['byBand', /didn’t accept on their page/],
-      ['unlisted', /can’t show this change/],
     ])('accepted, and nothing can be asked (%s): "Save anyway", with the reason, and no question waits', async (can, why) => {
       const { kept, onCreate, onClose } = await change();
       server.quote = answered('ACCEPTED');

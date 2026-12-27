@@ -37,6 +37,13 @@ export const keysIn = (code: string): string[] =>
     return (m[1] ?? m[2]).replace(/\\(.)/g, '$1') + (context ? `|${context}` : '');
   });
 
+/** `{addLabel}`: what `const addLabel = …;` can say, where the words are kept under a name. */
+const keysNamed = (source: string, code: string): string[] =>
+  [...code.matchAll(/[{(?:]\s*(\w+)\s*(?=[})?:])/g)].flatMap(([, name]) => {
+    const from = source.search(new RegExp(`\\bconst ${name}(: [^=]+)? =(?!>)`));
+    return from < 0 ? [] : keysIn(source.slice(from, source.indexOf(';\n', from)));
+  });
+
 export function mainButtons(source: string): MainButton[] {
   const found: MainButton[] = [];
   for (const m of source.matchAll(/<(PillButton|BottomAction)\b(?=\s)/g)) {
@@ -52,7 +59,7 @@ export function mainButtons(source: string): MainButton[] {
       if (size && !/"lg"|"main"/.test(size)) continue;
       code = tag.endsWith('/') ? '' : source.slice(end + 1, source.indexOf('</PillButton>', end));
     }
-    found.push({ line: source.slice(0, m.index).split('\n').length, labels: keysIn(code) });
+    found.push({ line: source.slice(0, m.index).split('\n').length, labels: [...keysIn(code), ...keysNamed(source, code)] });
   }
   return found;
 }

@@ -50,7 +50,7 @@ const BUILT_IN_CODE = new Set([
 ]);
 
 /**
- * Labels the guide shows as they look with something in them ("Enable Face ID"),
+ * Labels the guide shows as they look with something in them ("Enable Face ID?"),
  * and the app's text each one is ("Enable {name}"). Also a text named without
  * the date, the band or the count it ends or starts with ("Open until").
  */
@@ -59,14 +59,12 @@ const FILLED: Record<string, string | string[]> = {
   'In Set …': 'In {set}',
   'Moves from Set …': 'Moves from {set}',
   'Set … options': '{set} options',
-  'Enable Face ID': 'Enable {name}',
   'Enable Face ID?': 'Enable {name}?',
   'Enable Fingerprint?': 'Enable {name}?',
   'Switch Face ID': 'Switch {name}',
   'Use Face ID': 'Use {name}',
   'Use Face ID for this account?': 'Use {name} for this account?',
   'Use Fingerprint': 'Use {name}',
-  'Unlock with Face ID': 'Unlock with {name}',
   'You joined': 'You joined {band}',
   'This invite is for': 'This invite is for {email}',
   'This is from': 'This is from {band}',

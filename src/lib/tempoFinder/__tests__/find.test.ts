@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { tempoLines } from '../../songClock';
 import { msForBeats } from '../../tempoMap';
-import { findTempo, tempoOf, type FoundTempo } from '../find';
+import { findTempo, offeredBeside, tempoOf, type FoundTempo } from '../find';
 import { LISTEN_RATE } from '../hear';
-import { changesAt, segmentsOf } from '../lines';
+import { changesAt, segmentsOf, unslipped } from '../lines';
 import { mastered, Tape } from '../synth.testkit';
 
 const find = (t: Tape | Float32Array, known = {}) => findTempo(t instanceof Tape ? t.x : t, LISTEN_RATE, known) as FoundTempo;
@@ -17,6 +17,50 @@ const rightOrAsks = (f: FoundTempo, bpm: number) => {
   expect(f.sure).toBe(false);
   near(f.others[0], bpm);
 };
+
+describe('half a beat lost on the way, and found again', () => {
+  /** Beats one after the other: so many, so far apart (in beats of 120). */
+  const beatsOf = (...parts: [number, number][]) => {
+    const out = [500];
+    for (const [n, of] of parts) for (let i = 0; i < n; i++) out.push(out[out.length - 1] + 500 * of);
+    return out;
+  };
+  /** Sounds like a beat on the true ones: every 500 ms from 500. */
+  const true500 = (b: number[]) => b.filter((ms) => Math.abs(((ms + 250) % 500) - 250) < 60).length / b.length;
+  const lines = (b: number[]) => tempoLines(segmentsOf(b)).map((l) => l.bpm);
+
+  it.each<[string, number[]]>([
+    ['lost, then won back', beatsOf([80, 1], [12, 1 + 0.5 / 12], [40, 1], [11, 1 - 0.5 / 11], [90, 1])],
+    ['lost for good', beatsOf([150, 1], [10, 1.05], [60, 1])],
+    ['the wrong one first', beatsOf([40, 1], [10, 1.05], [150, 1]).map((ms) => ms - 250)],
+  ])('%s: one tempo, on the beat', (_, slipped) => {
+    expect(lines(slipped).length).toBeGreaterThan(1);
+    const right = unslipped(slipped, true500);
+    expect(lines(right)).toEqual([120]);
+    expect(true500(right)).toBe(1);
+    expect(right.slice(1).every((b, i) => Math.abs(b - right[i] - 500) < 30)).toBe(true);
+  });
+
+  it('what the band does stays: another tempo and back, a slower one, a stop, a bar of 7/8', () => {
+    const anything = () => 1;
+    for (const b of [
+      beatsOf([80, 1], [24, 1.05], [80, 1]),
+      beatsOf([80, 1], [10, 1.08], [80, 1]),
+      beatsOf([80, 1], [10, 1.05], [80, 1.03]),
+      beatsOf([80, 1], [1, 4], [80, 1]),
+      beatsOf([80, 1], [1, 1.5], [80, 1]),
+      beatsOf([200, 1]),
+    ])
+      expect(unslipped(b, anything)).toEqual(b);
+  });
+
+  it('it goes on on the beat the song was on, however the rest sounds', () => {
+    const b = beatsOf([100, 1.02], [40, 1], [10, 1.05], [40, 1]);
+    const right = unslipped(b, () => Math.random());
+    expect(right.slice(0, 141)).toEqual(b.slice(0, 141));
+    expect(right.slice(141).every((ms, i) => Math.abs(ms - right[140] - 500 * (i + 1)) < 30)).toBe(true);
+  });
+});
 
 describe('findTempo: the tempo of a recording', () => {
   it('a slow song whose eighths beat as hard: never a wrong number said as sure', () => {
@@ -329,5 +373,15 @@ describe('findTempo: bar 1', () => {
     near(f.bar1.ms, one * 1000, 50);
     expect(f.bar1.countIn).toBe(4);
     expect(f.bar1.sure).toBe(true);
+  });
+});
+
+describe('the tempos to choose from', () => {
+  it('its double is always one of them, or its half, whatever else was heard', () => {
+    expect(offeredBeside(62, [77, 155])).toEqual([77, 124]);
+    expect(offeredBeside(130, [98, 173])).toEqual([98, 65]);
+    expect(offeredBeside(62, [124, 93])).toEqual([124, 93]);
+    expect(offeredBeside(62, [])).toEqual([124]);
+    expect(offeredBeside(110, [])).toEqual([55, 220]);
   });
 });

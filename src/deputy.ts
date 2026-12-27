@@ -17,6 +17,7 @@ import { instrumentKeys } from './lib/instruments';
 import { iconNode } from './app/components/icons/glyphs';
 import { playedKey } from './deputy/playedKey';
 import { DEPUTY_STRINGS, closedCopy, fill, pickDeputyLang, repeatsText, roleLabel, type DeputyStrings, type Repeats } from './deputy/strings';
+import { pageLargeText } from './lib/pageLargeText';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -639,4 +640,5 @@ async function load() {
   render();
 }
 
+pageLargeText();
 void (stopToken === null ? load() : loadStop());

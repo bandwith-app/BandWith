@@ -55,7 +55,7 @@ const people: AreaText = {
             { devices: ['android'], text: 'O gesto Voltar fecha primeiro a página da pessoa e depois Membros.' },
           ],
         },
-        { type: 'note', tone: 'tip', text: 'Uma banda vazia mostra **Nenhum membro ainda** e, para os admins, **Convidar o primeiro membro**.' },
+        { type: 'note', tone: 'tip', text: 'Uma banda vazia mostra **Nenhum membro ainda** e, para os admins, **Convidar membro**.' },
       ],
     },
     {
@@ -128,7 +128,7 @@ const people: AreaText = {
           title: 'Você é novo no BandWith',
           items: [
             'Abra o link do convite na mensagem ou no e-mail. Ou, na tela de boas-vindas, toque em **Entrar na minha banda (convite ou email)**, cole o código ou o link em **Código ou link de convite** e toque em **Entrar**.',
-            'Confira o cartão da banda e toque em **Aceitar e continuar** (ou **Recusar convite**).',
+            'Confira o cartão da banda e toque em **Aceitar** (ou **Recusar convite**).',
             'Crie a sua conta ou entre com o endereço de e-mail para o qual o convite foi enviado. Você entra na banda assim que a conta estiver pronta.',
           ],
         },
@@ -324,7 +324,7 @@ const people: AreaText = {
             'Em **A banda**, toque em **Dados da banda**.',
             'Em **Logo da banda**, toque em **Enviar** (ou **Trocar**) e escolha uma imagem. Toque na lixeira (**Remover logo**) para tirá-lo.',
             'Mude **Nome da banda**, **Cidade-base** (escolha um dos **Lugares sugeridos** para que as taxas de deslocamento possam usar a localização) e **Bio / slogan da banda (opcional)**.',
-            'Toque em **Salvar alterações**. Se você voltar com mudanças não salvas, antes aparece **Salvar as alterações?**.',
+            'Toque em **Salvar**. Se você voltar com mudanças não salvas, antes aparece **Salvar as alterações?**.',
           ],
         },
         { type: 'p', text: 'O logo aparece no cartão da banda, no seletor de bandas e nos PDFs dos orçamentos. A cidade-base também vira o ponto de partida das taxas de deslocamento nos seus preços. Se outro admin mudar os mesmos dados enquanto você edita, o formulário avisa.' },
@@ -712,7 +712,7 @@ const people: AreaText = {
             'Em **Equipamento**, toque em **Adicionar equipamento** (admins) ou **Adicionar meu equipamento** (membros).',
             'Em **O que é?**, digite o nome e aperte Enter, ou toque em **Adicionar**. O campo já fica pronto para o próximo item.',
             'Mais de um? Escreva quantos depois do nome, por exemplo “Shure SM58 x4”. Uma linha abaixo do campo diz como foi lido, e **Manter como digitado** volta como estava.',
-            'Já tem uma lista? Cole, um item por linha. Confira as linhas, tire o que não quiser e toque em **Adicionar {count} itens**.',
+            'Já tem uma lista? Cole, um item por linha. Confira as linhas, tire o que não quiser e toque em **Adicionar**.',
             '**Detalhes** já vem preenchido: de quem é, a categoria tirada do nome e quantos são. Abra para mudar ou para adicionar **Status**, **Onde está / com quem**, **Número de série**, **Data da compra**, **Preço de compra** e **Notas**. Os admins também escolhem ali **A banda** ou **Meu (pessoal)**. Os itens dos membros são sempre deles.',
             'Nenhuma categoria serve? Em **Detalhes**, toque em **Personalizada** e digite um **Nome da categoria** (até 40 caracteres). Depois ela aparece como chip para toda a banda.',
             'O que você adicionou aparece abaixo do campo, cada um com **Desfazer**. Toque em **Pronto** quando terminar.',
@@ -723,7 +723,7 @@ const people: AreaText = {
           type: 'steps',
           title: 'Editar ou excluir',
           items: [
-            'Toque no item (**Editar {name}**), mude-o e toque em **Salvar alterações**.',
+            'Toque no item (**Editar {name}**), mude-o e toque em **Salvar**.',
             'Para excluir, toque em **Excluir item** na janela, ou em **…** na linha do item e depois em **Excluir item**.',
           ],
         },
@@ -786,7 +786,7 @@ const people: AreaText = {
           title: 'Editar ou excluir',
           items: [
             'Toque no kit para abri-lo e depois em **Editar**.',
-            'Mude o nome, as notas ou os itens e toque em **Salvar alterações**.',
+            'Mude o nome, as notas ou os itens e toque em **Salvar**.',
             'Para excluir, toque em **Excluir kit**. Se próximos shows usam o kit, **Excluir {name}?** lista antes os shows com as datas: toque em **Excluir**, ou em **Manter** para ficar com ele. O kit então sai da lista, com **Desfazer** por 10 segundos. Os itens continuam no inventário.',
           ],
         },
@@ -797,7 +797,7 @@ const people: AreaText = {
             'Contadores: **Itens**, **Cases** e **Pronta**.',
             '**Próximo show com este kit**, e um aviso quando há itens em conserto ou faltando.',
             'A lista de itens com o status de cada um.',
-            '**Usar num show** ([[kit-for-a-gig]]).',
+            '**Escolher show** ([[kit-for-a-gig]]).',
           ],
         },
         {
@@ -832,7 +832,7 @@ const people: AreaText = {
           type: 'steps',
           title: 'Pelo kit',
           items: [
-            'Abra o kit e toque em **Usar num show**.',
+            'Abra o kit e toque em **Escolher show**.',
             'Toque em **Adicionar kit** ao lado de cada próximo show. Toque em **Pronto**.',
           ],
         },

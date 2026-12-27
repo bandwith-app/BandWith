@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Ci sei?** nella barra in basso, finché non rispondi; poi **La tua risposta**, con **Cambia** ([[answer-a-rehearsal-invite]]).",
-            "**Live**, in alto a destra: i brani con testi, accordi e luce del tempo, con l’admin che guida ([[stage-mode]]). Il giorno della prova, **Apri Live** è il pulsante grande in basso; se non ci sono ancora brani, lì l’admin vede **Scegli i brani**.",
+            "**Live**, in alto a destra: i brani con testi, accordi e luce del tempo, con l’admin che guida ([[stage-mode]]). Il giorno della prova, **Live** è il pulsante grande in basso; se non ci sono ancora brani, lì l’admin vede **Scegli i brani**.",
             "Il giorno, gli orari e quanto dura, insieme. Gli admin li toccano per cambiarli. Il luogo è sotto il titolo, con **MAPPA**.",
             "**Regia**, sotto i brani (admin): un membro può far partire l’audio e muovere lo schermo di tutti solo per questa prova ([[stage-manager]]).",
             "**Chi c’è**, **Note** e **Da fare**: a un tocco chi viene e cosa ha risposto, le note prese sui brani e le cose da preparare.",
@@ -327,7 +327,7 @@ const together: AreaText = {
             "Scrivi un **Argomento**, per esempio “Provare i passaggi della nuova scaletta”. È obbligatorio.",
             "Se vuoi, tocca i **Giorni preferiti (facoltativo)** che ti vanno bene.",
             "Se vuoi, aggiungi **Note o brani (facoltativo)**.",
-            "Tocca **Invia all’admin**.",
+            "Tocca **Invia**, sotto **Agli admin della band**.",
           ],
         },
         {
@@ -343,7 +343,7 @@ const together: AreaText = {
           type: "list",
           title: "Casi particolari",
           items: [
-            "Non sei ancora in una band: vedi **Serve una band**, con **Crea una band**.",
+            "Non sei ancora in una band: vedi **Serve una band**, con **Crea band**.",
             "Se un admin rifiuta la tua proposta, ricevi “Proposta di prova rifiutata” (notifica e push), con il motivo se l’ha indicato, e la proposta esce dal tuo elenco.",
             "Hai cambiato idea? Tocca **Ritira** sulla tua proposta, poi di nuovo **Ritira** in “Ritirare la tua proposta?”. Gli admin non la vedono più.",
           ],

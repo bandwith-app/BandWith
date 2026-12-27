@@ -125,7 +125,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "O painel tem **Ver seu plano** e **Agora não**, e **Experimente o Pro grátis por … dias** quando a banda pode testar o Pro." },
+          { role: "admin", text: "O painel tem **Ver seu plano** e **Agora não**, e **Testar o Pro** quando a banda pode testar o Pro." },
           { role: "member", text: "O painel mostra o nome do admin, por exemplo “Alex Kim, o admin, cuida do plano.”, com um botão para mandar uma mensagem, e **OK**." },
         ],
       },
@@ -148,7 +148,7 @@ export const plansTexts: AreaText['articles'] = [
           "Em **Experimente o Pro grátis por … dias**, toque em **Testar o Pro**. A banda passa para o Pro na hora.",
         ],
       },
-      { type: "p", text: "Um painel de limite também oferece o teste: toque ali em **Experimente o Pro grátis por … dias**." },
+      { type: "p", text: "Um painel de limite também oferece o teste: toque ali em **Testar o Pro**." },
       {
         type: "list",
         items: [

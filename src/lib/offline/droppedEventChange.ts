@@ -3,6 +3,7 @@ import type { RefusedEventChange } from '@/lib/liveOutbox';
 import type { FeeSave } from '@/lib/services/eventFees';
 import type { QueuedEventExtras } from './eventExtras';
 import { clockLabel } from '@/lib/clock';
+import { dateName } from '@/lib/i18n';
 import { feeNoteOf } from '@/lib/gigAmount';
 import type { EventRow, RowClash } from '@/lib/eventRowChange';
 import { clashLabel, unitLabel, unitText } from '@/lib/eventRowWords';
@@ -27,8 +28,20 @@ const FIELDS: Array<[key: string, label: string, kind?: 'time']> = [
 type TitleOf = (eventId: string) => string | undefined;
 let titleOfEvent: TitleOf = () => undefined;
 /** The app's titles by event id: a change is filed by whoever sends the queue (final audit M1), with the gig's name. */
-export const setEventTitles = (titleOf: TitleOf): void => { titleOfEvent = titleOf; };
+let dayOfEvent: TitleOf = () => undefined;
+/** `dayOf`: its date, "YYYY-MM-DD". */
+export const setEventTitles = (titleOf: TitleOf, dayOf: TitleOf = () => undefined): void => {
+  titleOfEvent = titleOf;
+  dayOfEvent = dayOf;
+};
 export const eventTitleOf: TitleOf = (eventId) => titleOfEvent(eventId);
+/** "Rooftop Session · Sat, Dec 26": which one it is, also with two of the same name. `title`: the one it is changed to. */
+export const eventNameOf = (eventId: string | null | undefined, title?: string): string | undefined => {
+  const name = title || (eventId ? titleOfEvent(eventId)?.trim() : '');
+  if (!name) return undefined;
+  const [y, m, d] = (eventId ? dayOfEvent(eventId) ?? '' : '').slice(0, 10).split('-').map(Number);
+  return y && m && d ? `${name} · ${dateName(new Date(y, m - 1, d), { weekday: 'short', month: 'short', day: 'numeric' })}` : name;
+};
 
 /** A queued gig or rehearsal change (the queue holds other kinds too, like an invite answer). */
 export const isEventMutation = (type: string): boolean => type === 'create_event' || type === 'update_event' || type === 'delete_event';

@@ -2,6 +2,7 @@ import React from 'react';
 import { onFontsChanged } from '@/lib/fontsChanged';
 import { watchSize } from '@/lib/watchSize';
 import { tryStyles } from '@/lib/tryStyles';
+import { useLargeText } from '@/lib/textScale';
 import { ownSizeFirst } from '@/lib/wholeWords';
 
 /** Smaller sizes (px) a screen title steps down to, after its class size. */
@@ -46,7 +47,11 @@ function textOverflows(el: HTMLElement): boolean {
  * `as`: the custom property that holds the size, for words whose rule divides it by the phone's enlargement
  * (BigDate): what is measured is then what is seen, at any text size.
  */
-export function useWordFit(ref: React.RefObject<HTMLElement | null>, steps: readonly number[] | undefined, as?: `--${string}`) {
+export function useWordFit(ref: React.RefObject<HTMLElement | null>, asked: readonly number[] | undefined, as?: `--${string}`) {
+  // With the phone's larger text lib/wholeWords.ts finds the size, step by step of a quarter of a px: these steps took a
+  // title under its size at the normal text (44 to 27). With `as` they are the sizes as seen.
+  const large = useLargeText();
+  const steps = large && !as ? undefined : asked;
   const [size, setSize] = React.useState<number | undefined>(undefined);
   const key = steps?.join(',') ?? '';
 

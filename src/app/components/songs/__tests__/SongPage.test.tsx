@@ -23,7 +23,8 @@ vi.mock('@/lib/lyrics', async (importOriginal) => ({
 }));
 
 import { SongPage, type SongPageProps } from '../SongPage';
-import type { Song } from '@/lib/services/songs';
+import { getSongUsage, type Song } from '@/lib/services/songs';
+import { reportNetworkStatus } from '@/lib/offline/networkState';
 
 // The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
 beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
@@ -247,5 +248,36 @@ describe('SongPage: first-time clarity (ux-band 12-15)', () => {
   it('with lyrics there is no add button', () => {
     render(<SongPage {...props()} />);
     expect(screen.queryByRole('button', { name: 'Add lyrics & chords' })).toBeNull();
+  });
+
+  describe('Options says what Delete does before the tap', () => {
+    const hint = async (over: Partial<Song> = {}) => {
+      render(<SongPage {...props({ song: { ...song, ...over } as Song })} />);
+      const page = screen.getByTestId('song-page');
+      await waitFor(() => expect(getSongUsage).toHaveBeenCalled());
+      fireEvent.click(within(page).getByRole('button', { name: 'Options' }));
+      return (await screen.findByRole('button', { name: /^Delete/ })).textContent;
+    };
+    const uploaded = { chart_url: 'sb://song-files/band-1/song-1/chart.pdf' };
+    afterEach(() => reportNetworkStatus(true));
+
+    it('no gig plays it: the Undo, and with files what comes after it', async () => {
+      expect(await hint()).toBe('DeleteYou can undo for 10 seconds');
+      cleanup();
+      expect(await hint(uploaded)).toBe('DeleteYou can undo for 10 seconds, then its files are deleted for good');
+    });
+
+    it('an upcoming gig plays it: no Undo, in the words of its question', async () => {
+      vi.mocked(getSongUsage).mockResolvedValue({ setlists: [], gigs: [{ title: 'Rooftop Session', date: '2026-12-31' }] });
+      expect(await hint()).toBe('DeleteThis can’t be undone.');
+      cleanup();
+      expect(await hint(uploaded)).toBe('DeleteIts uploaded recording and chart are deleted for good. This can’t be undone.');
+      vi.mocked(getSongUsage).mockResolvedValue({ setlists: ['Wedding main set', 'Friday club', 'Gala'], gigs: [] });
+    });
+
+    it('no signal: the gigs can’t be looked up, so it asks, and there is no Undo', async () => {
+      reportNetworkStatus(false);
+      expect(await hint()).toBe('DeleteThis can’t be undone.');
+    });
   });
 });

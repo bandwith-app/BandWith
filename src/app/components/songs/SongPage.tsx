@@ -44,6 +44,8 @@ import { hasInlineChords, normalizeLyrics, availableViews, type SongView } from 
 import { togglePlay, usePlayer } from '@/lib/audioPlayer';
 import { startPractice } from '@/lib/practiceSession';
 import { getSongUsage, type Song } from '@/lib/services/songs';
+import { needsDeleteConfirm } from '@/lib/deleteImpact';
+import { useOnline } from '@/lib/offline/useOnline';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { SongBody, useSongViewPreference } from '@/app/components/ui/SongViews';
 import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
@@ -340,14 +342,20 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   };
 
   // "In 3 setlists": read when the page opens (the list doesn't carry it).
+  const online = useOnline();
   const [setlists, setSetlists] = React.useState<string[] | null>(null);
+  /** Deleted, it asks first and can't be undone: an upcoming gig plays it, or that can't be told. Null: not read yet. */
+  const [deleteAsks, setDeleteAsks] = React.useState<boolean | null>(null);
   React.useEffect(() => {
     let live = true;
     setSetlists(null);
+    setDeleteAsks(null);
     void (async () => {
       try {
         const u = await getSongUsage(song.id);
-        if (live) setSetlists(u ? u.setlists : null);
+        if (!live) return;
+        setSetlists(u ? u.setlists : null);
+        setDeleteAsks(needsDeleteConfirm(u ? u.gigs : null));
       } catch {
         /* the overline just leaves the count out */
       }
@@ -587,6 +595,16 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
   // Copy to my bands (case 55): an admin of another band too.
   const copyTo = useCopyToBands(current, isAdmin && !mySongs?.own);
+  // What Delete does, before the tap: the words its question has when it asks.
+  const withFiles = isStoredSongFile(current.audio_url) || isStoredSongFile(current.chart_url);
+  const deleteHint =
+    !online || deleteAsks
+      ? `${withFiles ? `${t('Its uploaded recording and chart are deleted for good.')} ` : ''}${t('This can’t be undone.')}`
+      : deleteAsks === null
+        ? undefined
+        : withFiles
+          ? t('You can undo for 10 seconds, then its files are deleted for good')
+          : t('You can undo for 10 seconds');
   // Options: the status, the outside link, Delete. Editing is the Editor; members suggest from the bar.
   const actions: SheetAction[] = [
     // Members: always here; the bar shows it too where it fits (case 33).
@@ -624,7 +642,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           {
             key: 'delete',
             label: t('Delete'),
-            hint: t('You can undo for 10 seconds'),
+            hint: deleteHint,
             icon: <Trash2 />,
             danger: true,
             onSelect: () => onDelete(current),

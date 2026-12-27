@@ -3,10 +3,11 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 /**
  * The path to sign-up on the v5 site (12-11), in a real browser:
  * - home hero ("Band with a plan", the word changes with the buttons under it):
- *   "Start free", the web app's Create account with the spot it was clicked in
- *   (src=site-hero), is the one main button on every device, "Play the pads"
- *   beside it, quieter; the home's last screen has the whole call to action
- *   (src=site-footer), every page's header the short one (src=site-nav);
+ *   "Start free" is the one main button on every device, "Play the pads"
+ *   beside it, quieter: Google Play on Android, with "or use it in your browser"
+ *   under it, the web app's Create account elsewhere, each with the spot it was
+ *   clicked in (site-hero; the home's last screen site-footer, the header
+ *   site-nav); on Apple's devices the App Store once its switch is on;
  * - /features/stage/#try (QR codes, shared links): the leader's song strip (it opens the setlist) on
  *   the first screen, clear of the header and the consent card;
  * - /get/: the door for the device in your hand first (Google Play on
@@ -84,10 +85,13 @@ const askConsent = async (page: Page) => {
 /** The header floats 14px under the top of the screen when nothing sits above it. */
 const NAV_TOP = 16;
 const SIGNUP = (spot: string) => `https://app.bandwith.fun/?start=signup&src=${spot}`;
+const PLAY = (spot: string) => `https://play.google.com/store/apps/details?id=fun.bandwith.app&referrer=${encodeURIComponent(`utm_source=bandwith_web&utm_medium=start_button&utm_content=${spot}`)}`;
+/** Where "Start free" leads on this device while the Apple app is not out (site/src/core/startDoor.ts). */
+const START = (v: Visitor, spot: string) => (/Android/.test(v.ua ?? '') ? PLAY(spot) : SIGNUP(spot));
 
 test.beforeEach(({}, info) => { test.skip(info.project.name !== 'site-desktop', 'each test opens its own device'); });
 
-test.describe('home hero: the web app is the main door', () => {
+test.describe('home hero: one main door, the one that fits the device', () => {
   const devices: [string, Visitor][] = [
     ['an iPhone', { ua: UA.iphone, touch: 5 }],
     ['an Android phone', { ua: UA.android, touch: 5 }],
@@ -104,22 +108,27 @@ test.describe('home hero: the web app is the main door', () => {
       const hero = page.locator('.hero');
       await expect(hero.locator('h1')).toHaveText(/^Band with\s+a plan$/);
       await expect(hero.locator('#say b')).toHaveText('The free app for gigging bands.');
-      // One main button, and it is the web sign-up from the hero.
+      // One main button: the store on Android, the web sign-up elsewhere, from the hero.
       const main = hero.locator('.cta .btn.big:visible');
       await expect(main).toHaveCount(1);
       await expect(main).toHaveId('cta');
       await expect(main).toHaveText('Start free');
-      await expect(main).toHaveAttribute('href', SIGNUP('site-hero'));
-      // The sound of the pads, beside the button and quieter than it; the words that finish the sentence under them.
+      await expect(main).toHaveAttribute('href', START(v, 'site-hero'));
+      const quiet = hero.locator('.viaweb');
+      if (/Android/.test(v.ua!)) {
+        await expect(quiet).toBeVisible();
+        await expect(quiet).toHaveAttribute('href', SIGNUP('site-hero'));
+        expect((await quiet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      } else await expect(quiet).toBeHidden();
+      // The sound of the pads, beside the button and quieter than it; nothing else to press in the hero.
       const snd = hero.locator('#snd');
       await expect(snd).toBeVisible();
       await expect(snd.locator('span')).toHaveText('Play the pads');
-      await expect(hero.locator('#pick button')).toHaveText(['a plan', 'a page', 'a sub', 'an agency']);
-      const [b, s, k] = await rects(page, ['#cta', '#snd', '#pick']);
+      await expect(hero.locator('button')).toHaveCount(1);
+      const [b, s] = await rects(page, ['#cta', '#snd']);
       expect(Math.abs(s.y - b.y), 'the pads beside the button').toBeLessThan(2);
       expect(s.x).toBeGreaterThanOrEqual(b.x + b.width);
       expect(b.width).toBeGreaterThan(s.width);
-      expect(k.y).toBeGreaterThanOrEqual(b.y + b.height);
       for (const r of [b, s]) expect(r.height).toBeGreaterThanOrEqual(44);
       // The button on the first screen.
       expect(b.y + b.height).toBeLessThanOrEqual(page.viewportSize()!.height);
@@ -143,7 +152,7 @@ test.describe('home hero: the web app is the main door', () => {
       await expect(main).toHaveAttribute('href', SIGNUP('site-hero'));
       await expect(hero.locator('#snd span')).toHaveText(w.pads);
       // Longer words still fit the phone: nothing cut, nothing wider than the screen.
-      const sels = ['#cta', '#snd', '#pick', '#say'];
+      const sels = ['#cta', '#snd', '#say'];
       (await rects(page, sels)).forEach((r, i) => {
         expect(r.x, sels[i]).toBeGreaterThanOrEqual(0);
         expect(r.x + r.width, sels[i]).toBeLessThanOrEqual(PHONE.width);
@@ -188,7 +197,21 @@ test.describe('home hero: the web app is the main door', () => {
   });
 
 
-  test('every page’s header has "Start free", and the home’s last screen the whole call to action', async ({ browser }) => {
+  test('an iPhone with the Apple app out: "Start free" is the App Store, the browser under it and in the menu', async ({ browser }) => {
+    const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5 });
+    await page.route('**/rest/v1/rpc/bw_store_banner', (r) => r.fulfill({ contentType: 'application/json', body: '{"ios":true,"android":true}' }));
+    await page.goto('/');
+    await ready(page);
+    for (const sel of ['#cta', '.nav > .btn', '#end .btn.big']) await expect(page.locator(sel), sel).toHaveAttribute('href', 'https://apps.apple.com/app/id6833975020');
+    await expect(page.locator('.hero .viaweb')).toBeVisible();
+    await page.locator('#burger').click();
+    await expect(page.locator('#menu .viaweb')).toBeVisible();
+    await expect(page.locator('#menu .viaweb')).toHaveAttribute('href', SIGNUP('site-menu'));
+    expect(page.url(), 'nobody is sent anywhere without a tap').toMatch(/\/$/);
+    await context.close();
+  });
+
+  test('every page’s header has "Start free", and so has the home’s last screen', async ({ browser }) => {
     test.slow(); // several pages or browsers in one test
     const { context, page } = await visitor(browser, { viewport: DESKTOP });
     for (const url of ['/', '/get/', '/features/stage/', '/faq/', '/pricing/', '/app/']) {
@@ -203,7 +226,7 @@ test.describe('home hero: the web app is the main door', () => {
     await ready(page);
     const end = page.locator('#end .btn.big:visible');
     await expect(end).toHaveCount(1);
-    await expect(end).toHaveText('Start free in your browser');
+    await expect(end).toHaveText('Start free');
     await expect(end).toHaveAttribute('href', SIGNUP('site-footer'));
     await context.close();
   });
@@ -711,7 +734,6 @@ test.describe('controls take a tap on 44 × 44px', () => {
       await size(page, '#burger');
       await size(page, '#cta');
       await size(page, '#snd');
-      await size(page, '#pick button');
       await size(page, '.ft [data-lang-switch] a');
       await size(page, '.ft [data-consent-open]');
       // The cookie card's buttons (it asks past the first screen on a phone).
@@ -723,7 +745,7 @@ test.describe('controls take a tap on 44 × 44px', () => {
       // The open menu's links and its language switch take a tap too.
       await page.locator('#burger').click();
       await expect(page.locator('.nav #menu')).toBeVisible();
-      await size(page, '.nav #menu > a');
+      await size(page, '.nav #menu > a:not(.viaweb)');
       await size(page, '.nav #menu [data-lang-switch] a');
       await page.locator('#burger').click();
       // The buttons still sit inside the header's pill.
@@ -761,7 +783,7 @@ test.describe('controls take a tap on 44 × 44px', () => {
     await expect(page.locator('.nav #menu .lg')).toHaveText('Log in');
     await size(page, '.nav > .btn');
     // The menu's links are words on the bar; what takes the click is 44px tall.
-    const links = await page.evaluate(() => [...document.querySelectorAll('.nav #menu > a')].map((a) => Math.round(a.getBoundingClientRect().height)));
+    const links = await page.evaluate(() => [...document.querySelectorAll('.nav #menu > a:not(.viaweb)')].map((a) => Math.round(a.getBoundingClientRect().height)));
     expect(links.length).toBeGreaterThanOrEqual(5);
     links.forEach((h, i) => expect(h, `menu link #${i}`).toBeGreaterThanOrEqual(44));
     await context.close();
@@ -824,13 +846,13 @@ test.describe('rehearsal poll: the next step after the result', () => {
     }
   };
   for (const [lang, name, v, href] of [
-    ['', 'iPhone', { ua: UA.iphone, touch: 5, viewport: { width: 375, height: 667 } }, '/get/#ios'],
-    ['it/', 'Android phone', { ua: UA.android, touch: 5, viewport: { width: 360, height: 740 } }, '/it/get/#android'],
-    ['es/', 'narrow phone (320px)', { ua: UA.iphone, touch: 5, viewport: { width: 320, height: 640 } }, '/es/get/#ios'],
-    ['', 'Duo closed (466×678)', { ua: UA.android, touch: 5, viewport: { width: 466, height: 678 } }, '/get/#android'],
+    ['', 'iPhone', { ua: UA.iphone, touch: 5, viewport: { width: 375, height: 667 } }, SIGNUP('site-poll')],
+    ['it/', 'Android phone', { ua: UA.android, touch: 5, viewport: { width: 360, height: 740 } }, PLAY('site-poll')],
+    ['es/', 'narrow phone (320px)', { ua: UA.iphone, touch: 5, viewport: { width: 320, height: 640 } }, SIGNUP('site-poll')],
+    ['', 'Duo closed (466×678)', { ua: UA.android, touch: 5, viewport: { width: 466, height: 678 } }, PLAY('site-poll')],
     ['it/', 'a computer', { ua: UA.windows, touch: 0, viewport: DESKTOP }, SIGNUP('site-poll')],
   ] as [string, string, Visitor, string][]) {
-    test(`/${lang}features/rehearsals-polls/ on ${name}: hidden until a date is locked in, then ${href}`, async ({ browser }) => {
+    test(`/${lang}features/rehearsals-polls/ on ${name}: hidden until a date is locked in, then ${/play/.test(href) ? 'Google Play' : 'the web sign-up'}`, async ({ browser }) => {
       test.slow(); // five taps through the poll, each answered by the demo's own animation
       const { context, page } = await visitor(browser, v);
       await page.goto(`/${lang}features/rehearsals-polls/`);

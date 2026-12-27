@@ -47,8 +47,8 @@ stateDiagram-v2
 | `gig` | "Gig created from the quote"; the gig "40th birthday party" is open, confirmed, with Revert to quote (Options); the quote points to it. |
 | `rider` | Rider & stage of the new gig: CREATE RIDER. |
 | `revertPrompt` | "Revert to quote?" with Revert to quote and Keep the gig. |
-| `quoteAgain` | A quote again: CONFIRM AS GIG, no Revert to quote (Options); event tentative, quote back to sent. |
-| `tentativeQuote` | Jazz Club Night is a quote: CONFIRM AS GIG, no Revert to quote (Options). |
+| `quoteAgain` | A quote again: Confirm gig, no Revert to quote (Options); event tentative, quote back to sent. |
+| `tentativeQuote` | Jazz Club Night is a quote: Confirm gig, no Revert to quote (Options). |
 | `confirmed` | "Quote confirmed as Gig!" with UNDO; the event is confirmed. |
 | `undone` | UNDO: the event is a quote (tentative) again. |
 | `noRevert` | A past gig (Summer Fest Opening) or a rehearsal: no Revert to quote (Options). *(EventDetail.tsx canRevertToQuote / isPast)* |
@@ -68,7 +68,7 @@ stateDiagram-v2
 | `REVERT` | Options → Revert to quote. |
 | `KEEP_GIG` | Tap Keep the gig. |
 | `CONFIRM_REVERT` | Tap Revert to quote. |
-| `CONFIRM_AS_GIG` | Tap CONFIRM AS GIG. |
+| `CONFIRM_AS_GIG` | Tap Confirm gig. |
 | `UNDO` | Tap UNDO on the toast. |
 | `OPEN_TENTATIVE` | Open Jazz Club Night (a tentative gig: a quote) from the calendar. |
 | `OPEN_PAST_GIG` | Open Summer Fest Opening (past) from the calendar's search. |

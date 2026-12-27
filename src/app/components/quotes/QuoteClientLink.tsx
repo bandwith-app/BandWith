@@ -45,7 +45,7 @@ import {
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
 import { quoteUpdateRecord, updateQuote } from '@/lib/services/quotes';
-import { acceptedDifferences, canKeep, keepAccepted } from '@/lib/services/acceptedVersion';
+import { acceptedDifferences, acceptedFields, canKeep, keepAccepted } from '@/lib/services/acceptedVersion';
 import { acceptedWords, askAboutChange, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
 import { samePlace } from '@/lib/services/acceptedQuote';
 import { updateEvent } from '@/lib/services/events';
@@ -1076,9 +1076,10 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     const { error } = await keepAccepted(quote, acceptedVersion, acceptedOther);
     // The gig followed the quote to the other place: it goes back too.
     const gigAtOurs = !!gig && samePlace(yours, { venue: isTbdVenue(gig.venue_name) ? null : gig.venue_name || null, city: gig.venue_city || null });
+    const back = acceptedFields(quote, acceptedVersion, acceptedOther);
     const placeDiffers = acceptedOther.some((d) => d.fact === 'place' || d.fact === 'city');
     const moved = !error && gig && placeDiffers && gigAtOurs && !gigAtTheirs
-      ? await updateEvent(gig.id, { venue_name: theirs.venue, venue: theirs.venue, venue_city: theirs.city, venue_address: null } as unknown as Parameters<typeof updateEvent>[1])
+      ? await updateEvent(gig.id, { venue_name: theirs.venue, venue: theirs.venue, venue_city: theirs.city, ...('venueAddress' in back ? { venue_address: back.venueAddress ?? null } : {}) } as unknown as Parameters<typeof updateEvent>[1])
       : null;
     if (!alive.current) return;
     setKeeping(false);

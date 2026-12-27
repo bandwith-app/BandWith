@@ -7,7 +7,6 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoComplete, initTracking, platformOf, track } from '../src/core/track';
-import { platformLink } from '../src/core/platformLink';
 import { signupUrl } from '../src/content/site';
 
 describe('which way into the app a link is', () => {
@@ -23,18 +22,6 @@ describe('which way into the app a link is', () => {
     for (const href of ['/get/', '/get/#ios', 'https://app.bandwith.fun/', 'https://app.bandwith.fun/academy/en/', 'https://bandwith.fun/features/stage/#try', 'mailto:ciao@bandwith.fun']) {
       expect(platformOf(href), href).toBeNull();
     }
-  });
-});
-
-describe('the next step after a demo fits the device and the language', () => {
-  it('iPhone or iPad: the Apple door; Android: the Google Play door; in the page’s language', () => {
-    expect(platformLink('ios', 'en', 'site-poll')).toEqual({ href: '/get/#ios', platform: 'ios' });
-    expect(platformLink('ios', 'it', 'site-poll')).toEqual({ href: '/it/get/#ios', platform: 'ios' });
-    expect(platformLink('android', 'es', 'site-poll')).toEqual({ href: '/es/get/#android', platform: 'android' });
-  });
-
-  it('a computer: the web sign-up, with the spot it came from', () => {
-    expect(platformLink('web', 'it', 'site-poll')).toEqual({ href: signupUrl('site-poll'), platform: 'web' });
   });
 });
 
