@@ -172,7 +172,7 @@ export const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loadin
           {place && <span className="opacity-85"> · {place}</span>}
         </p>
         {times.length > 0 && (
-          <dl className="grid gap-3" style={{ gridTemplateColumns: `repeat(${times.length}, minmax(0, 1fr))` }}>
+          <dl data-desk-times="" className="grid gap-3" style={{ gridTemplateColumns: `repeat(${times.length}, minmax(0, 1fr))` }}>
             {times.map((time) => (
               <div key={time.label} className="flex flex-col gap-1">
                 <dt className="bw-label-sm uppercase opacity-85">{time.label}</dt>

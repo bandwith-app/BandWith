@@ -1736,7 +1736,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         <NavBackButton pane onClick={onClose} />
 
         <div className="flex-1 flex items-center gap-3 min-w-0">
-          <div className="relative shrink-0">
+          <div data-chat-face className="relative shrink-0">
             {chatType === 'event' ? (
               <div
                 data-testid="chat-header-tile"
@@ -1779,6 +1779,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
             </h3>
             {/* UX audit B-3: the count opens who is in this chat. Its 44 px reach over the title and the row's padding. */}
             <div
+              data-chat-people
               className={cn(isGroup && "relative pt-1 after:absolute after:inset-x-0 after:-inset-y-3 after:min-h-11 after:content-[''] flex items-center gap-1 min-w-0 cursor-pointer text-muted-foreground hover:text-foreground")}
               {...(isGroup ? {
                 role: 'button',
@@ -2428,7 +2429,7 @@ const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void 
   );
   const cls = 'w-full flex items-center gap-3 px-4 py-3 rounded-[20px] bg-card text-card-foreground text-left';
   return (
-    <div className="px-4 pb-2 bg-background shrink-0">
+    <div data-chat-pinned className="px-4 pb-2 bg-background shrink-0">
       {onOpen ? (
         <button
           type="button"

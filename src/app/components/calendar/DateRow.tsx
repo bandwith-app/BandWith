@@ -33,7 +33,7 @@ export const DayColumn: React.FC<{ date?: string | null }> = ({ date }) => {
   const d = date ? parseLocalDate(date) : null;
   const ok = !!d && !isNaN(d.getTime());
   return (
-    <span data-part="date" className="w-10 shrink-0 flex flex-col items-center gap-1 leading-none pt-0.5">
+    <span data-part="date" data-date-col className="w-10 shrink-0 flex flex-col items-center gap-1 leading-none pt-0.5">
       <span className="bw-label-xs">{ok ? dateName(d!, { weekday: 'short' }) : t('TBD')}</span>
       <span className="[font-family:var(--font-display)] font-bold text-[26px] leading-none tabular-nums">{ok ? String(d!.getDate()).padStart(2, '0') : '–'}</span>
     </span>
