@@ -8621,7 +8621,7 @@ const dict: Dictionary = {
   "Tap a chat to read it here.": "Tippe auf einen Chat, um ihn hier zu lesen.",
   "Tap a past event to open it here.": "Tippe auf einen vergangenen Termin, um ihn hier zu öffnen.",
   "Upcoming rehearsals": "Kommende Proben",
-  "Active quotes": "Aktive Angebote",
+  "Active quotes": "Offene Angebote",
   "Booked {year}": "Gebucht {year}",
   "Pay coming up": "Kommende Gagen",
   "Played {year}": "Gespielt {year}",
