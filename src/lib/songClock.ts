@@ -90,6 +90,8 @@ export interface TempoLine {
   /** The segments it stands for: they stay stored as they are. */
   from: number;
   count: number;
+  /** Of those, the ones at its tempo: the others are hidden in it (a stop, an opening finding its feet). */
+  own: number[];
 }
 
 /** So close that nobody calls it another tempo: rounded, tapped, or a band breathing. */
@@ -133,16 +135,19 @@ export function tempoLines(segments: readonly TempoSegment[], bar1 = 0): TempoLi
     if (last && sameBpm(last.sum / last.held, s.bpm)) {
       last.to = end(i);
       last.count = i - last.from + 1;
+      last.own.push(i);
       last.held += ms;
       last.sum += s.bpm * ms;
-    } else lines.push({ at: lines.length ? s.at : Math.max(s.at, 0), to: end(i), bpm: s.bpm, from: i, count: 1, held: ms, sum: s.bpm * ms });
+    } else lines.push({ at: lines.length ? s.at : Math.max(s.at, 0), to: end(i), bpm: s.bpm, from: i, count: 1, own: [i], held: ms, sum: s.bpm * ms });
   });
   // What doesn't last goes to the line before it (the first one: to the one after), and equal neighbors join.
   const kept: typeof lines = [];
   for (const l of lines) {
     const last = kept[kept.length - 1];
     const passing = passes(l) && lines.length > 1;
-    if (last && (passing || sameBpm(last.sum / last.held, l.sum / l.held))) {
+    const same = !!last && sameBpm(last.sum / last.held, l.sum / l.held);
+    if (last && (passing || same)) {
+      if (same) last.own.push(...l.own);
       last.to = l.to;
       last.count = l.from + l.count - last.from;
       if (!passing) {
@@ -272,25 +277,65 @@ export function countedOtherwise<T extends RecordingTime>(bpm: number, time: T, 
   if (first == null || !sameBpm(bpm, first)) return { bpm: next, time };
   const scaled = scaledTime(time, by);
   if (!scaled) return { cant: cantCount(time.segments, by)! };
-  // One beat a minute apart is two when it is doubled: the recording's is the true one.
+  // A half rounded, or one beat a minute apart, is two when it is doubled: the recording's is the true one.
   const its = tempoLines(scaled.segments, time.bar1 ?? 0)[0].bpm;
-  return { bpm: sameBpm(next, its) ? next : its, time: scaled };
+  return { bpm: Math.abs(next - its) > 1 && sameBpm(next, its) ? next : its, time: scaled };
 }
 
-/** A line changed by hand: its segments become one at this tempo; the others stay as they are. */
-export function withLine(segments: readonly TempoSegment[], line: TempoLine, to: { at?: number; bpm?: number }): TempoSegment[] {
-  const at = to.at ?? line.at;
-  const mine = to.bpm != null ? [{ at, bpm: to.bpm }] : segments.slice(line.from, line.from + line.count).map((s, i) => (i ? s : { ...s, at })).filter((s, i) => !i || s.at > at);
-  return [...segments.slice(0, line.from).filter((s) => s.at < at), ...mine, ...segments.slice(line.from + line.count).filter((s) => s.at > at)];
+/**
+ * The map with other tempos under it (`base`, in order): what no line says (a stop, an opening finding its feet, the count
+ * before bar 1) stays at its moments. Where the beats before a stop are others now, the tempo there goes on until one of
+ * them falls as the stop began: the stop has the beats it had, and the beats after it fall where they did.
+ */
+function laid(segments: readonly TempoSegment[], lines: readonly TempoLine[], base: readonly TempoSegment[]): TempoSegment[] {
+  const said = new Set(lines.flatMap((l) => l.own));
+  const one = beatIs(segments);
+  const was = segments.length ? counting(segments, segments[0].at) : null;
+  const out: TempoSegment[] = [];
+  const goOn = (from: number, to: number) => {
+    const at = base.filter((s) => s.at <= from).pop();
+    if (at && from < to && out[out.length - 1]?.bpm !== at.bpm) out.push({ ...at, at: Math.max(at.at, from) });
+    out.push(...base.filter((s) => s.at > from && s.at < to));
+  };
+  let done = -Infinity;
+  segments.forEach((s, i) => {
+    if (said.has(i)) return;
+    const from = s.at;
+    const end = segments[i + 1]?.at ?? Infinity;
+    goOn(done, from);
+    let starts = from;
+    if (out.length && end < Infinity) {
+      const off = counting(out, segments[0].at).beatAt(from) - was!.beatAt(from);
+      const ahead = off - Math.round(off);
+      const beats = was!.beatAt(end) - was!.beatAt(from);
+      const { at, bpm } = out[out.length - 1];
+      const fits = (x: number) =>
+        x > at && x < end && !past((s.bpm * (end - from)) / (end - x)) && (!brief(end - from, beats * one) || brief(end - x, beats * one));
+      if (Math.abs(ahead) > 0.001) starts = [ahead, ahead - Math.sign(ahead)].map((x) => from - (x * 60_000) / bpm).find(fits) ?? from;
+    }
+    out.push(starts === from ? s : { ...s, at: Math.round(starts * 10) / 10, bpm: Math.round(((s.bpm * (end - from)) / (end - starts)) * 1000) / 1000 });
+    done = end;
+  });
+  goOn(done, Infinity);
+  return out;
+}
+/** The segments those lines say, without what is hidden in them. */
+const saidBy = (segments: readonly TempoSegment[], lines: readonly TempoLine[]) => lines.flatMap((l) => l.own.map((i) => segments[i]));
+
+/** The line `i` changed by hand: another tempo, or from another moment. The others, and what is hidden in it, stay as they are. */
+export function withLine(segments: readonly TempoSegment[], lines: readonly TempoLine[], i: number, to: { at?: number; bpm?: number }): TempoSegment[] {
+  const at = to.at ?? lines[i].at;
+  const mine = to.bpm != null ? [{ at, bpm: to.bpm }] : saidBy(segments, [lines[i]]).map((s, k) => (k || to.at == null ? s : { ...s, at })).filter((s, k) => !k || s.at > at);
+  return laid(segments, lines, [...saidBy(segments, lines.slice(0, i)).filter((s) => s.at < at), ...mine, ...saidBy(segments, lines.slice(i + 1)).filter((s) => s.at > at)]);
 }
 
 /** A change taken away: the tempo before it goes on. */
-export const withoutLine = (segments: readonly TempoSegment[], line: TempoLine): TempoSegment[] => segments.filter((_, i) => i < line.from || i >= line.from + line.count);
+export const withoutLine = (segments: readonly TempoSegment[], lines: readonly TempoLine[], i: number): TempoSegment[] => laid(segments, lines, saidBy(segments, lines.filter((_, k) => k !== i)));
 
-/** A new change by hand, from `at`. `bpm`: the song's, before it where it has no tempo written yet. */
-export function withChange(segments: readonly TempoSegment[], songBpm: number, at: number, bpm: number): TempoSegment[] {
-  const before = segments.length ? segments.filter((s) => s.at < at) : at > 0 ? [{ at: 0, bpm: songBpm }] : [];
-  return [...before, { at, bpm }, ...segments.filter((s) => s.at > at)];
+/** A new change by hand, from `at` to the next line. `bpm`: the song's, before it where it has no tempo written yet. */
+export function withChange(segments: readonly TempoSegment[], lines: readonly TempoLine[], songBpm: number, at: number, bpm: number): TempoSegment[] {
+  const before = segments.length ? saidBy(segments, lines).filter((s) => s.at < at) : at > 0 ? [{ at: 0, bpm: songBpm }] : [];
+  return laid(segments, lines, [...before, { at, bpm }, ...saidBy(segments, lines.filter((l) => l.at > at))]);
 }
 
 /** 83,400 → "1:23". */

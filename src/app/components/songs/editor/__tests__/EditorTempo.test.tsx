@@ -193,6 +193,44 @@ describe('what it has', () => {
     expect(at.getByRole('img', { name: '240 BPM' })).toBeTruthy();
   });
 
+  it('a line opened and closed as it was changes nothing; another BPM keeps the stop inside it', async () => {
+    const stop = { ...MAP, segments: [{ at: 0, bpm: 120 }, { at: 30_000, bpm: 24 }, { at: 35_000, bpm: 120 }, { at: 92_000, bpm: 100 }] };
+    const at = await open({ bpm: 120, first_downbeat_ms: 0, tempo_map: stop });
+    const list = () => within(document.querySelector<HTMLElement>('[data-tempo-lines]')!);
+    await tap(at.getByRole('button', { name: 'Change: From the start, 120 BPM' }));
+    await tap(list().getByRole('button', { name: 'Done' }));
+    expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
+    await tap(at.getByRole('button', { name: 'Change: From the start, 120 BPM' }));
+    fireEvent.change(list().getByRole('textbox', { name: 'BPM' }), { target: { value: '121' } });
+    await tap(list().getByRole('button', { name: 'Done' }));
+    const w = await save();
+    expect(w.bpm).toBe(121);
+    expect(w.tempo_map.segments).toHaveLength(4);
+    expect(w.tempo_map.segments.slice(2)).toEqual([{ at: 35_000, bpm: 121 }, { at: 92_000, bpm: 100 }]);
+  });
+
+  it('half of it typed in Details, over a map that can’t be halved: said there, with the two ways out', async () => {
+    db.row = { ...SONG, bpm: 120, first_downbeat_ms: 0, tempo_map: { ...MAP, segments: [{ at: 0, bpm: 120 }, { at: 30_000, bpm: 36 }, { at: 50_000, bpm: 100 }] } };
+    render(<SongEditorPage song={{ ...db.row } as unknown as Song} pane={false} step={null} stepRev={0} onDone={vi.fn()} onSaved={vi.fn()} onSetStatus={vi.fn(async () => true)} liveV2 />);
+    await act(async () => {});
+    const type = (value: string) => act(async () => void fireEvent.change(screen.getByRole('textbox', { name: 'BPM' }), { target: { value } }));
+    expect(screen.queryByText(/The song says/)).toBeNull();
+    await type('6');
+    expect(screen.queryByText(/The song says/)).toBeNull();
+    await type('60');
+    expect(screen.getByText('The song says 60, the recording goes at 120. The words follow the recording.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Follow 60' })).toBeTruthy();
+    await tap(screen.getByRole('button', { name: 'Change to 120' }));
+    expect(screen.queryByText(/The song says/)).toBeNull();
+    expect((screen.getByRole('textbox', { name: 'BPM' }) as HTMLInputElement).value).toBe('120');
+    await type('60');
+    await tap(screen.getByRole('button', { name: 'Follow 60' }));
+    expect(screen.queryByText(/The song says/)).toBeNull();
+    const w = await save();
+    expect(w.bpm).toBe(60);
+    expect(w.tempo_map?.segments ?? []).toEqual([]);
+  });
+
   it('another BPM than the recording’s: said, with the two ways out', async () => {
     const at = await open({ bpm: 104, first_downbeat_ms: 2000, tempo_map: { ...MAP, segments: [{ at: 0, bpm: 118 }] } });
     expect(at.getByText('The song says 104, the recording goes at 118. The words follow the recording.')).toBeTruthy();

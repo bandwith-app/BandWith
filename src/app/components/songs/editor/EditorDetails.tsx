@@ -15,6 +15,7 @@ import type { ImportedSong } from '@/lib/songImport';
 import { keyLabel } from '@/lib/ireal';
 import { cantCountText } from '@/lib/songClock';
 import { sameKey } from '@/lib/songPage/setKeys';
+import { MIN_BPM } from '@/lib/tempo';
 import { parseKey, semitoneLabel, transposeKey } from '@/lib/transpose';
 import { BPM_IN_ROW, BpmField } from '../BpmField';
 import { DurationField } from '../DurationField';
@@ -22,6 +23,7 @@ import { KeyField } from '../KeyField';
 import { drawnKey, KeyTag } from '../reading/SetKey';
 import { fileNameOf, type SongEdit } from '../useSongEdit';
 import { EditorTempo } from './EditorTempo';
+import { OtherTempo } from './TempoCard';
 import { useSongClock } from './useSongClock';
 import { PagesBox } from './PagesBox';
 import { FindChords, FindPaste } from './FindPaste';
@@ -173,6 +175,8 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           {cantCountText(clock.cant, t)}
         </p>
       )}
+      {/* Another BPM typed here than the recording's: said where it is typed, unless Tempo & track is open and says it. */}
+      {!tempoOpen && draft.bpm !== String(loaded.bpm ?? '') && Number(draft.bpm) >= MIN_BPM && <OtherTempo clock={clock} />}
       {clock.hearable && clock.bpm == null && (
         <PillButton
           size="md"

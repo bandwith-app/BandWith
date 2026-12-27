@@ -90,13 +90,95 @@ describe('in words', () => {
 describe('changed by hand', () => {
   const map = [{ at: 0, bpm: 118 }, { at: 30_000, bpm: 119 }, { at: 92_000, bpm: 128 }];
   it('one line changes, the others stay as they are stored', () => {
-    const [, line] = tempoLines(map);
-    expect(withLine(map, line, { bpm: 130 })).toEqual([map[0], map[1], { at: 92_000, bpm: 130 }]);
-    expect(withLine(map, line, { at: 94_000 })).toEqual([map[0], map[1], { at: 94_000, bpm: 128 }]);
-    expect(withoutLine(map, line)).toEqual([map[0], map[1]]);
+    const lines = tempoLines(map);
+    expect(withLine(map, lines, 1, { bpm: 130 })).toEqual([map[0], map[1], { at: 92_000, bpm: 130 }]);
+    expect(withLine(map, lines, 1, { at: 94_000 })).toEqual([map[0], map[1], { at: 94_000, bpm: 128 }]);
+    expect(withoutLine(map, lines, 1)).toEqual([map[0], map[1]]);
   });
   it('the first change on a song with one BPM keeps it until there', () => {
-    expect(withChange([], 118, 92_000, 128)).toEqual([{ at: 0, bpm: 118 }, { at: 92_000, bpm: 128 }]);
+    expect(withChange([], [], 118, 92_000, 128)).toEqual([{ at: 0, bpm: 118 }, { at: 92_000, bpm: 128 }]);
+  });
+  describe('what the list doesn’t say stays', () => {
+    /** A beat of the map there: how far the nearest one is (ms). */
+    const beatNear = (segments: { at: number; bpm: number }[], ms: number) => {
+      let off = Infinity;
+      for (let n = 0; n < 2000; n++) {
+        const d = msForBeats(segments, 0, n) - ms;
+        off = Math.abs(d) < Math.abs(off) ? d : off;
+        if (d > 0) break;
+      }
+      return off;
+    };
+    const stop = [{ at: 0, bpm: 120 }, { at: 30_000, bpm: 24 }, { at: 35_000, bpm: 120 }];
+    it('a stop inside a line changed by hand: it ends when it did, and the beat after it is where it was', () => {
+      const lines = tempoLines(stop);
+      expect(lines.map((l) => l.bpm)).toEqual([120]);
+      for (const bpm of [121, 118, 124, 60, 97, 240]) {
+        const got = withLine(stop, lines, 0, { bpm });
+        expect(got).toHaveLength(3);
+        expect([got[0], got[2]]).toEqual([{ at: 0, bpm }, { at: 35_000, bpm }]);
+        expect(Math.abs(got[1].at - 30_000)).toBeLessThanOrEqual(60_000 / bpm);
+        expect(Math.abs(beatNear(got, 35_000)), `${bpm}`).toBeLessThan(1);
+        expect(tempoLines(got).map((l) => l.bpm)).toEqual([bpm]);
+      }
+    });
+    it('the opening a band finds its feet in too, and the count before bar 1', () => {
+      const opens = [{ at: 0, bpm: 126 }, { at: 8_000, bpm: 120 }];
+      expect(withLine(opens, tempoLines(opens), 0, { bpm: 121 })).toEqual([opens[0], { at: 8_000, bpm: 121 }]);
+      const count = [{ at: 0, bpm: 60 }, { at: 8_000, bpm: 120 }];
+      expect(withLine(count, tempoLines(count, 8_000), 0, { bpm: 121 })).toEqual([count[0], { at: 8_000, bpm: 121 }]);
+    });
+    it('a line moved, taken away or added beside a stop: the stop doesn’t grow, shrink or go', () => {
+      const map = [{ at: 0, bpm: 120 }, { at: 30_000, bpm: 24 }, { at: 35_000, bpm: 100 }];
+      const lines = tempoLines(map);
+      expect(lines.map((l) => l.bpm)).toEqual([120, 100]);
+      expect(withoutLine(map, lines, 1)).toEqual([map[0], map[1], { at: 35_000, bpm: 120 }]);
+      expect(withLine(map, lines, 1, { at: 40_000 })).toEqual([map[0], map[1], { at: 35_000, bpm: 120 }, { at: 40_000, bpm: 100 }]);
+      const sooner = withLine(map, lines, 1, { at: 24_000 });
+      expect(sooner.map((s) => Math.round(s.bpm))).toEqual([120, 100, 24, 100]);
+      expect(sooner[3].at).toBe(35_000);
+      const added = withChange(stop, tempoLines(stop), 120, 24_000, 100);
+      expect(added.map((s) => Math.round(s.bpm))).toEqual([120, 100, 24, 100]);
+      expect(tempoLines(added).map((l) => l.bpm)).toEqual([120, 100]);
+    });
+    it('whatever the map, the other lines are as they were, and every stop ends when it did', () => {
+      let n = 11;
+      const any = (a: number, b: number) => a + ((n = (n * 48271) % 2147483647) / 2147483647) * (b - a);
+      const beatsTo = (segments: { at: number; bpm: number }[], ms: number) =>
+        segments.reduce((sum, s, k) => sum + (Math.max(0, Math.min(ms, segments[k + 1]?.at ?? Infinity) - s.at) * s.bpm) / 60_000, 0);
+      let ends = 0;
+      let off = 0;
+      for (let round = 0; round < 3_000; round++) {
+        let ms = 0;
+        const map = Array.from({ length: 1 + Math.floor(any(0, 8)) }, (_, i) => {
+          const s = { at: ms, bpm: Math.round(i % 2 ? any(20, 60) : any(80, 180)) };
+          ms += Math.round(i % 2 ? any(500, 7_000) : any(3_000, 60_000));
+          return s;
+        });
+        const lines = tempoLines(map);
+        const i = Math.floor(any(0, lines.length));
+        const say = JSON.stringify({ map, i });
+        // Nothing changed: nothing is.
+        expect(withLine(map, lines, i, {}), say).toEqual(map);
+        const bpm = Math.round(any(80, 180));
+        const got = withLine(map, lines, i, { bpm });
+        expect(got.every((s, k) => s.bpm >= 20 && s.bpm <= 400 && (!k || s.at > got[k - 1].at)), say).toBe(true);
+        const said = new Set(lines.flatMap((l) => l.own));
+        map.forEach((s, k) => {
+          if (k && said.has(k) && !said.has(k - 1)) {
+            // (There, or going on at the same tempo from the stop itself.)
+            expect(got.some((x) => x.at === s.at) || got.filter((x) => x.at < s.at).pop()?.bpm === bpm, `${say} ${s.at}`).toBe(true);
+            const by = beatsTo(got, s.at) - beatsTo(map, s.at);
+            ends++;
+            if (Math.abs(by - Math.round(by)) > 0.02) off++;
+          }
+          if (said.has(k) && !lines[i].own.includes(k)) expect(got, say).toContainEqual(s);
+        });
+      }
+      // The beat after a stop falls where it fell, but for the few stops too short to give a part of a beat.
+      expect(ends).toBeGreaterThan(3_000);
+      expect(off / ends).toBeLessThan(0.02);
+    });
   });
   it('÷2 and ×2 count the same beats: the click stays on them', () => {
     const half = scaledTime({ segments: map, source: 'click', bar1: 500 }, 0.5)!;
@@ -128,6 +210,13 @@ describe('Half and Double: the BPM and the recording’s tempo go together', () 
       expect(tempoLines(its).map((l) => l.bpm)).toEqual([60, 50]);
       const off = Array.from({ length: 70 }, (_, beat) => msForBeats(its, 0, beat) - msForBeats(map, 0, beat * 2)).filter((ms) => Math.abs(ms) > 2);
       expect(off.length, `${before}, ${stop}: ${off}`).toBe(some);
+    }
+  });
+  it('there and back is where it was: the BPM is the recording’s, never one off', () => {
+    for (let bpm = 80; bpm <= 240; bpm++) {
+      const half = countedOtherwise(bpm, { segments: [{ at: 0, bpm }], source: 'audio', bar1: 0 }, 0.5);
+      if ('cant' in half) throw new Error('refused');
+      expect(countedOtherwise(half.bpm, half.time, 2)).toMatchObject({ bpm, time: { segments: [{ at: 0, bpm }] } });
     }
   });
   it('a tempo that holds and would go past 20 or 400: nothing changes, and it says which', () => {
