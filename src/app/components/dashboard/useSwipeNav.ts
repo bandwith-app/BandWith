@@ -12,6 +12,9 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, enabled: boolean
   useEffect(() => {
     const el = ref.current;
     if (!enabled || !el) return;
+    // Sideways is ours: without this Android takes the finger for its own scrolling (pointercancel) and no swipe ever ends.
+    const touch = el.style.touchAction;
+    el.style.touchAction = 'pan-y';
     const down = new Map<number, { x: number; y: number; t: number; target: EventTarget | null }>();
     let multi = false;
     const onDown = (e: PointerEvent) => {
@@ -45,6 +48,7 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, enabled: boolean
     el.addEventListener('pointerup', onUp);
     el.addEventListener('pointercancel', onCancel);
     return () => {
+      el.style.touchAction = touch;
       el.removeEventListener('pointerdown', onDown);
       el.removeEventListener('pointerup', onUp);
       el.removeEventListener('pointercancel', onCancel);

@@ -64,6 +64,10 @@ const swipeLeft = (el: HTMLElement, { from = 300, to = 150, dy = 0 } = {}) => {
 };
 
 describe('Stage mode, live v2: swipe and pedals (plan L6)', () => {
+  it('sideways is the app’s, not the browser’s scroll: Android ended every swipe with a pointercancel', () => {
+    stage(live());
+    expect(body().style.touchAction).toBe('pan-y');
+  });
   it('a member’s clear swipe on the song steps it (a peek, L1)', () => {
     const l = live();
     stage(l);

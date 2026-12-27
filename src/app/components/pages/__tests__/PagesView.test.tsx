@@ -16,6 +16,7 @@ vi.mock('@/lib/pages/draw', async (orig) => ({
 }));
 
 import { PagesView } from '../PagesView';
+import { setPageSize } from '@/lib/songPage/pageLook';
 
 const song = { lyrics: '# Verse\nFerry lights\nSlow\n\n# Chorus\nHold the rail', chart: null };
 const pages = [{ id: 'a', n: 1, w: 100, h: 140 }, { id: 'b', n: 2, w: 100, h: 140 }];
@@ -73,6 +74,14 @@ describe('the pages of a song’s score', () => {
     view();
     await screen.findAllByRole('group');
     expect(screen.queryByText('These pages stay still while it plays.')).toBeNull();
+  });
+  it('as wide as the screen, a sideways finger is the screen’s (the next song in Live); larger, it moves the page', async () => {
+    view();
+    const [first] = await screen.findAllByRole('group');
+    const side = first.parentElement!.parentElement!;
+    expect(side.style.touchAction).toBe('pan-y');
+    act(() => setPageSize('sb://song-files/b/one.pdf', 1.5));
+    expect(side.style.touchAction).toBe('');
   });
   it.each(['missing', 'password', 'unreadable'])('a file that can’t be drawn (%s) is left to the browser', async (why) => {
     h.fail = why;

@@ -572,6 +572,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 liveV2={liveV2}
                 isNew={isNew}
                 scoreParts={scoreParts?.row}
+                onWords={() => go('words')}
               />
             )}
             {shaping && (
