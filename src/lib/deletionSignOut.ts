@@ -71,7 +71,7 @@ export function deletionAwareFetch(base: typeof fetch, onDeleting: (userId: stri
 
 type Handler = (userId: string | null) => void | Promise<void>;
 let handler: Handler | null = null;
-let clearLocal: (() => Promise<void>) | null = null;
+let clearLocal: ((gone: string | null) => Promise<void>) | null = null;
 let reloadApp: (() => void) | null = null;
 let holds = 0;
 let running = false;
@@ -79,7 +79,7 @@ let running = false;
 /** The app's sign-out for a refusal (App.tsx, through useDeletionSignOut). */
 export function onAccountBeingDeleted(
   fn: Handler,
-  clearLocalSession?: () => Promise<void>,
+  clearLocalSession?: (gone: string | null) => Promise<void>,
   reload?: () => void,
 ): () => void {
   handler = fn;
@@ -149,9 +149,9 @@ export async function clearDeviceSession(deps: DeviceClearDeps): Promise<void> {
 }
 
 /** This device's session only (round 10): when the app's sign-out failed. */
-async function clearSessionHere(): Promise<void> {
+async function clearSessionHere(gone: string | null): Promise<void> {
   try {
-    if (clearLocal) return await clearLocal();
+    if (clearLocal) return await clearLocal(gone);
     const { supabase } = await import('./supabase');
     await supabase.auth.signOut({ scope: 'local' });
   } catch (e) {
@@ -189,7 +189,7 @@ export async function signOutDeletingAccount(userId: string | null): Promise<voi
   } catch (e) {
     // Round 10: never an unhandled rejection; the session still ends here.
     console.warn('[account] sign-out after a deletion refusal failed:', e);
-    await clearSessionHere();
+    await clearSessionHere(userId);
     // Round 11 (Claude r10 F2): the catch path reloads too.
     reloadHere();
   } finally {
@@ -201,8 +201,8 @@ export interface DeletionSignOutDeps {
   currentUser(): Promise<{ id: string; email: string | null } | null>;
   forgetQuickSignIn(id: string, email: string | null): Promise<void>;
   signOut(): Promise<{ error: unknown }>;
-  /** This device's session only, when signOut failed (round 10). */
-  clearLocal?(): Promise<void>;
+  /** This device's session only, when signOut failed (round 10), and what the deleted account left here. */
+  clearLocal?(gone: string | null): Promise<void>;
   reload(): void;
 }
 
@@ -223,7 +223,7 @@ export async function deletionSignOutStep(
   const { error } = await deps.signOut();
   if (error) {
     console.warn('[account] sign-out after a deletion refusal failed:', error);
-    await (deps.clearLocal ? deps.clearLocal().catch(() => {}) : clearSessionHere());
+    await (deps.clearLocal ? deps.clearLocal(refusedUserId).catch(() => {}) : clearSessionHere(refusedUserId));
     deps.reload();
     return 'failed';
   }

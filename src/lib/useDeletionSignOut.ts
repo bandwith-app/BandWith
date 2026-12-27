@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 import { clearDeviceSession, deletionSignOutStep, onAccountBeingDeleted } from './deletionSignOut';
+import { discardAccountWrites } from './accountWrites';
 import { clearOfflineCache } from './offline/storage';
 import { markLeaving } from './leftDevice';
 import { clearStageCache } from './stageBleNative';
@@ -20,12 +21,18 @@ const sessionStore = () => {
  * This device only, when the app's sign-out failed (round 10; round 11,
  * Claude r10 F2): the stored session, then the offline and Stage caches,
  * as the app's sign-out clears them; the reload drops the user state.
+ *
+ * `gone`: the deleted account. All it left unsent goes, what a sign-out keeps too (its refused changes,
+ * its kept queue, its chat messages); the others' stay on a shared tablet.
  */
-export const clearThisDevice = (): Promise<void> =>
+export const clearThisDevice = (gone: string | null): Promise<void> =>
   clearDeviceSession({
     signOutLocal: () => supabase.auth.signOut({ scope: 'local' }),
     sessionStore: sessionStore(),
-    clearOfflineCache: () => clearOfflineCache(),
+    clearOfflineCache: async () => {
+      await clearOfflineCache('bw:', { keepPendingWrites: true, discardPendingWritesOf: gone });
+      await discardAccountWrites(gone);
+    },
     clearStageCache: () => {
       void markLeaving(); // the setlists' files: removed at the reload's start (leftDevice)
       clearStageCache();

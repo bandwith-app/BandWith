@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
-import { getPendingMutations, subscribeToSyncQueue, unreadableWaiting, type OfflineMutation } from '@/lib/offline/syncQueue';
+import { getPendingMutations, isKnownKind, subscribeToSyncQueue, unreadableWaiting, type OfflineMutation } from '@/lib/offline/syncQueue';
 import { isKeptAction } from '@/lib/offline/keptActionReplay';
 import { eventNameOf } from '@/lib/offline/droppedEventChange';
 import { isWaitingOp, LIVE_OUTBOX_EVENT, readLiveOutbox, type LiveOp } from '@/lib/liveOutbox';
@@ -75,6 +75,8 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
           : m.type === 'cancel_gig' ? (title ? t('Canceled: {title}', { title }) : t('A gig canceled'))
           : title ? t('Stage & inputs of {title}', { title }) : t('A gig’s stage & inputs'),
       });
+    } else if (!isKnownKind(m)) {
+      out.push({ key: m.id, group: idOf(m) ? 'event' : 'repertoire', text: t('A change from a newer version of the app. Update the app to send it.') });
     } else if (m.type === 'rsvp') {
       out.push({ key: m.id, group: 'event', text: answered(idOf(m)) });
     } else {

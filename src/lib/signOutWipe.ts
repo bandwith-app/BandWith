@@ -158,32 +158,6 @@ const step = <T>(run: () => T | Promise<T>, ms = 3000): Promise<T | undefined> =
   ]).finally(() => clearTimeout(timer));
 };
 
-/**
- * The accounts' offline queues as stored (#296 round 10): IndexedDB first,
- * so the localStorage snapshot alone doesn't keep them. Read before the clear,
- * never capped (round 11: the clear right after waits on the same storage
- * anyway). A key that can't be read is reported and skipped; the queues
- * already read are always kept.
- */
-const readAccountQueues = async (): Promise<[string, unknown][]> => {
-  const out: [string, unknown][] = [];
-  let keys: string[] = [];
-  try {
-    keys = (await storage.listOfflineKeys(QUEUE_PREFIX)).filter(accountQueue);
-  } catch (err) {
-    console.warn('[signOutWipe] Could not list the offline queues:', err);
-  }
-  for (const k of keys) {
-    try {
-      const v = await storage.getOfflineItem<unknown>(k);
-      if (v != null) out.push([k, v]);
-    } catch (err) {
-      console.warn(`[signOutWipe] Could not read ${k}; the other queues are kept:`, err);
-    }
-  }
-  return out;
-};
-
 export async function wipeAfterFailedSignOut(): Promise<void> {
   // From here to the reload the app shows only "Signing out…" (round 12): the session ends next,
   // and nobody may sign in while a sync pass for this account can still be running (the hold
@@ -195,9 +169,8 @@ export async function wipeAfterFailedSignOut(): Promise<void> {
   await step(() => supabase.auth.signOut({ scope: 'local' }));
   await step(() => settleRefusedNotes());
   await step(() => import('./regiaAudio').then((m) => m.clearDownloadedAudio()));
-  // Read, clear and write back with the offline queues held (round 11): a sync pass still running
-  // lands first (what it sent is out of the queue), and none interleaves, so nothing it sent
-  // comes back. If the module can't load, the same steps run unheld.
+  // With the offline queues held (round 11): a sync pass still running lands first, so what it sent
+  // is out of the queue before the reload. If the module can't load, the same steps run unheld.
   const held = await import('./offline/syncQueue').then(
     (m) => m.withOfflineQueuesHeld,
     () => <T>(fn: () => Promise<T>) => fn(),
@@ -205,9 +178,10 @@ export async function wipeAfterFailedSignOut(): Promise<void> {
   await held(async () => {
     // Kept entries, read before the offline cache is cleared (before #292 it clears every bw: key).
     const keep = snapshot(kept);
-    const queues = await readAccountQueues();
+    // Each account's unsent changes are never taken out, as in AuthContext's sign-out: read, cleared
+    // and put back, the app closed in between lost them, and so did a queue that couldn't be read.
     // Awaited in full, never capped: a clear that ended later could take the entries put back below.
-    await Promise.resolve().then(() => storage.clearOfflineCache()).catch(() => {});
+    await Promise.resolve().then(() => storage.clearOfflineCache('bw:', { keepPendingWrites: true })).catch(() => {});
     // The anonymous and legacy queues go with it (clearOfflineCache removes both, and kept() keeps neither).
     try {
       const drop: string[] = [];
@@ -216,12 +190,9 @@ export async function wipeAfterFailedSignOut(): Promise<void> {
         if (k && !kept(k)) drop.push(k);
       }
       drop.forEach((k) => localStorage.removeItem(k));
-      for (const [k, v] of keep) localStorage.setItem(k, v);
     } catch {
       /* storage blocked */
     }
-    // Each account's unsent edits, back where they were stored (as AuthContext's sign-out does),
-    // in full before the queues are let go.
-    for (const [k, v] of queues) await storage.setOfflineItem(k, v).catch(() => {});
+    restore(keep);
   });
 }
