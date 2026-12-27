@@ -94,6 +94,23 @@ describe('a warning of the stage manager is whole', () => {
     for (let el: HTMLElement | null = said; el && el !== card().parentElement; el = el.parentElement) expect(el.className).not.toMatch(/truncate|max-h-|overflow-y-auto|line-clamp/);
   });
 
+  // Review of Dec 27: its Try again moved the band to the song Play had been asked for, and started it.
+  it('a phone, full screen: the sheet of a cued song that failed asks for its file, never for the other song', () => {
+    screenOf(390, 844);
+    localStorage.setItem('bw-regia-full-v1', '1');
+    const r = regia({ ...failedSecond, loadedId: 'r1', status: 'error', error: { kind: 'load', title: 'Harbor Lights', reason: 'slow' } });
+    render(stage(r));
+    const root = document.querySelector<HTMLElement>('[data-regia-full]')!;
+    fireEvent.click(within(root).getByRole('button', { name: 'Next song' }));
+    fireEvent.click(within(root).getByRole('button', { name: starts('“Low Tide in Red Hook” can’t be played.') }));
+    const sheet = screen.getAllByRole('dialog', { name: 'Stage manager' }).pop()!;
+    expect(sheet).toHaveTextContent('“Low Tide in Red Hook” can’t be played.');
+    expect(sheet).not.toHaveTextContent('Harbor Lights');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Try again' }));
+    expect(r.tryAgain).not.toHaveBeenCalled();
+    expect(r.retry).toHaveBeenCalledOnce();
+  });
+
   it('two things to say on a short phone: one line, both in the sheet', () => {
     screenOf(466, 678);
     const r = regia({ outputWarning: 'speaker', loadedId: 'r1', status: 'error', error: { kind: 'load', title: 'Harbor Lights', reason: 'slow' } });

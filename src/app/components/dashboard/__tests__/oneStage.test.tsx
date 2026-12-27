@@ -160,10 +160,10 @@ describe('Live and the stage manager’s screen are one stage', () => {
     expect(within(root).getByRole('alert').closest('[data-regia-song]')).toBeNull();
     for (let e = root.querySelector('[data-v2-transport]')!.parentElement!; e !== root; e = e.parentElement!) expect(e.className).not.toContain('overflow-y-auto');
     expect(root.querySelector('.bw-regia-dock')!.className).toContain('shrink-0');
-    // "SYNCHRON ABSPIELEN" beside Stop: whole, or Stop goes over it.
+    // "SYNCHRON ABSPIELEN" beside Stop, or under it in the narrowest bar.
     const stop = within(root).getByRole('button', { name: /^Stop/ });
-    expect(stop.parentElement!.className).toContain('flex-wrap-reverse');
-    expect(stop.previousElementSibling!.className).toContain('min-w-min');
+    expect(stop.parentElement!.className).toContain('@max-[300px]:flex-wrap-reverse');
+    expect(stop.previousElementSibling!).toHaveAttribute('data-main-room');
     expect(root.querySelector('[data-play-words]')).toHaveTextContent('Play in sync');
   });
 

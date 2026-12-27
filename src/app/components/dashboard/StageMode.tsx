@@ -1511,6 +1511,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           the left, the setlist on the right. */}
       <div
         ref={contentRef}
+        data-live-song-grid={v2Song && !split ? '' : undefined}
         aria-hidden={songOnly && !laptop ? true : undefined}
         className={cn(
           'flex flex-col flex-1 min-h-0 w-full max-w-[640px] mx-auto px-4',
