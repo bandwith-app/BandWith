@@ -637,7 +637,7 @@ const together: AreaText = {
             "Jede Band, in der du bist, hat ihren Bandchat von Anfang an in der Liste, auch bevor jemand schreibt („Sag der Band hallo“): Tippe darauf, um ihn zu öffnen.",
             "Bist du in zwei oder mehr Bands, zeigt eine Zeile auch, zu welcher Band sie gehört.",
             "Ein grüner Punkt bei einem Direktchat heißt, dass die Person online ist.",
-            "Gib mindestens zwei Buchstaben in **Chats durchsuchen…** ein, um Chats, Personen und Wörter in Nachrichten zu finden: Die Ergebnisse sind nach **CHATS**, **PERSONEN** und **NACHRICHTEN** gruppiert. Tippe auf eine Nachricht, um ihren Chat bei dieser Nachricht zu öffnen, hervorgehoben, auch wenn sie weit zurückliegt. Tippe auf **Suche löschen**, um zurückzugehen.",
+            "Gib mindestens zwei Buchstaben in **Chats durchsuchen…** ein, um Chats, Personen und Wörter in Nachrichten zu finden: Die Ergebnisse sind nach **CHATS**, **PERSONEN** und **NACHRICHTEN** gruppiert. Tippe auf eine Nachricht, um ihren Chat bei dieser Nachricht zu öffnen, hervorgehoben, auch wenn sie weit zurückliegt. Tippe auf **Suche leeren**, um zurückzugehen.",
             "Wisch einen Chat nach links und tippe auf **Entfernen**, um ihn aus deiner Liste zu nehmen. Alle anderen behalten die Unterhaltung ([[delete-a-chat]]).",
             "Starte einen neuen Chat mit dem Stift-Button (**Neuer Chat**) oben ([[start-a-chat]]).",
           ],

@@ -949,7 +949,7 @@ const together: AreaText = {
             "Aucun push n’arrive pour une discussion ouverte à l’écran. Ouvrir une discussion marque ses notifications comme lues.",
             "Pour calmer une discussion trop active, ouvre-la, touche **Options** puis **Mettre cette discussion en sourdine** : ses messages arrivent toujours dans la cloche, mais ton téléphone ne sonne plus, sauf quand quelqu’un te mentionne. **Réactiver le son de cette discussion** remet le son.",
             "Si la notification concerne un autre de tes groupes, l’app te demande d’abord si tu veux changer de groupe.",
-            "Coupe tous les push dans **Groupe › Notifications** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). La cloche garde toutes les notifications : en ouvrir une la marque comme lue, seuls **Supprimer** ou **Effacer** la retirent.",
+            "Coupe tous les push dans **Groupe › Notifications** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). La cloche garde toutes les notifications : en ouvrir une la marque comme lue, seul **Supprimer** sur l’une, ou **Supprimer** à côté de la liste, la retire.",
           ],
         },
       ],

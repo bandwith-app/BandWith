@@ -207,6 +207,20 @@ describe('one name per action', () => {
     expect([...new Set(Object.values(RENAMED))].filter((now) => !d[now])).toEqual([]);
   });
 
+  // Dec 27: German said "Löschen" on every search, the word of every delete; Spanish deleted a poll with the word that empties a search.
+  it.each(LANGS)('emptying a field, a search or a filter is one word, deleting another, in %s', (l) => {
+    const d = DICTIONARIES[l];
+    const empties = { it: /cancell/i, de: /leeren/i, es: /\bborr(?!ador)/i, fr: /effac/i, pt: /\blimp/i }[l];
+    const deletes = { it: /elimin/i, de: /lösch/i, es: /elimin/i, fr: /supprim/i, pt: /exclu|apag/i }[l];
+    for (const k of ['Clear', 'Clear search', 'Clear pad']) expect(d[k], k).toMatch(empties);
+    for (const k of ['Clear', 'Clear search', 'Clear pad', 'Clear filter']) expect(d[k], k).not.toMatch(deletes);
+    // The list of notifications goes for good: that one is a delete.
+    for (const k of ['Delete', 'Clear|notifications', 'Erase them and sign out']) expect(d[k], k).toMatch(deletes);
+    // A search finds the account page by any word; "cancellation" is the quote's terms.
+    const off = Object.entries(d).filter(([k, v]) => /\bdelet|^erase/i.test(k) && empties.test(v) && !/^delete my account, close/.test(k));
+    expect(off.map(([k, v]) => `${k} → ${v}`)).toEqual([]);
+  });
+
   it.each(LANGS)('the four entries of Create say "new" the same way in %s', (l) => {
     const d = DICTIONARIES[l];
     const word = { it: /^nuov[oa]\b/i, de: /^neue[rs]?\b/i, es: /^nuev[oa]\b/i, fr: /^nouve(au|lle)\b/i, pt: /^nov[oa]\b/i }[l];

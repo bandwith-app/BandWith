@@ -869,10 +869,10 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   haptic.delete();
                   onClearAll(clearable);
                 }}
-                aria-label={`${t('Clear')}: ${pinned.length + sending.length > 0 ? t('Other notifications') : t('Notifications')}`}
+                aria-label={`${t('Clear', { context: 'notifications' })}: ${pinned.length + sending.length > 0 ? t('Other notifications') : t('Notifications')}`}
                 className="min-h-11"
               >
-                {t('Clear')}
+                {t('Clear', { context: 'notifications' })}
               </PillButton>
             ),
           )}
