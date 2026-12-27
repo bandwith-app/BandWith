@@ -8,6 +8,7 @@
 // `&preview=1` (the band checking its own link) does not.
 
 import { CONTRACT_STRINGS, fill, pickContractLang, type ContractStrings } from './contract/strings';
+import './styles/geist-mono.css';
 import { iconNode } from './app/components/icons/glyphs';
 import { authStorageKey } from './lib/supabaseEndpoint';
 import { pageLargeText } from './lib/pageLargeText';
@@ -117,7 +118,7 @@ function storedAccessToken(): string | null {
 }
 
 function simpleCard(kicker: string, title: string, body: string) {
-  return h('section', { class: 'card lime' }, h('div', { class: 'kicker' }, kicker), h('h2', { style: 'margin-top:12px' }, title), body ? h('p', {}, body) : null);
+  return h('section', { class: 'card ink' }, h('div', { class: 'kicker' }, kicker), title ? h('h1', {}, title) : null, body ? h('p', {}, body) : null);
 }
 
 function saveBlob(blob: Blob, name: string) {
@@ -169,7 +170,7 @@ function render(v: ContractView | null, offline = false) {
   if (offline) {
     const card = simpleCard('BandWith', S.offlineTitle, S.offlineBody);
     card.append(
-      h('div', { class: 'stack' }, h('button', { class: 'btn light', type: 'button', onclick: () => void load() }, S.retry, iconNode('rotateCw', { className: 'arrow' }))),
+      h('div', { class: 'stack' }, h('button', { class: 'btn lime', type: 'button', onclick: () => void load() }, iconNode('rotateCw', { size: 20 }), S.retry)),
     );
     app.append(card);
     return;
@@ -195,15 +196,15 @@ function render(v: ContractView | null, offline = false) {
       { class: 'card ink' },
       h('div', { class: 'kicker' }, `${S.kicker} · ${fill(S.from, { band: v.band_name })}`),
       h('h1', {}, v.title),
-      signed ? h('div', { class: 'chips' }, h('span', { class: 'tag', 'data-testid': 'signed' }, signed)) : null,
+      signed ? h('div', { class: 'said-so', 'data-testid': 'signed' }, iconNode('check'), signed) : null,
       rows.length ? h('dl', { style: 'margin-top:20px' }, ...rows.flatMap(([k, x]) => [h('dt', {}, k), h('dd', {}, x)])) : null,
     ),
   );
   if (v.content?.trim()) {
     app.append(h('section', { class: 'card' }, h('h2', {}, S.terms), h('p', { class: 'pre', 'data-testid': 'terms' }, v.content)));
   }
-  const status = h('p', { role: 'alert', class: 'small' });
-  const button = h('button', { class: 'btn lime', type: 'button', 'data-testid': 'download' }, S.download, iconNode('arrowDown', { className: 'arrow' }));
+  const status = h('p', { role: 'alert', class: 'err' });
+  const button = h('button', { class: 'btn lime', type: 'button', 'data-testid': 'download' }, iconNode('download', { size: 20 }), S.download);
   button.addEventListener('click', () => void downloadPdf(v, status, button));
   app.append(
     h(
@@ -223,7 +224,7 @@ async function load() {
     render(null);
     return;
   }
-  app.replaceChildren(simpleCard('BandWith', S.loading, ''));
+  app.replaceChildren(simpleCard('BandWith', '', S.loading));
   let view: ContractView | null = null;
   let offline = false;
   try {

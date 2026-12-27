@@ -23,6 +23,14 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* The fields are as tall as their words. */
+.bw-large-text input[type='text'] {
+  height: auto;
+  min-height: 52px;
+  padding: 10px 16px;
+  border-radius: 28px;
+}
+
 /* A name over its value. */
 .bw-large-text dl {
   grid-template-columns: minmax(0, 1fr);
@@ -34,11 +42,11 @@
 .bw-large-text dd {
   margin-bottom: 10px;
 }
-.bw-large-text :is(dt, .kicker, .pill, .tag, .topbar .kicker) {
+.bw-large-text :is(dt, .kicker, .topbar .kicker, .step .st) {
   white-space: normal;
   overflow-wrap: break-word;
 }
-.bw-large-text :is(.pill, .chip, .tag, .st, button.copy, .go) {
+.bw-large-text :is(.st, button.copy, .go) {
   line-height: 1.15;
 }
 .bw-large-text :is(.facts, .cols, .tiles) {
@@ -74,13 +82,13 @@
 .bw-large-text .actionbar {
   flex-wrap: wrap;
   padding: 14px 12px 12px;
+  border-radius: 28px;
 }
 .bw-large-text .actionbar .what {
   padding-left: 8px;
 }
 .bw-large-text .actionbar .go {
   flex: 1 0 100%;
-  justify-content: space-between;
 }
 
 /* The rider's lists: a row is a small block, its channel first, the rest after it. */

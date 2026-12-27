@@ -5,7 +5,7 @@
  * both always look the same. Never a unicode glyph instead (↗ ✓ ▶ ☎ …): on iOS
  * those turn into emoji (scripts/no-glyph-icons.test.ts).
  */
-import { arc, arcDots, dot, head } from './geometry';
+import { arc, arcDots, dot, head, open, seg } from './geometry';
 
 export interface GlyphSpec {
   /** Pills and dots (stroke). */
@@ -17,6 +17,8 @@ export interface GlyphSpec {
   fill?: string;
 }
 
+const BELL = `M6 15V10.5A6 6 0 0 1 18 10.5V15M3.5 18.5H20.5${dot(12, 21.75)}`;
+const CAL = 'M3.5 8V18.5M20.5 8V18.5M7 21.5H17M11 4.5H13M7.5 2.5V6.5M16.5 2.5V6.5';
 const ROTATE = arcDots(12, 12, 8.5, 60, 240, 6) + arc(12, 12, 8.5, 270, 335) + head(12, 12, 8.5, 335, 1);
 
 export const GLYPHS = {
@@ -36,6 +38,11 @@ export const GLYPHS = {
     bold: 'M8.5 3.5L10 7.5M20.5 15.5L16.5 14',
     boldScale: 1.5,
   },
+  download: { d: 'M12 3.5V9.5M7.5 10L12 14.5L16.5 10M3.5 15V17.5M20.5 15V17.5M6.5 20.5H17.5' },
+  send: { d: open([[21, 3], [3, 10.5], [10.5, 13.5], [13.5, 21]], true, 2.5) + seg(10.5, 13.5, 21, 3, 3.5) },
+  calendar: { d: CAL + dot(8, 11.5, 12, 11.5, 16, 11.5, 8, 16, 12, 16, 16, 16) },
+  bell: { d: BELL },
+  bellOff: { d: `${BELL}M3 3L21 21` },
 } satisfies Record<string, GlyphSpec>;
 
 export type GlyphName = keyof typeof GLYPHS;

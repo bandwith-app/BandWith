@@ -11,6 +11,7 @@ import { detailOf, inputListCsv } from './lib/inputDetails';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from './lib/showSchedule';
 import { dayIn } from './lib/dayName';
 import { RIDER_STRINGS, fill, pickRiderLang, type RiderStrings } from './rider/strings';
+import './styles/geist-mono.css';
 import { iconNode } from './app/components/icons/glyphs';
 import { pageLargeText } from './lib/pageLargeText';
 
@@ -158,7 +159,7 @@ async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
 }
 
 function simpleCard(kicker: string, title: string, body: string) {
-  return h('section', { class: 'card lime' }, h('div', { class: 'kicker' }, kicker), h('h2', { style: 'margin-top:12px' }, title), body ? h('p', {}, body) : null);
+  return h('section', { class: 'card ink' }, h('div', { class: 'kicker' }, kicker), title ? h('h1', {}, title) : null, body ? h('p', {}, body) : null);
 }
 
 function headerCard(v: View, st: StageData) {
@@ -183,7 +184,7 @@ function headerCard(v: View, st: StageData) {
           h('div', { class: 'mute' }, [info?.contactRole, info?.contactPhone].filter(Boolean).join(' · ')),
         ),
         info?.contactPhone
-          ? h('a', { class: 'call', href: telHref(info.contactPhone), 'aria-label': fill(S.call, { name: who }) }, iconNode('phone', { className: 'arrow', size: 18 }), fill(S.call, { name: '' }).trim() || null)
+          ? h('a', { class: 'call', href: telHref(info.contactPhone), 'aria-label': fill(S.call, { name: who }) }, iconNode('phone'), fill(S.call, { name: '' }).trim() || null)
           : null,
       )
     : null;
@@ -336,7 +337,7 @@ function stageCards(st: StageData): HTMLElement[] {
     const list = (title: string, items: string[], ink: boolean) =>
       h('section', { class: `card${ink ? ' ink' : ''}` }, h('div', { class: 'kicker mute' }, title), h('ul', { class: 'check' }, ...items.map((x) => h('li', {}, x))));
     out.push(
-      h('div', { class: 'head', style: 'padding:12px 8px 0' }, h('h2', {}, S.whoBrings), st.venueAgreed ? h('span', { class: 'tag' }, S.venueAgreed) : null),
+      h('div', { class: 'head', style: 'padding:12px 8px 0' }, h('h2', {}, S.whoBrings), st.venueAgreed ? h('span', { class: 'said-so' }, iconNode('check'), S.venueAgreed) : null),
       h('div', { class: 'cols' }, list(S.bandBrings, st.bandBrings, true), list(S.venueProvides, st.venueProvides, false)),
     );
   }
@@ -349,6 +350,9 @@ const readsAs = (v: View) => JSON.stringify([v.version, v.notes, v.stage && { ..
 const oneLine = (s: string) => s.replace(/\s+/g, ' ');
 
 const shortDay = (iso: string) => dayIn(lang, new Date(iso), { day: 'numeric', month: 'short' });
+
+/** While the page asks the venue, its answer is the main action and the PDF an outlined one; then the PDF is. */
+let oneMain = () => {};
 
 /**
  * The venue's answer (plan R8): "Looks good" / "Needs changes" with a name, a
@@ -373,7 +377,8 @@ function answerCard(v: View): HTMLElement | null {
     if (given && !editing) {
       card.className = 'card answer noprint';
       card.append(
-        h('div', { class: 'head' }, h('div', { class: 'kicker mute' }, S.answerKicker), h('span', { class: `tag${given.answer === 'ok' ? '' : ' warn'}` }, given.answer === 'ok' ? S.looksGood : S.needsChanges)),
+        h('div', { class: 'kicker mute' }, S.answerKicker),
+        h('div', { class: 'said-so' }, iconNode(given.answer === 'ok' ? 'check' : 'pencil'), given.answer === 'ok' ? S.looksGood : S.needsChanges),
         h('p', { class: 'who' }, fill(S.answeredBy, { name: given.name, role: given.role, date: shortDay(given.at) })),
         ...[given.note ? h('p', { class: 'pre quote' }, given.note) : null, h('p', { class: 'mute small' }, fill(S.sentToBand, { band: v.band_name }))].filter((x) => !!x),
       );
@@ -382,7 +387,7 @@ function answerCard(v: View): HTMLElement | null {
           h(
             'div',
             { class: 'stack' },
-            h('button', { class: 'btn light', type: 'button', onclick: () => { editing = true; draw(); } }, S.changeAnswer, iconNode('arrowRight', { className: 'arrow' })),
+            h('button', { class: 'btn light', type: 'button', onclick: () => { editing = true; redraw(); } }, iconNode('pencil', { size: 20 }), S.changeAnswer),
             h('p', { class: 'note' }, S.changeUntil),
           ),
         );
@@ -390,25 +395,26 @@ function answerCard(v: View): HTMLElement | null {
       return;
     }
 
-    card.className = 'card lime answer noprint';
+    card.className = 'card answer noprint';
     const pick = (a: Answer['answer'], label: string) =>
       h(
         'button',
         {
-          class: `btn${(choice ?? 'ok') === a ? '' : ' light'}`,
+          // Two answers to choose from: the first is the way on until one is picked, then the picked one is black and Send is lime.
+          class: `btn ${choice ? (choice === a ? '' : 'light') : a === 'ok' && !preview ? 'lime' : 'light'}`,
           type: 'button',
           'aria-pressed': String(choice === a),
           ...(preview ? { disabled: '' } : {}),
           // Not while an answer is being sent: what was pressed is what goes.
-          onclick: () => { if (!busy) { choice = a; draw(); } },
+          onclick: () => { if (!busy) { choice = a; redraw(); } },
         },
+        iconNode(a === 'ok' ? 'check' : 'pencil', { size: 20 }),
         label,
-        iconNode(a === 'ok' ? 'check' : 'pencil', { className: 'arrow' }),
       );
     const changed = staleNotice ? staleNotice : state.answered_version ? fill(S.riderChanged, { version: String(state.answered_version) }) : '';
     card.append(
       h('div', { class: 'kicker' }, S.answerKicker),
-      h('h2', { style: 'margin-top:12px' }, S.answerTitle),
+      h('h2', {}, S.answerTitle),
       h('p', {}, fill(S.answerLead, { band: v.band_name })),
       changed ? h('p', { class: 'small' }, changed) : '',
       h('div', { class: 'stack' }, pick('ok', S.looksGood), pick('changes', S.needsChanges)),
@@ -416,7 +422,7 @@ function answerCard(v: View): HTMLElement | null {
     );
     if (!choice) return;
 
-    const alert = h('p', { class: 'small', role: 'alert' });
+    const alert = h('p', { class: 'err', role: 'alert' });
     const input = (key: 'name' | 'role', label: string, extra: Record<string, string>) => {
       const el = h('input', { class: 'text', type: 'text', maxlength: '80', value: draft[key], ...extra });
       el.addEventListener('input', () => { draft[key] = el.value; });
@@ -425,7 +431,7 @@ function answerCard(v: View): HTMLElement | null {
     const note = h('textarea', { maxlength: '1000', rows: '3' });
     note.value = draft.note;
     note.addEventListener('input', () => { draft.note = note.value; });
-    const send = h('button', { class: 'btn', type: 'submit', ...(busy ? { disabled: '' } : {}) }, busy ? S.sending : S.send, iconNode('arrowRight', { className: 'arrow' }));
+    const send = h('button', { class: 'btn lime', type: 'submit', ...(busy ? { disabled: '' } : {}) }, iconNode('send', { size: 20 }), busy ? S.sending : S.send);
     const submit = async (e: Event) => {
       e.preventDefault();
       if (busy || !choice) return;
@@ -505,10 +511,14 @@ function answerCard(v: View): HTMLElement | null {
           'div',
           { class: 'stack' },
           send,
-          h('button', { class: 'btn light', type: 'button', onclick: () => { if (!busy) { choice = null; editing = !given; draw(); } } }, S.cancel, iconNode('x', { className: 'arrow' })),
+          h('button', { class: 'btn light', type: 'button', onclick: () => { if (!busy) { choice = null; editing = !given; redraw(); } } }, iconNode('x', { size: 20 }), S.cancel),
         ),
       ),
     );
+  };
+  const redraw = () => {
+    draw();
+    oneMain();
   };
   draw();
   return card;
@@ -519,7 +529,7 @@ function render(v: View | null, offline = false) {
   if (offline) {
     const card = simpleCard('BandWith', S.offlineTitle, S.offlineBody);
     card.append(
-      h('div', { class: 'stack' }, h('button', { class: 'btn light', type: 'button', onclick: () => void load() }, S.retry, iconNode('rotateCw', { className: 'arrow' }))),
+      h('div', { class: 'stack' }, h('button', { class: 'btn lime', type: 'button', onclick: () => void load() }, iconNode('rotateCw', { size: 20 }), S.retry)),
     );
     app.append(card);
     return;
@@ -538,18 +548,23 @@ function render(v: View | null, offline = false) {
   const answer = answerCard(v);
   if (answer) app.append(answer);
   const status = h('p', { class: 'note', role: 'status' });
-  const button = (label: string, onclick: () => void, lime = false) =>
-    h('button', { class: `btn ${lime ? 'lime' : 'light'}`, type: 'button', onclick }, label, iconNode('arrowDown', { className: 'arrow' }));
+  const button = (label: string, onclick: () => void) =>
+    h('button', { class: 'btn light', type: 'button', onclick }, iconNode('download', { size: 20 }), label);
+  const pdf = button(S.downloadPdf, () => void downloadPdf(v, st, status));
   app.append(
     h(
       'div',
       { class: 'stack noprint' },
-      button(S.downloadPdf, () => void downloadPdf(v, st, status), true),
+      pdf,
       st.inputs.length ? button(S.downloadCsv, () => downloadCsv(v, st)) : null,
       button(S.print, () => window.print()),
       status,
     ),
   );
+  oneMain = () => {
+    pdf.className = `btn ${app.querySelector('.answer .btn.lime') ? 'light' : 'lime'}`;
+  };
+  oneMain();
 }
 
 const fileBase = (v: View) => (v.event_title || v.title).trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 60) || 'Rider';
@@ -611,7 +626,7 @@ async function load() {
     render(null);
     return;
   }
-  app.replaceChildren(simpleCard('BandWith', S.loading, ''));
+  app.replaceChildren(simpleCard('BandWith', '', S.loading));
   let view: View | null = null;
   let offline = false;
   // The venue's answer comes on its own call: a database before migration 210 just shows no answer card.

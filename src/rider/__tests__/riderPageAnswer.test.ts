@@ -95,7 +95,7 @@ describe('venue rider page, the venue answers', () => {
     });
 
     // The answer stays on the page, and can be changed.
-    await vi.waitFor(() => expect(document.querySelector('.answer .tag')?.textContent).toBe('Needs changes'));
+    await vi.waitFor(() => expect(document.querySelector('.answer .said-so')?.textContent).toBe('Needs changes'));
     const text = document.querySelector('.answer')!.textContent ?? '';
     expect(text).toContain('Jane Doyle, Production manager');
     expect(text).toContain('We only have two wedges.');
@@ -116,14 +116,14 @@ describe('venue rider page, the venue answers', () => {
     await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toBe('Type your role.'));
     type('Your role', 'Production manager');
     button('Send answer')!.click();
-    await vi.waitFor(() => expect(document.querySelector('.answer .tag')?.textContent).toBe('Looks good'));
+    await vi.waitFor(() => expect(document.querySelector('.answer .said-so')?.textContent).toBe('Looks good'));
     expect(calls.find((c) => c.fn === 'bw_rider_answer')!.body).toMatchObject({ p_answer: 'ok', p_note: null, p_version: 4 });
   });
 
   it('shows an answer already given; "Change answer" opens the form with it filled in', async () => {
     stub({ version: 4, open: true, answer: given, answered_version: null });
     await open();
-    await vi.waitFor(() => expect(document.querySelector('.answer .tag')?.textContent).toBe('Needs changes'));
+    await vi.waitFor(() => expect(document.querySelector('.answer .said-so')?.textContent).toBe('Needs changes'));
     expect(button('Looks good')).toBeFalsy();
     button('Change answer')!.click();
     await vi.waitFor(() => expect(button('Looks good')).toBeTruthy());
@@ -136,7 +136,7 @@ describe('venue rider page, the venue answers', () => {
   it('after the gig the answer is read-only, and without one there is nothing to answer', async () => {
     stub({ version: 4, open: false, answer: given, answered_version: null });
     await open();
-    await vi.waitFor(() => expect(document.querySelector('.answer .tag')?.textContent).toBe('Needs changes'));
+    await vi.waitFor(() => expect(document.querySelector('.answer .said-so')?.textContent).toBe('Needs changes'));
     expect(button('Change answer')).toBeFalsy();
 
     stub({ version: 4, open: false, answer: null, answered_version: null });
@@ -234,7 +234,7 @@ describe('venue rider page, a send with no reply', () => {
     button('Send answer')!.click();
     await vi.waitFor(() => expect(alertText()).toContain('Your answer wasn’t sent.'));
   };
-  const shownAsSent = () => vi.waitFor(() => expect(document.querySelector('.answer .tag')?.textContent).toBe('Looks good'));
+  const shownAsSent = () => vi.waitFor(() => expect(document.querySelector('.answer .said-so')?.textContent).toBe('Looks good'));
   const card = () => document.querySelector('.answer')?.textContent ?? '';
 
   it('the stage changed meanwhile: the new one is shown first, and sent only on the next press', async () => {

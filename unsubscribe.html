@@ -6,59 +6,99 @@
 <meta name="robots" content="noindex">
 <title>Unsubscribe · BandWith</title>
 <style>
-  :root { color-scheme: light; }
+  /* The system: the same words in the five pages opened from a link (quote, contract, rider, deputy, unsubscribe),
+     each on its own so that it draws alone. Sizes, colors, buttons and fields are the app's (src/styles/fonts.css,
+     theme.css, components/bw/Form.tsx). clientPagesSystem.test.ts keeps the five equal, and nothing under 12 px. */
+  :root {
+    color-scheme: light; --lime: #D5FB46; --ink: #050505; --bone: #E5E3E0; --card: #F2F0ED; --mute: #454443; --line: rgba(0,0,0,0.15); --bad: #C41414;
+    --sans: 'Neue Haas Grotesk Display Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --mono: 'Geist Mono', 'SF Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+  }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    padding: 24px 16px; background: #E5E3E0; color: #000;
-    font-family: 'Neue Haas Grotesk Display Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    margin: 0; min-height: 100vh; display: flex; justify-content: center;
+    padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: var(--bone); color: #000; font-family: var(--sans); -webkit-text-size-adjust: 100%;
   }
-  main { width: 100%; max-width: 520px; }
-  .card { background: #D5FB46; border-radius: 28px; padding: 36px 32px 32px; }
-  .card.ink { background: #050505; color: #fff; }
-  .kicker {
-    font-family: 'SF Mono', Menlo, Consolas, monospace; font-size: 11px; letter-spacing: 0.08em;
-    text-transform: uppercase; font-weight: 500;
-  }
+  main { width: 100%; max-width: 520px; display: grid; gap: 12px; align-content: start; }
+  .card { background: var(--card); border-radius: 24px; padding: 28px 24px; }
+  .card.ink { background: var(--ink); color: #fff; --mute: rgba(255,255,255,0.78); --line: rgba(255,255,255,0.3); --bad: #FF8080; }
+  .kicker, dt { font: 500 12.5px/1.25 var(--mono); letter-spacing: 0.02em; text-transform: uppercase; }
   h1 {
-    margin: 14px 0 0; font-size: 44px; line-height: 0.95; font-weight: 700;
-    letter-spacing: -0.02em; word-spacing: 0.06em; text-transform: uppercase;
+    margin: 12px 0 0; font-size: 40px; line-height: 0.95; font-weight: 700;
+    letter-spacing: -0.02em; word-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere;
   }
-  p { margin: 16px 0 0; font-size: 17px; line-height: 24px; }
-  button, a.btn {
-    margin-top: 26px; width: 100%; display: flex; justify-content: space-between; align-items: center;
-    padding: 18px 24px; border: 0; border-radius: 999px; background: #fff; color: #000; cursor: pointer;
-    font: 700 16px/1 'Neue Haas Grotesk Display Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-    text-transform: uppercase; text-decoration: none;
+  h2 { margin: 0; font-size: 24px; line-height: 1.05; font-weight: 700; letter-spacing: -0.01em; text-transform: uppercase; }
+  .kicker + h2 { margin-top: 12px; }
+  p { margin: 12px 0 0; font-size: 17px; line-height: 24px; }
+  .small, .note { font-size: 15px; line-height: 21px; font-weight: 500; }
+  .note { color: var(--mute); padding: 0 8px; margin: 0; }
+  .mute, .ink p { color: var(--mute); }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; }
+  dt { color: var(--mute); padding-top: 4px; white-space: nowrap; }
+  dd { margin: 0; font-size: 17px; line-height: 22px; font-weight: 500; overflow-wrap: anywhere; }
+  dd s { color: var(--mute); font-weight: 400; margin-right: 6px; }
+  .said-so { display: flex; align-items: center; gap: 6px; font-size: 17px; line-height: 22px; font-weight: 600; }
+  .said-so svg { flex: none; }
+  .stack { display: grid; gap: 8px; margin-top: 20px; }
+  .btn {
+    width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 56px; padding: 8px 20px;
+    border: 1.5px solid transparent; border-radius: 999px; cursor: pointer; background: var(--ink); color: #fff;
+    font: 600 14px/1.15 var(--sans); text-align: center; text-transform: uppercase; text-decoration: none;
   }
-  .ink a.btn { background: #D5FB46; }
-  button:disabled { opacity: 0.6; cursor: default; }
-  .note { margin-top: 18px; font-size: 13px; line-height: 19px; color: #5C5B5A; padding: 0 8px; }
+  .btn svg { flex: none; }
+  .btn.lime { background: var(--lime); color: #000; font-size: 18px; line-height: 1.1; letter-spacing: -0.01em; }
+  .btn.light { background: transparent; color: inherit; border-color: currentColor; }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .btn.lime:focus-visible, .btn.acc:focus-visible { outline-color: #000; }
+  .ink .btn.lime:focus-visible { outline-color: #fff; }
+  .field { display: grid; gap: 8px; margin-top: 18px; }
+  .field .kicker { color: var(--mute); }
+  textarea, input[type="text"] { width: 100%; border: 1px solid var(--line); background: #fff; color: #000; font: 500 17px/23px var(--sans); }
+  input[type="text"] { height: 52px; padding: 0 16px; border-radius: 999px; }
+  textarea { display: block; min-height: 96px; padding: 14px 16px; border-radius: 24px; resize: vertical; }
+  textarea:focus, input[type="text"]:focus { outline: 2px solid #000; outline-offset: -2px; }
+  textarea::placeholder, input[type="text"]::placeholder { color: #5A5958; opacity: 1; }
+  .err, [role="alert"] { font-weight: 600; }
+  .err { margin: 10px 0 0; font-size: 15px; line-height: 21px; color: var(--bad); }
+  [role="alert"]:empty { display: none; }
+  .row-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; color: inherit; font-weight: 600; font-size: 16px; text-underline-offset: 3px; }
+  details > summary {
+    list-style: none; display: flex; align-items: center; min-height: 44px; margin-top: 8px; cursor: pointer;
+    font-weight: 600; font-size: 16px; text-decoration: underline; text-underline-offset: 3px;
+  }
+  details > summary::-webkit-details-marker { display: none; }
+  .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   [hidden] { display: none !important; }
-  @media (max-width: 374px) { h1 { font-size: 34px; } .card { padding: 28px 22px 24px; } }
+  @media (max-width: 374px) { h1 { font-size: 32px; } .card { padding: 24px 18px; } dl { grid-template-columns: 1fr; gap: 2px 0; } dt { padding-top: 0; } dd { margin-bottom: 8px; } }
+  /* The system ends. */
+  body { align-items: center; }
+  main { flex: none; }
+  main > .note { margin-top: 6px; }
 </style>
 </head>
 <body>
 <main>
-  <section class="card" id="ask">
+  <section class="card ink" id="ask">
     <div class="kicker">BandWith · Product news</div>
     <h1>Unsubscribe?</h1>
     <p>You&rsquo;ll stop getting &ldquo;What&rsquo;s new in BandWith&rdquo; emails. Invites and band emails keep coming.</p>
-    <button type="button" id="confirm">Unsubscribe <span aria-hidden="true">&#8599;</span></button>
+    <div class="stack"><button class="btn lime" type="button" id="confirm"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15V10.5A6 6 0 0 1 18 10.5V15M3.5 18.5H20.5M12 21.75h0M3 3L21 21"/></svg>Unsubscribe</button></div>
   </section>
 
   <section class="card ink" id="done" hidden>
     <div class="kicker">Done</div>
     <h1>You&rsquo;re<br>unsubscribed.</h1>
     <p>No more product news. Changed your mind? Turn it back on in Settings &rarr; Notifications.</p>
-    <a class="btn" href="/">Open BandWith <span aria-hidden="true">&#8599;</span></a>
+    <div class="stack"><a class="btn lime" href="/"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5H18.5V16M5.5 18.5L14.5 9.5"/></svg>Open BandWith</a></div>
   </section>
 
   <section class="card ink" id="invalid" hidden>
     <div class="kicker">Link not valid</div>
     <h1>This link<br>doesn&rsquo;t work.</h1>
     <p>Use the Unsubscribe link from your latest email, or turn product news off in Settings &rarr; Notifications.</p>
-    <a class="btn" href="/">Open BandWith <span aria-hidden="true">&#8599;</span></a>
+    <div class="stack"><a class="btn lime" href="/"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5H18.5V16M5.5 18.5L14.5 9.5"/></svg>Open BandWith</a></div>
   </section>
 
   <p class="note" id="error" role="alert" hidden>Something went wrong. Please try again in a moment.</p>

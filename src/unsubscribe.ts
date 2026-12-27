@@ -3,6 +3,9 @@
 // bw_email_unsubscribe. Asking for a click first keeps link scanners from
 // unsubscribing people by just opening the URL.
 
+import './styles/geist-mono.css';
+import { pageLargeText } from './lib/pageLargeText';
+
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
@@ -39,3 +42,5 @@ button?.addEventListener('click', async () => {
     button.disabled = false;
   }
 });
+
+pageLargeText();
