@@ -60,7 +60,7 @@ describe('public settings for the site build', () => {
 describe('the 2.0 pages wait for 2.0', () => {
   const guard = (today: string, file = path.join(ROOT, 'site/src/content/release.ts')) => spawnSync('bash', [path.join(ROOT, 'scripts/site-publish-guard.sh'), today, file], { encoding: 'utf8' });
   it('refuses before the day, says how to go past, and lets it through from that day', () => {
-    const before = guard('2026-12-27');
+    const before = guard(new Date(Date.parse(V2_PUBLISHED) - 86_400_000).toISOString().slice(0, 10));
     expect(before.status).toBe(1);
     expect(before.stderr).toMatch(/Not deploying[\s\S]*V2\.day[\s\S]*--before-v2/);
     expect(guard(V2_PUBLISHED).status).toBe(0);

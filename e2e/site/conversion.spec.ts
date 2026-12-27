@@ -402,6 +402,34 @@ test.describe('Get page: the app for the device in your hand first, the choice a
     });
   }
 
+  // 2026-12-27: at 1440×900 the buttons sat at y 1163, and an iPhone SE cut its own.
+  test('every button is on a computer’s first screen, the visitor’s own on the smallest phone’s, in the three languages', async ({ browser }) => {
+    test.slow(); // several pages or browsers in one test
+    for (const lang of ['', 'it/', 'es/']) {
+      for (const viewport of [DESKTOP, { width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
+        const { context, page } = await visitor(browser, { ua: UA.mac, viewport });
+        await page.goto(`/${lang}get/`);
+        await ready(page);
+        const ends = await page.locator('.gdoor__btn:visible').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
+        expect(ends.length).toBe(3);
+        expect(Math.max(...ends), `${lang} ${viewport.width}×${viewport.height}`).toBeLessThanOrEqual(viewport.height);
+        await context.close();
+      }
+      for (const ua of [UA.iphone, UA.android]) {
+        const { context, page } = await visitor(browser, { ua, touch: 5, viewport: { width: 320, height: 640 } });
+        await page.goto(`/${lang}get/`);
+        await ready(page);
+        const b = await page.locator('.gdoor__btn:visible').first().evaluate((e) => e.getBoundingClientRect().bottom);
+        expect(b, `${lang} 320×640`).toBeLessThanOrEqual(640);
+        // The header: the pill keeps off the name.
+        const gap = await page.evaluate(() => document.querySelector('.nav > .btn')!.getBoundingClientRect().left - document.querySelector('.logo span')!.getBoundingClientRect().right);
+        expect(gap, `${lang} header`).toBeGreaterThanOrEqual(8);
+        expect(await noSideScroll(page)).toBe(true);
+        await context.close();
+      }
+    }
+  });
+
   test('the phone’s order and words are set by the page itself, before its scripts load', async ({ browser }) => {
     const { context, page } = await visitor(browser, { ua: UA.android, touch: 5, noModules: true });
     await page.goto('/get/', { waitUntil: 'domcontentloaded' });

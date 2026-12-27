@@ -33,6 +33,15 @@ describe('Academy static pages: the site look', () => {
     }
   });
 
+  // 2026-12-27: on a 390px phone "Commencer gratuitement" and "Kostenlos starten" pushed the menu button out of the bar.
+  it('the longest "Start free" gives way to the menu button on a phone', () => {
+    const css = readFileSync(path.join(ACADEMY, 'public/site-look.css'), 'utf8');
+    for (const [lang, width] of [['de', 430], ['fr', 500]]) {
+      expect(css).toContain(`@media(max-width:${width}px){html[lang=${lang}] .ac .sn__btn{display:none}html[lang=${lang}] .ac .sn__burger{margin-left:auto}}`);
+      expect(pages.find((p) => p.path === `/academy/${lang}/`)!.html).toContain(`<html lang="${lang}"`);
+    }
+  });
+
   it("every page has the site's header, the guide's search in its head and all six languages in the foot", () => {
     for (const p of pages) {
       const header = p.html.slice(p.html.indexOf('<header class="sn"'), p.html.indexOf('</header>', p.html.indexOf('<header class="sn"')));

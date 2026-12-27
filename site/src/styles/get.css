@@ -2,7 +2,8 @@
    Get page: capacity, three doors, waitlist when full
    ══════════════════════════════════════════════════════════════════ */
 
-.gethead { padding: calc(var(--nav-h) + clamp(64px, 12vh, 120px)) 0 clamp(32px, 5vh, 56px); }
+/* The room for the header is main's own (look/old-page.css). */
+.gethead { padding: clamp(40px, 8vh, 96px) 0 clamp(32px, 5vh, 56px); }
 .gethead__title { font-size: clamp(72px, 16vw, 260px); }
 /* Open: only the intro. Open spots gone: the counter comes back next to it (pages/get.ts). */
 .gethead__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 32px 64px; align-items: end; margin-top: 40px; }
@@ -21,7 +22,7 @@ html.is-full .capblock__nums b { color: var(--personal); }
 @media (max-width: 900px) { .gethead__grid { grid-template-columns: minmax(0, 1fr); } }
 /* Phones: headline, two lines of intro, then the first door and its button on the first screen. */
 @media (max-width: 700px) {
-  .gethead { padding: calc(var(--nav-h) + 20px) 0 20px; }
+  .gethead { padding: 20px 0; }
   .gethead .label { margin-bottom: 12px; }
   .gethead__grid { margin-top: 16px; }
   .gethead .lead { font-size: 16px; line-height: 1.4; }
@@ -107,6 +108,32 @@ html.is-full .capblock__nums b { color: var(--personal); }
 @media (max-width: 700px) {
   .gdoor__facts { order: 1; margin-top: 0; }
   .gdoor__act { margin-top: 0; padding-top: 4px; }
+}
+
+/* A computer: a lower title and each door's button right under its line, so "Create your account" and the two
+   store buttons are on the first screen. The three doors share their rows: the buttons line up. */
+@media (min-width: 1081px) and (max-height: 1120px) {
+  .gethead { padding: 28px 0 24px; }
+  .gethead .label { margin-bottom: 12px; }
+  .gethead__title { font-size: min(13vw, 21vh); }
+  .gethead__grid { margin-top: 24px; }
+  .gpick { margin-top: 20px; }
+  .gdoor { padding: 24px 28px; gap: 12px; }
+  .gdoor__name { margin-top: 0; }
+  .gdoor__facts { order: 1; }
+  .gdoor__act { margin-top: 0; padding-top: 0; }
+  @supports (grid-template-rows: subgrid) { .gdoor { display: grid; grid-row: span 5; grid-template-rows: subgrid; } }
+}
+/* A laptop: the icon beside the door's number and name, as on a phone. */
+@media (min-width: 1081px) and (max-height: 800px) {
+  .gethead__title { font-size: min(13vw, 18vh); }
+  .gethead__grid:has(> .lead:only-child) { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
+  .gethead__grid > .lead:only-child { max-width: none; }
+  .gpick { margin-top: 16px; }
+  .gdoor__head { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; margin-bottom: -56px; }
+  .gdoor__head .door__ico { width: 44px; height: 44px; border-radius: 14px; }
+  .gdoor__no { align-self: start; }
+  .gdoor__name { padding: 18px 0 0 56px; min-height: 44px; font-size: 34px; }
 }
 
 /* ── Full: waitlist first, doors closed ────────────────────────── */

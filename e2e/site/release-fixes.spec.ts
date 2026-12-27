@@ -210,7 +210,7 @@ test.describe('Money demo: Mark as sent, Received, and the log in the page’s l
       const pay = (id: string) => phone.locator(`[data-md-act="pay"][data-id="${id}"]`);
       const last = demo.locator('[data-md-log] li').first();
       await demo.locator('[data-md-client]').click();
-      await expect(last).toContainText(lang === 'it' ? 'Il cliente ha saldato tutto · ora paga la band' : 'El cliente ha pagado todo · ahora paga a la banda');
+      await expect(last).toContainText(lang === 'it' ? 'Il cliente ha saldato tutto · ora segna quello che mandi a ognuno' : 'El cliente ha pagado todo · ahora marca lo que envías a cada uno');
       await pay('lena').click(); // not the scripted order (Leo first)
       await expect(last).toContainText(lang === 'it' ? 'Lena P. · Inviato · mancano ancora 1.720 $' : 'Lena P. · Enviado · quedan 1720 $ por pagar');
       await pay('sara').click();

@@ -12,7 +12,7 @@ export const page: ChannelPage = {
     chips: [
       { icon: 'wallet', label: 'A fee per musician' },
       { icon: 'clock', label: 'Payouts after the show' },
-      { icon: 'check', label: 'Pay, Sent, Received' },
+      { icon: 'check', label: 'Sent, then Received' },
       { icon: 'eye-off', label: 'Only your own fee' },
     ],
   },
@@ -20,7 +20,7 @@ export const page: ChannelPage = {
     heading: { lines: ['From the fee', 'to paid.'] },
     steps: [
       { title: 'Set each fee', body: 'On a new gig, under Who plays, each musician’s fee comes from their own default or the rates the band has saved; with neither, it stays empty. Type any amount, or tap Fee to be discussed (TBD): the date is confirmed now, the money later.', shot: 'gig-wizard-step1', region: [0.46, 0.89], badge: 'Musicians · 5 of 5' },
-      { title: 'Pay after the show', body: 'Until the client has paid, Home says Still to collect. Then Your turn on Home shows Payouts due: tap it, then Mark as sent next to each musician. The payout reads Sent until the musician taps Received.', shot: 'basics-home-admin', region: [0.64, 0.88], badge: '5 musicians due' },
+      { title: 'Settle up after the show', body: 'Until the client has paid, Home says Still to collect. Then Your turn on Home shows Payouts due: tap it, then Mark as sent next to each musician. The payout reads Sent until the musician taps Received.', shot: 'basics-home-admin', region: [0.64, 0.88], badge: '5 musicians due' },
       { title: 'Follow the money', body: 'BOOKED on Home adds up this year’s gig fees, paid or not. Tap it for Analytics, then open Money flow: money in, money out and what is left, by the day it moved.', shot: 'basics-home-admin', region: [0.14, 0.5], badge: 'Admins only' },
       { title: 'See the year', body: 'Analytics, at the bottom of Home, opens Money. First the clients who owe you and the musicians you owe. Then the year: Booked, Collected and Expected profit, profit per gig, the kinds of event and each musician.', shot: 'analytics', region: [0.07, 0.49], badge: 'Money' },
     ],
@@ -28,7 +28,7 @@ export const page: ChannelPage = {
   demo: {
     kind: 'money',
     heading: { lines: ['Play the gig.', 'Pay the band.'] },
-    lead: 'Hudson Valley Wedding is over. Mark the client as paid in full, then pay Leo, Sara, Nico, Tom and Lena, one by one. Then switch to Sara’s phone, see what she sees and tap Received.',
+    lead: 'Hudson Valley Wedding is over. Mark the client as paid in full, then mark the pay of Leo, Sara, Nico, Tom and Lena as sent, one by one. Then switch to Sara’s phone, see what she sees and tap Received. No money goes through BandWith: you send it your way.',
   },
   roles: {
     heading: { lines: ['Admins see it all.', 'You see yours.'] },
@@ -97,7 +97,7 @@ export const page: ChannelPage = {
   },
   learn: [
     { id: 'fee-and-payouts-on-a-gig', title: 'Fee and payouts on a gig', line: 'The band fee, each musician’s fee, and who’s paid.' },
-    { id: 'payouts-due', title: 'Payouts due', line: 'Who the band still owes, and paying them.' },
+    { id: 'payouts-due', title: 'Payouts due', line: 'Who the band still owes, and how to mark each payout as sent.' },
     { id: 'gig-lineup-and-fees', title: 'Lineup and fees', line: 'Fees on a new gig, Fee TBD and the band fee.' },
     { id: 'money-on-home', title: 'Money on Home', line: 'What is booked, your pay and Money flow.' },
     { id: 'analytics', title: 'Analytics', line: 'The band’s year in numbers.' },

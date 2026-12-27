@@ -1,11 +1,12 @@
 /** /compare/: ten band apps, ours included. The facts are in compareData.ts, each read on the maker's own site. */
 import { APPS, CHECKED, type App } from './compareData';
+import { LIMITS } from '../limits';
 import { esc, hero, nextPage, questions, sheet, table } from './parts';
 
 const id = (a: App) => a.name.toLowerCase().replace(/ /g, '-');
 
 const PICKS: [string, string][] = [
-  ['You quote clients and pay players', 'BandWith'], ['You run MIDI, lights or click tracks', 'BandHelper'], ['You sell weddings as a company', 'Back On Stage'],
+  ['You quote clients and track what each player is owed', 'BandWith'], ['You run MIDI, lights or click tracks', 'BandHelper'], ['You sell weddings as a company', 'Back On Stage'],
   ['You book for many acts', 'Band Pencil'], ['You only share songs and sets', 'Band Central'], ['You pitch venues every week', 'Bandloop'],
 ];
 const picks = `<ul class="gk">${PICKS.map(([need, name]) => `<li><a href="#${id(APPS.find((a) => a.name === name)!)}"><span>${need}</span><b>${name}</b><i data-i="down"></i></a></li>`).join('')}</ul>`;
@@ -23,7 +24,7 @@ const cards = `<div class="gc">${APPS.map((a) => `<article id="${id(a)}"${a.ours
   a.url ? `<a class="allq" href="${a.url}" rel="noopener">${new URL(a.url).hostname.replace('www.', '')}<i data-i="up"></i></a>` : '<a class="allq" href="/band-management-app/">What BandWith does<i data-i="right"></i></a>'}</article>`).join('')}</div>`;
 
 const QA: [string, string][] = [
-  ['What’s the best free app for a band?', 'It depends on what you need for free. BandRoadie gives you unlimited gigs and songs. BandMGT covers a band of up to four. BandWith has every tool and as many members as you like, with one new client event a month. All three are in the table above, with the limit of each free plan.'],
+  ['What’s the best free app for a band?', `It depends on what you need for free. BandRoadie has unlimited gigs and songs. BandMGT covers a band of up to four. BandWith has every tool and no limit on members. From January 1, 2027: one new client event a month, one admin and ${LIMITS.free.storage} per band. All the limits are in the table above.`],
   ['Which band app has quotes and contracts?', 'Back On Stage, Band Pencil, BandCalendar and BandWith. The first three also let the client sign online. In BandWith the client accepts the quote from a link, then the contract is a PDF you both sign.'],
   ['Is there an app just for setlists?', 'Yes. Band Central is made for songs and setlists. Setlist Helper, from the same makers, is free to start and works offline: it’s not in the table because it’s for one musician’s own song library.'],
   ['How did you choose these ten?', 'They’re made for bands, they’re active, and we could read what they do on their own sites. We left out general chat and calendar apps, and tools for a single musician.'],

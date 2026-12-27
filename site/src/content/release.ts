@@ -56,7 +56,7 @@ export const featuresEverywhere = (has: StoreHas = STORE_HAS_V2) => (inBothStore
 export const v2News = (): string[] => [
   'Home starts with what waits for you, then your next date with its times, place and lineup.',
   'A gig is one page: times, setlist, lineup, gear, rider and money.',
-  'On a tablet or a computer the list stays beside what you opened.',
+  'On a computer, or a tablet held sideways, the list stays beside what you opened.',
   'My songs: a repertoire of your own, private, the same in every band.',
   'My pencil: write and draw on a song. Only you see it.',
   ...(SCORES_LIVE ? ['Digital scores: each player reads their own part of a MusicXML file.'] : []),
