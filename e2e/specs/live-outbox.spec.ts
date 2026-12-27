@@ -94,7 +94,8 @@ test.describe('Changes with no signal, as member', () => {
 
     const sheet = await writeNote(app, 'Count in 4 before the bridge');
     await sheet.getByRole('button', { name: app.t('Suggest to the band'), exact: true }).click();
-    const suggest = app.page.getByRole('dialog', { name: 'Superstition', exact: true }).filter({ hasText: app.t('Note for the band') }).last();
+    // By its own heading: once sent, the form goes and only the answer stays.
+    const suggest = app.page.getByRole('dialog', { name: 'Superstition', exact: true }).filter({ hasText: app.t('Suggest to the band') }).last();
     await suggest.getByRole('button', { name: app.t('Send suggestion'), exact: true }).click();
     await expect(suggest.getByText(app.t('Saved on this device. It goes to the admin when you’re back online.'))).toBeVisible();
     await expect(waiting(app, 1).first()).toBeAttached();
