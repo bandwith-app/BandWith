@@ -149,12 +149,13 @@ describe('a quote saved over the client’s yes: can they be asked?', () => {
   it.each([
     ['the band’s own notes', { internalNotes: 'Bring the spare amp.' }],
     ['indoor or outdoor', { indoorOutdoor: 'outdoor' }],
-  ])('only %s, seen by nobody else: nothing to ask', async (_what, change) => {
+    ['a corrected phone', { clientPhone: '212 555 0142' }],
+    ['a corrected email', { clientEmail: 'nora.patel@example.com' }],
+  ])('only %s, no term of the agreement: nothing to ask', async (_what, change) => {
     expect(await canAskClient({ ...was, ...change } as never, was)).toBe('same');
   });
   it.each([
     ['the client’s name', { clientName: 'Nora Patel-Shah' }],
-    ['a phone', { clientPhone: '212 555 0142' }],
     ['the guests', { guestCount: 90 }],
     ['the address', { venueAddress: '9 Mill Rd' }],
     ['the sets taken off', { numberOfSets: 0 }],

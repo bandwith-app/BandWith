@@ -53,8 +53,9 @@ export const acceptedDifferences = async (quote: Partial<Quote>, version: Client
 /**
  * The quote's columns the client sees nowhere (page, PDF, contract, emails), and the time the edit was read. Any other
  * one that changes, a new one too, is taken as something they accepted: not every one is compared in quoteDifferences.
+ * How to reach the client is theirs, not a term they accepted: a corrected phone or email asks them nothing.
  */
-const OURS = new Set(['internal_notes', 'indoor_outdoor', 'edit_base_at']);
+const OURS = new Set(['internal_notes', 'indoor_outdoor', 'edit_base_at', 'client_phone', 'client_email']);
 /** What this save writes over `now` (the quote as it is on the server) is only the band's own. */
 export const onlyOurs = (quote: Partial<Quote>, now: Partial<Quote>): boolean =>
   Object.keys(quoteUpdateRecord(quote, '', now)).every((column) => OURS.has(column)) && !changedQuoteLineup(quote.musicians, now.musicians ?? []);

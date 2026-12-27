@@ -348,7 +348,7 @@ describe('a save on a quote changed since it was opened', () => {
       const flip = (k: string): unknown => (k in other ? other[k] : typeof now[k] === 'boolean' ? !now[k] : typeof now[k] === 'number' ? (now[k] as number) + 1 : typeof now[k] === 'string' || now[k] == null ? `${now[k] ?? ''}x` : null);
       const quiet = Object.keys(typed).filter((k) => onlyOurs({ ...now, [k]: flip(k) } as never, now as never));
       expect(quiet.sort()).toEqual([
-        'internalNotes', 'indoorOutdoor',
+        'internalNotes', 'indoorOutdoor', 'clientPhone', 'clientEmail',
         // Not written by an edit: the quote's own marks, and the sums the server works out from the fields above.
         'id', 'quoteNumber', 'status', 'createdAt', 'updatedAt', 'sentAt', 'eventTitle', 'subtotal', 'discount', 'net', 'vat', 'total',
         'discountAmount', 'netAmount', 'vatAmount', 'depositAmount',
