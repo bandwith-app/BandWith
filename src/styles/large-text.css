@@ -92,7 +92,7 @@
     flex-basis: calc(100% - 72px);
   }
   .bw-large-text [data-asks] > [data-testid="answer-date"] {
-    margin-left: 72px;
+    margin-left: auto;
   }
 
   /* ── Home's "Coming up" ── */

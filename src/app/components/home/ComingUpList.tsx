@@ -66,7 +66,7 @@ export const ComingUpList: React.FC<{
               </span>
               <span aria-hidden data-part="bar" data-kind={it.kind} className={cn('w-1 self-stretch rounded-full shrink-0', BAR[it.kind] ?? BAR.gig)} />
               <span data-part="words" className="flex-1 min-w-0 flex flex-col gap-1">
-                <span data-part="title" className={ROW_TITLE} style={{ '--longest': longestWord(it.title) } as React.CSSProperties}>{it.title}</span>
+                <span data-part="title" className={cn(ROW_TITLE, '[overflow-wrap:break-word]')} style={{ '--longest': longestWord(it.title) } as React.CSSProperties}>{it.title}</span>
                 {(it.band || it.meta) && (
                   <span className="flex items-start gap-1.5 min-w-0 bw-label-sm [&>:not([data-part])]:mt-[0.25em]">
                     {it.band && <BandDot color={it.band.color} size={8} />}
