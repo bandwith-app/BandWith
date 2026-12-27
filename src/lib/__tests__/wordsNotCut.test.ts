@@ -112,12 +112,26 @@ describe('words that are never cut', () => {
       expect(selectors.filter((s) => /(^|[\s>+~,*]):has\(/.test(s)), f).toEqual([]);
     }
   });
+  it('normal text: the stage manager’s three views fit a 360 px phone, their words as large as everywhere', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const regia = readFileSync('src/app/components/dashboard/StageRegiaFull.tsx', 'utf8');
+    const air = regia.match(/\[&>button\]:px-\[clamp\((\d+)px,calc\(\(100cqw-(\d+)px\)\/6\),16px\)\]/)!;
+    // 254 px of words (12.5px), the check of the picked one, two gaps; the row runs to the screen's edge (16 px more).
+    const wide = (room: number) => 254 + 22 + 8 + 6 * Math.min(16, Math.max(+air[1], (room - +air[2]) / 6));
+    expect(wide(360 - 32)).toBeLessThanOrEqual(360 - 32 + 16);
+    expect(wide(390 - 32)).toBeLessThanOrEqual(390 - 32 + 1);
+  });
   it('large text, small phone: room for a word before it gets smaller', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
     const css = readFileSync('src/styles/large-text.css', 'utf8');
     // Live: the song's number over its title, always ("SUPERSTI / TION" at 390).
-    expect(live).toContain('<span data-v2-title-row ');
-    expect(css).toMatch(/\n  \.bw-large-text \[data-v2-title-row\] \{\s*flex-direction: column;/);
+    // Its own name: `data-v2-title-row` is the wide head, with the key and what holds the page's place (useKeepReading).
+    expect(live).toContain('<span data-v2-number-title ');
+    expect(live).not.toContain('data-v2-title-row');
+    expect(css).toMatch(/\n  \.bw-large-text \[data-v2-number-title\] \{\s*flex-direction: column;/);
+    expect(css).toMatch(/:root\[data-bw-rail-host\] \.bw-large-text \.bw-rep-find \{\s*flex-wrap: wrap;/);
+    // A band's name in a row that slides, in a column narrower than it: two lines, not cut.
+    expect(css).toMatch(/\[role="tablist"\]\.overflow-x-auto > button > \.truncate \{\s*white-space: normal;/);
     // Chat: New chat is in the row, not over the title.
     expect(header).toContain('data-tab-actions');
     expect(css).toMatch(/\[data-tab-head\]:has\(\[data-tab-actions\]\) \{[^}]*flex-wrap: wrap;/);

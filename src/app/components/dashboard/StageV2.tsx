@@ -195,7 +195,7 @@ export const StageV2Strip: React.FC<{
                 closed Duo on its side) the number goes above it so the title gets the width,
                 and a third line (stripTitleLines).
                 Whole words only: a long one makes the type smaller (12-14: "SEPTEMBE / R"). */}
-            <span data-v2-title-row className="flex items-baseline gap-2 min-w-0 @max-[320px]:flex-col @max-[320px]:items-stretch @max-[320px]:gap-0">
+            <span data-v2-number-title className="flex items-baseline gap-2 min-w-0 @max-[320px]:flex-col @max-[320px]:items-stretch @max-[320px]:gap-0">
               {!peeking && (
                 <span className="bw-num text-[15px] text-white/60 shrink-0" style={MONO}>
                   {where}
