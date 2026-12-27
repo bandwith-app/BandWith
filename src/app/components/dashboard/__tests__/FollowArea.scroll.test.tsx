@@ -8,7 +8,7 @@
  * the lit chord row in view with the sung line whenever both fit.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { act, render, cleanup, fireEvent, screen } from '@testing-library/react';
 import { FollowArea, type FollowTempo } from '../StageFollow';
 
 const rect = (top: number, height: number) =>
@@ -182,5 +182,51 @@ describe('the song’s own page: what the edge takes at its end (2.0)', () => {
     expect(go(46, '140px')).toBe(go(46, 'auto'));
     // Taller than what is left: it starts at the top.
     expect(526 - go(600, '140px')).toBe(0);
+  });
+});
+
+describe('at large text the timer and Mark scroll with the words, above them', () => {
+  const rows = () => {
+    let frame: unknown = { ...FRAME, line: '0:1', chords: null };
+    const heard = new Set<() => void>();
+    const follow = { ...followAt(frame), store: { subscribe: (fn: () => void) => (heard.add(fn), () => heard.delete(fn)), get: () => frame } } as unknown as FollowTempo;
+    let line = 900;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-box') ? rect(0, 366) : this.hasAttribute('data-line') ? rect(line, 46) : rect(0, 0);
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 366);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => 4000);
+    HTMLElement.prototype.scrollTo = function (this: HTMLElement, o?: ScrollToOptions | number) {
+      if (typeof o === 'object') scrolledTo = o.top ?? null;
+    } as typeof HTMLElement.prototype.scrollTo;
+    render(
+      <section data-live-words="" data-box="" style={{ overflowY: 'auto' }}>
+        <button>Mark</button>
+        <FollowArea follow={follow} accent="#d4ff3a">
+          <p data-line="0:1">Ferry horns in the fog</p>
+          <p data-line="0:2">Staten Island fading slow</p>
+        </FollowArea>
+      </section>,
+    );
+    scrolledTo = null;
+    return () => {
+      line = 1200;
+      frame = { ...FRAME, line: '0:2', chords: null };
+      act(() => heard.forEach((fn) => fn()));
+      return scrolledTo;
+    };
+  };
+
+  it('the next line brings the page down when nobody touches it', () => {
+    expect(rows()()).not.toBeNull();
+  });
+  it.each([
+    ['a drag that starts on them', () => fireEvent.touchMove(screen.getByRole('button', { name: 'Mark' }))],
+    ['a wheel over them', () => fireEvent.wheel(screen.getByRole('button', { name: 'Mark' }))],
+    ['the focus on Mark', () => act(() => screen.getByRole('button', { name: 'Mark' }).focus())],
+  ])('%s: the page stays where the hand put it', (_, hand) => {
+    const next = rows();
+    hand();
+    expect(next()).toBeNull();
   });
 });

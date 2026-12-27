@@ -991,6 +991,25 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   const frame = useFrame(follow);
   const ref = useRef<HTMLDivElement | null>(null);
   const touchedAt = useRef(0);
+  // At large text the timer and Mark scroll with the words, above this area: a hand on them, or the focus, counts too.
+  useEffect(() => {
+    const column = ref.current?.closest('[data-live-words]');
+    if (!column) return;
+    const touched = () => {
+      touchedAt.current = Date.now();
+    };
+    const focused = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) touched();
+    };
+    column.addEventListener('touchmove', touched, { passive: true });
+    column.addEventListener('wheel', touched, { passive: true });
+    column.addEventListener('focusin', focused);
+    return () => {
+      column.removeEventListener('touchmove', touched);
+      column.removeEventListener('wheel', touched);
+      column.removeEventListener('focusin', focused);
+    };
+  }, []);
   const lastTarget = useRef<Element | null>(null);
   // Two voices at once: the second line, beside the one the scroll holds on.
   const lastSecond = useRef<Element | null>(null);
