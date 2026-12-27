@@ -26,7 +26,7 @@ tags: [ios, android]
     file: ../subflows/tap-until.yaml
     env:
       TARGET: "Notifications, [1-9]\\d* unread"
-      EXPECT: "Mark all read|MARK ALL READ"
-- tapOn: "Mark all read|MARK ALL READ"
-- runFlow: ../subflows/inbox-all-read.yaml
+      EXPECT: "(?i)none of these dates"
+# What is left for this member waits for an answer: it stays unread, and there is nothing to mark.
+- assertNotVisible: "Mark all read|MARK ALL READ"
 - takeScreenshot: mark-all-read-member

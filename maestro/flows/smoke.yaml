@@ -27,7 +27,10 @@ tags: [smoke, ios, android]
 - tapOn: "Chat.*"
 - assertVisible: "(?i).*velvet static.*"
 - takeScreenshot: smoke-04-chat
-- tapOn: "Settings"
+# The last tab is the band's (2.0). "Band" is also written on a chat's row, left of it.
+- tapOn:
+    text: "Band"
+    rightOf: "Chat, \\d+ unread"
 - assertVisible: "(?i)repertoire.*"
 - takeScreenshot: smoke-05-settings
 - tapOn: "(?i)repertoire.*"

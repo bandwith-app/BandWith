@@ -1,6 +1,6 @@
 # After "Mark all read" in the open Inbox. Since UX audit B-16 (#642) an
-# unanswered gig invitation or poll stays unread, pinned under "Needs your
-# answer", until it is answered: "Mark all read" marks everything else.
+# unanswered gig invitation or poll stays unread, pinned under "Your
+# turn", until it is answered: "Mark all read" marks everything else.
 # So: nothing is left for the button (it goes away), and the Unread filter
 # holds only the pinned items (no "Other notifications" below them). With
 # nothing pinned, no unread count is left at all.
@@ -11,13 +11,13 @@ appId: ${APP_ID}
     timeout: 5000
 - runFlow:
     when:
-      notVisible: "(?i)needs your answer.*"
+      notVisible: "(?i)none of these dates|i can't"
     commands:
       - assertNotVisible: "(?i)unread\\s*[1-9].*"
 - runFlow:
     when:
-      visible: "(?i)needs your answer.*"
+      visible: "(?i)none of these dates|i can't"
     commands:
       - tapOn: "(?i)unread.*"
-      - assertVisible: "(?i)needs your answer.*"
+      - assertVisible: "(?i)none of these dates|i can't"
       - assertNotVisible: "(?i)other notifications.*"

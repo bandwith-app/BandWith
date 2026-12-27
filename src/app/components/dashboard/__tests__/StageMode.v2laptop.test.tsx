@@ -129,6 +129,21 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(display()!.scrollTop).toBe(0);
   });
 
+  it('a finger sideways on the upright half is the next song, as on every other screen', () => {
+    tabletop();
+    const live = controls(null);
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live} onClose={vi.fn()} />);
+    const words = display()!.querySelector('[data-v2-laptop-song]')!;
+    const touch = (type: string, x: number) => {
+      const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 200 });
+      Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'touch' } });
+      act(() => void words.dispatchEvent(e));
+    };
+    touch('pointerdown', 400);
+    touch('pointerup', 200);
+    expect(vi.mocked(live.select).mock.calls.length + vi.mocked(live.go).mock.calls.length).toBe(1);
+  });
+
   it('the big chords are in the key of the words above, when the setlist moves the key', () => {
     tabletop();
     const inD = [{ ...songs[0], key: 'D', ownKey: 'C' }, songs[1]];

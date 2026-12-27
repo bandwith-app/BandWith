@@ -47,15 +47,26 @@ export function topSurfaceColor(find: ElementsAtTop = atTop): string | null {
 
 let last: string | null = null;
 let frame = 0;
+let settle = 0;
+/** A page sliding in, or a header folding as the page scrolls: over by then. */
+export const SETTLE_MS = 500;
 
 /**
  * Matches the backdrop to the top of the page, after the next paint (a layer
  * that just opened is on screen by then). Called whenever the system bars'
- * tone changes and when Stage mode enters or leaves full screen.
+ * tone changes and when Stage mode enters or leaves full screen. Read once
+ * more when what moved has come to rest: a gig sliding in left its colour one
+ * page behind, gray over the gig and the gig's over the gray after it.
  */
 export function syncAndroidBackdrop(find: ElementsAtTop = atTop): void {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
   if (typeof requestAnimationFrame !== 'function') return;
+  read(find);
+  window.clearTimeout(settle);
+  settle = window.setTimeout(() => read(find), SETTLE_MS);
+}
+
+function read(find: ElementsAtTop): void {
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(() => {
     frame = requestAnimationFrame(() => {
@@ -96,4 +107,5 @@ export function navigationScrimBack(): void {
 export function resetAndroidBackdropForTests(): void {
   last = null;
   cancelAnimationFrame(frame);
+  window.clearTimeout(settle);
 }
