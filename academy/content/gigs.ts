@@ -115,7 +115,7 @@ const gigs: AreaModule = {
           items: [
             'On **Calendar**, tap **Search events** (the magnifier at the top right of the header).',
             'Type in the field. It searches the title, venue, city, client and notes.',
-            'Narrow the results with the tabs: **ALL**, **GIGS**, **REHEARSALS**, **QUOTES** (admins only) and **PAST**.',
+            'Narrow the results with the tabs: **ALL**, **GIGS**, **REHEARSALS**, **Possible gigs** (admins only) and **PAST**.',
             'Tap a result to open it.',
             'Tap **Close search** (top left) or press Escape to go back. Closing clears the search.',
           ],

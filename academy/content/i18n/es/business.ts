@@ -139,8 +139,8 @@ const business: AreaText = {
           type: "steps",
           title: "Responde a una fecha en reserva (miembros)",
           items: [
-            "Abre Inicio. En la lista de arriba (Te toca), **Posible concierto** muestra el día, la hora y el lugar: toca la línea (o **Responder**) para abrir la tarjeta **Posible concierto – reserva la fecha**. También recibes una notificación y una push; al tocarla se abre la misma tarjeta.",
-            "Toca **Estoy libre** o **No puedo**.",
+            "Abre Inicio. En la lista de arriba (Te toca), **Posible concierto** muestra el día, la hora y el lugar. Toca ahí mismo **Estoy libre** o **No puedo**: **Deshacer** lo anula durante 10 segundos.",
+            "Un toque en las palabras abre la tarjeta **Posible concierto – reserva la fecha**, con las mismas dos respuestas. La notificación y la push también la abren.",
             "Puedes cambiar tu respuesta hasta que se confirme el concierto. La tarjeta también está en ese día de tu calendario.",
           ],
         },

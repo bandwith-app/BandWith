@@ -34,8 +34,7 @@ const people: AreaText = {
           items: [
             "Una riga sotto il titolo con la dimensione della band, per esempio “5 membri · 1 admin”. Un telefono a doppio schermo piegato come un portatile mostra invece tre contatori: **Totale**, **Admin** e **Membri**.",
             "Una riga per persona: foto o iniziali, nome (il nome d’arte, se c’è), strumento e ruolo (**Admin** o **Membro**).",
-            "Tocca una riga per aprire la pagina di quella persona. Vedi [[member-detail]].",
-            "Tocca una riga per aprire la pagina di quella persona: **Messaggio**, la sua email e, sulla tua, **Esci dalla band**. Gli admin hanno anche **⋯** (**Azioni per {name}**) su ogni riga, che apre **Opzioni**: **Email**; sulla propria riga **Esci dalla band**; sulle righe degli altri, **Rendi admin** o **Rendi membro** e **Rimuovi dalla band**.",
+            "Tocca una riga per aprire la pagina di quella persona: **Messaggio**, la sua email e, sulla tua, **Esci dalla band**. Gli admin hanno anche **⋯** (**Azioni per {name}**) su ogni riga, che apre **Opzioni**: **Email**; sulla propria riga **Esci dalla band**; sulle righe degli altri, **Rendi admin** o **Rendi membro** e **Rimuovi dalla band**. Vedi [[member-detail]].",
             "Gli admin vedono anche il pulsante **Invita membro** in fondo e, sotto l’elenco, la sezione **Sostituti**. Vedi [[deputies]].",
           ],
         },
@@ -133,7 +132,7 @@ const people: AreaText = {
             "Crea il tuo account o accedi con l’indirizzo email a cui è arrivato l’invito. Sei nella band appena l’account è pronto.",
           ],
         },
-        { type: "p", text: "Ti sei iscritto senza il link? Quando l’app ti chiede cosa ti porta qui, tocca **Entra nella mia band**: incolla il codice sotto **Codice o link d’invito**, oppure tocca **Chiedi al leader** per mandargli un messaggio già pronto. Un invito mandato alla tua email compare lì da solo; **Controlla di nuovo** lo cerca." },
+        { type: "p", text: "Ti sei iscritto senza il link? In **Come inizi?**, tocca **Ho un invito**: incolla il codice sotto **Codice o link d’invito**, oppure tocca **Chiedi al leader** per mandargli un messaggio già pronto. Un invito mandato alla tua email compare lì da solo; **Controlla di nuovo** lo cerca." },
         {
           type: "list",
           title: "Se non funziona",
@@ -692,8 +691,8 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "La schermata si chiama **Attrezzatura e kit**. **Elementi** e **Kit** sono schede con i loro conteggi. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: **Aggiungi attrezzatura** (**Aggiungi la mia attrezzatura** per i membri), oppure **Nuovo kit** in **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre accanto all’elenco; in verticale scorre sopra l’elenco da destra." },
-            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede **Elementi** e **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre sulla pagina destra." },
+            { devices: ["tablet"], text: "**Prossimo gig**, **Oggetti** e **Kit** sono schede. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: **Aggiungi attrezzatura** (**Aggiungi la mia attrezzatura** per i membri), oppure **Nuovo kit** in **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre accanto all’elenco; in verticale scorre sopra l’elenco da destra." },
+            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede **Prossimo gig**, **Oggetti** e **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre sulla pagina destra." },
           ],
         },
       ],
@@ -823,10 +822,10 @@ const people: AreaText = {
           type: "steps",
           title: "Dal gig",
           items: [
-            "Apri il gig. Nella sezione **KIT ATTREZZATURA**, tocca **SCEGLI UN KIT** (o **CAMBIA** se ce n’è già uno).",
+            "Apri il gig e tocca il riquadro **Kit attrezzatura**. Quando c’è già un kit, il riquadro dice **Tu porti** o **La band porta**: aprilo e tocca **Cambia il kit**.",
             "In **Kit per questo gig**, tocca **Aggiungi kit** accanto a ogni kit che ti serve. Tocca **Kit aggiunto** per toglierne uno.",
             "Tocca **Fatto**.",
-            "Ancora nessun kit nella band? Il **KIT ATTREZZATURA** del gig dice **Ancora nessun kit**: tocca **Crea un kit attrezzatura**, scrivi o spunta quello che porti e tocca **Crea kit**. Il nuovo kit va su questo gig.",
+            "Ancora nessun kit nella band? Il riquadro ne apre uno nuovo: scrivi o spunta quello che porti e tocca **Crea kit**. Va su questo gig.",
           ],
         },
         {
@@ -842,7 +841,7 @@ const people: AreaText = {
           type: "steps",
           title: "Caricare il furgone",
           items: [
-            "Apri il gig e trova **KIT ATTREZZATURA**. Quello che è in riparazione o mancante viene per primo.",
+            "Apri il gig e tocca la sua attrezzatura: **Tu porti**, **La band porta** o **Kit attrezzatura**. Quello che è in riparazione o mancante viene per primo.",
             "Tocca un oggetto quando è caricato: dice **Caricato**, chi l’ha caricato e quando. Toccalo di nuovo per togliere la spunta.",
             "Può partire anche una cosa in riparazione: allora dice **Caricato lo stesso**.",
             "Il conteggio in alto dice a che punto sei, fino a “Tutti e 13 caricati”.",
@@ -853,11 +852,11 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Sceglie e cambia i kit sui gig della band in programma, e spunta quello che è caricato." },
-            { role: "member", text: "Vede il kit del gig, senza il pulsante SCEGLI UN KIT, e spunta quello che è caricato nei gig in cui suona." },
+            { role: "member", text: "Vede il kit del gig, quando c’è, e spunta quello che è caricato nei gig in cui suona." },
           ],
         },
-        { type: "note", tone: "tip", text: "I kit sono per i gig della band: prove, preventivi e gig personali non hanno la sezione KIT ATTREZZATURA. Usare un kit non cambia lo stato degli oggetti." },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "La sezione KIT ATTREZZATURA si trova nella scheda rider del gig, oppure in PANORAMICA quando il rider non serve e la sua scheda non c’è." }] },
+        { type: "note", tone: "tip", text: "I kit sono per i gig della band: prove, preventivi e gig personali non hanno un kit. Usare un kit non cambia lo stato degli oggetti." },
+        { type: "devices", rows: [{ devices: ["tablet", "web"], text: "Su un tablet o un computer il kit è una sezione della pagina del gig: nella scheda rider, oppure in **PANORAMICA** quando il rider non serve e la sua scheda non c’è. **Scegli un kit** aggiunge il primo, **MODIFICA** accanto al titolo lo cambia." }] },
       ],
     },
 

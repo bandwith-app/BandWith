@@ -33,8 +33,7 @@ const people: AreaText = {
           items: [
             "Una línea bajo el título con el tamaño de la banda, por ejemplo «5 miembros · 1 admin». Un móvil de doble pantalla plegado como un portátil muestra en su lugar tres contadores: **Total**, **Admins** y **Miembros**.",
             "Una fila por persona: foto o iniciales, nombre (el nombre artístico si lo tiene), instrumento y rol (**Admin** o **Miembro**).",
-            "Toca una fila para abrir la página de esa persona. Consulta [[member-detail]].",
-            "Toca una fila para abrir la página de esa persona: **Mensaje**, su email y, en la tuya, **Salir de la banda**. Los admins tienen además **⋯** (**Acciones para …**) en cada fila, que abre **Opciones**: **Email**; en su propia fila, **Salir de la banda**; en las filas de los demás, **Hacer admin** o **Hacer miembro** y **Quitar de la banda**.",
+            "Toca una fila para abrir la página de esa persona: **Mensaje**, su email y, en la tuya, **Salir de la banda**. Los admins tienen además **⋯** (**Acciones para …**) en cada fila, que abre **Opciones**: **Email**; en su propia fila, **Salir de la banda**; en las filas de los demás, **Hacer admin** o **Hacer miembro** y **Quitar de la banda**. Consulta [[member-detail]].",
             "Los admins también ven el botón **Invitar miembro** abajo y, debajo de la lista, la sección **Sustitutos**. Consulta [[deputies]].",
           ],
         },
@@ -132,7 +131,7 @@ const people: AreaText = {
             "Crea tu cuenta o inicia sesión con la dirección de email a la que se envió la invitación. Estás en la banda en cuanto la cuenta está lista.",
           ],
         },
-        { type: "p", text: "¿Te registraste sin el enlace? Cuando la app te pregunte qué te trae por aquí, toca **Unirme a mi banda**: pega el código en **Código o enlace de invitación**, o toca **Pedírselo al líder** para enviarle un mensaje ya preparado. Una invitación enviada a tu email aparece ahí por sí sola; **Volver a comprobar** la busca." },
+        { type: "p", text: "¿Te registraste sin el enlace? En **¿Cómo empiezas?**, toca **Tengo una invitación**: pega el código en **Código o enlace de invitación**, o toca **Pedírselo al líder** para enviarle un mensaje ya preparado. Una invitación enviada a tu email aparece ahí por sí sola; **Volver a comprobar** la busca." },
         {
           type: "list",
           title: "Si no funciona",
@@ -687,8 +686,8 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "La pantalla se llama **Equipo y kits**. **Elementos** y **Kits** son pestañas con su número. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y un solo botón al pie: **Añadir equipo** (**Añadir mi equipo** para los miembros), o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre junto a la lista; en vertical se desliza sobre la lista desde la derecha." },
-            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y el botón principal al lado, y luego las pestañas **Elementos** y **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre en la página derecha." },
+            { devices: ["tablet"], text: "**Próximo concierto**, **Artículos** y **Kits** son pestañas. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y un solo botón al pie: **Añadir equipo** (**Añadir mi equipo** para los miembros), o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre junto a la lista; en vertical se desliza sobre la lista desde la derecha." },
+            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y el botón principal al lado, y luego las pestañas **Próximo concierto**, **Artículos** y **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre en la página derecha." },
           ],
         },
       ],
@@ -818,10 +817,10 @@ const people: AreaText = {
           type: "steps",
           title: "Desde el concierto",
           items: [
-            "Abre el concierto. En la sección **KIT DE EQUIPO**, toca **ELEGIR UN KIT** (o **CAMBIAR** si ya hay uno).",
+            "Abre el concierto y toca la casilla **Kit de equipo**. Si ya hay un kit, la casilla dice **Tú llevas** o **La banda lleva**: ábrela y toca **Cambiar el kit**.",
             "En **Kit para este concierto**, toca **Añadir kit** junto a cada kit que necesites. Toca **Kit añadido** para quitar uno.",
             "Toca **Listo**.",
-            "¿Aún no hay kit en la banda? El **KIT DE EQUIPO** del concierto dice **Aún no hay kit**: toca **Crear un kit de equipo**, escribe o marca lo que lleváis y toca **Crear kit**. El kit nuevo va a este concierto.",
+            "¿Aún no hay kit en la banda? La casilla abre uno nuevo: escribe o marca lo que lleváis y toca **Crear kit**. Va a este concierto.",
           ],
         },
         {
@@ -837,7 +836,7 @@ const people: AreaText = {
           type: "steps",
           title: "Cargar la furgoneta",
           items: [
-            "Abre el concierto y busca **KIT DE EQUIPO**. Lo que está en reparación o falta va primero.",
+            "Abre el concierto y toca su equipo: **Tú llevas**, **La banda lleva** o **Kit de equipo**. Lo que está en reparación o falta va primero.",
             "Toca un elemento cuando esté cargado: dice **Cargado**, quién lo cargó y cuándo. Tócalo otra vez para quitar la marca.",
             "Algo en reparación también puede ir: entonces dice **Cargado de todos modos**.",
             "El recuento de arriba dice por dónde vas, hasta «Los 13 cargados».",
@@ -848,11 +847,11 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Elige y cambia los kits de los próximos conciertos de la banda, y marca lo que está cargado." },
-            { role: "member", text: "Ve el kit del concierto, sin el botón ELEGIR UN KIT, y marca lo que está cargado en los conciertos que toca." },
+            { role: "member", text: "Ve el kit del concierto, cuando lo hay, y marca lo que está cargado en los conciertos que toca." },
           ],
         },
-        { type: "note", tone: "tip", text: "Los kits son para los conciertos de la banda: los ensayos, los presupuestos y los conciertos personales no tienen sección KIT DE EQUIPO. Usar un kit no cambia el estado de los elementos." },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "La sección KIT DE EQUIPO está en la pestaña del rider del concierto, o en RESUMEN cuando el rider no hace falta y su pestaña no aparece." }] },
+        { type: "note", tone: "tip", text: "Los kits son para los conciertos de la banda: los ensayos, los presupuestos y los conciertos personales no tienen kit de equipo. Usar un kit no cambia el estado de los elementos." },
+        { type: "devices", rows: [{ devices: ["tablet", "web"], text: "En una tablet o un ordenador el kit es una sección de la página del concierto: en la pestaña del rider, o en **RESUMEN** cuando el rider no hace falta y su pestaña no aparece. **Elegir un kit** añade el primero y **EDITAR**, junto al título, lo cambia." }] },
       ],
     },
     {

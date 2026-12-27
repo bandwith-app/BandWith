@@ -597,7 +597,7 @@ const music: AreaModule = {
           title: "Signs for the band",
           items: [
             "In **Lyrics & chords**, tap a word, or a section’s name, then **Signs**.",
-            "Pick **Stop**, **Hold**, **Build** or **Soft**, or write your own words, such as “drums only”.",
+            "On a word, pick **Stop**, **Hold**, **Build** or **Soft**; on a section, **Drums out**, **Bass only**, **Build** or **Soft**. Or write your own words, such as “drums only”.",
             "A song with a chart has its signs on the bars: tap a bar, then **Signs**. If a part comes back, choose whether the sign is for every time or only the 1st, the 2nd and so on.",
             "The band reads them over the words, on the chart and on the chord boxes, not on a score. Each person can turn them off in **My setup**, with **Band marks**.",
           ],
@@ -606,7 +606,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Chord shapes for guitar",
           items: [
-            "On a phone, tap a chord in **Lyrics & chords**, or its bar in **Chart**, then **Draw its shape**. On a bigger screen, such as a tablet, tap **Shapes**. There is one card for each chord of the song. The arrows go through the shapes the app knows; **Draw** makes your own.",
+            "Tap **Shapes**, over the words. On a phone you can also tap a chord in **Lyrics & chords**, or its bar in **Chart**, then **Draw its shape**. There is one card for each chord of the song. The arrows go through the shapes the app knows; **Draw** makes your own.",
             "Turn on **Show them in the song** and the whole band sees them with the chords. Off, anyone can still tap a chord, over the words or in the chart, to see its shape.",
             "**Draw** is on every card: tap where the fingers go, and over a string for open or not played. **From fret** moves up the neck. **Use this** keeps your shape.",
           ],
@@ -637,7 +637,7 @@ const music: AreaModule = {
             "The editor says when the chords sound in another key than the song's, with a button to transpose them, and which chords are on the words but not in the chart.",
           ],
         },
-        { type: "p", text: "On a tablet or a computer, **Preview** shows how the song will read while you write, beside the editor or in its place. Tap **Save** when you are done: the band gets a push that the chords changed. The arrow at the top undoes the last step." },
+        { type: "p", text: "**Preview** shows how the song will read while you write: in the editor’s place, or beside it on a wide screen. Tap **Save** when you are done: the band gets a push that the chords changed. The arrow at the top undoes the last step." },
         {
           type: "roles",
           rows: [
@@ -666,10 +666,10 @@ const music: AreaModule = {
           head: ["Part", "How it looks"],
           rows: [
             ["**Lead**", "Plain text. Lines with no part are the lead."],
-            ["**2nd voice**", "A colored line under the words."],
-            ["**Backing**", "Italic and softer, with a colored bar on the left."],
-            ["**All**", "Bold: everyone sings."],
-            ["**Spoken**", "Small capitals, in gray."],
+            ["**2nd voice**", "A solid colored line under the words."],
+            ["**Backing**", "A dashed colored line under the words."],
+            ["**All**", "Bold, with a colored line: everyone sings."],
+            ["**Spoken**", "A dotted colored line under the words."],
           ],
         },
         {
@@ -693,7 +693,7 @@ const music: AreaModule = {
             "Your notes and rehearsal notes stay on their line when parts are added.",
           ],
         },
-        { type: "shot", id: "voice-parts-stage", caption: "A song with voice parts in Live: the legend at the top, backing lines in italics with a bar, the second voice underlined." },
+        { type: "shot", id: "voice-parts-stage", caption: "A song with voice parts in Live: the legend at the top, the second voice on a solid line and the backing on a dashed one." },
       ],
     },
     {
@@ -720,7 +720,7 @@ const music: AreaModule = {
           title: "Names and colors",
           items: [
             "**Name the styles** gives **2nd voice**, **Backing**, **All** and **Spoken** the names you want for this song, for example “Theo and Sam”. Everyone sees them.",
-            "On a tablet or a computer you can also give a color to the words you select, to one chord or to all the chords, and to each style.",
+            "Give a color to the words you select, to one chord or to all the chords, and, in **Name the styles**, to each style.",
           ],
         },
         {
@@ -1661,7 +1661,7 @@ const music: AreaModule = {
             "The **Setlist** with numbers, titles, key and duration. The current song is highlighted. Songs skipped tonight are crossed out.",
             "**Prev** and **Next** are at the bottom, with the **Beat light** button between them and, for the admin who leads, **Play**.",
             "To go back to the song, tap the tab named after your song view (**Lyrics**, **Lyrics & chords** or **Chord chart**), beside **Setlist**.",
-            "Where there is room (a phone on its side, a tablet in landscape, a dual-screen device open like a book), the setlist stays in a column beside the song instead. Tap a song there to go to it.",
+            "On a screen at least 1000 px wide on its side, and on a dual-screen device open like a book, the setlist stays in a column beside the song instead. Tap a song there to go to it. A phone on its side has the strip only.",
           ],
         },
         {
@@ -1699,7 +1699,7 @@ const music: AreaModule = {
             "**Pause timer** stops the clock (a break doesn't count) and **Resume timer** goes on; the song has its own **Pause**. **End** asks first: **Keep going** or **End now**.",
             "At the end everyone sees the **Rehearsal summary**: the time rehearsed without breaks, and the songs played (each song on screen while the clock ran counts once). The admin can still **Resume rehearsal**.",
             "The session is saved: closing Live or restarting the app keeps it, and the rehearsal's page shows it under **REHEARSAL SESSION**. A recurring rehearsal has one session per date.",
-            "Without internet the admin's clock keeps going and is saved when back online. On a dual-screen phone folded like a laptop, the floor screen shows the clock and the admin's **Pause timer** / **Resume timer** and **End rehearsal** (it asks: **End rehearsal?**, **Keep going** or **End now**). With the lyrics on the display, it says the next song (“Next: {title}”). Once the rehearsal ended, **Summary** brings the summary back, and it always comes up over Live.",
+            "Without internet the admin's clock keeps going and is saved when back online. On a dual-screen phone folded like a laptop, the floor screen shows the clock and the admin's **Pause timer** / **Resume timer** and **End rehearsal** (it asks: **End rehearsal?**, **Keep going** or **End now**). A card over the buttons says the next song. Once the rehearsal ended, **Summary** brings the summary back, and it always comes up over Live.",
           ],
         },
         {
@@ -1720,7 +1720,7 @@ const music: AreaModule = {
           type: "list",
           title: "To practice, and the next rehearsal",
           items: [
-            "On Home, the Your turn list has each song with open notes for you or the band (**To practice: …**), newest rehearsal first; its button opens the song's page. **To practice** · **See all** under the list opens the **To practice** page (also from the Repertoire and the song's page), where you tap **Practiced** on a note for you. On a dual-screen phone folded like a laptop, the songs are in the desk's **Action items**.",
+            "On Home, the Your turn list has each song with open notes for you or the band (**To practice: …**), newest rehearsal first; its button opens the song's page. **To practice** · **See all** under the list opens the **To practice** page (also from the Repertoire and the song's page), where you tap **Practiced** on a note for you. On a dual-screen phone folded like a laptop, the songs are in **Your turn** on the desk.",
             "On the **To practice** page, tap the crossed-out eye on a song to **Hide from Home**. It waits under **Hidden**; **Show on Home** brings it back. Only you see this, on all your devices, and a new note on the song shows it on Home again.",
             "The song's page shows **From rehearsals** above the song, under the band's note. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song: …** (it says **Saved: …** and the song shows the new value at once), members **Suggest to the band**.",
             "The next rehearsal's page shows **FROM LAST TIME**: open notes from earlier rehearsals on its songs. Admins tap **OK** when the band has it. In Live a badge on each song opens its notes from last time.",
@@ -2382,7 +2382,7 @@ const music: AreaModule = {
           type: "list",
           title: "What you see",
           items: [
-            "A bar at the top counts everything that waits on this device, for example **You’re offline · 2 changes waiting for signal** (with one, **You’re offline · 1 change waiting for signal**). With nothing waiting it says when the app last updated, for example “Offline · updated 7:05 PM”, or **You’re offline · showing saved info** when it can't tell. It shows on top of Live too.",
+            "A bar at the top counts everything that waits on this device, for example **You’re offline · 2 changes waiting for signal** (with one, **You’re offline · 1 change waiting for signal**). With nothing waiting it says when the app last updated, for example “Offline · updated 7:05 PM”, or **You’re offline · showing saved info** when it can't tell. During Live it neither appears nor goes away, so nothing moves while you play: it is over Live only if it was there when Live opened. If the signal drops mid-show, Live says it with its own tag.",
             "The bar counts these changes together with gigs and rehearsals created or edited with no signal (see [[offline-mode]]). Chat messages are not in the count: each message says **Waiting for connection** or **Not sent** in its chat.",
             "A tag counts only the Live and rehearsal part, for example **2 changes waiting for signal**: with a gig edit also waiting, the bar's number is higher. In Live the tag is in the setlist (tap the strip), under the title; the strip itself says “Offline · content from …” with the time the songs were saved on the device. On the gig's or rehearsal's page it is under the setlist, in the offline row.",
             "After the leader drags a song with no signal, the status says **Saved on this device**, then **Saved** once it reaches the band's setlist.",

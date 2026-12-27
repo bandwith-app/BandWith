@@ -34,8 +34,7 @@ const people: AreaText = {
           items: [
             "Eine Zeile unter dem Titel mit der Größe der Band, zum Beispiel „5 Mitglieder · 1 Admin“. Ein wie ein Laptop gefaltetes Dual-Screen-Handy zeigt stattdessen drei Zähler: **Gesamt**, **Admins** und **Mitglieder**.",
             "Eine Zeile pro Person: Foto oder Initialen, Name (der Künstlername, falls einer gesetzt ist), Instrument und Rolle (**Admin** oder **Mitglied**).",
-            "Tippe auf eine Zeile, um die Seite der Person zu öffnen. Siehe [[member-detail]].",
-            "Tippe auf eine Zeile, um die Seite der Person zu öffnen: **Nachricht**, ihre E-Mail und auf deiner eigenen **Band verlassen**. Admins haben in jeder Zeile außerdem **⋯** (**Aktionen für {name}**), das **Optionen** öffnet: **E-Mail**; in der eigenen Zeile **Band verlassen**; in den Zeilen anderer **Zum Admin machen** oder **Zum Mitglied machen** und **Aus der Band entfernen**.",
+            "Tippe auf eine Zeile, um die Seite der Person zu öffnen: **Nachricht**, ihre E-Mail und auf deiner eigenen **Band verlassen**. Admins haben in jeder Zeile außerdem **⋯** (**Aktionen für {name}**), das **Optionen** öffnet: **E-Mail**; in der eigenen Zeile **Band verlassen**; in den Zeilen anderer **Zum Admin machen** oder **Zum Mitglied machen** und **Aus der Band entfernen**. Siehe [[member-detail]].",
             "Admins sehen außerdem unten den Button **Mitglied einladen** und unter der Liste den Bereich **Vertretungen**. Siehe [[deputies]].",
           ],
         },
@@ -133,7 +132,7 @@ const people: AreaText = {
             "Erstelle dein Konto oder melde dich mit der E-Mail-Adresse an, an die die Einladung ging. Du bist in der Band, sobald das Konto bereit ist.",
           ],
         },
-        { type: "p", text: "Ohne den Link registriert? Wenn die App fragt, was dich herführt, tippe auf **Meiner Band beitreten**: Füge den Code unter **Einladungscode oder -link** ein oder tippe auf **Bandleitung fragen**, um ihr eine fertige Nachricht zu schicken. Eine Einladung, die an deine E-Mail ging, erscheint dort von selbst; **Erneut prüfen** sucht danach." },
+        { type: "p", text: "Ohne den Link registriert? Tippe auf **Wie fängst du an?** auf **Ich habe eine Einladung**: Füge den Code unter **Einladungscode oder -link** ein oder tippe auf **Bandleitung fragen**, um ihr eine fertige Nachricht zu schicken. Eine Einladung, die an deine E-Mail ging, erscheint dort von selbst; **Erneut prüfen** sucht danach." },
         {
           type: "list",
           title: "Wenn es nicht klappt",
@@ -692,8 +691,8 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Der Bildschirm heißt **Equipment & Kits**. **Teile** und **Kits** sind Tabs mit ihren Zählern. Im Querformat stehen sie in einer Spalte links, zusammen mit der Suche, den Kategorie-Chips, den Zahlen je Status und einem einzigen Button am Fuß: **Equipment hinzufügen** (**Meine Ausrüstung hinzufügen** für Mitglieder) oder **Neues Kit** unter **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich neben der Liste; im Hochformat schiebt es sich von rechts über die Liste." },
-            { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche und dem Hauptbutton daneben, dann die Tabs **Teile** und **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich auf der rechten Seite." },
+            { devices: ["tablet"], text: "**Nächster Gig**, **Teile** und **Kits** sind Tabs. Im Querformat stehen sie in einer Spalte links, zusammen mit der Suche, den Kategorie-Chips, den Zahlen je Status und einem einzigen Button am Fuß: **Equipment hinzufügen** (**Meine Ausrüstung hinzufügen** für Mitglieder) oder **Neues Kit** unter **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich neben der Liste; im Hochformat schiebt es sich von rechts über die Liste." },
+            { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche und dem Hauptbutton daneben, dann die Tabs **Nächster Gig**, **Teile** und **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich auf der rechten Seite." },
           ],
         },
       ],
@@ -823,10 +822,10 @@ const people: AreaText = {
           type: "steps",
           title: "Vom Gig aus",
           items: [
-            "Öffne den Gig. Tippe im Bereich **EQUIPMENT-KIT** auf **KIT WÄHLEN** (oder **ÄNDERN**, wenn schon eins gesetzt ist).",
+            "Öffne den Gig und tippe auf die Kachel **Equipment-Kit**. Ist schon ein Kit gesetzt, zeigt die Kachel **Du bringst mit** oder **Die Band bringt mit**: Öffne sie und tippe auf **Kit wechseln**.",
             "Tippe in **Kit für diesen Gig** neben jedem Kit, das du brauchst, auf **Kit hinzufügen**. Tippe auf **Kit hinzugefügt**, um eins wieder zu entfernen.",
             "Tippe auf **Fertig**.",
-            "Noch kein Kit in der Band? Das **EQUIPMENT-KIT** des Gigs zeigt **Noch kein Kit**: Tippe auf **Equipment-Kit erstellen**, tippe ein oder hake an, was ihr mitnehmt, und tippe auf **Kit erstellen**. Das neue Kit kommt auf diesen Gig.",
+            "Noch kein Kit in der Band? Die Kachel öffnet ein neues: Tippe ein oder hake an, was ihr mitnehmt, und tippe auf **Kit erstellen**. Es kommt auf diesen Gig.",
           ],
         },
         {
@@ -842,7 +841,7 @@ const people: AreaText = {
           type: "steps",
           title: "Den Van beladen",
           items: [
-            "Öffne den Gig und geh zu **EQUIPMENT-KIT**. Was in Reparatur ist oder fehlt, steht zuerst.",
+            "Öffne den Gig und tippe auf sein Equipment: **Du bringst mit**, **Die Band bringt mit** oder **Equipment-Kit**. Was in Reparatur ist oder fehlt, steht zuerst.",
             "Tippe ein Teil an, wenn es verladen ist: Es zeigt **Eingepackt**, wer es eingepackt hat und wann. Tippe noch einmal, um den Haken zu entfernen.",
             "Auch etwas in Reparatur kann mit: Dann steht dort **Trotzdem eingepackt**.",
             "Die Zahl oben zeigt, wie weit ihr seid, bis zu „Alle 13 eingepackt“.",
@@ -853,11 +852,11 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Wählt und ändert die Kits bei kommenden Gigs der Band und hakt ab, was eingepackt ist." },
-            { role: "member", text: "Sieht das Kit des Gigs, ohne den Button KIT WÄHLEN, und hakt bei den eigenen Gigs ab, was eingepackt ist." },
+            { role: "member", text: "Sieht das Kit des Gigs, sobald es eins gibt, und hakt bei den eigenen Gigs ab, was eingepackt ist." },
           ],
         },
-        { type: "note", tone: "tip", text: "Kits gibt es für Gigs der Band: Proben, Angebote und persönliche Gigs haben keinen Bereich EQUIPMENT-KIT. Ein Kit zu nutzen ändert den Status der Teile nicht." },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "Der Bereich EQUIPMENT-KIT steht im Rider-Tab des Gigs, oder in ÜBERSICHT, wenn der Rider nicht nötig ist und sein Tab fehlt." }] },
+        { type: "note", tone: "tip", text: "Kits gibt es für Gigs der Band: Proben, Angebote und persönliche Gigs haben kein Equipment-Kit. Ein Kit zu nutzen ändert den Status der Teile nicht." },
+        { type: "devices", rows: [{ devices: ["tablet", "web"], text: "Auf einem Tablet oder Computer ist das Kit ein Bereich der Gig-Seite: im Rider-Tab, oder in **ÜBERSICHT**, wenn der Rider nicht nötig ist und sein Tab fehlt. **Kit wählen** fügt das erste hinzu, **ÄNDERN** neben dem Titel wechselt es." }] },
       ],
     },
 

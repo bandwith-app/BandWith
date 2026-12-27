@@ -140,8 +140,8 @@ const business: AreaText = {
           type: "steps",
           title: "Auf einen freizuhaltenden Termin antworten (Mitglieder)",
           items: [
-            "Öffne Start. In der Liste oben (Du bist dran) zeigt **Möglicher Gig** den Tag, die Uhrzeit und den Ort: Tippe auf die Zeile (oder auf **Antworten**), um die Karte **Möglicher Gig – halte dir den Termin frei** zu öffnen. Du bekommst auch eine Mitteilung und eine Push-Mitteilung; ein Tipp darauf öffnet dieselbe Karte.",
-            "Tippe auf **Ich habe Zeit** oder **Ich kann nicht**.",
+            "Öffne Start. In der Liste oben (Du bist dran) zeigt **Möglicher Gig** den Tag, die Uhrzeit und den Ort. Tippe gleich dort auf **Ich habe Zeit** oder **Ich kann nicht**: **Rückgängig** nimmt es 10 Sekunden lang zurück.",
+            "Ein Tipp auf die Wörter öffnet die Karte **Möglicher Gig – halte dir den Termin frei** mit denselben zwei Antworten. Auch die Mitteilung und die Push-Mitteilung öffnen sie.",
             "Du kannst deine Antwort ändern, bis der Gig bestätigt ist. Die Karte steht auch an diesem Tag in deinem Kalender.",
           ],
         },

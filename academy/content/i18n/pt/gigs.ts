@@ -106,7 +106,7 @@ const gigs: AreaText = {
           items: [
             "Em **Calendário**, toque em **Buscar eventos** (a lupa no canto superior direito do cabeçalho).",
             "Digite no campo. A busca procura no título, no local, na cidade, no cliente e nas notas.",
-            "Refine os resultados com as abas: **TUDO**, **SHOWS**, **ENSAIOS**, **ORÇAMENTOS** (só admins) e **PASSADOS**.",
+            "Refine os resultados com as abas: **TUDO**, **SHOWS**, **ENSAIOS**, **Possíveis shows** (só admins) e **PASSADOS**.",
             "Toque num resultado para abri-lo.",
             "Toque em **Fechar busca** (canto superior esquerdo) ou pressione Esc para voltar. Fechar limpa a busca.",
           ],

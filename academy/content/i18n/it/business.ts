@@ -140,8 +140,8 @@ const business: AreaText = {
           type: "steps",
           title: "Rispondi a una data in sospeso (membri)",
           items: [
-            "Apri la Home. Nella lista in cima (Tocca a te), **Possibile gig** mostra il giorno, l’orario e il luogo: tocca la riga (o **Rispondi**) per aprire la scheda **Possibile gig – tieni libera la data**. Ricevi anche una notifica e una push; toccandola si apre la stessa scheda.",
-            "Tocca **Sono libero** o **Non posso**.",
+            "Apri la Home. Nella lista in cima (Tocca a te), **Possibile gig** mostra il giorno, l’orario e il luogo. Tocca lì **Sono libero** o **Non posso**: **Annulla** torna indietro entro 10 secondi.",
+            "Un tocco sulle parole apre la scheda **Possibile gig – tieni libera la data**, con le stesse due risposte. La aprono anche la notifica e la push.",
             "Puoi cambiare risposta finché il gig non è confermato. La scheda è anche in quel giorno nel tuo calendario.",
           ],
         },

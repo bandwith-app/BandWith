@@ -183,7 +183,6 @@ export const plansTexts: AreaText['articles'] = [
         rows: [
           { devices: ["web"], text: "Le paiement se fait sur une page de paiement sécurisée dans le navigateur. Les reçus arrivent par e-mail." },
           { devices: ["phone", "tablet"], text: "Le paiement passe par ton compte App Store ou Google Play. Sous les boutons : quand la formule se renouvelle, **Conditions d’utilisation**, **Politique de confidentialité** et **Restaurer les achats** (pour une formule achetée sur un autre appareil avec le même compte du store)." },
-          { devices: ["android"], text: "L’app installée depuis bandwith.fun n’a pas de store : **Voir les formules sur le web** ouvre les formules dans le navigateur." },
         ],
       },
       {
