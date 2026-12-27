@@ -381,6 +381,7 @@ const business: AreaText = {
             ["Gültigkeitsdatum überschritten", "„Dieses Angebot ist am {date} abgelaufen.“ Annehmen und Ablehnen verschwinden; schreiben kann er dir weiterhin."],
             ["Link ersetzt oder deaktiviert", "„Dieser Link funktioniert nicht.“ und der Hinweis, die Band um einen neuen zu bitten."],
             ["Der Termin des Angebots ging an einen anderen Gig", "„Dieser Termin ist nicht mehr verfügbar.“ Annehmen und Ablehnen verschwinden."],
+            ["Datum oder Uhrzeit des Gigs haben sich geändert, und das Angebot hat sie noch nicht", "„Dieses Angebot kann gerade nicht angenommen werden.“ Es wird nichts festgehalten, und die Band erfährt, dass der Kunde annehmen möchte."],
           ],
         },
         { type: "note", tone: "privacy", text: "Die Seite zeigt nur die Zusammenfassung, die du veröffentlicht hast, den Bandnamen und die Unterhaltung. Nie die Musiker, ihre Gagen oder deine internen Notizen." },
@@ -421,6 +422,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Admins bekommen eine Push- und eine In-App-Mitteilung, wenn der Kunde das Angebot zum ersten Mal öffnet, es annimmt, ablehnt oder schreibt. Eine Annahme bekommt außerdem eine eigene Karte, wenn ein Admin die App das nächste Mal öffnet, mit dem Betrag und **Angebot öffnen** ([[notifications-inbox]])." },
+        { type: "p", text: "Eine Mitteilung sagt, dass der Kunde annehmen möchte? Er hat es versucht, aber Datum oder Uhrzeit des Gigs sind nicht mehr die im Angebot. Sie öffnet das Angebot: Tippe auf **Datum des Gigs übernehmen** (oder **Uhrzeit des Gigs übernehmen**), dann auf **Update senden**, und er kann annehmen." },
         { type: "note", tone: "warning", text: "**Neuer Link** und **Link deaktivieren** fragen vorher nach, weil der aktuelle Link des Kunden sofort aufhört zu funktionieren." },
         { type: "p", text: "Ein nie verschicktes Angebot zeigt hier stattdessen **An Kunden senden**. Ebenso ein verschicktes Angebot, das du einem anderen Kunden gibst (E-Mail oder Telefon ersetzt oder entfernt, oder ein neuer Name mit neuem Kontakt): Der alte Link funktioniert nicht mehr, und sobald du es sendest, sieht der neue Kunde nur seine eigene Unterhaltung. Ein angenommenes Angebot behält seinen Kunden, denn die Annahme, die Anzahlung und der Restbetrag gehören zu ihm: Seine Angaben kannst du weiter korrigieren (ein Tippfehler im Namen, die Telefonnummer mit Ländervorwahl, ein Tippfehler in der E-Mail, bis du den Restbetrag anforderst), aber um es jemand anderem zu schicken, nutze **Optionen** › **Kopie erstellen**." },
         { type: "p", text: "Hat der Kunde eine frühere Version angenommen, sagt das Angebot, was nicht gleich ist, zum Beispiel „Angenommen: $6,000. Dein Angebot sagt $6,200.“ **Behalten, was der Kunde angenommen hat** setzt das Angebot darauf zurück. **Den Kunden nach der Änderung fragen** öffnet eine Antwort mit der fertigen Frage: Lies sie und schick sie ab. Auch der Gig sagt es (**Der Kunde hat eine frühere Version angenommen**, mit **Angebot öffnen**), und die Mitteilung nennt die Teile, die nicht gleich sind. PDF und Vertrag enthalten, was der Kunde angenommen hat." },
@@ -511,6 +513,7 @@ const business: AreaText = {
         ] },
         { type: "p", text: "Das erste Senden gibt dem Restbetrag eine Nummer aus der eigenen Serie deiner Band, und sobald er bezahlt ist, ist dasselbe Dokument die Quittung: siehe [[invoice-and-receipt]]." },
         { type: "p", text: "Wenn das Geld da ist, tippe auf **Als bezahlt markieren**: Der Gig gilt als bezahlt (Auszahlungen, Show-Bereitschaft und Statistiken folgen) und die Kundenseite bedankt sich. **Rückgängig** öffnet ihn wieder." },
+        { type: "p", text: "Hat der Kunde weniger bezahlt, oder hat sich der Preis geändert, nachdem du den Gig als bezahlt markiert hast? Das Fenster sagt dann **Noch offen** mit der Differenz, und **Rest als bezahlt markieren** schließt sie ab, wenn sie da ist. Kann die App die Differenz nicht kennen, sagt sie **Noch zu klären**: Tippe auf **Sag, wie viel bezahlt wurde**. Erhöhst du den Preis eines bezahlten Gigs, fragt die App sofort, ob der Rest noch offen ist: **Ja, noch offen** oder **Nein, alles ist bezahlt**." },
         { type: "note", tone: "tip", text: "Trage deinen **Stripe-Zahlungslink** auf der Seite **Band** ein: **Preise & Angebote**, dann **Branding & Zahlung**. BandWith nimmt nie Zahlungen an: Das Geld geht direkt vom Kunden an die Band." },
         { type: "roles", rows: [
           { role: "admin", text: "Sendet den Restbetrag und markiert ihn als bezahlt." },
@@ -885,7 +888,7 @@ const business: AreaText = {
             ["**Gespielt {year}** (Mitglieder)", "Deine eigenen Gagen für die Gigs der Band, die dieses Jahr gespielt wurden, bezahlt oder nicht. Tippe darauf, um **Mein Geld** zu öffnen."],
           ],
         },
-        { type: "p", text: "**Cashflow** sagt, was dieses Jahr mit dem Geld passiert ist: **Einnahmen {year}**, **Ausgaben {year}** und was **Übrig** ist. Darunter listet **Letzte Aktivität** die von Hand eingetragenen Einnahmen und Ausgaben. Zum Öffnen tippe auf Start auf **Gebucht {year}**, dann auf **Cashflow öffnen**. Tippe auf **+** (**Buchung hinzufügen**), um einen Eintrag hinzuzufügen, siehe [[add-a-transaction]]." },
+        { type: "p", text: "**Cashflow** sagt, was dieses Jahr mit dem Geld passiert ist: **Einnahmen {year}**, **Ausgaben {year}** und was **Übrig** ist. Darunter listet **Letzte Aktivität** die von Hand eingetragenen Einnahmen und Ausgaben. Zum Öffnen tippe auf Start auf **Gebucht {year}**, dann auf **Cashflow öffnen**; auf einem Handy öffne **Weitere Werkzeuge** und tippe auf **Cashflow**. Tippe auf **+** (**Buchung hinzufügen**), um einen Eintrag hinzuzufügen, siehe [[add-a-transaction]]." },
         { type: "list", title: "Was Einnahmen und Ausgaben zählen", items: [
           "Was bei den Gigs steht, ist schon dabei: Kundenzahlungen und was du an Musiker gesendet hast. Du trägst es nicht noch einmal ein.",
           "Es zählt der Tag, an dem das Geld geflossen ist, nicht das Datum des Gigs.",
@@ -910,7 +913,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe auf Start auf **Gebucht {year}**, dann auf **Cashflow öffnen**.",
+            "Tippe auf Start auf **Gebucht {year}**, dann auf **Cashflow öffnen**. Auf einem Handy tippe unter **Weitere Werkzeuge** auf **Cashflow**.",
             "Tippe oben rechts auf **+** (**Buchung hinzufügen**).",
             "Wähle **Einnahme** oder **Ausgabe**.",
             "Gib eine **Beschreibung** (zum Beispiel „Jazz Night @ Blue Note“), den **Betrag** und das **Datum** ein.",
@@ -1021,8 +1024,8 @@ const business: AreaText = {
           type: "steps",
           title: "Öffnen",
           items: [
-            "Tippe auf Start auf **Demnächst** oder **Gespielt {year}**.",
-            "Oder tippe auf der Seite **Band** unter **Nur du** auf **Mein Geld**.",
+            "Mitglieder tippen auf Start auf **Demnächst** oder **Gespielt {year}**.",
+            "Oder tippe auf der Seite **Band** unter **Nur du** auf **Mein Geld**: So kommen auch Admins hin.",
             "Oder tippe unter **Du bist dran** bei **Dir stehen {amount} zu** auf **Öffnen**: Mein Geld öffnet sich bei diesem Gig.",
           ],
         },
@@ -1030,10 +1033,10 @@ const business: AreaText = {
           type: "list",
           title: "Was du siehst",
           items: [
-            "**Dir steht zu**, ganz oben: was die Band dir noch schuldet.",
+            "**Dir steht zu**, ganz oben: was die Band dir noch schuldet. Spielst du in mehreren, zählt **Alle Bands** ganz oben sie zusammen und sagt, wie viel dir jede schuldet.",
             "Jeden Gig mit Datum und deiner Gage. Eine Zahlung, die der Admin festgehalten hat, sagt, wer sie geschickt hat, wie und wann, zum Beispiel Gesendet von Mike · Zelle · 14. Nov., mit der Notiz des Admins und einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist, und die Zeile wechselt zu Erhalten. Nichts angekommen? Tippe auf **Nicht erhalten**: Die Admins der Band bekommen eine Mitteilung. **Erhalten** aus Versehen angetippt? Die Meldung danach hat **Rückgängig**.",
             "Unter dem Jahr: **Aus gespielten Gigs**, die Summe deiner Gagen für die Gigs, die schon gespielt sind; **Erhalten**; **Gesendet, noch nicht erhalten**, solange eine Zahlung auf deine Bestätigung wartet; und **Demnächst**, die Gigs, die noch kommen.",
-            "Unter den Zahlen hat **Jahr** einen Chip für jedes Jahr: dieses, das letzte und die anderen, in denen du gespielt hast. Daneben steht **Anderer Zeitraum** für andere Daten.",
+            "Unter den Zahlen hat **Jahr** einen Chip für jedes Jahr: dieses, das letzte und die anderen, in denen du gespielt hast. Daneben steht **Anderer Zeitraum** für andere Daten: Bei **Alle Bands** fehlt er, wähle zuerst eine Band.",
             "**So werde ich bezahlt**: die Methode und die Kennung, die die Admins sehen, wenn sie dich bezahlen. Tippe auf **Hinzufügen** (oder **Ändern**), um sie festzulegen.",
           ],
         },
@@ -1042,7 +1045,7 @@ const business: AreaText = {
           title: "Deine Abrechnung herunterladen",
           items: [
             "Tippe auf **Abrechnung herunterladen** (**Abrechnung teilen** in den Apps für Handy und Tablet) für das angezeigte Jahr.",
-            "Für andere Daten tippe neben den Jahren auf **Anderer Zeitraum**, wähle **Individuell**, lege **Von** und **Bis** fest und tippe auf **PDF herunterladen**.",
+            "Für andere Daten tippe neben den Jahren auf **Anderer Zeitraum**, wähle **Individuell**, lege **Von** und **Bis** fest und tippe auf **PDF herunterladen** (**PDF teilen** in den Apps für Handy und Tablet).",
             "Sichere oder verschicke das PDF wie gewohnt.",
           ],
         },
@@ -1118,7 +1121,7 @@ const business: AreaText = {
             ["**Offen**", "Gebucht minus eingenommen."],
             ["**Musiker**", "Die Gagen aller Musiker dieser Gigs, die nicht abgesagt haben."],
             ["**Ausgaben**", "Die Ausgaben der Gigs plus die übrigen Ausgaben der Band. Die Zeile unter den Kacheln trennt beides."],
-            ["**Erwarteter Gewinn**", "Gebucht minus Musiker minus Ausgaben: was der Band bleibt, wenn alle bezahlt haben und bezahlt wurden. Ein Gig noch ohne Gage steht extra in einer Zeile unter den Zahlen: Seine Kosten zählen, seine Gage nicht."],
+            ["**Erwarteter Gewinn**", "Gebucht, plus was die Band von abgesagten Gigs behalten oder über den Preis hinaus bekommen hat, minus Musiker, minus Ausgaben: was der Band bleibt, wenn alle bezahlt haben und bezahlt wurden. Ein Gig noch ohne Gage steht extra in einer Zeile unter den Zahlen: Seine Kosten zählen, seine Gage nicht."],
           ],
         },
         {
@@ -1127,7 +1130,7 @@ const business: AreaText = {
           items: [
             "**Einnahmen und Ausgaben** ist ein Diagramm der letzten sechs Monate: Kundenzahlungen und andere Einnahmen rein, Musiker und Ausgaben raus.",
             "Jeder Betrag steht an dem Tag, an dem er erfasst wurde, nicht am Datum des Gigs. Ein Gig im Dezember, der im Januar bezahlt wird, zählt im Januar.",
-            "Eine Anzahlung, die du von einem später abgesagten Gig behalten hast, zählt weiter, am Tag, an dem sie kam. Hast du sie zurückgegeben, öffne das Angebot, tippe neben **Anzahlung** auf **Ändern** und dann auf **Als nicht erhalten markieren**: Sie zählt nicht mehr.",
+            "Hatte der Kunde für einen später abgesagten Gig schon etwas bezahlt? Der Gig fragt **Wie viel habt ihr behalten?** Tippe auf **Sag, wie viel** und wähle **Alles**, **Die Hälfte**, **Ein Viertel**, **Nichts** oder **Ein anderer Betrag**. **Ändern** korrigiert es später. Bis du antwortest, zählt alles.",
             "Unter dem Diagramm: **Einnahmen** und **Ausgaben** des Jahres und was **Übrig** ist. Es sind dieselben Zahlen wie im Cashflow ([[money-on-home]]).",
             "Zahlungen, die erfasst wurden, bevor Zahlungstage gespeichert wurden, stehen am Datum des Gigs, und die Karte sagt das.",
             "Tippe auf einen Monat, um ihn im Kalender zu öffnen.",

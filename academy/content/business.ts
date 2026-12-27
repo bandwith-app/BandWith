@@ -389,6 +389,7 @@ const business: AreaModule = {
             ['Validity date passed', '"This quote expired on {date}." Accept and decline disappear; they can write to you.'],
             ['Link replaced or turned off', '"This link doesn\'t work." and a hint to ask the band for a new one.'],
             ['The quote’s date was given to another gig', '"This date is no longer available." Accept and decline disappear.'],
+            ['The gig’s date or time changed, and the quote doesn’t have it yet', '"This quote can’t be accepted right now." Nothing is recorded, and the band is told that the client wants to accept.'],
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The page shows only the summary you published, the band name and the conversation. Never the musicians, their fees or your internal notes.' },
@@ -429,6 +430,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'Admins get a push and an in-app notification when the client opens the quote the first time, accepts, declines or writes. An acceptance also gets a card of its own the next time an admin opens the app, with the amount and **Open the quote** ([[notifications-inbox]]).' },
+        { type: 'p', text: 'A notification says that the client wants to accept? They tried, but the gig’s date or time is no longer the one on the quote. It opens the quote: tap **Use the gig’s date** (or **Use the gig’s time**), then **Send the update**, and they can accept.' },
         { type: 'note', tone: 'warning', text: '**New link** and **Turn off link** ask first, because the client\'s current link stops working right away.' },
         { type: 'p', text: 'A quote never sent shows **Send to client** here instead. So does a sent quote you give to another client (an email or phone replaced or removed, or a new name with a new contact): the old link stops working, and the new client sees only their own conversation once you send it. An accepted quote keeps its client, because the acceptance, the deposit and the balance are theirs: you can still correct their details (a typo in the name, the phone written with its country code, a typo in the email until you ask for the balance), but to send it to someone else, use **Options** › **Make a copy**.' },
         { type: 'p', text: 'If the client accepted an earlier version, the quote says what is not the same, for example “Accepted: $6,000. Your quote says $6,200.” **Keep what the client accepted** puts the quote back to it. **Ask the client about the change** opens a reply with the question already written: read it, then send it. The gig says it too (**The client accepted an earlier version**, with **Open the quote**), and the notification names the parts that are not the same. The PDF and the contract carry what the client accepted.' },
@@ -519,6 +521,7 @@ const business: AreaModule = {
         ] },
         { type: 'p', text: 'The first send gives the balance an invoice number from your band’s own series, and once it is paid the same document is the receipt: see [[invoice-and-receipt]].' },
         { type: 'p', text: 'When the money arrives, tap **Mark as paid**: the gig is marked paid (payouts, show readiness and analytics follow) and the client page says thank you. **Undo** opens it again.' },
+        { type: 'p', text: 'Did the client pay less, or did the price change after you marked the gig paid? The sheet then says **Still to collect** with the difference, and **Mark the rest as paid** closes it when it arrives. When the app can’t know the difference it says **Not settled**: tap **Say how much was paid**. When you raise the price of a paid gig, the app asks at once if the rest is still to collect: **Yes, still to collect** or **No, it’s all paid**.' },
         { type: 'note', tone: 'tip', text: 'Add your **Stripe payment link** on the **Band** page: **Prices & quotes**, then **Branding & payment**. BandWith never takes payments: the money goes straight from the client to the band.' },
         { type: 'roles', rows: [
           { role: 'admin', text: 'Sends the balance and marks it paid.' },
@@ -893,7 +896,7 @@ const business: AreaModule = {
             ['**Played {year}** (members)', 'Your own fees for the band’s gigs played this year, paid or not. Tap it to open **My money**.'],
           ],
         },
-        { type: "p", text: "**Money flow** says what happened to the money this year: **Money in {year}**, **Money out {year}** and what is **Left**. Under them, **Recent activity** lists the income and expenses typed by hand. To open it, tap **Booked {year}** on Home, then **Open Money flow**. Tap **+** (**Add transaction**) to add an entry, see [[add-a-transaction]]." },
+        { type: "p", text: "**Money flow** says what happened to the money this year: **Money in {year}**, **Money out {year}** and what is **Left**. Under them, **Recent activity** lists the income and expenses typed by hand. To open it, tap **Booked {year}** on Home, then **Open Money flow**; on a phone, open **More tools** and tap **Money flow**. Tap **+** (**Add transaction**) to add an entry, see [[add-a-transaction]]." },
         { type: "list", title: "What Money in and Money out count", items: [
           "What is on the gigs is already in: client payments, and what you sent to musicians. You don’t type it again.",
           "Everything goes by the day the money moved, not by the gig’s date.",
@@ -918,7 +921,7 @@ const business: AreaModule = {
         {
           type: 'steps',
           items: [
-            'On Home, tap **Booked {year}**, then **Open Money flow**.',
+            'On Home, tap **Booked {year}**, then **Open Money flow**. On a phone, tap **Money flow** under **More tools**.',
             'Tap **+** (**Add transaction**) at the top right.',
             'Pick **Income** or **Expense**.',
             'Type a **Description** (for example "Jazz Night @ Blue Note"), the **Amount** and the **Date**.',
@@ -1029,8 +1032,8 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Open it',
           items: [
-            'On Home, tap **Coming up** or **Played {year}**.',
-            'Or, on the **Band** page, tap **My money** under **Only you**.',
+            'On Home, members tap **Coming up** or **Played {year}**.',
+            'Or, on the **Band** page, tap **My money** under **Only you**: that is the way for admins too.',
             "Or, under **Your turn**, tap **Open** on **You're owed {amount}**: My money opens on that gig.",
           ],
         },
@@ -1038,10 +1041,10 @@ const business: AreaModule = {
           type: 'list',
           title: 'What you see',
           items: [
-            '**Owed to you**, first: what the band still owes you.',
+            '**Owed to you**, first: what the band still owes you. In several bands, **All bands** at the top adds them up and says how much each one owes.',
             'Each gig with its date and your fee. A payment the admin recorded says who sent it, how and when, such as Sent by Mike · Zelle · Nov 14, with the note the admin wrote and a **Received** button: tap it when the money has arrived, and the line turns to Received. Nothing arrived? Tap **I haven’t received this**: the band’s admins get a notification. Tapped **Received** by mistake? The message that follows has **Undo**.',
             'Under the year: **From gigs played**, the total of your fees for the gigs already played; **Received**; **Sent, not received yet**, while a payment waits for your confirmation; and **Coming up**, the gigs still to come.',
-            'Under the figures, **Year** has a chip for each year: this one, last year and any other you played in. **Another period**, beside them, is for other dates.',
+            'Under the figures, **Year** has a chip for each year: this one, last year and any other you played in. **Another period**, beside them, is for other dates: in **All bands** it is not there, pick one band first.',
             '**How I get paid**: the method and the handle the admins see when they pay you. Tap **Add** (or **Change**) to set it.',
           ],
         },
@@ -1050,7 +1053,7 @@ const business: AreaModule = {
           title: 'Download your statement',
           items: [
             'Tap **Download statement** (**Share statement** in the phone and tablet apps) for the year on screen.',
-            'For other dates, tap **Another period** beside the years, pick **Custom**, set **From** and **To**, then tap **Download PDF**.',
+            'For other dates, tap **Another period** beside the years, pick **Custom**, set **From** and **To**, then tap **Download PDF** (**Share PDF** in the phone and tablet apps).',
             'Save or send the PDF the usual way.',
           ],
         },
@@ -1126,7 +1129,7 @@ const business: AreaModule = {
             ['**To collect**', 'Booked minus collected.'],
             ['**Musicians**', 'The fees of every musician on those gigs who has not declined.'],
             ['**Expenses**', 'The gigs’ expenses plus the band’s other expenses. The line under the tiles splits the two.'],
-            ['**Expected profit**', 'Booked minus musicians minus expenses: what stays with the band once everyone has paid and been paid. A gig with no fee yet is told apart, in a line under the numbers: its costs are counted, its fee isn’t.'],
+            ['**Expected profit**', 'Booked, plus what the band kept from canceled gigs or was paid over the price, minus musicians, minus expenses: what stays with the band once everyone has paid and been paid. A gig with no fee yet is told apart, in a line under the numbers: its costs are counted, its fee isn’t.'],
           ],
         },
         {
@@ -1135,7 +1138,7 @@ const business: AreaModule = {
           items: [
             '**Money in and out** is a chart of the last six months: client payments and other income in, musicians and expenses out.',
             'Each amount sits on the day it was recorded, not on the gig’s date. A December gig paid in January counts in January.',
-            'A deposit you kept from a gig canceled later stays in, on the day it came in. If you gave it back, open the quote, tap **Change** next to **Deposit**, then **Mark as not received**: it comes out.',
+            'Had the client paid something for a gig canceled later? The gig asks **How much did you keep?** Tap **Say how much** and pick **All of it**, **Half of it**, **A quarter of it**, **None of it** or **Another amount**. **Change** corrects it later. Until you answer, all of it counts.',
             'Under the chart: the year’s **Money in**, **Money out** and what is **Left**. They are the same numbers as in Money flow ([[money-on-home]]).',
             'Payments recorded before payment days were kept sit on the gig’s date, and the card says so.',
             'Tap a month to open it in the calendar.',
