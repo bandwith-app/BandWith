@@ -20,6 +20,7 @@ import { Card } from '@/app/components/bw/Screen';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { quoteStateText, quoteTurn, signalsOf } from '@/lib/quoteTurn';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { PillButton } from '@/app/components/bw/Form';
 import { NamedLabel } from '@/app/components/bw/NamedLabel';
 import { cn } from '@/app/components/ui/utils';
@@ -45,7 +46,7 @@ import {
 } from '@/lib/services/quoteLinks';
 import { quoteUpdateRecord, updateQuote } from '@/lib/services/quotes';
 import { acceptedDifferences, canKeep, keepAccepted } from '@/lib/services/acceptedVersion';
-import { askAboutChange, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
+import { acceptedWords, askAboutChange, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
 import { samePlace } from '@/lib/services/acceptedQuote';
 import { updateEvent } from '@/lib/services/events';
 import { useAlive } from '@/lib/useAlive';
@@ -56,7 +57,7 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { isTbdVenue } from '@/lib/venueTbd';
 import { isQuoteExpired } from '@/lib/quoteExpiry';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
-import { formatQuoteMoney, quoteDepositPercent } from '@/lib/services/quoteMath';
+import { formatQuoteMoney, quoteDepositMoney, quoteDepositPercent } from '@/lib/services/quoteMath';
 import { currencySymbol } from '@/lib/currency';
 import { paidGigOf } from '@/lib/paidAmount';
 import { clientPaidOf, isSettled, paidWords } from '@/app/components/money/clientPaid';
@@ -123,6 +124,8 @@ interface PageAct {
   icon: React.ReactNode;
   onClick: () => void;
   loading?: boolean;
+  /** As a BottomAction: its one or two words, what they are about, the whole sentence. */
+  big?: { words: string; about?: string; spoken: string };
 }
 
 /** How far the client's page is, and the quote as it was read. A draft, or one settled in the app, follows nothing. */
@@ -523,6 +526,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     const gigDay = String(gig?.event_date || quote.eventDate || '').slice(0, 10);
     const gigPlayed = !onOpenGig || !gig || (!!gigDay && gigDay <= todayLocal());
     const depositDue = !!onDeposit && depositAsked && !depositDone && gigState !== 'cancelled';
+    // As the sheet it opens: the gig's own amount, else the quote's.
+    const depositSum = Number(gig?.deposit_amount) > 0 ? Number(gig?.deposit_amount) : quoteDepositMoney(quote);
+    const depositMoney = depositSum > 0 ? formatQuoteMoney(depositSum, currencySymbol((quote.currency || gig?.currency || 'EUR').toUpperCase()), intlLocale()) : '';
     // The gig first, as in the list (quoteTurn): without it the musicians know nothing.
     const gigFirst = !!onCreateGig && (gigState === 'none' || (gigState === 'pending' && !gigFailed));
     const rows: { key: string; label: string; value: string; done: boolean; warn?: boolean; action?: { label: string; onClick: () => void; loading?: boolean } }[] = [];
@@ -575,7 +581,13 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       gigFirst && onCreateGig
         ? { label: gigState === 'none' ? t('Create gig from quote') : t('Confirm & open gig'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
         : depositDue && onDeposit
-          ? { label: t('Mark deposit received'), icon: <Receipt className="w-4 h-4" />, onClick: onDeposit, loading: false }
+          ? {
+              label: t('Mark deposit received'),
+              icon: <Receipt className="w-4 h-4" />,
+              onClick: onDeposit,
+              loading: false,
+              big: { words: t('Mark received'), about: depositMoney ? t('Deposit {amount}', { amount: depositMoney }) : t('Deposit'), spoken: t('Mark deposit received') },
+            }
           : // More came in than the price is now: said before any balance is asked.
             onBalance && linkKnown && paid?.gap?.unsettled
             ? { label: t('Open balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
@@ -824,7 +836,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   /** The page's main button: in the bar at the bottom of the quote, or here when it has none (a test, an embed). */
   const mainButton = (act: PageAct | null) => {
     if (!act) return null;
-    const button = (
+    const button = act.big ? (
+      <BottomAction {...act.big} loading={act.loading} icon={act.icon} onClick={act.onClick} data-testid="quote-main-action" />
+    ) : (
       <PillButton size="lg" loading={act.loading} disabled={act.loading} icon={act.icon} onClick={act.onClick} data-testid="quote-main-action">
         {act.label}
       </PillButton>
@@ -952,7 +966,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   // the client is asked about the change in the conversation, since their yes can't be taken back here.
   const acceptedVersion = { snapshot: link.accepted_snapshot, lang: link.lang };
   const keepable = acceptedOther.length > 0 && canKeep(quote, acceptedVersion, acceptedOther);
-  const keepAct: PageAct = { label: t('Keep what the client accepted'), icon: <Check className="w-4 h-4" />, onClick: () => void keepTheirs(), loading: keeping || movingGig };
+  const keepAct: PageAct = { label: t('Keep what the client accepted'), icon: <Check className="w-4 h-4" />, onClick: () => void keepTheirs(), loading: keeping || movingGig, big: { words: t('Keep it'), about: acceptedWords(acceptedOther, t), spoken: t('Keep what the client accepted') } };
   const steps = status === 'accepted' ? nextSteps({ settle: keepable ? keepAct : null }) : null;
   const keepInBar = steps?.act === keepAct;
 
@@ -963,7 +977,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       : status === 'declined'
         ? onCopy ? { label: t('Make a copy'), icon: <Copy className="w-4 h-4" />, onClick: onCopy } : null
         : asking
-          ? { label: toClient((name) => t('Reply to {name}', { name }), t('Reply to the client')), icon: <MessageSquare className="w-4 h-4" />, onClick: openReply }
+          ? { label: toClient((name) => t('Reply to {name}', { name }), t('Reply to the client')), icon: <MessageSquare className="w-4 h-4" />, onClick: openReply, big: { words: t('Reply'), spoken: clientName ? t('Reply to {name}', { name: clientName }) : t('Reply to the client') } }
           : expired
             ? onRenew ? { label: t('Send with a new date'), icon: <Send className="w-4 h-4" />, onClick: onRenew } : null
             : turn.state === 'gig_apart'

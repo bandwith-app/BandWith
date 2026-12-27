@@ -44,13 +44,13 @@
 }
 /* Whole pixels down the page, or words side by side are drawn on two baselines. */
 .bw-song-reading [data-song-body] :is(.bw-label-xs, .bw-label-sm) {
-  line-height: 13px;
+  line-height: 15px;
 }
 .bw-song-reading [data-song-body] .bw-label-md {
-  line-height: 14px;
+  line-height: 16px;
 }
 .bw-song-reading [data-song-body] .bw-body-sm {
-  line-height: 20px;
+  line-height: 21px;
 }
 .bw-song-reading [data-song-body] .bw-body-md {
   line-height: 23px;

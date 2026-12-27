@@ -10,6 +10,7 @@ export { PillButton, BackButton, Kicker, PillField, OrDivider, FormError, AuthSc
 export { HeaderAction, IconButton, NavBackButton, Tag, ScreenHeader, SearchField, Card, ListRow, BwSheet, type TagStyle, type IconButtonStyle } from './Screen';
 export { ContextLine, SectionBack, type ContextTone } from './Screen';
 export { ActionSheet, OptionsSheet, OptionsButton, FormSheet, ConfirmSheet, FullScreenSheet, useConfirm, type SheetAction } from './Sheets';
+export { BottomAction, type BottomActionProps } from './BottomAction';
 export { WizardHeader, WizardFooter } from './Wizard';
 export { QuickAddField, DetailsRow } from './QuickAdd';
 export { SegmentedTabs, type SegmentedTab } from './SegmentedTabs';

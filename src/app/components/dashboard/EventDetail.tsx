@@ -48,7 +48,7 @@ import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
-import { DotText } from '@/app/components/bw';
+import { BottomAction, DotText } from '@/app/components/bw';
 import { IconButton, NavBackButton, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved';
@@ -2731,6 +2731,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     },
   );
   if (notForMe) return null;
+  const stillOpen = readiness.items.filter((i) => !i.done);
+  const openNames = stillOpen.map((i) => primaryItemName(i.key, t)).join(', ');
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
@@ -2770,8 +2772,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         : {
             // The list of what is open, each with its way there (or Skip): it opens on a phone, and is on the page
             // on a tablet or a computer. The second line says what is in it.
-            title: t('See what’s open'),
-            sub: readiness.items.filter((i) => !i.done).map((i) => primaryItemName(i.key, t)).join(', '),
+            title: t('See list'),
+            sub: stillOpen.length === 1 ? t('1 to do: {what}', { what: openNames }) : t('{count} to do: {what}', { count: stillOpen.length, what: openNames }),
           };
   const primarySubId = `ed-primary-sub-${event.id}`;
   const answerByDate = dayBefore(event.date);
@@ -4138,6 +4140,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
         >
           <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
+            {primary.kind === 'complete' ? (
+              <BottomAction
+                words={primaryText.title}
+                about={primaryText.sub}
+                spoken={t('See what’s open')}
+                icon={<ListChecks className="w-5 h-5" />}
+                onClick={() => {
+                  haptic.tap();
+                  // The list is in the overview.
+                  if (!inOverview) setGigTab('overview');
+                  setOpenListAsked((n) => n + 1);
+                }}
+              />
+            ) : (
             <button
               type="button"
               onClick={() => {
@@ -4161,11 +4177,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     setGigTab('overview');
                     requestAnimationFrame(() => goBelow('todos'));
                   }
-                } else {
-                  haptic.tap();
-                  // The list is in the overview.
-                  if (!inOverview) setGigTab('overview');
-                  setOpenListAsked((n) => n + 1);
                 }
               }}
               // Named by its first line ("Open Live", as the header icon was): the
@@ -4192,6 +4203,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 )}
               </span>
             </button>
+            )}
           </div>
         </section>
       )}
@@ -4315,8 +4327,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </div>
                     <div className="flex flex-col gap-1.5">
                       {heroPlace}
-                      <div data-place-row className="flex items-end justify-between gap-3">
-                        <div className="flex-1 min-w-0">{heroPlaceDo}</div>
+                      <div data-place-row className="flex flex-wrap items-end justify-between gap-x-1.5 gap-y-3">
+                        {/* No narrower than its pill: the weather goes under it, never over it. */}
+                        <div className="flex-1 min-w-min">{heroPlaceDo}</div>
                         <div className="shrink-0">{heroAside}</div>
                       </div>
                     </div>
@@ -4354,8 +4367,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </div>
 
               {/* Venue + date·time | weather */}
-              <div data-place-row className="flex items-end justify-between gap-3">
-                <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
+              <div data-place-row className="flex flex-wrap items-end justify-between gap-x-1.5 gap-y-3">
+                <div className="flex-1 min-w-min flex flex-col items-start gap-1.5">
                   {heroPlace}
                   {heroPlaceDo}
                   <span className="mt-1.5">{heroWhen}</span>
@@ -4392,8 +4405,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           {/* ═══ CONTENT SHEET ═══ */}
           {/* A short page (a personal gig, 111) still reaches the bottom of the screen. */}
           <div className={cn('bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background', !tabletop && (showAnswerBar || (primary && primaryText)) && 'pb-6')}>
-            {/* With large text the question is the first thing under the date, its two answers alone at the bottom. */}
-            {showAnswerBar && <AboveButtonSlot className={cn('mx-auto w-full px-4 pt-5', tab ? 'max-w-[1120px]' : 'max-w-[640px]')} />}
+            {/* With large text the question (or what the next step is about) is the first thing under the date, its buttons alone at the bottom. */}
+            {(showAnswerBar || (primary && primaryText)) && <AboveButtonSlot className={cn('mx-auto w-full px-4 pt-5', tab ? 'max-w-[1120px]' : 'max-w-[640px]')} />}
             <div
               className={cn(
                 // Grows on a short page: the bar under it is at the bottom of the window, not in the middle.

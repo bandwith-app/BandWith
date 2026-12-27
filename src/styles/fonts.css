@@ -39,9 +39,9 @@ html, body {
     line-height: 1.2;
     text-transform: uppercase;
   }
-  .bw-label-xs { font-size: 10px; letter-spacing: 0.02em; }
-  .bw-label-sm { font-size: 11px; letter-spacing: 0.02em; }
-  .bw-label-md { font-size: 12px; letter-spacing: 0.02em; }
+  .bw-label-xs { font-size: 12px; letter-spacing: 0.02em; }
+  .bw-label-sm { font-size: 12.5px; letter-spacing: 0.02em; }
+  .bw-label-md { font-size: 13px; letter-spacing: 0.02em; }
 
   .bw-num {
     font-family: var(--font-mono);
@@ -72,12 +72,17 @@ html, body {
   .bw-value-lg { font-size: 32px; line-height: 0.95; letter-spacing: -0.03em; }
   .bw-value-md { font-size: 24px; line-height: 1; letter-spacing: -0.02em; }
 
-  /* Figma Body/LG 18 medium · Body/MD 16 · Body/SM 14 */
+  /* Figma Body/LG 18 medium · Body/MD 16; Body/SM (the explanations) 15 medium, to be read without effort */
   .bw-body-lg { font-size: 18px; font-weight: 500; line-height: 1.35; letter-spacing: -0.005em; }
   .bw-body-md { font-size: 16px; line-height: 1.45; letter-spacing: -0.003em; }
-  .bw-body-sm { font-size: 14px; line-height: 1.4; }
+  .bw-body-sm { font-size: 15px; font-weight: 500; line-height: 1.4; }
 
   /* Figma Button/MD 14 · Button/SM 12 */
   .bw-button-md { font-size: 14px; font-weight: 600; line-height: 1; text-transform: uppercase; }
   .bw-button-sm { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+}
+
+/* An explanation in the quiet gray: a darker one than a label's (7:1 on the page and its cards). */
+@layer utilities {
+  .bw-body-sm.text-muted-foreground { color: var(--explain-fg); }
 }

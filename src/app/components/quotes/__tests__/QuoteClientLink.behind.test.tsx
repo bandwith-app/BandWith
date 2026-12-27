@@ -125,7 +125,7 @@ describe('an old version accepted', () => {
     render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} onQuoteChanged={changed} />);
     expect((await screen.findByTestId('quote-differences')).textContent).toContain('Accepted: Old Mill. Your quote says Harbor Hall.');
     expect(screen.queryByRole('button', { name: /Move the gig/ })).toBeNull();
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep what the client accepted' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Keep what the client accepted$/ }));
     await waitFor(() => expect(changed).toHaveBeenCalled());
     expect(mocks.quote).toHaveBeenCalledWith(quote.id, expect.objectContaining({ venue_name: 'Old Mill', venue_address: null }));
     // The gig is where they accepted it: left alone.
@@ -171,8 +171,10 @@ describe('an old version accepted', () => {
     const g = gig('confirmed');
     mocks.gig.mockResolvedValue({ ...g, data: { ...g.data, event_date: '2099-01-16', deposit_paid: true } });
     render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} onDeposit={() => {}} onCreateGig={() => {}} onOpenGig={() => {}} />);
-    await waitFor(() => expect(screen.getByTestId('quote-main-action').textContent).toBe('Keep what the client accepted'));
-    expect(screen.getAllByRole('button', { name: 'Keep what the client accepted' })).toHaveLength(1);
+    await waitFor(() => expect(screen.getByTestId('quote-main-action').textContent).toBe('Keep it'));
+    // The place is over the button, and the whole sentence is its name.
+    expect(document.getElementById(screen.getByTestId('quote-main-action').getAttribute('aria-describedby')!)?.textContent).toBe('Accepted: Old Mill');
+    expect(screen.getAllByRole('button', { name: /Keep what the client accepted$/ })).toHaveLength(1);
     // The gig's row and the balance's.
     expect(screen.getAllByRole('button', { name: /^Open/ })).toHaveLength(2);
   });
@@ -183,7 +185,7 @@ describe('an old version accepted', () => {
     mocks.gig.mockResolvedValue({ ...g, data: { ...g.data, venue_name: 'Harbor Hall' } });
     const moved = vi.fn();
     render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} onGigMoved={moved} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep what the client accepted' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Keep what the client accepted$/ }));
     await waitFor(() => expect(moved).toHaveBeenCalledWith('g1'));
     expect(mocks.update).toHaveBeenCalledWith('g1', { venue_name: 'Old Mill', venue: 'Old Mill', venue_city: 'Beacon, NY', venue_address: null });
   });
