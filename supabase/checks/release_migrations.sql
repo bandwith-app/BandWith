@@ -653,6 +653,7 @@ marker(m, f, txt) AS (VALUES
   ('341', 'bw_event_notice_day', 'IF v_skip ? to_char(v_cur, ''YYYY-MM-DD'') THEN v_out := v_cur; ELSE v_last := v_cur; END IF;'),
   ('341', 'bw_trg_app_notice_next_night', 'IF v_day = v_first THEN RETURN NEW; END IF;'),
   ('341', 'bw_trg_notice_whose_event', 'NEW.data := NEW.data - k;'),
+  ('341', 'bw_trg_notice_whose_event', 'FROM public.rehearsal_polls p WHERE p.id = v_id AND NOT coalesce(public.bw_is_band_member(p.band_id), false)'),
   ('342', 'bw_quote_tell_apart', 'DO UPDATE SET state = excluded.state, told_at = now() WHERE t.state <> excluded.state;'),
   ('342', 'bw_quote_apart_text', '"de":"{name} möchte annehmen"'),
   ('342', 'bw_quote_save_current', 'IF FOUND AND v_at IS DISTINCT FROM p_read_at THEN'),
@@ -1691,6 +1692,7 @@ FROM (VALUES
           'functions bw_event_notice_day, bw_trg_app_notice_next_night and bw_trg_notice_whose_event (their triggers on notifications), not callable by users; a line or two in thirteen live bodies that write notices, and the day written as the app writes it in bw_i18n_short_date'),
   -- 342 (2.0): a client's yes refused because the gig has another date or time than its quote tells the band's admins, once.
   ('342', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'PERFORM public.bw_quote_tell_apart(v_link.quote_id); -- 342') > 0 AND strpos(src, 'PERFORM public.bw_quote_no_again(v_link.id, v_reason); -- 342') > 0)
+          AND (SELECT count(*) = 2 FROM body WHERE n IN ('bw_quote_balance_publish_checked', 'bw_quote_link_view') AND strpos(src, 'round(e.kept_amount, 2)') > 0)
           AND (SELECT count(*) = 2 FROM pg_trigger t WHERE t.tgname = 'bw_quote_apart_forget' AND t.tgrelid IN (to_regclass('public.events'), to_regclass('public.quotes')))
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_tell_apart(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_tell_apart(uuid)'), 'EXECUTE'), true)

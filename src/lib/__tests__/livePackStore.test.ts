@@ -168,7 +168,7 @@ import {
   occurrenceNotesFromPack,
   bandChartFromPacks,
 } from '../livePackStore';
-import { bandChartFile, isPackReady, unavailablePackFiles } from '../livePack';
+import { bandChartFile, isPackReady, unavailablePackFiles, type LivePack } from '../livePack';
 import { supabase } from '../supabase';
 import { packFilePath } from '../livePackFiles';
 import { readinessOf } from '../offline/nearbyReady';
@@ -1369,12 +1369,12 @@ describe('round 8 (review #273)', () => {
     await refreshPack({ userId: me, event: gig(), withFiles: true });
     expect(files.downloads).toBe(1);
     // Opened again a moment later: waits.
-    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    await refreshPack({ userId: me, event: gig(), withFiles: true, byItself: true });
     expect(files.downloads).toBe(1);
     expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(false);
     // Back online: tried at once.
     window.dispatchEvent(new Event('online'));
-    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    await refreshPack({ userId: me, event: gig(), withFiles: true, byItself: true });
     expect(files.downloads).toBe(2);
     // App open / resume (a refresh): tried at once, and this time it comes down.
     files.local = { path: PATH, directory: 'LIBRARY_NO_CLOUD' };
@@ -2872,3 +2872,49 @@ describe('round 8: real-use items', () => {
   });
 });
 
+
+describe('the gig’s setlist is swapped for another', () => {
+  const shared = { path: 'live-packs/u1/f1', directory: 'LIBRARY_NO_CLOUD' };
+  const note = { id: 'n1', song_id: 'song1', anchor: { kind: 'song' }, body: 'capo 2', updated_at: 't' };
+  const chart = 'sb://song-files/b1/chart/one.pdf';
+  const rows = (id: string, ...ids: string[]) => ids.map((s, i) => ({ ...row(`${id}-${i}`, s, s), song: { title: s, lyrics: 'la', updated_at: 't', ...(s === 'song1' ? { chart_url: chart } : {}) } }));
+  const at = packFilePath(me, bandChartFile('song1', chart));
+  const open = () => runLivePackPrefetch({ userId: me, bandIds: ['b1'], events: [], online: false });
+  const kept = async () => {
+    const p = await readPack(me, 'b1', 'e1');
+    return { setlist: p?.setlistId, note: p?.personal.song1?.notes[0]?.body, file: p?.personal.song1?.files[0]?.local?.path, chart: p?.bandCharts?.song1?.local?.path, other: p?.personal.song2, ready: isPackReady(p) };
+  };
+  beforeEach(async () => {
+    files.available = true;
+    writeChoice(me, { auto: true, events: [], wifiOnly: false });
+    answers.setlist_songs = (q) => ({ data: q.filters[0][2] === 's1' ? rows('a', 'song1', 'song2') : rows('b', 'song3', 'song1'), error: null });
+    answers.song_personal_notes = () => ({ data: [note, { ...note, id: 'n2', song_id: 'song2' }], error: null });
+    answers.song_personal_files = () => ({ data: [{ id: 'f1', song_id: 'song1', name: 'horns.pdf', kind: 'chart', ref: 'sb://personal-files/u1/f1' }], error: null });
+    files.local = shared;
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    // The band's chart lies at its own path (this double lands every file at one).
+    const p = (await getOfflineItem<LivePack>(packKey(me, 'b1', 'e1')))!;
+    p.bandCharts!.song1.local = { path: at, directory: 'LIBRARY_NO_CLOUD' };
+    await setOfflineItem(packKey(me, 'b1', 'e1'), p);
+    files.onDisk.add(at);
+    expect(await kept()).toMatchObject({ setlist: 's1', note: 'capo 2', file: shared.path, chart: at, ready: true });
+  });
+
+  it('the app closed right after its words are saved: my notes, files and charts of the songs in both are here', async () => {
+    // Closed while my notes are asked for: nothing of the rest is ever saved.
+    answers.song_personal_notes = () => new Promise(() => {}) as never;
+    void refreshPack({ userId: me, event: gig({ setlist_id: 's2' }), withFiles: true });
+    await vi.waitFor(async () => expect((await kept()).setlist).toBe('s2'));
+    resetLivePackMemory();
+    await open();
+    expect(await kept()).toEqual({ setlist: 's2', note: 'capo 2', file: shared.path, chart: at, other: undefined, ready: false });
+    expect([...files.onDisk].sort()).toEqual([shared.path, at].sort());
+  });
+  it('the signal goes after the songs are read: the same', async () => {
+    answers.song_personal_notes = () => ({ data: null, error: new Error('Failed to fetch') });
+    await refreshPack({ userId: me, event: gig({ setlist_id: 's2' }), withFiles: true });
+    resetLivePackMemory();
+    await open();
+    expect(await kept()).toMatchObject({ setlist: 's2', note: 'capo 2', file: shared.path, chart: at, ready: false });
+  });
+});

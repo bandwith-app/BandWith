@@ -1,6 +1,7 @@
 -- ============================================================================
 -- 342 · App 2.0: the client says yes and the page can't take it; a quote saved over a newer one; a first
--- night taken out; four functions closed to visitors (rights change: point 4); and a no said again and again.
+-- night taken out; four functions closed to visitors (rights change: point 4); a no said again and again; and a deposit
+-- an admin said was less.
 --
 -- 1. THE CLIENT WANTS TO ACCEPT
 --
@@ -52,9 +53,18 @@
 --     accepted link answers no more), and refused for the dates once per state (point 1). A question is new words
 --     each time: told each time, at most 20 an hour for a link (099, 183), as before. A question on a declined quote
 --     opens it again (099), so a no after it is told: it costs one of those 20.
+--   · A no an admin had recorded by hand told nobody: the first one the client gives with words on it is told, once.
+--   · A quote whose status was changed by hand since (talking again, accepted) keeps it: only a declined one is touched.
 --
--- Additive: no row changed. Rights: the four of point 4 taken away, one new function given to signed-in users. Idempotent. Needs 044, 185, 266, 285, 292, 293, 339 and 341.
--- Run 266 or 292 again: run 342 again.
+-- 6. A DEPOSIT AN ADMIN SAID WAS LESS
+-- Deposit $800 received, the price put to $500, "the client paid $500" (338's kept_amount), the price back to $900: the app
+-- asks $400, and 264's bw_quote_balance_publish_checked still counted the $800 and refused every send ("the quote
+-- changed"). It counts what the app counts now: the smaller of the two, while the gig isn't marked paid (it asks nothing
+-- of a paid one). The client's page says that deposit too (187's bw_quote_link_view), also once the gig is marked
+-- paid, but not on one called off, where kept_amount is what the band kept. One line in each.
+--
+-- Additive: no row changed. Rights: the four of point 4 taken away, one new function given to signed-in users. Idempotent. Needs 044, 185, 187, 264, 266, 285, 292, 293, 338, 339 and 341.
+-- Run 187, 264, 266 or 292 again: run 342 again.
 --
 -- To take it off:
 -- @undo
@@ -99,8 +109,10 @@ BEGIN
      OR to_regprocedure('public.bw_event_notice_day(date, boolean, jsonb, uuid)') IS NULL
      OR to_regprocedure('public.bw_accept_invitation(uuid, uuid)') IS NULL OR to_regprocedure('public.bw_decline_invitation(uuid)') IS NULL
      OR to_regprocedure('public.bw_my_pending_invitations()') IS NULL OR to_regprocedure('public.bw_trg_song_updated_by()') IS NULL
-     OR to_regprocedure('public.bw_sub_email_withdrawn(uuid)') IS NULL OR to_regprocedure('public.bw_trg_band_member_left_spots()') IS NULL THEN
-    RAISE EXCEPTION '342 needs 044, 185, 266, 285, 292, 293, 339 and 341';
+     OR to_regprocedure('public.bw_sub_email_withdrawn(uuid)') IS NULL OR to_regprocedure('public.bw_trg_band_member_left_spots()') IS NULL
+     OR to_regprocedure('public.bw_quote_link_view(text)') IS NULL OR to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb,jsonb)') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = 'public.events'::regclass AND a.attname = 'kept_amount' AND NOT a.attisdropped) THEN
+    RAISE EXCEPTION '342 needs 044, 185, 187, 264, 266, 285, 292, 293, 338, 339 and 341';
   END IF;
 END
 $guard$;
@@ -285,8 +297,8 @@ BEGIN
   SELECT * INTO l FROM public.quote_links x WHERE x.id = p_link;
   UPDATE public.quote_links x SET decline_reason = p_reason, updated_at = now() WHERE x.id = l.id;
   UPDATE public.quotes q
-     SET status = 'declined', responded_at = coalesce(q.responded_at, now()), response_type = 'declined', rejection_reason = p_reason, updated_at = now()
-   WHERE q.id = l.quote_id;
+     SET responded_at = coalesce(q.responded_at, now()), response_type = 'declined', rejection_reason = p_reason, updated_at = now()
+   WHERE q.id = l.quote_id AND lower(q.status::text) = 'declined';
   -- One line in the timeline: the client's own (an admin's record of the no stays as it was written).
   UPDATE public.quote_activity a SET body = p_reason
    WHERE a.id = (SELECT b.id FROM public.quote_activity b
@@ -295,6 +307,12 @@ BEGIN
                   ORDER BY b.created_at DESC LIMIT 1);
   IF NOT FOUND THEN
     INSERT INTO public.quote_activity (quote_id, band_id, kind, body, version) VALUES (l.quote_id, l.band_id, 'declined', p_reason, l.version);
+    -- The no on record was an admin's own: the client's is news, told as 266 tells one.
+    PERFORM public.bw_quote_notify(l.quote_id, 'quote_declined',
+      coalesce((SELECT q.client_name FROM public.quotes q WHERE q.id = l.quote_id), 'The client') || ' declined the quote',
+      coalesce(l.snapshot ->> 'title', 'Quote') || ' · "' || left(p_reason, 140) || '"',
+      jsonb_build_object('kind', 'declined', 'eventTitle', l.snapshot ->> 'title', 'ref', l.snapshot ->> 'ref', 'reason', left(p_reason, 140)));
+    RETURN;
   END IF;
   -- The notice of this no, in its reader's language: 099's own words, with the new reason.
   UPDATE public.notifications n
@@ -307,7 +325,7 @@ END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_quote_no_again(uuid, text) FROM PUBLIC, anon, authenticated;
 
--- ── 3 and 5: the lines in the live bodies ───────────────────────────────────
+-- ── 3, 5 and 6: the lines in the live bodies ───────────────────────────────────
 -- As they were and as they are: the migration and its undo read the same list.
 CREATE OR REPLACE FUNCTION public.bw_342_lines()
 RETURNS TABLE (fn text, was text, now text)
@@ -342,7 +360,15 @@ VALUES
    $n$public.bw_event_night_from(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, v_today) AS day, coalesce(e.event_date, e.date) AS first$n$),
   ('public.bw_trg_band_member_left_spots()',
    $w$FROM freed f WHERE f.kind <> 'rehearsal'$w$,
-   $n$FROM freed f WHERE f.kind <> 'rehearsal' AND (f.day IS NOT NULL OR f.first IS NULL)$n$)
+   $n$FROM freed f WHERE f.kind <> 'rehearsal' AND (f.day IS NOT NULL OR f.first IS NULL)$n$),
+  ('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb,jsonb)',
+   $w$                WHEN coalesce(v_e_dep, 0) > 0 THEN round(v_e_dep, 2) ELSE v_q_dep END;$w$,
+   $n$                WHEN coalesce(v_e_dep, 0) > 0 THEN round(v_e_dep, 2) ELSE v_q_dep END;
+  v_dep := least(v_dep, (SELECT round(e.kept_amount, 2) FROM public.events e WHERE e.id = v_gig)); -- 342: as an admin said$n$),
+  ('public.bw_quote_link_view(text)',
+   $w$    'deposit_paid_amount', CASE WHEN v_show_deposit THEN v_link.deposit_received_amount END,$w$,
+   $n$    'deposit_paid_amount', CASE WHEN v_show_deposit THEN least(v_link.deposit_received_amount, (SELECT round(e.kept_amount, 2) FROM public.events e
+      WHERE e.id = public.bw_quote_gig_id(v_link.quote_id) AND v_gig_status NOT IN ('cancelled', 'canceled'))) END, -- 342$n$)
 $l$;
 REVOKE ALL ON FUNCTION public.bw_342_lines() FROM PUBLIC, anon, authenticated;
 
@@ -355,7 +381,7 @@ BEGIN
     v_def := pg_get_functiondef(r.fn::regprocedure);
     CONTINUE WHEN strpos(v_def, r.now) > 0;
     IF (length(v_def) - length(replace(v_def, r.was, ''))) / length(r.was) <> 1 THEN
-      RAISE EXCEPTION '342: % is not as 266 or 292 left it', r.fn;
+      RAISE EXCEPTION '342: % is not as 187, 264, 266 or 292 left it', r.fn;
     END IF;
     EXECUTE replace(v_def, r.was, r.now);
   END LOOP;

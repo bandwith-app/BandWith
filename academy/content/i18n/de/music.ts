@@ -1732,7 +1732,7 @@ const music: AreaText = {
             "Eine Setlist ohne Songtexte und ohne Akkordcharts hat keinen Song, auf dem Live öffnen könnte: Live zeigt den Ablauf und die Setlist, mit **Vollbild** und X (**Live beenden**) oben rechts. **Vollbild beenden** oder Zurück verlässt das Vollbild.",
             "Ohne Setlist steht dort „Diesem Gig ist keine Setlist zugeordnet.“",
             "In den Apps für Handy und Tablet bleiben die Setlists deiner nächsten 7 Tage auf dem Gerät, sodass Live ohne Empfang funktioniert. Siehe [[live-mode-offline]].",
-            "Im Web wird nichts von selbst heruntergeladen, aber ein Gig, den du online geöffnet hast, bleibt gespeichert: Live öffnet sich ohne Empfang aus dieser Kopie.",
+            "Im Web wird nichts von selbst heruntergeladen, aber ein Gig, den du online geöffnet hast, bleibt gespeichert: Live öffnet sich ohne Empfang aus dieser Kopie. Noten über 5 MB warten, bis du auf der Seite des Gigs auf **Für offline laden** tippst.",
             "Ohne Internet und ohne Kopie auf dem Gerät steht dort „Offline: Die Setlist konnte nicht geladen werden.“ mit **Erneut versuchen**.",
           ],
         },
@@ -2177,7 +2177,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "Keine Bluetooth-Synchronisierung, und Admins sehen einen Browser nicht als bereit. Nichts wird von selbst heruntergeladen, aber ein Gig, den du online geöffnet hast, bleibt gespeichert: Live öffnet sich ohne Empfang aus dieser Kopie." },
+            { devices: ["web"], text: "Keine Bluetooth-Synchronisierung, und Admins sehen einen Browser nicht als bereit. Nichts wird von selbst heruntergeladen, aber ein Gig, den du online geöffnet hast, bleibt gespeichert: Live öffnet sich ohne Empfang aus dieser Kopie. Noten über 5 MB warten, bis du auf der Seite des Gigs auf **Für offline laden** tippst." },
           ],
         },
       ],
@@ -2255,7 +2255,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "Im Web öffnet sich die App auch ohne Empfang, auf einem Computer, auf dem du sie schon benutzt hast. Nichts wird von selbst heruntergeladen, aber ein Gig, den du online geöffnet hast, bleibt gespeichert, und Live öffnet sich aus dieser Kopie. Deine Dateien, Bluetooth-Sync und den automatischen Download gibt es nur in den Apps für Handy und Tablet: Nimm auf der Bühne diese." },
+            { devices: ["web"], text: "Im Web öffnet sich die App auch ohne Empfang, auf einem Computer, auf dem du sie schon benutzt hast. Nichts wird von selbst heruntergeladen, aber ein Gig, den du online geöffnet hast, bleibt gespeichert, und Live öffnet sich aus dieser Kopie. Noten über 5 MB warten, bis du auf der Seite des Gigs auf **Für offline laden** tippst. Deine Dateien, Bluetooth-Sync und den automatischen Download gibt es nur in den Apps für Handy und Tablet: Nimm auf der Bühne diese." },
           ],
         },
         { type: "shot", id: "live-pack-consent", caption: "Die Frage beim ersten Mal: Laden und automatisch lassen, Nur diesen Gig oder Nicht jetzt." },
@@ -2278,7 +2278,7 @@ const music: AreaText = {
             "Schalte **Automatischer Download** ein, um jede Setlist deiner nächsten 7 Tage mit ihren Dateien von selbst zu bekommen. Schalte es aus, um bei jedem Gig gefragt zu werden.",
             "Schalte **Nur über WLAN** ein, wenn alles, was von selbst lädt, auf WLAN warten soll: Setlists samt Dateien, Aufnahmen, Songs sowie die Dateien und Aufnahmen, die beim Öffnen eines Gigs geladen werden. Mobile Daten, ein persönlicher Hotspot und ein WLAN, das das Gerät als getaktet markiert, zählen nicht als WLAN. Öffnest du einen Gig über mobile Daten, werden Text, Akkorde und Notizen trotzdem gespeichert (wenige KB). Was du selbst anforderst, kommt immer. Im Browser wird keine Datei im Voraus geladen; kann er nicht erkennen, ob du im WLAN bist, fragt **Fehlendes laden** vorher.",
             "Um Platz zu schaffen, tippe auf **Alle löschen** und zur Bestätigung noch einmal auf **Alle löschen**. Die Setlists kommen zurück, wenn du den Gig mit Empfang öffnest. **Aufnahmen** zeigt das auf diesem Gerät gespeicherte Audio der Songs; **Aufnahmen löschen** entfernt es nur von hier.",
-            "**Deine nächsten 7 Tage** listet die anstehenden Gigs und Proben, jeweils mit dem, was auf diesem Gerät ist: zum Beispiel **Ohne Netz bereit**, **Songs noch nicht geladen** oder **Noch keine Setlist**. Tippe auf **Fehlendes laden**, um den Rest zu holen. Ist **Nur über WLAN** an und WLAN nicht sicher, zeigt die App die Größe und fragt: **Jetzt herunterladen** oder **Auf WLAN warten**.",
+            "**Deine nächsten 7 Tage** listet die anstehenden Gigs und Proben, jeweils mit dem, was auf diesem Gerät ist: zum Beispiel **Ohne Netz bereit**, **Songs noch nicht geladen** oder **Noch keine Setlist**. Tippe auf **Fehlendes laden**, um den Rest zu holen: Wie viel es ungefähr ist, steht unter der Schaltfläche. Ist **Nur über WLAN** an und WLAN nicht sicher, fragt die App vorher: **Jetzt herunterladen** oder **Auf WLAN warten**.",
           ],
         },
         {
@@ -2395,7 +2395,7 @@ const music: AreaText = {
             { devices: ["tablet"], text: "Im Hochformat zeigt ein Deck über dem Song einen Punkt pro Song der Setlist, den Akkord für jetzt und den nächsten in groß, wo die Band ist, die Teile mit Namen und den Einstieg des nächsten Songs. Der Songtext läuft in zwei Spalten, wenn der Bildschirm breit genug ist." },
             { devices: ["duoClosed"], text: "**Live öffnen** sitzt in der Leiste; am Gig-Tag ist es die Hauptaktion der Leiste. Live selbst blendet die Leiste aus." },
             { devices: ["duoLaptop"], text: "Bodenmonitor: Stell das Gerät wie einen Monitor auf den Bühnenboden. Der Song steht auf der aufrechten Hälfte. Die flache Hälfte zeigt den Akkord für jetzt und den nächsten, wo die Band ist, die Karte der Teile, den Einstieg des nächsten Songs und die Tasten. Pfeiltasten und Bild auf/ab blättern ebenfalls, sodass Bluetooth-Pageturner-Pedale funktionieren." },
-            { devices: ["web"], text: "Live-Sync über das Internet und das Taktlicht funktionieren. Keine Bluetooth-Synchronisierung, und nichts wird von selbst heruntergeladen: Ein Gig, den du online geöffnet hast, öffnet sich in Live trotzdem aus seiner Kopie. **Vollbild** blendet auch die Leisten des Browsers aus, wo der Browser es erlaubt." },
+            { devices: ["web"], text: "Live-Sync über das Internet und das Taktlicht funktionieren. Keine Bluetooth-Synchronisierung, und nichts wird von selbst heruntergeladen: Ein Gig, den du online geöffnet hast, öffnet sich in Live trotzdem aus seiner Kopie. Noten über 5 MB warten, bis du auf der Seite des Gigs auf **Für offline laden** tippst. **Vollbild** blendet auch die Leisten des Browsers aus, wo der Browser es erlaubt." },
           ],
         },
         { type: "p", text: "Eine Setlist ohne Songtexte und ohne Akkordcharts behält auf jedem Gerät ein einfacheres Layout: den Ablauf und die Setlist, mit **Vollbild** und **Vollbild beenden**. Zurück auf Android und Escape verlassen zuerst Live, nicht den Gig darunter." },
@@ -2434,7 +2434,7 @@ const music: AreaText = {
     },
     {
       q: "Funktioniert Live ohne Internet?",
-      a: "Ja. Die Apps für Handy und Tablet behalten die Songs und Setlists deiner Band, sodass Live sie auch ohne Empfang hat; sag einmal Ja zum Download, damit auch deine Notizen und Dateien der nächsten 7 Tage da sind. Das Handy des Leaders hält die Band per Bluetooth beim selben Song, mit Taktlicht und Einzählen. Im Web wird nichts von selbst heruntergeladen und es gibt keine Bluetooth-Synchronisierung, aber was du online geöffnet hast, öffnet sich in Live trotzdem.",
+      a: "Ja. Die Apps für Handy und Tablet behalten die Songs und Setlists deiner Band, sodass Live sie auch ohne Empfang hat; sag einmal Ja zum Download, damit auch deine Notizen und Dateien der nächsten 7 Tage da sind. Das Handy des Leaders hält die Band per Bluetooth beim selben Song, mit Taktlicht und Einzählen. Im Web wird nichts von selbst heruntergeladen und es gibt keine Bluetooth-Synchronisierung, aber was du online geöffnet hast, öffnet sich in Live trotzdem. Noten über 5 MB warten, bis du auf der Seite des Gigs auf **Für offline laden** tippst.",
     },
     {
       q: "Lädt mein Handy die Setlists, ohne zu fragen?",

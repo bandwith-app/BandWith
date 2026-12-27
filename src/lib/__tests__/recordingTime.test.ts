@@ -65,6 +65,12 @@ describe('in words', () => {
     expect(tempoLines([{ at: 0, bpm: 90 }, { at: 60_000, bpm: 70 }, { at: 62_000, bpm: 90 }]).map((l) => l.bpm)).toEqual([90]);
   });
 
+  it('a band that settles on its tempo in the first bars has no change; an intro of its own has one', () => {
+    expect(tempoLines([{ at: 100, bpm: 63 }, { at: 5_800, bpm: 60 }])).toMatchObject([{ at: 100, bpm: 60, from: 0, count: 2 }]);
+    expect(tempoLines([{ at: 100, bpm: 63 }, { at: 15_000, bpm: 60 }]).map((l) => l.bpm)).toEqual([63, 60]);
+    expect(tempoLines([{ at: 0, bpm: 60 }, { at: 8_000, bpm: 120 }]).map((l) => l.bpm)).toEqual([60, 120]);
+  });
+
   it('what is before bar 1 (the count) is left out', () => {
     expect(tempoLines([{ at: 0, bpm: 60 }, { at: 8_000, bpm: 120 }], 8_000)).toMatchObject([{ at: 8_000, bpm: 120 }]);
   });

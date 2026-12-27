@@ -7,8 +7,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { haptic } from '@/lib/haptics';
 import { localDecimal, useT } from '@/lib/i18n';
 import { estimatePackBytes, packSizeMb, type LiveSong } from '@/lib/livePack';
-import { refreshPack, resetFileRetries } from '@/lib/livePackStore';
-import { resetScoreTries } from '@/lib/pages/store';
+import { refreshPack } from '@/lib/livePackStore';
 import { useScoresToCome } from './useScoresToCome';
 import { chooseAutomatic, chooseNotNow, chooseThisEvent } from '@/lib/livePackConsent';
 import { placeOf } from '@/lib/bandTab';
@@ -22,9 +21,6 @@ export async function downloadPackNow(args: {
   occurrenceDate?: string;
   unknownTitle: string;
 }): Promise<boolean> {
-  // Asked by hand: a file that just failed is tried again at once.
-  resetFileRetries();
-  resetScoreTries();
   const p = await refreshPack({ ...args, withFiles: true }).catch(() => null);
   // Partial: a file or a part didn't come down. Not a success (the row says so).
   return !!p && !p.partial;

@@ -719,25 +719,53 @@
     overflow: visible;
     font-size: calc(28px / var(--bw-text-scale));
   }
-  /* What it says of the day stays by its button, as large as a label: at 320 px one week of days was left. */
+  /* What it says of the day stays by its button, as large as a label: at 320 px one week of days was left.
+     (!important here and below: the closed Duo has a size of its own for small text.) */
   .bw-large-text [data-picker-sheet] {
     max-height: 96dvh;
   }
-  .bw-large-text [data-picker-overline] {
+  /* "Pick a day" over "Date" says nothing more; over a time or a number that line is the only one that says what it is for. */
+  .bw-large-text [data-picker-sheet]:has([data-picker-foot]) [data-picker-overline] {
     display: none;
   }
   .bw-large-text [data-picker-foot] {
     gap: 8px;
   }
   .bw-large-text [data-picker-foot] > p {
-    font-size: min(14px, 22px / var(--bw-text-scale));
+    font-size: min(14px, 22px / var(--bw-text-scale)) !important;
     line-height: 1.25;
+  }
+
+  /* The time wheel: large already, and its rows 32 px apart. Twice as large the numbers lay on each other and passed the time picked. */
+  .bw-large-text .bw-picker [role="spinbutton"] > [data-offset] {
+    font-size: min(24px, 28px / var(--bw-text-scale)) !important;
+    line-height: 1;
   }
 
   /* What to check before a quote goes: over its two buttons, as large as a label, so the client's page shows above it. */
   .bw-large-text [role="dialog"] [data-testid="quote-travel-changed"] {
-    font-size: min(14px, 22px / var(--bw-text-scale));
+    font-size: min(14px, 22px / var(--bw-text-scale)) !important;
     line-height: 1.25;
+  }
+
+  /* ── The setlist from the website: what Undo removes was so tall that Undo itself was past the edge (320 px) ── */
+  .bw-large-text .bw-sheet:has([data-site-foot]) {
+    max-height: 96dvh;
+  }
+  .bw-large-text [data-site-foot] {
+    flex-flow: row wrap;
+  }
+  .bw-large-text [data-site-foot] > * {
+    flex: 1 0 100%;
+  }
+  .bw-large-text [data-site-foot] > p {
+    font-size: min(14px, 22px / var(--bw-text-scale)) !important;
+    line-height: 1.25;
+  }
+  .bw-large-text [data-site-foot] > button[data-variant] {
+    width: auto;
+    flex: 1 1 max-content;
+    min-width: 0;
   }
 
   /* ── A notice with a new date: the day it is, the day it was and the two answers each whole, its page's name too ── */
@@ -746,7 +774,7 @@
     gap: 6px 12px;
   }
   .bw-large-text [data-testid="reask-answer"] > div > span {
-    font-size: min(14px, 22px / var(--bw-text-scale));
+    font-size: min(14px, 22px / var(--bw-text-scale)) !important;
     line-height: 1.25;
   }
   .bw-large-text [data-testid="reask-answer"] button[data-variant] {
@@ -787,7 +815,7 @@
     min-width: 0;
   }
   .bw-large-text .bw-ed-answer-bar :is([data-testid="also-that-day"], [data-testid="residency-moved"] :is(p, span)) {
-    font-size: min(14px, 22px / var(--bw-text-scale));
+    font-size: min(14px, 22px / var(--bw-text-scale)) !important;
     line-height: 1.25;
   }
 

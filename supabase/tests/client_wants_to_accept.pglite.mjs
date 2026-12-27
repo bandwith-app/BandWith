@@ -13,8 +13,10 @@
 //   7. as in production, a visitor can call the three invitation functions and a song's trigger one: no more; who is
 //      signed in still can, and a saved song still says who changed it;
 //   8. the same no with other reasons: one notice, whose words follow; a new version, or a question in between: told;
-//      the other things a link can do don't tell more than once, or more than 20 an hour;
-//   9. twice, the check, the rights, the undo.
+//      the other things a link can do don't tell more than once, or more than 20 an hour; a no recorded by hand and then
+//      said by the client is told once; a quote whose status was changed by hand stays as it is;
+//   9. a deposit an admin said was less counts as that, for the balance that goes and on the client's page;
+//  10. twice, the check, the rights, the undo.
 // Failing first: with /dev/null as 342 the first lines fail.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node client_wants_to_accept.pglite.mjs <repo>
@@ -343,19 +345,84 @@ const told = (Q, kind = 'gig_apart') => q(`SELECT user_id, type, title, body, da
   same((await told(b.Q, 'declined')).map((x) => x.body), ['Quote', 'Preventivo', 'Presupuesto', 'Devis', 'Angebot', 'Orçamento'].map((w) => `${w} · "Too loud"`), 'the reason given later, with no event name: in the six languages');
   const c = await quote({ title: 'Loft night' });
   await as('authenticated', ADMINS[0], `SELECT bw_quote_link_set_outcome($1, 'declined', 'Said on the phone')`, [c.Q]);
+  await accept(c.token, { action: 'decline', name: null });
+  same((await told(c.Q, 'declined')).length, 0, 'a no an admin had recorded, and the client taps no with no words: nothing to tell');
   await accept(c.token, { action: 'decline', name: null, reason: 'Budget' });
+  const said = await told(c.Q, 'declined');
+  same([said.length, said[0]?.title, said[0]?.body, said[0]?.type, said[0]?.data.reason], [6, 'Emma Carter declined the quote', 'Loft night · "Budget"', 'quote_declined', 'Budget'], 'the client’s own words on it: the admins are told, as of any no');
   await accept(c.token, { action: 'decline', name: null, reason: 'Budget cut' });
-  same([(await told(c.Q, 'declined')).length, (await q(`SELECT body FROM quote_activity WHERE quote_id = $1 AND kind = 'declined' ORDER BY created_at`, [c.Q])).map((r) => r.body)], [0, ['Said on the phone', 'Budget cut']], 'a no an admin had recorded: the client’s own reason joins the timeline, nobody is told what they know');
+  same([(await told(c.Q, 'declined')).map((x) => x.body), (await q(`SELECT body FROM quote_activity WHERE quote_id = $1 AND kind = 'declined' ORDER BY created_at`, [c.Q])).map((r) => r.body)], [Array(6).fill('Loft night · "Budget cut"'), ['Said on the phone', 'Budget cut']], 'once: another reason corrects it, and the timeline has the admin’s line and the client’s');
+
+  // Still talking: an admin put the quote back by hand, the page says declined.
+  for (const status of ['negotiating', 'accepted', 'declined']) {
+    const d = await quote({ title: 'Roof party' });
+    await accept(d.token, { action: 'decline', name: null, reason: 'Too far' });
+    await db.exec(`SET session_replication_role = replica; UPDATE quotes SET status = '${status}' WHERE id = '${d.Q}'; SET session_replication_role = origin`);
+    await accept(d.token, { action: 'decline', name: null, reason: 'Too late' });
+    same(await one(`SELECT q.status::text AS status, q.rejection_reason AS quote, l.decline_reason AS link FROM quotes q JOIN quote_links l ON l.quote_id = q.id WHERE q.id = $1`, [d.Q]),
+      { status, quote: status === 'declined' ? 'Too late' : 'Too far', link: 'Too late' }, `a quote set to ${status} by hand, and another reason from the page: it stays ${status}`);
+  }
   ok(/permission denied/.test((await as('anon', null, `SELECT bw_quote_no_again($1, 'x')`, [Q]))[0]?.error ?? ''), 'the client can’t call it on its own');
 }
 
-// ── 9. twice, the check, the rights, the undo ──────────────────────────────
+// ── 9. the deposit is what an admin said it was ────────────────────────────
+{
+  const { Q, G, token } = await quote({ title: 'Winter ball' });
+  const snap = JSON.stringify({ title: 'Winter ball', date: SAT, start: '19:00', end: '23:00', total: 900, totalLabel: '$900.00', currency: 'USD', deposit: { percent: 30, amount: 800, dueDate: null } });
+  await db.exec(`SET session_replication_role = replica`);
+  await q(`UPDATE quotes SET status = 'accepted', total = 900, deposit_required = true, deposit_amount = 800 WHERE id = $1`, [Q]);
+  await q(`UPDATE quote_links SET status = 'accepted', responded_at = now(), accepted_version = 1, accepted_snapshot = $2, snapshot = $2, deposit_received_amount = 800, deposit_received_currency = 'USD' WHERE quote_id = $1`, [Q, snap]);
+  await q(`UPDATE events SET status = 'confirmed', fee = 900, currency = 'USD', deposit_paid = true, deposit_amount = 800, payment_status = 'partial' WHERE id = $1`, [G]);
+  await db.exec(`SET session_replication_role = origin`);
+  const page = async () => (await as('anon', null, `SELECT bw_quote_link_view($1) AS v`, [token]))[0].v.deposit_paid_amount;
+  const send = async (deposit, total = 900, basis = null) => {
+    const amount = Math.max(0, total - deposit);
+    const l = await one(`SELECT version, accepted_version, status, token, coalesce(balance_version, 0) AS balance_version, balance_paid_at IS NOT NULL AS paid FROM quote_links WHERE quote_id = $1`, [Q]);
+    const b = { v: 1, currency: 'USD', total, received: deposit ? [{ label: 'Deposit received', amount: deposit }] : [], other: 0, amount, amountLabel: `$${amount}`, dueDate: '2099-06-01', reference: 'Q-1 · Balance', bank: null, stripeUrl: null, cash: 'Cash on the day', note: null };
+    const r = (await as('authenticated', ADMINS[0], `SELECT bw_quote_balance_publish_checked($1, $2::jsonb, $3::jsonb, $4::jsonb) AS v`, [Q, JSON.stringify(b), JSON.stringify({ ...l, ...(basis ? { basis } : {}) }), JSON.stringify({ kind: 'sent', channel: 'copy' })]))[0];
+    return r.error ?? 'sent';
+  };
+  const gig = (set) => q(`UPDATE events SET ${set} WHERE id = $1`, [G]);
+  same([await page(), await send(800)], [800, 'sent'], 'a deposit of $800 on $900: the page says it, the balance of $100 goes');
+  await gig('fee = 500');
+  await gig('kept_amount = 500');
+  await gig('fee = 900');
+  same((await one(`SELECT kept_amount::float AS kept, deposit_amount::float AS deposit FROM events WHERE id = $1`, [G])), { kept: 500, deposit: 800 }, 'the price put to $500, the client had paid $500, the price back to $900: the answer stays');
+  same(await send(500), 'sent', 'the balance of $400 goes: $500 received, as the admin said');
+  ok(/BW_QUOTE_CHANGED/.test(await send(800)), 'one worked out on the $800 is refused');
+  ok(/BW_QUOTE_CHANGED/.test(await send(500, 850)), 'and so is another total');
+  same([await page(), await send(500, 900, 'gig')], [500, 'sent'], 'the client’s page says $500 received; on the gig’s fee too');
+  await gig('kept_amount = 0');
+  same([await send(0), await page()], ['sent', 0], 'nothing had come in: all of it is asked');
+  await gig('kept_amount = 500');
+  await gig(`payment_status = 'paid'`);
+  await gig('paid_amount = 900, kept_amount = 900');
+  same([await page(), /marked paid meanwhile/.test(await send(500))], [800, true], 'marked paid, all of the $900 in: never more than the deposit recorded, and nothing more is asked');
+  // The price $500, "the client paid $500", and then the gig is marked paid with no balance sent.
+  await gig(`payment_status = 'partial', fee = 500`);
+  await gig('kept_amount = 500');
+  await gig(`payment_status = 'paid'`);
+  await gig('paid_amount = 500, kept_amount = 500');
+  same(await page(), 500, 'marked paid at $500: the page still says $500, as Money does');
+  await gig(`payment_status = 'partial', fee = 900`);
+  await gig('kept_amount = 500');
+  await db.exec(`SET session_replication_role = replica; UPDATE events SET status = 'cancelled' WHERE id = '${G}'; SET session_replication_role = origin`);
+  same(await page(), 800, 'called off, what was kept is another thing: the page says what had come in, as before');
+}
+
+// ── 10. twice, the check, the rights, the undo ──────────────────────────────
 const mine = await schemaOf(db);
 await db.exec(readFileSync(MIG, 'utf8'));
 same(schemaDiff(mine, await schemaOf(db)), [], 'run twice: the same');
 const check = async () => q(readFileSync(`${REPO}/supabase/checks/342_client_wants_to_accept.sql`, 'utf8'));
 const rows = await check();
-ok(rows.length === 8 && rows.every((r) => r.ok === true), `its check: every row true (${rows.filter((r) => !r.ok).map((r) => r.what)})`);
+ok(rows.length === 9 && rows.every((r) => r.ok === true), `its check: every row true (${rows.filter((r) => !r.ok).map((r) => r.what)})`);
+// 338's columns are read in here: its undo waits for this one's.
+const undo338 = undoOf(`${REPO}/supabase/migrations/338_paid_amount.sql`);
+const refused338 = await db.exec(undo338).then(() => 'done', (e) => e.message);
+await db.exec('ROLLBACK');
+ok(/take 342 off first/.test(refused338), `338 taken off with 342 still on: refused (${refused338})`);
+same(schemaDiff(mine, await schemaOf(db)), [], 'and nothing of it is gone');
 await db.exec(undoOf(MIG));
 await db.exec(undoOf(MIG));
 // The undo gives no rights back to a visitor.
@@ -369,5 +436,12 @@ await db.exec(readFileSync(`${REPO}/supabase/migrations/266_quote_page_date_1218
 same((await check()).every((r) => r.ok === true), false, '266 run again alone: the check says so');
 await db.exec(readFileSync(MIG, 'utf8'));
 same((await check()).every((r) => r.ok === true), true, 'and 342 after it puts it right');
+{
+  const f264 = readFileSync(`${REPO}/supabase/migrations/264_quotes_privacy_audit_1217.sql`, 'utf8');
+  await db.exec(f264.slice(f264.indexOf('-- 9. Codex r7 #3 #5'), f264.indexOf('-- end of 9.')));
+  same((await check()).filter((r) => r.ok !== true).length, 1, '264’s balance written back alone: the check says so');
+  await db.exec(readFileSync(MIG, 'utf8'));
+  same((await check()).every((r) => r.ok === true), true, 'and 342 after it puts it right');
+}
 console.log(fails ? `\n${fails} FAILED` : '\nall ok');
 process.exit(fails ? 1 : 0);

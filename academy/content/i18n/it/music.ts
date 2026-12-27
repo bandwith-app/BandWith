@@ -1732,7 +1732,7 @@ const music: AreaText = {
             "Una scaletta senza testi e senza griglie di accordi non ha un brano su cui aprirsi: Live mostra il programma della serata e la scaletta, con **Schermo intero** e la X (**Esci da Live**) in alto a destra. **Esci da schermo intero** o Indietro lascia lo schermo intero.",
             "Senza scaletta, dice “Nessuna scaletta collegata a questo gig.”",
             "Nelle app per telefono e tablet, le scalette dei tuoi prossimi 7 giorni restano sul dispositivo, così Live funziona senza campo. Vedi [[live-mode-offline]].",
-            "Sul web non si scarica nulla da solo, ma un gig che hai aperto mentre eri online resta salvato: Live si apre da quella copia senza campo.",
+            "Sul web non si scarica nulla da solo, ma un gig che hai aperto mentre eri online resta salvato: Live si apre da quella copia senza campo. Uno spartito oltre i 5 MB aspetta che tu tocchi **Scarica per l’offline** nella pagina del gig.",
             "Senza internet e senza una copia sul dispositivo, dice “Offline: non è stato possibile caricare la scaletta.” con **Riprova**.",
           ],
         },
@@ -2196,7 +2196,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "Niente sincronizzazione Bluetooth, e gli admin non vedono un browser come pronto. Non si scarica nulla da solo, ma un gig che hai aperto mentre eri online resta salvato: Live si apre da quella copia senza campo." }],
+          rows: [{ devices: ["web"], text: "Niente sincronizzazione Bluetooth, e gli admin non vedono un browser come pronto. Non si scarica nulla da solo, ma un gig che hai aperto mentre eri online resta salvato: Live si apre da quella copia senza campo. Uno spartito oltre i 5 MB aspetta che tu tocchi **Scarica per l’offline** nella pagina del gig." }],
         },
       ],
     },
@@ -2279,7 +2279,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "Sul web l’app si apre anche senza campo, su un computer dove l’hai già usata. Non si scarica nulla da solo, ma un gig che hai aperto mentre eri online resta salvato, e Live si apre da quella copia. I tuoi file, la sincronizzazione Bluetooth e il download automatico ci sono solo nelle app per telefono e tablet: sul palco usa quelle." }],
+          rows: [{ devices: ["web"], text: "Sul web l’app si apre anche senza campo, su un computer dove l’hai già usata. Non si scarica nulla da solo, ma un gig che hai aperto mentre eri online resta salvato, e Live si apre da quella copia. Uno spartito oltre i 5 MB aspetta che tu tocchi **Scarica per l’offline** nella pagina del gig. I tuoi file, la sincronizzazione Bluetooth e il download automatico ci sono solo nelle app per telefono e tablet: sul palco usa quelle." }],
         },
         { type: "shot", id: "live-pack-consent", caption: "La domanda della prima volta: Scarica e lascia automatico, Solo questo gig o Non ora." },
         { type: "shot", id: "live-offline-ready", caption: "Sotto la scaletta: Pronto offline e, per gli admin, quanti membri sono pronti." },
@@ -2301,7 +2301,7 @@ const music: AreaText = {
             "Attiva **Download automatico** per ricevere da sola ogni scaletta dei tuoi prossimi 7 giorni, con i suoi file. Spegnilo perché te lo chieda per ogni gig.",
             "Attiva **Solo con Wi-Fi** se quello che si scarica da solo deve aspettare il Wi-Fi: le scalette con i loro file, le registrazioni, i brani e i file e le registrazioni che si scaricano aprendo un gig. La rete mobile, un hotspot personale e un Wi-Fi che il dispositivo segna come a consumo non contano come Wi-Fi. Aprendo un gig con la rete mobile si salvano comunque testi, accordi e note (pochi KB). Quello che chiedi tu arriva sempre. Nel browser nessun file viene scaricato in anticipo; quando non sa dire se sei in Wi-Fi, **Scarica quello che manca** chiede prima.",
             "Per liberare lo spazio, tocca **Elimina tutto**, poi di nuovo **Elimina tutto** per confermare. Le scalette tornano quando apri il gig con il campo. **Registrazioni** mostra gli audio dei brani salvati su questo dispositivo; **Elimina registrazioni** li toglie solo da qui.",
-            "**I tuoi prossimi 7 giorni** elenca i gig e le prove in arrivo, ognuno con ciò che c’è su questo dispositivo: per esempio **Pronto anche senza rete**, **Brani non ancora scaricati** o **Ancora nessuna scaletta**. Tocca **Scarica quello che manca** per avere il resto. Con **Solo con Wi-Fi** attivo e un Wi-Fi non certo, mostra quanto pesa e chiede: **Scarica ora** o **Aspetta il Wi-Fi**.",
+            "**I tuoi prossimi 7 giorni** elenca i gig e le prove in arrivo, ognuno con ciò che c’è su questo dispositivo: per esempio **Pronto anche senza rete**, **Brani non ancora scaricati** o **Ancora nessuna scaletta**. Tocca **Scarica quello che manca** per avere il resto: quanto pesa, circa, è scritto sotto il pulsante. Con **Solo con Wi-Fi** attivo e un Wi-Fi non certo, chiede prima: **Scarica ora** o **Aspetta il Wi-Fi**.",
           ],
         },
         {
@@ -2425,7 +2425,7 @@ const music: AreaText = {
             { devices: ["tablet"], text: "In verticale, un deck sopra il brano contiene un punto per ogni brano della scaletta, l’accordo di adesso e il successivo in grande, il punto in cui è la band, le sezioni per nome e l’attacco del brano successivo. Il testo va su due colonne quando lo schermo è abbastanza largo." },
             { devices: ["duoClosed"], text: "**Apri Live** si trova nella barra laterale; il giorno del gig è la sua azione principale. Live stesso nasconde la barra." },
             { devices: ["duoLaptop"], text: "Spia da palco: appoggia il dispositivo sul pavimento del palco come un monitor. Il brano è sulla metà verticale. La metà piana contiene l’accordo di adesso e il successivo, il punto in cui è la band, la mappa delle sezioni, l’attacco del brano successivo e i pulsanti. Anche le frecce e Pagina su/giù fanno avanzare, quindi funzionano i pedali voltapagine Bluetooth." },
-            { devices: ["web"], text: "Funzionano la sincronizzazione live via internet e la luce del tempo. Niente sincronizzazione Bluetooth, e non si scarica nulla da solo: un gig che hai aperto mentre eri online si apre comunque in Live dalla sua copia. **Schermo intero** nasconde anche le barre del browser, dove il browser lo permette." },
+            { devices: ["web"], text: "Funzionano la sincronizzazione live via internet e la luce del tempo. Niente sincronizzazione Bluetooth, e non si scarica nulla da solo: un gig che hai aperto mentre eri online si apre comunque in Live dalla sua copia. Uno spartito oltre i 5 MB aspetta che tu tocchi **Scarica per l’offline** nella pagina del gig. **Schermo intero** nasconde anche le barre del browser, dove il browser lo permette." },
           ],
         },
         { type: "p", text: "Una scaletta senza testi e senza griglie di accordi mantiene un layout più semplice su ogni dispositivo: il programma della serata e la scaletta, con **Schermo intero** ed **Esci da schermo intero**. Il tasto Indietro di Android ed Esc chiudono prima Live, non il gig sottostante." },
@@ -2464,7 +2464,7 @@ const music: AreaText = {
     },
     {
       q: "Live funziona senza internet?",
-      a: "Sì. Le app per telefono e tablet conservano brani e scalette della band, così Live li ha anche senza campo; di’ sì una volta al download per tenere anche le tue note e i tuoi file dei prossimi 7 giorni. Il telefono del leader tiene la band sullo stesso brano via Bluetooth, con la luce del tempo e il conteggio. Sul web non si scarica nulla da solo e non c’è la sincronizzazione Bluetooth, ma ciò che hai aperto mentre eri online si apre comunque in Live.",
+      a: "Sì. Le app per telefono e tablet conservano brani e scalette della band, così Live li ha anche senza campo; di’ sì una volta al download per tenere anche le tue note e i tuoi file dei prossimi 7 giorni. Il telefono del leader tiene la band sullo stesso brano via Bluetooth, con la luce del tempo e il conteggio. Sul web non si scarica nulla da solo e non c’è la sincronizzazione Bluetooth, ma ciò che hai aperto mentre eri online si apre comunque in Live. Uno spartito oltre i 5 MB aspetta che tu tocchi **Scarica per l’offline** nella pagina del gig.",
     },
     {
       q: "Il mio telefono scarica le scalette senza chiedere?",
