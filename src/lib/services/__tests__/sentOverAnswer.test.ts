@@ -12,7 +12,9 @@ vi.mock('@/lib/supabase', async () => {
 
 import { supabase } from '@/lib/supabase';
 import { IDS } from '@/lib/demo/seed';
-import { acceptQuote, declineQuote, isAnsweredMeanwhileError, sendQuote } from '../quotes';
+import { acceptQuote, dbQuoteToAppQuote, declineQuote, isAnsweredMeanwhileError, isQuoteMovedError, sendQuote } from '../quotes';
+import { acceptedDifferences, keepAccepted } from '../acceptedVersion';
+import { buildClientQuoteSnapshot } from '../quoteLinks';
 import { markRiderSent } from '../contracts';
 import { applyBandRiderToGig, getBandStage, listGigsToUpdate, saveBandStage } from '../bandStage';
 import { getEventStage, saveEventStage } from '../eventStage';
@@ -136,5 +138,30 @@ describe('the band rider on a gig', () => {
     await db.from('contracts').update({ version: 3, status: 'viewed', viewed_at: T }).eq('id', id);
     expect(await applyBandRiderToGig(IDS.band, target, band!)).toEqual({ error: null, newVersion: 4 });
     expect(await doc(id)).toMatchObject({ version: 4, status: 'draft' });
+  });
+});
+
+describe('"Keep what the client accepted" on a quote another admin has saved since it was read', () => {
+  const T2 = '2026-12-01T16:00:00.000Z';
+  const read = async () => {
+    const id = await newQuote({ status: 'accepted', sent_at: T, updated_at: T, venue_name: 'Old Mill', client_notes: 'Load in from the back.' });
+    const version = { snapshot: buildClientQuoteSnapshot(dbQuoteToAppQuote(await quoteRow(id)), 'en'), lang: 'en' };
+    await db.from('quotes').update({ venue_name: 'Harbor Hall', client_notes: 'Load in from the front.', updated_at: T }).eq('id', id);
+    const quote = dbQuoteToAppQuote(await quoteRow(id));
+    return { id, version, quote, differences: await acceptedDifferences(quote, version) };
+  };
+
+  it('their notes stay, nothing is written, and it says why', async () => {
+    const { id, version, quote, differences } = await read();
+    await db.from('quotes').update({ client_notes: 'Ring the bell twice.', updated_at: T2 }).eq('id', id);
+    const { error } = await keepAccepted(quote, version, differences);
+    expect(isQuoteMovedError(error)).toBe(true);
+    expect(await quoteRow(id)).toMatchObject({ venue_name: 'Harbor Hall', client_notes: 'Ring the bell twice.' });
+  });
+
+  it('nobody touched it: it goes back to what they accepted', async () => {
+    const { id, version, quote, differences } = await read();
+    expect((await keepAccepted(quote, version, differences)).error).toBeNull();
+    expect(await quoteRow(id)).toMatchObject({ venue_name: 'Old Mill', client_notes: 'Load in from the back.' });
   });
 });
