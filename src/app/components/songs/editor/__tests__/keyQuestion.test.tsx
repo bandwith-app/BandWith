@@ -67,3 +67,16 @@ it('back to the song’s key: nothing to ask', () => {
   pickKey('G');
   expect(question()).toBeNull();
 });
+
+it('closing with the question open shows it first, then asks about saving', () => {
+  open();
+  pickKey('F');
+  fireEvent.click(screen.getByRole('tab', { name: 'Lyrics & chords' }));
+  const close = () => fireEvent.click(screen.getByRole('button', { name: 'Close the editor' }));
+  close();
+  expect(question()).toBeTruthy();
+  expect(screen.queryByText('Save your changes?')).toBeNull();
+  // Seen once: closing again is the person's choice.
+  close();
+  expect(screen.getByText('Save your changes?')).toBeTruthy();
+});

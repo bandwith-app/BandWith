@@ -52,11 +52,11 @@ export const SongChecklistSheet: React.FC<{
 }> = ({ open, onClose, title, overline, rows, initiallyChecked, summary, warning, actionLabel, danger, busy, searchable, error, onConfirm, onEdit }) => {
   const t = useT();
   /** The line being corrected, as typed. */
-  const [edit, setEdit] = React.useState<{ id: string; title: string; artist: string; songKey: string } | null>(null);
-  const done = () => {
-    // A title emptied is left as it was.
-    if (edit) onEdit?.(edit.id, { ...edit, title: edit.title.trim() || rows.find((r) => r.id === edit.id)!.title, artist: edit.artist.trim() });
-    setEdit(null);
+  const [edit, setEdit] = React.useState<{ id: string; was: string; title: string; artist: string; songKey: string } | null>(null);
+  /** Kept as typed: "Add" with the line still open takes it. A title emptied is the one the line had. */
+  const type = (next: NonNullable<typeof edit>) => {
+    setEdit(next);
+    onEdit?.(next.id, { title: next.title.trim() || next.was, artist: next.artist.trim(), songKey: next.songKey });
   };
   const [checked, setChecked] = React.useState<Set<string>>(new Set());
   const [query, setQuery] = React.useState('');
@@ -146,10 +146,10 @@ export const SongChecklistSheet: React.FC<{
             if (edit?.id === r.id) {
               return (
                 <li key={r.id} data-line-edit className="flex flex-col gap-3 p-3 rounded-[16px] bg-sheet-foreground/[0.08]">
-                  <PillField label={t('Title')} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} autoComplete="off" autoFocus />
-                  <PillField label={t('Artist')} value={edit.artist} onChange={(e) => setEdit({ ...edit, artist: e.target.value })} autoComplete="off" />
-                  <KeyField label={t('Key')} value={edit.songKey} onChange={(songKey) => setEdit({ ...edit, songKey })} />
-                  <PillButton variant="dark" size="sm" fullWidth={false} className="self-start" onClick={done}>
+                  <PillField label={t('Title')} value={edit.title} onChange={(e) => type({ ...edit, title: e.target.value })} autoComplete="off" autoFocus />
+                  <PillField label={t('Artist')} value={edit.artist} onChange={(e) => type({ ...edit, artist: e.target.value })} autoComplete="off" />
+                  <KeyField label={t('Key')} value={edit.songKey} onChange={(songKey) => type({ ...edit, songKey })} />
+                  <PillButton variant="dark" size="sm" fullWidth={false} className="self-start" onClick={() => setEdit(null)}>
                     {t('Done')}
                   </PillButton>
                 </li>
@@ -175,7 +175,7 @@ export const SongChecklistSheet: React.FC<{
                   </span>
                   <SongWords on title={r.title} artist={r.artist} songKey={r.songKey} />
                 </button>
-                {onEdit && <IconButton size="sm" icon={<Pencil />} label={t('Edit {title}', { title: r.title })} onClick={() => setEdit({ id: r.id, title: r.title, artist: r.artist ?? '', songKey: r.songKey ?? '' })} />}
+                {onEdit && <IconButton size="sm" icon={<Pencil />} label={t('Edit {title}', { title: r.title })} onClick={() => setEdit({ id: r.id, was: r.title, title: r.title, artist: r.artist ?? '', songKey: r.songKey ?? '' })} />}
               </li>
             );
           })}

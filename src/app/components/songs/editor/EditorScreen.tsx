@@ -323,6 +323,8 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     else if (inking) setInking(false);
     else if (words.placing) words.stop(false);
     else if (bars.picked) bars.stop();
+    // The key question not seen yet: it comes before "Save your changes?", whose Save would not ask it.
+    else if (keyQ.move && !suggest && !keyShown.current) showKeyQuestion();
     else edit.leave(onClose);
   };
   useSystemBack(true, () => {
@@ -384,8 +386,9 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
 
   const steady = useSteadyTaps();
   const keyQ = useKeyQuestion(loaded, draft);
-  /** Leaving or saving with the question open shows it first. */
+  /** Leaving with the question open shows it once first; Save, until it is answered. */
   const keyShown = React.useRef(false);
+  if (!keyQ.move) keyShown.current = false;
   const showKeyQuestion = () => {
     keyShown.current = true;
     go('details');

@@ -79,4 +79,17 @@ describe('a line of the preview, corrected before adding (walk 2-D3)', () => {
     expect(JSON.stringify(svc.bulkCreateSongs.mock.calls[0])).toContain('"title":"Salt and Static"');
     expect(JSON.stringify(svc.bulkCreateSongs.mock.calls[0])).toContain('"artist":"The Tin Spoons"');
   });
+
+  it('the line still open when "Add" is tapped is added as typed', async () => {
+    svc.bulkCreateSongs.mockResolvedValueOnce({ data: [{ id: 'n1' }], error: null });
+    await openPaste('Salt and Static by The Tin Spoons');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Salt and Static by The Tin Spoons' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Title' }), { target: { value: '' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Artist' }), { target: { value: 'The Tin Spoons' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
+    await waitFor(() => expect(svc.bulkCreateSongs).toHaveBeenCalled());
+    // A title emptied is the one the line had.
+    expect(JSON.stringify(svc.bulkCreateSongs.mock.calls[0])).toContain('"title":"Salt and Static by The Tin Spoons"');
+    expect(JSON.stringify(svc.bulkCreateSongs.mock.calls[0])).toContain('"artist":"The Tin Spoons"');
+  });
 });
