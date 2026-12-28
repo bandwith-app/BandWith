@@ -87,8 +87,8 @@ import { usePersonalLayer } from '@/lib/services/personalLayer';
 import { usePlaceName } from '@/app/components/songs/reading/SongPlayParts';
 import { useSongPlay } from '@/app/components/songs/reading/useSongPlay';
 import { useClickTrack } from '@/app/components/songs/track/useClickTrack';
-import { meterFor, planOf, shiftFor } from '@/lib/track/plan';
-import { outputNow, setPlaying } from '@/lib/track/playing';
+import { meterFor, planAgainst, shiftFor } from '@/lib/track/plan';
+import { outputNow, setOutput, setPlaying } from '@/lib/track/playing';
 import { useSayOnScreen } from '@/lib/songPage/onScreen';
 import { useSetlistStart } from '@/app/components/songs/reading/useSetlistStart';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
@@ -412,8 +412,15 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   // Track left, click right: the admin who runs the track, on their own device. Nobody else hears it so.
   // With no paid plan any more it is in stereo again, and the choice is kept.
   const clickHere = useClickTrack(song.band_id);
-  const split = isAdmin && !!heard.backing_track && clickHere && outputNow() === 'split';
-  const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !writing, onEnd: setlist?.ended, goesOn: !!setlist?.goesOn, split });
+  // Only a song on bars with its tempo confirmed has a click to put there: every other one stays in stereo.
+  const trackPlan = planAgainst(heard.track_plan, heard);
+  const [, setOutputs] = React.useState(0);
+  const split = isAdmin && !!heard.backing_track && clickHere && outputNow() === 'split' && !!trackPlan && trackPlan.file === heard.audio_url && trackPlan.ok.grid && trackPlan.click > 0;
+  const onStereo = () => {
+    setOutput('stereo');
+    setOutputs((n) => n + 1);
+  };
+  const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !writing, onEnd: setlist?.ended, goesOn: !!setlist?.goesOn, split, onStereo });
   // Closing the editor finds the list there again.
   React.useEffect(() => {
     if (editing) setSongFull(false);
@@ -440,7 +447,6 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   // In a setlist that plays it in another key (330): that one first, then mine.
   const setKeyMoved = ownKey && setShift(setlist?.key, ownKey) ? playedKeyOf(setlist!.key, ownKey) : null;
   // The track sounds in the key the band plays: the setlist's, else the song's.
-  const trackPlan = planOf(heard);
   const trackRef = heard.audio_url;
   const trackKey = setKeyMoved ?? ownKey;
   React.useEffect(() => {
@@ -449,7 +455,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     const meter = meterFor({ timeSignature: heard.time_signature, chart: heard.chord_chart });
     if (setPlaying(trackRef, its || split ? { plan: its, shift: its && heard.backing_track ? shiftFor(its.key, trackKey) : 0, meter, split } : null)) stopPlayer();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- what is heard of the song
-  }, [trackRef, trackPlan, trackKey, split, heard.backing_track]);
+  }, [trackRef, JSON.stringify(trackPlan), trackKey, split, heard.backing_track]);
   const { mine: semitones, setMine: setSemitones, semitones: written } = useKeyInSet(song.id, setKeyMoved ?? ownKey, ownKey);
   const songKey = setKeyMoved ?? ownKey;
   // Live-ready songs (§4): with the new Live (bar 1, the lit chord and the tempo map are its own).

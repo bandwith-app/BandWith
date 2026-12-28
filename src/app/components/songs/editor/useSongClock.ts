@@ -27,6 +27,8 @@ export interface SongClock {
   hearable: boolean;
   /** What the song has is read (nothing to read: true). */
   ready: boolean;
+  /** The times the song has stored, as read. */
+  row: StoredTimes;
   time: RecordingTime;
   setTime: (time: RecordingTime) => void;
   /** The two together: found, read from a file, or the first line changed. */
@@ -137,6 +139,7 @@ export function useSongClock(edit: Pick<SongEdit, 'draft' | 'setDraft' | 'loaded
     source: front?.source ?? null,
     hearable: !!front && (typeof front.source !== 'string' || !!storedOn),
     ready: !reads || read?.key === key,
+    row,
     time,
     setTime,
     use,

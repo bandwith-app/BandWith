@@ -898,7 +898,8 @@ source(m, pr) AS (VALUES
   ('356', '#825'),
   ('357', '#825'),
   ('358', '#825'),
-  ('359', '#825')
+  ('359', '#825'),
+  ('360', '#825')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1935,6 +1936,15 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'gig_series' AND c.column_name = 'for_band')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_series_add_nights' AND strpos(src, 's.for_band ->> ''dress_code''') > 0),
           'six columns on events, read by members; one key more for a sub who said yes; a residency keeps them and makes its nights with them'),
+  -- 360: Track, a song on its bars.
+  ('360', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'songs' AND c.column_name = 'track_plan')
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'songs' AND g.column_name = 'track_plan' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'songs' AND g.column_name = 'track_plan' AND g.grantee = 'anon' AND g.privilege_type = 'SELECT')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'END IF; -- 360') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'band_marks, track_plan') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_row' AND strpos(src, 'band_marks, track_plan') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_live_pack_stale_song' AND strpos(src, '''band_marks'', ''track_plan''') > 0),
+          'songs.track_plan, read and written by signed-in users; the two copies of a song and the offline refresh name it'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

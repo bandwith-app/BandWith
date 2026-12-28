@@ -50,7 +50,7 @@ export function regiaCueOf(state: PlayheadState | null | undefined, offset: numb
     bpm: song.bpm,
     durationSeconds: song.durationSeconds,
     lineTiming: song.lineTiming,
-    trackPlan: planPlayed(song.trackPlan, song.audio),
+    trackPlan: planPlayed(song.trackPlan, song.audio, song),
     // S3 / D4: the band's order, or the cut track's own sections (then the file plays).
     ...liveArrangement(song),
     // Part T: the track's tempo map (its bars as the file plays them), or a section's "= 92".

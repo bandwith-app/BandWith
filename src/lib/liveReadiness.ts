@@ -166,7 +166,7 @@ export function liveReadiness(song: ReadinessSong): Readiness {
   const written = track && song.durationSeconds && song.durationSeconds > 0 ? writtenMs(song, sections) : null;
   if (!track) checks.push({ key: 'length', status: 'ok', detail: 'noTrack' });
   // Somebody listened to the track and said its sections are the song's.
-  else if (planPlayed(song.trackPlan, song.audio)?.file) checks.push({ key: 'length', status: 'ok', detail: 'sections' });
+  else if (planPlayed(song.trackPlan, song.audio, song)?.file) checks.push({ key: 'length', status: 'ok', detail: 'sections' });
   else if (written == null) checks.push({ key: 'length', status: 'ok', detail: 'unknown' });
   else if (written > song.durationSeconds! * 1000 * LENGTH_TOLERANCE) checks.push({ key: 'length', status: 'fix', detail: 'trackShorter' });
   else checks.push({ key: 'length', status: 'ok', detail: sections ? 'sections' : 'matches' });

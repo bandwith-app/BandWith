@@ -119,9 +119,9 @@ bw_apply 345
 
 All of it in one evening, before the builds go to the stores, so that whoever reviews them finds a database that knows them.
 
-1. **First half**, in this order: 345, 346, 347, 348, 350, 351, 352, 353, 354, 356, 357, 358, 359
+1. **First half**, in this order: 345, 346, 347, 348, 350, 351, 352, 353, 354, 356, 357, 358, 359, 360
    - It is the whole release: there is no second half. 323, 325, 326, 327 and 330 to 344 are in since 2.0: they are not run again.
-   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `345_owner_bands_bandleader.sql`, `346_score_anchor.sql`, `347_payments_told.sql`, `348_invite_said_no.sql`, `350_answers_reminded_and_kept.sql`, `351_notices_that_reach.sql`, `352_change_accepted_quote.sql`, `353_leaving_a_band.sql`, `354_calendar_answer_needed.sql`, `356_past_night_alone.sql`, `357_moved_from.sql`, `358_playback_notice.sql`, `359_gig_for_the_band.sql`: every row `ok = true`.
+   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `345_owner_bands_bandleader.sql`, `346_score_anchor.sql`, `347_payments_told.sql`, `348_invite_said_no.sql`, `350_answers_reminded_and_kept.sql`, `351_notices_that_reach.sql`, `352_change_accepted_quote.sql`, `353_leaving_a_band.sql`, `354_calendar_answer_needed.sql`, `356_past_night_alone.sql`, `357_moved_from.sql`, `358_playback_notice.sql`, `359_gig_for_the_band.sql`, `360_song_track_plan.sql`: every row `ok = true`.
    - **Never run one of these again alone** later: 325, 326 and 327 write functions that a later one changes. If it happens, run all the ones after it again, in this order: run twice, each leaves things as they are.
    - **Never run 292 again alone** either: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
    - **Never run 170, 178, 198, 223 or 235 again alone** either: each writes back a body without 339's lines, and a rehearsal that repeats is seen only on its first date again (offline copies, Remind, member numbers). If it happens, run 339 again right after it, and read its check. 339 taken off with the undo in its header is put back the same way: run it again (the undo drops `event_member_nights`: the nights kept so far are gone, and members who had said no since read a lower number).
@@ -138,6 +138,8 @@ All of it in one evening, before the builds go to the stores, so that whoever re
    - **Never run 257 or 259 again alone** for this too: the notice to who runs playback says "stage manager" and "In Live" again. If it happens, run 341 and 358 again after it, and read their checks.
    - **Never run 253 or 298 again alone** for this too: a sub's link loses For the band. If it happens, run 330, 337 and 359 again after it, and read its check.
    - **Never run 250, 259 or 260 again alone** for this too: a residency's nights are made without For the band. If it happens, run 359 again after it, and read its check.
+   - **Never run 215, 235, 284, 326, 333 or 335 again alone** either: each writes back a body without 360's column, and a song's Track page no longer goes with its copies or reaches the offline copies. If it happens, run 360 again after it, and read its check.
+   - 360 has one row more, by hand with the service role (plan limits are not in the repository, 160): `plan_limits` free / click_track / 0. Without it every plan has the track's click. It goes in with 360; its check reads it.
 2. Nine functions:
    - after 325: `owner-stats`. The one of before counts everybody's My songs as a band.
    - `send-email`, at any moment: the quiet-band reminder counts repeating dates and leaves out cancelled ones. The one of before works on the new database as today.

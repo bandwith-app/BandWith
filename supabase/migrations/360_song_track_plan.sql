@@ -1,5 +1,5 @@
 -- ============================================================================
--- 348: Track, a song on its bars
+-- 360: Track, a song on its bars
 -- ----------------------------------------------------------------------------
 -- Review of 2.0, December 2026: the Track page. songs.track_plan holds what
 -- the band says of a song: its tempo and where bar 1 is, its sections in bars,
@@ -18,7 +18,9 @@
 -- plan has the click.
 --
 -- Copies of a song and the members' offline copies name their columns: this one
--- is added to those lists, in the live bodies, as 333 did for band_marks.
+-- is added to those lists, in the live bodies, as 333 did for band_marks. A copy
+-- to another band brings its own file: the plan of that recording names the new
+-- one (284 does the same for the tempo map's key).
 --
 -- Additive, idempotent, no row of songs is written. Needs 333. After running 215,
 -- 235, 284, 326 or 333 again, run this again.
@@ -55,6 +57,15 @@
 --      OR OLD.track_arrangement IS DISTINCT FROM NEW.track_arrangement
 --      OR OLD.band_marks IS DISTINCT FROM NEW.band_marks)
 --   EXECUTE FUNCTION public.bw_trg_live_pack_song();
+-- DO $f$
+-- DECLARE
+--   v_def text := pg_get_functiondef(to_regprocedure('public.bw_copy_song_to_band(uuid, uuid, text, text, text, text, uuid)'));
+--   a int := strpos(v_def, '  -- 360: the plan of this recording');
+--   b int := strpos(v_def, 'END IF; -- 360');
+-- BEGIN
+--   IF a > 0 AND b > a THEN EXECUTE left(v_def, a - 1) || substr(v_def, b + length(E'END IF; -- 360\n')); END IF;
+-- END
+-- $f$;
 -- DO $u$
 -- DECLARE
 --   r record;
@@ -73,7 +84,7 @@
 --   ) v(fn, old, new) LOOP
 --     v_def := pg_get_functiondef(to_regprocedure(r.fn));
 --     CONTINUE WHEN strpos(v_def, r.new) = 0 AND strpos(v_def, r.old) > 0;
---     IF v_def IS NULL OR strpos(v_def, r.new) = 0 THEN RAISE EXCEPTION 'undo 348: the columns are not where they were in %', r.fn; END IF;
+--     IF v_def IS NULL OR strpos(v_def, r.new) = 0 THEN RAISE EXCEPTION 'undo 360: the columns are not where they were in %', r.fn; END IF;
 --     EXECUTE replace(v_def, r.new, r.old);
 --   END LOOP;
 -- END
@@ -95,7 +106,7 @@ BEGIN
      OR to_regprocedure('public.bw_trg_live_pack_stale_song()') IS NULL
      OR to_regprocedure('public.bw_copy_song_to_band(uuid, uuid, text, text, text, text, uuid)') IS NULL
      OR to_regprocedure('public.bw_copy_song_row(public.songs, uuid, uuid, text, boolean)') IS NULL THEN
-    RAISE EXCEPTION '348 needs 215, 235, 284, 326 and 333 first';
+    RAISE EXCEPTION '360 needs 215, 235, 284, 326 and 333 first';
   END IF;
 END
 $$;
@@ -111,7 +122,7 @@ BEGIN
 END
 $$;
 
-COMMENT ON COLUMN public.songs.track_plan IS 'The song on its bars: tempo, sections, lines, levels (348, src/lib/track/plan.ts); NULL = never set.';
+COMMENT ON COLUMN public.songs.track_plan IS 'The song on its bars: tempo, sections, lines, levels (360, src/lib/track/plan.ts); NULL = never set.';
 
 GRANT SELECT (track_plan), INSERT (track_plan), UPDATE (track_plan) ON public.songs TO authenticated;
 
@@ -164,9 +175,26 @@ $n$),
   ) v(fn, old, new) LOOP
     v_def := pg_get_functiondef(to_regprocedure(r.fn));
     CONTINUE WHEN strpos(v_def, r.new) > 0;
-    IF v_def IS NULL OR strpos(v_def, r.old) = 0 THEN RAISE EXCEPTION '348: the columns are not where they were in %', r.fn; END IF;
+    IF v_def IS NULL OR strpos(v_def, r.old) = 0 THEN RAISE EXCEPTION '360: the columns are not where they were in %', r.fn; END IF;
     EXECUTE replace(v_def, r.old, r.new);
   END LOOP;
+END
+$do$;
+
+-- Track's plan names its file: on a copy that brings the recording, the new one.
+DO $do$
+DECLARE
+  v_def text := pg_get_functiondef(to_regprocedure('public.bw_copy_song_to_band(uuid, uuid, text, text, text, text, uuid)'));
+  v_at text := '  IF jsonb_typeof(v_row -> ''start_cue'' -> ''who'') = ''object''';
+  v_add text := $line$  -- 360: the plan of this recording follows the file that was copied.
+  IF p_audio_url IS NOT NULL AND v_row -> 'track_plan' ->> 'file' = v_src.audio_url THEN
+    v_row := jsonb_set(v_row, '{track_plan,file}', to_jsonb(p_audio_url));
+  END IF; -- 360
+$line$;
+BEGIN
+  IF strpos(v_def, 'END IF; -- 360') > 0 THEN RETURN; END IF;
+  IF strpos(v_def, v_at) = 0 THEN RAISE EXCEPTION '360: bw_copy_song_to_band is not as expected'; END IF;
+  EXECUTE replace(v_def, v_at, v_add || v_at);
 END
 $do$;
 

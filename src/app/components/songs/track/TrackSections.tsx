@@ -6,7 +6,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { sectionLabel } from '@/lib/songFormat';
-import type { PlanSection } from '@/lib/track/plan';
+import { linesStay, type PlanSection } from '@/lib/track/plan';
 import { CARD, Head } from './parts';
 import type { Track } from './useTrack';
 
@@ -51,7 +51,15 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
   const t = useT();
   const { plan, starts, total, len, num, sel, hasFile } = track;
   const bars = (n: number) => (n === 1 ? t('1 bar') : t('{n} bars', { n }));
-  const write = (sections: PlanSection[]) => track.put({ sections });
+  /** The lyrics have to be looked at again: a change of the sections took a line's place away. */
+  const [lost, setLost] = React.useState(false);
+  const write = (sections: PlanSection[]) => {
+    // Lines somebody put in place stay at their instant: the sections move around them.
+    const kept = plan.ok.lyrics ? linesStay(plan.sections, sections, track.meter) : null;
+    if (kept) return track.put({ sections: kept });
+    if (plan.ok.lyrics) setLost(true);
+    track.put({ sections, ok: { ...plan.ok, lyrics: false } });
+  };
   const edit = (k: number, change: Partial<PlanSection>) => write(plan.sections.map((s, i) => (i === k ? { ...s, ...change } : s)));
 
   const bar = Math.round(track.tick / num);
@@ -82,6 +90,7 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
   return (
     <>
       <Head title={title}>{fits}</Head>
+      {lost && !plan.ok.lyrics && <p role="status" className="bw-body-md">{t('Check the lyrics again: their places changed.')}</p>}
       <div className="flex flex-wrap gap-2">
         <PillButton
           size="md"
@@ -127,7 +136,9 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
                   onClick={() => {
                     // A cut version: its lines are not in this file. Back with Undo, or from Lyrics.
                     const gone = [...(plan.skip ?? []), ...s.lines.map((l) => l.i)].sort((a, b) => a - b);
-                    track.put({ sections: plan.sections.filter((_, i) => i !== k), ...(gone.length ? { skip: gone } : {}) });
+                    // The file doesn't play it: what comes after is earlier in it, and is looked at again.
+                    if (plan.ok.lyrics && k < plan.sections.length - 1) setLost(true);
+                    track.put({ sections: plan.sections.filter((_, i) => i !== k), ...(gone.length ? { skip: gone } : {}), ...(k < plan.sections.length - 1 ? { ok: { ...plan.ok, lyrics: false } } : {}) });
                     track.setSel(Math.max(0, k - 1));
                   }}
                 />

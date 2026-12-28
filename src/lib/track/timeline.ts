@@ -4,12 +4,12 @@ import type { Meter } from '@/lib/meter';
 import { parseSectionName } from '@/lib/songFormat';
 import type { Timeline, TimelineBar } from '@/lib/playhead';
 import type { UnrolledBar, UnrolledSection } from '@/lib/unrollChart';
-import { asPlan, holdsLines, lineTicks, liveTicks, type TrackPlan } from './plan';
+import { holdsLines, lineTicks, liveTicks, planAgainst, type TimesHeld, type TrackPlan } from './plan';
 
-/** The plan, when it is of the file the song is played with (or of none) and its sections are confirmed. */
-export function planPlayed(raw: unknown, audio: string | null | undefined): TrackPlan | null {
-  const p = asPlan(raw);
-  return p && p.ok.sections && (!p.file || p.file === audio) ? p : null;
+/** The plan, when it is of the file the song is played with (or of none), its sections and tempo confirmed, and no newer times beside it. */
+export function planPlayed(raw: unknown, audio: string | null | undefined, times: TimesHeld = {}): TrackPlan | null {
+  const p = planAgainst(raw, times);
+  return p && p.ok.sections && (!p.file || (p.file === audio && p.ok.grid)) ? p : null;
 }
 
 const same = (a: string | null, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase();

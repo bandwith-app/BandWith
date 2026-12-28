@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { songMeter } from '@/lib/meter';
 import { accentClash, findGrid, heardOf } from './grid';
 import { playsInLive } from './live';
@@ -8,6 +8,12 @@ import { mixOf } from './mix';
 import type { TrackPlan } from './plan';
 import type { TrackSound } from './sound';
 import { planTimeline } from './timeline';
+
+// The key engine has its own tests (keyChange) and needs a worker: here it gives back the music side.
+vi.mock('@/lib/keyChange', () => ({
+  KeyChangeError: class extends Error {},
+  pitched: async (b: AudioBuffer, _semitones: number, only?: number) => (only != null ? [b.getChannelData(only)] : [b.getChannelData(0), b.getChannelData(1)]),
+}));
 
 const RATE = 22050;
 const meter = songMeter({ timeSignature: '4/4', chart: null });

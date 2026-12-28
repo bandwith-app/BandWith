@@ -120,6 +120,8 @@ export interface SongPlay {
   setBars: (n: 0 | 1 | 2) => void;
   /** The track is playing on the left, its click on the right. */
   split: boolean;
+  /** Back to stereo, from the label beside Play. */
+  stereo?: () => void;
   /** Play, Pause or stop the count: the one button. */
   press: () => void;
   /** Back to the start of the song. */
@@ -156,6 +158,7 @@ export interface SongPlayArgs {
   goesOn?: boolean;
   /** The track goes left and its click right, for the person who runs it: the count is heard on the right. */
   split?: boolean;
+  onStereo?: () => void;
 }
 
 /** Away for longer than this, nothing starts by itself when the page is seen again. */
@@ -169,7 +172,7 @@ export const AWAY_MS = 5 * 60_000;
  * What is on screen is what is happening: with a file, the audio itself says whether it plays (a
  * call or another app that takes it leaves the page paused on that bar).
  */
-export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, goesOn = false, split = false }: SongPlayArgs): SongPlay {
+export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, goesOn = false, split = false, onStereo }: SongPlayArgs): SongPlay {
   const online = useOnline();
   const own = React.useMemo(() => sourcesOf(song), [song]);
   const [picked, setPicked] = React.useState<PlaySource | null>(null);
@@ -683,6 +686,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     canCount: countFlag && !outsideMode && (!fileMode || !!bpm),
     bars,
     split: split && source === 'track',
+    stereo: onStereo,
     setBars: (n) => (source === 'track' ? setTrackBars(n) : setPracticeCountIn({ bars: n })),
     press: () => tap('play', phase === 'playing' || phase === 'counting' || phase === 'loading' ? pause : () => begin(phase === 'paused' ? barNow() : 0)),
     stop: () => tap('stop', stop),
@@ -718,7 +722,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       if (s) playWith(s);
     },
     outside,
-    error: fileMode && phase === 'error' ? { text: player.error, link: player.link, retry: player.retry } : null,
+    error: fileMode && phase === 'error' ? { text: player.error, link: player.link, retry: player.retry, other: player.other } : null,
     previous: fileMode && mine ? player.previous : null,
     layer:
       silentOn && click?.on && typeof document !== 'undefined'

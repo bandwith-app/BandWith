@@ -521,7 +521,7 @@ const StageScreen: React.FC<StageModeProps> = ({
   const arrangementOf = useCallback(
     (song: StageSong | null) => {
       if (!canArrange || !song) return null;
-      const written = buildTimeline({ chart: song.chart, form: song.form, lyrics: song.lyrics, timeSignature: song.timeSignature, trackPlan: planPlayed(song.trackPlan, song.audio) })?.sections ?? [];
+      const written = buildTimeline({ chart: song.chart, form: song.form, lyrics: song.lyrics, timeSignature: song.timeSignature, trackPlan: planPlayed(song.trackPlan, song.audio, song) })?.sections ?? [];
       if (written.length < 2) return null;
       // D4: with no order of the band's, the sections the cut track plays.
       const track = trackArrangementFor(song.trackArrangement, song.audio);

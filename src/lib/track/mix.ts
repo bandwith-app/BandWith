@@ -1,71 +1,18 @@
 /**
  * How a backing track sounds: in the key the song is played in and, for the person who runs it, the track on the left and
  * a click on the right. Made on the device from the file as it is; the file is never changed. Everyone else hears it as it is.
+ * The other key is keyChange's: the click never goes through it.
  */
+import { KeyChangeError, pitched, type KeyChangeOptions } from '@/lib/keyChange';
 import { msOfTicks } from '@/lib/syncLines';
 import type { Meter } from '@/lib/meter';
 import { clockOf, ticksPerBeat, type TrackPlan } from './plan';
 import { CLICK } from './countRight';
-import { clicksIn, signOf, type Playing } from './playing';
+import { clicksIn, mustBeMade, signOf, type Playing } from './playing';
 import { decodeTrack, musicSide, type TrackSound } from './sound';
+import { keepFile, keptFile } from './store';
 
-const WINDOW = 2048;
-const HOP = WINDOW / 2;
-/** How far a piece can be looked for, samples. */
-const REACH = 480;
-
-/** Other pitch, same length: overlapping pieces laid where they match, then read faster or slower. `only`: one side of it. */
-export async function pitched(b: AudioBuffer, semitones: number, only?: number): Promise<Float32Array[]> {
-  const channels = only != null ? [b.getChannelData(only)] : Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, i) => b.getChannelData(i));
-  if (!semitones) return channels;
-  const ratio = 2 ** (semitones / 12);
-  const length = Math.ceil(b.length * ratio) + WINDOW;
-  const stretched = channels.map(() => new Float32Array(length + WINDOW));
-  const fade = Float32Array.from({ length: WINDOW }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / WINDOW));
-  const x = channels[0];
-  let last = 0;
-  for (let k = 0; k * HOP < length; k++) {
-    const want = Math.round((k * HOP) / ratio);
-    let at = want;
-    if (k) {
-      // The piece that goes on best from the one before.
-      const goesOn = last + HOP;
-      let best = -Infinity;
-      for (let d = -REACH; d <= REACH; d += 4) {
-        const from = want + d;
-        if (from < 0) continue;
-        let match = 0;
-        let energy = 1e-6;
-        for (let i = 0; i < HOP; i += 8) {
-          const v = x[from + i] || 0;
-          match += v * (x[goesOn + i] || 0);
-          energy += v * v;
-        }
-        match /= Math.sqrt(energy);
-        if (match > best) {
-          best = match;
-          at = from;
-        }
-      }
-    }
-    channels.forEach((c, j) => {
-      const out = stretched[j];
-      for (let i = 0; i < WINDOW; i++) out[k * HOP + i] += (c[at + i] || 0) * fade[i];
-    });
-    last = at;
-    // The screen goes on meanwhile.
-    if (k % 400 === 399) await new Promise((done) => setTimeout(done));
-  }
-  return stretched.map((s) => {
-    const y = new Float32Array(b.length);
-    for (let i = 0; i < y.length; i++) {
-      const p = i * ratio;
-      const q = Math.floor(p);
-      y[i] = s[q] * (1 - (p - q)) + (s[q + 1] || 0) * (p - q);
-    }
-    return y;
-  });
-}
+export { pitched };
 
 /** The click of the whole file, on its bars. */
 export function clickTrack(p: Pick<TrackPlan, 'bpm' | 'bar1' | 'segments'>, m: Meter, ms: number, rate: number): Float32Array {
@@ -83,21 +30,41 @@ export function clickTrack(p: Pick<TrackPlan, 'bpm' | 'bar1' | 'segments'>, m: M
   return y;
 }
 
-/** The last ones made, newest last: a song in full is tens of MB, and Live wants the next one ready. */
-const KEPT = 2;
-const made = new Map<string, Promise<Blob | null>>();
+/** Why a file couldn't be made: said in plain words where Play is. */
+export type MixFailure = 'unsupported' | 'failed' | 'long';
+/** Longer than this, changing its key takes more memory than a phone gives a page. */
+export const LONGEST_MS = 7 * 60_000;
 
-/** The file as it has to sound; null: it can't be made here. `bytes`: how to read it. */
-export function mixed(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playing): Promise<Blob | null> {
+/** One in memory: a song in full is tens of MB, the others are kept on the device (store.ts). */
+const made = new Map<string, Promise<Blob | null>>();
+const failures = new Map<string, MixFailure>();
+export const whyNot = (ref: string, how: Playing): MixFailure | null => failures.get(signOf(ref, how)) ?? null;
+
+/** The file as it has to sound; null: it couldn't be made (whyNot). `bytes`: how to read it. */
+export function mixed(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playing, signal?: AbortSignal): Promise<Blob | null> {
   const sign = signOf(ref, how);
   const was = made.get(sign);
   if (was) return was;
-  const job = bytes()
-    .then(decodeTrack)
-    .then((sound) => sound && mixOf(sound, how))
-    .catch(() => null);
+  failures.delete(sign);
+  const job: Promise<Blob | null> = (async () => {
+    const kept = mustBeMade(how) ? await keptFile(sign) : null;
+    if (kept) return kept;
+    const sound = await decodeTrack(await bytes());
+    if (!sound) throw new KeyChangeError('unsupported', 'the file can’t be read here');
+    if (how.shift && sound.ms > LONGEST_MS) {
+      failures.set(sign, 'long');
+      return null;
+    }
+    const blob = await mixOf(sound, how, { signal });
+    if (mustBeMade(how)) await keepFile(sign, blob);
+    return blob;
+  })().catch((e) => {
+    // Given up on: nothing went wrong.
+    if (!signal?.aborted) failures.set(sign, e instanceof KeyChangeError ? e.reason : 'failed');
+    return null;
+  });
   made.set(sign, job);
-  while (made.size > KEPT) made.delete(made.keys().next().value!);
+  while (made.size > 1) made.delete(made.keys().next().value!);
   // Not made (no signal, say): tried again the next time.
   void job.then((b) => !b && made.get(sign) === job && made.delete(sign));
   return job;
@@ -105,19 +72,19 @@ export function mixed(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playi
 
 /** The address the mini player has. */
 let shown: { sign: string; url: string } | null = null;
-export async function mixedUrl(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playing): Promise<string | null> {
+export async function mixedUrl(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playing, signal?: AbortSignal): Promise<string | null> {
   const sign = signOf(ref, how);
   if (shown?.sign === sign) return shown.url;
-  const blob = await mixed(ref, bytes, how);
+  const blob = await mixed(ref, bytes, how, signal);
   if (!blob) return null;
   if (shown) URL.revokeObjectURL(shown.url);
   shown = { sign, url: URL.createObjectURL(blob) };
   return shown.url;
 }
 
-export async function mixOf(sound: TrackSound, how: Playing): Promise<Blob> {
+export async function mixOf(sound: TrackSound, how: Playing, change?: KeyChangeOptions): Promise<Blob> {
   const rate = sound.buffer.sampleRate;
-  const music = await pitched(sound.buffer, how.shift, musicSide(sound));
+  const music = await pitched(sound.buffer, how.shift, musicSide(sound), change);
   const level = how.plan?.track ?? 1;
   // A file with its own click keeps it, count and all, at its own pitch: only the music changes key. As it is, on its
   // side; "Click on the right" puts it there, never the app's click over the count.

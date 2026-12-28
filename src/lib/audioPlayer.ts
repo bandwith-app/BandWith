@@ -1,4 +1,4 @@
-import { howPlays, type Playing } from './track/playing';
+import { howPlays, mustBeMade, type Playing } from './track/playing';
 import { useSyncExternalStore } from 'react';
 import { transferHttpStatus } from './fileTransferError';
 import { Capacitor } from '@capacitor/core';
@@ -56,9 +56,11 @@ export interface PlayerState {
   previous?: PreviousWhy | null;
   /** The error is a link that doesn't answer: asked again, it may (retryPlayer). */
   retry?: boolean;
+  /** Another key, or the click, couldn't be made: the file as it is, only when asked for. */
+  other?: { label: string; play: () => void } | null;
 }
 
-const NOTHING: PlayerState = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null, previous: null, retry: false };
+const NOTHING: PlayerState = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null, previous: null, retry: false, other: null };
 let state: PlayerState = NOTHING;
 const listeners = new Set<() => void>();
 // Practising along with the recording or a backing track: the screen stays
@@ -281,18 +283,22 @@ export function primePlayer(): void {
   if (!a.getAttribute('src')) a.load();
 }
 
-/** Null: it can't be made here, the file plays as it is. */
+/** The file being made for the song asked for: another song, or Stop, gives it up. */
+let making: AbortController | null = null;
+/** Null: it can't be made here. */
 async function mixedFor(ref: string, saved: string | null, how: Playing): Promise<string | null> {
+  const run = (making = new AbortController());
   try {
     const [{ mixedUrl }, { soundBytes }] = await Promise.all([import('./track/mix'), import('./tempoFinder/listen')]);
-    return await mixedUrl(ref, () => (saved ? fetch(saved).then((r) => r.arrayBuffer()) : soundBytes(ref)), how);
+    return await mixedUrl(ref, () => (saved ? fetch(saved).then((r) => r.arrayBuffer()) : soundBytes(ref)), how, run.signal);
   } catch {
     return null;
   }
 }
 
 /** Start playing a song's recording (a stored-file ref or an https link), `at` this second (Resume). */
-export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promise<void> {
+export async function playTrack(track: PlayerTrack, ref: string, at = 0, asItIs = false): Promise<void> {
+  making?.abort();
   const a = element();
   const token = ++loadToken;
   a.pause();
@@ -313,11 +319,19 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promis
     return;
   }
   // In another key, or with its click on the right (Track): made from the file on this device.
-  const how = howPlays(ref);
+  const how = asItIs ? null : howPlays(ref);
   const mixed = how && (await mixedFor(ref, saved, how));
-  if (how && (mixed || token !== loadToken)) {
+  // Never the file as it is by itself in another key's place: said, and offered.
+  if (how && (mixed || token !== loadToken || mustBeMade(how))) {
     if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);
-    if (token === loadToken) await start(a, mixed!, token, at);
+    if (token !== loadToken) return;
+    if (mixed) return start(a, mixed, token, at);
+    const key = how.shift ? (how.plan?.key ?? '') : '';
+    set({
+      status: 'error',
+      error: key ? t('This song couldn’t be prepared in the band’s key.') : t('The click couldn’t be prepared.'),
+      other: { label: key ? t('Play in {key}', { key }) : t('Play without the click'), play: () => void playTrack(track, ref, at, true) },
+    });
     return;
   }
   if (saved) {
@@ -568,6 +582,7 @@ export function fadePlayer(ms = 4000): void {
 
 /** Stop and close the player. */
 export function stopPlayer(): void {
+  making?.abort();
   loadToken++;
   linkOver();
   dropCopy();

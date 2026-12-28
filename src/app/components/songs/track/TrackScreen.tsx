@@ -13,7 +13,7 @@ import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { sectionLabel } from '@/lib/songFormat';
 import { ticksOfMs } from '@/lib/syncLines';
-import { clockOf, placeText } from '@/lib/track/plan';
+import { clockOf, linesStay, placeText } from '@/lib/track/plan';
 import { Label } from './parts';
 import { TrackLyrics } from './TrackLyrics';
 import { sectionsNamed, TrackSections } from './TrackSections';
@@ -67,7 +67,7 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
     step('lyrics', t('Lyrics'), !plan.ok.lyrics && track.lines.length > 0),
     ...(hasFile ? [step('sound', t('Sound'), false)] : []),
   ];
-  const where = busy ? (track.shift ? t('Changing key…') : t('Loading…')) : track.tick < -0.25 ? t('Before bar 1') : track.section ? sectionLabel(track.section.name, t) : t('After the last section');
+  const where = track.keyFailed ? t('Play is off until the key is chosen below.') : busy ? (track.shift ? t('Preparing…') : t('Loading…')) : track.tick < -0.25 ? t('Before bar 1') : track.section ? sectionLabel(track.section.name, t) : t('After the last section');
   const looped = plan.sections[track.sel];
 
   return (
@@ -88,7 +88,7 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
                 label={playing ? t('Pause') : t('Play')}
                 variant="accent"
                 className="w-12 h-12"
-                icon={busy ? <Loader2 className="animate-spin" /> : playing ? <Pause /> : <Play />}
+                icon={busy && !track.keyFailed ? <Loader2 className="animate-spin" /> : playing ? <Pause /> : <Play />}
                 disabled={busy}
                 onClick={() => (playing ? track.stop() : track.go())}
               />
@@ -100,6 +100,12 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
               <Selector size="md" selected={track.loop} onClick={() => track.setLoop(!track.loop)} ariaLabel={t('Loop {section}', { section: looped ? sectionLabel(looped.name, t) : '' })} icon={<Repeat className="w-3.5 h-3.5" />}>
                 {t('Loop')}
               </Selector>
+            </div>
+          )}
+          {!ear && track.keyFailed && (
+            <div role="alert" className="px-4 pt-3 flex flex-wrap items-center gap-3">
+              <p className="flex-1 min-w-[16ch] bw-body-md">{track.keyFailed === 'unsupported' ? t('This device can’t change a track’s key.') : t('The key couldn’t be changed.')}</p>
+              <PillButton size="md" variant="outline" fullWidth={false} onClick={track.playAsItIs}>{t('Play in {key}', { key: plan.key })}</PillButton>
             </div>
           )}
           {!ear && (
@@ -133,7 +139,9 @@ function useMarking(track: Track) {
   const tickNow = () => ticksOfMs(track.deckNow(), clockOf(plan, track.meter));
   const endSections = (at: number[], names: string[]) => {
     const got = sectionsNamed(plan.sections, at, names, Math.max(track.len, 1), num);
-    track.put({ sections: got.sections, skip: got.skip.length ? got.skip : undefined });
+    // Lines in place stay at their instant; where the parts heard don't allow it, the lyrics are looked at again.
+    const kept = plan.ok.lyrics && !got.skip.length ? linesStay(plan.sections, got.sections, track.meter) : null;
+    track.put({ sections: kept ?? got.sections, skip: got.skip.length ? got.skip : undefined, ...(plan.ok.lyrics && !kept ? { ok: { ...plan.ok, lyrics: false } } : {}) });
     track.setEar(null);
     track.stop();
     track.setSel(0);

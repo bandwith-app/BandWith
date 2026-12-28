@@ -156,6 +156,8 @@
 # 356 names nothing new. Until then a past date can't be changed on its own: the app says so (hint bw:date_past).
 # until then: col events.moved_from
 # 359 is NOT one of these: the new app names its columns in every read of a gig. It goes in before the web app.
+# Until 360, a song with a Track page can't be saved: it goes in before the app too.
+# until then: col songs.track_plan
 345 #820 feat/owner-bands-bandleader 0d7f5166
 346 #825 fix/people-walk 92781e55
 347 #825 fix/people-walk 92781e55
@@ -169,4 +171,5 @@
 357 #825 fix/people-walk 92781e55
 358 #825 feat/antonio-2 3d5e72e7
 359 #825 feat/antonio-2 08794438
+360 #825 feat/track-words TRACKSHA
 # == second half: release day (checklist, step 5): nothing in this release

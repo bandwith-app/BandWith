@@ -1,6 +1,6 @@
 /** A track in Live, on the device that plays it: in the key of tonight and, for who runs it, with its click on the right. */
 import { keyLabel, type SongChart } from '@/lib/ireal';
-import { meterFor, planOf, shiftFor } from './plan';
+import { meterFor, planAgainst, shiftFor } from './plan';
 import { asItIs, type Playing } from './playing';
 
 export interface LiveTrackSong {
@@ -10,14 +10,18 @@ export interface LiveTrackSong {
   key?: string;
   timeSignature?: string | null;
   chart?: SongChart | null;
+  tempoMap?: unknown;
+  firstDownbeatMs?: number | null;
+  lineTiming?: unknown;
 }
 
 /** Null: the file as it is. */
 export function playsInLive(song: LiveTrackSong, split: boolean): Playing | null {
-  const plan = planOf({ track_plan: song.trackPlan });
+  const plan = planAgainst(song.trackPlan, song);
   const its = plan && plan.file === song.audio ? plan : null;
-  if (!song.audio || (!its && !split)) return null;
-  const how: Playing = { plan: its, shift: its && song.backingTrack !== false ? shiftFor(its.key, song.key ?? keyLabel(song.chart?.key)) : 0, meter: meterFor(song), split };
+  if (!song.audio || !its) return null;
+  // The click only on a tempo somebody confirmed: any other song plays in stereo, never its track on one side.
+  const how: Playing = { plan: its, shift: song.backingTrack !== false ? shiftFor(its.key, song.key ?? keyLabel(song.chart?.key)) : 0, meter: meterFor(song), split: split && its.ok.grid && its.click > 0 };
   return asItIs(how) ? null : how;
 }
 
@@ -27,7 +31,7 @@ export async function liveTrackUrl(ref: string, songId: string | null, how: Play
   return blob && URL.createObjectURL(blob);
 }
 
-export async function prepareLiveTrack(ref: string, songId: string | null, how: Playing): Promise<Blob | null> {
+export async function prepareLiveTrack(ref: string, songId: string | null, how: Playing, signal?: AbortSignal): Promise<Blob | null> {
   try {
     const [{ mixed }, { playableUrl }] = await Promise.all([import('./mix'), import('@/lib/regiaAudio')]);
     return await mixed(
@@ -45,6 +49,7 @@ export async function prepareLiveTrack(ref: string, songId: string | null, how: 
         }
       },
       how,
+      signal,
     );
   } catch {
     return null;
