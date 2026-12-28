@@ -1,15 +1,13 @@
 import React from 'react';
-import { BwSheet } from '@/app/components/bw/Screen';
-import { PillButton } from '@/app/components/bw';
+import { fileNameOf, SongConflictSheet } from './SongConflictSheet';
+export { fileNameOf };
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
-import { chartSummary } from '@/app/components/ui/ChordChart';
-import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import type { TimesFor } from '@/app/components/rehearsal/LineTimesNotes';
 import { trackArrangementFor } from '@/lib/arrangement';
 import { dismissAppToast, showAppToast } from '@/lib/appToast';
+import { useOnlyMine } from '@/lib/songBand';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useFormDraft } from '@/lib/formDraft';
-import { useOnlyMine } from '@/lib/songBand';
 import { intlLocale, useT } from '@/lib/i18n';
 import { keyLabel, type SongChart } from '@/lib/ireal';
 import { validLineTiming } from '@/lib/lineTiming';
@@ -18,7 +16,6 @@ import { keptOnPhoneText, saveSongEditOrQueue } from '@/lib/offline/repertoireQu
 import { saveDigital } from '@/lib/score/draft';
 import { heldScore } from '@/lib/score/store';
 import { scoreProblemText } from '@/lib/score/problem';
-import { safeDecode } from '@/lib/safeDecode';
 import { pagesOf, withoutFiles } from '@/lib/pages/draft';
 import { NotSavedError, useSaveAction } from '@/lib/saveAction';
 import { linkFields } from '@/lib/services/quickAddSong';
@@ -27,13 +24,13 @@ import { savePages, sendPageFiles, takeBack, type Sent } from '@/lib/services/so
 import { getBandGenres, type Song } from '@/lib/services/songs';
 import {
   asEdited,
+  chosenDraft,
   changedFields,
   DRAFT_FIELDS,
   draftChanges,
   draftFieldLabel as labelOf,
   draftOf,
   hasPickedFile,
-  keepBothNotes,
   slotValue,
   timesWithFiles,
   wordsOf,
@@ -41,7 +38,6 @@ import {
   type FileSlot,
   type SongDraft,
 } from '@/lib/songDraft';
-import { clockText, type DraftClock } from '@/lib/songClock';
 import { saveSongDraft, type DraftSaveConflict } from '@/lib/songDraftSave';
 import { keepTapsWith, recordingKey } from '@/lib/syncLinesDraft';
 import { timingSavedText } from '@/lib/songEdit';
@@ -49,9 +45,7 @@ import { keptEditOf, readKeptEdit, songEditorDraftKey } from '@/lib/songEditorDr
 import { cleanBpm } from '@/lib/songFields';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { genresOf } from '@/lib/songGenres';
-import type { BandMarks } from '@/lib/songPage/bandMarks';
 import { withoutEmptyNames } from '@/lib/songPage/shownWords';
-import { marksText } from '@/lib/songPage/signWords';
 import type { ImportedSong } from '@/lib/songImport';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
 import { secondsOf } from '@/lib/audioLength';
@@ -63,12 +57,6 @@ let leftToast: string | undefined;
 
 /** False: not written. 'queued' / 'timedOut': kept on the phone, sent when the signal is back. */
 export type SetStatusResult = boolean | 'queued' | 'timedOut' | void;
-
-/** A stored file's name: its last path part, without the upload's id. */
-export const fileNameOf = (ref: string): string => {
-  const last = safeDecode(ref.split('?')[0].split('/').pop() || '');
-  return last.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i, '') || last;
-};
 
 /** What is wrong with a link typed here, in words. Only links changed here are checked: an old one stored on the song never blocks another change. */
 export function linkProblem(draft: SongDraft, changed: DraftField[], t: ReturnType<typeof useT>): string | null {
@@ -265,7 +253,6 @@ export function useSongEdit({
   keeps?: boolean;
 }) {
   const t = useT();
-  const names = useMemberNames();
   const mine = useOnlyMine();
   /** The song as stored, the draft's base (moved on after a save or a bandmate's). */
   const userId = useOptionalAuth()?.user?.id;
@@ -524,22 +511,13 @@ export function useSongEdit({
   };
 
   // ── A bandmate saved meanwhile: mine or theirs, field by field ──
-  const by = conflict?.by ? names.get(conflict.by) ?? null : null;
-  const onlyNotes = !!conflict && conflict.conflicts.every((c) => c.field === 'bandNotes');
   const resolve = (how: 'mine' | 'theirs' | 'both') => {
     if (!conflict) return;
     const theirsSong = asEdited(conflict.theirs);
-    const theirs = draftOf(theirsSong);
-    const next = { ...conflict.draft } as SongDraft;
-    for (const c of conflict.conflicts) {
-      const k = c.field;
-      if (how === 'theirs') (next as unknown as Record<string, unknown>)[k] = theirs[k];
-      else if (how === 'both' && k === 'bandNotes') next.bandNotes = keepBothNotes(conflict.draft.bandNotes, theirs.bandNotes);
-    }
     // The new base is theirs: the save goes over what they saved, with what I chose
     // (run once the new base is on screen, so the save reads it).
     setLoaded(theirsSong);
-    setDraft(next);
+    setDraft(chosenDraft(conflict.draft, conflict.conflicts, theirsSong, how));
     setConflict(null);
     setSaveAgain((n) => n + 1);
   };
@@ -547,26 +525,6 @@ export function useSongEdit({
     if (saveAgain) void persist.run();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per choice
   }, [saveAgain]);
-  const shown = (k: DraftField, v: unknown): string => {
-    if (k === 'audio' || k === 'track' || k === 'score') {
-      const s = v as FileSlot;
-      return s.file?.name ?? (s.link.trim() || (s.ref ? fileNameOf(s.ref) : '')) ?? '';
-    }
-    if (k === 'chart') {
-      const c = v as SongChart | null;
-      return c ? [t('Chord chart'), chartSummary(c), t('{n} sections', { n: c.sections.length })].filter(Boolean).join(' · ') : t('None', { context: 'chart' });
-    }
-    if (k === 'marks') return marksText(v as BandMarks | null, t) || t('None');
-    if (k === 'status') return v === 'ready' ? t('Ready') : v === 'learning' ? t('Learning') : t('Suggested');
-    if (k === 'genres') return (v as string[]).join(', ');
-    if (k === 'backingTrack') return v ? t('Yes') : t('No');
-    if (k === 'pages' || k === 'digital') return '';
-    if (k === 'clock') return v ? clockText(v as DraftClock, t) : t('Set in the app');
-    if (k === 'lines') return v ? t('Set here') : t('Set in the app');
-    if (k === 'parts') return v ? t('Set here') : t('Set in the app');
-    if (k === 'lineTimes') return v ? t('Times from a .lrc file') : t('Lines timed in the app');
-    return String(v ?? '');
-  };
 
   const timesFor: TimesFor = {
     bpm: draft.bpm,
@@ -578,54 +536,7 @@ export function useSongEdit({
     timed: !!draft.lineTimes || !!validLineTiming(loaded.line_timing, loaded.lyrics) || !!validLineTiming(song.line_timing, song.lyrics),
     cut: !!trackArrangementFor((loaded as { track_arrangement?: unknown }).track_arrangement, loaded.audio_url),
   };
-  const conflictSheet = (
-    <BwSheet
-      open={!!conflict}
-      onClose={() => setConflict(null)}
-      title={mine ? t('You changed this song on another device') : by ? (onlyNotes ? t('{name} changed these notes', { name: by }) : t('{name} changed this song', { name: by })) : onlyNotes ? t('Someone changed these notes') : t('Someone changed this song')}
-      tone="light"
-      zIndex={175}
-    >
-      {conflict && (
-        <div className="flex flex-col gap-4">
-          <p className="bw-body-md">{mine ? t('It was saved there while you were editing here. Nothing is lost: choose what to keep.') : t('They saved while you were editing. Nothing is lost: choose what to keep.')}</p>
-          {conflict.conflicts.map((c) => (
-            <div key={c.field} className="flex flex-col gap-2">
-              <span className="bw-label-sm opacity-70">{mine && c.field === 'bandNotes' ? t('Song note') : labelOf(c.field, t)}</span>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-[16px] bg-card px-3 py-2 flex flex-col gap-1 min-w-0">
-                  <span className="bw-label-xs opacity-70">{mine ? t('This device') : t('Yours')}</span>
-                  <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{shown(c.field, c.mine)}</span>
-                </div>
-                <div className="rounded-[16px] bg-card px-3 py-2 flex flex-col gap-1 min-w-0">
-                  <span className="bw-label-xs opacity-70">{mine ? t('The other device') : by ? t('{name}’s', { name: by }) : t('Theirs')}</span>
-                  <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{shown(c.field, c.theirs)}</span>
-                </div>
-              </div>
-            </div>
-          ))}
-          {/* Mine and theirs side by side where there is room: all three fit the Duo's lower half. */}
-          <div className="@container"><div className="grid grid-cols-1 @min-[460px]:grid-cols-2 gap-2">
-            {conflict.conflicts.some((c) => c.field === 'bandNotes') && (
-              <PillButton className="col-span-full" onClick={() => resolve('both')}>
-                {t('Keep both')}
-              </PillButton>
-            )}
-            <PillButton
-              {...(conflict.conflicts.some((c) => c.field === 'bandNotes') ? { variant: 'outline' as const, className: 'border-current text-current' } : {})}
-              onClick={() => resolve('mine')}
-            >
-              {mine ? t('Use this one') : t('Use mine', { context: 'version' })}
-            </PillButton>
-            {/* A long name is cut with …, never past the button. */}
-            <PillButton variant="outline" className="border-current text-current min-w-0 [&>span]:min-w-0" onClick={() => resolve('theirs')}>
-              <span className="truncate leading-normal">{mine ? t('Use the other one') : by ? t('Use {name}’s', { name: by }) : t('Use theirs')}</span>
-            </PillButton>
-          </div></div>
-        </div>
-      )}
-    </BwSheet>
-  );
+  const conflictSheet = <SongConflictSheet conflict={conflict} onClose={() => setConflict(null)} onResolve={resolve} />;
 
   return {
     userId,

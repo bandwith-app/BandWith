@@ -1,3 +1,6 @@
+import { SongConflictSheet } from './SongConflictSheet';
+import { asEdited, chosenDraft, type SongDraft } from '@/lib/songDraft';
+import type { DraftSaveConflict } from '@/lib/songDraftSave';
 import React from 'react';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { BottomAction } from '@/app/components/bw/BottomAction';
@@ -138,6 +141,9 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   /** 317: a song waiting to be sent, opened to change it. */
   const [waitingId, setWaitingId] = React.useState<string | null>(null);
   const waitingSong = React.useRef<Song | null>(null);
+  /** The waiting song was sent and a bandmate changed the same thing: asked before anything is written. */
+  const [conflict, setConflict] = React.useState<DraftSaveConflict | null>(null);
+  const resolved = React.useRef<{ base: Song; draft: SongDraft } | null>(null);
   const [title, setTitle] = React.useState(initialTitle);
   const startTitle = React.useRef(initialTitle);
   const [artist, setArtist] = React.useState('');
@@ -464,7 +470,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       link,
       catalog: picked ? { title: picked.title, artist: picked.artist } : null,
       allowDuplicate: duplicateOf !== null,
-      ...(waitingId ? { waitingId, waiting: waitingSong.current } : {}),
+      ...(waitingId ? { waitingId, waiting: waitingSong.current, ...(resolved.current ? { resolved: resolved.current } : {}) } : {}),
     });
     const late = openingRef.current !== opening;
     if (savedKey) savingDrafts.delete(savedKey);
@@ -506,6 +512,11 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       }
       return;
     }
+    resolved.current = null;
+    if (res.conflict) {
+      setConflict(res.conflict);
+      return;
+    }
     if (res.duplicateOf) {
       setDuplicateOf(res.duplicateOf);
       return;
@@ -533,6 +544,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     startTitle.current = waiting ? waiting.title : from;
     setWaitingId(waiting?.id ?? null);
     waitingSong.current = waiting ?? null;
+    resolved.current = null;
+    setConflict(null);
     // A waiting song opens on its form, with its values (317).
     importedRef.current = [];
     uncheckedRef.current = false;
@@ -909,7 +922,15 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     setSaving(false);
     setImporting(false);
   };
-  return { fields, save, canSave, saving, dirty, reset, duplicateOf, title, withoutFiles, leave, waitingId, step, importing, reportImported, clearKept };
+  const resolve = (how: 'mine' | 'theirs' | 'both') => {
+    if (!conflict) return;
+    const theirs = asEdited(conflict.theirs);
+    resolved.current = { base: theirs, draft: chosenDraft(conflict.draft, conflict.conflicts, theirs, how) };
+    setConflict(null);
+    void save();
+  };
+  const conflictSheet = <SongConflictSheet conflict={conflict} onClose={() => setConflict(null)} onResolve={resolve} zIndex={zIndex + 30} />;
+  return { conflictSheet, fields, save, canSave, saving, dirty, reset, duplicateOf, title, withoutFiles, leave, waitingId, step, importing, reportImported, clearKept };
 }
 
 const BigOption: React.FC<{ icon: React.ReactNode; label: string; hint: string; onClick: () => void; pressed?: boolean }> = ({ icon, label, hint, onClick, pressed }) => (
@@ -1054,6 +1075,7 @@ export const AddSongSheet: React.FC<{
     >
       <div data-testid="add-song-sheet">{form.fields}</div>
     </BwSheet>
+    {form.conflictSheet}
     {guard.sheet}
     </>
   );

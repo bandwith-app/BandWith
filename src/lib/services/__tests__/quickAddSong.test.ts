@@ -186,3 +186,65 @@ describe('a waiting song sent while its sheet was open', () => {
     expect(sent.saveSongDraft).not.toHaveBeenCalled();
   });
 });
+
+// Sixth walk, F1: a bandmate wrote the lyrics on the just-sent song; Save here replaced them without asking.
+describe('a waiting song sent, then changed by a bandmate', () => {
+  const was = { id: 's1', band_id: 'b1', title: 'Paper Comet', status: 'ready', key: 'C', bpm: 100 } as never;
+  const theirs = { id: 's1', band_id: 'b1', title: 'Paper Comet', status: 'ready', key: 'C', bpm: 100, lyrics: 'Their words', updated_at: '2026-12-28T10:00:00Z' };
+  const typed: QuickAddInput = { bandId: 'b1', isAdmin: true, userId: 'u1', title: 'Paper Comet', status: 'ready', key: 'C', bpm: '100', lyrics: 'My words', waitingId: 's1', waiting: was };
+  const written = () => sent.saveSongDraft.mock.calls[0] as unknown as [Record<string, unknown>, Record<string, unknown>];
+
+  beforeEach(() => {
+    sent.readSongNow.mockReset().mockResolvedValue(theirs);
+    sent.saveSongDraft.mockReset().mockImplementation(async (loaded: Record<string, unknown>) => ({ saved: loaded }));
+  });
+
+  // Every field the sheet writes: mine, theirs, both different.
+  const fields: [string, Partial<QuickAddInput>, Record<string, unknown>, string][] = [
+    ['lyrics', { lyrics: 'My words' }, { lyrics: 'Their words' }, 'lyrics'],
+    ['title', { title: 'Paper Comet (mine)' }, { title: 'Paper Comet (theirs)' }, 'title'],
+    ['artist', { artist: 'Ivy Lane' }, { artist: 'Ada Brook' }, 'artist'],
+    ['key', { key: 'D' }, { key: 'E' }, 'key'],
+    ['tempo', { bpm: '110' }, { bpm: 120 }, 'bpm'],
+    ['length', { durationSeconds: 200 }, { duration_seconds: 220 }, 'durationSeconds'],
+    ['genre', { genre: 'Pop' }, { genre: 'Rock' }, 'genres'],
+    ['status', { status: 'learning' }, { status: 'suggested' }, 'status'],
+    ['link', { link: 'https://youtu.be/mine' }, { youtube_url: 'https://youtu.be/theirs' }, 'youtubeUrl'],
+  ];
+  const plain: QuickAddInput = { ...typed, lyrics: undefined };
+  const untouched = { ...theirs, lyrics: undefined };
+
+  it.each(fields)('asks about the %s both sides changed, and writes nothing', async (_, mine, their, field) => {
+    sent.readSongNow.mockResolvedValue({ ...untouched, ...their });
+    const res = await quickAddSong({ ...plain, ...mine });
+    expect(res.conflict?.conflicts.map((c) => c.field)).toEqual([field]);
+    expect(sent.saveSongDraft).not.toHaveBeenCalled();
+  });
+
+  it.each(fields)('never asks about a %s only one side changed, and keeps it', async (_, mine, their, field) => {
+    sent.readSongNow.mockResolvedValue({ ...untouched, ...their });
+    const theirsOnly = await quickAddSong(plain);
+    expect(theirsOnly.conflict).toBeUndefined();
+    sent.saveSongDraft.mockClear();
+    sent.readSongNow.mockResolvedValue(untouched);
+    const mineOnly = await quickAddSong({ ...plain, ...mine });
+    expect(mineOnly.conflict).toBeUndefined();
+    if (field !== 'status') expect(written()[1][field]).not.toEqual(undefined);
+  });
+
+  it('saves what was chosen over what they saved', async () => {
+    const asked = await quickAddSong(typed);
+    const { theirs: base, draft } = asked.conflict!;
+    const res = await quickAddSong({ ...typed, resolved: { base, draft } });
+    expect(res.conflict).toBeUndefined();
+    expect(written()[0]).toMatchObject({ lyrics: 'Their words' });
+    expect(written()[1]).toMatchObject({ lyrics: 'My words' });
+  });
+
+  it('asks again when the same field changes once more while choosing', async () => {
+    const asked = await quickAddSong(typed);
+    sent.saveSongDraft.mockResolvedValueOnce({ conflict: asked.conflict });
+    const res = await quickAddSong({ ...typed, resolved: { base: asked.conflict!.theirs, draft: asked.conflict!.draft } });
+    expect(res.conflict).toBeDefined();
+  });
+});

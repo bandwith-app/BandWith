@@ -392,6 +392,18 @@ export function keepBothNotes(mine: string, theirs: string): string {
   return `${a}\n${b}`;
 }
 
+/** The draft after "mine", "theirs" or "keep both" (notes) for each field in question. */
+export function chosenDraft(draft: SongDraft, conflicts: DraftConflict[], theirsSong: Song, how: 'mine' | 'theirs' | 'both'): SongDraft {
+  const theirs = draftOf(theirsSong);
+  const next = { ...draft } as SongDraft;
+  for (const c of conflicts) {
+    const k = c.field;
+    if (how === 'theirs') (next as unknown as Record<string, unknown>)[k] = theirs[k];
+    else if (how === 'both' && k === 'bandNotes') next.bandNotes = keepBothNotes(draft.bandNotes, theirs.bandNotes);
+  }
+  return next;
+}
+
 // ── Structure (Expert) ──
 
 export interface StructureRow {
