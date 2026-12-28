@@ -56,6 +56,8 @@ vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton
 
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
 
+import { APP_TOAST_EVENT } from '@/lib/appToast';
+import * as spotlight from '@/lib/spotlight';
 import { BandMembersView } from '../BandMembersView';
 
 beforeEach(() => {
@@ -80,7 +82,22 @@ describe('walk: Band members', () => {
     const dates = screen.getByRole('list', { name: 'Dates you said yes to' });
     expect(within(dates).getByText('Club night')).toBeTruthy();
     expect(within(dates).queryByText('Rooftop Session')).toBeNull();
-    expect(screen.getByText('The band is told.')).toBeTruthy();
+    // Second walk C2: what WILL happen. "The band is told." is what a toast says after it did.
+    expect(screen.getByText('The band will be told.')).toBeTruthy();
+  });
+
+  it('second walk C3: after leaving, one line says it happened, with the band’s name', async () => {
+    const said: string[] = [];
+    const hear = (e: Event) => said.push((e as CustomEvent<{ message: string }>).detail.message);
+    window.addEventListener(APP_TOAST_EVENT, hear);
+    const onClose = vi.fn();
+    render(<BandMembersView onClose={onClose} />);
+    await openMine();
+    await screen.findByRole('list', { name: 'Dates you said yes to' });
+    await act(async () => { fireEvent.click((await screen.findAllByRole('button', { name: 'Leave band' })).slice(-1)[0]); });
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(said).toEqual(['You left The Hudson Line.']);
+    window.removeEventListener(APP_TOAST_EVENT, hear);
   });
 
   it('H8: making an admin asks once, saying what it opens; unmaking too', async () => {
@@ -107,6 +124,25 @@ describe('walk: Band members', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Remove from band/ }));
     expect(await screen.findByText('You still owe Jonah R. $250. It stays in Money.')).toBeTruthy();
   });
+
+  it('second walk H5: "Find a sub" opens the gig on its subs, and the list of gigs is there on coming back', async () => {
+    const opened = vi.fn();
+    const askedSpot = vi.spyOn(spotlight, 'askSpot');
+    const view = render(<BandMembersView onClose={() => {}} onOpenEvent={opened} />);
+    await actions('Jonah R.');
+    fireEvent.click(await screen.findByRole('button', { name: /Remove from band/ }));
+    await act(async () => new Promise((r) => setTimeout(r, 1500)));
+    const go = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Remove');
+    if (!go) throw new Error('## ' + document.body.textContent?.slice(-600));
+    await act(async () => { fireEvent.click(go); });
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Find a sub' }))[0]);
+    expect(opened).toHaveBeenCalledWith('e1');
+    view.rerender(<BandMembersView onClose={() => {}} onOpenEvent={opened} covered />);
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Gigs that need a sub' })).toBeNull());
+    view.rerender(<BandMembersView onClose={() => {}} onOpenEvent={opened} />);
+    expect(await screen.findByRole('list', { name: 'Gigs that need a sub' })).toBeTruthy();
+    expect(askedSpot).toHaveBeenCalledWith({ kind: 'lineup', id: 'u-jonah', parts: ['find-sub'] }, { scope: 'e1' });
+  }, 30_000);
 
   it('H11: handed over is said as done, with Leave band right there', async () => {
     roster.admins = ['me'];

@@ -124,7 +124,7 @@ interface RowView {
   subject?: string;
   onAction: () => void;
   /** Answered on the row: the question's words, the event and what to do with an answer. */
-  ask?: { kind: AskKind; eventId: string; onAnswer: (a: RowAnswer) => void; onNote?: (a: RowAnswer) => void };
+  ask?: { kind: AskKind; eventId: string; onAnswer: (a: RowAnswer) => void; onNote?: (a: RowAnswer) => void; repeats?: boolean };
   /** Answered on the row in its own way (a poll's dates). */
   body?: React.ReactNode;
 }
@@ -184,6 +184,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
               ask: {
                 kind: item.possible ? ('possible' as const) : ('booked' as const),
                 eventId: item.event.id,
+                ...(item.event.repeats ? { repeats: true } : {}),
                 onAnswer: (a: RowAnswer) => h.onAnswer!(item, a),
                 ...(h.onAnswerNote ? { onNote: (a: RowAnswer) => h.onAnswerNote!(item, a) } : {}),
               },
@@ -363,7 +364,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return {
         icon: <Users />,
         title: item.event.title || t('Untitled Event'),
-        kind: item.people.length > 1 ? t("{count} can't make it", { count: item.people.length }) : one.me ? t("You can't make it") : t("{name} can't make it", { name: one.name.split(' ')[0] }),
+        kind: item.people.length > 1 ? t("{count} can't make it", { count: item.people.length }) : one.left ? t('{name} is no longer in the band', { name: one.name.split(' ')[0] }) : one.me ? t("You can't make it") : t("{name} can't make it", { name: one.name.split(' ')[0] }),
         meta: [shortDate(item.event.date), clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
         tone: eventTone(item.event.type),
         action: t('Find a sub', { context: 'button' }),
@@ -585,6 +586,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
               onAnswer={row.ask.onAnswer}
               onUndo={() => undoAnswer(row.ask!.eventId)}
               onNote={row.ask.onNote}
+              repeats={row.ask.repeats}
             />
           ) : (
             row.body

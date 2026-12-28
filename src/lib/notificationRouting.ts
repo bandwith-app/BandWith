@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n';
+import { everyDateBody } from '@/lib/everyDate';
 import type { SpotFocus } from '@/lib/spotlight';
 /**
  * Where a notification leads. Shared by push taps and the in-app inbox so both
@@ -365,7 +366,8 @@ export function answerNote(data?: Record<string, unknown> | null): string | unde
  * line in its place (090), so the inbox adds it back.
  */
 export function withDeclineNote(body: string | null | undefined, data?: Record<string, unknown> | null): string {
-  const text = body ?? '';
+  // An answer on every date of a series says so in the reader's language (second walk C1).
+  const text = everyDateBody(body ?? '', data);
   const note = answerNote(data);
   if (!note || text.includes(note)) return text;
   return text ? `${text}\n“${note}”` : `“${note}”`;

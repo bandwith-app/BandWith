@@ -16,6 +16,8 @@ export interface FormerBand {
   name: string;
   currency: string;
   former: true;
+  /** A gig already played is still unpaid. */
+  owed: boolean;
 }
 
 export async function getFormerBandMoney(): Promise<{ bands: FormerBand[]; gigs: FormerBandGig[]; error: Error | null }> {
@@ -24,9 +26,12 @@ export async function getFormerBandMoney(): Promise<{ bands: FormerBand[]; gigs:
     if (error) return { bands: [], gigs: [], error: new Error(error.message) };
     const rows = Array.isArray(data) ? (data as Record<string, unknown>[]) : [];
     const bands = new Map<string, FormerBand>();
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     for (const r of rows) {
       const id = String(r.band_id);
-      if (!bands.has(id)) bands.set(id, { id, name: String(r.band_name ?? ''), currency: String(r.currency ?? ''), former: true });
+      if (!bands.has(id)) bands.set(id, { id, name: String(r.band_name ?? ''), currency: String(r.currency ?? ''), former: true, owed: false });
+      if (!r.paid_at && !r.cancelled && String(r.event_date ?? '').slice(0, 10) < today) bands.get(id)!.owed = true;
     }
     return {
       bands: [...bands.values()],
