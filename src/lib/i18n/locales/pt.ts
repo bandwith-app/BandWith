@@ -9420,7 +9420,7 @@ const dict: Dictionary = {
   "Maybe free": "Talvez livre",
   "1 person has something else that day.": "1 pessoa tem outra coisa nesse dia.",
   "{count} people have something else that day.": "{count} pessoas têm outra coisa nesse dia.",
-  "Maybe free: someone has something else that day. It counts in the total, and only they see what it is.": "Talvez livre: alguém tem outra coisa nesse dia. Conta no total, e só essa pessoa vê o que é.",
+  "Maybe free: someone has something else that day, and isn’t counted as free. Only they see what it is.": "Talvez livre: alguém tem outra coisa nesse dia e não conta como livre. Só essa pessoa vê o que é.",
   "This page isn’t on this device yet. It opens as soon as you’re online.": "Esta página ainda não está neste dispositivo. Ela abre assim que você estiver online.",
   "This page can’t be shown.": "Esta página não pode ser exibida.",
   "These pages stay still while it plays.": "Estas páginas ficam paradas enquanto toca.",
