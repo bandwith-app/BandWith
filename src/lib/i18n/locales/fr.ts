@@ -7195,7 +7195,6 @@ const dict: Dictionary = {
   "Time the lyrics again, under Lyrics timing.": "Resynchronise les paroles, dans Synchro des paroles.",
   "Mark the song parts this track plays, under Song parts on the recording.": "Marque les parties du morceau que joue cette piste, dans Parties du morceau sur l’enregistrement.",
   "Ready to play · {check}: {status}": "Prêt à jouer · {check} : {status}",
-  "Ready for Live · {check}: {status}": "Prêt pour le Live · {check} : {status}",
   "Add them on the song’s page, under Lyrics & chords, then come back for the chords.": "Ajoute-les sur la page du morceau, dans Paroles et accords, puis reviens pour les accords.",
   "This song has no lyrics yet.": "Ce morceau n’a pas encore de paroles.",
   "Add the lyrics": "Ajouter les paroles",
