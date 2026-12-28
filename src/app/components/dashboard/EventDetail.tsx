@@ -120,7 +120,7 @@ import { isFlagOn } from '@/lib/appFlags';
 import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, nextDayOf, skippedDates } from '@/lib/recurrenceSkips';
 import { seriesSeen } from '@/lib/inviteWhen';
-import { ownNights, seriesUpcomingDates } from '@/lib/series';
+import { movedFromDay, movedNights, ownNights, seriesUpcomingDates } from '@/lib/series';
 import { MAX_TIMES, readSeriesEnd } from '@/lib/seriesEnds';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
@@ -1942,6 +1942,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // A date deleted from its series, opened from the "Rehearsal cancelled"
   // push: shown as cancelled, with no RSVP or calendar (Claude #297 r5 minor 6).
   const cancelledDate = isRehearsal && !!event.is_recurring && isSkippedOccurrence(event, event.date);
+  // Moved to another day is not canceled (357): where each such night of the series is now, by the date it left.
+  const moved = isRehearsal && !!event.is_recurring ? movedNights(event.eventId, allEvents) : [];
+  const movedAway = Object.fromEntries(moved.map((m) => [m.from, m]));
+  const thisMoved = cancelledDate ? movedAway[occurrenceDate(event.date) || ''] : undefined;
+  const movedFrom = isRehearsal && !event.is_recurring ? movedFromDay(event) : null;
   // "Add to calendar": a saved event with a date, that the user is part of.
   const calendarDate =
     !cancelledDate && !gigCancelled && !isQuote && !isPast && !!event.eventId && /^[0-9a-f-]{36}$/i.test(event.eventId) && (isPersonalGig || userResponse !== 'declined')
@@ -2478,7 +2483,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   if (isPersonalGig) statusChips.push(t('ONLY YOU'));
   else if (isRehearsal) {
     // A one-time rehearsal needs no cadence chip ("ONCE" read as noise); a repeating one says how often.
-    if (cancelledDate) statusChips.push(t('CANCELED'));
+    if (cancelledDate) statusChips.push(thisMoved ? t('MOVED TO {date}', { date: longDate(thisMoved.date).toUpperCase() }) : t('CANCELED'));
     else if (event.is_recurring) statusChips.push(rehearsalCadence(event.is_recurring, event.recurrence_rule, event.date));
   }
   else if (isQuote) {
@@ -4059,6 +4064,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             className={spanUnder}
             dates={upcomingSeriesDates}
             own={comingOwnDates}
+            moved={moved.filter((m) => m.date >= todayYmd)}
             onOpenOwn={onOpenEvent}
             currentDate={occurrenceDate(event.date) ?? undefined}
             timeLabel={clockRange(event.time, event.endTime)}
@@ -4080,11 +4086,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         {/* ─── DELETED DATES (admins, repeating rehearsal): Restore (r5 minor 5) ─── */}
         {deletedDates.length > 0 && (
           <section data-testid="ed-deleted-dates" className={cn('flex flex-col gap-3', spanUnder)} aria-labelledby="ed-deleted-dates-title">
-            <h2 id="ed-deleted-dates-title" className="bw-label-sm">{t('Canceled dates')}</h2>
+            <h2 id="ed-deleted-dates-title" className="bw-label-sm">{!deletedDates.some((d) => movedAway[d]) ? t('Canceled dates') : deletedDates.every((d) => movedAway[d]) ? t('Moved dates') : t('Canceled and moved dates')}</h2>
             <ul className="flex flex-col divide-y divide-border rounded-[16px] border border-border">
               {deletedDates.map((day) => (
                 <li key={day} className="flex items-center justify-between gap-3 px-4 py-3 min-h-12">
-                  <span className="bw-body-sm">{longDate(day)}</span>
+                  <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3">
+                    <span className="bw-body-sm">{longDate(day)}</span>
+                    {movedAway[day] && (
+                      <button type="button" className={cn(LINK_CLASS, 'normal-case')} onClick={() => onOpenEvent?.(movedAway[day].eventId)}>
+                        {t('Moved to {date}', { date: longDate(movedAway[day].date) })}
+                      </button>
+                    )}
+                  </span>
                   <button
                     type="button"
                     className={LINK_CLASS}
@@ -4196,6 +4209,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         {/* On the day the card right under it has the times. */}
         {heroTimePart && !dayView && <span {...(isRehearsal ? spot('details', null, 'time') : {})} className="whitespace-nowrap">{heroTimePart}</span>}
         {isRehearsal && rehearsalLasts != null && <span className="whitespace-nowrap">{durationLabel(rehearsalLasts, t)}</span>}
+        {movedFrom && <span data-testid="ed-moved-from" className="whitespace-nowrap">{t('Moved from {date}', { date: longDate(movedFrom) })}</span>}
       </Facts>
     </HeroWhen>
   );
@@ -4722,10 +4736,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   data-testid="ed-date-cancelled"
                   className="rounded-[16px] bg-card p-5 flex flex-col gap-3"
                 >
-                  <h2 className="bw-h3">{t('This date was canceled')}</h2>
+                  <h2 className="bw-h3">{thisMoved ? t('Moved to {date}', { date: longDate(thisMoved.date) }) : t('This date was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">
-                    {t('The rehearsal on {date} is off. The other dates of the series stay as they are.', { date: longDate(occurrenceDate(event.date) || '') })}
+                    {thisMoved ? t('The other dates stay as they are.') : t('The rehearsal on {date} is off. The other dates of the series stay as they are.', { date: longDate(occurrenceDate(event.date) || '') })}
                   </p>
+                  {thisMoved && onOpenEvent && (
+                    <PillButton size="sm" fullWidth={false} onClick={() => onOpenEvent(thisMoved.eventId)}>
+                      {t('Open {date}', { date: longDate(thisMoved.date) })}
+                    </PillButton>
+                  )}
                   {isAdmin && onRestoreDate && (
                     <PillButton
                       size="sm"

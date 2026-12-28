@@ -60,6 +60,8 @@ export interface NextUpEvent {
   deposit_amount?: number | string | null;
   deposit_paid?: boolean | null;
   not_needed?: string[] | null;
+  /** The date of its series this night was moved from. */
+  movedFrom?: string | null;
 }
 
 const Tag: React.FC<{ children: React.ReactNode; solid?: boolean }> = ({ children, solid }) => (
@@ -219,6 +221,7 @@ export const NextUpCard: React.FC<{
             <MetaLine text={where} />
           </span>
         )}
+        {event.movedFrom && <MetaLine text={t('Moved from {date}', { date: dateName(parseLocalDate(event.movedFrom), { weekday: 'short', month: 'short', day: 'numeric' }) })} />}
       </div>
 
       {times.length > 0 && (

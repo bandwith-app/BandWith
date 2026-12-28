@@ -1276,10 +1276,12 @@ function reaskBackOn(before: Row, ev: Row) {
  * one-off copy was made (rehearsalSkip's step-by-step move): the copy's
  * lineup is asked again when its day or start differs from the date it
  * replaces. A date deleted (no fresh copy): nothing. The copy keeps which
- * date it replaces (demo only), so 291's "moved" can be said.
+ * date it replaces (357), so 291's "moved" can be said, until that date is
+ * back in the series.
  */
 function reaskMovedDate(before: Row, series: Row) {
   const skips = (e: Row): string[] => (Array.isArray(e.recurrence_rule?.skip_dates) ? e.recurrence_rule.skip_dates : []);
+  for (const e of table('events')) if (e.moved_from && e.parent_event_id === series.id && skips(before).includes(e.moved_from) && !skips(series).includes(e.moved_from)) e.moved_from = null;
   const added = skips(series).filter((d) => !skips(before).includes(d)).sort();
   if (!added.length) return;
   const fresh = Date.now() - 60_000;

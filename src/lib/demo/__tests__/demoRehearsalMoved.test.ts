@@ -17,7 +17,8 @@ async function series() {
     await skip(from);
   };
   const toTell = async (day: string) => (await c.rpc('bw_rehearsal_date_to_tell', { p_event_id: ev.id, p_date: day })).data;
-  return { skip, move, toTell };
+  const from = async () => ((await c.from('events').select('*').eq('parent_event_id', ev.id)).data as { moved_from?: string | null }[]).map((e) => e.moved_from ?? null);
+  return { skip, move, toTell, from };
 }
 
 describe('demo: a gig moved after its sub said yes (walk B2)', () => {
@@ -49,5 +50,14 @@ describe('demo: whom to tell about a date', () => {
     await s.skip(['2027-01-12', '2027-01-19']);
     expect(await s.toTell('2027-01-19')).toMatchObject([{ off: true, moved_to: null }]);
     expect((await s.toTell('2027-01-12'))[0].moved_to).toMatchObject({ day: '2027-01-14', place: 'Pier Sound' });
+  });
+
+  // 357: as the server.
+  it('the moved night knows its old date, until that date is put back in the series', async () => {
+    const s = await series();
+    await s.move(['2027-01-12'], { event_date: '2027-01-14' });
+    expect(await s.from()).toEqual(['2027-01-12']);
+    await s.skip([]);
+    expect(await s.from()).toEqual([null]);
   });
 });

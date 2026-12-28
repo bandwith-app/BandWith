@@ -12,6 +12,7 @@ import { Calendar, ChevronRight, MoreHorizontal, Pencil, XCircle } from '@/app/c
 import { t } from '@/lib/i18n';
 import { ActionSheet } from '@/app/components/bw/Sheets';
 import { seriesDayLabel } from './SeriesCard';
+import type { MovedNight } from '@/lib/series';
 import { cn } from '@/app/components/ui/utils';
 
 const PAGE = 8;
@@ -21,6 +22,8 @@ export interface SeriesUpcomingDatesProps {
   dates: string[];
   /** Dates with a gig of their own that day (a new time, third walk Q1): its time, and it opens that gig. */
   own?: Record<string, { eventId: string; time?: string }>;
+  /** Its nights moved to another day, each beside the series' own dates (that day can be one of them too). */
+  moved?: MovedNight[];
   onOpenOwn?: (eventId: string) => void;
   /** The date this page is open on, marked in the list. */
   currentDate?: string;
@@ -38,6 +41,7 @@ export interface SeriesUpcomingDatesProps {
 export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
   dates: series,
   own = {},
+  moved = [],
   onOpenOwn,
   currentDate,
   timeLabel,
@@ -50,29 +54,37 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
 }) => {
   const [shown, setShown] = useState(PAGE);
   const [menuFor, setMenuFor] = useState<string | null>(null);
-  const dates = [...new Set([...series, ...Object.keys(own)])].sort();
+  type Row = { day: string; night?: { eventId: string; time?: string; from?: string } };
+  const dates: Row[] = [
+    ...[...new Set([...series, ...Object.keys(own)])].map((day): Row => ({ day, night: own[day] })),
+    // One on a canceled date of the series is that day's own night already.
+    ...moved.filter((m) => own[m.date]?.eventId !== m.eventId).map((m): Row => ({ day: m.date, night: m })),
+  ].sort((a, b) => a.day.localeCompare(b.day));
   if (!dates.length) return null;
   const list = dates.slice(0, shown);
   return (
     <section data-testid="series-upcoming-dates" className={cn('flex flex-col gap-3', className)} aria-labelledby="series-upcoming-title">
       <h2 id="series-upcoming-title" className="bw-label-sm">{t('UPCOMING DATES')}</h2>
       <ul className="flex flex-col divide-y divide-border rounded-[16px] border border-border">
-        {list.map((day) => {
+        {list.map(({ day, night }) => {
           const label = seriesDayLabel(day);
-          const here = day === currentDate;
+          const here = !night?.from && day === currentDate;
+          const time = night?.time ? clockLabel(night.time) : timeLabel;
+          const from = night?.from ?? moved.find((m) => m.eventId === night?.eventId)?.from;
           return (
-            <li key={day} className="flex items-center gap-1 min-h-12">
+            <li key={night?.eventId ?? day} className="flex items-center gap-1 min-h-12">
               <button
                 type="button"
                 className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left cursor-pointer"
                 aria-current={here ? 'date' : undefined}
                 aria-label={here ? t('{date}, open now', { date: label }) : t('Open {date}', { date: label })}
-                onClick={() => !here && (own[day] ? onOpenOwn?.(own[day].eventId) : onOpenDate(day))}
+                onClick={() => !here && (night ? onOpenOwn?.(night.eventId) : onOpenDate(day))}
               >
                 {/* The whole time, always: under the date when both don't fit. */}
                 <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3">
                   <span className={cn('bw-body-sm whitespace-nowrap', here && 'font-semibold')}>{label}</span>
-                  {(own[day]?.time ? clockLabel(own[day].time!) : timeLabel) && <span className="bw-label-xs text-muted-foreground whitespace-nowrap">{own[day]?.time ? clockLabel(own[day].time!) : timeLabel}</span>}
+                  {time && <span className="bw-label-xs text-muted-foreground whitespace-nowrap">{time}</span>}
+                  {from && <span className="bw-label-xs text-muted-foreground whitespace-nowrap">{t('Moved from {date}', { date: seriesDayLabel(from) })}</span>}
                 </span>
                 {here ? (
                   <span className="shrink-0 bw-label-xs text-muted-foreground whitespace-nowrap">{t('OPEN NOW')}</span>
@@ -80,7 +92,7 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
                   <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
                 )}
               </button>
-              {canManage && !own[day] && (onMoveDate || onCancelDate) && (
+              {canManage && !night && (onMoveDate || onCancelDate) && (
                 <button
                   type="button"
                   className="relative w-10 h-10 mr-1 rounded-full flex items-center justify-center shrink-0 cursor-pointer hover:bg-muted after:absolute after:-inset-1 after:content-['']"

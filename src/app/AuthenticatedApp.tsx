@@ -369,7 +369,7 @@ import { getEventMemberMoney, moneyLookup, saveEventLineup, type LineupRow } fro
 import { readEditLineup, type LineupChanges } from "@/lib/services/editLineup";
 import { changeGigStatus } from "@/lib/services/gigStatus";
 import { newEventInvites } from "@/lib/eventLineup";
-import { EVENT_PUBLIC_COLUMNS, attachEventPrivate } from "@/lib/services/eventPrivate";
+import { EVENT_MOVED_COLUMNS, EVENT_PUBLIC_COLUMNS, attachEventPrivate, withMovedFrom } from "@/lib/services/eventPrivate";
 import { ALL_BANDS, bandFilterOptions, bandToActivateForCreate, filterByBand, matchesBandFilter, normalizeBandFilter } from "@/lib/bandFilter";
 import { visibleEventsFor } from "@/lib/eventVisibility";
 import { installKeyboardDismissOnTouch } from "@/lib/keyboardDismiss";
@@ -459,7 +459,7 @@ const eventToEventItem = (event: Event): EventItem => {
     is_recurring: (event as any).is_recurring || false,
     recurrence_rule: (event as any).recurrence_rule || undefined,
     parentEventId: (event as any).parent_event_id || undefined,
-    movedFrom: (event as any).moved_from || undefined,
+    movedFrom: event.moved_from || undefined,
     cancelled: isCancelledStatus(event.status) || undefined,
     paymentStatus: event.payment_status || undefined,
     paidAmount: readAmount(event.paid_amount),
@@ -2032,7 +2032,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       setEventLoadError(e);
     };
     const { userId, isAdminOfBand: adminOf, eventMembersMap: membersMap, bandLookup: bands } = missingCtxRef.current;
-    const { data: publicRow, error } = await supabase.from('events').select(EVENT_PUBLIC_COLUMNS).eq('id', eventDbId).maybeSingle();
+    const { data: publicRow, error } = await withMovedFrom((moved) => supabase.from('events').select(moved ? EVENT_MOVED_COLUMNS : EVENT_PUBLIC_COLUMNS).eq('id', eventDbId).maybeSingle());
     if (error) {
       report({ id: eventDbId, kind: 'error', message: userMessage(error, t("Couldn’t open this event")) });
       return;

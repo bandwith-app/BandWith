@@ -136,6 +136,17 @@ describe('Event detail: a repeating rehearsal lists its upcoming dates', () => {
     expect(rows()).toHaveLength(16);
   });
 
+  it('357: a night moved to another day is among them, on its new day, and opens itself', () => {
+    const onOpenEvent = vi.fn();
+    const night = { ...series, id: 7, eventId: '99999999-2222-4333-8444-555555555555', date: '2099-01-22', time: '20:00', is_recurring: false, recurrence_rule: undefined, parentEventId: series.eventId, movedFrom: '2099-01-20' } as EventData;
+    show({ allEvents: [night, { ...night, id: 8, eventId: '99999999-2222-4333-8444-666666666666', date: '2099-01-27' } as EventData], onOpenEvent });
+    const all = rows().map((r) => r.textContent || '');
+    expect(all.slice(2, 5)).toEqual([expect.stringMatching(/Jan 22.*8 PM.*Moved from Tue, Jan 20/), expect.stringMatching(/Jan 27/), expect.stringMatching(/Jan 27/)]);
+    expect(all.filter((x) => /Moved from/.test(x))).toHaveLength(2); // the series' own Jan 27 is on too
+    fireEvent.click(screen.getByRole('button', { name: /^Open .*Jan 22/ }));
+    expect(onOpenEvent).toHaveBeenCalledWith(night.eventId);
+  });
+
   it('a date opens on its own', () => {
     const { onOpenSeriesDate } = show();
     fireEvent.click(screen.getByRole('button', { name: /^Open .*Jan 13/ }));

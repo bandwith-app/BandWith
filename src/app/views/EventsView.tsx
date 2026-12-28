@@ -738,7 +738,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     // rehearsal with no end made 24 identical cards). lib/series.
     const upcoming: SeriesEntry<EventData>[] = [
       ...shownEvents.filter(onPastMidnight),
-      ...collapseSeries(shownEvents, todayStr),
+      ...collapseSeries(shownEvents, todayStr, undefined, [...rawEvents, ...saidNoTo]),
     ];
 
     // Upcoming sorted ascending (soonest first)
@@ -749,7 +749,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     });
 
     return { upcomingEvents: upcoming, pastCount };
-  }, [filteredAllEvents, shownEvents, todayStr]);
+  }, [filteredAllEvents, shownEvents, todayStr, rawEvents, saidNoTo]);
 
   // Residencies (250): one card per residency (SeriesCard, its next nights),
   // plus any night that needs attention on its own (someone out, no sub yet).

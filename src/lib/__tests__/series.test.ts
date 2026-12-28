@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { collapseSeries, ownNights, seriesUpcomingDates, type SeriesSource } from '../series';
+import { collapseSeries, movedFromDay, movedNights, ownNights, seriesUpcomingDates, type SeriesSource } from '../series';
 
 /** Owner request Dec 15: a weekly rehearsal with no end flooded the lists. */
 const weekly = (over: Partial<SeriesSource> = {}): SeriesSource => ({
@@ -64,6 +64,41 @@ describe('collapseSeries', () => {
     expect(away.date).toBe('2026-12-22');
     expect(away.seriesException).toMatchObject({ kind: 'moved', fromDate: '2026-12-22', toDate: '2026-12-24', to: expect.objectContaining({ id: 9 }) });
     expect(kept.filter((e) => e.seriesException?.kind === 'cancelled').map((e) => e.date)).toEqual(['2027-01-05']);
+  });
+
+  // 357: the date is known, so nothing has to be guessed from where the night is now.
+  it('a moved night put on another deleted date of the series: its old day still says where it went', () => {
+    const series = weekly({ recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2026-12-22', '2027-01-05'] } });
+    const out = collapseSeries([series, { id: 9, eventId: 'one-off', date: '2027-01-05', parentEventId: 'series-1', movedFrom: '2026-12-22' }], '2026-12-16');
+    expect(out.find((e) => e.id === 9)!.movedNight).toEqual({ from: '2026-12-22' });
+    expect(out.filter((e) => e.seriesException).map((e) => [e.date, e.seriesException!.kind])).toEqual([['2026-12-22', 'moved']]);
+  });
+
+  it('moved, then put back on its own day: not a moved night any more', () => {
+    const series = weekly({ recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2026-12-22'] } });
+    const back = { id: 9, eventId: 'one-off', date: '2026-12-22', parentEventId: 'series-1', movedFrom: '2026-12-22' };
+    const out = collapseSeries([series, back], '2026-12-16');
+    expect(out.find((e) => e.id === 9)).toEqual(back);
+    expect(out.filter((e) => e.seriesException)).toEqual([]);
+    expect(movedFromDay(back)).toBeNull();
+    expect(movedFromDay({ ...back, date: '2026-12-24' })).toBe('2026-12-22');
+    expect(movedFromDay({ ...back, date: '2026-12-24', parentEventId: undefined })).toBeNull();
+  });
+
+  it('a night I said no to isn\'t in the list, but its old day isn\'t canceled', () => {
+    const series = weekly({ recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2026-12-22', '2026-12-29'] } });
+    const no = [
+      { id: 9, eventId: 'one-off', date: '2026-12-24', parentEventId: 'series-1', movedFrom: '2026-12-22' },
+      { id: 10, eventId: 'later-start', date: '2026-12-29', parentEventId: 'series-1' },
+    ];
+    const out = collapseSeries([series], '2026-12-16', 3, no);
+    expect(out.map((e) => [e.date, e.seriesException?.kind])).toEqual([['2027-01-05', undefined], ['2026-12-22', 'moved']]);
+  });
+
+  it('where each moved night of a series is now', () => {
+    const night = { id: 9, eventId: 'one-off', date: '2026-12-24', time: '20:00', parentEventId: 'series-1', movedFrom: '2026-12-22' };
+    expect(movedNights('series-1', [night, { ...night, eventId: 'off', status: 'cancelled' }, { ...night, eventId: 'off-too', status: 'DRAFT', cancelled: true }, { ...night, eventId: 'home', date: '2026-12-22' }, { ...night, parentEventId: 'series-2' }]))
+      .toEqual([{ from: '2026-12-22', date: '2026-12-24', eventId: 'one-off', time: '20:00' }]);
   });
 
   // Final audit 12-18 #20: Jan 4 moved to Jan 14, Jan 11 cancelled on its own.

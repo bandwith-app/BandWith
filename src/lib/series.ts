@@ -24,11 +24,13 @@ export interface SeriesSource {
   recurrence_rule?: (RepeatRule & { count?: number; [key: string]: unknown }) | null;
   /** A one-off made from a series date ("Only this date"): the series' id. */
   parentEventId?: string;
-  /** The series date that one-off replaced (events.moved_from), when the row keeps it. */
+  /** The series date that one-off took the place of (events.moved_from, 357). Unknown for one moved before it. */
   movedFrom?: string | null;
   /** Start time (HH:MM...) and status: a one-off back on its own date (re-audit c #7). */
   time?: string;
   status?: string;
+  /** The app's own rows say it here (their status reads as a draft). */
+  cancelled?: boolean;
 }
 
 export type SeriesException =
@@ -76,7 +78,23 @@ export function seriesUpcomingDates(ev: SeriesSource, todayYmd: string, max = 10
   return out;
 }
 
-const isLive = (ev: SeriesSource) => !['cancelled', 'canceled'].includes(String(ev.status ?? '').trim().toLowerCase());
+const isLive = (ev: SeriesSource) => !ev.cancelled && !['cancelled', 'canceled'].includes(String(ev.status ?? '').trim().toLowerCase());
+
+/** The date of its series a night was moved from: null when that isn't known, or it is on that very day. */
+export function movedFromDay(ev: Pick<SeriesSource, 'date' | 'parentEventId' | 'movedFrom'>): string | null {
+  const from = dayOf(ev.movedFrom);
+  return ev.parentEventId && from && from !== dayOf(ev.date) ? from : null;
+}
+
+export interface MovedNight { from: string; date: string; eventId: string; time?: string }
+
+/** The nights of a series moved to another day, and the date each one left (357). */
+export function movedNights(seriesId: string | undefined, events: readonly SeriesSource[] | undefined): MovedNight[] {
+  return (events ?? []).flatMap((c) => {
+    const from = seriesId && c.parentEventId === seriesId && c.eventId && isLive(c) ? movedFromDay(c) : null;
+    return from && dayOf(c.date) ? [{ from, date: dayOf(c.date), eventId: c.eventId!, ...(c.time ? { time: c.time } : {}) }] : [];
+  });
+}
 
 /**
  * Third walk Q1: the dates of a series that have a gig of their own on that very day (one date given a new
@@ -97,21 +115,24 @@ export function ownNights(seriesId: string | undefined, rule: unknown, events: r
  * Each series once, on its next date; its moved and cancelled dates on their
  * own. Other events pass through untouched. Only entries from `todayYmd` on
  * (undated ones included); the caller sorts and keeps the past apart.
+ * `alsoThere`: nights not in the list (I said no to them, or a filter hides
+ * them): not shown, but their date isn't canceled.
  */
-export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: string, nextCount = 3): SeriesEntry<T>[] {
+export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: string, nextCount = 3, alsoThere: readonly T[] = []): SeriesEntry<T>[] {
   const out: SeriesEntry<T>[] = [];
-  // Which deleted date a moved one-off came from is not stored (final audit
-  // 12-18 #20), and equal counts prove nothing: a restore after a move and a
-  // cancel leaves one moved row and one cancelled date (re-audit #6). So no
-  // "instead of", and every deleted date shows as off, except one a live
-  // one-off of the same series sits on: that date is on (re-audit c #7; Q1).
+  const all = alsoThere.length ? [...events, ...alsoThere] : events;
+  // Which deleted date a one-off moved before 357 came from is not stored
+  // (final audit 12-18 #20), and equal counts prove nothing: a restore after a
+  // move and a cancel leaves one moved row and one cancelled date (re-audit
+  // #6). So no "instead of" for it, and its old date shows as off, except one
+  // a live one-off of the same series sits on: that date is on (re-audit c #7; Q1).
   const own = new Set<T>();
   const nights = new Map<T, Record<string, unknown>>();
   for (const series of events) {
     if (!isSeries(series)) continue;
-    const found = ownNights(series.eventId, series.recurrence_rule, events);
+    const found = ownNights(series.eventId, series.recurrence_rule, all);
     nights.set(series, found);
-    for (const c of events) if (c.parentEventId === series.eventId && found[dayOf(c.date)]) own.add(c);
+    for (const c of events) if (c.parentEventId === series.eventId && found[dayOf(c.date)] && !movedFromDay(c)) own.add(c);
   }
   for (const ev of events) {
     const day = dayOf(ev.date);
@@ -127,7 +148,7 @@ export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: st
       }
       for (const s of skippedDates(ev.recurrence_rule)) {
         if (s < todayYmd || nights.get(ev)?.[s]) continue;
-        const to = events.find((c) => c.parentEventId === ev.eventId && !own.has(c) && dayOf(c.movedFrom) === s && isLive(c));
+        const to = all.find((c) => c.parentEventId === ev.eventId && movedFromDay(c) === s && isLive(c));
         out.push(to
           ? { ...to, id: `${to.id}-from-${s}` as T['id'], date: s, seriesException: { kind: 'moved', fromDate: s, toDate: dayOf(to.date), to } }
           : { ...ev, id: `${ev.id}-cancelled-${s}` as T['id'], date: s, seriesException: { kind: 'cancelled' } });
@@ -135,8 +156,8 @@ export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: st
       continue;
     }
     if (day && day < todayYmd) continue;
-    if (ev.parentEventId && !own.has(ev)) {
-      const from = dayOf(ev.movedFrom);
+    if (ev.parentEventId && !own.has(ev) && dayOf(ev.movedFrom) !== day) {
+      const from = movedFromDay(ev);
       out.push({ ...ev, movedNight: from ? { from } : {} });
       continue;
     }
