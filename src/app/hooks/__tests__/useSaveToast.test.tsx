@@ -73,6 +73,24 @@ describe('useSaveToast', () => {
       expect(result.current[0]).toBeNull();
     });
 
+    // Review: the answer's Undo is taken back by comparing the message itself; a copy came back after the sheet.
+    it('it is the same message there and back: taken back while aside or after, it is gone', () => {
+      const undo = { message: 'You’re in', type: 'info' as const, duration: 8000, action: { label: 'Undo', onClick: vi.fn() } };
+      for (const when of ['aside', 'back'] as const) {
+        const { result, rerender, unmount } = page();
+        act(() => result.current[1]({ ...undo }));
+        const shown = result.current[0]!;
+        act(() => vi.advanceTimersByTime(1000));
+        rerender({ sheet: true });
+        const takeBack = () => act(() => result.current[1]((cur) => (cur === shown ? null : cur)));
+        if (when === 'aside') takeBack();
+        rerender({ sheet: false });
+        if (when === 'back') takeBack();
+        expect(result.current[0], when).toBeNull();
+        unmount();
+      }
+    });
+
     it('one with Undo is back for the time it had left, and closed by its id it is not', () => {
       const { result, rerender } = page();
       const undo = { id: 't1', message: 'Gig canceled', type: 'success' as const, action: { label: 'Undo', onClick: vi.fn() } };
