@@ -5092,7 +5092,6 @@ const dict: Dictionary = {
   "{name} took you off the rehearsal “{title}”. You no longer need to keep the date free.": "{name} hat dich aus der Probe „{title}“ genommen. Du musst dir den Termin nicht mehr freihalten.",
   "Quote deleted, but its date is still held in the calendar. Delete that event from the calendar.": "Angebot gelöscht, aber der Termin ist im Kalender noch blockiert. Lösch dieses Event im Kalender.",
   "Delete {label}?": "{label} löschen?",
-  "The quote and its tentative date in the calendar are deleted. A gig already confirmed from it stays. This can’t be undone.": "Das Angebot und sein vorläufiger Termin im Kalender werden gelöscht. Ein daraus schon bestätigter Gig bleibt. Das lässt sich nicht rückgängig machen.",
   "Delete quote": "Angebot löschen",
   "Records it as sent; doesn’t send anything.": "Markiert es als gesendet; verschickt nichts.",
   // Members, leaving a band, polls, chat mentions (academy fixes)
@@ -9718,6 +9717,18 @@ const dict: Dictionary = {
   "This gig is paid in full, so its price can’t change. Undo the payment first, then change it.": "Dieser Gig ist voll bezahlt, deshalb lässt sich der Preis nicht ändern. Nimm zuerst die Zahlung zurück, dann ändere ihn.",
   "The gig doesn’t say the same as this quote. Check the day and the time, then try again.": "Der Gig sagt etwas anderes als dieses Angebot. Prüf Tag und Uhrzeit, dann versuch es noch mal.",
   "The change was not saved. Try again.": "Die Änderung wurde nicht gespeichert. Versuch es noch mal.",
+  "This quote has money recorded, so it can’t be deleted. Take back the payment first, or cancel the gig.": "Für dieses Angebot ist Geld erfasst, deshalb lässt es sich nicht löschen. Nimm zuerst die Zahlung zurück oder sag den Gig ab.",
+  "That’s far more than the quote’s total. Check the amount.": "Das ist weit mehr als die Summe des Angebots. Prüf den Betrag.",
+  "The quote and its tentative date in the calendar are deleted. A gig already confirmed from it stays. The client’s link stops working.": "Das Angebot und sein vorläufiger Termin im Kalender werden gelöscht. Ein schon bestätigter Gig bleibt. Der Link des Kunden funktioniert nicht mehr.",
+  "{name}’s link stops working: the quote, the answer and the messages go for them too.": "Der Link von {name} funktioniert nicht mehr: Angebot, Antwort und Nachrichten sind auch dort weg.",
+  "The client’s link stops working: the quote, the answer and the messages go for them too.": "Der Link des Kunden funktioniert nicht mehr: Angebot, Antwort und Nachrichten sind auch dort weg.",
+  "The gig stays, without its quote.": "Der Gig bleibt, ohne sein Angebot.",
+  "Its tentative date leaves the calendar.": "Sein vorläufiger Termin verschwindet aus dem Kalender.",
+  "This quote has money on it": "Für dieses Angebot ist Geld erfasst",
+  "{amount} is recorded as received, so the quote isn’t deleted.": "{amount} sind als erhalten erfasst, deshalb wird das Angebot nicht gelöscht.",
+  "A payment is recorded, so the quote isn’t deleted.": "Eine Zahlung ist erfasst, deshalb wird das Angebot nicht gelöscht.",
+  "If the money never came or went back, take the payment off the quote first.": "Kam das Geld nie an oder ging es zurück, nimm zuerst die Zahlung vom Angebot.",
+  "If the night is off, cancel the gig: the quote and what came in stay on record.": "Fällt der Abend aus, sag den Gig ab: Das Angebot und das erhaltene Geld bleiben erfasst.",
 };
 
 export default dict;

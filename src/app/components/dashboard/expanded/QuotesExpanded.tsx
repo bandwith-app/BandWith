@@ -78,7 +78,7 @@ import { dateName, useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { useBeneath, usePageInFront, type PageInFrontRef } from '@/app/nav/useBeneath';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteErrorText } from '@/lib/quoteSaveError';
-import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { DeleteQuoteSheet } from '@/app/components/quotes/DeleteQuoteSheet';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { isPipelineQuote, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
@@ -1680,14 +1680,16 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             )}
           </AnimatePresence>
 
-          <DeleteChatSheet
-            open={!!confirmDelete}
-            title={t('Delete {label}?', { label: confirmDelete ? confirmDelete.quoteNumber || confirmDelete.eventTitle || confirmDelete.clientName || t('this quote') : '' })}
-            body={t('The quote and its tentative date in the calendar are deleted. A gig already confirmed from it stays. This can’t be undone.')}
-            confirmLabel={t('Delete quote')}
+          <DeleteQuoteSheet
+            quote={confirmDelete}
             deleting={deletingQuote}
             onCancel={() => !deletingQuote && setConfirmDelete(null)}
             onConfirm={() => void deleteConfirmed()}
+            onOpenGig={onOpenEvent ? (eventId) => {
+              setConfirmDelete(null);
+              setSelectedQuote(null);
+              onOpenEvent(eventId);
+            } : undefined}
           />
         </>,
         document.body,
