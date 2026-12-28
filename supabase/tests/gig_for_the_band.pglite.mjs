@@ -67,6 +67,25 @@ CREATE FUNCTION public.bw_gig_series_dates(w smallint[], a date, b date, n int) 
 CREATE FUNCTION public.bw_series_lineup(b uuid, l jsonb) RETURNS TABLE (user_id uuid, role text, fee numeric) LANGUAGE sql STABLE AS $$
   SELECT (x ->> 'user_id')::uuid, x ->> 'role', (x ->> 'fee')::numeric FROM jsonb_array_elements(l) x $$;
 CREATE FUNCTION public.bw_series_invite(s uuid, i uuid[], e boolean) RETURNS void LANGUAGE sql AS $$ SELECT $$;
+-- The quiet inbox line (280 as 298 and 341 leave it): what it reads.
+ALTER TABLE public.events ADD date date, ADD is_recurring boolean, ADD recurrence_rule jsonb, ADD quote_id uuid;
+ALTER TABLE public.deputy_requests ADD id uuid DEFAULT gen_random_uuid(), ADD deputy_id uuid;
+CREATE TABLE public.band_deputies (id uuid PRIMARY KEY, user_id uuid);
+CREATE TABLE public.bands (id uuid, name text);
+CREATE TABLE public.profiles (id uuid, preferred_language text);
+CREATE TABLE public.gig_series_bulk_marks (txid bigint, series_id uuid);
+CREATE TABLE public.notifications (id uuid DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text, title text, body text,
+  data jsonb, read boolean, reference_id uuid, reference_type text);
+CREATE FUNCTION public.bw_series_lang(p uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER AS $$
+  SELECT coalesce((SELECT preferred_language FROM public.profiles WHERE id = p), 'en') $$;
+CREATE FUNCTION public.bw_b8_event_mark(p text) RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('t.mark', true), '')::jsonb $$;
+CREATE FUNCTION public.bw_b8_event_over(e public.events) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT coalesce(e.event_date < current_date, false) $$;
+CREATE FUNCTION public.bw_event_quote_private(e uuid, s text, t text, q uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT coalesce(s, '') IN ('tentative', 'quoted') $$;
+CREATE FUNCTION public.bw_event_notice_day(a date, b boolean, c jsonb, d uuid) RETURNS date LANGUAGE sql STABLE AS $$ SELECT a $$;
+CREATE FUNCTION public.bw_event_recipient_ids(e uuid, b uuid, p boolean) RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER AS $$
+  SELECT coalesce(array_agg(user_id), '{}') FROM public.event_members WHERE event_id = e AND status <> 'declined' $$;
+CREATE FUNCTION public.bw_b8_text(k text, l text, a jsonb) RETURNS text LANGUAGE sql STABLE AS $$ SELECT k || '|' || coalesce(a ->> 'title', a ->> 'old', '') $$;
 `);
 // 259's and 260's own functions, as they are written there.
 for (const [file, name] of [['259_band_today_former_members', 'bw_series_add_nights'], ['260_gig_series_requests', 'bw_create_gig_series']]) {
@@ -78,6 +97,8 @@ for (const [file, name] of [['259_band_today_former_members', 'bw_series_add_nig
 const s298 = readFileSync(`${REPO}/supabase/migrations/298_every_change_told_once.sql`, 'utf8');
 const from = s298.indexOf('CREATE OR REPLACE FUNCTION public.bw_deputy_request_extras');
 await db.exec(s298.slice(from, s298.indexOf('$$;', from) + 3));
+const notice = s298.indexOf('CREATE OR REPLACE FUNCTION public.bw_trg_event_details_notice');
+await db.exec(s298.slice(notice, s298.indexOf('EXECUTE FUNCTION public.bw_trg_event_details_notice();', notice) + 56));
 
 const mig = readFileSync(MIG, 'utf8');
 try {
@@ -146,11 +167,66 @@ for (const nothing of [undefined, null, { on_site: null }]) {
     `nothing said (${JSON.stringify(nothing)}): nights with none`);
 }
 
+// A change for the band is one quiet line in the inbox.
+const [SUB, DEP, IT, GIG2] = [11, 12, 13, 14].map(id);
+await db.exec(`INSERT INTO public.bands VALUES ('${BAND}', 'The Harbor Five');
+  INSERT INTO public.band_members VALUES ('${BAND}', '${IT}', 'member');
+  INSERT INTO public.profiles VALUES ('${IT}', 'it');
+  INSERT INTO public.band_deputies VALUES ('${DEP}', '${SUB}');
+  INSERT INTO public.events (id, band_id, title, status, event_type, event_date, dress_code) VALUES ('${GIG2}', '${BAND}', 'Harbor Night', 'confirmed', 'gig', '2099-03-01', 'Suits');
+  INSERT INTO public.event_members (event_id, user_id, status) VALUES ('${GIG2}', '${ADMIN}', 'confirmed'), ('${GIG2}', '${MEMBER}', 'confirmed'), ('${GIG2}', '${IT}', 'invited'), ('${GIG2}', '${OUT}', 'declined');
+  INSERT INTO public.deputy_requests (token, band_id, event_id, status, deputy_id) VALUES ('sub2', '${BAND}', '${GIG2}', 'available', '${DEP}')`);
+const lines = async () => (await db.query(`SELECT user_id, type, title, data, reference_type FROM public.notifications ORDER BY user_id`)).rows;
+const change = async (set, who = ADMIN) => { await db.query(`SELECT set_config('request.jwt.claims', '{"sub":"${who}"}', false)`); await db.exec(`UPDATE public.events SET ${set} WHERE id = '${GIG2}'`); };
+const clear = () => db.exec('DELETE FROM public.notifications');
+
+await change(`dress_code = 'All black'`);
+let got = await lines();
+ok(got.map((n) => n.user_id).join() === [MEMBER, SUB, IT].sort().join(), 'told: the lineup and the sub with an account, not who said no nor who did it');
+ok(got.every((n) => n.data.skip_push === 'true' && n.data.kind === 'details' && n.data.details.join() === 'dress'), 'quiet: no phone notification');
+ok(got.find((n) => n.user_id === MEMBER).title === 'Harbor Night: new details for the band' && got.find((n) => n.user_id === MEMBER).data.b8_body === 'Changed: dress code', 'in words');
+ok(got.find((n) => n.user_id === IT).data.b8_body === 'Cambiato: dress code', 'in their language');
+const sub = got.find((n) => n.user_id === SUB);
+ok(sub.type === 'deputy_gig_changed' && sub.reference_type === 'deputy_request' && !!sub.data.deputy_request_id && !('event_id' in sub.data), 'the sub’s line opens their Sub gigs');
+await change(`meal_included = true, meal_time = '19:00'`);
+await change(`arrival_notes = 'Side door', on_site = ARRAY['pa'], set_count = 2`);
+got = await lines();
+ok(got.length === 3 && got.every((n) => n.data.replaces?.length === 1), 'several changes: still one line each');
+ok(got.find((n) => n.user_id === MEMBER).data.b8_body === 'Changed: sets, dress code, meal, parking and entrance, what is already there', 'that says them all');
+await change(`title = 'Harbor Night II'`);
+got = await lines();
+ok(got.find((n) => n.user_id === MEMBER).data.details.includes('title') && got.find((n) => n.user_id === MEMBER).data.details.includes('dress'), 'a new name keeps what was unread');
+ok(!got.find((n) => n.user_id === SUB).data.details.includes('title'), 'a name is not a sub’s news');
+
+await clear();
+await change(`title = 'Harbor Night'`);
+got = await lines();
+ok(got.length === 2 && got.every((n) => n.type === 'event_update' && n.data.b8_title === 'details.name.title|Harbor Night'), 'a name alone: 280’s words, the lineup only');
+await clear();
+await change(`performance_minutes = 90, set_count = NULL`);
+await clear();
+await change(`performance_minutes = 120`);
+ok((await lines()).length === 0, 'the length with no sets said: not a line');
+for (const [what, set] of [['a possible gig', `status = 'tentative'`], ['a canceled one', `status = 'cancelled'`], ['a past one', `status = 'confirmed', event_date = '2000-01-01'`]]) {
+  await db.exec(`UPDATE public.events SET ${set} WHERE id = '${GIG2}'`);
+  await clear();
+  await change(`dress_code = 'Smart casual'`);
+  await change(`dress_code = 'Suits'`);
+  ok((await lines()).length === 0, `nothing for ${what}`);
+}
+await db.exec(`UPDATE public.events SET status = 'confirmed', event_date = '2099-03-01' WHERE id = '${GIG2}'; SELECT set_config('t.mark', '{}', false)`);
+await clear();
+await change(`title = 'Moved', meal_place = 'Green room'`);
+got = await lines();
+ok(got.length === 3 && got.every((n) => n.data.details.join() === 'meal'), 'with a new time in the same save: the band’s things are still said');
+await db.exec(`SELECT set_config('t.mark', '', false)`);
+
 // The undo in the header: the function as it was, the columns gone, and it goes back in.
 const undo = mig.slice(mig.indexOf('-- @undo') + 8, mig.indexOf('-- @end')).replace(/^-- ?/gm, '');
 await db.exec(undo);
 const gone = (await db.query(`SELECT count(*)::int n FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'events' AND column_name IN ('set_count', 'arrival_notes', 'on_site')`)).rows[0].n;
 ok(gone === 0 && (await extras('yes')).for_band === undefined && (await extras('yes')).notes === 'Ask for Nora.', 'undone: no column, the notes as before');
+ok((await db.query(`SELECT pg_get_triggerdef(oid) d FROM pg_trigger WHERE tgname = 'bw_event_details_notice'`)).rows[0].d.includes('bw_trg_event_details_notice()'), 'and 298’s own line is back');
 await db.exec(mig);
 ok((await extras('bare')).for_band === null, 'and it goes back in');
 
