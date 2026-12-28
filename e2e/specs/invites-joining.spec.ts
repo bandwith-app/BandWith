@@ -159,6 +159,13 @@ test('205: an invite for another email can be asked for with this one @smoke', a
   const db = (await app.readDb()) as Db;
   expect(db.band_join_requests).toMatchObject([{ band_id: BAND_ID, user_id: DEMO_USER_ID, status: 'pending' }]);
   expect(db.notifications.filter((n) => (n.data as { kind?: string } | null)?.kind === 'join_request')).toHaveLength(1);
+
+  // Third walk P3: the same link again says that it waits, with nothing to ask again.
+  await app.page.goto(`/?invite=${TOKEN}`);
+  const waits = app.page.getByRole('dialog').filter({ hasText: app.t('Request sent, waiting for {band}', { band: BAND }) });
+  await expect(waits).toBeVisible({ timeout: 30_000 });
+  await expect(waits.getByRole('button')).toHaveText([app.t('Close')]);
+  await shot(app, '205-again');
 });
 
 /** The computed layer of an invite card, and whether a press at its middle lands on it. */
