@@ -652,7 +652,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     },
     count: run?.count ?? null,
     countBpm: run?.count.bpm ?? countAt(0).bpm,
-    noTempo: !songBpm && !outsideMode && firstBarBpm(countSong, { marks: true }) == null,
+    noTempo: !songBpm && !outsideMode && firstBarBpm({ ...countSong, bpm: null }, { marks: true }) == null,
     canCount: countFlag && !outsideMode && (!fileMode || !!bpm),
     bars,
     setBars: (n) => (source === 'track' ? setTrackBars(n) : setPracticeCountIn({ bars: n })),

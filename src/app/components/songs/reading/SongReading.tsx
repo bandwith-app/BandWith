@@ -490,7 +490,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 label: t('My key'),
                 short: t('My key', { context: 'pill' }),
                 plain: true,
-                value: keyText || semitoneLabel(semitones),
+                // No key and nothing moved: a dash, never a bare "0" (walk D11).
+                value: keyText || (semitones ? semitoneLabel(semitones) : '–'),
                 control: <TransposeControl semitones={semitones} songKey={songKey} own={p.written.key} onChange={p.onSemitones} />,
               },
             ]
