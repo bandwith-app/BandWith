@@ -1028,7 +1028,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     while (Date.now() - t0 < 40_000) {
       await app.page.waitForTimeout(400);
       const probe = await app.page.evaluate(() => {
-        if (document.querySelector('.bw-countin')) return null;
+        if (document.querySelector('[data-testid="countin-number"]')) return null;
         const pin = document.querySelector<HTMLElement>('[data-regia-full] [data-follow-pin]');
         if (!pin) return null;
         const r = pin.getBoundingClientRect();

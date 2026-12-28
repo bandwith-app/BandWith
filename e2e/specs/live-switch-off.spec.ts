@@ -4,8 +4,8 @@ import { isLaptop, liveDialog, turnLiveV2Off } from '../support/live';
 
 /**
  * Live as it was, for as long as the switch can still turn it back (platform_switches live_v2 = false):
- * it opens on the setlist, counts the band in, and goes to the next song. With stage-song-only and the last
- * cases of live-count-strip, the only specs of that view: every other one runs on Live as everybody has it.
+ * it opens on the setlist, counts the band in, and goes to the next song. With stage-song-only,
+ * the only specs of that view: every other one runs on Live as everybody has it.
  */
 test('@smoke the switch turned off: Live opens on the setlist with its own controls, counts in and moves on', async ({ app }) => {
   await turnLiveV2Off(app);

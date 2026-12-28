@@ -11,9 +11,9 @@ import { render, renderHook, screen, cleanup, fireEvent, within, act } from '@te
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
-vi.mock('@/lib/services/countInStyle', () => ({
-  getCountInStyle: vi.fn(async () => 'down'),
-  setCountInStyle: vi.fn(async () => ({ error: null })),
+vi.mock('@/lib/services/countsIn', () => ({
+  getCountsIn: vi.fn(async () => 'app'),
+  setCountsIn: vi.fn(async () => ({ error: null })),
 }));
 
 type Handler = { type: string; event: string; cb: (msg: unknown) => void };
@@ -71,7 +71,7 @@ vi.mock('@/app/components/event/useStageBle', () => {
 });
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
-import { __resetCountInStyles } from '../StageCountIn';
+import { __resetCountsIn } from '../StageCountIn';
 import { useStageLive } from '@/app/components/event/useStageLive';
 import { buildTimeline, pausePlayhead, playheadAt, startPlayhead } from '@/lib/playhead';
 import { nowMs } from '@/lib/stageClick';
@@ -100,7 +100,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  __resetCountInStyles();
+  __resetCountsIn();
   setSize(size.w, size.h);
 });
 

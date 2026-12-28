@@ -243,13 +243,13 @@ describe('count-in over Bluetooth: the leader sends', () => {
     expect(countIns()[0]).toMatchObject({ seq: on.seq, on: true, from: id(leader), songId: 'row-1', bpm: 120, time: '4/4' });
     // The short form (stageBleSync's frame is one 512-byte value).
     expect(air.published[0][1]).toHaveProperty('q', on.seq);
-    expect(member.result.current.countIn.state).toMatchObject({ on: true, seq: on.seq, songId: 'row-1', bpm: 120, time: '4/4', bars: 1, style: 'down' });
+    expect(member.result.current.countIn.state).toMatchObject({ on: true, seq: on.seq, songId: 'row-1', bpm: 120, time: '4/4', bars: 1 });
     expect(member.result.current.countIn.mine).toBe(false);
     expect(leader.result.current.countIn.mine).toBe(true);
     // Nothing more while it counts: no periodic copy.
     pass(1800);
     expect(countIns()).toHaveLength(1);
-    expect(showing(member)).toBe('4');
+    expect(showing(member)).toBe('1');
     act(() => leader.result.current.countIn.set(stopCountIn(leader.result.current.countIn.state!)));
     expect(countIns()).toHaveLength(2);
     expect(countIns()[1]).toMatchObject({ on: false });
@@ -261,7 +261,7 @@ describe('count-in over Bluetooth: the leader sends', () => {
     const song = { id: 'row-1', title: 'Crazy in Love', bpm: 100, backingTrack: true };
     const leader = renderHook(() => {
       const live = useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs: SONGS, open: true, isLeader: true });
-      const ui = useCountInUi({ countIn: live.countIn, playhead: live.playhead, song, isLeader: true, style: 'down' });
+      const ui = useCountInUi({ countIn: live.countIn, playhead: live.playhead, song, isLeader: true });
       return { ...live, ui };
     });
     const member = phone(false);
@@ -339,7 +339,7 @@ describe('count-in over Bluetooth: every phone on the same beat', () => {
         }
         // And through the count: the two phones show the same number at every moment.
         pass(COUNTIN_LEAD_MS - delayMs + 1);
-        for (const label of ['4', '3', '2', '1', 'GO']) {
+        for (const label of ['1', '2', '3', '4', '']) {
           expect(showing(member)).toBe(label);
           expect(countInAt(countInPlan(on), on, nowMs() + ahead).stage).not.toBe('done');
           expect(countInPlan(on).events[countInAt(countInPlan(on), on, nowMs() + ahead).event].label).toBe(label);
@@ -379,7 +379,7 @@ describe('count-in over Bluetooth: every phone on the same beat', () => {
     expect(member.result.current.countIn.state).toBeNull();
     act(() => setClock(measured(leader, 7000)));
     expect(member.result.current.countIn.state?.on).toBe(true);
-    expect(showing(member)).toBe('3');
+    expect(showing(member)).toBe('2');
   });
 });
 
@@ -394,11 +394,11 @@ describe('count-in over Bluetooth: a phone that connects late', () => {
     expect(late.result.current.countIn.state).toBeNull();
     pass(120);
     act(() => setClock(measured(leader, -4000)));
-    expect(showing(late)).toBe('2');
+    expect(showing(late)).toBe('3');
     pass(300);
-    expect(showing(late)).toBe('1');
+    expect(showing(late)).toBe('4');
     pass(500);
-    expect(showing(late)).toBe('GO');
+    expect(showing(late)).toBe('');
     pass(GO_MS);
     expect(showing(late)).toBeNull();
   });
@@ -528,7 +528,7 @@ describe('count-in: internet and Bluetooth together', () => {
     // The very same state: the countdown on screen (keyed by it) is not restarted, "Hide on this device" stays.
     expect(member.result.current.countIn.state).toBe(shown);
     expect(air.bursts).toBe(bursts);
-    expect(showing(member)).toBe('3');
+    expect(showing(member)).toBe('2');
   });
 
   it('Bluetooth first, the channel after: still one count', () => {
@@ -583,7 +583,7 @@ describe('count-in: internet and Bluetooth together', () => {
     // Told "stopped" over Bluetooth: the channel's count is the channel's. Not sent again either: the same state, the same seq.
     expect(member.result.current.countIn.state).toBe(shown);
     expect(leader.result.current.countIn.state).toBe(led);
-    expect(showing(member)).toBe('3');
+    expect(showing(member)).toBe('2');
     // The leader's own Stop still ends it, on the channel.
     act(() => leader.result.current.countIn.set(stopCountIn(leader.result.current.countIn.state!)));
     expect(member.result.current.countIn.state?.on).toBe(false);
@@ -597,13 +597,13 @@ describe('count-in over Bluetooth: the leader goes away', () => {
     setClock(measured(leader, 800));
     start(leader, 800);
     pass(COUNTIN_LEAD_MS + 600);
-    expect(showing(member)).toBe('3');
+    expect(showing(member)).toBe('2');
     // The leader walks out of reach.
     air.memberStatus = 'searching';
     air.linked = false;
     member.rerender();
     pass(500);
-    expect(showing(member)).toBe('2');
+    expect(showing(member)).toBe('3');
     pass(1000 + GO_MS);
     expect(showing(member)).toBeNull();
     pass(BLE_LEADER_GONE_MS);
@@ -622,7 +622,7 @@ describe('count-in over Bluetooth: the leader goes away', () => {
     setClock(measured(leader));
     act(() => leader.result.current.countIn.set(startCountIn({ from: id(leader), songId: 'row-1', bpm: 40, meter: meterOf('4/4'), bars: 2, now: nowMs() })));
     pass(COUNTIN_LEAD_MS + 100);
-    expect(showing(member)).toBe('2');
+    expect(showing(member)).toBe('1');
     air.memberStatus = 'searching';
     member.rerender();
     pass(BLE_LEADER_GONE_MS + 100);
@@ -634,17 +634,17 @@ describe('count-in over Bluetooth: the leader goes away', () => {
     const leader = phone(true);
     const member = phone(false);
     setClock(measured(leader));
-    // 40 BPM, two bars: "2 1" in half time, then "4 3 2 1" 1.5 s apart, GO 13.5 s after the tap.
+    // 40 BPM, two bars: "1 2" in half time, then "1 2 3 4" 1.5 s apart, the band in 13.5 s after the tap.
     act(() => leader.result.current.countIn.set(startCountIn({ from: id(leader), songId: 'row-1', bpm: 40, meter: meterOf('4/4'), bars: 2, now: nowMs() })));
     const tapped = nowMs();
     pass(COUNTIN_LEAD_MS + 100);
-    expect(showing(member)).toBe('2');
-    // The last count before GO, more than 10 s after the count arrived: still counting.
+    expect(showing(member)).toBe('1');
+    // The last count, more than 10 s after the count arrived: still counting.
     pass(10_900);
     expect(nowMs() - tapped).toBeGreaterThan(BLE_LEADER_GONE_MS);
-    expect(showing(member)).toBe('1');
+    expect(showing(member)).toBe('4');
     pass(1000);
-    expect(showing(member)).toBe('GO');
+    expect(showing(member)).toBe('');
     // Played out, the leader still there: nothing on screen, and nothing to forget yet.
     pass(GO_MS + BLE_LEADER_GONE_MS);
     expect(showing(member)).toBeNull();
@@ -730,7 +730,7 @@ describe('count-in over Bluetooth: what a phone with the band key cannot do', ()
     pass(COUNTIN_LEAD_MS + 600);
     overBle(forged(id(leader), on.seq + 1, { o: 0, a: on.startAt }));
     expect(member.result.current.countIn.state).toBe(shown);
-    expect(showing(member)).toBe('3');
+    expect(showing(member)).toBe('2');
   });
 
   it('nor does another start over Bluetooth take its place while it counts', () => {

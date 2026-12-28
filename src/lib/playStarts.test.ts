@@ -33,7 +33,6 @@ function now(c: (typeof cases)[number]) {
   const p = planPlay({
     from: 'l',
     song: { id: 'r1', bpm: 120, meter: meterOf('4/4'), countInBars: c.count, pickupBeats: c.pickup, audio: true, backingTrack: c.backing, firstDownbeatMs: c.bar1, countInBpm: c.map ? 100 : null, fileFromTop: c.regia },
-    style: 'down',
     now: NOW,
   });
   // The words, the chords and the count end together, always.
@@ -60,7 +59,7 @@ describe('where a song starts in Live: before and now', () => {
   });
 
   it('the count falls on the bars before bar 1, over the recording', () => {
-    const p = planPlay({ from: 'l', song: { id: 'r1', bpm: 120, meter: meterOf('4/4'), countInBars: 1, audio: true, firstDownbeatMs: 16_000, fileFromTop: true }, style: 'down', now: NOW });
+    const p = planPlay({ from: 'l', song: { id: 'r1', bpm: 120, meter: meterOf('4/4'), countInBars: 1, audio: true, firstDownbeatMs: 16_000, fileFromTop: true }, now: NOW });
     expect(p.audio!.zeroAt).toBe(NOW + COUNTIN_LEAD_MS);
     expect(p.countIn.startAt).toBe(p.audio!.zeroAt + 16_000 - BAR);
   });

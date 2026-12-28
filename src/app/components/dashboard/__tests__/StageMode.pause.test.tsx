@@ -5,13 +5,13 @@ import { render, screen, cleanup, fireEvent, within, act } from '@testing-librar
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
-vi.mock('@/lib/services/countInStyle', () => ({
-  getCountInStyle: vi.fn(async () => 'down'),
-  setCountInStyle: vi.fn(async () => ({ error: null })),
+vi.mock('@/lib/services/countsIn', () => ({
+  getCountsIn: vi.fn(async () => 'app'),
+  setCountsIn: vi.fn(async () => ({ error: null })),
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
-import { __resetCountInStyles } from '../StageCountIn';
+import { __resetCountsIn } from '../StageCountIn';
 import { __setAppFlagsForTest } from '@/lib/appFlags';
 import { meterOf } from '@/lib/meter';
 import { countInPlan, startCountIn, type CountInState } from '@/lib/countIn';
@@ -39,7 +39,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  __resetCountInStyles();
+  __resetCountsIn();
 });
 
 // Owner, Dec 22: in a rehearsal, pause and go on from there. 4/4 at 120: a bar is 2 s.

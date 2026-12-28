@@ -14,17 +14,19 @@ import { useSystemBack } from '@/lib/backStack';
 import { songMeter } from '@/lib/meter';
 import { clickForSong } from '@/lib/stageClick';
 import { startPlayhead, stopPlayhead, type PlayheadState, type Timeline } from '@/lib/playhead';
-import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn, type CountInState, type CountInStyle } from '@/lib/countIn';
+import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn, type CountInState } from '@/lib/countIn';
 import { countInAudible, setCountInPrefs, useCountInPrefs } from '@/lib/countInPrefs';
 import { startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
 import { currentAudioOutput, onAudioOutputChange, type AudioOutput } from '@/lib/audioOutput';
-import { getCountInStyle, setCountInStyle } from '@/lib/services/countInStyle';
+import { getCountsIn, setCountsIn, type CountsIn } from '@/lib/services/countsIn';
 import { useFlag } from '@/lib/appFlags';
 import type { StageClickControls } from './StageClick';
-import { hideCut, setCountInAhead, setCountInStrip, showCut, stopOnScreen, useCountInStrip } from './countInRoom';
+import { barOnScreen, setCountBeat, type CountBeat } from './countBeat';
+import { hideCut, setCountInStrip, showCut, stopOnScreen, useCountInStrip } from './countInRoom';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { watchSize } from '@/lib/watchSize';
 import { stopMusicForGood } from '@/lib/musicPlace';
+import { pressedAt, usePressMoment } from '@/lib/pressMoment';
 
 /** useStageLive().countIn */
 export interface StageCountInControls {
@@ -67,68 +69,101 @@ export interface CountInSong {
   arrangement?: unknown;
 }
 
-// The band's direction, read once per band while Stage is open (two screens share it).
-const styles = new Map<string, CountInStyle>();
+const KEPT = 'bw.countin.by';
+const readKept = (): Record<string, CountsIn> => {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEPT) || '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+};
+/** On this device too: at a venue with no signal Play still does what the band chose. */
+const keep = (bandId: string, by: CountsIn) => {
+  try {
+    localStorage.setItem(KEPT, JSON.stringify({ ...readKept(), [bandId]: by }));
+  } catch {
+    /* private mode */
+  }
+};
+// The band's choice, read each time Stage opens (two screens share it): whoever leads may not be who changed it.
+const chosen = new Map<string, CountsIn>();
 // Bands whose last change couldn't be saved (shown until the next try).
-const styleErrors = new Set<string>();
-const styleListeners = new Set<() => void>();
+const chosenErrors = new Set<string>();
+const chosenListeners = new Set<() => void>();
+/** Changed here since: what was asked before is out of date. */
+let changes = 0;
 onDeviceAccountLeaves(() => {
-  styles.clear();
-  styleErrors.clear();
+  chosen.clear();
+  chosenErrors.clear();
+  try {
+    localStorage.removeItem(KEPT);
+  } catch {
+    /* private mode */
+  }
 });
 
 /**
- * The band's count-in direction (bands.count_in_style), (admins) a way to
- * change it, and whether the last change failed to save: then the old
- * direction is back, as every other phone still has it.
+ * Who counts the band in (bands.count_in_by), (admins) a way to change it,
+ * and whether the last change failed to save: then the old choice is back,
+ * as every other phone still has it.
  */
-export function useBandCountInStyle(bandId: string | undefined): [CountInStyle, (s: CountInStyle) => void, boolean] {
+export function useBandCountsIn(bandId: string | undefined): [CountsIn, (by: CountsIn) => void, boolean] {
   const [, bump] = React.useReducer((n: number) => n + 1, 0);
   React.useEffect(() => {
-    styleListeners.add(bump);
-    return () => void styleListeners.delete(bump);
+    chosenListeners.add(bump);
+    return () => void chosenListeners.delete(bump);
   }, []);
   React.useEffect(() => {
-    if (!bandId || styles.has(bandId)) return;
+    if (!bandId) return;
     let live = true;
-    void getCountInStyle(bandId).then((s) => {
-      if (!live) return;
-      if (!styles.has(bandId)) styles.set(bandId, s);
-      styleListeners.forEach((l) => l());
+    const before = changes;
+    void getCountsIn(bandId).then((by) => {
+      if (!live || !by || before !== changes || chosen.get(bandId) === by) return;
+      chosen.set(bandId, by);
+      keep(bandId, by);
+      chosenListeners.forEach((l) => l());
     });
     return () => {
       live = false;
     };
   }, [bandId]);
+  const now = (id: string): CountsIn => chosen.get(id) ?? (readKept()[id] === 'band' ? 'band' : 'app');
   const set = React.useCallback(
-    (s: CountInStyle) => {
+    (by: CountsIn) => {
       if (!bandId) return;
-      const before = styles.get(bandId) ?? 'down';
-      styles.set(bandId, s);
-      styleErrors.delete(bandId);
-      styleListeners.forEach((l) => l());
-      void holding({ kind: 'tap', key: `countIn:${bandId}`, type: 'countIn', payload: { bandId, style: s } }, () => setCountInStyle(bandId, s)).then(({ error }) => {
-        if (!error || styles.get(bandId) !== s) return;
-        styles.set(bandId, before);
-        styleErrors.add(bandId);
-        styleListeners.forEach((l) => l());
+      const before = now(bandId);
+      changes++;
+      const put = (v: CountsIn) => {
+        chosen.set(bandId, v);
+        keep(bandId, v);
+      };
+      put(by);
+      chosenErrors.delete(bandId);
+      chosenListeners.forEach((l) => l());
+      void holding({ kind: 'tap', key: `countIn:${bandId}`, type: 'countIn', payload: { bandId, by } }, () => setCountsIn(bandId, by)).then(({ error }) => {
+        changes++;
+        if (!error || chosen.get(bandId) !== by) return;
+        put(before);
+        chosenErrors.add(bandId);
+        chosenListeners.forEach((l) => l());
       });
     },
     [bandId],
   );
-  return [(bandId && styles.get(bandId)) || 'down', set, !!bandId && styleErrors.has(bandId)];
+  return [bandId ? now(bandId) : 'app', set, !!bandId && chosenErrors.has(bandId)];
 }
 
 /** Test hook. */
-export const __resetCountInStyles = () => {
-  styles.clear();
-  styleErrors.clear();
+export const __resetCountsIn = () => {
+  chosen.clear();
+  chosenErrors.clear();
 };
 
 /**
  * The leader's count-in for the current song (plan §6): offered when the
  * song has a BPM, isn't played with a backing track and the stage manager
- * isn't playing it; forced from the count-in sheet otherwise. At GO the
+ * isn't playing it; forced from the count-in sheet otherwise. On the one the
  * playhead (Follow the tempo) starts on bar 1 and a running click carries on
  * in time.
  */
@@ -141,15 +176,17 @@ export function useCountInUi(opts: {
   regiaPlaying?: boolean;
   /** Some phone is the Regia: the song's file is played by the app, so its part before bar 1 is heard whole. */
   regiaOn?: boolean;
-  style: CountInStyle;
+  /** Somebody in the band counts (live v2): Play is pressed on the one, the song starts there. */
+  byBand?: boolean;
   /**
-   * Live v2 (plan L4): one Play. Always counted in, also with a backing track
+   * Live v2 (plan L4): one Play. Counted in, also with a backing track
    * or the Regia's audio; the playhead starts on bar 1 and the Regia's file
    * follows it (useRegiaCue).
    */
   v2?: boolean;
 }) {
-  const { countIn, click, playhead, song, isLeader, regiaPlaying, regiaOn = false, style, v2 = false } = opts;
+  const { countIn, click, playhead, song, isLeader, regiaPlaying, regiaOn = false, byBand = false, v2 = false } = opts;
+  usePressMoment(byBand && isLeader);
   // The kill switch (app_flags count_in, docs/flags.md): off, no Count in and nothing counting.
   const flagOn = useFlag('count_in');
   const state = (flagOn && countIn?.state) || null;
@@ -192,8 +229,8 @@ export function useCountInUi(opts: {
           firstDownbeatMs: song.firstDownbeatMs,
           countInBpm: firstBarBpm(song, { marks: true }),
         },
-        style,
-        now: wallNow(),
+        byBand,
+        now: byBand ? pressedAt() : wallNow(),
         prev: { countIn: state, playhead: playhead?.state },
       };
       let plan = planPlay(args);
@@ -213,7 +250,6 @@ export function useCountInUi(opts: {
       meter,
       bars: song.countInBars,
       pickup: song.pickupBeats,
-      style,
       now: wallNow(),
       prev: state,
     });
@@ -232,7 +268,7 @@ export function useCountInUi(opts: {
   const resume = (timeline: Timeline) => {
     const head = playhead?.state;
     if (!available || !countIn || !playhead || !head || !song || head.songId !== (song.id ?? null)) return;
-    const plan = planResume({ from: playhead.clientId, state: head, timeline, countInBars: song.countInBars, style, now: wallNow(), prev: { countIn: state } });
+    const plan = planResume({ from: playhead.clientId, state: head, timeline, countInBars: song.countInBars, byBand, now: byBand ? pressedAt() : wallNow(), prev: { countIn: state } });
     if (!plan) return;
     resumed.current = plan.countIn.startAt;
     unlockAudio();
@@ -241,7 +277,7 @@ export function useCountInUi(opts: {
     playhead.set(plan.playhead);
     // A running click keeps going, in time with the count.
     const clickOn = !!click?.state?.on && click.mine && (click.state.songId == null || click.state.songId === song.id);
-    if (clickOn) click!.setOn(true, { ...clickForSong(plan.countIn.bpm, timeline.bars[plan.playhead.bar].meter), startAt: plan.countIn.startAt });
+    if (clickOn) click!.setOn(true, { ...clickForSong(plan.countIn.bpm, timeline.bars[plan.playhead.bar].meter), startAt: plan.countIn.on ? plan.countIn.startAt : plan.startAt });
   };
   const stop = () => {
     if (!countIn || !state) return;
@@ -270,17 +306,14 @@ function useAudioOutput(): AudioOutput | null {
   return out;
 }
 
-const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
 /**
- * The count, a strip on top of Live on every phone (portalled to <body>;
- * owner 12-22: "not only in Practice, in rehearsals and gigs too"): a big
- * number per beat with a line that fills bar by bar, small dots for the
- * eighths of 6/8 or 7/8, then GO. The song stays readable under it, its first
- * line already lit (countInRoom). Drawn with requestAnimationFrame straight
- * on the elements. The leader can Stop it for everyone; anyone can hide it
- * on their own phone. Vibration and the headphone sound follow this
- * phone's choices.
+ * The count, on every phone: 1, 2, 3, 4 in the bar at the bottom of Live, in
+ * the main button's place (StageV2, CountCell), as quiet as it can be. It
+ * covers nothing, nothing moves and nothing is shown on the one. The song's
+ * first line is lit meanwhile (countInRoom). Where the bar isn't on screen (a
+ * sheet over it, the Duo's floor wedge) it is a low strip on top, with a Stop
+ * for the leader; anyone can hide it on their own phone. Vibration and the
+ * headphone sound follow this phone's choices, and so do the numbers.
  */
 export const StageCountInOverlay: React.FC<React.ComponentProps<typeof CountInOverlay>> = (props) =>
   // Switched off (app_flags count_in): no countdown, whatever state is still around.
@@ -294,131 +327,66 @@ const CountInOverlay: React.FC<{
   /** Leader: Stop for everyone; others: hide here. */
   canStop: boolean;
   onStop: () => void;
-  /** Nothing to read under it (no lyrics or chart, the floor wedge): the count takes the room. */
-  roomy?: boolean;
   /** The column to lie over, when it isn't Live's own pane (Song only picks the wider side of the fold). */
   over?: string;
   /** `over` is beside the song (a phone on its side: the title's column), so the words keep their place. */
   aside?: boolean;
-  /** Live v2: the song's first chord, shown big on the last beat ("First chord B♭7"). */
+  /** Live v2: the song's first chord, under the numbers. */
   firstChord?: string | null;
-}> = ({ state, offset, title, accent, canStop, onStop, roomy = false, over, aside = false, firstChord }) => {
+}> = ({ state, offset, title, accent, canStop, onStop, over, aside = false, firstChord }) => {
   const t = useT();
   const plan = React.useMemo(() => countInPlan(state), [state]);
   const prefs = useCountInPrefs();
   const output = useAudioOutput();
   const audible = countInAudible(prefs, output);
   const [phase, setPhase] = React.useState<'before' | 'count' | 'go' | 'done'>(() => countInAt(plan, state, wallNow(), offset).stage);
+  const [beat, setBeat] = React.useState<CountBeat | null>(null);
   const [hiddenSeq, setHiddenSeq] = React.useState<number | null>(null);
-  const numRef = React.useRef<HTMLSpanElement>(null);
-  const barRef = React.useRef<HTMLDivElement>(null);
   const rootRef = React.useRef<HTMLDivElement>(null);
-  const dotsRef = React.useRef<HTMLDivElement>(null);
-  const subRef = React.useRef<HTMLSpanElement>(null);
-  const flashRef = React.useRef<HTMLDivElement>(null);
-  const firstRef = React.useRef<HTMLDivElement>(null);
   const offsetRef = React.useRef(offset);
   offsetRef.current = offset;
   const vibrateRef = React.useRef(prefs.vibrate);
   vibrateRef.current = prefs.vibrate;
-  // The count last shown (kept when the loop restarts, so a count isn't buzzed twice).
+  // The count last shown (kept when the timers restart, so a count isn't buzzed twice).
   const lastRef = React.useRef(-2);
 
-  // Draw every frame; buzz on each new count. It stops once the count is over
-  // on this phone's clock, and starts again when the clock offset changes: a
-  // phone whose clock runs ahead can think the count is over until the first
-  // clock reply comes in.
+  // One timer on each beat: the number goes up and the phone buzzes. They are set again when the clock offset
+  // changes: a phone whose clock runs ahead can think the count is over until the first clock reply comes in.
   React.useEffect(() => {
     if (!state.on) return;
-    const still = prefersReducedMotion();
-    // GO is gone within a beat (a fast song's beat is shorter than GO_MS): the lyrics are back at once.
-    const goIdx = plan.events.findIndex((e) => e.go);
-    const beatMs = goIdx > 0 ? plan.events[goIdx].at - plan.events[goIdx - 1].at : GO_MS;
-    const goFade = GO_MS / Math.max(1, Math.min(GO_MS, beatMs));
-    let raf = 0;
-    let lastStage = '';
-    // Where the count is now: its stage, and on a new count its number, bar
-    // line, dots and buzz. Run by every frame and by a timer on each beat (see
-    // below), whichever comes first; the other one finds the count already up.
     const sync = () => {
-      const last = lastRef.current;
       const pos = countInAt(plan, state, wallNow(), offsetRef.current);
-      if (pos.stage !== lastStage) {
-        lastStage = pos.stage;
-        setPhase(pos.stage);
-      }
+      setPhase(pos.stage);
       if (pos.stage === 'done') {
-        // Gone from the screen: if it comes back, everything is drawn again.
+        // Gone from the screen: if it comes back, everything is said again.
         lastRef.current = -2;
         return pos;
       }
-      // (Right after coming back, the elements show up on the next frame.)
-      if (pos.stage === 'before' && last !== -1 && subRef.current) {
-        lastRef.current = -1;
-        subRef.current.textContent = t('Get ready');
-      }
       const e = pos.event >= 0 ? plan.events[pos.event] : null;
-      if (e && pos.event !== last && numRef.current) {
+      if (e && pos.event !== lastRef.current) {
         lastRef.current = pos.event;
-        if (numRef.current) {
-          numRef.current.textContent = e.go ? t('GO') : e.label;
-          // When this beat falls on this phone's clock: what the count means, whatever the frame rate.
-          numRef.current.dataset.at = String(Math.round(state.startAt + e.at - offsetRef.current));
-        }
-        if (subRef.current) subRef.current.textContent = e.half ? t('Half time') : plan.endAt > plan.barMs + 1 ? t('Bar {n} of {total}', { n: e.bar + 1, total: Math.round(plan.endAt / plan.barMs) }) : '';
-        if (dotsRef.current) {
-          const n = e.dots > 1 ? e.dots : 0;
-          dotsRef.current.replaceChildren(...Array.from({ length: n }, () => Object.assign(document.createElement('span'), { className: 'bw-countin-dot' })));
-        }
-        // The last beat before GO: what to play on 1.
-        if (firstRef.current) firstRef.current.hidden = !(firstChord && !e.go && pos.event === goIdx - 1);
-        if (subRef.current) subRef.current.hidden = !!firstRef.current && !firstRef.current.hidden;
+        const bars = Math.round(plan.endAt / plan.barMs);
+        // When this beat falls on this phone's clock: what the count means, however late the timer.
+        setBeat({ label: e.label, note: bars > 1 ? t('Bar {n} of {total}', { n: e.bar + 1, total: bars }) : '', last: e.bar === bars - 1, at: Math.round(state.startAt + e.at - offsetRef.current) });
         if (vibrateRef.current) (e.downbeat || e.go ? haptic.medium : haptic.tap)();
       }
       return pos;
     };
-    const draw = () => {
-      const pos = sync();
-      if (pos.stage === 'done') return;
-      const e = pos.event >= 0 ? plan.events[pos.event] : null;
-      if (e && numRef.current && !still) {
-        const s = 1 + 0.12 * Math.exp(-pos.phase * 6);
-        numRef.current.style.transform = `scale(${s.toFixed(3)})`;
-      }
-      // The beat, out of the corner of the eye: the strip pulses on each count
-      // (harder on the bar's first), then fades well before the next. The song doesn't.
-      if (flashRef.current) {
-        const on = e && pos.stage === 'count' && !still;
-        flashRef.current.style.opacity = on ? ((e.downbeat ? 0.3 : 0.18) * Math.exp(-pos.phase * 9)).toFixed(3) : '0';
-      }
-      // GO: the song has started; the word only fades away.
-      if (numRef.current) numRef.current.style.opacity = pos.stage === 'go' ? Math.max(0, 1 - pos.phase * goFade).toFixed(3) : '1';
-      if (e && dotsRef.current && e.dots > 1) {
-        const lit = Math.min(e.dots - 1, Math.floor(pos.phase * e.dots));
-        Array.from(dotsRef.current.children).forEach((d, i) => ((d as HTMLElement).dataset.on = i <= lit ? '1' : '0'));
-      }
-      if (barRef.current) barRef.current.style.transform = `scaleX(${pos.stage === 'go' ? 1 : pos.barProgress.toFixed(3)})`;
-      raf = requestAnimationFrame(draw);
-    };
-    raf = requestAnimationFrame(draw);
-    // The count is the beat, not the frame rate: each number (and its buzz)
-    // also goes up by a timer on its beat. A phone that draws only a frame or
-    // two a second (a heavy chart behind, an old phone) used to skip a number
-    // or buzz it late, with the next frame.
-    const timers = plan.events.map((_, i) => {
+    sync();
+    const wait = (at: number) => state.startAt + at - offsetRef.current - wallNow();
+    const timers = plan.events.map((ev, i) => {
       const arm = (ms: number): number =>
         window.setTimeout(() => {
           const pos = sync();
           // A hair before its beat (timer rounding): once more, right after.
           if (pos.stage === 'before' || (pos.stage !== 'done' && pos.event < i)) timers[i] = arm(1);
         }, ms);
-      const wait = state.startAt + plan.events[i].at - offsetRef.current - wallNow();
-      return wait > 0 ? arm(Math.ceil(wait)) : 0;
+      const ms = wait(ev.at);
+      return ms > 0 ? arm(Math.ceil(ms)) : 0;
     });
-    return () => {
-      cancelAnimationFrame(raf);
-      timers.forEach((id) => window.clearTimeout(id));
-    };
+    const over = wait(Math.max(plan.goAt + GO_MS, plan.endAt));
+    if (over > 0) timers.push(window.setTimeout(sync, Math.ceil(over) + 1));
+    return () => timers.forEach((id) => window.clearTimeout(id));
   }, [plan, state, t, offset]);
 
   // On two columns a song may be playing beside Live: a count is the only thing heard.
@@ -435,42 +403,49 @@ const CountInOverlay: React.FC<{
     );
   }, [plan, state, audible]);
 
-  const shown = state.on && phase !== 'done' && hiddenSeq !== state.seq && typeof document !== 'undefined';
-  const pane = usePane(shown ? over : undefined);
-  const beside = aside && !!pane;
-  // The song under it makes room (countInRoom), and keeps it at GO: nothing jumps.
-  const reachedGo = React.useRef(false);
-  // ("done" too: a phone in the background across GO never draws it.)
-  reachedGo.current = phase === 'go' || phase === 'done';
+  // On the one the band plays: nothing left to read.
+  const counts = state.on && (phase === 'before' || phase === 'count') && typeof document !== 'undefined';
   const songId = state.songId;
+  // The song gets ready (its first line lit, back at its top) from the first moment, whatever shows the count;
+  // a strip says where its foot is, and the song under it makes room and keeps it: nothing jumps.
+  const reachedOne = React.useRef(false);
+  // ("done" too: a phone in the background as the band came in never draws it.)
+  reachedOne.current = phase === 'go' || phase === 'done';
   React.useLayoutEffect(() => {
-    const el = rootRef.current;
-    if (!shown || !el) return;
-    const say = () => {
-      const r = el.getBoundingClientRect();
-      setCountInStrip({ songId, bottom: Math.round(r.bottom), ...(beside ? { left: Math.round(r.left), right: Math.round(r.right) } : null) });
-    };
-    const stop = watchSize(el, say);
-    return () => {
-      stop();
-      setCountInStrip(null, !reachedGo.current);
-    };
-  }, [shown, songId, beside]);
+    if (!counts) return;
+    setCountInStrip({ songId, bottom: 0 });
+    return () => setCountInStrip(null, !reachedOne.current);
+  }, [counts, songId]);
 
-  // Rows of the screen the strip would cut in half are hidden while it is up, and the leader's Stop
-  // is here only where the transport's isn't on screen (hub 12-22: two Stops, half a row showing).
-  // Looked at again as the screen changes under it: a sheet over the transport, a scroll, a turn.
-  useCountInStrip();
+  // The bar says the number, where it is on screen; looked at again as the screen changes (a sheet over it, a turn).
+  // The leader's Stop is in the strip only where the transport's isn't on screen (hub 12-22: two Stops).
+  const [inBar, setInBar] = React.useState(false);
   const [ownStop, setOwnStop] = React.useState(true);
+  React.useLayoutEffect(() => {
+    if (!counts) return;
+    setCountBeat({ label: '', note: '', first: null, at: 0 });
+    return () => setCountBeat(null);
+  }, [counts]);
+  React.useLayoutEffect(() => {
+    if (!counts) return;
+    const on = inBar && phase === 'count' && beat && prefs.show;
+    setCountBeat(on ? { label: beat.label, note: beat.last ? '' : beat.note, first: beat.last ? firstChord ?? null : null, at: beat.at } : { label: '', note: '', first: null, at: 0 });
+  }, [counts, inBar, phase, beat, prefs.show, firstChord]);
+  // Not to be read here: the strip has only the leader's Stop to give, where no other is in reach.
+  const strip = counts && !inBar && hiddenSeq !== state.seq && (prefs.show || (canStop && ownStop));
+  const pane = usePane(strip ? over : undefined);
+  const beside = aside && !!pane;
+  useCountInStrip();
   const lookRef = React.useRef(() => {});
   lookRef.current = () => {
-    if (!shown || !rootRef.current) return;
-    hideCut(rootRef.current.getBoundingClientRect());
+    if (!counts) return;
+    setInBar(barOnScreen());
     if (canStop) setOwnStop(!stopOnScreen());
+    if (strip && rootRef.current) hideCut(rootRef.current.getBoundingClientRect());
   };
   React.useLayoutEffect(() => lookRef.current());
   React.useEffect(() => {
-    if (!shown) return;
+    if (!counts) return;
     let frame = 0;
     const look = () => {
       frame ||= requestAnimationFrame(() => {
@@ -485,54 +460,57 @@ const CountInOverlay: React.FC<{
       window.clearInterval(id);
       document.removeEventListener('scroll', look, true);
     };
-  }, [shown]);
-  React.useLayoutEffect(() => (shown ? showCut : undefined), [shown]);
+  }, [counts]);
+  React.useLayoutEffect(() => {
+    const el = rootRef.current;
+    // The bar says it: nothing over the song.
+    if (counts && !strip) setCountInStrip({ songId, bottom: 0 });
+    if (!strip || !el) return;
+    const stop = watchSize(el, () => {
+      const r = el.getBoundingClientRect();
+      setCountInStrip({ songId, bottom: Math.round(r.bottom), ...(beside ? { left: Math.round(r.left), right: Math.round(r.right) } : null) });
+    });
+    return () => {
+      stop();
+      showCut();
+    };
+  }, [counts, strip, songId, beside]);
 
-  if (!shown) return null;
-  const go = phase === 'go';
+  if (!strip) return null;
+  // (One bar: from the start, there is nothing else to say.)
+  const lastBar = beat ? beat.last : plan.endAt <= plan.barMs + 1;
+  const said = phase === 'before' ? t('Get ready') : beat?.last ? '' : beat?.note;
   return createPortal(
     <div
       ref={rootRef}
       // Over every Live screen and its sheets (options 140, notes 165: the count is seen whatever is
-      // open), under the urgent alerts (182). Its size doesn't change with the count: the song under it stays still. At GO
-      // the band is playing: it lets every touch through and only fades.
-      className={cn('bw-countin fixed inset-x-0 top-0 z-[170] overflow-hidden text-white select-none', go && 'pointer-events-none')}
+      // open), under the urgent alerts (182). Its size doesn't change with the count: the song under it stays still.
+      className="bw-countin fixed inset-x-0 top-0 z-[170] overflow-hidden text-white select-none"
       // Song only's column is clear of the clock and the rail already: no insets inside it.
       style={pane ? ({ left: pane.left, right: 'auto', width: pane.width, '--countin-l': '0px', '--countin-r': '0px' } as React.CSSProperties) : undefined}
       role="dialog"
       aria-modal={false}
       aria-label={title ? t('Count-in · {title}', { title }) : t('Count-in')}
       data-stage={phase}
-      data-roomy={roomy ? '' : undefined}
       data-beside={beside ? '' : undefined}
     >
-      <div ref={flashRef} data-testid="countin-flash" className="absolute inset-0 pointer-events-none" style={{ background: accent, opacity: 0 }} aria-hidden />
-      <div className="bw-countin-row relative">
-        <div className="bw-countin-count">
-          <span
-            ref={numRef}
-            data-testid="countin-number"
-            className="bw-countin-number bw-num font-semibold leading-none tabular-nums"
-            style={{ color: go ? accent : undefined, willChange: 'transform, opacity' }}
-          />
-          <div ref={dotsRef} className="bw-countin-dots" aria-hidden />
-        </div>
+      <div className="bw-countin-row">
+        {prefs.show && (
+          <span data-testid="countin-number" data-at={beat?.at} className="bw-countin-number bw-num font-semibold leading-none tabular-nums">
+            {phase === 'count' ? beat?.label : ''}
+          </span>
+        )}
         <div className="bw-countin-words">
-          {title && <p className="bw-h3 normal-case truncate max-w-full">{title}</p>}
-          <span ref={subRef} className={cn('bw-label-sm text-white/70 truncate max-w-full', go && 'invisible')} aria-hidden />
-          {firstChord && (
-            <div ref={firstRef} data-countin-first hidden className="bw-countin-first min-w-0 leading-none">
-              <span className="bw-label-xs text-white/70">{t('First chord')}</span>
-              <span className="font-semibold normal-case whitespace-nowrap" style={{ color: accent, '--countin-chars': firstChord.length } as React.CSSProperties}>
-                <AccText text={firstChord} />
-              </span>
-            </div>
-          )}
+          {title && <p className="bw-body font-medium truncate max-w-full">{title}</p>}
+          {prefs.show && (firstChord && lastBar ? (
+            <span data-countin-first className="bw-label-sm text-white/70 truncate max-w-full normal-case">
+              {t('First chord')} <AccText text={firstChord} />
+            </span>
+          ) : (
+            <span className="bw-label-sm text-white/70 truncate max-w-full" aria-hidden>{said || '\u00a0'}</span>
+          ))}
         </div>
-        {/* Gone at GO, its place kept: the band is playing, nothing left to stop or hide. */}
-        {canStop && !ownStop ? null : go ? (
-          <span aria-hidden className="bw-countin-button" />
-        ) : (
+        {canStop && !ownStop ? null : (
           <button
             type="button"
             onClick={() => {
@@ -546,47 +524,9 @@ const CountInOverlay: React.FC<{
             className={cn('bw-countin-button', canStop ? 'bg-white text-black' : 'bg-white/15 text-white')}
           >
             {canStop ? <Square className="w-5 h-5 shrink-0" aria-hidden /> : <X className="w-5 h-5 shrink-0" aria-hidden />}
-            <span className="bw-label-xs">{canStop ? t('Stop') : t('Hide')}</span>
           </button>
         )}
       </div>
-      <div className="bw-countin-bar" aria-hidden>
-        <div ref={barRef} style={{ backgroundColor: accent, transform: 'scaleX(0)' }} />
-      </div>
-    </div>,
-    document.body,
-  );
-};
-
-/**
- * Live, before Play: an unseen copy of the strip says where its foot will be, and the song starts under it
- * from the first moment (countInRoom). Nothing that starts moves what is being read (2.0).
- */
-export const CountInAhead: React.FC = () => (useFlag('count_in') ? <Ahead /> : null);
-const Ahead: React.FC = () => {
-  const ref = React.useRef<HTMLDivElement>(null);
-  React.useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const stop = watchSize(el, () => {
-      const r = el.getBoundingClientRect();
-      setCountInAhead(r.height ? Math.round(r.bottom) : null);
-    });
-    return () => {
-      stop();
-      setCountInAhead(null);
-    };
-  }, []);
-  return createPortal(
-    <div ref={ref} aria-hidden data-countin-ahead className="bw-countin-ahead fixed inset-x-0 top-0 -z-10 invisible pointer-events-none overflow-hidden">
-      <div className="bw-countin-row">
-        <div className="bw-countin-count">
-          <span className="bw-countin-number leading-none" />
-          <div className="bw-countin-dots" />
-        </div>
-        <div className="bw-countin-words" />
-      </div>
-      <div className="bw-countin-bar" />
     </div>,
     document.body,
   );
@@ -622,14 +562,16 @@ export const CountInButton: React.FC<{
   /** A rehearsal: the band plays this song (Pause) or is paused in it (Resume, from `place`). */
   band?: 'pause' | 'resume';
   place?: string;
-}> = ({ counting, onPress, className, play, band, place }) => {
+  /** Somebody in the band counts: Play starts the song at once. */
+  byBand?: boolean;
+}> = ({ counting, onPress, className, play, band, place, byBand }) => {
   const t = useT();
   if (band)
     return (
       <button
         type="button"
         onClick={onPress}
-        aria-label={band === 'pause' ? t('Pause the song for everyone') : place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
+        aria-label={band === 'pause' ? t('Pause the song for everyone') : place ? (byBand ? t('Resume from {place}', { place }) : t('Resume from {place}, counted in', { place })) : t('Resume')}
         className={cn('min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none bg-white/10 text-white', className)}
       >
         {band === 'pause' ? <Pause className="w-5 h-5" aria-hidden /> : <Play className="w-5 h-5" aria-hidden />}
@@ -642,7 +584,7 @@ export const CountInButton: React.FC<{
       type="button"
       onClick={onPress}
       data-count-stop={counting ? '' : undefined}
-      aria-label={counting ? t('Stop the count-in') : play ? t('Play: count in the band, then the song starts') : t('Count in the band')}
+      aria-label={counting ? t('Stop the count-in') : play ? (byBand ? t('Play: the song starts at once') : t('Play: count in the band, then the song starts')) : t('Count in the band')}
       className={cn('min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none bg-white/10 text-white', className)}
     >
       <Icon className="w-5 h-5" aria-hidden />
@@ -717,8 +659,8 @@ const Row: React.FC<{ label: string; hint?: string; checked: boolean; disabled?:
 };
 
 /**
- * The count-in sheet (the song's menu in Stage): this phone's vibration and
- * sound, the band's direction (admins), and for the leader "Count in
+ * The count-in sheet (the song's menu in Stage): this phone's numbers, vibration
+ * and sound, who counts the band in (an admin who leads changes it), and for the leader "Count in
  * anyway" on a song played with a backing track or by the stage manager.
  */
 export const CountInSheet: React.FC<{
@@ -726,11 +668,9 @@ export const CountInSheet: React.FC<{
   onClose: () => void;
   /** Leader, when the button is hidden: why, and the forced start. */
   force?: { reason: string; start: () => void } | null;
-  /** Admins: the band's direction (`failed`: the last change wasn't saved). */
-  style?: { value: CountInStyle; set: (s: CountInStyle) => void; failed?: boolean } | null;
-  /** How the band counts, for whoever can't change it. */
-  counts?: CountInStyle;
-}> = ({ open, onClose, force, style, counts = style?.value ?? 'down' }) => {
+  /** Live v2: who counts the band in, for everyone to read; `set`: an admin, while leading (`failed`: the last change wasn't saved). */
+  who?: { value: CountsIn; set?: (by: CountsIn) => void; failed?: boolean } | null;
+}> = ({ open, onClose, force, who }) => {
   const t = useT();
   const output = useAudioOutput();
   const prefs = useCountInPrefs();
@@ -758,7 +698,7 @@ export const CountInSheet: React.FC<{
           {laptop && (
             <div data-countin-preview className="flex-1 min-h-0 flex flex-col items-center justify-center gap-4" style={{ paddingBottom: 'calc(var(--bw-deck-top) - var(--bw-display-h))' }}>
               <p className="bw-num font-semibold leading-none whitespace-nowrap" style={{ fontSize: 'calc(var(--bw-display-h) * 0.3)', wordSpacing: '-0.3em' }}>
-                {counts === 'up' ? '1 2 3 4' : '4 3 2 1'}
+                1 2 3 4
               </p>
               <p className="bw-label text-white/60">{t('How the band counts')}</p>
             </div>
@@ -781,6 +721,7 @@ export const CountInSheet: React.FC<{
         )}
         <section className="flex flex-col" aria-label={t('On this device')}>
           <h3 className="bw-label text-white/60 pb-1">{t('On this device')}</h3>
+          <Row label={t('Show the count')} hint={t('Off: listen to it, or watch the drummer.')} checked={prefs.show} onChange={(on) => setCountInPrefs({ show: on })} />
           <Row label={t('Vibrate on every beat')} hint={t('Stronger on the first beat of the bar.')} checked={prefs.vibrate} onChange={(on) => setCountInPrefs({ vibrate: on })} />
           <div className="flex flex-col gap-2 py-2">
             <span className="bw-body text-white">{t('Sound in headphones')}</span>
@@ -807,21 +748,33 @@ export const CountInSheet: React.FC<{
             onChange={(on) => setCountInPrefs({ speaker: on })}
           />
         </section>
-        {style && (
+        {who && (
           <section className="flex flex-col gap-2" aria-label={t('For the whole band')}>
             <h3 className="bw-label text-white/60">{t('For the whole band')}</h3>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t('How the band counts')}>
-              <Chip on={style.value === 'down'} onPress={() => style.set('down')} label={t('Count down: 4 3 2 1')}>
-                4 3 2 1
-              </Chip>
-              <Chip on={style.value === 'up'} onPress={() => style.set('up')} label={t('Count up: 1 2 3 4')}>
-                1 2 3 4
-              </Chip>
-            </div>
-            <p className="bw-body-sm text-white/60">{t('Every phone in the band counts this way.')}</p>
-            {style.failed && (
+            <span className="bw-body text-white">{t('Who counts in')}</span>
+            {who.set ? (
+              <>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={t('Who counts in')}>
+                  <Chip on={who.value === 'app'} onPress={() => who.set?.('app')}>
+                    {t('The app')}
+                  </Chip>
+                  <Chip on={who.value === 'band'} onPress={() => who.set?.('band')}>
+                    {t('Someone in the band')}
+                  </Chip>
+                </div>
+                <p className="bw-body-sm text-white/60">
+                  {who.value === 'band' ? t('Press Play on the one: the song starts right away.') : t('Press Play: one bar is counted, then the song starts.')}
+                </p>
+              </>
+            ) : (
+              <>
+                <span className="bw-body font-semibold text-white">{who.value === 'band' ? t('Someone in the band') : t('The app')}</span>
+                <p className="bw-body-sm text-white/60">{t('An admin can change it while leading.')}</p>
+              </>
+            )}
+            {who.failed && (
               <p role="alert" className="bw-body-sm text-white">
-                {t('Not saved: the band still counts the old way.')} {t('Check your connection and try again.')}
+                {t('Not saved: the band still counts in as before.')} {t('Check your connection and try again.')}
               </p>
             )}
           </section>

@@ -138,7 +138,7 @@ test.describe('a pedal turns the pages that are read', () => {
     // Its pages say which song it is (the second one has none): a phone on its side has no room for the name meanwhile.
     const withPages = async () => (await pages(app)).length > 0;
     await start();
-    const count = app.page.locator('.bw-countin[data-stage]').first();
+    const count = app.page.getByTestId('countin-number').filter({ visible: true }).first();
     await expect(count).toBeVisible();
     for (const key of ['PageDown', 'ArrowRight', 'PageUp']) {
       await app.page.keyboard.press(key);

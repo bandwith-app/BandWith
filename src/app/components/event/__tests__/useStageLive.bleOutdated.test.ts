@@ -272,19 +272,19 @@ describe('Stage over Bluetooth: a member with an older setlist (no internet), th
     await serve({ countin: countInBleWire(count) });
     await until(() => !!m.result.current.countIn.state?.on, "the leader's count-in shown");
     expect(m.result.current.countIn.state).toMatchObject({ on: true, from: 'lead', songId: 'row-1' });
-    // 40 BPM, two bars: "2 1" in half time, then "4 3 2 1" 1.5 s apart, GO 12 s into the count.
+    // 40 BPM, two bars: "1 2" in half time, then "1 2 3 4" 1.5 s apart, the band in 12 s into the count.
     const tapped = count.startAt - COUNTIN_LEAD_MS;
     /** Move to `t` ms into the count, on the leader's clock. */
     const at = (t: number) => wait(Math.max(0, count.startAt + t - leaderNow()));
     await at(100);
-    expect(showing(m)).toBe('2');
-    // The last count before GO, more than 10 s after the tap, the leader still there: counting, not an empty screen.
+    expect(showing(m)).toBe('1');
+    // The last count, more than 10 s after the tap, the leader still there: counting, not an empty screen.
     await at(11_000);
     expect(leaderNow() - tapped).toBeGreaterThan(BLE_LEADER_GONE_MS);
     expect(m.result.current.bluetooth).toBe('outdated');
-    expect(showing(m)).toBe('1');
+    expect(showing(m)).toBe('4');
     await at(12_100);
-    expect(showing(m)).toBe('GO');
+    expect(showing(m)).toBe('');
     await at(12_800);
     expect(showing(m)).toBeNull();
     m.unmount();

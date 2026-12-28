@@ -12,13 +12,13 @@ import { act, render, screen, cleanup, fireEvent, within } from '@testing-librar
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
-vi.mock('@/lib/services/countInStyle', () => ({
-  getCountInStyle: vi.fn(async () => 'down'),
-  setCountInStyle: vi.fn(async () => ({ error: null })),
+vi.mock('@/lib/services/countsIn', () => ({
+  getCountsIn: vi.fn(async () => 'app'),
+  setCountsIn: vi.fn(async () => ({ error: null })),
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
-import { __resetCountInStyles } from '../StageCountIn';
+import { __resetCountsIn } from '../StageCountIn';
 import type { CountInState } from '@/lib/countIn';
 import type { PlayheadState } from '@/lib/playhead';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
@@ -32,7 +32,7 @@ globalThis.ResizeObserver = class {
 beforeEach(() => localStorage.removeItem('bw-regia-full-v1'));
 afterEach(() => {
   cleanup();
-  __resetCountInStyles();
+  __resetCountsIn();
 });
 
 // A made-up New York set: the first two have a tempo and a file, the third neither.
@@ -333,14 +333,6 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
     expect(countIn.set).toHaveBeenCalledWith(expect.objectContaining({ on: true, songId: 'r2', bpm: 104 }));
     view.unmount();
     expect(startWith.current).toBeNull();
-  });
-
-  // The Duo as a laptop, seen Dec 27: Play pushed the words 84 px down.
-  it('the count has its room before Play, as in Live: only for a song that is counted in', () => {
-    stage(regia(), live(null).controls);
-    expect(document.querySelectorAll('[data-countin-ahead]')).toHaveLength(1);
-    fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Coney Island Nights' }));
-    expect(document.querySelector('[data-countin-ahead]')).toBeNull();
   });
 
   // Seen Dec 27: the words jumped 58 px on a computer when a song was cued, and back when it was sent.

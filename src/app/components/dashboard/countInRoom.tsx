@@ -1,18 +1,17 @@
 import React, { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { drawnCell } from '@/lib/songPage/drawnCell';
-import { watchSize } from '@/lib/watchSize';
 
 /**
- * The count-in strip (StageCountIn) lies over the top of whichever Live screen
- * is up: Stage mode, Song only, the stage manager's full screen, the floor
- * wedge. The song under it makes room here: it starts below the strip, with
- * the first line (or bar) already lit, and stays where it is when the strip
- * goes at GO (owner 12-22: the count must not cover the song).
+ * The song while the band is counted in: back at its top, its first line (or
+ * bar) already lit. The numbers are in the bar at the bottom and cover nothing
+ * (`bottom` 0). Where that bar isn't on screen they are in a low strip on top
+ * (StageCountIn): the song makes room, starts below it, and stays where it is
+ * when the strip goes (owner 12-22: the count must not cover the song).
  */
 export interface CountInStrip {
   /** The song counted in (null: whatever is on screen). */
   songId: string | null;
-  /** The strip's bottom edge, px from the screen's top. */
+  /** The strip's bottom edge, px from the screen's top (0: no strip, the count is in the bar). */
   bottom: number;
   /** Its sides, when it lies over a column of its own (a phone on its side: the title's). */
   left?: number;
@@ -20,25 +19,16 @@ export interface CountInStrip {
 }
 
 let strip: CountInStrip | null = null;
-/** Live, before Play: where the strip's bottom edge will be. The song keeps clear of it from the start, so Play, GO and Stop move nothing. */
-let ahead: number | null = null;
-/** It went before GO (Stop, Hide): the room goes with it. */
+/** It went before the band came in (Stop, Hide): the room goes with it. */
 let cut = false;
 const listeners = new Set<() => void>();
 
-/** The strip says where it is; null when it leaves (`cut`: before GO). */
+/** The strip says where it is; null when it leaves (`cut`: before the band came in). */
 export function setCountInStrip(next: CountInStrip | null, wasCut = false) {
   if (next && strip && next.songId === strip.songId && next.bottom === strip.bottom && next.left === strip.left && next.right === strip.right) return;
   if (!next && !strip) return;
   strip = next;
   cut = !next && wasCut;
-  listeners.forEach((l) => l());
-}
-
-/** Live says where the strip will be (null: no count-in here, or it lies beside the song). */
-export function setCountInAhead(bottom: number | null) {
-  if (bottom === ahead) return;
-  ahead = bottom;
   listeners.forEach((l) => l());
 }
 
@@ -57,8 +47,6 @@ const subscribe = (cb: () => void) => {
   return () => void listeners.delete(cb);
 };
 export const useCountInStrip = () => useSyncExternalStore(subscribe, () => strip, () => null);
-
-const useCountInAhead = () => useSyncExternalStore(subscribe, () => ahead, () => null);
 
 /** How much of a scrolling box's top the strip covers now. */
 export const countInCover = (box: Element): number => {
@@ -93,7 +81,7 @@ const SCREENS = '[data-bw-stage], .bw-song-only, [data-regia-full], .bw-fold-spl
 /**
  * Above the song sit rows of its screen (a rehearsal's timer and notes, the
  * chord panel, the view tabs). The ones the strip would show cut in half are
- * hidden while it is up, their place kept, so the song doesn't move at GO.
+ * hidden while it is up, their place kept, so the song doesn't move when it goes.
  */
 export function hideCut(strip: DOMRect) {
   const cut = new Set<Element>();
@@ -138,7 +126,7 @@ const LIT = '[data-follow-now][data-line], [data-follow-now][data-cell], [data-f
 export interface CountInRoom {
   /** The song on screen (setlist row id). */
   songId: string | null | undefined;
-  /** The band's playhead runs on it: the room stays until it stops, so nothing jumps at GO. */
+  /** The band's playhead runs on it: the room stays until it stops, so nothing jumps as it starts. */
   running: boolean;
   /** Light the first line (off: this device hides the moving highlight). */
   light: boolean;
@@ -151,7 +139,6 @@ export interface CountInRoom {
 
 export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songId, running, light, firstLine, firstCell, resumed }: CountInRoom) {
   const now = useCountInStrip();
-  const kept = useCountInAhead();
   const mine = !!now && (now.songId == null || now.songId === (songId ?? null));
   const pad = useRef(0);
   const padSong = useRef<string | null | undefined>(undefined);
@@ -173,14 +160,14 @@ export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songI
     if (!root) return;
     root.setAttribute(ROOM, '');
     const box = column(root);
-    const set = (next: number, still = false) => {
+    const set = (next: number) => {
       const by = next - pad.current;
       if (!by) return;
       // Scrolled into the song: what is being read stays put.
       const at = box?.scrollTop ?? 0;
       pad.current = next;
       root.style.paddingTop = next ? `${next}px` : '';
-      if (box && at > 0 && !still) box.scrollTop = Math.max(0, at + by);
+      if (box && at > 0) box.scrollTop = Math.max(0, at + by);
     };
     const need = (bottom: number) => {
       const r = root.getBoundingClientRect();
@@ -190,18 +177,11 @@ export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songI
     padSong.current = songId;
     const stopped = ran.current && !running;
     ran.current = running;
-    if (kept != null) {
-      // Live: the same room before Play, while it counts and plays, and after Stop.
-      set(need(Math.max(kept, now?.bottom ?? 0)));
-      // A row that comes or goes above the song (the offline line, Hold) takes from this room or gives it back:
-      // the words stay where they are, so the scroll isn't touched.
-      return box ? watchSize(box, () => set(need(kept), true)) : undefined;
-    }
-    if (now) set(need(now.bottom));
+    if (now) set(now.bottom ? need(now.bottom) : pad.current);
     else if (other || cut || stopped) set(0);
     // With no playhead here (another song than the band's, follow off) the room stays until the
-    // song changes: taking it away at GO would move what is being read.
-  }, [ref, now, kept, running, songId]);
+    // song changes: taking it away as the band comes in would move what is being read.
+  }, [ref, now, running, songId]);
 
   // The first line, lit from the first count. Follow lights it itself when it is on and the song
   // opens on a sung line (FollowArea); otherwise (an intro, follow off) it is lit here.

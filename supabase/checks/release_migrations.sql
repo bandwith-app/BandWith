@@ -910,6 +910,7 @@ source(m, pr) AS (VALUES
   ('360', '#825'),
   ('361', '#825'),
   ('362', '#825'),
+  ('363', '#825'),
   ('364', '#825')
 ),
 marked(m, ok, fns) AS (
@@ -1970,6 +1971,12 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_rider_view' AND strpos(src, 'public.bw_stage_units_of(b.id) /* 362 */') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_contract_view' AND strpos(src, 'public.bw_stage_units_of(b.id) /* 362 */') > 0),
           'bw_my_stage_units for signed-in users; a line in bw_rider_view and bw_contract_view'),
+  -- 363: who counts the band in.
+  ('363', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'bands' AND c.column_name = 'count_in_by' AND c.is_nullable = 'NO' AND c.column_default LIKE '''app''%')
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'count_in_by' AND g.grantee = 'authenticated' AND g.privilege_type = 'SELECT')
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'count_in_by' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'count_in_by' AND g.grantee = 'anon'),
+          'bands.count_in_by, the app unless changed; read and written by signed-in users (the admins, by RLS)'),
   -- 364: what a new gig needs, by kind of gig, kept for the band.
   ('364', EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'SELECT')
           AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')

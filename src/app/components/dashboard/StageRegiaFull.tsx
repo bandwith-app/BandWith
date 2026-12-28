@@ -28,7 +28,6 @@ import { useNoStrayTaps } from './useNoStrayTaps';
 import { useTextScale } from '@/lib/textScale';
 import { watchSize } from '@/lib/watchSize';
 import { QuietLiveRow } from './QuietLive';
-import { CountInAhead } from './StageCountIn';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
 import { CloseWhenPicking, StageV2Options, StageV2Strip, StageV2Transport, useSideways, useSongFacts, type OptionsSheetProps, type StripStatus, type V2View } from './StageV2';
@@ -704,7 +703,6 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       />
       {sheetUp}
       {/* As in Live: the count has its room from the start, so Play moves no word. */}
-      {sync && !(sideways && layout !== 'deck') && !!shown.bpm && hasSomethingToRead(shown) && <CountInAhead />}
     </>
   );
 

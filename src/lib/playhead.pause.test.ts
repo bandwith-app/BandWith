@@ -31,7 +31,7 @@ const tl = song([
 const play = (startAt = 0, bpm = 120): PlayheadState => startPlayhead({ from: 'maya', songId: 'r1', bpm, startAt });
 /** Bar 12 (index 11), its third beat. */
 const inBar12 = 11 * 2_000 + 1_100;
-const resume = (state: PlayheadState, timeline = tl, now = 90_000) => planResume({ from: 'sam', state, timeline, countInBars: 1, style: 'down', now });
+const resume = (state: PlayheadState, timeline = tl, now = 90_000) => planResume({ from: 'sam', state, timeline, countInBars: 1, now });
 
 describe('pause', () => {
   it('keeps the bar being played, stopped', () => {
@@ -126,7 +126,7 @@ describe('resume', () => {
 
   it('newer than the pause, and than the count before', () => {
     const s = pausePlayhead(play(), inBar12, tl);
-    const plan = planResume({ from: 'maya', state: s, timeline: tl, style: 'up', now: 0, prev: { countIn: { seq: 9_000 } } })!;
+    const plan = planResume({ from: 'maya', state: s, timeline: tl, now: 0, prev: { countIn: { seq: 9_000 } } })!;
     expect(plan.playhead.seq).toBeGreaterThan(s.seq);
     expect(plan.countIn.seq).toBeGreaterThan(9_000);
   });

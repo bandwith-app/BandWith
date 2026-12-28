@@ -11,8 +11,7 @@ import { saveProfileChoice } from '../livePackStatus';
 import type { RehearsalNote } from '../rehearsalNotes';
 import { queueNoteOp } from '../rehearsalNotesOutbox';
 import { isBandNews, tellKept } from '../tellBand';
-import type { CountInStyle } from '../countIn';
-import { setCountInStyle } from '../services/countInStyle';
+import { setCountsIn, type CountsIn } from '../services/countsIn';
 import { isNoAnswer, isOfflineError } from './networkErrors';
 import { pendingRsvps, queueOwnInviteAnswer } from './rsvpQueue';
 import { requestSync } from './syncNow';
@@ -43,8 +42,10 @@ async function take(op: Tap, userId: string): Promise<boolean> {
       if (!queueNoteOp(userId, { kind: 'delete', ...(op.payload as { id: string; was?: RehearsalNote[] }) })) throw new Error('note not kept');
       return false;
     case 'countIn': {
-      const { bandId, style } = op.payload as { bandId: string; style: CountInStyle };
-      const { error } = await setCountInStyle(bandId, style);
+      const { bandId, by } = op.payload as { bandId: string; by?: CountsIn };
+      // Kept by an app that still asked "4 3 2 1 or 1 2 3 4": nothing to save any more.
+      if (!by) return false;
+      const { error } = await setCountsIn(bandId, by);
       if (error && (isOfflineError(error) || isNoAnswer(error))) throw error;
       return false;
     }

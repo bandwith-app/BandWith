@@ -61,7 +61,8 @@ export function useCountNow(state: CountInState | null, quiet = false) {
   const total = state?.on && plan ? Math.round(plan.endAt / plan.barMs) : 0;
   return {
     done: pos.stage === 'done',
-    number: e ? (e.go ? t('GO') : e.label) : '',
+    /** 1, 2, 3, 4; nothing on the one: the song is playing. */
+    number: e?.label ?? '',
     /** "Bar 1 of 2", or "Get ready" before the first count. */
     note: total > 1 ? t('Bar {n} of {total}', { n: Math.min(total, (e?.bar ?? 0) + 1), total }) : e ? '' : t('Get ready'),
   };

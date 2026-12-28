@@ -5,13 +5,13 @@ import { render, screen, cleanup, fireEvent, within, waitFor, act } from '@testi
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
-vi.mock('@/lib/services/countInStyle', () => ({
-  getCountInStyle: vi.fn(async () => 'down'),
-  setCountInStyle: vi.fn(async () => ({ error: null })),
+vi.mock('@/lib/services/countsIn', () => ({
+  getCountsIn: vi.fn(async () => 'app'),
+  setCountsIn: vi.fn(async () => ({ error: null })),
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
-import { __resetCountInStyles } from '../StageCountIn';
+import { __resetCountsIn } from '../StageCountIn';
 import { BIG_CHORDS_KEY } from '../StageV2';
 import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
 import { nowMs } from '@/lib/stageClick';
@@ -29,7 +29,7 @@ globalThis.ResizeObserver = class {
 afterEach(() => {
   cleanup();
   reportNetworkStatus(true);
-  __resetCountInStyles();
+  __resetCountsIn();
 });
 const size = (w: number, h: number) => {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });

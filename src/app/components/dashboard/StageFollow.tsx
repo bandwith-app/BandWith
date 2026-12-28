@@ -840,7 +840,7 @@ export const FollowStrip: React.FC<{
 }> = ({ follow, accent, className, noStart, compact, noStatus }) => {
   const t = useT();
   const frame = useFrame(follow);
-  // The count-in strip says it is starting; a row here for those beats would push the song up when it goes at GO.
+  // The count-in strip says it is starting; a row here for those beats would push the song up when it goes.
   const countingIn = !!useCountInStrip();
   if (!follow.shown) return null;
   // Over a live v2 song only what needs a hand: a section being repeated (Let go) or a wait (Go on).

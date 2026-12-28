@@ -31,6 +31,10 @@ export interface RegiaSync {
   /** The song the playhead runs on (null: none). */
   songId: string | null;
   counting?: boolean;
+  /** Somebody in the band counts in: Resume starts at once. */
+  byBand?: boolean;
+  /** …and the song on screen starts as Play is pressed. */
+  onTheOne?: boolean;
   /** Rehearsals, the song running: the big button pauses it for everyone, as Live's. */
   pause?: () => void;
   /** …and paused: Resume from `place`; From the top is `play`. */
@@ -182,6 +186,7 @@ export const RegiaTransport: React.FC<{
         onPause={at.synced && sync?.pause ? sync.pause : () => void regia.toggle()}
         onResume={() => sync?.paused?.resume()}
         place={sync?.paused?.place || undefined}
+        byBand={sync?.byBand}
         onFollow={() => {}}
         onStayOwn={() => {}}
         play={{
@@ -190,7 +195,7 @@ export const RegiaTransport: React.FC<{
         }}
         playRoom={t('Play in sync')}
         // One line; but for a song that isn't the one on screen (in Live, its track over): then which one.
-        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : undefined}
+        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : sync?.onTheOne && !fileAlone ? t('Press on the one') : undefined}
         beside={<RegiaStop regia={regia} sync={sync} cued={cued} main={state.kind === 'going'} />}
         prevAs={
           lost && (!at.synced || sync?.pause) ? (

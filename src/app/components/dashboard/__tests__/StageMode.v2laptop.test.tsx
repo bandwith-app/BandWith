@@ -4,9 +4,9 @@ import { render, screen, cleanup, fireEvent, within, act } from '@testing-librar
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
-vi.mock('@/lib/services/countInStyle', () => ({
-  getCountInStyle: vi.fn(async () => 'down'),
-  setCountInStyle: vi.fn(async () => ({ error: null })),
+vi.mock('@/lib/services/countsIn', () => ({
+  getCountsIn: vi.fn(async () => 'app'),
+  setCountsIn: vi.fn(async () => ({ error: null })),
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
@@ -14,7 +14,8 @@ import type { StageRegia } from '@/app/components/event/useStageRegia';
 import type { RehearsalNotesControls } from '@/app/components/event/useRehearsalNotes';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
 import { startSession } from '@/lib/rehearsalSession';
-import { __resetCountInStyles } from '../StageCountIn';
+import { __resetCountsIn } from '../StageCountIn';
+import { setCountBeat } from '../countBeat';
 import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
 import { computePosture, updatePosture, LAPTOP_POSE_PREF, SETTLE_MS } from '@/lib/posture';
@@ -43,7 +44,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  __resetCountInStyles();
+  __resetCountsIn();
   act(() => {
     updatePosture(computePosture({ viewport: { w: 393, h: 852 } }));
   });
@@ -113,6 +114,16 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     const lit = display()!.querySelector('[data-follow-chord="now"] .bw-chord')?.textContent?.trim();
     expect(lit).toBeTruthy();
     expect(deck()!.querySelector('[data-v2-now-next] [aria-label^="Now:"]')).toHaveAttribute('aria-label', `Now: ${lit}`);
+  });
+
+  it('the count is read on the upright half, in the title’s row: the bar with it lies flat', () => {
+    tabletop();
+    setCountBeat({ label: '3', note: '', first: null, at: 0 });
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(null)} onClose={vi.fn()} />);
+    const number = () => display()!.querySelector('[data-v2-title-row] [data-count-title]');
+    expect(number()).toHaveTextContent('3');
+    act(() => setCountBeat(null));
+    expect(number()).toBeNull();
   });
 
   it('the next song opens at its top, not where the one before was left', () => {

@@ -3,6 +3,18 @@ import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
   // Rider & stage: positions, room, plugging in
+  "Show the count": "Mostrar a contagem",
+  "Off: listen to it, or watch the drummer.": "Desligado: ouça ou olhe para a bateria.",
+  "Who counts in": "Quem faz a contagem",
+  "Someone in the band": "Alguém da banda",
+  "Press Play on the one: the song starts right away.": "Toque em Play no um: a música começa na hora.",
+  "Press Play: one bar is counted, then the song starts.": "Toque em Play: conta um compasso e a música começa.",
+  "Not saved: the band still counts in as before.": "Não foi salvo: a banda continua entrando como antes.",
+  "Play: the song starts at once": "Play: a música começa na hora",
+  "Resume from {place}": "Continuar de {place}",
+  "Press on the one": "Toque no um",
+  "An admin can change it while leading.": "Um admin pode mudar enquanto conduz.",
+  // Rider & stage: positions, room, plugging in
   "The venue has v{version}. Using the band rider removes these changes and makes v{next}, to send again.": "O local tem a v{version}. Usar o rider da banda remove estas mudanças e cria a v{next}, para enviar de novo.",
   "Using the band rider removes these changes. Its day of show stays.": "Usar o rider da banda remove estas mudanças. O dia do show fica como está.",
   "Keep its changes": "Manter as mudanças",

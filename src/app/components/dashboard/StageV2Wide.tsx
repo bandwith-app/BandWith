@@ -28,7 +28,7 @@ import { useTranspose } from '@/app/components/ui/Transpose';
 import { liveSets, setlistLine } from '@/lib/setlistAware';
 import { liveLayout, type LiveLayout } from '@/lib/liveLayout';
 import { placeText, useFollowFrame, statusText, type FollowTempo } from './StageFollow';
-import { LiveStatus, type StripStatus, type V2Facts } from './StageV2';
+import { CountOnTitle, LiveStatus, type StripStatus, type V2Facts } from './StageV2';
 import { useWholeOrHidden } from './wholeOrHidden';
 import { ArtistKey, useStartCue, type CrewMember } from './StageSetlist';
 import { watchSize } from '@/lib/watchSize';
@@ -273,8 +273,10 @@ export const StageV2TitleRow: React.FC<{
   skipped?: ReadonlySet<string>;
   /** The stage manager's own screen: what it is or does, in place of who leads. */
   status?: StripStatus;
+  /** The count-in is read here too (the bar isn't on this half): its place at the end is the caller's to leave. */
+  count?: boolean;
   className?: string;
-}> = ({ songs, index, mode, leader, onStay, accent, offline, removed, facts, onSetlist, skipped, status, className }) => {
+}> = ({ songs, index, mode, leader, onStay, accent, offline, removed, facts, onSetlist, skipped, status, count, className }) => {
   const t = useT();
   const song = songs[index];
   if (!song) return null;
@@ -333,6 +335,7 @@ export const StageV2TitleRow: React.FC<{
           </button>
         )}
       </div>
+      {count && <CountOnTitle />}
     </div>
   );
 };

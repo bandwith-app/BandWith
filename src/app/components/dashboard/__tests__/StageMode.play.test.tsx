@@ -5,13 +5,13 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
-vi.mock('@/lib/services/countInStyle', () => ({
-  getCountInStyle: vi.fn(async () => 'down'),
-  setCountInStyle: vi.fn(async () => ({ error: null })),
+vi.mock('@/lib/services/countsIn', () => ({
+  getCountsIn: vi.fn(async () => 'app'),
+  setCountsIn: vi.fn(async () => ({ error: null })),
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
-import { __resetCountInStyles } from '../StageCountIn';
+import { __resetCountsIn } from '../StageCountIn';
 import { NowPlayingStrip } from '../StageRegia';
 import { countInPlan, type CountInState } from '@/lib/countIn';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
@@ -27,7 +27,7 @@ globalThis.ResizeObserver = class {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  __resetCountInStyles();
+  __resetCountsIn();
 });
 
 const songs: StageSong[] = [

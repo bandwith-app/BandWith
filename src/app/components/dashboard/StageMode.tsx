@@ -59,7 +59,8 @@ import { firstChordOf, playedCue } from '@/lib/setlistAware';
 import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
 import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, placeText, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
-import { CountInAhead, CountInButton, CountInSheet, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
+import { wallNow } from '@/lib/liveAudio';
+import { CountInButton, CountInSheet, StageCountInOverlay, useBandCountsIn, useCountInUi, type StageCountInControls } from './StageCountIn';
 import { StageOptionsSheet } from './StageOptions';
 import { countInAgain, CountInRoomArea } from './countInRoom';
 import { useKeepAwake } from '@/lib/posture';
@@ -550,7 +551,9 @@ const StageScreen: React.FC<StageModeProps> = ({
     [live?.v2, follow.ctx, live?.playhead?.state, live?.playhead?.offset],
   );
   // Count-in (plan §6): the leader's button by the click, the countdown on every phone.
-  const [countStyle, setCountStyle, countStyleFailed] = useBandCountInStyle(bandId);
+  // Who counts it (the band's choice): the app, or somebody in the band; then Play is pressed on the one.
+  const [countsIn, setCountsIn, countsInFailed] = useBandCountsIn(bandId);
+  const byBand = !!live?.v2 && countsIn === 'band';
   const regiaPlaying = (!!regia?.on && regia.status === 'playing') || !!regia?.nowPlaying?.state.playing;
   // Case 68: counted in at the tempo of the first section played (an intro left out of the order doesn't set it).
   // The same for every song that can be counted in, the band's or one cued by the stage manager.
@@ -562,11 +565,13 @@ const StageScreen: React.FC<StageModeProps> = ({
     [asSaved],
   );
   const countInSong = useMemo(() => (currentSong ? toCountIn(currentSong) : currentSong), [currentSong, toCountIn]);
-  const countUi = useCountInUi({ countIn: live?.countIn, click, playhead: live?.playhead, song: countInSong, isLeader: !!live?.isLeader, regiaPlaying, regiaOn: !!regia?.anywhere, style: countStyle, v2: !!live?.v2 });
+  const countUi = useCountInUi({ countIn: live?.countIn, click, playhead: live?.playhead, song: countInSong, isLeader: !!live?.isLeader, regiaPlaying, regiaOn: !!regia?.anywhere, byBand, v2: !!live?.v2 });
+  // This song starts as Play is pressed: Play says so. (A count in the track is the track's.)
+  const onTheOne = byBand && countUi.available && !(countInSong?.backingTrack && countInSong.countInBars === 0);
   const [countSheet, setCountSheet] = useState(false);
   const countStopping = countUi.counting && countUi.mine;
   const countButton =
-    countUi.available || countStopping ? <CountInButton counting={countStopping} onPress={countStopping ? countUi.stop : countUi.start} play={!!live?.v2} /> : null;
+    countUi.available || countStopping ? <CountInButton counting={countStopping} onPress={countStopping ? countUi.stop : countUi.start} play={!!live?.v2} byBand={byBand} /> : null;
   const countForce =
     countUi.forceable && !countUi.available
       ? { reason: currentSong?.backingTrack ? t('This song is played with a backing track: the track starts the band.') : t('Playback is running this song.'), start: countUi.start }
@@ -730,6 +735,11 @@ const StageScreen: React.FC<StageModeProps> = ({
   const [audioAsk, setAudioAsk] = useState(false);
   // Live opens: a song that was playing in the app stops, with nothing to resume.
   useEffect(() => stopMusicForGood(), []);
+  // One started beside Live since then stops as the band's song starts, also with no count to stop it.
+  const startedSong = live?.v2 && live.playhead?.state?.on ? live.playhead.state.songId : null;
+  useEffect(() => {
+    if (startedSong) stopMusicForGood();
+  }, [startedSong]);
   // The move held by the question (a tab, a notification), or null: only closing Live.
   const navLeave = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
   const askLeave = (nav: { proceed: () => void; cancel: () => void } | null) => {
@@ -921,13 +931,14 @@ const StageScreen: React.FC<StageModeProps> = ({
             ? t('Offline · band via Bluetooth')
             : t('Offline');
   const countHint = (i: number) => {
+    if (byBand) return undefined;
     const song = songs[i] && toCountIn(songs[i]);
     return song?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(song, { marks: true }) ?? song.bpm) }) : undefined;
   };
   const trackPart = useTrackPart(lyricsSong?.trackPlan, follow.ctx?.timeline, live?.playhead?.state, live?.playhead?.offset ?? 0);
   // Live v2: the key on my screen (mine if I moved it, and it says so) and the tempo; who leads, how Play starts it.
   const { facts: songFacts, shownKey: v2Key, printedKey } = useSongFacts(lyricsSong, keyHere, myShift, live?.v2 && countUi.available ? countHint(Math.max(0, current)) : undefined, trackPart);
-  // Live v2: the first chord on the count-in's last beat (the start cue's, else the song's; transposed for me).
+  // Live v2: the first chord, under the count (the start cue's, else the song's; transposed for me).
   const countSong = live?.countIn?.state?.on ? songs.find((s) => !!s.id && s.id === live.countIn!.state!.songId) : undefined;
   // Resume (rehearsals): the chord of the bar it comes back on.
   const headNow = live?.playhead?.state;
@@ -940,16 +951,20 @@ const StageScreen: React.FC<StageModeProps> = ({
   // about a bar to find it (owner 12-22). Once per count: back to the setlist by hand stays. Not for
   // whoever is on their own, nor the stage manager running the songs from the list.
   const countState = live?.countIn?.state;
+  // (Somebody in the band counts: no count to open it, the song has just started.)
+  const head = live?.playhead?.state;
+  const justOn = !!head?.on && head.bar === 0 && !countState?.on && head.songId === currentSong?.id && Math.abs(wallNow() + (live?.playhead?.offset ?? 0) - head.startAt) < 3000;
+  const startOf = countUi.counting ? countState?.seq : justOn ? head!.seq : undefined;
   const withBand = !!live && (live.isLeader || (live.followMode ? live.followMode === 'following' : live.following));
-  const opensSong = countUi.counting && withBand && !regiaOn && hasSomethingToRead(countSong) && countSong === currentSong;
+  const opensSong = startOf != null && withBand && !regiaOn && hasSomethingToRead(currentSong) && (justOn || countSong === currentSong);
   const openedFor = useRef<number | null>(null);
   useEffect(() => {
-    if (!opensSong || !countState || openedFor.current === countState.seq) return;
-    openedFor.current = countState.seq;
+    if (!opensSong || startOf == null || openedFor.current === startOf) return;
+    openedFor.current = startOf;
     if (view === 'song') return;
     if (songOpen === undefined) setOwnView('song');
     else songOpenChange.current?.(true);
-  }, [opensSong, countState, view, songOpen]);
+  }, [opensSong, startOf, view, songOpen]);
   // Rehearsals (owner, 12-22): Pause, then Resume from the start of that bar. A gig only stops.
   const canPause = rehearsal && !!live?.v2 && live.isLeader && countUi.available && follow.available && !!follow.ctx;
   // The songs whose playhead this phone followed to the end: what it can say was played (2-E E3). Right after a change of
@@ -1398,6 +1413,8 @@ const StageScreen: React.FC<StageModeProps> = ({
         },
         stop: live.isLeader ? stopSong : undefined,
         counting: countUi.counting,
+        byBand,
+        onTheOne,
         // Rehearsals: Pause and Resume, as in Live.
         pause: canPause && !countUi.counting && !songEnded ? pauseSong : undefined,
         paused: canPause && follow.paused && live.playhead?.state?.songId ? { songId: live.playhead.state.songId, place: pausedAt ?? '', resume: resumeSong } : undefined,
@@ -1477,9 +1494,11 @@ const StageScreen: React.FC<StageModeProps> = ({
         onPause={pauseSong}
         onResume={resumeSong}
         place={pausedAt}
+        byBand={byBand}
+        playHint={onTheOne ? t('Press on the one') : undefined}
         // As on the stage manager's screen: Stop always in the same place, held.
         beside={live.isLeader ? <StopButton counting={countUi.counting} off={!songOn} onStop={stopSong} main={transport.kind === 'going'} /> : regiaOn ? <RegiaStop regia={regia!} sync={regiaSync} /> : undefined}
-        play={live.isLeader ? { label: t('Play', { context: 'live' }), spoken: t('Play: count in the band, then the song starts') } : undefined}
+        play={live.isLeader ? { label: t('Play', { context: 'live' }), spoken: byBand ? t('Play: the song starts at once') : t('Play: count in the band, then the song starts') } : undefined}
         onFollow={() => live.setFollowing(true)}
         onStayOwn={() => live.setFollowing(false)}
         onTake={takeLeadNow}
@@ -2209,7 +2228,7 @@ const StageScreen: React.FC<StageModeProps> = ({
                   display={
                     <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
                       {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
-                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={songFacts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
+                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={songFacts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2 bw-count-room" count />
                       {mine && <MyNotesBar className="shrink-0" parts="content" />}
                       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                         <FollowArea follow={follow} accent={accentColor}>
@@ -2531,8 +2550,6 @@ const StageScreen: React.FC<StageModeProps> = ({
         />
         </VoiceAssignmentScope>
       )}
-      {/* Live v2: the song keeps clear of the count from the start, so Play moves no word (on its side the count lies beside them). */}
-      {live?.v2 && live.countIn && !sideways && !regiaFull && showLyrics && !!lyricsSong?.bpm && hasSomethingToRead(lyricsSong) && <CountInAhead />}
       {live?.countIn?.state?.on && (
         <StageCountInOverlay
           key={live.countIn.state.seq}
@@ -2542,8 +2559,6 @@ const StageScreen: React.FC<StageModeProps> = ({
           accent={accentColor}
           canStop={live.countIn.mine}
           onStop={countUi.stop}
-          // No lyrics or chart to read, or the floor wedge showing "Chorus in 4" instead of them.
-          roomy={(!!countSong && !hasSomethingToRead(countSong)) || (laptop && !live.v2 && !regiaFull && (follow.active || !showLyrics))}
           // The stage manager's screen: the same places on its own copy of them.
           over={regiaFull ? (laptop ? undefined : sideways ? '[data-regia-full] [data-v2-strip]' : v2Layout === 'rail' ? '[data-regia-title]' : undefined) : songOnly && !laptop ? '.bw-song-only > div' : live.v2 && sideways && !laptop ? '[data-v2-strip]' : v2Layout === 'rail' ? '[data-v2-title-row]' : undefined}
           aside={!songOnly}
@@ -2608,8 +2623,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         open={countSheet}
         onClose={() => setCountSheet(false)}
         force={countForce}
-        counts={countStyle}
-        style={live?.isLeader && (live.canEdit ?? true) && bandId ? { value: countStyle, set: setCountStyle, failed: countStyleFailed } : null}
+        who={live?.v2 && bandId ? { value: countsIn, set: live.isLeader && (live.canEdit ?? true) ? setCountsIn : undefined, failed: countsInFailed } : null}
       />
       <AnimatePresence>
         {summary && session && (

@@ -12,9 +12,9 @@ vi.mock('@/lib/haptics', () => ({
 }));
 vi.mock('@/lib/score/store', () => ({ scoreText: () => new Promise(() => {}) }));
 vi.mock('@/lib/AuthContext', async (orig) => ({ ...(await orig<typeof import('@/lib/AuthContext')>()), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
-vi.mock('@/lib/services/countInStyle', () => ({
-  getCountInStyle: vi.fn(async () => 'down'),
-  setCountInStyle: vi.fn(async () => ({ error: null })),
+vi.mock('@/lib/services/countsIn', () => ({
+  getCountsIn: vi.fn(async () => 'app'),
+  setCountsIn: vi.fn(async () => ({ error: null })),
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';

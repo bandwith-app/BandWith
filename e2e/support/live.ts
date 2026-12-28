@@ -218,8 +218,8 @@ export async function exitLive(app: App) {
 
 /**
  * Live as it was, for the bands the switch is turned off for (platform_switches live_v2 = false wins over
- * the code's default). Only the short set that keeps it from breaking uses it: live-switch-off, stage-song-only
- * and the last cases of live-count-strip.
+ * the code's default). Only the short set that keeps it from breaking uses it: live-switch-off and
+ * stage-song-only.
  */
 export const turnLiveV2Off = (app: App) =>
   app.editDb((db) => {

@@ -176,5 +176,8 @@
 # Until 362 the app and the venue read feet or meters as before.
 # until then: rpc bw_my_stage_units
 362 #825 feat/stage-words 16ba4873
-# == second half: release day (checklist, step 5): nothing in this release
+# Until 363 the choice of who counts in isn't saved: the app counts.
+# until then: col bands.count_in_by
+363 #825 feat/count-words ef578a66
 364 #825 feat/needs-words 807c3512
+# == second half: release day (checklist, step 5): nothing in this release

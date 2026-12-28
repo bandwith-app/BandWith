@@ -94,11 +94,15 @@ const recordLit = (page: Page) =>
     w.__lit = [];
     w.__go = 0;
     const frames: number[] = [];
+    let counted = false;
     const read = () => {
       const now = performance.timeOrigin + performance.now();
       frames.push(now);
       if (frames.length > 4) frames.shift();
-      if (!w.__go && document.querySelector('.bw-countin')?.getAttribute('data-stage') === 'go') w.__go = now;
+      // The one: the last number has just gone.
+      const counting = !!document.querySelector('[data-testid="countin-number"]');
+      if (!w.__go && counted && !counting) w.__go = now;
+      counted ||= counting;
       for (const l of document.querySelectorAll('[data-line][data-follow-now]')) {
         const text = (l.textContent ?? '').trim();
         if (text && w.__lit[w.__lit.length - 1]?.text !== text) w.__lit.push({ text, from: frames[0], to: now });

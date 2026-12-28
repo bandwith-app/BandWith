@@ -784,7 +784,7 @@ export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
 
 // ── The leader's taps ──────────────────────────────────────────────────────
 
-/** Start playing from `bar` at `startAt` (the count-in's GO, or now). */
+/** Start playing from `bar` at `startAt` (where the count-in ends, or now). */
 export function startPlayhead(opts: { from: string; songId: string | null; bpm: number; speed?: number; startAt: number; bar?: number; prev?: PlayheadState | null }): PlayheadState {
   const speed = opts.speed ?? 1;
   return {
