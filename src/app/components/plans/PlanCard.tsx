@@ -30,7 +30,8 @@ export const PlanCard: React.FC<PlanCardProps> = ({ bandId, bandName, onOpen, se
   const ent = usePlan(bandId);
   // Just paid: the plan is on its way, so nothing here sells one (walk 12-28, G3).
   const { payment } = usePaymentOnItsWay(ent?.isAdmin ? bandId : null);
-  const upgrade = planUpgradeShown(ent) && !payment;
+  // Nor beside the page it would open (tablet, Duo): that one has the lime button.
+  const upgrade = planUpgradeShown(ent) && !payment && !selected;
   return (
     <button
       type="button"

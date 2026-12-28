@@ -1,5 +1,6 @@
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
 import { bandOf, daysFromNow, longDay, openPlan, planSection, setBandPlan, switchPlansOn, type Db } from '../support/plans';
+import { escapeRe } from '../support/flows';
 import { openHubPage } from '../support/hub';
 
 /**
@@ -50,7 +51,7 @@ test('@smoke a refused card: on Home with the last day, "Update the card" in Pla
   await app.check('Home: refused card');
   await openPlan(app);
   await expect(planSection(app)).toContainText(line);
-  await expect(planSection(app).getByTestId('plan-card-refused').getByRole('button', { name: app.t('Update the card') })).toBeVisible();
+  await expect(planSection(app).getByTestId('plan-card-refused').getByRole('button', { name: app.t('Update card') })).toBeVisible();
   await expect(buy(app)).toHaveCount(0);
   await app.check('Plan: refused card');
   await app.editDb((db, ids) => paid()(db as Db, ids));
@@ -61,7 +62,7 @@ test('the payer is no longer an admin: still told, on Home', async ({ app }) => 
   await app.editDb((db, ids) => refused(db as Db, ids));
   await app.setRole('member');
   await expect(homeCard(app)).toContainText(longDay(7));
-  await expect(homeCard(app).getByRole('button', { name: app.t('Update the card') })).toBeVisible();
+  await expect(homeCard(app).getByRole('button', { name: app.t('Update card') })).toBeVisible();
   await app.check('Home: refused card, member');
 });
 
@@ -121,7 +122,7 @@ test('another admin pays for the band now, and my own card is refused: cancel mi
   await openPlan(app);
   await expect(planSection(app)).toContainText(line);
   await expect(planSection(app).getByTestId('plan-card-refused').getByRole('button', { name: app.t('Cancel yours') })).toBeVisible();
-  await expect(planSection(app).getByRole('button', { name: app.t('Update the card') })).toHaveCount(0);
+  await expect(planSection(app).getByRole('button', { name: app.t('Update card') })).toHaveCount(0);
   await expect(buy(app)).toHaveCount(0);
   await app.check('Plan: my own card refused, another admin pays');
 });
@@ -139,4 +140,101 @@ test('before buying: another admin’s paused Pro is still there', async ({ app 
   await expect(buy(app).first()).toBeVisible();
   await expect(planSection(app).getByTestId('plan-other-running')).toHaveText(app.t('Another admin still has a Pro for this band. Yours will be the one in use, but theirs can charge them again: ask them to cancel it.'));
   await app.check('Plan: another admin’s paused Pro, before buying');
+});
+
+/** Another admin of the band, and their Pro for it. */
+const otherAdmin = (d: Db, me: string, account: Record<string, unknown>) => {
+  const band = bandOf(d, me);
+  const other = d.band_members.find((m) => m.band_id === band && m.user_id !== me && m.is_active !== false)!;
+  other.role = 'admin';
+  d.billing_accounts = [...(d.billing_accounts ?? []), { id: 'e2e-other', payer_user_id: other.user_id, plan: 'pro', status: 'active', provider: 'paddle', band_id: band, current_period_end: daysFromNow(20), ...account }];
+};
+
+// Second walk of the payments, 28 December: G1 to G5 and G7.
+test('@smoke two admins both pay: whose is in use, and the way out of the other', async ({ app }) => {
+  // Mine is in use.
+  await app.editDb((db, ids) => {
+    paid()(db as Db, ids);
+    otherAdmin(db as Db, ids.me, {});
+  });
+  await expect(homeCard(app)).toHaveCount(0);
+  await openPlan(app);
+  await expect(planSection(app)).toContainText(app.t('Another admin also pays for Pro on this band. Yours is in use and theirs isn’t needed: ask them to cancel it, in Plan.'));
+  await app.check('Plan: two admins pay, mine in use');
+  // Theirs is.
+  await app.editDb((db, ids) => {
+    Object.assign((db as Db).band_plans.find((r) => r.band_id === bandOf(db as Db, ids.me))!, { billing_account_id: 'e2e-other' });
+  });
+  const line = app.t('The band needs only one, and the other admin’s is in use. Cancel yours, or it renews on {date}.', { date: longDay(30) });
+  await app.tab('Home');
+  await expect(homeCard(app)).toContainText(line);
+  await expect(homeCard(app).getByRole('button', { name: app.t('Cancel yours') })).toBeVisible();
+  await app.check('Home: two admins pay, theirs in use');
+  await openPlan(app);
+  await expect(planSection(app)).toContainText(line);
+  await expect(planSection(app).getByRole('button', { name: app.t('Cancel yours') })).toBeVisible();
+  await expect(buy(app)).toHaveCount(0);
+  await app.check('Plan: two admins pay, theirs in use');
+});
+
+test('another admin pays for the band: deleting my account leaves it on its plan', async ({ app }) => {
+  await app.editDb((db, ids) => {
+    const d = db as Db;
+    paid()(d, ids);
+    otherAdmin(d, ids.me, {});
+    Object.assign(d.band_plans.find((r) => r.band_id === bandOf(d, ids.me))!, { billing_account_id: 'e2e-other' });
+  });
+  await openHubPage(app, 'Settings & account');
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Privacy & account'))}`) }).filter({ visible: true }).first().click();
+  await app.settle();
+  await app.page.getByRole('button', { name: app.t('Delete account'), exact: true }).filter({ visible: true }).first().click();
+  const dialog = app.page.getByRole('dialog', { name: app.t('Delete account?') });
+  const db = (await app.readDb()) as Db;
+  const band = String(db.bands.find((b) => b.id === bandOf(db, DEMO_USER_ID))?.name);
+  await expect(dialog).toContainText(app.t('{band} stays on its plan: another admin pays for it.', { band }));
+  await expect(dialog).not.toContainText(app.t('{band} goes back to Free.', { band }));
+  await app.check('Delete account: another admin pays');
+});
+
+test('@smoke another admin’s card is refused: the plan is on, and until when', async ({ app }) => {
+  await app.editDb((db, ids) => {
+    const d = db as Db;
+    plansSold(d);
+    setBandPlan(d, ids.me, { plan: 'pro', source: 'paddle', status: 'past_due', past_due_since: daysFromNow(-2) });
+    d.billing_accounts = d.billing_accounts.filter((a) => a.id !== 'e2e-account');
+    otherAdmin(d, ids.me, { status: 'past_due', past_due_since: daysFromNow(-2) });
+    Object.assign(d.band_plans.find((r) => r.band_id === bandOf(d, ids.me))!, { billing_account_id: 'e2e-other' });
+  });
+  await openPlan(app);
+  await expect(planSection(app).getByTestId('plan-stopped')).toContainText(app.t('The band stays on {plan} until {date}. If their card doesn’t work by then, it goes to Free.', { plan: 'Pro', date: longDay(5) }));
+  await expect(buy(app)).toHaveCount(0);
+  await app.check('Plan: another admin’s days of grace');
+});
+
+test('refunded and still running: on Home and in Plan, with "Cancel plan"', async ({ app }) => {
+  await app.editDb(paid({ status: 'ended', refunded_until: daysFromNow(-1) }, { status: 'ended' }));
+  const line = app.t('Your {plan} payment was refunded, but the subscription still runs and renews on {date}. Cancel it so you aren’t charged again.', { plan: 'Pro', date: longDay(30) });
+  await expect(homeCard(app)).toContainText(line);
+  await app.check('Home: refunded, still running');
+  await openPlan(app);
+  await expect(planSection(app)).toContainText(line);
+  await expect(planSection(app).getByRole('button', { name: app.t('Cancel plan') })).toBeVisible();
+  await expect(buy(app)).toHaveCount(0);
+  await app.check('Plan: refunded, still running');
+});
+
+test('a founding band’s refused card: the founding price goes with it', async ({ app }) => {
+  await app.editDb(paid({ status: 'past_due', founding: true }, { status: 'past_due', past_due_since: daysFromNow(0) }));
+  const line = app.t('The last payment didn’t go through. Update the card by {date} to keep {plan} and your founding price.', { plan: 'Pro', date: longDay(7) });
+  await expect(homeCard(app)).toContainText(line);
+  await openPlan(app);
+  await expect(planSection(app)).toContainText(line);
+  await app.check('Plan: a founding band’s refused card');
+});
+
+test('@smoke Free: one lime button, also with the card beside the plan’s page', async ({ app }) => {
+  await app.editDb((db) => plansSold(db as Db));
+  await openPlan(app);
+  await expect(app.page.getByTestId('plan-card-upgrade').filter({ visible: true })).toHaveCount(0);
+  await app.check('Plan: Free, one lime button');
 });

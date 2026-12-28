@@ -66,6 +66,7 @@ import { payNote } from '@/lib/payLinks';
 import { StatementSheet } from '@/app/components/event/StatementSheet';
 import { payoutState, sharesLocked, type PayoutDetails } from '@/lib/payouts';
 import { distanceUnitFor, gigBandFund, moneyWithCents } from '@/lib/gigExpenses';
+import { anyCents } from '@/lib/moneyTogether';
 import { onceOnGig } from '@/lib/moneyFlow';
 import { AddToCalendar, OptionsWithCalendar, type CalendarEventInfo } from '@/app/components/calendar/AddToCalendar';
 import { ShareGigSheet } from '@/app/components/event/ShareGigSheet';
@@ -359,15 +360,15 @@ const formatRehearsalDay = (day: string): string =>
   day ? dateName(parseLocalDate(day), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
 const formatEventTime = (timeStr?: string): string => formatTime12(timeStr);
 
-const formatCurrencyExactIn = (symbol: string, price?: string | number): string => {
-  if (price === undefined || price === null || price === '') return `${symbol}0`;
-  const raw = typeof price === 'number' ? price : parseFloat(String(price).replace(/[^0-9.]/g, ''));
-  if (isNaN(raw)) return String(price);
-  return `${symbol}${Math.round(raw).toLocaleString(intlLocale())}`;
-};
+/** Fee & payouts with expenses (F2): cents when there are some (mileage), whole dollars otherwise; `cents`: next to an amount that has them. */
+const formatMoneyCentsIn = (symbol: string, amount: number, cents = false): string => moneyWithCents(amount, symbol, intlLocale(), cents);
 
-/** Fee & payouts with expenses (F2): cents when there are some (mileage), whole dollars otherwise. */
-const formatMoneyCentsIn = (symbol: string, amount: number): string => moneyWithCents(amount, symbol, intlLocale());
+/** The same for a price as the gig has it, a number or its text. */
+const formatCurrencyExactIn = (symbol: string, price?: string | number, cents = false): string => {
+  if (price === undefined || price === null || price === '') return formatMoneyCentsIn(symbol, 0, cents);
+  const raw = typeof price === 'number' ? price : parseFloat(String(price).replace(/[^0-9.]/g, ''));
+  return isNaN(raw) ? String(price) : formatMoneyCentsIn(symbol, raw, cents);
+};
 
 type EventCategory = 'rehearsal' | 'gig' | 'quote' | 'draft';
 type ActiveSheetType = 'fee' | 'setlist' | 'lineup' | 'notes' | null;
@@ -586,8 +587,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // (events.currency), not the band's current one; older rows fall back to it.
   const eventCurrency = /^[A-Za-z]{3}$/.test(String(event.currency || '')) ? String(event.currency).toUpperCase() : getActiveCurrency();
   const eventSymbol = currencySymbol(eventCurrency);
-  const formatCurrencyExact = (price?: string | number): string => formatCurrencyExactIn(eventSymbol, price);
-  const formatMoneyCents = (amount: number): string => formatMoneyCentsIn(eventSymbol, amount);
+  const formatCurrencyExact = (price?: string | number): string => formatCurrencyExactIn(eventSymbol, price, centsHere);
+  const formatMoneyCents = (amount: number): string => formatMoneyCentsIn(eventSymbol, amount, centsHere);
   const railChrome = useRailOwnsChrome();
   const { selectedBand, bands } = useBand();
   const [grownFrom] = useState(() => cardLeft([event.eventId, event.id]));
@@ -2538,6 +2539,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // ─── Money ───
   const bandFeeNum = parseAmount(event.price);
+  // Audit 12-15 D-15: a booked sub is paid out of the band fee too.
+  const subsBooked = canSeeSubs ? bookedSubs(deputyRequests) : [];
+  // F2: the gig's amounts are read together, and add up as they read: one with cents, all with cents.
+  const centsHere = anyCents([bandFeeNum, ...activeMembers.map((m) => m.fee), ...subsBooked.map((x) => x.fee), ...gigExpenses.expenses.map((e) => e.amount), Number(event.depositAmount) || 0]);
   const feeCardLabel = isAdmin ? t('Band fee') : t('Your fee');
   // "Fee TBD": the date is confirmed, the money is still being agreed.
   const feeTbd = event.paymentStatus === 'tbd';
@@ -2575,8 +2580,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   const spent = gigExpenses.expenses.filter((e) => !countedOnce[e.id]);
   const expenseTotal = spent.reduce((n, e) => n + e.amount, 0);
-  // Audit 12-15 D-15: a booked sub is paid out of the band fee too.
-  const subsBooked = canSeeSubs ? bookedSubs(deputyRequests) : [];
   /**
    * The fee at the end of a lineup row; a sub's is the one agreed in their request. When others have theirs,
    * a row without one says so: blank, it read as if they play for free. Never claimed of a fee that couldn't be read.
@@ -2591,7 +2594,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   };
   // Paid over the price and said to be so: the band's, as in Money's profit (moneyOverview).
   const moneyIn = bandFeeNum + keptOverPrice(clientMoney);
-  const bandFund = gigBandFund(moneyIn, payoutTotal + subsBooked.reduce((n, s) => n + s.fee, 0), spent);
+  // Everyone who plays for the fee: the band fund is what is left of it.
+  const paidOut = payoutTotal + subsBooked.reduce((n, s) => n + s.fee, 0);
+  const bandFund = gigBandFund(moneyIn, paidOut, spent);
   const bandFundPct = moneyIn > 0 && bandFund > 0 ? Math.round((bandFund / moneyIn) * 100) : null;
   const canAddExpense = isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId;
   const deleteExpense = async (id: string) => {
@@ -3493,8 +3498,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <div className="flex flex-col gap-3">
                 {activeMembers.length > 0 && !feesNotRead && (
                   <KeyValueRow
-                    label={t('Musician payouts ({count})', { count: activeMembers.filter((m) => Number(m.fee) > 0).length })}
-                    value={formatCurrencyExact(payoutTotal)}
+                    label={t('Musician payouts ({count})', { count: [...activeMembers, ...subsBooked].filter((m) => Number(m.fee) > 0).length })}
+                    value={formatCurrencyExact(paidOut)}
                   />
                 )}
                 {expenseTotal > 0 && (

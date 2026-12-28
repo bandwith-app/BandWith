@@ -47,6 +47,7 @@ const DESTINATIONS: Record<NotificationTarget['screen'] | 'notice' | 'newGig', D
   songSuggestions: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).last(), backs: 2 }],
   deputyGigs: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Sub gigs'), exact: true })).last() }],
   bandFiles: [{ detail: () => ({}), page: bandFiles }],
+  plan: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub, .bw-pane-detail, .fixed.inset-0').filter({ has: app.page.getByTestId('plan-section') })).last() }],
   home: [{ detail: () => ({}), page: home }],
   notice: [{ detail: (i) => ({ noticeId: i.notice }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: NOTICE }).last(), backs: 2 }],
   // Not a notification: "Add a gig" in the quiet band email, same handler.

@@ -49,12 +49,12 @@ describe('quote-balance email', () => {
   it('speaks the client’s language with the amount, the due date and the bank lines', () => {
     const v = quoteBalanceEmailVars(input);
     expect(v.Subject).toBe('Velvet Static — Saldo del preventivo Q-2026-0014');
-    expect(v.Intro).toContain('Gentile Giulia,');
+    expect(v.Intro).toContain('Ciao Giulia,');
     expect(v.Intro).toContain('€ 2.944');
     expect(v.Intro).toContain('28 novembre 2026');
     expect(v.HowText).toContain('IBAN: IT60X0542811101000000123456');
     expect(v.HowText).toContain('Causale: Q-2026-0014 · Saldo');
-    expect(v.HowText).toContain('Con carta: usate il pulsante per la carta sulla pagina.');
+    expect(v.HowText).toContain('Con carta: usa il pulsante per la carta sulla pagina.');
     expect(v.HowText).toContain('Contanti: Al capobanda dopo il soundcheck');
     expect(v.Received).toMatch(/960/);
   });

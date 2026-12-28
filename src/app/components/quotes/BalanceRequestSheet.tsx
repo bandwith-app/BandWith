@@ -9,7 +9,7 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { cn } from '@/app/components/ui/utils';
-import { useT, dateName, intlLocale, LANGUAGES, loadLocale, localDecimal, useLocaleReady, type Locale } from '@/lib/i18n';
+import { useT, dateName, intlLocale, LANGUAGES, loadLocale, localDecimal, translate, useLocaleReady, type Locale } from '@/lib/i18n';
 import { amountField, amountKeys } from '@/lib/amount';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { openExternal } from '@/lib/nativeFiles';
@@ -20,6 +20,7 @@ import { formatQuoteMoney, roundCents } from '@/lib/services/quoteMath';
 import { getBandPricing, maskedBankAccount, type BandPricingSettings } from '@/lib/services/pricing';
 import type { Quote } from '@/app/data/quotes';
 import type { ClientBalance } from '@/quote/types';
+import { balanceWithDeposit } from '@/quote/moneyNow';
 import { buildClientInvoice, invoiceNumber, readClientInvoice, type AssignedInvoice } from '@/lib/invoice';
 import { DepositReceivedSheet } from '@/app/components/quotes/DepositReceivedSheet';
 import {
@@ -706,7 +707,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       const blob = await buildInvoicePdfReady({
         kind: docKind,
         bandName,
-        balance: prev,
+        // A deposit recorded since it went out is on the paper too, as on the client's page (F1).
+        balance: isPaid || !gig?.deposit_paid ? prev : balanceWithDeposit(prev, deposit, gig.currency || currency, translate(lang, 'Deposit received')),
         eventTitle: snapshot.title,
         eventDate: gigDate,
         venue: [snapshot.venue, snapshot.city].filter(Boolean).join(', ') || null,

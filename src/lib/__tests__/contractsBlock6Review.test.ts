@@ -172,10 +172,11 @@ describe('L4 the deposit the contract states', () => {
     expect(terms.notes).toContain('$2,600');
   });
 
-  it('the deposit recorded on the gig wins (#306)', () => {
+  it('what came in changes no term: it is said beside them (Dec 28)', () => {
     const terms = form.quoteContractTerms({ ...quote, depositAmount: 1080 }, 960);
-    expect(terms.deposit).toBe('26.7% · $960');
-    expect(terms.notes).toContain('($960)');
-    expect(terms.notes).toContain('$2,640');
+    expect(terms.deposit).toBe('30% · $1,080');
+    expect(terms.notes).toContain('($1,080)');
+    expect(terms.notes).toContain('$2,520');
+    expect(terms.notes).toMatch(/Received as of .+, 20\d\d: \$960\./);
   });
 });

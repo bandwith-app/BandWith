@@ -35,6 +35,12 @@ const quote = (id: string, extra: Partial<TurnQuote> = {}): TurnQuote => ({
 });
 
 describe('yourTurn', () => {
+  it('a gig made with no signal waits for nobody’s answer until it is sent (walk 2)', () => {
+    const lineup = [{ name: 'Me', userId: ME, status: 'confirmed' }, { name: 'Gian Ferro', userId: 'u2', status: 'pending' }];
+    const items = yourTurn(base({ events: [gig('offline_1', '2026-12-05'), gig('e2', '2026-12-06')], lineups: { offline_1: lineup, e2: lineup } }));
+    expect(items.filter((i) => i.kind === 'lineup').map((i) => i.id)).toEqual(['lineup-e2']);
+  });
+
   it('somebody can\'t make a gig, however far off: the admin\'s turn until a sub says yes (journeys, Dec 26)', () => {
     const lineups = { far: [{ name: 'Me', userId: ME, status: 'confirmed' }, { name: 'Gian Ferro', userId: 'u2', status: 'declined' }, { name: 'Marta Cole', userId: 'u3', status: 'confirmed' }] };
     const events = [gig('far', '2027-03-23')];

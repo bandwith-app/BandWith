@@ -102,6 +102,7 @@ FROM (VALUES
   ('bw_member_calendar_event', '354', '182, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
   -- 352: a change of an accepted quote, who recorded the yes, another gig that day, a zero too many, the client who moved the date. One of these false: run 352 again.
   ('bw_quote_link_view', '352', '187, 344', '''accepted_by_band'', CASE WHEN v_link.status = ''accepted'' THEN'),
+  ('bw_quote_link_view', '352', '187, 344', '''gig_paid'', CASE WHEN v_gig_paid = ''paid'''),
   ('bw_quote_notify', '352', '168', 'CASE WHEN p_type = ''quote_accepted'' THEN public.bw_also_that_day(p_quote_id, ''en'') END'),
   ('bw_trg_quote_notification_text', '352', '168', 'v_kind LIKE ''change\_%'''),
   ('bw_trg_quote_accepted_notify', '352', '246, 294', 'public.bw_also_that_day(NEW.id, l.lang)'),
@@ -134,6 +135,7 @@ FROM (VALUES
   ('bw_contract_view', '344', '297', '''called_off'', EXISTS (SELECT 1 FROM public.events e WHERE e.id = v_c.event_id'),
   -- 347: plans and payments. One of these false: run 347 again.
   ('bw_band_entitlements', '347', '311, 313', '''billing'', public.bw_payer_billing(p_band_id, auth.uid())'),
+  ('bw_band_entitlements', '347', '311, 313', '''refused_until'', CASE WHEN v_admin THEN'),
   ('bw_checkout_offer', '347', '311, 325', 'public.bw_checkout_hold(p_band_id, v_uid, p_plan), CASE WHEN v_reason = ''already_paid'' THEN ''payment_arriving'' END)'),
   ('bw_checkout_offer', '347', '311, 325', 'NOT public.bw_band_plan_gives_way(p_band_id, v_uid)'),
   ('bw_checkout_offer', '347', '311, 325', '''other_running'', public.bw_other_plan_running(p_band_id, v_uid, p_plan)'),

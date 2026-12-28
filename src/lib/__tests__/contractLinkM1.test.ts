@@ -137,7 +137,7 @@ describe('the app: the contract\'s link and its email', () => {
     await loadLocale('it');
     const it_ = contracts.buildLinkMessage({ ...gala, event_date: null }, 'Velvet Static', 'it', `${url}&l=it`);
     expect(it_.body).toContain('ecco il contratto "Year-end gala agreement" per Year-End Gala.');
-    expect(it_.body).toContain(`Potete leggerlo e scaricare il PDF qui: ${url}&l=it`);
+    expect(it_.body).toContain(`Puoi leggerlo e scaricare il PDF qui: ${url}&l=it`);
   });
 });
 

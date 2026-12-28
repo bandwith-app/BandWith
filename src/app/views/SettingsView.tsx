@@ -1019,10 +1019,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const layerClass = (front ? 'fixed inset-0 z-[150]' : 'fixed inset-0 z-[70]') + ' bg-[var(--bg)] text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen';
   const layerStyle: React.CSSProperties = { overscrollBehaviorX: 'none', touchAction: 'pan-y' };
 
-  // Figma "Open · Settings / Privacy & account | Account / Delete – confirm":
-  // while you confirm, what will be deleted stays readable on the left.
-  const leadingSection: SettingsSection | null = twoPane && showDeleteConfirm ? 'privacy' : null;
-
   return (
     <>
     <motion.div
@@ -1035,15 +1031,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* iPhone Duo as a laptop: the band's plan rests on the Display, the rows are on the Deck. */}
       {/* The page itself has the large title of every page (2.0); what is inside it the small one beside Back, and so
           when it lies over another page and Back says which ("Back to the quote"). */}
-      {!laptop && !backLabel && (twoPane ? leadingSection : activeSection) === null ? (
+      {!laptop && !backLabel && (twoPane || activeSection === null) ? (
         <ScreenHeader sticky collapseTitle={getSectionTitle(null)} onBack={handleBack} title={getSectionTitle(null)} className="max-w-[608px] mx-auto w-full" />
       ) : (
-        renderTopBar(twoPane ? getSectionTitle(leadingSection) : getSectionTitle(), true, laptop && !activeSection ? bandGroup : undefined)
+        renderTopBar(twoPane ? getSectionTitle(null) : getSectionTitle(), true, laptop && !activeSection ? bandGroup : undefined)
       )}
 
       {/* Content */}
       <div className="px-4 pt-3 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-3">
-        {renderSection(twoPane ? leadingSection : activeSection)}
+        {/* On two columns the list stays the list, under the delete question too: that one is a sheet, and the page it is about is beside. */}
+        {renderSection(twoPane ? null : activeSection)}
 
         {/* Footer */}
         <p className="bw-label-sm text-muted-foreground pt-1">{appVersion ? t('v{version} · Encrypted in transit and at rest', { version: appVersion }) : t('Encrypted in transit and at rest')}</p>

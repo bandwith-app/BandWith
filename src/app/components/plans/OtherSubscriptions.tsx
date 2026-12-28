@@ -10,7 +10,7 @@ const charges = (s: MySubscription) => s.state !== 'cancelled' && s.state !== 'p
 
 /** Not told by any band's own page: every band of it was left, or its payment needs a hand. */
 const toTell = (s: MySubscription, bandId: string | null) =>
-  !s.bands.some((b) => b.id === bandId) && (s.bands.every((b) => !b.member) || (s.state !== 'active' && s.state !== 'cancelled'));
+  !s.bands.some((b) => b.id === bandId) && (s.bands.every((b) => !b.member) || (s.state !== 'active' && s.state !== 'cancelled') || !!s.otherPays);
 
 /**
  * Settings › Plan (walk 12-28, G2): what the reader pays for a band this page is not about. Whoever leaves a band keeps

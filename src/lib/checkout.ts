@@ -12,6 +12,8 @@ import { Capacitor } from '@capacitor/core';
 import { supabase, isDemoMode } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { answerWithin, askTwice } from '@/lib/askTwice';
+import { longDate } from '@/lib/planText';
+import type { Entitlements } from '@/lib/plans';
 
 export type PaidPlan = 'pro' | 'bandleader';
 export type Period = 'month' | 'year';
@@ -90,6 +92,19 @@ export function checkoutRefusal(reason: string | null | undefined): string {
     default:
       return t('Could not open the checkout. Try again.');
   }
+}
+
+/** Another admin's payment failed, on the plan's page: still on, until when, and "comes back" only once it is off. Null: the band has another plan. */
+export function otherPaymentFailed(ent: Pick<Entitlements, 'plan' | 'status' | 'refusedUntil'> | null | undefined): string | null {
+  if (!ent || ent.plan === 'free') return checkoutRefusal('payment_failed_other');
+  if (ent.status !== 'past_due') return null;
+  const plan = ent.plan === 'bandleader' ? 'Bandleader' : 'Pro';
+  return [
+    ent.refusedUntil
+      ? t('The band stays on {plan} until {date}. If their card doesn’t work by then, it goes to Free.', { plan, date: longDate(ent.refusedUntil) })
+      : t('The band stays on {plan} for now. If their card doesn’t work, it goes to Free.', { plan }),
+    t('You can choose a plan here if they cancel theirs, or 60 days after it failed.'),
+  ].join(' ');
 }
 
 export async function fetchCheckoutOffer(bandId: string, plan: PaidPlan): Promise<CheckoutOffer | null> {

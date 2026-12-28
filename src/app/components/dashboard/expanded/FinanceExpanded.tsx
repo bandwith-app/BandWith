@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { uuidToNumericId } from '@/lib/numericId';
 import { motion } from 'motion/react';
 import {
   ArrowUpRight,
@@ -17,6 +16,7 @@ import { createTransaction, deleteTransaction, getTransaction, updateTransaction
 import type { Transaction } from '@/lib/services/transactions';
 import { FIRST_EXPENSE_CATEGORY, onceWords, type MoneyFlow } from '@/lib/moneyFlow';
 import { moneyWithCents } from '@/lib/gigExpenses';
+import { anyCents } from '@/lib/moneyTogether';
 import { todayLocal } from '../../../../lib/dates';
 import { parseLocalDate } from '@/lib/dates';
 import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
@@ -43,10 +43,12 @@ interface FinanceExpandedProps {
   savedAt?: number | null;
   onRefetch?: () => void;
   onTransactionAdded?: () => void;
+  /** A client's payment or the musicians' pay opens its gig. */
+  onOpenGig?: (eventId: string) => void;
 }
 
 /** Cents only when there are some, as Money prints it; in the band's currency unless given another. */
-const exactMoney = (v: number, currency?: string | null): string => (Math.round(v * 100) < 0 ? '−' : '') + moneyWithCents(Math.abs(v), currency ? currencySymbol(currency) : sym(), intlLocale());
+const exactMoney = (v: number, currency?: string | null, cents = false): string => (Math.round(v * 100) < 0 ? '−' : '') + moneyWithCents(Math.abs(v), currency ? currencySymbol(currency) : sym(), intlLocale(), cents);
 
 /** A row's words on as many lines as they need: with the phone's large text a title was cut to a few letters. */
 const Whole: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="block whitespace-normal [overflow-wrap:anywhere]">{children}</span>;
@@ -70,6 +72,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   savedAt,
   onRefetch,
   onTransactionAdded,
+  onOpenGig,
 }) => {
   useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
@@ -444,25 +447,16 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     const at = shown.findIndex((tr) => tr.date < older.date);
     shown.splice(at < 0 ? shown.length : at, 0, older);
   }
-  const displayTransactions =
-    shown.length > 0
-      ? shown.map((tr) => ({
-          id:
-            uuidToNumericId(tr.id),
-          row: tr,
-          title: tr.title,
-          date: dateName(parseLocalDate(tr.date), {
-            month: 'short',
-            day: 'numeric',
-          }),
-          amount:
-            tr.type === 'income'
-              ? `+${exactMoney(Number(tr.amount), tr.currency)}`
-              : `-${exactMoney(Math.abs(Number(tr.amount)), tr.currency)}`,
-          type: tr.type as 'income' | 'expense',
-          tag: tr.category || 'OTHER',
-        }))
-      : [];
+  // F3: what the clients paid, and the musicians, is in the totals above: a line each, by its day, with what was typed by hand.
+  const gigLines = (flow?.moved ?? []).filter((m) => !m.typed || !shown.some((tr) => tr.id === m.typed));
+  // F2: every number here adds up as it reads.
+  const cents = anyCents([flow?.in, flow?.out, flow?.left, ...gigLines.map((m) => m.amount), ...shown.map((tr) => Number(tr.amount))]);
+  const signed = (type: string, amount: number, currency?: string | null) => `${type === 'income' ? '+' : '-'}${exactMoney(type === 'income' ? amount : Math.abs(amount), currency, cents)}`;
+  const shortDate = (ymd: string) => dateName(parseLocalDate(ymd), { month: 'short', day: 'numeric' });
+  const displayTransactions = [
+    ...shown.map((tr) => ({ key: tr.id, row: tr as Transaction | null, eventId: null as string | null, day: tr.date, title: tr.title, type: tr.type as 'income' | 'expense', about: `${categoryLabel[tr.category || 'OTHER'] ?? tr.category} · ${shortDate(tr.date)}`, amount: signed(tr.type, Number(tr.amount), tr.currency) })),
+    ...gigLines.map((m) => ({ key: m.id, row: null, eventId: m.eventId, day: m.date, title: m.gig, type: m.type, about: `${m.type === 'income' ? t('Client payment') : t('Musicians’ pay')} · ${shortDate(m.date)}`, amount: signed(m.type, m.amount, m.currency) })),
+  ].sort((a, b) => b.day.localeCompare(a.day));
 
   const dots = (v: number) => {
     const abs = Math.abs(v);
@@ -517,7 +511,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
           {numbers.map((n) => (
             <div key={n.id} className="flex flex-col gap-2 min-w-0" data-testid={`flow-${n.id}`}>
               <Metric className="flex-1" label={n.label} value={n.value === undefined ? '-' : dots(n.value)} fill={n.fill} />
-              {n.value !== undefined && <span className="bw-label-md tabular-nums [overflow-wrap:anywhere]">{exactMoney(n.value)}</span>}
+              {n.value !== undefined && <span className="bw-label-md tabular-nums [overflow-wrap:anywhere]">{exactMoney(n.value, null, cents)}</span>}
             </div>
           ))}
         </motion.div>
@@ -525,7 +519,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
         {flow && (
           <div className="flex flex-col gap-2 min-w-0 -mt-2 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="flow-notes">
             <p>{t('By the day the money moved: client payments and other income in, musicians and expenses out.')}</p>
-            {flow.sent > 0 && <p>{t('Money out includes {amount} sent to musicians and not received yet.', { amount: exactMoney(flow.sent) })}</p>}
+            {flow.sent > 0 && <p>{t('Money out includes {amount} sent to musicians and not received yet.', { amount: exactMoney(flow.sent, null, cents) })}</p>}
             {flow.approx && <p>{t('Payments with no day recorded are on the gig’s date.')}</p>}
           </div>
         )}
@@ -572,30 +566,35 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
             <EmptyState title={t('No transactions yet')}>{t('Your income and expenses will appear here.')}</EmptyState>
           ) : (
             <div className="flex flex-col gap-2">
-              {displayTransactions.map((tx, i) => (
+              {displayTransactions.map((tx, i) => {
+                const { row } = tx;
+                const asked = row ? askedAt.current.get(row.id) : undefined;
+                const openGig = tx.eventId && onOpenGig ? () => onOpenGig(tx.eventId!) : undefined;
+                return (
                 <motion.div
                   // Asked for by a notification: drawn anew, all there at once, not faded in while it is lit.
-                  key={askedAt.current.has(tx.row.id) ? `${tx.id}:${askedAt.current.get(tx.row.id)}` : tx.id}
-                  initial={askedAt.current.has(tx.row.id) ? false : { opacity: 0, y: 8 }}
+                  key={asked !== undefined ? `${tx.key}:${asked}` : tx.key}
+                  initial={asked !== undefined ? false : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 + i * 0.03 }}
+                  transition={{ delay: Math.min(0.3 + i * 0.03, 0.9) }}
+                  data-testid={row ? undefined : 'flow-gig-line'}
                 >
                   <ListRow
                     icon={tx.type === 'income' ? <ArrowDownLeft /> : <ArrowUpRight />}
-                    title={<Whole>{tx.title}</Whole>}
+                    title={<Whole>{tx.title || t('Untitled')}</Whole>}
                     subtitle={
                       <>
-                        <Whole>{`${categoryLabel[tx.tag] ?? tx.tag} · ${tx.date}`}</Whole>
-                        {flow?.once[tx.row.id] ? (
-                          <span className="block whitespace-normal [overflow-wrap:anywhere] mt-1 text-foreground" data-testid="flow-once">{onceWords(tx.row.type === 'income' ? 'income' : 'expense', flow.once[tx.row.id])}</span>
-                        ) : toCheck.has(tx.row.id) ? (
+                        <Whole>{tx.about}</Whole>
+                        {row && (flow?.once[row.id] ? (
+                          <span className="block whitespace-normal [overflow-wrap:anywhere] mt-1 text-foreground" data-testid="flow-once">{onceWords(row.type === 'income' ? 'income' : 'expense', flow.once[row.id])}</span>
+                        ) : toCheck.has(row.id) ? (
                           <span className="block whitespace-normal [overflow-wrap:anywhere] mt-1 text-foreground">{t('Check it isn’t a payment already on a gig.')}</span>
-                        ) : null}
+                        ) : null)}
                       </>
                     }
-                    onClick={() => openEdit(tx.row)}
+                    onClick={row ? () => openEdit(row) : openGig}
                     // The one asked for, once it was read (with no connection, as it was).
-                    {...(!loading && tx.row.id === wanted?.id && (readFor === wanted.at || readFailed) ? spot('transaction', tx.row.id) : {})}
+                    {...(row && !loading && row.id === wanted?.id && (readFor === wanted.at || readFailed) ? spot('transaction', row.id) : {})}
                     trailing={
                       <span className={tx.type === 'income' ? 'bw-label-md shrink-0' : 'bw-label-md shrink-0 text-muted-foreground'}>
                         {tx.amount}
@@ -603,7 +602,8 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
                     }
                   />
                 </motion.div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

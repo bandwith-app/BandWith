@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { demoQuoteChangeRpc, demoQuoteHasMoney } from '../demoQuoteChange';
 import type { Row } from '../seed';
+import { createDemoClient } from '../demoClient';
 
 const page = { total: 3500, subtotal: 3500, net: 3500, vat: 0, discount: 0, deposit: { amount: 1050 } };
 const more = { ...page, total: 4000, subtotal: 4000, net: 4000, deposit: { amount: 1200 } };
@@ -21,6 +22,15 @@ const setup = (gig: Row = {}) => {
   const ask = (extra: Row = {}) => call('bw_quote_change_ask', { p_quote_id: 'q1', p_patch: { base_fee: 4000, event_time_end: '23:59' }, p_lineup: null, p_snapshot: more, p_lang: 'en', p_current: page, p_said: false, p_read_at: null, ...extra });
   return { db, call, ask };
 };
+
+// The list read `change->>status`, which the demo gave back empty: the row went on saying "Deposit received".
+it('F5: a key of a JSON column is read as PostgREST reads it', async () => {
+  const c = createDemoClient() as any;
+  const { data } = await c.from('quote_links').select('id, title:snapshot->>title, snapshot');
+  expect(data.length).toBeGreaterThan(0);
+  for (const row of data) expect(row.title).toBe(row.snapshot?.title ?? null);
+  expect(data.some((r: Row) => r.title)).toBe(true);
+});
 
 describe('demo 352: a change of an accepted quote', () => {
   it('asked: the quote, its gig and the money stay; yes: same quote, same gig, the deposit counted', () => {
@@ -68,6 +78,16 @@ describe('demo 352: a change of an accepted quote', () => {
     expect(db.quote_links[0].revoked_at).toBeTruthy();
     expect(db.event_members.map((m) => [m.event_id, m.user_id, m.status])).toEqual([['e1', 'sam', 'confirmed'], ['e1', 'leo', 'pending']]);
     expect(db.deputy_requests[0].event_id).toBe('e1');
+  });
+  it('F4: "(copy)" is left nowhere: the quote, its gig, the client’s page; the PDF drawn with it goes', () => {
+    const { db, call } = setup({ title: 'Patel Anniversary' });
+    db.quotes[0].event_name = 'Patel Anniversary';
+    db.quotes.push({ id: 'q2', band_id: 'b1', status: 'accepted', total: 3500, currency: 'USD', event_date: '2027-01-16', converted_to_event_id: null, client_name: 'Nora Patel', event_name: 'Patel Anniversary (copia)' });
+    db.quote_links.push({ id: 'l2', quote_id: 'q2', status: 'accepted', version: 1, snapshot: { ...page, title: 'Patel Anniversary (copia)' }, accepted_snapshot: { ...page, title: 'Patel Anniversary (copia)' }, pdf_url: 'x' });
+    expect(call('bw_quote_replace', { p_quote_id: 'q2', p_first_id: 'q1' }).data).toMatchObject({ done: true });
+    expect(db.events[0].title).toBe('Patel Anniversary');
+    expect(JSON.stringify([db.quotes, db.quote_links, db.events])).not.toContain('(copia)');
+    expect(db.quote_links[1].pdf_url).toBeNull();
   });
   it.each([
     ['money only on the copy’s gig', { deposit_paid: false, payment_status: 'pending' }, {}, { deposit_paid: true }, {}, 'money_on_copy'],
