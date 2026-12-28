@@ -10100,7 +10100,7 @@ const dict: Dictionary = {
   "For the travel time to a gig": "Pour le temps de trajet vers un concert",
   "Your street and city": "Ta rue et ta ville",
   "Addresses": "Adresses",
-  "It stays on this device and your band never sees it. Google uses it to work out the route. The time is by car, without traffic.": "Elle reste sur cet appareil et ton groupe ne la voit jamais. Google l’utilise pour calculer le trajet. Le temps est en voiture, sans circulation.",
+  'Saved on this device only: your band never sees it. To work out the route it goes to Google or OpenStreetMap. The time is by car, without traffic.': 'Enregistré seulement sur cet appareil : ton groupe ne le voit pas. Pour calculer l’itinéraire, il est envoyé à Google ou OpenStreetMap. Le temps est en voiture, sans trafic.',
 };
 
 export default dict;

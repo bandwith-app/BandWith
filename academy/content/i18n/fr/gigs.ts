@@ -1376,7 +1376,7 @@ const gigs: AreaText = {
           items: [
             "Touche la ligne pour ouvrir le concert : quand, où, **Ton cachet**, qui d’autre joue et la setlist.",
             "Si tu as déjà quelque chose ce jour-là, l’app le dit avant que tu répondes.",
-            "Au-dessus de la réponse, touche **C’est à combien ?** et écris d’où tu pars : ensuite, chaque concert qui attend ta réponse affiche le temps et la distance, en voiture et sans circulation. L’adresse reste sur ton appareil et le groupe ne la voit pas.",
+            "Au-dessus de la réponse, touche **C’est à combien ?** et écris d’où tu pars : ensuite, chaque concert qui attend ta réponse affiche le temps et la distance, en voiture et sans circulation. L’adresse est enregistrée uniquement sur ton appareil et le groupe ne la voit pas ; pour calculer l’itinéraire, elle est envoyée à Google ou à OpenStreetMap.",
             "Dans la barre du bas, **Tu viens ?**, touche **Je viens** ou **Je ne peux pas**.",
           ],
         },

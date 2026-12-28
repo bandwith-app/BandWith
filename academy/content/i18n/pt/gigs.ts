@@ -1376,7 +1376,7 @@ const gigs: AreaText = {
           items: [
             "Toque na linha para abrir o show: quando, onde, **Seu cachê**, quem mais toca e a setlist.",
             "Se você já tem algo nesse dia, o app avisa antes de você responder.",
-            "Acima da resposta, toque em **Qual a distância?** e escreva de onde você sai: a partir daí, cada show que espera sua resposta mostra tempo e distância, de carro e sem trânsito. O endereço fica no seu dispositivo e a banda não vê.",
+            "Acima da resposta, toque em **Qual a distância?** e escreva de onde você sai: a partir daí, cada show que espera sua resposta mostra tempo e distância, de carro e sem trânsito. O endereço fica salvo só no seu dispositivo e a banda não vê; para calcular o trajeto, ele vai para o Google ou o OpenStreetMap.",
             "Na barra de baixo, **Você topa?**, toque em **Estou dentro** ou **Não posso**.",
           ],
         },

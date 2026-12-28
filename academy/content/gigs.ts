@@ -1385,7 +1385,7 @@ const gigs: AreaModule = {
           items: [
             'Tap the row to open the gig: when, where, **Your fee**, who else plays and the setlist.',
             'If something of yours is on the same day, the app says so before you answer.',
-            "Above the answer, tap **How far is it?** and type where you start from: from then on every gig that waits for your answer shows the time and the distance, by car and without traffic. The address stays on your device and the band never sees it.",
+            "Above the answer, tap **How far is it?** and type where you start from: from then on every gig that waits for your answer shows the time and the distance, by car and without traffic. The address is saved on your device only and your band never sees it; to work out the route it goes to Google or OpenStreetMap.",
             'In the bar at the bottom, **Are you in?**, tap **I\'m in** or **I can\'t**.',
           ],
         },
