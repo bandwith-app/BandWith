@@ -6,14 +6,16 @@ type ChatLike = { type?: string | null; band_id?: string | null };
 
 /**
  * UX audit 12-15 · B-1: one row per band you are in whose band chat isn't in
- * your list yet (nobody opened it, or you removed it from your list). The row
- * has no chat id: tapping it opens the band's chat, created on the way
- * (createChat → bw_open_group_chat), so a new band's Chat tab is never empty.
+ * your list yet (nobody opened it). The row has no chat id: tapping it opens
+ * the band's chat, created on the way (createChat → bw_open_group_chat), so a
+ * new band's Chat tab is never empty. One you removed from your list (`removed`)
+ * stays off it until somebody writes there; New chat still opens it.
  */
-export function bandChatRows(bands: BandLike[], chats: ChatLike[], t: (s: string) => string): (ChatItem & { openBandId: string })[] {
+export function bandChatRows(bands: BandLike[], chats: ChatLike[], t: (s: string) => string, removed: readonly string[] = []): (ChatItem & { openBandId: string })[] {
   const listed = new Set(
     chats.filter((c) => (c.type === 'band' || c.type === 'group') && c.band_id).map((c) => String(c.band_id)),
   );
+  removed.forEach((id) => listed.add(String(id)));
   return bands
     .filter((b) => b.id && !listed.has(String(b.id)))
     .map((b, i) => {

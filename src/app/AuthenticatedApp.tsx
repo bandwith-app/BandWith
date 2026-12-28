@@ -1368,7 +1368,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     // 3. Dismiss the small pop up (invites and polls opened their sheet above).
     setUrgentNotification(null);
   }, [realNotifications, refetchNotifications, setRealNotifications]);
-  const { chats: realChats, loading: chatsLoading, error: chatsError, refetch: refetchChats, readAt: chatsReadAt } = useChats();
+  const { chats: realChats, loading: chatsLoading, error: chatsError, refetch: refetchChats, readAt: chatsReadAt, removedBands } = useChats();
   // Back from the background: realtime missed while suspended is not replayed,
   // so the chat list, previews, tab badge and inbox are fetched again.
   useEffect(() => {
@@ -3284,10 +3284,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   convertedChatsRef.current = convertedChats;
 
   // B-1: every band's chat is in the list, even before anyone opened it.
-  // Only once the list has loaded (no row flashing in while it loads, none offline).
+  // Only once the server has said which I took off my list (none offline); it stays while the list is read again.
   const bandRows = useMemo(
-    () => (chatsLoading || chatsError || isSolo ? [] : bandChatRows(realBands || [], realChats || [], t)),
-    [chatsLoading, chatsError, isSolo, realBands, realChats, locale],
+    () => (!removedBands || chatsError || isSolo ? [] : bandChatRows(realBands || [], realChats || [], t, removedBands)),
+    [removedBands, chatsError, isSolo, realBands, realChats, locale],
   );
 
   const filteredChats = useMemo(() => {

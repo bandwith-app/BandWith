@@ -29,6 +29,11 @@ describe('bandChatRows (B-1)', () => {
     expect(bandChatRows(bands, [{ type: 'group', band_id: 'b2' }], t).map((r) => r.openBandId)).toEqual(['b1']);
   });
 
+  it('a band chat taken off the list stays off it (Dec 27)', () => {
+    expect(bandChatRows(bands, [], t, ['b1']).map((r) => r.openBandId)).toEqual(['b2']);
+    expect(bandChatRows(bands, [], t, ['b1', 'b2'])).toEqual([]);
+  });
+
   it('rows never share an id with each other', () => {
     const rows = bandChatRows(bands, [], t);
     expect(new Set(rows.map((r) => r.id)).size).toBe(2);

@@ -160,6 +160,59 @@ describe('ChatDetailModal', () => {
     }
   });
 
+  // Dec 27 (owner's phone): the chat opened in the middle of its history right after opening the app.
+  it('Realtime answers before the first read is done: it still opens at the newest message', async () => {
+    let first = (_: unknown) => {};
+    svc.getMessages.mockImplementationOnce(() => new Promise((r) => { first = r; }));
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    act(() => rt.opts?.onStatus?.('SUBSCRIBED'));
+    await settle();
+    expect(scrollSpy).not.toHaveBeenCalled();
+    await act(async () => { first({ data: latest, error: null }); });
+    await settle();
+    expect(screen.getByText('message 99')).toBeTruthy();
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'auto' });
+  });
+
+  it('the messages get taller after opening (the font arrives): it stays at the newest one, also on the way down to it', async () => {
+    const seen: { el: Element; fire: () => void }[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private cb: () => void) {}
+      observe(el: Element) { seen.push({ el, fire: this.cb }); }
+      unobserve() {}
+      disconnect() {}
+    });
+    try {
+      render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+      await settle();
+      const inside = seen.filter((s) => s.el.contains(screen.getByText('message 99')) && s.el.parentElement?.className.includes('overflow-y-auto')).pop()!;
+      const el = inside.el.parentElement as HTMLElement;
+      const sizes = (scrollHeight: number) => Object.entries({ scrollHeight, clientHeight: 600 }).forEach(([k, value]) => Object.defineProperty(el, k, { value, configurable: true }));
+      sizes(2000);
+      // Half way down when they grow.
+      el.scrollTop = 900;
+      fireEvent.scroll(el);
+      sizes(2300);
+      act(() => inside.fire());
+      expect(el.scrollTop).toBe(1700);
+      // Taller again before its own scroll event is told.
+      sizes(2390);
+      fireEvent.scroll(el);
+      act(() => inside.fire());
+      expect(el.scrollTop).toBe(1790);
+      fireEvent.scroll(el);
+      // Gone up to read: nobody is moved.
+      el.scrollTop = 500;
+      fireEvent.scroll(el);
+      sizes(2600);
+      act(() => inside.fire());
+      expect(el.scrollTop).toBe(500);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('does not jump to the bottom on a poll that brings nothing new', async () => {
     render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
     await settle();

@@ -1618,6 +1618,8 @@ export const useChats = (bandId?: string) => {
   // The band shown now: answers for a band the user switched away from are dropped.
   const bandRef = useRef(bandId);
   const readAtRef = useRef(0);
+  // The bands whose chat I took off my list; null until the server has answered.
+  const [removedBands, setRemovedBands] = useState<string[] | null>(null);
   bandRef.current = bandId;
   // Gone since the last list was asked for (src/lib/chatsGone.ts). A chat may come
   // back (its person put back on the gig, a gig made offline sent again under
@@ -1649,7 +1651,7 @@ export const useChats = (bandId?: string) => {
     const askedAt = Date.now();
     const ask = ++asksRef.current;
     const goneBefore = goneRef.current;
-    const { data: answer, error, allChatIds } = await chatsService.getChats(bandId);
+    const { data: answer, error, allChatIds, removedBandIds } = await chatsService.getChats(bandId);
     if (bandRef.current !== bandId) return;
     // Signed out, or somebody else is in: read under their session my chats look like none, and
     // my messages that weren't sent would go with them (below).
@@ -1669,6 +1671,7 @@ export const useChats = (bandId?: string) => {
     const data = known ? read : read!.map((c) => (c.unread_unknown ? { ...c, unread_count: shownRef.current.find((s) => s.id === c.id)?.unread_count ?? 0 } : c));
     if (data) {
       setChats(data);
+      setRemovedBands(removedBandIds ?? []);
       if (known) readAtRef.current = Math.max(readAtRef.current, askedAt);
       // Once more in a moment: nothing else asks for them again while the connection holds.
       clearTimeout(againRef.current);
@@ -1798,7 +1801,7 @@ export const useChats = (bandId?: string) => {
 
   /** When this list, every count in it, was asked of the server; 0: never (what the phone kept from last time). */
   const readAt = useCallback(() => (freshKey.current === cacheKey ? readAtRef.current : 0), [cacheKey]);
-  return { chats, loading, error, refetch: fetchChats, readAt };
+  return { chats, loading, error, refetch: fetchChats, readAt, removedBands };
 };
 
 export const useChat = (chatId: string | null) => {

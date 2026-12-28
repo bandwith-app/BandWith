@@ -98,6 +98,20 @@ describe('useChats', () => {
     }
   });
 
+  it('which band chats I took off my list: unknown until the server answers, then kept while it is read again', async () => {
+    store.set('bw:me:global:chats_list', [chat('c1')]);
+    let answer = (_: unknown) => {};
+    getChats.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(1));
+    expect(result.current.removedBands).toBeNull();
+    await act(async () => { answer({ data: [chat('c1')], error: null, removedBandIds: ['b1'] }); });
+    expect(result.current.removedBands).toEqual(['b1']);
+    getChats.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
+    await act(async () => { await result.current.refetch(); });
+    expect(result.current.removedBands).toEqual(['b1']);
+  });
+
   it('shows the last list from this device while offline', async () => {
     store.set('bw:me:global:chats_list', [chat('c9')]);
     getChats.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });

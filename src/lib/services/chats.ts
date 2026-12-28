@@ -239,6 +239,8 @@ export const getChats = async (
    * succeeded (Claude #291 CR6 M3): "Not sent" texts outside it are pruned.
    */
   allChatIds?: string[];
+  /** The bands whose chat I took off my list, with nothing written there since. */
+  removedBandIds?: string[];
 }> => {
   try {
     const { data: { user } } = await getSafeUser();
@@ -252,7 +254,7 @@ export const getChats = async (
 
     if (partError) throw partError;
     if (!participations || participations.length === 0) {
-      return { data: [], error: null, allChatIds: [] };
+      return { data: [], error: null, allChatIds: [], removedBandIds: [] };
     }
 
     const chatIds = participations.map(p => p.chat_id);
@@ -501,7 +503,9 @@ export const getChats = async (
     const validChats = chatsWithDetails.filter(Boolean) as ChatWithDetails[];
     // This device now has these messages: let the senders see ✓✓.
     void markChatsDelivered();
-    return { data: validChats, error: null, allChatIds: allowedChats.map((c) => c.id) };
+    // The band chats I took off my list, with nothing written since: the list doesn't put them back.
+    const removedBandIds = targetChats.filter((c, i) => !chatsWithDetails[i] && (c.type === 'band' || c.type === 'group') && c.band_id).map((c) => c.band_id as string);
+    return { data: validChats, error: null, allChatIds: allowedChats.map((c) => c.id), removedBandIds };
   } catch (error: any) {
     return { data: null, error };
   }

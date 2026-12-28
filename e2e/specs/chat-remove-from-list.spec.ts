@@ -50,6 +50,10 @@ test('@smoke a chat leaves my list without erasing; my own message can be delete
   await shot(app, 'b2-remove-from-list');
   await sheet.getByRole('button', { name: app.t('Remove'), exact: true }).click();
   await expect(composer(app)).toBeHidden();
+  // Dec 27: a band's chat came back as an empty row, and went and came again at every read of the list.
+  await expect(chatItem(app, 'Velvet Static')).toHaveCount(0, { timeout: 15_000 });
+  await app.page.waitForTimeout(1500);
+  await expect(chatItem(app, 'Velvet Static')).toHaveCount(0);
   await app.check('chat removed from my list');
 });
 

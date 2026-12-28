@@ -338,6 +338,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const nearBottomRef = useRef(true);
   // How far from the newest message, in px: kept when the box changes size.
   const gapRef = useRef(0);
+  const lastTopRef = useRef(0);
   const lastIdRef = useRef<string | null>(null);
   const prependAnchorRef = useRef<{ height: number; top: number } | null>(null);
   // Read by async handlers: what is on screen and in the composer right now.
@@ -622,6 +623,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     lastIdRef.current = null;
     nearBottomRef.current = true;
     gapRef.current = 0;
+    lastTopRef.current = 0;
     loadedChatRef.current = null;
     setViewerFile(null);
     setFileNotice(null);
@@ -946,6 +948,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   // Scroll to the bottom only when a message arrives at the bottom and the reader
   // is already there (or sent it), never because the poll refreshed the list.
   useEffect(() => {
+    // Not on screen yet (Realtime can answer before the first read is done): nothing to scroll, and the
+    // chat would open in the middle of its history. It runs again when the messages are drawn.
+    if (loading) return;
     const last = messages[messages.length - 1];
     const lastId = last?.id ?? null;
     if (lastId === lastIdRef.current) return;
@@ -961,21 +966,28 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       setNotReached(false);
     }
     if (firstLoad || mine || nearBottomRef.current) {
+      nearBottomRef.current = true;
+      gapRef.current = 0;
       messagesEndRef.current?.scrollIntoView({ behavior: firstLoad ? 'auto' : 'smooth' });
     }
-  }, [messages, user?.id]);
+  }, [messages, loading, user?.id]);
 
-  // The room for the messages changes (a fold, the keyboard, the panes settling): someone at the
-  // newest message stays there (12-25: on the Duo laptop a chat opened with its last one hidden).
+  // The room for the messages changes (a fold, the keyboard, the panes settling), or the messages
+  // themselves (the app's font arriving, a line above them): someone at the newest message stays there
+  // (12-25: on the Duo laptop a chat opened with its last one hidden).
+  const listShown = !loading && messages.length > 0;
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const seen = new ResizeObserver(() => {
-      if (nearBottomRef.current && !scrollToIdRef.current && (!focusPendingRef.current || notReachedRef.current)) el.scrollTop = el.scrollHeight - el.clientHeight - gapRef.current;
+      if (!nearBottomRef.current || scrollToIdRef.current || (focusPendingRef.current && !notReachedRef.current)) return;
+      el.scrollTop = el.scrollHeight - el.clientHeight - gapRef.current;
+      lastTopRef.current = el.scrollTop;
     });
     seen.observe(el);
+    if (listShown && el.firstElementChild) seen.observe(el.firstElementChild);
     return () => seen.disconnect();
-  }, []);
+  }, [listShown]);
 
   // The message found (#227) in the middle of the screen.
   useLayoutEffect(() => {
@@ -1933,8 +1945,17 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         className="flex-1 overflow-y-auto px-4 pt-2 pb-4 bg-background"
         onScroll={(e) => {
           const el = e.currentTarget;
-          gapRef.current = Math.max(0, el.scrollHeight - el.scrollTop - el.clientHeight);
-          nearBottomRef.current = gapRef.current < 120;
+          const gap = Math.max(0, el.scrollHeight - el.scrollTop - el.clientHeight);
+          const up = el.scrollTop < lastTopRef.current;
+          lastTopRef.current = el.scrollTop;
+          // At the newest message, or on the way down to it: only going up leaves it (messages that got
+          // taller meanwhile are not the reader's doing).
+          if (nearBottomRef.current && !up) {
+            gapRef.current = Math.min(gapRef.current, gap);
+            return;
+          }
+          gapRef.current = gap;
+          nearBottomRef.current = gap < 120;
         }}
         onTouchStart={(e) => {
           swipeStartY.current = e.touches[0]?.clientY ?? null;
