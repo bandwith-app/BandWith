@@ -6,13 +6,15 @@
  *   1. from the file to the anchor, what the song was when the file arrived (song_scores.anchor, 346);
  *   2. from the anchor to the song now (its chart, else the chords over its words).
  *
+ * Where the file's key and the anchor's label differ and the chords don't confirm it, nothing moves at all.
+ *
  * Without an anchor (a database without 346): from the file to the song now.
  *
  * A step moves notes only with two witnesses that agree: the key moved by t (as key signatures: C and Am are one),
  * and the chords fit at t. A label typed or put right alone moves nothing; neither does a chart replaced by another
- * section of the song. With a key missing on a side, only the whole sequence transposed exactly can say. A file with no
- * chords has only the label, where the two sides have no chords to compare either. Anything else: that step is 0, the
- * notes stay as written. Pure.
+ * section of the song. With a key missing on a side, only the whole sequence transposed exactly can say. With no chords
+ * to compare, the label alone moves a file that has none, or a song of words whose label the file's key agreed with.
+ * Anything else: that step is 0, the notes stay as written. Pure.
  */
 import type { SongChart } from '../ireal';
 import { isChordToken } from '../lyrics';
@@ -135,7 +137,7 @@ type Pair = [ref: number[], now: number[]];
 
 /**
  * One step. `pairs`: the chords to compare, the first that can say something does; `by`: how far the key moved;
- * `bare`: the notes have no chords, so with none to compare the label may speak alone.
+ * `bare`: with no chords to compare, the label may speak alone.
  */
 function step(pairs: Pair[], by: number | null, bare: boolean): number {
   const both = pairs.filter(([ref, now]) => ref.length && now.length);
@@ -164,14 +166,19 @@ export function scoreMove(file: SongChart | null | undefined, anchor: Anchor | n
   // The database keeps every word in brackets ("Chorus" too).
   const wordsThen = changes(anchor.lyrics.filter(isChordToken));
   const then = chartThen.length ? chartThen : wordsThen;
+  /** How far the file's key is from the label the song had when the file arrived; null: one of them had none. */
+  const apart = keys(file?.key, anchor.key);
   // A file added to a song is never moved by the label alone.
-  const stood = step([[inFile, chartThen], [inFile, wordsThen]], keys(file?.key, anchor.key), false);
-  // Chart against chart and words against words, whenever both times had them. Notes with chords never move on the
-  // label alone.
+  const stood = step([[inFile, chartThen], [inFile, wordsThen]], apart, false);
+  // The two keys differ and the chords don't say why: which is right isn't known, so the file stays in its own key
+  // whatever the song did since. Never a third one.
+  if (apart && !stood) return 0;
+  // Chart against chart and words against words, whenever both times had them. With no chords to compare, the label
+  // speaks alone only for notes without chords, or once the file's key showed it was right.
   const moved = step(
     [chart.length && chartThen.length ? [chartThen, chart] : [then, song], [wordsThen, words]],
     keys(anchor.key, now.key),
-    !inFile.length,
+    !inFile.length || (apart === 0 && !then.length && !song.length),
   );
   return foldSemitones(stood + moved);
 }

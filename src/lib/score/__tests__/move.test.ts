@@ -79,6 +79,12 @@ describe('one witness alone moves nothing', () => {
     expect(move('G C D E-', 'G', song(up(arranged, 3), 'Bb'), song(arranged, 'G'))).toBe(3);
   });
 
+  it('a file in another key the chords can’t confirm, then the band moves: the file’s key, never a third', () => {
+    const then = song('A- B7 E- C7 F^7', 'A-');
+    expect(move('G C D E-', 'G', then, then)).toBe(0);
+    expect(move('G C D E-', 'G', song(up('A- B7 E- C7 F^7', 2), 'B-'), then)).toBe(0);
+  });
+
   it('a chart rewritten past reading, the key moved: nothing', () => {
     expect(move('C F G C', 'C', song('F# C#- E B', 'D'), song('C F G C', 'C'))).toBe(0);
   });
@@ -111,8 +117,17 @@ describe('no chords on either side', () => {
     expect(scoreMove(chart('', 'C'), anchorOf(song('', 'D')), song('', 'D'))).toBe(0);
   });
 
-  it('notes with chords stay when the song has none to say the same', () => {
-    expect(move('C F G C', 'C', song('', 'D'), song('', 'C'))).toBe(0);
+  it('a chorded score and a song of words: the label, once the file’s key agreed with it', () => {
+    expect(move('C F G C', 'C', song('', 'D'), song('', 'C'))).toBe(2);
+    expect(move('C F G C', 'C', song('', 'D'), song('', 'D'))).toBe(0);
+    expect(move('C F G C', 'C', song('', 'E'), song('', 'D'))).toBe(0);
+    // The file has no key: nothing showed the label was right.
+    expect(move('C F G C', null, song('', 'D'), song('', 'C'))).toBe(0);
+  });
+
+  it('a score of notes alone, its key another than the label it was added under: it stays', () => {
+    expect(scoreMove(chart('', 'F'), anchorOf(song('', 'G')), song('', 'A'))).toBe(0);
+    expect(scoreMove(chart('', 'F'), anchorOf(song('', 'F')), song('', 'A'))).toBe(4);
   });
 
   it('a score with no chords: the song then against the song now, with its key', () => {
