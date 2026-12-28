@@ -162,13 +162,15 @@
 }
 
 /* ── Offline (Figma "Open · Home / Admin | State / Offline + toast") ─────
-   Offline is shown once, in the trailing page; cached data stays readable on
-   the left, which does not make room for the strip. */
-[data-bw-two-pane] .bw-pane-trailing-bar {
+   iPhone Duo: offline is shown once, in the trailing page; cached data stays
+   readable on the left, which does not make room for the strip. Not on a
+   tablet or computer: a page there can span the window, and the strip lay over
+   its buttons (walk 2-L2), so it is as wide as the window and all step below. */
+[data-bw-two-pane]:not([data-bw-wide]) .bw-pane-trailing-bar {
   left: var(--bw-pane-trailing-x) !important;
 }
-[data-bw-two-pane] .bw-pane-main,
-[data-bw-two-pane] .bw-pane-hub {
+[data-bw-two-pane]:not([data-bw-wide]) .bw-pane-main,
+[data-bw-two-pane]:not([data-bw-wide]) .bw-pane-hub {
   --safe-top: var(--safe-top-inset, 0px);
 }
 
