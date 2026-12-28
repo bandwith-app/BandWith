@@ -116,7 +116,7 @@ for (const role of ['admin', 'member'] as const) {
 
       // The song's name opens the rehearsal's setlist (focus songs).
       await openSetlistView(app);
-      await expect(live.getByText(headPrefix(app, 'Live · {date}'), { exact: false }).first()).toBeVisible();
+      await expect(live.getByText(headPrefix(app, 'Rehearsal · {date}'), { exact: false }).first()).toBeVisible();
       for (const title of FOCUS) await expect(live.getByText(title, { exact: true }).filter({ visible: true }).first()).toBeVisible();
       // No gig phases or times, nothing to strike off for tonight.
       await expect(app.page.getByRole('list', { name: app.t('Run of show') })).toHaveCount(0);
