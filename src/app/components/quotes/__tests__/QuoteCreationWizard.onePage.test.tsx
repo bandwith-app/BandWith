@@ -70,14 +70,14 @@ describe('the sets nobody has picked (F6)', () => {
   });
   it('fit the hours and follow them, and don’t count as typing', async () => {
     await open();
-    expect(lineup()).toContain('2 sets of 90 min');
+    expect(lineup()).toContain('3 sets of 45 min');
     ends('21:00');
     expect(lineup()).toContain('1 set of 60 min');
   });
   it('are the band’s own from its last quote', async () => {
-    usual.sets = { count: 3, minutes: 45 };
+    usual.sets = { count: 2, minutes: 75 };
     await open();
-    expect(lineup()).toContain('3 sets of 45 min');
+    expect(lineup()).toContain('2 sets of 75 min');
   });
   it('picked, they stay; a shorter night shortens them, and what is sent never has more music than hours', async () => {
     const onCreate = await open({ numberOfSets: 3, setDuration: 60, clientName: 'Nora Blake', eventDate: '2027-02-20' });

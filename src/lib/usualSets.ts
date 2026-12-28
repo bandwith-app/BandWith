@@ -5,6 +5,7 @@
  */
 import { supabase } from '@/lib/supabase';
 import { windowMinutes } from '@/lib/gigDuration';
+import { DEFAULT_SET_MINUTES, DEFAULT_SETS } from '@/lib/services/quoteMath';
 
 export interface Sets { count: number; minutes: number }
 
@@ -18,9 +19,12 @@ const withBreaks = (s: Sets) => music(s) + (s.count - 1) * BREAK_MINUTES;
 /** No more music than the night is long (a band may play straight through, so breaks aren't asked for). */
 export const setsFit = (s: Sets, night: number | null) => night === null || music(s) <= night;
 
-/** Two sets with a break between them, as long as the night allows; one alone when it is short. */
+/** Three sets of 45 when the night has room for them and their breaks (what the PDF and the client's page say
+ * with nothing set); else two sets with a break, as long as the night allows; one alone when it is short. */
 export function setsThatFit(night: number | null): Sets {
   const hours = night ?? 210;
+  const standard = { count: DEFAULT_SETS, minutes: DEFAULT_SET_MINUTES };
+  if (withBreaks(standard) <= hours) return standard;
   const longest = (count: number) => SET_MINUTES.filter((m) => m <= LONGEST_BY_ITSELF && withBreaks({ count, minutes: m }) <= hours).pop();
   const two = longest(2);
   if (two && two >= 45) return { count: 2, minutes: two };
