@@ -162,7 +162,8 @@ describe('the rider and the contract of a gig called off', () => {
     expect(document.querySelector('#app section')).toBe(by('called-off'));
     expect(text()).not.toContain(S.nextTitle);
     expect(text()).not.toContain(fill(S.nextBody, { band: 'Velvet Static' }));
-    expect(buttons()).toEqual([S.download]);
+    // The PDF, and writing to the band as the line above says (352).
+    expect(buttons()).toEqual([S.download, S.send]);
     expect(text()).toContain('The fee is $2,400.');
     await open('contract', lang, { bw_contract_view: { ...deal, called_off: false } });
     expect(by('called-off')).toBeNull();

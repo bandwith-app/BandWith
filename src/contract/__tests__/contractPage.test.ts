@@ -133,7 +133,7 @@ describe('/contract.html (12-20 review M1)', () => {
     expect(text()).toContain('Northwind Conferences');
     expect(text()).toContain('Saturday, December 12, 2026');
     expect(document.querySelector('[data-testid="terms"]')?.textContent).toContain('A $1,080 deposit confirms the date.');
-    expect(text()).toContain('Read it, sign it and send it back to Velvet Static.');
+    expect(text()).toContain('Then send the signed copy to Velvet Static: reply to the message that brought you this link.');
   });
 
   it('the band checking its own link (&preview=1) asks for a preview: not marked viewed', async () => {
@@ -204,5 +204,44 @@ describe('/contract.html, the one thing to do', () => {
     const card = document.querySelector('[data-testid="next-step"]')!;
     expect(card.classList.contains('lime')).toBe(false);
     expect(card.querySelector('[data-testid="download"]')!.classList.contains('lime')).toBe(true);
+  });
+});
+
+/** F4: "sign it and send it back" with no way to reach the band from the page. */
+describe('/contract.html: writing to the band (352)', () => {
+  const write = async (body: string) => {
+    await open(() => document.querySelector('[data-testid="write"]'));
+    const card = document.querySelector('[data-testid="write"]')!;
+    const box = card.querySelector('textarea')!;
+    box.value = body;
+    card.querySelector('button')!.click();
+    return { box, said: () => card.querySelector('[data-testid="message-status"]')!.textContent };
+  };
+  const answer = (message: () => Response) => {
+    const calls = stub(view);
+    const page = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => (url.endsWith('bw_contract_message') ? (calls.push({ fn: 'bw_contract_message', body: JSON.parse(String(init.body)) }), message()) : page(url, init))));
+    return calls;
+  };
+  it('goes with the contract’s own link, and says it was sent', async () => {
+    const calls = answer(() => new Response('{"sent":true}', { status: 200 }));
+    const { box, said } = await write('  Can we move the load-in to 5 PM? ');
+    await vi.waitFor(() => expect(said()).toBe('It’s sent. Velvet Static will get back to you.'));
+    expect(calls.at(-1)).toEqual({ fn: 'bw_contract_message', body: { p_token: TOKEN, p_body: 'Can we move the load-in to 5 PM?' } });
+    expect(box.value).toBe('');
+  });
+  it.each([
+    ['too many', () => new Response('{"code":"54000"}', { status: 400 }), 'Too many messages for now. Please try again later.'],
+    ['a link that no longer opens it', () => new Response('null', { status: 200 }), 'Something went wrong. Please try again in a moment.'],
+  ])('%s: said, and the words stay', async (_n, res, words) => {
+    answer(res);
+    const { box, said } = await write('Hello');
+    await vi.waitFor(() => expect(said()).toBe(words));
+    expect(box.value).toBe('Hello');
+  });
+  it('the band checking its own link can’t write to itself', async () => {
+    stub(view, '&l=en&preview=1');
+    await open(() => document.querySelector('[data-testid="write"]'));
+    expect(document.querySelector<HTMLButtonElement>('[data-testid="write"] button')!.disabled).toBe(true);
   });
 });

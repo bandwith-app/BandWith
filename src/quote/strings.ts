@@ -791,7 +791,7 @@ const de: QuoteStrings = {
   acceptedPill: "Angenommen",
   acceptedBodyBy: "Als angenommen eingetragen von {who} am {date} (Version {n}). {band} meldet sich wegen der nächsten Schritte.",
   chgTitle: "{band} fragt nach einer Änderung",
-  chgIntro: "Sie haben dieses Angebot am {date} angenommen. Das würde sich ändern:",
+  chgIntro: "Du hast dieses Angebot am {date} angenommen. Das würde sich ändern:",
   chgEvent: "Termin",
   chgNow: "jetzt",
   chgChanged: "Geändert",
@@ -799,12 +799,12 @@ const de: QuoteStrings = {
   chgWhole: "Das ganze Angebot mit der Änderung",
   chgCheck: "Ich nehme die Änderung an ({ref}, Version {n}).",
   chgAccept: "Änderung annehmen",
-  chgPaidStays: "Was Sie schon bezahlt haben, zählt weiter.",
-  chgKeep: "Bis Sie Ja sagen, bleibt das Angebot so, wie Sie es angenommen haben.",
+  chgPaidStays: "Was du schon bezahlt hast, zählt weiter.",
+  chgKeep: "Bis du Ja sagst, bleibt das Angebot so, wie du es angenommen hast.",
   chgDeclineOpen: "Änderung ablehnen",
   chgDecline: "So lassen, wie es war",
-  chgDeclinedTitle: "Sie haben die Änderung abgelehnt.",
-  chgDeclinedBody: "Das Angebot bleibt so, wie Sie es angenommen haben. {band} weiß Bescheid.",
+  chgDeclinedTitle: "Du hast die Änderung abgelehnt.",
+  chgDeclinedBody: "Das Angebot bleibt so, wie du es angenommen hast. {band} weiß Bescheid.",
 };
 
 const pt: QuoteStrings = {

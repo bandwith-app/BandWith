@@ -67,6 +67,7 @@ const longDate = (v?: string | null) => {
 const demo = import.meta.env.DEV && token === 'demo';
 
 async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
+  if (import.meta.env.DEV && demo && fn === 'bw_contract_message') return { sent: true } as T;
   if (import.meta.env.DEV && demo) return (await import('./contract/demo')).demoContract(params.get('state') ?? '') as T;
   // Review 2 L1: a signed-in band member opening the link sends their session, so the server knows they
   // are the band (their own open never marks the contract Viewed). Anyone else sends none, as the client.
@@ -81,7 +82,8 @@ async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
   let res = await call(bearer);
   // A stale or revoked token must never cost the client the page: ask again as an anonymous reader.
   if (bearer && (res.status === 401 || res.status === 403)) res = await call(null);
-  if (!res.ok) throw new Error(String(res.status));
+  // The database's own code when it says one (54000: too many messages), else the status.
+  if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { code?: string } | null)?.code || String(res.status));
   return (await res.json()) as T;
 }
 
@@ -149,6 +151,43 @@ async function downloadPdf(v: ContractView, status: HTMLElement, button: HTMLBut
   }
 }
 
+/** 352: "Questions or changes?", as on /quote.html: the band gets it in the app. What was typed stays when it doesn't go. */
+function writeCard(v: ContractView) {
+  const box = h('textarea', { id: 'message', maxlength: '2000' });
+  const said = h('p', { role: 'status', 'data-testid': 'message-status' });
+  const button = h('button', { class: 'btn light', type: 'button' }, iconNode('send', { size: 20 }), S.send);
+  button.disabled = preview;
+  button.addEventListener('click', () => {
+    const body = box.value.trim();
+    if (!body || button.disabled) return box.focus();
+    button.disabled = true;
+    said.className = '';
+    said.textContent = '';
+    rpc<{ sent?: boolean } | null>('bw_contract_message', { p_token: token, p_body: body })
+      .then((r) => {
+        if (!r?.sent) throw new Error('not sent');
+        box.value = '';
+        said.textContent = fill(S.messageSent, { band: v.band_name });
+      })
+      .catch((e: Error) => {
+        said.className = 'err';
+        said.textContent = e.message === '54000' ? S.tooMany : S.messageFailed;
+      })
+      .finally(() => {
+        button.disabled = false;
+      });
+  });
+  return h(
+    'section',
+    { class: 'card noprint', 'data-testid': 'write' },
+    h('h2', {}, S.chatTitle),
+    h('p', { class: 'mute' }, fill(S.chatBody, { band: v.band_name })),
+    h('div', { class: 'field' }, h('label', { class: 'kicker', for: 'message' }, S.messageLabel), box),
+    h('div', { class: 'stack' }, button),
+    said,
+  );
+}
+
 function render(v: ContractView | null, offline = false) {
   app.replaceChildren();
   if (offline) {
@@ -164,11 +203,11 @@ function render(v: ContractView | null, offline = false) {
     return;
   }
   if (v.updating && v.called_off) {
-    app.append(simpleCard(`${S.kicker} · ${fill(S.from, { band: v.band_name })}`, S.offTitle, fill(S.offBody, { band: v.band_name })));
+    app.append(simpleCard(`${S.kicker} · ${fill(S.from, { band: v.band_name })}`, S.offTitle, fill(S.offBody, { band: v.band_name })), writeCard(v));
     return;
   }
   if (v.updating) {
-    app.append(simpleCard(`${S.kicker} · ${fill(S.from, { band: v.band_name })}`, fill(S.updatingTitle, { band: v.band_name }), S.updatingBody));
+    app.append(simpleCard(`${S.kicker} · ${fill(S.from, { band: v.band_name })}`, fill(S.updatingTitle, { band: v.band_name }), S.updatingBody), writeCard(v));
     return;
   }
   const rows: [string, string][] = [
@@ -208,6 +247,7 @@ function render(v: ContractView | null, offline = false) {
       h('div', { class: 'stack' }, button),
       status,
     ),
+    writeCard(v),
   );
 }
 
