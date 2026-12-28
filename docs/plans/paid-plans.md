@@ -70,7 +70,7 @@ The owner revised the plans on 2026-12-05. This section is the rule in force; wh
 - **Founding bands** (replaces the `min_members`/`active_days` rule of 164, 220): a band that **created at least one rehearsal or gig during the beta** (before the launch date), with no minimum of members; test bands are excluded by id (`plan_settings.founding_rules.exclude_band_ids`). They get Pro for the founding window; activating a paid plan **within the window** gives the founding price, kept while the subscription stays active (monthly ↔ annual keeps it; going back to Free ends it; a payment recovered in time keeps it). A payer who is admin of a founding band gets the founding Bandleader price. The partner band keeps Pro forever (not extended to other bands).
 - **The stage manager (Regia)** can be given by an admin to a member for one gig (219). Not a plan feature.
 - **Members are paid for real** (221, not a plan feature): see the M1 phase below.
-- **Renewal notice** 7 days before an annual renewal; cancellation in one step (store or Paddle portal).
+- **Renewal**: the day is always on the plan's page for who pays (347); no reminder of ours is promised (Paddle sends one only where the law asks for it, Google Play sends its own, Apple documents none for a plain yearly renewal). Cancellation in one step (store or Paddle portal).
 - Members never see prices: "Ask your band admin".
 
 ### 0.5 Billing providers (decided 2026-12-05)
