@@ -1,6 +1,6 @@
 /**
  * An accepted quote is changed: up, down, only its day. Nothing in, the deposit in, the deposit and another payment,
- * paid in full. Before the answer, yes, no, "Already agreed". Every paper and every screen that says a sum says the same
+ * paid in full. Before the answer, yes, no, "Already agreed". Every paper, message and screen that says a sum says the same
  * one. The state comes from the demo, which has the server's rules (supabase/tests/change_accepted_quote checks those).
  * Before: "Other payments" went with the balance on a yes, and the client was asked for them twice; the email of a change
  * took the balance of the old total off the new one. Made-up client, New York.
@@ -25,12 +25,13 @@ import type { QuoteLinkView } from '@/quote/types';
 import { paidAndLeft } from '../../../../supabase/functions/_shared/quote-money';
 import { quoteEmailAbout, quoteEmailVars } from '../../../../supabase/functions/_shared/quote-email-strings';
 import { DEFAULT_BAND_PRICING, type BandPricingSettings } from '../pricing';
+import { acceptedMessage, changeMessage } from '../clientMessage';
 import { generateQuotePdf } from '../quotePdf';
 import { recordPdfText } from './pdfText';
 
 const pdf = recordPdfText();
 const TODAY = '2026-12-28';
-const page = (total: number, date = '2027-06-12') => ({ total, subtotal: total, net: total, vat: 0, discount: 0, currency: 'USD', date, deposit: { percent: 30, amount: (total * 30) / 100 } });
+const page = (total: number, date = '2027-06-12') => ({ total, totalLabel: `$${total.toLocaleString('en-US')}`, subtotal: total, net: total, vat: 0, discount: 0, currency: 'USD', date, deposit: { percent: 30, amount: (total * 30) / 100 } });
 const FIRST = page(4700);
 const CHANGES = { up: page(5200), down: page(4200), 'the day only': page(4700, '2027-06-19') };
 const DEPOSIT = 1410;
@@ -144,6 +145,24 @@ describe.each(Object.keys(CHANGES) as (keyof typeof CHANGES)[])('the change: %s'
         expect(steps).not.toContain(asking ? 'Accepted' : 'Accept');
         expect(steps).toContain(all ? 'Paid in full' : `Balance ${money(paid ? left : p.total - p.deposit.amount)}`);
         expect(steps.includes(`Deposit ${money(p.deposit.amount)}`)).toBe(!paid);
+      }
+
+      // The message that goes with their link (Copy message, WhatsApp, a text, the mail app).
+      const who = { clientName: 'Nora Patel', eventName: 'Patel wedding' };
+      const words = waits
+        ? await changeMessage(who, { ...w.link, lang: 'en' } as never, { bandName: 'Velvet Static' })
+        : acceptedMessage(who, w.link as never, now as never, rows as never, 'en', { bandName: 'Velvet Static' });
+      expect(words).not.toMatch(/accept it, decline it|sent you a quote|updated your quote|undefined|NaN/);
+      expect(words).toContain(waits
+        ? `${price ? 'With the change the total is' : 'The total stays'} ${money(then.total)}.`
+        : `accepted for "Patel wedding" · ${now.date === FIRST.date ? 'June 12' : 'June 19'}, 2027: ${money(now.total)}.`);
+      expect(words.includes('Say yes or no here:')).toBe(waits);
+      const left = mail.total - paid;
+      if (waits) expect(words).toContain(!paid ? 'Until you say yes' : left ? `You already paid ${money(paid)}. With the change, ${money(left)} is left to pay.` : 'With the change, nothing is left to pay.');
+      else {
+        expect(words.includes('It’s paid in full. Thank you!')).toBe(all);
+        expect(words.includes(`You already paid ${money(paid)}. The balance is ${money(left)}${balanceAsked ? ', due by June 1, 2027' : ''}.`)).toBe(!!paid && !all);
+        expect(words.includes(`The deposit that confirms the date is ${money(now.deposit.amount)}.`)).toBe(!paid);
       }
 
       // The balance sheet starts from what came in, whatever was said yes to since.

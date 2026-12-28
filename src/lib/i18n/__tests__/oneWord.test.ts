@@ -57,7 +57,7 @@ const LEFT_BEHIND: Record<L, { word: RegExp; fine?: RegExp }> = {
   de: { word: /aushilfe|\bline-?up\b|\bsubs\b|benachrichtigung/i, fine: /High-output PA/ },
   es: { word: /\bbolos?\b|\bgigs?\b|suplente|^Repertorio, tareas|\bvuestr[oa]s?\b/i },
   // "vous" is for the client's texts, and for two people at once.
-  fr: { word: /tu en es\b|j['’]y suis|\bgigs?\b|\brider\b|\bline-?up\b|\b(vous|votre|vos)\b|\b(?!(chez|assez|rendez)\b)\w+ez\b/i, fine: /both|quote|only you and the admins|^(We answered your message about|Read it and download the PDF|Is that OK for you|Scan to pay|Please |Open it here to accept it|Save the date$|You accepted: |You already paid |You find it here:$)/ },
+  fr: { word: /tu en es\b|j['’]y suis|\bgigs?\b|\brider\b|\bline-?up\b|\b(vous|votre|vos)\b|\b(?!(chez|assez|rendez)\b)\w+ez\b/i, fine: /both|quote|only you and the admins|^(We answered your message about|Read it and download the PDF|Is that OK for you|Scan to pay|Please |Open it here to accept it|Save the date$|You accepted: |You already paid |You can see it here:$|The balance is |The deposit that confirms|It’s paid in full\. Thank you|Here is the quote you accepted from|If you have any questions, write to us)/ },
   pt: { word: /\bgigs?\b|\b(teus?|tuas?|tens|estás|ficheiros?|morada|registad[oa]s?|partilh\w+|secç\w+)\b/i },
 };
 
