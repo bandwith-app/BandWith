@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pageListeners } from '@/test/pageListeners';
+import { quoteEmailAbout, quoteEmailVars } from '../../../supabase/functions/_shared/quote-email-strings';
 import { QUOTE_STRINGS } from '../strings';
 
 /**
@@ -104,6 +105,50 @@ describe('a change of the accepted quote', () => {
     await press(S.chgAccept);
     expect(text()).toContain(fill(S.balanceDueBy, { date: 'June 19, 2027' }));
     expect(text()).not.toMatch(/June? 12/);
+  });
+
+  // 5-Y: the email of the change said May 5, the page it links to April 24, and the card named no day.
+  const [G, N] = ['2027-06-12', '2027-06-19'];
+  // [asked by, more on the balance, the gig now, the day in the change, the day it would be]
+  const RULES: [string, string, Json, string, string, string][] = [
+    ['the gig’s day', G, {}, G, N, '2027-06-19'],
+    ['7 days after', N, {}, G, N, '2027-06-26'],
+    ['14 days after', '2027-06-26', {}, G, N, '2027-07-03'],
+    ['picked by hand', '2027-06-01', {}, G, N, '2027-06-01'],
+    ['picked by hand, now after the gig', '2027-06-01', {}, G, '2027-05-22', '2027-05-22'],
+    ['picked after the gig', '2027-06-15', {}, G, N, '2027-06-15'],
+    ['the gig there already, on its own page', N, { dueRule: '0' }, N, N, N],
+    ['the gig on another day already, 7 days after', '2027-07-03', { dueRule: '7' }, '2027-06-26', N, '2027-06-26'],
+    ['pulled back by an earlier move', '2027-05-22', { dueRule: '2027-06-01' }, '2027-05-22', N, '2027-06-01'],
+  ];
+  const waiting = (due: string, more: Json, gig: string, next: Json): Json => view({
+    balance: { v: 1, currency: 'USD', total: 3500, received: [{ label: 'Deposit received', amount: 1050 }], other: 0, amount: 2450, amountLabel: '$2,450', dueDate: due, reference: 'Q-1', bank: null, stripeUrl: null, cash: null, note: null, ...more },
+    change: { status: 'asked', version: 2, at: '2026-12-28T14:00:00Z', quote: { ...quote, ...next }, gig_date: gig },
+  });
+  const mailOf = (v: Json, lang: (typeof LANGS)[number]) => {
+    const about = quoteEmailAbout('updated', true, quote, v);
+    return quoteEmailVars({ kind: about.kind, lang, band: 'Velvet Static', ref: 'Q-1', event: 'Carter wedding', to: 'emma@example.com', url: 'https://example.com', moneyIn: about.moneyIn, agreed: about.agreed } as never).StepLastNote;
+  };
+  const long = (d: string, lang = 'en') => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${d}T12:00:00`));
+  it.each(RULES)('the day to pay by, as the email of the change says it: %s', async (_n, due, more, gig, date, then) => {
+    const v = waiting(due, more, gig, { date });
+    await open('en', v);
+    expect(mailOf(v, 'en')).toContain(long(then));
+    expect(by('change-due')?.textContent ?? null).toBe(then === due ? null : `The balance would be due by ${long(then)} instead of ${long(due)}.`);
+    // The balance itself: today's day, until the yes.
+    expect(text()).toContain(fill(QUOTE_STRINGS.en.balanceDueBy, { date: long(due) }));
+  });
+  it.each(LANGS)('in their language, the same day as the email (%s)', async (lang) => {
+    const v = waiting(N, {}, G, { date: N });
+    await open(lang, v);
+    expect(by('change-due')!.textContent).toBe(fill(QUOTE_STRINGS[lang].chgDue, { date: long('2027-06-26', lang), was: long(N, lang) }));
+    expect(mailOf(v, lang)).toContain(long('2027-06-26', lang));
+  });
+  it('another price too, the balance paid, or no new day: no day is named', async () => {
+    for (const v of [waiting(G, {}, G, { date: N, total: 4000 }), { ...waiting(G, {}, G, { date: N }), balance_paid: true }, waiting(G, {}, G, { end: '23:59' })]) {
+      await open('en', v);
+      expect([by('change-asked') !== null, by('change-due')]).toEqual([true, null]);
+    }
   });
 
   it('no: it stays as it was, and says so', async () => {

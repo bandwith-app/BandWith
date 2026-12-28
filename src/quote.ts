@@ -1015,6 +1015,10 @@ function changeCard(v: QuoteLinkView) {
   const paid =
     m === 'unsaid' ? ((came && came.amount !== 0) || v.gig_paid ? S.chgPaidStays : null)
     : m.paid > 0 ? fill(m.left > 0 ? S.chgMoney : S.chgMoneyAll, { paid: money(m.paid, m.currency), left: money(m.left, m.currency) }) : null;
+  // The day the email of the change says too. The balance keeps today's until they answer.
+  const now = paidAndLeft(v);
+  const was = now === 'unsaid' ? null : now.dueDate;
+  const due = m !== 'unsaid' && m.left > 0 && m.dueDate && was && m.dueDate !== was ? fill(S.chgDue, { date: shortDate(m.dueDate), was: shortDate(was) }) : null;
   return h(
     'section',
     { class: 'card', 'data-testid': 'change-asked' },
@@ -1023,6 +1027,7 @@ function changeCard(v: QuoteLinkView) {
     rows,
     whole,
     paid ? h('p', { 'data-testid': 'change-money' }, paid) : null,
+    due ? h('p', { 'data-testid': 'change-due' }, due) : null,
     h('div', { class: 'field' }, h('label', { class: 'kicker', for: 'acc-name' }, S.nameLabel), name),
     err('name'),
     h('div', { class: 'check' }, box, h('label', { for: 'acc-check' }, fill(S.chgCheck, { ...vars(v), n: c.version }))),
