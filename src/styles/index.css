@@ -351,6 +351,15 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 [data-bw-posture="tabletop"] .bw-sheet-head {
   min-height: var(--bw-deck-top);
 }
+/* A list to tick before adding or deleting (bw-sheet-tall): the Deck alone showed half a song under its
+   title and buttons. It takes both halves: title and counts above the fold, the songs from the Deck down. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-rail-sheet.bw-sheet-tall:not(.inset-0) {
+  height: calc(100dvh - max(var(--bw-status-bottom, 0px), var(--safe-top, 0px)) - 8px);
+  max-height: none !important;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-sheet-tall .bw-checklist-top {
+  min-height: calc(var(--bw-deck-top) - 176px);
+}
 /* Toasts and alerts sit at the bottom of the Display, above the fold band. */
 [data-bw-posture="tabletop"] .bw-toast,
 [data-bw-posture="tabletop"] [data-sonner-toaster] {
