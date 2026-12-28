@@ -192,6 +192,21 @@ describe('days before', () => {
 describe('on its day', () => {
   beforeEach(() => setTravelStart({ label: '118 Kent Ave' }, 'me'));
 
+  // Walk 7, F4: the heading goes with its tiles (a gear tile comes by itself, so the page says it by what follows).
+  it('no "Tonight" with nothing under it', async () => {
+    at(21, 12, 30);
+    const head = () => within(tiles()).getByRole('heading', { name: 'Tonight' }).parentElement!;
+    const hiddenWhenBare = '[&:has(+nav:empty)]:hidden';
+    const { unmount } = render(page({ setCount: undefined, performanceMinutes: undefined, dressCode: undefined, mealIncluded: undefined, mealTime: undefined, mealPlace: undefined }));
+    await flush();
+    expect(head().classList.contains(hiddenWhenBare)).toBe(true);
+    expect(head().matches(':has(+nav:empty)')).toBe(true);
+    unmount();
+    render(page());
+    await flush();
+    expect(head().matches(':has(+nav:empty)')).toBe(false);
+  });
+
   it('morning: when to leave, the way there, how to get in and who to call', async () => {
     at(21, 12, 30);
     render(page());

@@ -3407,7 +3407,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       {onTheWay && <GettingThereTile wide={!(trip.otherFirst && trip.start)} trip={trip} onOpen={() => setTripOpen(true)} />}
       {showsWayIn && <GettingInCard how={howIn} contact={dayContact} />}
       {toRehearse.map((r) => <GigRehearsalTile key={r.id} rehearsal={r} today={todayYmd} onOpen={onOpenRehearsal ? () => onOpenRehearsal(r.id) : undefined} />)}
-      {dayView && <HomeLabel className="mt-4 mb-1">{evening ? t('Tonight') : t('Today')}</HomeLabel>}
+      {dayView && <HomeLabel className="mt-4 mb-1 [&:has(+nav:empty)]:hidden">{evening ? t('Tonight') : t('Today')}</HomeLabel>}
       {/* A notice about the sets, the dress code or the meal lights the tiles, unless the notes have a card. */}
       <nav aria-label={t('Details')} data-testid="detail-tiles" {...(hasBandCard ? {} : spot('notes'))} data-spot-around className={cn('grid gap-2 grid-cols-2 empty:hidden', tab ? '@min-[700px]:grid-cols-3' : '[&>*:first-child:nth-last-child(odd)]:col-span-2')}>
         {memberTiles}
