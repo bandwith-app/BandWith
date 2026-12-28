@@ -8,7 +8,7 @@ import { Segmented } from '@/app/components/composer/Composer';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { TimePicker } from '@/app/components/ui/TimePicker';
-import { DatePicker, toDatePickerEvents } from '@/app/components/ui/DatePicker';
+import { DatePicker, DayConflictHint, toDatePickerEvents } from '@/app/components/ui/DatePicker';
 import { cn } from '@/app/components/ui/utils';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 import type { ResolvedMember } from '@/app/components/event/parts';
@@ -457,6 +457,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
             // A one-time rehearsal made a series ends after 3 months, as a new one does.
             onChange={(r) => set({ recurrence: r, ...(v.recurrence === 'once' && r !== 'once' && v.seriesEnd.mode === 'never' && v.date ? { seriesEnd: defaultSeriesEnd(v.date, { frequency: r === 'biweekly' ? 'weekly' : r, interval: r === 'biweekly' ? 2 : 1 }) } : {}) })}
             size="sm"
+            twoRows
           />
           {v.recurrence !== 'once' && !!v.date && (() => {
             const cadence = { frequency: v.recurrence === 'biweekly' ? 'weekly' : v.recurrence, interval: v.recurrence === 'biweekly' ? 2 : 1 };
@@ -491,6 +492,8 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
           events={pickerEvents}
           availability={{ bandId: event.band_id, start: v.startTime, end: v.endTime, excludeEventId: event.eventId }}
         />
+        {/* A new day that has something already: the same words as a new gig (B3). */}
+        {v.date !== initial.date && <DayConflictHint value={v.date} events={pickerEvents} onPick={(d) => set({ date: d })} className="pt-1" />}
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-2 min-w-0">

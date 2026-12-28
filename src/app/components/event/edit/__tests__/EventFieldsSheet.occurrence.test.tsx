@@ -199,3 +199,18 @@ describe('a change on a repeating rehearsal never goes to every week by itself (
     expect(api.saveFields).toHaveBeenCalled();
   });
 });
+
+/** B3: a gig moved onto a night with a gig already said nothing; a new gig on a taken day does. */
+describe('a new date that has something already (B3)', () => {
+  const gig = { ...event, id: 'g1', eventId: 'g1', eventType: 'gig', status: 'CONFIRMED', is_recurring: false, recurrence_rule: undefined, seriesDate: undefined } as any;
+  const other = { ...gig, id: 'g2', eventId: 'g2', title: 'Jazz Club Night', date: '2099-12-20' };
+  it('says it under the date, with the next free day to tap; the day it had says nothing', () => {
+    render(<OverviewEditSheets card="event" onClose={() => {}} event={gig} kind="gig" api={{ saveFields: vi.fn() } as any} lineup={[]} allEvents={[gig, other]} />);
+    expect(screen.queryByText(/has a gig/)).toBeNull();
+    fireEvent.change(screen.getByTestId('ovw-date'), { target: { value: '2099-12-20' } });
+    expect(screen.getByText(/Dec 20 has a gig/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Dec 21' }));
+    expect((screen.getByTestId('ovw-date') as HTMLInputElement).value).toBe('2099-12-21');
+    expect(screen.queryByText(/has a gig/)).toBeNull();
+  });
+});

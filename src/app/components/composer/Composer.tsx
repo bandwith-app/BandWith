@@ -217,6 +217,7 @@ export function Segmented<T extends string>({
   label,
   className,
   size = 'md',
+  twoRows = false,
 }: {
   value: T;
   options: { value: T; label: string; icon?: React.ReactNode }[];
@@ -224,12 +225,14 @@ export function Segmented<T extends string>({
   label: string;
   className?: string;
   size?: 'sm' | 'md';
+  /** Two by two: four words that don't fit side by side on a phone. */
+  twoRows?: boolean;
 }) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn('flex items-center gap-1 p-1 rounded-full bg-field min-w-0', className)}
+      className={cn('gap-1 p-1 bg-field min-w-0', twoRows ? 'grid grid-cols-2 rounded-[24px]' : 'flex items-center rounded-full', className)}
     >
       {options.map(o => {
         const on = o.value === value;
