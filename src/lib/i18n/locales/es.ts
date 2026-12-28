@@ -9668,6 +9668,13 @@ const dict: Dictionary = {
   "{title} stopped. Press Play to start it again.": "{title} se ha parado. Pulsa Play para empezarla otra vez.",
   "Nobody is leading": "Nadie dirige",
   "Last of set {n}": "Última del set {n}",
+  "Live plays the setlist as it is saved. Without them, your changes stay here.": "Live toca la setlist guardada. Si abres sin ellos, tus cambios se quedan aquí.",
+  "Save and open": "Guardar y abrir",
+  "Open without them": "Abrir sin ellos",
+  "Offline · the band can follow by Bluetooth": "Sin conexión · la banda puede seguirte por Bluetooth",
+  "Offline · the band can't follow you": "Sin conexión · la banda no puede seguirte",
+  "Offline · you can follow by Bluetooth": "Sin conexión · puedes seguir por Bluetooth",
+  "Offline · you can't follow the leader": "Sin conexión · no puedes seguir al líder",
 };
 
 export default dict;
