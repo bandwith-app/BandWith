@@ -36,6 +36,7 @@ import { useAskClient } from '@/app/components/money/useAskClient';
 import { money } from '@/lib/currency';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
 import { LaunchNoticeCard } from '@/app/components/plans/LaunchNoticeCard';
+import { CardRefusedCard } from '@/app/components/plans/CardRefusedCard';
 import { PlanEndingCard } from '@/app/components/plans/PlanEndingCard';
 import { DateHoldSheet } from '@/app/components/dashboard/DateHoldCard';
 import { useMyDateHolds, useMyQuoteReminders } from '@/app/hooks/useDateHolds';
@@ -1449,6 +1450,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
       )}
       {...coveredProps}
     >
+      {/* Whoever pays, admin or not: a refused card (walk 12-28, G5). */}
+      {contextBand?.id && (
+        <motion.div variants={dashboardItemVariants} className="empty:hidden">
+          <CardRefusedCard bandId={contextBand.id} onOpenPlan={onOpenPlan} />
+        </motion.div>
+      )}
       {/* Paid plans: the launch notice for admins, while the plans are off (§5.3). */}
       {isAdmin && !isSolo && contextBand?.id && (
         // empty:hidden: with no notice to show, no extra gap above Your turn.

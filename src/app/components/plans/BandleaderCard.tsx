@@ -9,7 +9,7 @@ import { useT } from '@/lib/i18n';
  * band would cost less. No prices here: Choose Bandleader is in the checkout
  * card of PlanSection (L7, L7b).
  */
-export const BandleaderCard: React.FC<{ offer: BandleaderOffer; advice: BandleaderAdvice; currentBandId: string }> = ({ offer, advice, currentBandId }) => {
+export const BandleaderCard: React.FC<{ offer: BandleaderOffer; advice: BandleaderAdvice; currentBandId: string; steps?: readonly string[] | null }> = ({ offer, advice, currentBandId, steps }) => {
   const t = useT();
   const now = new Date();
   return (
@@ -23,6 +23,14 @@ export const BandleaderCard: React.FC<{ offer: BandleaderOffer; advice: Bandlead
       <p className={cn('bw-body-sm', advice.kind === 'pro_cheaper' && 'font-medium')} data-advice={advice.kind}>
         {advice.text}
       </p>
+      {/* Walk 12-28, G10: who pays Pro already found no button here and no word about how to change. */}
+      {steps && (
+        <ol className="bw-body-sm list-decimal pl-5 flex flex-col gap-1" data-testid="plan-bandleader-steps">
+          {steps.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ol>
+      )}
       <ul className="flex flex-col" aria-label={t('Bands you run')}>
         {offer.bands.map((b) => (
           <li

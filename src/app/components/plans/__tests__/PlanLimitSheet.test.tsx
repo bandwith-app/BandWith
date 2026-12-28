@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
-import type { Entitlements } from '@/lib/plans';
+import { PUBLIC_LIMITS, type Entitlements } from '@/lib/plans';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: true }));
 let current: Entitlements | null = null;
@@ -53,6 +53,13 @@ describe('PlanLimitSheet: upgrade nudges', () => {
     expect(buttons()).toEqual(['Upgrade to Pro', 'Not now']);
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade to Pro' }));
     expect(onOpenPlan).toHaveBeenCalledTimes(1);
+  });
+
+  // Walk 12-28, G13: "room for 1, and 1 are already there" said nothing of what Pro changes.
+  it('a second admin on Free: Free has one, Pro has room for more', async () => {
+    render(<PlanLimitSheet bandId="b1" onOpenPlan={vi.fn()} />);
+    await show({ key: 'admins', used: 1, limit: 1 });
+    expect(screen.getByText(`Free includes one admin. Pro has room for ${PUBLIC_LIMITS.pro.admins}. Everything already there stays.`)).toBeTruthy();
   });
 
   it('checkout off: "See your plan", as before', async () => {
