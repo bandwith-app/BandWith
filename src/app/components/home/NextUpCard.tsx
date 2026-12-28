@@ -92,7 +92,7 @@ export const NextUpCard: React.FC<{
   onOpenReadiness?: () => void;
   /** Began the day before and still on (a show past midnight, case 85): its end time, said instead of "Today". */
   until?: string;
-  /** Past its written end and still within reach (gigTiming.runsLate): its day is yesterday's, Live stays. */
+  /** Past its written end and still within reach (gigTiming.runsLate): its day is yesterday's (the large date says so), Live stays. */
   late?: boolean;
   /** People in several bands: whose event it is (a tag with the band's dot). */
   band?: BandMark;
@@ -183,7 +183,7 @@ export const NextUpCard: React.FC<{
             // Facts, not buttons: words on one line.
             <Facts className="bw-label-sm">
               <span>{typeLabel}</span>
-              {until ? <span>{t('Until {time}', { time: until })}</span> : late ? <span>{t('Yesterday')}</span> : isToday ? <span>{t('Today')}</span> : statusLabel && <span>{statusLabel}</span>}
+              {until ? <span>{t('Until {time}', { time: until })}</span> : late ? null : isToday ? <span>{t('Today')}</span> : statusLabel && <span>{statusLabel}</span>}
               {band && (
                 <span data-band-chip className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
                   <BandDot color={band.color} />
@@ -194,7 +194,7 @@ export const NextUpCard: React.FC<{
           ) : (
           <div className="flex flex-wrap gap-2">
             <Tag solid>{typeLabel}</Tag>
-            {until ? <Tag>{t('Until {time}', { time: until })}</Tag> : late ? <Tag>{t('Yesterday')}</Tag> : day ? <Tag>{day.when}</Tag> : isToday ? <Tag>{t('Today')}</Tag> : statusLabel && <Tag>{statusLabel}</Tag>}
+            {until ? <Tag>{t('Until {time}', { time: until })}</Tag> : late ? null : day ? <Tag>{day.when}</Tag> : isToday ? <Tag>{t('Today')}</Tag> : statusLabel && <Tag>{statusLabel}</Tag>}
             {band && (
               <span data-band-chip className={cn('inline-flex items-center gap-1.5 min-h-7 px-3 py-1 rounded-[14px] bw-label-sm min-w-0 max-w-full', INK_SOFT)}>
                 <BandDot color={band.color} />
