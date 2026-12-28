@@ -105,7 +105,8 @@ export const usePushNotifications = (): UsePushNotificationsReturn => {
         return true;
       } else {
         console.log('[usePush] Subscribe failed:', result.error?.message);
-        setPermissionStatus('denied');
+        // Not asked yet is not a no.
+        setPermissionStatus(await checkPushPermissions());
         return false;
       }
     } catch (error) {
