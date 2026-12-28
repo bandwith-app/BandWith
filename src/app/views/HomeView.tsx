@@ -65,6 +65,8 @@ import { useInviteStepAway } from '@/lib/inviteStep';
 import { feeCurrency } from '@/lib/homeMoney';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { useSubPlaces, useSuggestionsToReview } from '@/app/components/home/useAdminAsks';
+import { usePlugByHand } from '@/app/hooks/usePlugByHand';
+import { plugWords } from '@/lib/plugNotice';
 import { useQuoteSignals } from '@/app/components/quotes/useQuoteSignals';
 import { dbQuoteToAppQuote } from '@/lib/services/quotes';
 import { openSongSuggestions } from '@/lib/services/songSuggestions';
@@ -150,6 +152,9 @@ export interface HomeUnread {
 }
 
 interface HomeViewProps {
+  /** Unread "How do you plug in?" notices (361), and opening one. */
+  plugNotices?: Array<{ id: string; band_id?: string | null; body?: string | null; data?: Record<string, unknown> | null }>;
+  onPlugIn?: (noticeId: string) => void;
   unread?: HomeUnread;
   /** Ask again for what `unread` names. */
   onRetryUnread?: () => void;
@@ -413,6 +418,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   elsewhere,
   subGigs,
   onOpenSub,
+  plugNotices,
+  onPlugIn,
   onShowToast,
   currentUserId,
   userFeeMap,
@@ -777,6 +784,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
     todosChanged();
   };
   const suggestions = useSuggestionsToReview(asksOf, newsKey);
+  const plugByHand = usePlugByHand((plugNotices ?? []).map((n) => String(n.band_id || n.data?.band_id || '')).filter(Boolean));
+  const plugAsks = (plugNotices ?? []).map((n) => {
+    const bandId = String(n.band_id || n.data?.band_id || '');
+    return {
+      id: n.id,
+      bandId,
+      words: plugWords(n.data, plugByHand[bandId] ?? null, t, n.body ?? ''),
+      bandName: bandId === contextBand?.id ? '' : String(n.data?.band_name ?? ''),
+    };
+  });
+  const plugKey = JSON.stringify(plugAsks);
   // The gigs somebody can't make: a sub's yes comes in with a notice, or by the admin's hand on the gig's page.
   const shortGigs = useMemo(
     () => (dashboardData?.upcomingEvents ?? []).map((e) => String(e.eventId || e.id || '')).filter((id) => eventMembersMap?.[id]?.some((m) => String(m.status || '').toLowerCase() === 'declined')),
@@ -844,6 +862,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
         quotes: turnQuotes,
         suggestions,
+        plugAsks,
         owing,
         practise: practiseGroups,
         todos: myTodos,
@@ -855,7 +874,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, now, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.lastNight, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, quoteSignals, suggestions, owing, elsewhere, subGigs, subPlaces],
+    [dueReminders, confirmedIds, now, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.lastNight, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, quoteSignals, suggestions, plugKey, owing, elsewhere, subGigs, subPlaces],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(
@@ -923,6 +942,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     onAskClient: askClient,
     onOpenResidency: (seriesId) => onOpenResidency?.(seriesId),
     // Case 57: the reader opens at once (loading, then the song; offline, the copy on this phone; or why not).
+    onPlugIn,
     onPractise: (songId, title) => {
       if (contextBand?.id) void openPracticeSong(songId, contextBand.id, { title, userId: currentUserId, page: songPages });
     },

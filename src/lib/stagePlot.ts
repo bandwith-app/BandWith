@@ -10,6 +10,7 @@
 import { instrumentKeys } from './instruments';
 import { asInputDetails, type InputDetails } from './inputDetails';
 import { firstPlot } from './stageLayout';
+import { listOf, partsOf, usualChannels, type Plugs } from './plugIn';
 
 import type { ExtraKind, InputChannel, InputKind, PlotItem, PlotItemKind, StagePlot } from './stageTypes';
 import { isExtraKind, EXTRA_KINDS } from './stageTypes';
@@ -486,6 +487,10 @@ export interface LineupPlayer {
   name: string;
   /** Free text: "Guitar / Backing vocals", "Keys · Band leader". */
   instrument?: string | null;
+  /** Their account, when they have one. */
+  id?: string;
+  /** How they plug in, instrument by instrument, once somebody said (349). */
+  plugs?: Plugs;
 }
 
 /** First name, for the WHO column. */
@@ -508,64 +513,36 @@ export function starterStage(
   const names = lineup.map((p) => firstName(p.name).toLowerCase());
   const inEars = new Set<string>();
   const items: PlotItem[] = [];
-  // Channels in the usual desk order: drums, bass, guitars, keys, others, vocals.
-  const inputs: { c: InputChannel; group: number }[] = [];
-  let group = 4;
-  // Channels made for the player being placed (linked to its circle).
-  let itemId = '';
-  const ch = (source: string, mic: string, who: string, kind: InputKind = /^di\b/i.test(mic) ? 'di' : 'mic') =>
-    inputs.push({ c: { id: newId(), source, mic, kind, who, itemId }, group });
-
+  /** Each player's circle, for their channels. */
+  const circle = new Map<number, string>();
   // Lead vocal first in front, the drummer centre back, then the rest.
-  const players = lineup.map((p) => ({ ...p, keys: instrumentKeys(p.instrument) }));
+  const players = lineup.map((p, at) => ({ ...p, at, keys: instrumentKeys(p.instrument) }));
   const order = [...players].sort((a, b) => rank(a.keys[0]) - rank(b.keys[0]));
   let leadTaken = false;
-  let guitars = 0;
   for (const p of order) {
     const key = p.keys[0] ?? '';
-    const who = firstName(p.name);
     const sings = p.keys.includes('vocals');
     let lead = false;
     const typed = p.instrument ? p.instrument.split(/[·/,]/)[0].trim() : '';
     // The instrument's own short name; what the band wrote, when the app doesn't know it.
     const label = PLOT_NAMES.includes(key) ? presetName(key, t) : typed;
-    itemId = newId();
-    const low = who.toLowerCase();
+    const itemId = newId();
+    circle.set(p.at, itemId);
+    const low = firstName(p.name).toLowerCase();
     if (iems.has(low) && names.filter((n) => n === low).length === 1) inEars.add(itemId);
-    group = key === 'drums' ? 0 : key === 'bass' || key === 'double-bass' ? 1 : key === 'guitar' ? 2 : key === 'keys' ? 3 : 4;
-    if (key === 'drums') {
-      ch(t('Kick'), 'Beta 52', who);
-      ch(t('Snare'), 'SM57', who);
-      ch(t('OH L'), 'C414', who);
-      ch(t('OH R'), 'C414', who);
-    } else if (key === 'bass' || key === 'double-bass') {
-      ch(t('Bass'), 'DI', who);
-    } else if (key === 'guitar') {
-      guitars += 1;
-      ch(guitars === 1 ? t('Guitar') : t('Guitar 2'), 'SM57', who);
-    } else if (key === 'keys') {
-      ch(t('Keys L'), 'DI', who);
-      ch(t('Keys R'), 'DI', who);
-    } else if (key === 'vocals' && !leadTaken) {
-      leadTaken = true;
-      lead = true;
-    } else if (key && key !== 'vocals') {
-      ch(typed || key, key === 'dj' ? 'DI' : 'SM57', who);
-    }
+    if (key === 'vocals' && !leadTaken) lead = leadTaken = true;
     items.push({ id: itemId, kind: 'player', code: instrumentCode(key), label: label || undefined, x: 0.5, y: 0.5, ...(lead ? { lead: true } : {}), ...(key ? { instrument: key } : {}), ...(sings ? { sings: true } : {}) });
-    if (sings) {
-      group = lead ? 5 : 6;
-      if (lead) ch(t('Lead vox'), 'Beta 58', who);
-      else ch(t('Bvx {n}', { n: inputs.filter((x) => x.group === 6).length + 1 }), 'SM58', who);
-    }
   }
+  // The channels come from how each one plugs in, or the usual way (src/lib/plugIn.ts), linked to their circle.
+  const made = listOf(partsOf(lineup), [], (part) => circle.get(part.at), t);
   // Remembers the lineup it was built from (lineupInputsOffer).
   const key = lineupKey(lineup);
-  const list = inputs.sort((a, b) => a.group - b.group).map((x) => x.c);
+  const list = made.inputs;
   return {
     ...EMPTY_STAGE,
     plots: items.length > 0 ? [{ id: newId(), name: t('Full band'), widthM: size.widthM, depthM: size.depthM, items }].map((p) => firstPlot(p, newId, inEars)) : [],
     inputs: list.map((c, i) => ({ ...c, auto: `${key}:${i}/${list.length}` })),
+    ...(Object.keys(made.details).length ? { inputDetails: made.details } : {}),
   };
 }
 
@@ -605,6 +582,9 @@ export function inputsFromLineup(lineup: LineupPlayer[], t: Tr = plain, plot?: S
     return id ? { ...c, itemId: id } : c;
   });
 }
+
+/** The stands and 48 V that go with it. */
+export const detailsFromLineup = (lineup: LineupPlayer[], t: Tr = plain): InputDetails => starterStage(lineup, t).inputDetails ?? {};
 
 const autoParts = (c: InputChannel) => {
   const m = /^(\w+):(?:(\d+)\/(\d+)|-)$/.exec(c.auto ?? '');
@@ -794,36 +774,9 @@ const deskGroup = (item: PlotItem | undefined): number => {
  * A generic musician (no instrument), a wedge or a speaker has none.
  */
 export function channelsForItem(item: PlotItem, t: Tr = plain): InputChannel[] {
-  const make = (source: string, mic: string): InputChannel => ({
-    id: newId(),
-    source,
-    mic,
-    kind: /^di\b/i.test(mic) ? 'di' : 'mic',
-    who: '',
-    itemId: item.id,
-  });
-  if (item.kind === 'di') return [make(item.label || t('DI box'), 'DI')];
-  if (item.kind !== 'player') return [];
-  switch (item.instrument) {
-    case 'drums':
-      return [make(t('Kick'), 'Beta 52'), make(t('Snare'), 'SM57'), make(t('OH L'), 'C414'), make(t('OH R'), 'C414')];
-    case 'bass':
-    case 'double-bass':
-      return [make(t('Bass'), 'DI')];
-    case 'guitar':
-      return [make(t('Guitar'), 'SM57')];
-    case 'keys':
-      return [make(t('Keys L'), 'DI'), make(t('Keys R'), 'DI')];
-    case 'vocals':
-      return [item.lead ? make(t('Lead vox'), 'Beta 58') : make(t('Vox'), 'SM58')];
-    case 'dj':
-      return [make(t('DJ L'), 'DI'), make(t('DJ R'), 'DI')];
-    case undefined:
-    case '':
-      return [];
-    default:
-      return [make(item.label || presetName(item.instrument, t), 'SM57')];
-  }
+  if (item.kind === 'di') return [{ id: newId(), source: item.label || t('DI box'), mic: 'DI', kind: 'di', who: '', itemId: item.id }];
+  if (item.kind !== 'player' || !item.instrument) return [];
+  return usualChannels(item.instrument, !!item.lead, t).inputs.map((c) => ({ ...c, id: newId(), itemId: item.id }));
 }
 
 /**

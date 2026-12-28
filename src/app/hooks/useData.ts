@@ -4,6 +4,7 @@ import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { burstReads } from '@/lib/burstReads';
 import { BLOCKS_CHANGED, withoutBlocked } from '@/lib/blockedPeople';
+import { PLUGS_CHANGED } from '@/lib/services/plugIns';
 import { chatsGone, isGone, onChatsGone, type ChatsGone } from '@/lib/chatsGone';
 import { onAppResume } from '@/lib/appResume';
 import { useBackInFront } from '@/app/hooks/useBackInFront';
@@ -949,11 +950,15 @@ export const useNotifications = (options?: {
     fetchNotifications();
   }, [fetchNotifications]);
 
-  // Somebody blocked: the server took their chat notices away.
+  // Somebody blocked: the server took their chat notices away. A plug-in choice: its notice is done.
   useEffect(() => {
     const again = () => { void fetchNotifications(true); };
     window.addEventListener(BLOCKS_CHANGED, again);
-    return () => window.removeEventListener(BLOCKS_CHANGED, again);
+    window.addEventListener(PLUGS_CHANGED, again);
+    return () => {
+      window.removeEventListener(BLOCKS_CHANGED, again);
+      window.removeEventListener(PLUGS_CHANGED, again);
+    };
   }, [fetchNotifications]);
 
   // Subscribe to realtime notifications (INSERT and UPDATE)

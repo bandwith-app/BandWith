@@ -1,6 +1,6 @@
 /**
  * Plan R6 (decision D2), on a gig's Rider & stage page, admins only: how the
- * gig's own copy differs from the band rider ("2 changes for this gig") and
+ * gig's own copy differs from the band rider ("2 differences from the band rider") and
  * "Save this gig's rider as the band rider". Replacing an existing band
  * rider asks first.
  */
@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
-import { changesLabel, sectionName, type RiderSection } from '@/lib/bandRider';
+import { differencesFromLabel, sectionName, type RiderSection } from '@/lib/bandRider';
 
 export const BandRiderNote: React.FC<{
   /** The band already has a rider. */
@@ -33,7 +33,7 @@ export const BandRiderNote: React.FC<{
       <span className="flex-1 min-w-[180px] flex flex-col gap-1">
         <span className="bw-label-xs text-muted-foreground">{t('BAND RIDER')}</span>
         <span className="bw-h3 normal-case">
-          {!exists ? t('No band rider yet') : same ? t('Same as the band rider') : changesLabel(changes.length, t)}
+          {!exists ? t('No band rider yet') : same ? t('Same as the band rider') : differencesFromLabel(changes.length, t)}
         </span>
         <span className="bw-body-sm text-muted-foreground">
           {!exists

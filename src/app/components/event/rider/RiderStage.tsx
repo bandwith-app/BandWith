@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { AlertCircle, Check, Download, Link, Plus, ScrollText, Share2, Trash2 } from '@/app/components/icons';
+import { AlertCircle, Check, Download, Link, Pencil, Plus, ScrollText, Share2, Trash2 } from '@/app/components/icons';
 import { EditAction, SectionTitle, TAP_44 } from '@/app/components/event/parts';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
@@ -18,6 +18,7 @@ import {
   duplicatePlot,
   freeSpot,
   nextLayoutName,
+  detailsFromLineup,
   inputsFromLineup,
   keepInputs,
   lineupInputsOffer,
@@ -48,6 +49,9 @@ import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { watchSize } from '@/lib/watchSize';
 import { InPageAction, PageAction } from '@/app/components/bw/PageAction';
 import { BottomAction } from '@/app/components/bw/BottomAction';
+import { FoldCard } from '@/app/components/bw/FoldCard';
+import { FormCard } from '@/app/components/bw/FormRow';
+import { withStageSize } from '@/lib/bandRider';
 
 type T = ReturnType<typeof useT>;
 
@@ -72,10 +76,10 @@ interface RiderStageProps {
   /**
    * The band rider (plan R6): the same editors on the band's template. No
    * rider document, day of show or "venue agreed": those belong to one gig.
-   * `top` and `after` are the template's own cards (what it is, "Update gigs
-   * coming up"; hospitality & notes).
+   * One screen: each part folded to a row with what it holds, opened one at a
+   * time, then the coming gigs and one button.
    */
-  template?: { top?: React.ReactNode; after?: React.ReactNode };
+  template?: { terms: { text: string; onEdit: () => void }; /** The coming gigs and how they differ. */ gigs?: React.ReactNode; /** The page's button, once there is something to share. */ action?: React.ReactNode; /** How everyone plugs in, over the input list it makes. */ plugs?: React.ReactNode; /** Instruments still on the app's guess. */ toCheck?: number; /** Counts up each time the page is asked to show how everyone plugs in. */ showList?: number };
 }
 
 /** Width of an element, kept up to date. */
@@ -130,6 +134,29 @@ function useEditorPin(open: boolean, stage: StageData | null, storedRevision?: (
   return { saved, current: (): Pin | null => saved.current ?? (open ? pin : null) };
 }
 
+/** "Load-in, Hospitality, Green room" when the text names its parts; else how it starts. */
+const termsSummary = (text: string) => {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const names = lines.map((l) => /^([^:.,]{2,24}):\s/.exec(l)?.[1]).filter(Boolean);
+  return names.length > 1 ? names.join(', ') : lines[0] ?? '';
+};
+
+/** One part of the band rider, folded to what it holds. Opening it closes the one before: its row stays in view. */
+const PartRow: React.FC<{ title: string; summary: string; open: boolean; onOpenChange: (open: boolean) => void; testId: string; children: React.ReactNode }> = ({ title, summary, open, ...rest }) => {
+  const at = useRef<HTMLDivElement>(null);
+  const was = useRef(open);
+  useLayoutEffect(() => {
+    if (open && !was.current) at.current?.scrollIntoView?.({ block: 'nearest' });
+    was.current = open;
+  }, [open]);
+  return (
+    <div className="relative">
+      <div ref={at} aria-hidden className="absolute top-0 h-16 w-px scroll-mt-[calc(var(--safe-top,0px)+72px)] scroll-mb-40" />
+      <FoldCard bare title={title} summary={<span className="line-clamp-1">{summary}</span>} open={open} {...rest} />
+    </div>
+  );
+};
+
 export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | 'board'; fold?: FoldParts; /** The page's bar at its foot: the rider's next step goes there (null: not drawn yet). Without it, on its card. */ foot?: HTMLElement | null }> = ({
   state,
   isAdmin,
@@ -151,6 +178,16 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const [editingBrings, setEditingBrings] = useState(false);
   const [editingDay, setEditingDay] = useState(false);
   const [editingMixes, setEditingMixes] = useState(false);
+  /** The band rider: the part that is open. */
+  const [part, setPart] = useState<string | null>(null);
+  const showList = template?.showList;
+  useEffect(() => {
+    if (!showList) return;
+    setPart('inputs');
+    // Once the part has opened and the sheet that asked has gone.
+    const timer = setTimeout(() => document.querySelector('[data-testid="plug-ins"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 350);
+    return () => clearTimeout(timer);
+  }, [showList]);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRebuild, setConfirmRebuild] = useState(false);
@@ -204,7 +241,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       // The input list follows the plot: channels for new instruments, none for removed ones.
       const inputs = syncInputs(plots.find((p) => p.id === editingPlot.id), editingPlot, base.inputs, t);
       // A wedge or IEM pack taken off the plot no longer carries its mix.
-      const stageNext: StageData = { ...base, plots: next, inputs, ...withMixes(pruneMixes(base.monitorMixes, next)) };
+      const stageNext: StageData = withStageSize({ ...base, plots: next, inputs, ...withMixes(pruneMixes(base.monitorMixes, next)) }, state.units);
       if (await save(stageNext, 'plot')) {
         // As the server stored it: a change after the agreement turned it off (259).
         saved = state.stored?.() ?? stageNext;
@@ -328,10 +365,11 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   // empty, or when the lineup changed since the list was made from it. A list
   // edited by hand is only replaced after asking.
   const offer = isAdmin && !isSuggestion ? lineupInputsOffer(base.inputs, state.lineup, t) : null;
-  const fromLineup = () => inputsFromLineup(state.lineup, t, plots[0]);
+  const fromLineup = () => ({ inputs: inputsFromLineup(state.lineup, t, plots[0]), details: detailsFromLineup(state.lineup, t) });
   const rebuildInputs = () =>
     run('rebuild', async () => {
-      if (await save({ ...base, inputs: fromLineup() })) setConfirmRebuild(false);
+      const made = fromLineup();
+      if (await save({ ...base, inputs: made.inputs, inputDetails: made.details })) setConfirmRebuild(false);
     });
 
   // Whoever can only read sees what is there, and one line when nothing is.
@@ -428,7 +466,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     </section>
   );
   const riderCard = template ? (
-    template.top ?? null
+    null
   ) : layout === 'board' && (rider || !riderUnread) ? (
       <section className="bg-card rounded-[24px] p-4 flex items-center gap-4 flex-wrap" aria-label={t('Technical rider')}>
         <span className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0" aria-hidden>
@@ -595,8 +633,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     </section>
   );
 
+  /** The band rider on one page: its parts are rows of one card. */
+  const folded = !!template && !fold;
   const plotCard = (
-    <section className={cn('relative rounded-[24px] p-4 flex flex-col gap-3', 'bg-card')} aria-label={t('Stage plot')}>
+    <section className={cn('relative flex flex-col gap-3', !folded && 'rounded-[24px] p-4 bg-card')} aria-label={t('Stage plot')}>
       {/* Where the card starts, always laid out: with one layout left the head below is empty, and so hidden,
           and a hidden box can't be scrolled to. The margins keep it clear of the fixed header, with room for
           the head and the Undo under it. */}
@@ -704,7 +744,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     <SectionTitle title={title} meta={meta} action="edit" actionLabel={isAdmin ? label ?? t('EDIT') : undefined} actionName={name} onAction={isAdmin ? () => open(true) : undefined} />
   );
 
-  const lineupNote = offer && offer.kind !== 'none' && (
+  // With how everyone plugs in above, the list follows it by itself.
+  const lineupNote = offer && offer.kind !== 'none' && !(template?.plugs && base.inputs.length > 0) && (
     <div className="mb-2 rounded-[16px] border-[1.5px] border-dashed border-foreground/30 p-3 flex items-center gap-3 flex-wrap">
       <span className="flex-1 min-w-[180px] bw-body-sm text-muted-foreground">
         {offer.kind === 'build'
@@ -739,7 +780,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
 
   const inputsCard = has.inputs && (
-    <section className="bg-card rounded-[24px] p-4 flex flex-col gap-1" aria-label={t('Input list')}>
+    <section className={cn('flex flex-col gap-1', !folded && 'bg-card rounded-[24px] p-4')} aria-label={t('Input list')}>
       {layout === 'board' && <CardHead title={t('INPUT LIST')} meta={inputsMeta} action={editBtn(t('EDIT LIST'), setEditingInputs, t('EDIT LIST'))} />}
       {lineupNote}
       <InputListTable inputs={base.inputs} details={base.inputDetails} limit={layout === 'stack' ? 8 : undefined} />
@@ -986,13 +1027,110 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         suggested={state.isSuggestion}
         onClose={() => setEditingBrings(false)}
         onSave={async (next) => {
-          const ok = await save(next);
+          const ok = await save(withStageSize(next, state.units));
           if (ok) setEditingBrings(false);
           return ok;
         }}
       />
     </>
   );
+
+  const termsCard = template && !folded && (
+    <section className="bg-card rounded-[24px] p-4 flex flex-col gap-2" aria-label={t('Hospitality & notes')}>
+      <CardHead title={t('HOSPITALITY & NOTES')} action={<EditAction ariaLabel={t('Edit hospitality & notes')} onClick={template.terms.onEdit} />} />
+      <p className="bw-body-sm text-muted-foreground whitespace-pre-line [overflow-wrap:anywhere] line-clamp-[12]">
+        {template.terms.text || t('Meals, green room, parking, load-in… A new rider for a gig starts with this text.')}
+      </p>
+    </section>
+  );
+  const after = template && (
+    <>
+      {termsCard}
+      {template.gigs}
+      {!isSuggestion && !midway && template.action}
+    </>
+  );
+
+  if (template && folded) {
+    const some = (n: number, one: string, many: string) => (n === 1 ? one : many);
+    const wedges = (mixes ?? []).filter((m) => m.kind !== 'iem').length;
+    const ears = (mixes ?? []).length - wedges;
+    const spots = playersOf(plots[0]).length;
+    const nothingYet = t('Nothing yet');
+    const row = (key: string, title: string, summary: string, editName: string, edit: (() => void) | undefined, body: React.ReactNode) => (
+      <PartRow key={key} title={title} summary={summary || nothingYet} open={part === key || (key === 'plot' && !!editingPlot)} onOpenChange={(on) => setPart(on ? key : null)} testId={`rider-${key}`}>
+        {body}
+        {edit && (
+          <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" aria-label={editName} onClick={edit}>
+            <Pencil className="w-4 h-4" aria-hidden />
+            {t('Edit')}
+          </PillButton>
+        )}
+      </PartRow>
+    );
+    return (
+      <div ref={ref} className="flex flex-col gap-6">
+        {feedback}
+        <FormCard testId="band-rider-parts">
+          {row(
+            'plot',
+            t('Stage plot'),
+            [plots[0] && stageSizeIn(plots[0], state.units), spots > 0 && some(spots, t('1 position'), t('{count} positions', { count: spots })), plots.length > 1 && t('{count} layouts', { count: plots.length })].filter(Boolean).join(' · '),
+            t('Edit the stage plot'),
+            plotEdit,
+            plotCard,
+          )}
+          {row(
+            'inputs',
+            t('Input list'),
+            [base.inputs.length > 0 && some(base.inputs.length, t('1 channel'), t('{count} channels', { count: base.inputs.length })), !!template.toCheck && t('{count} to check', { count: template.toCheck }), base.mixer].filter(Boolean).join(' · '),
+            t('Edit the input list'),
+            () => setEditingInputs(true),
+            <>
+              {template.plugs}
+              {inputsCard}
+            </>,
+          )}
+          {showMixes &&
+            row(
+              'mixes',
+              t('Monitor mixes'),
+              [wedges > 0 && some(wedges, t('1 wedge'), t('{count} wedges', { count: wedges })), ears > 0 && t('{count} in-ear', { count: ears })].filter(Boolean).join(' · '),
+              t('Edit monitor mixes'),
+              () => setEditingMixes(true),
+              <MonitorMixesCard mixes={mixes ?? []} isAdmin={isAdmin} />,
+            )}
+          {row(
+            'brings',
+            t('Who brings what'),
+            base.bandBrings.length ? t('We bring: {list}', { list: base.bandBrings.slice(0, 3).join(', ') }) : base.venueProvides.slice(0, 3).join(', '),
+            t('Edit who brings what'),
+            () => setEditingBrings(true),
+            <WhoBringsWhat stage={base} bare />,
+          )}
+          {row(
+            'terms',
+            t('Hospitality & notes'),
+            termsSummary(template.terms.text),
+            t('Edit hospitality & notes'),
+            template.terms.onEdit,
+            <p className="bw-body-md whitespace-pre-line [overflow-wrap:anywhere]">{template.terms.text || t('Meals, green room, parking, load-in… A new rider for a gig starts with this text.')}</p>,
+          )}
+        </FormCard>
+        {template.gigs}
+        {editors}
+        {!midway && (
+          <InPageAction slot={foot}>
+            {isSuggestion ? (
+              <BottomAction words={t('Save')} about={t('A suggestion from your lineup, not saved yet.')} loading={busy === 'save'} onClick={() => stage && run('save', () => save(stage))} />
+            ) : (
+              template.action
+            )}
+          </InPageAction>
+        )}
+      </div>
+    );
+  }
 
   if (layout === 'board') {
     return (
@@ -1007,7 +1145,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                 {has.plot && plotCard}
                 {mixesCard}
                 {bringsCard}
-                {template?.after}
+                {after}
               </div>
               <div className="flex flex-col gap-4 min-w-0">
                 {dayCard}
@@ -1023,7 +1161,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             {inputsCard}
             {mixesCard}
             {bringsCard}
-            {template?.after}
+            {after}
           </>
         )}
         {editors}
@@ -1044,6 +1182,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       {has.inputs && (
         <section className="flex flex-col gap-4">
           {titleOf(t('INPUT LIST'), t('EDIT LIST'), setEditingInputs, inputsMeta, t('EDIT LIST'))}
+          {template?.plugs}
           {inputsCard}
         </section>
       )}
@@ -1054,7 +1193,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           {bringsCard}
         </section>
       )}
-      {template?.after}
+      {after}
       {editors}
     </>
   );
@@ -1426,6 +1565,7 @@ export const RiderStageScreen: React.FC<
       </span>
       {/* The Display is half the height: a smaller title leaves room for the plot. */}
       <h1 ref={titleRef} className={laptop ? 'bw-h1' : 'bw-display-lg'}>{heading ?? t('RIDER & STAGE')}</h1>
+      {props.template && <p className="mt-1 bw-body-md text-muted-foreground">{t('Every new gig starts from this one.')}</p>}
     </div>
   );
   if (foldLayout) return <RiderStageContent {...props} layout="stack" fold={{ zIndex, head, controls }} />;

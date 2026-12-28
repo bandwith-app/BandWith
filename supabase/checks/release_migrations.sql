@@ -748,6 +748,9 @@ marker(m, f, txt) AS (VALUES
   -- 359: a change for the band is told, quietly, to the lineup and the subs.
   ('359', 'bw_trg_event_band_notice', '-- 359: a change of name, notes or anything for the band is one quiet inbox line.'),
   ('359', 'bw_359_notice_words', '''{title}: new details for the band'''),
+  -- 361: how everyone plugs in; the notice goes with the answer
+  ('361', 'bw_set_plug_in', 'IF coalesce(p_done, true) THEN'),
+  ('361', 'bw_ask_plug_in', 'Answer in the updated BandWith app.'),
   -- 362 (2.1): one rule for a band's stage units; its line in the venue's two pages.
   ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text')
 ),
@@ -905,6 +908,7 @@ source(m, pr) AS (VALUES
   ('358', '#825'),
   ('359', '#825'),
   ('360', '#825'),
+  ('361', '#825'),
   ('362', '#825')
 ),
 marked(m, ok, fns) AS (
@@ -1953,6 +1957,11 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_row' AND strpos(src, 'band_marks, track_plan') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_live_pack_stale_song' AND strpos(src, '''band_marks'', ''track_plan''') > 0),
           'songs.track_plan, read and written by signed-in users; the two copies of a song and the offline refresh name it'),
+  -- 361: the plug-in answers and the notice that asks for them.
+  ('361', to_regclass('public.band_plug_ins') IS NOT NULL AND to_regclass('public.band_plug_asks') IS NOT NULL
+          AND to_regprocedure('public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb, boolean)') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.band_members') AND tg.tgname = 'bw_band_member_zz_left_plug' AND tg.tgenabled <> 'D'),
+          'two tables, set and ask, and who leaves takes their answers'),
   -- 362 (2.1): feet or meters, the same for members and for the venue.
   ('362', coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_stage_units()'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_my_stage_units()'), 'EXECUTE'), true)

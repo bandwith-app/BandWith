@@ -2,7 +2,7 @@ import { TravelLine } from '@/app/components/travel/Travel';
 import { useTravel } from '@/lib/travel';
 import React from 'react';
 import { askSpot, spot, useSpotAsk, type SpotFocus } from '@/lib/spotlight';
-import { AlertTriangle, Calendar, ChevronRight, FileText, ListChecks, ListMusic, Lock, MessageCircle, Music, Poll, Repeat, Send, Users, Wallet } from '@/app/components/icons';
+import { AlertTriangle, Calendar, ChevronRight, FileText, ListChecks, ListMusic, Lock, MessageCircle, Mic2, Music, Poll, Repeat, Send, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -59,6 +59,8 @@ export interface YourTurnHandlers {
   /** A client late to pay (admins): the same sheet as in Money. */
   onAskClient?: (client: OwingClient) => void;
   onPractise: (songId: string, title?: string | null) => void;
+  /** "How do you plug in?": as its notification does. */
+  onPlugIn?: (noticeId: string) => void;
   /** The quote itself (admins): the same place its row in Quotes opens. */
   /** With what its button says: the same step as on the quote's row in Quotes. */
   onOpenQuote?: (quoteId: string, turn: QuoteTurn) => void;
@@ -433,6 +435,16 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         onAction: () => (item.owed && !item.owed.rest && h.onAskClient ? h.onAskClient(item.owed) : h.onOpenQuote?.(item.quoteId, item.turn)),
       };
     }
+    case 'plugIn':
+      return {
+        icon: <Mic2 />,
+        kind: [t('Input list'), item.bandName].filter(Boolean).join(' · '),
+        title: t('How do you plug in?'),
+        meta: item.words,
+        tone: 'muted',
+        action: t('Answer'),
+        onAction: () => h.onPlugIn?.(item.noticeId),
+      };
     case 'practise':
       return {
         icon: <Music />,

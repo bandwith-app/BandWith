@@ -53,6 +53,8 @@ import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { haptic } from '@/lib/haptics';
 import { inviteWhen, isResidencyInvite, movedSinceNotice, type InviteWhen } from '@/lib/inviteWhen';
 import { asksAnswer, isNew } from '@/lib/inboxClear';
+import { isPlugNotice, plugWords } from '@/lib/plugNotice';
+import { usePlugByHand } from '@/app/hooks/usePlugByHand';
 import { useSeenRows } from '@/app/hooks/useSeenRows';
 import { useSystemBack } from '@/lib/backStack';
 import { dateName, t, useT, intlLocale, getLocale } from '@/lib/i18n';
@@ -267,6 +269,10 @@ function getNotificationMeta(type: string, data?: Record<string, unknown>): Noti
   if (kind === 'member_dropped_out') {
     return { label: t('Dropout alert'), icon: AlertTriangle, fill: 'bg-destructive-solid text-white', onDark: true };
   }
+  // 349: an admin asks how they plug in.
+  if (data?.kind === 'plug_in') {
+    return { label: t('Input list'), icon: Mic2, fill: 'bg-surface-inverse text-surface-inverse-foreground', onDark: true };
+  }
   // b8 12-20 #292: new band files, one line for the band.
   if (kind === 'band_files_added') {
     return { label: t('Band files'), icon: FileText, fill: 'bg-surface-inverse text-surface-inverse-foreground', onDark: true };
@@ -421,6 +427,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const shownBody = (n: NotificationData) => {
     const left = gone(n);
     if (left && !left.own) return t("You're no longer in {band}.", { band: left.band });
+    // 361: the stored words send to "the updated app", and this is it.
+    if (isPlugNotice(n)) return plugWords(n.data, plugByHand[String(n.data?.band_id ?? '')] ?? null, t, n.body ?? '');
     if (isLineupPaymentNotice(n.type, n.data)) return t('Your payout is still settled by the band admin.');
     // A residency invite's text keeps the fee it was sent with; the pay as it is now is shown from
     // the nights instead (Codex 12-18 F3: "€300 a night" above a fee lowered to €150).
@@ -472,6 +480,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const { user: authUser } = useAuth();
   const isPollNotif = (n: NotificationData) => n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal';
   const given = useGivenAnswers();
+  const plugByHand = usePlugByHand(isOpen ? allNotifications.filter(isPlugNotice).map((n) => String(n.data?.band_id ?? '')).filter(Boolean) : []);
   const untold = useUntoldAnswers(authUser?.id);
   const { polls, reading: readingPoll, reload: reloadPoll } = useInboxPolls(allNotifications.filter((n) => isOpen || !n.read).map(pollIdOf).filter((id): id is string => !!id), authUser?.id, isOpen);
   const now = new Date();
@@ -693,7 +702,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     const target = notificationTarget(notif.type, notif.data);
     // A residency is answered for its nights, and an event not on this phone has no page to open: both here.
     const here =
-      (state.kind === 'open' && !isPollNotif(notif)) ||
+      (state.kind === 'open' && !isPollNotif(notif) && notif.data?.kind !== 'plug_in') ||
       (state.kind === 'over' && (state.why === 'free' || state.why === 'gone')) ||
       (isResidencyInvite(notif.data) && notif.type === 'event_invite');
     if (!here && target && onNavigate) {

@@ -28,7 +28,7 @@ const lineup: InputChannel[] = [
 ];
 
 const renderEditor = (onCancel = vi.fn(), onSave = vi.fn().mockResolvedValue(true)) => {
-  render(<InputListEditor eventTitle="Rooftop" inputs={inputs} people={['Leo']} fromLineup={() => lineup} onCancel={onCancel} onSave={onSave} />);
+  render(<InputListEditor eventTitle="Rooftop" inputs={inputs} people={['Leo']} fromLineup={() => ({ inputs: lineup, details: {} })} onCancel={onCancel} onSave={onSave} />);
   return { onCancel, onSave };
 };
 

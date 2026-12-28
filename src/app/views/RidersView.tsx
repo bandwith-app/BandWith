@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Link, MessageSquare, Plus, ScrollText } from '@/app/components/icons';
+import { Link, MessageSquare, Mic2, Plus, ScrollText } from '@/app/components/icons';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { ScreenHeader } from '@/app/components/bw/Screen';
 import { BottomAction } from '@/app/components/bw/BottomAction';
@@ -15,6 +15,10 @@ import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { BandRiderScreen } from '@/app/components/event/rider/BandRider';
 import { RiderStageScreen } from '@/app/components/event/rider/RiderStage';
+import { InputListScreen } from '@/app/components/event/rider/InputListScreen';
+import { useBandPlugs } from '@/app/components/event/rider/usePlugIns';
+import { partsOf } from '@/lib/plugIn';
+import { withPlugs } from '@/lib/services/plugIns';
 import { riderAnswerLine, shortDate } from '@/app/components/event/rider/RiderParts';
 import { useEventStage } from '@/app/components/event/rider/useEventStage';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
@@ -38,7 +42,7 @@ const GigRider: React.FC<{ gig: RiderGig; band: Band; units: StageUnits; isAdmin
   const selected = useMemo(() => [band], [band]);
   const { members, loading } = useEventMembers({ eventId: gig.id, bandId: band.id, createdBy: gig.createdBy ?? undefined, currentUserId: userId, bands: selected, selectedBand: band });
   const active = useMemo(() => (members ?? []).filter((m) => m.status !== 'declined'), [members]);
-  const lineup = useMemo<LineupPlayer[]>(() => active.map((m) => ({ name: m.name, instrument: m.role })), [active]);
+  const lineup = useMemo<LineupPlayer[]>(() => active.map((m) => ({ id: m.userId ?? undefined, name: m.name, instrument: m.role })), [active]);
   const people = useMemo(() => [...new Set(active.map((m) => m.name.split(/\s+/)[0]).filter(Boolean))], [active]);
   const state = useEventStage({
     eventId: gig.id,
@@ -81,7 +85,9 @@ export const RidersView: React.FC<{
   userId?: string;
   askWho: string;
   onNewGig?: () => void;
-}> = ({ onBack, band, isAdmin, userId, askWho, onNewGig }) => {
+  /** Asked how they plug in (its notice): the input list opens at once. */
+  plugInAsked?: number;
+}> = ({ onBack, band, isAdmin, userId, askWho, onNewGig, plugInAsked = 0 }) => {
   const t = useT();
   const bandId = String(band.id);
   const units = stageUnitsFor(band);
@@ -90,6 +96,10 @@ export const RidersView: React.FC<{
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [openGig, setOpenGig] = useState<RiderGig | null>(null);
   const [bandOpen, setBandOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(!!plugInAsked);
+  useEffect(() => {
+    if (plugInAsked) setListOpen(true);
+  }, [plugInAsked]);
   const today = todayLocal();
   const laptop = useLaptopPose();
 
@@ -110,10 +120,14 @@ export const RidersView: React.FC<{
     () =>
       ((band.members ?? []) as any[])
         .filter((m) => m.is_active !== false)
-        .map((m) => ({ name: m.stage_name || m.profile?.full_name || '', instrument: m.instrument || m.profile?.instrument || null }))
+        .map((m) => ({ id: m.user_id as string | undefined, name: m.stage_name || m.profile?.full_name || '', instrument: m.instrument || m.profile?.instrument || null }))
         .filter((m) => m.name),
     [band.members],
   );
+
+  const plugs = useBandPlugs(bandId);
+  const mine = plugs.data?.available ? partsOf(withPlugs(lineup, plugs.data.plugs)).filter((p) => !!userId && p.userId === userId) : [];
+  const toChoose = mine.some((p) => !p.sure);
 
   /** How it stands, and whether it asks for something. */
   const stands = (g: RiderGig): { line: string; todo: boolean } => {
@@ -127,6 +141,18 @@ export const RidersView: React.FC<{
   /** What to do now: the soonest gig whose venue is still waiting for something of ours. */
   const next = isAdmin ? rows.find((r) => r.todo) : undefined;
   const later = rows.filter((r) => r !== next);
+  /** From the band rider, "Send it for a gig": that gig's own rider, with its link. */
+  const toSend = gigs
+    ? {
+        gigs,
+        open: (id: string) => {
+          const g = gigs.find((x) => x.id === id);
+          if (!g) return;
+          setBandOpen(false);
+          setOpenGig(g);
+        },
+      }
+    : undefined;
   const when = (g: RiderGig) => {
     const n = daysTo(g.date, today);
     return n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : longDay(g.date);
@@ -197,6 +223,18 @@ export const RidersView: React.FC<{
             ))}
           </HubGroup>
         )}
+        {!isAdmin && mine.length > 0 && (
+          <HubGroup title={t('For every gig')}>
+            <HubRow
+              icon={<Mic2 />}
+              title={t('Input list')}
+              line={toChoose ? t('Say how you plug in') : mine.map((p) => p.options.filter((o) => p.picks.includes(o.id)).map((o) => t(o.label)).join(', ')).join(' · ')}
+              attention={toChoose}
+              onClick={() => setListOpen(true)}
+              testId="my-plug-in"
+            />
+          </HubGroup>
+        )}
         {isAdmin && (
           <HubGroup title={t('For every gig')}>
             <HubRow icon={<ScrollText />} title={t('Band rider')} line={t('The one new gigs start from')} onClick={() => setBandOpen(true)} />
@@ -220,10 +258,25 @@ export const RidersView: React.FC<{
               }}
             />
           )}
-          {bandOpen && <BandRiderScreen key="band-rider" bandId={bandId} bandName={band.name} lineup={lineup} units={units} onClose={() => setBandOpen(false)} />}
+          {bandOpen && <BandRiderScreen key="band-rider" bandId={bandId} bandName={band.name} lineup={lineup} units={units} userId={userId} toSend={toSend} onClose={() => {
+            setBandOpen(false);
+            void load();
+          }} />}
         </AnimatePresence>,
         document.body,
       )}
+      <InputListScreen
+        open={listOpen}
+        bandId={bandId}
+        bandName={band.name}
+        lineup={lineup}
+        userId={userId}
+        isAdmin={isAdmin}
+        onClose={() => {
+          setListOpen(false);
+          plugs.reload();
+        }}
+      />
     </motion.div>
   );
 };

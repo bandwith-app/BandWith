@@ -54,7 +54,7 @@ export const InputListEditor: React.FC<{
   /** First names on the lineup, offered for WHO. */
   people: string[];
   /** The channels of the gig's lineup (absent when its instruments give none). */
-  fromLineup?: () => InputChannel[];
+  fromLineup?: () => { inputs: InputChannel[]; details: InputDetails };
   onCancel: () => void;
   onSave: (inputs: InputChannel[], details: InputDetails) => Promise<boolean>;
 }> = ({ eventTitle, inputs: initial, details: initialDetails, people, fromLineup, onCancel, onSave }) => {
@@ -178,7 +178,9 @@ export const InputListEditor: React.FC<{
             <button
               type="button"
               onClick={() => {
-                setList(fromLineup());
+                const made = fromLineup();
+                setList(made.inputs);
+                setDetails(made.details);
                 setEditing(null);
                 haptic.tap();
               }}

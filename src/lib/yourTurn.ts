@@ -22,7 +22,7 @@ import { hasPlayed, playedFrom } from './gigTiming';
 import { HOME_STAGES, SOON_DAYS, TURN_ORDER, type HomeStage, type TurnSlot } from './turnOrder';
 import { quoteShow, quoteTurn, type QuoteSignals, type QuoteStateKey, type QuoteTurn } from './quoteTurn';
 
-export type TurnKind = 'sub' | 'untold' | 'confirmed' | 'rsvp' | 'hold' | 'out' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'owing' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'sub' | 'untold' | 'confirmed' | 'rsvp' | 'hold' | 'out' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'owing' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise' | 'plugIn';
 
 /** A quote's row goes by what waits: its gig to make, a client to answer, a client who can't answer as it is, the balance; a reminder last. */
 type QuoteSlot = Extract<TurnSlot, `quote${string}`>;
@@ -93,6 +93,8 @@ export type TurnItem =
   | { kind: 'todo'; id: string; event: TurnEvent; count: number; /** Every one of them: a notification finds its row. */ ids?: string[]; first: { id: string; title: string; due: string | null }; /** The first due day that has passed. */ late: string | null; /** Its day and every due day have gone by. */ over?: boolean; sortKey: string }
   // Admins: the client whose money has waited longest (as in Money), and how many more owe. One row: the rest is in Money.
   | { kind: 'owing'; id: string; client: OwingClient; /** The rest of them, each with what is due. */ others: OwingClient[]; /** Prices to settle without a row of their own. */ unsettled?: number; sortKey: string }
+  // "How do you plug in?" (361): the same question as in the inbox.
+  | { kind: 'plugIn'; id: string; noticeId: string; bandName: string; words: string; sortKey: string }
   | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
 
 /** A sub asked for a place, with no yes or no yet (`maybe`: they said they will confirm). */
@@ -184,6 +186,8 @@ export interface YourTurnInput {
   owing?: OwingClient[];
   /** Members' song suggestions still to review (admins). */
   suggestions?: number;
+  /** Unread "How do you plug in?" notices, newest first. */
+  plugAsks?: Array<{ id: string; bandId: string; words: string; bandName: string }>;
   practise?: Array<{ songId: string; title?: string | null; notes: unknown[]; lastDate: string }>;
   /** A quote accepted (246): the cards still due (shownReminders), formatted. */
   accepted?: Array<{ quoteId: string; eventId?: string | null; client?: string | null; title?: string | null; date?: string | null }>;
@@ -268,6 +272,7 @@ export function nextTurnChange(now: Date, input: Shows & Pick<YourTurnInput, 'ow
 function stageOf(i: TurnItem, today: string): Exclude<HomeStage, 'soon'> {
   const past = (d: string | null | undefined) => !!d && d < today;
   switch (i.kind) {
+    case 'plugIn':
     case 'suggestions':
     case 'practise':
       return 'whenever';
@@ -659,6 +664,14 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   if (longest) items.push({ kind: 'owing', id: 'owing-client', client: longest, others, unsettled, sortKey: [longest, ...others].map((c) => c.gigDate).sort().pop()! });
 
   if (isAdmin && input.suggestions) items.push({ kind: 'suggestions', id: 'suggestions', count: input.suggestions, sortKey: '9999' });
+
+  // Asked more than once, one row for the band: the newest.
+  const askedBands = new Set<string>();
+  for (const a of input.plugAsks ?? []) {
+    if (askedBands.has(a.bandId)) continue;
+    askedBands.add(a.bandId);
+    items.push({ kind: 'plugIn', id: `plug-in-${a.bandId}`, noticeId: a.id, bandName: a.bandName, words: a.words, sortKey: '9999' });
+  }
 
   // Songs with open rehearsal notes for me.
   for (const g of input.practise ?? []) {

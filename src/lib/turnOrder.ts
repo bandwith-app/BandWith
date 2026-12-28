@@ -21,6 +21,6 @@ export const SOON_DAYS = 2;
 /** Order of the kinds: a band's request to a sub (the first yes gets the gig), then the answers others wait on, then to-dos and money, then the rest. A quote's row goes by what waits (quoteGig, quoteQuestion, …). */
 export const TURN_ORDER = [
   'sub', 'untold', 'quoteGig', 'confirmed', 'rsvp', 'hold', 'out', 'quoteQuestion', 'quoteFix', 'received', 'notArrived', 'payout', 'unconfirmed',
-  'vote', 'lock', 'proposal', 'todo', 'quoteBalance', 'owing', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quoteRemind', 'practise',
+  'vote', 'lock', 'proposal', 'todo', 'quoteBalance', 'owing', 'plugIn', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quoteRemind', 'practise',
 ] as const;
 export type TurnSlot = (typeof TURN_ORDER)[number];

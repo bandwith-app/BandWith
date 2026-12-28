@@ -78,13 +78,13 @@ describe('instrument presets and the input list', () => {
   it('adds the channels of new instruments in desk order and keeps hand edits', () => {
     const vox = { ...presetItem('vocals'), lead: true };
     const first = syncInputs(undefined, plot([vox]), []);
-    expect(first.map((c) => c.source)).toEqual(['Lead vox']);
+    expect(first.map((c) => c.source)).toEqual(['Lead vocal']);
     const edited = [{ ...first[0], mic: 'KMS 105', who: 'Leo' }];
     const drums = presetItem('drums');
     const bass = presetItem('bass');
     const next = syncInputs(plot([vox]), plot([vox, drums, bass]), edited);
-    expect(next.map((c) => c.source)).toEqual(['Kick', 'Snare', 'OH L', 'OH R', 'Bass', 'Lead vox']);
-    expect(next[5]).toMatchObject({ mic: 'KMS 105', who: 'Leo' });
+    expect(next.map((c) => c.source)).toEqual(['Kick', 'Snare', 'Hi-hat', 'Rack tom', 'Floor tom', 'OH L', 'OH R', 'Bass', 'Lead vocal']);
+    expect(next[8]).toMatchObject({ mic: 'KMS 105', who: 'Leo' });
     expect(next.find((c) => c.source === 'Bass')?.kind).toBe('di');
   });
 
@@ -94,7 +94,7 @@ describe('instrument presets and the input list', () => {
     const manual = { id: 'm1', source: 'Talkback', mic: 'SM58', kind: 'mic' as const, who: '' };
     const list = [...syncInputs(undefined, plot([gtr, keys]), []), manual];
     const next = syncInputs(plot([gtr, keys]), plot([gtr]), list);
-    expect(next.map((c) => c.source)).toEqual(['Guitar', 'Talkback']);
+    expect(next.map((c) => c.source)).toEqual(['Guitar amp', 'Talkback']);
   });
 
   it('a generic musician, a wedge or a speaker adds no channel; a DI box adds one', () => {

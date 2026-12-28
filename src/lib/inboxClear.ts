@@ -38,6 +38,8 @@ export const QUESTION_KINDS = [
   // A new date after a no.
   { key: 'kind', is: 'date_changed_declined' },
   { key: 'requires_rsvp', is: true },
+  // "How do you plug in?" (361): answered on the band rider's page.
+  { key: 'kind', is: 'plug_in' },
 ] as const;
 export const canAsk = (n: Pick<InboxRow, 'type' | 'data'>): boolean =>
   QUESTION_KINDS.some((k) => ('type' in k ? n.type === k.type : n.data?.[k.key] === k.is));
@@ -53,7 +55,7 @@ export const STILL_TO_DO = [
 const ANSWER_TYPES = new Set(['event_invite', 'rehearsal_poll', 'rehearsal_proposal']);
 
 /** Does it ask for an answer, given or not? */
-export const asksAnswer = (n: Pick<InboxRow, 'type' | 'data'>): boolean => ANSWER_TYPES.has(n.type) || n.data?.requires_rsvp === true;
+export const asksAnswer = (n: Pick<InboxRow, 'type' | 'data'>): boolean => ANSWER_TYPES.has(n.type) || n.data?.requires_rsvp === true || n.data?.kind === 'plug_in';
 
 export function needsYourAnswer(n: InboxRow): boolean {
   return !n.read && asksAnswer(n);

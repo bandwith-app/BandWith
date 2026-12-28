@@ -1560,7 +1560,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // Who is on stage: a booked sub in the place of who can't.
     () => resolvedMembers.flatMap((m) => {
       const sub = coverOf(m);
-      return sub ? [{ name: sub.name, instrument: sub.role || m.role }] : m.status !== 'declined' ? [{ name: m.name, instrument: m.role }] : [];
+      return sub ? [{ name: sub.name, instrument: sub.role || m.role }] : m.status !== 'declined' ? [{ id: m.userId || undefined, name: m.name, instrument: m.role }] : [];
     }),
     [resolvedMembers],
   );

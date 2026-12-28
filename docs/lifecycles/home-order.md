@@ -32,9 +32,10 @@ One list for everything that waits on the person. A row goes by its stage, then 
 17. `todo`: To-dos given to you, one row per event
 18. `quoteBalance`: The balance of a quote whose show was played
 19. `owing`: Clients who still owe
-20. `suggestions`: Songs and corrections members suggested
-21. `seriesEnds`: A repeating rehearsal about to end
-22. `lineup`: Musicians who haven't answered
-23. `residency_end`: A residency about to end
-24. `quoteRemind`: A client worth a reminder
-25. `practise`: Songs to practice
+20. `plugIn`: undefined
+21. `suggestions`: Songs and corrections members suggested
+22. `seriesEnds`: A repeating rehearsal about to end
+23. `lineup`: Musicians who haven't answered
+24. `residency_end`: A residency about to end
+25. `quoteRemind`: A client worth a reminder
+26. `practise`: Songs to practice

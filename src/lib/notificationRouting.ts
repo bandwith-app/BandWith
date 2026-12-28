@@ -35,7 +35,9 @@ type NotificationScreen =
   // New band files (b8 12-20 #292): the band's files page, for that band.
   | { screen: 'bandFiles' }
   // A note about the plan: it ends (164), or two admins pay for it (347).
-  | { screen: 'plan' };
+  | { screen: 'plan' }
+  // How a member plugs in, asked by an admin (349): the band's input list, their rows open.
+  | { screen: 'plugIn' };
 
 /**
  * Whether a target shows one band's own screen, so it needs that band to be one
@@ -43,7 +45,7 @@ type NotificationScreen =
  * (walk I5). A gig, a chat or a poll can also be opened from outside (a sub).
  */
 export const opensInItsBand = (d: { screen?: string; todos?: boolean }): boolean =>
-  ['quotes', 'finance', 'bandMembers', 'repertoire', 'songSuggestions', 'bandFiles'].includes(d.screen ?? '') || (d.screen === 'home' && !!d.todos);
+  ['quotes', 'finance', 'bandMembers', 'repertoire', 'songSuggestions', 'bandFiles', 'plugIn'].includes(d.screen ?? '') || (d.screen === 'home' && !!d.todos);
 
 const str = (v: unknown): string | undefined =>
   typeof v === 'string' && v.trim() ? v : typeof v === 'number' ? String(v) : undefined;
@@ -163,6 +165,7 @@ function notificationScreen(
   if (kind === 'live_pack_ready') return eventId ? { screen: 'event', eventId, livePack: true } : { screen: 'event' };
   // Taken off a gig's lineup: it's no longer theirs to open.
   if (kind === 'event_update' && d.kind === 'lineup_removed') return null;
+  if (kind === 'event_update' && d.kind === 'plug_in') return { screen: 'plugIn' };
   // UX audit B-17: "Your fee changed" opens its gig.
   if (kind === 'fee_changed') return eventId ? { screen: 'event', eventId, gig: true } : null;
   // "A task for you" (291): its gig or rehearsal, where it is ticked; on several of them (308), Home.
@@ -258,6 +261,8 @@ export function notificationTargetLabel(target: NotificationTarget): string {
       return t('Open band files');
     case 'plan':
       return t('See your plan');
+    case 'plugIn':
+      return t('Choose', { context: 'plug in' });
   }
 }
 

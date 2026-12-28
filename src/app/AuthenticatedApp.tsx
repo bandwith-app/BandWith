@@ -41,6 +41,7 @@ import { useBand } from "@/lib/BandContext";
 import { useScrollDirection } from "@/app/hooks/useScrollDirection";
 import { syncSystemBarsAppearance } from "@/lib/systemBars";
 import { haptic } from "@/lib/haptics";
+import { isPlugNotice } from "@/lib/plugNotice";
 import { asksAnswer, heldAt, isNew, lookedAs, needsYourAnswer, seenAs, type Seen } from "@/lib/inboxClear";
 import { adminNamesToTell, answerDoneToast, answerNoticeInput, forgetUntoldFor, resendUntold, sendAnswerNotice, untoldAnswers, type AnswerNoticeOutcome } from "@/lib/answerNotice";
 import { useSaveToast, type SaveToast } from "@/app/hooks/useSaveToast";
@@ -2699,6 +2700,11 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         setSettingsFront(null);
         setSettingsAsk((n) => n + 1);
         nav.openHub("settings", "plan", { again: true });
+      } else if (d.screen === "plugIn") {
+        // How they plug in (349): the band's input list over Riders & stage, their rows open.
+        closeLayersFor("view");
+        setShowRiders(true);
+        setPlugInAsked(Date.now());
       } else if (d.screen === "home") {
         openHome();
         // A date on hold (178): that hold's sheet, over Home (on the Duo
@@ -2926,6 +2932,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // 2.0: every to-do of the coming gigs, and every rider, each on its own page of the Band section.
   const [showTodos, setShowTodos] = useLayerFlag(nav, 'todos');
   const [showRiders, setShowRiders] = useLayerFlag(nav, 'riders');
+  /** When a notice asked how they plug in: Riders & stage opens on it. */
+  const [plugInAsked, setPlugInAsked] = useState(0);
   const [showPastEvents, setShowPastEvents] = useLayerFlag(nav, 'past');
   /** A residency's page (250), by series id. */
   const [openResidency, setOpenResidency] = useLayerValue<{ seriesId: string; bandId?: string }>(nav, 'residency', {
@@ -7417,7 +7425,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         {!isMenuOpen && (activeTab === "Home" || activeTab === "More") && aboveHome}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} pollsWaiting={pollsWaiting} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} pageOpen={hubOpen || isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId, turn) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId, turn, true); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} pollsWaiting={pollsWaiting} plugNotices={(inboxNotifications ?? []).filter((n) => !n.read && isPlugNotice(n))} onPlugIn={(id) => { const n = (inboxNotifications ?? []).find((x) => x.id === id); if (n) navigateToNotificationTarget(notificationTarget(n.type, n.data), notificationBandId(n), n.id); }} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} pageOpen={hubOpen || isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId, turn) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId, turn, true); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -7750,7 +7758,11 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           {showRiders && realBand && (
             <RidersView
               key="band-riders"
-              onBack={() => setShowRiders(false)}
+              onBack={() => {
+                setShowRiders(false);
+                setPlugInAsked(0);
+              }}
+              plugInAsked={plugInAsked}
               band={realBand}
               isAdmin={isAdminOfBand(realBand.id)}
               userId={user?.id}

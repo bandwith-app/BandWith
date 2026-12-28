@@ -119,6 +119,7 @@ type BandDetailKey = (typeof BAND_DETAIL_KEYS)[number];
 import { formatDistance, fromUnit, ratePerKm, ratePerUnit, toUnit, unitSingular, useDistanceUnit, type DistanceUnit } from '@/lib/units';
 import { BrandColorPicker } from './BrandColorPicker';
 import { BandRiderScreen } from '@/app/components/event/rider/BandRider';
+import { useOptionalAuth } from '@/lib/AuthContext';
 import { SelectPill } from '@/app/components/bw/SelectPill';
 
 const UNIT_LABELS: Record<CustomServiceUnit, string> = {
@@ -314,6 +315,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const t = useT();
   const laptop = useLaptopPose();
   const { isAdmin, selectedBand, refreshBands } = useBand();
+  const authUserId = useOptionalAuth()?.user?.id;
   const effectiveBandId = bandId !== 'default' ? bandId : (selectedBand?.id || 'default');
 
   const [settings, setSettings] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
@@ -350,7 +352,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     () =>
       (selectedBand?.members ?? [])
         .filter((m) => m.is_active !== false)
-        .map((m) => ({ name: m.stage_name || m.profile?.full_name || '', instrument: m.instrument || m.profile?.instrument || null }))
+        .map((m) => ({ id: m.user_id as string | undefined, name: m.stage_name || m.profile?.full_name || '', instrument: m.instrument || m.profile?.instrument || null }))
         .filter((m) => m.name),
     [selectedBand?.members],
   );
@@ -1047,6 +1049,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           bandName={selectedBand?.name || ''}
           lineup={bandLineup}
           units={stageUnits}
+          userId={authUserId}
           onClose={() => setBandRiderOpen(false)}
         />
         {/* A move made meanwhile (tab bar, notification) still asks about the prices beneath. */}

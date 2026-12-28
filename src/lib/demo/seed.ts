@@ -6,6 +6,7 @@ import { TEMPO_TEST_AUDIO, TEMPO_TEST_MAP } from './fixtures/tempoTestSong';
 import { lyricsHash } from '../lineTiming';
 import { withSigns } from '../songPage/bandMarks';
 import { transposeKey } from '../transpose';
+import { listOf, partsOf } from '../plugIn';
 export type Row = Record<string, any>;
 export type DemoDB = Record<string, Row[]>;
 
@@ -466,7 +467,7 @@ export const buildSeed = (): DemoDB => {
   const contracts: Row[] = [
     { id: id(1700), band_id: IDS.band, event_id: id(602), title: 'Wedding performance agreement', type: 'performance', status: 'signed', event_name: 'Hudson Valley Wedding', event_date: day(5), client_name: 'Emma Parker', client_email: 'emma.parker@example.com', content: `When and where: ${inFull(day(5))} · Glenwood Manor.\n\nFee & payment: the fee is $3,200. A deposit of $960 confirms the booking; the balance of $2,240 is due on the event date.\n\nPerformance: three 45-minute sets with 15-minute breaks.`, signed_at: ago(60 * 24 * 19), created_by: IDS.me, created_at: created, updated_at: created },
     // Rider linked to the wedding (093): v3, sent, seen by the venue.
-    { id: id(1702), band_id: IDS.band, event_id: id(602), title: 'Stage & tech rider — Wedding', type: 'rider', version: 3, status: 'viewed', event_name: 'Hudson Valley Wedding', event_date: day(5), client_name: 'Glenwood Manor', client_email: 'events@glenwoodmanor.example', content: 'Power: 2 × 20 A circuits within 30 ft of the stage.\nStage: 20 × 13 ft, flat and covered if outdoors.\nGreen room and dinner for 6.', sent_at: ago(60 * 24 * 12), viewed_at: ago(60 * 24 * 11), signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(1702), band_id: IDS.band, event_id: id(602), title: 'Stage & tech rider — Wedding', type: 'rider', version: 3, status: 'viewed', event_name: 'Hudson Valley Wedding', event_date: day(5), client_name: 'Glenwood Manor', client_email: 'events@glenwoodmanor.example', content: 'Power: 2 × 20 A circuits within 30 ft of the stage.\nStage: 24 × 16 ft, flat and covered if outdoors.\nGreen room and dinner for 6.', sent_at: ago(60 * 24 * 12), viewed_at: ago(60 * 24 * 11), signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
     { id: id(1701), band_id: IDS.band, event_id: null, title: 'Spring gala agreement', type: 'performance', status: 'sent', event_name: 'Spring gala', event_date: springGalaDay(), client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', content: `When and where: ${inFull(springGalaDay())} · Liberty Hall.\n\nFee & payment: the fee is $4,700. A deposit of 30% ($1,410) confirms the booking; the balance of $3,290 is due on the event date.\n\nPerformance: three 45-minute sets with 15-minute breaks.`, view_token: 'd'.repeat(64), sent_at: ago(60 * 24 * 3), signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
   ];
   // The venue answered the wedding's rider v3 on its page (210): "Looks good".
@@ -478,11 +479,33 @@ export const buildSeed = (): DemoDB => {
   // Where the app itself places this band (src/lib/stageLayout.ts).
   const P = (code: string, instrument: string, label: string, x: number, y: number, sings?: boolean) => ({ id: `p-${code}-${x}`, kind: 'player', code, instrument, label, x, y, ...(sings ? { sings: true } : {}), ...(code === 'VX' ? { lead: true } : {}) });
   const W = (x: number, y: number, of: string) => ({ id: `w-${x}-${y}`, kind: 'wedge', x, y, of });
-  // The plot item each demo channel belongs to (channel numbers on the drawing).
-  const DEMO_CH_ITEM: Record<number, string> = {
-    0: 'p-DR-0.5', 1: 'p-DR-0.5', 2: 'p-DR-0.5', 3: 'p-DR-0.5', 4: 'p-BS-0.82', 5: 'p-GT-0.18',
-    6: 'p-KY-0.18', 7: 'p-KY-0.18', 8: 'p-VX-0.5', 9: 'p-GT-0.18', 10: 'p-KY-0.18',
-  };
+  // How each one plugs in (349): Sam hasn't answered yet, the app guessed a mic on the amp.
+  const band_plug_ins: Row[] = [
+    { band_id: IDS.band, user_id: IDS.marta, instrument: 'drums', picks: ['small'], set_by: 'self', updated_at: created },
+    { band_id: IDS.band, user_id: IDS.lena, instrument: 'keys', picks: ['stereo'], set_by: 'self', updated_at: created },
+  ];
+  // The list it makes, with two backing vocals added by hand.
+  const CIRCLE: Record<string, string> = { drums: 'p-DR-0.5', bass: 'p-BS-0.82', guitar: 'p-GT-0.18', keys: 'p-KY-0.18', vocals: 'p-VX-0.5' };
+  const made = listOf(
+    partsOf(
+      band_members.map((m) => ({
+        id: String(m.user_id),
+        name: String(profiles.find((p) => p.id === m.user_id)?.full_name ?? ''),
+        instrument: String(m.instrument),
+        plugs: Object.fromEntries(band_plug_ins.filter((p) => p.user_id === m.user_id).map((p) => [p.instrument, { picks: p.picks, by: p.set_by }])),
+      })),
+    ),
+    ['tracks', 'spare'],
+    (p) => CIRCLE[p.key],
+  );
+  const idOf = (source: string) => made.inputs.find((c) => c.source === source)?.id ?? source;
+  const leadAt = made.inputs.findIndex((c) => c.source === 'Lead vocal') + 1;
+  const inputs = [
+    ...made.inputs.slice(0, leadAt),
+    { id: 'ch-9', source: 'Bvx Sam', mic: 'Vocal mic', kind: 'mic', who: 'Sam', itemId: 'p-GT-0.18' },
+    { id: 'ch-10', source: 'Bvx Lena', mic: 'Vocal mic', kind: 'mic', who: 'Lena', itemId: 'p-KY-0.18' },
+    ...made.inputs.slice(leadAt),
+  ];
   const event_stage: Row[] = [
     {
       event_id: id(602), band_id: IDS.band, mixer: 'XR18', venue_agreed: true, updated_by: IDS.me, created_at: created, updated_at: created,
@@ -497,17 +520,14 @@ export const buildSeed = (): DemoDB => {
           W(0.5, 0.94, 'p-VX-0.5'), W(0.2, 0.94, 'p-GT-0.2'), W(0.8, 0.94, 'p-KY-0.8'),
         ] },
       ],
-      inputs: [
-        ['Kick', 'Beta 52', 'Marta'], ['Snare', 'SM57', 'Marta'], ['OH L', 'C414', 'Marta'], ['OH R', 'C414', 'Marta'],
-        ['Bass', 'DI', 'Jonah'], ['Guitar', 'SM57', 'Sam'], ['Keys L', 'DI', 'Lena'], ['Keys R', 'DI', 'Lena'],
-        ['Lead vox', 'Beta 58', 'Leo'], ['Bvx 1', 'SM58', 'Sam'], ['Bvx 2', 'SM58', 'Lena'], ['Playback', 'DI', 'Lena'], ['Spare vox', 'SM58', 'Guest'],
-      ].map(([source, mic, who], i) => ({ id: `ch-${i}`, source, mic, kind: mic === 'DI' ? 'di' : 'mic', who, ...(DEMO_CH_ITEM[i] ? { itemId: DEMO_CH_ITEM[i] } : {}) })),
+      inputs,
       // Plan R2: what differs from the default stand / 48 V, plus notes for the engineer.
       input_details: {
-        'ch-0': { notes: 'Inside the kick, port side' },
-        'ch-5': { notes: 'Off-axis, cab on a stand' },
-        'ch-8': { notes: 'Own mic, wired' },
-        'ch-11': { notes: 'Stereo to mono is fine' },
+        ...made.details,
+        [idOf('Kick')]: { ...made.details[idOf('Kick')], notes: 'Inside the kick, port side' },
+        [idOf('Guitar amp')]: { ...made.details[idOf('Guitar amp')], notes: 'Off-axis, cab on a stand' },
+        [idOf('Lead vocal')]: { notes: 'Own mic, wired' },
+        [idOf('Tracks L')]: { notes: 'Stereo to mono is fine' },
       },
       // Plan R4: the drum riser, the power drops, an in-ear pack (own column, 206).
       plot_extras: {
@@ -528,11 +548,11 @@ export const buildSeed = (): DemoDB => {
         { id: 'mix-4', kind: 'iem', who: 'Leo', wants: 'Full mix, more vox, click', items: ['iem-vx'] },
       ],
       band_brings: ['PA 2× 12" + sub', 'Mixer XR18', 'Backline', 'Lights'],
-      venue_provides: ['Power 2× 20A', 'Stage 20 × 13 ft', 'Green room', 'Dinner × 6'],
+      venue_provides: ['Power 2× 20A', 'Stage 24 × 16 ft', 'Green room', 'Dinner × 6'],
     },
   ];
   // Plan R6: the band rider (208), the template new gigs start from. The
-  // wedding added a Trio layout and lights ("2 changes for this gig"); the
+  // wedding added a Trio layout and lights ("2 differences from the band rider"); the
   // afterparty still has the band rider as copied.
   const weddingStage = event_stage[0];
   const band_stage: Row[] = [
@@ -721,7 +741,7 @@ export const buildSeed = (): DemoDB => {
     profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members, event_hold_answers,
     rehearsal_setlist, rehearsal_tasks, song_proposals, proposal_votes: [], quotes, quote_musicians: [], quote_links, quote_activity,
     transactions, chats, chat_participants, messages, notifications, rehearsal_polls, rehearsal_poll_options,
-    rehearsal_poll_votes, rehearsal_poll_sub_answers, task_templates, contracts, rider_answers, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, event_gear_packed: [], onboarding_progress, member_invites: [],
+    rehearsal_poll_votes, rehearsal_poll_sub_answers, task_templates, contracts, rider_answers, event_stage, band_stage, band_stage_terms, band_plug_ins, band_plug_asks: [], inventory, gear_kits, gear_kit_items, event_gear_kits, event_gear_packed: [], onboarding_progress, member_invites: [],
     push_tokens: [], avatars: [], member_payout_prefs,
   };
 };

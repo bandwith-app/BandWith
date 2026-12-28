@@ -25,6 +25,7 @@ import { demoScoreFiles, demoScoreRpc } from './fixtures/demoScores';
 import { demoPageFiles, demoPagesRpc } from './demoPages';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
+import { demoPlugInsRpc } from './demoPlugIns';
 import { demoStageRpc, demoStageVersion } from './demoStage';
 import { demoHoldSaid, demoRemindRpc } from './demoRemind';
 import { demoModerationRpc, isDemoBlocked, demoWordsRefusal } from './demoModeration';
@@ -2061,6 +2062,11 @@ const rpcOnline = (fn: string, args: Row = {}) => {
   if (stage.handled) {
     const res = { data: stage.data ?? null, error: stage.error ?? null, count: null, status: stage.error ? 400 : 200, statusText: stage.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
+  }
+  // How each musician plugs in (349).
+  const plugged = demoPlugInsRpc(fn, args, { table, persist, uuid, uid: demoUid(), isAdmin: (b) => isDemoAdmin(String(b)) });
+  if (plugged) {
+    return chainable(Promise.resolve({ data: plugged.data ?? null, error: plugged.error ?? null, count: null, status: plugged.error ? 400 : 200, statusText: plugged.error ? 'Bad Request' : 'OK' }));
   }
   // The pages of a score on paper (336).
   const paged = demoPagesRpc(fn, args, table, (b) => isDemoAdmin(b), demoUid());
