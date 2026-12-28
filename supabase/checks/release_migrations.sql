@@ -682,6 +682,7 @@ marker(m, f, txt) AS (VALUES
   ('350', 'bw_trg_event_hold_said', 'said_free = v_free, said_busy = v_busy'),
   ('350', 'bw_lineup_waiting', 'SELECT u, coalesce(btrim(p.full_name), ''''), r.sent_at,'),
   ('350', 'bw_trg_events_skip_notice', 'CONTINUE WHEN cardinality(v_changes) = 0; -- 350'),
+  ('350', 'bw_quote_tell_date_confirmed', 'AND public.bw_hold_hears_confirmed(v_gig, u) -- 350'),
   -- 351: notices that reach, one way to write a day and a time (the changed lines: redefined_functions.sql)
   ('351', 'bw_notice_clock', 'WHERE m[1] IS NOT NULL OR m[2] IS NOT NULL),'),
   ('351', 'bw_confirmed_push_wanted', '-- now() is the transaction''s: what this same save wrote.'),
@@ -1803,7 +1804,7 @@ FROM (VALUES
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.band_invitations'), 'SELECT'), true),
           'two functions the invite''s link can call; the table of the invites still closed to the apps'),
   -- 350: Remind, and what each one said about a possible date.
-  ('350', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.events') AND tg.tgname = 'bw_event_00_hold_said' AND tg.tgenabled <> 'D')
+  ('350', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.events') AND tg.tgname = 'bw_event_00_a_hold_said' AND tg.tgenabled <> 'D')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgname = 'bw_notifications_0_said_free' AND tg.tgenabled <> 'D')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'event_date_holds' AND c = 'said_free')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'event_date_holds' AND c = 'said_busy')
@@ -1816,12 +1817,16 @@ FROM (VALUES
   ('351', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_notifications_confirmed_push')
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_confirmed_push_wanted(uuid, uuid, jsonb)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_notice_clock(text, text)'), 'EXECUTE'), true)
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_dispatch_push' AND strpos(src, 'bw_confirmed_push_wanted') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_dispatch_push' AND strpos(src, 'bw_confirmed_push_wanted') > 0
+                       AND strpos(src, 'CASE WHEN length(NEW.body) > 300 THEN') > 0) -- a long message rings too: not in the first 351
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_flag_payout' AND strpos(src, 'bw_i18n_short_date(v_date, l.lang)') > 0),
           'a deferred trigger on notifications, two functions no app can call, a line or two in eight live bodies that write notices'),
   -- 352 (walk, journey F): an accepted quote is changed with the client's yes; a quote with money recorded isn't deleted.
   ('352', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quote_links' AND c.column_name = 'change')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.quotes') AND tg.tgname = 'bw_quote_money_kept' AND tg.tgenabled <> 'D')
+          -- The gig's money read for who deletes: not in the first 352.
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_quote_money_kept' AND strpos(src, 'public.bw_quote_has_money(OLD.id)') > 0)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_has_money(uuid)'), 'EXECUTE'), true)
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_change_respond(text, text, text, integer, text)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_change_settle(uuid, text, integer)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_change_close(uuid, text, text, text, uuid)'), 'EXECUTE'), true)

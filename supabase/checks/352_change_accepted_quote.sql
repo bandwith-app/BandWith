@@ -21,6 +21,9 @@ SELECT 'what they are made of can''t be called by an app',
 UNION ALL
 SELECT 'a quote with money recorded isn''t deleted',
        EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = 'public.quotes'::regclass AND t.tgname = 'bw_quote_money_kept' AND t.tgenabled = 'O')
+       -- Who deletes doesn't read the gig's money: it is read for them.
+       AND (SELECT count(*) = 2 AND bool_and(p.prosecdef AND has_function_privilege('authenticated', p.oid, 'EXECUTE') AND NOT has_function_privilege('anon', p.oid, 'EXECUTE'))
+              FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_quote_has_money', 'bw_quote_has_money_text'))
 UNION ALL
 SELECT 'who may open the client''s page is as before: anyone with the link',
        has_function_privilege('anon', 'public.bw_quote_link_view(text)', 'EXECUTE') AND has_function_privilege('authenticated', 'public.bw_quote_link_view(text)', 'EXECUTE');
