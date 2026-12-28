@@ -205,7 +205,7 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "When you open Live you follow the leader. Nobody there yet? The middle says **Waiting for leader** and you move your own screen. Once they are in, the song on your screen changes when the leader moves, and while the band plays the highlight moves with the music. One switch covers both: the middle button, **Following**. When your device loses the signal it says **No signal**, and it follows again by itself when the signal is back.",
+        text: "When you open Live you follow the leader. Nobody there yet? The middle says **Waiting for the leader** and you move your own screen. Once they are in, the song on your screen changes when the leader moves, and while the band plays the highlight moves with the music. One switch covers both: the middle button, **Following**. When your device loses the signal it says **No signal**, and it follows again by itself when the signal is back.",
       },
       {
         type: "steps",
