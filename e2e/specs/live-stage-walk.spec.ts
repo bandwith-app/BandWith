@@ -32,18 +32,19 @@ test('Next by mistake while the song plays: Undo puts the whole band back, and t
   await expect(other.locator('[data-line^="1:"][data-follow-now]').first()).toBeAttached();
 });
 
-test('two sets: named in the list, and the last song of the first one says so', async ({ app }) => {
+test('three sets: named in the list, and the last song of the first one says so', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
   await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
   const name = app.t('Last of set {n}', { n: 1 });
   await expect(strip(app)).not.toHaveAttribute('aria-label', new RegExp(name));
-  for (let i = 0; i < 4; i++) await next(app);
+  // The demo's set 1 is four songs.
+  for (let i = 0; i < 3; i++) await next(app);
   await expect(strip(app)).toHaveAttribute('aria-label', new RegExp(name));
   await app.check('the last song of set 1');
   await openSetlistView(app);
   const list = app.page.getByRole('list', { name: app.t('Setlist') }).filter({ visible: true }).first();
-  await expect(list.locator('[data-set-head]')).toHaveText([app.t('Set {n}', { n: 1 }), app.t('Set {n}', { n: 2 })], { ignoreCase: true });
+  await expect(list.locator('[data-set-head]')).toHaveText([app.t('Set {n}', { n: 1 }), app.t('Set {n}', { n: 2 }), app.t('Set {n}', { n: 3 })], { ignoreCase: true });
   await app.check('the sets in the setlist');
 });
 
