@@ -18,6 +18,7 @@ import { clientQuotePdfUrl, isQuoteStoragePdf, type QuotePdfKeys } from './lib/q
 import type { ClientBalance, ClientQuoteSnapshot, QuoteLinkView } from './quote/types';
 import { QUOTE_STRINGS, fill, pickQuoteLang, type QuoteLang, type QuoteStrings } from './quote/strings';
 import { pageChanges, type PageChange } from './quote/changes';
+import { moneyCameIn, withMoneyNow } from './quote/moneyNow';
 import { rememberFocus, restoreFocus } from './quote/focus';
 import { formatClock } from './lib/clockFormat';
 import { dayIn } from './lib/dayName';
@@ -183,6 +184,9 @@ function readFields() {
   if (picked) draft.option = picked.value;
 }
 
+/** With everything the band recorded (F1): the page never asks for what already came in. */
+const moneyNow = (v: QuoteLinkView) => withMoneyNow(v, S.depositReceivedRow);
+
 /**
  * Show a view from the server. `keepStale` (the poll): a notice already on
  * screen stays. A different version of a quote not yet accepted is a new
@@ -206,6 +210,8 @@ function applyView(next: QuoteLinkView | null, keepStale = false) {
     S = QUOTE_STRINGS[lang];
     document.documentElement.lang = lang;
   }
+  // Last: its line is in the page's language.
+  view = moneyNow(next);
 }
 
 async function act(run: () => Promise<QuoteLinkView | null>, focus?: string) {
@@ -420,6 +426,8 @@ function cameIn(v: QuoteLinkView): { amount: number | null; cur: string } | unde
 /** Accept → deposit → balance, and where the client is now. */
 function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   if (v.called_off || v.unavailable || (v.expired && v.status !== 'accepted')) return null;
+  // Marked paid for less than they accepted: what is left isn't asked, so no step is "now".
+  if (v.gig_paid === 'part' && !v.balance) return null;
   const b = balanceOf(v);
   const accepted = v.status === 'accepted';
   const dep = q.deposit && q.deposit.amount > 0 ? q.deposit : null;
@@ -595,7 +603,9 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   }
   if (q.terms) card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.terms), h('p', { class: 'pre mute small' }, q.terms));
   // 176: the PDF through the link (checked by the server each time).
-  const storedPdf = b?.pdfUrl || v.pdf_url;
+  // F1: money came in after it was drawn, and the quote's own PDF still asks for it: the page itself is the paper.
+  const old = !b?.pdfUrl && moneyCameIn(v);
+  const storedPdf = old ? null : b?.pdfUrl || v.pdf_url;
   const pdf =
     clientQuotePdfUrl(storedPdf, SUPABASE_URL, b?.pdfUrl ? pdfKeys.balance : pdfKeys.doc, b?.pdfUrl ? 'balance' : 'doc', lang) ??
     // No gate yet (176 not applied): the stored PDF link, as before.
@@ -622,7 +632,7 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
         h(
           'div',
           { class: 'stack' },
-          h('p', { class: 'mute small' }, S.pdfPending),
+          old ? null : h('p', { class: 'mute small' }, S.pdfPending),
           h('button', { class: 'btn light no-print', type: 'button', onclick: () => window.print() }, ico('download'), S.savePdf),
         ),
   );
@@ -838,6 +848,8 @@ function depositCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
       h('p', {}, got ? fill(S.depositPaidBody, { ...vars(v), amount: got }) : fill(S.depositPaidBodyNoAmount, vars(v))),
     );
   }
+  // The band marked the gig paid (F1): nothing is asked.
+  if (v.gig_paid) return null;
   const pay = q.pay;
   // No way to pay on the page (a cancelled date, or a summary from before 168): nothing.
   if (!pay) return null;
@@ -1348,6 +1360,7 @@ const viewKey = (a: QuoteLinkView) =>
     a.deposit_paid,
     a.deposit_paid_amount,
     a.deposit_paid_currency,
+    a.gig_paid,
   ]);
 
 /** 12-20 #143: how often an open page asks (and at once when it comes back to the screen). */
@@ -1358,7 +1371,7 @@ async function refreshView() {
   try {
     const next = await api.view();
     if (busy || !view) return;
-    if (next && viewKey(next) !== viewKey(view)) {
+    if (next && viewKey(moneyNow(next)) !== viewKey(view)) {
       readFields();
       // Round 4: the field the client is typing in stays focused, caret and all.
       const mark = rememberFocus();

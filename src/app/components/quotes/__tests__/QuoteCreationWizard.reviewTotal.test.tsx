@@ -64,4 +64,14 @@ describe('quote: the total is always in sight', () => {
     expect(total).toMatch(/^[$€][\d,.]+$/);
     await waitFor(() => expect(screen.getByLabelText(`Total estimate ${total.replace(/\.00$/, '')}`)).toBeTruthy());
   }, 20_000);
+
+  it('F2: with cents, the rows and the total are read with cents, and add up', async () => {
+    render(<QuoteCreationWizard initialData={{ ...quote, baseFee: 2450.55, discountType: 'percentage', discountValue: 10, vatExempt: true } as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
+    fireEvent.click(within(await screen.findByTestId('quote-price', undefined, { timeout: 10_000 })).getAllByRole('button')[0]);
+    const amounts = [...(await screen.findByTestId('quote-breakdown')).textContent!.matchAll(/(−?)[$€]([\d,]+(?:\.\d+)?)/g)].map((m) => ({ said: m[2], n: Number(m[2].replace(/,/g, '')) * (m[1] ? -1 : 1) }));
+    expect(amounts.every((x) => /\.\d\d$/.test(x.said))).toBe(true);
+    const total = amounts.pop()!.n;
+    expect(total).toBeGreaterThan(0);
+    expect(Math.round(amounts.reduce((s, x) => s + x.n, 0) * 100)).toBe(Math.round(total * 100));
+  }, 20_000);
 });

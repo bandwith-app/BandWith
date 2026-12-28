@@ -241,11 +241,20 @@ const resolveRelation = (srcTable: string, row: Row, f: SelectField): Row | Row[
   return null;
 };
 
+/** A column, or a key of a JSON one (`change->>status`). */
+const columnOf = (row: Row, name: string): unknown => {
+  const [col, key] = name.split('->>');
+  const v = row[col];
+  if (key === undefined) return v;
+  const at = v?.[key];
+  return at == null || typeof at === 'string' ? at : typeof at === 'object' ? JSON.stringify(at) : String(at);
+};
+
 const project = (srcTable: string, row: Row, fields: SelectField[]): Row | null => {
   const out: Row = {};
   for (const f of fields) {
     if (f.kind === 'star') Object.assign(out, clone(row));
-    else if (f.kind === 'col') out[f.alias ?? f.name] = clone(row[f.name] ?? null);
+    else if (f.kind === 'col') out[f.alias ?? f.name] = clone(columnOf(row, f.name) ?? null);
   }
   for (const f of fields) {
     if (f.kind !== 'rel') continue;

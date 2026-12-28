@@ -113,15 +113,15 @@ describe('Analytics: money overview (plan F6)', () => {
   it('an admin sees the six numbers of the module, cents only when there are some, instead of Total revenue', async () => {
     open(true);
     // One row on a phone: what is booked and collected, the six numbers a tap away.
-    expect((await screen.findByTestId('money-overview')).textContent).toContain('$7,300.50 booked · $3,160 collected');
+    expect((await screen.findByTestId('money-overview')).textContent).toContain('$7,300.50 booked · $3,160.00 collected');
     await unfold('money-overview');
     // Review M6: two years back too, for the clients who still owe for an older gig.
     expect(mocks.rows).toHaveBeenCalledWith('band-1', '2024-01-01', '2026-12-31', { typedIncome: true });
     // Golden: 1500 + 2200 + 3600.50; fest and the two deposits; the rest; the fees; van + room; what is left.
     expect(expected.totals).toMatchObject({ booked: 7300.5, collected: 3160, toCollect: 4140.5, musicians: 850.25, expenses: 500.33, net: 5949.92 });
     for (const id of ['booked', 'collected', 'toCollect', 'musicians', 'expenses', 'net'] as const) {
-      expect(tile(id).textContent).toContain(usd(expected.totals[id]));
-      expect(tile(id).textContent).not.toContain('.00');
+      // F2 (Dec 28): one of them has cents, so all have them.
+      expect(tile(id).textContent).toContain(expected.totals[id].toLocaleString('en-US', { minimumFractionDigits: 2 }));
     }
     expect(tile('booked').textContent).toContain('$7,300.50');
     expect(tile('net').textContent).toContain('$5,949.92');

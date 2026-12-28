@@ -188,14 +188,14 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                         </span>
                         {fees ? (
                           <span className="bw-label-md text-right tabular-nums [overflow-wrap:anywhere]">{musicianAmount(fees)}</span>
-                        ) : s.earned > 0 && <span className="bw-label-md shrink-0 tabular-nums">{money(s.earned)}</span>}
+                        ) : s.earned > 0 && <span className="bw-label-md shrink-0 tabular-nums">{money(s.earned, 'auto')}</span>}
                       </div>
                       {fees && <MusicianMoneyLines m={fees} year={year} />}
                       <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{facts.join(' · ')}</p>
                       {((!fees && (owed > 0 || sent > 0)) || !s.is_active) && (
                         <div className="flex flex-wrap items-center gap-2">
-                          {!fees && sent > 0 && <Tag>{t('{amount} not received yet', { amount: money(sent) })}</Tag>}
-                          {!fees && owed > 0 && <Tag>{t('{amount} owed', { amount: money(owed), ...(s.user_id !== currentUserId && { context: 'toPay' }) })}</Tag>}
+                          {!fees && sent > 0 && <Tag>{t('{amount} not received yet', { amount: money(sent, 'auto') })}</Tag>}
+                          {!fees && owed > 0 && <Tag>{t('{amount} owed', { amount: money(owed, 'auto'), ...(s.user_id !== currentUserId && { context: 'toPay' }) })}</Tag>}
                           {!s.is_active && <Tag>{t('Former member')}</Tag>}
                         </div>
                       )}
@@ -229,7 +229,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
           userId={currentUserId}
           name={me.name}
           today={toLocalDateString(new Date())}
-          formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
+          formatMoney={(n, cents) => moneyWithCents(n, getActiveSymbol(), intlLocale(), cents)}
         />
       )}
     </MoneyCard>

@@ -25,7 +25,7 @@ export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState(false);
   const reload = useCallback(() => setTick((n) => n + 1), []);
-  const format = (n: number) => moneyWithCents(n, getActiveSymbol(), intlLocale());
+  const format = (n: number, cents?: boolean) => moneyWithCents(n, getActiveSymbol(), intlLocale(), cents);
 
   useEffect(() => {
     let live = true;

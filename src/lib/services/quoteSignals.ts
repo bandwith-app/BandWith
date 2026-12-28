@@ -33,6 +33,14 @@ const GIG_COLUMNS = 'id, quote_id, status, event_date, date, start_time, time, e
 
 const KINDS = ['sent', 'resent', 'reminded', 'updated', 'client_message', 'band_reply', 'link_rotated'];
 
+const LINK_COLUMNS = 'id, quote_id, status, first_viewed_at, revoked_at, balance_sent_at, balance_paid_at, deposit_received_amount';
+/** The clients' pages; a database before 352 has no change to say. */
+async function readLinks(bandId: string) {
+  const read = (columns: string) => supabase.from('quote_links').select(columns).eq('band_id', bandId);
+  const all = await read(`${LINK_COLUMNS}, change_status:change->>status`);
+  return all.error && /change/.test(all.error.message || '') ? read(LINK_COLUMNS) : all;
+}
+
 const byQuoteId = (rows: readonly ActivityRow[]) => {
   const lines = new Map<string, ActivityRow[]>();
   for (const a of rows) lines.set(a.quote_id, [...(lines.get(a.quote_id) ?? []), a]);
@@ -61,7 +69,7 @@ export async function getQuoteSignals(bandId: string, quotes: readonly QuoteRef[
   const linked = [...new Set(live.map((q) => q.convertedToEventId).filter((id): id is string => !!id))];
   try {
     const [links, activity, gigs, own, versions] = await Promise.all([
-      supabase.from('quote_links').select('id, quote_id, status, first_viewed_at, revoked_at, balance_sent_at, balance_paid_at, deposit_received_amount').eq('band_id', bandId),
+      readLinks(bandId),
       readInChunks<ActivityRow>(ids, (chunk) =>
         supabase.from('quote_activity').select('quote_id, kind, body, created_at').in('quote_id', chunk).in('kind', KINDS).order('created_at', { ascending: true }) as unknown as PromiseLike<{ data: ActivityRow[] | null; error: unknown }>, 60),
       supabase.from('events').select(GIG_COLUMNS).eq('band_id', bandId).not('quote_id', 'is', null),

@@ -7,7 +7,7 @@ import type { QuoteDifference } from '@/lib/services/quoteVersion';
 import { t, dateName, intlLocale, LANGUAGES } from '@/lib/i18n';
 import { dayIn } from '@/lib/dayName';
 import { clockRange } from '@/lib/clock';
-import { parseLocalDate } from '@/lib/dates';
+import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { nextNight, type NightRow } from '@/lib/nextNight';
 import { occursOn } from '@/lib/recurrenceSkips';
 import { currencySymbol } from '@/lib/currency';
@@ -164,20 +164,19 @@ const cancellationClause = (q: Pick<Quote, 'cancellationPolicy' | 'cancellationT
  * #165: "Prepare contract" on an accepted quote. Its fee, deposit, date,
  * times and place, and its cancellation policy, in the app's language and
  * the quote's currency, so the contract never says something else than the
- * quote the client accepted.
+ * quote the client accepted. `received`: what already came in of the deposit; it changes no term, and is a line of
+ * its own, true on the day the text is written.
  */
-export const quoteContractTerms = (q: Partial<Quote>, recordedDeposit?: number | null): QuoteTerms => {
+export const quoteContractTerms = (q: Partial<Quote>, received?: number | null): QuoteTerms => {
   const sym = currencySymbol(q.currency || 'USD');
   const money = (n: number) => formatQuoteMoney(n, sym, intlLocale());
   const hasMath = (q.subtotal || 0) > 0 || (q.lineItems?.length || 0) > 0;
   const total = hasMath ? totalsForQuote(q).total : q.total || 0;
-  // Review L4: the deposit already recorded on the gig (#306), else the
-  // quote's stored one; worked out from its percentage only when neither is there.
+  // The deposit as agreed: the quote's stored one, else worked out from its percentage.
   const asked = quoteDepositPercent(q);
   const stored = q.depositRequired !== false && asked > 0 && q.depositAmount != null && Number(q.depositAmount) > 0 ? Number(q.depositAmount) : null;
-  const recorded = recordedDeposit != null && recordedDeposit > 0 ? recordedDeposit : null;
-  const depositAmount = recorded ?? stored ?? calculateDepositAmount(total, asked);
-  const dp = recorded != null || stored != null
+  const depositAmount = stored ?? calculateDepositAmount(total, asked);
+  const dp = stored != null
     ? (total > 0 ? Math.round((depositAmount / total) * 1000) / 10 : asked)
     : asked;
   const fee = money(total);
@@ -208,6 +207,7 @@ export const quoteContractTerms = (q: Partial<Quote>, recordedDeposit?: number |
   const lines = [
     whenWhere ? t('When and where: {details}.', { details: whenWhere }) : '',
     payment,
+    received && received > 0 ? t('Received as of {date}: {amount}.', { date: fullDate(todayLocal()), amount: money(received) }) : '',
     cancel.clause,
     ...CLAUSES_BESIDE_QUOTE.map((line) => t(line)),
   ].filter(Boolean);

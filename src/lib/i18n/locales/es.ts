@@ -9467,10 +9467,10 @@ const dict: Dictionary = {
   "The quote says what the client accepted.": "El presupuesto dice lo que aceptó el cliente.",
   "The quote was not changed. Try again.": "El presupuesto no cambió. Inténtalo de nuevo.",
   "Couldn’t read what the client accepted. Try again.": "No se pudo leer lo que aceptó el cliente. Inténtalo de nuevo.",
-  "Something changed after you accepted the quote.": "Algo cambió después de que aceptara el presupuesto.",
+  "Something changed after you accepted the quote.": "Algo cambió después de que aceptaras el presupuesto.",
   "It would be: {quote}.": "Sería: {quote}.",
-  "You accepted: {client}. It would be: {quote}.": "Aceptó: {client}. Sería: {quote}.",
-  "Is that OK for you?": "¿Le parece bien?",
+  "You accepted: {client}. It would be: {quote}.": "Aceptaste: {client}. Sería: {quote}.",
+  "Is that OK for you?": "¿Te parece bien?",
   "They accepted an earlier version. Not the same now: {parts}.": "Aceptó una versión anterior. Ahora es distinto: {parts}.",
   "The terms changed.": "Cambiaron las condiciones.",
   "The notes changed.": "Cambiaron las notas.",
@@ -9970,6 +9970,11 @@ const dict: Dictionary = {
   "Only the name was wrong": "Solo el nombre estaba mal",
   "The chords are still in {from}. Move them to {to}?": "Los acordes siguen en {from}. ¿Pasarlos a {to}?",
   "Edit {title}": "Editar {title}",
+  "How to pay the balance": "Cómo pagar el saldo",
+  "Change asked, no answer yet": "Cambio pedido, aún sin respuesta",
+  "Client payment": "Pago del cliente",
+  "Musicians’ pay": "Pago de los músicos",
+  "Received as of {date}: {amount}.": "Recibido a fecha de {date}: {amount}.",
 };
 
 export default dict;

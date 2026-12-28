@@ -234,6 +234,33 @@ for (const how of ['client', 'phone', 'back']) {
   await ask(x, { event_time_start: '21:00:00' }, page({ date: d9, start: '21:00' }), { said: true });
   same((await q(`SELECT body FROM notifications WHERE user_id = $1 AND type = 'event_invite'`, [MEMBER])).map((n) => n.body.split(' “')[0]), ['Anna Reed moved'], 'recorded by Anna: Anna moved it');
 }
+// ── F4: the copy that takes its place has its name, everywhere the client reads it ──
+{
+  const [first, copy] = [await accepted({ day: d1, title: 'Whitfield Anniversary' }), await accepted({ day: d1, paid: false, title: 'Whitfield Anniversary (copy)' })];
+  await quiet(`UPDATE quote_links SET snapshot = snapshot || '{"title":"Whitfield Anniversary (copy)"}', accepted_snapshot = accepted_snapshot || '{"title":"Whitfield Anniversary (copy)"}', pdf_url = 'https://x.example/copy.pdf', pdf_version = 1, accepted_pdf_url = 'https://x.example/copy.pdf' WHERE quote_id = '${copy.Q}';
+    INSERT INTO contracts (band_id, type, title, event_name, event_id, status, created_by) VALUES ('${BAND}', 'contract', 'Performance agreement · Whitfield Anniversary (copy)', 'Whitfield Anniversary (copy)', '${copy.G}', 'draft', '${ANNA}')`);
+  const replace = async (a, b) => (await as('authenticated', ANNA, `SELECT bw_quote_replace($1, $2) AS v`, [a.Q, b.Q]))[0].v;
+  const names = async (Q, G) => [(await one('SELECT event_name AS n FROM quotes WHERE id = $1', [Q])).n, (await one('SELECT title AS n FROM events WHERE id = $1', [G])).n];
+  same((await replace(copy, first)).done, true, 'replaced');
+  const v = await view(copy.token);
+  same([...(await names(copy.Q, first.G)), v.quote.title, v.pdf_url, v.quote.total], ['Whitfield Anniversary', 'Whitfield Anniversary', 'Whitfield Anniversary', null, 3500], 'the quote, the gig and the client’s page: the first one’s title, no PDF that says (copy)');
+  same(await one(`SELECT title, event_name FROM contracts WHERE event_id = $1`, [first.G]), { title: 'Performance agreement · Whitfield Anniversary', event_name: 'Whitfield Anniversary' }, 'the contract not signed yet too');
+  const [f2, c2] = [await accepted({ day: d1, title: 'Nozze' }), await accepted({ day: d1, paid: false, title: 'Nozze, seconda versione' })];
+  await replace(c2, f2);
+  same(await names(c2.Q, f2.G), ['Nozze, seconda versione', 'Nozze, seconda versione'], 'a title the band wrote stays');
+  same((await q(`SELECT bw_352_title(t) AS v FROM unnest(ARRAY['A (copia)', 'A (Kopie) (copie)', 'A (cópia)', 'A (live)', NULL]) WITH ORDINALITY u(t, n) ORDER BY n`)).map((r) => r.v), ['A', 'A', 'A', 'A (live)', null], 'in the six languages');
+}
+// ── F1: marked paid with no balance asked: the page asks for nothing ──
+{
+  const x = await accepted({ paid: false });
+  same((await view(x.token)).gig_paid ?? null, null, 'nothing in: not said');
+  await quiet(`UPDATE events SET payment_status = 'paid' WHERE id = '${x.G}'`);
+  same([(await view(x.token)).gig_paid, (await view(x.token)).balance ?? null], ['full', null], 'paid at the price: all of it');
+  await quiet(`UPDATE events SET kept_amount = 2000 WHERE id = '${x.G}'`);
+  same((await view(x.token)).gig_paid, 'part', 'the band said $2,000: not all of it');
+  await quiet(`UPDATE events SET status = 'cancelled' WHERE id = '${x.G}'`);
+  same((await view(x.token)).gig_paid ?? null, null, 'called off: not said');
+}
 // ── 6. the copy takes the first one's place ────────────────────────────────
 {
   const first = await accepted({ day: d1 });
