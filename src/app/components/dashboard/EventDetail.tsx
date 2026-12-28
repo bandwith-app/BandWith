@@ -233,7 +233,7 @@ import { WhyYouAreHere } from '@/app/components/notifications/WhyYouAreHere';
 import { spot, spotScope, type SpotLoaded } from '@/lib/spotlight';
 import { EDIT_CARDS, type EditCard, type EditKind } from '@/lib/eventOverviewEdit';
 import { editedAs } from '@/lib/services/cancelledMeanwhile';
-import { subscribeEventEdit, takeEventEdit } from '@/lib/pendingEventEdit';
+import { requestEventEdit, subscribeEventEdit, takeEventEdit } from '@/lib/pendingEventEdit';
 import { useDateHoldAnswersRead } from '@/app/hooks/useDateHolds';
 import { dateLineup, type DateLineupRow } from '@/lib/dateLineup';
 import { RemindWaiting } from '@/app/components/event/RemindWaiting';
@@ -960,9 +960,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   useLayoutEffect(() => {
     if (online && todosUnread.current) void reloadTasks();
   }, [online, reloadTasks]);
+  // A night that left its series for a day of its own (F8): the series' to-dos are on every date, this
+  // one too. Read and ticked where they are, on the series: nothing is copied, so nothing is doubled.
+  const seriesOfNight = !isPersonalGig && !event.is_recurring && event.parentEventId
+    ? (everyNight ?? allEvents)?.find((e) => e.eventId === event.parentEventId && e.is_recurring)
+    : undefined;
+  const shared = useGigTodos(seriesOfNight?.eventId ?? null, { date: event.date, title: event.title });
+  const shownTasks = shared.tasks.length ? [...shared.tasks, ...eventTasks] : eventTasks;
+  const todosLoaded = todos.loaded && (!seriesOfNight || shared.loaded);
   /** "Add a to-do" asked for from elsewhere on the page: its field, in view. */
   const [askTodo, setAskTodo] = useState(0);
-  const tasksDone = eventTasks.filter((task) => task.is_completed).length;
+  const tasksDone = shownTasks.filter((task) => task.is_completed).length;
 
   // Admins edit a band gig or a rehearsal right here, one card at a time
   // (same fields, saves and notifications as the Edit page it replaces).
@@ -1048,7 +1056,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   };
   // "Missing info" on the calendar card (Dec 20 feedback 91): the field's
   // editor opens with the event, once what it edits has loaded.
-  const [askedEdit, setAskedEdit] = useState<EditCard | null>(() => takeEventEdit(event.eventId));
+  const [askedEdit, setAskedEdit] = useState<EditCard | 'delete' | null>(() => takeEventEdit(event.eventId));
   useEffect(() => {
     const take = () => {
       const card = takeEventEdit(event.eventId);
@@ -1059,6 +1067,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }, [event.eventId]);
   useEffect(() => {
     if (!askedEdit) return;
+    if (askedEdit === 'delete') {
+      if (!canManage || !onDelete) return;
+      setAskedEdit(null);
+      return void askDelete();
+    }
     if (editKind && !EDIT_CARDS[editKind].includes(askedEdit)) {
       setAskedEdit(null);
       return;
@@ -1879,6 +1892,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Rehearsal notes (plan A2, 132): Mark in Live mode, write later; the
   // rehearsal's page lists them. Flag `rehearsal_notes` (flags.ts).
   const notesOn = useBandFlag(event.band_id, 'rehearsal_notes');
+  const nightTook = occurrenceDate((everyNight ?? allEvents)?.find((e) => e.eventId === event.eventId)?.movedFrom || event.movedFrom || '');
   const rehearsalNotes = useRehearsalNotes({
     enabled: notesOn && isRehearsal && !isPersonalGig && !!event.band_id,
     bandId: event.band_id ?? undefined,
@@ -1886,6 +1900,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     date: occurrenceDate(event.date),
     userId: currentUserId,
     isAdmin,
+    // A night on its own: all its notes are of this one rehearsal, also those written while it was on
+    // another day, and so are the series' notes of the date it took the place of (F8).
+    ...(isRehearsal && !event.is_recurring && event.parentEventId
+      ? { wholeEvent: true, also: nightTook ? { eventId: event.parentEventId, date: nightTook } : undefined }
+      : {}),
   });
   const noteSongs = useMemo(() => setlistSongs.map((s) => ({ songId: s.songId, title: s.title, lyrics: s.lyrics })), [setlistSongs]);
   const noteMembers = useMemo(
@@ -3001,7 +3020,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     venue: canEditOverview ? () => openEdit('venue') : undefined,
   };
   const owedMembers = activeMembers.filter((m) => isOwedPayout(m));
-  const myTodos = !isAdmin && currentUserId ? eventTasks.filter((x) => !x.is_completed && x.assignee_ids?.includes(currentUserId)) : [];
+  const myTodos = !isAdmin && currentUserId ? shownTasks.filter((x) => !x.is_completed && x.assignee_ids?.includes(currentUserId)) : [];
   // A cancelled gig (#75) has nothing next to do: its card offers Put the gig back.
   const noSongsYet = numSongs === 0 && !setlistLoading && !setlistError;
   // A setlist changed and not saved: its own bar has the page's one thing to do, Save (Live is in the head meanwhile).
@@ -3310,7 +3329,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const inLine = lineupInLine && resolvedMembers.length > 0 && !(membersLoading && !dbMembers);
   // Everyone is in: the tile says it, and there is no name to show. A sub is one: who plays for whom.
   const allGoing = resolvedMembers.every((m) => m.status === 'confirmed') && !membersStale && !lineupSavedAt && !membersError;
-  const showTodos = !isPersonalGig && !!event.eventId && !!event.band_id && (eventTasks.length > 0 || canEditOverview || !!eventTasksError);
+  const showTodos = !isPersonalGig && !!event.eventId && !!event.band_id && (shownTasks.length > 0 || canEditOverview || !!eventTasksError);
   const sections = {
     personal: (
       <>
@@ -3409,15 +3428,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 testId="tile-todos"
                 label={t('To-dos', { context: 'tile' })}
                 value={
-                  eventTasksError && eventTasks.length === 0
+                  eventTasksError && shownTasks.length === 0
                     ? t('Not loaded')
-                    : !todos.loaded
+                    : !todosLoaded
                       ? null
-                      : eventTasks.length === 0
+                      : shownTasks.length === 0
                         ? t('None yet')
-                        : tasksDone === eventTasks.length
+                        : tasksDone === shownTasks.length
                           ? t('All done')
-                          : t('{count} open', { count: eventTasks.length - tasksDone })
+                          : t('{count} open', { count: shownTasks.length - tasksDone })
                 }
                 below
                 onOpen={() => goBelow('todos')}
@@ -4043,9 +4062,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <section ref={(el) => { belowRefs.current.todos = el; }} {...spot('todo')} data-spot-around className="flex flex-col gap-6">
             <div className="flex flex-col gap-1">
               <SectionTitle title={t('TO-DOS')} />
-              {eventTasks.length > 0 && todos.loaded && (
+              {shownTasks.length > 0 && todosLoaded && (
                 <span className="bw-label-sm text-muted-foreground">
-                  {t('{done} of {total} done', { done: tasksDone, total: eventTasks.length })}
+                  {t('{done} of {total} done', { done: tasksDone, total: shownTasks.length })}
                 </span>
               )}
             </div>
@@ -4059,6 +4078,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => void reloadTasks()}>
                   {t('Try again')}
                 </PillButton>
+              </div>
+            )}
+            {seriesOfNight?.eventId && shared.tasks.length > 0 && (
+              <div className="flex flex-col gap-3">
+                <p className="bw-label-sm text-muted-foreground">{t('Shared by every date of this rehearsal')}</p>
+                <GigTodos
+                  key={seriesOfNight.eventId}
+                  todos={shared}
+                  people={taskPeople}
+                  event={{ eventId: seriesOfNight.eventId, bandId: event.band_id, date: event.date, title: event.title }}
+                  meId={currentUserId}
+                  canEdit={false}
+                  repeats
+                  activeColor={isRehearsal ? 'var(--accent-rehearsal)' : 'var(--fg)'}
+                />
               </div>
             )}
             <GigTodos
@@ -4136,6 +4170,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             }}
             onCancelDate={onCancelSeriesDate ? (day) => void askCancel(day) : undefined}
             onEditSeries={() => openEdit('event', 'series')}
+            onMoveNight={onOpenEvent ? (id) => { requestEventEdit(id, 'event'); onOpenEvent(id); } : undefined}
+            onCancelNight={onOpenEvent ? (id) => { requestEventEdit(id, 'delete'); onOpenEvent(id); } : undefined}
           />
         )}
       </>
@@ -5564,7 +5600,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         ) : (
           <ConfirmSheet
             open={ask === 'delete'}
-            title={t('Delete {name}?', { name: event.title })}
+            title={
+              // A night of a series with a day of its own: the question says which day is called off (F10).
+              isRehearsal && event.parentEventId && occurrenceDate(event.date)
+                ? t('Delete the rehearsal on {date}?', { date: longDate(occurrenceDate(event.date)!) })
+                : t('Delete {name}?', { name: event.title })
+            }
             body={
               // R2-1: a list that can't be read is said, and never blocks the delete.
               deleteCheck === 'failed' ? (

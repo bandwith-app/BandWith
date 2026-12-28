@@ -46,6 +46,10 @@ interface Options {
   date: string | null;
   userId?: string;
   isAdmin: boolean;
+  /** A night on its own: every note of the event is of it, whatever day it had when written. */
+  wholeEvent?: boolean;
+  /** Another event's date that is this rehearsal too: the series' date a moved night took the place of. */
+  also?: { eventId: string; date: string };
 }
 
 export interface MarkInput {
@@ -101,7 +105,9 @@ export interface RehearsalNotesControls {
  * rehearsal_notes while the rehearsal is open), and written through the
  * offline outbox so a mark in a basement is never lost.
  */
-export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAdmin }: Options): RehearsalNotesControls {
+export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAdmin, wholeEvent, also }: Options): RehearsalNotesControls {
+  const alsoId = also?.eventId;
+  const alsoDate = also?.date;
   const on = enabled && !!bandId && !!eventId && !!userId && !!date;
   const [saved, setSaved] = useState<RehearsalNote[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -114,7 +120,11 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
 
   const reload = useCallback(async () => {
     if (!on) return;
-    const rows = await fetchOccurrenceNotes(eventId!, date!);
+    const [own, other] = await Promise.all([
+      fetchOccurrenceNotes(eventId!, wholeEvent ? null : date!),
+      alsoId && alsoDate ? fetchOccurrenceNotes(alsoId, alsoDate) : [],
+    ]);
+    const rows = own && other ? [...other, ...own] : null;
     if (rows) {
       hadList.current = true;
       setSaved(rows);
@@ -128,7 +138,7 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
       setLoadFailed(!kept);
     }
     setLoaded(true);
-  }, [on, eventId, date, userId]);
+  }, [on, eventId, date, userId, wholeEvent, alsoId, alsoDate]);
 
   const flush = useCallback(async () => {
     if (!on || readOutbox(userId).length === 0) return;
@@ -194,9 +204,9 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
   // A note deleted with Undo still open (case 62) is off the list already.
   const hiddenV = useHiddenNotesVersion();
   const notes = useMemo(
-    () => (on ? withoutHidden(applyOps(saved, ops, userId).filter((n) => n.eventId === eventId && n.date === date)) : []),
+    () => (on ? withoutHidden(applyOps(saved, ops, userId).filter((n) => (n.eventId === eventId && (wholeEvent || n.date === date)) || (n.eventId === alsoId && n.date === alsoDate))) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hiddenV: the hidden notes changed
-    [on, saved, ops, userId, eventId, date, hiddenV],
+    [on, saved, ops, userId, eventId, date, hiddenV, wholeEvent, alsoId, alsoDate],
   );
   const rejected = useMemo(
     () => (on ? refused.filter((n) => n.eventId === eventId && n.date === date) : []),

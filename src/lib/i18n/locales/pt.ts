@@ -4769,6 +4769,8 @@ const dict: Dictionary = {
   "Could not add the song.": "Não foi possível adicionar a música.",
   "Could not save the song.": "Não foi possível salvar a música.",
   "Delete {name}?": "Excluir {name}?",
+  "Delete the rehearsal on {date}?": "Excluir o ensaio de {date}?",
+  "Shared by every date of this rehearsal": "Valem para todas as datas deste ensaio",
   "Delete {title}?": "Excluir {title}?",
   "Gigs that use it lose their setlist.": "Os shows que a usam ficam sem setlist.",
   "Import failed": "Falha na importação",
