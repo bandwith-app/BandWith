@@ -144,6 +144,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   /** The waiting song was sent and a bandmate changed the same thing: asked before anything is written. */
   const [conflict, setConflict] = React.useState<DraftSaveConflict | null>(null);
   const resolved = React.useRef<{ base: Song; draft: SongDraft } | null>(null);
+  /** Deleted by a bandmate after it was sent: closing no longer leaves "the song as it was". */
+  const [gone, setGone] = React.useState(false);
   const [title, setTitle] = React.useState(initialTitle);
   const startTitle = React.useRef(initialTitle);
   const [artist, setArtist] = React.useState('');
@@ -513,6 +515,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       return;
     }
     resolved.current = null;
+    if (res.gone) setGone(true);
     if (res.conflict) {
       setConflict(res.conflict);
       return;
@@ -546,6 +549,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     waitingSong.current = waiting ?? null;
     resolved.current = null;
     setConflict(null);
+    setGone(false);
     // A waiting song opens on its form, with its values (317).
     importedRef.current = [];
     uncheckedRef.current = false;
@@ -880,10 +884,10 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
           <fieldset className="flex flex-col gap-2">
             <legend className="bw-label-sm text-muted-foreground mb-2">{t('Status')}</legend>
             <div className="flex flex-wrap gap-2">
-              <Selector size="md" selected={status === 'ready'} onClick={() => setStatus('ready')} icon={status === 'ready' ? <Check className="w-3.5 h-3.5" /> : undefined}>
+              <Selector size="md" selected={status === 'ready'} onClick={() => setStatus('ready')}>
                 {t('Ready')}
               </Selector>
-              <Selector size="md" selected={status === 'learning'} onClick={() => setStatus('learning')} icon={status === 'learning' ? <Check className="w-3.5 h-3.5" /> : undefined}>
+              <Selector size="md" selected={status === 'learning'} onClick={() => setStatus('learning')}>
                 {t('Learning')}
               </Selector>
             </div>
@@ -929,8 +933,9 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     setConflict(null);
     void save();
   };
-  const conflictSheet = <SongConflictSheet conflict={conflict} onClose={() => setConflict(null)} onResolve={resolve} zIndex={zIndex + 30} />;
-  return { conflictSheet, fields, save, canSave, saving, dirty, reset, duplicateOf, title, withoutFiles, leave, waitingId, step, importing, reportImported, clearKept };
+  // Mounted only with a question to ask: it reads the band's names.
+  const conflictSheet = conflict && <SongConflictSheet conflict={conflict} onClose={() => setConflict(null)} onResolve={resolve} zIndex={zIndex + 30} />;
+  return { gone, conflictSheet, fields, save, canSave, saving, dirty, reset, duplicateOf, title, withoutFiles, leave, waitingId, step, importing, reportImported, clearKept };
 }
 
 const BigOption: React.FC<{ icon: React.ReactNode; label: string; hint: string; onClick: () => void; pressed?: boolean }> = ({ icon, label, hint, onClick, pressed }) => (
@@ -1030,8 +1035,8 @@ export const AddSongSheet: React.FC<{
   const toastClear = useToastClear(true);
   const guard = useLeaveGuard({
     dirty: open && form.dirty && !form.saving && !form.importing,
-    title: form.waitingId ? t('Discard your changes?') : t('Discard this song?'),
-    body: form.waitingId ? t('The song stays as it was.') : t('It isn’t added yet: what you typed and attached here goes away.'),
+    title: form.waitingId && !form.gone ? t('Discard your changes?') : t('Discard this song?'),
+    body: form.waitingId && !form.gone ? t('The song stays as it was.') : t('It isn’t added yet: what you typed and attached here goes away.'),
     onLeave: onClose,
     onDiscard: () => {
       if (!form.waitingId) form.clearKept();

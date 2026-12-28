@@ -2943,9 +2943,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           importPreview && (
             <>
               <span className="bw-label-md">
-                {importPreview.list.songs.length === 1
-                  ? t('1 new song in this list.')
-                  : t('{count} new songs in this list.', { count: importPreview.list.songs.length })}
+                {/* What is ticked: a line left in doubt is not yet a new song. */}
+                {(() => {
+                  const sure = importPreview.list.songs.filter((s) => !s.doubt).length || importPreview.list.songs.length;
+                  return sure === 1 ? t('1 new song in this list.') : t('{count} new songs in this list.', { count: sure });
+                })()}
               </span>
               {importPreview.list.duplicates.length > 0 && (
                 <span>{t('{count} already in your library: left out.', { count: importPreview.list.duplicates.length })}</span>

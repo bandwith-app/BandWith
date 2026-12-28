@@ -41,3 +41,21 @@ describe('a sent song changed by a bandmate', () => {
     expect(onSaved).toHaveBeenCalledWith(theirs);
   });
 });
+
+describe('a sent song deleted meanwhile (walk 6, noticed)', () => {
+  it('Close no longer says the song stays as it was', async () => {
+    svc.quickAddSong.mockReset().mockResolvedValue({ error: new Error('This song is no longer in your library.'), gone: true });
+    render(<AddSongSheet open onClose={() => {}} bandId="band-1" isAdmin onSaved={() => {}} waiting={was} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    });
+    // One tick on the chosen status, not two.
+    expect(screen.getByRole('button', { name: 'Ready' }).querySelectorAll('svg')).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText(/song title/i), { target: { value: 'Paper Comet II' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    });
+    screen.getByText('Discard this song?');
+    expect(screen.queryByText('The song stays as it was.')).toBeNull();
+  });
+});

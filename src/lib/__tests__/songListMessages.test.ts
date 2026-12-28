@@ -282,6 +282,9 @@ La Vie en Rose
 #1 Crush
 Route (66)
 Summer of '69`, ['99 Luftballons', '7 Rings', '1979', '22', 'Symphony No. 5', 'Sol', 'La Vie en Rose', "(I Can't Get No) Satisfaction", '#1 Crush', 'Route (66)', "Summer of '69"]],
+  ['6 an encore written in front of its song', `Paper Comet
+Bis: Bollitore viola
+3. Encore: Slow Orchard`, ['Paper Comet', 'Bollitore viola', 'Slow Orchard']],
 ];
 
 describe('whole messages', () => {

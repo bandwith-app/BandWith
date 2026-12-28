@@ -140,6 +140,9 @@ const stripNumber = (line: string) => unchatLine(line.replace(BULLET, '').replac
 /** Two spaces say "a column"; a run of thousands says no more, and is slow to search. */
 const shortGaps = (text: string) => text.replace(/[^\S\t\n\r\u2028\u2029]{3,}/g, '  ');
 
+/** "Bis: …", "3. Encore: …": the set's word in front of a song is not part of its title. */
+const unencored = (line: string) => line.replace(/^(\s*(?:\d{1,3}[.)]\s*)?)(?:encores?|bis|bises|zugaben?|rappels?|propinas?)(?:\s*\d)?\s*:\s*(?=\S)/i, '$1');
+
 /** A list number written another way: "1 - ", "02 – ", "#1 ", "(7) ". */
 const OTHER_NUMBER = /^[^\S\t]*(?:(\d{1,3})[^\S\t]*[-–—.):]|#(\d{1,3})[^\S\t]*[-–—.):]?|[([](\d{1,3})[)\]])[^\S\t]+(?=\S)/;
 /** A keycap digit is nothing but a list's number. */
@@ -450,7 +453,7 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
   /** The line has a blank one before it. */
   const gap: boolean[] = [];
   let blank = false;
-  for (const l of otherNumbers(said.text.split(/\r\n|\r|\n/)).map(undecorated).map(usualNumbers).map((x) => x.replace(/^[^\S\t]+|[^\S\t]+$/g, ''))) {
+  for (const l of otherNumbers(said.text.split(/\r\n|\r|\n/)).map(undecorated).map(unencored).map(usualNumbers).map((x) => x.replace(/^[^\S\t]+|[^\S\t]+$/g, ''))) {
     if (!l.trim()) blank = raw.length > 0;
     else {
       raw.push(l);

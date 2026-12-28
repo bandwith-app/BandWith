@@ -138,6 +138,8 @@ export interface QuickAddResult {
   error?: Error;
   /** A waiting song sent meanwhile: the same field was changed here and by a bandmate. Nothing written. */
   conflict?: DraftSaveConflict;
+  /** The waiting song was sent and then deleted: there is no saved song to keep any more. */
+  gone?: boolean;
 }
 
 /** The new files beside what was typed (a link), each in its place. */
@@ -186,7 +188,9 @@ async function saveSentSong(input: QuickAddInput, row: Partial<Song>, cutoffAt: 
     const was = input.waiting ?? ({ id: input.waitingId!, band_id: input.bandId, title: row.title, status: row.status } as Song);
     const read = getIsNetworkOnline() ? await beforeCutoff(readSongNow(was.id).then((song) => ({ song }), () => null), cutoffAt) : ({ done: false } as const);
     const answer = read.done ? read.value : null;
-    if (answer && !answer.song) throw new UserError(t('This song is no longer in your library, so it can’t be saved. What you typed is still here.'));
+    if (answer && !answer.song) {
+      throw Object.assign(new UserError(t('This song is no longer in your library, so it can’t be saved. What you typed is still here.')), { gone: true });
+    }
     now = asEdited(answer?.song ?? was);
     const merged = mergeWithTheirs(asEdited(was), sheetDraft(input, was, row), now, chordsLabel);
     // The same field changed here and by a bandmate: asked, as the song's editor asks.
@@ -326,6 +330,6 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
     return { song: data, ...unchecked };
   } catch (error) {
     if (uploaded.length) await removeSongFiles(uploaded);
-    return { error: error as Error };
+    return { error: error as Error, ...((error as { gone?: boolean }).gone ? { gone: true } : {}) };
   }
 }

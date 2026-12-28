@@ -99,5 +99,7 @@ describe('a greeting in a pasted message (walk 3-R2)', () => {
     await openPaste('Hi all\nSalt and Static - The Tin Spoons\nCopper Stairs - Ivy Lane');
     expect(await screen.findByRole('button', { name: 'Add 2 songs' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Edit Hi all' })).toBeTruthy();
+    // Walk 6: what the headline calls new is what is ticked.
+    expect(screen.getByText('2 new songs in this list.')).toBeTruthy();
   });
 });

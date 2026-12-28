@@ -130,7 +130,7 @@ export function usualNumbers(line: string): string {
 }
 
 // A heart or a star is a picture too; ©, ® and ™ are part of a name.
-const PICTURE = String.raw`(?:(?![©®™‼⁉])\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])[\u{FE0F}\u{1F3FB}-\u{1F3FF}]*(?:\u200D\p{Extended_Pictographic}[\u{FE0F}\u{1F3FB}-\u{1F3FF}]*)*`;
+const PICTURE = String.raw`(?:(?![©®™\u203C\u2049])\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])[\u{FE0F}\u{1F3FB}-\u{1F3FF}]*(?:\u200D\p{Extended_Pictographic}[\u{FE0F}\u{1F3FB}-\u{1F3FF}]*)*`;
 const LEADING = new RegExp(String.raw`^(\s*(?:\d{1,4}[.)]\s*|[-•*]\s+)?)(?:${PICTURE}\s*)+`, 'u');
 const LAST = new RegExp(String.raw`${PICTURE}\s*$`, 'u');
 
