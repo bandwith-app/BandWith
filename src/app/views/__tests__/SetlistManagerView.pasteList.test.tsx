@@ -43,7 +43,7 @@ async function openPaste(typed: string) {
   fireEvent.click(screen.getByRole('button', { name: /options/i }));
   fireEvent.click(await screen.findByRole('button', { name: /paste a list/i }));
   fireEvent.change(await screen.findByRole('textbox', { name: 'One song a line: title - artist' }), { target: { value: typed } });
-  fireEvent.click(screen.getByRole('button', { name: 'See the songs' }));
+  fireEvent.click(screen.getByRole('button', { name: 'See songs' }));
 }
 
 describe('Paste a list', () => {

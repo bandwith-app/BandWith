@@ -30,7 +30,7 @@ export const PasteListSheet: React.FC<{
       title={t('Paste a list')}
       footer={
         <PillButton aria-disabled={!text.trim() || undefined} className="aria-disabled:opacity-40" onClick={() => text.trim() && setError(onRead(text))}>
-          {t('See the songs')}
+          {t('See songs')}
         </PillButton>
       }
     >
