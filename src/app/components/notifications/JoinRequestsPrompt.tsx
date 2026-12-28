@@ -199,7 +199,8 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, i
 
   // One thing at a time (lib/autoOpen): after an invite, before the other questions.
   const myTurn = useAutoTurn('join', 'join', !userId || hidden ? false : current ? true : read ? false : 'reading', { gate: !away });
-  const up = !!current && !hidden && myTurn;
+  // Home's card, like the invite's: on another tab it covered that tab's list.
+  const up = !!current && !hidden && !away && myTurn;
   // Back and Escape: "Decide later".
   useSystemBack(up, () => {
     if (current && !busy) putAway(current.requestId, false);
