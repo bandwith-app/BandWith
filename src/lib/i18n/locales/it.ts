@@ -6838,7 +6838,7 @@ const dict: Dictionary = {
   "Leave": "Esci",
   "Follow {name}": "Segui {name}",
   "Following {name}": "Stai seguendo {name}",
-  "{name} left": "{name} è uscito",
+  "{name} left": "{name} ha lasciato la schermata",
   "Take the lead": "Prendi la guida",
   "Nobody is leading · Take the lead": "Nessuno guida · Prendi la guida",
   "Take the lead?": "Prendere la guida?",

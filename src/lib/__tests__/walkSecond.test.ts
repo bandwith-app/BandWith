@@ -81,7 +81,7 @@ describe('H8: no he or she for a person', () => {
   const gendered: Record<string, RegExp> = {
     de: /(^|\s)(Er|er|Sein|sein|ihm|ihn) /,
     pt: /(dele|adicionado|removido)\b/i,
-    fr: /(^|\s)(Il|il) |il ou elle|ajouté|retiré$/,
+    fr: /(^|\s)(Il|il) |il ou elle|ajouté|sorti$|retiré$/,
     it: /(rimosso|aggiunto|entrato|uscito)\b/i,
     es: /(se quitó|se añadió mientras)/i,
   };

@@ -19,6 +19,6 @@ describe('where something is', () => {
     setTabHasNoBand(true);
     expect(placeOf('privacy')).toBe('Settings › Privacy & account');
     // One word for "Settings" and "App settings": written once.
-    expect(placeOf('offline', say('it'))).toBe('Impostazioni › Offline e live');
+    expect(placeOf('offline', say('it'))).toBe('Impostazioni › Offline e sincronia');
   });
 });

@@ -126,7 +126,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
   it('member peeking: "Back now · auto in N s" and Stay here on the strip', () => {
     const { controls } = live({ followMode: 'peeking', following: false, peekUntil: Date.now() + 6_000 });
     stage(controls);
-    const back = within(transport()).getByRole('button', { name: /^Back to live now/ });
+    const back = within(transport()).getByRole('button', { name: /^Back to the band now/ });
     expect(back).toHaveTextContent(/Auto in [56] s/);
     fireEvent.click(back);
     expect(controls.setFollowing).toHaveBeenCalledWith(true);
