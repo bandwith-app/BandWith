@@ -105,7 +105,7 @@ it('the gig’s page: a row', () => {
 it('the gig’s page: the lineup sheet', () => {
   const event = { id: 'g1', eventId: 'g1', band_id: 'b1', title: 'Rooftop Session', status: 'CONFIRMED', eventType: 'gig', date: '2099-06-06', time: '17:00', timeSet: true, location: 'Pier 9', price: '900', members: [], color: '', paymentStatus: 'pending' };
   const on = (m: object) => ({ initials: 'XX', role: 'Keys', fee: 100, ...m });
-  render(<OverviewEditSheets card="lineup" onClose={() => {}} event={event as never} kind="gig" api={{} as never} tasks={[]} lineup={[on(leo), on(sam), on({ ...marta, left: undefined, leftBand: true })] as never} />);
+  render(<OverviewEditSheets card="lineup" onClose={() => {}} event={event as never} kind="gig" api={{} as never} lineup={[on(leo), on(sam), on({ ...marta, left: undefined, leftBand: true })] as never} />);
   const row = (name: string) => screen.getByRole('checkbox', { name }).textContent;
   expect(row('Marta C.')).toContain('No longer in the band');
   expect(row('Marta C.')).not.toMatch(CANT);
