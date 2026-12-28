@@ -92,12 +92,23 @@ async function expectSongOnly(app: App, song: string, text: RegExp) {
   await expect(view.getByRole('tablist')).toHaveCount(0);
   await expect(view.getByText(song, { exact: true }).filter({ visible: true })).toHaveCount(1);
   const buttons = view.getByRole('button');
-  const names = await buttons.evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')));
+  // After a move the leader has "Moved the band to X · Undo" for 3 s (walk E2): over the controls, in a
+  // line of its own, on no words. Read in one go, it may leave at any moment.
+  const all = await buttons.evaluateAll((bs) => bs.map((b) => {
+    const words = b.closest('[role="dialog"], [role="region"]')?.querySelector('[data-song-only-body]')?.getBoundingClientRect();
+    return { name: b.getAttribute('aria-label'), undo: b.hasAttribute('data-swipe-undo'), onWords: !!words && b.getBoundingClientRect().top < words.bottom - 0.5 };
+  }));
+  for (const u of all.filter((b) => b.undo)) {
+    expect(app.role, 'only the leader moves the band').toBe('admin');
+    expect(u.name).toBe(app.t('Moved the band to {title} · Undo', { title: song }));
+    expect(u.onWords, 'the Undo covers no words').toBe(false);
+  }
+  const names = all.filter((b) => !b.undo).map((b) => b.name);
   expect(names.map((n) => (n?.startsWith(app.t('Start the beat light')) ? 'click' : n))).toEqual([
     app.t('Show everything'), app.t('Previous song'), 'click', ...(app.role === 'admin' ? [app.t('Count in the band')] : []), app.t('Next song'),
   ]);
   for (let i = 0; i < names.length; i++) {
-    const b = buttons.nth(i);
+    const b = view.locator('button:not([data-swipe-undo])').nth(i);
     await expect(b).toBeInViewport({ ratio: 1 });
     const bb = (await b.boundingBox())!;
     expect(bb.y + bb.height, 'the controls are at the bottom').toBeGreaterThan(vp.height * 0.7);
