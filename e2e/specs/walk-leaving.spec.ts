@@ -23,7 +23,7 @@ test('@smoke walk: ask before making an admin; leaving keeps your own pay', asyn
   await openHubPage(app, 'Members');
   await page.getByRole('button', { name: new RegExp(escapeRe('Leo M.')) }).filter({ visible: true }).first().click();
   await page.getByRole('button', { name: app.t('Leave band') }).filter({ visible: true }).first().click();
-  const leave = page.getByRole('dialog').filter({ hasText: app.t('The band is told.') });
+  const leave = page.getByRole('dialog').filter({ hasText: app.t('The band will be told.') });
   await expect(leave).toBeVisible();
   await expect(leave.getByRole('list', { name: app.t('Dates you said yes to') })).toBeVisible();
   await shot(app, `walk-leave-${app.locale}`);
