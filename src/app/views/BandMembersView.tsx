@@ -12,9 +12,9 @@ import { limitFor } from '@/lib/plans';
 import { showPlanLimit } from '@/lib/planLimit';
 import { canCoManage, leaveBandBlock, memberInstrument } from '@/lib/bandMembership';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
-import { Capacitor } from '@capacitor/core';
 import { motion, AnimatePresence } from 'motion/react';
 import {
+  Copy,
   Plus,
   Mail,
   Crown,
@@ -71,6 +71,8 @@ import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { PendingInvitesSection } from '@/app/components/band/PendingInvitesSection';
 import { JoinRequestsSection } from '@/app/components/band/JoinRequestsSection';
+import { canShareText, copyText, shareText } from '@/lib/shareText';
+import { inviteMessage } from '@/lib/inviteMessage';
 import { INVITE_SHEET_EVENT, takeInviteSheetRequest, DELETE_BAND_SHEET_EVENT, takeDeleteBandSheetRequest } from '@/app/components/notifications/InviteNoticeActions';
 import { dateName, intlLocale, useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
@@ -195,9 +197,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [inviting, setInviting] = useState(false);
   const [inviteeId, setInviteeId] = useState<string | null>(null);
   const [inviteSuccess, setInviteSuccess] = useState<string | null>(null);
-  const [inviteShare, setInviteShare] = useState<{ code: string; url: string | null; name: string } | null>(null);
+  const [inviteShare, setInviteShare] = useState<{ code: string; url: string | null; name: string; email?: string } | null>(null);
   // Dec 20 feedback 199: the email did not go; the sheet says so (never "sent").
   const [inviteWarn, setInviteWarn] = useState(false);
+  const inviteResult = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (inviteSuccess) inviteResult.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [inviteSuccess]);
   const [codeCopied, setCodeCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // 207: "See Marta" when the person invited is already in the band.
@@ -630,7 +636,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       setSearchResults([]);
       // Review M1 (208): the next person in the open sheet starts as Member again.
       setInviteRole('member');
-      const share = result.token ? { code: result.token, url: result.inviteUrl, name: displayName } : null;
+      const share = result.token ? { code: result.token, url: result.inviteUrl, name: displayName, email: target.email } : null;
       // 199/201: "sent" only when the email went. Without it an account still
       // sees the invite in the app; a new person needs the link shared.
       // Re-review N4: refused as sent minutes ago is not "Email not sent".
@@ -748,6 +754,14 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const byEmail = typedLongEnough && searchResults.length === 0 && !isSearching && !errorAction && isValidEmail(searchQuery);
   const inviteName = invitee ? invitee.full_name || invitee.email : byEmail ? searchQuery.trim() : null;
   const inviteMissing = !typedLongEnough ? t('Type a name or an email.') : !invitee && searchResults.length > 1 ? t('Pick who to invite.') : null;
+
+  const shareInvite = async () => {
+    if (!inviteShare) return;
+    const text = inviteMessage({ band: selectedBand?.name, ...inviteShare });
+    const done = await shareText(t('BandWith invite'), text);
+    if (done === 'failed') setError(t('Couldn’t copy the invite link. Try again.'));
+    if (done === 'copied') setInviteSuccess(t('Copied. Send it to {name}.', { name: inviteShare.name }));
+  };
 
   const userInitials = (user: SearchUser) =>
     user.full_name
@@ -981,6 +995,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         {isAdmin && !loading && selectedBand?.id && showInvites && (
           <PendingInvitesSection
             bandId={selectedBand.id}
+            bandName={selectedBand.name}
             inviterName={currentProfile?.full_name ?? undefined}
             reloadKey={invitesReload}
           />
@@ -1276,18 +1291,28 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         footer={
           // Always there: pale until it knows who, and saying what is missing. One lime, however many people the search finds.
           <div data-keep-keyboard="" className="flex flex-col gap-2">
-            {inviteMissing && <p className="bw-body-sm text-muted-foreground text-center">{inviteMissing}</p>}
-            <BottomAction tells words={t('Invite', { context: 'verb' })} about={inviteName || null} spoken={inviteName ? t('Invite {name}', { name: inviteName }) : undefined}
-              className={PILL_WRAPS}
-              icon={<Send className="w-4 h-4 shrink-0" />}
-              loading={inviting}
-              disabled={!inviteName}
-              {...keyboardSafeTap(() => {
-                if (inviting || !inviteName) return;
-                if (invitee) void handleAddUser(invitee);
-                else void handleInviteByEmail();
-              })}
-             />
+            {inviteShare && !searchQuery ? (
+              // Sent: sharing it is what comes next, in sight on every screen; typing brings Invite back for the next person.
+              <BottomAction tells words={canShareText() ? t('Share invite') : t('Copy invite')} about={inviteShare.name}
+                icon={canShareText() ? <Send className="w-4 h-4 shrink-0" /> : <Copy className="w-4 h-4 shrink-0" />}
+                onClick={() => void shareInvite()}
+              />
+            ) : (
+              <>
+                {inviteMissing && <p className="bw-body-sm text-muted-foreground text-center">{inviteMissing}</p>}
+                <BottomAction tells words={t('Invite', { context: 'verb' })} about={inviteName || null} spoken={inviteName ? t('Invite {name}', { name: inviteName }) : undefined}
+                className={PILL_WRAPS}
+                icon={<Send className="w-4 h-4 shrink-0" />}
+                loading={inviting}
+                disabled={!inviteName}
+                {...keyboardSafeTap(() => {
+                  if (inviting || !inviteName) return;
+                  if (invitee) void handleAddUser(invitee);
+                  else void handleInviteByEmail();
+                })}
+               />
+              </>
+            )}
           </div>
         }
       >
@@ -1295,6 +1320,44 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             first touch, while typing (closing the keyboard first would drop the
             bottom sheet under the finger and the tap would miss). */}
         <div data-keep-keyboard="" className="flex flex-col gap-3">
+          {/* What happened to the last one, first: it is what the person looks for after Invite (A10). */}
+          {inviteSuccess && (
+            <div ref={inviteResult} role={inviteWarn ? 'alert' : 'status'} className="flex items-center gap-3 p-4 rounded-[16px] bg-card">
+              {inviteWarn
+                ? <AlertTriangle className="w-[18px] h-[18px] shrink-0" aria-hidden />
+                : <Check className="w-[18px] h-[18px] shrink-0 text-success" />}
+              <span className="bw-body-sm [overflow-wrap:anywhere]">{inviteSuccess}</span>
+            </div>
+          )}
+          {inviteShare && (
+            <div className="flex flex-col gap-2 p-4 rounded-[16px] bg-card">
+              {/* 210: whose code this is. */}
+              <span className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{t('Invite code · {name}', { name: inviteShare.name })}</span>
+              <span className="bw-body-sm font-mono select-all [overflow-wrap:anywhere]">{inviteShare.code}</span>
+              <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
+                {inviteShare.email
+                  ? t('They open the link and sign up with {email}.', { email: inviteShare.email })
+                  : t('They open the link and sign in with the email they use on BandWith.')}
+              </span>
+              <PillButton
+                variant="outline"
+                size="sm"
+                fullWidth={false}
+                className="self-start"
+                icon={codeCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                onClick={() => {
+                  void copyText(inviteShare.code).then((done) => {
+                    if (done === 'failed') return setError(t('Could not copy. Use Share instead.'));
+                    setCodeCopied(true);
+                    setTimeout(() => setCodeCopied(false), 2000);
+                  });
+                }}
+              >
+                {codeCopied ? t('Copied') : t('Copy code')}
+              </PillButton>
+            </div>
+          )}
+
           {/* The same field as every other search in a sheet. */}
           <PillField
             hideLabel
@@ -1418,67 +1481,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                     ? t('Not on BandWith yet. We’ll email them a link to join {band}.', { band: selectedBand?.name || t('the band') })
                     : t('Enter a valid email address.')}
               </p>
-            </div>
-          )}
-
-          {inviteSuccess && (
-            <div role={inviteWarn ? 'alert' : 'status'} className="flex items-center gap-3 p-4 rounded-[16px] bg-card">
-              {inviteWarn
-                ? <AlertTriangle className="w-[18px] h-[18px] shrink-0" aria-hidden />
-                : <Check className="w-[18px] h-[18px] shrink-0 text-success" />}
-              <span className="bw-body-sm">{inviteSuccess}</span>
-            </div>
-          )}
-          {inviteShare && (
-            <div className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
-              {/* 210: whose code this is. */}
-              <span className="bw-label-sm text-muted-foreground">{t('Invite code · {name}', { name: inviteShare.name })}</span>
-              <span className="bw-body-sm font-mono select-all [overflow-wrap:anywhere]">{inviteShare.code}</span>
-              <span className="bw-body-sm text-muted-foreground">
-                {inviteShare.url
-                  ? t('They install BandWith, sign up and paste this code, or open the link.')
-                  : t('They install BandWith, sign up and paste this code.')}
-              </span>
-              <div className="grid grid-cols-2 gap-2">
-                <PillButton
-                  variant="outline"
-                  icon={codeCopied ? <Check className="w-4 h-4" /> : undefined}
-                  onClick={() => {
-                    navigator.clipboard?.writeText(inviteShare.code).then(
-                      () => { setCodeCopied(true); setTimeout(() => setCodeCopied(false), 2000); },
-                      () => setError(t('Could not copy. Use Share instead.'))
-                    );
-                  }}
-                >
-                  {codeCopied ? t('Copied') : t('Copy code')}
-                </PillButton>
-                <PillButton
-                  // The next person is being typed: the lime one is Invite.
-                  variant={searchQuery ? 'outline' : 'primary'}
-                  onClick={async () => {
-                    const text = [
-                      selectedBand?.name ? t('Join {band} on BandWith.', { band: selectedBand.name }) : t('Join our band on BandWith.'),
-                      inviteShare.url ? inviteShare.url : null,
-                      t('Invite code: {code}', { code: inviteShare.code }),
-                    ].filter(Boolean).join('\n');
-                    try {
-                      if (Capacitor.isNativePlatform()) {
-                        const { Share } = await import('@capacitor/share');
-                        await Share.share({ title: t('BandWith invite'), text });
-                      } else if (navigator.share) {
-                        await navigator.share({ title: t('BandWith invite'), text });
-                      } else {
-                        await navigator.clipboard.writeText(text);
-                        setCodeCopied(true);
-                      }
-                    } catch {
-                      // share sheet closed
-                    }
-                  }}
-                >
-                  {t('Share invite')}
-                </PillButton>
-              </div>
             </div>
           )}
         </div>

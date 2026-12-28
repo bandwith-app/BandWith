@@ -30,7 +30,7 @@ export const NotifyAsk: React.FC = () => {
     };
   }, [look]);
 
-  // After what the person just did, it isn't held back by the tour of the same session.
+  // After what the person just did, it isn't held back by a tour seen before; a tour that comes in between leaves it to the next opening.
   const up = useAutoTurn('notify', 'permission', !!due, { free: due === 'moment' });
 
   const notNow = () => {

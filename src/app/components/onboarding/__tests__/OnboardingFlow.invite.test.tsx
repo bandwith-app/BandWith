@@ -102,6 +102,23 @@ describe('an invite taken, then Google (the page loads again)', () => {
   });
 });
 
+// Second walk, 2-A2.
+describe('an account with another address, signed out', () => {
+  it('Accept, then Sign in instead: the invite is kept, Back and "Create an account" return to it', async () => {
+    keep();
+    await open();
+    fireEvent.click(await screen.findByRole('button', { name: /Accept/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByText('Your invite to Velvet Static is kept. Once you’re in, ask to join with this account.')).toBeInTheDocument();
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
+    expect(await screen.findByRole('heading', { name: 'Join a band' })).toBeInTheDocument();
+    expect(screen.getByDisplayValue(SAM)).toBeInTheDocument();
+    expect(kept()).toContain('"accepted":true');
+  });
+});
+
 describe('a link that no longer opens', () => {
   it('used, signed out: the sign-in page, and why', async () => {
     gone();

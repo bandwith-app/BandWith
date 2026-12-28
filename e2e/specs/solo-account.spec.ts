@@ -53,10 +53,10 @@ test.describe('solo account: nothing band-only is offered', () => {
     await look(app, 'solo Home');
 
     // The empty calendar proposes nothing to a band that is not there
-    // ("Propose a rehearsal to the band." was its empty state).
+    // (nor says a band's admin adds them to its lineups).
     await app.tab('Calendar');
     await expect(app.page.getByRole('heading', { name: app.t('Nothing scheduled'), exact: true })).toBeVisible();
-    await expect(app.page.getByText(app.t('Propose a rehearsal to the band.'), { exact: true })).toHaveCount(0);
+    await expect(app.page.getByText(app.t('No dates with you yet'), { exact: true })).toHaveCount(0);
     for (const bandOnly of ['Propose rehearsal', 'New rehearsal', 'New gig', 'New quote', 'Rehearsal', 'Quote']) {
       await expect(app.page.getByRole('button', { name: app.t(bandOnly), exact: true }).filter({ visible: true }), bandOnly).toHaveCount(0);
     }

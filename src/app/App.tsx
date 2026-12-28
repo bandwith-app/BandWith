@@ -107,6 +107,8 @@ export default function App() {
     resumeOnboarding,
     path: onboardingPath,
     joinedEarly,
+    joinedBandId,
+    joiningEarly,
     bandId: onboardingBandId,
     isComplete: onboardingDone,
   } = useOnboarding();
@@ -325,6 +327,28 @@ export default function App() {
     refreshBands().catch(e => console.error("Error refreshing bands:", e));
   }, [refreshBands, user?.id]);
 
+  // Said yes to an invite before signing in, with an account that has its bands (2-A1): the new one is read now that it
+  // is theirs, opens, and one line says so. A new account goes through the set-up, whose last page says it.
+  const [openingBand, setOpeningBand] = useState<string | null>(null);
+  const [joined, setJoined] = useState<string | null>(null);
+  const openJoined = useCallback(async (bandId: string) => {
+    setOpeningBand(bandId);
+    // Joining switches a solo account to member (trigger 034).
+    await refreshProfile();
+    await refreshBands();
+    await selectBand(bandId);
+  }, [refreshProfile, refreshBands, selectBand]);
+  useEffect(() => {
+    if (!joinedBandId || showOnboarding || onboardingCompletedRef.current) return;
+    resetOnboarding();
+    void openJoined(joinedBandId).catch((e) => console.error('Error opening the band joined:', e));
+  }, [joinedBandId, showOnboarding, resetOnboarding, openJoined]);
+  useEffect(() => {
+    if (!openingBand || selectedBand?.id !== openingBand) return;
+    setOpeningBand(null);
+    setJoined(selectedBand.name);
+  }, [openingBand, selectedBand?.id, selectedBand?.name]);
+
   useEffect(() => {
     // If user is NOT authenticated, ALWAYS show onboarding/sign-in
     // and reset the completion flag
@@ -455,7 +479,7 @@ export default function App() {
   }
 
   // An invite link opened while signed in (onboarding is not shown).
-  const inviteNotice = inviteToken ? (
+  const inviteNotice = inviteToken && !joiningEarly ? (
     <Suspense fallback={null}>
       <InviteLinkNotice
         key={`${inviteToken}:${inviteOpened}`}
@@ -464,6 +488,7 @@ export default function App() {
         onDone={() => forgetInvite(inviteToken)}
         onLater={() => setInviteAside(user?.id)}
         onOpenBand={(id) => void refreshBands().catch(() => {}).then(() => selectBand(id))}
+        onJoined={(id) => void openJoined(id).catch((e) => console.error('Error opening the band joined:', e))}
         onSignOut={() => void signOut()}
       />
     </Suspense>
@@ -529,7 +554,7 @@ export default function App() {
   // Default: show the main authenticated app
   return (
     <Suspense fallback={<BlackScreen />}>
-      <AuthenticatedApp key={screensOf.current} left={ownPlace.left} />
+      <AuthenticatedApp key={screensOf.current} left={ownPlace.left} joined={joined} onJoinedSaid={() => setJoined(null)} />
       {/* "Enable Face ID?" after a password sign-in that worked (E-17). */}
       <QuickSignInOffer />
       {/* A setlist from the website waits on this device (an invite comes first). */}

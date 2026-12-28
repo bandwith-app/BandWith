@@ -76,7 +76,7 @@ const people: AreaText = {
             "Saisis au moins 3 caractères d’un nom ou d’une adresse e-mail dans le champ de recherche.",
             "Si la personne utilise déjà BandWith, elle apparaît sous **Trouvés sur BandWith**. S’il y a plusieurs noms, touche le sien, puis **Inviter {name}** en bas.",
             "Si personne n’est trouvé, saisis son adresse e-mail complète : le bouton du bas devient **Inviter {email}**. Tant qu’il ne sait pas qui inviter, il reste pâle et dit ce qui manque.",
-            "Pour une personne nouvelle sur BandWith, la feuille affiche ensuite le **Code d’invitation**. Touche **Partager** pour envoyer le lien et le code avec n’importe quelle app, ou **Copier le code**.",
+            "Pour une personne nouvelle sur BandWith, la feuille affiche ensuite le **Code d’invitation**. Touche **Partager** pour envoyer le lien avec n’importe quelle app, ou **Copier le code**.",
           ],
         },
         {

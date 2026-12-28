@@ -3,9 +3,9 @@
  *
  * - one thing at a time, in the order of RANK;
  * - nothing new while something the person opened or was sent to is on the screen (a page, a sheet,
- *   Live), while they type, while a song sounds, or while the app is behind (a call, a payment in
- *   the browser);
- * - at most one thing that isn't a question to answer in a session.
+ *   Live), while a message at the bottom says what they just did, while they type, while a song
+ *   sounds, or while the app is behind (a call, a payment in the browser);
+ * - at most one thing that isn't a question to answer in a session, but for what they do after it.
  *
  * What is up keeps its turn until it no longer wants it: each card still hides itself by its own rule.
  */
@@ -31,8 +31,11 @@ interface Candidate {
   kind: AutoKind;
   reading: boolean;
   since: number;
-  /** Answers what the person just did: not held back by the one-a-session rule. */
+  /** Answers what the person just did: not held back by the one-a-session rule, unless something
+   *  came up since (joined, then the tour: the permission waits for the next opening, 2-A10). */
   free: boolean;
+  /** Its place in time, against `spentAt`. */
+  asked: number;
 }
 
 const candidates = new Map<string, Candidate>();
@@ -40,6 +43,8 @@ const listeners = new Set<() => void>();
 const blocks = new Set<string>();
 let holder: string | null = null;
 let spent = false;
+let step = 0;
+let spentAt = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 const settleMs = (): number => (globalThis as { __bwAutoSettle?: number }).__bwAutoSettle ?? SETTLE_MS;
 let settle = settleMs();
@@ -47,6 +52,8 @@ let unwatch: (() => void) | null = null;
 
 const told = () => listeners.forEach((l) => l());
 
+/** Said at the bottom, gone by itself (AuthenticatedApp). An error stays until it is closed: it holds nothing. */
+const SAID = '[data-bw-toast-live="status"] > *';
 const OPENED = '[aria-modal="true"], [role="dialog"], [role="alertdialog"], [data-modal-open="true"], .bw-pane-hub, .bw-pane-detail:not([data-bw-beside="resting"]), .bw-stage';
 
 function somethingOpen(): boolean {
@@ -60,7 +67,7 @@ function somethingOpen(): boolean {
 
 function busy(): boolean {
   if (typeof document === 'undefined') return false;
-  return blocks.size > 0 || document.visibilityState === 'hidden' || isTextEntry(document.activeElement) || quietNow() === 'silent' || somethingOpen();
+  return blocks.size > 0 || document.visibilityState === 'hidden' || isTextEntry(document.activeElement) || quietNow() === 'silent' || !!document.querySelector(SAID) || somethingOpen();
 }
 
 /** The next in line, or null: nobody, or the first one is still reading. */
@@ -68,7 +75,7 @@ function next(): string | null {
   const now = Date.now();
   const inLine = [...candidates].sort((a, b) => RANK[a[1].kind] - RANK[b[1].kind]);
   for (const [id, c] of inLine) {
-    if (spent && !c.free && !QUESTIONS.has(c.kind)) continue;
+    if (spent && !(c.free && c.asked > spentAt) && !QUESTIONS.has(c.kind)) continue;
     if (c.reading) {
       if (now - c.since < READING_MS) return null;
       continue;
@@ -94,7 +101,7 @@ function grant() {
     return;
   }
   holder = id;
-  if (!QUESTIONS.has(candidates.get(id)!.kind)) spent = true;
+  if (!QUESTIONS.has(candidates.get(id)!.kind)) spendAutoTurn();
   watch();
   told();
 }
@@ -143,7 +150,8 @@ function want(id: string, kind: AutoKind, wants: AutoWant, free: boolean) {
   const reading = wants === 'reading';
   const was = candidates.get(id);
   if (was && was.reading === reading && was.free === free && was.kind === kind) return;
-  candidates.set(id, { kind, reading, free, since: was?.since ?? Date.now() });
+  const asked = was && was.free === free ? was.asked : ++step;
+  candidates.set(id, { kind, reading, free, asked, since: was?.since ?? Date.now() });
   watch();
   look(!was);
 }
@@ -192,6 +200,7 @@ export function useAutoBlock(reason: string, on: boolean): void {
 /** The person asked for it themselves (the tour from Settings): nothing else of its sort follows. */
 export function spendAutoTurn(): void {
   spent = true;
+  spentAt = ++step;
 }
 
 function reset() {

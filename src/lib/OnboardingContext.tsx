@@ -145,6 +145,10 @@ interface OnboardingState {
   pendingInvitationId: string | null;
   /** The invite was accepted right after the account was made (joinEarly). */
   joinedEarly: boolean;
+  /** Its band. */
+  joinedBandId: string | null;
+  /** That answer is on its way: nobody else asks about the same invite. */
+  joiningEarly: boolean;
 
   // Collected data
   // (Never the password: signing up or verifying the code returns the session.)
@@ -297,6 +301,8 @@ const initialState: OnboardingState = {
   inviteData: null,
   pendingInvitationId: null,
   joinedEarly: false,
+  joinedBandId: null,
+  joiningEarly: false,
   accountData: null,
   bandData: null,
   profileData: null,
@@ -452,16 +458,18 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     if (joiningRef.current) return joiningRef.current;
     const ref = state.inviteToken ? { token: state.inviteToken } : { invitationId: state.pendingInvitationId! };
     let run: Promise<boolean> | null = null;
+    setMine((prev) => ({ ...prev, joiningEarly: true }));
     run = (async () => {
       try {
-        await acceptInvitation(ref);
+        const bandId = await acceptInvitation(ref);
         forgetInvite();
-        setMine((prev) => (prev.path === 'joiner' ? { ...prev, joinedEarly: true } : prev));
+        setMine((prev) => (prev.path === 'joiner' ? { ...prev, joinedEarly: true, joinedBandId: bandId } : prev));
         return true;
       } catch {
         return false;
       } finally {
         if (joiningRef.current === run) joiningRef.current = null;
+        setMine((prev) => ({ ...prev, joiningEarly: false }));
       }
     })();
     joiningRef.current = run;

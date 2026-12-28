@@ -877,7 +877,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           setScreenMode('forgot-password');
         }}
         onCreateAccount={() => {
-          startOnboarding('creator');
+          setSignInNote(null);
+          // From an invite: back to its own form, not to an account without it.
+          if (path !== 'joiner') startOnboarding('creator');
           setScreenMode('flow');
         }}
         keepWithCode={{ path, invite: linkToken ?? null }}
@@ -1191,6 +1193,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               setSignInEmail(typed ?? '');
               setScreenMode('sign-in');
             }}
+            onOtherAccount={linkToken ? () => {
+              setSignInEmail('');
+              setSignInNote(t('Your invite to {band} is kept. Once you’re in, ask to join with this account.', { band: inviteData?.band?.name || t('the band') }));
+              setScreenMode('sign-in');
+            } : undefined}
           />
         );
       }

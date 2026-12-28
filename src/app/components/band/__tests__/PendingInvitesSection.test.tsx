@@ -125,13 +125,19 @@ describe('PendingInvitesSection', () => {
   it('Send again whose email did not go says so, with Share the link and Try again (199)', async () => {
     list.mockResolvedValue({ invites: [waiting], unavailable: false });
     invite.mockResolvedValue({ kind: 'invited', token: 'tok-1', inviteUrl: null, emailSent: false });
-    render(<PendingInvitesSection bandId="b1" inviterName="Gianluca" />);
+    render(<PendingInvitesSection bandId="b1" bandName="Velvet Static" inviterName="Gianluca" />);
     await screen.findByText('salvo@example.com');
     openMenu('salvo@example.com');
     fireEvent.click(screen.getByRole('button', { name: /Send again/ }));
     expect(await screen.findByText('Email not sent to salvo@example.com')).toBeTruthy();
     expect(screen.queryByText('Invite sent again to salvo@example.com.')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Share the link' })).toBeTruthy();
+    // Second walk, A7: the shared message says which address, and where the app is.
+    const share = vi.fn(async (_: { text: string }) => {});
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Share the link' }));
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(share.mock.calls[0][0].text).toMatch(/^Join Velvet Static on BandWith[^]*Sign up with salvo@example\.com\.\n[^]*invite=tok-1\nApp Store: \S+\nGoogle Play: \S+$/);
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     // Try again sends it again; this time it goes.
     invite.mockResolvedValue({ kind: 'invited', token: 'tok-1', inviteUrl: null, emailSent: true });
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

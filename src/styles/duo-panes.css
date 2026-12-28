@@ -52,6 +52,18 @@
   min-height: 100%;
   padding-right: var(--bw-rail-w);
 }
+/* Wrapped for its slide-in (OnboardingFlow's motion.div), the wrapper has only
+   a min-height, which 100% can't measure: the screen ended with its content and
+   the window showed below it (second walk, 2-A5; on a computer,
+   onboarding-desktop.css). */
+[data-bw-two-pane] .bw-auth-trailing-scroll > .min-h-screen:has(> .min-h-\[100dvh\]) {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+[data-bw-two-pane] .bw-auth-trailing-scroll > .min-h-screen > .min-h-\[100dvh\] {
+  flex: 1 0 auto;
+}
 /* The menu down the left edge: the docked nav of a landscape tablet or desktop
    (tablet.css), or the Duo's rail when the system column is on the left. The
    leading page's width counts from the window's edge, so whatever is placed on
