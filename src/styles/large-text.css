@@ -969,6 +969,23 @@
     .bw-large-text [data-live-song-grid] [data-v2-strip] > * {
       flex-shrink: 0;
     }
+    /* Options and Exit over the name, and there while it scrolls: under it Exit was out of sight. */
+    .bw-large-text [data-live-song-grid] [data-v2-strip-row] {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .bw-large-text [data-live-song-grid] [data-v2-strip-row] > button {
+      flex: none;
+    }
+    .bw-large-text [data-live-song-grid] [data-v2-strip-buttons] {
+      order: -1;
+      flex-direction: row;
+      justify-content: flex-end;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #000;
+    }
   }
   /* On the smallest phones the triangle leaves its room to them ("SYNCHR / ON"). */
   @media (max-width: 359px) {
@@ -1169,6 +1186,26 @@
       min-height: 0;
       overflow: visible;
     }
+    /* Options and Exit stay when the head goes up, over the line of the song's number. */
+    .bw-large-text [data-setlist-scroll] [data-bw-clock-row] {
+      display: contents;
+    }
+    .bw-large-text [data-setlist-scroll] [data-head-buttons] {
+      order: -1;
+      align-self: flex-end;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      height: 44px;
+      margin-bottom: -56px;
+      margin-inline-end: var(--bw-live-clock-x, 0px);
+      border-radius: 999px;
+      background: #000;
+    }
+    .bw-large-text [data-setlist-scroll] [data-bw-clock-row] > div {
+      flex: none;
+      padding-inline-end: calc(var(--head-buttons) * 52px + var(--bw-live-clock-x, 0px));
+    }
   }
 
   /* On its side the head is beside the songs, and pushed Play off the screen: it scrolls by itself, Play stays under it. */
@@ -1203,10 +1240,22 @@
     overscroll-behavior: contain;
   }
 
-  /* The closed Duo: its three round buttons in one row, so Exit is not the one left under Play. */
+  /* The closed Duo: its three round buttons in one row over the gig's name, and there while it scrolls. */
   @media (max-height: 520px) and (min-width: 600px) and (max-width: 760px) {
-    .bw-large-text [data-setlist-head] [data-bw-clock-row] > span {
+    .bw-large-text [data-setlist-head] [data-bw-clock-row] {
+      display: contents;
+    }
+    .bw-large-text [data-setlist-head] [data-head-buttons] {
+      order: -1;
       flex-direction: row;
+      justify-content: flex-end;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #000;
+    }
+    .bw-large-text [data-setlist-head] [data-bw-clock-row] > div {
+      flex: none;
     }
   }
 

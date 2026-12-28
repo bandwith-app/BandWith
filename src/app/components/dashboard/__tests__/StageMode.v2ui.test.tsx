@@ -320,6 +320,16 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(document.querySelector('[data-v2-offline]')).toBeNull();
   });
 
+  // Walk 5, Z5: Bluetooth was on, nobody had joined it, and Live said the band was there.
+  it.each([
+    [0, 'Offline'],
+    [1, 'Offline · band via Bluetooth'],
+    [undefined, 'Offline · band via Bluetooth'],
+  ])('leading by Bluetooth with no signal, %s phones on it: %s', (bluetoothFollowers, says) => {
+    stage(live({ isLeader: true, connected: false, bluetooth: 'leading', bluetoothFollowers }).controls);
+    expect(document.querySelector('[data-v2-offline]')!.textContent).toBe(says);
+  });
+
   it('the signal drops in the middle of a song: the Bluetooth line waits for the next one, and what goes away keeps its place', () => {
     const view = (over: Partial<StageLiveControls>) => (
       <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ isLeader: true, bluetooth: 'leading', bluetoothFollowers: 2, ...over }).controls} onClose={onClose} />

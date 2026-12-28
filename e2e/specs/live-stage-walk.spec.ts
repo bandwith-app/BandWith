@@ -4,6 +4,7 @@ import { savedSetlistButton, showGigSetlist } from '../support/event';
 import { big, member, openLiveOn, state, transport } from '../support/liveBand';
 import { expectSong, liveDialog, openSetlistView, songName, songOnScreen } from '../support/live';
 import { largeText } from '../support/largeText';
+import { widerFont } from '../support/widerFont';
 
 /**
  * What went wrong on stage in the walk of Dec 27: a song touched by mistake moved the whole band with no way
@@ -191,6 +192,27 @@ test('@smoke the setlist in large text: every time whole and the same size, thre
   await expect.poll(seen).toBeGreaterThanOrEqual(3);
 });
 
+// The fifth walk: on the closed Duo on its side Exit was under the fold of its own column.
+test('@smoke Exit is always under the thumb in large text: the song, the setlist, moved up too', async ({ app }) => {
+  if ((app.page.viewportSize()?.width ?? 0) < 420) await app.page.setViewportSize({ width: 360, height: 780 });
+  await openLiveOn(app, SEED.gigToday);
+  await largeText(app);
+  const reach = async (what: string) => {
+    // On the Duo as a book a song has Exit in its Options, which are in the bar.
+    const exit = app.page.getByRole('button', { name: app.t('Exit Live'), exact: true }).filter({ visible: true });
+    const way = (await exit.count()) ? exit : app.page.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true });
+    const wrong = await way.evaluateAll((all) =>
+      all.some((el) => { const r = el.getBoundingClientRect(); const at = (y: number) => el.contains(document.elementFromPoint((r.left + r.right) / 2, y)); return at(r.top + 4) && at(r.bottom - 4); }) ? '' : `${all.length} there, none to tap`);
+    expect(wrong, what).toBe('');
+  };
+  await reach('the song');
+  await openSetlistView(app);
+  await reach('the setlist');
+  await next(app);
+  await app.page.waitForTimeout(800);
+  await reach('the setlist, second song');
+});
+
 // The fourth walk: the top of the big "3" was cut away at 200%.
 test('@smoke the count-in in large text: the number is whole', async ({ app }) => {
   if ((app.page.viewportSize()?.width ?? 0) < 420) await app.page.setViewportSize({ width: 360, height: 780 });
@@ -211,7 +233,7 @@ test('@smoke the count-in in large text: the number is whole', async ({ app }) =
   expect(over).toBeLessThanOrEqual(1);
 });
 
-// The fourth walk: with Stop beside it, the round Options was past the edge ("REPRODUCIR EN SINCRONÍA").
+// The fourth walk: with Stop beside it, the round Options was past the edge (the longest name for Play).
 for (const lang of ['fr', 'es'] as const) {
   test.describe(`the stage manager's bar in ${lang}`, () => {
     test.use({ lang });
@@ -237,6 +259,8 @@ for (const lang of ['fr', 'es'] as const) {
       await (await liveControl(app, liveDialog(app, 'Weekly rehearsal'), 'Stage manager: play audio here')).click();
       await app.settle();
       const { page } = app;
+      // On GitHub the words were wider than here: whatever they are as wide as, the buttons stay.
+      await widerFont(page);
       /** Where each button starts and ends, to the tenth of a pixel. */
       const places = () => transport(page).evaluate((bar) => Array.from(bar.querySelectorAll('button:not([data-from-top])')).map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.bottom].map((n) => Math.round(n * 10) / 10); }));
       const stopped = await places();

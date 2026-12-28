@@ -454,7 +454,7 @@ describe('a second tap never pauses or stops the band', () => {
     expect(sync.stop).not.toHaveBeenCalled();
     fireEvent.pointerDown(stop());
     fireEvent.pointerUp(stop());
-    expect(stop()).toHaveTextContent(/^Hold to stop$/);
+    expect(stop().querySelector('[data-told]')).toHaveTextContent(/^Hold to stop$/);
     fireEvent.pointerDown(stop());
     wait(800);
     expect(sync.stop).toHaveBeenCalledTimes(1);

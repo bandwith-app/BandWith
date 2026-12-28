@@ -19,7 +19,7 @@ import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { outputSays, RegiaMessages, RegiaOptionsEntry, RegiaPlayPrevious, regiaReady, RegiaRowPlay, RegiaRowWhy, RegiaSheet, RegiaTryAgain, rowFailure, rowSays, silencedSays, TrackTime, type RegiaSays, useSmallCard } from './StageRegia';
-import { canStop, playForAll, regiaBusy, regiaHere, regiaNow, RegiaStop, RegiaTransport, stopAll, type RegiaSync } from './StageRegiaTransport';
+import { canStop, cueSays, playForAll, regiaBusy, regiaHere, regiaNow, RegiaStop, RegiaTransport, stopAll, type BandReach, type RegiaSync } from './StageRegiaTransport';
 import type { TransportState } from '@/lib/liveTransport';
 import { MyNotesBar } from '@/app/components/songs/PersonalLayer';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
@@ -101,7 +101,9 @@ export interface StageRegiaFullProps {
   skipped?: ReadonlySet<string>;
   /** "Venue · City" and the set, under "Stage manager". */
   place: string | null;
+  /** With no signal: said the whole time, a song cued too. */
   offline: string | null;
+  reach?: BandReach;
   /** The view of a song: one with pages can be read on them, the next one on its words. */
   viewOf: (song: StageSong | undefined) => SongView;
   onView: (v: SongView, song: StageSong) => void;
@@ -169,6 +171,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   skipped,
   place,
   offline,
+  reach = 'all',
   viewOf,
   onView,
   bigAvailable,
@@ -349,7 +352,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
             : null;
 
   const plays = regia.status === 'playing' || !!sync?.songId || !!sync?.counting;
-  const bandIs = away ? t('On your own') : plays ? t('The band is playing {title}', { title: onAirSong?.title ?? '' }) : t('The band still sees {title}', { title: onAirSong?.title ?? '' });
+  const bandIs = away ? t('On your own') : reach === 'none' ? t('No signal: the band isn’t following you') : plays ? t('The band is playing {title}', { title: onAirSong?.title ?? '' }) : t('The band still sees {title}', { title: onAirSong?.title ?? '' });
   // Where Live is, this is (the Duo as a book and a tablet with two panes: always the rail).
   const layout = laptop ? 'deck' : twoPane ? 'rail' : liveLayout({ width: w, height: h });
   // A phone at large text: no room for a sentence over the bar, which would leave no word of the song. Its first half is said over the name.
@@ -370,7 +373,6 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       : at.paused || (at.here && regia.status === 'paused')
         ? { text: t('Paused'), lit: false }
         : { text: removed ? t('Removed from the setlist') : role ?? t('Stage manager'), lit: false };
-  const saidOffline = cued ? null : offline;
   const columns = twoPane ? lyricColumns(layout, w, w / 2) : layout === 'rail' || layout === 'topDeck' ? lyricColumns('rail', w, w * (layout === 'rail' ? 0.7 : 0.62) - 32) : 1;
   const next = cued ? shownIndex : regia.nextIndex ?? undefined;
   const cueTo = (i: number) => {
@@ -482,7 +484,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       <p className={cn(small ? 'bw-h3' : 'bw-h2', 'text-white')}>{bandIs}</p>
       {!away && (
         <p className={cn(small ? 'bw-body-sm' : 'bw-body-lg', 'text-white/80')}>
-          {plays && canStop(regia, sync, true) ? t('Play in sync sends everyone here. Hold Stop to end {title}.', { title: onAirSong?.title ?? '' }) : t('Play in sync sends everyone here.')}
+          {cueSays(t, reach, plays && canStop(regia, sync, true) ? onAirSong?.title ?? '' : undefined)}
         </p>
       )}
     </div>
@@ -528,7 +530,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const inNotes = (node: React.ReactNode) => <>{notes ? withNotes!(shown, node) : node}</>;
 
   const openOptions = () => setOptionsOpen(true);
-  const reach = (d: Step) => stepOver(songs, shownIndex, d, skipped ?? new Set()) !== shownIndex;
+  const hasStep = (d: Step) => stepOver(songs, shownIndex, d, skipped ?? new Set()) !== shownIndex;
   const dock = (withOptions: boolean) => (
     <div className="flex flex-col gap-2 min-h-0 pt-1">
       {!tight && noticeLine}
@@ -539,8 +541,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       {away ? (
         <StageV2Transport
           state={away.state}
-          canPrev={reach(-1)}
-          canNext={reach(1)}
+          canPrev={hasStep(-1)}
+          canNext={hasStep(1)}
           onPrev={() => step(-1)}
           onNext={() => step(1)}
           onPlay={() => {}}
@@ -560,9 +562,10 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           songs={songs}
           index={shownIndex}
           cued={cued}
+          reach={reach}
           sync={sync}
-          canPrev={reach(-1)}
-          canNext={reach(1)}
+          canPrev={hasStep(-1)}
+          canNext={hasStep(1)}
           onPrev={() => step(-1)}
           onNext={() => step(1)}
           guard={moved}
@@ -591,7 +594,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       status={state}
       follow={follow}
       accent={accent}
-      offline={saidOffline}
+      offline={offline}
       facts={facts}
       className="bw-regia-head"
     />
@@ -599,7 +602,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   // Live's title, and on its right the way back (Live has none there: it is left once, at the end of the night).
   const titleRow = (
     <div data-regia-title className="@container bw-regia-head flex items-start gap-3 min-w-0 shrink-0">
-      <StageV2TitleRow songs={songs} index={shownIndex} leader status={state} accent={accent} offline={saidOffline} facts={facts} skipped={skipped} className="flex-1" />
+      <StageV2TitleRow songs={songs} index={shownIndex} leader status={state} accent={accent} offline={offline} facts={facts} skipped={skipped} className="flex-1" />
       <BackToLive onPress={leave} />
     </div>
   );

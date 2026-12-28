@@ -228,7 +228,7 @@ export const StageV2Strip: React.FC<{
   const where = `${pad2(line.position)}/${pad2(line.total)}`;
   return (
     <div ref={root} data-v2-strip className={cn('@container flex flex-col gap-2 shrink-0', className)}>
-      <div className={cn('flex gap-2 min-h-14', sideways ? 'items-start' : 'items-center')}>
+      <div data-v2-strip-row className={cn('flex gap-2 min-h-14', sideways ? 'items-start' : 'items-center')}>
         {peeking && <PeekRing until={peekUntil!} accent={accent} size={36} />}
         <button
           type="button"
@@ -290,7 +290,7 @@ export const StageV2Strip: React.FC<{
           </span>
         </button>
         {/* On its side there is no room beside the title, but plenty under Options. */}
-        <div className={cn('flex items-center gap-2', sideways && 'flex-col')}>
+        <div data-v2-strip-buttons className={cn('flex items-center gap-2', sideways && 'flex-col')}>
         {peeking && onStay ? (
           <button
             type="button"
@@ -392,7 +392,7 @@ function useNow(ms: number) {
 /**
  * "Play in sync" beside Stop and Options, where the bar is not wide (a tablet's column, the Duo like a laptop): all the line it
  * needs while there is room, else its two lines, and Previous is its arrow where even they don't fit. On one line always, Options went
- * off the screen ("REPRODUCIR EN SINCRONÍA", Dec 28).
+ * off the screen (in Spanish, Dec 28).
  */
 const PLAY_WRAPS = {
   bar: '@min-[440px]:@max-[800px]:grid-cols-[minmax(min-content,1fr)_minmax(min-content,max-content)_minmax(min-content,1fr)_minmax(min-content,1fr)_auto]',
@@ -604,7 +604,7 @@ const StateButton: React.FC<{
   // its side, "Waiting for lead…" in the book pose); under 300 px the second line goes (the strip
   // above says it already). `subWhole`: Resume, and where it goes on from, never cut.
   const words = (main: string, sub?: React.ReactNode, color?: string, wrap = false, subWhole = false) => (
-    <span className="flex flex-col min-w-0">
+    <span data-bar-words className="flex flex-col min-w-0">
       {/* `data-play-words`: "Play in sync", whole at the largest text (large-text.css). */}
       <span data-play-words={wrap && state.kind === 'play' ? '' : undefined} className={cn('bw-button-sm @min-[440px]:text-[16px]', wrap || subWhole ? 'whitespace-normal' : 'truncate', wrap && state.kind === 'play' && (wrapPlay ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap'))} style={{ ...MONO, color }}>
         {main}
