@@ -120,6 +120,18 @@ if (!(await q(`SELECT to_regprocedure('public.bw_answer_night(uuid, date, text, 
   same(await answer(MIA, e, T, 'declined', { series }), 'saved', 'Mia hadn\'t answered: "Only January 5"');
   same([await status(e, MIA), await cant(e, T), (await told()).filter((x) => x.user_id === ANA).length], ['confirmed', [LEO, MIA], 1], 'she is in for the others, and the leader gets one notice');
 
+  // Another date taken out after he opened the app: his yes to the others was for a series that isn't this one. His no to
+  // the night is kept, and nobody is told he is in for the rest.
+  const cut = await tuesdays({ [ANA]: 'confirmed', [SAM]: 'confirmed', [LEO]: 'pending' }, {}, { frequency: 'weekly', interval: 1, skip_dates: ['2027-01-19'] });
+  const late = (await as(LEO, `SELECT bw_answer_night(p_event => $1, p_night => $2, p_answer => 'declined', p_start => '19:00', p_series => $3) AS r`, [cut, T, JSON.stringify(series)]))[0].r;
+  same([late.result, late.series_open, await status(cut, LEO), await cant(cut, T)], ['saved', true, 'pending', [LEO]], 'the series changed since he saw it: his no is kept, and he is still asked about the others');
+  same((await told()).map((x) => [x.user_id, x.title, x.body]), [
+    [ANA, 'Leo can’t make Tue, Jan 5', 'Tuesdays: only this date. Leo hasn’t answered for the others yet.'],
+    [SAM, 'Leo non ci sarà mar 5 gen', 'Tuesdays: solo questa data. Per le altre Leo non ha ancora risposto.'],
+  ], 'the leaders read that, not that he is in');
+  await clear();
+  same([await answer(LEO, cut, T, 'confirmed'), (await told()).filter((x) => x.user_id === ANA).map((x) => x.body)], ['saved', ['Tuesdays: Leo hasn’t answered for the other dates yet.']], 'taken back: the same');
+
   // Taken back.
   await clear();
   same(await answer(LEO, e, T, 'confirmed'), 'saved', 'Leo can after all');

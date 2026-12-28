@@ -7,7 +7,7 @@
 -- Now a person on it can say no to one night and stay in for the others:
 --   event_night_answers   (event, person, night, answer). The band's members read it; nobody writes it but
 --   bw_answer_night       the person's own answer for one night: 'declined', or 'confirmed' to take it back. Who hadn't
---                         answered yet is in for the other dates (one step, one notice). The admins hear it once, with
+--                         answered yet is in for the other dates (one step, one notice), if the series is still the one they saw. The admins hear it once, with
 --                         that night's day, in their language. Safe to send twice; one said before the last is refused.
 --
 -- An answer is for a day at a time: a row counts while the rehearsal is on that day at that time. A date taken out, the
@@ -174,6 +174,15 @@ DECLARE
       'en', '{title}: only this date. {name} is in for the others.', 'it', '{title}: solo questa data. Alle altre {name} c’è.',
       'es', '{title}: solo esta fecha. En las demás, {name} sí está.', 'fr', '{title} : seulement cette date. Pour les autres, {name} est là.',
       'de', '{title}: nur dieser Termin. Bei den anderen ist {name} dabei.', 'pt', '{title}: só esta data. Nas outras, {name} vai.')
+    -- They hadn't answered for the series, and it isn't the one they saw: nothing is said of the other dates but that.
+    WHEN 'cant.open' THEN jsonb_build_object(
+      'en', '{title}: only this date. {name} hasn’t answered for the others yet.', 'it', '{title}: solo questa data. Per le altre {name} non ha ancora risposto.',
+      'es', '{title}: solo esta fecha. Para las demás, {name} aún no ha respondido.', 'fr', '{title} : seulement cette date. Pour les autres, {name} n’a pas encore répondu.',
+      'de', '{title}: nur dieser Termin. Für die anderen hat {name} noch nicht geantwortet.', 'pt', '{title}: só esta data. Para as outras, {name} ainda não respondeu.')
+    WHEN 'can.open' THEN jsonb_build_object(
+      'en', '{title}: {name} hasn’t answered for the other dates yet.', 'it', '{title}: per le altre date {name} non ha ancora risposto.',
+      'es', '{title}: para las demás fechas, {name} aún no ha respondido.', 'fr', '{title} : pour les autres dates, {name} n’a pas encore répondu.',
+      'de', '{title}: Für die anderen Termine hat {name} noch nicht geantwortet.', 'pt', '{title}: para as outras datas, {name} ainda não respondeu.')
     WHEN 'can.title' THEN jsonb_build_object(
       'en', '{name} can make {when} after all', 'it', '{name} ci sarà anche {when}', 'es', '{name} sí puede el {when}',
       'fr', '{name} sera finalement là {when}', 'de', '{name} ist am {when} doch dabei', 'pt', '{name} pode sim ({when})')
@@ -196,7 +205,7 @@ $f$;
 
 -- The person's own answer for one night. `p_answer`: 'declined', or 'confirmed' to take it back. `p_start`: the time on
 -- screen. `p_said_at`: when it was tapped. `p_series`, `p_request`: for the answer to all its dates, when they had none
--- (269's own words for them). result: saved, unchanged, moved, past, cancelled, stale, not_on_event, other_user.
+-- (269's own words for them): `series_open` says it wasn't taken, and they are still asked. result: saved, unchanged, moved, past, cancelled, stale, not_on_event, other_user.
 CREATE OR REPLACE FUNCTION public.bw_answer_night(
   p_event uuid, p_night date, p_answer text, p_start text DEFAULT NULL, p_check_start boolean DEFAULT true,
   p_said_at timestamptz DEFAULT NULL, p_series jsonb DEFAULT NULL, p_request uuid DEFAULT NULL, p_user uuid DEFAULT NULL)
@@ -212,6 +221,7 @@ DECLARE
   v_said timestamptz := least(coalesce(p_said_at, now()), now());
   v_status text;
   v_was text;
+  v_open boolean;
   v_name text;
   v_lang text;
   v_vars jsonb;
@@ -253,10 +263,11 @@ BEGIN
   IF v_answer = 'declined' AND v_status <> 'confirmed' THEN
     r := public.bw_answer_own_invite(p_event => p_event, p_status => 'confirmed', p_day => p_night, p_start => p_start, p_check_start => p_check_start, p_request => p_request, p_series => p_series);
   END IF;
+  v_open := v_status <> 'confirmed' AND coalesce(r ->> 'result', '') NOT IN ('saved', 'unchanged');
   INSERT INTO event_night_answers AS a (event_id, user_id, night, answer, start_time, said_at)
   VALUES (p_event, v_uid, p_night, v_answer, e.start, v_said)
   ON CONFLICT (event_id, user_id, night) DO UPDATE SET answer = excluded.answer, start_time = excluded.start_time, said_at = excluded.said_at, answered_at = now();
-  IF v_was = v_answer THEN RETURN jsonb_build_object('result', 'unchanged', 'answer', v_answer, 'member', r -> 'member'); END IF;
+  IF v_was = v_answer THEN RETURN jsonb_build_object('result', 'unchanged', 'answer', v_answer, 'series_open', v_open, 'member', r -> 'member'); END IF;
 
   -- One notice to each admin, about that night. One that fails never blocks the answer.
   BEGIN
@@ -267,7 +278,7 @@ BEGIN
       v_vars := jsonb_build_object('name', v_name, 'when', public.bw_series_date(p_night, v_lang), 'title', coalesce(nullif(btrim(e.title), ''), public.bw_server_text('rehearsal', v_lang), 'Rehearsal'));
       PERFORM public.bw_notify(ARRAY[v_to], e.band_id, CASE WHEN v_answer = 'declined' THEN 'member_dropped_out' ELSE 'event_confirmed' END,
         public.bw_night_text(CASE WHEN v_answer = 'declined' THEN 'cant.title' ELSE 'can.title' END, v_lang, v_vars),
-        public.bw_night_text(CASE WHEN v_answer = 'declined' THEN 'cant.body' ELSE 'can.body' END, v_lang, v_vars),
+        public.bw_night_text(CASE WHEN v_answer = 'declined' THEN 'cant.' ELSE 'can.' END || CASE WHEN v_open THEN 'open' ELSE 'body' END, v_lang, v_vars),
         jsonb_build_object('kind', 'one_night', 'answer', v_answer, 'event_id', p_event, 'event_title', e.title, 'event_type', 'rehearsal',
                            'event_date', p_night, 'occurrence_date', p_night, 'member_name', v_name, 'member_user_id', v_uid),
         p_event, 'event');
@@ -275,7 +286,7 @@ BEGIN
   EXCEPTION WHEN others THEN
     RAISE WARNING 'bw_answer_night notice: %', SQLERRM;
   END;
-  RETURN jsonb_build_object('result', 'saved', 'answer', v_answer, 'member', r -> 'member');
+  RETURN jsonb_build_object('result', 'saved', 'answer', v_answer, 'series_open', v_open, 'member', r -> 'member');
 END;
 $f$;
 
