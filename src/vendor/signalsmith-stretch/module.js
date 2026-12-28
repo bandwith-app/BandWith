@@ -1,10 +1,30 @@
-/*
+/*! @license
  * Signalsmith Stretch 1.3.2, (c) Geraint Luff, MIT license: LICENSE.txt beside this file.
  * From the npm package signalsmith-stretch@1.3.2, file SignalsmithStretch.mjs
  * (sha256 97530b11d5bc01015af4cde40d6aa55ff10c40aa1294ca4c8c5762027d517a46).
  * Cut down by BandWith: only the Emscripten module with its WebAssembly, byte
  * for byte. The AudioWorklet node and its blob: script are left out, the engine
  * is driven from our own worker (src/lib/keyChange). Do not edit by hand.
+  *
+ * Copyright (c) Geraint Luff
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
  */
 var SignalsmithStretch = (() => {
   var _scriptName = typeof document != 'undefined' ? document.currentScript?.src : undefined;
