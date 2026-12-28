@@ -21,7 +21,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Die Leiste oben",
         items: [
           "Ganz oben klein, wer führt: **Du leitest** für den Admin, **Du folgst** und der Name des Leaders für Mitglieder. Darunter der Platz des Songs in der Setlist und sein Titel, zum Beispiel 04/12 Superstition. Ein heute ausgelassener Song ist durchgestrichen.",
-          "Unter dem Titel stehen Tonart und BPM, dann **Weiter** und der Titel des nächsten Songs oder **Letzter Song**. Beim Admin, der leitet, stehen dort die BPM des Einzählens, zum Beispiel „Einzählen · 100 BPM“. Heute ausgelassene Songs zählen nicht.",
+          "Unter dem Titel stehen Tonart und BPM, dann **Weiter** und der Titel des nächsten Songs oder **Letzter Song**. Beim Admin, der leitet, stehen dort die BPM des Einzählens, zum Beispiel „Einzählen · 100 BPM“. Heute ausgelassene Songs werden übergangen, und jeder Song behält seine Nummer.",
           "Ein dünner Balken mit einem Stück pro Teil des Songs. Während die Band spielt, leuchtet der Teil, der gerade läuft.",
           "Tippe auf die Leiste, um die Setlist zu öffnen. Du folgst dem Leader weiter, während du sie liest.",
           "Rechts sind zwei runde Tasten: **Optionen** und X (**Live beenden**). Auf einem sehr schmalen Bildschirm ist nur **Optionen** da, mit dem Ausgang darin.",
@@ -44,7 +44,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Als Nächstes**, gegen Ende des Songs (siehe [[live-v2-up-next]]).",
           "Deine eigenen Notizen zum Song, wenn sie eingeschaltet sind (siehe [[my-notes-and-files]]).",
-          "Wenn der letzte Song der Setlist zu Ende gespielt ist, **Ende der Setlist** mit der Zahl der gespielten Songs und **Live beenden**.",
+          "Wenn der letzte Song der Setlist zu Ende gespielt ist, **Ende der Setlist** und **Live beenden**.",
         ],
       },
       {
@@ -200,7 +200,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Wenn du Live öffnest, folgst du dem Leader. Noch niemand da? In der Mitte steht **Warte auf Leader**, und du blätterst selbst. Sobald der Leader da ist, wechselt der Song auf deinem Bildschirm mit ihm, und während die Band spielt, läuft die Markierung mit der Musik. Ein Schalter gilt für beides: der Button in der Mitte, **Du folgst**.",
+        text: "Wenn du Live öffnest, folgst du dem Leader. Noch niemand da? In der Mitte steht **Warte auf Leader**, und du blätterst selbst. Sobald der Leader da ist, wechselt der Song auf deinem Bildschirm mit ihm, und während die Band spielt, läuft die Markierung mit der Musik. Ein Schalter gilt für beides: der Button in der Mitte, **Du folgst**. Verliert dein Gerät das Netz, steht dort **Kein Netz**, und es folgt von selbst wieder, sobald das Netz zurück ist.",
       },
       {
         type: "steps",

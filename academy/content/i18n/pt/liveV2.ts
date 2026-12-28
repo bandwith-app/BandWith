@@ -21,7 +21,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "A faixa no alto",
         items: [
           "No alto, em letra pequena, quem conduz: **Você conduz** para o admin, **Seguindo** e o nome do líder para um membro. Abaixo, a posição da música na setlist e o título, por exemplo 04/12 Superstition. Uma música pulada hoje aparece riscada.",
-          "Sob o título, o tom e o BPM, depois **Próximo** e o título da próxima música, ou **Última música**. Para o admin que conduz, o BPM é o da contagem, por exemplo “Contagem · 100 BPM”. Músicas puladas hoje não contam.",
+          "Sob o título, o tom e o BPM, depois **Próximo** e o título da próxima música, ou **Última música**. Para o admin que conduz, o BPM é o da contagem, por exemplo “Contagem · 100 BPM”. As músicas puladas hoje ficam de fora, e cada música mantém o seu número.",
           "Uma barra fina com um trecho para cada seção da música. Enquanto a banda toca, a seção que está tocando fica acesa.",
           "Toque na faixa para abrir a setlist. Você continua seguindo o líder enquanto lê.",
           "À direita há dois botões redondos: **Opções** e X (**Sair do Live**). Numa tela muito estreita aparece só **Opções**, com a saída dentro.",
@@ -44,7 +44,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**A seguir**, perto do fim da música (veja [[live-v2-up-next]]).",
           "As suas notas sobre a música, quando estão ativadas (veja [[my-notes-and-files]]).",
-          "Quando a última música da setlist termina, **Fim da setlist** com o número de músicas tocadas e **Sair do Live**.",
+          "Quando a última música da setlist termina, **Fim da setlist** e **Sair do Live**.",
         ],
       },
       {
@@ -200,7 +200,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Ao abrir o Live você segue o líder. Ainda não há ninguém? No meio aparece **Aguardando o líder** e você move a sua tela. Quando o líder entra, a música da sua tela muda com ele, e enquanto a banda toca o destaque acompanha a música. Um só botão vale para as duas coisas: o do meio, **Seguindo**.",
+        text: "Ao abrir o Live você segue o líder. Ainda não há ninguém? No meio aparece **Aguardando o líder** e você move a sua tela. Quando o líder entra, a música da sua tela muda com ele, e enquanto a banda toca o destaque acompanha a música. Um só botão vale para as duas coisas: o do meio, **Seguindo**. Se o seu aparelho fica sem sinal, ele diz **Sem sinal** e volta a seguir sozinho quando o sinal volta.",
       },
       {
         type: "steps",
