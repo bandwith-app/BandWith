@@ -42,7 +42,8 @@
 -- 188 → 340, 330 → 340,
 -- 086 → 341, 088 → 341, 182 → 341, 195 → 341, 253 → 341, 259 → 341, 288 → 341, 290 → 341, 292 → 341, 298 → 341, 323 → 341,
 -- 185 → 342, 187 → 342, 264 → 342, 266 → 342, 292 → 342, 338 → 342, 293 → 342, 339 → 342, 341 → 342,
--- 187 → 344, 209 → 344, 297 → 344.
+-- 187 → 344, 209 → 344, 297 → 344,
+-- 183 → 352, 246 → 352, 294 → 352, 302 → 352, 344 → 352.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -96,6 +97,12 @@ FROM (VALUES
   ('bw_sub_email_gate', '342', '292', 'public.bw_event_notice_day('),
   ('bw_sub_email_withdrawn', '342', '292', 'public.bw_event_notice_day('),
   ('bw_quote_balance_publish_checked', '342', '264', 'v_dep := least(v_dep, (SELECT round(e.kept_amount, 2)'),
+  -- 352: a change of an accepted quote, who recorded the yes, another gig that day, a zero too many. One of these false: run 352 again.
+  ('bw_quote_link_view', '352', '187, 344', '''accepted_by_band'', CASE WHEN v_link.status = ''accepted'' THEN'),
+  ('bw_quote_notify', '352', '168', 'CASE WHEN p_type = ''quote_accepted'' THEN public.bw_also_that_day(p_quote_id, ''en'') END'),
+  ('bw_trg_quote_notification_text', '352', '168', 'v_kind LIKE ''change\_%'''),
+  ('bw_trg_quote_accepted_notify', '352', '246, 294', 'public.bw_also_that_day(NEW.id, l.lang)'),
+  ('bw_quote_deposit_received', '352', '302', 'v_amount > greatest(q.total * 2, q.total + 500)'),
   -- 344: the gig was called off, on the pages outside the app. One of these false: run 344 again.
   ('bw_quote_link_view', '344', '187', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
   ('bw_rider_view', '344', '209', '''called_off'', lower(coalesce(e.status::text, '''')) IN (''cancelled'', ''canceled'')'),

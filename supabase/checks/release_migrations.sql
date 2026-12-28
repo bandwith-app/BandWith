@@ -664,7 +664,12 @@ marker(m, f, txt) AS (VALUES
   ('344', 'bw_344_lines', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
   -- 345 (2.0.1): the owners' own bands
   ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
-  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')')
+  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
+  -- 352: the change of an accepted quote (the changed lines: redefined_functions.sql)
+  ('352', 'bw_quote_change_apply', 'WHERE w.k <> ''presentation'' AND (to_jsonb(v_old) -> w.k) IS DISTINCT FROM w.v'),
+  ('352', 'bw_quote_change_ask', 'EXCEPTION WHEN SQLSTATE ''BWQ30'' THEN NULL;'),
+  ('352', 'bw_quote_replace', '''reason'', ''money_on_both'''),
+  ('352', 'bw_contract_message', 'v_c.view_token_email <> lower(btrim(coalesce(v_c.client_email')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -806,7 +811,8 @@ source(m, pr) AS (VALUES
   ('342', '#814'),
   ('343', '#814'),
   ('344', '#814'),
-  ('345', '#820')
+  ('345', '#820'),
+  ('352', '#826')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1732,6 +1738,14 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
           'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),
+  -- 352 (walk, journey F): an accepted quote is changed with the client's yes; a quote with money recorded isn't deleted.
+  ('352', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quote_links' AND c.column_name = 'change')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.quotes') AND tg.tgname = 'bw_quote_money_kept' AND tg.tgenabled <> 'D')
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_change_respond(text, text, text, integer, text)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_change_settle(uuid, text, integer)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_change_close(uuid, text, text, text, uuid)'), 'EXECUTE'), true)
+          AND (SELECT count(*) = 1 FROM body WHERE n = 'bw_quote_link_view' AND strpos(src, 'bw_quote_change_shown(v_link)') > 0),
+          'a column of quote_links, a trigger on quotes, the answer by link, and what no app can call'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

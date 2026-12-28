@@ -818,8 +818,8 @@ END $do$;`;
     // 178 keeps a live 175 body (its DO block returns), so 175's must be live.
     expect(final('bw_chat_scope_ok')).toBe('175');
     expect(final('get_user_chats')).toBe('178');
-    // 342 changes one line of the page's (the deposit an admin said was less); 344 adds one after it (the gig was called off).
-    for (const [fn, m] of [['bw_quote_link_view', '344'], ['bw_quote_link_message', '187']]) expect(final(fn), fn).toBe(m);
+    // 342 changes one line of the page's (the deposit an admin said was less); 344 adds one after it (the gig was called off). 352 two more (a change asked, who recorded the yes).
+    for (const [fn, m] of [['bw_quote_link_view', '352'], ['bw_quote_link_message', '187']]) expect(final(fn), fn).toBe(m);
     // 245 (point 8) re-creates 187's respond with the client's option; 261 (Codex audit 12-17) re-creates 245's two; 264 (Codex delta 12-17) 261's;
     // 266 (final audit #1) 264's, with the page's date checked; 342's line is in one of its two forms (its row in release_migrations.sql).
     expect(final('bw_quote_link_respond')).toBe('266');

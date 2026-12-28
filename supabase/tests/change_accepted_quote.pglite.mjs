@@ -1,0 +1,273 @@
+// Migration 352: an accepted quote that changes, and its money. On the whole real schema. Checks:
+//   1. an admin asks the client about a change: the quote, its gig, its money and the yes stay as they are; the page has
+//      the new version beside them; nobody else can ask; a change the page doesn't say to the cent is refused;
+//   2. the client says yes: same quote, same gig, the new price, hours and place on both, the deposit paid still paid,
+//      the new version accepted, the admins told in their language; a second tap does nothing more;
+//   3. the client says no, or the band takes it back: nothing was changed, and what goes out is the accepted version;
+//   4. a yes given by phone, on the quote and on the change: who recorded it is said, on new records only;
+//   5. the quote moved meanwhile, an old version, a wrong token, a cancelled gig: nothing is written;
+//   6. a copy accepted for the same client and day takes the first one's place: one gig, its money kept;
+//   7. another gig that day is in the notice of the yes;
+//   8. a deposit with a zero too many is refused, a tip isn't; a quote with money recorded isn't deleted;
+//   9. "Write to the band" from the contract's page;
+//  10. twice, the check, the rights, the undo.
+// Failing first: with /dev/null as 352 the first lines fail.
+//
+//   cd <dir with @electric-sql/pglite@0.5.15> && node change_accepted_quote.pglite.mjs <repo>
+import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
+import { readFileSync } from 'node:fs';
+
+const REPO = process.argv[2];
+const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/352_change_accepted_quote.sql`;
+const { fullSchema } = await import(`file://${REPO}/supabase/tests/fixtures/full-schema.mjs`);
+const { undoOf, schemaOf, schemaDiff } = await import(`file://${REPO}/supabase/tests/fixtures/undo.mjs`);
+process.on('unhandledRejection', (e) => { console.log('ERROR', e?.message ?? e, e?.where ?? ''); process.exit(2); });
+let fails = 0;
+const ok = (cond, msg) => { if (!cond) fails++; console.log(cond ? 'ok  ' : 'FAIL', msg); };
+const same = (is, want, msg) => ok(JSON.stringify(is) === JSON.stringify(want), JSON.stringify(is) === JSON.stringify(want) ? msg : `${msg}: ${JSON.stringify(is)}, not ${JSON.stringify(want)}`);
+
+const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '351' });
+await db.exec(`GRANT USAGE ON SCHEMA auth, public TO authenticated, anon`);
+await db.exec(`GRANT SELECT, UPDATE, DELETE ON quotes TO authenticated; GRANT SELECT ON quote_musicians, quote_links, events TO authenticated`);
+await db.exec(`ALTER TABLE quotes ADD COLUMN IF NOT EXISTS deposit_amount numeric, ADD COLUMN IF NOT EXISTS accepted_at timestamptz, ADD COLUMN IF NOT EXISTS responded_at timestamptz,
+  ADD COLUMN IF NOT EXISTS response_type varchar(20), ADD COLUMN IF NOT EXISTS rejection_reason text`);
+await db.exec(`ALTER TYPE quote_status ADD VALUE IF NOT EXISTS ''`);
+await db.exec(`CREATE FUNCTION public.lower(quote_status) RETURNS text LANGUAGE sql IMMUTABLE AS $l$ SELECT pg_catalog.lower($1::text) $l$`);
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const q = async (sql, args = []) => (await db.query(sql, args)).rows;
+const one = async (sql, args = []) => (await q(sql, args))[0];
+const quiet = async (sql) => { await db.exec(`SET session_replication_role = replica; ${sql}; SET session_replication_role = origin`); };
+const as = async (role, uid, sql, args = []) => {
+  await db.exec(`BEGIN; SET LOCAL ROLE ${role}; SET LOCAL request.jwt.claims = '${JSON.stringify(uid ? { sub: uid, role } : { role })}'`);
+  try {
+    const r = await db.query(sql, args);
+    await db.exec('COMMIT');
+    return r.rows;
+  } catch (e) {
+    await db.exec('ROLLBACK');
+    return [{ error: e.message, code: e.code, hint: e.hint, detail: e.detail }];
+  }
+};
+const [ANNA, MARCO, MEMBER, BAND] = [id(1), id(2), id(3), id(11)];
+for (const [u, name, lang] of [[ANNA, 'Anna Reed', 'en'], [MARCO, 'Marco Neri', 'it'], [MEMBER, 'Sam Hill', 'en']]) {
+  await q(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [u, `${u}@example.com`]);
+  await q(`INSERT INTO profiles (id, full_name, email) VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET full_name = excluded.full_name`, [u, name, `${u}@example.com`]);
+  await q(`UPDATE profiles SET preferred_language = $2 WHERE id = $1`, [u, lang]);
+}
+await q(`INSERT INTO bands (id, name, created_by) VALUES ($1, 'Velvet Static', $2)`, [BAND, ANNA]);
+await quiet(`DELETE FROM band_members WHERE band_id = '${BAND}'; INSERT INTO band_members (band_id, user_id, role) VALUES ('${BAND}', '${ANNA}', 'admin'), ('${BAND}', '${MARCO}', 'admin'), ('${BAND}', '${MEMBER}', 'member')`);
+
+const before = await schemaOf(db);
+const [d0, d1] = [(await one(`SELECT (current_date + 40)::text AS d`)).d, (await one(`SELECT (current_date + 41)::text AS d`)).d];
+let next = 100;
+const page = (over = {}) => ({ title: 'Carter wedding', ref: 'Q-7', date: d0, start: '19:00', end: '23:00', total: 3500, totalLabel: '$3,500.00', currency: 'USD', deposit: { required: true, amount: 1050 }, ...over });
+/** A quote the client accepted on the page, its gig, $1,050 of deposit in. */
+const accepted = async ({ client = 'Emma Carter', email = 'emma@example.com', link = true, paid = true, day = d0, title = 'Carter wedding' } = {}) => {
+  const [Q, G] = [id(next++), id(next++)];
+  const token = Q.replace(/-/g, '').padEnd(64, 'a');
+  await quiet(`
+    INSERT INTO events (id, band_id, title, event_type, status, event_date, start_time, end_time, created_by, fee, currency, deposit_amount, deposit_paid, payment_status, venue_name)
+    VALUES ('${G}', '${BAND}', '${title}', 'wedding', 'confirmed', '${day}', '19:00', '23:00', '${ANNA}', 3500, 'USD', 1050, ${paid}, '${paid ? 'partial' : 'pending'}', 'Boathouse');
+    INSERT INTO quotes (id, band_id, client_name, client_email, event_name, status, event_date, event_time_start, event_time_end, total, subtotal, base_fee, net_amount, deposit_required, deposit_percentage, deposit_amount, vat_exempt, currency, converted_to_event_id, created_by, quote_number, venue_name)
+    VALUES ('${Q}', '${BAND}', '${client}', '${email}', '${title}', 'accepted', '${day}', '19:00', '23:00', 3500, 3500, 3500, 3500, true, 30, 1050, true, 'USD', '${G}', '${ANNA}', 'Q-${next}', 'Boathouse');
+    UPDATE events SET quote_id = '${Q}' WHERE id = '${G}'`);
+  if (link) {
+    await quiet(`INSERT INTO quote_links (quote_id, band_id, token, status, version, sent_at, responded_at, snapshot, accepted_snapshot, accepted_version, accepted_name, deposit_received_amount, deposit_received_currency)
+      VALUES ('${Q}', '${BAND}', '${token}', 'accepted', 1, now(), now(), '${JSON.stringify(page({ date: day }))}', '${JSON.stringify(page({ date: day }))}', 1, 'Emma Carter', ${paid ? "1050, 'USD'" : 'NULL, NULL'});
+      INSERT INTO quote_activity (quote_id, band_id, kind, body, version, link_id) SELECT '${Q}', '${BAND}', 'accepted', 'Emma Carter', 1, id FROM quote_links WHERE quote_id = '${Q}'`);
+  }
+  return { Q, G, token, day };
+};
+const ask = async (x, patch, snap, { uid = ANNA, lineup = null, current = null } = {}) =>
+  (await as('authenticated', uid, `SELECT bw_quote_change_ask($1, $2, $3, $4, 'en', NULL, $5) AS v`, [x.Q, JSON.stringify(patch), lineup && JSON.stringify(lineup), JSON.stringify(snap), current && JSON.stringify(current)]))[0];
+const answer = async (token, action, version, { name = 'Emma Carter', reason = null } = {}) =>
+  (await as('anon', null, `SELECT bw_quote_change_respond($1, $2, $3, $4, $5) AS v`, [token, action, name, version, reason]))[0];
+const settle = async (x, action, version, uid = ANNA) => (await as('authenticated', uid, `SELECT bw_quote_change_settle($1, $2, $3) AS v`, [x.Q, action, version]))[0];
+const view = async (token) => (await as('anon', null, `SELECT bw_quote_link_view($1) AS v`, [token]))[0].v;
+const quoteOf = (Q) => one(`SELECT status::text, total::float, base_fee::float, deposit_amount::float, event_time_end::text AS "end", converted_to_event_id AS gig FROM quotes WHERE id = $1`, [Q]);
+const gigOf = (G) => one(`SELECT fee::float, event_date::text AS day, start_time::text AS start, end_time::text AS "end", venue_name AS venue, deposit_amount::float AS deposit, deposit_paid AS paid, payment_status::text AS state, status::text FROM events WHERE id = $1`, [G]);
+const HOUR = { base_fee: 4000, event_time_end: '23:59:00' };
+const NEWPAGE = page({ end: '23:59', total: 4000, totalLabel: '$4,000.00', deposit: { required: true, amount: 1200 } });
+
+await db.exec(readFileSync(MIG, 'utf8'));
+
+// ── 1, 2. asked, then yes ──────────────────────────────────────────────────
+{
+  const x = await accepted();
+  const [q0, g0] = [await quoteOf(x.Q), await gigOf(x.G)];
+  same((await ask(x, HOUR, NEWPAGE, { uid: MEMBER })).code, '42501', 'a member can’t ask');
+  const wrong = await ask(x, HOUR, page({ end: '23:59', total: 3900, totalLabel: '$3,900.00' }));
+  same([wrong.code, (await view(x.token)).change ?? null], ['BWQ09', null], 'a page that says $3,900 for a quote that would be $4,000: refused, nothing asked');
+  same((await ask(x, { ...HOUR, status: 'draft' }, NEWPAGE)).code, '22023', 'a change can’t have the status');
+  same((await ask(x, { ...HOUR, client_email: 'other@example.com' }, NEWPAGE)).code, '22023', 'or who it is for');
+  const r = await ask(x, HOUR, NEWPAGE);
+  same(r.v ?? r, { token: x.token, version: 2 }, 'asked: the same page, version 2');
+  same([await quoteOf(x.Q), await gigOf(x.G)], [q0, g0], 'the quote, its gig and its money are as accepted');
+  const v = await view(x.token);
+  same([v.status, v.quote.total, v.version, v.change.status, v.change.version, v.change.quote.total, v.deposit_paid_amount ?? null], ['accepted', 3500, 1, 'asked', 2, 4000, 1050], 'the page: the $3,500 accepted, the $4,000 asked, the $1,050 received');
+  ok(!/"patch"|"was"|base_fee/.test(JSON.stringify(v)), 'none of the quote’s columns on the page');
+  same((await answer(x.token, 'accept', 2, { name: ' ' })).code, '22023', 'a yes needs a name');
+  const yes = await answer(x.token, 'accept', 2);
+  same([yes.error ?? yes.v.status, yes.v?.quote.total, yes.v?.version, yes.v?.change ?? null, yes.v?.deposit_paid_amount], ['accepted', 4000, 2, null, 1050], 'the client’s yes: version 2, $4,000, the $1,050 still there');
+  same(await quoteOf(x.Q), { ...q0, total: 4000, base_fee: 4000, deposit_amount: 1200, end: '23:59:00' }, 'the same quote, changed');
+  same(await gigOf(x.G), { ...g0, fee: 4000, end: '23:59:00' }, 'the same gig, at the new price and hour; what came in is what came in');
+  same((await one(`SELECT count(*)::int AS n FROM events WHERE band_id = $1`, [BAND])).n, 1, 'one gig');
+  const told = await q(`SELECT title, body FROM notifications WHERE data ->> 'quote_id' = $1 AND data ->> 'kind' = 'change_accepted' ORDER BY user_id`, [x.Q]);
+  same(told.map((n) => n.title), ['Emma Carter accepted the change', 'Emma Carter ha accettato la modifica'], 'both admins told, each in their language');
+  ok(told.every((n) => n.body.includes('$4,000.00')), 'with the new price');
+  await answer(x.token, 'accept', 2);
+  same((await q(`SELECT 1 FROM quote_activity WHERE quote_id = $1 AND kind = 'accepted'`, [x.Q])).length, 2, 'tapped twice: one more yes, not two');
+  const again = await ask(x, { base_fee: 4100 }, page({ end: '23:59', total: 4100, totalLabel: '$4,100.00', deposit: { required: true, amount: 1230 } }));
+  same(again.v?.version, 3, 'and it can be changed again');
+}
+// ── who plays, the place, the day ──────────────────────────────────────────
+{
+  const x = await accepted({ day: d1 });
+  await q(`INSERT INTO quote_musicians (quote_id, name, instrument, fee) VALUES ($1, 'Rosa Diaz', 'Bass', 200)`, [x.Q]);
+  same((await ask(x, { discount_reason: 'x' }, page({ date: d1 }))).code, 'BWQ34', 'nothing the client sees changes: nothing to ask');
+  const snap = page({ date: d1, venue: 'Pier 60', lineup: ['Rosa Diaz', 'Leo Park'] });
+  const r = await ask(x, { venue_name: 'Pier 60' }, snap, { lineup: [{ name: 'Rosa Diaz', instrument: 'Bass', fee: 250 }, { name: 'Leo Park', instrument: 'Sax', fee: 200 }] });
+  ok(!!r.v, `a change of place and of who plays (${r.error ?? 'asked'})`);
+  same((await q(`SELECT 1 FROM quote_musicians WHERE quote_id = $1`, [x.Q])).length, 1, 'asked: who plays is as accepted');
+  await answer(x.token, 'accept', 2);
+  same([(await q(`SELECT name, fee::float FROM quote_musicians WHERE quote_id = $1 ORDER BY name`, [x.Q])), (await gigOf(x.G)).venue], [[{ name: 'Leo Park', fee: 200 }, { name: 'Rosa Diaz', fee: 250 }], 'Pier 60'], 'yes: both in the quote, the gig at the new place');
+}
+// ── 3. no, or taken back ───────────────────────────────────────────────────
+for (const how of ['client', 'phone', 'back']) {
+  const x = await accepted({ day: d1 });
+  const [q0, g0] = [await quoteOf(x.Q), await gigOf(x.G)];
+  const p = { ...NEWPAGE, date: d1 };
+  same((await ask(x, HOUR, p)).v?.version, 2, `${how}: asked`);
+  if (how === 'client') await answer(x.token, 'decline', 2, { name: null, reason: 'Too much' });
+  else same((await settle(x, how === 'phone' ? 'decline' : 'withdraw', 2)).v, { done: true, reason: null }, 'settled by the band');
+  same([await quoteOf(x.Q), await gigOf(x.G)], [q0, g0], 'nothing was changed');
+  const v = await view(x.token);
+  same([v.status, v.quote.total, v.change?.status ?? null], ['accepted', 3500, how === 'client' ? 'declined' : null], 'the page says what they accepted');
+  same((await one(`SELECT (snapshot ->> 'total')::float AS t FROM quote_links WHERE quote_id = $1`, [x.Q])).t, 3500, 'and so does what goes out from now on');
+  same((await q(`SELECT 1 FROM notifications WHERE data ->> 'quote_id' = $1 AND data ->> 'kind' = 'change_declined'`, [x.Q])).length, how === 'client' ? 2 : 0, 'the admins are told of the client’s no, not of their own');
+  same((await answer(x.token, 'accept', 2)).v?.quote.total, 3500, 'a yes to it afterwards changes nothing');
+}
+// ── 4. by phone ────────────────────────────────────────────────────────────
+{
+  const x = await accepted();
+  same((await view(x.token)).accepted_by_band ?? null, null, 'the client’s own yes: nobody in the band recorded it');
+  await ask(x, HOUR, NEWPAGE);
+  same((await settle(x, 'accept', 1)).v?.done, false, 'an old version: not taken');
+  same((await settle(x, 'accept', 2, MARCO)).v, { done: true, reason: null }, 'Marco: they said yes on the phone');
+  const v = await view(x.token);
+  same([v.quote.total, v.accepted_by_band, (await gigOf(x.G)).fee], [4000, 'Marco Neri', 4000], 'done, and the page says who recorded it');
+  const y = await accepted({ link: false, day: d1 });
+  await q(`INSERT INTO quote_activity (quote_id, band_id, kind, version, actor_id) VALUES ($1, $2, 'accepted', 1, $3)`, [y.Q, BAND, ANNA]);
+  same((await ask(y, HOUR, { ...NEWPAGE, date: d1 })).code, '22023', 'accepted by phone, no page: the accepted page is needed');
+  const r = await ask(y, HOUR, { ...NEWPAGE, date: d1 }, { current: page({ date: d1 }) });
+  const w = await view(r.v?.token);
+  same([w?.status, w?.quote.total, w?.change?.quote.total, w?.accepted_by_band], ['accepted', 3500, 4000, 'Anna Reed'], 'with it: the client reads both, and who recorded the first yes');
+}
+// ── 5. nothing written ─────────────────────────────────────────────────────
+{
+  const x = await accepted();
+  await ask(x, HOUR, NEWPAGE);
+  await quiet(`UPDATE quotes SET base_fee = 3600, total = 3600, subtotal = 3600, net_amount = 3600 WHERE id = '${x.Q}'`);
+  const r = await answer(x.token, 'accept', 2);
+  same([r.v?.stale, (await gigOf(x.G)).fee, (await quoteOf(x.Q)).total], [true, 3500, 3600], 'the quote moved meanwhile: the page says it was updated, nothing goes in');
+  same((await answer(x.token, 'accept', 1)).v?.stale, true, 'an old version: the same');
+  same((await answer('b'.repeat(64), 'accept', 2)).v, null, 'a wrong token: nothing');
+  await quiet(`UPDATE events SET status = 'cancelled' WHERE id = '${x.G}'`);
+  same([(await view(x.token)).change ?? null, (await ask(x, HOUR, NEWPAGE)).code], [null, 'BWQ32'], 'the gig called off: no change is asked any more');
+  await quiet(`UPDATE events SET status = 'confirmed', payment_status = 'paid' WHERE id = '${x.G}'; UPDATE quotes SET base_fee = 3500, total = 3500, subtotal = 3500, net_amount = 3500 WHERE id = '${x.Q}'`);
+  const late = await answer(x.token, 'accept', 2);
+  same([late.v?.stale, (await gigOf(x.G)).fee, (await ask(x, HOUR, NEWPAGE)).code], [true, 3500, 'BWQ35'], 'paid in full at $3,500: no other price is asked, or taken');
+  await quiet(`UPDATE quotes SET status = 'sent' WHERE id = '${x.Q}'`);
+  same((await ask(x, HOUR, NEWPAGE)).code, 'BWQ31', 'a quote not accepted: it is edited, not asked');
+  await quiet(`UPDATE quotes SET status = 'accepted' WHERE id = '${x.Q}'; UPDATE events SET status = 'confirmed' WHERE id = '${x.G}'; UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${x.Q}'`);
+  same((await ask(x, HOUR, NEWPAGE)).code, 'BWQ33', 'the page turned off: said');
+}
+// ── 6. the copy takes the first one's place ────────────────────────────────
+{
+  const first = await accepted({ day: d1 });
+  const copy = await accepted({ day: d1, paid: false });
+  await quiet(`UPDATE quotes SET base_fee = 4000, total = 4000, subtotal = 4000, net_amount = 4000, deposit_amount = 1200, event_time_end = '23:59' WHERE id = '${copy.Q}'; UPDATE events SET fee = 4000 WHERE id = '${copy.G}'`);
+  const replace = async (a, b, uid = ANNA) => (await as('authenticated', uid, `SELECT bw_quote_replace($1, $2) AS v`, [a.Q, b.Q]))[0];
+  same((await replace(copy, first, MEMBER)).code, '42501', 'a member can’t replace a quote');
+  const r = await replace(copy, first);
+  same(r.v ?? r, { done: true, event_id: first.G }, 'replaced: the first one’s gig goes on');
+  same([await gigOf(first.G), await gigOf(copy.G) ?? null], [{ fee: 4000, day: d1, start: '19:00:00', end: '23:59:00', venue: 'Boathouse', deposit: 1050, paid: true, state: 'partial', status: 'confirmed' }, null], 'one gig, the new price and hours, the $1,050 in');
+  same([(await quoteOf(copy.Q)).gig, (await quoteOf(first.Q)).status, (await quoteOf(first.Q)).gig], [first.G, 'archived', null], 'on the new quote; the first is archived');
+  const v = await view(copy.token);
+  same([v.quote.total, v.deposit_paid, v.deposit_paid_amount, (await view(first.token))?.quote ?? null], [3500, true, 1050, null], 'the client’s page of the copy says the deposit is in; the first page is off');
+  same((await replace(copy, first)).v, { done: false, reason: 'changed' }, 'asked twice: nothing more');
+  const [a, b] = [await accepted({ day: d1 }), await accepted({ day: d1 })];
+  same([(await replace(a, b)).v, !!(await gigOf(a.G)), !!(await gigOf(b.G))], [{ done: false, reason: 'money_on_both' }, true, true], 'money on both gigs: nothing is put together by itself');
+}
+// ── 7. also that day ───────────────────────────────────────────────────────
+{
+  await quiet(`DELETE FROM events; DELETE FROM quote_links; DELETE FROM quotes; DELETE FROM notifications`);
+  await quiet(`INSERT INTO events (id, band_id, title, event_type, status, event_date, start_time, created_by) VALUES ('${id(90)}', '${BAND}', 'Hudson Valley Wedding', 'wedding', 'confirmed', '${d0}', '20:30', '${ANNA}'), ('${id(91)}', '${BAND}', 'Practice', 'rehearsal', 'confirmed', '${d0}', '10:00', '${ANNA}')`);
+  const x = await accepted({ paid: false });
+  await quiet(`UPDATE quotes SET status = 'sent' WHERE id = '${x.Q}'; UPDATE events SET status = 'pending' WHERE id = '${x.G}'; UPDATE quote_links SET status = 'sent', accepted_snapshot = NULL, accepted_version = NULL WHERE quote_id = '${x.Q}'`);
+  const r = (await as('anon', null, `SELECT bw_quote_link_respond($1, 'accept', 'Emma Carter', NULL, 1, NULL) AS v`, [x.token]))[0];
+  const n = await q(`SELECT body FROM notifications WHERE data ->> 'quote_id' = $1 AND type = 'quote_accepted' ORDER BY user_id`, [x.Q]);
+  same([r.error ?? r.v?.status, n.length], ['accepted', 2], 'accepted, both admins told');
+  ok(n[0]?.body.endsWith('Also that day: Hudson Valley Wedding · 8:30 PM') && n[1]?.body.endsWith('Quel giorno hai anche: Hudson Valley Wedding · 20:30'), `with the night’s other gig (${n.map((y) => y.body).join(' | ')})`);
+  ok(!/Hudson/.test(JSON.stringify(r.v)), 'the client isn’t told what else the band plays');
+  const y = await accepted({ paid: false });
+  await quiet(`UPDATE quotes SET status = 'sent' WHERE id = '${y.Q}'; UPDATE events SET status = 'pending' WHERE id = '${y.G}'; DELETE FROM quote_links WHERE quote_id = '${y.Q}'; DELETE FROM quote_activity WHERE quote_id = '${y.Q}'; DELETE FROM notifications`);
+  const m = (await as('authenticated', ANNA, `SELECT bw_quote_mark_outcome($1, 'accepted') AS v`, [y.Q]))[0];
+  const other = await q(`SELECT user_id, body FROM notifications WHERE data ->> 'quote_id' = $1 AND type = 'quote_accepted'`, [y.Q]);
+  ok(!m.error && other.length === 1 && other[0].user_id === MARCO && /Quel giorno hai anche: /.test(other[0].body), `marked by Anna: Marco reads it too (${m.error ?? other.map((o) => o.body)})`);
+}
+// ── 8. sums that make no sense, and a quote with money ─────────────────────
+{
+  const x = await accepted({ paid: false });
+  const got = async (amount) => (await as('authenticated', MARCO, `SELECT bw_quote_deposit_received($1, 'pending', $2, true) AS v`, [x.Q, amount]))[0];
+  const big = await got(10500);
+  same([big.hint, big.error, (await gigOf(x.G)).paid], ['BW_PAYMENT_TOO_HIGH', 'È molto più del totale del preventivo. Controlla l’importo.', false], '$10,500 on $3,500: refused, in their language');
+  const tip = await got(3800);
+  ok(!tip.error && (await gigOf(x.G)).paid, `$3,800, with a tip: recorded (${tip.error ?? 'ok'})`);
+  const del = async () => (await as('authenticated', ANNA, `DELETE FROM quotes WHERE id = $1 RETURNING id`, [x.Q]))[0];
+  const no = await del();
+  same([no?.hint, !!(await quoteOf(x.Q))], ['BW_QUOTE_HAS_MONEY', true], 'a quote with money recorded isn’t deleted');
+  await quiet(`UPDATE events SET deposit_paid = false, payment_status = 'pending' WHERE id = '${x.G}'; UPDATE quote_links SET deposit_received_amount = NULL WHERE quote_id = '${x.Q}'`);
+  same((await del())?.id, x.Q, 'the payment taken back: it can be');
+  const y = await accepted();
+  const band = await db.query(`DELETE FROM bands WHERE id = $1`, [id(999)]).then(() => 'ok', (e) => e.message);
+  ok(band === 'ok' && !!(await quoteOf(y.Q)), 'the owner’s own deletes go through as before');
+}
+// ── 9. write to the band from the contract ─────────────────────────────────
+{
+  const x = await accepted({ paid: false });
+  const contract = async (n, email, event) => {
+    const token = String(n).repeat(64).slice(0, 64);
+    await quiet(`INSERT INTO contracts (id, band_id, event_id, title, type, status, client_name, client_email, content, sent_at, created_by, view_token, view_token_email)
+      VALUES ('${id(500 + n)}', '${BAND}', ${event ? `'${event}'` : 'NULL'}, 'Contract', 'contract', 'sent', 'Emma Carter', '${email}', 'Terms', now(), '${ANNA}', '${token}', '${email}')`);
+    return token;
+  };
+  const write = async (t, body) => (await as('anon', null, `SELECT bw_contract_message($1, $2) AS v`, [t, body]))[0];
+  const linked = await contract(1, 'emma@example.com', x.G);
+  same((await write(linked, 'Here is the signed copy')).v, { sent: true }, 'the client writes from the contract');
+  same((await q(`SELECT body FROM quote_activity WHERE quote_id = $1 AND kind = 'client_message'`, [x.Q])).map((r) => r.body), ['Here is the signed copy'], 'it is in the quote’s conversation');
+  const alone = await contract(2, 'planner@example.com', x.G);
+  same((await write(alone, 'Signed!')).v, { sent: true }, 'someone else’s contract for the same gig');
+  same([(await q(`SELECT 1 FROM quote_activity WHERE kind = 'client_message'`)).length, (await q(`SELECT title FROM notifications WHERE data ->> 'kind' = 'contract_message' AND type = 'quote_message' ORDER BY user_id`)).map((r) => r.title)], [1, ['Emma Carter wrote about the contract', 'Emma Carter ha scritto sul contratto']], 'not in the client’s conversation: the admins are told');
+  same([(await write('c'.repeat(64), 'x')).v, (await write(alone, '  ')).code], [null, '22023'], 'a wrong link, an empty message: nothing');
+  let last;
+  for (let i = 0; i < 10; i++) last = await write(alone, `n ${i}`);
+  same(last.code, '54000', 'ten an hour, no more');
+}
+// ── 10. twice, the check, the rights, the undo ─────────────────────────────
+const mine = await schemaOf(db);
+await db.exec(readFileSync(MIG, 'utf8'));
+same(schemaDiff(mine, await schemaOf(db)), [], 'run twice: the same');
+const rows = await q(readFileSync(`${REPO}/supabase/checks/352_change_accepted_quote.sql`, 'utf8'));
+ok(rows.length > 0 && rows.every((r) => r.ok === true), `its check: every row true (${rows.filter((r) => !r.ok).map((r) => r.what)})`);
+await quiet(`INSERT INTO quote_activity (quote_id, band_id, kind, version) SELECT id, band_id, 'change_declined', 2 FROM quotes LIMIT 1`);
+await db.exec(undoOf(MIG));
+await db.exec(undoOf(MIG));
+const left = schemaDiff(before, await schemaOf(db)).filter((l) => !/quote_activity_kind_check/.test(JSON.stringify(l)));
+ok(left.length === 0, `the undo, run twice, leaves the database of before (${left.join('; ')})`);
+await db.exec(readFileSync(MIG, 'utf8'));
+same(schemaDiff(mine, await schemaOf(db)), [], 'undone and done again: as it was');
+console.log(fails ? `\n${fails} FAILED` : '\nall ok');
+process.exit(fails ? 1 : 0);
