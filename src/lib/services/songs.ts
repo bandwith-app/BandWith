@@ -69,7 +69,7 @@ export interface Song {
 
   /** 333: the band's signs, styles, colors and shapes (songPage/bandMarks.ts). */
   band_marks?: unknown;
-  /** 348: the song on bars (src/lib/track/plan.ts). */
+  /** 360: the song on bars (src/lib/track/plan.ts). */
   track_plan?: unknown;
   /** 199; null on songs saved before it (or by an older build). */
   source?: SongSource | null;

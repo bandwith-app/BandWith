@@ -77,9 +77,13 @@ FROM (VALUES
   ('bw_accept_song_parts', '333', '327', 'THEN PERFORM public.bw_keep_bar_marks(p_song_id, true); END IF;'),
   ('bw_bring_songs', '334', '326, 333', 'FROM song_personal_marks n WHERE n.song_id = v_id AND n.user_id = v_uid'),
   ('bw_bring_songs', '333', '326', 'v_id, public.bw_link_base(src, v_mine), src.'),
+  ('bw_copy_song_row', '360', '326, 333, 335', 'track_arrangement, band_marks, track_plan'),
   ('bw_copy_song_row', '335', '326, 333', '''other_audio_timing'', CASE WHEN p_track THEN p_src.other_audio_timing END,'),
-  ('bw_copy_song_row', '333', '326', 'tempo_map, track_arrangement, band_marks)'),
-  ('bw_copy_song_to_band', '333', '284', 'tempo_map, track_arrangement, band_marks)'),
+  ('bw_copy_song_row', '333', '326', 'tempo_map, track_arrangement, band_marks'),
+  -- 360: Track's plan goes with a copy. One of these false: run 360 again.
+  ('bw_copy_song_to_band', '360', '284, 333', 'tempo_map, track_arrangement, band_marks, track_plan'),
+  ('bw_copy_song_to_band', '360', '284', 'END IF; -- 360'),
+  ('bw_copy_song_to_band', '333', '284', 'tempo_map, track_arrangement, band_marks'),
   ('bw_my_song_links', '335', '326', '''other_audio_url'', s.other_audio_url, ''backing_track'', s.backing_track, ''chart_url'''),
   ('bw_personal_band_tables', '336', '325', '''song_scores'', ''song_pages'','),
   ('bw_place_upload_ok', '336', '325', '(''song-files'', ''song-scores'', ''song-pages'')'),
@@ -90,6 +94,7 @@ FROM (VALUES
   ('bw_song_file_adopted', '335', '197', 'OR s.other_audio_url = ''sb://song-files/'' || p_name'),
   ('bw_song_file_used_by_song', '335', '197', 'AND s.other_audio_url = public.bw_song_file_ref(p_path))'),
   ('bw_take_band_song', '333', '326', 'v_now := public.bw_take_band_marks(p_song_id, k.base, v_now, p_parts);'),
+  ('bw_trg_live_pack_stale_song', '360', '235, 333', '''band_marks'', ''track_plan'''),
   ('bw_trg_live_pack_stale_song', '333', '235', '''tempo_map'', ''track_arrangement'', ''band_marks'''),
   ('bw_trg_song_file_left', '335', '197', 'ARRAY[OLD.audio_url, OLD.other_audio_url, OLD.chart_url]'),
   ('bw_trg_song_file_not_removed', '335', '197', 'ARRAY[NEW.audio_url, NEW.other_audio_url, NEW.chart_url]'),
@@ -153,6 +158,9 @@ FROM (VALUES
   ('bw_quote_balance_publish_checked', '342', '264', 'v_dep := least(v_dep, (SELECT round(e.kept_amount, 2)'),
   -- 344: the gig was called off, on the pages outside the app. One of these false: run 344 again.
   ('bw_quote_link_view', '344', '187', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
+  -- 362: the stage units by one rule. False: run 362 again (after 344, if 209 or 297 went in again).
+  ('bw_rider_view', '362', '209', 'public.bw_stage_units_of(b.id) /* 362 */'),
+  ('bw_contract_view', '362', '297', 'public.bw_stage_units_of(b.id) /* 362 */'),
   ('bw_rider_view', '344', '209', '''called_off'', lower(coalesce(e.status::text, '''')) IN (''cancelled'', ''canceled'')'),
   ('bw_contract_view', '344', '297', '''called_off'', EXISTS (SELECT 1 FROM public.events e WHERE e.id = v_c.event_id'),
   -- 347: plans and payments. One of these false: run 347 again.
@@ -170,9 +178,6 @@ FROM (VALUES
   ('bw_band_effective_plan', '347', '241', 'WHEN bp.status = ''past_due'' AND a.grace_until IS NOT NULL AND a.cancel_at IS NULL'),
   ('bw_plan_ending_notices', '347', '216, 313', 'THEN ''founding'' ELSE r.kind END'),
   ('bw_plan_ending_text', '347', '164', 'WHEN ''body.founding'' THEN'),
-  -- 362: the stage units by one rule. False: run 362 again (after 344, if 209 or 297 went in again).
-  ('bw_rider_view', '362', '209', 'public.bw_stage_units_of(b.id) /* 362 */'),
-  ('bw_contract_view', '362', '297', 'public.bw_stage_units_of(b.id) /* 362 */'),
   ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),
   ('bw_sub_email_moot', '350', '292', 'WHERE q.id = v.request_id AND q.closed_reason IS NULL AND q.status = ''pending'' AND q.yes_before IS NOT NULL)) AND NOT EXISTS ('),
   ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'PERFORM public.bw_deputy_reask(NEW.id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time));'),

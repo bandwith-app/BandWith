@@ -1,14 +1,14 @@
-// Migration 348: a song on its bars (Track). On top of 215's refresh trigger, 235's stale one, the two copies of a
+// Migration 360: a song on its bars (Track). On top of 215's refresh trigger, 235's stale one, the two copies of a
 // song (284, 326) and 333, which changes the same lists.
 //
-//   cd <dir with @electric-sql/pglite@0.5.15> && node song_track_plan.pglite.mjs <repo> [348-file]
+//   cd <dir with @electric-sql/pglite@0.5.15> && node song_track_plan.pglite.mjs <repo> [360-file]
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const path = (f) => `${REPO}/supabase/migrations/${f}`;
 const file = (f) => readFileSync(path(f), 'utf8');
-const MIG = process.argv[3] ? readFileSync(process.argv[3], 'utf8') : file('348_song_track_plan.sql');
+const MIG = process.argv[3] ? readFileSync(process.argv[3], 'utf8') : file('360_song_track_plan.sql');
 const { undoOf, schemaOf, schemaDiff } = await import(`file://${REPO}/supabase/tests/fixtures/undo.mjs`);
 const db = new PGlite();
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
@@ -57,7 +57,7 @@ INSERT INTO songs (id, band_id, title, lyrics) VALUES ('${SONG}', '${VELVET}', '
 
 const early = await db.exec(MIG).then(() => 'ran', (e) => e.message);
 await db.exec('ROLLBACK').catch(() => {});
-ok(/348 needs/.test(early), `348 before 333 is refused (${early.slice(0, 60)})`);
+ok(/360 needs/.test(early), `360 before 333 is refused (${early.slice(0, 60)})`);
 await db.exec(file('215_live_track_sections.sql'));
 const s235 = file('235_live_pack_stale.sql');
 await db.exec(s235.match(/CREATE OR REPLACE FUNCTION public\.bw_trg_live_pack_stale_song\(\)[\s\S]*?\n\$\$;/)[0]);
@@ -117,11 +117,19 @@ ok((await read(c)) === sorted(PLAN), 'the copy in another band has it');
 const mine = (await db.query(`SELECT public.bw_copy_song_row(s, '${OWLS}', '${LEO}', 'ready', true) AS c FROM songs s WHERE id = $1`, [SONG])).rows[0].c;
 ok((await read(mine)) === sorted(PLAN), 'and the one in My songs');
 
+// With its recording: the plan names the file the copy plays.
+const OF = (band) => `sb://song-files/${band}/a.mp3`;
+await db.query('UPDATE songs SET audio_url = $2, track_plan = $3 WHERE id = $1', [SONG, OF(VELVET), JSON.stringify({ ...PLAN, file: OF(VELVET) })]);
+const [{ c: withFile }] = await as(LEO, 'SELECT public.bw_copy_song_to_band($1, $2, $3) AS c', [SONG, OWLS, OF(OWLS)]);
+ok((await read(withFile)) === sorted({ ...PLAN, file: OF(OWLS) }), 'a copy with its recording: the plan is of the copied file');
+const [{ c: without }] = await as(LEO, 'SELECT public.bw_copy_song_to_band($1, $2) AS c', [SONG, OWLS]);
+ok((await read(without)) === sorted({ ...PLAN, file: OF(VELVET) }), 'without it, the plan stays as it was made');
+
 // Taken off as written in its header.
-await db.exec(undoOf(path('348_song_track_plan.sql')));
+await db.exec(undoOf(path('360_song_track_plan.sql')));
 const diff = schemaDiff(schemaBefore, await schemaOf(db));
 ok(diff.length === 0, `the undo leaves the database as it was (${diff.join('; ') || 'same'})`);
-await db.exec(undoOf(path('348_song_track_plan.sql')));
+await db.exec(undoOf(path('360_song_track_plan.sql')));
 ok(true, 'and can be run twice');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall ok');

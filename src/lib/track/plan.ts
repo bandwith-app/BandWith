@@ -1,5 +1,5 @@
 /**
- * Track (songs.track_plan, 348): a song on bars. Its tempo, where bar 1 is, its sections and the lines of its lyrics,
+ * Track (songs.track_plan, 360): a song on bars. Its tempo, where bar 1 is, its sections and the lines of its lyrics,
  * all said the way a band says them: a bar and a beat. The file's own milliseconds stay in here.
  *
  * Made on the file the song is played with (its backing track, or its recording), or on no file at all: then only the

@@ -66,7 +66,7 @@ export type LiveSongExtras = {
   tempoMap?: Record<string, unknown>;
   /** Live-ready songs (215, D4): songs.track_arrangement, raw: the sections the track plays (arrangement.trackArrangementFor checks it against `audio`). */
   trackArrangement?: Record<string, unknown>;
-  /** songs.track_plan (348), raw: the song on its bars (track/plan.asPlan reads it). */
+  /** songs.track_plan (360), raw: the song on its bars (track/plan.asPlan reads it). */
   trackPlan?: Record<string, unknown>;
   /** songs.band_marks (333): the band's signs, styles and colors on it. */
   bandMarks?: BandMarks;

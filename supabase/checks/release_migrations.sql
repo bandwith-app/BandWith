@@ -903,7 +903,9 @@ source(m, pr) AS (VALUES
   ('356', '#825'),
   ('357', '#825'),
   ('358', '#825'),
-  ('359', '#825')
+  ('359', '#825'),
+  ('360', '#825'),
+  ('362', '#825')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1942,6 +1944,15 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_details_notice' AND tg.tgrelid = to_regclass('public.events')
                         AND tg.tgfoid = to_regprocedure('public.bw_trg_event_band_notice()')),
           'six columns on events, read by members; one key more for a sub who said yes; a residency keeps them and makes its nights with them; a change is one quiet inbox line'),
+  -- 360: Track, a song on its bars.
+  ('360', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'songs' AND c.column_name = 'track_plan')
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'songs' AND g.column_name = 'track_plan' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'songs' AND g.column_name = 'track_plan' AND g.grantee = 'anon' AND g.privilege_type = 'SELECT')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'END IF; -- 360') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'band_marks, track_plan') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_row' AND strpos(src, 'band_marks, track_plan') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_live_pack_stale_song' AND strpos(src, '''band_marks'', ''track_plan''') > 0),
+          'songs.track_plan, read and written by signed-in users; the two copies of a song and the offline refresh name it'),
   -- 362 (2.1): feet or meters, the same for members and for the venue.
   ('362', coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_stage_units()'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_my_stage_units()'), 'EXECUTE'), true)
