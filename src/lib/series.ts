@@ -24,17 +24,23 @@ export interface SeriesSource {
   recurrence_rule?: (RepeatRule & { count?: number; [key: string]: unknown }) | null;
   /** A one-off made from a series date ("Only this date"): the series' id. */
   parentEventId?: string;
+  /** The series date that one-off replaced (events.moved_from), when the row keeps it. */
+  movedFrom?: string | null;
   /** Start time (HH:MM...) and status: a one-off back on its own date (re-audit c #7). */
   time?: string;
   status?: string;
 }
 
-export type SeriesException = { kind: 'moved'; fromDate?: string } | { kind: 'cancelled' };
+export type SeriesException =
+  /** The quiet line on the day a night left: where it went, and the night itself. */
+  { kind: 'moved'; fromDate: string; toDate: string; to: unknown } | { kind: 'cancelled' };
 
 export type SeriesEntry<T> = T & {
   /** On a series: its next dates (the first is this entry's date). */
   seriesNext?: string[];
   seriesException?: SeriesException;
+  /** A night moved to this day from another one of its series: an ordinary entry, said so. */
+  movedNight?: { from?: string };
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -121,13 +127,17 @@ export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: st
       }
       for (const s of skippedDates(ev.recurrence_rule)) {
         if (s < todayYmd || nights.get(ev)?.[s]) continue;
-        out.push({ ...ev, id: `${ev.id}-cancelled-${s}` as T['id'], date: s, seriesException: { kind: 'cancelled' } });
+        const to = events.find((c) => c.parentEventId === ev.eventId && !own.has(c) && dayOf(c.movedFrom) === s && isLive(c));
+        out.push(to
+          ? { ...to, id: `${to.id}-from-${s}` as T['id'], date: s, seriesException: { kind: 'moved', fromDate: s, toDate: dayOf(to.date), to } }
+          : { ...ev, id: `${ev.id}-cancelled-${s}` as T['id'], date: s, seriesException: { kind: 'cancelled' } });
       }
       continue;
     }
     if (day && day < todayYmd) continue;
     if (ev.parentEventId && !own.has(ev)) {
-      out.push({ ...ev, seriesException: { kind: 'moved' } });
+      const from = dayOf(ev.movedFrom);
+      out.push({ ...ev, movedNight: from ? { from } : {} });
       continue;
     }
     out.push(ev);

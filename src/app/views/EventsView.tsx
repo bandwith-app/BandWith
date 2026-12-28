@@ -33,7 +33,7 @@ import { collapseSeries, collapseSeriesRows, isSeries, seriesUpcomingDates, type
 import { endsAfterMidnightNow } from '@/lib/upcomingList';
 import { clockRange } from '@/lib/clock';
 import { rehearsalCadence } from '@/app/components/event/format';
-import { SeriesExceptionCard } from '@/app/components/series/SeriesCard';
+import { SeriesExceptionCard, seriesDayLabel } from '@/app/components/series/SeriesCard';
 import { EventData } from '@/app/components/dashboard/EventCard';
 import { t, useT, dateName, intlLocale, localDecimal, weekdayInitials, getLocale } from '@/lib/i18n';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
@@ -1202,10 +1202,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
           kind={calendarKind(event)}
           exception={event.seriesException.kind}
           title={event.title}
-          date={normalizeDateStr(event.date) || event.date}
+          date={event.seriesException.kind === 'moved' ? event.seriesException.toDate : normalizeDateStr(event.date) || event.date}
           fromDate={event.seriesException.kind === 'moved' ? event.seriesException.fromDate : undefined}
           timeLabel={event.time ? clockRange(event.time, event.endTime || '') : undefined}
-          onOpen={() => onEventClick(event)}
+          onOpen={() => onEventClick(event.seriesException?.kind === 'moved' ? (event.seriesException.to as EventData) : event)}
         />
       );
     }
@@ -1358,6 +1358,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </Fact>
             ) : null}
             {later.length > 0 && <Fact>{t('then {dates}', { dates: later.join(', ') })}</Fact>}
+            {live && event.movedNight && (
+              <Fact data-testid="date-moved">{event.movedNight.from ? t('Moved from {date}', { date: seriesDayLabel(event.movedNight.from) }) : t('Moved from another day')}</Fact>
+            )}
             {live && total > 0 && (badge === 'REHEARSAL' || badge === 'GIG') && event.band_id && (
               <Fact data-testid="date-going">{placesIn(t, { done: event.goingCount ?? 0, total })}</Fact>
             )}

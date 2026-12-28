@@ -7947,6 +7947,8 @@ const dict: Dictionary = {
   "What changed": "Cosa è cambiato",
   "Couldn’t load what changed": "Impossibile caricare cosa è cambiato",
   "Moved to {when}": "Nuovo orario: {when}",
+  "Moved from {date}": "Spostata da {date}",
+  "Moved from another day": "Spostata da un altro giorno",
   "{name} can’t be there": "{name} non può esserci",
   "{name} is in": "{name} c’è",
   "It’s canceled": "Data annullata",

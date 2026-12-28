@@ -47,16 +47,23 @@ describe('collapseSeries', () => {
     expect(out[0].id).toBe('7-occ-2026-12-22');
   });
 
-  it('a moved date shows on its own; a cancelled date too (which one moved is not guessed, final audit #20)', () => {
+  // Fourth walk U5: a night moved to another day had no day, no Answer and no count on the Calendar.
+  it('a moved night is an ordinary entry on its new day; which date it replaced is said only when the row keeps it', () => {
     const series = weekly({ recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2026-12-22', '2027-01-05'] } });
     const moved: SeriesSource = { id: 9, eventId: 'one-off', date: '2026-12-24', parentEventId: 'series-1' };
     const out = collapseSeries([series, moved], '2026-12-16');
-    const byKind = (k: string) => out.filter((e) => e.seriesException?.kind === k);
-    expect(byKind('moved')).toEqual([expect.objectContaining({ id: 9, date: '2026-12-24', seriesException: { kind: 'moved', fromDate: undefined } })]);
-    expect(byKind('cancelled').map((e) => e.id)).toEqual(['7-cancelled-2026-12-22', '7-cancelled-2027-01-05']);
-    // The series itself: once, on Dec 29 (Dec 22 moved).
-    expect(out.filter((e) => e.seriesNext)).toHaveLength(1);
+    expect(out.find((e) => e.id === 9)).toEqual({ ...moved, movedNight: {} });
+    // Not kept (final audit #20): nothing guessed, both deleted dates show as off.
+    expect(out.filter((e) => e.seriesException).map((e) => e.id)).toEqual(['7-cancelled-2026-12-22', '7-cancelled-2027-01-05']);
     expect(out.find((e) => e.seriesNext)!.date).toBe('2026-12-29');
+
+    const kept = collapseSeries([series, { ...moved, movedFrom: '2026-12-22' }], '2026-12-16');
+    expect(kept.find((e) => e.id === 9)!.movedNight).toEqual({ from: '2026-12-22' });
+    // The old day keeps its quiet line, opening the night where it is now.
+    const away = kept.find((e) => e.seriesException?.kind === 'moved')!;
+    expect(away.date).toBe('2026-12-22');
+    expect(away.seriesException).toMatchObject({ kind: 'moved', fromDate: '2026-12-22', toDate: '2026-12-24', to: expect.objectContaining({ id: 9 }) });
+    expect(kept.filter((e) => e.seriesException?.kind === 'cancelled').map((e) => e.date)).toEqual(['2027-01-05']);
   });
 
   // Final audit 12-18 #20: Jan 4 moved to Jan 14, Jan 11 cancelled on its own.
@@ -67,7 +74,8 @@ describe('collapseSeries', () => {
     const moved: SeriesSource = { id: 9, eventId: 'one-off', date: '2027-01-14', parentEventId: 'series-1' };
     const out = collapseSeries([series, moved], '2026-12-16');
     const byKind = (k: string) => out.filter((e) => e.seriesException?.kind === k);
-    expect(byKind('moved')).toEqual([expect.objectContaining({ id: 9, date: '2027-01-14', seriesException: { kind: 'moved', fromDate: undefined } })]);
+    expect(byKind('moved')).toEqual([]);
+    expect(out.find((e) => e.id === 9)!.movedNight).toEqual({});
     expect(byKind('cancelled').map((e) => e.date)).toEqual(['2027-01-04', '2027-01-11']);
   });
 
@@ -80,13 +88,13 @@ describe('collapseSeries', () => {
     const moved: SeriesSource = { id: 9, eventId: 'one-off', date: '2027-01-14', parentEventId: 'series-1' };
     const out = collapseSeries([series, moved], '2026-12-16');
     expect(out.filter((e) => e.seriesException?.kind === 'cancelled').map((e) => e.date)).toEqual(['2027-01-11']);
-    expect(out.find((e) => e.seriesException?.kind === 'moved')?.seriesException).toEqual({ kind: 'moved', fromDate: undefined });
+    expect(out.find((e) => e.id === 9)!.movedNight).toEqual({});
     // Two moved rows, two deleted dates: the same, nothing guessed.
     const two = weekly({ date: '2027-01-04', recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2027-01-04', '2027-01-11'] } });
     const back: SeriesSource = { id: 10, eventId: 'one-off-2', date: '2027-01-05', parentEventId: 'series-1' };
     const out2 = collapseSeries([two, moved, back], '2026-12-16');
     expect(out2.filter((e) => e.seriesException?.kind === 'cancelled').map((e) => e.date)).toEqual(['2027-01-04', '2027-01-11']);
-    expect(out2.filter((e) => e.seriesException?.kind === 'moved').map((e) => (e.seriesException as { fromDate?: string }).fromDate)).toEqual([undefined, undefined]);
+    expect(out2.filter((e) => e.movedNight).map((e) => e.movedNight)).toEqual([{}, {}]);
   });
 
   // Final re-audit 12-18 (c) #7: Jan 4 moved to Jan 14 ("Only this date"),
