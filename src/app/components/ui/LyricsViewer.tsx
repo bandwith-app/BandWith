@@ -434,7 +434,9 @@ export const LyricsViewer: React.FC = () => {
   const hasChart = !!doc?.chart;
   // The person's view (instrument or last pick); a menu item can open another one.
   const fileScore = useSongScore(doc?.bandId ?? band?.selectedBand?.id, doc?.songId);
-  const digital = bandScore(fileScore, useSongNow(doc, !!fileScore));
+  const songNow = useSongNow(doc, !!fileScore, doc?.bandId ?? band?.selectedBand?.id);
+  // Not until the song it is measured against is here: never from fewer facts than the song's page has.
+  const digital = songNow ? bandScore(fileScore, songNow) : undefined;
   const [preferred, setPreferred] = useSongViewPreference(digital, doc?.score ?? null);
   const [opened, setOpened] = React.useState<SongView | null>(null);
   React.useEffect(() => {

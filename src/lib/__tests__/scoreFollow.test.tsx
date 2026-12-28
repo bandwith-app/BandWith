@@ -1,9 +1,9 @@
 // The screens: the score moved by what is measured, the song a reader measures against, and the anchor an editor sends.
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 
-const h = vi.hoisted(() => ({ reads: [] as unknown[], row: null as unknown, saved: [] as unknown[], rpc: [] as Record<string, unknown>[], anchor: null as unknown }));
+const h = vi.hoisted(() => ({ reads: [] as unknown[], row: null as unknown, kept: null as unknown, saved: [] as unknown[], rpc: [] as Record<string, unknown>[], anchor: null as unknown }));
 vi.mock('@/lib/supabase', () => {
   const from = (table: string) => ({
     select: (cols: string) => ({
@@ -21,6 +21,7 @@ vi.mock('@/lib/supabase', () => {
 vi.mock('@/lib/flags', async (real) => ({ ...(await real<typeof import('@/lib/flags')>()), useBandFlag: () => true }));
 vi.mock('@/lib/songBand', () => ({ useSongBand: () => ({ isAdmin: true, selectedBand: { id: 'b1', members: [] } }), useOnlyMine: () => false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/lib/practiceOpen', () => ({ keptSong: () => Promise.resolve(h.kept) }));
 vi.mock('@/lib/score/store', async (real) => ({ ...(await real<typeof import('@/lib/score/store')>()), useSongScore: () => null }));
 
 import { useScoreParts } from '@/app/components/songs/editor/ScoreParts';
@@ -38,6 +39,7 @@ afterEach(() => {
   cleanup();
   h.reads = [];
   h.row = null;
+  h.kept = null;
   h.rpc = [];
   h.anchor = null;
 });
@@ -79,7 +81,28 @@ describe('the song a reader measures against', () => {
   it('opened without its chart, it is read', async () => {
     h.row = { key: 'G', chord_chart: chart('G'), lyrics: '[G]la' };
     const { result } = renderHook(() => useSongNow({ songId: 's1', lyrics: '' }, true));
-    await waitFor(() => expect(result.current.key).toBe('G'));
+    await waitFor(() => expect(result.current?.key).toBe('G'));
+  });
+
+  it('not before it is here: nothing is measured from the words alone', async () => {
+    const { result } = renderHook(() => useSongNow({ songId: 's1', bandId: 'b1', lyrics: '[G]la' }, true));
+    expect(result.current).toBeNull();
+    await waitFor(() => expect(h.reads).toHaveLength(1));
+    expect(result.current).toBeNull();
+  });
+
+  it('with no server, the copy kept on this device', async () => {
+    h.kept = { key: 'D', chord_chart: null, lyrics: '[D]la' };
+    const { result } = renderHook(() => useSongNow({ songId: 's1', bandId: 'b1', lyrics: '' }, true));
+    await waitFor(() => expect(result.current).toEqual({ key: 'D', chart: null, lyrics: '[D]la' }));
+  });
+
+  it('saved since it was opened, it is read again', async () => {
+    const doc = { songId: 's1', songKey: 'F', chart: null, lyrics: 'x' };
+    const { result } = renderHook(() => useSongNow(doc, true));
+    h.row = { key: 'G', chord_chart: null, lyrics: 'x' };
+    act(() => void window.dispatchEvent(new CustomEvent('bw:song-saved', { detail: { id: 's1' } })));
+    await waitFor(() => expect(result.current?.key).toBe('G'));
   });
 
   it('opened with them, or with no score, nothing is asked', () => {

@@ -10,6 +10,7 @@ import type { ChartBar, SongChart } from '@/lib/ireal';
 import { phraseAt, type Phrase } from '@/lib/phrase';
 import { asPhrase, readRhythm, sayRhythm } from '@/lib/rhythm';
 import { scoreBarIndex } from '@/lib/score/parts';
+import { bandScore } from '@/lib/score/stage';
 import { scoreText, useSongScore } from '@/lib/score/store';
 import { chartFits, staffAt } from '@/lib/songPage/barMusic';
 import { editBar } from '@/lib/songPage/build';
@@ -25,8 +26,8 @@ export interface BarMusicProps {
   /** Changes a bar of that section: the one picked, or `bar` (the one that carries the phrase over it). */
   change: (f: (b: ChartBar) => ChartBar, bar?: number) => void;
   wide: boolean;
-  /** The song being edited: its tempo to play at, its digital score to take bars from. */
-  song?: { id?: string | null; band_id?: string | null; bpm?: number | string | null };
+  /** The song being edited: its tempo to play at, its digital score to take bars from, its key and words to measure it by. */
+  song?: { id?: string | null; band_id?: string | null; bpm?: number | string | null; key?: string | null; lyrics?: string | null };
   /** "Make it a phrase": the tools show Phrase. */
   onPhrase?: () => void;
   /** Phrase: where its line goes when it isn't over the keys. */
@@ -104,6 +105,7 @@ const Carried: React.FC<BarMusicProps> = ({ chart: draft, at: [s, b], change, wi
       lineAt={lineAt}
       bpm={tempo(chart, song)}
       score={digital ? () => scoreText(userId, digital.path) : undefined}
+      scoreShift={digital ? (bandScore(digital, { key: song?.key, chart: draft, lyrics: song?.lyrics }).shift ?? 0) : undefined}
       measure={digital?.form ? (scoreBarIndex(chart, digital.form)?.(s, j) ?? undefined) : undefined}
       onChange={onChange}
       player={player}
