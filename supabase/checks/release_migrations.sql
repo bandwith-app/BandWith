@@ -1727,7 +1727,7 @@ FROM (VALUES
           'a line in bw_quote_link_view, bw_rider_view and bw_contract_view; the list of them, which no app can call'),
   -- 345 (2.0.1): Bandleader for good in the owners' own bands, from a list written by hand.
   ('345', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.band_members') AND tg.tgname = 'bw_owner_bands' AND tg.tgenabled <> 'D')
-          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_bands_grant()'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_bands_grant(uuid[])'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
           'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),

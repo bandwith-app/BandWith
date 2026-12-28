@@ -107,10 +107,13 @@ describe('160 paid plans', () => {
   it('the owners\' own bands (345) come from a list that is never in the repository, and no app can call it', () => {
     const raw = ALL[Object.keys(ALL).find((k) => k.endsWith('/345_owner_bands_bandleader.sql'))!];
     const body = noComments(raw);
-    expect(body.replace(OWNER_BAND, '').replace('AFTER INSERT OR UPDATE OF role, is_active, user_id ON public.band_members', '')).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/);
+    expect(body.replace(OWNER_BAND, '').replace('AFTER INSERT OR UPDATE OF role, is_active, user_id ON public.band_members', '').replace("TG_OP = 'INSERT'", '')).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/);
     expect(raw).not.toMatch(/@|[0-9a-f]{8}-[0-9a-f]{4}-/i);
+    // Any admin can write anybody down as one: only the owner's own hand gives the plan, or the bands named one by one.
+    expect(body).toMatch(/NEW\.user_id = auth\.uid\(\)/);
+    expect(body).toMatch(/bw_owner_bands_grant\(p_band_ids uuid\[\]\)/);
     expect(body).not.toMatch(/GRANT EXECUTE/);
-    for (const f of ['bw_owner_ids()', 'bw_owner_band_give(uuid)', 'bw_owner_bands_grant()', 'bw_trg_owner_bands()'])
+    for (const f of ['bw_owner_ids()', 'bw_owner_band_give(uuid)', 'bw_owner_bands_grant(uuid[])', 'bw_trg_owner_bands()'])
       expect(body).toContain(`REVOKE ALL ON FUNCTION public.${f} FROM PUBLIC, anon, authenticated;`);
   });
 

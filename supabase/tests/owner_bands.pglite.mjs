@@ -17,7 +17,7 @@ const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
 const day = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10);
 // MINE: the owner is admin, a rehearsal before the launch. ASMEMBER: only a member. TEST, SANDBOX: test bands.
 // PAID: someone pays for it. LATER: made after. OTHER: nobody of the list.
-const [MINE, ASMEMBER, TEST, SANDBOX, PAID, LATER, OTHER] = [1, 2, 3, 4, 5, 6, 7].map(id);
+const [MINE, ASMEMBER, TEST, SANDBOX, PAID, LATER, OTHER, PLANTED] = [1, 2, 3, 4, 5, 6, 7, 8].map(id);
 const [OWNER, FRIEND] = [10, 11].map(id);
 
 async function fresh() {
@@ -48,9 +48,11 @@ async function fresh() {
   h.plan = async (b) => (await h.q1(`SELECT public.bw_band_effective_plan('${b}', now()) AS p`)).p;
   h.row = (b) => h.q1(`SELECT plan, source, grant_reason, grant_until FROM public.band_plans WHERE band_id = '${b}'`);
   h.list = () => db.exec(`INSERT INTO public.plan_settings (key, value) VALUES ('owner_bands', '{"user_ids": ["${OWNER}"]}')`);
-  h.grant = async () => { const r = await h.q1('SELECT public.bw_owner_bands_grant() AS r'); return r.r ?? r; };
+  h.grant = async (ids = [MINE, ASMEMBER, TEST, SANDBOX, PAID]) => { const r = await h.q1(`SELECT public.bw_owner_bands_grant('{${ids.join(',')}}') AS r`); return r.r ?? r; };
   h.founding = async () => { const r = await h.q1('SELECT public.bw_founding_grant() AS r'); return r.r ?? r; };
-  h.join = (b, u, role) => db.exec(`INSERT INTO public.band_members (band_id, user_id, role) VALUES ('${b}', '${u}', '${role}')`);
+  // Whoever writes: the person's own hand, or another admin's.
+  h.as = async (u, sql) => { await db.exec(`SET request.jwt.claims = '${u ? JSON.stringify({ sub: u }) : ''}'`); await db.exec(sql); await db.exec("SET request.jwt.claims = ''"); };
+  h.join = (b, u, role, by = u) => h.as(by, `INSERT INTO public.band_members (band_id, user_id, role) VALUES ('${b}', '${u}', '${role}')`);
   return h;
 }
 
@@ -77,7 +79,7 @@ for (const foundingFirst of [true, false]) {
   ok((await h.plan(ASMEMBER)) === 'pro' && (await h.plan(OTHER)) === 'pro' && (await h.row(OTHER)).grant_reason === 'early_account', `${when}: where they only play, and the others' bands, the free months as for everyone`);
   ok((await h.plan(TEST)) === 'free' && (await h.row(SANDBOX)).plan !== 'bandleader', `${when}: not the test bands`);
   ok((await h.row(PAID)).source === 'google' && (await h.row(PAID)).plan === 'pro', `${when}: a plan being paid is not touched`);
-  ok((await h.grant()).given === 0, `${when}: run again, nothing changes`);
+  ok((await h.grant()).given?.length === 0, `${when}: run again, nothing changes`);
 }
 {
   const h = await fresh();
@@ -87,18 +89,42 @@ for (const foundingFirst of [true, false]) {
   await h.db.exec(`INSERT INTO public.bands (id, name) VALUES ('${LATER}', 'later')`);
   await h.join(LATER, OWNER, 'admin');
   ok((await h.plan(LATER)) === 'bandleader' && (await h.row(LATER)).grant_until === null, 'a band made later: by itself');
-  await h.db.exec(`UPDATE public.band_members SET role = 'admin' WHERE band_id = '${ASMEMBER}' AND user_id = '${OWNER}'`);
-  ok((await h.plan(ASMEMBER)) === 'bandleader', 'made admin later: by itself');
+  const promote = `UPDATE public.band_members SET role = 'admin', is_active = true WHERE band_id = '${ASMEMBER}' AND user_id = '${OWNER}'`;
+  await h.as(FRIEND, promote);
+  ok((await h.plan(ASMEMBER)) === 'pro', 'made admin by somebody else: nothing by itself');
+  await h.as(OWNER, promote);
+  ok((await h.plan(ASMEMBER)) === 'pro', 'the same row saved again by the owner: nothing changed, nothing given');
+  await h.as(null, promote);
+  ok((await h.grant([ASMEMBER])).given?.[0] === ASMEMBER && (await h.plan(ASMEMBER)) === 'bandleader', 'then by hand, with the band named');
   await h.db.exec(`UPDATE public.band_members SET role = 'member' WHERE band_id = '${ASMEMBER}' AND user_id = '${OWNER}'`);
   ok((await h.plan(ASMEMBER)) === 'bandleader', 'no longer an admin: the band keeps it');
   await h.join(OTHER, OWNER, 'member');
   ok((await h.plan(OTHER)) === 'pro', 'joining as a member gives nothing');
+  // A stranger who knows the owner's id.
+  await h.db.exec(`INSERT INTO public.bands (id, name) VALUES ('${PLANTED}', 'planted')`);
+  await h.join(PLANTED, FRIEND, 'admin');
+  await h.join(PLANTED, OWNER, 'admin', FRIEND);
+  ok((await h.plan(PLANTED)) !== 'bandleader', 'a stranger writes the owner down as an admin: no Bandleader');
+  ok(/BW_OWNER_BANDS_NONE/.test((await h.grant([])).error ?? '') && (await h.plan(PLANTED)) !== 'bandleader', 'the grant never looks for bands alone');
+}
+{
+  const h = await fresh();
+  await h.list();
+  await h.db.exec(`INSERT INTO public.billing_accounts (id, payer_user_id, plan, status, provider, provider_subscription_id) VALUES ('${id(90)}', '${FRIEND}', 'pro', 'paused', 'google', 's1');
+    UPDATE public.band_plans SET billing_account_id = '${id(90)}', status = 'paused' WHERE band_id = '${PAID}'`);
+  await h.grant([PAID]);
+  ok((await h.row(PAID)).source === 'google', 'a paused payment keeps its band: it can start again');
+  await h.db.exec(`UPDATE public.billing_accounts SET status = 'ended'; UPDATE public.band_plans SET status = 'ended', plan = 'free' WHERE band_id = '${PAID}'`);
+  ok((await h.grant([PAID])).given?.length === 1 && (await h.plan(PAID)) === 'bandleader', 'over for good: it gets the plan');
 }
 {
   const h = await fresh();
   await h.list();
   await h.db.exec(`UPDATE public.plan_settings SET value = value || '{"partner_band_ids": ["${MINE}"]}' WHERE key = 'founding_rules'`);
   ok(/BW_OWNER_BANDS_TWICE/.test((await h.grant()).error ?? ''), 'a band on both lists: refused before the two undo each other');
+  await h.db.exec(`INSERT INTO public.bands (id, name) VALUES ('${PLANTED}', 'listed'); UPDATE public.plan_settings SET value = jsonb_set(value, '{partner_band_ids}', '["${PLANTED}"]') WHERE key = 'founding_rules'`);
+  await h.join(PLANTED, OWNER, 'admin');
+  ok((await h.row(PLANTED)).plan !== 'bandleader', 'a band on the partners\' list waits: the founding grant would undo it');
   await h.db.exec(`UPDATE public.plan_settings SET value = '{"user_ids": ["not an id"]}' WHERE key = 'owner_bands'`);
   await h.db.exec(`INSERT INTO public.bands (id, name) VALUES ('${LATER}', 'later')`);
   await h.join(LATER, OWNER, 'admin');
