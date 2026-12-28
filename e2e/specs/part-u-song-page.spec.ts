@@ -98,6 +98,12 @@ test('@smoke the editor saves tempo and key in one Save; the page and the list s
   await editor.getByRole('textbox', { name: app.t('BPM'), exact: true }).fill('104');
   await editor.getByLabel(app.t('Key'), { exact: true }).selectOption('Bb');
   await app.check('Song editor, Details');
+  // Walk 2-D2: the song has chords, so words and chart are asked about first; nothing is saved until answered.
+  await saveSongSection(app);
+  await expect(songEditor(app).locator('[data-key-question]')).toBeVisible();
+  expect((await app.readDb()).songs.find((s) => s.title === 'Paper Boats')).toMatchObject({ bpm: 96, key: 'C' });
+  await songEditor(app).getByRole('button', { name: app.t('Move the chords'), exact: true }).click();
+  await expect(songEditor(app).locator('[data-key-question]')).toHaveCount(0);
   await saveSongSection(app);
   await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Paper Boats')).toMatchObject({ bpm: 104, key: 'Bb' });
   await expect(songEditor(app)).toHaveCount(0);
