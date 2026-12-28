@@ -179,8 +179,10 @@ export const GuidedTour: React.FC<{
   }, { always: true });
 
   // Tapping the ringed control is the step done: the app reacts as usual
-  // (opens Calendar, the create menu…) and the tour moves on.
+  // (opens Calendar, the create menu…) and the tour moves on. Only with the card
+  // on screen: Home tapped on the way back from a page is not the step done.
   useEffect(() => {
+    if (!visible) return;
     const onClick = (e: MouseEvent) => {
       const el = anchorEl.current;
       if (!el || !(e.target instanceof Node) || !el.contains(e.target)) return;
@@ -188,7 +190,7 @@ export const GuidedTour: React.FC<{
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
-  }, [anchorEl, next]);
+  }, [anchorEl, next, visible]);
 
   // The card's natural height, for the placement.
   useLayoutEffect(() => {

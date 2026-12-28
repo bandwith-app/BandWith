@@ -64,6 +64,19 @@ afterEach(() => {
 const title = () => screen.getByRole('dialog').querySelector('h2')!.textContent;
 
 describe('GuidedTour', () => {
+  it('while it waits under a page, a tap on the ringed control is not the step done', async () => {
+    const tour = (away: boolean) => <><TabBar /><GuidedTour role="admin" onClose={() => {}} away={away} /></>;
+    const { rerender } = render(tour(false));
+    await flush();
+    const first = title();
+    rerender(tour(true));
+    fireEvent.click(screen.getByRole('button', { name: 'tab home' }));
+    await flush();
+    rerender(tour(false));
+    await flush();
+    expect(title()).toBe(first);
+  });
+
   it('shows a non-modal card for the first step, with a ring on its control', async () => {
     render(<><TabBar /><GuidedTour role="admin" onClose={() => {}} /></>);
     await flush();
