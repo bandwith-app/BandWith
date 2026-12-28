@@ -48,6 +48,7 @@
 -- 088 → 351, 089 → 351, 270 → 351, 273 → 351, 288 → 351, 341 → 351.
 -- 183 → 352, 246 → 352, 258 → 352, 265 → 352, 294 → 352, 302 → 352, 344 → 352, 350 → 352, 351 → 352.
 -- 233 → 354.
+-- 131 → 356, 132 → 356, 195 → 356, 291 → 356, 298 → 356, 339 → 356, 350 → 356.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -100,6 +101,10 @@ FROM (VALUES
   -- 354: the two functions behind Calendar sync say when an answer is needed. One of these false: run 354 again.
   ('bw_member_calendar_feed', '354', '165, 178, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
   ('bw_member_calendar_event', '354', '182, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
+  -- 356: a past night on its own. One of these false: run 356 again.
+  ('bw_move_rehearsal_date', '356', '195', 'IF p_new_date < v_today AND p_new_date <> p_date THEN -- 356'),
+  ('bw_trg_rehearsal_session_guard', '356', '131, 196', 'current_setting(''bw.night_goes_to'', true)'),
+  ('bw_trg_rehearsal_note_guard', '356', '132', 'current_setting(''bw.night_goes_to'', true)'),
   -- 352: a change of an accepted quote, who recorded the yes, another gig that day, a zero too many, the client who moved the date. One of these false: run 352 again.
   ('bw_quote_link_view', '352', '187, 344', '''accepted_by_band'', CASE WHEN v_link.status = ''accepted'' THEN'),
   ('bw_quote_link_view', '352', '187, 344', '''gig_paid'', CASE WHEN v_gig_paid = ''paid'''),
@@ -161,7 +166,8 @@ FROM (VALUES
   ('bw_reask_lineup', '350', '258', 'AND em.user_id IS DISTINCT FROM v_actor AND NOT public.bw_answer_kept(p_event, em.user_id) -- 350'),
   ('bw_trg_event_reask', '350', '258, 259', 'IF public.bw_answers_mark(NEW.id) ? ''was'' AND public.bw_reask_skips(OLD.band_id'),
   ('bw_trg_notification_reask_quiet', '350', '258', 'AND public.bw_answer_kept(NEW.reference_id, NEW.user_id) THEN RETURN NULL; END IF; -- 350'),
-  ('bw_trg_rehearsal_subs_changed', '350', '291', 'PERFORM public.bw_deputy_reask(v_moved::uuid, ('),
+  ('bw_trg_rehearsal_subs_changed', '356', '291, 350', 'AND NOT (v_to ? ''place'')'),
+  ('bw_trg_event_dates_sub_email', '356', '298', 'IF to_char(v_to_day, ''YYYY-MM-DD'') = ALL (v_days)'),
   ('bw_deputy_request_view', '350', '178, 182, 291', 'v := v - ''repeats'' - ''new_date'' - ''new_time''; -- 350'),
   ('bw_trg_band_member_left_spots', '342', '292', '(f.day IS NOT NULL OR f.first IS NULL)'),
   ('bw_trg_event_changed', '341', '178, 290, 323', 'v_day := public.bw_event_notice_day(ev.event_date, ev.is_recurring, ev.recurrence_rule, ev.band_id);'),
@@ -197,7 +203,8 @@ FROM (VALUES
   ('bw_trg_app_notification_text', '323', '273, 288', 'nullif(rtrim(d ->> ''venue'', '' .''), '''') || ''.'''),
   ('bw_trg_band_member_changed', '323', '180', 'SELECT nullif(btrim(bi.invitee_name), '''') FROM public.band_invitations bi'),
   ('bw_trg_event_changed', '323', '178, 290', '''FMHH12:MI AM''), '':00 '', '' '')'),
-  ('bw_trg_events_skip_notice', '350', '195, 323', 'CONTINUE WHEN cardinality(v_changes) = 0; -- 350'),
+  -- 350's lines stay in it (release_migrations.sql has them).
+  ('bw_trg_events_skip_notice', '356', '195, 323, 350', 'CONTINUE WHEN v_new_ev.event_date < least(v_today, public.bw_sub_email_today(NEW.band_id)); -- 356'),
   ('bw_quote_tell_date_confirmed', '350', '294', 'AND public.bw_hold_hears_confirmed(v_gig, u) -- 350'),
   -- 253 re-creates 233's sub reply: the first yes takes the spot, the others are covered
   -- (233 → 253, soft: 233's lock-then-read lines stay). 270 re-creates 253's: only a sub who
