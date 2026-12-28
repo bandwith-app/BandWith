@@ -22,8 +22,9 @@ const mocks = vi.hoisted(() => ({
   email: vi.fn(),
   writeText: vi.fn(async () => {}),
 }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
-vi.mock('@/lib/usePlan', () => ({ usePlan: () => null, fetchBandPlan: vi.fn(async () => null) }));
+const plan = vi.hoisted(() => ({ now: null as unknown, counts: vi.fn(async (_fn: string, _args: unknown) => ({ data: true as unknown, error: null })) }));
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (fn: string, args: unknown) => (fn === 'bw_send_counts' ? plan.counts(fn, args) : undefined), from: vi.fn(), functions: { invoke: vi.fn() } } }));
+vi.mock('@/lib/usePlan', () => ({ usePlan: () => plan.now, fetchBandPlan: vi.fn(async () => null) }));
 vi.mock('@/lib/nativeFiles', () => ({ shareFile: vi.fn(), openFile: vi.fn(), openExternal: vi.fn(async () => {}) }));
 vi.mock('@/lib/services/pricing', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/pricing')>()),
@@ -138,5 +139,36 @@ describe('QuoteShareModal F11: the send is recorded before the client gets the l
     await new Promise((r) => setTimeout(r, 50));
     expect(mocks.email).not.toHaveBeenCalled();
     expect(openExternal).not.toHaveBeenCalled();
+  });
+});
+
+describe('before the send that uses the month (walk 12-28, G11)', () => {
+  const line = () => screen.queryByTestId('client-event-note');
+  const free = { enforced: true, plan: 'free', isAdmin: true, limits: { client_events_month: 1 }, usage: { client_events_month: 0 } };
+  afterEach(() => {
+    plan.now = null;
+    plan.counts.mockClear();
+  });
+
+  it('a Free admin reads it over the button, and what the server is asked about is this quote', async () => {
+    plan.now = free;
+    open();
+    await ready();
+    await waitFor(() => expect(line()?.textContent).toMatch(/^Uses this month’s client event\. The next one opens on /));
+    expect(plan.counts).toHaveBeenCalledWith('bw_send_counts', { p_quote_id: quote.id, p_contract_id: null, p_event_id: null });
+  });
+
+  it('its gig already reached the client, or the plan has no limit: nothing', async () => {
+    plan.now = free;
+    plan.counts.mockResolvedValueOnce({ data: false, error: null });
+    open();
+    await ready();
+    await waitFor(() => expect(plan.counts).toHaveBeenCalled());
+    expect(line()).toBeNull();
+    cleanup();
+    plan.now = { ...free, plan: 'pro', limits: { client_events_month: null } };
+    open();
+    await ready();
+    expect(line()).toBeNull();
   });
 });
