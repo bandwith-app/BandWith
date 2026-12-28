@@ -295,7 +295,7 @@ for (const quote of [false, true]) {
   const NO_ACCOUNT = id(171);
   await q(`INSERT INTO band_deputies (id, band_id, name, instrument, user_id, email) VALUES ($1, $2, 'Luca', 'Drums', $3, 'luca@example.com'), ($4, $2, 'Rosa', 'Bass', NULL, 'rosa@example.com')`, [id(170), BAND, OUT, NO_ACCOUNT]);
   await q(`UPDATE profiles SET preferred_language = 'it' WHERE id = $1`, [OUT]);
-  let g = 180;
+  let g = 400;
   const booked = async (over = {}) => {
     const e = id(++g);
     await make(e, over, { [KIM]: 'declined', [MIA]: 'declined', [LEO]: 'confirmed' });
@@ -412,6 +412,64 @@ for (const quote of [false, true]) {
     await set(g2.e, `status = 'confirmed'`);
     same([await all(g2), (await kinds(LEO)).length, (await of(LEO))[0]?.data.old_date, (await of(OUT)).length], [['pending', 'pending', 'pending'], 1, '2027-01-09', 1], `${off}, moved, called off, back on: asked, once`);
   }
+  // A sub's yes given since it moved is for the new day: confirmed, neither asked nor told again. With the 350 of 5930b870c
+  // both were asked about the day they had just accepted, and nobody was booked.
+  await q(`INSERT INTO band_deputies (id, band_id, name, instrument, user_id, email) VALUES ($1, $3, 'Nina', 'Keys', NULL, 'nina@example.com'), ($2, $3, 'Otto', 'Sax', NULL, 'otto@example.com')`, [id(172), id(173), BAND]);
+  const ask = async (e, d, u, role) => (await as(ANA, 'SELECT id, token FROM bw_deputy_request_open($1, $2, $3, $4, 180)', [e, d, u, role]))[0];
+  const yes = async (r) => (await q(`SELECT bw_deputy_request_reply($1, 'available', 'My own amp') AS v`, [r.token]))[0].v.status;
+  const state = async (e) => Object.fromEntries((await q(`SELECT deputy_name, status FROM deputy_requests WHERE event_id = $1`, [e])).map((r) => [r.deputy_name, r.status]));
+  // A day goes by: "a moment ago" (two minutes) isn't what keeps them.
+  const later = async (e) => {
+    await q(`WITH s AS (SELECT set_config('bw.deputy_reply', 'move', true) AS x) -- 292's guard
+             UPDATE deputy_requests SET updated_at = updated_at - interval '1 day', responded_at = responded_at - interval '1 day', created_at = created_at - interval '1 day'
+               FROM s WHERE event_id = $1 AND s.x = 'move'`, [e]);
+    await q(`UPDATE event_answers_for SET moved_at = moved_at - interval '1 day' WHERE event_id = $1`, [e]);
+  };
+  const movedAsDraft = async () => {
+    const o = await booked();
+    await set(o.e, `status = 'draft'`);
+    await set(o.e, day('2027-01-16'));
+    same(await yes(o.luca), 'available', 'Luca, booked, opens the page and confirms the new day');
+    o.nina = await ask(o.e, id(172), SAM, 'Keys');
+    same(await yes(o.nina), 'available', 'Nina, asked since it moved, says yes to the new day');
+    o.otto = await ask(o.e, id(173), JO, 'Sax');
+    await later(o.e);
+    await fresh();
+    return o;
+  };
+  {
+    const h = await movedAsDraft();
+    await set(h.e, `status = 'confirmed'`);
+    same(await state(h.e), { Luca: 'available', Rosa: 'pending', Nina: 'available', Otto: 'pending' }, 'confirmed: only who had said yes to the other day is asked again');
+    same(await covers(h.e), ['Luca', 'Nina'], 'who said yes to this day plays');
+    same([(await of(OUT)).length, (await mails(h.nina)).length, (await mails(h.otto)).length, (await mails(h.rosa)).length], [0, 0, 0, 1], 'and nobody hears of a move they know of: Otto was asked for this very day');
+
+    const v = await movedAsDraft();
+    await set(v.e, `status = 'confirmed', venue_name = 'Pier 9'`);
+    same([await covers(v.e), (await of(OUT)).map((n) => n.data.changes), (await mails(v.nina)).length], [['Luca', 'Nina'], [['venue']], 1], 'another place in that save: they hear that, not the date');
+
+    const t = await movedAsDraft();
+    await set(t.e, `status = 'confirmed', ${day('2027-01-23')}`);
+    same([await covers(t.e), (await of(OUT)).length, (await mails(t.nina)).length], [[], 1, 1], 'moved once more in that save: everybody is asked');
+
+    const u = await movedAsDraft();
+    await set(u.e, day('2027-01-23'));
+    await set(u.e, `status = 'confirmed', ${day('2027-01-16')}`);
+    same([await covers(u.e), (await of(OUT)).length], [['Luca', 'Nina'], 0], 'moved away and confirmed back on their day: their yes stays');
+
+    const c = await movedAsDraft();
+    await set(c.e, `status = 'cancelled'`);
+    await fresh();
+    await set(c.e, `status = 'confirmed'`);
+    same(await covers(c.e), ['Luca', 'Nina'], 'called off in between, and back on: the same');
+
+    const s = await booked();
+    await later(s.e);
+    await set(s.e, `status = 'draft'`);
+    await fresh();
+    await set(s.e, `status = 'confirmed', venue_name = 'Pier 9', end_time = '23:30'`);
+    same([await covers(s.e), (await of(OUT)).map((n) => n.data.changes), (await mails(s.rosa)).length], [['Luca', 'Rosa'], [['time', 'venue']], 1], 'never moved, another place and end on confirming: told, as before');
+  }
   {
     // What they said about the possible date counts: free is asked, busy is a no, and each hears one thing.
     const e = id(++g);
@@ -456,8 +514,18 @@ if (MIG !== '/dev/null') {
   for (const row of await q(readFileSync(`${REPO}/supabase/checks/350_answers_reminded_and_kept.sql`, 'utf8').replace(/;\s*$/, ''))) ok(row.ok === true, `the check: ${row.what}`);
   await db.exec(readFileSync(MIG, 'utf8'));
   same(schemaDiff(applied, await schemaOf(db)), [], 'run twice: nothing more');
+  // 352's bw_quote_replace calls bw_answers_mark_set: 350 stays while 352 is in.
+  const M352 = `${REPO}/supabase/migrations/352_change_accepted_quote.sql`;
+  await db.exec(readFileSync(M352, 'utf8'));
+  const refused = await db.exec(undoOf(MIG)).then(() => '', (err) => err.message);
+  await db.exec('ROLLBACK');
+  ok(/^undo 350: take 352 off first/.test(refused), `the undo with 352 on: it stops and says so (${refused || 'it went through'})`);
+  await db.exec(undoOf(M352));
+  // 352's undo puts this constraint back NOT VALID, on purpose.
+  const left = async (from) => schemaDiff(from, await schemaOf(db)).filter((l) => !/quote_activity_kind_check/.test(JSON.stringify(l)));
+  same(await left(applied), [], '352 off: 350 is all there');
   await db.exec(undoOf(MIG));
-  same(schemaDiff(before, await schemaOf(db)), [], 'the undo leaves the schema of before');
+  same(await left(before), [], 'the undo leaves the schema of before');
 }
 console.log(fails ? `\n${fails} FAILED` : '\nall ok');
 process.exit(fails ? 1 : 0);

@@ -153,7 +153,7 @@ FROM (VALUES
   ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),
   ('bw_sub_email_moot', '350', '292', 'WHERE q.id = v.request_id AND q.closed_reason IS NULL AND q.status = ''pending'' AND q.yes_before IS NOT NULL)) AND NOT EXISTS ('),
   ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'PERFORM public.bw_deputy_reask(NEW.id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time));'),
-  ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'CONTINUE WHEN public.bw_answer_kept(NEW.id, r.id); -- 350'),
+  ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'IF public.bw_answer_kept(NEW.id, r.id) THEN -- 350'),
   ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'OLD.start_time := (public.bw_answers_mark(NEW.id) #>> ''{was,start}'')::time;'),
   ('bw_reask_lineup', '350', '258', 'AND em.user_id IS DISTINCT FROM v_actor AND NOT public.bw_answer_kept(p_event, em.user_id) -- 350'),
   ('bw_trg_event_reask', '350', '258, 259', 'IF public.bw_answers_mark(NEW.id) ? ''was'' AND public.bw_reask_skips(OLD.band_id'),
