@@ -1,5 +1,5 @@
 import { isSeries, type SeriesSource } from './series';
-import { daysOf, occurrenceOn } from './recurrenceSkips';
+import { daysOf, isSkippedOccurrence, occurrenceOn } from './recurrenceSkips';
 import { addDaysLocal } from './assetStatus';
 
 /**
@@ -33,6 +33,6 @@ export function groupPastSeries<T extends Past>(events: readonly T[], todayYmd: 
     if (nights.length === 1) singles.push(nights[0]);
     else if (nights.length) series.push({ row, nights });
   }
-  for (const e of events) if (!rows.has(e) && !taken.has(e) && past(e)) singles.push(e);
+  for (const e of events) if (!rows.has(e) && !taken.has(e) && past(e) && !isSkippedOccurrence(e, e.date)) singles.push(e);
   return { singles, series };
 }
