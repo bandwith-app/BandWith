@@ -737,7 +737,7 @@ const music: AreaText = {
           items: [
             "Abra a página da música e toque em **Quem canta o quê**, embaixo da última linha da letra. No Live fica no alto, quando a música já tem vozes marcadas ou cantores.",
             "Cada cantor tem uma linha com a cor dele, por exemplo “Lena P. · Principal” ou “Sam O. · Coro”.",
-            "Para adicionar um cantor, toque em **Adicionar uma voz**, toque num membro, escreva a parte dele em **A parte dele**, por exemplo “Harmonia acima”, e toque em **Adicionar**. Uma música pode ter quantas vozes precisar.",
+            "Para adicionar um cantor, toque em **Adicionar uma voz**, toque num membro, escreva a parte em **Parte**, por exemplo “Harmonia acima”, e toque em **Adicionar**. Uma música pode ter quantas vozes precisar.",
             "Toque num nome, depois toque embaixo nas partes que ele canta e nas linhas da letra que ele canta: cada linha tocada fica com a cor desse cantor. Toque numa linha de novo para tirá-la.",
             "Numa música aberta pela setlist de um show, ou no Live, **Só este show** já está escolhido: **Salvar** muda só este show, por exemplo quando um substituto canta. Escolha **Todos os shows** para mudar quem costuma cantar a música.",
             "Toque em **Salvar**.",

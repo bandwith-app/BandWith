@@ -66,7 +66,7 @@ export const MyMoneySheet: React.FC<{
   focusDate?: string | null;
   zIndex?: number;
   /** The member's bands (187): with more than one, a band chooser with "All bands". `currency`: the band's. */
-  bands?: { id: string; name: string; currency?: string | null; former?: boolean }[];
+  bands?: { id: string; name: string; currency?: string | null; former?: boolean; owed?: boolean }[];
 }> = ({ open, onClose, bandId, bandName, userId, name, today, formatMoney, focusEventId, focusDate, zIndex = 110, bands }) => {
   const t = useT();
   const laptop = useLaptopPose();
@@ -88,7 +88,9 @@ export const MyMoneySheet: React.FC<{
     const list = sameBands.some((b) => b.id === bandId) ? sameBands : [{ id: bandId, name: bandName || t('This band'), currency: null }, ...sameBands];
     return list.length > 1 ? list : [];
   }, [sameBands, bandId, bandName, t]);
-  const [scope, setScope] = useState<string>(bandId);
+  // Second walk H7: a band left that still owes: every band at once, never "$0" on the one on screen.
+  const firstScope = !focusEventId && bandList.some((b) => b.former && b.owed) ? ALL_BANDS : bandId;
+  const [scope, setScope] = useState<string>(firstScope);
   const scopeIds = useMemo(() => (scope === ALL_BANDS ? bandList.map((b) => b.id) : [scope]), [scope, bandList]);
   const scopeKey = scopeIds.join(',');
   const [rows, setRows] = useState<StatementRow[] | null>(null);
@@ -113,13 +115,13 @@ export const MyMoneySheet: React.FC<{
   useEffect(() => {
     if (!open) return;
     setYear(openYear);
-    setScope(bandId);
+    setScope(firstScope);
     setMakeError(null);
     setOtherPeriod(false);
     setConfirmError(null);
     setPrefOpen(false);
     setFlagDone(null);
-  }, [open, openYear, bandId]);
+  }, [open, openYear, firstScope]);
 
   // 187: every year with gigs in the bands shown.
   const yearOptions = useMemo(

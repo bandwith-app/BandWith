@@ -53,6 +53,8 @@ export interface TurnEvent {
   start?: string | null;
   end?: string | null;
   place?: string;
+  /** One answer for all its dates. */
+  repeats?: boolean;
 }
 
 export type TurnItem =
@@ -81,7 +83,7 @@ export type TurnItem =
   | { kind: 'seriesEnds'; id: string; eventId: string; title: string; lastDate: string; sortKey: string }
   | { kind: 'lineup'; id: string; event: TurnEvent; pending: string[]; sortKey: string }
   /** Admins: who can't make a gig, with no sub yet for their place, however far off it is. */
-  | { kind: 'out'; id: string; event: TurnEvent; people: { userId: string; name: string; me: boolean }[]; sortKey: string }
+  | { kind: 'out'; id: string; event: TurnEvent; people: { userId: string; name: string; me: boolean; left?: boolean }[]; sortKey: string }
   // 250, admins: a residency's last night is two weeks away or less: extend?
   | { kind: 'residency_end'; id: string; seriesId: string; title: string; last: string; days: number; sortKey: string }
   // Admins: a quote whose turn is the band's, or whose client is worth a reminder, as the Quotes list says it.
@@ -344,7 +346,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       items.push({
         kind: 'rsvp',
         id: `rsvp-${id}`,
-        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}), ...(e.band_id ? { bandId: e.band_id } : {}) },
+        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...whenWhere(e), ...(e.is_recurring && e.recurrence_rule ? { repeats: true } : {}), ...(sid ? { seriesId: sid } : {}), ...(e.band_id ? { bandId: e.band_id } : {}) },
         ...(bandName ? { bandName } : {}),
         sortKey: eventDay(e) || '9999',
       });
@@ -531,7 +533,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       const type = typeOf(e);
       if (type === 'personal' || type === 'rehearsal') continue;
       const people = (input.lineups?.[id] ?? []).flatMap((m) =>
-        m.userId && String(m.status || '').toLowerCase() === 'declined' && !input.covered!.has(coveredKey(id, m.userId)) ? [{ userId: m.userId, name: m.name, me: m.userId === userId }] : [],
+        m.userId && String(m.status || '').toLowerCase() === 'declined' && !input.covered!.has(coveredKey(id, m.userId)) ? [{ userId: m.userId, name: m.name, me: m.userId === userId, ...((m as { left?: boolean }).left ? { left: true } : {}) }] : [],
       );
       if (!people.length) continue;
       const sid = seriesOf(e);

@@ -698,7 +698,7 @@ marker(m, f, txt) AS (VALUES
   ('352', 'bw_contract_message', 'v_c.view_token_email <> lower(btrim(coalesce(v_c.client_email'),
   -- 353 (walk 12-27): leaving a band (the patched line and the two trigger functions)
   ('353', 'bw_member_statement', '-- 353: their own rows'),
-  ('353', 'bw_trg_member_left_notices', '''band_left'''),
+  ('353', 'bw_trg_member_left_notices', '''left_self'''),
   ('353', 'bw_trg_member_left_owed', '''left_owed'''),
   -- 354: a date not answered yet says so in the phone's calendar
   ('354', 'bw_354_lines', '''answer_needed'', (e.band_id IS NOT NULL AND em.id IS NOT NULL')
