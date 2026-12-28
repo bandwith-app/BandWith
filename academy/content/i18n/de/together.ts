@@ -156,13 +156,13 @@ const together: AreaText = {
           items: [
             "Öffne die Probe.",
             "Tippe auf **Optionen** (den …-Button oben) und dann auf **Diese Probe löschen**.",
-            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen. Vertretungen ohne Konto, die für diesen Termin gefragt waren und dazu keine E-Mail bekommen, stehen sofort in einer Liste, mit der fertigen Nachricht.",
+            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin absagen** nimmt nur den Termin heraus, den du geöffnet hast, und sagt, wer informiert wird, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen. Vertretungen ohne Konto, die für diesen Termin gefragt waren und dazu keine E-Mail bekommen, stehen sofort in einer Liste, mit der fertigen Nachricht.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Das Löschen einer Probe oder einer ganzen Serie lässt sich nicht rückgängig machen. Ein einzelner gelöschter Termin kann zurückkommen: Ein Admin öffnet die Serie und tippt unter **Gelöschte Termine** neben dem Termin auf **WIEDERHERSTELLEN**. Vertretungen, die wussten, dass er ausfällt, erfahren dann, dass er doch stattfindet, oder stehen mit der fertigen Nachricht in der Liste.",
+          text: "Das Löschen einer Probe oder einer ganzen Serie lässt sich nicht rückgängig machen. Ein einzelner abgesagter Termin kann zurückkommen: Ein Admin öffnet die Serie und tippt unter **Abgesagte Termine** neben dem Termin auf **WIEDERHERSTELLEN**. Vertretungen, die wussten, dass er ausfällt, erfahren dann, dass er doch stattfindet, oder stehen mit der fertigen Nachricht in der Liste.",
         },
         {
           type: "p",
@@ -229,7 +229,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Alle Termine einer Serie gehören zur selben Probe: eine Besetzung, eine Antwort pro Mitglied, eine Setlist. Bearbeiten ändert also jeden Termin. Zwei Dinge gehen für einen einzelnen Termin: ihn löschen (**Diesen Termin löschen**, siehe [[delete-a-rehearsal]]) und ihn verschieben: Änderst du das Datum, bietet **Welche Termine verschieben?** **Nur diesen Termin** oder **Die ganze Serie** an.",
+          text: "Alle Termine einer Serie gehören zur selben Probe: eine Besetzung, eine Antwort pro Mitglied, eine Setlist. Zwei Dinge gehen für einen einzelnen Termin: ihn absagen (**Diesen Termin absagen**, siehe [[delete-a-rehearsal]]) und ihn ändern: Änderst du den Titel, das Datum, eine Uhrzeit, den Ort, die Notizen oder die Kosten, bietet **Welche Termine ändern?** **Dieser Termin** oder **Alle Termine** an. Ein einzeln geänderter Termin wird zu einer eigenen Probe. Besetzung und Songs gelten für alle Termine.",
         },
       ],
     },

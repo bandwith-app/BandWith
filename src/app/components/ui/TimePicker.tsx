@@ -5,7 +5,7 @@ import { PickerSheet, PickerChip } from './DatePicker';
 import { DotText } from '@/app/components/bw/DotText';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
-import { clockLabel } from '@/lib/clock';
+import { clockLabel, twelveHourClock } from '@/lib/clock';
 
 export interface TimePickerProps {
   value?: string; // "HH:mm" (e.g. "20:00") or ""
@@ -173,6 +173,9 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   );
 
   // Minutes move on the 5-minute grid (same granularity as before).
+  // The wheel reads as the field and the quick picks do (B9): 7 with PM beside it, or 19.
+  const twelve = twelveHourClock();
+  const hourText = (h: number) => (twelve ? String(mod(h, 12) || 12) : pad2(h));
   const minuteIndex = mod(Math.round(numM / 5), 12);
   const stepHour = (delta: number) => updateTime(mod(numH24 + delta, 24), numM);
   const stepMinute = (delta: number) => updateTime(numH24, parseInt(MINUTES_5[mod(minuteIndex + delta, 12)], 10));
@@ -248,12 +251,12 @@ export const TimePicker: React.FC<TimePickerProps> = ({
       <div className="flex items-center justify-center p-3 rounded-2xl bg-card text-card-foreground select-none">
         <WheelColumn
           label={t('Hours')}
-          display={pad2(numH24)}
-          neighbour={o => pad2(mod(numH24 + o, 24))}
+          display={hourText(numH24)}
+          neighbour={o => hourText(mod(numH24 + o, 24))}
           onStep={stepHour}
-          valueNow={numH24}
-          valueMin={0}
-          valueMax={23}
+          valueNow={twelve ? mod(numH24, 12) || 12 : numH24}
+          valueMin={twelve ? 1 : 0}
+          valueMax={twelve ? 12 : 23}
         />
         <span className="text-foreground" aria-hidden>
           <DotText text=":" size={40} label="" />
@@ -267,6 +270,28 @@ export const TimePicker: React.FC<TimePickerProps> = ({
           valueMin={0}
           valueMax={59}
         />
+        {twelve && (
+          <div role="radiogroup" aria-label={t('AM or PM')} className="flex flex-col gap-1 p-1 rounded-[26px] bg-field shrink-0">
+            {(['AM', 'PM'] as const).map((half) => {
+              const on = (numH24 >= 12 ? 'PM' : 'AM') === half;
+              return (
+                <button
+                  key={half}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => !on && updateTime(mod(numH24 + 12, 24), numM)}
+                  className={cn(
+                    'h-11 min-w-14 px-3 rounded-full bw-label-sm transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-foreground',
+                    on ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-foreground hover:bg-foreground/[0.06]',
+                  )}
+                >
+                  {half}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Quick picks (Figma Selector SM, Accent = current) */}

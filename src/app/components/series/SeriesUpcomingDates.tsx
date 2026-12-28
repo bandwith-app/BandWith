@@ -7,7 +7,7 @@
  * Kind-agnostic, like SeriesCard: rehearsals now, resident gigs later.
  */
 import React, { useState } from 'react';
-import { Calendar, ChevronRight, MoreHorizontal, Pencil, Trash2 } from '@/app/components/icons';
+import { Calendar, ChevronRight, MoreHorizontal, Pencil, XCircle } from '@/app/components/icons';
 import { t } from '@/lib/i18n';
 import { ActionSheet } from '@/app/components/bw/Sheets';
 import { seriesDayLabel } from './SeriesCard';
@@ -110,7 +110,7 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
             ? [{ key: 'move', label: t('Move this date'), icon: <Calendar />, onSelect: () => { const d = menuFor; setMenuFor(null); if (d) onMoveDate(d); } }]
             : []),
           ...(onCancelDate
-            ? [{ key: 'cancel', label: t('Cancel this date'), icon: <Trash2 />, danger: true, onSelect: () => { const d = menuFor; setMenuFor(null); if (d) onCancelDate(d); } }]
+            ? [{ key: 'cancel', label: t('Cancel this date'), icon: <XCircle />, danger: true, onSelect: () => { const d = menuFor; setMenuFor(null); if (d) onCancelDate(d); } }]
             : []),
         ]}
       >

@@ -156,5 +156,6 @@
 345 #820 feat/owner-bands-bandleader 0d7f5166
 347 #WALK fix/walk-payments 00000000
 348 #822 fix/walk-start 2f80ea64
+350 #WALK fix/walk-leader 00000000
 351 #825 fix/walk-notices d74f020c
 # == second half: release day (checklist, step 5): nothing in this release

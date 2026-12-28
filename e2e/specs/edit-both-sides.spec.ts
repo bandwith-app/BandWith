@@ -201,7 +201,7 @@ test.describe('a repeating rehearsal', () => {
     const sheet = await openTimes(app, SEED.rehearsalTomorrow);
     const was = await eventNow(app, ID);
     await pickDay(app, sheet);
-    await sheet.getByRole('radio', { name: app.t('The whole series'), exact: true }).click();
+    await sheet.getByRole('radio', { name: app.t('All dates'), exact: true }).click();
     await theySave(app, ID, { venue_name: 'Gowanus Rooms' });
     await saveSheet(app, sheet);
     const now = await eventNow(app, ID);
@@ -212,7 +212,7 @@ test.describe('a repeating rehearsal', () => {
   test('the whole series moved here and there: asked', async ({ app }) => {
     const sheet = await openTimes(app, SEED.rehearsalTomorrow);
     await pickDay(app, sheet);
-    await sheet.getByRole('radio', { name: app.t('The whole series'), exact: true }).click();
+    await sheet.getByRole('radio', { name: app.t('All dates'), exact: true }).click();
     await theySave(app, ID, { event_date: '2026-11-19', date: '2026-11-19' });
     await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
     await pick(app, 'Theirs', 'a series: which day stays');
@@ -224,7 +224,7 @@ test.describe('a repeating rehearsal', () => {
       const sheet = await openTimes(app, SEED.rehearsalTomorrow);
       const was = await eventNow(app, ID);
       await pickDay(app, sheet);
-      await sheet.getByRole('radio', { name: app.t('Only this date'), exact: true }).click();
+      await sheet.getByRole('radio', { name: app.t('This date'), exact: true }).click();
       await theySave(app, ID, { start_time: '17:15' });
       await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
       await pick(app, side);
@@ -240,7 +240,7 @@ test.describe('a repeating rehearsal', () => {
   test('only this date moved here, the series’ place changed there: nothing to ask, the date has the new place', async ({ app }) => {
     const sheet = await openTimes(app, SEED.rehearsalTomorrow);
     await pickDay(app, sheet);
-    await sheet.getByRole('radio', { name: app.t('Only this date'), exact: true }).click();
+    await sheet.getByRole('radio', { name: app.t('This date'), exact: true }).click();
     await theySave(app, ID, { venue_name: 'Gowanus Rooms' });
     await saveSheet(app, sheet);
     const [copy] = await copiesOf(app, ID);

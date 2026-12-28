@@ -210,7 +210,7 @@ function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex p-1 gap-1 rounded-full bg-card">
+    <div role="radiogroup" aria-label={label} className={cn('p-1 gap-1 bg-card', options.length > 3 ? 'grid grid-cols-2 rounded-[22px]' : 'flex rounded-full')}>
       {options.map((o) => {
         const selected = o.value === value;
         return (

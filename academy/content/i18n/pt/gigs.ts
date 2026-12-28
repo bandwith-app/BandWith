@@ -477,7 +477,7 @@ const gigs: AreaText = {
           title: "Cancelar um show (ele fica, com o dinheiro e as notas)",
           items: [
             "Abra o show.",
-            "Toque em **Opções** (o botão … no alto) e depois em **Cancelar show**. A linha diz quantas pessoas são avisadas.",
+            "Toque em **Opções** (o botão … no alto) e depois em **Cancelar show**. O BandWith pergunta antes, com a data e quem é avisado: toque de novo em **Cancelar show**, ou em **Manter o show**.",
             "Você vê **Show cancelado** com **Desfazer**. O show continua no calendário marcado como **CANCELADO**, com formação, cachês, pagamentos e notas.",
             "Mudou de ideia depois? Abra o show e toque em **Retomar o show**: a formação é avisada de que ele está de volta, e os substitutos dele são consultados de novo sobre os ensaios que ainda vão acontecer antes dele.",
             "Adiou? Mude a data enquanto o show está cancelado: ninguém é avisado ainda. Depois toque em **Retomar o show**: todos são consultados de novo para a nova data, com a antiga ao lado.",
@@ -1496,7 +1496,7 @@ const gigs: AreaText = {
             "**Cancelar pedido** retira um pedido (para um substituto que disse sim ou que confirma depois, o BandWith pergunta antes). Se você mudar a data, os horários ou o local, o BandWith escreve por e-mail aos substitutos sem conta e avisa você. Para quem o e-mail não alcança, prepara uma mensagem para você enviar (**Avisar …**). Ao salvar, você vê quantas pessoas foram avisadas no app. Antes de excluir um show com substitutos confirmados sem conta nem e-mail, o BandWith pede que você os avise.",
           ],
         },
-        { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda, quando estão confirmados. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros, em Substitutos.** Veja [[deputies]]." },
+        { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda, quando estão confirmados. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione os músicos de confiança para cada instrumento.** e oferece **Adicionar um substituto**. Veja [[deputies]]." },
       ],
     },
     {
@@ -1766,7 +1766,7 @@ const gigs: AreaText = {
     { q: "Meu show termina às 2h. Ele vai aparecer como passado à meia-noite?", a: "Não. Um show com horário de término anterior ao de início passa da meia-noite e continua entre os próximos na tela Início, na lista do Calendário e na página dele até terminar. Só o arquivo de eventos passados segue a data." },
     { q: "Como confirmo a data antes de combinar o cachê?", a: "Em um show novo, toque em **Quem toca** e ative **Cachê a definir**. O show fica confirmado e os convites dizem que o cachê é a combinar. Defina os cachês depois com o lápis no cartão do cachê (**Editar cachê**).", roles: ["admin"] },
     { q: "Dá para duplicar um show?", a: "Por enquanto, não. Crie um novo show e carregue a mesma setlist em **Começar de uma setlist salva** e as mesmas tarefas de uma lista, em **Ou use uma lista**. Para guardar as tarefas do primeiro show como lista, toque em **Salvar como lista** na página dele.", roles: ["admin"] },
-    { q: "Como eu cancelo um show?", a: "Abra o show, toque em **Opções** e depois em **Cancelar show**. A formação é avisada, e o show mantém o dinheiro e as notas; **Desfazer** ou **Retomar o show** traz ele de volta. De volta em uma nova data, todos são consultados de novo. **Excluir este show**, por outro lado, remove o show com tudo. Se ele estiver voltando para negociação, use **Voltar a orçamento** (também em **Opções**).", roles: ["admin"] },
+    { q: "Como eu cancelo um show?", a: "Abra o show, toque em **Opções**, depois em **Cancelar show**, e confirme. A formação é avisada, e o show mantém o dinheiro e as notas; **Desfazer** ou **Retomar o show** traz ele de volta. De volta em uma nova data, todos são consultados de novo. **Excluir este show**, por outro lado, remove o show com tudo. Se ele estiver voltando para negociação, use **Voltar a orçamento** (também em **Opções**).", roles: ["admin"] },
     { q: "Minha banda vê os meus shows pessoais?", a: "Não. Ela só vê que você está ocupado nesse dia, nas contagens de disponibilidade." },
     { q: "Quem vê os meus rascunhos de show?", a: "Só você. Os rascunhos acompanham você nos seus outros dispositivos, mas ninguém mais os recebe até você criar o show.", roles: ["admin"] },
     { q: "Um músico disse não. Como eu o substituo?", a: "Abra **FORMAÇÃO**, toque em **Achar substituto** ao lado dele e chame um dos substitutos da banda.", roles: ["admin"] },

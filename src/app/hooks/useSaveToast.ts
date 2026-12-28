@@ -3,6 +3,7 @@ import { haptic } from '@/lib/haptics';
 import { onStageChange, onStageNow } from '@/lib/onStage';
 import { takeArrived } from '@/lib/quietLive';
 import { t } from '@/lib/i18n';
+import { onSheetsUp } from '@/lib/sheetsUp';
 
 /** How long a toast with an action (Undo) stays. */
 export const ACTION_TOAST_MS = 8000;
@@ -21,7 +22,13 @@ export interface SaveToast {
   duration?: number;
   /** Live's own answer to what was just done in it: shown over Live. Every other one waits for its end. */
   inLive?: boolean;
+  /** Back after a sheet it had stepped aside for: said already, no second buzz. */
+  again?: boolean;
 }
+
+/** Up for less than this when a sheet opens: it came with the sheet, not before it. */
+const WITH_SHEET_MS = 400;
+const lifeOf = (toast: SaveToast) => toast.duration || (toast.type === 'error' ? Infinity : toast.action ? ACTION_TOAST_MS : 5000);
 
 /** After a tap outside Live's page (the list beside it, a sheet), what answers it shows for this long. */
 const ANSWERS_MS = 10_000;
@@ -51,15 +58,23 @@ const withWaiting = (queue: SaveToast[], to: SaveToast): SaveToast[] => {
  * and shows once Live is closed, one after the other; "Saved" and the like
  * don't, they would be old news. The last one says how many notifications
  * arrived meanwhile (`onArrived` opens them).
+ *
+ * B7: a sheet that opens has the bottom of the screen: a message already up leaves (it lay over the sheet's rows).
+ * An error, and one with a button (Undo) that still has time, are back when the sheet closes.
  */
 export function useSaveToast(onArrived?: (chats: boolean) => void) {
   const [saveToast, setNow] = useState<SaveToast | null>(null);
   const waiting = useRef<SaveToast[]>([]);
   const outsideTap = useRef(-Infinity);
+  const shownAt = useRef(0);
+  const aside = useRef<SaveToast | null>(null);
+  const leftAt = useRef(0);
   const open = useRef(onArrived);
   open.current = onArrived;
 
   const setSaveToast = useCallback((next: SetStateAction<SaveToast | null>) => {
+    // Closed by its id while a sheet is over the page; anything new takes its place.
+    if (aside.current && (typeof next === 'function' ? next(aside.current) !== aside.current : !!next)) aside.current = null;
     if (!onStageNow()) return setNow(next);
     // Closed or replaced by its id while it waits (an undo taken elsewhere).
     if (typeof next === 'function') waiting.current = waiting.current.filter((w) => next(w) === w);
@@ -108,6 +123,28 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
       document.removeEventListener('pointerdown', tap, true);
     };
   }, [showWaiting]);
+  useEffect(
+    () =>
+      onSheetsUp((up) => {
+        if (up > 0) {
+          setNow((cur) => {
+            const age = performance.now() - shownAt.current;
+            if (!cur || age < WITH_SHEET_MS) return cur;
+            const left = lifeOf(cur) - age;
+            if (cur.type === 'error' || (cur.action && left > 0)) aside.current = { ...cur, again: true, ...(left < Infinity ? { duration: left } : {}) };
+            return null;
+          });
+          leftAt.current = performance.now();
+          return;
+        }
+        const back = aside.current;
+        aside.current = null;
+        if (!back || onStageNow()) return;
+        const left = back.duration ? back.duration - (performance.now() - leftAt.current) : Infinity;
+        if (left > 0) setNow((cur) => cur ?? (left < Infinity ? { ...back, duration: left } : back));
+      }),
+    [],
+  );
   // The next that waited, once the one shown is gone.
   useEffect(() => {
     if (saveToast) waiting.current = waiting.current.filter((w) => w !== saveToast);
@@ -119,7 +156,10 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
   }, [saveToast, showWaiting]);
   useEffect(() => {
     if (!saveToast) return;
-    if (saveToast.type === 'success') {
+    shownAt.current = performance.now();
+    if (saveToast.again) {
+      // Said when it first came.
+    } else if (saveToast.type === 'success') {
       haptic.confirm();
     } else if (saveToast.type === 'error') {
       haptic.delete();

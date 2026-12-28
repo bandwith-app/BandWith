@@ -64,7 +64,7 @@ const me = (db: Record<string, any[]>) => db.profiles.find((p) => /^Leo/.test(St
 const others = (db: Record<string, any[]>, eventId: string) =>
   db.event_members.filter((m) => m.event_id === eventId && m.user_id !== me(db));
 
-async function editRehearsalDate(app: App, scope?: 'Only this date' | 'The whole series') {
+async function editRehearsalDate(app: App, scope?: 'This date' | 'All dates') {
   await openEvent(app, SEED.rehearsalTomorrow);
   await eventOption(app, 'Edit title, date & times');
   const sheet = editSheet(app, 'Title, date & times');
@@ -110,7 +110,7 @@ test.describe('a repeating rehearsal', () => {
   });
 
   test('only this date: that date asks again, the series keeps its answers', async ({ app }) => {
-    await editRehearsalDate(app, 'Only this date');
+    await editRehearsalDate(app, 'This date');
     const db = await app.readDb();
     const copy = db.events.find((e) => e.parent_event_id === EVENT_IDS.weeklyRehearsal);
     expect(copy, 'the one-off copy of that date').toBeTruthy();
@@ -121,7 +121,7 @@ test.describe('a repeating rehearsal', () => {
   });
 
   test('the whole series: every yes is asked again', async ({ app }) => {
-    await editRehearsalDate(app, 'The whole series');
+    await editRehearsalDate(app, 'All dates');
     const db = await app.readDb();
     for (const r of others(db, EVENT_IDS.weeklyRehearsal)) expect(r.status, String(r.user_id)).toBe('pending');
   });

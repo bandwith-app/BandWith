@@ -133,6 +133,11 @@ test('#75 cancel gig: told, kept, undone @smoke', async ({ app }) => {
   await expect(sheet.locator('[data-action="delete"]')).toContainText(app.t('Removes everything'));
   await shot(app, '75-options');
   await cancel.click();
+  // B2: asked first, naming the gig and who is told.
+  const ask = app.page.getByRole('dialog', { name: app.t('Cancel {name}?', { name: SEED.corporateGig }) }).last();
+  await expect(ask).toContainText(app.t('Money and notes stay.'));
+  expect(await statusOf(app, TECH)).toBe('confirmed');
+  await ask.getByRole('button', { name: app.t('Cancel gig'), exact: true }).click();
   await expect.poll(() => statusOf(app, TECH)).toBe('cancelled');
   // The gig and its page stay: it says it is cancelled, with the way back.
   await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();

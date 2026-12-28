@@ -26,6 +26,7 @@ import { demoPageFiles, demoPagesRpc } from './demoPages';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
 import { demoStageRpc, demoStageVersion } from './demoStage';
+import { demoHoldSaid, demoRemindRpc } from './demoRemind';
 import { demoModerationRpc, isDemoBlocked, demoWordsRefusal } from './demoModeration';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 import { demoCopySong } from './demoCopySong';
@@ -775,6 +776,7 @@ class DemoQuery implements PromiseLike<Result> {
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
           // 258's trigger: a new day or start time asks the lineup again (290: a gig that was off, once it is back).
           if (this.name === 'events') {
+            demoHoldSaid(before, r, table, (was, now) => emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(now), old: was }));
             if (isCancelledStatus(before.status) || isCancelledStatus(r.status) || (before.status !== r.status && wasOff(r))) reaskBackOn(before, r);
             else reaskLineup(before, r);
             reaskMovedDate(before, r);
@@ -1981,6 +1983,9 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     if (!paged.error) persist();
     return chainable(Promise.resolve({ ...paged, count: null, status: paged.error ? 400 : 200, statusText: paged.error ? 'Bad Request' : 'OK' }));
   }
+  // Remind (350).
+  const remind = demoRemindRpc(fn, args, { table, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) });
+  if (remind) return chainable(Promise.resolve({ ...remind, count: null, status: remind.error ? 400 : 200, statusText: remind.error ? 'Bad Request' : 'OK' }));
   // Digital scores (320).
   const scored = demoScoreRpc(fn, args, table, demoUid());
   if (scored) {
@@ -3709,8 +3714,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const now = new Date().toISOString();
       const before = table('quotes').filter((q) => own(q) && String(q.status || '').toLowerCase() !== 'accepted')
         .map((q) => ({ id: q.id, status: q.status ?? null, responded_at: q.responded_at ?? null, response_type: q.response_type ?? null }));
+      const possible = { ...g };
       g.status = 'confirmed';
       g.event_type = type;
+      demoHoldSaid(possible, g, table, (was, now) => emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(now), old: was }));
       g.updated_at = now;
       if (!accepted) {
         for (const q of table('quotes').filter(own)) {
@@ -3750,6 +3757,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const own = (q: Row) => q.band_id === g.band_id && (q.converted_to_event_id === g.id || q.id === g.id);
       const linkAccepted = (q: Row) => table('quote_links').some((l) => l.quote_id === q.id && l.status === 'accepted');
       const isAccepted = (q: Row) => String(q.status || '').toLowerCase() === 'accepted';
+      const gig = { ...g };
       g.updated_at = new Date().toISOString();
       if (u) {
         g.status = ['quoted', 'quote'].includes(u.event_status) ? u.event_status : 'tentative';
@@ -3769,6 +3777,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           q.response_type = null;
         }
       }
+      demoHoldSaid(gig, g, table, (was, now) => emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(now), old: was }));
       persist();
       data = { event_id: g.id, undone: true };
       break;
@@ -3810,7 +3819,11 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const gigId = q.converted_to_event_id || table('events').find((e) => e.quote_id === q.id)?.id || null;
       const g = gigId ? table('events').find((e) => e.id === gigId && e.band_id === q.band_id) : null;
       const confirm = () => {
-        if (g && String(g.status || '').toLowerCase() === 'tentative') g.status = 'confirmed';
+        if (g && String(g.status || '').toLowerCase() === 'tentative') {
+          const possible = { ...g };
+          g.status = 'confirmed';
+          demoHoldSaid(possible, g, table, (was, now) => emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(now), old: was }));
+        }
         return !!g && String(g.status || '').toLowerCase() === 'confirmed';
       };
       if (fn === 'bw_quote_confirm_gig') {

@@ -458,7 +458,7 @@ const people: AreaModule = {
         },
         { type: 'shot', id: 'people-find-deputy', caption: 'Find a sub, replacing a member who declined: each sub with the ways to reach them (Ask in the app, WhatsApp, SMS or Email).' },
         { type: 'note', tone: 'tip', text: '“Already sent a moment ago.” means you tapped twice: the same in-app request goes out at most once every 2 minutes.' },
-        { type: 'note', tone: 'tip', text: 'No subs yet? The sheet offers **Add subs**, which takes you to the list.' },
+        { type: 'note', tone: 'tip', text: 'No subs yet? The sheet offers **Add a sub**, without leaving the gig.' },
       ],
     },
     {

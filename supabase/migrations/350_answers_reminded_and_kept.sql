@@ -1,0 +1,464 @@
+-- ============================================================================
+-- 350: who hasn't answered can be reminded, and what each one said about a possible date isn't lost (2.0)
+-- ----------------------------------------------------------------------------
+-- A leader's walk through the app, Dec 27.
+--
+-- 1. Remind. "Going 1 of 5" and no way to ask the other four again: the leader went back to WhatsApp. Now
+--      bw_lineup_waiting(kind, id)     admins: who hasn't answered, when each was last reminded (24 hours), and who had
+--                                      said they are free before the gig was confirmed (2)
+--      bw_remind_unanswered(kind, id)  asks them again: { "sent": [ids], "waiting": [ids reminded less than 24 hours ago] }
+--    kind is 'event' (a gig, a rehearsal, a possible gig's date) or 'poll'. Only who hasn't answered, never who asks, and
+--    at most once per person per event (or poll) every 24 hours: the row in answer_reminders is taken first, so two
+--    leaders tapping together send one. Nothing for what is off, a draft, over, or closed to votes.
+--    The notice is the one that already asks ('event_invite', 'date_hold', 'rehearsal_poll'), in the reader's language:
+--    every app out there opens the question on a tap, and it goes out as those do (the phone's own silence, the person's
+--    push setting). The server has no quiet hours for any notice, so none here.
+-- 2. A possible gig confirmed. Who had said "I can't" was "invited" again and nobody looked for a sub; who had said "I'm
+--    free" was one of the silent ones. Now, on that save:
+--      "I can't"   is their answer on the lineup (declined), so the gig asks for a sub; no "Gig confirmed" for them, and no
+--                  "the date is free again" either
+--      "I'm free"  is asked to confirm ("The gig is on ... Are you in?", instead of "Gig confirmed"); until they do, the
+--                  leader reads that they said they are free
+--    An answer they gave on the lineup after that one stays. Back to a possible gig (Undo): the no's written here go back
+--    to "not answered", and the date is asked again as before. A new day or time: "said they are free" was for the old one.
+-- 3. "Only this date" of a repeating rehearsal, same day, another time or place: the notice said "new date, time". It says
+--    what changed; only another name or other notes, nothing (as for a one-off).
+--
+-- Additive: one table no app reads, two columns on event_date_holds (server only), six functions, two triggers, one line
+-- in the live bw_trg_events_skip_notice (195, 323). No row changed, no grant on a table. Old apps: nothing to do.
+-- Idempotent. Needs 178, 182, 195, 258, 290, 292, 298 and 323. Run 195 or 323 again: run 350 again.
+--
+-- To take it off:
+-- @undo
+-- BEGIN;
+-- SET LOCAL lock_timeout = '5s';
+-- DROP TRIGGER IF EXISTS bw_event_00_hold_said ON public.events;
+-- DROP TRIGGER IF EXISTS bw_notifications_0_said_free ON public.notifications;
+-- DO $u$
+-- DECLARE
+--   v_def text := pg_get_functiondef('public.bw_trg_events_skip_notice()'::regprocedure);
+--   r record;
+-- BEGIN
+--   IF to_regprocedure('public.bw_350_lines()') IS NULL THEN RETURN; END IF;
+--   FOR r IN SELECT * FROM public.bw_350_lines() LOOP
+--     IF strpos(v_def, r.now) = 0 THEN RAISE EXCEPTION 'undo 350: bw_trg_events_skip_notice is not as 350 left it'; END IF;
+--     v_def := replace(v_def, r.now, r.was);
+--   END LOOP;
+--   EXECUTE v_def;
+-- END
+-- $u$;
+-- DROP FUNCTION IF EXISTS public.bw_350_lines(), public.bw_trg_event_hold_said(), public.bw_trg_notice_said_free(),
+--   public.bw_remind_unanswered(text, uuid), public.bw_lineup_waiting(text, uuid), public.bw_unanswered(text, uuid), public.bw_remind_text(text, text, jsonb);
+-- DROP TABLE IF EXISTS public.answer_reminders;
+-- ALTER TABLE public.event_date_holds DROP COLUMN IF EXISTS said_free, DROP COLUMN IF EXISTS said_busy;
+-- COMMIT;
+-- @end
+-- Check: supabase/checks/350_answers_reminded_and_kept.sql. Test: supabase/tests/answers_reminded_and_kept.pglite.mjs
+-- ============================================================================
+
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+
+DO $guard$
+DECLARE
+  v_missing text;
+BEGIN
+  SELECT string_agg(x, ', ') INTO v_missing FROM unnest(ARRAY[
+    'public.bw_date_hold_live(uuid)', 'public.bw_date_hold_people(uuid)', 'public.bw_event_is_quote(text, text, uuid)',
+    'public.bw_date_hold_notify(text, uuid, uuid, uuid[], date, time, time, text, text)',
+    'public.bw_calendar_next_occurrence(jsonb, date, date)', 'public.bw_sub_email_today(uuid)', 'public.bw_trg_events_skip_notice()',
+    'public.bw_reask_text(text, text, jsonb)', 'public.bw_series_lang(uuid)', 'public.bw_series_date(date, text)',
+    'public.bw_event_over(uuid, date, time, time)', 'public.bw_b8_time(time, text)', 'public.bw_poll_vote_deadline(uuid)']) x
+   WHERE to_regprocedure(x) IS NULL;
+  IF v_missing IS NOT NULL THEN
+    RAISE EXCEPTION '350 needs 178, 182, 195, 258, 290, 292 and 298: % is missing', v_missing;
+  END IF;
+END
+$guard$;
+
+-- ── 1. Remind ───────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS public.answer_reminders (
+  kind text NOT NULL CHECK (kind IN ('event', 'poll')),
+  ref_id uuid NOT NULL,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  sent_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (kind, ref_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS answer_reminders_user_id_idx ON public.answer_reminders (user_id);
+ALTER TABLE public.answer_reminders ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.answer_reminders FROM PUBLIC, anon, authenticated;
+COMMENT ON TABLE public.answer_reminders IS 'The last time each person was reminded to answer an event or a poll (350). Server only.';
+
+ALTER TABLE public.event_date_holds ADD COLUMN IF NOT EXISTS said_free uuid[] NOT NULL DEFAULT '{}'::uuid[];
+ALTER TABLE public.event_date_holds ADD COLUMN IF NOT EXISTS said_busy uuid[] NOT NULL DEFAULT '{}'::uuid[];
+
+CREATE OR REPLACE FUNCTION public.bw_remind_text(p_key text, p_lang text, p_args jsonb DEFAULT '{}'::jsonb)
+RETURNS text LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public' AS $f$
+DECLARE
+  d constant jsonb := $j${
+  "en": {
+    "ask.title": "Waiting for your answer: {title}",
+    "ask.body": "{creator} needs to know if you’re in: {when}.",
+    "vote.title": "Waiting for your vote: “{title}”",
+    "vote.body": "{creator} is choosing the rehearsal date. Which days work for you?",
+    "free.title": "The gig is on: {title}",
+    "free.body": "You said you’re free: {when}. Are you in?"
+  },
+  "it": {
+    "ask.title": "Manca la tua risposta: {title}",
+    "ask.body": "{creator} deve sapere se ci sei: {when}.",
+    "vote.title": "Manca il tuo voto: “{title}”",
+    "vote.body": "{creator} sta scegliendo la data della prova. Quali giorni ti vanno bene?",
+    "free.title": "Il gig è confermato: {title}",
+    "free.body": "Avevi detto che la data ti andava bene: {when}. Ci sei?"
+  },
+  "es": {
+    "ask.title": "Falta tu respuesta: {title}",
+    "ask.body": "{creator} necesita saber si puedes: {when}.",
+    "vote.title": "Falta tu voto: “{title}”",
+    "vote.body": "{creator} está eligiendo la fecha del ensayo. ¿Qué días te van bien?",
+    "free.title": "El concierto está confirmado: {title}",
+    "free.body": "Dijiste que la fecha te iba bien: {when}. ¿Puedes?"
+  },
+  "fr": {
+    "ask.title": "Ta réponse est attendue : {title}",
+    "ask.body": "{creator} a besoin de savoir si tu viens : {when}.",
+    "vote.title": "Ton vote est attendu : « {title} »",
+    "vote.body": "{creator} choisit la date de la répétition. Quels jours te conviennent ?",
+    "free.title": "Le concert est confirmé : {title}",
+    "free.body": "Tu avais dit que la date te convenait : {when}. Tu viens ?"
+  },
+  "de": {
+    "ask.title": "Deine Antwort fehlt: {title}",
+    "ask.body": "{creator} muss wissen, ob du dabei bist: {when}.",
+    "vote.title": "Deine Stimme fehlt: „{title}“",
+    "vote.body": "{creator} sucht den Probentermin aus. An welchen Tagen kannst du?",
+    "free.title": "Der Gig steht: {title}",
+    "free.body": "Du hattest gesagt, dass der Termin passt: {when}. Bist du dabei?"
+  },
+  "pt": {
+    "ask.title": "Falta sua resposta: {title}",
+    "ask.body": "{creator} precisa saber se você vai: {when}.",
+    "vote.title": "Falta seu voto: “{title}”",
+    "vote.body": "{creator} está escolhendo a data do ensaio. Quais dias funcionam para você?",
+    "free.title": "O show está confirmado: {title}",
+    "free.body": "Você disse que a data dava certo: {when}. Você vai?"
+  }
+}$j$;
+  v text := coalesce(d -> coalesce(p_lang, 'en') ->> p_key, d -> 'en' ->> p_key, p_key);
+  k text;
+BEGIN
+  FOR k IN SELECT jsonb_object_keys(coalesce(p_args, '{}'::jsonb)) LOOP
+    -- The title last: braces in a gig's own name stay as they are.
+    CONTINUE WHEN k = 'title';
+    v := replace(v, '{' || k || '}', coalesce(p_args ->> k, ''));
+  END LOOP;
+  RETURN replace(v, '{title}', coalesce(p_args ->> 'title', ''));
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_remind_text(text, text, jsonb) FROM PUBLIC, anon, authenticated;
+
+-- Who hasn't answered, among who is asked. Nobody for what is off, a draft, over or closed.
+CREATE OR REPLACE FUNCTION public.bw_unanswered(p_kind text, p_id uuid)
+RETURNS uuid[]
+LANGUAGE plpgsql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+DECLARE
+  e record;
+  v_day date;
+  v_out uuid[];
+BEGIN
+  IF p_kind = 'poll' THEN
+    SELECT array_agg(bm.user_id) INTO v_out
+      FROM rehearsal_polls p
+      JOIN band_members bm ON bm.band_id = p.band_id AND coalesce(bm.is_active, true)
+     WHERE p.id = p_id AND p.status = 'polling'
+       AND coalesce(now() <= public.bw_poll_vote_deadline(p.id), true)
+       AND EXISTS (SELECT 1 FROM rehearsal_poll_options o WHERE o.poll_id = p.id AND o.proposed_date >= public.bw_sub_email_today(p.band_id))
+       AND (cardinality(p.invited_user_ids) = 0 OR bm.user_id = ANY (p.invited_user_ids))
+       AND NOT EXISTS (SELECT 1 FROM rehearsal_poll_votes v WHERE v.poll_id = p.id AND v.user_id = bm.user_id)
+       AND NOT EXISTS (SELECT 1 FROM rehearsal_poll_unavailable x WHERE x.poll_id = p.id AND x.user_id = bm.user_id);
+    RETURN coalesce(v_out, '{}'::uuid[]);
+  END IF;
+
+  SELECT ev.id, ev.band_id, ev.status::text AS status, ev.event_type::text AS event_type, ev.quote_id, ev.is_recurring, ev.recurrence_rule,
+         coalesce(ev.event_date, ev.date) AS day, coalesce(ev.start_time, ev."time") AS start, ev.end_time
+    INTO e FROM events ev WHERE ev.id = p_id;
+  IF NOT FOUND OR e.band_id IS NULL OR lower(btrim(coalesce(e.status, ''))) IN ('draft', 'cancelled', 'canceled', 'completed') THEN RETURN '{}'::uuid[]; END IF;
+  IF public.bw_event_is_quote(e.status, e.event_type, e.quote_id) THEN
+    -- A possible gig: the date is what is asked (178), of every member, once the band was told.
+    IF NOT public.bw_date_hold_live(p_id) OR NOT EXISTS (SELECT 1 FROM event_date_holds h WHERE h.event_id = p_id AND h.released_at IS NULL) THEN RETURN '{}'::uuid[]; END IF;
+    SELECT array_agg(u) INTO v_out FROM unnest(public.bw_date_hold_people(e.band_id)) u
+     WHERE NOT EXISTS (SELECT 1 FROM event_hold_answers a WHERE a.event_id = p_id AND a.user_id = u);
+    RETURN coalesce(v_out, '{}'::uuid[]);
+  END IF;
+  IF coalesce(e.is_recurring, false) AND jsonb_typeof(e.recurrence_rule) = 'object' THEN
+    v_day := public.bw_calendar_next_occurrence(e.recurrence_rule, e.day, public.bw_sub_email_today(e.band_id));
+    IF v_day IS NULL THEN RETURN '{}'::uuid[]; END IF;
+  ELSIF public.bw_event_over(e.band_id, e.day, e.start, e.end_time) THEN
+    RETURN '{}'::uuid[];
+  END IF;
+  SELECT array_agg(em.user_id) INTO v_out
+    FROM event_members em
+   WHERE em.event_id = p_id
+     AND lower(btrim(coalesce(em.status::text, 'pending'))) IN ('pending', 'invited', '')
+     AND public.bw_is_band_member(e.band_id, em.user_id);
+  RETURN coalesce(v_out, '{}'::uuid[]);
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_unanswered(text, uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_lineup_waiting(p_kind text, p_id uuid)
+RETURNS TABLE (user_id uuid, name text, reminded_at timestamptz, said_free boolean)
+LANGUAGE plpgsql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+DECLARE
+  v_band uuid := CASE WHEN p_kind = 'poll' THEN (SELECT p.band_id FROM rehearsal_polls p WHERE p.id = p_id)
+                      WHEN p_kind = 'event' THEN (SELECT ev.band_id FROM events ev WHERE ev.id = p_id) END;
+BEGIN
+  IF auth.uid() IS NULL OR v_band IS NULL OR NOT public.bw_is_band_admin(v_band) THEN
+    RAISE EXCEPTION 'Only band admins see who hasn''t answered' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY
+    SELECT u, coalesce(btrim(p.full_name), ''), r.sent_at,
+           p_kind = 'event' AND EXISTS (SELECT 1 FROM event_date_holds h WHERE h.event_id = p_id AND u = ANY (h.said_free))
+      FROM unnest(public.bw_unanswered(p_kind, p_id)) u
+      LEFT JOIN profiles p ON p.id = u
+      LEFT JOIN answer_reminders r ON r.kind = p_kind AND r.ref_id = p_id AND r.user_id = u AND r.sent_at > now() - interval '24 hours'
+     WHERE u <> auth.uid()
+     ORDER BY 2, 1;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_lineup_waiting(text, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_lineup_waiting(text, uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_remind_unanswered(p_kind text, p_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+VOLATILE SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_band uuid;
+  v_title text;
+  v_all uuid[];
+  v_send uuid[];
+  v_name text;
+  v_lang text;
+  v_type text;
+  v_quote boolean;
+  v_day date;
+  v_start time;
+  e events%ROWTYPE;
+  u uuid;
+BEGIN
+  IF p_kind = 'poll' THEN SELECT p.band_id, p.title INTO v_band, v_title FROM rehearsal_polls p WHERE p.id = p_id;
+  ELSIF p_kind = 'event' THEN
+    SELECT * INTO e FROM events ev WHERE ev.id = p_id;
+    v_band := e.band_id;
+    v_title := e.title;
+  END IF;
+  IF v_uid IS NULL OR v_band IS NULL OR NOT public.bw_is_band_admin(v_band) THEN
+    RAISE EXCEPTION 'Only band admins can remind the band' USING ERRCODE = '42501';
+  END IF;
+  SELECT coalesce(array_agg(x), '{}'::uuid[]) INTO v_all FROM unnest(public.bw_unanswered(p_kind, p_id)) x WHERE x <> v_uid;
+  -- Taken first: a second tap, another leader's too, finds the row and leaves that person alone for 24 hours.
+  WITH took AS (
+    INSERT INTO answer_reminders AS r (kind, ref_id, user_id, sent_at)
+    SELECT p_kind, p_id, x, now() FROM (SELECT DISTINCT y AS x FROM unnest(v_all) y ORDER BY 1) s
+    ON CONFLICT (kind, ref_id, user_id) DO UPDATE SET sent_at = now() WHERE r.sent_at <= now() - interval '24 hours'
+    RETURNING r.user_id)
+  SELECT coalesce(array_agg(took.user_id), '{}'::uuid[]) INTO v_send FROM took;
+
+  IF cardinality(v_send) > 0 THEN
+    SELECT nullif(btrim(p.full_name), '') INTO v_name FROM profiles p WHERE p.id = v_uid;
+    IF p_kind = 'event' THEN
+      v_quote := public.bw_event_is_quote(e.status::text, e.event_type::text, e.quote_id);
+      v_day := coalesce(e.event_date, e.date);
+      v_start := coalesce(e.start_time, e."time");
+      IF NOT v_quote AND coalesce(e.is_recurring, false) AND jsonb_typeof(e.recurrence_rule) = 'object' THEN
+        v_day := coalesce(public.bw_calendar_next_occurrence(e.recurrence_rule, v_day, public.bw_sub_email_today(v_band)), v_day);
+      END IF;
+    END IF;
+    IF v_quote THEN
+      -- Members never read a possible gig's name (178): the same card as the first time.
+      PERFORM public.bw_date_hold_notify('hold', p_id, v_band, v_send, v_day, v_start, e.end_time,
+        coalesce(nullif(btrim(e.venue_name), ''), e.venue), e.venue_city);
+    ELSE
+      v_type := CASE WHEN lower(coalesce(e.event_type::text, '')) = 'rehearsal' THEN 'rehearsal' ELSE 'gig' END;
+      FOREACH u IN ARRAY v_send LOOP
+        v_lang := public.bw_series_lang(u);
+        IF p_kind = 'poll' THEN
+          INSERT INTO notifications (user_id, band_id, type, title, body, data, priority, reference_id, reference_type, read)
+          VALUES (u, v_band, 'rehearsal_poll',
+            left(public.bw_remind_text('vote.title', v_lang, jsonb_build_object('title', v_title)), 250),
+            public.bw_remind_text('vote.body', v_lang, jsonb_build_object('creator', coalesce(v_name, public.bw_reask_text('someone', v_lang)))),
+            jsonb_build_object('server', 'true', 'kind', 'remind', 'poll_id', p_id, 'poll_title', v_title, 'band_id', v_band, 'type', 'rehearsal_poll'),
+            'high', p_id, 'rehearsal_poll', false);
+        ELSE
+          INSERT INTO notifications (user_id, band_id, type, title, body, data, priority, primary_action, secondary_action, reference_id, reference_type, read)
+          VALUES (u, v_band, 'event_invite',
+            left(public.bw_remind_text('ask.title', v_lang, jsonb_build_object('title', v_title)), 250),
+            public.bw_remind_text('ask.body', v_lang, jsonb_build_object(
+              'creator', coalesce(v_name, public.bw_reask_text('someone', v_lang)),
+              'when', concat_ws(' · ', public.bw_series_date(v_day, v_lang), public.bw_b8_time(v_start, v_lang)))),
+            jsonb_build_object('server', 'true', 'kind', 'remind', 'requires_rsvp', true, 'event_id', p_id, 'event_title', v_title, 'event_type', v_type,
+              'event_date', v_day, 'event_time', to_char(v_start, 'HH24:MI'), 'creator_id', v_uid, 'creator_name', v_name),
+            'high', 'accept', 'decline', p_id, 'event', false);
+        END IF;
+      END LOOP;
+    END IF;
+  END IF;
+  RETURN jsonb_build_object('sent', to_jsonb(v_send),
+    'waiting', (SELECT coalesce(jsonb_agg(x), '[]'::jsonb) FROM unnest(v_all) x WHERE x <> ALL (v_send)));
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_remind_unanswered(text, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_remind_unanswered(text, uuid) TO authenticated;
+
+-- ── 2. A possible gig confirmed: what each one said ─────────────────────────
+CREATE OR REPLACE FUNCTION public.bw_trg_event_hold_said()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+DECLARE
+  v_was boolean := public.bw_event_is_quote(OLD.status::text, OLD.event_type::text, OLD.quote_id);
+  v_is boolean := public.bw_event_is_quote(NEW.status::text, NEW.event_type::text, NEW.quote_id);
+  v_busy uuid[];
+  v_free uuid[];
+BEGIN
+  IF NEW.band_id IS NULL THEN RETURN NULL; END IF;
+  IF v_was AND NOT v_is AND lower(coalesce(NEW.status::text, '')) IN ('confirmed', 'completed') THEN
+    -- The hold's lock (178): an answer lands before this or is refused after.
+    PERFORM pg_advisory_xact_lock(178, hashtext(NEW.id::text));
+    WITH no AS (
+      UPDATE event_members em SET status = 'declined', responded_at = a.answered_at
+        FROM event_hold_answers a
+       WHERE em.event_id = NEW.id AND a.event_id = NEW.id AND a.user_id = em.user_id AND a.answer = 'busy'
+         AND lower(btrim(coalesce(em.status::text, 'pending'))) NOT IN ('declined', 'dropped_out', 'removed')
+         AND (lower(btrim(coalesce(em.status::text, 'pending'))) IN ('pending', 'invited', '') OR a.answered_at > coalesce(em.responded_at, '-infinity'))
+         AND public.bw_is_band_member(NEW.band_id, em.user_id)
+      RETURNING em.user_id)
+    SELECT coalesce(array_agg(no.user_id), '{}'::uuid[]) INTO v_busy FROM no;
+    -- A no on the lineup, and then "I'm free" for this date: asked, not left out.
+    UPDATE event_members em SET status = 'pending', responded_at = NULL
+      FROM event_hold_answers a
+     WHERE em.event_id = NEW.id AND a.event_id = NEW.id AND a.user_id = em.user_id AND a.answer = 'free'
+       AND lower(btrim(em.status::text)) = 'declined' AND a.answered_at > coalesce(em.responded_at, '-infinity')
+       AND public.bw_is_band_member(NEW.band_id, em.user_id);
+    SELECT coalesce(array_agg(em.user_id), '{}'::uuid[]) INTO v_free
+      FROM event_members em JOIN event_hold_answers a ON a.event_id = em.event_id AND a.user_id = em.user_id AND a.answer = 'free'
+     WHERE em.event_id = NEW.id AND lower(btrim(coalesce(em.status::text, 'pending'))) IN ('pending', 'invited', '')
+       AND public.bw_is_band_member(NEW.band_id, em.user_id);
+    UPDATE event_date_holds SET said_free = v_free, said_busy = v_busy WHERE event_id = NEW.id;
+  ELSIF v_is AND NOT v_was THEN
+    UPDATE event_members em SET status = 'pending', responded_at = NULL
+      FROM event_date_holds h, event_hold_answers a
+     WHERE h.event_id = NEW.id AND em.event_id = NEW.id AND em.user_id = ANY (h.said_busy)
+       AND a.event_id = NEW.id AND a.user_id = em.user_id AND em.responded_at IS NOT DISTINCT FROM a.answered_at
+       AND lower(btrim(coalesce(em.status::text, ''))) = 'declined';
+    UPDATE event_date_holds SET said_free = '{}'::uuid[], said_busy = '{}'::uuid[]
+     WHERE event_id = NEW.id AND (cardinality(said_free) > 0 OR cardinality(said_busy) > 0);
+  ELSIF NOT v_is AND (coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date)
+                      OR coalesce(NEW.start_time, NEW."time") IS DISTINCT FROM coalesce(OLD.start_time, OLD."time")) THEN
+    UPDATE event_date_holds SET said_free = '{}'::uuid[] WHERE event_id = NEW.id AND cardinality(said_free) > 0;
+  END IF;
+  RETURN NULL;
+EXCEPTION WHEN others THEN
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+  -- Never in the way of the confirmation itself.
+  RAISE WARNING 'bw_trg_event_hold_said: %', SQLERRM;
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_hold_said() FROM PUBLIC, anon, authenticated;
+-- "00": before bw_event_changed_notify (AFTER triggers go by name), which tells the lineup and lets the date go.
+DROP TRIGGER IF EXISTS bw_event_00_hold_said ON public.events;
+CREATE TRIGGER bw_event_00_hold_said
+  AFTER UPDATE OF status, event_type, quote_id, event_date, date, start_time, "time" ON public.events
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_hold_said();
+
+-- "Gig confirmed" to who said they are free asks them; who said they can't isn't told their date is free again.
+CREATE OR REPLACE FUNCTION public.bw_trg_notice_said_free()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+DECLARE
+  v_free uuid[];
+  v_busy uuid[];
+  v_lang text;
+  e record;
+BEGIN
+  SELECT h.said_free, h.said_busy INTO v_free, v_busy FROM event_date_holds h WHERE h.event_id = NEW.reference_id;
+  IF NEW.type = 'date_hold_released' THEN
+    RETURN CASE WHEN NEW.user_id = ANY (coalesce(v_busy, '{}'::uuid[])) THEN NULL ELSE NEW END;
+  END IF;
+  IF NOT NEW.user_id = ANY (coalesce(v_free, '{}'::uuid[])) THEN RETURN NEW; END IF;
+  SELECT ev.title, coalesce(ev.event_date, ev.date) AS day, coalesce(ev.start_time, ev."time") AS start INTO e FROM events ev WHERE ev.id = NEW.reference_id;
+  v_lang := public.bw_series_lang(NEW.user_id);
+  NEW.title := left(public.bw_remind_text('free.title', v_lang, jsonb_build_object('title', e.title)), 250);
+  NEW.body := public.bw_remind_text('free.body', v_lang, jsonb_build_object('when', concat_ws(' · ', public.bw_series_date(e.day, v_lang), public.bw_b8_time(e.start, v_lang))));
+  NEW.data := (NEW.data - 'gig_confirmed') || jsonb_build_object('kind', 'said_free', 'requires_rsvp', true, 'event_title', e.title,
+    'event_type', 'gig', 'event_date', e.day, 'event_time', to_char(e.start, 'HH24:MI'));
+  NEW.type := 'event_invite';
+  NEW.priority := 'high';
+  NEW.primary_action := 'accept';
+  NEW.secondary_action := 'decline';
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  -- Never lose a notice over its words.
+  RAISE WARNING 'bw_trg_notice_said_free: %', SQLERRM;
+  RETURN NEW;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_notice_said_free() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_notifications_0_said_free ON public.notifications;
+CREATE TRIGGER bw_notifications_0_said_free BEFORE INSERT ON public.notifications
+  FOR EACH ROW
+  WHEN (NEW.reference_id IS NOT NULL AND NEW.data ->> 'server' = 'true'
+        AND (NEW.type = 'date_hold_released' OR (NEW.type = 'event_confirmed' AND NEW.data ->> 'gig_confirmed' = 'true')))
+  EXECUTE FUNCTION public.bw_trg_notice_said_free();
+
+-- ── 3. "Only this date", the same day ───────────────────────────────────────
+-- What changes in the live function. Kept, so the undo and the check read the same lines.
+CREATE OR REPLACE FUNCTION public.bw_350_lines()
+RETURNS TABLE (was text, now text)
+LANGUAGE sql IMMUTABLE SET search_path TO 'public'
+AS $f$
+  VALUES
+    ($a$v_changes := ARRAY['date'];$a$, $b$v_changes := CASE WHEN v_new_ev.event_date IS DISTINCT FROM v_day THEN ARRAY['date'] ELSE '{}'::text[] END; -- 350$b$),
+    ($a$        v_changes := v_changes || 'venue'::text;
+      END IF;
+$a$, $b$        v_changes := v_changes || 'venue'::text;
+      END IF;
+      CONTINUE WHEN cardinality(v_changes) = 0; -- 350: another name or other notes
+$b$);
+$f$;
+REVOKE ALL ON FUNCTION public.bw_350_lines() FROM PUBLIC, anon, authenticated;
+
+DO $do$
+DECLARE
+  v_was text := pg_get_functiondef('public.bw_trg_events_skip_notice()'::regprocedure);
+  v_def text := v_was;
+  r record;
+BEGIN
+  FOR r IN SELECT * FROM public.bw_350_lines() LOOP
+    CONTINUE WHEN strpos(v_def, r.now) > 0;
+    IF strpos(v_def, r.was) = 0 THEN RAISE EXCEPTION '350: bw_trg_events_skip_notice is not as expected (195, 323)'; END IF;
+    v_def := replace(v_def, r.was, r.now);
+  END LOOP;
+  IF v_def <> v_was THEN EXECUTE v_def; END IF;
+END
+$do$;
+
+NOTIFY pgrst, 'reload schema';
+COMMIT;

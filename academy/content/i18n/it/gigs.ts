@@ -477,7 +477,7 @@ const gigs: AreaText = {
           title: "Annulla un gig (resta, con soldi e note)",
           items: [
             "Apri il gig.",
-            "Tocca **Opzioni** (il pulsante … in alto), poi **Annulla il gig**. La riga dice quante persone vengono avvisate.",
+            "Tocca **Opzioni** (il pulsante … in alto), poi **Annulla il gig**. BandWith chiede prima, con la data e chi viene avvisato: tocca di nuovo **Annulla il gig**, oppure **Tieni il gig**.",
             "Vedi **Gig annullato** con **Annulla**. Il gig resta nel calendario segnato **ANNULLATO**, con formazione, compensi, pagamenti e note.",
             "Hai cambiato idea più tardi? Aprilo e tocca **Rimetti il gig**: la formazione viene avvisata che il gig è di nuovo in programma, e i suoi sostituti ricevono di nuovo la richiesta per le prove ancora da fare prima del gig.",
             "Da rimandare? Cambia la data mentre il gig è annullato: per ora non viene avvisato nessuno. Poi tocca **Rimetti il gig**: a tutti viene chiesto di nuovo per la nuova data, con quella vecchia accanto.",
@@ -1496,7 +1496,7 @@ const gigs: AreaText = {
             "**Annulla richiesta** ritira una richiesta (per un sostituto che ha detto sì o confermerà dopo BandWith chiede prima). Se cambi data, orari o luogo, BandWith scrive per email ai sostituti senza account e te lo dice. Per chi non riceve l’email, prepara un messaggio da mandare tu (**Avvisa …**). Il salvataggio dice quante persone sono state avvisate nell’app. Prima di eliminare un gig con sostituti confermati senza account né email, BandWith ti chiede di avvisarli.",
           ],
         },
-        { type: "p", text: "**Trova un sostituto** è disponibile solo sui gig della band in arrivo, quando sono confermati. Se non ci sono ancora sostituti, il foglio dice **Ancora nessun sostituto. Aggiungili in Membri, sotto Sostituti.** Vedi [[deputies]]." },
+        { type: "p", text: "**Trova un sostituto** è disponibile solo sui gig della band in arrivo, quando sono confermati. Se non ci sono ancora sostituti, il foglio dice **Ancora nessun sostituto. Aggiungi i musicisti di cui ti fidi per ogni strumento.** e offre **Aggiungi un sostituto**. Vedi [[deputies]]." },
       ],
     },
     {
@@ -1766,7 +1766,7 @@ const gigs: AreaText = {
     { q: "Il mio show finisce alle 2 di notte. A mezzanotte risulterà passato?", a: "No. Un gig con l’orario di fine prima di quello di inizio va oltre la mezzanotte e resta in arrivo nella Home, nell’elenco del Calendario e nella sua pagina finché lo show non finisce. Solo l’archivio degli eventi passati va per data." },
     { q: "Come confermo la data prima di concordare il compenso?", a: "In un nuovo gig, tocca **Chi suona** e attiva **Compenso da definire**. Il gig è confermato e gli inviti dicono che il compenso è da definire. I compensi li metti dopo con la matita sulla scheda del compenso (**Modifica compenso**).", roles: ["admin"] },
     { q: "Posso duplicare un gig?", a: "Per ora no. Crea un nuovo gig e carica la stessa scaletta da **Parti da una scaletta salvata** e le stesse cose da fare da una checklist, sotto **Oppure usa una checklist**. Per tenere quelle del primo gig come checklist, tocca **Salva come checklist** nella sua pagina.", roles: ["admin"] },
-    { q: "Come annullo un gig?", a: "Apri il gig, tocca **Opzioni**, poi **Annulla il gig**. La formazione viene avvisata e il gig tiene soldi e note; **Annulla** o **Rimetti il gig** lo rimettono in programma. Rimesso in una nuova data, a tutti viene chiesto di nuovo. **Elimina questo gig** invece lo toglie con tutto. Se torna in trattativa, usa **Torna a preventivo** (sempre in **Opzioni**).", roles: ["admin"] },
+    { q: "Come annullo un gig?", a: "Apri il gig, tocca **Opzioni**, poi **Annulla il gig**, e conferma. La formazione viene avvisata e il gig tiene soldi e note; **Annulla** o **Rimetti il gig** lo rimettono in programma. Rimesso in una nuova data, a tutti viene chiesto di nuovo. **Elimina questo gig** invece lo toglie con tutto. Se torna in trattativa, usa **Torna a preventivo** (sempre in **Opzioni**).", roles: ["admin"] },
     { q: "La mia band vede i miei gig personali?", a: "No. Vede solo che quel giorno sei occupato, nei conteggi delle disponibilità." },
     { q: "Chi vede le bozze dei miei gig?", a: "Solo tu. Le bozze ti seguono sugli altri tuoi dispositivi, ma nessun altro le riceve finché non crei il gig.", roles: ["admin"] },
     { q: "Un musicista ha detto no. Come lo sostituisco?", a: "Apri **FORMAZIONE**, tocca **Trova un sostituto** accanto al suo nome e chiedi a uno dei sostituti della band.", roles: ["admin"] },

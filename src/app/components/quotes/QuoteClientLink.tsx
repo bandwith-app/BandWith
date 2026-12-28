@@ -31,6 +31,7 @@ import {
   getBalanceGig,
   getQuoteLinkState,
   quoteLinkUrl,
+  replyNoticeMessage,
   isLinkChangedError,
   recipientChangedAt,
   replyToQuoteClient,
@@ -62,6 +63,8 @@ import { currencySymbol } from '@/lib/currency';
 import { paidGigOf } from '@/lib/paidAmount';
 import { clientPaidOf, isSettled, paidWords } from '@/app/components/money/clientPaid';
 import { noteQuoteGigStatus, useQuoteConfirmFailure } from '@/lib/quoteConfirmFailures';
+import { quoteOccasion } from '@/lib/quoteFacts';
+import { TellClientSheet } from './TellClientSheet';
 import { askSpot, spot, useSpotAsk, useSpotLoaded, type SpotAsk } from '@/lib/spotlight';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
@@ -110,6 +113,8 @@ export interface QuoteClientLinkProps {
   onGigStatus?: (status: string) => void;
   /** The gig was moved from here to the quote's place. */
   onGigMoved?: (eventId: string) => void;
+  /** Signs the message that tells the client there is a reply. */
+  bandName?: string | null;
   /** The quote went back to what the client accepted: it is read again. */
   onQuoteChanged?: () => void;
   /** 2.0: the quote's own parts (prices, client), between its history and the link's tools. */
@@ -213,6 +218,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   onGigStatus,
   onGigMoved,
   onQuoteChanged,
+  bandName,
   children,
 }) => {
   const t = useT();
@@ -748,6 +754,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     </div>
   ) : null;
 
+  const [tellClient, setTellClient] = useState<string | null>(null);
   const sendReply = async () => {
     const body = reply.trim();
     if (!body || replying || draftOrphaned || draftReaddressed) return;
@@ -781,7 +788,13 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     // Round 4: the email of that same link (the server sends nothing if it was replaced).
     if (recipientEmail) emailed = (await sendQuoteEmail(quote.id, 'reply', on?.id)).ok;
     setReplying(false);
-    notify?.(emailed ? t('Reply sent. The client also got it by email.') : t('Reply sent. It shows on the client’s page.'));
+    if (emailed || !on?.token) notify?.(emailed ? t('Reply sent. The client also got it by email.') : t('Reply sent. It shows on the client’s page.'));
+    else {
+      // Nothing told them (B10): the message with their link, in their language.
+      const lang = link?.lang ?? 'en';
+      await loadLocale(lang).catch(() => undefined);
+      if (alive.current) setTellClient(replyNoticeMessage(quote, { bandName, url: quoteLinkUrl(on.token), lang, to: link?.recipient_name || quote.clientName }));
+    }
     void load();
   };
 
@@ -1342,6 +1355,16 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         </div>
         {!revoked && confirmCard}
       </FoldCard>
+      <TellClientSheet
+        open={!!tellClient}
+        onClose={() => setTellClient(null)}
+        name={recipientName}
+        phone={quote.clientPhone}
+        email={recipientEmail}
+        subject={bandName ? t('{band}: {event}', { band: bandName, event: quoteOccasion(quote, link.lang).text }) : quoteOccasion(quote, link.lang).text}
+        text={tellClient ?? ''}
+        bandId={quote.bandId}
+      />
     </>
   );
 };

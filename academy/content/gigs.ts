@@ -486,7 +486,7 @@ const gigs: AreaModule = {
           title: 'Cancel a gig (it stays, with its money and notes)',
           items: [
             'Open the gig.',
-            'Tap **Options** (the … button at the top), then **Cancel gig**. The row says how many people are told.',
+            'Tap **Options** (the … button at the top), then **Cancel gig**. BandWith asks first, with the date and who is told: tap **Cancel gig** again, or **Keep the gig**.',
             'You see **Gig canceled** with **Undo**. The gig stays in the calendar marked **CANCELED**, with its lineup, fees, payouts and notes.',
             'Changed your mind later? Open it and tap **Put the gig back**: the lineup is told it is on again, and its subs are asked again for the rehearsals still to come before it.',
             'Postponed? Change the date while the gig is off: nobody is told yet. Then tap **Put the gig back**, and everyone is asked again for the new date, with the old one next to it.',
@@ -1505,7 +1505,7 @@ const gigs: AreaModule = {
             '**Cancel request** withdraws a request (BandWith asks first for a sub who said yes or will confirm later). If you change the date, times or venue, BandWith emails the subs with no account and says so. For anyone the email doesn’t reach, it offers a message to send yourself (**Tell …**). The save says how many people were told in the app. Before you delete a gig with booked subs who have neither an account nor an email, BandWith asks you to tell them first.',
           ],
         },
-        { type: 'p', text: '**Find a sub** is offered on upcoming band gigs only, once they are confirmed. With no subs yet, the sheet says **No subs yet. Add them in Members, under Subs.** See [[deputies]].' },
+        { type: 'p', text: '**Find a sub** is offered on upcoming band gigs only, once they are confirmed. With no subs yet, the sheet says **No subs yet. Add the players you trust for each instrument.** and offers **Add a sub**. See [[deputies]].' },
       ],
     },
     {
@@ -1775,7 +1775,7 @@ const gigs: AreaModule = {
     { q: 'My show ends at 2 am. Will it show as past at midnight?', a: 'No. A gig whose end time is earlier than its start runs past midnight and stays upcoming on Home, in the Calendar list and on its own page until the show ends. Only the past events archive goes by the date.' },
     { q: 'How do I confirm the date before the fee is agreed?', a: 'On a new gig, tap **Who plays** and turn on **Fee to be discussed (TBD)**. The gig is confirmed and invitations say the fee is to be discussed. Set the fees later with the pencil on the fee card (**Edit fee**).', roles: ['admin'] },
     { q: 'Can I duplicate a gig?', a: 'Not at the moment. Create a new gig and load the same setlist from **Start from a saved setlist** and the same to-dos from a list, under **Or use a list**. To keep the to-dos of the first gig as a list, tap **Save as a list** on its page.', roles: ['admin'] },
-    { q: 'How do I cancel a gig?', a: 'Open the gig, tap **Options**, then **Cancel gig**. The lineup is told, and the gig keeps its money and notes; **Undo** or **Put the gig back** sets it on again. Put back on a new date, everyone is asked again. **Delete this gig** removes it with everything instead. If it is going back to negotiation, use **Revert to quote** (also in **Options**).', roles: ['admin'] },
+    { q: 'How do I cancel a gig?', a: 'Open the gig, tap **Options**, then **Cancel gig**, and confirm. The lineup is told, and the gig keeps its money and notes; **Undo** or **Put the gig back** sets it on again. Put back on a new date, everyone is asked again. **Delete this gig** removes it with everything instead. If it is going back to negotiation, use **Revert to quote** (also in **Options**).', roles: ['admin'] },
     { q: 'Does my band see my personal gigs?', a: 'No. They only see that you are busy that day in the availability counts.' },
     { q: 'Who sees my gig drafts?', a: 'Only you. Drafts follow you to your other devices but nobody else gets them until you create the gig.', roles: ['admin'] },
     { q: 'A musician said no. How do I replace them?', a: 'Open **LINEUP**, tap **Find a sub** next to them and ask one of the band’s subs.', roles: ['admin'] },

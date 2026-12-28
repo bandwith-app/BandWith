@@ -156,13 +156,13 @@ const together: AreaText = {
           items: [
             "Abra o ensaio.",
             "Toque em **Opções** (o botão … no alto) e depois em **Excluir este ensaio**.",
-            "Toque em **Sim, excluir**, ou em **Cancelar** para mantê-lo. Um ensaio que se repete pergunta, em vez disso, quais datas: **Excluir esta data** remove só a data que você abriu, **Excluir toda a série** remove todas as datas com as notas delas. Os substitutos sem conta convidados para essa data que não recebem um email sobre isso aparecem na hora numa lista, com a mensagem pronta para enviar.",
+            "Toque em **Sim, excluir**, ou em **Cancelar** para mantê-lo. Um ensaio que se repete pergunta, em vez disso, quais datas: **Cancelar esta data** remove só a data que você abriu e diz quem é avisado, **Excluir toda a série** remove todas as datas com as notas delas. Os substitutos sem conta convidados para essa data que não recebem um email sobre isso aparecem na hora numa lista, com a mensagem pronta para enviar.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "A exclusão de um ensaio ou de uma série inteira não pode ser desfeita. Uma única data excluída pode voltar: um admin abre a série e toca em **RESTAURAR** ao lado dela, em **Datas excluídas**. Os substitutos que sabiam que não ia acontecer são então avisados de que está de pé de novo, ou aparecem na lista com a mensagem pronta.",
+          text: "A exclusão de um ensaio ou de uma série inteira não pode ser desfeita. Uma única data cancelada pode voltar: um admin abre a série e toca em **RESTAURAR** ao lado dela, em **Datas canceladas**. Os substitutos que sabiam que não ia acontecer são então avisados de que está de pé de novo, ou aparecem na lista com a mensagem pronta.",
         },
         {
           type: "p",
@@ -229,7 +229,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Todas as datas de uma série compartilham o mesmo ensaio: um elenco, uma resposta por membro, uma setlist. Editar muda todas as datas. Duas coisas podem ser feitas com uma data só: excluí-la (**Excluir esta data**, veja [[delete-a-rehearsal]]) e movê-la: ao mudar a data, **Quais datas mover?** oferece **Só esta data** ou **A série inteira**.",
+          text: "Todas as datas de uma série compartilham o mesmo ensaio: um elenco, uma resposta por membro, uma setlist. Duas coisas podem ser feitas com uma data só: cancelá-la (**Cancelar esta data**, veja [[delete-a-rehearsal]]) e alterá-la: ao mudar o título, a data, um horário, o local, as notas ou o custo, **Quais datas alterar?** oferece **Esta data** ou **Todas as datas**. Uma data alterada sozinha vira um ensaio próprio. A formação e as músicas valem para todas as datas.",
         },
       ],
     },
