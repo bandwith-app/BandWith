@@ -140,7 +140,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   keptRef.current = kept;
   const stage = kept ? kept.next : readStage;
   // Only the doors, the curfew or who to call: the gig has no stage of its own yet, and the suggestion stays.
-  const onlyDay = !!stage && Object.keys(stage.showInfo ?? {}).length > 0 && isStageEmpty(stage) && !stage.venueAgreed && !stage.monitorMixes?.length;
+  // No plot at all: never laid out (the doors or the curfew made the row, even if taken off again).
+  const onlyDay = !!stage && (stage.plots?.length === 0 || Object.keys(stage.showInfo ?? {}).length > 0) && isStageEmpty(stage) && !stage.venueAgreed && !stage.monitorMixes?.length;
   const saved = (savedThere || !!kept) && !onlyDay;
   // The server's "changed after the venue agreed" mark (300).
   const [agreedResetAt, setAgreedResetAt] = useState<string | null>(null);
@@ -463,8 +464,14 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     const k = known.current;
     const from = keptRef.current?.next ?? k.base ?? readStage;
     if (!from) return false;
-    const { doors: _d, curfew: _c, ...rest } = from.showInfo ?? {};
-    return write({ ...from, showInfo: { ...rest, ...(times.doors ? { doors: times.doors } : {}), ...(times.curfew ? { curfew: times.curfew } : {}) } }, k.saved ? k.revision : null, from);
+    // Only the times named here: the other one may have been written by somebody else since.
+    const showInfo = { ...from.showInfo };
+    for (const key of ['doors', 'curfew'] as const) {
+      const time = times[key];
+      if (time) showInfo[key] = time;
+      else if (time !== undefined) delete showInfo[key];
+    }
+    return write({ ...from, showInfo }, k.saved ? k.revision : null, from);
   }, [eventId, readStage, write]);
   /** The revision last stored (an editor remembers it when it opens). */
   const storedRevision = useCallback(() => (known.current.saved ? known.current.revision : null), []);

@@ -470,7 +470,8 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[]; venueTim
       onSave={() =>
         run(async () => {
           if (venueDirty && venueTimes) {
-            if (!(await venueTimes.save(venueV))) return t('Could not save the event. Please try again.');
+            const changed = Object.fromEntries((['doors', 'curfew'] as const).filter((k) => venueV[k] !== venueWas[k]).map((k) => [k, venueV[k]]));
+            if (!(await venueTimes.save(changed))) return t('Could not save the event. Please try again.');
             setVenueWas(venueV);
             if (!patch) return null;
           }

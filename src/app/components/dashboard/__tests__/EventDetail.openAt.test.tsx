@@ -268,7 +268,9 @@ describe('EventDetail opened from a notification', () => {
 
   it('what changed: the tiles of the new times, nothing else', async () => {
     ask({ kind: 'details', parts: ['load-in / soundcheck'] });
-    render(page());
+    const base = page().props.event;
+    // A time nobody wrote has no tile.
+    render(page({ event: { ...base, loadInTime: '17:00', soundcheckTime: '18:00' } }));
     // Each once: no second set of tiles left out of sight in the head.
     await lit(2);
     expect(lights().map((el) => el.dataset.spotPart)).toEqual(Array(2).fill('load-in / soundcheck'));
