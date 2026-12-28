@@ -82,7 +82,7 @@ const people: AreaModule = {
             'Type at least 3 characters of a name or an email address in the search field.',
             'If the person is already on BandWith, they appear under **Found in BandWith**. Tap their name if there is more than one, then **Invite {name}** at the bottom.',
             'If nobody is found, type their full email address: the button at the bottom becomes **Invite {email}**. Until it knows who to invite, it stays pale and says what is missing.',
-            'For someone new to BandWith, the sheet then shows the **Invite code**. Tap **Share invite** to send the link and code through any app, or **Copy code**.',
+            'For someone new to BandWith, the sheet then shows the **Invite code**. Tap **Share invite** to send the link through any app, or **Copy code**.',
           ],
         },
         {

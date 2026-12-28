@@ -234,7 +234,7 @@ const basics: AreaText = {
           title: "La suite, sur l’accueil",
           items: [
             "**Ajoute tes morceaux** : importe une liste, ou commence avec quelques morceaux ([[import-a-song-list]]).",
-            "**Invite le groupe** : envoie le code du groupe ou un e-mail ([[invite-members]]).",
+            "**Invite le groupe** : envoie une invitation à l’e-mail de chacun ([[invite-members]]).",
             "**Ajoute ta première date** : un concert ou une répétition ([[create-a-gig]]).",
           ],
         },
@@ -578,7 +578,7 @@ const basics: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Les membres ne voient jamais les cachets des autres, les totaux des devis ni les recettes du groupe sur l’accueil. Leurs cartes d’argent ne comptent que leurs propres cachets." },
-        { type: "p", text: "Aucune date en vue ? Sous **À suivre**, les admins voient **Aucune date à venir** avec **Nouveau concert** et **Nouveau devis** (on demande aux membres de garder la date libre pendant que tu attends le client) ; les membres voient **Pas encore de nouvelles dates**." },
+        { type: "p", text: "Aucune date en vue ? Sous **À suivre**, les admins voient **Aucune date à venir** avec **Nouveau concert** et **Nouveau devis** (on demande aux membres de garder la date libre pendant que tu attends le client) ; les membres voient **Pas encore de date avec toi** : un admin les ajoute à la formation de chaque date." },
         { type: "p", text: "Un nouveau groupe sans rien de prévu montre à son admin **Commencer** avec trois étapes : **Ajoute tes morceaux**, **Invite le groupe** et **Ajoute ta première date** ; touche une étape pour la faire. Les étapes disparaissent quand le groupe a des morceaux et un deuxième membre, ou une première date. **Invite le groupe** reste sur l’Accueil jusqu’à l’arrivée d’une deuxième personne ; **Pas maintenant** le range, et il revient une seule fois, une semaine plus tard." },
         {
           type: "devices",
@@ -1130,7 +1130,7 @@ const basics: AreaText = {
             "Touche **Commencer** sur l’écran d’accueil et crée ton compte ([[create-an-account]]).",
             "Dans **Comment commencer ?**, touche **Créer un groupe**.",
             "Saisis le **Nom du groupe**, touche ce que tu joues, puis **Créer un groupe** ([[create-your-band]]).",
-            "Sur l’accueil, touche **Invite le groupe** et envoie le code du groupe ou un e-mail à chacun ([[invite-members]]).",
+            "Sur l’accueil, touche **Invite le groupe** et envoie une invitation à l’e-mail de chacun ([[invite-members]]).",
             "Touche **Ajoute tes morceaux** pour importer ta liste de morceaux ou commencer avec quelques-uns ([[import-a-song-list]]).",
             "La première fois, la visite guidée s’ouvre : parcours-la avec **Suivant**. Avant d’envoyer un devis, règle les cachets des musiciens et les tarifs clients dans la page **Groupe**, sous **Tarifs et devis** ([[pricing-sheet]]).",
           ],

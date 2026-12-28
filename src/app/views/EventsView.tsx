@@ -631,6 +631,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const adminOfBand = useCallback((id: string) => (isAdminOfBand ? isAdminOfBand(id) : isAdmin), [isAdminOfBand, isAdmin]);
   const adminOfShown = bandFilterCanCreate(selectedBandPill, adminOfBand, isAdmin);
   const canCreate = adminOfShown;
+  /** In a band as a member: only the dates they are on are here, so an empty page or day is not the band's (2-A3). */
+  const onlyMine = !adminOfShown && !!onProposeRehearsal && selectedBandPill !== PERSONAL;
 
   const visibleFilters = useMemo(() => {
     return adminOfShown ? FILTERS : FILTERS.filter(f => f !== 'QUOTES' && f !== 'DRAFTS');
@@ -864,7 +866,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {!hasEvents && (loadFailed ? (
               <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
             ) : saidNoOn(dateKey).length ? null : (
-              <EmptyState>{t('Nothing scheduled on this day.')}</EmptyState>
+              <EmptyState>{onlyMine ? t('No dates with you on this day.') : t('Nothing scheduled on this day.')}</EmptyState>
             ))}
             {ahead && (onAddPersonalGig || onProposeRehearsal) && (
               // Side by side while the words fit, one under the other when they don't.
@@ -1990,7 +1992,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             ) : (
               // Figma "Calendar / Empty": "Nothing scheduled" hero with quick-create actions.
               <EmptyState
-                title={t('Nothing scheduled')}
+                title={onlyMine && (eventFilter === 'All' || eventFilter === 'ALL') ? t('No dates with you yet') : t('Nothing scheduled')}
                 actions={[
                   ...(eventFilter !== 'All' && eventFilter !== 'ALL' ? [{ label: t('Show All Events'), onClick: () => setEventFilter('ALL') }] : []),
                   ...(canCreate && onCreateEvent
@@ -2005,10 +2007,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
                     : eyebrowLabel === 'QUOTES' ? t('No upcoming quotes.')
                     : eyebrowLabel === 'DRAFTS' ? t('No upcoming drafts.')
                     : t('No upcoming schedule.')
+                  : onlyMine
+                  ? t('An admin adds you to each lineup. You’ll get a notification when they do.')
                   : isAdmin
                   ? t('Add your next gig or rehearsal.')
-                  : onProposeRehearsal
-                  ? t('Propose a rehearsal to the band.')
                   : t('New gigs and rehearsals will show up here.')}
               </EmptyState>
             )}

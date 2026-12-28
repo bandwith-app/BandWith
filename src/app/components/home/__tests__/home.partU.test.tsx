@@ -216,7 +216,7 @@ describe('Next up', () => {
     expect(onNewGig).toHaveBeenCalled();
     unmount();
     render(<NextUpEmpty isAdmin={false} />);
-    expect(screen.getByText('No new dates yet')).toBeTruthy();
+    expect(screen.getByText('No dates with you yet')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

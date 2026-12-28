@@ -234,7 +234,7 @@ const basics: AreaText = {
           title: "O que vem depois, na tela Início",
           items: [
             "**Adicione suas músicas**: importe uma lista ou comece com algumas músicas ([[import-a-song-list]]).",
-            "**Convide a banda**: envie o código da banda ou um e-mail ([[invite-members]]).",
+            "**Convide a banda**: envie um convite para o e-mail de cada um ([[invite-members]]).",
             "**Adicione a primeira data**: um show ou um ensaio ([[create-a-gig]]).",
           ],
         },
@@ -578,7 +578,7 @@ const basics: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Os membros nunca veem os cachês dos outros, os totais dos orçamentos nem a receita da banda na tela Início. Os cartões de dinheiro deles contam só os próprios cachês." },
-        { type: "p", text: "Nenhuma data à vista? Embaixo de **A seguir**, os admins veem **Nenhuma data próxima** com **Novo show** e **Novo orçamento** (os membros recebem um pedido para deixar a data livre enquanto você espera o cliente); os membros veem **Ainda não há novas datas**." },
+        { type: "p", text: "Nenhuma data à vista? Embaixo de **A seguir**, os admins veem **Nenhuma data próxima** com **Novo show** e **Novo orçamento** (os membros recebem um pedido para deixar a data livre enquanto você espera o cliente); os membros veem **Ainda não há datas com você**: um admin os adiciona à formação de cada data." },
         { type: "p", text: "Uma banda nova sem nada planejado mostra ao admin **Começar** com três passos: **Adicione suas músicas**, **Convide a banda** e **Adicione a primeira data**; toque num passo para fazê-lo. Os passos somem quando a banda tem músicas e um segundo membro, ou uma primeira data. **Convide a banda** fica no Início até entrar uma segunda pessoa; **Agora não** o guarda, e ele volta uma única vez, uma semana depois." },
         {
           type: "devices",
@@ -1130,7 +1130,7 @@ const basics: AreaText = {
             "Toque em **Começar** na tela de boas-vindas e crie sua conta ([[create-an-account]]).",
             "Em **Como você começa?**, toque em **Criar uma banda**.",
             "Digite o **Nome da banda**, toque no que você toca e depois em **Criar banda** ([[create-your-band]]).",
-            "Na tela Início, toque em **Convide a banda** e envie o código da banda ou um e-mail a cada colega ([[invite-members]]).",
+            "Na tela Início, toque em **Convide a banda** e envie um convite para o e-mail de cada colega ([[invite-members]]).",
             "Toque em **Adicione suas músicas** para importar a sua lista de músicas ou começar com algumas ([[import-a-song-list]]).",
             "Na primeira vez o tour guiado se abre: avance com **Próximo**. Antes de enviar um orçamento, defina os cachês dos músicos e os preços para clientes na página **Banda**, em **Preços e orçamentos** ([[pricing-sheet]]).",
           ],

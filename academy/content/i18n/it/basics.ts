@@ -234,7 +234,7 @@ const basics: AreaText = {
           title: "Cosa viene dopo, nella Home",
           items: [
             "**Aggiungi i tuoi brani**: importa una lista, o comincia con qualche brano ([[import-a-song-list]]).",
-            "**Invita la band**: manda il codice della band o un’email ([[invite-members]]).",
+            "**Invita la band**: manda un invito all’email di ognuno ([[invite-members]]).",
             "**Aggiungi la prima data**: un gig o una prova ([[create-a-gig]]).",
           ],
         },
@@ -578,7 +578,7 @@ const basics: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Nella Home i membri non vedono mai i compensi degli altri, i totali dei preventivi o gli incassi della band. Le loro schede sui soldi contano solo i propri compensi." },
-        { type: "p", text: "Nessuna data in vista? Sotto **A seguire**, gli admin vedono **Nessuna data in arrivo** con **Nuovo gig** e **Nuovo preventivo** (ai membri viene chiesto di tenere libera la data mentre aspetti il cliente); i membri vedono **Ancora nessuna nuova data**." },
+        { type: "p", text: "Nessuna data in vista? Sotto **A seguire**, gli admin vedono **Nessuna data in arrivo** con **Nuovo gig** e **Nuovo preventivo** (ai membri viene chiesto di tenere libera la data mentre aspetti il cliente); i membri vedono **Ancora nessuna data con te**: un admin li aggiunge alla formazione di ogni data." },
         { type: "p", text: "Una band nuova senza niente in programma mostra al suo admin **Inizia** con tre passi: **Aggiungi i tuoi brani**, **Invita la band** e **Aggiungi la prima data**; tocca un passo per farlo. I passi spariscono quando la band ha dei brani e un secondo membro, oppure una prima data. **Invita la band** resta nella Home finché non entra una seconda persona; **Non ora** lo mette via, e torna una volta sola, dopo una settimana." },
         {
           type: "devices",
@@ -1130,7 +1130,7 @@ const basics: AreaText = {
             "Tocca **Inizia** nella schermata di benvenuto e crea il tuo account ([[create-an-account]]).",
             "In **Come inizi?** tocca **Crea una band**.",
             "Scrivi il **Nome della band**, tocca cosa suoni e tocca **Crea band** ([[create-your-band]]).",
-            "Nella Home, tocca **Invita la band** e manda il codice della band o un’email a ogni compagno ([[invite-members]]).",
+            "Nella Home, tocca **Invita la band** e manda un invito all’email di ogni compagno ([[invite-members]]).",
             "Tocca **Aggiungi i tuoi brani** per importare la lista dei brani o cominciare con qualcuno ([[import-a-song-list]]).",
             "La prima volta si apre il tour guidato: scorrilo con **Avanti**. Prima di mandare un preventivo, imposta i compensi dei musicisti e le tariffe per i clienti nella pagina **Band**, in **Prezzi e preventivi** ([[pricing-sheet]]).",
           ],

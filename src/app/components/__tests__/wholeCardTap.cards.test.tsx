@@ -48,7 +48,7 @@ describe('Get started', () => {
   it('a done step opens nothing', () => {
     const onGo = vi.fn();
     render(<GetStarted steps={[{ key: 'band', done: true, onGo }]} />);
-    fireEvent.click(screen.getByText('Send the band code or an email'));
+    fireEvent.click(screen.getByText('Send an invite to each one’s email'));
     expect(onGo).not.toHaveBeenCalled();
   });
 });
