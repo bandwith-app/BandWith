@@ -988,7 +988,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const given = useGivenAnswers();
   const wholeDay = (dateKey: string): EventData[] => {
     const shown = eventDatesMap[dateKey] || [];
-    const more = (wholeDates[dateKey] || []).filter((e) => !shown.some((x) => x.id === e.id || (x.eventId && x.eventId === e.eventId)));
+    const more = (wholeDates[dateKey] || []).filter((e) => given[e.eventId || '']?.answer !== 'no' && !shown.some((x) => x.id === e.id || (x.eventId && x.eventId === e.eventId)));
     return [...shown, ...more];
   };
   // The day stays open under the event opened from it: Back lands on it, as it is now.
