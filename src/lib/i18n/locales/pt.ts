@@ -10054,6 +10054,12 @@ const dict: Dictionary = {
   "Received as of {date}: {amount}.": "Recebido até {date}: {amount}.",
   "{count} song without a duration: tap it, then Edit, for an exact total.": "{count} música sem duração: toque nela e depois em Editar para um total exato.",
   "{count} songs without a duration: tap one, then Edit, for an exact total.": "{count} músicas sem duração: toque em uma e depois em Editar para um total exato.",
+  "Back online": "Online de novo",
+  "No signal: the band isn’t following you": "Sem sinal: a banda não está seguindo você",
+  "Play in sync starts only on this device.": "Tocar em sincronia começa só neste dispositivo.",
+  "Play in sync starts only on this device. Hold Stop to end {title}.": "Tocar em sincronia começa só neste dispositivo. Segure Parar para parar {title}.",
+  "Play in sync brings only who follows you by Bluetooth.": "Tocar em sincronia leva só quem segue você por Bluetooth.",
+  "Play in sync brings only who follows you by Bluetooth. Hold Stop to end {title}.": "Tocar em sincronia leva só quem segue você por Bluetooth. Segure Parar para parar {title}.",
 };
 
 export default dict;
