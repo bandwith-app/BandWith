@@ -2995,7 +2995,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const tourReady = !!realBand?.id || isSolo;
   // Asked for in Settings: opened by the person. By itself it waits its turn (lib/autoOpen).
   const [tourAsked, setTourAsked] = useState(false);
-  const tourTurn = useAutoTurn('tour', 'tour', showAdminTour && !tourAsked, { gate: activeTab === 'Home' });
+  const tourTurn = useAutoTurn('tour', 'tour', showAdminTour && !tourAsked, { gate: activeTab === 'Home' && onHomeNow });
   const tourUp = showAdminTour && (tourAsked || tourTurn);
   // From Home only: not over the place somebody went to first, or a notification opened.
   const tourFromHome = tourReady && activeTab === 'Home';
@@ -8557,7 +8557,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       </AnimatePresence>
 
       {/* First-run guided tour: portals to <body>, waits while another layer is open. */}
-      {tourUp && <GuidedTour key={`tour-${tourShown ?? tourRole}`} role={tourShown ?? tourRole} onClose={() => { setShowAdminTour(false); setTourAsked(false); }} onAction={runTourAction} />}
+      {tourUp && <GuidedTour key={`tour-${tourShown ?? tourRole}`} role={tourShown ?? tourRole} onClose={() => { setShowAdminTour(false); setTourAsked(false); }} onAction={runTourAction} away={cardsHidden} />}
       {whatsNewUp && <WhatsNewCards items={whatsNewItems(WHATS_NEW, whatsNewCtx)} onClose={closeWhatsNew} />}
 
       <AnimatePresence>
