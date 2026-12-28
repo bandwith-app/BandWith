@@ -229,10 +229,15 @@ describe('from the setlist', () => {
     expect(screen.getAllByText(/^3 songs/).length).toBeGreaterThan(0);
   });
 
-  it('editing it, a tap on a song opens nothing', async () => {
+  // Walk 3-R5: as in a gig's setlist, so the song with no length can be reached from where it is said.
+  it('editing it, a tap on a song opens its page, and closing it comes back to the editing', async () => {
     await openSet();
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    expect(screen.queryByRole('button', { name: /^0?2?\s*Superstition/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^\d+\s*Superstition/ }));
+    await page();
+    fireEvent.click(within(await page()).getByRole('button', { name: 'Back', hidden: true }));
+    await waitFor(() => expect(screen.queryByTestId('song-reading')).toBeNull());
+    expect(screen.getByRole('button', { name: /save setlist/i })).toBeTruthy();
   });
 
   it('flag off: as before', async () => {
