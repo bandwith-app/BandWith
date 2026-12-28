@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Article } from '../../academy/content/types';
 import { plansArticles } from '../../academy/content/plans';
@@ -7,6 +6,8 @@ import * as es from '../../academy/content/i18n/es/plans';
 import * as fr from '../../academy/content/i18n/fr/plans';
 import * as de from '../../academy/content/i18n/de/plans';
 import * as pt from '../../academy/content/i18n/pt/plans';
+
+const BOOK = import.meta.glob<string>('/docs/handbook/*/ch-plans.html', { query: '?raw', import: 'default', eager: true });
 
 // Payments walk 12-28, G6: the guide and the handbook said that Pro to Bandleader starts at once. Only the App Store
 // does that; on the web and in Google Play the app has Pro canceled first. And a refused card was said by "the plan line" only.
@@ -24,7 +25,7 @@ describe('what the guides say about moving from Pro to Bandleader, and about two
   });
 
   it.each(['en', 'it'])('handbook, %s', (lang) => {
-    const page = readFileSync(`docs/handbook/${lang}/ch-plans.html`, 'utf8');
+    const page = BOOK[`/docs/handbook/${lang}/ch-plans.html`];
     const move = lines(page).filter((l) => /at once|subito/.test(l) && /Pro (to|a) Bandleader/.test(l));
     expect(move).toHaveLength(1);
     expect(move[0]).toContain('App Store');
