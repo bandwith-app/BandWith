@@ -5,6 +5,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 import planCases from '../__fixtures__/planCases.json';
 import {
   billingOf,
+  entitlementsRow,
   LIMIT_KEYS,
   canUse,
   computeEntitlements,
@@ -145,6 +146,12 @@ describe('plans: what the server sends (bw_band_entitlements)', () => {
 
   it('the reader’s own subscription (347), and nothing when it can’t be read', () => {
     const b = { plan: 'bandleader', source: 'google', state: 'card_refused', until: '2027-01-08T12:00:00Z', renews_at: null, holds: true };
+    const behind = parseEntitlements({ plan: 'pro', billing: { ...b, other_pays: true } })!;
+    expect(behind.billing?.otherPays).toBe(true);
+    const more = parseEntitlements({ plan: 'pro', refused_until: '2027-01-08T12:00:00Z', billing: { ...b, other_waits: true, founding_ends: true } })!;
+    expect([more.billing?.otherWaits, more.billing?.foundingEnds, more.refusedUntil]).toEqual([true, true, '2027-01-08T12:00:00Z']);
+    expect(parseEntitlements(entitlementsRow(more))).toEqual(more);
+    expect(parseEntitlements(entitlementsRow(behind))?.billing).toEqual(behind.billing); // the device's own copy
     expect(parseEntitlements({ plan: 'pro', billing: b })?.billing).toEqual({ plan: 'bandleader', source: 'google', state: 'card_refused', until: '2027-01-08T12:00:00Z', renewsAt: null, holds: true });
     expect(parseEntitlements({ plan: 'pro', billing: { ...b, state: 'new_one' } })?.billing).toBeNull();
     expect(parseEntitlements({ plan: 'pro', billing: { ...b, source: 'grant' } })?.billing).toBeNull();
@@ -232,8 +239,17 @@ describe('plans: computed locally (demo), same shape as the server', () => {
     expect(billingOf(refused, true, at('2027-01-03T00:00:00Z'), 7)).toMatchObject({ state: 'card_refused', until: '2027-01-08T00:00:00.000Z' });
     expect(billingOf(refused, true, at('2027-01-12T00:00:00Z'), 7)).toMatchObject({ state: 'unpaid' });
     expect(billingOf(refused, true, at('2027-03-12T00:00:00Z'), 7)).toBeNull();
+    // Canceled while the card was refused: it ends, no card to update.
+    const ended = { ...refused, cancel_at: '2027-01-30T00:00:00Z' };
+    expect(billingOf(ended, true, at('2027-01-03T00:00:00Z'), 7)).toMatchObject({ state: 'cancelled', until: '2027-01-08T00:00:00.000Z' });
+    expect(billingOf(ended, true, at('2027-01-12T00:00:00Z'), 7)).toBeNull();
     expect(billingOf({ ...acct, status: 'paused' }, true, at('2027-01-03T00:00:00Z'), 7)).toMatchObject({ state: 'paused' });
     expect(billingOf({ ...acct, status: 'ended' }, true, at('2027-01-03T00:00:00Z'), 7)).toBeNull();
+    // Given back and never canceled: it charges again (G4), until its next charge is a week overdue.
+    const back = { ...acct, status: 'ended', refunded_until: '2027-01-02T00:00:00Z' };
+    expect(billingOf(back, true, at('2027-01-03T00:00:00Z'), 7)).toMatchObject({ state: 'refunded', renewsAt: '2027-01-30T00:00:00Z' });
+    expect(billingOf({ ...back, cancel_at: '2027-01-03T00:00:00Z' }, true, at('2027-01-03T00:00:00Z'), 7)).toBeNull();
+    expect(billingOf(back, true, at('2027-02-12T00:00:00Z'), 7)).toBeNull();
     expect(billingOf({ ...acct, provider: 'grant' }, true, at('2027-01-03T00:00:00Z'), 7)).toBeNull();
   });
 

@@ -19,6 +19,8 @@ export interface BillingAlertItem {
   band_id?: string | null;
   payer_id?: string | null;
   subscription_id?: string | null;
+  /** not_arrived: Paddle's transaction, once confirmed. */
+  transaction_id?: string | null;
   sandbox?: boolean | null;
   /** not_arrived: Paddle confirmed the payment; false = only the app's word (a store purchase, or nobody paid). */
   proved?: boolean | null;
@@ -72,19 +74,36 @@ const when = (iso: string) => {
   return `${d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }).replace(/\u202f/g, " ")} ET`;
 };
 
+/** 347: delete-account couldn't cancel this subscription: `PADDLE CANCEL FAILED <id>` (billing.ts, CANCEL_FAILED), or `… payer <id>` when their subscriptions could not be read. */
+const uncanceled = (i: BillingAlertItem) => i.what === "trouble" && !!i.error?.startsWith("PADDLE CANCEL FAILED");
+
 const notesOf = (i: BillingAlertItem) => (i.error ?? "").split(",").filter(Boolean);
 
 /** Somebody's money is in it: first in the email, and in its subject. */
 export const isMoney = (i: BillingAlertItem): boolean =>
-  !i.sandbox && ((i.what === "not_arrived" && i.proved !== false) || (i.what === "event" && notesOf(i).some((n) => NOTES[n]?.money ?? !NOTES[n])));
+  !i.sandbox && (uncanceled(i) || (i.what === "not_arrived" && i.proved !== false) || (i.what === "event" && notesOf(i).some((n) => NOTES[n]?.money ?? !NOTES[n])));
 
 function lines(i: BillingAlertItem): string[] {
   const ids = [
     i.band_id ? `band ${i.band_id}` : null,
     i.payer_id ? `payer ${i.payer_id}` : null,
     i.subscription_id ? `subscription ${i.subscription_id}` : null,
+    i.transaction_id ? `transaction ${i.transaction_id}` : null,
     i.event_id ? `event ${i.event_id}` : null,
   ].filter((l): l is string => !!l);
+  if (uncanceled(i)) {
+    const id = i.error!.slice("PADDLE CANCEL FAILED".length).trim();
+    if (id.startsWith("payer ")) {
+      return [
+        `The ${id} deleted their account on ${when(i.at)}, and we could not read what they pay on the web.`,
+        "Look for them in Paddle and cancel what still runs: it charges them again, and they have no way to stop it from the app.",
+      ];
+    }
+    return [
+      `Who pays the web subscription ${id} deleted their account on ${when(i.at)}, and Paddle did not cancel it.`,
+      "It charges them again at its renewal, and they have no way to stop it from the app. Cancel it in Paddle: Subscriptions, this id, Cancel.",
+    ];
+  }
   if (i.what === "trouble" && i.error?.startsWith("PADDLE_ENV")) {
     return [`${i.error} (since ${when(i.at)}).`, "Web payments don't work until it is right: in Supabase, Edge Functions, Secrets, set PADDLE_ENV to production, with the three live secrets there."];
   }
@@ -102,6 +121,7 @@ function lines(i: BillingAlertItem): string[] {
     return [
       `Paid on ${when(i.at)}, and the ${i.plan === "bandleader" ? "Bandleader" : "Pro"} plan never came.${i.proved ? " Paddle confirmed the payment." : ""}`,
       "Look for the payment in Paddle or RevenueCat, and send its event again from there.",
+      ...(i.proved ? ["Until it arrives or you close it, no other admin can buy a plan for this band."] : []),
       ...ids,
     ];
   }
@@ -125,12 +145,14 @@ export function billingAlertEmail(row: BillingAlertRow): { subject: string; text
   const intro = nightly
     ? "You were told of these already, and nobody has closed them."
     : money
-      ? "Somebody paid and something didn't work. They see \"Payment received\" or no plan: the sooner, the better."
+      ? items.filter(isMoney).every(uncanceled)
+        ? "Somebody who left keeps paying."
+        : "Somebody paid and something didn't work. They see \"Payment received\" or no plan: the sooner, the better."
       : "Nobody's money is stuck, but the server wrote a note.";
   const close = [
     "When one is dealt with, close it in the SQL editor:",
     "SELECT public.bw_billing_settle('paddle', 'event id', 'what you did');",
-    ...(items.some((i) => i.what === "not_arrived") ? ["For a payment that never came: SELECT public.bw_billing_settle('wait', 'payer id');"] : []),
+    ...(items.some((i) => i.what === "not_arrived") ? ["For a payment that never came: SELECT public.bw_billing_settle('wait', 'transaction id, or payer id');"] : []),
   ];
   return { subject, text: [intro, ...items.map((i) => lines(i).join("\n")), close.join("\n"), `Alert ${row.id}`].join("\n\n") };
 }

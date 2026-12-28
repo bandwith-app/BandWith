@@ -34,6 +34,7 @@ import {
   songsBeforeSetlists,
   type QueuedSetlist,
 } from './repertoireReplay';
+import { isSubKind } from './subAnswers';
 import { keepSentRepertoire } from './repertoireSent';
 
 /** Per-user queue keys live under the `bw:` prefix that clearOfflineCache() wipes on logout. */
@@ -1688,7 +1689,7 @@ const replayQueue = async (
       return keepRefused(userId, { ...refusedEventChange(d, t, eventTitleOf), entry: d.mutation.id }, 'refused', refusedReason(d));
     };
     /** Goes to "Not saved" when it is refused. */
-    const filed = (m: OfflineMutation): boolean => isEventMutation(m.type) || (isKeptAction(m.type) && m.type !== 'poll_vote' && !isKeptNotice(m.type));
+    const filed = (m: OfflineMutation): boolean => isEventMutation(m.type) || (isKeptAction(m.type) && m.type !== 'poll_vote' && !isKeptNotice(m.type) && !isSubKind(m.type));
     /** Creates refused, and not on the server: their edits go in them again, one of them may be what makes them pass. */
     const notThere = new Set<string>();
     /** Gigs that were on the server, or are now, with edits still to go: the edits, then what goes with the gig. */

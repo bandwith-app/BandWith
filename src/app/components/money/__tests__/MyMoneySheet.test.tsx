@@ -448,3 +448,16 @@ describe('My money: one lime button', () => {
     expect(lime()).toEqual(['Remind the admins']);
   });
 });
+
+// The app hands the list in again on every render of its own (walk H, 353: joined with the bands left).
+describe('My money, the same bands handed in again', () => {
+  const list = () => [{ id: 'b1', name: 'Velvet Static', currency: null }, { id: 'b2', name: 'The Late Shift', currency: null }];
+  it('reads nothing again and keeps what is on screen', async () => {
+    const { rerender } = render(<MyMoneySheet {...props} bands={list()} />);
+    await screen.findByText('Summer Fest Opening');
+    const reads = getMemberStatement.mock.calls.length;
+    rerender(<MyMoneySheet {...props} bands={list()} />);
+    expect(screen.getByText('Summer Fest Opening')).toBeTruthy();
+    expect(getMemberStatement.mock.calls.length).toBe(reads);
+  });
+});

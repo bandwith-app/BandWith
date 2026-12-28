@@ -38,6 +38,25 @@ async function newAccount(app: App, { signedIn = false } = {}) {
   );
 }
 
+/** The demo band invites this account, which stays as it is: signed out on this device. */
+async function newInvite(app: App) {
+  await app.page.goto('/favicon.svg');
+  await app.page.evaluate(
+    ({ k, token }) => {
+      const d = JSON.parse(localStorage.getItem(k) || '{}');
+      const marta = d.profiles.find((p: { email: string }) => p.email === 'marta@example.com');
+      const band = d.bands.find((b: { name: string }) => b.name === 'Velvet Static');
+      d.band_invitations = [{
+        id: 'e2e00000-0000-4000-8000-0000000b0348', band_id: band.id, email: 'demo@example.com', role: 'member', status: 'pending', token,
+        invited_by: marta.id, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 6 * 86_400_000).toISOString(),
+      }];
+      localStorage.setItem(k, JSON.stringify(d));
+      localStorage.removeItem('bw-demo-session');
+    },
+    { k: DB_KEY, token: TOKEN },
+  );
+}
+
 const heading = (app: App, source: string) =>
   app.page.getByRole('heading', { name: new RegExp(escapeRe(app.t(source)), 'i') }).filter({ visible: true }).first();
 const shot = async (app: App, name: string) => {
@@ -56,6 +75,9 @@ test.describe('an invite', () => {
     await page.goto('/');
     await expect(app.button('Decline invitation').first()).toBeVisible({ timeout: 30_000 });
     await shot(app, 'invite');
+    // The dark page goes down to the window's edge, on a tablet in landscape too (second walk, 2-A5).
+    const bottom = await app.button('Decline invitation').first().evaluate((el) => el.closest('.bw-auth-screen')!.getBoundingClientRect().bottom);
+    expect(Math.round(bottom)).toBeGreaterThanOrEqual(await page.evaluate(() => window.innerHeight));
     // Signed in, as after Google: the same address.
     await page.evaluate(() => localStorage.setItem('bw-demo-session', '1'));
     await page.reload();
@@ -74,6 +96,27 @@ test.describe('an invite', () => {
     await page.reload();
     await expect(home).toBeVisible({ timeout: 30_000 });
     expect(await page.evaluate(() => localStorage.getItem('bw_invite'))).toBeNull();
+  });
+
+  // Second walk, 2-A1: Accept while signed out, then Sign in with an account that has a band: it opened on the old
+  // band, and nothing said the new one was there.
+  test('accepted signed out: after signing in the new band is in front, and one line says so', async ({ app }) => {
+    const { page } = app;
+    await newAccount(app, { signedIn: true });
+    await page.goto('/');
+    await makeBand(app, 'Hudson Street Band');
+    await newInvite(app);
+    await page.goto(`/invite?invite=${TOKEN}`);
+    await app.button('Accept & continue').first().click();
+    await expect(app.page.getByText(app.t('Already on BandWith with another email?')).first()).toBeVisible({ timeout: 30_000 });
+    await shot(app, 'accepted-signed-out');
+    // The way back from Google or Apple: the page loads again, signed in.
+    await page.evaluate(() => localStorage.setItem('bw-demo-session', '1'));
+    await page.goto('/');
+    await expect(page.getByText(app.t('You joined {band}', { band: 'Velvet Static' })).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+    await shot(app, 'joined-in-front');
+    expect(await status(app)).toBe('accepted');
+    await expect(page.getByRole('button', { name: app.t('Decline invitation'), exact: true })).toHaveCount(0);
   });
 
   test('is declined after one question, and the no can be taken back', async ({ app }) => {

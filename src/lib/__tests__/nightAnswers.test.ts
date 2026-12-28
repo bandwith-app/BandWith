@@ -13,7 +13,7 @@ import { setDeviceAccount } from '../deviceAccount';
 import { hold } from '../heldWrites';
 import { giveAnswer, givenAnswers, givenId, resetRowAnswers, undoAnswer } from '../rowAnswer';
 import { nightKey } from '../oneNight';
-import { dropNights, listNightAnswers, nightAnswer, nightOp, refusedNightText, sendNight, waitingNights } from '../services/nightAnswers';
+import { dropNights, listNightAnswers, nightAnswer, nightOp, othersOpenText, refusedNightText, sendNight, waitingNights } from '../services/nightAnswers';
 import { liveOutboxApi } from '../services/liveOutboxApi';
 
 const said = nightAnswer({ eventId: 'e1', night: '2027-01-05', start: '19:00:00', answer: 'declined' });
@@ -55,6 +55,13 @@ describe('one night, from the tap to the server', () => {
   it('a rehearsal changed meanwhile is said, one answered since is not', () => {
     expect(refusedNightText('moved')).toBe('This rehearsal changed since. Check its date and answer again.');
     expect([refusedNightText('saved'), refusedNightText('unchanged'), refusedNightText('stale')]).toEqual([null, null, null]);
+  });
+  it('the series changed since they saw it: the no is saved, and they hear the other dates still wait for an answer', async () => {
+    server.reply = { data: { result: 'saved', series_open: true }, error: null };
+    expect(await sendNight(said, 'me')).toEqual({ result: 'saved', othersOpen: true });
+    expect(othersOpenText()).toBe('This rehearsal changed since. Answer for its other dates too.');
+    server.reply = { data: { result: 'saved', series_open: false }, error: null };
+    expect(await sendNight(said, 'me')).toEqual({ result: 'saved' });
   });
   it('a server without the table has no nights; one that didn’t answer keeps what is here', async () => {
     server.read = { data: null, error: { code: 'PGRST205' } };

@@ -6,7 +6,7 @@
  */
 import { addDaysLocal } from '@/lib/assetStatus';
 import { occurrenceOn } from '@/lib/recurrenceSkips';
-import { cantOn } from '@/lib/oneNight';
+import { nextICan } from '@/lib/oneNight';
 import { isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { notificationBandId } from '@/lib/notificationRouting';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
@@ -74,8 +74,7 @@ export function myOtherDates(events: OtherBandsAsk<Record<string, any> & BandEve
     // The first of its nights I can make (355).
     const mine = lineups?.[e.id]?.find((m) => m.userId === userId);
     const series = { date: e.first_date ?? e.event_date, is_recurring: true, recurrence_rule: e.recurrence_rule };
-    let day: string | undefined = String(e.event_date ?? '').slice(0, 10);
-    while (e.is_recurring && day && cantOn(mine, day)) day = occurrenceOn(series, null, addDaysLocal(day, 1))?.date;
+    const day = e.is_recurring ? nextICan(series, mine, String(e.event_date ?? '').slice(0, 10)) : undefined;
     if (e.is_recurring && !day) return [];
     const row = Object.fromEntries(SHOWN.filter((k) => e[k] != null).map((k) => [k, e[k]]));
     return [{ ...row, ...(e.is_recurring ? { event_date: day } : {}), other: e.bandName, is_recurring: false as const, ...(e.is_recurring ? { occurrence_of: e.id } : {}) }];

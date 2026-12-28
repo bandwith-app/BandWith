@@ -234,7 +234,7 @@ const basics: AreaText = {
           title: "Wie es auf Start weitergeht",
           items: [
             "**Füge eure Songs hinzu**: Importiere eine Liste oder fang mit ein paar Songs an ([[import-a-song-list]]).",
-            "**Lade die Band ein**: Schick den Band-Code oder eine E-Mail ([[invite-members]]).",
+            "**Lade die Band ein**: Schick jedem eine Einladung per E-Mail ([[invite-members]]).",
             "**Füge den ersten Termin hinzu**: ein Gig oder eine Probe ([[create-a-gig]]).",
           ],
         },
@@ -558,7 +558,7 @@ const basics: AreaText = {
           type: "list",
           title: "So funktioniert Du bist dran",
           items: [
-            "Die Überschrift lautet **Du bist dran · {count}**. Zuerst kommt, was eine Band dich als Vertretung fragt, denn wer zuerst zusagt, bekommt den Gig. Dann Antworten, auf die andere warten, dann Geld, dann der Rest. Nach einer Antwort bleibt **Rückgängig** 10 Sekunden lang dort.",
+            "Die Überschrift lautet **Du bist dran · {count}**. Zuerst kommt, was heute, morgen oder übermorgen betrifft. Dann, was eine Band dich als Vertretung fragt, denn wer zuerst zusagt, bekommt den Gig, dann Antworten, auf die andere warten, deine Aufgaben (die von heute stehen oben), Geld und der Rest. Nach einer Antwort bleibt **Rückgängig** 10 Sekunden lang dort.",
             "Ein Handy zeigt die ersten 5 Zeilen; tippe auf **{count} weitere**, um den Rest zu sehen.",
             "Wenn nichts wartet, zeigt Start **Du bist auf dem neuesten Stand** und **Gerade wartet nichts auf dich**.",
             "**Zum Üben · Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** ([[stage-mode]]).",
@@ -578,7 +578,7 @@ const basics: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Mitglieder sehen auf Start nie die Gagen anderer, Angebotssummen oder die Einnahmen der Band. Ihre Geld-Karten zählen nur ihre eigenen Gagen." },
-        { type: "p", text: "Keine Termine in Sicht? Unter **Als Nächstes** sehen Admins **Keine anstehenden Termine** mit **Neuer Gig** und **Neues Angebot** (die Mitglieder werden gebeten, sich den Termin freizuhalten, während du auf den Kunden wartest); Mitglieder sehen **Noch keine neuen Termine**." },
+        { type: "p", text: "Keine Termine in Sicht? Unter **Als Nächstes** sehen Admins **Keine anstehenden Termine** mit **Neuer Gig** und **Neues Angebot** (die Mitglieder werden gebeten, sich den Termin freizuhalten, während du auf den Kunden wartest); Mitglieder sehen **Noch keine Termine mit dir**: Ein Admin nimmt sie in die Besetzung jedes Termins auf." },
         { type: "p", text: "Eine neue Band ohne Pläne zeigt ihrem Admin **Loslegen** mit drei Schritten: **Füge eure Songs hinzu**, **Lade die Band ein** und **Füge den ersten Termin hinzu**; tippe auf einen Schritt, um ihn zu erledigen. Die Schritte verschwinden, sobald die Band Songs und ein zweites Mitglied hat oder einen ersten Termin. **Lade die Band ein** bleibt auf Home, bis eine zweite Person dabei ist; **Nicht jetzt** legt es weg, und es kommt einmal wieder, eine Woche später." },
         {
           type: "devices",
@@ -1130,7 +1130,7 @@ const basics: AreaText = {
             "Tippe auf dem Willkommensbildschirm auf **Loslegen** und erstelle dein Konto ([[create-an-account]]).",
             "Tippe auf **Wie fängst du an?** auf **Band erstellen**.",
             "Gib den **Bandname** ein, wähle, was du spielst, und tippe auf **Band erstellen** ([[create-your-band]]).",
-            "Tippe auf Start auf **Lade die Band ein** und schick jedem den Band-Code oder eine E-Mail ([[invite-members]]).",
+            "Tippe auf Start auf **Lade die Band ein** und schick jedem eine Einladung per E-Mail ([[invite-members]]).",
             "Tippe auf **Füge eure Songs hinzu**, um deine Songliste zu importieren oder mit ein paar anzufangen ([[import-a-song-list]]).",
             "Beim ersten Mal öffnet sich die Tour: Geh sie mit **Weiter** durch. Bevor du ein Angebot schickst, trage Musikergagen und Kundenpreise auf der Seite **Band** unter **Preise & Angebote** ein ([[pricing-sheet]]).",
           ],

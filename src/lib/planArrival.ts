@@ -3,8 +3,8 @@
  * a moment after the payment and sometimes minutes: until then the app says so and sells nothing for that band,
  * also after the person leaves the screen or closes the app, and keeps asking.
  *
- * The server knows too (`bw_payment_sent`, 347): it refuses a second purchase, on any device, for a day, and tells
- * the owner when the plan is late. A server from before 347 doesn't: this side holds alone.
+ * The server knows too (`bw_payment_sent`, 347): it refuses a second purchase, on any device, for a day (one Paddle
+ * confirmed, until it arrives), and tells the owner when the plan is late. A server from before 347 doesn't: this side holds alone.
  */
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -81,7 +81,7 @@ function read(key: string | null): PaymentOnItsWay | null {
     known.set(key, note);
   }
   const note = known.get(key) ?? null;
-  // After a day the server sells again too.
+  // After a day the server says it again if it still waits (`payment_arriving`, late).
   return note && Date.now() - note.at < DAY_MS ? note : null;
 }
 
@@ -191,11 +191,11 @@ async function proveIt(bandId: string, transactionId: string) {
   }
 }
 
-/** The server waits for a payment this device knows nothing of (`payment_arriving`): made on another one, or by another admin. */
-export function paymentElsewhere(bandId: string, plan: PaidPlan): void {
+/** The server waits for a payment this device knows nothing of (`payment_arriving`): made on another one, or by another admin. `late`: and not a moment ago. */
+export function paymentElsewhere(bandId: string, plan: PaidPlan, late = false): void {
   const key = keyOf(bandId);
   if (!key || read(key)) return;
-  write(key, { plan, at: Date.now(), mine: false, late: false, looking: true });
+  write(key, { plan, at: Date.now(), mine: false, late, looking: true });
   void lookFor(key, bandId, LOOKS_MS);
 }
 

@@ -30,7 +30,8 @@ export const PlanCard: React.FC<PlanCardProps> = ({ bandId, bandName, onOpen, se
   const ent = usePlan(bandId);
   // Just paid: the plan is on its way, so nothing here sells one (walk 12-28, G3).
   const { payment } = usePaymentOnItsWay(ent?.isAdmin ? bandId : null);
-  const upgrade = planUpgradeShown(ent) && !payment;
+  // Nor beside the page it would open (tablet, Duo): that one has the lime button.
+  const upgrade = planUpgradeShown(ent) && !payment && !selected;
   return (
     <button
       type="button"
@@ -53,7 +54,7 @@ export const PlanCard: React.FC<PlanCardProps> = ({ bandId, bandName, onOpen, se
         <span className="bw-h3 flex-1 min-w-0 [overflow-wrap:anywhere]">{planName(ent)}</span>
         {!upgrade && <ChevronRight aria-hidden className="w-[18px] h-[18px] shrink-0" />}
       </span>
-      <span className="bw-body-sm text-muted-foreground">{payment ? (payment.mine ? t('Payment received, turning your plan on') : t('A payment for this plan was just made')) : planLine(ent, new Date())}</span>
+      <span className="bw-body-sm text-muted-foreground">{payment ? (payment.mine ? t('Payment received, turning your plan on') : t('A payment for this plan is on its way')) : planLine(ent, new Date())}</span>
       {/* Owner 12-13: the call under the text, so the card reads top to bottom. */}
       {upgrade && (
         <span

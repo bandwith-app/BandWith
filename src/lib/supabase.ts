@@ -6,6 +6,7 @@ import { refreshDeadlineFetch, refreshWithoutBlocking } from './authRefresh';
 import { isOfflineAuthError, parseStoredSession } from './authSession';
 import { noteRecovery, passwordUpdateWithToken, recoveryExchangeFetch } from './recoveryProof';
 import { signupSourceMeta } from './signupSource';
+import { getLocale } from './i18n';
 import { authStorageKey, supabaseClientUrl } from './supabaseEndpoint';
 import { capacitorSecureStore, createNativeSessionStorage } from './nativeSessionStorage';
 import { syncedFetch } from './lastSynced';
@@ -153,7 +154,8 @@ export const signUp = async (
     password,
     options: {
       // Where the sign-up came from (src/lib/signupSource.ts, plan live-v2 A4).
-      data: { ...metadata, ...signupSourceMeta() },
+      // And the app's language, for the sign-in emails (supabase/email-templates).
+      data: { ...metadata, ...signupSourceMeta(), language: getLocale() },
       // With email confirmation on, the link brings the person back to the
       // app (deep link on iOS/Android), not to the web page.
       emailRedirectTo: getAuthCallbackUrl(),

@@ -6,7 +6,7 @@
  * deposit when one is asked, the balance.
  */
 import { describe, expect, it } from 'vitest';
-import { quoteBalanceEmailVars, quoteEmailVars } from '../../../../supabase/functions/_shared/quote-email-strings';
+import { QUOTE_BALANCE_STRINGS, QUOTE_EMAIL_STRINGS, quoteBalanceEmailVars, quoteEmailMoneyIn, quoteEmailVars, type QuoteEmailMoneyIn } from '../../../../supabase/functions/_shared/quote-email-strings';
 import { renderEmail } from '../../../../supabase/functions/_shared/email-templates';
 
 const quote = {
@@ -130,5 +130,47 @@ describe('renderEmail: optional blocks', () => {
   it('a block shows only when its value is set; never leaks a marker', () => {
     const html = quoteHtml({ deposit: '' });
     expect(html).not.toMatch(/if:|ifnot:/);
+  });
+});
+
+// F1 (second walk): the quote sent again after the deposit came in asked for the deposit.
+describe('the quote email knows what came in', () => {
+  const view = (over: Record<string, unknown> = {}) => ({ status: 'accepted', quote: { total: 3200, currency: 'USD' }, balance: null, balance_paid: false, deposit_paid: true, deposit_paid_amount: 700, deposit_paid_currency: 'USD', ...over });
+  const sent = { total: 3200, received: [], other: 0, amount: 3200, currency: 'USD', dueDate: '2027-02-10' };
+  it.each([
+    ['nothing in', { deposit_paid: false }, null],
+    ['not accepted yet', { status: 'sent' }, null],
+    ['the deposit', {}, { paid: 700, left: 2500, dueDate: null }],
+    ['the deposit after the balance was asked', { balance: sent }, { paid: 700, left: 2500, dueDate: '2027-02-10' }],
+    ['a balance that counted it', { balance: { ...sent, received: [{ amount: 700 }], amount: 2500 } }, { paid: 700, left: 2500 }],
+    ['the deposit and another payment', { balance: { ...sent, received: [{ amount: 700 }, { amount: 300 }], other: 300, amount: 2200 } }, { paid: 1000, left: 2200 }],
+    ['another payment, then the deposit', { balance: { ...sent, received: [{ amount: 300 }], other: 300, amount: 2900 } }, { paid: 1000, left: 2200 }],
+    ['the balance paid', { balance: sent, balance_paid: true }, { paid: 3200, left: 0 }],
+    ['the gig marked paid', { deposit_paid: false, gig_paid: 'full' }, { paid: 3200, left: 0 }],
+  ])('%s', (_n, over, want) => {
+    const got = quoteEmailMoneyIn(view(over));
+    if (want) expect(got).toMatchObject(want);
+    else expect(got).toBeNull();
+  });
+  it.each([
+    ['paid for less', { gig_paid: 'part' }],
+    ['received, no amount', { deposit_paid_amount: null }],
+    ['in another currency', { deposit_paid_currency: 'EUR' }],
+    ['called off', { called_off: true }],
+    ['not read', null],
+  ])('%s: no sum is named', (_n, over) => expect(quoteEmailMoneyIn(over && view(over))).toBe('unsaid'));
+
+  it.each(['en', 'it', 'es', 'fr', 'de', 'pt'] as const)('says it, and asks for no deposit (%s)', (lang) => {
+    const vars = quoteEmailVars({ ...quote, lang, total: '$3,200', kind: 'updated', deposit: '', pdfAttached: false, moneyIn: quoteEmailMoneyIn(view({ balance: sent })) as QuoteEmailMoneyIn });
+    const s = QUOTE_EMAIL_STRINGS[lang];
+    expect(vars.DepositLabel).toBe(QUOTE_BALANCE_STRINGS[lang].received);
+    expect(vars.Deposit).toMatch(/700/);
+    expect(vars.StepDeposit).toBe('');
+    expect(vars.StepLast.replace(/\D/g, '')).toBe('2500');
+    expect(vars.StepLastNote).toMatch(/10/);
+    expect(vars.NoteText).toBe(s.noteText.replace('{band}', quote.band));
+    expect(vars.PdfText).toBe(s.pdfFinal);
+    const html = renderEmail('quote-link', vars).html;
+    expect(html).not.toMatch(/undefined|NaN|\{\{/);
   });
 });

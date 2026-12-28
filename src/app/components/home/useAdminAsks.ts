@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { listCoveredPlaces } from '@/lib/services/deputies';
+import { listSubPlaces, type SubPlaces } from '@/lib/services/deputies';
 import { countSongSuggestions, SUGGESTIONS_CHANGED } from '@/lib/services/songSuggestions';
 
 /** Asks again when `key` changes and when the app comes back in front. A failed read keeps what was known. */
@@ -28,10 +28,10 @@ function useAsked<T>(owner: string | null, key: string, ask: () => Promise<T | n
   return owner && state?.owner === owner ? state.value : null;
 }
 
-/** Which of the gigs somebody can't make have a sub for them (admins). Undefined: not known yet. `gigs`: their ids. */
-export function useCoveredPlaces(bandId: string | null, gigs: string[], refresh: unknown): ReadonlySet<string> | undefined {
+/** Which of the gigs somebody can't make have a sub for them, and who was asked (admins). Undefined: not known yet. `gigs`: their ids. */
+export function useSubPlaces(bandId: string | null, gigs: string[], refresh: unknown): SubPlaces | undefined {
   const ids = gigs.join();
-  return useAsked(bandId && ids ? bandId : null, `${ids}:${String(refresh)}`, () => listCoveredPlaces(gigs)) ?? undefined;
+  return useAsked(bandId && ids ? bandId : null, `${ids}:${String(refresh)}`, () => listSubPlaces(gigs)) ?? undefined;
 }
 
 /** Members' song suggestions waiting for an admin. */

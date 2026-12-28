@@ -8,7 +8,7 @@
  * or in a sentence they stay words. The preview says what was read and can
  * keep the text as it was.
  */
-import { isChordToken } from './lyrics';
+import { isChordToken, ROW_MARK } from './lyrics';
 
 export interface ChordReading {
   text: string;
@@ -103,7 +103,8 @@ function readLine(line: string, germanDoc: boolean): Line {
       out.dashes = true;
       continue;
     }
-    if (REPEAT.test(m[0])) continue;
+    // A mark ("x2", "%", "|:") is neither a chord nor a word.
+    if (REPEAT.test(m[0]) || ROW_MARK.test(m[0]) || m[0] === ':') continue;
     // "Am-F-C": chords joined by dashes, when the whole isn't one chord itself.
     const whole = m[0].replace(/^\((.*)\)$/, '$1');
     const joined = whole.split(/[-–—]/);

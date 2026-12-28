@@ -32,6 +32,8 @@ interface JoinRequestsPromptProps {
   onDecided?: (approved: boolean) => void;
   onToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   hidden?: boolean;
+  /** Another page than Home is in front: the card doesn't come there (walk 2-L3). */
+  away?: boolean;
   /**
    * The current role in the card's band (Codex rev 2 #5, r3 #4): a card
    * already loaded leaves at once when that band's admin role is handed over
@@ -150,7 +152,7 @@ async function loadJoinRequestPage(
   };
 }
 
-export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, isAdminOfBand }: JoinRequestsPromptProps) {
+export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, isAdminOfBand }: JoinRequestsPromptProps) {
   const t = useT();
   const [cards, setCards] = useState<JoinRequestCard[]>([]);
   const [read, setRead] = useState(false);
@@ -196,7 +198,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, isAdmin
   };
 
   // One thing at a time (lib/autoOpen): after an invite, before the other questions.
-  const myTurn = useAutoTurn('join', 'join', !userId || hidden ? false : current ? true : read ? false : 'reading');
+  const myTurn = useAutoTurn('join', 'join', !userId || hidden || away ? false : current ? true : read ? false : 'reading');
   const up = !!current && !hidden && myTurn;
   // Back and Escape: "Decide later".
   useSystemBack(up, () => {

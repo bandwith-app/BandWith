@@ -8,7 +8,7 @@ import { deleteBandRow } from './deleteRow';
 import { nextNight } from '@/lib/nextNight';
 import { APP_URL } from '../appUrl';
 import type { Cover } from '../covers';
-import { coveredKey } from '@/lib/yourTurn';
+import { coveredKey, type AskedSub } from '@/lib/yourTurn';
 
 /**
  * Deputies: session musicians the band calls when a member can't play
@@ -282,12 +282,26 @@ export const bookedSubs = (requests: Pick<DeputyRequest, 'id' | 'status' | 'depu
     .filter((r) => r.status === 'available')
     .map((r) => ({ id: r.id, name: r.deputy_name, role: r.role, fee: Math.max(0, Number(r.fee_offered) || 0) }));
 
-/** The places subs have said yes to on these gigs ("event:member"); null when it couldn't be read. */
-export async function listCoveredPlaces(eventIds: string[]): Promise<ReadonlySet<string> | null> {
-  if (eventIds.length === 0) return new Set();
-  const { data, error } = await supabase.from('deputy_requests').select('event_id, replaces_user_id').in('event_id', eventIds).eq('status', 'available');
+/** The places of these gigs, by "event:member": the ones a sub said yes to, and who was asked for the others and hasn't said. */
+export interface SubPlaces {
+  covered: ReadonlySet<string>;
+  asked: ReadonlyMap<string, readonly AskedSub[]>;
+}
+
+/** Null when it couldn't be read. */
+export async function listSubPlaces(eventIds: string[]): Promise<SubPlaces | null> {
+  const covered = new Set<string>();
+  const asked = new Map<string, AskedSub[]>();
+  if (eventIds.length === 0) return { covered, asked };
+  const { data, error } = await supabase.from('deputy_requests').select('event_id, replaces_user_id, deputy_name, status').in('event_id', eventIds).in('status', ['available', 'pending', 'maybe']);
   if (error) return null;
-  return new Set(((data || []) as { event_id: string; replaces_user_id: string | null }[]).flatMap((r) => (r.replaces_user_id ? [coveredKey(r.event_id, r.replaces_user_id)] : [])));
+  for (const r of (data || []) as { event_id: string; replaces_user_id: string | null; deputy_name: string; status: string }[]) {
+    if (!r.replaces_user_id) continue;
+    const place = coveredKey(r.event_id, r.replaces_user_id);
+    if (r.status === 'available') covered.add(place);
+    else asked.set(place, [...(asked.get(place) ?? []), { name: r.deputy_name, maybe: r.status === 'maybe' }]);
+  }
+  return { covered, asked };
 }
 
 /**
@@ -545,13 +559,17 @@ export interface DeputyGig {
   event_cancelled: boolean;
   /** 291: a repeating rehearsal (event_date is its next date). */
   repeats?: { freq: 'weekly' | 'monthly'; every: number; until: string | null };
-  /** 291: asked again because the date or start changed since their no. */
+  /** 291: asked again because the date or start changed since their answer (350: a yes too). */
   new_date?: boolean;
+  /** 350: the same day, another start. */
+  new_time?: boolean;
   changes: DeputyChangeKey[];
   before: Partial<Record<DeputyChangeKey, string | null>>;
   closed: boolean;
   /** 253: another sub took the spot first ("Already covered"). */
   covered?: boolean;
+  /** On this device only: an answer given with no signal, not sent yet (walk 2-L1). */
+  waiting?: DeputyAnswer;
   /** 253: the gig's setlist, for the booked sub only. */
   setlist?: DeputySetlistSong[];
   /** 191: for a rehearsal, the gig it prepares (bw_deputy_request_rehearsal). */

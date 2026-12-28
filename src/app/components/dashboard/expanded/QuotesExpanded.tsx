@@ -1173,7 +1173,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
 
   const handlePrepareContract = async (quote: Quote) => {
-    // 12-20 review L4: a deposit already recorded on the gig (#306) is the one the contract states.
+    // What came in of the deposit is said beside the one agreed.
     let recorded: number | null = null;
     if (quote.convertedToEventId) {
       try {
@@ -1181,7 +1181,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         const row = data[0]?.private;
         if (row?.deposit_paid === true && Number(row.deposit_amount) > 0) recorded = depositToCount(Number(row.deposit_amount), row) || null;
       } catch {
-        /* the quote's own deposit then */
+        /* not said then */
       }
     }
     // 2.0: the contract says what the client accepted, not a change made meanwhile.

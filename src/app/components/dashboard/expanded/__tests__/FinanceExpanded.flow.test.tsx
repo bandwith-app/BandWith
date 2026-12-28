@@ -78,4 +78,31 @@ describe('Money flow: in, out, left', () => {
     expect(askSpot).toHaveBeenCalledWith({ kind: 'transaction', id: 't1' });
     expect(screen.getAllByText('Check it isn’t a payment already on a gig.')).toHaveLength(1);
   });
+
+  it('F3, F2: the client payments in the total are in the list, each opens its gig, and the numbers add up', () => {
+    const onOpenGig = vi.fn();
+    const line = { type: 'income' as const, eventId: 'g1', gig: 'Rooftop session', approx: false, currency: null };
+    page({
+      onOpenGig,
+      flow: moneyFlowOf(3660.55, 1300, {
+        once: { t2: { gig: 'Hudson Valley Wedding', musician: null, date: '2026-11-02' } },
+        moved: [
+          { ...line, id: 'in:g1', date: '2026-12-20', amount: 500.55 },
+          { ...line, id: 'in:g2', eventId: 'g2', gig: 'Hudson Valley Wedding', date: '2026-11-02', amount: 960, typed: 't2' },
+          { ...line, id: 'out:g1', type: 'expense', date: '2026-12-21', amount: 1300 },
+        ],
+      }),
+      transactions: [row({ date: '2026-12-10' }), row({ id: 't2', type: 'income', title: 'Deposit', amount: 960, date: '2026-11-02' })],
+    });
+    const lines = screen.getAllByTestId('flow-gig-line').map((x) => x.textContent);
+    expect(lines).toEqual(['Rooftop sessionMusicians’ pay · Dec 21-$1,300.00', 'Rooftop sessionClient payment · Dec 20+$500.55']);
+    expect(screen.getByTestId('flow-out').textContent).toContain('$1,300.00');
+    expect(screen.getByTestId('flow-left').textContent).toContain('$2,360.55');
+    // By day, with what was typed; the one typed by hand is one line.
+    const all = document.body.textContent ?? '';
+    expect(all.indexOf('Client payment')).toBeLessThan(all.indexOf('Cash for Marta'));
+    expect(all.split('$960.00')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: /Client payment/ }));
+    expect(onOpenGig).toHaveBeenCalledWith('g1');
+  });
 });

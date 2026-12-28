@@ -48,7 +48,7 @@ export async function listNightAnswers(eventIds: readonly string[], from: string
 
 export type NightResult = 'saved' | 'unchanged' | 'stale' | 'moved' | 'past' | 'cancelled' | 'not_on_event' | 'other_user';
 /** Saved, or why not. `unsent`: no signal, or its turn hasn't come (the answer for all the dates goes first). */
-export async function sendNight(n: NightAnswer, userId: string): Promise<{ result?: NightResult; unsent?: unknown; error?: unknown }> {
+export async function sendNight(n: NightAnswer, userId: string): Promise<{ result?: NightResult; /** Saved, but the series changed since they saw it: they are still asked about its other dates. */ othersOpen?: boolean; unsent?: unknown; error?: unknown }> {
   if (await answerWaits(n.eventId)) return { unsent: Object.assign(new Error('the answer for all its dates goes first'), { code: 'PGRST000' }) };
   if (n.request) await reserveOwnAnswerRequest(n.eventId, userId, () => n.request!).catch(() => undefined);
   const { data, error } = await supabase.rpc('bw_answer_night', {
@@ -56,8 +56,11 @@ export async function sendNight(n: NightAnswer, userId: string): Promise<{ resul
     p_series: n.series ?? null, p_request: n.request ?? null, p_user: userId,
   });
   if (error) return isOfflineError(error) || isNoAnswer(error) || isServerUnreachable(error) ? { unsent: error } : { error };
-  return { result: (data as { result?: NightResult } | null)?.result };
+  const said = data as { result?: NightResult; series_open?: boolean } | null;
+  return { result: said?.result, ...(said?.series_open ? { othersOpen: true } : {}) };
 }
+
+export const othersOpenText = (): string => t('This rehearsal changed since. Answer for its other dates too.');
 
 /** Not taken, in words; null: it was, or a newer one of mine stands. */
 export const refusedNightText = (result: NightResult | undefined): string | null =>

@@ -16,6 +16,7 @@ import { buildClientQuoteSnapshot, keyAgainstPublished, publishQuoteLink, type Q
 import { appQuoteToDbRecord, changedQuoteLineup, dbQuoteToAppQuote, isQuoteMovedError, quoteUpdateRecord, termsOfSave, updateQuote } from '@/lib/services/quotes';
 import { currencySymbol } from '@/lib/currency';
 import { formatQuoteMoney, roundCents, totalsForQuote } from '@/lib/services/quoteMath';
+import { quoteChanged } from '@/lib/quoteChanged';
 import { factName, said, type QuoteFact } from '@/lib/services/quoteVersion';
 
 type T = (s: string, vars?: Record<string, string | number>) => string;
@@ -131,7 +132,7 @@ async function changePdf(c: PreparedChange, at: ChangeResult): Promise<void> {
       import('@/lib/services/quotePdf'), import('@/lib/usePlan'), import('@/lib/planText'),
     ]);
     const plan = await fetchBandPlan(c.bandId).catch(() => null);
-    const pdf = await generateQuotePdf(c.next as Quote, c.bandName, await getBandPricing(c.bandId), c.lang, { madeWith: madeWithMark(plan) });
+    const pdf = await generateQuotePdf(c.next as Quote, c.bandName, await getBandPricing(c.bandId), c.lang, { madeWith: madeWithMark(plan), asking: true });
     const url = await uploadQuotePdfForSharing(c.bandId, c.base.quoteNumber || 'DRAFT', pdf.pdfBlob, pdf.fileName);
     if (url) await publishQuoteLink(String(c.base.id), c.snapshot, c.lang, url, at.token, at.version);
   } catch (e) {
@@ -152,6 +153,7 @@ export async function askQuoteChange(c: PreparedChange, saidYes = false): Promis
     p_quote_id: id, p_patch: c.patch, p_lineup: c.lineup?.musicians ?? null, p_snapshot: c.snapshot, p_lang: c.lang, p_current: c.current, p_said: saidYes, p_read_at: readAt,
   });
   if (error) return { ok: false, why: refusalOf(error), error };
+  quoteChanged(null);
   const done = data as { token?: string; version?: number } | null;
   const out: ChangeResult = { ok: true, token: done?.token ?? null, version: done?.version ?? null };
   if (!saidYes) void changePdf(c, out);
@@ -162,6 +164,7 @@ export async function askQuoteChange(c: PreparedChange, saidYes = false): Promis
 export async function settleQuoteChange(quoteId: string, how: 'accept' | 'decline' | 'withdraw', version: number): Promise<{ done: boolean; reason: 'changed' | 'stale' | null; error?: unknown }> {
   const { data, error } = await supabase.rpc('bw_quote_change_settle', { p_quote_id: quoteId, p_action: how, p_version: version });
   if (error) return { done: false, reason: null, error };
+  quoteChanged(null);
   const out = data as { done?: boolean; reason?: 'changed' | 'stale' | null } | null;
   return { done: !!out?.done, reason: out?.reason ?? null };
 }
@@ -170,6 +173,7 @@ export async function settleQuoteChange(quoteId: string, how: 'accept' | 'declin
 export async function replaceFirstQuote(quoteId: string, firstId: string): Promise<{ done: boolean; eventId?: string | null; reason?: string | null; error?: unknown }> {
   const { data, error } = await supabase.rpc('bw_quote_replace', { p_quote_id: quoteId, p_first_id: firstId });
   if (error) return { done: false, error };
+  quoteChanged(null);
   const out = data as { done?: boolean; event_id?: string | null; reason?: string | null } | null;
   return { done: !!out?.done, eventId: out?.event_id ?? null, reason: out?.reason ?? null };
 }

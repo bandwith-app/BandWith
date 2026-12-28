@@ -7,7 +7,9 @@ import { ScreenHeader } from '@/app/components/bw/Screen';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useT } from '@/lib/i18n';
 import { useDeputyClaim } from '@/lib/deputyClaim';
-import { listMyDeputyGigs, type DeputyClaimResult, type DeputyGig, type MyDeputyGigs } from '@/lib/services/deputies';
+import { waitingActions } from '@/lib/offline/keptActions';
+import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
+import { listMyDeputyGigs, type DeputyAnswer, type DeputyClaimResult, type DeputyGig, type MyDeputyGigs } from '@/lib/services/deputies';
 import { onSpotGone, useSpotRead } from '@/lib/spotlight';
 import { DeputyGigsList } from './DeputyGigsList';
 
@@ -80,7 +82,24 @@ export function useMyDeputyGigs(enabled = true, /** Home: who plays as a sub for
     // The answer is in the copy too: opened again with no signal, the gig isn't asked about once more.
     void readCopy<MyDeputyGigs>('sub-gigs', null).then((c) => c && keepCopy('sub-gigs', null, { ...c.value, gigs: c.value.gigs.map((x) => (x.id === g.id ? g : x)) }, c.savedAt));
   }, []);
-  return { data, error, savedAt, reload: load, update };
+  // Answers still on this device (walk 2-L1): not asked about again, and read anew once they have gone.
+  const [waiting, setWaiting] = React.useState<ReadonlyMap<string, DeputyAnswer>>(new Map());
+  const before = React.useRef(0);
+  React.useEffect(() => {
+    if (!enabled) return;
+    return subscribeToSyncQueue(() => {
+      void waitingActions('sub_answer').then((all) => {
+        setWaiting(new Map(all.map((w) => [w.requestId, w.answer])));
+        if (all.length < before.current) void load();
+        before.current = all.length;
+      });
+    });
+  }, [enabled, load]);
+  const shown = React.useMemo(
+    () => (data && waiting.size ? { ...data, gigs: data.gigs.map((g) => (waiting.has(g.id) ? { ...g, waiting: waiting.get(g.id) } : g)) } : data),
+    [data, waiting],
+  );
+  return { data: shown, error, savedAt, reload: load, update };
 }
 
 /**
@@ -93,7 +112,9 @@ export const DeputyGigsScreen: React.FC<{
   standalone?: boolean;
   /** Standalone: the way to a band of one's own, and out. */
   footer?: React.ReactNode;
-}> = ({ onClose, standalone = false, footer }) => {
+  /** An answer given with no signal that the server didn't take. */
+  notSent?: string;
+}> = ({ onClose, standalone = false, footer, notSent }) => {
   const t = useT();
   const { result, pending, failed, retry, dismiss } = useDeputyClaim();
   const { data, error, savedAt, reload, update } = useMyDeputyGigs(true);
@@ -155,6 +176,7 @@ export const DeputyGigsScreen: React.FC<{
         </section>
       )}
       {gone && <p role="status" className="bw-body-md text-foreground">{gone}</p>}
+      {notSent && <p role="alert" className="bw-body-md text-destructive">{notSent}</p>}
       {bands.length > 0 && (
         <p className="bw-body-md text-muted-foreground">
           {t('Bands that call you as a sub: {bands}', { bands: bands.join(', ') })}

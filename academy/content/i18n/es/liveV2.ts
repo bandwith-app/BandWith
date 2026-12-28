@@ -21,7 +21,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "La franja de arriba",
         items: [
           "Arriba, en pequeño, quién guía: **Diriges tú** para el admin, **Siguiendo** y el nombre del líder para un miembro. Debajo, el lugar de la canción en la setlist y su título, por ejemplo 04/12 Superstition. Una canción saltada esta noche aparece tachada.",
-          "Bajo el título, la tonalidad y los BPM, luego **Siguiente** y el título de la siguiente canción, o **Última canción**. Para el admin que dirige, los BPM son los de la cuenta, por ejemplo “Cuenta · 100 BPM”. Las canciones saltadas esta noche no cuentan.",
+          "Bajo el título, la tonalidad y los BPM, luego **Siguiente** y el título de la siguiente canción, o **Última canción**. Para el admin que dirige, los BPM son los de la cuenta, por ejemplo “Cuenta · 100 BPM”. Las canciones saltadas esta noche se quedan fuera, y cada canción conserva su número.",
           "Una barra fina con un tramo por cada sección de la canción. Mientras la banda toca, la sección que suena está encendida.",
           "Toca la franja para abrir la setlist. Mientras la lees sigues al líder.",
           "A la derecha hay dos botones redondos: **Opciones** y X (**Salir de Live**). En una pantalla muy estrecha solo está **Opciones**, con la salida dentro.",
@@ -44,7 +44,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**A continuación**, hacia el final de la canción (ver [[live-v2-up-next]]).",
           "Tus notas sobre la canción, cuando están activadas (ver [[my-notes-and-files]]).",
-          "Cuando la última canción de la setlist ha terminado, **Fin de la setlist** con el número de canciones tocadas y **Salir de Live**.",
+          "Cuando la última canción de la setlist ha terminado, **Fin de la setlist** y **Salir de Live**.",
         ],
       },
       {
@@ -200,7 +200,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Al abrir Live sigues al líder. ¿Aún no hay nadie? En el centro pone **Esperando al líder** y mueves tu pantalla tú. Cuando entra, la canción de tu pantalla cambia cuando se mueve el líder, y mientras la banda toca el resaltado sigue la música. Un interruptor vale para las dos cosas: el botón del centro, **Siguiendo**.",
+        text: "Al abrir Live sigues al líder. ¿Aún no hay nadie? En el centro pone **Esperando al líder** y mueves tu pantalla tú. Cuando entra, la canción de tu pantalla cambia cuando se mueve el líder, y mientras la banda toca el resaltado sigue la música. Un interruptor vale para las dos cosas: el botón del centro, **Siguiendo**. Si tu dispositivo se queda sin señal pone **Sin señal**, y vuelve a seguir solo cuando la señal vuelve.",
       },
       {
         type: "steps",

@@ -21,7 +21,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "La striscia in alto",
         items: [
           "In alto, in piccolo, chi guida: **Guidi tu** per l’admin, **Stai seguendo** e il nome del leader per un membro. Sotto, il posto del brano in scaletta e il titolo, per esempio 04/12 Superstition. Un brano saltato stasera è barrato.",
-          "Sotto il titolo, la tonalità e i BPM, poi **Avanti** e il titolo del brano dopo, o **Ultimo brano**. Per l’admin che guida, i BPM sono quelli del conteggio, per esempio “Conteggio · 100 BPM”. I brani saltati stasera non contano.",
+          "Sotto il titolo, la tonalità e i BPM, poi **Avanti** e il titolo del brano dopo, o **Ultimo brano**. Per l’admin che guida, i BPM sono quelli del conteggio, per esempio “Conteggio · 100 BPM”. I brani saltati stasera vengono scavalcati, e ogni brano tiene il suo numero.",
           "Una barra sottile con un pezzo per ogni sezione del brano. Mentre la band suona, la sezione in corso è accesa.",
           "Tocca la striscia per aprire la scaletta. Mentre la leggi continui a seguire il leader.",
           "A destra ci sono due pulsanti rotondi: **Opzioni** e X (**Esci da Live**). Su uno schermo molto stretto c’è solo **Opzioni**, con l’uscita al suo interno.",
@@ -44,7 +44,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Dopo**, verso la fine del brano (vedi [[live-v2-up-next]]).",
           "Le tue note sul brano, quando sono attive (vedi [[my-notes-and-files]]).",
-          "Quando l’ultimo brano della scaletta è finito, **Fine della scaletta** con il numero di brani suonati e **Esci da Live**.",
+          "Quando l’ultimo brano della scaletta è finito, **Fine della scaletta** e **Esci da Live**.",
         ],
       },
       {
@@ -200,7 +200,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Quando apri Live segui il leader. Non c’è ancora nessuno? Al centro leggi **In attesa del leader** e muovi il tuo schermo da solo. Quando il leader è dentro, il brano sul tuo schermo cambia con il suo, e mentre la band suona l’evidenziazione segue la musica. Un interruttore vale per tutti e due: il pulsante al centro, **Stai seguendo**.",
+        text: "Quando apri Live segui il leader. Non c’è ancora nessuno? Al centro leggi **In attesa del leader** e muovi il tuo schermo da solo. Quando il leader è dentro, il brano sul tuo schermo cambia con il suo, e mentre la band suona l’evidenziazione segue la musica. Un interruttore vale per tutti e due: il pulsante al centro, **Stai seguendo**. Se il tuo dispositivo resta senza rete dice **Senza segnale**, e riprende a seguire da solo quando il segnale torna.",
       },
       {
         type: "steps",

@@ -12,7 +12,7 @@ import {
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { RemindWaiting } from '@/app/components/event/RemindWaiting';
 import { useRemind } from '@/app/hooks/useRemind';
-import { IconButton, PillButton, PillField, StepPad, Tag } from '@/app/components/bw';
+import { IconButton, PillButton, PillField, STEP_PADS, StepPad, Tag } from '@/app/components/bw';
 import { SheetTitle } from '@/app/components/bw/SheetTitle';
 import { cn } from '@/app/components/ui/utils';
 import { RailSheet } from '@/lib/railActions';
@@ -608,7 +608,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
               <div className="flex items-center gap-2 flex-wrap">
                 {/* What happened here, to read: no lime (that is for the button). "Active" is already above the name. */}
                 {(votingClosed || hasUserVotedAny || declinedAll) && (
-                  <Tag variant="outline" className="border-foreground/40">{votingClosed ? t('Voting closed') : hasUserVotedAny ? t('Voted') : t('None of these dates')}</Tag>
+                  <Tag variant="outline" className="border-foreground/40">{votingClosed ? t('Voting closed') : hasUserVotedAny ? t('You answered') : t('None of these dates')}</Tag>
                 )}
                 <span className="bw-body-sm text-muted-foreground">
                   {voteByLabel ? `${t('Vote by {date}', { date: voteByLabel })} · ` : ''}
@@ -628,7 +628,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
 
               {/* Candidate pads */}
               {poll.options && poll.options.length > 0 ? (
-                <div className="grid grid-cols-3 gap-2">
+                <div className={STEP_PADS}>
                   {poll.options.map((option) => {
                     const d = new Date(option.proposed_date + 'T12:00:00');
                     const count = option.vote_count || 0;

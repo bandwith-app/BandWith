@@ -258,6 +258,10 @@ if (!(await q(`SELECT to_regprocedure('public.bw_answer_night(uuid, date, text, 
   await as(MIA, `INSERT INTO notifications (user_id, band_id, type, title, body, data, read) VALUES ($1, $2, 'member_dropped_out', 'Mia can''t make Tuesdays', 'x', $3, false)`,
     [SAM, BAND, JSON.stringify({ event_id: e, event_title: 'Tuesdays', member_name: 'Mia', response: 'declined', all_dates: true })]);
   ok((await told())[0]?.body.endsWith('Si ripete: vale per tutte le sue date.'), `said in Italian too (${(await told())[0]?.body})`);
+  await clear();
+  await as(MIA, `INSERT INTO notifications (user_id, band_id, type, title, body, data, read) VALUES ($1, $2, 'member_dropped_out', 'Mia can''t make Tuesdays', 'x', $3, false)`,
+    [SAM, BAND, JSON.stringify({ event_id: e, event_title: 'Tuesdays', member_name: 'Mia', response: 'declined', all_dates: true, note: 'New job' })]);
+  ok((await told())[0]?.body.endsWith('Si ripete: vale per tutte le sue date.\n“New job”'), `and before her note (${(await told())[0]?.body})`);
 }
 
 // ── it stays, it goes ───────────────────────────────────────────────────────

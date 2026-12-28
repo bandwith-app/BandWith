@@ -345,11 +345,12 @@ export const NextUpEmpty: React.FC<{ isAdmin: boolean; onNewGig?: () => void; on
       </div>
     );
   }
+  // A member sees only the dates they are on (eventVisibility.ts): the band may well have others (2-A3).
   if (!isAdmin) {
     return (
       <div className="rounded-[24px] border-[1.5px] border-dashed border-border p-5 flex flex-col gap-1" data-testid="next-up-empty">
-        <span className={ROW_TITLE}>{t('No new dates yet')}</span>
-        <span className="bw-body-sm text-muted-foreground">{t('The band hasn’t added new dates yet. You’ll get a notification when they do.')}</span>
+        <span className={ROW_TITLE}>{t('No dates with you yet')}</span>
+        <span className="bw-body-sm text-muted-foreground">{t('An admin adds you to each lineup. You’ll get a notification when they do.')}</span>
       </div>
     );
   }

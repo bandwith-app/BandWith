@@ -92,6 +92,48 @@ describe('205: an invite for another email', () => {
   });
 });
 
+// Second walk, 2-A1: Accept tapped signed out, then Google (the page loads again) with an account that has a band.
+describe('accepted before signing in', () => {
+  const kept = (over: object) => localStorage.setItem('bw_invite', JSON.stringify({ token: 'tok-1', at: Date.now(), ...over }));
+  const mine = () => svc.preview.mockResolvedValue({ email: 'Leo.Work@example.com', band: { name: 'Velvet Static' } });
+  const show = () => {
+    const on = { onDone: vi.fn(), onJoined: vi.fn() };
+    const refresh = vi.fn();
+    window.addEventListener('bw:refresh-invites', refresh, { once: true });
+    render(<InviteLinkNotice token="tok-1" opened={false} onSignOut={() => {}} {...on} />);
+    return { ...on, refresh };
+  };
+  afterEach(() => localStorage.removeItem('bw_invite'));
+
+  it('joins, without asking again', async () => {
+    kept({ accepted: true });
+    mine();
+    svc.accept.mockResolvedValue('b1');
+    const on = show();
+    await waitFor(() => expect(on.onJoined).toHaveBeenCalledWith('b1'));
+    expect(svc.accept).toHaveBeenCalledWith({ token: 'tok-1' });
+    expect(on.onDone).toHaveBeenCalled();
+    expect(on.refresh).not.toHaveBeenCalled();
+  });
+
+  it('it didn’t work: the card with Join, which says why', async () => {
+    kept({ accepted: true });
+    mine();
+    svc.accept.mockRejectedValue(new InviteError('network'));
+    const on = show();
+    await waitFor(() => expect(on.refresh).toHaveBeenCalled());
+    expect(on.onJoined).not.toHaveBeenCalled();
+  });
+
+  it('only opened: the card asks', async () => {
+    kept({});
+    mine();
+    const on = show();
+    await waitFor(() => expect(on.refresh).toHaveBeenCalled());
+    expect(svc.accept).not.toHaveBeenCalled();
+  });
+});
+
 describe('a link that no longer opens, signed in', () => {
   const was = (state: string, over: object = {}) => {
     svc.preview.mockRejectedValue(new InviteError('invite_not_found'));

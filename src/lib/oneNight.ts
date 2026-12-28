@@ -84,7 +84,6 @@ export function withMine(rows: readonly NightRow[], mine: readonly NightRow[]): 
   return said.size ? [...rows.filter((r) => !said.has(`${r.user_id}|${nightKey(r.event_id, r.night)}`)), ...said.values()] : [...rows];
 }
 
-
 export function nightsOf(members: readonly (Nightly & CoverableMember & { userId: string })[], me: string | null | undefined, answerOf: (members: readonly { userId: string; status?: string | null }[], me?: string | null) => MyAnswer | undefined): Record<string, OnNight> | undefined {
   const days = new Set(members.flatMap((m) => m.cantNights ?? []));
   if (!days.size) return undefined;
@@ -93,6 +92,7 @@ export function nightsOf(members: readonly (Nightly & CoverableMember & { userId
     return [day, { goingCount: goingCount(then), bookedUserIds: bookedUserIds(then), myAnswer: answerOf(then, me) }];
   }));
 }
+
 /** The rehearsal as it is on the day it is shown on. */
 export function itemOnNight<T extends { date?: string; onNight?: Record<string, OnNight> }>(item: T, day: string | null | undefined = item.date): T {
   const then = day ? item.onNight?.[dayOf(day)] : undefined;
@@ -108,6 +108,13 @@ export function nightAsked(event: Repeating | null | undefined, day: string | nu
   if (!next || !occurrenceOn(event, null, addDaysLocal(next, 1))) return null;
   const shown = dayOf(day);
   return shown >= today && occursOn(event, shown) ? shown : next;
+}
+
+/** The first of its dates from `day` on that this person can make; undefined: none is left. */
+export function nextICan(event: Repeating, mine: Nightly | null | undefined, day: string): string | undefined {
+  let on: string | undefined = dayOf(occurrenceOn(event, null, day)?.date) || undefined;
+  while (on && cantOn(mine, on)) on = dayOf(occurrenceOn(event, null, addDaysLocal(on, 1))?.date) || undefined;
+  return on;
 }
 
 /** "Mon, Jan 5" in the person's language. */

@@ -44,6 +44,14 @@ describe('a new date for one date of a series', () => {
     expect((save() as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('the question is in the bar with Save, never below it (walk B3)', () => {
+    setup();
+    // The bar: the question and Save, each in its half (side by side on a phone on its side).
+    const bar = save().parentElement!.parentElement!;
+    const ask = within(bar).getByRole('radiogroup', { name: 'Change which dates?' });
+    expect(ask.compareDocumentPosition(save()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('Only this date: moves that date alone', () => {
     const api = setup();
     fireEvent.click(screen.getByRole('radio', { name: 'This date' }));

@@ -4,10 +4,14 @@ import { PillButton } from '@/app/components/bw';
 import type { SongDraft } from '@/lib/songDraft';
 import { useT } from '@/lib/i18n';
 import { chordLabel, keyLabel } from '@/lib/ireal';
-import { applyKeyFix, checkChartKey, checkKey, chordsMissingFromChart, soundsLike, type KeyCheck } from '@/lib/songFormat';
-import { transposeChart } from '@/lib/transpose';
+import { applyKeyFix, checkChartKey, checkKey, chordsMissingFromChart, guessKey, soundsLike, type KeyCheck } from '@/lib/songFormat';
+import { chartChords } from '@/lib/keyMove';
+import { foldSemitones, parseKey, transposeChart } from '@/lib/transpose';
 import { EditorNote } from './parts';
 import { useSuggesting } from './suggesting';
+
+/** A key's major tonic: C for Am. */
+const tonic = (k: { pc: number; minor: boolean }) => (k.minor ? (k.pc + 3) % 12 : k.pc);
 
 /** Songs whose key was offered and refused: not asked again on the other page, nor when the song is opened again, until the app restarts. */
 const refused = new Set<string>();
@@ -43,7 +47,10 @@ export const ChordsCheck: React.FC<{ draft: SongDraft; text?: string; onChange: 
   );
   if (words) {
     const vars = { found: words.found, expected: key || keyLabel(chart?.key) || words.expected };
-    return note(words, t('The chords on the words sound in {found}, the song is in {expected}.', vars), () => onChange({ lyrics: applyKeyFix(draft.lyrics, words) }));
+    // A chart off by the same goes with the words, in the one tap (walk 2-D2).
+    const bars = chart ? guessKey(chartChords(chart)) : null;
+    const together = bars && parseKey(vars.expected) && foldSemitones(tonic(parseKey(vars.expected)!) - tonic(bars)) === words.semitones;
+    return note(words, t('The chords on the words sound in {found}, the song is in {expected}.', vars), () => onChange({ lyrics: applyKeyFix(draft.lyrics, words), ...(together ? { chart: transposeChart(chart!, words.semitones) } : {}) }));
   }
   if (bars && chart) return note(bars, t('The chart is in {found}, the song is in {expected}.', { found: bars.found, expected: key || bars.expected }), () => onChange({ chart: transposeChart(chart, bars.semitones) }));
   const asked = `${draft.title}|${like}`;

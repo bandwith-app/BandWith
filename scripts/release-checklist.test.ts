@@ -796,7 +796,8 @@ END $do$;`;
     const final = (fn: string) => rows.find((r) => r.fn === fn)?.final;
     expect(final('bw_deputy_feed')).toBe('182');
     // 291 (audit of #743) re-creates 182's view for a repeating rehearsal.
-    expect(final('bw_deputy_request_view')).toBe('291');
+    // 350 (walk, second round) puts "the time changed" in 291's lines, which stay.
+    expect(final('bw_deputy_request_view')).toBe('350');
     // 248's is the final one (178's hold rule plus the busy days, owner L2);
     // 195 redefines it from 095 only when the live body doesn't read
     // skip_dates yet, so after 178 it is skipped (Codex triage, 11-23: the

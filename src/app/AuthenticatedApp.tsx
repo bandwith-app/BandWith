@@ -163,6 +163,8 @@ import { ResidencyScreen as ResidencyPage } from "@/app/components/residency/Res
 import { showAppToast } from "@/lib/appToast";
 import { requestInviteSheet } from "@/app/components/notifications/InviteNoticeActions";
 import { leftBandOf } from "@/lib/leftBandNotice";
+import { withLeftMembers } from "@/lib/lineupLeft";
+import { onChatsGone, isGone } from "@/lib/chatsGone";
 import { useLoad } from "@/lib/loadState";
 import { getFormerBandMoney, type FormerBand } from "@/lib/services/formerMoney";
 import { CREATE_BAND_EVENT } from "@/lib/createBandAsk";
@@ -307,7 +309,8 @@ import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { giveAnswer, givenAnswers as givenNow, givenId, sendAnswerNow, undoAnswer, useGivenAnswers, type RowAnswer } from "@/lib/rowAnswer";
-import { useLaunchAsk, useOffHome } from "@/lib/homeAsks";
+import { isOnHome, useHomeAsks, useLaunchAsk, useOffHome } from "@/lib/homeAsks";
+import { subDroppedMessage } from "@/lib/offline/subAnswers";
 import { spendAutoTurn, useAutoBlock, useAutoTurn } from "@/lib/autoOpen";
 import { otherBandEvents, otherBandPolls, otherBandPossible, type OtherBands } from "@/lib/otherBands";
 import { useInboxPolls } from "@/app/hooks/useInboxPolls";
@@ -317,8 +320,8 @@ import { eventTypeOf, rowInviteOf } from "@/lib/rowInvite";
 import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
 import { WhichDatesSheet, type AskedDates, type WhichDates } from "@/app/components/answers/WhichDatesSheet";
 import { useNights } from "@/app/hooks/useNights";
-import { cantOn, nightAsked, nightGivenText, nightKey, nightsOf, ofNightKey, withNights } from "@/lib/oneNight";
-import { dropNights, nightAnswer, nightOp, refusedNightText, sendNight, type NightAnswer } from "@/lib/services/nightAnswers";
+import { cantOn, nextICan, nightAsked, nightGivenText, nightKey, nightsOf, ofNightKey, withNights } from "@/lib/oneNight";
+import { dropNights, nightAnswer, nightOp, othersOpenText, refusedNightText, sendNight, type NightAnswer } from "@/lib/services/nightAnswers";
 import { AwayHost, type AwayAsk } from "@/app/components/calendar/Away";
 import { saidYesOn, type SaidYes } from "@/lib/dropOut";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
@@ -482,7 +485,7 @@ const eventToEventItem = (event: Event): EventItem => {
   };
 };
 
-export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
+export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?: LeftBand | null; joined?: string | null; onJoinedSaid?: () => void }) {
   const { isAuthenticated, user, profile } = useAuth();
   // Chat list labels below are built with t(); rebuild them when the language changes.
   const locale = useLocale();
@@ -894,6 +897,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       window.removeEventListener(APP_TOAST_DISMISS_EVENT, onDismiss);
     };
   }, []);
+  // An invite accepted before signing in: its band is open (2-A1).
+  useEffect(() => {
+    if (!joined) return;
+    setSaveToast({ message: t('You joined {band}', { band: joined }), type: 'success' });
+    onJoinedSaid?.();
+  }, [joined]);
   useSignOutFailedNotice(); // after the listener above: a sign-out whose wipe threw left this account signed in
 
   // Android test builds come from GitHub releases: offer a newer one
@@ -997,6 +1006,13 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       });
       setMembersRefreshKey((k) => k + 1);
       refetchEvents();
+      return;
+    }
+    // A sub's own answer: the spot went, the date moved or the request closed (walk 2-L1).
+    const subSaid = subDroppedMessage(dropped);
+    if (subSaid) {
+      setSaveToast({ message: subSaid, type: 'error', duration: 10000 });
+      window.dispatchEvent(new Event('bw:refresh-deputy-gigs'));
       return;
     }
     // Votes on rehearsal dates: the admin closed the vote, or deleted it, before they could be sent.
@@ -1324,6 +1340,9 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       });
     }
   }, [realNotifications, user?.id, rsvpNotification, pollNotification, urgentNotification, launchAsk]);
+  // Home itself in front (walk 2-L3): what opens by itself for it never lands on the page somebody went to.
+  const onHomeNow = (activeTab === 'Home' || activeTab === 'More') && !nav.top.hub && (!nav.top.detail || (twoPane && nav.top.detail.id !== 'chat')) && !isCreateEventOpen;
+  const popUpsForHome = useRef(new Set<string>());
   useLaunchAsk(
     launchAsk,
     (n) => {
@@ -1335,8 +1354,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     (n) => {
       setLaunchAsk(null);
       if (openedThisVisit.current.has(n.id)) hasPromptedInitialNotifs.current = false;
-      else setUrgentNotification(n);
+      else {
+        popUpsForHome.current.add(n.id);
+        setUrgentNotification(n);
+      }
     },
+    { onScreen: onHomeNow, homeOnly: true },
   );
 
 
@@ -1344,7 +1367,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const urgentTurn = useAutoTurn(
     'urgent',
     'question',
-    urgentNotification && !rsvpNotification && !pollNotification ? true : launchAsk ? 'reading' : false,
+    urgentNotification && !rsvpNotification && !pollNotification && (onHomeNow || !popUpsForHome.current.has(urgentNotification.id)) ? true : launchAsk && onHomeNow ? 'reading' : false,
   );
   const urgentUp = urgentTurn && !!urgentNotification;
 
@@ -1364,9 +1387,17 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     },
     (n) => {
       setLiveAsk(null);
-      if (!openedThisVisit.current.has(n.id)) setUrgentNotification(n);
+      if (openedThisVisit.current.has(n.id)) return;
+      if (onHomeNow) popUpsForHome.current.add(n.id);
+      setUrgentNotification(n);
     },
+    { onScreen: onHomeNow },
   );
+  // Waiting for Home, and Home turns out to list it after all: its row asks.
+  const rowsOnHome = useHomeAsks();
+  useEffect(() => {
+    if (urgentNotification && !urgentUp && popUpsForHome.current.has(urgentNotification.id) && isOnHome(urgentNotification, rowsOnHome)) setUrgentNotification(null);
+  }, [urgentNotification, urgentUp, rowsOnHome]);
 
   const handleOpenUrgentNotification = useCallback(async (notif: import('@/lib/services/notifications').Notification) => {
     // Answered now: the spot another notification asked for must not light behind the sheet.
@@ -1423,6 +1454,13 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     });
     return () => { void sub.then((h) => h.remove()); };
   }, [isNative, refetchChats, refetchNotifications]);
+  // A chat open on a band that went (left on another device, removed): it closes (second walk H2).
+  const realChatsRef = useRef(realChats);
+  realChatsRef.current = realChats;
+  const closeGoneChatRef = useRef<(chatIds: string[]) => void>(() => {});
+  useEffect(() => onChatsGone((g) => {
+    if (g.bandIds?.length) closeGoneChatRef.current(realChatsRef.current.filter((c) => isGone(c, g)).map((c) => c.id));
+  }), []);
   const onlineUserIds = useOnlinePresence(user?.id);
   // A band joined mid-session gets its presence channel now.
   const presenceBandsKey = [...allMyBandIds].sort().join(',');
@@ -2643,6 +2681,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         // The page is drawn over a tab: a gig, a chat or a hub on screen would cover it.
         nav.openTab(topOf(nav.now()).tab, { again: !!reopen, carries: 'bandFiles' });
         openBandFiles(d.bandId ? String(d.bandId) : null);
+      } else if (d.screen === "plan") {
+        // The plan's page of that band, or of the one on screen for whoever left it: what they pay is listed there.
+        closeLayersFor("view");
+        openSettingsRef.current("plan");
       } else if (d.screen === "home") {
         openHome();
         // A date on hold (178): that hold's sheet, over Home (on the Duo
@@ -2963,7 +3005,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const tourReady = !!realBand?.id || isSolo;
   // Asked for in Settings: opened by the person. By itself it waits its turn (lib/autoOpen).
   const [tourAsked, setTourAsked] = useState(false);
-  const tourTurn = useAutoTurn('tour', 'tour', showAdminTour && !tourAsked);
+  const tourTurn = useAutoTurn('tour', 'tour', showAdminTour && !tourAsked && activeTab === 'Home');
   const tourUp = showAdminTour && (tourAsked || tourTurn);
   // From Home only: not over the place somebody went to first, or a notification opened.
   const tourFromHome = tourReady && activeTab === 'Home';
@@ -3004,13 +3046,13 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // other layer or the tour on screen. A new account gets the tour instead.
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   // Never in the session that showed the tour, or put it off (L2): one thing that isn't a question.
-  const whatsNewTurn = useAutoTurn('whatsnew', 'whatsnew', whatsNewOpen && !showAdminTour);
+  const whatsNewTurn = useAutoTurn('whatsnew', 'whatsnew', whatsNewOpen && !showAdminTour && onHomeNow);
   const whatsNewUp = whatsNewOpen && !showAdminTour && whatsNewTurn;
   // The money card waits for the urgent pop-up, the RSVP and poll sheets, the
   // tour, What's new, any other layer and typing: one layer at a time.
-  const moneyTurn = useAutoTurn('money', 'question', financePending.length > 0);
+  const moneyTurn = useAutoTurn('money', 'question', onHomeNow && financePending.length > 0);
   const showFinanceAttention =
-    moneyTurn && financePending.length > 0 && !urgentUp && !rsvpNotification && !pollNotification && !tourUp && !whatsNewUp && !layerOpen && !typing;
+    moneyTurn && onHomeNow && financePending.length > 0 && !urgentUp && !rsvpNotification && !pollNotification && !tourUp && !whatsNewUp && !layerOpen && !typing;
   // Cards of flagged features (the new Live) only where the band has the flag.
   const whatsNewLiveV2 = useLiveV2(realBand?.id);
   const whatsNewScores = useBandFlag(realBand?.id, 'digital_scores');
@@ -3040,11 +3082,11 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // over them, nor over an open sheet, modal or Stage mode (one layer at a time).
   // Closed without an answer, it is not asked again in this run (useAnalyticsAsk).
   const askBlocked = analyticsAskBlocked({ tour: tourUp, urgent: urgentUp || showFinanceAttention, rsvp: !!rsvpNotification, poll: !!pollNotification, layer: layerOpen });
-  const analyticsTurn = useAutoTurn('analytics', 'permission', analyticsAsk.due);
+  const analyticsTurn = useAutoTurn('analytics', 'permission', analyticsAsk.due && onHomeNow);
   const askAnalyticsOpen = useAnalyticsAskOpen(analyticsAsk, askBlocked || !analyticsTurn);
   // E-12: the app lock question comes after the analytics one, never with it.
   const appLockAsk = useAppLockAsk();
-  const appLockTurn = useAutoTurn('app-lock', 'permission', appLockAsk.due);
+  const appLockTurn = useAutoTurn('app-lock', 'permission', appLockAsk.due && onHomeNow);
   const askAppLockOpen = useAppLockAskOpen(appLockAsk, askBlocked || !appLockTurn);
 
   // The invite and join cards: not over a page. Beside Home's next gig they still show (297), never beside a chat.
@@ -3664,6 +3706,11 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a band switch
   }, [shownBandId]);
   const onProfileDirtyChange = useProfileBeside({ twoPane, identityOpen: isIdentityOpen, shown: showEditProfile, covered: !!nav.top.over, setShown: setShowEditProfile });
+
+  closeGoneChatRef.current = (chatIds) => {
+    if (!selectedChat?.uuid || !chatIds.includes(selectedChat.uuid)) return;
+    closeEveryCopy(nav, 'chat', (c) => (c as ChatItem).uuid === selectedChat.uuid);
+  };
 
   // The Inbox list and the notification it opened (NotificationDetailModal's close).
   const closeInbox = () => {
@@ -5710,8 +5757,13 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       refetchEvents();
       throw new Error('not saved');
     }
-    // It answered the invitation too: in for the others.
-    settleInviteNotifications(said.eventId);
+    // It answered the invitation too: in for the others. Not when the series changed since: those are still asked.
+    if (res.othersOpen) {
+      const ev = inviteEventsRef.current.find((e) => e.eventId === said.eventId);
+      const next = ev && nextICan(ev, { cantNights: [said.night] }, todayLocal());
+      setSaveToast({ message: othersOpenText(), type: 'info', action: { label: t('Open', { context: 'verb' }), onClick: () => void navigateToEvent(said.eventId, next) } });
+      refetchEvents();
+    } else settleInviteNotifications(said.eventId);
     setMembersRefreshKey((k) => k + 1);
   };
   /** Why, to the admins: the answer goes first. */
@@ -7095,8 +7147,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     const read = isAdmin || isSolo ? 'read' : lineupsOf();
     return read === 'read' ? undefined : read;
   })();
-  // A sub on a lineup is not in the band's list: their names, for the day.
-  const outsideNames = useOutsideNames(dayShown, eventMembersMap, realBand?.members);
+  // A sub on a lineup is not in the band's list, nor is somebody who left: their names, for Home and the day.
+  const rosterMembers = useMemo(() => (realBands?.length ? realBands.flatMap((b) => b.members ?? []) : realBand?.members), [realBands, realBand?.members]);
+  const outsideNames = useOutsideNames(!isSolo, eventMembersMap, rosterMembers);
+  const homeLineups = useMemo(() => withLeftMembers(eventMembersMap, masterEventsList, realBands, outsideNames), [eventMembersMap, masterEventsList, realBands, outsideNames]);
   const dayNameOf = useCallback((m: { userId?: string; name: string }) => (m.userId && outsideNames.get(m.userId)) || (m.name === 'Member' ? t('Member') : m.name), [outsideNames, t]);
   const dayChanges = useMemo(() => {
     const byId = new Map((masterEventsList || []).map((e) => [e.id, e]));
@@ -7416,7 +7470,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         {!isMenuOpen && (activeTab === "Home" || activeTab === "More") && aboveHome}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} pageOpen={hubOpen || isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId, turn) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId, turn, true); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} pollsWaiting={pollsWaiting} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} pageOpen={hubOpen || isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId, turn) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId, turn, true); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -7446,7 +7500,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             userFeeMap={userFeeMap}
             onOpenAllAssets={isSolo ? undefined : openIdentity}
             assetCounts={isSolo || !realBand?.id || entityCounts.bandId !== realBand.id ? undefined : entityCounts}
-            eventMembersMap={eventMembersMap}
+            eventMembersMap={homeLineups}
             onAnswerEvent={answerOnRow}
             onAnswerHold={answerHoldOnRow}
             onAnswerNote={noteOnRow}
@@ -7575,7 +7629,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         />
 
         <AnimatePresence>
-          {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} flow={financeData.flow} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
+          {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} flow={financeData.flow} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} onOpenGig={(eventId) => void navigateToEvent(eventId)} />}
           {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} newsKey={quoteNews} onQuotesChanged={readQuotesAgain} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus?.id ?? null} focusAskedAt={quoteFocus?.at} focusTurn={quoteFocus?.turn} focusFromHome={quoteFocus?.home} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
         </AnimatePresence>
       </div>
@@ -7612,7 +7666,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           userId={user.id}
           name={personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member")}
           today={todayLocal()}
-          formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
+          formatMoney={(n, cents) => moneyWithCents(n, getActiveSymbol(), intlLocale(), cents)}
           focusEventId={myMoney?.eventId ?? null}
           focusDate={myMoney?.date ?? null}
           // 187: every band of the member, for "All bands" (one: no chooser).
@@ -7676,7 +7730,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
 
       <React.Suspense fallback={null}>
         <AnimatePresence>
-          {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} />}
+          {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} covered={!!selectedEvent} />}
           {showSetlistManager && <RepertoirePlaces key="setlist-manager" askedMine={askedMine}><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} onNewRehearsal={handleNewRehearsalWith} soonSetlists={prefetchSetlistIds(events, () => true, localToday())} /></RepertoirePlaces>}
           {showSettings && (
             <SettingsView
@@ -7861,6 +7915,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             // detail only where it covers the list (one pane). On wide screens
             // Home's next gig sits beside it, so the invite still shows (297).
             hidden={cardsHidden}
+            away={!onHomeNow}
             onToast={(message, type) => setSaveToast({ message, type })}
             onJoined={(bandId) => {
               refreshBands()
@@ -7876,6 +7931,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             // detail only where it covers the list (one pane). On wide screens
             // Home's next gig sits beside it, so the invite still shows (297).
             hidden={cardsHidden}
+            away={!onHomeNow}
             onToast={(message, type) => setSaveToast({ message, type })}
             onDecided={(approved) => { if (approved) void refreshBands().catch(() => {}); }}
             isAdminOfBand={isAdminOfNoticeBand}

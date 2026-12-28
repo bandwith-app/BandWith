@@ -6,15 +6,16 @@ import { cleanup, render, screen, act, waitFor } from '@testing-library/react';
 
 const h = vi.hoisted(() => ({
   user: null as { id: string; email: string } | null, bands: [] as { id: string; name: string }[], flow: {} as Record<string, unknown>, notice: null as Record<string, any> | null,
+  joining: {} as Record<string, unknown>, read: 0, reset: 0, app: {} as Record<string, unknown>,
   picked: [] as string[], done: null as null | (() => void),
 }));
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({ isAuthenticated: !!h.user, loading: false, userMode: null, profile: h.user ? { id: h.user.id } : null, isPasswordRecovery: false, user: h.user, signOut: async () => ({ error: null }), refreshProfile: async () => {} }),
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ bands: h.bands, selectedBand: null, selectBand: async (id: string) => void h.picked.push(id), loading: false, refreshBands: async () => {}, error: null }) }));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ bands: h.bands, selectedBand: h.bands.find((b) => b.id === h.picked[h.picked.length - 1]) ?? null, selectBand: async (id: string) => void h.picked.push(id), loading: false, refreshBands: async () => void h.read++, error: null }) }));
 vi.mock('@/lib/OnboardingContext', () => {
   const nothing = () => {};
-  return { useOnboarding: () => ({ startOnboarding: nothing, goToStep: nothing, resetOnboarding: nothing, resumeOnboarding: nothing, path: null, joinedEarly: false }) };
+  return { useOnboarding: () => ({ startOnboarding: nothing, goToStep: nothing, resetOnboarding: () => { h.reset++; if (h.joining.joinedBandId) h.joining = {}; }, resumeOnboarding: nothing, path: null, joinedEarly: false, joinedBandId: null, joiningEarly: false, ...h.joining }) };
 });
 vi.mock('@/lib/deputyClaim', () => ({
   claimPendingDeputyToken: async () => {}, deputyTokenFromUrl: () => null, pendingDeputyToken: () => null, savePendingDeputyToken: () => {},
@@ -27,7 +28,7 @@ vi.mock('@/lib/appLock', () => ({ appLockSupported: () => false, adoptLegacyAppL
 vi.mock('@/lib/i18n/serverLocale', () => ({ useServerLocaleSync: () => {} }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: async () => ({ data: null, error: null }), auth: {} } }));
 vi.mock('../auth/callback', () => ({ default: () => null }));
-vi.mock('../AuthenticatedApp', () => ({ default: () => <div data-testid="app" /> }));
+vi.mock('../AuthenticatedApp', () => ({ default: (p: Record<string, unknown>) => { h.app = p; return <div data-testid="app" />; } }));
 vi.mock('../components/setlists/SiteSetlistSheet', () => ({ SiteSetlistSheet: () => null }));
 vi.mock('../components/onboarding/QuickSignInOffer', () => ({ default: () => null }));
 vi.mock('../components/notifications/InviteLinkNotice', () => ({ default: (p: Record<string, unknown>) => { h.notice = p; return <div data-testid="notice" />; } }));
@@ -36,18 +37,19 @@ vi.mock('../components/onboarding/OnboardingFlow', () => ({ default: (p: Record<
 import App from '../App';
 
 const TOKEN = '3f2b6c1e-8a4d-4c2e-9b7a-0d1e2f3a4b5c';
+let again: (ui: React.ReactElement) => void = () => {};
 const load = async (path: string) => {
   cleanup();
   window.history.replaceState(null, '', path);
   h.flow = {};
   h.notice = null;
-  render(<App />);
+  again = render(<App />).rerender;
   await act(async () => void (await new Promise((r) => setTimeout(r, 40))));
 };
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  Object.assign(h, { user: null, bands: [], picked: [] });
+  Object.assign(h, { user: null, bands: [], picked: [], joining: {}, read: 0, reset: 0, app: {} });
 });
 afterEach(() => {
   cleanup();
@@ -98,5 +100,35 @@ describe('an invite opened from its link', () => {
     act(() => h.done!());
     await load('/');
     expect(h.flow.inviteToken).toBeUndefined();
+  });
+
+  // Second walk, 2-A1: accepted signed out, then signed in to an account with a band of its own. It joined, and nothing said so.
+  it('accepted before signing in, by an account that has a band: the new one is read, in front, and said once', async () => {
+    h.user = { id: 'A', email: 'sam@example.test' };
+    h.bands = [{ id: 'b1', name: 'Harbor Lights' }, { id: 'b2', name: 'Velvet Static' }];
+    // Its bands are known, the set-up is not for this account: the answer arrives after that.
+    h.joining = { path: 'joiner', joiningEarly: true };
+    await load('/');
+    h.joining = { path: 'joiner', joinedEarly: true, joinedBandId: 'b2' };
+    act(() => again(<App />));
+    await waitFor(() => expect(h.picked).toEqual(['b2']));
+    expect(h.read).toBe(1);
+    act(() => again(<App />));
+    await waitFor(() => expect(h.app.joined).toBe('Velvet Static'));
+    expect(h.reset).toBeGreaterThan(0);
+  });
+
+  it('while it is being accepted the app doesn’t ask about the same invite; back from Google it joins from the notice', async () => {
+    h.user = { id: 'A', email: 'sam@example.test' };
+    h.bands = [{ id: 'b1', name: 'Harbor Lights' }, { id: 'b2', name: 'Velvet Static' }];
+    h.joining = { path: 'joiner', joiningEarly: true };
+    await load(`/?invite=${TOKEN}`);
+    expect(screen.queryByTestId('notice')).toBeNull();
+    h.joining = {};
+    await load('/');
+    await screen.findByTestId('notice');
+    await act(async () => h.notice!.onJoined('b2'));
+    expect(h.picked).toEqual(['b2']);
+    await waitFor(() => expect(h.app.joined).toBe('Velvet Static'));
   });
 });

@@ -1129,6 +1129,8 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await expect(liveTransport(page).locator('[data-v2-track]')).toContainText(app.t('Track + band'), { timeout: 15_000 });
 
     // Pause on the Regia: the member's phone says so.
+    // (For half a second after the buttons change no tap counts, as below: a quick machine taps inside it.)
+    await app.page.waitForTimeout(700);
     await regiaMain(app).click();
     await expect(liveTransport(page).locator('[data-v2-track]')).toContainText(app.t('Paused'), { timeout: 15_000 });
 

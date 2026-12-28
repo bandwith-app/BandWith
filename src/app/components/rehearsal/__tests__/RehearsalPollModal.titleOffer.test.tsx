@@ -21,9 +21,9 @@ describe('Ask the band on one page: the offered title', () => {
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" />);
     await act(async () => {});
     fireEvent.click(screen.getByRole('button', { name: /^Name and notes/ }));
-    const title = screen.getByPlaceholderText('Upcoming Rehearsal Availability') as HTMLInputElement;
+    const title = screen.getByPlaceholderText('Rehearsal') as HTMLInputElement;
     expect(title.value).toBe('');
-    fireEvent.click(screen.getByRole('button', { name: 'Use Upcoming Rehearsal Availability' }));
-    expect(title.value).toBe('Upcoming Rehearsal Availability');
+    fireEvent.click(screen.getByRole('button', { name: 'Use Rehearsal' }));
+    expect(title.value).toBe('Rehearsal');
   });
 });

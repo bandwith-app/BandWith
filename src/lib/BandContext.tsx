@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo, useRef } from 'react';
 import { DATE_HOLDS_CHANGED } from './dateHolds';
+import { chatsGone } from './chatsGone';
 import { useAuth } from './AuthContext';
 import { getBands, getBand, BandWithMembers } from './services/bands';
 import { getOfflineItem, setOfflineItem, getCacheKey, syncCachedRoles } from './offline/storage';
@@ -105,6 +106,9 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
    * must not bring back a band the user is no longer in.
    */
   const serverAnsweredForRef = useRef<string | null>(null);
+  /** The lists asked for, in order, and the newest that answered: an older one, late, no longer counts (a band joined in between). */
+  const askedRef = useRef(0);
+  const answeredRef = useRef(0);
   const bandsRef = useRef(bands);
   bandsRef.current = bands;
   /**
@@ -180,9 +184,10 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       setLoading(false);
     }, BANDS_WAIT_MS);
 
+    const asked = ++askedRef.current;
     try {
       const { data, error: fetchError } = await getBands().finally(() => clearTimeout(noAnswer));
-      if (!here()) return;
+      if (!here() || asked < answeredRef.current) return;
 
       if (fetchError) {
         const errorMsg = fetchError?.message || 'Unknown error';
@@ -222,6 +227,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
 
       const fetchedBands = data || [];
       serverAnsweredForRef.current = user.id;
+      answeredRef.current = asked;
       // The cached data was read for the roles of the last band list: a role
       // changed (member made admin, admin made member) drops it, and the data
       // hooks fetch again (offline/storage.ts syncCachedRoles).
@@ -250,10 +256,15 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
         return;
       }
       // C6: a band gone from the list (left, removed): what was asked about its dates is read again, at once.
-      if (bandsRef.current.some((b) => !fetchedBands.some((f) => f.id === b.id))) {
+      const left = bandsRef.current.filter((b) => !fetchedBands.some((f) => f.id === b.id)).map((b) => b.id);
+      if (left.length) {
+        // Second walk H2: its chats and their unread number go now, on this device.
+        chatsGone({ bandIds: left });
         window.setTimeout(() => window.dispatchEvent(new Event(DATE_HOLDS_CHANGED)), 0);
       }
       setBands(fetchedBands);
+      // For whoever opens a band as soon as this is over, before it is drawn.
+      bandsRef.current = fetchedBands;
       void rolesSynced.then(() => setOfflineItem(bandsCacheKey, fetchedBands).catch(() => {}));
       hasLoadedCacheRef.current = true;
 
@@ -341,7 +352,8 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
 
   // Select a specific band
   const selectBand = useCallback(async (bandId: string) => {
-    const existingBand = bands.find(b => b.id === bandId);
+    // The list as it is now: after a refresh, the caller may still hold this function from before it.
+    const existingBand = bandsRef.current.find(b => b.id === bandId);
     if (existingBand) {
       setSelectedBand(existingBand);
       setOfflineItem(selectedBandCacheKey, existingBand.id).catch(() => {});
@@ -349,8 +361,10 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       return;
     }
 
+    // With a band on screen it stays there: `loading` is the whole app going black (App).
+    const nothingYet = bandsRef.current.length === 0;
     try {
-      setLoading(true);
+      if (nothingYet) setLoading(true);
       const { data, error: fetchError } = await getBand(bandId);
       if (userIdRef.current !== user?.id) return;
       if (fetchError) throw fetchError;
@@ -368,9 +382,9 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       console.error('Error selecting band:', err);
       setError(err);
     } finally {
-      if (userIdRef.current === user?.id) setLoading(false);
+      if (nothingYet && userIdRef.current === user?.id) setLoading(false);
     }
-  }, [bands, selectedBandCacheKey, user?.id]);
+  }, [selectedBandCacheKey, user?.id]);
 
   const bandsKnown = !isAuthenticated || !user?.id || resolvedFor === user.id;
 

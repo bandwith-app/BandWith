@@ -10,6 +10,7 @@ import { getIsNetworkOnline } from './networkState';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import { requestSync } from './syncNow';
 import type { GigInside } from './gigInside';
+import type { KeptSubAnswer, KeptSubDates } from './subAnswers';
 import { waitingGigSetlist } from './gigSetlistKept';
 import { actionKey, gigStanding, PRIVATE, sendsSettled, trackSend, type KeptActionType, type KeptDelete, type KeptExpense, type KeptGigOff, type KeptNoticeType, type KeptPollVote, type KeptStage } from './keptActionReplay';
 import { enqueueMutation, getPendingMutations, isOfflineEventId, isSongSave, isTransientSyncError, realEventId, removeQueuedMutations, waitingFees, wasSent, type OfflineMutation } from './syncQueue';
@@ -21,6 +22,8 @@ interface Payloads {
   save_stage: KeptStage;
   delete_event: KeptDelete;
   share_version: KeptVersion;
+  sub_answer: KeptSubAnswer;
+  sub_dates: KeptSubDates;
 }
 /** The notices (`tell_…`) are kept where the save is made (their own payload), never taken back here. */
 type Type = Exclude<KeptActionType, KeptNoticeType> | 'delete_event';

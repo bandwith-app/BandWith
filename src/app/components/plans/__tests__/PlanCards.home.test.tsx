@@ -10,10 +10,12 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/supabase', () => ({ isDemoMode: false, supabase: {} }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent }));
+vi.mock('@/lib/planArrival', () => ({ usePaymentOnItsWay: () => ({ payment: null }) }));
 vi.mock('@/lib/founding', () => ({ useFounderStatus: (_b: string, on: boolean) => (on ? h.founder : null) }));
 vi.mock('@/lib/billingDoor', () => ({ billingDoor: () => h.door, openBilling: h.openBilling }));
 
 import { CardRefusedCard } from '../CardRefusedCard';
+import { PlanCard } from '../PlanCard';
 import { PlanEndingCard } from '../PlanEndingCard';
 import { PlansAhead } from '../PlansAhead';
 import { PUBLIC_LIMITS as LIMITS } from '@/lib/plans';
@@ -38,7 +40,7 @@ describe('the refused card on Home', () => {
     render(<CardRefusedCard bandId="b1" />);
     expect(card()!.textContent).toContain('Update the card by February 7, 2027 to keep Pro.');
     expect(within(card()!).queryByRole('button', { name: 'Dismiss plan reminder' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Update the card' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update card' }));
     await waitFor(() => expect(h.openBilling).toHaveBeenCalledWith('paddle', 'b1'));
   });
   it('the plan is off by now: says so, and can be put away for good', () => {
@@ -67,6 +69,18 @@ describe('the refused card on Home', () => {
       expect(card()).toBeNull();
       cleanup();
     }
+  });
+});
+
+// Second walk 12-28, G7: beside its own page (tablet, Duo) the card's lime button led to what was already open.
+describe('the plan card', () => {
+  it('has its Upgrade button on a list, and none next to the plan it opens', () => {
+    h.ent = { enforced: true, plan: 'free', source: null, status: null, isAdmin: true, isPayer: false, limits: {}, usage: {} };
+    render(<PlanCard bandId="b1" bandName="Velvet Static" onOpen={() => {}} />);
+    expect(screen.getByTestId('plan-card-upgrade')).toBeTruthy();
+    cleanup();
+    render(<PlanCard bandId="b1" bandName="Velvet Static" onOpen={() => {}} selected />);
+    expect(screen.queryByTestId('plan-card-upgrade')).toBeNull();
   });
 });
 

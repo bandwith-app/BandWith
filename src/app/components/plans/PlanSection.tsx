@@ -10,10 +10,10 @@ import { BandleaderCard } from './BandleaderCard';
 import { OtherSubscriptions } from './OtherSubscriptions';
 import { PlansAhead } from './PlansAhead';
 import { founderCheckoutNote, founderLines, foundingPromise, useFounderStatus } from '@/lib/founding';
-import { checkoutHere, checkoutOpen, checkoutRefusal, offerFailed, openCheckout, sandboxNoteShown, useCheckoutOffer, useWebPrices, type CheckoutOffer, type PaidPlan, type Period } from '@/lib/checkout';
+import { checkoutHere, checkoutOpen, checkoutRefusal, offerFailed, openCheckout, otherPaymentFailed, sandboxNoteShown, useCheckoutOffer, useWebPrices, type CheckoutOffer, type PaidPlan, type Period } from '@/lib/checkout';
 import { billingDoor, boughtElsewhere, openBilling } from '@/lib/billingDoor';
 import { paymentElsewhere, paymentMade, usePaymentOnItsWay } from '@/lib/planArrival';
-import { cardRefused, isPaidSource, type PaidSource } from '@/lib/plans';
+import { cardRefused, isPaidSource, oneTooMany, type PaidSource } from '@/lib/plans';
 import { openStoreManage } from '@/lib/storeManage';
 import { buyInStore, priceNeeded, pricesWhole, restoreInStore, storeFor, storeHasNone, storeHere, useStoreHasOne, useStorePrices, type Store, type StoreResult } from '@/lib/storePurchase';
 import { restoredOn } from '@/lib/restorePlan';
@@ -90,22 +90,29 @@ export const PlanSection: React.FC = () => {
   const own: PaidSource | null = billing?.source ?? (ent?.isPayer && isPaidSource(ent.source) ? ent.source : null);
   // Its card was refused, or it is paused: that one is what to put right, never a second one.
   const refused = cardRefused(billing) || (!billing && !!own && ent?.status === 'past_due');
-  const held = !!payment || refused || billing?.state === 'paused' || billing?.state === 'refunded';
+  // Another admin pays for the band: this one is one too many, to cancel (347).
+  const tooMany = oneTooMany(billing);
+  // Given back, and it would charge again (web).
+  const refunded = billing?.state === 'refunded';
+  const held = !!payment || refused || billing?.state === 'paused' || refunded;
   // Asked again when the plan, who pays it or how it is held changes: a founding band buying
   // Pro in its free months stays on Pro (a grant becomes a paid plan), and the offer must go.
   const offerKey = `${ent?.plan ?? ''}:${ent?.source ?? ''}:${ent?.isPayer ? 1 : 0}:${billing?.state ?? ''}:${payment ? 1 : 0}`;
   const proOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'pro', buyHere, `${offerKey}:${again.pro}`);
   const leaderOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'bandleader', buyHere && !!leader?.eligible, `${offerKey}:${again.leader}`);
-  const arriving = [proOffer, leaderOffer].find((o) => o?.reason === 'payment_arriving')?.plan ?? null;
+  const waited = [proOffer, leaderOffer].find((o) => o?.reason === 'payment_arriving');
+  const arriving = waited?.plan ?? null;
+  const arrivingLate = !!waited?.paymentLate;
   const arrivingOn = arriving && band?.id ? String(band.id) : null;
   useEffect(() => {
-    if (arriving && arrivingOn) paymentElsewhere(arrivingOn, arriving);
-  }, [arriving, arrivingOn]);
+    if (arriving && arrivingOn) paymentElsewhere(arrivingOn, arriving, arrivingLate);
+  }, [arriving, arrivingOn, arrivingLate]);
   const buyPlans = held || arriving ? [] : ([proOffer, leaderOffer] as const).filter((o) => checkoutOpen(o)).map((o) => o!);
   // Closed for a payment that failed elsewhere: another admin's, or the reader's for other bands.
   // Not next to the reader's own plan that is running: the one to put right is in the list below, by its name.
   const running = billing?.state === 'active' || billing?.state === 'cancelled';
   const stopped = held || arriving || running ? null : ([proOffer?.reason, leaderOffer?.reason].find((why) => why === 'payment_failed' || why === 'payment_failed_other' || why === 'paused' || why === 'refund_running') ?? null);
+  const stoppedText = stopped === 'payment_failed_other' ? otherPaymentFailed(ent) : stopped && checkoutRefusal(stopped);
   const storeAsk = useStorePrices(store, buyPlans);
   const storePrices = storeAsk.prices;
   // With the plans on, an offer the server could not give is said, never passed off as a plan not sold yet.
@@ -335,7 +342,7 @@ export const PlanSection: React.FC = () => {
       {payment && (
         <div className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-3" data-testid="plan-arriving">
           <div role="status" className="flex flex-col gap-1">
-            <span className="bw-label-md">{payment.mine ? t('Payment received, turning your plan on') : t('A payment for this plan was just made')}</span>
+            <span className="bw-label-md">{payment.mine ? t('Payment received, turning your plan on') : t('A payment for this plan is on its way')}</span>
             <span className="bw-body-sm">
               {payment.late
                 ? t('It’s taking longer than usual. Don’t pay again: we get a notice when a plan is late. You can close the app, the plan comes on by itself.')
@@ -355,25 +362,27 @@ export const PlanSection: React.FC = () => {
         </div>
       )}
 
-      {refused && (
+      {(refused || tooMany || refunded) && (
         <div className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-3" data-testid="plan-card-refused">
-          <span className="bw-body-sm">{t('There’s nothing to buy again: the same subscription goes on as soon as the card works.')}</span>
+          <span className="bw-body-sm">
+            {tooMany ? t('The band keeps its plan when you cancel yours.') : refunded ? t('You can choose a plan again once it’s canceled.') : t('There’s nothing to buy again: the same subscription goes on as soon as the card works.')}
+          </span>
           {door && (
-            <PillButton spoken={t('Update the card')} onClick={() => void manage()}>
-              {t('Update')}
+            <PillButton onClick={() => void manage()}>
+              {tooMany ? t('Cancel yours') : refunded ? t('Cancel plan') : t('Update card')}
             </PillButton>
           )}
         </div>
       )}
 
-      {stopped && (
+      {stoppedText && (
         <p role="note" className="bg-card text-card-foreground rounded-[24px] p-4 bw-body-sm" data-testid="plan-stopped">
-          {checkoutRefusal(stopped)}
+          {stoppedText}
         </p>
       )}
 
       {/* "Choose a plan to keep the founding price" is not for who chose one: theirs is what to put right. */}
-      {founding && !held && (
+      {founding && !held && !tooMany && billing?.state !== 'cancelled' && (
         <div role="note" className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-1" data-testid="plan-founding">
           <span className="bw-label-md">{founding.title}</span>
           <span className="bw-body-sm">{founding.body}</span>
@@ -424,6 +433,11 @@ export const PlanSection: React.FC = () => {
 
       {buyPlans.length > 0 && (
         <div className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-3" data-testid="plan-checkout">
+          {buyPlans.some((o) => o.otherRunning) && (
+            <p role="note" className="bw-body-sm" data-testid="plan-other-running">
+              {t('Another admin still has a Pro for this band. Yours will be the one in use, but theirs can charge them again: ask them to cancel it.')}
+            </p>
+          )}
           {buyPlans.map((o, i) => (
             <div key={o.plan} className="flex flex-col gap-2 border-t border-border pt-4 first:border-t-0 first:pt-0" data-plan={o.plan}>
               <div className="flex flex-col gap-1">

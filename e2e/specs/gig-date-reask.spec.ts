@@ -72,7 +72,8 @@ async function editRehearsalDate(app: App, scope?: 'This date' | 'All dates') {
   await app.settle();
   await pickDay(app, sheet, 'Weekend');
   if (scope) await sheet.getByRole('radio', { name: app.t(scope), exact: true }).click();
-  const note = sheet.getByRole('note');
+  // "This date" also has its own note (e4733adb1): the one about the lineup is read by its words.
+  const note = sheet.getByRole('note').filter({ hasText: app.t(ASKED) });
   await expect(note).toHaveText(app.t(ASKED));
   await note.scrollIntoViewIfNeeded();
   await app.check(`rehearsal: the sheet says the lineup is asked again${scope ? ` (${scope})` : ''}`);

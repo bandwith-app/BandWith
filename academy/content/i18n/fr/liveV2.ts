@@ -21,7 +21,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Le bandeau en haut",
         items: [
           "Tout en haut, en petit, qui mène : **Tu mènes** pour l’admin, **Tu suis** et le nom du leader pour un membre. Dessous, la place du morceau dans la setlist et son titre, par exemple 04/12 Superstition. Un morceau sauté ce soir est barré.",
-          "Sous le titre, la tonalité et le BPM, puis **Suivant** et le titre du morceau suivant, ou **Dernier morceau**. Pour l’admin qui mène, le BPM est celui du décompte, par exemple « Décompte · 100 BPM ». Les morceaux sautés ce soir ne comptent pas.",
+          "Sous le titre, la tonalité et le BPM, puis **Suivant** et le titre du morceau suivant, ou **Dernier morceau**. Pour l’admin qui mène, le BPM est celui du décompte, par exemple « Décompte · 100 BPM ». Les morceaux sautés ce soir ne sont pas proposés, et chaque morceau garde son numéro.",
           "Une barre fine avec un segment par section du morceau. Pendant que le groupe joue, la section en cours est allumée.",
           "Touche le bandeau pour ouvrir la setlist. Tu continues à suivre le leader pendant que tu la lis.",
           "À droite, il y a deux boutons ronds : **Options** et X (**Quitter Live**). Sur un écran très étroit, il n’y a qu’**Options**, avec la sortie dedans.",
@@ -44,7 +44,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Ensuite**, vers la fin du morceau (voir [[live-v2-up-next]]).",
           "Tes notes sur le morceau, quand elles sont activées (voir [[my-notes-and-files]]).",
-          "Quand le dernier morceau de la setlist est terminé, **Fin de la setlist** avec le nombre de morceaux joués et **Quitter Live**.",
+          "Quand le dernier morceau de la setlist est terminé, **Fin de la setlist** et **Quitter Live**.",
         ],
       },
       {
@@ -200,7 +200,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Quand tu ouvres Live, tu suis le leader. Personne encore ? Au milieu, tu lis **En attente du leader** et tu fais avancer ton écran toi-même. Dès que le leader est là, le morceau à l’écran change avec lui, et pendant que le groupe joue le surlignage suit la musique. Un seul interrupteur pour les deux : le bouton du milieu, **Tu suis**.",
+        text: "Quand tu ouvres Live, tu suis le leader. Personne encore ? Au milieu, tu lis **En attente du leader** et tu fais avancer ton écran toi-même. Dès que le leader est là, le morceau à l’écran change avec lui, et pendant que le groupe joue le surlignage suit la musique. Un seul interrupteur pour les deux : le bouton du milieu, **Tu suis**. Si ton appareil perd le réseau, il dit **Pas de réseau** et se remet à suivre tout seul dès que le réseau revient.",
       },
       {
         type: "steps",

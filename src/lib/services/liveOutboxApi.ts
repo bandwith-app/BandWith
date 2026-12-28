@@ -14,7 +14,7 @@ import { flushLiveOutbox, isDefiniteRefusal, queueLiveOp, readLiveOutbox, readRe
 import { causeOf, isOfflineError } from '../offline/networkErrors';
 import { showAppToast } from '../appToast';
 import { answerDateHold, DATE_HOLDS_CHANGED } from '../dateHolds';
-import { NIGHTS_CHANGED, refusedNightText, sendNight } from './nightAnswers';
+import { NIGHTS_CHANGED, othersOpenText, refusedNightText, sendNight } from './nightAnswers';
 import { t } from '../i18n';
 import { removeQueuedMutations } from '../offline/syncQueue';
 import { isRefusal } from '../saveAction';
@@ -204,7 +204,7 @@ export const liveOutboxApi: LiveOutboxApi = {
     if (other) return { error: other };
     const res = await sendNight(op.night, userId);
     if (res.unsent || res.error) return { error: causeOf(res.unsent ?? res.error) };
-    const why = refusedNightText(res.result);
+    const why = refusedNightText(res.result) ?? (res.othersOpen ? othersOpenText() : null);
     if (why) showAppToast(why, 'info');
     setTimeout(() => window.dispatchEvent(new CustomEvent(NIGHTS_CHANGED)), 0);
     return { error: null };

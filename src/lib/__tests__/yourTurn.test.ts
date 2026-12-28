@@ -35,12 +35,30 @@ const quote = (id: string, extra: Partial<TurnQuote> = {}): TurnQuote => ({
 });
 
 describe('yourTurn', () => {
+  it('a no to the next date of a rehearsal, the others still to answer (355): asked on the next one I can make', () => {
+    const weekly = { event_type: 'rehearsal', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } };
+    const at = (cantNights: string[], rule = weekly.recurrence_rule as Record<string, unknown>) =>
+      yourTurn(base({ events: [gig('r', '2026-12-01', { ...weekly, recurrence_rule: rule })], lineups: { r: [{ name: 'Me', userId: ME, status: 'pending', cantNights }] } })).filter((i) => i.kind === 'rsvp').map((i) => (i as { event: { date: string | null } }).event.date);
+    expect(at([])).toEqual(['2026-12-01']);
+    expect(at(['2026-12-01', '2026-12-08'])).toEqual(['2026-12-15']);
+    expect(at(['2026-12-01'], { frequency: 'weekly', interval: 1, until: '2026-12-01' })).toEqual([]);
+  });
+
+  it('a gig made with no signal waits for nobody’s answer until it is sent (walk 2)', () => {
+    const lineup = [{ name: 'Me', userId: ME, status: 'confirmed' }, { name: 'Gian Ferro', userId: 'u2', status: 'pending' }];
+    const items = yourTurn(base({ events: [gig('offline_1', '2026-12-05'), gig('e2', '2026-12-06')], lineups: { offline_1: lineup, e2: lineup } }));
+    expect(items.filter((i) => i.kind === 'lineup').map((i) => i.id)).toEqual(['lineup-e2']);
+  });
+
   it('somebody can\'t make a gig, however far off: the admin\'s turn until a sub says yes (journeys, Dec 26)', () => {
     const lineups = { far: [{ name: 'Me', userId: ME, status: 'confirmed' }, { name: 'Gian Ferro', userId: 'u2', status: 'declined' }, { name: 'Marta Cole', userId: 'u3', status: 'confirmed' }] };
     const events = [gig('far', '2027-03-23')];
     const covered = new Set<string>();
     expect(yourTurn(base({ events, lineups, covered }))).toMatchObject([{ kind: 'out', event: { id: 'far', date: '2027-03-23' }, people: [{ userId: 'u2', name: 'Gian Ferro', me: false }] }]);
     expect(yourTurn(base({ events, lineups, covered: new Set([coveredKey('far', 'u2')]) }))).toEqual([]);
+    // A sub asked and still to answer is on the row, by name (walk B6).
+    const asked = new Map([[coveredKey('far', 'u2'), [{ name: 'Luca T.', maybe: false }]]]);
+    expect(yourTurn(base({ events, lineups, covered, asked }))).toMatchObject([{ kind: 'out', asked: [{ name: 'Luca T.', maybe: false }], unasked: 0 }]);
     // Not read yet whether there is a sub, or not an admin: nobody is said to be missing.
     expect(yourTurn(base({ events, lineups }))).toEqual([]);
     expect(yourTurn(base({ events, lineups, covered, isAdmin: false }))).toEqual([]);
@@ -120,7 +138,7 @@ describe('yourTurn', () => {
     expect(items.find((i) => i.kind === 'quote')).toMatchObject({ turn: { step: 'remind' }, client: 'Sarah & Ben' });
   });
 
-  it('what is about a date two days away or less is first, the nearest on top, whatever kind it is (walk B)', () => {
+  it('what is about a date two days away or less is first, the nearest on top (walk B)', () => {
     const me = (status: string) => [{ name: 'Me', userId: ME, status }, { name: 'Marcus', userId: 'u2', status: 'pending' }];
     const items = yourTurn(base({
       events: [gig('far', '2026-12-05'), gig('tomorrow', '2026-11-29', { event_type: 'rehearsal' }), gig('today', '2026-11-28'), gig('two', '2026-11-30')],
@@ -128,8 +146,18 @@ describe('yourTurn', () => {
       holds: [{ eventId: 'h1', date: '2026-12-01', myAnswer: null }],
       todos: [{ id: 't1', event_id: 'far', title: 'Rent the van', due_date: '2026-11-29', event: { title: 'Gig far', date: '2026-12-05', type: 'gig', status: 'confirmed' } }],
     }));
-    // Today's and tomorrow's line-up and to-do before an answer about next week. Three days away: as the kinds go.
-    expect(items.map((i) => i.id)).toEqual(['lineup-today', 'todo-far', 'lineup-tomorrow', 'rsvp-two', 'lineup-two', 'rsvp-far', 'hold-h1', 'lineup-far']);
+    // Today's and tomorrow's line-up before an answer about next week. Three days away, or a to-do not due today: as the kinds go.
+    expect(items.map((i) => i.id)).toEqual(['lineup-today', 'lineup-tomorrow', 'rsvp-two', 'lineup-two', 'rsvp-far', 'hold-h1', 'todo-far', 'lineup-far']);
+  });
+
+  it('a client waiting for an answer is before a to-do not due today; a late to-do before tomorrow\'s (walk 2)', () => {
+    const task = (id: string, due_date: string | null, date = '2026-12-12') => ({ id, event_id: `g-${id}`, title: id, due_date, event: { title: `Gig ${id}`, date, type: 'gig', status: 'confirmed' } });
+    const items = yourTurn(base({
+      quotes: [quote('ask', { status: 'NEGOTIATING', eventDate: '2027-02-20' })],
+      quoteSignals: { ask: { question: 'Could you add a DJ set?' } } as never,
+      todos: [task('tomorrow', '2026-11-29'), task('late', '2026-11-20'), task('today', '2026-11-28'), task('tonight', null, '2026-11-28'), task('someday', null)],
+    }));
+    expect(items.map((i) => i.id)).toEqual(['todo-g-today', 'todo-g-tonight', 'quote-ask', 'todo-g-late', 'todo-g-tomorrow', 'todo-g-someday']);
   });
 
   it('songs members suggested are one row, for admins only', () => {

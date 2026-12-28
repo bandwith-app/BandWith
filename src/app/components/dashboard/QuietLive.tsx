@@ -40,11 +40,13 @@ const useAsk = () => {
 const useOwnOn = () => useT()('Your own Do Not Disturb is on. The calls it allows still ring.');
 const isApple = () => ['iphone', 'ipad'].includes(quietDevice());
 
-export function QuietLiveRow({ regia, started, over = false, className }: {
+export function QuietLiveRow({ regia, started, over = false, overList = false, className }: {
   regia?: { on: boolean; output: AudioOutput | null } | null;
   started: boolean;
   /** The stage manager's full screen covers this one, with a row of its own. */
   over?: boolean;
+  /** Over a list with little room (the Duo like a laptop): closed by hand, the list has its room at once. */
+  overList?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -106,6 +108,7 @@ export function QuietLiveRow({ regia, started, over = false, className }: {
         type="button"
         onClick={() => {
           haptic.tap();
+          if (overList) room.current = null;
           closeQuietRow();
         }}
         aria-label={t('Close')}

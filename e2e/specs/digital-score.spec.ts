@@ -73,6 +73,7 @@ test.describe('Digital scores: the song page', () => {
     await openSongMenus(app);
     await expect(button).toHaveCount(1);
     await expect(button).toBeInViewport({ ratio: 1 });
+    await app.settle(); // the menu slides in
     // Where it was: opening the menu moves nothing.
     expect(Math.abs((await button.boundingBox())!.y - y)).toBeLessThanOrEqual(1);
     await button.click();

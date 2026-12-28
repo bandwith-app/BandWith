@@ -283,7 +283,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         kind: [t('Rehearsal poll'), item.bandName].filter(Boolean).join(' · '),
         title: item.title || t('Pick a rehearsal date'),
         meta: [
-          item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : '',
+          item.invited ? t('{answered} of {total} answered', { answered: item.voted, total: item.invited }) : '',
           item.closesAt ? t('Closes {day}', { day: weekday(item.closesAt) }) : '',
         ]
           .filter(Boolean)
@@ -299,7 +299,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         icon: <Poll />,
         kind: t('Lock in a rehearsal date'),
         title: item.title || t('Rehearsal poll'),
-        meta: item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : '',
+        meta: item.invited ? t('{answered} of {total} answered', { answered: item.voted, total: item.invited }) : '',
         tone: 'rehearsal',
         action: t('Lock in'),
         onAction: () => h.onVote(item.pollId),
@@ -362,13 +362,17 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       };
     case 'out': {
       const [one] = item.people;
+      const asked = item.asked ?? [];
+      const sub = asked[0]?.name.split(' ')[0];
+      const waiting = asked.length === 0 ? '' : asked.length > 1 ? t('{count} subs asked, no yes yet', { count: asked.length }) : asked[0].maybe ? t('{name} will confirm later', { name: sub }) : t('Asked {name}, no answer yet', { name: sub });
       return {
         icon: <Users />,
         title: item.event.title || t('Untitled Event'),
-        kind: item.people.length > 1 ? t("{count} can't make it", { count: item.people.length }) : one.me ? t("You can't make it") : t("{name} can't make it", { name: one.name.split(' ')[0] }),
-        meta: [shortDate(item.event.date), clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
+        kind: item.people.length > 1 ? t("{count} can't make it", { count: item.people.length }) : one.left ? t('{name} is no longer in the band', { name: one.name.split(' ')[0] }) : one.me ? t("You can't make it") : t("{name} can't make it", { name: one.name.split(' ')[0] }),
+        meta: [waiting, shortDate(item.event.date), clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
         tone: eventTone(item.event.type),
-        action: t('Find a sub', { context: 'button' }),
+        // Everybody's place has somebody to wait for: nothing to find, but others can still be asked there.
+        action: waiting && !item.unasked ? t('Open', { context: 'verb' }) : t('Find a sub', { context: 'button' }),
         onAction: () => openAt(item.event.id, { kind: 'lineup', id: one.userId, parts: [FIND_SUB] }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
       };
     }

@@ -233,7 +233,7 @@ const basics: AreaText = {
           title: "Lo que sigue, en Inicio",
           items: [
             "**Añade tus canciones**: importa una lista o empieza con unas pocas ([[import-a-song-list]]).",
-            "**Invita a la banda**: envía el código de la banda o un email ([[invite-members]]).",
+            "**Invita a la banda**: envía una invitación al correo de cada uno ([[invite-members]]).",
             "**Añade tu primera fecha**: un concierto o un ensayo ([[create-a-gig]]).",
           ],
         },
@@ -555,7 +555,7 @@ const basics: AreaText = {
           type: "list",
           title: "Cómo funciona Te toca",
           items: [
-            "La etiqueta dice **Te toca · {count}**. Primero va lo que una banda te pide como sustituto, porque el primero que dice que sí se queda el concierto. Luego las respuestas que otros esperan, el dinero y el resto. Después de una respuesta, **Deshacer** se queda ahí 10 segundos.",
+            "La etiqueta dice **Te toca · {count}**. Primero va lo que es para hoy, mañana o pasado mañana. Luego lo que una banda te pide como sustituto, porque el primero que dice que sí se queda el concierto, las respuestas que otros esperan, tus tareas (las de hoy van arriba), el dinero y el resto. Después de una respuesta, **Deshacer** se queda ahí 10 segundos.",
             "Un teléfono muestra las 5 primeras líneas; toca **{count} más** para ver el resto.",
             "Cuando no hay nada esperando, Inicio dice **Estás al día** y **Ahora mismo no hay nada pendiente**.",
             "**Para practicar · Ver todo**, debajo de la lista, abre la página **Para practicar** ([[stage-mode]]).",
@@ -575,7 +575,7 @@ const basics: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Los miembros nunca ven en Inicio los cachés de los demás, los totales de los presupuestos ni los ingresos de la banda. Sus tarjetas de dinero solo cuentan sus propios cachés." },
-        { type: "p", text: "¿No hay fechas a la vista? Debajo de **Siguiente**, los admins ven **No hay fechas próximas** con **Nuevo concierto** y **Nuevo presupuesto** (a los miembros se les pide que dejen libre la fecha mientras esperas al cliente); los miembros ven **Aún no hay fechas nuevas**." },
+        { type: "p", text: "¿No hay fechas a la vista? Debajo de **Siguiente**, los admins ven **No hay fechas próximas** con **Nuevo concierto** y **Nuevo presupuesto** (a los miembros se les pide que dejen libre la fecha mientras esperas al cliente); los miembros ven **Aún no hay fechas contigo**: un admin los añade a la formación de cada fecha." },
         { type: "p", text: "Una banda nueva sin nada previsto muestra a su admin **Empezar** con tres pasos: **Añade tus canciones**, **Invita a la banda** y **Añade tu primera fecha**; toca un paso para hacerlo. Los pasos desaparecen cuando la banda tiene canciones y un segundo miembro, o una primera fecha. **Invita a la banda** sigue en Inicio hasta que entra una segunda persona; **Ahora no** lo guarda, y vuelve una sola vez, una semana después." },
         {
           type: "devices",
@@ -1121,7 +1121,7 @@ const basics: AreaText = {
             "Toca **Empezar** en la pantalla de bienvenida y crea tu cuenta ([[create-an-account]]).",
             "En **¿Cómo empiezas?**, toca **Crear una banda**.",
             "Escribe el **Nombre de la banda**, toca lo que tocas y luego **Crear banda** ([[create-your-band]]).",
-            "En Inicio, toca **Invita a la banda** y envía el código de la banda o un email a cada compañero ([[invite-members]]).",
+            "En Inicio, toca **Invita a la banda** y envía una invitación al correo de cada compañero ([[invite-members]]).",
             "Toca **Añade tus canciones** para importar tu lista de canciones o empezar con unas pocas ([[import-a-song-list]]).",
             "La primera vez se abre el tour guiado: recórrelo con **Siguiente**. Antes de enviar un presupuesto, pon los cachés de los músicos y las tarifas para clientes en la página **Banda**, en **Precios y presupuestos** ([[pricing-sheet]]).",
           ],

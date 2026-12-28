@@ -257,6 +257,9 @@ test('@smoke 211: a failed "Make admin" is said on the member’s page, by the b
   await show(app, make);
   await setWriteFaults(app, { band_members: 'fail' });
   await make.click();
+  // H8: asked first.
+  const ask = app.page.getByRole('dialog', { name: app.t('Make {name} an admin?', { name: 'Jonah R.' }) }).last();
+  await button(app, 'Make admin', ask).click();
   const error = actionError(app, app.t('{name} is still a member. Not saved', { name: 'Jonah R.' }));
   await expect(error).toBeVisible();
   await expect(button(app, 'Try again', error)).toBeVisible();

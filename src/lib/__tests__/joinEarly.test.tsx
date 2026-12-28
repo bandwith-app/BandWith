@@ -55,6 +55,8 @@ describe('joining as soon as the account exists', () => {
     expect(ok).toBe(true);
     expect(acceptInvitation).toHaveBeenCalledWith({ token: 'tok-1' });
     expect(hook.result.current.joinedEarly).toBe(true);
+    // 2-A1: which band it is, for an account that has others: the app opens it.
+    expect(hook.result.current.joinedBandId).toBe('band-1');
 
     await act(async () => {
       await hook.result.current.joinEarly();

@@ -191,6 +191,8 @@ describe('Laptop pose modes render with real-shaped data and empty states', () =
         poll={{
           id: 'p', band_id: 'b', created_by: 'u1', creator_role: 'admin', title: 'Rehearsal', status: 'polling',
           created_at: '', updated_at: '', total_members_count: 3,
+          // Cy: none of these dates. It is an answer too, as in the Calendar (walk B9).
+          unavailable: [{ user_id: 'u3' }],
           options: [
             { id: 'o1', poll_id: 'p', proposed_date: '2026-11-18', start_time: '19:00', created_at: '', vote_count: 2, has_voted: true,
               votes: [{ id: 'v1', poll_id: 'p', option_id: 'o1', user_id: 'u1', created_at: '' }, { id: 'v2', poll_id: 'p', option_id: 'o1', user_id: 'u2', created_at: '' }] },
@@ -205,7 +207,7 @@ describe('Laptop pose modes render with real-shaped data and empty states', () =
         onClose={onClose}
       />,
     );
-    expect(screen.getByText('2 of 3 voted')).toBeInTheDocument();
+    expect(screen.getByText('3 of 3 answered')).toBeInTheDocument();
     screen.getByText(/^Lock /).closest('button')!.click();
     expect(onLock).toHaveBeenCalledWith('o1');
     // The sheet's own X is under the split, so admins close from the Deck.

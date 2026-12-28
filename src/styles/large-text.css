@@ -754,6 +754,10 @@
     min-height: 48px;
     padding-block: 3px;
   }
+  /* "3/5" keeps its drawn size: larger, one day's count ran into the next on a 360 phone (walk 2-L5). */
+  .bw-large-text .bw-heat-cell .bw-heat-count {
+    font-size: calc(12px / var(--bw-text-scale));
+  }
   /* New rehearsal's week: seven days side by side, "3/5 free" inside its own. */
   .bw-large-text :is([role="radiogroup"], [role="group"]).grid-cols-7 .bw-label-xs {
     font-size: calc(12px / var(--bw-text-scale));

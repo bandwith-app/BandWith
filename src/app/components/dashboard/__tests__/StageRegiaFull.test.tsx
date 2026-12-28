@@ -7,6 +7,8 @@ vi.mock('@/lib/haptics', () => ({
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import { startPlayhead } from '@/lib/playhead';
+import { nowMs } from '@/lib/stageClick';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 
 globalThis.ResizeObserver = class {
@@ -315,6 +317,17 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
 
   it('Back to Live: nothing plays, so no question', () => {
     render(stage(regia()));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Back to Live' }));
+    expect(screen.queryByRole('dialog', { name: 'Back to Live?' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
+  });
+
+  // Second walk, 2-E E4: no song had audio, and it said "The audio keeps playing".
+  it('Back to Live: the band plays in sync with no recording, so nothing sounds here and nothing is asked', () => {
+    const state = { ...startPlayhead({ from: 'me', songId: 'r3', bpm: 100, startAt: nowMs() - 4_000 }) };
+    const l = live({ index: 2, v2: true, playhead: { state, mine: true, offset: 0, set: vi.fn(), clientId: 'me' } });
+    render(stage(regia(), l));
+    expect(within(layer()).getByRole('button', { name: /^Stop/ })).toBeEnabled();
     fireEvent.click(within(layer()).getByRole('button', { name: 'Back to Live' }));
     expect(screen.queryByRole('dialog', { name: 'Back to Live?' })).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();

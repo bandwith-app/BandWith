@@ -271,8 +271,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     // (By song, not by place: one put back in the setlist may have another.)
   }, [shownRow, view, big]);
 
-  // System Back and Escape go back to Live, as the button does: asked first only while something plays.
-  const sounds = regiaHere(regia, shown, cued, sync).sounds;
+  // System Back and Escape go back to Live, as the button does: asked first only while a recording sounds here
+  // (the band in sync with no audio goes on by itself: nothing to say, 2-E E4).
+  const sounds = regia.status === 'playing' || regia.status === 'loading';
   const leave = () => {
     haptic.tap();
     if (sounds) setConfirming(true);

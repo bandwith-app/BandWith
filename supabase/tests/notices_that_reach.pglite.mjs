@@ -192,6 +192,110 @@ ok(said.includes(`(${dayEn(DAY)})`), `their gigs with the weekday (${said})`);
   ok((await pushes())[0]?.body === '"Signed!"' && (await pushes())[0]?.title === 'Emma wrote', 'a short one as it is');
 }
 
+// ── Second look: a sub who loses the spot, the words that reach each reader ─
+{
+  const speaks = (u, lang) => q(`UPDATE profiles SET preferred_language = $2 WHERE id = $1`, [u, lang]);
+  await q(`INSERT INTO band_deputies (id, band_id, name, email) VALUES ($1, $2, 'Max', 'max@example.com')`, [id(31), BAND]);
+  const ask = async (event, deputy, name, token, more = {}) => {
+    const r = id(++n);
+    await q(`INSERT INTO deputy_requests (id, band_id, event_id, deputy_id, deputy_name, replaces_user_id, role, status, token, created_by) VALUES ($1, $2, $3, $4, $5, $6, 'Bass', 'pending', $7, $8)`,
+      [r, BAND, event, deputy, name, more.replaces ?? EVE, token, more.by ?? ANA]);
+    return r;
+  };
+  const answer = (token, what, note = null) => q(`SELECT bw_deputy_request_reply($1, $2, $3)`, [token, what, note]);
+  const token = () => (++n).toString(16).padStart(64, 'c');
+
+  // I1: another takes the spot: one notice, the true one.
+  let g = await make([ANA, EVE], { status: 'confirmed' });
+  const [mine, theirs] = [token(), token()];
+  await ask(g, id(30), 'Sue', mine);
+  await ask(g, id(31), 'Max', theirs);
+  await clear();
+  await answer(theirs, 'available');
+  let heard = await notes(SUB);
+  ok(heard.length === 1 && heard[0].title === 'Velvet Static found a sub', `the other took the spot: one notice (${heard.map((x) => x.title).join(' + ')})`);
+  ok((await pushes()).filter((b) => b.user_id === SUB).length === 1, 'and one push');
+  // Withdrawn by the band: still told.
+  g = await make([ANA, EVE], { status: 'confirmed' });
+  const lone = await ask(g, id(30), 'Sue', token());
+  await clear();
+  await as(ANA, `SELECT bw_deputy_request_cancel($1)`, [lone]).catch(() => q(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = $1`, [lone]));
+  heard = await notes(SUB);
+  ok(heard.length === 1 && /no longer needs you/.test(heard[0].title), `withdrawn by the band: still told (${heard.map((x) => x.title).join(' + ')})`);
+
+  // I2: "said yes: booked" says booked.
+  const BOOKED = { it: 'Max ha detto sì: prenotato', es: 'Max dijo que sí: contratado', fr: 'Max a dit oui : réservé', de: 'Max hat zugesagt: gebucht', pt: 'Max aceitou: fechado', en: 'Max said yes: booked' };
+  for (const [lang, title] of Object.entries(BOOKED)) {
+    await speaks(SAM, lang);
+    g = await make([ANA, EVE], { status: 'confirmed' });
+    const t = token();
+    await ask(g, id(31), 'Max', t);
+    await clear();
+    await answer(t, 'available');
+    ok((await notes(SAM, 'deputy_reply'))[0]?.title === title, `${lang}: ${(await notes(SAM, 'deputy_reply'))[0]?.title}`);
+  }
+
+  // I3: a member's note, in the reader's language (the app writes it in English).
+  const NOTE = 'Leaving early';
+  const written = async (kind, title, body, data) => {
+    await clear();
+    await as(EVE, `INSERT INTO notifications (user_id, type, title, body, band_id, data, read) VALUES ($1, $2, $3, $4, $5, $6, false)`,
+      [SAM, kind, title, body, BAND, JSON.stringify(data)]);
+    return { notice: (await notes(SAM))[0], push: (await pushes()).find((b) => b.user_id === SAM) };
+  };
+  g = await make([ANA, EVE], { status: 'confirmed' });
+  const about = { kind: 'answer_note', event_id: g, event_title: 'Harbor Night', event_date: DAY, member_name: 'Eve', member_user_id: EVE, note: NOTE };
+  const NOTES = { de: ['Notiz von Eve', 'Dabei', 'Kann nicht', 'Frei'], it: ['Nota di Eve', 'Viene', 'Non viene', 'Libero'], es: ['Nota de Eve', 'Va', 'No va', 'Libre'],
+    fr: ['Eve a laissé un mot', 'Vient', 'Ne vient pas', 'Libre'], pt: ['Recado de Eve', 'Vai', 'Não vai', 'Livre'], en: ['Note from Eve', 'Going', "Can't make it", 'Free'] };
+  for (const [lang, [head, going, not, free]] of Object.entries(NOTES)) {
+    await speaks(SAM, lang);
+    const day = (await q(`SELECT bw_series_date($1::date, $2) AS d`, [DAY, lang]))[0].d;
+    for (const [en, word] of [['Going', going], ["Can't make it", not], ['Free', free]]) {
+      const r = await written('event_update', `Note from Eve · ${dayEn(DAY)}`, `“${NOTE}”\n${en}: Harbor Night`, about);
+      ok(r.notice?.title === `${head} · ${day}` && r.notice?.body === `“${NOTE}”\n${word}: Harbor Night` && r.push?.body === r.notice?.body && r.push?.title === r.notice?.title,
+        `${lang} ${en}: ${r.notice?.title} | ${r.notice?.body?.replace('\n', ' / ')}`);
+    }
+    // A possible date has no name for the member: the day.
+    const bare = await written('event_update', `Note from Eve · ${dayEn(DAY)}`, `“${NOTE}”\nFree: ${dayEn(DAY)}`, { ...about, event_title: undefined });
+    ok(bare.notice?.body === `“${NOTE}”\n${free}: ${day}`, `${lang}, a possible date: ${bare.notice?.body?.replace('\n', ' / ')}`);
+  }
+
+  // I4: the push carries the member's note.
+  for (const lang of ['it', 'es', 'fr', 'de', 'pt', 'en']) {
+    await speaks(SAM, lang);
+    const base = { event_id: g, event_title: 'Harbor Night', event_date: DAY, member_name: 'Eve', member_user_id: EVE, note: NOTE };
+    for (const [what, type, title, body, response] of [
+      ['a no', 'member_dropped_out', "Eve can't make Harbor Night", `"${NOTE}"`, 'declined'],
+      ['a drop-out', 'member_dropped_out', 'Eve dropped out', `Eve dropped out of "Harbor Night". Roster replacement needed.\n“${NOTE}”`, 'dropout'],
+      ['a yes', 'event_confirmed', 'Gig Confirmed', `Eve confirmed for "Harbor Night"\n“${NOTE}”`, 'confirmed'],
+    ]) {
+      const r = await written(type, title, body, { ...base, response });
+      const times = (s) => (s ?? '').split(NOTE).length - 1;
+      ok(times(r.notice?.body) === 1 && (type === 'event_confirmed' || times(r.push?.body) === 1), `${lang}, ${what} with a note: ${r.push?.body?.replace('\n', ' / ') ?? r.notice?.body?.replace('\n', ' / ')}`);
+    }
+  }
+  await speaks(SAM, 'en');
+
+  // I5: what a sub without an account is emailed follows who asked, as the gig emails do (298).
+  await speaks(SAM, 'fr');
+  g = await make([ANA, EVE], { status: 'confirmed' });
+  const t = token();
+  const gigReq = await ask(g, id(31), 'Max', t, { by: SAM });
+  await answer(t, 'available');
+  const reh = await make([ANA, EVE], { event_type: 'rehearsal', status: 'confirmed', title: 'Room 4', for_event_id: g, start_time: '19:00', end_time: '22:00' });
+  await db.exec(`DELETE FROM sub_email_outbox`);
+  const rehReq = await ask(reh, id(31), 'Max', token(), { by: SAM });
+  await q(`SELECT bw_sub_rehearsal_notify($1, 'rehearsal')`, [rehReq]);
+  const lang = async (kind) => (await q(`SELECT payload ->> 'lang' AS l FROM sub_email_outbox WHERE kind = $1 ORDER BY created_at DESC LIMIT 1`, [kind]))[0]?.l;
+  ok(await lang('rehearsal') === 'fr', `a sub's rehearsal email, asked by a French speaker: ${await lang('rehearsal')}`);
+  await db.exec(`DELETE FROM sub_email_outbox`);
+  await q(`SELECT bw_sub_rehearsal_notify($1, 'poll', NULL, $2)`, [gigReq, JSON.stringify({ poll_id: id(77) })]);
+  ok(await lang('rehearsal') === 'fr', `the poll: ${await lang('rehearsal')}`);
+  await q(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = $1`, [gigReq]);
+  ok(await lang('withdrawn') === 'fr', `withdrawn: ${await lang('withdrawn')}`);
+  await speaks(SAM, 'en');
+}
+
 // ── Twice, its check, its undo ──────────────────────────────────────────────
 if (MIG !== '/dev/null') {
   const once = await schemaOf(db);

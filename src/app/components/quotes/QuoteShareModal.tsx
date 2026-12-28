@@ -37,7 +37,8 @@ import {
 } from '@/lib/services/quotePdf';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
-import { shareTotalLine } from './QuoteShareModal.parts';
+import { shareMoneyLines, shareTotalLine } from './QuoteShareModal.parts';
+import { quoteMoneyIn } from '@/lib/quoteMoneyIn';
 import { optionLetter } from './QuoteOptionsComparison';
 import { outdatedProposalOption, unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { currencySymbol } from '@/lib/currency';
@@ -1087,6 +1088,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       .join(', ');
 
     const amount = snap.totalLabel;
+    const rows = pdfResult?.moneyRows;
+    const cameIn = !isAccepted ? null : rows ? quoteMoneyIn(snap.total, snap.currency, snap.deposit?.amount ?? 0, rows.gig, rows.link) : undefined;
     const players = quoteBandSize(quote, settings.core_members_count);
     const lines = [
       quote.clientName ? tr('Hi {name},', { name: quote.clientName }) : tr('Hi there,'),
@@ -1100,12 +1103,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       tr('• Location: {place}', { place: venueLocation || tr('TBD', { context: 'doc' }) }),
       players ? tr('• Lineup: {count} Musicians', { count: players }) : null,
       shareTotalLine(tr, quote, settings, amount),
-      snap.deposit
-        ? tr('• Booking Deposit ({percent}%): {amount}', {
-            percent: snap.deposit.percent,
-            amount: docMoney(snap.deposit.amount),
-          })
-        : null,
+      ...shareMoneyLines(tr, snap.deposit, cameIn, docMoney, (ymd) => dateName(parseLocalDate(ymd), { day: 'numeric', month: 'short', year: 'numeric' }, docLang)),
       tr('• Valid Until: {date}', { date: validUntilStr }),
       ``,
       tr('Please let us know if you have any questions or would like to tailor the package!'),

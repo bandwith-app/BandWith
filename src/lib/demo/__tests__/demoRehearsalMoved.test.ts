@@ -20,6 +20,21 @@ async function series() {
   return { skip, move, toTell };
 }
 
+describe('demo: a gig moved after its sub said yes (walk B2)', () => {
+  it('the sub is asked again on another day, and keeps the yes on another place', async () => {
+    const c = createDemoClient() as any;
+    const { data: ev } = await c.from('events').insert({ band_id: 'demo-band', title: 'Loft Party', event_type: 'gig', status: 'confirmed', event_date: '2027-01-09', start_time: '20:00', venue: 'Room 2' }).select().single();
+    const { data: dep } = await c.from('band_deputies').insert({ band_id: 'demo-band', name: 'Sam Rivera', user_id: null, email: null }).select().single();
+    const { data: open } = await c.rpc('bw_deputy_request_open', { p_event_id: ev.id, p_deputy_id: dep.id });
+    await c.from('deputy_requests').update({ status: 'available', responded_at: '2027-01-01T10:00:00Z' }).eq('id', open[0].id);
+    const now = async () => (await c.from('deputy_requests').select('*').eq('id', open[0].id).single()).data;
+    await c.from('events').update({ venue: 'Pier Sound' }).eq('id', ev.id);
+    expect((await now()).status).toBe('available');
+    await c.from('events').update({ event_date: '2027-01-16' }).eq('id', ev.id);
+    expect(await now()).toMatchObject({ status: 'pending', responded_at: null });
+  });
+});
+
 describe('demo: whom to tell about a date', () => {
   it('moved: says where to (day and time, the place only if different)', async () => {
     const s = await series();

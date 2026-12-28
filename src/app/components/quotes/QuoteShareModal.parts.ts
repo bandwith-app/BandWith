@@ -1,5 +1,6 @@
 import { DEFAULT_VAT_RATE, roundPercent } from '@/lib/services/quoteMath';
 import { quoteTaxCountry } from '@/lib/quoteTax';
+import type { QuoteMoneyIn } from '@/lib/quoteMoneyIn';
 
 type Tr = (s: string, vars?: Record<string, string | number>) => string;
 type TaxQuote = { vatExempt?: boolean | null; reverseCharge?: boolean | null; vatRate?: number | null; currency?: string | null };
@@ -25,4 +26,22 @@ export const shareTotalLine = (
   return us
     ? tr('• Total Proposal: {amount} (incl. {rate}% sales tax)', { amount, rate })
     : tr('• Total Proposal: {amount} (incl. {rate}% VAT)', { amount, rate });
+};
+
+/** F1: the deposit asked, or what came in and what is left. `came` undefined: an accepted quote whose money isn't read yet: nothing is asked. */
+export const shareMoneyLines = (
+  tr: Tr,
+  deposit: { percent: number; amount: number } | null | undefined,
+  came: QuoteMoneyIn | null | undefined,
+  money: (n: number) => string,
+  day: (ymd: string) => string,
+): (string | null)[] => {
+  if (!came || came.state === 'open') return [deposit && came !== undefined ? tr('• Booking Deposit ({percent}%): {amount}', { percent: deposit.percent, amount: money(deposit.amount) }) : null];
+  if (came.state === 'closed') return [];
+  if (came.state === 'paid') return [`• ${tr('Paid in full')}`];
+  return [
+    came.deposit > 0 ? `• ${tr('Deposit received')}: ${money(came.deposit)}` : null,
+    came.other > 0 ? `• ${tr('Already paid')}: ${money(came.other)}` : null,
+    `• ${tr('Balance {amount}', { amount: money(came.left) })}${came.dueDate ? ` · ${tr('By {date}', { date: day(came.dueDate) })}` : ''}`,
+  ];
 };

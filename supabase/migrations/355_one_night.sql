@@ -422,16 +422,17 @@ $a$,
          em.fee, em.role, em.notes
 $b$),
     -- An answer for all the dates says so in every language; one for a night has its own words.
-    ('public.bw_trg_app_notification_text()', $a$  END CASE;
+    -- Before 351's line for the member's note, which comes last.
+    ('public.bw_trg_app_notification_text()', $a$
+  END CASE;
 
-  NEW.title := left(coalesce(v_head, NEW.title), 255);
 $a$,
-     $b$  END CASE;
+     $b$
+  END CASE;
 
   IF NEW.type IN ('member_dropped_out', 'event_confirmed') AND d ->> 'all_dates' = 'true' THEN
     v_body := v_body || ' ' || public.bw_night_text('all_dates', v_lang); -- 355
   END IF;
-  NEW.title := left(coalesce(v_head, NEW.title), 255);
 $b$),
     ('public.bw_trg_server_notification_text()', $a$  IF v_lang IS NULL OR v_lang NOT IN ('it', 'es', 'fr', 'de', 'pt') THEN
 $a$,

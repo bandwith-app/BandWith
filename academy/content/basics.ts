@@ -241,7 +241,7 @@ const basics: AreaModule = {
           title: "What comes next, on Home",
           items: [
             "**Add your songs**: import a list, or start with a few ([[import-a-song-list]]).",
-            "**Invite the band**: send the band code or an email ([[invite-members]]).",
+            "**Invite the band**: send an invite to each one's email ([[invite-members]]).",
             "**Add your first date**: a gig or a rehearsal ([[create-a-gig]]).",
           ],
         },
@@ -565,7 +565,7 @@ const basics: AreaModule = {
           type: "list",
           title: "How Your turn works",
           items: [
-            "The label reads **Your turn · {count}**. What a band asks you as a sub comes first, because the first sub to say yes gets the gig. Then the answers others are waiting for, then money, then the rest. After an answer, **Undo** stays there for 10 seconds.",
+            "The label reads **Your turn · {count}**. What is about today, tomorrow or the day after comes first. Then what a band asks you as a sub, because the first sub to say yes gets the gig, then the answers others are waiting for, your to-dos (today’s are at the top), money and the rest. After an answer, **Undo** stays there for 10 seconds.",
             "A phone shows the first 5 lines; tap **{count} more** to see the rest.",
             "With nothing waiting, Home says **You’re all caught up** and **Nothing needs you right now**.",
             "**To practice · See all** under the list opens the **To practice** page ([[stage-mode]]).",
@@ -585,7 +585,7 @@ const basics: AreaModule = {
           ],
         },
         { type: "note", tone: "privacy", text: "Members never see other people's fees, quote totals or the band's revenue on Home. Their money cards count only their own fees." },
-        { type: "p", text: "No dates ahead? Under **Next up**, admins see **No upcoming dates** with **New gig** and **New quote** (members are asked to keep the date free while you wait for the client); members see **No new dates yet**." },
+        { type: "p", text: "No dates ahead? Under **Next up**, admins see **No upcoming dates** with **New gig** and **New quote** (members are asked to keep the date free while you wait for the client); members see **No dates with you yet**: an admin adds them to each lineup." },
         { type: "p", text: "A new band with nothing planned shows its admin **Get started** with three steps: **Add your songs**, **Invite the band** and **Add your first date**; tap a step to do it. The steps leave once the band has songs and a second member, or a first date. **Invite the band** stays on Home until a second person is in; **Not now** puts it away, and it comes back once, a week later." },
         {
           type: "devices",
@@ -1137,7 +1137,7 @@ const basics: AreaModule = {
             "Tap **Get started** on the welcome screen and create your account ([[create-an-account]]).",
             "On **How do you start?**, tap **Create a band**.",
             "Type the **Band name**, tap what you play and tap **Create band** ([[create-your-band]]).",
-            "On Home, tap **Invite the band** and send the band code or an email to each bandmate ([[invite-members]]).",
+            "On Home, tap **Invite the band** and send an invite to each bandmate's email ([[invite-members]]).",
             "Tap **Add your songs** to import your song list or start with a few ([[import-a-song-list]]).",
             "The guided tour opens the first time: go through it with **Next**. Before you send a quote, set your musician fees and client rates on the **Band** page, in **Prices & quotes** ([[pricing-sheet]]).",
           ],

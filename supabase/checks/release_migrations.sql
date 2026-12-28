@@ -668,12 +668,15 @@ marker(m, f, txt) AS (VALUES
   -- 346 (2.0.x): a digital score keeps what its song was when its file arrived
   ('346', 'bw_trg_score_anchor', 'pg_column_size(NEW.form -> ''anchor'') < 262144 THEN'),
   -- 347: plans and payments
-  ('347', 'bw_347_lines', 'COALESCE(public.bw_checkout_hold(p_band_id, v_uid, p_plan), v_reason)'),
+  ('347', 'bw_347_lines', 'public.bw_checkout_hold(p_band_id, v_uid, p_plan), CASE WHEN v_reason = ''already_paid'' THEN ''payment_arriving'' END)'),
   ('347', 'bw_checkout_hold', 'THEN ''payment_failed_other'''),
   ('347', 'bw_billing_alerts', 'created_at < now() - interval ''15 minutes'''),
   ('347', 'bw_refused_until', 'CASE WHEN a.grace_until IS NOT NULL AND a.cancel_at IS NULL THEN a.grace_until'),
   ('347', 'bw_billing_note_account', 'refunded_until = CASE WHEN p_status IN (''active'', ''trialing'', ''canceled'') THEN NULL ELSE a.refunded_until END'),
   ('347', 'bw_billing_alerts', 'public.bw_billing_problem(o.provider, o.event_id, o.payload, o.error)'),
+  ('347', 'bw_payment_account', 'a.last_event_at < w.created_at + interval ''1 day'''),
+  ('347', 'bw_payment_proved', 'w.proved_at IS NULL AND w.settled_at IS NOT NULL'),
+  ('347', 'bw_two_payers_notices', 'a.two_told IS DISTINCT FROM a.current_period_end'),
   -- 348: what became of an invite, and a no taken back
   ('348', 'bw_invitation_state', 'AND NOT v_over AND v_inv.declines_undone < 3'),
   ('348', 'bw_undecline_invitation', 'declines_undone = bi.declines_undone + 1'),
@@ -683,19 +686,25 @@ marker(m, f, txt) AS (VALUES
   ('350', 'bw_lineup_waiting', 'SELECT u, coalesce(btrim(p.full_name), ''''), r.sent_at,'),
   ('350', 'bw_trg_events_skip_notice', 'CONTINUE WHEN cardinality(v_changes) = 0; -- 350'),
   ('350', 'bw_quote_tell_date_confirmed', 'AND public.bw_hold_hears_confirmed(v_gig, u) -- 350'),
+  ('350', 'bw_deputy_reask', 'yes_before = jsonb_build_object(''status'', r.status,'),
+  ('350', 'bw_350_lines', 'OR (r.status = ''pending'' AND r.yes_before ->> ''status'' = ''available'')) -- 350'),
+  ('350', 'bw_350_lines', 'AND NOT (v.kind = ''rehearsal'' AND EXISTS ( -- 350'),
   -- 351: notices that reach, one way to write a day and a time (the changed lines: redefined_functions.sql)
   ('351', 'bw_notice_clock', 'WHERE m[1] IS NOT NULL OR m[2] IS NOT NULL),'),
   ('351', 'bw_confirmed_push_wanted', '-- now() is the transaction''s: what this same save wrote.'),
+  ('351', 'bw_mail_lang', 'WHEN p_asked_by IS NULL THEN ''en'''),
+  ('351', 'bw_member_note_words', 'WHERE w.lang = p_lang AND x.status IS NOT NULL;'),
   -- 352: the change of an accepted quote (the changed lines: redefined_functions.sql)
   ('352', 'bw_quote_change_apply', 'ELSE (to_jsonb(v_old) -> w.k) IS DISTINCT FROM w.v END)'),
   ('352', 'bw_quote_change_ask', 'EXCEPTION WHEN SQLSTATE ''BWQ30'' THEN NULL;'),
   ('352', 'bw_quote_change_told', 'bm.user_id IS DISTINCT FROM p_actor'),
   ('352', 'bw_quote_replace', '''fee_paid_on_copy'''),
+  ('352', 'bw_quote_replace', 'v_title := coalesce(nullif(btrim(public.bw_352_title(v_first.event_name'),
   ('352', 'bw_quote_gig_carry', 'UPDATE public.deputy_requests q SET event_id = p_to WHERE q.event_id = p_from;'),
   ('352', 'bw_contract_message', 'v_c.view_token_email <> lower(btrim(coalesce(v_c.client_email'),
   -- 353 (walk 12-27): leaving a band (the patched line and the two trigger functions)
   ('353', 'bw_member_statement', '-- 353: their own rows'),
-  ('353', 'bw_trg_member_left_notices', '''band_left'''),
+  ('353', 'bw_trg_member_left_notices', '''left_self'''),
   ('353', 'bw_trg_member_left_owed', '''left_owed'''),
   -- 354: a date not answered yet says so in the phone's calendar
   ('354', 'bw_354_lines', '''answer_needed'', (e.band_id IS NOT NULL AND em.id IS NOT NULL'),
@@ -1796,15 +1805,17 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_accounts' AND c = 'past_due_since')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_accounts' AND c = 'grace_until')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_accounts' AND c = 'refunded_until')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_accounts' AND c = 'two_told')
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_two_payers_notices()'), 'EXECUTE'), true)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_billing_apply' AND strpos(src, 'PERFORM public.bw_billing_note_account(v_acct, v_status, v_at, v_keep, p_event)') > 0)
-          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_payment_proved(uuid, uuid, text)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_payment_proved(uuid, uuid, text, text, text)'), 'EXECUTE'), true)
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.payment_waits'), 'SELECT, INSERT, UPDATE, DELETE'), true)
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.billing_alerts'), 'SELECT, INSERT, UPDATE, DELETE'), true)
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_subscriptions()'), 'EXECUTE'), false)
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_payment_sent(uuid, text)'), 'EXECUTE'), false)
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_send_counts(uuid, uuid, uuid)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_billing_states(uuid, uuid)'), 'EXECUTE'), true),
-          'three tables no app can read, three columns on billing_events and three on billing_accounts, lines in nine functions (above); three functions for the app'),
+          'three tables no app can read, three columns on billing_events and four on billing_accounts, lines in nine functions (above); three functions for the app'),
   -- 348: what became of an invite, and a no taken back.
   ('348', coalesce(has_function_privilege('anon', to_regprocedure('public.bw_invitation_state(uuid)'), 'EXECUTE'), false)
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_undecline_invitation(uuid)'), 'EXECUTE'), false)
@@ -1815,19 +1826,23 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgname = 'bw_notifications_0_said_free' AND tg.tgenabled <> 'D')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'event_date_holds' AND c = 'said_free')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'event_date_holds' AND c = 'said_busy')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'deputy_requests' AND c = 'yes_before')
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.answer_reminders'), 'SELECT, INSERT, UPDATE, DELETE'), true)
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_remind_unanswered(text, uuid)'), 'EXECUTE'), false)
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_lineup_waiting(text, uuid)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_unanswered(text, uuid)'), 'EXECUTE'), true),
-          'a table no app can read, two columns on event_date_holds, two triggers, two functions for admins'),
+          'a table no app can read, two columns on event_date_holds, one on deputy_requests, two triggers, two functions for admins'),
   -- 351 (walk, journey I): "Gig confirmed" is pushed; days and hours in notices written one way.
   ('351', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_notifications_confirmed_push')
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_confirmed_push_wanted(uuid, uuid, jsonb)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_notice_clock(text, text)'), 'EXECUTE'), true)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_dispatch_push' AND strpos(src, 'bw_confirmed_push_wanted') > 0
                        AND strpos(src, 'CASE WHEN length(NEW.body) > 300 THEN') > 0) -- a long message rings too: not in the first 351
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_flag_payout' AND strpos(src, 'bw_i18n_short_date(v_date, l.lang)') > 0),
-          'a deferred trigger on notifications, two functions no app can call, a line or two in eight live bodies that write notices'),
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_flag_payout' AND strpos(src, 'bw_i18n_short_date(v_date, l.lang)') > 0)
+          -- 2-I: not in the 351 of before.
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_member_note_words(text, jsonb, text)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_deputy_request_cancelled' AND strpos(src, '<> ''covered''') > 0),
+          'a deferred trigger on notifications, four functions no app can call, a line or two in fourteen live bodies that write notices and emails'),
   -- 352 (walk, journey F): an accepted quote is changed with the client's yes; a quote with money recorded isn't deleted.
   ('352', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quote_links' AND c.column_name = 'change')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.quotes') AND tg.tgname = 'bw_quote_money_kept' AND tg.tgenabled <> 'D'
