@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, Play, SkipBack, SkipForward, Square } from '@/app/components/icons';
+import { ArrowLeft, ArrowRight, Play, SkipBack, SkipForward, Square, User } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
@@ -141,23 +141,27 @@ const useSecondsLeft = (until: number, on: boolean) => {
   return Math.max(1, Math.ceil((until - Date.now()) / 1000));
 };
 
-/** Between two songs: the one that is about to start, and the way to stop it, where the count's own Stop comes next. */
+/**
+ * Between two songs: the one that is about to start, and the way to stop it, where the count's own Stop comes next.
+ * Opened from an event (E5): whose player this is, and its Play.
+ */
 export const SoonCard: React.FC<{ set: SongInSetlist; start: SetlistStart; className?: string }> = ({ set, start, className }) => {
   const t = useT();
   const place = usePlaceInSet();
   const nothing = start.state === 'nothing';
   const left = useSecondsLeft(start.until, nothing);
-  const title = nothing ? t('No lyrics or chart yet') : t('Starts by itself');
+  const tap = start.state === 'tap';
+  const title = tap ? t('Only for you') : nothing ? t('No lyrics or chart yet') : t('Starts by itself');
   return (
     <div data-song-soon={start.state} role="group" aria-label={title} className={cn('rounded-[20px] border border-border bg-card text-card-foreground pl-3 pr-2 h-16 flex items-center gap-3', className)}>
       <span className="w-[41px] shrink-0 flex justify-center" aria-hidden>
-        {nothing ? <SkipForward className="w-6 h-6" /> : <Play className="w-6 h-6" />}
+        {tap ? <User className="w-6 h-6" /> : nothing ? <SkipForward className="w-6 h-6" /> : <Play className="w-6 h-6" />}
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="bw-label-md normal-case truncate">{nothing ? t('Goes on in {n} s', { n: left }) : title}</span>
         <span className="bw-body-sm text-muted-foreground truncate">{nothing && set.next ? t('Next: {title}', { title: set.next.title }) : `${place(set.index + 1, set.total)} · ${set.name}`}</span>
       </span>
-      <IconButton label={t('Stop')} icon={<Square />} className="border-border" onClick={start.stop} />
+      {tap ? <IconButton label={t('Play', { context: 'song' })} variant="accent" icon={<Play />} onClick={start.go} /> : <IconButton label={t('Stop')} icon={<Square />} className="border-border" onClick={start.stop} />}
     </div>
   );
 };

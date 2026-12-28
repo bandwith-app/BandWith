@@ -1420,6 +1420,33 @@ describe('opened from a setlist', () => {
     expect(state()).toBe('counting');
   });
 
+  // E5 (the walk of Dec 27): "Play setlist" on a gig looked like the show starting, and counted in at once.
+  it('Play setlist on a gig: "Only for you", and it waits for a tap; then it is counted in', () => {
+    const setlist = set({ index: 0, prev: null, start: { n: 8, wait: false, tap: true } });
+    show({ setlist });
+    wait(60_000);
+    expect(state()).toBe('stopped');
+    expect(soon()!.textContent).toContain('Only for you');
+    expect(soon()!.textContent).toContain('1 of 11 · Rooftop set');
+    // Not begun: a swipe still turns to the next song.
+    swipe(300, 80);
+    expect(setlist.go).toHaveBeenLastCalledWith(1, false);
+    tap(within(soon()!).getByRole('button', { name: 'Play' }));
+    expect(soon()).toBeNull();
+    expect(state()).toBe('counting');
+    wait(COUNTED);
+    expect(state()).toBe('playing');
+  });
+
+  it('on a gig, a first song with nothing in it: nothing goes on by itself either', () => {
+    const setlist = set({ index: 0, prev: null, start: { n: 9, wait: false, tap: true } });
+    show({ song: { ...song, lyrics: '', chord_chart: null } as unknown as Song, setlist });
+    wait(60_000);
+    expect(setlist.go).not.toHaveBeenCalled();
+    tap(within(soon()!).getByRole('button', { name: 'Play' }));
+    expect(setlist.go).toHaveBeenCalledWith(1, true);
+  });
+
   it('nothing to play in it: it says so and goes on after a while; Stop keeps it there', () => {
     const empty = { ...song, lyrics: '', chord_chart: null } as unknown as Song;
     const setlist = set({ start: { n: 1, wait: true } });

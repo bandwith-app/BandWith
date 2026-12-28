@@ -1997,7 +1997,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       return;
     }
     setOpenSongId(null);
-    startPractice(rows, index, { name: data.name?.trim() || t('Setlist'), setlistId: from.setlistId, page: true, back: from.back, gig: from.gig, start: from.start });
+    startPractice(rows, index, { name: data.name?.trim() || t('Setlist'), setlistId: from.setlistId, page: true, back: from.back, gig: from.gig,
+      // From an event's page it looked like the show starting (E5): it says it is only for this person, and waits.
+      start: from.start && 'tap' });
     setCameFor(null);
     setSetPageOpen(true);
   };

@@ -214,7 +214,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const outside = isOutside(play.source);
   /** The count, or the file on its way to it: its card is the only thing at the bottom. */
   const counting = phase === 'counting' || (phase === 'loading' && !outside) || !!soon;
-  const live = counting || phase === 'loading' || phase === 'playing';
+  /** Its card waits for Play: nothing has begun, the page is as at rest. */
+  const live = (counting && soon?.state !== 'tap') || phase === 'loading' || phase === 'playing';
   const menus = useSongMenus(over, !!sheet || p.filesOpen, phase === 'playing', came ?? {});
   const away = !menus.shown;
   const panelId = React.useId();

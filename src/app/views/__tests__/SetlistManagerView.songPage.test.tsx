@@ -460,6 +460,12 @@ describe('from somewhere else', () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
+  it('Play setlist pressed on the gig: only for this person, and nothing starts until Play is pressed here (E5)', async () => {
+    openSongAt({ id: 's1', page: true, setlistId: 'sl-1', gig: true, start: true, back: vi.fn() });
+    render(<SetlistManagerView onClose={() => {}} />);
+    await waitFor(async () => expect((await page()).querySelector('[data-song-soon="tap"]')?.textContent).toContain('Only for you'));
+  });
+
   it('the setlist can’t be read, or the song isn’t in it any more: the song alone', async () => {
     svc.getSetlist.mockResolvedValue({ data: null, error: new Error('nope') });
     openSongAt({ id: 's1', page: true, setlistId: 'sl-1', back: vi.fn() });
