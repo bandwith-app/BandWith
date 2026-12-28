@@ -1,3 +1,4 @@
+import { watchSize } from '@/lib/watchSize';
 import React from 'react';
 import { subClashes, subWaits } from '@/lib/subHome';
 import { spot } from '@/lib/spotlight';
@@ -65,6 +66,27 @@ const feedUrl = (key: string | null | undefined, kind: 'gig' | 'feed') =>
  * a note, "Still OK?" when the gig changed after their answer, and address,
  * map and calendar once they said yes. Same data and RPC as /deputy.html.
  */
+/**
+ * Walk 3-T T3: stuck to the bottom only while it takes a third of the screen at most. A phone on its
+ * side with large text had the three answers over half of it: there they scroll with the card.
+ */
+function useTall(): [React.RefCallback<HTMLElement>, boolean] {
+  const [el, setEl] = React.useState<HTMLElement | null>(null);
+  const [tall, setTall] = React.useState(false);
+  React.useLayoutEffect(() => {
+    if (!el) return;
+    const look = () => setTall(el.offsetHeight > window.innerHeight / 3);
+    const stop = watchSize(el, look);
+    window.addEventListener('resize', look);
+    look();
+    return () => {
+      stop();
+      window.removeEventListener('resize', look);
+    };
+  }, [el]);
+  return [setEl, tall];
+}
+
 export const DeputyGigCard: React.FC<{
   gig: DeputyGig;
   onChanged: (gig: DeputyGig) => void;
@@ -93,6 +115,9 @@ export const DeputyGigCard: React.FC<{
   const [note, setNote] = React.useState(gig.reply_note ?? '');
   /** The message field has focus (keyboard up): the answer bar stops sticking. */
   const [typing, setTyping] = React.useState(false);
+  const [answersRef, tall] = useTall();
+  /** Out of the way of what it would cover: in the flow while typing, and on a screen too low for it. */
+  const inFlow = typing || tall;
   const [busy, setBusy] = React.useState<DeputyAnswer | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const noteId = `deputy-note-${gig.id}`;
@@ -381,14 +406,15 @@ export const DeputyGigCard: React.FC<{
               on the field. */}
           <div
             data-deputy-answers
+            ref={answersRef}
             // The first-run tour ends on these answers (src/lib/guidedTour.ts): a
             // real box (the block above is `contents`), small enough to leave
             // the tour card room on a phone; the whole card would not.
             data-tour="deputy-requests"
-            className={cn(typing ? 'relative' : 'sticky', 'z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet flex flex-wrap gap-2')}
+            className={cn(inFlow ? 'relative' : 'sticky', 'z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet flex flex-wrap gap-2')}
             // Over the app's own bottom bar where one floats on the page (index.css sets the
             // clearance); in the flow while typing, where an offset would only shift it.
-            style={typing ? undefined : { bottom: 'max(calc(var(--safe-bottom, 0px) + 8px), var(--bw-hub-pinned-clear, 0px))' }}
+            style={inFlow ? undefined : { bottom: 'max(calc(var(--safe-bottom, 0px) + 8px), var(--bw-hub-pinned-clear, 0px))' }}
           >
             {problem}
             <PillButton size="md" className="flex-[1_1_100%] @min-[520px]:flex-[1_1_0]" loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
