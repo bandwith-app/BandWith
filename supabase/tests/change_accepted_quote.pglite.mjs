@@ -12,7 +12,9 @@
 //   7. another gig that day is in the notice of the yes;
 //   8. a deposit with a zero too many is refused, a tip isn't; a quote with money recorded isn't deleted;
 //   9. "Write to the band" from the contract's page;
-//  10. twice, the check, the rights, the undo.
+//  10. money typed as "Other payments" (it lives only on the balance sent) outlives a change of price and a replace, the new
+//      balance is to be asked again, and the PDF that asked for the yes isn't the paper of what was accepted;
+//  11. twice, the check, the rights, the undo.
 // Failing first: with /dev/null as 352 the first lines fail. With the 352 of e829b85bf no quote at all could be deleted by
 // the app ("permission denied": its trigger read the gig's money as who deletes), and section 8 fails. With the
 // one of b81bf6fe3 who had said yes to the copy's hours is asked about them again, and two messages of one instant count as one.
@@ -457,7 +459,77 @@ for (const how of ['client', 'phone', 'back']) {
   await quiet(`UPDATE notifications SET created_at = now() WHERE data ->> 'kind' = 'contract_message'`);
   same([(await write(alone, 'one more')).code, (await q(`SELECT DISTINCT body FROM notifications WHERE data ->> 'kind' = 'contract_message'`)).length], ['54000', 10], 'the eleventh doesn’t, however close they came');
 }
-// ── 10. twice, the check, the rights, the undo ─────────────────────────────
+// ── 10. money typed as "Other payments", and the paper of a change ─────────
+{
+  // The balance asked on $3,500: $1,050 of deposit and $500 typed as another payment, $1,950 left.
+  const balance = (over = {}) => ({ v: 1, currency: 'USD', total: 3500, received: [{ label: 'Deposit received', amount: 1050 }, { label: 'Already paid', amount: 500 }], other: 500, amount: 1950, amountLabel: '$1,950.00', dueDate: d0, reference: 'Q-7', bank: null, stripeUrl: null, cash: 'Cash', note: null, ...over });
+  const asked = async (x, over = {}) => {
+    await quiet(`UPDATE quote_links SET balance = '${JSON.stringify(balance(over))}', balance_sent = '${JSON.stringify(balance(over))}', balance_version = 1, balance_at = now(), balance_sent_at = now() WHERE quote_id = '${x.Q}'`);
+    return x;
+  };
+  const linkOf = (Q) => one(`SELECT balance_sent AS sent, balance_sent_at AS at, balance_send_pending AS pending, accepted_pdf_url AS pdf, pdf_url, change ->> 'status' AS change FROM quote_links WHERE quote_id = $1`, [Q]);
+  const other = async (Q) => (await one(`SELECT (balance_sent ->> 'other')::float AS n FROM quote_links WHERE quote_id = $1`, [Q]))?.n ?? null;
+  const x = await asked(await accepted());
+  same([(await view(x.token)).balance?.amount, (await view(x.token)).other_paid ?? null], [1950, null], 'the balance asked is on the page');
+  await quiet(`UPDATE quote_links SET balance_send_pending = '{"version":1,"sent":{"total":3500,"amount":1950},"sent_at":"2026-01-01T00:00:00Z","kind":"balance_requested"}' WHERE quote_id = '${x.Q}'`);
+  await ask(x, HOUR, NEWPAGE);
+  await quiet(`UPDATE quote_links SET pdf_url = 'https://x.example/asking.pdf', pdf_version = version WHERE quote_id = '${x.Q}'`);
+  same([(await view(x.token)).balance?.amount, await other(x.Q)], [1950, 500], 'asked: the balance is still the accepted one');
+  const yes = (await answer(x.token, 'accept', 2)).v;
+  const l = await linkOf(x.Q);
+  same([l.sent?.other, l.sent?.total, l.sent?.amount, l.at, l.pending], [500, 4000, 2450, null, null], 'the yes: the $500 are still there, the new balance is $2,450, and nobody has asked for it yet');
+  same([yes.balance ?? null, yes.other_paid ?? null, yes.deposit_paid_amount], [null, 500, 1050], 'the page asks for no balance, and says the $500 beside the deposit');
+  same([yes.pdf_url ?? null, l.pdf, l.pdf_url], [null, null, null], 'the PDF that asked for the yes is no paper of what they accepted');
+  same((await as('authenticated', ANNA, `SELECT bw_quote_balance_send_failed($1, 1) AS v`, [x.Q]))[0].v, false, 'an email that failed before the change doesn’t put the old balance back');
+  const mine2 = (await as('authenticated', ANNA, `SELECT bw_money_overview($1, current_date, current_date + 90) AS v`, [BAND]))[0];
+  same(mine2.v?.gigs.find((g) => g.id === x.G)?.balance?.other ?? mine2, 500, 'Money knows it too');
+  // Twice: what was typed stays, whatever the number of changes.
+  await ask(x, { base_fee: 4200 }, page({ end: '23:59', total: 4200, totalLabel: '$4,200.00', deposit: { required: true, amount: 1260 } }));
+  await answer(x.token, 'accept', 3);
+  same([(await linkOf(x.Q)).sent?.other, (await linkOf(x.Q)).sent?.amount], [500, 2650], 'changed twice: still there');
+  // Under what came in: $1,050 + $500 are more than $1,400.
+  const low = await ask(await asked(await accepted()), { base_fee: 1400 }, page({ total: 1400, totalLabel: '$1,400.00', deposit: { required: true, amount: 420 } }));
+  same([low.code, JSON.parse(low.detail ?? '{}').received], ['BWQ37', 1550], 'less than the deposit and the $500 together: refused');
+  // By phone, down, a day only, no.
+  const phone = await asked(await accepted({ paid: false }), { received: [{ label: 'Already paid', amount: 500 }], amount: 3000 });
+  await ask(phone, { base_fee: 3000 }, page({ total: 3000, totalLabel: '$3,000.00', deposit: { required: true, amount: 900 } }), { said: true });
+  same([(await linkOf(phone.Q)).sent?.amount, (await linkOf(phone.Q)).at, (await view(phone.token)).other_paid], [2500, null, 500], 'already agreed, cheaper, no deposit in: $2,500 left');
+  const day = await asked(await accepted());
+  await ask(day, { event_date: d1 }, page({ date: d1 }));
+  await answer(day.token, 'accept', 2);
+  same([(await linkOf(day.Q)).sent?.amount, !!(await linkOf(day.Q)).at, (await view(day.token)).balance?.amount], [1950, true, 1950], 'another day at the same price: the balance asked goes on');
+  const no = await asked(await accepted());
+  await quiet(`UPDATE quote_links SET accepted_pdf_url = 'https://x.example/first.pdf' WHERE quote_id = '${no.Q}'`);
+  await ask(no, HOUR, NEWPAGE);
+  await answer(no.token, 'decline', 2);
+  same([(await linkOf(no.Q)).sent?.amount, !!(await linkOf(no.Q)).at, (await linkOf(no.Q)).pdf], [1950, true, 'https://x.example/first.pdf'], 'a no: everything as it was');
+  // A balance of before 185 says it only by its line, in the page's language.
+  const old = await asked(await accepted(), { other: undefined, received: [{ label: 'Acconto ricevuto', amount: 1050 }, { label: 'Già pagato', amount: 500 }] });
+  await ask(old, HOUR, NEWPAGE, { said: true });
+  same([(await linkOf(old.Q)).sent?.amount, (await view(old.token)).other_paid], [2450, 500], 'a balance of an older app too');
+  const oldNone = await asked(await accepted(), { other: undefined, received: [{ label: 'Acconto ricevuto', amount: 1050 }], amount: 2450 });
+  await ask(oldNone, HOUR, NEWPAGE, { said: true });
+  same([(await linkOf(oldNone.Q)).sent?.amount, (await view(oldNone.token)).other_paid ?? null], [2950, null], 'its deposit isn’t another payment');
+  // The balance paid, the gig deleted: paid in full all the same.
+  const paid = await asked(await accepted());
+  await quiet(`UPDATE quote_links SET balance_paid_at = now() WHERE quote_id = '${paid.Q}'; UPDATE quotes SET converted_to_event_id = NULL WHERE id = '${paid.Q}'; DELETE FROM events WHERE id = '${paid.G}'`);
+  same((await ask(paid, HOUR, NEWPAGE)).code, 'BWQ35', 'the balance paid, with no gig any more: its price can’t change');
+  // Only the $500: a quote with money isn't deleted, and in a replace they go with it.
+  const only = await asked(await accepted({ paid: false }), { received: [{ label: 'Already paid', amount: 500 }], amount: 3000 });
+  same((await as('authenticated', ANNA, `DELETE FROM quotes WHERE id = $1 RETURNING id`, [only.Q]))[0]?.hint, 'BW_QUOTE_HAS_MONEY', 'a quote with $500 typed on it isn’t deleted');
+  const replace = async (a, b) => (await as('authenticated', ANNA, `SELECT bw_quote_replace($1, $2) AS v`, [a.Q, b.Q]))[0].v;
+  for (const [link, words] of [[true, 'with its page'], [false, 'marked by phone, with no page']]) {
+    const day2 = (await one(`SELECT (current_date + ${link ? 50 : 51})::text AS d`)).d;
+    const first = await asked(await accepted({ day: day2 }));
+    const copy = await accepted({ day: day2, paid: false, link });
+    await quiet(`UPDATE quotes SET base_fee = 4000, total = 4000, subtotal = 4000, net_amount = 4000, deposit_amount = 1200 WHERE id = '${copy.Q}'; UPDATE events SET fee = 4000 WHERE id = '${copy.G}'`);
+    same([(await replace(copy, first)).done, await other(copy.Q), (await linkOf(copy.Q))?.sent?.amount, (await linkOf(copy.Q))?.at ?? null], [true, 500, 2450, null], `the copy takes the first one’s place, ${words}: the $500 go with it`);
+  }
+  const day3 = (await one(`SELECT (current_date + 52)::text AS d`)).d;
+  const [keep, copy] = [await accepted({ day: day3 }), await asked(await accepted({ day: day3, paid: false }), { received: [{ label: 'Already paid', amount: 500 }], amount: 3000 })];
+  same((await replace(copy, keep)).reason, 'money_on_both', 'the $500 on the copy are money there');
+}
+// ── 11. twice, the check, the rights, the undo ─────────────────────────────
 const mine = await schemaOf(db);
 await db.exec(readFileSync(MIG, 'utf8'));
 same(schemaDiff(mine, await schemaOf(db)), [], 'run twice: the same');

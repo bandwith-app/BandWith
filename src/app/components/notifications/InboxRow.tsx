@@ -34,13 +34,16 @@ export interface InboxRowProps {
   note?: string;
   /** Something else that day: "Rooftop Session · 9 PM". */
   alsoThatDay?: string;
+  /** The day a question asks about: "You're away that day". */
+  askDate?: string;
   /** A repeating rehearsal: the answer is for all its dates. */
   repeats?: boolean;
   unread: boolean;
   /** An answer kept on this phone, with no signal. */
   waiting?: 'confirmed' | 'declined';
   given?: GivenAnswer;
-  onOpen: () => void;
+  /** None: a line to read, nothing to open. */
+  onOpen?: () => void;
   onAnswer: (a: RowAnswer) => void;
   onUndo: () => void;
   onNote?: (a: RowAnswer) => void;
@@ -54,11 +57,12 @@ export interface InboxRowProps {
 }
 
 export const InboxRow: React.FC<InboxRowProps> = ({
-  state, icon, dot, typeLine, time, title, facts, was, body, note, alsoThatDay, repeats, unread, waiting, given,
+  state, icon, dot, typeLine, time, title, facts, was, body, note, alsoThatDay, askDate, repeats, unread, waiting, given,
   onOpen, onAnswer, onUndo, onNote, onTellAdmins, openLabel, reading, poll,
 }) => {
   const t = useT();
   const card = useCardOpen(onOpen);
+  const Head = onOpen ? 'button' : 'div';
   // A button that turns into something else under the keyboard (the poll's dates, once read; an answer
   // given) would drop the focus out of the inbox: it stays on the row.
   const row = React.useRef<HTMLDivElement>(null);
@@ -102,10 +106,8 @@ export const InboxRow: React.FC<InboxRowProps> = ({
       )}
     >
       <div className={cn('flex flex-col gap-3 p-4', asking && '@min-[560px]:flex-row @min-[560px]:items-center')}>
-        <button
-          type="button"
-          data-card-primary
-          onClick={onOpen}
+        <Head
+          {...(onOpen ? { type: 'button' as const, 'data-card-primary': true, onClick: onOpen } : {})}
           className="flex-1 min-w-0 min-h-11 text-left flex items-start gap-3 rounded-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
         >
           <span aria-hidden className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5">
@@ -132,7 +134,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
             ) : (
               body && <span className="bw-body-sm text-muted-foreground line-clamp-2">{body}</span>
             )}
-            <AlsoThatDay what={alsoThatDay} className="text-foreground" testId="inbox-conflict" />
+            <AlsoThatDay what={alsoThatDay} date={askDate} className="text-foreground" testId="inbox-conflict" />
             {status && (
               <span className="flex items-center gap-1.5 pt-1 bw-label-sm text-foreground" data-testid={waiting ? 'inbox-answer-sending' : 'inbox-row-status'}>
                 {status.icon}
@@ -140,7 +142,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
               </span>
             )}
           </span>
-        </button>
+        </Head>
         {onTellAdmins && (
           <div className="flex flex-wrap items-center justify-between gap-3 min-w-0" data-card-ignore data-testid="inbox-untold">
             <span className="flex items-start gap-2 bw-body-sm text-foreground min-w-0">
@@ -160,7 +162,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
               <PollPads poll={state.poll} {...poll} />
             ) : (
               openLabel && (state.kind === 'poll' && reading ? (
-                <PollPadsComing label={openLabel} name={title} onOpen={onOpen} />
+                <PollPadsComing label={openLabel} name={title} onOpen={onOpen!} />
               ) : (
                 <PillButton size="md" onClick={onOpen} data-card-ignore aria-label={`${openLabel}: ${title}`}>
                   {openLabel}

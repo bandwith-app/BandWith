@@ -19,6 +19,7 @@ const svc = vi.hoisted(() => ({
   invite: vi.fn(),
   state: vi.fn(),
   undecline: vi.fn(),
+  asked: vi.fn(),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/services/invitations', async (orig) => ({
@@ -32,6 +33,7 @@ vi.mock('@/lib/services/invitations', async (orig) => ({
   inviteToBand: svc.invite,
   invitationState: svc.state,
   undeclineInvitation: svc.undecline,
+  askedToJoin: svc.asked,
 }));
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'me', email: 'leo.work@example.com' }, profile: { id: 'me', full_name: 'Leo M.' }, refreshProfile: vi.fn() }),
@@ -44,6 +46,7 @@ import { AlreadyInBandError, InviteError } from '@/lib/services/invitations';
 
 beforeEach(() => {
   for (const f of Object.values(svc)) f.mockReset();
+  svc.asked.mockResolvedValue(false);
   sessionStorage.clear();
 });
 afterEach(cleanup);
@@ -75,6 +78,24 @@ describe('205: an invite for another email', () => {
     await waitFor(() => expect(svc.askToJoin).toHaveBeenCalledWith('tok-1'));
     expect(await screen.findByText('Request sent to Velvet Static')).toBeTruthy();
     expect(screen.getByText('An admin of Velvet Static approves it. You’ll get a notification.')).toBeTruthy();
+  });
+
+  // Third walk P3: the same link again, after asking.
+  it('the request still waits: says so, with nothing to ask again', async () => {
+    svc.preview.mockResolvedValue({ id: 'inv-1', email: 'leo@example.com', band: { name: 'Velvet Static' } });
+    svc.asked.mockResolvedValue(true);
+    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={() => {}} />);
+    expect(await screen.findByText('Request sent, waiting for Velvet Static')).toBeTruthy();
+    expect(svc.asked).toHaveBeenCalledWith('inv-1', 'me');
+    expect(screen.queryByRole('button', { name: 'Ask to join with this email' })).toBeNull();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Close']);
+  });
+
+  it('no request of mine, or it can’t be read: asks, as before', async () => {
+    svc.preview.mockResolvedValue({ id: 'inv-1', email: 'leo@example.com', band: { name: 'Velvet Static' } });
+    svc.asked.mockResolvedValue(false);
+    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={() => {}} />);
+    expect(await screen.findByRole('button', { name: 'Ask to join with this email' })).toBeTruthy();
   });
 
   it('an invite that can’t be opened has one Close', async () => {

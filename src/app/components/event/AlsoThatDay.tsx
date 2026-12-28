@@ -4,7 +4,8 @@ import { AlertTriangle } from '@/app/components/icons';
 import { clockLabel } from '@/lib/clock';
 import { findEventConflicts, type CalendarEventLike } from '@/lib/eventConflicts';
 import { useT } from '@/lib/i18n';
-import { useTakenDates } from './takenDates';
+import { holdDay } from '@/lib/dateHolds';
+import { useAwayDays, useTakenDates } from './takenDates';
 
 export type TakenDate = CalendarEventLike;
 /** The date being answered, and the band asking: the other one is named only when it is another. */
@@ -23,13 +24,32 @@ export const alsoOn = (events: readonly TakenDate[] | undefined | null, target: 
 };
 
 /** Beside the two answers, wherever they are asked: read before saying yes. */
-export const AlsoThatDay: React.FC<{ what?: string; className?: string; testId?: string }> = ({ what, className, testId = 'also-that-day' }) => {
+export const AlsoThatDay: React.FC<{ what?: string; /** The day being answered: said too when I marked myself away. */ date?: string | null; className?: string; testId?: string }> = ({ what, date, className, testId = 'also-that-day' }) => {
   const t = useT();
-  if (!what) return null;
+  const days = useAwayDays();
+  const away = !!date && days.has(String(date).slice(0, 10));
+  if (!what && !away) return null;
   return (
     <span className={cn('flex items-start gap-1.5 bw-body-sm', className)} data-testid={testId}>
       <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
-      <span className="min-w-0 [overflow-wrap:anywhere]">{t('Also that day: {what}', { what })}</span>
+      <span className="min-w-0 flex flex-col [overflow-wrap:anywhere]">
+        {away && <span>{t('You’re away that day')}</span>}
+        {what && <span>{t('Also that day: {what}', { what })}</span>}
+      </span>
+    </span>
+  );
+};
+
+/** A poll's dates that fall in my days away, said under its pads. */
+export const AwayOnDates: React.FC<{ dates: readonly string[]; className?: string }> = ({ dates, className }) => {
+  const t = useT();
+  const days = useAwayDays();
+  const mine = [...new Set(dates.map((d) => d.slice(0, 10)))].filter((d) => days.has(d)).sort();
+  if (!mine.length) return null;
+  return (
+    <span className={cn('flex items-start gap-1.5 bw-body-sm', className)} data-testid="away-on-dates">
+      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+      <span className="min-w-0">{t('You’re away: {days}', { days: mine.map((d) => holdDay(d)).join('; ') })}</span>
     </span>
   );
 };
@@ -38,5 +58,5 @@ export const AlsoThatDay: React.FC<{ what?: string; className?: string; testId?:
 export const AlsoOn: React.FC<AnsweredDate & { /** Where the app's dates aren't given (a sub with no band). */ among?: readonly TakenDate[]; className?: string }> = ({ among, className, ...date }) => {
   const t = useT();
   const taken = useTakenDates() ?? among;
-  return <AlsoThatDay what={alsoOn(taken, date, t('Event'))} className={className} />;
+  return <AlsoThatDay what={alsoOn(taken, date, t('Event'))} date={date.date} className={className} />;
 };

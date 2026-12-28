@@ -24,8 +24,6 @@ export interface SaveToast {
   duration?: number;
   /** Live's own answer to what was just done in it: shown over Live. Every other one waits for its end. */
   inLive?: boolean;
-  /** Back after a sheet it had stepped aside for: said already, no second buzz. */
-  again?: boolean;
 }
 
 /** Up for less than this when a sheet opens: it came with the sheet, not before it. */
@@ -69,7 +67,11 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
   const waiting = useRef<SaveToast[]>([]);
   const outsideTap = useRef(-Infinity);
   const shownAt = useRef(0);
+  const shown = useRef<SaveToast | null>(null);
   const aside = useRef<SaveToast | null>(null);
+  // What a message that stepped aside for a sheet has left. It comes back as itself, never as a copy:
+  // whoever set it takes it back by comparing (the answer's Undo), and it was said already (no second buzz).
+  const resumed = useRef(new WeakMap<SaveToast, number>());
   const leftAt = useRef(0);
   const open = useRef(onArrived);
   open.current = onArrived;
@@ -77,6 +79,8 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
   const setSaveToast = useCallback((next: SetStateAction<SaveToast | null>) => {
     // Closed by its id while a sheet is over the page; anything new takes its place.
     if (aside.current && (typeof next === 'function' ? next(aside.current) !== aside.current : !!next)) aside.current = null;
+    // Set anew: its whole time again, and said again.
+    if (next && typeof next !== 'function') resumed.current.delete(next);
     if (!onStageNow()) return setNow(next);
     // Closed or replaced by its id while it waits (an undo taken elsewhere).
     if (typeof next === 'function') waiting.current = waiting.current.filter((w) => next(w) === w);
@@ -129,11 +133,17 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
     () =>
       onSheetsUp((up) => {
         if (up > 0) {
+          // Taken now, not in the updater: that one can run long after (a slow device).
+          const at = performance.now();
           setNow((cur) => {
-            const age = performance.now() - shownAt.current;
+            // One not on screen yet came with this sheet (the save's "Saved. 4 people told" and "Tell Noa").
+            const age = cur === shown.current ? at - shownAt.current : 0;
             if (!cur || age < WITH_SHEET_MS) return cur;
-            const left = lifeOf(cur) - age;
-            if (cur.type === 'error' || (cur.action && left > 0)) aside.current = { ...cur, again: true, ...(left < Infinity ? { duration: left } : {}) };
+            const left = (resumed.current.get(cur) ?? lifeOf(cur)) - age;
+            if (cur.type === 'error' || (cur.action && left > 0)) {
+              resumed.current.set(cur, left);
+              aside.current = cur;
+            }
             return null;
           });
           leftAt.current = performance.now();
@@ -142,8 +152,10 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
         const back = aside.current;
         aside.current = null;
         if (!back || onStageNow()) return;
-        const left = back.duration ? back.duration - (performance.now() - leftAt.current) : Infinity;
-        if (left > 0) setNow((cur) => cur ?? (left < Infinity ? { ...back, duration: left } : back));
+        const left = (resumed.current.get(back) ?? Infinity) - (performance.now() - leftAt.current);
+        if (left <= 0) return;
+        resumed.current.set(back, left);
+        setNow((cur) => cur ?? back);
       }),
     [],
   );
@@ -158,8 +170,10 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
   }, [saveToast, showWaiting]);
   useEffect(() => {
     if (!saveToast) return;
+    shown.current = saveToast;
     shownAt.current = performance.now();
-    if (saveToast.again) {
+    const rest = resumed.current.get(saveToast);
+    if (rest !== undefined) {
       // Said when it first came.
     } else if (saveToast.type === 'success') {
       haptic.confirm();
@@ -167,11 +181,11 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
       haptic.delete();
     }
     if (saveToast.type === 'error' && !saveToast.duration) return;
-    const duration = saveToast.duration || (saveToast.action ? ACTION_TOAST_MS : 5000);
+    const duration = rest ?? (saveToast.duration || (saveToast.action ? ACTION_TOAST_MS : 5000));
     // Clears this toast only: one set meanwhile stays, even when this timer
     // fires after it is set but before this effect's cleanup runs.
-    const shown = saveToast;
-    const timer = setTimeout(() => setSaveToast((current) => (current === shown ? null : current)), duration);
+    const own = saveToast;
+    const timer = setTimeout(() => setSaveToast((current) => (current === own ? null : current)), duration);
     return () => clearTimeout(timer);
   }, [saveToast]);
   return [saveToast, setSaveToast] as const;

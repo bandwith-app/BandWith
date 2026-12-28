@@ -3,6 +3,8 @@ import { supabase } from '@/lib/supabase';
 import { getPayoutReceipts } from '@/lib/services/payouts';
 import { getMoneyOverviewRows } from '@/lib/services/moneyOverview';
 import { receivedInYear } from '@/lib/moneyOverview';
+import { previousOtherReceived } from '@/lib/quoteBalance';
+import type { ClientBalance } from '@/quote/types';
 import { useOptionalAuth } from '@/lib/AuthContext';
 
 /** The payments as the gigs show them: another one means the money received is read again. */
@@ -15,8 +17,9 @@ export const paymentsKey = (
  * overview and My money (block 7 review L2):
  * - `depositReceived`: the deposit the band recorded as received (183,
  *   quote_links.deposit_received_amount), by gig, for the gigs the viewer
- *   manages that have a deposit marked and a quote; the overview counts that
+ *   manages that have a quote; the overview counts that
  *   amount, not the deposit asked.
+ * - `otherReceived`: what they paid besides it, typed when the balance was asked (written only on it).
  * - `ownConfirmed`: whether the viewer confirmed their own payout, by gig, for
  *   the gigs where it was sent (M1, 221): false = sent, not confirmed, which
  *   My money shows as "NOT RECEIVED YET" and never as paid.
@@ -34,10 +37,11 @@ export function usePastReceived(
   managedBands: { id: string; currency?: string | null }[] = [],
   year = '',
   payments = '',
-): { depositReceived: Record<string, number>; ownConfirmed: Record<string, boolean>; ownClosed: Record<string, boolean>; clientReceived: Record<string, Record<string, number>> } {
+): { depositReceived: Record<string, number>; otherReceived: Record<string, number>; ownConfirmed: Record<string, boolean>; ownClosed: Record<string, boolean>; clientReceived: Record<string, Record<string, number>> } {
   const [clientReceived, setClientReceived] = useState<Record<string, Record<string, number>>>({});
   const bandsKey = managedBands.map((b) => `${b.id}:${b.currency ?? ''}`).sort().join(',');
   const [depositReceived, setDepositReceived] = useState<Record<string, number>>({});
+  const [otherReceived, setOtherReceived] = useState<Record<string, number>>({});
   const [ownConfirmed, setOwnConfirmed] = useState<Record<string, boolean>>({});
   const [ownClosed, setOwnClosed] = useState<Record<string, boolean>>({});
   const depositKey = depositGigs.map((g) => `${g.eventId}:${g.quoteId}`).sort().join(',');
@@ -47,6 +51,7 @@ export function usePastReceived(
   useEffect(() => {
     if (!depositKey) {
       setDepositReceived({});
+      setOtherReceived({});
       return;
     }
     let alive = true;
@@ -55,10 +60,13 @@ export function usePastReceived(
       try {
         const { data, error } = await supabase
           .from('quote_links')
-          .select('quote_id, deposit_received_amount')
+          .select('quote_id, deposit_received_amount, balance_sent')
           .in('quote_id', [...new Set(pairs.map(([, q]) => q))]);
         if (!alive || error) return;
-        const byQuote = new Map(((data ?? []) as { quote_id: string; deposit_received_amount: number | string | null }[]).map((r) => [r.quote_id, r.deposit_received_amount]));
+        const rows = (data ?? []) as { quote_id: string; deposit_received_amount: number | string | null; balance_sent?: ClientBalance | null }[];
+        const byQuote = new Map(rows.map((r) => [r.quote_id, r.deposit_received_amount]));
+        const others = new Map(rows.map((r) => [r.quote_id, previousOtherReceived(r.balance_sent)]));
+        setOtherReceived(Object.fromEntries(pairs.flatMap(([eventId, quoteId]) => (others.get(quoteId) ? [[eventId, others.get(quoteId)!]] : []))));
         const out: Record<string, number> = {};
         for (const [eventId, quoteId] of pairs) {
           const v = Number(byQuote.get(quoteId));
@@ -121,5 +129,5 @@ export function usePastReceived(
     // `payments`: one recorded (or taken back) while the list stays open under the gig.
   }, [bandsKey, year, payments]);
 
-  return { depositReceived, ownConfirmed, ownClosed, clientReceived };
+  return { depositReceived, otherReceived, ownConfirmed, ownClosed, clientReceived };
 }

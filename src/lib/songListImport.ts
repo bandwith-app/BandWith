@@ -26,12 +26,16 @@ export interface ParsedSong {
   bpm?: number;
   duration?: number; // seconds
   genre?: string;
+  /** Maybe not a song (a greeting around a pasted message): the preview has it unticked. */
+  doubt?: boolean;
 }
 
 export const SONG_LIST_ACCEPT = '.csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values';
 export const SONG_LIST_MAX_ROWS = 2000;
 
-const HEADER_ALIASES: Record<keyof ParsedSong, string[]> = {
+type Field = Exclude<keyof ParsedSong, 'doubt'>;
+
+const HEADER_ALIASES: Record<Field, string[]> = {
   title: ['title', 'song', 'song title', 'name', 'track', 'titolo', 'brano', 'título', 'titulo', 'canción', 'cancion', 'titre', 'chanson', 'titel', 'lied', 'música', 'musica'],
   artist: ['artist', 'band', 'original artist', 'performer', 'artista', 'interprete', 'intérprete', 'artiste', 'interprète', 'interpret', 'künstler'],
   key: ['key', 'tonality', 'tonalità', 'tonalita', 'tono', 'tonalidad', 'tonalité', 'tonart', 'tom', 'tonalidade'],
@@ -73,11 +77,11 @@ const splitLine = (line: string, delim: string): string[] => {
   return out.map((c) => c.trim());
 };
 
-const isAlias = (field: keyof ParsedSong, value?: string) =>
+const isAlias = (field: Field, value?: string) =>
   !!value && HEADER_ALIASES[field].includes(value.trim().toLowerCase());
 
 const isAnyAlias = (value?: string) =>
-  !!value && (Object.keys(HEADER_ALIASES) as (keyof ParsedSong)[]).some((f) => isAlias(f, value));
+  !!value && (Object.keys(HEADER_ALIASES) as Field[]).some((f) => isAlias(f, value));
 
 /** True when one of the cells names the title column. */
 const looksLikeHeader = (cells: string[]): boolean =>
@@ -135,6 +139,9 @@ const stripNumber = (line: string) => unchatLine(line.replace(BULLET, '').replac
 /** Section lines of a setlist, not songs. */
 const SECTION = /^(?:set ?list|setlist|scaletta|repertoire|repertorio|songs?|set\s*\d+|part\s*\d+|parte\s*\d+|encore|bis)\s*:?$/i;
 
+/** "Hi all", "Hey guys!", "Thanks!": a message's words around the list. "Hello", "Hey Jude" are songs. */
+const GREETING = /^(?:(?:hi|hey|hello|ciao|salve|buongiorno|hola|buenas|salut|bonjour|coucou|hallo|moin|olá|oi)[\s,]+(?:all|every(?:one|body)|guys|folks|team|band|ragazzi|a tutti|tutti|chicos|a todos|todos|à tous|tous|les gars|zusammen|leute|pessoal|galera)(?![\p{L}]).*|(?:hi|hey|hello|ciao|thanks|thank you|cheers|grazie|gracias|merci|danke|obrigad[oa])\s*!+|(?:see you|a presto|ci vediamo|nos vemos|à bientôt|bis bald|até)(?![\p{L}]).*!)\s*\W*$/iu;
+
 /** A line that is only a number ("12", "12.", "#12"). */
 const LONE_NUMBER = /^#?\s*\d{1,3}\s*[.:)\-]?$/;
 
@@ -180,7 +187,9 @@ function bracketHints(line: string): { line: string; hints: Hints } {
   for (;;) {
     const m = out.match(/^(.*?\S)\s*(?:\(([^()]*)\)|\[([^[\]]*)\])$/);
     if (!m) break;
-    const parts = (m[2] ?? m[3]).replace(/(\d)\s*bpm\b/gi, '$1bpm').split(/[,;·|/]|\s+/).filter(Boolean);
+    // "(key: Bb)", "(in Bb)", "(key of Dm, bpm: 90)".
+    const said = (m[2] ?? m[3]).replace(/\b(?:key\s*(?::|of\b)?|in|bpm\s*:|tempo\s*:)\s*(?=[A-G\d])/gi, '');
+    const parts = said.replace(/(\d)\s*bpm\b/gi, '$1bpm').split(/[,;·|/]|\s+/).filter(Boolean);
     const each = parts.map(hint);
     // A bare number in brackets is no tempo ("Route (66)").
     if (!each.length || each.some((h) => !h) || (parts.length === 1 && /^\d+$/.test(parts[0]))) break;
@@ -188,6 +197,31 @@ function bracketHints(line: string): { line: string; hints: Hints } {
     out = m[1];
   }
   return { line: out, hints };
+}
+
+const ONE_KEY = '([A-G][#b♯♭]?(?:m|min|maj| minor| major)?)';
+/** "… key of Dm", "…, key: Bb" at the end. */
+const SAID_KEY = new RegExp(`^(.*?[^\\s,;|–—-])[\\s,;|–—-]+[Kk]ey\\s*(?::|of\\s)\\s*${ONE_KEY}$`);
+/** A key set apart by two spaces or a tab, after the title or the artist (not after a dash: that is the artist). */
+const APART_KEY = new RegExp(`^(.*[^\\s,;|–—-])(?:[^\\S\\n]{2,}|\\t)\\s*${ONE_KEY}$`);
+
+/** The keys written after a line without brackets. `column`: the list has others so, one plain letter is a key. */
+function looseHints(line: string, column: boolean): { line: string; hints: Hints } {
+  const said = line.match(SAID_KEY);
+  // "The Key of A" is a title.
+  if (said && !/\b(?:the|a|my|your)$/i.test(said[1])) return { line: said[1], hints: hint(said[2])! };
+  const apart = line.match(APART_KEY);
+  // "Plan  B" may be two spaces typed by mistake.
+  if (apart && (apart[2].length > 1 || column || DASH_SPLIT.test(apart[1]) || /[|,]/.test(apart[1]))) return { line: apart[1], hints: hint(apart[2])! };
+  return { line, hints: {} };
+}
+
+/** Everything after the title that says key, tempo or time: brackets first, then what stands loose. */
+function endHints(line: string, column: boolean): { line: string; hints: Hints } {
+  const outer = bracketHints(line);
+  const loose = looseHints(outer.line, column);
+  const inner = bracketHints(loose.line);
+  return { line: inner.line, hints: { ...inner.hints, ...loose.hints, ...outer.hints } };
 }
 
 /** Stars, underscores or tildes a chat puts around a title or an artist. */
@@ -241,6 +275,8 @@ interface Shape {
   comma: boolean;
   by: boolean;
   times: boolean;
+  /** Keys set apart at the end of more than one line. */
+  keyColumn: boolean;
   /** Artists of the library and of the list's clear lines, lower case. */
   artists: Set<string>;
 }
@@ -249,11 +285,12 @@ const BY = /^(.*\S)\s+by\s+(\S.*)$/i;
 
 /** One line → a song. When it isn't certain where the artist starts, the whole line is the title. */
 const parseFreeLine = (line: string, shape: Shape): ParsedSong | null => {
-  const bracket = bracketHints(stripNumber(line));
+  const bracket = endHints(stripNumber(line), shape.keyColumn);
   let text = bracket.line;
   let hints = bracket.hints;
   if (!text) return null;
-  const song = (title: string, artist?: string): ParsedSong => ({ title: named(title), ...(artist && clean(named(artist)) ? { artist: clean(named(artist)) } : {}), ...hints });
+  // Two spaces typed inside a name are one.
+  const song = (title: string, artist?: string): ParsedSong => ({ title: named(title).replace(/\s+/g, ' '), ...(artist && clean(named(artist)) ? { artist: clean(named(artist)) } : {}), ...hints });
   const separated = DASH_SPLIT.test(text) || text.includes('|') || text.includes(',');
   const time = text.match(/^(.*\S\S)\s+(\d{1,2}:\d{2})$/);
   if (time && (separated || shape.times)) {
@@ -342,8 +379,17 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
   const seen = new Set<string>();
   const seenTitles = new Set<string>();
   const out = result.songs;
+  // "Friday set, please learn:" with songs after it introduces them.
+  const introduces = (line: string) => /[^\s]\s*:[*_~\s]*$/.test(line) && line !== lines[lines.length - 1];
   const push = (song: ParsedSong | null, line: string) => {
     if (!song) return;
+    if (introduces(line)) {
+      result.skipped.push(line);
+      return;
+    }
+    // Only at the top or the foot of the list, and never a line that names an artist or a key.
+    const at = lines.indexOf(line);
+    if ((at < 2 || at >= lines.length - 2) && !song.artist && !song.key && GREETING.test(stripNumber(line))) song = { ...song, doubt: true };
     const title = clean(song.title);
     if (!title || title.length > 200 || isJunkTitle(title, numbered)) {
       result.skipped.push(line);
@@ -367,8 +413,8 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
   if (lines.some((l) => /(^|[\s|,–—-])([*_~])(?![\s*_~])[^*_~]*[^\s*_~]\2(?=$|[\s|,(\[])/.test(stripNumber(l)))) result.chat = true;
   if (delim) {
     const header = splitLine(lines[0], delim).map((h) => h.toLowerCase());
-    const col: Partial<Record<keyof ParsedSong, number>> = {};
-    (Object.keys(HEADER_ALIASES) as (keyof ParsedSong)[]).forEach((field) => {
+    const col: Partial<Record<Field, number>> = {};
+    (Object.keys(HEADER_ALIASES) as Field[]).forEach((field) => {
       const idx = header.findIndex((h) => HEADER_ALIASES[field].includes(h));
       if (idx >= 0) col[field] = idx;
     });
@@ -379,7 +425,7 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
       if (out.length >= SONG_LIST_MAX_ROWS) break;
       const cells = splitLine(line, delim);
       if (hasHeader) {
-        const at = (f: keyof ParsedSong) => (col[f] !== undefined ? cells[col[f]!] : undefined);
+        const at = (f: Field) => (col[f] !== undefined ? cells[col[f]!] : undefined);
         push(
           {
             title: unmark(stripNumber(at('title') || '')),
@@ -396,7 +442,10 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
         const { numbers, title, artist } = roles!;
         const name = cells[artist] ?? '';
         const sorted = sortCells(cells.filter((c, i) => i !== title && i !== numbers && (i !== artist || !!hint(c))));
-        push({ title: unmark(stripNumber(cells[title] || '')), artist: hint(name) ? undefined : clean(named(name)), ...sorted.hints }, line);
+        const cell = stripNumber(cells[title] || '');
+        // No column for the artist: the title's cell may say it itself ("Title - Artist<tab>Dm").
+        const read = artist < 0 ? parseFreeLine(cell, { comma: false, by: false, times: false, keyColumn: false, artists: new Set() }) : null;
+        push(read ? { ...read, ...sorted.hints } : { title: unmark(cell), artist: hint(name) ? undefined : clean(named(name)), ...sorted.hints }, line);
       }
     }
     return result;
@@ -404,11 +453,13 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
 
   const body = isFreeHeader(lines[0]) ? lines.slice(1) : lines;
   // The shape most lines share is the list's rule: commas, "by", times at the end.
-  const bare = body.map((l) => bracketHints(stripNumber(l)).line);
+  const keyColumn = body.filter((l) => APART_KEY.test(bracketHints(stripNumber(l)).line)).length > 1;
+  const bare = body.map((l) => endHints(stripNumber(l), keyColumn).line);
   const most = (n: number) => n > 0 && n * 2 > body.length;
   const plain = bare.filter((l) => !DASH_SPLIT.test(l) && !l.includes('|'));
   const commas = plain.filter((l) => commaHints(splitLine(l, ',')).cells.length >= 2);
   const shape: Shape = {
+    keyColumn,
     comma: most(commas.length),
     by: most(plain.filter((l) => BY.test(l)).length) && plain.filter((l) => BY.test(l)).length > 1,
     times: most(bare.filter((l) => /\S\S\s+\d{1,2}:\d{2}$/.test(l)).length),

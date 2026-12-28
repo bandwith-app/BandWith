@@ -2116,8 +2116,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   ) : null;
 
   const setlistsHere = all ? allSetlists(places.lists, places.bands, places.mineId).length : 0;
+  // Walk 3-T T1: "All" is counted only once every place was read: with no signal it said 0, or a part.
+  const allUnread = all && (places.mineState !== 'read' || places.bands.some((b) => typeof places.lists[b.id] !== 'object'));
+  const songsInAll = !all || allUnread ? undefined : places.one.length;
+  const setlistsInAll = !all || allUnread ? undefined : setlistsHere;
   const repertoireLine = all ? (
-    places.one.length || setlistsHere
+    !allUnread && (places.one.length || setlistsHere)
       ? [
           severalBands ? t('{count} bands', { count: places.bands.length }) : null,
           places.one.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: places.one.length }),
@@ -2488,8 +2492,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               value={viewMode}
               onChange={setViewMode}
               tabs={[
-                { value: 'songs', label: t('Songs'), count: all ? places.one.length : songsNotRead ? undefined : shownSongs.length },
-                { value: 'setlists', label: t('Setlists'), count: all ? setlistsHere : setlistsNotRead ? undefined : shownSetlists.length },
+                { value: 'songs', label: t('Songs'), count: all ? songsInAll : songsNotRead ? undefined : shownSongs.length },
+                { value: 'setlists', label: t('Setlists'), count: all ? setlistsInAll : setlistsNotRead ? undefined : shownSetlists.length },
               ]}
             />
           )}
@@ -2931,7 +2935,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         }}
         title={t('Import song list')}
         overline={importPreview ? importPreview.fileName || t('Pasted list') : undefined}
-        rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, artist: p.artist, songKey: p.key }))}
+        rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, artist: p.artist, songKey: p.key, off: p.doubt }))}
         initiallyChecked
         summary={
           importPreview && (
@@ -3318,7 +3322,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
-                      <SetlistSummary drawn={editorDrawn} strong={strongSet} rows={editorRows.length} total={editorTotals} said={songPages && !editMode && editorRows.length > 0} canEdit={canEditThis} />
+                      <SetlistSummary drawn={editorDrawn} strong={strongSet} rows={editorRows.length} total={editorTotals} said={songPages && !editMode && editorRows.length > 0} canEdit={canEditThis} opens={songPages} />
                       {editorItems.length === 0 && (
                         <EmptyState title={t('Setlist is empty')}>{editMode ? t('Tap Add songs to build your set.') : undefined}</EmptyState>
                       )}
@@ -3337,7 +3341,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         onNewSet={handleEditorNewSet}
                         onMoveSet={(uid, delta) => setEditorBlocks((prev) => moveSet(prev, uid, delta))}
                         onRemoveSet={removeEditorSet}
-                        // Reading it: a tap opens the song, with the setlist around it.
+                        // A tap opens the song, with the setlist around it; while editing too, as in a gig.
+                        openWhileEditing
                         onOpenSong={songPages ? (item) => {
                           const at = editorRows.findIndex((r) => r.item.uid === item.uid);
                           if (at >= 0) openSetAt(at);
@@ -3485,8 +3490,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   if (hubShell) {
     const repTabs: HubTab[] = [
-      { key: 'songs', label: t('Songs'), count: all ? places.one.length : songsNotRead ? undefined : shownSongs.length },
-      { key: 'setlists', label: t('Setlists'), count: all ? setlistsHere : setlistsNotRead ? undefined : shownSetlists.length },
+      { key: 'songs', label: t('Songs'), count: all ? songsInAll : songsNotRead ? undefined : shownSongs.length },
+      { key: 'setlists', label: t('Setlists'), count: all ? setlistsInAll : setlistsNotRead ? undefined : shownSetlists.length },
     ];
     const filters: { key: SongFilter; label: string; count?: number }[] = [
       { key: 'all', label: t('All') },

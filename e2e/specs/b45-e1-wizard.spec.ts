@@ -151,7 +151,8 @@ test('@smoke 104 people and cost set in New rehearsal reach the poll, and come b
   await app.settle();
   await shot(app, '104-poll');
   // The live preview (tablets): no word of the title is cut in two.
-  const title = app.page.locator('h3').filter({ hasText: /rehearsal availability/i }).filter({ visible: true }).first();
+  // Unnamed, it is shown as the rehearsal it will make (walk 2 B5).
+  const title = app.page.locator('h3').filter({ hasText: new RegExp(`^${app.t('Rehearsal')}$`) }).filter({ visible: true }).first();
   if (await isWide(app)) {
     const broken = await title.evaluate((el) => {
       const text = el.firstChild as Text;

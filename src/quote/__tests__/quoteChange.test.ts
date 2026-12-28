@@ -65,7 +65,8 @@ describe('a change of the accepted quote', () => {
     const usd = (n: number) => flat(new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n));
     const rows = flat(by('change-rows')!.textContent ?? '');
     for (const x of [S.time, S.total, usd(3500), usd(4000), usd(1050), usd(1200)]) expect(rows).toContain(x);
-    expect(flat(card.textContent ?? '')).toContain(S.chgPaidStays);
+    // What they paid and what the change leaves, on its own total.
+    expect(flat(by('change-money')!.textContent ?? '')).toBe(flat(fill(S.chgMoney, { paid: usd(1050), left: usd(2950) })));
     // What was accepted still stands under it, with its own total.
     expect(flat(by('ticket-total')!.textContent ?? '')).toBe(usd(3500));
     expect(by('deposit-paid')).toBeTruthy();
@@ -116,6 +117,37 @@ describe('a change of the accepted quote', () => {
     answers = { bw_quote_link_view: asked };
     await vi.advanceTimersByTimeAsync(16_000);
     expect(by('change-asked')).toBeTruthy();
+  });
+});
+
+// The review of 352: paid $1,050 as the deposit and $500 typed as "Other payments" on a balance asked at $3,500.
+describe('money paid besides the deposit', () => {
+  const sent = { v: 1, currency: 'USD', total: 3500, received: [{ label: 'Deposit received', amount: 1050 }, { label: 'Already paid', amount: 500 }], other: 500, amount: 1950, amountLabel: '$1,950', dueDate: '2027-06-01', reference: '', bank: null, stripeUrl: null, cash: 'Cash', note: null };
+  it('the change counts all of it', async () => {
+    await open('en', { ...asked, balance: sent });
+    expect(by('change-money')!.textContent).toBe('You already paid $1,550. With the change, $2,450 is left to pay.');
+  });
+  it.each(LANGS)('after their yes, the balance not asked again yet: what they paid and what is left, nothing to pay now (%s)', async (lang) => {
+    const S = QUOTE_STRINGS[lang];
+    await open(lang, view({ quote: proposed, version: 2, other_paid: 500 }));
+    const usd = (n: number) => flat(new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n));
+    for (const x of [S.otherPaidRow, `−${usd(1050)}`, `−${usd(500)}`, usd(2450)]) expect(text()).toContain(x);
+    const steps = [...document.querySelectorAll('.step')].map((e) => [e.getAttribute('data-step'), e.getAttribute('data-state')]);
+    expect(steps).toEqual([['accept', 'done'], ['deposit', 'done'], ['other', 'done'], ['balance', 'later']]);
+    expect(text()).not.toContain(usd(2950));
+    expect(by('pay-card')).toBeNull();
+    expect(text()).not.toMatch(/undefined|NaN|\{\w+\}/);
+  });
+  it('no deposit in, $500 besides: no deposit is asked, as in the band’s app', async () => {
+    await open('en', view({ quote: proposed, version: 2, other_paid: 500, deposit_paid: false, deposit_paid_amount: null }));
+    expect(document.querySelector('[data-step="deposit"]')).toBeNull();
+    expect(flat(document.querySelector('[data-step="balance"]')!.textContent ?? '')).toContain('$3,500');
+    expect(by('deposit-pay')).toBeNull();
+  });
+  it('after their yes no PDF of the question is offered, nor promised: the page itself is saved', async () => {
+    await open('en', view({ quote: proposed, version: 2, deposit_paid: false, deposit_paid_amount: null }));
+    expect(text()).not.toContain(QUOTE_STRINGS.en.pdfPending);
+    expect(text()).toContain(QUOTE_STRINGS.en.savePdf);
   });
 });
 

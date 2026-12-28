@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
@@ -73,6 +74,24 @@ describe('useSaveToast', () => {
       expect(result.current[0]).toBeNull();
     });
 
+    // Review: the answer's Undo is taken back by comparing the message itself; a copy came back after the sheet.
+    it('it is the same message there and back: taken back while aside or after, it is gone', () => {
+      const undo = { message: 'You’re in', type: 'info' as const, duration: 8000, action: { label: 'Undo', onClick: vi.fn() } };
+      for (const when of ['aside', 'back'] as const) {
+        const { result, rerender, unmount } = page();
+        act(() => result.current[1]({ ...undo }));
+        const shown = result.current[0]!;
+        act(() => vi.advanceTimersByTime(1000));
+        rerender({ sheet: true });
+        const takeBack = () => act(() => result.current[1]((cur) => (cur === shown ? null : cur)));
+        if (when === 'aside') takeBack();
+        rerender({ sheet: false });
+        if (when === 'back') takeBack();
+        expect(result.current[0], when).toBeNull();
+        unmount();
+      }
+    });
+
     it('one with Undo is back for the time it had left, and closed by its id it is not', () => {
       const { result, rerender } = page();
       const undo = { id: 't1', message: 'Gig canceled', type: 'success' as const, action: { label: 'Undo', onClick: vi.fn() } };
@@ -109,6 +128,24 @@ describe('useSaveToast', () => {
       rerender({ sheet: true });
       act(() => result.current[1]({ message: 'Copied', type: 'success' }));
       expect(result.current[0]?.message).toBe('Copied');
+    });
+
+    // Case 194 on the book Duo: "Saved. 4 people told" and the "Tell Noa" sheet are set in one turn. On a
+    // slow device the toast's age was taken after the sheet had drawn: taken for an old one, and never read.
+    it('a message set in the same turn as the sheet that opens stays, however long the screen takes', () => {
+      const { result, rerender } = renderHook(({ sheet }: { sheet: boolean }) => {
+        useSheetUp(sheet);
+        const toast = useSaveToast();
+        // Half a second goes by in the effects, after the sheet is up.
+        useEffect(() => { if (sheet) vi.advanceTimersByTime(500); }, [sheet]);
+        return toast;
+      }, { initialProps: { sheet: false } });
+      act(() => vi.advanceTimersByTime(5000));
+      act(() => {
+        result.current[1]({ message: 'Saved. 4 people told', type: 'success' });
+        rerender({ sheet: true });
+      });
+      expect(result.current[0]?.message).toBe('Saved. 4 people told');
     });
   });
 });

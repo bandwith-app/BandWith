@@ -24,6 +24,7 @@ import type { MemberFeeEdit } from '@/lib/services/eventFees';
 import { personInitials, personName } from '@/lib/personName';
 import { memberInstrument } from '@/lib/bandMembership';
 import { instrumentText } from '@/lib/instruments';
+import { hasLeft, leftWord } from '@/lib/lineupAbsent';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import {
   amountOf,
@@ -298,7 +299,7 @@ const changedInCard = (opened: EventData, before: Record<string, unknown>, after
  * looking: asked before it saves (B1: a new time from "Only this date" went to every week). Opened from
  * "Only this date", the answer is given and can't become the series.
  */
-function useWhichDates({ open, event, opened, kind, api, scope }: SheetBase & { opened: EventData }) {
+function useWhichDates({ open, event, opened, kind, api, scope, to }: SheetBase & { opened: EventData; /** The day the sheet would save. */ to?: string }) {
   const t = useT();
   const [picked, setPicked] = useState<EditScope | null>(scope ?? null);
   // One request id per opening: a retry of "This date" creates nothing more.
@@ -309,18 +310,23 @@ function useWhichDates({ open, event, opened, kind, api, scope }: SheetBase & { 
     request.current = newUuid(); // a real uuid on every browser (Codex #297 r7 M3)
   }, [open, scope]);
   const repeats = kind === 'rehearsal' && !!event.is_recurring && !!event.recurrence_rule;
-  const only = repeats && picked === 'date';
+  // A date gone by can be changed on its own where it is (356); a new day for it is one still to come (195).
+  const day = (opened.date ?? '').slice(0, 10);
+  const newDay = (to ?? day).slice(0, 10);
+  const past = repeats && newDay !== day && newDay < localToday();
+  const only = repeats && !past && picked === 'date';
   return {
     repeats,
+    past,
     /** Only this date changes: the series is never written. */
     only,
-    picked: repeats ? picked : null,
+    picked: repeats && !(past && picked === 'date') ? picked : null,
     pick: setPicked,
     /** Opened for this date alone. */
     locked: repeats && scope === 'date',
     /** Save waits for the answer. */
-    waits: repeats && !picked,
-    hint: t('Choose which dates change to save.'),
+    waits: repeats && (!picked || (past && picked === 'date')),
+    hint: past && scope === 'date' ? t('This date is past, so it can’t be changed on its own.') : t('Choose which dates change to save.'),
     save: (patch: Record<string, unknown> | null, date: string = opened.date) =>
       !only
         ? api.saveFields(patch, opened)
@@ -342,7 +348,7 @@ const WhichDates: React.FC<{ dates: ReturnType<typeof useWhichDates>; /** Someth
             label={t('Change which dates?')}
             value={dates.picked ?? ''}
             options={[
-              { value: 'date', label: t('This date') },
+              ...(dates.past ? [] : [{ value: 'date' as const, label: t('This date') }]),
               { value: 'series', label: t('All dates') },
             ]}
             onChange={(s) => {
@@ -352,6 +358,11 @@ const WhichDates: React.FC<{ dates: ReturnType<typeof useWhichDates>; /** Someth
             }}
           />
         </>
+      )}
+      {dates.past && (
+        <p className="bw-body-sm text-muted-foreground" role="note">
+          {t('This date is past, so it can’t be changed on its own.')}
+        </p>
       )}
       {dates.only && (
         <p className="bw-body-sm text-muted-foreground" role="note">
@@ -372,7 +383,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
   const [v, setV] = useState<EventCardValues>(() => eventCardValues(event));
   const [initial, setInitial] = useState(v);
   const opened = useOpened(open, event);
-  const dates = useWhichDates({ open, onClose, event, opened, kind, api, scope });
+  const dates = useWhichDates({ open, onClose, event, opened, kind, api, scope, to: v.date });
   useEffect(() => {
     if (!open) return;
     const now = eventCardValues(event);
@@ -993,7 +1004,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
                 <span className="min-w-0 flex flex-col">
                   <span className={cn(PERSON_NAME, on ? 'text-foreground' : 'text-muted-foreground')}>{p.name}</span>
                   <span className={cn('bw-body-sm [overflow-wrap:anywhere]', cant ? 'text-destructive' : 'text-muted-foreground')}>
-                    {cant ? answerWord(answer) : [p.label, answerWord(answer)].filter(Boolean).join(' · ')}
+                    {cant ? (member && hasLeft(member) ? leftWord(t) : answerWord(answer)) : [p.label, answerWord(answer)].filter(Boolean).join(' · ')}
                   </span>
                 </span>
               </div>

@@ -173,7 +173,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onClick }) => {
         style={{ borderTop: `1px solid ${chipBg}` }}
       >
         {event.members.length > 0 ? (
-          <span className="flex -space-x-2">
+          <span data-faces className="flex -space-x-2">
             {event.members.map((m, i) => (
               <span key={i} className="w-8 h-8 rounded-full bg-white text-black border-[1.5px] border-black/15 flex items-center justify-center bw-label-sm">
                 {m}

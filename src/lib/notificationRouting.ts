@@ -206,8 +206,8 @@ function notificationScreen(
   // A song, or a setlist edited in the band's library (no gig): the repertoire.
   if (kind === 'song_added' || kind === 'song_updated' || kind === 'setlist_updated') return { screen: 'repertoire' };
   if (kind === 'member_joined' || kind === 'member_left') {
-    // Someone removed from a band can no longer open its member list.
-    return d.removed ? null : { screen: 'bandMembers' };
+    // Someone removed from a band, or who left it (353), can no longer open its member list.
+    return d.removed || d.left_self ? null : { screen: 'bandMembers' };
   }
   return null;
 }

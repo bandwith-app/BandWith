@@ -1,3 +1,4 @@
+import { AwayOnDates } from '@/app/components/event/AlsoThatDay';
 import React from 'react';
 import { PillButton } from '@/app/components/bw/Form';
 import { STEP_PADS, StepPad } from '@/app/components/bw/Blocks';
@@ -74,6 +75,7 @@ export const PollPads: React.FC<{
           </button>
         )}
       </div>
+      <AwayOnDates dates={options.map((o) => o.proposed_date)} />
       <div className="flex flex-wrap gap-2">
         <PillButton size="md" fullWidth={false} variant={none ? 'dark' : 'outline'} aria-pressed={none} className={`flex-[1_1_auto] ${WIDE_PILL}`} onClick={act(markNoneWork)}>
           {t('None of these dates')}

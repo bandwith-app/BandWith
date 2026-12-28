@@ -19,6 +19,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import {
   readinessOfSong,
+  nothingWritten,
   setlistReadiness,
   type LiveSongLike,
   type Readiness,
@@ -221,6 +222,7 @@ export const SongReadinessSheet: React.FC<SongReadinessProps & { open: boolean; 
 /** "Ready", or how many things are left to fix (the song page's Options). */
 export const songReadinessLabel = (song: SongRowLike, t: Translate): { ready: boolean; label: string } => {
   const r = readinessOfSong(song);
+  if (r.ready && nothingWritten(r)) return { ready: false, label: t('No words or chords yet') };
   return { ready: r.ready, label: r.ready ? t('Ready', { context: 'live' }) : countLabel(t, r.toFix) };
 };
 
@@ -229,19 +231,21 @@ export const SongReadinessRow: React.FC<SongReadinessProps> = (props) => {
   const t = useT();
   const [open, setOpen] = React.useState(false);
   const readiness = React.useMemo(() => readinessOfSong(props.song), [props.song]);
+  const state = songReadinessLabel(props.song, t);
+  const Icon = state.ready ? CheckCircle2 : readiness.ready ? Info : AlertCircle;
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        data-live-ready={readiness.ready ? '' : undefined}
+        data-live-ready={state.ready ? '' : undefined}
         data-testid="live-readiness"
         className="w-full min-h-11 px-3 rounded-[14px] bg-card text-card-foreground flex items-center gap-2 text-left"
       >
-        {readiness.ready ? <CheckCircle2 className="w-[18px] h-[18px] shrink-0" aria-hidden /> : <AlertCircle className="w-[18px] h-[18px] shrink-0" aria-hidden />}
+        <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden />
         <span className="bw-label-sm flex-1 min-w-0 truncate">{t('Ready for Live')}</span>
-        <span className={cn('bw-label-sm shrink-0', readiness.ready ? 'text-muted-foreground' : '')}>{readiness.ready ? t('Ready', { context: 'live' }) : countLabel(t, readiness.toFix)}</span>
+        <span className={cn('bw-label-sm shrink-0 max-w-[55%] text-right', readiness.ready ? 'text-muted-foreground' : '')}>{state.label}</span>
         <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       <SongReadinessSheet {...props} open={open} onClose={() => setOpen(false)} />
@@ -269,9 +273,11 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
     setOpen(false);
     onOpen?.(song, key);
   };
-  const { notReady } = React.useMemo(() => setlistReadiness(songs), [songs]);
+  const { notReady, unwritten } = React.useMemo(() => setlistReadiness(songs), [songs]);
+  // A song with something to fix is listed once, above.
+  const alsoUnwritten = unwritten.filter((song) => !notReady.some((x) => x.song === song));
   if (!songs.length) return null;
-  if (!notReady.length) {
+  if (!notReady.length && !unwritten.length) {
     return (
       <p data-live-ready="" data-testid="setlist-live-readiness" className="flex items-center gap-2 bw-body-sm text-muted-foreground">
         <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden />
@@ -279,7 +285,11 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
       </p>
     );
   }
-  const label = notReady.length === 1 ? t('1 song isn’t ready for Live') : t('{count} songs aren’t ready for Live', { count: notReady.length });
+  const label = !notReady.length
+    ? unwritten.length === 1 ? t('Sound is ready. 1 song has no words or chords yet') : t('Sound is ready. {count} songs have no words or chords yet', { count: unwritten.length })
+    : notReady.length === 1 ? t('1 song isn’t ready for Live') : t('{count} songs aren’t ready for Live', { count: notReady.length });
+  // Nothing written alone is no alarm: a band that plays by ear is fine.
+  const Icon = notReady.length ? AlertCircle : Info;
   return (
     <>
       <button
@@ -289,15 +299,17 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
         data-testid="setlist-live-readiness"
         className="w-full min-h-11 px-4 rounded-[16px] bg-card text-card-foreground flex items-center gap-2 text-left"
       >
-        <AlertCircle className="w-[18px] h-[18px] shrink-0" aria-hidden />
+        <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden />
         <span className="bw-body-sm flex-1 min-w-0">{label}</span>
         <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       <BwSheet open={open} onClose={() => setOpen(false)} title={t('Ready for Live')} tone="light" zIndex={110}>
         <div className="flex flex-col gap-5 pb-2">
-          <p className="bw-body-sm text-muted-foreground">
-            {isAdmin ? t('Fix these before the gig, so Live follows every song with the band.') : t('Your admins can fix these before the gig.')}
-          </p>
+          {notReady.length > 0 && (
+            <p className="bw-body-sm text-muted-foreground">
+              {isAdmin ? t('Fix these before the gig, so Live follows every song with the band.') : t('Your admins can fix these before the gig.')}
+            </p>
+          )}
           <ul className="flex flex-col gap-5">
             {notReady.map(({ song, readiness }, i) => {
               const first = readiness.checks.find((c) => c.status === 'fix')?.key;
@@ -322,6 +334,23 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
               );
             })}
           </ul>
+          {alsoUnwritten.length > 0 && (
+            <section className="flex flex-col gap-3" aria-label={t('No words or chords yet')}>
+              <h3 className="bw-label-sm">{t('No words or chords yet')}</h3>
+              <ul className="flex flex-col gap-3">
+                {alsoUnwritten.map((song, i) => (
+                  <li key={i} className="flex items-center gap-3">
+                    <SongWords title={song.title} artist={song.artist} songKey={song.key} own={song.ownKey} />
+                    {onOpen && (
+                      <PillButton size="sm" variant="outline" fullWidth={false} aria-label={t('Open {title}', { title: song.title })} onClick={() => go(song, 'chords')}>
+                        {t('Open', { context: 'verb' })}
+                      </PillButton>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </BwSheet>
     </>

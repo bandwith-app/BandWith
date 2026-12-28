@@ -754,6 +754,19 @@
     min-height: 48px;
     padding-block: 3px;
   }
+  /* Faces side by side: one over the next hid half of each one's letters (walk 3-T). */
+  .bw-large-text [data-faces] {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .bw-large-text [data-faces] > * {
+    margin-inline: 0 2px !important;
+    font-size: calc(13px / var(--bw-text-scale)) !important;
+  }
+  /* A day's number grows by half at most: at twice, a week of past days read "10111213" (walk 3-T). */
+  .bw-large-text [data-month-grid] button > span:first-child {
+    font-size: calc(24px / var(--bw-text-scale));
+  }
   /* "3/5" keeps its drawn size: larger, one day's count ran into the next on a 360 phone (walk 2-L5). */
   .bw-large-text .bw-heat-cell .bw-heat-count {
     font-size: calc(12px / var(--bw-text-scale));

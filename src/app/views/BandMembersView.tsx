@@ -358,6 +358,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   useEffect(() => setMemberAlert(null), [detailId]);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const adminCount = members.filter((m) => m.role === 'admin').length;
+  /** Another admin than me once they are removed: the ones the server tells (292). */
+  const othersTold = members.some((m) => m.role === 'admin' && m.user_id !== authUser?.id && m.user_id !== pendingRemoval?.user_id);
   const isLastAdmin = (member: BandMember) => member.role === 'admin' && adminCount <= 1;
 
   // Case 192: the gigs to come that count the member, read before Remove (never an
@@ -787,13 +789,15 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       : undefined;
   // Tablet shell tabs (a/20): Everyone · Band · Deputies · Admins. Deputies
   // are the admins' list only. Phones keep everything on one page.
+  // Walk 3-T T1: a list not read yet, or never read with no signal, has no number: "0 admins" was a lie.
+  const unread = members.length === 0 && (loading || loadFailed);
   const memberTabs: HubTab[] = [
     ...(isAdmin
-      ? [{ key: 'all', label: t('Everyone'), count: deputyCount == null ? undefined : members.length + deputyCount }]
+      ? [{ key: 'all', label: t('Everyone'), count: unread || deputyCount == null ? undefined : members.length + deputyCount }]
       : []),
-    { key: 'band', label: t('Band'), count: members.length },
+    { key: 'band', label: t('Band'), count: unread ? undefined : members.length },
     ...(isAdmin ? [{ key: 'deputies', label: t('Subs'), count: deputyCount ?? undefined }] : []),
-    { key: 'admins', label: t('Admins'), count: stats.admins },
+    { key: 'admins', label: t('Admins'), count: unread ? undefined : stats.admins },
   ];
   const tabKeys = memberTabs.map((x) => x.key);
   const activeTab: MemberTab = hubShell ? (tabKeys.includes(memberTab) ? memberTab : (tabKeys[0] as MemberTab)) : 'all';
@@ -1283,9 +1287,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                   ))}
                 </ul>
                 <p>
-                  {removalGigs.gigs.length === 1
-                    ? t('Their spot opens on 1 gig: you find a sub there, and the other admins are told.')
-                    : t('Their spot opens on {count} gigs: you find a sub on each, and the other admins are told.', { count: removalGigs.gigs.length })}
+                  {othersTold
+                    ? removalGigs.gigs.length === 1
+                      ? t('Their spot opens on 1 gig: you find a sub there, and the other admins are told.')
+                      : t('Their spot opens on {count} gigs: you find a sub on each, and the other admins are told.', { count: removalGigs.gigs.length })
+                    : removalGigs.gigs.length === 1
+                      ? t('Their spot opens on 1 gig: you find a sub there.')
+                      : t('Their spot opens on {count} gigs: you find a sub on each.', { count: removalGigs.gigs.length })}
                 </p>
               </>
             ) : null}

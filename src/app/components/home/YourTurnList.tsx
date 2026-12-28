@@ -23,6 +23,7 @@ import { AlsoOn } from '@/app/components/event/AlsoThatDay';
 import { AnswerPair, type AskKind } from '@/app/components/answers/AnswerPair';
 import { undoAnswer, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { clockRange } from '@/lib/clock';
+import { absentLine, hasLeft } from '@/lib/lineupAbsent';
 import { DotText } from '@/app/components/bw/DotText';
 import { FitText } from '@/app/components/bw/FitText';
 import { BigDate } from '@/app/components/strong/BigDate';
@@ -361,13 +362,15 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       };
     case 'out': {
       const [one] = item.people;
+      const gone = item.people.filter(hasLeft);
+      const cant = item.people.filter((p) => !hasLeft(p));
       const asked = item.asked ?? [];
       const sub = asked[0]?.name.split(' ')[0];
       const waiting = asked.length === 0 ? '' : asked.length > 1 ? t('{count} subs asked, no yes yet', { count: asked.length }) : asked[0].maybe ? t('{name} will confirm later', { name: sub }) : t('Asked {name}, no answer yet', { name: sub });
       return {
         icon: <Users />,
         title: item.event.title || t('Untitled Event'),
-        kind: item.people.length > 1 ? t("{count} can't make it", { count: item.people.length }) : one.left ? t('{name} is no longer in the band', { name: one.name.split(' ')[0] }) : one.me ? t("You can't make it") : t("{name} can't make it", { name: one.name.split(' ')[0] }),
+        kind: absentLine(gone.map((p) => p.name.split(' ')[0]), cant.length > 1 ? t("{count} can't make it", { count: cant.length }) : !cant.length ? '' : cant[0].me ? t("You can't make it") : t("{name} can't make it", { name: cant[0].name.split(' ')[0] }), t),
         meta: [waiting, shortDate(item.event.date), clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
         tone: eventTone(item.event.type),
         // Everybody's place has somebody to wait for: nothing to find, but others can still be asked there.

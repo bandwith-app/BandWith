@@ -40,7 +40,9 @@ export const SetlistSummary: React.FC<{
   said?: boolean;
   /** Who reads it can't edit: the missing lengths are only said. */
   canEdit?: boolean;
-}> = ({ drawn, strong, rows, total, said, canEdit = true }) => {
+  /** A tap on a row opens the song's page, where its length is added. */
+  opens?: boolean;
+}> = ({ drawn, strong, rows, total, said, canEdit = true, opens = true }) => {
   const t = useT();
   return (
     <>
@@ -59,7 +61,11 @@ export const SetlistSummary: React.FC<{
             ? total.missing === 1
               ? t('{count} song without a duration: the total is not exact.', { count: 1 })
               : t('{count} songs without a duration: the total is not exact.', { count: total.missing })
-            : total.missing === 1
+            : opens
+              ? total.missing === 1
+                ? t('{count} song without a duration: tap it, then Edit, for an exact total.', { count: 1 })
+                : t('{count} songs without a duration: tap one, then Edit, for an exact total.', { count: total.missing })
+              : total.missing === 1
               ? t('{count} song without a duration: add it with Edit for an exact total.', { count: 1 })
               : t('{count} songs without a duration: add it with Edit for an exact total.', { count: total.missing })}
         </p>

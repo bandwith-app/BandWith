@@ -316,7 +316,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
             ]}
           />
           {untilMode === 'date' ? (
-            <DatePicker id="residency-until" value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
+            <DatePicker id="residency-until" min={from || undefined} value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
           ) : (
             <PillField
               label={t('Number of nights')}

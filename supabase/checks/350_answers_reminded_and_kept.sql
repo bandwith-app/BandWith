@@ -6,11 +6,11 @@ SELECT 'an admin''s app can ask who hasn''t answered, and remind them' AS what,
                 AND NOT has_function_privilege('anon', to_regprocedure('public.bw_lineup_waiting(text, uuid)'), 'EXECUTE')
                 AND NOT has_function_privilege('anon', to_regprocedure('public.bw_remind_unanswered(text, uuid)'), 'EXECUTE'), false) AS ok
 UNION ALL
-SELECT 'no app can call the other thirteen functions',
-       (SELECT count(*) = 13 AND bool_and(NOT has_function_privilege('anon', p.oid, 'EXECUTE') AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+SELECT 'no app can call the other fourteen functions',
+       (SELECT count(*) = 14 AND bool_and(NOT has_function_privilege('anon', p.oid, 'EXECUTE') AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE'))
           FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
            AND p.proname IN ('bw_remind_text', 'bw_unanswered', 'bw_trg_event_hold_said', 'bw_trg_notice_said_free', 'bw_350_lines', 'bw_remind_day', 'bw_hold_said_no', 'bw_hold_hears_confirmed', 'bw_deputy_reask',
-                             'bw_answers_mark', 'bw_answers_mark_set', 'bw_answer_kept', 'bw_trg_event_answers_for'))
+                             'bw_deputy_answered_for', 'bw_answers_mark', 'bw_answers_mark_set', 'bw_answer_kept', 'bw_trg_event_answers_for'))
 UNION ALL
 SELECT 'no app reads or writes who was reminded, what the holds keep, nor the day the answers were for',
        coalesce(NOT has_table_privilege('authenticated', to_regclass('public.answer_reminders'), 'SELECT, INSERT, UPDATE, DELETE')

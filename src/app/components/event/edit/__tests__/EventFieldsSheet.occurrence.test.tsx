@@ -222,3 +222,58 @@ describe('a new date that has something already (B3)', () => {
     expect(screen.queryByText(/has a gig/)).toBeNull();
   });
 });
+
+/** Last week's date takes the studio cost, a note or its place on its own (356); its day only one still to come. */
+describe('a date of a series that is past', () => {
+  const past = { ...event, id: 'ev-occ-2020-12-08', date: '2020-12-08', seriesDate: '2020-12-01' };
+  const NOTE = 'This date is past, so it can’t be changed on its own.';
+  const open = (card: 'venue' | 'event' | 'cost' | 'notes', scope?: 'date') => {
+    cleanup();
+    const api = { saveFields: vi.fn(async () => null), saveLineup: vi.fn(), saveTasks: vi.fn(), moveDateOnly: vi.fn(async () => null) };
+    render(<OverviewEditSheets card={card} onClose={() => {}} event={past} kind="rehearsal" api={api as any} lineup={[]} scope={scope} />);
+    return api;
+  };
+
+  it.each([
+    ['venue', () => fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Room 2' } }), { venue_name: 'Room 2' }],
+    ['notes', () => fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Amp 2 is broken' } }), { notes: 'Amp 2 is broken' }],
+    ['cost', () => {
+      fireEvent.click(screen.getByRole('radio', { name: 'Paid' }));
+      fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '80' } });
+    }, { fee: 80 }],
+  ] as const)('%s: "This date" saves it on that date alone', (card, change, patch) => {
+    const api = open(card);
+    change();
+    expect(screen.queryByText(NOTE)).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'This date' }));
+    fireEvent.click(save());
+    expect(api.moveDateOnly).toHaveBeenCalledWith(expect.objectContaining({ date: '2020-12-08', patch: expect.objectContaining(patch) }));
+    expect(api.saveFields).not.toHaveBeenCalled();
+  });
+
+  it('opened from "Only this date": it can be saved', () => {
+    const api = open('venue', 'date');
+    fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Room 2' } });
+    expect(screen.queryByText(NOTE)).toBeNull();
+    fireEvent.click(save());
+    expect(api.moveDateOnly).toHaveBeenCalled();
+  });
+
+  it('another past day: "This date" is not offered, and it says why', () => {
+    const api = open('event');
+    fireEvent.change(screen.getByTestId('ovw-date'), { target: { value: '2020-12-09' } });
+    const ask = screen.getByRole('radiogroup', { name: 'Change which dates?' });
+    expect(within(ask).queryByRole('radio', { name: 'This date' })).toBeNull();
+    expect(screen.getByText(NOTE)).toBeTruthy();
+    expect((save() as HTMLButtonElement).disabled).toBe(true);
+    expect(api.moveDateOnly).not.toHaveBeenCalled();
+  });
+
+  it('given a day still to come, it can move on its own', () => {
+    const api = open('event');
+    fireEvent.change(screen.getByTestId('ovw-date'), { target: { value: '2099-12-10' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'This date' }));
+    fireEvent.click(save());
+    expect(api.moveDateOnly).toHaveBeenCalledWith(expect.objectContaining({ date: '2099-12-10' }));
+  });
+});

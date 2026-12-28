@@ -28,3 +28,39 @@ describe('inbox: a band I left', () => {
     expect(onShowToast).toHaveBeenCalledWith("You're no longer in Velvet Static.", 'info');
   });
 });
+
+// Walk 3-T T2: "You left" ended in an "Open members" button that only said I was no longer there.
+describe('my own leaving or removal: a line to read', () => {
+  const own = (data: Record<string, unknown>, title: string, body: string) => ({
+    id: 'n-own', type: 'member_left', title, body, band_id: 'b1', data, created_at: new Date().toISOString(), read: true,
+  });
+  it.each([
+    [{ left_self: true, skip_push: true }, 'You left Velvet Static', 'You’re no longer in Velvet Static.'],
+    [{ removed: true }, 'Removed from Velvet Static', 'An admin removed you from Velvet Static.'],
+  ])('opens nothing, and goes once it was seen (%o)', (data, title, body) => {
+    const onNavigate = vi.fn();
+    const onSeenGone = vi.fn();
+    const onShowToast = vi.fn();
+    const n = own(data, title, body);
+    const props = { onClose: () => {}, notification: null, notifications: [n], onNavigate, onSeenGone, onShowToast };
+    const { rerender } = render(<NotificationDetailModal isOpen {...props} />);
+    const line = screen.getByText(title);
+    expect(line.closest('button, [role="button"]')).toBeNull();
+    fireEvent.click(line);
+    expect(screen.queryByRole('button', { name: /Open members/ })).toBeNull();
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(onShowToast).not.toHaveBeenCalled();
+    expect(screen.getByText(body)).toBeTruthy();
+    expect(onSeenGone).not.toHaveBeenCalled();
+    rerender(<NotificationDetailModal isOpen={false} {...props} />);
+    expect(onSeenGone).toHaveBeenCalledWith(['n-own']);
+  });
+
+  it('an ordinary notice stays', () => {
+    const onSeenGone = vi.fn();
+    const props = { onClose: () => {}, notification: null, notifications: [poll], onSeenGone };
+    const { rerender } = render(<NotificationDetailModal isOpen {...props} />);
+    rerender(<NotificationDetailModal isOpen={false} {...props} />);
+    expect(onSeenGone).not.toHaveBeenCalled();
+  });
+});

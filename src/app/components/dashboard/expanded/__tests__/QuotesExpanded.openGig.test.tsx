@@ -19,7 +19,9 @@ const mocks = vi.hoisted(() => ({
   undo: vi.fn(),
   gigFromQuote: vi.fn(),
   toast: vi.fn(),
+  contract: vi.fn(),
 }));
+vi.mock('@/lib/services/contracts', async (orig) => ({ ...(await orig<object>()), eventContractState: mocks.contract }));
 vi.mock('@/lib/supabase', () => {
   const chain: any = new Proxy(function () {}, {
     get: (_t, prop) => (prop === 'then' ? (res: (v: unknown) => void) => res({ data: null, error: null }) : chain),
@@ -50,7 +52,7 @@ vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({ QuoteCreationWiz
   ),
 }));
 vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
-  QuoteDetailModal: (p: { quote: any; onSend: (q: any) => void; onCreateGig?: (q: any) => void; onOpenGig?: (q: any, id?: string) => void }) => (
+  QuoteDetailModal: (p: { quote: any; onSend: (q: any) => void; onCreateGig?: (q: any) => void; onOpenGig?: (q: any, id?: string) => void; onPrepareContract?: (q: any, id: string | null) => void }) => (
     <div data-testid="detail" data-status={p.quote.status}>
       <button type="button" onClick={() => p.onSend(p.quote)}>
         Mark as sent
@@ -60,6 +62,9 @@ vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
       </button>
       <button type="button" onClick={() => p.onOpenGig?.(p.quote, 'evt-new')}>
         Open gig with id
+      </button>
+      <button type="button" onClick={() => p.onPrepareContract?.(p.quote, 'evt-new')}>
+        Contract
       </button>
       <button type="button" onClick={() => p.onOpenGig?.(p.quote)}>
         Open gig without id
@@ -121,6 +126,29 @@ describe('Review 4 · Open gig from the quote page', () => {
     expect(onShowToast).toHaveBeenCalledWith('Could not find the gig. Refresh and try again.', 'error');
     expect(onOpenEvent).not.toHaveBeenCalled();
     expect(screen.getByTestId('detail')).toBeTruthy();
+  });
+});
+
+// The third walk, S1.
+describe('The contract from the quote page', () => {
+  const show = () => {
+    const ways = { onPrepareContract: vi.fn(), onOpenContract: vi.fn() };
+    render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[{ ...row, status: 'accepted' } as unknown as DbQuote]} onShowToast={vi.fn()} {...ways} focusQuoteId={QUOTE} onFocusConsumed={vi.fn()} />);
+    return ways;
+  };
+  it('the gig has one: it opens, no new one is filled in', async () => {
+    mocks.contract.mockResolvedValue({ data: { signed: true, state: 'signed' }, error: null });
+    const ways = show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Contract' }));
+    await waitFor(() => expect(ways.onOpenContract).toHaveBeenCalledWith('evt-new'));
+    expect(ways.onPrepareContract).not.toHaveBeenCalled();
+  });
+  it('none yet: a new one, for the gig the page found', async () => {
+    mocks.contract.mockResolvedValue({ data: null, error: null });
+    const ways = show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Contract' }));
+    await waitFor(() => expect(ways.onPrepareContract).toHaveBeenCalledTimes(1));
+    expect(ways.onPrepareContract.mock.calls[0][0]).toMatchObject({ eventId: 'evt-new' });
   });
 });
 

@@ -296,6 +296,11 @@ describe('yourTurn', () => {
 expect(rows().map((i) => i.turn.state)).toEqual(['no_gig', 'gig_waiting', 'question', 'expired', 'new_client', 'link_off', 'gig_apart', 'changed', 'balance_due']);
     });
 
+    it('a balance to ask again at another price has its row before the gig too', () => {
+      const got = rows({ quotes: [quote('again', { status: 'ACCEPTED' })], quoteSignals: { again: { ...s0, gig: 'confirmed', balanceAgain: true } } });
+      expect(got.map((i) => i.turn)).toEqual([{ group: 'turn', state: 'balance_again', step: 'balance' }]);
+    });
+
     it('a client who said nothing for 3 days: the list’s reminder, last; not before, nor once the date is gone', () => {
       const quiet = [quote('fresh', { sentAt: '2026-11-27T10:00:00Z' }), quote('old', { sentAt: '2026-11-20T10:00:00Z' }), quote('gone', { eventDate: '2026-11-10' })];
       const got = yourTurn(base({ quotes: quiet }));

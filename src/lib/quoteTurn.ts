@@ -11,6 +11,7 @@
  * a gig nobody read.
  */
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
+import { balanceToAskAgain } from '@/lib/quoteBalance';
 import { quoteDepositPercent } from '@/lib/services/quoteMath';
 import { parseLocalDate, toLocalDateString, todayLocal } from '@/lib/dates';
 import { hasPlayed } from '@/lib/gigTiming';
@@ -39,6 +40,7 @@ export type QuoteStateKey =
   | 'deposit_due'
   | 'balance_due'
   | 'balance_asked'
+  | 'balance_again'
   | 'deposit_received'
   | 'paid'
   | 'rest_due'
@@ -71,6 +73,8 @@ export interface QuoteSignals {
   gigEnd?: string | null;
   depositReceived: boolean | null;
   balanceAsked: boolean;
+  /** 352: asked, then they said yes to another price: the rest is to ask again. */
+  balanceAgain?: boolean;
   paid: boolean | null;
   /** Marked paid, then the gig's price changed (338). */
   gap?: PaidGap | null;
@@ -86,6 +90,9 @@ export interface QuoteLinkLike {
   revoked_at: string | null;
   balance_sent_at?: string | null;
   balance_paid_at?: string | null;
+  /** What the balance they were sent leaves to pay; the demo gives the row whole. */
+  balance_left?: string | number | null;
+  balance_sent?: { amount?: number } | null;
   /** The change's own status (352); absent: none, or a database before it. */
   change_status?: string | null;
   /** The demo gives the row whole. */
@@ -155,6 +162,7 @@ export function signalsOf(
     ...(gig?.end_time ? { gigStart: gig.start_time || gig.time || null, gigEnd: gig.end_time } : {}),
     depositReceived: money ? money.deposit_paid === true : null,
     balanceAsked: !!link?.balance_sent_at,
+    ...(balanceToAskAgain(link && { ...link, balance_sent: link.balance_sent ?? { amount: Number(link.balance_left) } }) ? { balanceAgain: true } : {}),
     paid: link?.balance_paid_at ? true : money ? String(money.payment_status || '') === 'paid' : null,
     ...(gap ? { gap } : {}),
     ...((link?.change_status ?? link?.change?.status) === 'asked' ? { changeAsked: true } : {}),
@@ -219,6 +227,7 @@ export function quoteTurn(q: QuoteLike, signals?: QuoteSignals | null, onDay?: s
       if (signals.gap?.unsettled) return { group: 'turn', state: 'not_settled', step: 'balance' };
       // Until they answer, the deposit and the balance are still the ones of before.
       if (signals.changeAsked) return { group: 'waiting', state: 'change_asked', step: null };
+      if (signals.balanceAgain) return { group: 'turn', state: 'balance_again', step: 'balance' };
       if (played) {
         return signals.balanceAsked
           ? { group: 'waiting', state: 'balance_asked', step: 'balance' }
@@ -289,6 +298,8 @@ export function quoteStateText(state: QuoteStateKey, t: T): string {
       return t('Accepted, deposit not here yet');
     case 'balance_due':
       return t('Played, balance not asked');
+    case 'balance_again':
+      return t('New price, balance to ask again');
     case 'balance_asked':
       return t('Balance asked, not paid yet');
     case 'deposit_received':

@@ -218,6 +218,13 @@ describe('Only this date, Claude #297 r5', () => {
     expect(error?.message).toMatch(text);
     expect(db.created).toEqual([]);
   });
+
+  it('356: a past date kept on its day, on a server that does not know it yet: it says it can’t be changed on its own', async () => {
+    db.moveRpc = { data: null, error: { code: '22023', message: 'The new date is in the past', hint: 'bw:date_past' } };
+    const { error } = await moveRehearsalDateOnly(series, { ...wizard, date: series.date as string });
+    expect(error?.message).toBe('This date is past, so it can’t be changed on its own.');
+    expect(db.created).toEqual([]);
+  });
 });
 
 describe('Only this date before 195, Codex #297 r6', () => {
