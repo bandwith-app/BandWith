@@ -154,5 +154,5 @@
 343 #814 integration/2.0 c9f3723f
 344 #814 integration/2.0 c593baa9
 345 #820 feat/owner-bands-bandleader 0d7f5166
-# == second half: release day (checklist, step 5): nothing in this release
 346 #824 fix/score-moves-with-band-key d6807c1e
+# == second half: release day (checklist, step 5): nothing in this release
