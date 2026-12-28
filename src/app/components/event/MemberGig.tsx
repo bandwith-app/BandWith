@@ -21,7 +21,7 @@ import type { GigChange, SeenPart } from '@/lib/gigSeen';
 import { haptic } from '@/lib/haptics';
 import { dateName, useT } from '@/lib/i18n';
 import { leaveFor, type Leave } from '@/lib/leaveBy';
-import { canTellWhenToLeave, leaveClock, noticeAt, setLeaveNotice, useLeaveNotice } from '@/lib/leaveNotice';
+import { canTellWhenToLeave, leaveClock, noticeAt, setLeaveNotice, useLeaveNotice, useNoticesRefused } from '@/lib/leaveNotice';
 import { openNotificationSettings } from '@/lib/services/pushNotifications';
 import type { GigRehearsal } from '@/lib/services/rehearsalSubs';
 import { setTravelSpare, SPARE_MINUTES, useTravelSpare, useTravelStart, useTravelTo, type Travel, type TravelStart } from '@/lib/travel';
@@ -175,7 +175,9 @@ export const LeaveLine: React.FC<{ trip: Trip; onOpen: () => void }> = ({ trip, 
 const LeaveNoticeRow: React.FC<{ leave: Leave | null }> = ({ leave }) => {
   const t = useT();
   const on = useLeaveNotice();
-  const [refused, setRefused] = useState(false);
+  const [said, setRefused] = useState(false);
+  const offSince = useNoticesRefused(on);
+  const refused = said || offSince;
   if (!canTellWhenToLeave()) return null;
   const turn = async (next: boolean) => {
     haptic.tap();

@@ -7,13 +7,13 @@ const h = vi.hoisted(() => ({
   schedule: vi.fn(async () => ({})), cancel: vi.fn(async () => {}), calc: vi.fn(),
 }));
 vi.mock('@capacitor/core', async (real) => ({ ...(await real<object>()), Capacitor: { isNativePlatform: () => h.native, getPlatform: () => 'ios', isPluginAvailable: () => false } }));
-vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { getPending: async () => ({ notifications: h.pending }), schedule: h.schedule, cancel: h.cancel, requestPermissions: async () => ({ display: h.display }) } }));
+vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { getPending: async () => ({ notifications: h.pending }), schedule: h.schedule, cancel: h.cancel, requestPermissions: async () => ({ display: h.display }), checkPermissions: async () => ({ display: h.display }) } }));
 vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: h.calc }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 
 import { setDeviceAccount } from '@/lib/deviceAccount';
 import { setTravelStart } from '@/lib/travel';
-import { forgetLeaveNotice, gigsToLeaveFor, LEAVE_NOTICE, leaveNoticeOn, noticeId, setLeaveNotice, useLeaveNotices, type ListedGig } from '@/lib/leaveNotice';
+import { forgetLeaveNotice, gigsToLeaveFor, LEAVE_NOTICE, leaveNoticeOn, noticeId, setLeaveNotice, useLeaveNotices, useNoticesRefused, type ListedGig } from '@/lib/leaveNotice';
 import { notificationTarget } from '@/lib/notificationRouting';
 
 const NOW = new Date(2026, 10, 16, 10);
@@ -94,5 +94,28 @@ describe('the notice', () => {
     forgetLeaveNotice('me');
     expect(leaveNoticeOn('me')).toBe(false);
     await waitFor(() => expect(h.cancel).toHaveBeenCalled());
+  });
+});
+
+describe('a gig that repeats', () => {
+  // The app's list has it once, on its first night.
+  const weekly = gig({ eventId: 'r1', date: '2026-10-03', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } } as Partial<ListedGig>);
+  it('is told for its next night, and the tap opens that date', async () => {
+    expect(await setLeaveNotice(true)).toBe(true);
+    const list = [weekly];
+    renderHook(() => useLeaveNotices(list, 'me', true));
+    await waitFor(() => expect(h.schedule).toHaveBeenCalled());
+    const [n] = sent()!;
+    expect(n.schedule.at).toEqual(new Date(2026, 10, 21, 13, 45));
+    expect(notificationTarget(LEAVE_NOTICE, n.extra as Record<string, unknown>)).toMatchObject({ screen: 'event', eventId: 'r1', date: '2026-11-21' });
+  });
+});
+
+describe('notifications turned off in the phone’s Settings, the switch still on', () => {
+  it('is said: nothing would arrive', async () => {
+    h.display = 'denied';
+    const { result } = renderHook(() => useNoticesRefused(true));
+    await waitFor(() => expect(result.current).toBe(true));
+    expect(renderHook(() => useNoticesRefused(false)).result.current).toBe(false);
   });
 });

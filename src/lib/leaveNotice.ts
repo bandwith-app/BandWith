@@ -6,7 +6,7 @@
  * the app read last: a time changed since is told once the app has read it, so the notice says
  * the time it counted from.
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { clockLabel } from '@/lib/clock';
@@ -15,6 +15,7 @@ import { durationLabel } from '@/lib/gigDuration';
 import { daySteps } from '@/lib/gigDaySteps';
 import { dateName, t, useLocale } from '@/lib/i18n';
 import { leaveFor, type Leave } from '@/lib/leaveBy';
+import { upcomingOccurrences } from '@/lib/livePack';
 import { placeToReach } from '@/lib/placeToReach';
 import { isDemoMode } from '@/lib/supabase';
 import { travelStart, travelTo, useTravelSpare, useTravelStart } from '@/lib/travel';
@@ -71,6 +72,27 @@ export async function setLeaveNotice(on: boolean): Promise<boolean> {
   return true;
 }
 
+/** On, and notifications turned off in the phone's Settings since: nothing would arrive. */
+export function useNoticesRefused(on: boolean): boolean {
+  const [refused, setRefused] = useState(false);
+  useEffect(() => {
+    if (!on || !Capacitor.isNativePlatform()) return setRefused(false);
+    let alive = true;
+    const look = () =>
+      void LocalNotifications.checkPermissions()
+        .then((said) => alive && setRefused(said.display === 'denied'))
+        .catch(() => {});
+    look();
+    // Back from the phone's Settings it looks again.
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, [on]);
+  return refused;
+}
+
 /* ─── What to tell, and when ─── */
 
 export interface NoticeGig {
@@ -78,6 +100,8 @@ export interface NoticeGig {
   title: string;
   leave: Leave;
   drive: number;
+  /** Of a gig that repeats: the tap opens that night. */
+  night?: string;
 }
 export interface Notice {
   id: number;
@@ -85,6 +109,7 @@ export interface Notice {
   body: string;
   at: Date;
   gig: string;
+  night?: string;
 }
 
 /** The same number for the same gig: a new time takes the place of the old one. */
@@ -105,7 +130,7 @@ const from = (leave: Leave) => {
   return leave.step.key === 'loadIn' ? t('Load-in {time}', { time }) : leave.step.key === 'soundcheck' ? t('Soundcheck {time}', { time }) : t('Show {time}', { time });
 };
 
-export function noticeFor({ id, title, leave, drive }: NoticeGig, now: Date): Notice | null {
+export function noticeFor({ id, title, leave, drive, night }: NoticeGig, now: Date): Notice | null {
   const at = noticeAt(leave);
   if (at <= now) return null;
   return {
@@ -114,6 +139,7 @@ export function noticeFor({ id, title, leave, drive }: NoticeGig, now: Date): No
     body: [title, from(leave), t('{time} by car, without traffic', { time: durationLabel(drive, t) })].join(' · '),
     at,
     gig: id,
+    ...(night && { night }),
   };
 }
 
@@ -139,7 +165,7 @@ async function keepWaiting(notices: Notice[], unread: ReadonlySet<number>, still
       channelId: 'bandwith_events',
       smallIcon: 'ic_stat_notification',
       iconColor: '#050505',
-      extra: { type: LEAVE_NOTICE, event_id: n.gig },
+      extra: { type: LEAVE_NOTICE, event_id: n.gig, ...(n.night && { occurrence_date: n.night }) },
     })),
   });
 }
@@ -166,18 +192,21 @@ export interface ListedGig {
   eventType?: string;
   cancelled?: boolean;
   myAnswer?: string | null;
+  is_recurring?: boolean | null;
+  recurrence_rule?: unknown;
 }
 
 /** The gigs a notice can be about: of a band, mine, in the days ahead, with an hour and a place to reach. */
 export function gigsToLeaveFor(events: ListedGig[], now: Date) {
   const until = now.getTime() + DAYS_AHEAD * 86_400_000;
-  return events
+  // A gig that repeats is in the list once, on its first night: its next one is the one to leave for.
+  return upcomingOccurrences(events, now)
     .filter((e) => e.eventId && !e.cancelled && e.myAnswer === 'in' && e.status !== 'REHEARSAL' && e.status !== 'QUOTE' && e.eventType !== 'rehearsal')
     .flatMap((e) => {
       const steps = daySteps(e.date?.slice(0, 10), { loadIn: e.loadInTime, soundcheck: e.soundcheckTime, show: e.time, end: e.endTime });
       const first = steps.find((s) => s.key !== 'end');
       const to = placeToReach({ venue: e.venueName, address: e.venueAddress, city: e.venueCity });
-      return first && to && first.at > now && first.at.getTime() < until ? [{ id: e.eventId!, title: e.title, steps, to, first: first.at.getTime() }] : [];
+      return first && to && first.at > now && first.at.getTime() < until ? [{ id: e.eventId!, title: e.title, steps, to, first: first.at.getTime(), ...(e.is_recurring && { night: e.date.slice(0, 10) }) }] : [];
     })
     .sort((a, b) => a.first - b.first)
     .slice(0, AT_MOST);
@@ -202,7 +231,7 @@ export function useLeaveNotices(events: ListedGig[], userId: string | null | und
           if (!still() || travelStart(userId)?.label !== start.label) return;
           if (!travel) unread.add(noticeId(g.id));
           const leave = leaveFor(g.steps, travel?.minutes, spare);
-          const notice = leave && travel?.minutes ? noticeFor({ id: g.id, title: g.title, leave, drive: travel.minutes }, new Date()) : null;
+          const notice = leave && travel?.minutes ? noticeFor({ id: g.id, title: g.title, leave, drive: travel.minutes, night: g.night }, new Date()) : null;
           if (notice) notices.push(notice);
         }
       }
