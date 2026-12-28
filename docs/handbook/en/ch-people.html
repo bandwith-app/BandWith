@@ -17,23 +17,39 @@
     <li>One row per person: photo or initials, name (the stage name when one is set), instrument and role (<b class="ui">Admin</b> or <b class="ui">Member</b>).</li>
     <li>Tap a row to open that person's page (<a data-ref="member-detail">a member's page</a>).</li>
     <li>A tap on a row opens that person's page: <b class="ui">Message</b>, their email, and <b class="ui">Leave band</b> on your own. Admins also have a <b class="ui">⋯</b> button (<b class="ui">Actions for {name}</b>) on each row, which opens <b class="ui">Options</b>: <b class="ui">Email</b>; on your own row <b class="ui">Leave band</b>; on other people's rows, <b class="ui">Make admin</b> or <b class="ui">Make member</b> and <b class="ui">Remove from band</b>.</li>
-    <li>Admins also see the <b class="ui">Invite member</b> button at the bottom and, under the list, the <b class="ui">Subs</b> section (<a data-ref="deputies">subs</a>).</li>
+    <li>Admins also see the <b class="ui">Invite the band</b> button at the bottom and, under the list, the <b class="ui">Subs</b> section (<a data-ref="deputies">subs</a>).</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Sees everyone, invites people, changes roles, removes members and manages subs.</div>
     <div data-role="member">Sees everyone and their contact details, and can email them. No invite button, no role changes, no subs list.</div>
   </div>
-  <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Members as an admin: the size of the band, the lineup and the Invite member button.</figcaption></figure>
+  <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Members as an admin: the size of the band, the lineup and the Invite the band button.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">The three counters sit on the top half; the list of people is on the bottom half.</div>
-  <div class="devnote" data-devices="tablet">In landscape a column on the left holds the title, the search (<b class="ui">Name, instrument…</b>), the tabs <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Subs</b> and <b class="ui">Admins</b> with their counts (<b class="ui">Everyone</b> and <b class="ui">Subs</b> for admins only), the list and <b class="ui">Invite member</b> at its foot. A person’s page is always open beside it. In portrait the tabs run across the top and the person’s page slides over the list from the right. The open person’s row is highlighted with a check.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search, <b class="ui">Invite member</b> beside it and the same tabs. A person’s page is open on the right from the start; tap a row to change it.</div>
+  <div class="devnote" data-devices="tablet">In landscape a column on the left holds the title, the search (<b class="ui">Name, instrument…</b>), the tabs <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Subs</b> and <b class="ui">Admins</b> with their counts (<b class="ui">Everyone</b> and <b class="ui">Subs</b> for admins only), the list and <b class="ui">Invite the band</b> at its foot. A person’s page is always open beside it. In portrait the tabs run across the top and the person’s page slides over the list from the right. The open person’s row is highlighted with a check.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search, <b class="ui">Invite the band</b> beside it and the same tabs. A person’s page is open on the right from the start; tap a row to change it.</div>
   <div class="devnote" data-devices="android">The Back gesture closes a person's page first, then Members.</div>
-  <aside class="note tip">An empty band shows <b class="ui">No members yet</b> and, for admins, <b class="ui">Invite member</b>.</aside>
+  <aside class="note tip">An empty band shows <b class="ui">No members yet</b> and, for admins, <b class="ui">Invite the band</b>.</aside>
 
   <h3 id="art-invite-members" data-roles="admin">Invite someone to the band</h3>
-  <p>Nobody is added to a band without saying yes. You send an invitation; the person accepts it.</p>
+  <p>Nobody is added to a band without saying yes. One link brings in everyone: they ask to join, and an admin lets them in. Or you invite one person by email.</p>
+  <p class="steps-title">One link for everyone</p>
   <ol class="steps">
-    <li>On <b class="ui">Members</b>, tap <b class="ui">Invite member</b> at the bottom.</li>
+    <li>On <b class="ui">Members</b>, tap <b class="ui">Invite the band</b> at the bottom. The band’s link is ready.</li>
+    <li>Tap <b class="ui">Share</b> and pick the band’s chat. Where the device can’t share, the button is <b class="ui">Copy</b>.</li>
+    <li>Each person opens the link in the browser, signs up or signs in with any email, says their name and what they play, and asks to join. The app can come later.</li>
+    <li>You get a notification and a <b class="ui">Join request</b> card. Tap <b class="ui">Approve</b> and they’re in, as a member. The requests also wait on <b class="ui">Members</b>, under <b class="ui">Asked to join</b>.</li>
+  </ol>
+  <p class="steps-title">Good to know about the link</p>
+  <ul>
+    <li>It works for 30 days, and the sheet says until when. Before an admin says yes, people only see the band’s name, its logo and who shared the link.</li>
+    <li><b class="ui">Make a new link</b> and <b class="ui">Turn off the link</b> stop the one you shared. Whoever opens it is told that it no longer works; who has already asked stays on the list.</li>
+    <li>Someone you decline can’t ask again for 30 days. Someone who was in the band before is marked in the request.</li>
+    <li>Nobody becomes an admin with the link: for that, use <b class="ui">One person by email</b>.</li>
+    <li>Members see <b class="ui">Someone missing?</b> at the end of the list, with the admin to ask.</li>
+  </ul>
+  <p class="steps-title">One person by email</p>
+  <ol class="steps">
+    <li>On <b class="ui">Members</b>, tap <b class="ui">Invite the band</b>, then <b class="ui">One person by email</b>.</li>
     <li>First pick their access under <b class="ui">Access</b>: <b class="ui">Member</b> (<b class="ui">Sees gigs, rehearsals and songs, and only their own fee</b>) or <b class="ui">Admin</b> (<b class="ui">Edits everything, sees clients and money</b>). Member is selected by default.</li>
     <li>Type at least 3 characters of a name or an email address in the search field.</li>
     <li>If the person is already on BandWith, they appear under <b class="ui">Found in BandWith</b>. Tap their name if there is more than one, then <b class="ui">Invite {name}</b> at the bottom.</li>
@@ -56,7 +72,7 @@
     <li><b class="ui">Cancel invite</b>, then <b class="ui">Yes, cancel it</b>: the link and the code stop working.</li>
   </ul>
   <aside class="note privacy">Search results show email addresses partly hidden (for example gi•••@…) unless you type the exact address. People already in the band don't appear.</aside>
-  <figure class="shot" data-shot="people-invite" data-device="phone"><figcaption>The Invite member sheet with search, results and the role choice.</figcaption></figure>
+  <figure class="shot" data-shot="people-invite" data-device="phone"><figcaption>The One person by email sheet with search, results and the role choice.</figcaption></figure>
   <aside class="note tip">The invite is tied to the email address. Someone who opens it signed in with another address can only ask to join: every admin of the band gets a <b class="ui">Join request</b> card with that address, and taps <b class="ui">Approve</b> or <b class="ui">Decline</b>. Declined, the invite stays open for the invited address. Not answered yet, the request waits on <b class="ui">Members</b> under <b class="ui">Asked to join</b>.</aside>
 
   <h3 id="art-accept-an-invite" data-roles="admin,member">Join a band from an invite</h3>

@@ -265,7 +265,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'How do I invite musicians to the band?',
-      a: 'In BandWith, open Members and tap Invite member, then type a name or an email. Anyone not on BandWith gets an email, a link and a code, valid for seven days and renewed once for seven more. Nobody joins without saying yes.',
+      a: 'In BandWith, open Members, tap Invite the band and share the link in the band’s chat. Each person signs up with any email and asks to join, and an admin lets them in. You can also invite one person by email. Nobody joins without saying yes.',
     },
     {
       q: 'Can BandWith track the band’s gear?',

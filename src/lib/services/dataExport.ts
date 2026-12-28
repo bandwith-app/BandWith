@@ -5,6 +5,7 @@ import { readAllPages } from '@/lib/services/allPages';
 import { EVENT_MEMBER_COLUMNS, isMissingRpc, withMoney } from '@/lib/services/eventMemberMoney';
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate } from '@/lib/services/eventPrivate';
 import { getPayoutReceipts, isMissingTable } from '@/lib/services/payouts';
+import { myJoinRequests } from '@/lib/services/bandLink';
 import { t } from '@/lib/i18n';
 
 /**
@@ -30,6 +31,8 @@ import { t } from '@/lib/i18n';
  * - plugIns: their own "How do you plug in?" answers (361), and who gave each
  *   (themselves or an admin); plugInAsks: the bands that asked them, and when
  *   (the table doesn't keep who). Both empty on a database before 361
+ * - joinRequests: the bands they asked to join (256, 368), when, and what became of it;
+ *   empty on a database before 368
  * Any Supabase error aborts the export (no partial or made-up data).
  */
 
@@ -61,6 +64,7 @@ export interface MyDataExport {
   oneNightAnswers: Array<{ event_id: string; night: string; answer: string; answered_at: string }>;
   plugIns: Array<{ band_id: string; instrument: string; picks: string[]; set_by: 'self' | 'admin'; updated_at: string }>;
   plugInAsks: Array<{ band_id: string; asked_at: string }>;
+  joinRequests: Array<{ band_id: string; band_name: string; status: string; asked_at: string }>;
 }
 
 const fail = (what: string, error: { message?: string } | null | undefined): never => {
@@ -85,7 +89,7 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
   if (authError) fail('your account', authError);
   if (!user) throw new Error('You need to be signed in to export your data.');
 
-  const [profileRes, membershipsRes, gigsRes, eventMembersRes, payoutPrefRes, receiptsRes, mine, nightsRes, oneNightRes, plugInsRes, plugAsksRes] = await Promise.all([
+  const [profileRes, membershipsRes, gigsRes, eventMembersRes, payoutPrefRes, receiptsRes, mine, nightsRes, oneNightRes, plugInsRes, plugAsksRes, asked] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
     supabase
       .from('band_members')
@@ -112,6 +116,7 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
     // Members can read the whole band's: the filter keeps it to their own.
     supabase.from('band_plug_ins').select('band_id, instrument, picks, set_by, updated_at').eq('user_id', user.id).order('band_id'),
     supabase.from('band_plug_asks').select('band_id, asked_at').eq('user_id', user.id).order('band_id'),
+    myJoinRequests().catch((e) => fail('your requests to join', e as Error)),
   ]);
 
   if (profileRes.error) fail('your profile', profileRes.error);
@@ -162,6 +167,7 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
     rehearsalNights: nightsRes.error ? [] : ((nightsRes.data ?? []) as MyDataExport['rehearsalNights']),
     plugIns: plugInsRes.error ? [] : ((plugInsRes.data ?? []) as MyDataExport['plugIns']),
     plugInAsks: plugAsksRes.error ? [] : ((plugAsksRes.data ?? []) as MyDataExport['plugInAsks']),
+    joinRequests: asked.map((r) => ({ band_id: r.bandId, band_name: r.bandName, status: r.status, asked_at: r.createdAt })),
   };
 };
 

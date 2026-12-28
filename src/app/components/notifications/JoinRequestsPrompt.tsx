@@ -5,9 +5,13 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { supabase } from '@/lib/supabase';
 import { decideJoinRequest, InviteError } from '@/lib/services/invitations';
+import { joinRequestPeople, type JoinRequestPerson } from '@/lib/services/bandLink';
+import { instrumentText } from '@/lib/instruments';
 import { useT } from '@/lib/i18n';
 import { useAutoTurn } from '@/lib/autoOpen';
 import { useSystemBack } from '@/lib/backStack';
+
+type TFn = ReturnType<typeof useT>;
 
 /**
  * UX audit E-14 (migration 256): someone opened a band invite signed in with
@@ -24,7 +28,24 @@ export interface JoinRequestCard {
   email: string;
   bandName: string;
   bandId?: string;
+  /** What they play, how they came and whether they were here before (349). */
+  person?: JoinRequestPerson;
 }
+
+/** Under "{name} wants to join": what they play and the address they use. */
+export function joinRequestLine(c: Pick<JoinRequestCard, 'email' | 'person'>, t: TFn): string {
+  const plays = instrumentText(c.person?.instrument);
+  if (c.person?.byLink) return [plays, c.email].filter(Boolean).join(' · ');
+  return [plays, t('With a different email ({email}).', { email: c.email })].filter(Boolean).join(' · ');
+}
+
+/** Nobody comes back unseen: an admin took them out once, or they left. */
+export const joinRequestPast = (c: Pick<JoinRequestCard, 'person'>, t: TFn): string | null =>
+  c.person?.wasHere === 'removed'
+    ? t('An admin removed them from this band before.')
+    : c.person?.wasHere === 'left'
+      ? t('They were in this band before.')
+      : null;
 
 interface JoinRequestsPromptProps {
   userId: string | null | undefined;
@@ -138,12 +159,19 @@ async function loadJoinRequestPage(
         email,
         bandName: n?.data?.band_name || bandName.get(r.band_id) || '',
         bandId: r.band_id,
-      },
+      } as JoinRequestCard,
     };
   });
   // Re-review 2: the named ones still come; an unnamed one waits for a
   // load whose band lookup works (it is never skipped).
   const cards = all.filter((c) => c.card.bandName);
+  const people = await joinRequestPeople(cards.map((c) => c.card.requestId));
+  for (const { card } of cards) {
+    const person = people.get(card.requestId);
+    if (!person) continue;
+    card.person = person;
+    if (person.byLink && person.name) card.name = person.name;
+  }
   // Stable: oldest first within unread, then within the rest.
   return {
     cards: [...cards.filter((c) => c.unread), ...cards.filter((c) => !c.unread)].map((c) => c.card),
@@ -187,7 +215,9 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, i
     };
   }, [load]);
 
-  const current = cards.find((c) => !later.includes(c.requestId) && (!isAdminOfBand || isAdminOfBand(c.bandId)));
+  const waiting = cards.filter((c) => !later.includes(c.requestId) && (!isAdminOfBand || isAdminOfBand(c.bandId)));
+  const current = waiting[0];
+  const past = current && joinRequestPast(current, t);
 
   /** This request is done for the session; the last one shown loads the next ones. */
   const putAway = (requestId: string, remove: boolean) => {
@@ -266,13 +296,16 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, i
         >
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1 flex flex-col gap-1">
-              <p className="bw-label-xs text-sheet-foreground/70">{t('Join request')}</p>
+              <p className="bw-label-xs text-sheet-foreground/70">
+                {waiting.length > 1 ? t('{count} people ask to join', { count: waiting.length }) : t('Join request')}
+              </p>
               <h2 id="join-request-title" className="bw-h3 [overflow-wrap:anywhere]">
                 {t('{name} wants to join {band}', { name: current.name, band: current.bandName })}
               </h2>
               <p className="bw-body-sm text-sheet-foreground/70 [overflow-wrap:anywhere]">
-                {t('With a different email ({email}).', { email: current.email })}
+                {joinRequestLine(current, t)}
               </p>
+              {past && <p className="bw-body-sm font-medium [overflow-wrap:anywhere]">{past}</p>}
             </div>
             <IconButton
               label={t('Decide later')}

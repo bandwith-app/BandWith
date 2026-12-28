@@ -43,6 +43,7 @@ vi.mock('@/lib/services/invitations', async (orig) => ({
 }));
 
 import { HomeView } from '../HomeView';
+import { takeInviteSheetRequest } from '@/app/components/notifications/InviteNoticeActions';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -87,6 +88,15 @@ describe('Home, 12-15', () => {
     await waitFor(() => expect(screen.getByText('3 invites sent · waiting for them to join')).toBeTruthy());
     const more = screen.getByRole('button', { name: 'Invite more: Invite the band' });
     expect(more.className).not.toMatch(/bg-accent/);
+  });
+
+  // People walk 12-27, A2: "Send the band code or an email", and then a page with another button to find.
+  it('Invite the band asks for the link to share, not for the page of members alone', async () => {
+    const onQuickAction = vi.fn();
+    renderHome({ isAdmin: true, onQuickAction, dashboardData: { upcomingEvents: [], recentQuotes: [], eventStats: { totalRevenue: 0, confirmedEvents: 0 } } });
+    fireEvent.click(await screen.findByRole('button', { name: /: Invite the band$/ }));
+    expect(onQuickAction).toHaveBeenCalledWith('Band Members');
+    expect(takeInviteSheetRequest()).toBe(true);
   });
 
   it('a new band has one lime button: its next step, the first date once the invites are out (2.0)', async () => {

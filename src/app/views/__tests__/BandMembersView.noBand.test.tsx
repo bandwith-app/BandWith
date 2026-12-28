@@ -30,6 +30,8 @@ vi.mock('@/lib/BandContext', () => ({
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' }, profile: { id: 'me', full_name: 'Leo M.' } }) }));
+/** A server without the band's link (349): the email sheet by itself; the link has InviteBandSheet.test.tsx. */
+vi.mock('@/lib/services/bandLink', async (orig) => ({ ...(await orig<object>()), getBandLink: async () => null }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
@@ -72,7 +74,7 @@ describe('Band members with no band', () => {
     expect(loader()).toBeNull();
     expect(getBandMembers).not.toHaveBeenCalled();
     // Nothing of a band's screen is offered.
-    expect(screen.queryByRole('button', { name: /invite member/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /invite the band/i })).toBeNull();
     expect(screen.queryByText(/no members yet/i)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /create band/i }));

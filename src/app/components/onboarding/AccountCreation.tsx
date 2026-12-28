@@ -47,7 +47,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
 }) => {
   const t = useT();
   const { signIn, signUp, signInWithGoogle, signInWithApple, authError, clearAuthError } = useAuth();
-  const { setAccountData, path, inviteToken } = useOnboarding();
+  const { setAccountData, path, inviteToken, bandLink } = useOnboarding();
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -207,7 +207,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
       <ConfirmEmailCode
         email={confirmEmail}
         from="sign-up"
-        keep={{ path, invite: inviteToken ?? null }}
+        keep={bandLink?.token ? { path, invite: bandLink.token, link: true } : { path, invite: inviteToken ?? null }}
         step={step}
         total={total}
         onBack={() => { setConfirmEmail(null); setError(null); }}

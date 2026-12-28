@@ -6,6 +6,8 @@ import { keptInvite } from '@/lib/pendingInvite';
 import { openInviteNotice } from './PendingInvitesPrompt';
 import { InviteCard } from './InviteCard';
 import { useOptionalBand } from '@/lib/BandContext';
+import { lookBandLink, type BandLinkLook } from '@/lib/services/bandLink';
+import { BandLinkNotice } from './BandLinkNotice';
 import { useT } from '@/lib/i18n';
 
 interface InviteLinkNoticeProps {
@@ -29,6 +31,7 @@ type State =
   | { kind: 'other-account'; email: string; band: string }
   /** Dec 20 feedback 205: asked to join with this account; an admin decides. */
   | { kind: 'asked'; band: string; member: boolean; /** Asked before, and still waiting. */ before?: boolean; /** Where "Open {band}" goes. */ bandId?: string }
+  | { kind: 'link'; look: BandLinkLook }
   /** They said no to it, and it can still be opened again (348). */
   | { kind: 'declined'; band: string }
   | { kind: 'error'; message: string };
@@ -57,8 +60,20 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
   useEffect(() => {
     let alive = true;
     setState({ kind: 'loading' });
-    previewInvitation(token)
-      .then(async (invite) => {
+    lookBandLink(token)
+      .catch((e) => {
+        if (e instanceof InviteError && e.code === 'network') throw e;
+        return null;
+      })
+      .then(async (look) => {
+        if (look) {
+          if (!alive) return;
+          // Found from before: only one they can still ask with says something.
+          if (!opened && (look.me || look.state !== 'on')) onDoneRef.current();
+          else setState({ kind: 'link', look });
+          return;
+        }
+        const invite = await previewInvitation(token);
         if (!alive) return;
         if ((invite.email || '').toLowerCase() === myEmail) {
           const kept = keptInvite();
@@ -142,10 +157,11 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
   };
 
   const toOpen = state.kind === 'asked' && state.member && state.bandId && state.bandId !== currentBandId ? state.bandId : null;
-  const close = state.kind === 'asked' && !state.member ? onLater ?? onDone : state.kind === 'other-account' ? onLater ?? onDone : onDone;
+  const close = (state.kind === 'asked' && !state.member) || state.kind === 'other-account' || (state.kind === 'link' && !state.look.me && state.look.state === 'on') ? onLater ?? onDone : onDone;
   return (
     // Tapped now: in front of the open page. Found from before: a card that takes nothing away.
     <InviteCard open={open} front={opened} cardKey="invite-link-notice" labelledBy="invite-link-title" onBack={() => { if (!asking) close(); }} onElsewhere={() => { if (!asking) close(); }}>
+          {state.kind === 'link' ? <BandLinkNotice look={state.look} onDone={onDone} /> : (<>
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1 flex flex-col gap-1">
               <p className="bw-label-xs text-sheet-foreground/70">{t('Band invite')}</p>
@@ -221,6 +237,7 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
               {t('Close')}
             </PillButton>
           )}
+          </>)}
     </InviteCard>
   );
 }

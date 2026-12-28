@@ -35,7 +35,7 @@ const people: AreaText = {
             'Uma linha abaixo do título com o tamanho da banda, como “5 membros · 1 admin”. Um celular de duas telas dobrado como notebook mostra três contadores no lugar: **Total**, **Admins** e **Membros**.',
             'Uma linha por pessoa: foto ou iniciais, nome (o nome artístico, quando houver), instrumento e função (**Admin** ou **Membro**).',
             'Toque numa linha para abrir a página da pessoa: **Escrever**, o e-mail dela e, na sua, **Sair da banda**. Os admins têm também **⋯** (**Ações para {name}**) em cada linha, que abre **Opções**: **E-mail**; na própria linha, **Sair da banda**; nas linhas dos outros, **Tornar admin** ou **Tornar membro** e **Remover da banda**. Veja [[member-detail]].',
-            'Os admins também veem o botão **Convidar membro** embaixo e, abaixo da lista, a seção **Substitutos**. Veja [[deputies]].',
+            'Os admins também veem o botão **Convide a banda** embaixo e, abaixo da lista, a seção **Substitutos**. Veja [[deputies]].',
           ],
         },
         {
@@ -45,17 +45,17 @@ const people: AreaText = {
             { role: 'member', text: 'Vê todos e os contatos deles, e pode mandar e-mail. Sem botão de convite, sem mudança de função, sem lista de substitutos.' },
           ],
         },
-        { type: 'shot', id: 'people-band-members', caption: 'Membros como admin: o tamanho da banda, a formação e o botão Convidar membro.' },
+        { type: 'shot', id: 'people-band-members', caption: 'Membros como admin: o tamanho da banda, a formação e o botão Convidar a banda.' },
         {
           type: 'devices',
           rows: [
             { devices: ['duoLaptop'], text: 'Os três contadores ficam na metade de cima; a lista de pessoas fica na metade de baixo.' },
-            { devices: ['tablet'], text: 'Em paisagem, uma coluna à esquerda traz o título, a busca (**Nome, instrumento…**), as abas **Todos**, **Banda**, **Substitutos** e **Admins** com as suas contagens (**Todos** e **Substitutos** só para admins), a lista e **Convidar membro** no pé. Ao lado está sempre aberta a página de uma pessoa. Em retrato as abas ficam no topo e a página da pessoa desliza sobre a lista a partir da direita. A linha da pessoa aberta fica destacada, com um visto.' },
-            { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca, **Convidar membro** ao lado e as mesmas abas. A página de uma pessoa está aberta à direita desde o início; toque numa linha para trocar.' },
+            { devices: ['tablet'], text: 'Em paisagem, uma coluna à esquerda traz o título, a busca (**Nome, instrumento…**), as abas **Todos**, **Banda**, **Substitutos** e **Admins** com as suas contagens (**Todos** e **Substitutos** só para admins), a lista e **Convide a banda** no pé. Ao lado está sempre aberta a página de uma pessoa. Em retrato as abas ficam no topo e a página da pessoa desliza sobre a lista a partir da direita. A linha da pessoa aberta fica destacada, com um visto.' },
+            { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca, **Convide a banda** ao lado e as mesmas abas. A página de uma pessoa está aberta à direita desde o início; toque numa linha para trocar.' },
             { devices: ['android'], text: 'O gesto Voltar fecha primeiro a página da pessoa e depois Membros.' },
           ],
         },
-        { type: 'note', tone: 'tip', text: 'Uma banda vazia mostra **Nenhum membro ainda** e, para os admins, **Convidar membro**.' },
+        { type: 'note', tone: 'tip', text: 'Uma banda vazia mostra **Nenhum membro ainda** e, para os admins, **Convide a banda**.' },
       ],
     },
     {
@@ -67,11 +67,33 @@ const people: AreaText = {
       keywords: ['convidar', 'adicionar membro', 'código de convite', 'link de convite', 'entrar'],
       related: ['accept-an-invite', 'member-roles', 'band-members'],
       body: [
-        { type: 'p', text: 'Ninguém entra numa banda sem dizer sim. Você envia um convite; a pessoa aceita.' },
+        { type: 'p', text: 'Ninguém entra numa banda sem dizer sim. Um só link traz todo mundo: cada um pede para entrar e um admin libera. Ou você convida uma pessoa por e-mail.' },
         {
           type: 'steps',
+          title: 'Um link para todos',
           items: [
-            'Em **Membros**, toque em **Convidar membro**, embaixo.',
+            'Em **Membros**, toque em **Convide a banda**, embaixo. O link da banda está pronto.',
+            'Toque em **Compartilhar** e escolha o chat da banda. Onde o aparelho não pode compartilhar, o botão é **Copiar**.',
+            'Cada pessoa abre o link no navegador, se cadastra ou entra com qualquer e-mail, diz o nome e o que toca, e pede para entrar. O app pode vir depois.',
+            'Você recebe uma notificação e um cartão **Pedido para entrar**. Toque em **Aprovar** e a pessoa está dentro, como membro. Os pedidos também esperam em **Membros**, em **Pediram para entrar**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'Bom saber sobre o link',
+          items: [
+            'Ele funciona por 30 dias, e a janela diz até quando. Antes do sim de um admin, só se veem o nome da banda, o logo e quem compartilhou o link.',
+            '**Criar um novo link** e **Desativar o link** param o que você compartilhou. Quem abrir lê que não funciona mais; quem já pediu continua na lista.',
+            'Quem você recusar não pode pedir de novo por 30 dias. Quem já fez parte da banda aparece marcado no pedido.',
+            'Ninguém vira admin com o link: para isso, use **Uma pessoa por e-mail**.',
+            'Os membros veem **Falta alguém?** no fim da lista, com o admin a quem pedir.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Uma pessoa por e-mail',
+          items: [
+            'Em **Membros**, toque em **Convide a banda** e depois em **Uma pessoa por e-mail**.',
             'Primeiro escolha o acesso em **Acesso**: **Membro** (“Vê shows, ensaios e músicas, e apenas o próprio cachê”) ou **Admin** (“Edita tudo, vê clientes e dinheiro”). Membro vem selecionado.',
             'Digite pelo menos 3 caracteres de um nome ou de um endereço de e-mail no campo de busca.',
             'Se a pessoa já está no BandWith, ela aparece em **Encontrados no BandWith**. Se houver mais de um nome, toque no dela e depois em **Convidar {name}** embaixo.',
@@ -101,7 +123,7 @@ const people: AreaText = {
           ],
         },
         { type: 'note', tone: 'privacy', text: 'Os resultados da busca mostram os e-mails parcialmente ocultos (por exemplo gi•••@…), a não ser que você digite o endereço exato. Quem já está na banda não aparece.' },
-        { type: 'shot', id: 'people-invite', caption: 'A janela Convidar membro com a busca, os resultados e a escolha da função.' },
+        { type: 'shot', id: 'people-invite', caption: 'A janela Uma pessoa por e-mail com a busca, os resultados e a escolha da função.' },
         { type: 'note', tone: 'tip', text: 'O convite fica ligado ao endereço de e-mail. Quem o abre com outro endereço só pode pedir para entrar: cada admin da banda recebe um cartão **Pedido para entrar** com esse endereço e toca em **Aprovar** ou **Recusar**. Se for recusado, o convite continua aberto para o endereço convidado. Enquanto ninguém responde, o pedido espera em **Membros**, em **Pediram para entrar**.' },
       ],
     },

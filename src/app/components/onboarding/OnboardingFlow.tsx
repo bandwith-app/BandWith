@@ -20,6 +20,8 @@ import InviteDeclined from './InviteDeclined';
 import JoinerEmailLookup from './JoinerEmailLookup';
 import JoinerNoInvites from './JoinerNoInvites';
 import JoinMyBand from './JoinMyBand';
+import BandLinkFlow from './BandLinkFlow';
+import { myJoinRequests } from '@/lib/services/bandLink';
 import { PendingInvitesPrompt } from '@/app/components/notifications/PendingInvitesPrompt';
 import { SMALL_TOAST } from '@/app/components/bw/smallToast';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
@@ -82,6 +84,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     profileData,
     setProfileData,
     setInviteToken,
+    bandLink,
+    setBandLink,
     bandData: onboardingBandData,
     savedSongIds: onboardingSavedSongs = [],
     sentInvites: onboardingSentInvites = {},
@@ -159,7 +163,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       startOnboarding(way ?? 'creator');
       if (way === 'joiner') goToAnyStep(1);
     }
-    if (invite) {
+    if (invite && codeAwaited.link) {
+      setIsLoading(true);
+      void loadInviteData(invite).then(() => setIsLoading(false));
+    } else if (invite) {
       // Known at once, so it is joined after the code even if its details can't be read now.
       setInviteToken(invite);
       void loadInviteData(invite);
@@ -337,7 +344,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         return;
       }
       setIsLoading(false);
-      if (result === 'ok') {
+      if (result === 'link') {
+        setScreenMode('flow');
+      } else if (result === 'ok') {
         startOnboarding('joiner');
         // Back from Google or Apple, which load the page again: they had said yes already.
         if (isAuthenticated && keptInvite()?.token === inviteToken && keptInvite()?.accepted) goToStep(1);
@@ -478,6 +487,33 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     joinApproved();
     goToStep(2);
   }, [gone, profileData, profile?.instrument, finishApprovedJoin, onComplete, joinApproved, goToStep]);
+
+  /** Off the band's link: signed in, how to start; signed out, the first page. */
+  const leaveBandLink = useCallback(() => {
+    handleBackToWelcome();
+    if (!isAuthenticated) return;
+    startOnboarding('creator');
+    goToStep(1);
+    setScreenMode('flow');
+  }, [handleBackToWelcome, isAuthenticated, startOnboarding, goToStep]);
+
+  // Asked with the band's link, then a reload, another device, the app just installed: still waiting, not "How do you start?".
+  useEffect(() => {
+    if (!isAuthenticated || bandLink || inviteToken || onboardingBandId) return;
+    let mine = true;
+    void myJoinRequests()
+      .then((list) => {
+        const r = list.find((x) => x.byLink && x.status === 'pending');
+        if (!mine || !r || backNavStateRef.current.startAt !== 'choose') return;
+        setBandLink({ token: '', state: 'on', bandName: r.bandName, bandLogoUrl: r.bandLogoUrl, inviterName: null, expiresAt: null, me: 'pending', bandId: r.bandId, requestId: r.id });
+      })
+      .catch(() => {});
+    return () => {
+      mine = false;
+    };
+    // Once for each account; leaving the page doesn't bring it back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myId]);
 
   const askToJoin = useCallback(async () => {
     if (!linkToken || askingJoin) return;
@@ -620,7 +656,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         setInviteCodeError(result.error);
         return false;
       }
-      startOnboarding('joiner');
+      if (!result.link) startOnboarding('joiner');
       setScreenMode('flow');
       const token = parseInviteCode(code);
       if (token) {
@@ -882,7 +918,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           if (path !== 'joiner') startOnboarding('creator');
           setScreenMode('flow');
         }}
-        keepWithCode={{ path, invite: linkToken ?? null }}
+        keepWithCode={bandLink?.token ? { path, invite: bandLink.token, link: true } : { path, invite: linkToken ?? null }}
       />
     );
   }
@@ -918,6 +954,26 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           )}
         </AnimatePresence>
       </>
+    );
+  }
+
+  // ─── The band's link (349) ───
+
+  if (bandLink) {
+    return duo(
+      <BandLinkFlow
+        key={bandLink.token || bandLink.requestId}
+        look={bandLink}
+        onIn={joined}
+        onLeave={leaveBandLink}
+        onMeanwhile={() => goSolo(NOTHING_TYPED)}
+        onForgotPassword={(typed) => {
+          setForgotFrom('flow');
+          setForgotEmail(typed ?? '');
+          setScreenMode('forgot-password');
+        }}
+        onSignIn={() => setScreenMode('sign-in')}
+      />
     );
   }
 

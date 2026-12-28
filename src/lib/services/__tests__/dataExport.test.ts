@@ -88,6 +88,17 @@ describe('buildMyDataExport', () => {
     expect((await buildMyDataExport()).payoutPreference).toBeNull();
   });
 
+  it('the bands they asked to join (349) are in the export; before 349 there are none', async () => {
+    results['rpc:bw_my_join_requests'] = {
+      data: [{ request_id: 'r1', band_id: 'b2', band_name: 'Hudson Street Band', band_logo_url: null, by_link: true, status: 'pending', created_at: '2026-12-28T10:00:00Z' }],
+      error: null,
+    };
+    expect((await buildMyDataExport()).joinRequests).toEqual([{ band_id: 'b2', band_name: 'Hudson Street Band', status: 'pending', asked_at: '2026-12-28T10:00:00Z' }]);
+    results['rpc:bw_my_join_requests'] = { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } };
+    expect((await buildMyDataExport()).joinRequests).toEqual([]);
+    delete results['rpc:bw_my_join_requests'];
+  });
+
   it('a database before 221 has no preferences: the export still works', async () => {
     results.member_payout_prefs = { data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.member_payout_prefs' in the schema cache" } };
     const out = await buildMyDataExport();

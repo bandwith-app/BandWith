@@ -28,7 +28,7 @@ import { mailFor, openMailApp, webmailFor, type OpenMail } from '@/lib/openMail'
 import { clearPendingSignup, loadPendingSignup, savePendingSignup, type PendingSignup } from '@/lib/pendingSignup';
 
 /** What the onboarding was doing, kept with the page in case the phone closes the app. */
-export type KeepWithCode = Pick<PendingSignup, 'path' | 'invite'>;
+export type KeepWithCode = Pick<PendingSignup, 'path' | 'invite' | 'link'>;
 
 interface ConfirmEmailCodeProps {
   /** The address the code was sent to. */

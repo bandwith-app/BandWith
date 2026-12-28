@@ -67,10 +67,11 @@ export function parseFeeInput(text: string): { value: number | null; invalid: bo
 /**
  * Notices the database sends the band when its roster changes (migration 046),
  * and "You're an admin now" / "You're a member now" (293, Dec 20 feedback
- * 290): what this person may see changed, so the bands reload.
+ * 290): what this person may see changed, so the bands reload. And an admin
+ * let them into a band (256, 349): it opens without starting the app again.
  */
 export const isRosterChange = (type: string | null | undefined, data?: Record<string, unknown> | null): boolean =>
-  type === 'member_joined' || type === 'member_left' || (type === 'system' && data?.kind === 'role_changed');
+  type === 'member_joined' || type === 'member_left' || (type === 'system' && (data?.kind === 'role_changed' || data?.kind === 'join_request_approved'));
 
 /**
  * Whether a fresh band list says the same as the one on screen (same bands,

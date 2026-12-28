@@ -4,7 +4,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import { decideJoinRequest, InviteError } from '@/lib/services/invitations';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { loadJoinRequestCards, type JoinRequestCard } from '@/app/components/notifications/JoinRequestsPrompt';
+import { joinRequestLine, joinRequestPast, loadJoinRequestCards, type JoinRequestCard } from '@/app/components/notifications/JoinRequestsPrompt';
 
 /**
  * Band members → "Asked to join" (admins only; Dec 20 feedback 206): someone
@@ -90,8 +90,9 @@ export const JoinRequestsSection: React.FC<{
                 <div className="flex flex-col gap-1 min-w-0">
                   <span className="bw-label-md [overflow-wrap:anywhere]">{t('{name} wants to join', { name: c.name })}</span>
                   <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-                    {t('With a different email ({email}).', { email: c.email })}
+                    {joinRequestLine(c, t)}
                   </span>
+                  {joinRequestPast(c, t) && <span className="bw-body-sm font-medium [overflow-wrap:anywhere]">{joinRequestPast(c, t)}</span>}
                 </div>
                 {error?.id === c.requestId && <p role="alert" className="bw-body-sm text-destructive">{error.message}</p>}
                 <div className="flex flex-wrap gap-2">

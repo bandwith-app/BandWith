@@ -199,7 +199,7 @@ const SEEDS = {
   confirmed: dbSeed(`(db) => { db.events.find((e) => e.title === 'Jazz Club Night').status = 'confirmed'; }`),
   // The calendar without the open rehearsal poll.
   nopoll: dbSeed(`(db) => { for (const t of ['rehearsal_polls', 'rehearsal_poll_options', 'rehearsal_poll_votes', 'rehearsal_poll_sub_answers', 'rehearsal_poll_unavailable']) db[t] = []; }`),
-  // Someone on BandWith who isn't in the band yet, for Invite member's search.
+  // Someone on BandWith who isn't in the band yet, for the search in One person by email.
   invitee: dbSeed(`(db, me) => {
     db.profiles.push({ ...db.profiles.find((p) => p.id !== me), id: '10000001-0000-4000-8000-000000000901', email: 'marcus@example.com', full_name: 'Marcus T.', instrument: 'Trumpet', bio: null });
   }`),
@@ -415,7 +415,7 @@ const RECIPES = {
   'people-band-members@duoBook': [TOOL('Members'), 'wait:2000', 'click:Leo M.', 'wait:1200'],
   // Jazz Club Night, confirmed (a sub is asked once the gig is): Lena P. declined, so the lineup's sheet offers Find a sub.
   'people-find-deputy': ['seed:confirmed', 'click:Calendar', 'wait:800', 'click:Jazz Club Night', 'wait:1500', 'click:Open lineup details', 'wait:1200', 'click:Find a sub', 'wait:1500'],
-  'people-invite': ['seed:invitee', TOOL('Members'), 'wait:1500', 'click:Invite member', 'wait:800',
+  'people-invite': ['seed:invitee', TOOL('Members'), 'wait:1500', 'click:Invite the band', 'wait:1200', 'click:One person by email', 'wait:800',
     "js:(() => { const i = [...document.querySelectorAll('[role=dialog]')].filter((d) => d.getBoundingClientRect().width > 0 && d.querySelector('input')).pop().querySelector('input'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'mar'), i.dispatchEvent(new Event('input', { bubbles: true })), i.focus() })()", 'wait:1200'],
   // ── Live release: voice parts, the count-in, Follow the tempo, offline, date on hold ──
   // A member who sings the backing vocals, My part on (the default; the first-time hint closed).

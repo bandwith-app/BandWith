@@ -29,6 +29,7 @@ import {
   parseInviteCode,
   previewInvitation,
 } from './services/invitations';
+import { lookBandLink, type BandLinkLook } from './services/bandLink';
 import { createBand, deleteBand, updateBand } from './services/bands';
 import { saveBandCurrency } from './services/pricing';
 import type { CurrencyCode } from './currency';
@@ -72,7 +73,7 @@ export const JOINER_STEPS = [
  * past the invite screen) and there is an invite to accept (OnboardingFlow).
  */
 /** What opening an invite link found (Dec 20 feedback 204). */
-export type InviteLoadResult = 'ok' | 'invalid' | 'network' | 'server';
+export type InviteLoadResult = 'ok' | 'link' | 'invalid' | 'network' | 'server';
 
 export function shouldJoinEarly(s: {
   path: OnboardingPath | null;
@@ -139,6 +140,8 @@ interface OnboardingState {
   // Invite token / code logic
   /** Token from an invite link / pasted code (preferred way to accept). */
   inviteToken: string | null;
+  /** The band's one link (349) instead of an invitation: BandLinkFlow has its own way in. */
+  bandLink: BandLinkLook | null;
   /** Band preview shown on the invite landing screen. */
   inviteData: InviteData | null;
   /** Invitation picked from the email lookup (accepted by id + email match). */
@@ -249,7 +252,7 @@ interface OnboardingContextType extends OnboardingState {
   setProfileData: (data: OnboardingState['profileData']) => void;
   setPendingInvitationId: (id: string | null) => void;
   /** Validates a pasted invite code or link and loads its band preview. */
-  acceptInviteCode: (code: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  acceptInviteCode: (code: string) => Promise<{ ok: true; link?: true } | { ok: false; error: string }>;
   addInvite: (invite: MemberInvite) => void;
   removeInvite: (email: string) => void;
   addSong: (song: OnboardingSong) => void;
@@ -260,6 +263,7 @@ interface OnboardingContextType extends OnboardingState {
 
   // Invite flow
   setInviteToken: (token: string) => void;
+  setBandLink: (link: BandLinkLook) => void;
   /** The invite behind a link: 'ok', 'invalid' (gone or expired), or 'network' / 'server' (it may still be good, 204). */
   loadInviteData: (token: string) => Promise<InviteLoadResult>;
 
@@ -298,6 +302,7 @@ const initialState: OnboardingState = {
   isComplete: false,
   startedAt: null,
   inviteToken: null,
+  bandLink: null,
   inviteData: null,
   pendingInvitationId: null,
   joinedEarly: false,
@@ -319,6 +324,24 @@ const initialState: OnboardingState = {
   siteListNotice: null,
   checklistDismissed: false,
 };
+
+/** Is this token the band's link? Only "no connection" is an answer of its own; anything else goes on as an invitation. */
+const bandLinkOf = (token: string): Promise<BandLinkLook | null> =>
+  lookBandLink(token).catch((e) => {
+    if (e instanceof InviteError && e.code === 'network') throw e;
+    return null;
+  });
+
+/** The same link again (the app drew the page again after the sign-up): the step stays. */
+const withBandLink = (prev: OnboardingState, link: BandLinkLook): OnboardingState => ({
+  ...prev,
+  bandLink: link,
+  inviteToken: null,
+  inviteData: null,
+  pendingInvitationId: null,
+  path: 'joiner',
+  currentStep: prev.path === 'joiner' && (!prev.bandLink || prev.bandLink.token === link.token) ? prev.currentStep : 0,
+});
 
 /** Profile tiers that may create a band (the P0001 guard on bands). */
 const BAND_TIERS = ['single_band', 'multi_band', 'unlimited'];
@@ -1115,13 +1138,19 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   // Validate a pasted invite code / link and load the band preview.
   // Joining happens at the end of the joiner flow (completeOnboarding).
   const acceptInviteCode = useCallback(
-    async (code: string): Promise<{ ok: true } | { ok: false; error: string }> => {
+    async (code: string): Promise<{ ok: true; link?: true } | { ok: false; error: string }> => {
       const token = parseInviteCode(code);
       if (!token) return { ok: false, error: inviteErrorMessage('invalid_code') };
       try {
+        const link = await bandLinkOf(token);
+        if (link) {
+          setMine((prev) => withBandLink(prev, link));
+          return { ok: true, link: true };
+        }
         const data = await previewInvitation(token);
         setMine((prev) => ({
           ...prev,
+          bandLink: null,
           inviteToken: token,
           inviteData: data,
           pendingInvitationId: null,
@@ -1213,13 +1242,21 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     setState((prev) => ({ ...prev, inviteToken: token }));
   }, []);
 
+  const setBandLink = useCallback((link: BandLinkLook) => setMine((prev) => withBandLink(prev, link)), [setMine]);
+
   const loadInviteData = useCallback(async (token: string): Promise<InviteLoadResult> => {
     const parsed = parseInviteCode(token);
     if (!parsed) return 'invalid';
     try {
+      const link = await bandLinkOf(parsed);
+      if (link) {
+        setState((prev) => withBandLink(prev, link));
+        return 'link';
+      }
       const data = await previewInvitation(parsed);
       setState((prev) => ({
         ...prev,
+        bandLink: null,
         inviteToken: parsed,
         inviteData: data,
         pendingInvitationId: null,
@@ -1296,6 +1333,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     seedSiteSetlist,
     setInviteToken,
     loadInviteData,
+    setBandLink,
     dismissChecklist,
     getSteps,
     getCurrentStepName,

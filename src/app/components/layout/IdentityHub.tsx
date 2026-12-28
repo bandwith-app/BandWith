@@ -895,7 +895,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     ...(isSolo
       ? []
       : [
-          { id: 'members', title: t('Members'), inside: [{ title: t('Invite member'), words: w.invite }, t('Pending invites'), { title: t('Leave band'), words: w.leaveBand }, t('Sub musicians')], open: openMembers },
+          { id: 'members', title: t('Members'), inside: [{ title: t('Invite the band'), words: w.invite }, t('Pending invites'), { title: t('Leave band'), words: w.leaveBand }, t('Sub musicians')], open: openMembers },
           { id: 'repertoire', words: w.repertoire, title: t('Repertoire'), inside: [t('Songs'), t('Setlists'), t('Lyrics'), t('Chords')], open: () => openTool('REPERTOIRE') },
           { id: 'gear', words: w.gear, title: t('Gear'), inside: [t('Inventory'), t('Kits')], open: () => openTool('INVENTORY') },
           { id: 'todos', words: w.todos, title: t('To-dos'), inside: [t('To-do lists')], open: () => openTool('TODOS') },

@@ -70,7 +70,8 @@ test('a new band: made, joined, and its first rehearsal agreed', async () => {
     await ada.settle();
     await ada.shot('band-members');
     const field = ada.page.getByPlaceholder(ada.t('Name or email address…'));
-    if (!(await field.isVisible())) await btn(ada, 'Invite member').first().click();
+    // Home opens the band's link; one person by email is a row in it.
+    await ada.page.getByRole('button', { name: ada.t('One person by email') }).filter({ visible: true }).first().click();
     for (const mail of ['ben@two.test', 'cleo@two.test']) {
       await field.fill(mail);
       await ada.page.getByRole('button', { name: ada.t('Invite {name}', { name: mail }) }).filter({ visible: true }).first().click();

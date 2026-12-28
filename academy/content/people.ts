@@ -41,7 +41,7 @@ const people: AreaModule = {
             'A line under the title with the size of the band, such as “5 members · 1 admin”. A dual-screen phone folded like a laptop shows three counters instead: **Total**, **Admins** and **Members**.',
             'One row per person: photo or initials, name (the stage name when one is set), instrument and role (**Admin** or **Member**).',
             'Tap a row to open that person’s page: **Message**, their email, and **Leave band** on your own. Admins also have **⋯** (**Actions for {name}**) on each row, which opens **Options**: **Email**; on your own row **Leave band**; on other people’s rows, **Make admin** or **Make member** and **Remove from band**. See [[member-detail]].',
-            'Admins also see the **Invite member** button at the bottom and, under the list, the **Subs** section. See [[deputies]].',
+            'Admins also see the **Invite the band** button at the bottom and, under the list, the **Subs** section. See [[deputies]].',
           ],
         },
         {
@@ -51,17 +51,17 @@ const people: AreaModule = {
             { role: 'member', text: 'Sees everyone and their contact details, and can email them. No invite button, no role changes, no subs list.' },
           ],
         },
-        { type: 'shot', id: 'people-band-members', caption: 'Members as an admin: the size of the band, the lineup and the Invite member button.' },
+        { type: 'shot', id: 'people-band-members', caption: 'Members as an admin: the size of the band, the lineup and the Invite the band button.' },
         {
           type: 'devices',
           rows: [
             { devices: ['duoLaptop'], text: 'The three counters sit on the top half; the list of people is on the bottom half.' },
-            { devices: ['tablet'], text: 'In landscape a column on the left holds the title, the search (**Name, instrument…**), the tabs **Everyone**, **Band**, **Subs** and **Admins** with their counts (**Everyone** and **Subs** for admins only), the list and **Invite member** at its foot. A person’s page is always open beside it. In portrait the tabs run across the top and the person’s page slides over the list from the right. The open person’s row is highlighted with a check.' },
-            { devices: ['duoBook', 'duoLand'], text: 'The list is the left page, with the search, **Invite member** beside it and the same tabs. A person’s page is open on the right from the start; tap a row to change it.' },
+            { devices: ['tablet'], text: 'In landscape a column on the left holds the title, the search (**Name, instrument…**), the tabs **Everyone**, **Band**, **Subs** and **Admins** with their counts (**Everyone** and **Subs** for admins only), the list and **Invite the band** at its foot. A person’s page is always open beside it. In portrait the tabs run across the top and the person’s page slides over the list from the right. The open person’s row is highlighted with a check.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The list is the left page, with the search, **Invite the band** beside it and the same tabs. A person’s page is open on the right from the start; tap a row to change it.' },
             { devices: ['android'], text: 'The Back gesture closes a person’s page first, then Members.' },
           ],
         },
-        { type: 'note', tone: 'tip', text: 'An empty band shows **No members yet** and, for admins, **Invite member**.' },
+        { type: 'note', tone: 'tip', text: 'An empty band shows **No members yet** and, for admins, **Invite the band**.' },
       ],
     },
     {
@@ -73,11 +73,33 @@ const people: AreaModule = {
       keywords: ['invite', 'add member', 'invite code', 'invite link', 'join'],
       related: ['accept-an-invite', 'member-roles', 'band-members'],
       body: [
-        { type: 'p', text: 'Nobody is added to a band without saying yes. You send an invitation; the person accepts it.' },
+        { type: 'p', text: 'Nobody is added to a band without saying yes. One link brings in everyone: they ask to join, and an admin lets them in. Or you invite one person by email.' },
         {
           type: 'steps',
+          title: 'One link for everyone',
           items: [
-            'On **Members**, tap **Invite member** at the bottom.',
+            'On **Members**, tap **Invite the band** at the bottom. The band’s link is ready.',
+            'Tap **Share** and pick the band’s chat. Where the device can’t share, the button is **Copy**.',
+            'Each person opens the link in the browser, signs up or signs in with any email, says their name and what they play, and asks to join. The app can come later.',
+            'You get a notification and a **Join request** card. Tap **Approve** and they’re in, as a member. The requests also wait on **Members**, under **Asked to join**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'Good to know about the link',
+          items: [
+            'It works for 30 days, and the sheet says until when. Before an admin says yes, people only see the band’s name, its logo and who shared the link.',
+            '**Make a new link** and **Turn off the link** stop the one you shared. Whoever opens it is told that it no longer works; who has already asked stays on the list.',
+            'Someone you decline can’t ask again for 30 days. Someone who was in the band before is marked in the request.',
+            'Nobody becomes an admin with the link: for that, use **One person by email**.',
+            'Members see **Someone missing?** at the end of the list, with the admin to ask.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'One person by email',
+          items: [
+            'On **Members**, tap **Invite the band**, then **One person by email**.',
             'First pick their access under **Access**: **Member** (“Sees gigs, rehearsals and songs, and only their own fee”) or **Admin** (“Edits everything, sees clients and money”). Member is selected by default.',
             'Type at least 3 characters of a name or an email address in the search field.',
             'If the person is already on BandWith, they appear under **Found in BandWith**. Tap their name if there is more than one, then **Invite {name}** at the bottom.',
@@ -107,7 +129,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'note', tone: 'privacy', text: 'Search results show emails partly hidden (for example gi•••@…) unless you type the exact address. People already in the band don’t appear.' },
-        { type: 'shot', id: 'people-invite', caption: 'The Invite member sheet with search, results and the role choice.' },
+        { type: 'shot', id: 'people-invite', caption: 'The One person by email sheet with search, results and the role choice.' },
         { type: 'note', tone: 'tip', text: 'The invite is tied to the email address. Someone who opens it signed in with another address can only ask to join: every admin of the band gets a **Join request** card with that address, and taps **Approve** or **Decline**. Declined, the invite stays open for the invited address. Not answered yet, the request waits on **Members** under **Asked to join**.' },
       ],
     },
@@ -957,7 +979,7 @@ const people: AreaModule = {
     },
     {
       id: 'people-invite',
-      how: 'Enter demo. Home → Band tools → Members → tap Invite member at the bottom. Type "ma" plus one more letter in the search field.',
+      how: 'Enter demo. Home → Band tools → Members → tap Invite the band at the bottom, then One person by email. Type "ma" plus one more letter in the search field.',
       role: 'admin',
       viewport: 'phone',
     },
