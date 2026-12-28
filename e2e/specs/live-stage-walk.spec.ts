@@ -121,14 +121,16 @@ test('the leader’s phone is gone: the other admin takes the lead from the song
 });
 
 // The third walk, R1: "In sync with the leader" over Live with nobody there. The page says how Live works; Live, who leads.
-test('the gig page never says in sync: Live does', async ({ app }) => {
-  await app.enterDemo('member');
-  await openEvent(app, SEED.gigToday);
-  const line = eventDetail(app).getByText(app.t('In Live you follow the leader')).filter({ visible: true }).first();
-  await expect(line).toBeVisible();
-  await app.button('Open Live', { exact: true }).first().click();
-  await state(app.page, 'alone');
-  await expect(big(app.page)).toContainText(app.t('Waiting for the leader'), { ignoreCase: true });
+test.describe('a member before anybody leads', () => {
+  test.use({ role: 'member' });
+
+  test('the gig page never says in sync: Live says who it waits for', async ({ app }) => {
+    await openEvent(app, SEED.gigToday);
+    await expect(eventDetail(app).getByTestId('ed-primary-bar')).toContainText(app.t('In Live you follow the leader'));
+    await app.button('Open Live', { exact: true }).first().click();
+    await state(app.page, 'alone');
+    await expect(big(app.page)).toContainText(app.t('Waiting for the leader'), { ignoreCase: true });
+  });
 });
 
 // The third walk, R6: "VORSCHAU · 02/…". Whatever else the line says, the song's number is whole.
