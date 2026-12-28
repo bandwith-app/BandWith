@@ -13,10 +13,11 @@ vi.mock('../quoteLinks', async (orig) => ({ ...(await orig<typeof import('../quo
 
 import { shareMoneyLines } from '@/app/components/quotes/QuoteShareModal.parts';
 import type { Quote } from '@/app/data/quotes';
-import { demoQuoteChangeRpc } from '@/lib/demo/demoQuoteChange';
+import { demoOtherOn, demoPageOut, demoQuoteChangeRpc } from '@/lib/demo/demoQuoteChange';
 import type { Row } from '@/lib/demo/seed';
-import { moneyOverview, parseOverviewRows } from '@/lib/moneyOverview';
-import { depositToCount } from '@/lib/paidAmount';
+import { moneyOverview, parseOverviewRows, receivedInYear } from '@/lib/moneyOverview';
+import { cameInSoFar, depositToCount, paidGigOf } from '@/lib/paidAmount';
+import { pastYearMoney } from '@/lib/pastPayment';
 import { balanceClientHas, planBalance, previousOtherReceived } from '@/lib/quoteBalance';
 import { quoteMoneyIn } from '@/lib/quoteMoneyIn';
 import { quoteTurn, signalsOf } from '@/lib/quoteTurn';
@@ -66,13 +67,37 @@ function world(change: keyof typeof CHANGES, money: string, answer: (typeof ANSW
   return { refused: asked.error?.code ?? null, quote: db.quotes[0], link: db.quote_links[0], gig: db.events[0] };
 }
 /** bw_quote_link_view (187, 344, 352). */
-function viewOf({ link, gig }: ReturnType<typeof world>): QuoteLinkView {
+function viewOf({ link, gig }: { link: Row; gig: Row }): QuoteLinkView {
   const shown = !!link.balance_sent && !!link.balance_sent_at;
   return {
-    status: 'accepted', quote: link.accepted_snapshot, balance: shown ? link.balance_sent : null, balance_paid: shown && (!!link.balance_paid_at || gig.payment_status === 'paid'),
-    other_paid: shown ? null : link.balance_sent?.other || null, deposit_paid: gig.deposit_paid, deposit_paid_amount: link.deposit_received_amount, deposit_paid_currency: link.deposit_received_currency ?? null,
+    status: link.status, quote: link.status === 'accepted' ? link.accepted_snapshot : link.snapshot, balance: shown ? link.balance_sent : null, balance_paid: shown && (!!link.balance_paid_at || gig.payment_status === 'paid'),
+    other_paid: shown ? null : link.balance_sent?.other || null, deposit_paid: gig.deposit_paid, deposit_paid_amount: link.deposit_received_amount, accepted_by_band: null, deposit_paid_currency: link.deposit_received_currency ?? null,
     gig_paid: gig.payment_status === 'paid' ? 'full' : null, called_off: false, change: link.change?.status === 'asked' ? { status: 'asked', version: 2, at: '', quote: link.change.snapshot } : null,
   } as unknown as QuoteLinkView;
+}
+/** bw_money_overview (212, 338, 352). The deposit came on the 10th, the balance that says the rest was asked on the 20th. */
+function overviewOf({ link, gig }: { link: Row; gig: Row }) {
+  const was = balanceClientHas(link as never);
+  return parseOverviewRows({
+    gigs: [{
+      ...gig, title: 'Patel wedding', client_name: 'Nora Patel', deposit_received_amount: link.deposit_received_amount, deposit_paid_on: gig.deposit_paid ? '2026-12-10' : null, paid_on: gig.payment_status === 'paid' ? '2026-12-26' : null,
+      balance: was ? { amount: was.amount, due_date: was.dueDate, sent_at: link.balance_sent_at, other: was.other, other_on: demoOtherOn(link, ASKED), paid_at: link.balance_paid_at } : null,
+    }],
+    payouts: [], deputies: [], expenses: [],
+  });
+}
+const ASKED = [{ quote_id: 'q1', kind: 'balance_requested', created_at: '2026-12-20T15:00:00Z' }];
+/** The gig's own money, Past events and Money in say the same: what came in, and what is left. */
+function oneMoney(w: { link: Row; gig: Row }, total: number, paid: number) {
+  const came = receivedInYear(overviewOf(w), '2026', 'USD');
+  expect(came).toEqual(paid ? { USD: paid } : {});
+  const other = previousOtherReceived(balanceClientHas(w.link as never));
+  const past = pastYearMoney(
+    [{ eventId: 'e1', band_id: 'b1', status: 'COMPLETED', date: w.gig.event_date, price: String(w.gig.fee), paymentStatus: w.gig.payment_status, paidAmount: w.gig.paid_amount, depositPaid: w.gig.deposit_paid, depositAmount: w.gig.deposit_amount, depositReceivedAmount: w.link.deposit_received_amount, otherReceivedAmount: other } as never],
+    { year: '2027', manages: () => true, ownFee: {}, ownPaid: {}, clientReceived: { b1: came }, mainCurrency: 'USD' },
+  );
+  expect([past.received, past.toCollect]).toEqual([paid, total - paid]);
+  expect(cameInSoFar({ ...paidGigOf(w.gig, w.link.deposit_received_amount), other })).toBe(paid);
 }
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 const tr = (s: string, v?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v?.[k]));
@@ -190,13 +215,58 @@ describe.each(Object.keys(CHANGES) as (keyof typeof CHANGES)[])('the change: %s'
       );
 
       // The gig's money: what this client still owes.
-      const o = moneyOverview(parseOverviewRows({
-        gigs: [{ ...w.gig, title: 'Patel wedding', client_name: 'Nora Patel', deposit_received_amount: w.link.deposit_received_amount, balance: was ? { amount: was.amount, due_date: was.dueDate, sent_at: w.link.balance_sent_at, other: was.other, paid_at: w.link.balance_paid_at } : null }],
-        payouts: [], deputies: [], expenses: [],
-      }), { year: 2027, today: TODAY, currency: 'USD' });
+      const o = moneyOverview(overviewOf(w), { year: 2027, today: TODAY, currency: 'USD' });
       expect(w.gig.fee).toBe(now.total);
       expect(o.totals).toMatchObject({ booked: now.total, collected: paid, toCollect: now.total - paid });
       expect(o.owing.map((c) => [c.due, c.asked])).toEqual(all ? [] : [[now.total - paid, balanceAsked]]);
+      oneMoney(w, now.total, paid);
     });
+  });
+});
+
+describe('accepted by phone, before the page went out', () => {
+  it.each(['nothing', 'the deposit', 'the deposit and $500, the balance asked'])('in: %s. The page, the message and the email have nothing to accept', (came) => {
+    const { gig, link, paid } = MONEY[came];
+    const quote = { id: 'q1', status: 'accepted', client_name: 'Nora Patel', accepted_at: '2026-12-21T15:00:00Z' };
+    const l: Row = { id: 'l1', quote_id: 'q1', token: 'tok', status: 'sent', version: 1, snapshot: FIRST, accepted_snapshot: null, balance_sent: null, balance_sent_at: null, balance_paid_at: null, deposit_received_amount: null, ...structuredClone(link ?? {}) };
+    demoPageOut(l, quote);
+    const w = { link: l, gig: { id: 'e1', status: 'confirmed', currency: 'USD', event_type: 'gig', event_date: '2027-06-12', fee: 4700, deposit_paid: false, deposit_amount: DEPOSIT, payment_status: 'pending', ...gig } as Row };
+    const v = viewOf(w);
+    expect([v.status, v.quote.total, l.responded_at]).toEqual(['accepted', 4700, quote.accepted_at]);
+    expect(paidAndLeft(withMoneyNow(v, 'Deposit received'))).toMatchObject({ total: 4700, paid, left: 4700 - paid });
+    expect(quoteEmailAbout('sent', true, FIRST, v).kind).toBe('accepted');
+    const words = acceptedMessage({ clientName: 'Nora Patel', eventName: 'Patel wedding' }, l as never, FIRST as never, { gig: w.gig, link: l } as never, 'en', { bandName: 'Velvet Static' });
+    expect(words).toContain('accepted for "Patel wedding" · June 12, 2027: $4,700.');
+    expect(words).not.toMatch(/accept it, decline it|sent you a quote/);
+    oneMoney(w, 4700, paid);
+  });
+  it('a quote nobody answered goes out as a question', () => {
+    const l: Row = { status: 'sent', version: 1, snapshot: FIRST };
+    demoPageOut(l, { status: 'sent' });
+    expect(l.status).toBe('sent');
+  });
+});
+
+describe('a copy takes the place of the first quote, the deposit and $500 in', () => {
+  it.each([['the same price', 4700, 'balance_asked'], ['another price', 5200, 'balance_again']])('at %s', (_, total, state) => {
+    const m = MONEY['the deposit and $500, the balance asked'];
+    const base = { band_id: 'b1', status: 'accepted', currency: 'USD', event_date: '2027-06-12', client_name: 'Nora Patel', client_email: 'nora@example.com' };
+    const db: Record<string, Row[]> = {
+      quotes: [{ ...base, id: 'q1', total: 4700, converted_to_event_id: 'e1' }, { ...base, id: 'q2', total, converted_to_event_id: 'e2' }],
+      quote_links: [
+        { id: 'l1', quote_id: 'q1', token: 'tok', status: 'accepted', version: 1, accepted_version: 1, snapshot: FIRST, accepted_snapshot: FIRST, ...structuredClone(m.link) },
+        { id: 'l2', quote_id: 'q2', token: 'tok2', status: 'accepted', version: 1, accepted_version: 1, snapshot: page(total), accepted_snapshot: page(total), balance_sent: null, balance_sent_at: null },
+      ],
+      quote_activity: [...ASKED],
+      events: [{ ...base, id: 'e1', quote_id: 'q1', status: 'confirmed', event_type: 'gig', fee: 4700, ...m.gig }, { ...base, id: 'e2', quote_id: 'q2', status: 'confirmed', event_type: 'gig', fee: total, deposit_paid: false, payment_status: 'pending' }],
+    };
+    let n = 0;
+    const ctx = { table: (t: string) => (db[t] ??= []), persist: () => {}, uuid: () => `id${++n}`, uid: 'me', isAdmin: () => true, paid: () => {}, publish: () => ({}) };
+    expect(demoQuoteChangeRpc('bw_quote_replace', { p_quote_id: 'q2', p_first_id: 'q1' }, ctx as never).data).toMatchObject({ done: true });
+    const w = { link: db.quote_links[1], gig: db.events[0] };
+    const turn = quoteTurn({ status: 'ACCEPTED', eventDate: '2027-06-12', depositRequired: true, depositPercentage: 30 } as never, signalsOf(w.link as never, [], w.gig, { ...w.gig, deposit_received: w.link.deposit_received_amount }), TODAY);
+    expect(turn.state).toBe(state);
+    expect(paidAndLeft(withMoneyNow(viewOf(w), 'Deposit received'))).toMatchObject({ total, paid: 1910, left: total - 1910, dueDate: total === 4700 ? '2027-06-01' : null });
+    oneMoney(w, total, 1910);
   });
 });
