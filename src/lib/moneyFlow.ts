@@ -35,6 +35,22 @@ export interface CountedOnce {
   date: string;
 }
 
+/** A client's payment, or what was sent to a gig's musicians on one day: a line of Money flow. */
+export interface GigMoney {
+  id: string;
+  type: 'income' | 'expense';
+  eventId: string;
+  gig: string;
+  date: string;
+  /** No day recorded: its gig's. */
+  approx: boolean;
+  amount: number;
+  /** Null: the band's. */
+  currency: string | null;
+  /** A client's payment someone typed too: that entry says it is this one, and one line is enough. */
+  typed?: string;
+}
+
 export interface MoneyFlowTotals {
   in: number;
   out: number;
@@ -53,6 +69,8 @@ export interface MoneyFlow extends MoneyFlowTotals {
   others: (MoneyFlowTotals & { currency: string })[];
   /** Typed entries not added, because the payment is already on a gig: by entry id. */
   once: Record<string, CountedOnce>;
+  /** What is recorded on the gigs in the year, newest first: a line each in Recent activity (F3). Absent in a copy saved before it. */
+  moved?: GigMoney[];
   /** Typed entries of the year that were added but may be a payment already on a gig. */
   check: { id: string; title: string; date: string; amount: number; type: 'income' | 'expense'; currency: string | null }[];
 }
@@ -121,11 +139,27 @@ function typedMoney(rows: OverviewRows): TypedMoney[] {
   ];
 }
 
+/** A line per client payment; the musicians of a gig paid on the same day are one. */
+function gigMoney(moved: Moved[], typedFor: Map<Moved, string>): GigMoney[] {
+  const lines = new Map<string, GigMoney & { cents: number }>();
+  moved.forEach((m, i) => {
+    const id = m.type === 'income' ? `in:${m.eventId}:${m.date}:${i}` : `out:${m.eventId}:${m.date}`;
+    const line = lines.get(id) ?? { id, type: m.type, eventId: m.eventId, gig: m.gig, date: m.date, approx: m.approx, amount: 0, currency: m.currency, cents: 0 };
+    line.cents += m.cents;
+    line.amount = line.cents / 100;
+    const typed = m.type === 'income' && typedFor.get(m);
+    if (typed) line.typed = typed;
+    lines.set(id, line);
+  });
+  return [...lines.values()].map(({ cents: _cents, ...line }) => line).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+}
+
 export function moneyFlow(rows: OverviewRows, opts: { year: number; currency?: string | null }): MoneyFlow {
   const typed = typedMoney(rows);
   const moved = recorded(rows, opts.currency);
   const taken = new Set<Moved>();
   const once: Record<string, CountedOnce> = {};
+  const typedFor = new Map<Moved, string>();
   const unsure = new Set<string>();
   const own = (t: TypedMoney) => gigOtherCurrency({ currency: t.currency }, opts.currency);
   const same = (t: TypedMoney, m: Moved) => m.type === t.type && m.cents === cents(t.amount) && m.currency === own(t);
@@ -145,6 +179,7 @@ export function moneyFlow(rows: OverviewRows, opts: { year: number; currency?: s
       continue;
     }
     taken.add(free);
+    typedFor.set(free, t.id);
     once[t.id] = { gig: free.gig, musician: all.length === 1 ? free.musician : null, date: free.date };
   }
 
@@ -166,6 +201,7 @@ export function moneyFlow(rows: OverviewRows, opts: { year: number; currency?: s
       continue;
     }
     taken.add(could[0]);
+    typedFor.set(could[0], t.id);
     once[t.id] = { gig: could[0].gig, musician: could[0].musician, date: could[0].date };
   }
 
@@ -212,6 +248,7 @@ export function moneyFlow(rows: OverviewRows, opts: { year: number; currency?: s
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([currency, s]) => ({ currency, ...asMoney(s) })),
     once,
+    moved: gigMoney(moved.filter((m) => inYear(m.date)), typedFor),
     check: typed
       .filter((t) => unsure.has(t.id) && inYear(t.date))
       .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))

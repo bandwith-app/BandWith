@@ -9950,6 +9950,8 @@ const dict: Dictionary = {
   "Edit {title}": "{title} bearbeiten",
   "How to pay the balance": "So zahlst du den Restbetrag",
   "Change asked, no answer yet": "Änderung angefragt, noch keine Antwort",
+  "Client payment": "Zahlung des Kunden",
+  "Musicians’ pay": "Gagen der Musiker",
 };
 
 export default dict;

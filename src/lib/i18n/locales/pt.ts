@@ -9954,6 +9954,8 @@ const dict: Dictionary = {
   "Edit {title}": "Editar {title}",
   "How to pay the balance": "Como pagar o saldo",
   "Change asked, no answer yet": "Mudança pedida, ainda sem resposta",
+  "Client payment": "Pagamento do cliente",
+  "Musicians’ pay": "Cachês dos músicos",
 };
 
 export default dict;
