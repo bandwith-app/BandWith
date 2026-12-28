@@ -1,8 +1,9 @@
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, isWide, openEvent, SEED } from '../support/flows';
+import { eventDetail, isWide, liveControl, openEvent, SEED } from '../support/flows';
 import { savedSetlistButton, showGigSetlist } from '../support/event';
 import { big, member, openLiveOn, state, transport } from '../support/liveBand';
 import { expectSong, liveDialog, openSetlistView, songName, songOnScreen } from '../support/live';
+import { largeText } from '../support/largeText';
 
 /**
  * What went wrong on stage in the walk of Dec 27: a song touched by mistake moved the whole band with no way
@@ -148,4 +149,78 @@ test('a look at another song: its number is never cut', async ({ app }) => {
   });
   expect(cut).toBe('');
   await expect(where).toHaveText(/^02\/\d\d$/);
+  // At 200% too the words beside it are whole or not there at all, never the top half of them.
+  await largeText({ ...app, page: other, settle: async () => {} } as App);
+  const half = await where.evaluate((el) => {
+    const box = el.nextElementSibling!.getBoundingClientRect();
+    const words = el.nextElementSibling!.lastElementChild!.getBoundingClientRect();
+    return words.top < box.bottom - 4 && words.bottom > box.bottom + 8;
+  });
+  expect(half).toBe(false);
 });
+
+// The fourth walk, X2: at 200% the head left the songs half a row, and "End 11:30 PM" was off the screen.
+test('@smoke the setlist in large text: every time whole and the same size, three songs under the thumb', async ({ app }) => {
+  if ((app.page.viewportSize()?.width ?? 0) < 420) await app.page.setViewportSize({ width: 360, height: 780 });
+  await openLiveOn(app, SEED.gigToday);
+  await openSetlistView(app);
+  await largeText(app);
+  const live = liveDialog(app, SEED.gigToday);
+  const times = await live.getByRole('list', { name: app.t('Run of show') }).locator('li').evaluateAll((all) =>
+    all.map((li) => {
+      const words = Array.from(li.children) as HTMLElement[];
+      return {
+        size: getComputedStyle(words[words.length - 1]).fontSize,
+        out: words.some((w) => { const at = document.createRange(); at.selectNodeContents(w); const r = at.getBoundingClientRect(); return r.right > innerWidth || r.left < 0; }),
+      };
+    }),
+  );
+  expect(times.length).toBe(4);
+  expect(times.filter((x) => x.out)).toEqual([]);
+  expect(new Set(times.map((x) => x.size)).size).toBe(1);
+  if (await isWide(app)) return;
+  // The head goes up with the list: from the second song on, the one that is on and the ones after it have the whole height.
+  // (On its side the head is beside them: it is enough that Next is on the screen.)
+  await next(app);
+  if ((app.page.viewportSize()?.height ?? 0) <= 520) return;
+  const rows = live.locator('[data-setlist-songs] li').filter({ visible: true });
+  const seen = () => rows.evaluateAll((all) => {
+    const foot = Array.from(document.querySelectorAll('[data-v2-transport]')).filter((e) => e.getClientRects().length).pop()!.getBoundingClientRect().top;
+    return all.filter((r) => { const b = r.getBoundingClientRect(); return b.top >= -1 && b.bottom <= foot + 1; }).length;
+  });
+  await expect.poll(seen).toBeGreaterThanOrEqual(3);
+});
+
+// The fourth walk: the top of the big "3" was cut away at 200%.
+test('@smoke the count-in in large text: the number is whole', async ({ app }) => {
+  if ((app.page.viewportSize()?.width ?? 0) < 420) await app.page.setViewportSize({ width: 360, height: 780 });
+  await openLiveOn(app, SEED.gigToday);
+  await largeText(app);
+  await big(app.page).click();
+  const number = app.page.getByTestId('countin-number');
+  await expect(number).toHaveText(/\d/);
+  // A digit is as tall as 0.73 of its size, in the middle of its box.
+  const over = await number.evaluate((el) => { const r = el.getBoundingClientRect(); return parseFloat(getComputedStyle(el).fontSize) * 0.73 - r.height; });
+  expect(over).toBeLessThanOrEqual(1);
+});
+
+// The fourth walk: with Stop beside it, the round Options was past the edge ("REPRODUCIR EN SINCRONÍA").
+for (const lang of ['fr', 'es'] as const) {
+  test.describe(`the stage manager's bar in ${lang}`, () => {
+    test.use({ lang });
+    test('@smoke ends where the page does', async ({ app }) => {
+      await openLiveOn(app, SEED.gigToday);
+      await (await liveControl(app, liveDialog(app, SEED.gigToday), 'Stage manager: play audio here')).click();
+      await app.settle();
+      // Nothing past the edge, and no button over the one beside it.
+      const wrong = () => transport(app.page).evaluate((bar) => {
+        const all = Array.from(bar.querySelectorAll('button')).map((b) => b.getBoundingClientRect()).filter((b) => b.width);
+        const over = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+        return { past: all.filter((b) => b.right > bar.getBoundingClientRect().right + 0.5).length, over: all.filter((a, i) => all.some((b, j) => j > i && over(a, b))).length };
+      });
+      expect(await wrong()).toEqual({ past: 0, over: 0 });
+      await largeText(app);
+      expect(await wrong()).toEqual({ past: 0, over: 0 });
+    });
+  });
+}
