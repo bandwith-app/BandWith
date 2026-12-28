@@ -897,7 +897,7 @@ export const clearOfflineQueue = async (userId?: string | null): Promise<void> =
 const isTempId = (id: unknown): id is string => typeof id === 'string' && id.startsWith('offline_');
 
 /** Every temp id a create mutation can be referenced by. */
-const tempIdsOf = (m: OfflineMutation): string[] =>
+export const tempIdsOf = (m: OfflineMutation): string[] =>
   [m.id, m.payload?.eventData?.id, m.payload?.eventData?._tempId].filter(isTempId);
 
 const errorMessage = (err: any): string =>

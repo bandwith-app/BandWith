@@ -711,6 +711,13 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // Shown when it is the detail, or beside its chat on two panes.
   const selectedEvent =
     nav.top.detail?.id === 'event' || (twoPane && nav.top.detail?.id === "chat") ? openEventLayer : null;
+  // Made with no signal and sent meanwhile: the page reads under the gig's real id (walk 4-W W1). Its
+  // key stays, so an open sheet or what is being typed stays too.
+  const sentId = selectedEvent?.eventId ? realEventId(selectedEvent.eventId) : undefined;
+  const pageEvent = useMemo(
+    () => (selectedEvent && sentId !== selectedEvent.eventId ? { ...selectedEvent, eventId: sentId } : selectedEvent),
+    [selectedEvent, sentId],
+  );
   // The user's answer to it, and to the gigs waiting beneath it: Back finds it there.
   const pageAnswers = usePageAnswers({
     openId: openEventLayer?.eventId ?? null,
@@ -973,6 +980,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const [queueSent, setQueueSent] = useState<{ words: string; at: number } | null>(null);
   const { isOnline, wasOffline, pendingSyncCount, retryLaterCount, triggerSync } = useNetworkStatus((msg) => {
     setQueueSent({ words: msg, at: Date.now() });
+    // Sent: "Saved offline · will sync" still up would say the opposite.
+    setSaveToast((now) => (now?.message === t('Saved offline · Will sync when connected') ? null : now));
     refetchEvents();
     if (refetchDashboard) refetchDashboard();
   }, (dropped) => {
@@ -8329,7 +8338,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             // One instance per event: switching gigs (Duo two-pane) must not
             // carry over "Confirm delete", sheets or the previous setlist.
             key={`event-detail-${selectedEvent.eventId ?? selectedEvent.id}`}
-            event={selectedEvent}
+            event={pageEvent!}
             // Over the gig, which stays with its edits beneath (review H2).
             onOpenResidency={(seriesId: string) => nav.openHub('residency', { seriesId, bandId: selectedEvent.band_id }, { over: true })}
             subNews={subNews}

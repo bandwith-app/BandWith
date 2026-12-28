@@ -10,10 +10,14 @@ vi.mock('@/app/components/bw/OfflineDot', () => ({ offlineMarkSeen: seen }));
 
 import { useSayOverPage } from '../useSayOverPage';
 
-const toast = vi.fn();
+let shown: Record<string, unknown> | null = null;
+const toast = vi.fn((next: unknown) => {
+  shown = typeof next === 'function' ? (next as (now: typeof shown) => typeof shown)(shown) : (next as typeof shown);
+});
 beforeEach(() => {
   vi.useFakeTimers();
   toast.mockClear();
+  shown = null;
 });
 afterEach(() => {
   cleanup();
@@ -29,7 +33,8 @@ const start = () => {
     h.rerender({ online: true });
     act(() => h.result.current.say('Back online'));
   };
-  return { quiet: () => h.result.current.quiet, say: (w: string | null) => act(() => h.result.current.say(w)), lose, back, wait: (ms: number) => act(() => void vi.advanceTimersByTime(ms)) };
+  const rerenderOnline = () => h.rerender({ online: true });
+  return { rerenderOnline, quiet: () => h.result.current.quiet, say: (w: string | null) => act(() => h.result.current.say(w)), lose, back, wait: (ms: number) => act(() => void vi.advanceTimersByTime(ms)) };
 };
 
 describe('the signal goes and comes back on an open page', () => {
@@ -51,9 +56,9 @@ describe('the signal goes and comes back on an open page', () => {
     const p = start();
     p.lose();
     p.wait(800);
-    expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'Offline', minimal: true }));
+    expect(shown).toMatchObject({ message: 'Offline', minimal: true });
     p.back();
-    expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'Back online' }));
+    expect(shown).toMatchObject({ message: 'Back online' });
     expect(p.quiet()).toBe('');
   });
 
@@ -74,7 +79,7 @@ describe('the signal goes and comes back on an open page', () => {
     p.wait(800);
     p.back();
     p.say('Not sent yet: 2 changes');
-    expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'Not sent yet: 2 changes' }));
+    expect(shown).toMatchObject({ message: 'Not sent yet: 2 changes' });
   });
 
   it('the bar has it now: the words go, and only that message', () => {
@@ -87,5 +92,21 @@ describe('the signal goes and comes back on an open page', () => {
     expect(clear({ message: 'Offline' })).toBeNull();
     const other = { message: 'Song deleted' };
     expect(clear(other)).toBe(other);
+  });
+
+  // GitHub, android (edit-both-sides): the queue said "1 change sent" just after the clash, over it.
+  it.each([
+    ['an error', { message: 'Tech Summit was changed elsewhere too', type: 'error' }],
+    ['one with something to tap', { message: 'Song deleted', action: { label: 'Undo' } }],
+    ['another message', { message: 'Done. The band’s admins were told.', type: 'success' }],
+  ])('what was sent never takes the place of %s', (_what, up) => {
+    seen.mockReturnValue(false);
+    const p = start();
+    p.lose();
+    p.wait(800);
+    p.rerenderOnline();
+    shown = up;
+    p.say('Back online · 1 change sent');
+    expect(shown).toBe(up);
   });
 });

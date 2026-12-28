@@ -1000,10 +1000,10 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             )}
           </>
         )}
-        {isAdmin && !loading && selectedBand?.id && authUser?.id && showInvites && (
+        {isAdmin && !loading && !unread && selectedBand?.id && authUser?.id && showInvites && (
           <JoinRequestsSection userId={authUser.id} bandId={selectedBand.id} onApproved={() => void fetchMembers(true)} />
         )}
-        {isAdmin && !loading && selectedBand?.id && showInvites && (
+        {isAdmin && !loading && !unread && selectedBand?.id && showInvites && (
           <PendingInvitesSection
             bandId={selectedBand.id}
             bandName={selectedBand.name}
