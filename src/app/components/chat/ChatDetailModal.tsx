@@ -646,7 +646,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const apply = (p: ChatPermission) => {
       if (!live()) return;
       setCanText(p.permitted);
-      setRestrictionReason(p.reason ? t(p.reason) : '');
+      setRestrictionReason(p.reason ? t(p.reason, p.name ? { name: p.name } : undefined) : '');
     };
     // Online, the server's answer wins and is kept for next time. No answer
     // (offline): the last one kept for this chat and account, or open; the
@@ -665,6 +665,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       if (user) {
         let permitted = true;
         let reason = '';
+        let named: string | undefined;
         // A lookup that failed is no answer (offline), never a no.
         let unknown = false;
 
@@ -696,7 +697,14 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
             if (!hasAdmin) {
               permitted = false;
-              reason = 'Direct messaging is only available with band admins.';
+              // In my bands, and they are in none of them: they left (or
+              // were removed), which is not about admins (walk I3).
+              if (userBands.size > 0 && ![...userBands.keys()].some((b) => otherBands.has(b))) {
+                reason = '{name} is no longer in the band.';
+                named = personName(other.profile as any, t('Former member'));
+              } else {
+                reason = 'Direct messaging is only available with band admins.';
+              }
             }
           }
         } else if (fullChat.type === 'band' && fullChat.band_id) {
@@ -744,7 +752,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
         if (!live()) return;
         // A yes found is a yes; a no is only a no when every lookup answered.
-        if (permitted || !unknown) answered({ permitted, reason });
+        if (permitted || !unknown) answered(named ? { permitted, reason, name: named } : { permitted, reason });
         else await unanswered();
       }
     };

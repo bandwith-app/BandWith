@@ -408,6 +408,25 @@ describe('ChatDetailModal', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  // Walk I3: an admin, in a chat with someone who has left, was told that only admins can be written to.
+  it('a direct chat with someone who is in none of my bands any more says they left', async () => {
+    svc.getChat.mockResolvedValue({ data: { id: 'c1', type: 'direct', participants: [participant('me', 'Me'), participant('u1', 'Marta Cruz')] }, error: null });
+    sb.result = { data: [{ band_id: 'b1', user_id: 'me', role: 'admin' }], error: null };
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    expect(screen.getByText('Marta Cruz is no longer in the band.')).toBeTruthy();
+    expect(screen.queryByText('Direct messaging is only available with band admins.')).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
+  });
+
+  it('two members of a band, neither an admin: admins only, as before', async () => {
+    svc.getChat.mockResolvedValue({ data: { id: 'c1', type: 'direct', participants: [participant('me', 'Me'), participant('u1', 'Marta Cruz')] }, error: null });
+    sb.result = { data: [{ band_id: 'b1', user_id: 'me', role: 'member' }, { band_id: 'b1', user_id: 'u1', role: 'member' }], error: null };
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    expect(screen.getByText('Direct messaging is only available with band admins.')).toBeTruthy();
+  });
+
   it('a message that was not sent says so and keeps the text', async () => {
     openComposer();
     svc.sendMessage.mockResolvedValue({ data: null, error: new Error('permission denied for table messages') });
