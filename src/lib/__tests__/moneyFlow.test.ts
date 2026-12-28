@@ -42,6 +42,7 @@ describe('money in, out and left', () => {
     expect(moneyFlow(make(), { year: 2027, currency: 'USD' }).moved).toEqual([]);
     // Typed by hand too: that entry's line is enough.
     expect(flowOf({ typed: [typed('dep', { type: 'income', amount: 500, date: '2026-09-02' })] }).moved!.filter((m) => m.typed)).toMatchObject([{ amount: 500, typed: 'dep' }]);
+    expect(flowOf({ typed: [typed('Cash for Marta', { date: '2026-10-14' })] }).moved![0]).toMatchObject({ type: 'expense', amount: 300 });
   });
 
   it('other income and expenses typed by hand are added on their day', () => {

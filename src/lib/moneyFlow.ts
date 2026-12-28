@@ -139,15 +139,16 @@ function typedMoney(rows: OverviewRows): TypedMoney[] {
   ];
 }
 
-/** A line per client payment; the musicians of a gig paid on the same day are one. */
+/** A line per client payment; the musicians of a gig paid on the same day are one, without a pay typed by hand (that entry is its line). */
 function gigMoney(moved: Moved[], typedFor: Map<Moved, string>): GigMoney[] {
   const lines = new Map<string, GigMoney & { cents: number }>();
   moved.forEach((m, i) => {
+    if (m.type === 'expense' && typedFor.has(m)) return;
     const id = m.type === 'income' ? `in:${m.eventId}:${m.date}:${i}` : `out:${m.eventId}:${m.date}`;
     const line = lines.get(id) ?? { id, type: m.type, eventId: m.eventId, gig: m.gig, date: m.date, approx: m.approx, amount: 0, currency: m.currency, cents: 0 };
     line.cents += m.cents;
     line.amount = line.cents / 100;
-    const typed = m.type === 'income' && typedFor.get(m);
+    const typed = typedFor.get(m);
     if (typed) line.typed = typed;
     lines.set(id, line);
   });
