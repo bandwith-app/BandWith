@@ -11,6 +11,7 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/appToast', () => ({ showAppToast: toast }));
 
 import { __forgetPaymentsInMemory, paymentElsewhere, paymentMade, usePaymentOnItsWay } from '../planArrival';
+import { __resetDeviceAccount, setDeviceAccount } from '../deviceAccount';
 import { __resetPlanCache, knownPlan, setPlanUser } from '../usePlan';
 
 const FREE = { enforced: true, plan: 'free', is_admin: true, limits: {} };
@@ -126,5 +127,28 @@ describe('planArrival: from the payment to the plan', () => {
     await wait(100);
     setPlanUser('u2');
     expect(hook().result.current.payment).toBeNull();
+  });
+  it('the account leaves and comes back: its look stopped, its note is still there and it looks again', async () => {
+    setDeviceAccount('u1');
+    act(() => paymentMade('b1', 'pro'));
+    await wait(100);
+    act(() => {
+      setDeviceAccount(null);
+      setPlanUser(null);
+    });
+    const asked = calls('bw_band_entitlements').length;
+    await wait(60_000);
+    expect(calls('bw_band_entitlements')).toHaveLength(asked);
+    expect(toast).not.toHaveBeenCalled();
+    act(() => {
+      setDeviceAccount('u1');
+      setPlanUser('u1');
+    });
+    const h = hook();
+    expect(h.result.current.payment).toMatchObject({ plan: 'pro', late: false });
+    plan = PRO;
+    await wait(20_000);
+    expect(h.result.current.payment).toBeNull();
+    __resetDeviceAccount();
   });
 });

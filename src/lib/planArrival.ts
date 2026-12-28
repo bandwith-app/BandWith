@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { onAppResume } from '@/lib/appResume';
 import { showAppToast } from '@/lib/appToast';
 import { fetchCheckoutOffer, type PaidPlan } from '@/lib/checkout';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { t } from '@/lib/i18n';
 import { isPaidSource, parseBilling, type Entitlements } from '@/lib/plans';
 import { invalidatePlan, planAccount } from '@/lib/usePlan';
@@ -47,6 +48,13 @@ const subscribe = (cb: () => void) => {
     listeners.delete(cb);
   };
 };
+
+// Another account: nothing of this one's stays in memory and its look stops. Back again, its note is read from the device.
+onDeviceAccountLeaves(() => {
+  known.clear();
+  running.clear();
+  tell();
+});
 
 const keyOf = (bandId: string): string | null => {
   const user = planAccount();
