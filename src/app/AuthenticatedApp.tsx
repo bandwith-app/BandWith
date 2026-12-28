@@ -162,7 +162,7 @@ import { PastEventsView as PastEventsPage } from "@/app/views/PastEventsView";
 import { ResidencyScreen as ResidencyPage } from "@/app/components/residency/ResidencyScreen";
 import { showAppToast } from "@/lib/appToast";
 import { requestInviteSheet } from "@/app/components/notifications/InviteNoticeActions";
-import { leftBandOf } from "@/lib/leftBandNotice";
+import { goneNotice, leftBandOf } from "@/lib/leftBandNotice";
 import { withLeftMembers } from "@/lib/lineupLeft";
 import { onChatsGone, isGone } from "@/lib/chatsGone";
 import { useLoad } from "@/lib/loadState";
@@ -3182,6 +3182,13 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // What the inbox shows now (the open snapshot too): each item with its hidden copies.
   const inboxShownRef = useRef<InboxRow[]>([]);
   inboxShownRef.current = [...collapseInbox(inboxNotifications || []), ...selectedNotifications];
+  /** Walk 3-T T2: "You left" and "Removed from" were only to be read: once seen they go, with no Undo to offer. */
+  const dropSeenNotices = useCallback((ids: string[]) => {
+    const unique = rowIds(inboxShownRef.current, ids);
+    setClearedNoticeIds((gone) => new Set([...gone, ...unique]));
+    // Not deleted (no signal): it is here again the next time.
+    void Promise.all(unique.map((nid) => deleteNotificationService(nid)));
+  }, []);
   /**
    * Takes notifications off the list, with the copies each one hides. 2.0: deleted for good (this
    * list, the badge, other devices) once the 10 s of Undo are over (lib/deferredDelete); not
@@ -3846,6 +3853,9 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const handleNotificationClickNow = async (ids: number[], actionType: string) => {
     const clicked = notifications.filter((n) => ids.includes(n.id));
     const first = clicked[0];
+
+    const own = realNotifications?.find((rn) => rn.id === notificationIdMap.get(first?.id ?? -1));
+    if (goneNotice(own, realBands)?.own) return dropSeenNotices([own!.id]);
 
     // H10: a notice of a band they are no longer in (353 marks them) only says so.
     const gone = leftBandOf(realNotifications?.find((rn) => rn.id === notificationIdMap.get(first?.id ?? -1)), realBands);
@@ -8188,6 +8198,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             onPollRead={settlePollNotices}
             onPollUpdated={() => void refetchRehearsalPolls()}
             onShowToast={(message, type) => setSaveToast({ message, type })}
+            onSeenGone={dropSeenNotices}
             onDelete={(id) => {
               // One notification, by id. No id: nothing (never "all of them"; Clear all is its own button).
               if (!id) return;

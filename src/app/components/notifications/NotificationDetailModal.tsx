@@ -117,6 +117,8 @@ interface NotificationDetailModalProps {
   /** The ids the inbox shows that can be read without an answer. */
   onMarkAllAsRead?: (ids: string[]) => void;
   onDelete?: (id?: string) => void;
+  /** Lines that were only to be read, seen: deleted with no word about it. */
+  onSeenGone?: (ids: string[]) => void;
   onAction?: (action: string, notificationId?: string) => void;
   /** preset: the answer already chosen in the sheet ("Can't make it" here). */
   /** The answer to open the sheet with: the one tapped, or the current one (sim gate 12-18 #4). */
@@ -334,6 +336,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   onSeen,
   onMarkAllAsRead,
   onDelete,
+  onSeenGone,
   onAction,
   onOpenRSVP,
   onQuickAnswer,
@@ -405,6 +408,16 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   };
   /** Second walk H3: a band I'm no longer in asks nothing and opens nothing; my own leaving or removal is still read. */
   const gone = (n: NotificationData) => goneNotice(n, bandsForCurrency);
+  /** Walk 3-T T2: that line goes once it was seen: listed while the inbox was open, then the inbox closed. */
+  const seenOwn = useRef(new Set<string>());
+  useEffect(() => {
+    if (isOpen) {
+      for (const n of allNotifications) if (gone(n)?.own) seenOwn.current.add(n.id);
+    } else if (seenOwn.current.size) {
+      onSeenGone?.([...seenOwn.current]);
+      seenOwn.current.clear();
+    }
+  });
   const shownBody = (n: NotificationData) => {
     const left = gone(n);
     if (left && !left.own) return t("You're no longer in {band}.", { band: left.band });
@@ -666,7 +679,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const openRow = (notif: NotificationData, state: RowState) => {
     const left = gone(notif);
     if (left) {
-      if (left.own) return setViewingId(notif.id);
+      // Walk 3-T T2: my own leaving or removal is a line to read, nothing more.
+      if (left.own) return;
       return onShowToast?.(t("You're no longer in {band}.", { band: left.band }), 'info');
     }
     if (isPollNotif(notif) && onOpenPoll && !(state.kind === 'over' && state.why === 'gone')) return onOpenPoll(notif);
@@ -763,7 +777,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         unread={isNew(notif) && state.kind !== 'over'}
         waiting={waiting}
         given={state.kind === 'ask' ? given[state.eventId] : undefined}
-        onOpen={() => openRow(notif, state)}
+        onOpen={gone(notif)?.own ? undefined : () => openRow(notif, state)}
         onAnswer={(answer) => {
           if (state.kind !== 'ask') return;
           const date = inviteWhen(notif.data, findCalendarEvent(ownEvents, state.eventId)).date;
