@@ -34,6 +34,8 @@ export interface InboxRowProps {
   note?: string;
   /** Something else that day: "Rooftop Session · 9 PM". */
   alsoThatDay?: string;
+  /** A repeating rehearsal: the answer is for all its dates. */
+  repeats?: boolean;
   unread: boolean;
   /** An answer kept on this phone, with no signal. */
   waiting?: 'confirmed' | 'declined';
@@ -52,7 +54,7 @@ export interface InboxRowProps {
 }
 
 export const InboxRow: React.FC<InboxRowProps> = ({
-  state, icon, dot, typeLine, time, title, facts, was, body, note, alsoThatDay, unread, waiting, given,
+  state, icon, dot, typeLine, time, title, facts, was, body, note, alsoThatDay, repeats, unread, waiting, given,
   onOpen, onAnswer, onUndo, onNote, onTellAdmins, openLabel, reading, poll,
 }) => {
   const t = useT();
@@ -151,7 +153,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
         {asking && (
           <div data-row-answers className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0">
             {state.kind === 'ask' ? (
-              <AnswerPair ask={state.ask} subject={title} given={given} onAnswer={onAnswer} onUndo={onUndo} onNote={onNote} />
+              <AnswerPair ask={state.ask} subject={title} given={given} onAnswer={onAnswer} onUndo={onUndo} onNote={onNote} repeats={repeats} />
             ) : state.kind === 'poll' && state.poll && poll ? (
               <PollPads poll={state.poll} {...poll} />
             ) : (

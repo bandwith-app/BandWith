@@ -124,7 +124,7 @@ interface RowView {
   subject?: string;
   onAction: () => void;
   /** Answered on the row: the question's words, the event and what to do with an answer. */
-  ask?: { kind: AskKind; eventId: string; onAnswer: (a: RowAnswer) => void; onNote?: (a: RowAnswer) => void };
+  ask?: { kind: AskKind; eventId: string; onAnswer: (a: RowAnswer) => void; onNote?: (a: RowAnswer) => void; repeats?: boolean };
   /** Answered on the row in its own way (a poll's dates). */
   body?: React.ReactNode;
 }
@@ -184,6 +184,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
               ask: {
                 kind: item.possible ? ('possible' as const) : ('booked' as const),
                 eventId: item.event.id,
+                ...(item.event.repeats ? { repeats: true } : {}),
                 onAnswer: (a: RowAnswer) => h.onAnswer!(item, a),
                 ...(h.onAnswerNote ? { onNote: (a: RowAnswer) => h.onAnswerNote!(item, a) } : {}),
               },
@@ -585,6 +586,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
               onAnswer={row.ask.onAnswer}
               onUndo={() => undoAnswer(row.ask!.eventId)}
               onNote={row.ask.onNote}
+              repeats={row.ask.repeats}
             />
           ) : (
             row.body

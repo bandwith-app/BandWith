@@ -6,6 +6,7 @@ import { inviteKey, inviteRowId } from '@/lib/inviteIds';
 import { supabase, getSafeUser } from '../supabase';
 import { parseLocalDate } from '@/lib/dates';
 import { eventNoticeDay } from '@/lib/eventNoticeDay';
+import { EVERY_DATE_EN } from '@/lib/everyDate';
 import { bandToday } from '@/lib/residency';
 import { isDeviceAccount } from '@/lib/deviceAccount';
 import { getActiveSymbol } from '@/lib/currency';
@@ -1118,9 +1119,12 @@ const insertAnswerNotices = async (rows: Record<string, any>[], answerRequest?: 
 };
 
 /** The answer a notice is for (265's request id): told once. */
-export interface AnswerNoticeOnce { answerRequest?: string }
+export interface AnswerNoticeOnce { answerRequest?: string; /** For every date of a repeating rehearsal: no one day is named (second walk C1). */ allDates?: boolean }
 /** With the note written with the answer, when there is one. */
 type AnswerNoticeWithNote = AnswerNoticeOnce & { note?: string; /** Who answered: their lineup row is the spot to light. */ memberUserId?: string };
+
+/** The day a notice is about, which the server says in the other languages: none for an answer on every date of a series. */
+const answerDay = (date: string | undefined, all?: boolean) => (all ? { all_dates: true } : { event_date: date });
 
 /** A member's note under the notice's own line (cases 115, 116). */
 const withNote = (body: string, note?: string) => (note ? `${body}\n“${note}”` : body);
@@ -1147,7 +1151,7 @@ export const notifyEventResponse = async (
     };
     
     const responseText = {
-      confirmed: `${memberName} confirmed for "${eventTitle}"`,
+      confirmed: `${memberName} confirmed for "${eventTitle}"${once.allDates ? `. ${EVERY_DATE_EN}` : ''}`,
       declined: `${memberName} dropped out of "${eventTitle}"${alternativeDate ? ` (proposed: ${alternativeDate})` : ''}`,
       tentative: `${memberName} is tentative for "${eventTitle}"`
     };
@@ -1169,6 +1173,7 @@ export const notifyEventResponse = async (
         event_type: eventType,
         member_name: memberName,
         ...(once.memberUserId ? { member_user_id: once.memberUserId } : {}),
+        ...(once.allDates ? { all_dates: true } : {}),
         response,
         alternative_date: alternativeDate,
         subtitle,
@@ -1279,10 +1284,10 @@ export const notifyMemberDeclined = async (
     const { recipients, band } = await answerRecipients(bandId, eventId, memberUserId);
     if (recipients.length === 0) return { error: null };
 
-    const day = noticeDay(eventDate);
+    const day = once.allDates ? 'all its dates' : noticeDay(eventDate);
     const title = `${memberName} can't make ${eventTitle}${day ? ` · ${day}` : ''}`;
     const trimmed = (note || '').trim();
-    const body = trimmed ? `"${trimmed}"` : `${memberName} can't make "${eventTitle}".`;
+    const body = trimmed ? `"${trimmed}"` : `${memberName} can't make "${eventTitle}".${once.allDates ? ` ${EVERY_DATE_EN}` : ''}`;
     const { error } = await insertAnswerNotices(recipients.map((adminId) => ({
       user_id: adminId,
       type: 'member_dropped_out' as NotificationType,
@@ -1292,7 +1297,7 @@ export const notifyMemberDeclined = async (
       data: {
         event_id: eventId,
         event_title: eventTitle,
-        event_date: eventDate,
+        ...answerDay(eventDate, once.allDates),
         member_name: memberName,
         member_user_id: memberUserId,
         response: 'declined',
@@ -1363,8 +1368,8 @@ export const notifyMemberDroppedOut = async (
 
     const title = `${memberName} dropped out`;
     const subtitle = `Gig Alert · ${eventTitle}`;
-    const dateFormatted = eventDate ? ` on ${noticeDay(eventDate) || eventDate}` : '';
-    const body = `${memberName} dropped out of "${eventTitle}"${dateFormatted}. Roster replacement needed.`;
+    const dateFormatted = eventDate && !once.allDates ? ` on ${noticeDay(eventDate) || eventDate}` : '';
+    const body = `${memberName} dropped out of "${eventTitle}"${dateFormatted}.${once.allDates ? ` ${EVERY_DATE_EN}` : ''} Roster replacement needed.`;
 
     const notifications = recipients.map(adminId => ({
       user_id: adminId,
@@ -1375,7 +1380,7 @@ export const notifyMemberDroppedOut = async (
       data: {
         event_id: eventId,
         event_title: eventTitle,
-        event_date: eventDate,
+        ...answerDay(eventDate, once.allDates),
         member_name: memberName,
         member_user_id: memberUserId,
         // 'dropout' keeps the translator's dropout line (273); it marks the note as the answer's.

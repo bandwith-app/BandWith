@@ -31,6 +31,7 @@ import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, intlLocale } from '@/lib/i18n';
+import { everyDateLine } from '@/lib/everyDate';
 import { UserError } from '@/lib/userError';
 import { beforeCutoff, SEND_CUTOFF_MS } from '@/lib/offline/cutoff';
 import { isKeepable } from '@/lib/offline/keptActions';
@@ -596,6 +597,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             {t('Your answer is for all {n} nights.', { n: nightIds.length })}
           </p>
         )}
+        {!manyNights && when.series?.repeats && <p className="bw-body-sm px-1">{everyDateLine()}</p>}
         {/* A no stays a no here (263 confirms only nights still waiting): said before Going is picked (#5). */}
         {declinedCount > 0 && (
           <p className="bw-body-sm px-1" data-testid="rsvp-declined-note">

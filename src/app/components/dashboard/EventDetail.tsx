@@ -118,6 +118,7 @@ import { useLiveV2 } from '@/lib/liveV2';
 import { isFlagOn } from '@/lib/appFlags';
 import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, nextDayOf, skippedDates } from '@/lib/recurrenceSkips';
+import { seriesSeen } from '@/lib/inviteWhen';
 import { seriesUpcomingDates } from '@/lib/series';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
@@ -3011,6 +3012,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           };
   const answerByDate = dayBefore(event.date);
   const answerByDays = daysUntil(answerByDate);
+  /** One answer for all its dates (one lineup row for the series). */
+  const answersSeries = isRehearsal && !isPersonalGig && seriesSeen(event)?.repeats === true;
   const rsvpCaption =
     answerByDate && answerByDays != null && answerByDays >= 0
       ? t('Answer by {date} so the admin can confirm the room.', { date: formatDayShort(answerByDate) })
@@ -4362,6 +4365,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 current={residencyAnswer ?? userResponse}
                 onChoose={handleRespond}
                 caption={isRehearsal ? rsvpCaption : undefined}
+                repeats={answersSeries}
               />
             )}
           </div>
@@ -4748,6 +4752,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     sending={sendingAnswer}
                     onChoose={handleRespond}
                     caption={rsvpCaption}
+                    repeats={answersSeries}
                   />
                 </div>
               )}
@@ -5316,7 +5321,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         <ConfirmSheet
           open={ask === 'drop'}
           title={t('Drop out?')}
-          body={t('The admin will be notified.')}
+          body={answersSeries ? `${t('It repeats: dropping out is for all its dates.')} ${t('The admin will be notified.')}` : t('The admin will be notified.')}
           confirmLabel={t('Confirm drop')}
           destructive
           busy={isSubmitting}

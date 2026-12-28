@@ -66,6 +66,7 @@ import { invitePay, nightTimesDiffer, readInviteNights, type InviteNight } from 
 import { notificationTypeLine } from '@/lib/notificationTypeLine';
 import { useUntoldAnswers } from '@/app/hooks/useUntoldAnswers';
 import { bodyAfterName, noticeName } from '@/lib/noticeName';
+import { everyDateLine } from '@/lib/everyDate';
 import { useAuth } from '@/lib/AuthContext';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { useGigCurrency } from '@/app/hooks/useGigCurrency';
@@ -680,7 +681,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   };
   const holdOf = (n: NotificationData): DateHold | undefined => (isHoldNotice(n) ? holds?.find((h) => h.eventId === eventIdOf(n)) : undefined);
   /** Day, time and place of a question, as they are now, and the day it was. */
-  const factsOf = (n: NotificationData, state: RowState): { facts?: string; was?: string; also?: string } => {
+  const factsOf = (n: NotificationData, state: RowState): { facts?: string; was?: string; also?: string; repeats?: boolean } => {
     const eventId = eventIdOf(n);
     const hold = holdOf(n);
     if (hold) {
@@ -698,13 +699,13 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     const old = isDateReask(n) && !moved ? n.data?.old_date : moved ? n.data?.event_date : null;
     const was = typeof old === 'string' && old.slice(0, 10) !== at.date.slice(0, 10) ? t('Was {date}', { date: holdDay(old.slice(0, 10)) }) : undefined;
     const also = state.kind === 'ask' ? alsoOn(calendarEvents, { eventId, date: at.date, bandId: n.band_id }, t('Event')) : undefined;
-    return { facts: [holdDay(at.date), clockRange(at.time, ev?.endTime), place].filter(Boolean).join(' · '), was, also };
+    return { facts: [holdDay(at.date), clockRange(at.time, ev?.endTime), place].filter(Boolean).join(' · '), was, also, repeats: at.series?.repeats };
   };
 
   /** How a notice is called in the list: its small line, its title, when and where, its own words. */
   const wordsOf = (notif: NotificationData, state: RowState) => {
     const meta = getNotificationMeta(notif.type, notif.data);
-    const { facts, was, also } = factsOf(notif, state);
+    const { facts, was, also, repeats } = factsOf(notif, state);
     const pollId = pollIdOf(notif);
     const eventName = findCalendarEvent(ownEvents, eventIdOf(notif))?.title;
     const nameNow = notif.type === 'event_invite' ? eventName : undefined;
@@ -728,11 +729,11 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     const typeLine = notificationTypeLine(label, bandOf(notif), named ? null : subtitleOf(notif.data));
     const text = facts ? '' : shownBody(notif);
     // The day, the time and the place say it for a question; the notice's own words for the rest.
-    return { meta, pollId, title, typeLine, facts, was, also, body: (named ? bodyAfterName(text, named.name) : text) || undefined };
+    return { meta, pollId, title, typeLine, facts, was, also, repeats, body: (named ? bodyAfterName(text, named.name) : text) || undefined };
   };
 
   const renderRow = ({ row: notif, state, ids }: (typeof rows)[number]) => {
-    const { meta, pollId, title, typeLine, facts, was, also, body } = wordsOf(notif, state);
+    const { meta, pollId, title, typeLine, facts, was, also, body, repeats } = wordsOf(notif, state);
     const IconComponent = meta.icon;
     const waiting = waitingOf(notif);
     const row = (
@@ -748,6 +749,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         body={body}
         note={answerNote(notif.data)}
         alsoThatDay={also}
+        repeats={state.kind === 'ask' && repeats}
         unread={isNew(notif) && state.kind !== 'over'}
         waiting={waiting}
         given={state.kind === 'ask' ? given[state.eventId] : undefined}
@@ -1178,7 +1180,14 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const detailState = detailNotif ? stateOf(detailNotif) : null;
   const possibleGig = !!detailState && ((detailState.kind === 'ask' && detailState.ask === 'possible') || (detailState.kind === 'answered' && detailState.possible));
   const answerWord = (a: 'confirmed' | 'declined') => (a === 'declined' ? t("I can't") : possibleGig ? t("I'm free") : t("I'm in"));
-  const renderDetailCta = () =>
+  const detailRepeats = !!detailNotif && (detailState?.kind === 'ask' || detailState?.kind === 'answered') && factsOf(detailNotif, detailState).repeats;
+  const renderDetailCta = () => (detailRepeats ? (
+    <div className="flex flex-col gap-3">
+      <p className="bw-body-sm">{everyDateLine()}</p>
+      {detailCta()}
+    </div>
+  ) : detailCta());
+  const detailCta = () =>
     detailNotif && detailWaiting ? (
                 // Case 298 (and 76): kept on this phone, sent when the signal is back.
                 <div className="flex flex-col gap-3" data-testid={reaskWhen ? 'reask-answer' : 'inbox-answer-waiting'}>
