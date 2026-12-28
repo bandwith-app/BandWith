@@ -12,10 +12,15 @@ const SHOWN = 8;
  */
 export const ChordsReadNote: React.FC<{ song: ImportedSong; onChange: (next: ImportedSong) => void }> = ({ song, onChange }) => {
   const t = useT();
-  const { chordsRead, chordsUnread, asWritten, keptAsWritten } = song;
+  const { chat, chordsRead, chordsUnread, asWritten, keptAsWritten } = song;
   const list = (items: string[]) => [...items.slice(0, SHOWN), ...(items.length > SHOWN ? [`+${items.length - SHOWN}`] : [])].join(' · ');
   return (
     <>
+      {chat && (
+        <p className="bw-body-sm text-muted-foreground" data-chat-removed>
+          {t('Chat dates, names and marks were removed.')}
+        </p>
+      )}
       {!!chordsRead?.length && asWritten != null && (
         <div className="flex flex-col gap-2" data-chords-read>
           <p role="status" className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">

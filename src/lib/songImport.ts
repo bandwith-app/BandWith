@@ -10,6 +10,7 @@
 import { keyLabel, type SongChart } from './ireal';
 import { isChordToken, sungVowels } from './lyrics';
 import { readChordNotation } from './chordNotation';
+import { unchat } from './chatMarks';
 import { cleanPastedLyrics, nameSections, notEndless } from './lyricsClean';
 import { parseSectionName } from './songFormat';
 import { parseMusicXmlSong } from './musicxml';
@@ -26,6 +27,8 @@ export interface ImportedSong {
   bpm?: number;
   /** Lines the page left around pasted lyrics, not brought in (lyricsClean.ts): the preview says them. */
   leftOut?: string[];
+  /** A chat's dates, names and marks were taken off (chatMarks.ts): the preview says it. */
+  chat?: true;
   /** When each line starts (.lrc): the lines Live lights, without anyone tapping them. */
   times?: LineTimes;
   /** Chords written another way, read into the app's (chordNotation.ts): the preview says how, and can undo it. */
@@ -102,7 +105,7 @@ const mergeChords = (chordLine: string, lyric: string) => {
   return (out + padded.slice(pos)).replace(/\s+$/, '');
 };
 
-const HEADER_WORD = /^((?:intro|verse|chorus|pre-?chorus|bridge|outro|solo|interlude|refrain|strofa|ritornello|coro|estribillo|couplet|refrain|strophe|vers|ponte)\b[^\]:]{0,24})$/i;
+const HEADER_WORD = /^((?:intro|verse|chorus|pre-?chorus|bridge|outro|solo|interlude|refrain|strofa|ritornello|rit|coro|estribillo|couplet|refrain|strophe|vers|ponte)\b[^\]:]{0,24})$/i;
 
 /**
  * "[Chorus]", "Chorus:", "Verse 2", "Ritornello x2" → the section's name. On a
@@ -267,9 +270,11 @@ export function songFileTooLarge(fileName: string, size: number): boolean {
 const LRC_TAGS = /^\s*\[(?:ti|ar|al|au|by|re|ve|length|offset)\s*:[^\]]*\]\s*$/gim;
 
 /** Plain words with chords, in any writing → the app's lyrics, what was read, and the words as they were. */
-function plainText(text: string): ImportedSong {
+function plainText(raw: string): ImportedSong {
+  const { text, found: chat } = unchat(raw);
   const found = readChordNotation(text);
   return {
+    ...(chat ? { chat: true as const } : {}),
     lyrics: textToLyrics(found.text),
     ...(found.read.length ? { chordsRead: found.read, asWritten: textToLyrics(text) } : {}),
     ...(found.unread.length ? { chordsUnread: found.unread } : {}),
@@ -281,7 +286,7 @@ export const otherChordReading = (song: ImportedSong): ImportedSong =>
   song.asWritten == null ? song : { ...song, lyrics: song.asWritten, asWritten: song.lyrics, keptAsWritten: !song.keptAsWritten };
 
 /** An import as the song takes it: nothing of what only the preview says. */
-export const taken = ({ leftOut: _l, timesLost: _t, chordsRead: _r, chordsUnread: _u, asWritten: _w, keptAsWritten: _k, ...song }: ImportedSong) => song;
+export const taken = ({ leftOut: _l, timesLost: _t, chordsRead: _r, chordsUnread: _u, chat: _c, asWritten: _w, keptAsWritten: _k, ...song }: ImportedSong) => song;
 
 /** A picked file → lyrics and/or a chord chart. Throws a SongFileError code. */
 export async function readSongFile(bytes: Uint8Array, fileName: string, names: SectionNames): Promise<ImportedSong> {
@@ -323,8 +328,10 @@ export function pastedLyrics(raw: string, names: SectionNames, song?: { title?: 
   // Words copied with their times.
   const timed = parseLrc(text);
   if (timed) return timed;
-  const cleaned = cleanPastedLyrics(text, song);
-  const read = plainText(cleaned.text);
+  // The chat's additions go first: the page's leftovers and the chords are under them.
+  const said = unchat(text);
+  const cleaned = cleanPastedLyrics(said.text, song);
+  const read: ImportedSong = { ...plainText(cleaned.text), ...(said.found ? { chat: true as const } : {}) };
   const lyrics = nameSections(read.lyrics ?? '');
   return lyrics ? { ...read, lyrics, ...(read.asWritten != null ? { asWritten: nameSections(read.asWritten) } : {}), ...(cleaned.removed.length ? { leftOut: cleaned.removed } : {}) } : {};
 }
