@@ -45,6 +45,7 @@
 -- 187 → 344, 209 → 344, 297 → 344.
 -- 178 → 350, 182 → 350, 195 → 350, 258 → 350, 290 → 350, 292 → 350, 298 → 350, 323 → 350.
 -- 178 → 351, 250 → 351, 258 → 351, 264 → 351, 265 → 351, 291 → 351, 292 → 351, 298 → 351, 308 → 351, 323 → 351.
+-- 233 → 354.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -94,6 +95,9 @@ FROM (VALUES
   ('bw_live_pack_remind', '339', '170, 198', 'PERFORM public.bw_live_pack_night_passed(p_event_id);'),
   ('bw_live_pack_window_events', '339', '170, 178', 'AND n.night <= greatest(d.today, current_date) + 7'),
   ('bw_member_stats', '339', '178, 223', 'SELECT kept.nights FROM kept WHERE kept.user_id = bm.user_id'),
+  -- 354: the two functions behind Calendar sync say when an answer is needed. One of these false: run 354 again.
+  ('bw_member_calendar_feed', '354', '165, 178, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
+  ('bw_member_calendar_event', '354', '182, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
   -- 351: the push of "Gig confirmed", and one way to write a day and a time. One of these false: run 351 again.
   ('bw_trg_dispatch_push', '351', '301, 308, 337', 'public.bw_confirmed_push_wanted(NEW.id, NEW.user_id, NEW.data)'),
   ('bw_series_notify', '351', '250, 263', 'public.bw_notice_clock(substr(x, 12), v_lang)'),

@@ -158,4 +158,5 @@
 348 #825 fix/people-walk bb18b3eb
 350 #825 fix/people-walk bb18b3eb
 351 #825 fix/people-walk bb18b3eb
+354 #825 fix/walk-member 94df3879
 # == second half: release day (checklist, step 5): nothing in this release

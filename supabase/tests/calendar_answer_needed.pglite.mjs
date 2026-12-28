@@ -75,6 +75,8 @@ const may = async (role, fn) => (await db.query(`SELECT has_function_privilege($
 ok((await may('anon', 'public.bw_member_calendar_feed(text)')) && !(await may('authenticated', 'public.bw_member_calendar_event(uuid, uuid)')), 'who may call them is as before');
 ok(!JSON.stringify(mine).includes('fee'), 'no money in it');
 
+const rows = (await db.query(readFileSync(`${REPO}/supabase/checks/354_calendar_answer_needed.sql`, 'utf8')).catch(() => ({ rows: [] }))).rows;
+ok(rows.length === 3 && rows.every((x) => x.ok), `its check says it is live, whole (${rows.length} rows)`);
 const undo = sql.split('-- @undo\n')[1]?.split('-- @end')[0].replace(/^-- ?/gm, '');
 if (undo) {
   ok(!(await may('authenticated', 'public.bw_354_lines()')), 'no app calls its list of lines');

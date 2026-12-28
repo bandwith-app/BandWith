@@ -679,7 +679,9 @@ marker(m, f, txt) AS (VALUES
   ('350', 'bw_trg_events_skip_notice', 'CONTINUE WHEN cardinality(v_changes) = 0; -- 350'),
   -- 351: notices that reach, one way to write a day and a time (the changed lines: redefined_functions.sql)
   ('351', 'bw_notice_clock', 'WHERE m[1] IS NOT NULL OR m[2] IS NOT NULL),'),
-  ('351', 'bw_confirmed_push_wanted', '-- now() is the transaction''s: what this same save wrote.')
+  ('351', 'bw_confirmed_push_wanted', '-- now() is the transaction''s: what this same save wrote.'),
+  -- 354: a date not answered yet says so in the phone's calendar
+  ('354', 'bw_354_lines', '''answer_needed'', (e.band_id IS NOT NULL AND em.id IS NOT NULL')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -825,7 +827,8 @@ source(m, pr) AS (VALUES
   ('347', '#825'),
   ('348', '#825'),
   ('350', '#825'),
-  ('351', '#825')
+  ('351', '#825'),
+  ('354', '#825')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1788,6 +1791,12 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_dispatch_push' AND strpos(src, 'bw_confirmed_push_wanted') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_flag_payout' AND strpos(src, 'bw_i18n_short_date(v_date, l.lang)') > 0),
           'a deferred trigger on notifications, two functions no app can call, a line or two in eight live bodies that write notices'),
+  -- 354 (walk, a member's): Calendar sync says which dates wait for an answer.
+  ('354', EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_calendar_feed' AND strpos(src, '''answer_needed''') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_calendar_event' AND strpos(src, '''answer_needed''') > 0)
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_member_calendar_feed(text)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_member_calendar_event(uuid, uuid)'), 'EXECUTE'), true),
+          'one line in the two live bodies behind Calendar sync'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
