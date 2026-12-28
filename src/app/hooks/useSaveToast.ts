@@ -67,6 +67,7 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
   const waiting = useRef<SaveToast[]>([]);
   const outsideTap = useRef(-Infinity);
   const shownAt = useRef(0);
+  const shown = useRef<SaveToast | null>(null);
   const aside = useRef<SaveToast | null>(null);
   // What a message that stepped aside for a sheet has left. It comes back as itself, never as a copy:
   // whoever set it takes it back by comparing (the answer's Undo), and it was said already (no second buzz).
@@ -132,8 +133,11 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
     () =>
       onSheetsUp((up) => {
         if (up > 0) {
+          // Taken now, not in the updater: that one can run long after (a slow device).
+          const at = performance.now();
           setNow((cur) => {
-            const age = performance.now() - shownAt.current;
+            // One not on screen yet came with this sheet (the save's "Saved. 4 people told" and "Tell Noa").
+            const age = cur === shown.current ? at - shownAt.current : 0;
             if (!cur || age < WITH_SHEET_MS) return cur;
             const left = (resumed.current.get(cur) ?? lifeOf(cur)) - age;
             if (cur.type === 'error' || (cur.action && left > 0)) {
@@ -166,6 +170,7 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
   }, [saveToast, showWaiting]);
   useEffect(() => {
     if (!saveToast) return;
+    shown.current = saveToast;
     shownAt.current = performance.now();
     const rest = resumed.current.get(saveToast);
     if (rest !== undefined) {
@@ -179,8 +184,8 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
     const duration = rest ?? (saveToast.duration || (saveToast.action ? ACTION_TOAST_MS : 5000));
     // Clears this toast only: one set meanwhile stays, even when this timer
     // fires after it is set but before this effect's cleanup runs.
-    const shown = saveToast;
-    const timer = setTimeout(() => setSaveToast((current) => (current === shown ? null : current)), duration);
+    const own = saveToast;
+    const timer = setTimeout(() => setSaveToast((current) => (current === own ? null : current)), duration);
     return () => clearTimeout(timer);
   }, [saveToast]);
   return [saveToast, setSaveToast] as const;

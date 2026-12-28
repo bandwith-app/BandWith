@@ -2674,7 +2674,10 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       } else if (d.screen === "plan") {
         // The plan's page of that band, or of the one on screen for whoever left it: what they pay is listed there.
         closeLayersFor("view");
-        openSettingsRef.current("plan");
+        // A page or chat opened over that plan page stays beneath: Back returns to it (openSettings would replace it).
+        setSettingsFront(null);
+        setSettingsAsk((n) => n + 1);
+        nav.openHub("settings", "plan", { again: true });
       } else if (d.screen === "home") {
         openHome();
         // A date on hold (178): that hold's sheet, over Home (on the Duo
