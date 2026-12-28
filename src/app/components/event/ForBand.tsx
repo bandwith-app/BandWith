@@ -143,7 +143,8 @@ export const FactsCard: React.FC<React.HTMLAttributes<HTMLDivElement> & {
     {rows.length === 0 && !text && <p className="bw-body-md text-muted-foreground">{none}</p>}
     {rows.map(({ key, label, value, href }) => {
       const shown = href ? <a href={href} className="underline underline-offset-2 inline-flex items-center min-h-11 -my-3 [overflow-wrap:anywhere]">{value}</a> : value;
-      return value.length > 22 ? (
+      // Under its label when the two don't fit one line of a phone: a label is never cut.
+      return value.length > 22 || label.length + value.length > 36 ? (
         <div key={key} className="flex flex-col gap-1">
           <span className="bw-body-md text-muted-foreground">{label}</span>
           <span className="bw-body-md [overflow-wrap:anywhere]">{shown}</span>
