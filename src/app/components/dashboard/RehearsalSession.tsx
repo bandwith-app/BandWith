@@ -37,6 +37,10 @@ export const formatSpan = (sec: number, t: ReturnType<typeof useT>) => {
   return durationLabel(h * 60 + m, t);
 };
 
+/** The words of a Start button: a second line where they don't fit (French on a 360 phone lost both ends). */
+const START_WRAPS = 'whitespace-normal leading-tight';
+const StartWords: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="min-w-0 text-center text-balance">{children}</span>;
+
 const statusLabel = (status: SessionStatus, t: ReturnType<typeof useT>) =>
   status === 'live' ? t('Rehearsing') : status === 'paused' ? t('Paused') : status === 'ended' ? t('Ended') : t('Not started');
 
@@ -68,7 +72,7 @@ export const RehearsalSessionBar: React.FC<{
   };
 
   return (
-    <section aria-label={t('Rehearsal timer')} className={cn('flex flex-col gap-1 shrink-0', className)}>
+    <section aria-label={t('Rehearsal timer')} className={cn('@container flex flex-col gap-1 shrink-0', className)}>
       {status === 'idle' ? (
         <button
           type="button"
@@ -76,11 +80,11 @@ export const RehearsalSessionBar: React.FC<{
           // Not before the saved session has been read: it may already exist (audit 06 #4).
           disabled={!session.ready}
           aria-busy={!session.ready}
-          className={cn(pill, 'w-full min-w-0 min-h-12 text-black disabled:opacity-60')}
+          className={cn(pill, START_WRAPS, 'gap-1.5 px-3 w-full min-w-0 min-h-12 text-black disabled:opacity-60')}
           style={{ backgroundColor: accentColor }}
         >
           {/* Disabled until the saved rehearsal is read (Claude r8 B1): says why, seen and announced. */}
-          <Play className="w-5 h-5" aria-hidden /> {session.ready ? t('Start rehearsal') : t('Loading the rehearsal…')}
+          <Play className="w-5 h-5 shrink-0 @max-[130px]:hidden" aria-hidden /> <StartWords>{session.ready ? t('Start rehearsal') : t('Loading the rehearsal…')}</StartWords>
         </button>
       ) : (
         // Wraps instead of overlapping: on a narrow screen (Duo closed) the timer keeps
@@ -198,8 +202,8 @@ export const RehearsalDeckControls: React.FC<{
         </span>
       ) : startable ? null : <span className="flex-1" />}
       {!controls ? null : startable ? (
-        <button type="button" onClick={tap(() => session?.start())} disabled={!session?.ready} aria-busy={!session?.ready} className={cn(pill, 'w-full border border-white/40 text-white disabled:opacity-60')}>
-          <Play className="w-4 h-4" aria-hidden /> {session?.ready ? t('Start rehearsal') : t('Loading the rehearsal…')}
+        <button type="button" onClick={tap(() => session?.start())} disabled={!session?.ready} aria-busy={!session?.ready} className={cn(pill, START_WRAPS, 'w-full border border-white/40 text-white disabled:opacity-60')}>
+          <Play className="w-4 h-4 shrink-0" aria-hidden /> <StartWords>{session?.ready ? t('Start rehearsal') : t('Loading the rehearsal…')}</StartWords>
         </button>
       ) : confirmEnd ? (
         <span className="flex flex-wrap items-center justify-end gap-2 ml-auto">
