@@ -452,7 +452,7 @@ const people: AreaText = {
         },
         { type: "shot", id: "people-find-deputy", caption: "Trouver un remplaçant pour un membre qui a refusé : chaque remplaçant avec les moyens de le joindre (Demander dans l’app, WhatsApp, SMS ou E-mail)." },
         { type: "note", tone: "tip", text: "« Déjà envoyé il y a un instant. » veut dire que tu as touché deux fois : une même demande dans l’app part au plus une fois toutes les 2 minutes." },
-        { type: "note", tone: "tip", text: "Pas encore de remplaçants ? La feuille propose **Ajouter des remplaçants**, qui t’emmène à la liste." },
+        { type: "note", tone: "tip", text: "Pas encore de remplaçants ? La feuille propose **Ajouter un remplaçant**, sans quitter le concert." },
       ],
     },
     {

@@ -148,10 +148,10 @@ const together: AreaText = {
           items: [
             "Abre el ensayo.",
             "Toca **Opciones** (el botón … de arriba) y luego **Eliminar este ensayo**.",
-            "Toca **Sí, eliminar**, o **Cancelar** para conservarlo. Un ensayo que se repite pregunta en cambio qué fechas: **Eliminar esta fecha** quita solo la fecha que abriste, **Eliminar toda la serie** quita todas las fechas con sus notas. Los sustitutos sin cuenta invitados a esa fecha que no reciben un email sobre ello aparecen enseguida en una lista, con el mensaje listo para enviar.",
+            "Toca **Sí, eliminar**, o **Cancelar** para conservarlo. Un ensayo que se repite pregunta en cambio qué fechas: **Cancelar esta fecha** quita solo la fecha que abriste y dice a quién se avisa, **Eliminar toda la serie** quita todas las fechas con sus notas. Los sustitutos sin cuenta invitados a esa fecha que no reciben un email sobre ello aparecen enseguida en una lista, con el mensaje listo para enviar.",
           ],
         },
-        { type: "note", tone: "warning", text: "Eliminar un ensayo o toda una serie no se puede deshacer. Una sola fecha eliminada puede volver: un admin abre la serie y toca **RESTAURAR** junto a ella, en **Fechas eliminadas**. A los sustitutos que sabían que no se hacía se les avisa entonces de que vuelve a estar en pie, o aparecen en la lista con el mensaje listo." },
+        { type: "note", tone: "warning", text: "Eliminar un ensayo o toda una serie no se puede deshacer. Una sola fecha cancelada puede volver: un admin abre la serie y toca **RESTAURAR** junto a ella, en **Fechas canceladas**. A los sustitutos que sabían que no se hacía se les avisa entonces de que vuelve a estar en pie, o aparecen en la lista con el mensaje listo." },
         { type: "p", text: "Los miembros del ensayo reciben una notificación y una push «Ensayo cancelado». Si lo abren desde una notificación antigua, ven **Ensayo cancelado** y una nota de que un admin lo ha eliminado." },
       ],
     },
@@ -201,7 +201,7 @@ const together: AreaText = {
             ["Mensual", "MENSUAL"],
           ],
         },
-        { type: "note", tone: "warning", text: "Todas las fechas de una serie comparten el mismo ensayo: una plantilla, una respuesta por miembro, una setlist. Al editarlo cambian todas las fechas. Dos cosas se pueden hacer con una sola fecha: eliminarla (**Eliminar esta fecha**, consulta [[delete-a-rehearsal]]) y moverla: al cambiar la fecha, **¿Qué fechas mover?** ofrece **Solo esta fecha** o **Toda la serie**." },
+        { type: "note", tone: "warning", text: "Todas las fechas de una serie comparten el mismo ensayo: una plantilla, una respuesta por miembro, una setlist. Dos cosas se pueden hacer con una sola fecha: cancelarla (**Cancelar esta fecha**, consulta [[delete-a-rehearsal]]) y cambiarla: al cambiar el título, la fecha, una hora, el lugar, las notas o el coste, **¿Qué fechas cambiar?** ofrece **Esta fecha** o **Todas las fechas**. Una fecha cambiada por separado pasa a ser un ensayo propio. La formación y las canciones son para todas las fechas." },
       ],
     },
     {

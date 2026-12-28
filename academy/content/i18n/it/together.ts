@@ -156,13 +156,13 @@ const together: AreaText = {
           items: [
             "Apri la prova.",
             "Tocca **Opzioni** (il pulsante … in alto), poi **Elimina questa prova**.",
-            "Tocca **Sì, elimina**, oppure **Annulla** per tenerla. Una prova che si ripete chiede invece quali date: **Elimina questa data** toglie solo la data che hai aperto, **Elimina tutta la serie** toglie tutte le date con le loro note. I sostituti senza account invitati a quella data che non ricevono un’email in merito compaiono subito in un elenco, con il messaggio pronto da inviare.",
+            "Tocca **Sì, elimina**, oppure **Annulla** per tenerla. Una prova che si ripete chiede invece quali date: **Annulla questa data** toglie solo la data che hai aperto e dice chi viene avvisato, **Elimina tutta la serie** toglie tutte le date con le loro note. I sostituti senza account invitati a quella data che non ricevono un’email in merito compaiono subito in un elenco, con il messaggio pronto da inviare.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "L’eliminazione di una prova o di tutta una serie non si può annullare. Una singola data eliminata può tornare: un admin apre la serie e tocca **RIPRISTINA** accanto alla data, sotto **Date eliminate**. I sostituti che sapevano che era saltata vengono poi avvisati che si fa di nuovo, oppure compaiono in elenco con il messaggio pronto.",
+          text: "L’eliminazione di una prova o di tutta una serie non si può annullare. Una singola data annullata può tornare: un admin apre la serie e tocca **RIPRISTINA** accanto alla data, sotto **Date annullate**. I sostituti che sapevano che era saltata vengono poi avvisati che si fa di nuovo, oppure compaiono in elenco con il messaggio pronto.",
         },
         {
           type: "p",
@@ -229,7 +229,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Tutte le date di una serie condividono la stessa prova: un organico, una risposta per membro, una scaletta. Modificandola cambiano tutte le date. Due cose si possono fare su una sola data: eliminarla (**Elimina questa data**, vedi [[delete-a-rehearsal]]) e spostarla: quando cambi la data, **Quali date spostare?** propone **Solo questa data** o **Tutta la serie**.",
+          text: "Tutte le date di una serie condividono la stessa prova: un organico, una risposta per membro, una scaletta. Due cose si possono fare su una sola data: annullarla (**Annulla questa data**, vedi [[delete-a-rehearsal]]) e cambiarla: quando cambi il titolo, la data, un orario, il luogo, le note o il costo, **Quali date cambiare?** propone **Questa data** o **Tutte le date**. Una data cambiata da sola diventa una prova a sé. Formazione e brani valgono per tutte le date.",
         },
       ],
     },

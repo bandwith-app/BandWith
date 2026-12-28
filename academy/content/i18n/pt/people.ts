@@ -452,7 +452,7 @@ const people: AreaText = {
         },
         { type: 'shot', id: 'people-find-deputy', caption: 'Achar substituto, no lugar de um membro que recusou: cada substituto com as formas de contato (Pedir no app, WhatsApp, SMS ou E-mail).' },
         { type: 'note', tone: 'tip', text: '“Já enviado há pouco.” quer dizer que você tocou duas vezes: o mesmo pedido no app sai no máximo uma vez a cada 2 minutos.' },
-        { type: 'note', tone: 'tip', text: 'Ainda sem substitutos? A janela oferece **Adicionar substitutos**, que leva você à lista.' },
+        { type: 'note', tone: 'tip', text: 'Ainda sem substitutos? A janela oferece **Adicionar um substituto**, sem sair do show.' },
       ],
     },
     {
