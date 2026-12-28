@@ -2993,7 +2993,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           // By role (audit 12-15 C-9): a member opening Live opens nothing for the band.
           sub: noSongsYet
             ? t('No songs yet')
-            : liveLine({ leads: canLead, online, bluetooth: stageBleReady(event.eventId), leaderName: stageLive.leaderName }),
+            : liveLine({ leads: canLead, online, bluetooth: stageBleReady(event.eventId) }),
         }
       : primary.kind === 'pickSongs'
         ? { title: t('Pick songs'), sub: t('No songs yet') }

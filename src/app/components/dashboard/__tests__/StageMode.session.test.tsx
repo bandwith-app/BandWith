@@ -1,12 +1,13 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
 
 import { StageMode, type StageSong } from '../StageMode';
+import { RehearsalDeckControls } from '../RehearsalSession';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
 import { endSession, markPlayed, pauseSession, sessionStatus, startSession, type SessionState } from '@/lib/rehearsalSession';
 
@@ -67,6 +68,18 @@ describe('Live mode on a rehearsal: the session timer (A1b)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start rehearsal' }));
     expect(s.start).toHaveBeenCalledOnce();
     expect(screen.queryByRole('timer')).toBeNull();
+  });
+
+  // The third walk (Dec 28): "COMMENCER LA RÉPÉTITION" beside Mark and Notes on a 360 phone, cut on both sides.
+  it('Start’s words take a second line where they don’t fit, on Live and on the Duo’s deck', () => {
+    renderLive(session(null));
+    render(<RehearsalDeckControls session={session(null)} clock />);
+    const starts = screen.getAllByRole('button', { name: 'Start rehearsal' });
+    expect(starts).toHaveLength(2);
+    for (const b of starts) {
+      expect(b.className).not.toMatch(/whitespace-nowrap/);
+      expect(within(b).getByText('Start rehearsal')).toHaveClass('min-w-0', 'text-balance');
+    }
   });
 
   it('audit 06 #4: Start waits until the saved session has been read, and says why (Claude r8 N3)', () => {

@@ -70,6 +70,23 @@ describe('skipping a song tonight is one word', () => {
   });
 });
 
+// Third walk, R8: "Du leitest" in the bar, "Du führst" over the setlist. The same mix in three more languages.
+describe('leading the band is one word', () => {
+  const STEM: Record<L, RegExp> = { it: /guid/i, de: /leite/i, es: /dirig/i, fr: /mèn|men/i, pt: /condu/i };
+  const OTHER: Record<L, RegExp> = { it: /dirig|condu/i, de: /führ/i, es: /gu[ií]a|lider/i, fr: /guid|dirig|meneur/i, pt: /lidera(?!nça)|guia/i };
+  const SAID = [
+    'Leading', 'Leading · the band follows you', '{name} leads', 'The leader leads', 'Nobody is leading', 'Nobody is leading · Take the lead',
+    '{name} leads now. They will be told, and the band follows you from this song.', 'Another admin leads now. They will be told, and the band follows you from this song.',
+    "You're no longer an admin for this band: another admin needs to lead.", "This device can't lead the band without internet.",
+  ];
+  const ALSO = ['Take the lead', 'Take the lead?', '{name} took the lead', 'Another admin took the lead', 'Leader left Live', 'The band changed who can lead: connect to the internet once to follow the leader.'];
+  it.each(LANGS)('the bar, the setlist and the messages say it the same way in %s', (l) => {
+    const d = DICTIONARIES[l];
+    for (const key of SAID) expect(d[key], key).toMatch(STEM[l]);
+    for (const key of [...SAID, ...ALSO]) expect(d[key], key).not.toMatch(OTHER[l]);
+  });
+});
+
 describe('words that share a line with others', () => {
   // The song's quick settings, three pills in a row on a 390 phone: 31 letters is what the row holds with "A +2" and "21"
   // (the store picture in Italian showed "Conteggio 1 battuta" cut).

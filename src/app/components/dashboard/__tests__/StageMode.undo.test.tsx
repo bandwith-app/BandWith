@@ -295,7 +295,7 @@ describe('the last song has ended', () => {
     cleanup();
     // What the member reads then.
     render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} bandId="b1" live={member.current as unknown as StageLiveControls} onClose={vi.fn()} />);
-    expect(document.querySelector('[data-v2-transport]')).toHaveTextContent('Waiting for leader');
+    expect(document.querySelector('[data-v2-transport]')).toHaveTextContent('Waiting for the leader');
     expect(screen.queryByText(/^Following|leads$/)).toBeNull();
   });
 

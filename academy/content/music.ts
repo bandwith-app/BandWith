@@ -1820,7 +1820,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open Live on the gig. You follow the leader: the middle button at the bottom says **Following**. Until the leader is there it says **Waiting for leader**.",
+            "Open Live on the gig. You follow the leader: the middle button at the bottom says **Following**. Until the leader is there it says **Waiting for the leader**.",
             "Your current song, lyrics and chords change when the admin moves on. While the band plays, the highlight moves with the music.",
             "To look at another song, tap **Prev** or **Next**, swipe the song sideways, or tap the strip and pick a song. The strip says **Looking** and the button says **Back now**, with the seconds left under it.",
             "After 8 seconds your screen goes back to the leader's song by itself. Every touch starts the 8 seconds again. Tap **Back now** to go back at once.",
@@ -1831,7 +1831,7 @@ const music: AreaModule = {
           type: "list",
           items: [
             "Looking at another song changes only your screen. Members cannot move anyone else's song or change the order.",
-            "In the setlist (tap the strip), the button beside **Setlist** says **Waiting for leader** until the admin's phone is seen, then **Following leader**. On your own it says **Follow leader**: tap it to follow again.",
+            "In the setlist (tap the strip), the button beside **Setlist** says **Waiting for the leader** until the admin's phone is seen, then **Following leader**. On your own it says **Follow leader**: tap it to follow again.",
             "With no internet, a line in Live says how you are linked to the leader: **Connected to the leader's phone** means you follow it over Bluetooth, **Not connected: ask the leader to open Live** means your phone hasn't found it yet. While the internet works this line doesn't show.",
             "**Offline** means nothing can reach your phone right now.",
             "If a line says **The leader's app is out of date: ask them to update**, you are still following: the leader just needs the latest version of BandWith.",

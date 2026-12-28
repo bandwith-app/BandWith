@@ -10,6 +10,7 @@ vi.mock('@/lib/services/countInStyle', () => ({
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import type { StageRegia } from '@/app/components/event/useStageRegia';
 import type { RehearsalNotesControls } from '@/app/components/event/useRehearsalNotes';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
 import { startSession } from '@/lib/rehearsalSession';
@@ -255,6 +256,29 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
       expect(top).not.toContainElement(row);
       expect(top.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
+  });
+
+  // R7 (the walk of Dec 28): the stage manager's card took the flat half, one song and a half under it, the upright half empty.
+  it('the setlist with the stage manager on: its card and who leads on the upright half, the list and the bar on the flat one', () => {
+    localStorage.setItem('bw-regia-full-v1', '0');
+    tabletop();
+    const regia = {
+      available: true, on: true, turnOn: vi.fn(), turnOff: vi.fn(), heldBy: null, lostTo: null, dismissLost: vi.fn(), readiness: { withAudio: 0, ready: 0, missing: 0, noAudio: 2 }, downloading: null, cached: new Set(), audio: {}, failed: [],
+      retry: vi.fn(), nextPlayable: null, checking: false, error: null, output: null, outputWarning: null, status: 'ready', positionMs: 0, durationMs: null, loadedId: null, nextIndex: 1, play: vi.fn(), toggle: vi.fn(), stop: vi.fn(), playExtra: vi.fn(), nowPlaying: null,
+    } as unknown as StageRegia;
+    render(
+      <StageMode title="Rooftop Session" dateLabel="Today" steps={[{ label: 'Load in', time: '17:00' }, { label: 'Show', time: '21:00' }] as never}
+        songs={songs.map((s) => ({ ...s, lyrics: undefined, chart: undefined }))} onClose={vi.fn()} regia={regia} live={{ ...controls(null), isLeader: true, canReorder: true, canStrike: true, toggleSkip: vi.fn() }} />,
+    );
+    const top = document.querySelector<HTMLElement>('[data-stage-display]')!;
+    expect(document.querySelectorAll('[data-regia-card]')).toHaveLength(1);
+    expect(top).toContainElement(document.querySelector<HTMLElement>('[data-regia-card]'));
+    expect(within(top).getByText('Leading · the band follows you')).toBeInTheDocument();
+    expect(within(top).getByRole('list', { name: 'Run of show' })).toBeInTheDocument();
+    // What is pressed on the flat half stays there.
+    expect(top).not.toContainElement(screen.getByRole('button', { name: 'Skip a song' }));
+    expect(top.querySelector('[data-v2-transport]')).toBeNull();
+    expect(document.querySelector('[data-v2-transport]')).not.toBeNull();
   });
 
   it('a rehearsal: the clock for everyone, Pause for the admin, and Mark in one tap on the flat half', () => {

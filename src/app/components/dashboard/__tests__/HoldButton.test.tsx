@@ -119,3 +119,54 @@ describe('a hold is as long as the finger was down', () => {
     expect(onHold).toHaveBeenCalledTimes(1);
   });
 });
+
+// The third walk (Dec 28): a tap on Stop while a song plays did nothing, and nothing said why.
+describe('a tap on what is held says so', () => {
+  const stop = (p: { disabled?: boolean; tap?: boolean; label?: string } = {}) => (
+    <HoldButton label={p.label ?? 'Stop'} hint={p.tap ? undefined : 'Hold to stop'} disabled={p.disabled} tap={p.tap} tells onHold={onHold}><span>Stop</span></HoldButton>
+  );
+  const press = (ms: number) => {
+    const t = t0();
+    send('pointerDown', t);
+    act(() => void vi.advanceTimersByTime(ms));
+    send('pointerUp', t + ms);
+    fireEvent.click(button(), { detail: 1 });
+  };
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+
+  it('in the button, in place of its name, for about two seconds', () => {
+    render(stop());
+    expect(button()).toHaveTextContent(/^Stop$/);
+    press(80);
+    expect(onHold).not.toHaveBeenCalled();
+    expect(button()).toHaveTextContent(/^Hold to stop$/);
+    wait(1_500);
+    expect(button()).toHaveTextContent(/^Hold to stop$/);
+    wait(1_000);
+    expect(button()).toHaveTextContent(/^Stop$/);
+  });
+
+  it('a pedal’s or a keyboard’s short press too', () => {
+    render(stop());
+    const t = t0();
+    send('keyDown', t, { key: 'Enter' });
+    send('keyUp', t + 50, { key: 'Enter' });
+    expect(button()).toHaveTextContent(/^Hold to stop$/);
+  });
+
+  it('not when held, when a finger slid away, nor when the song is over meanwhile', () => {
+    const { rerender } = render(stop());
+    press(700);
+    expect(onHold).toHaveBeenCalledTimes(1);
+    expect(button()).toHaveTextContent(/^Stop$/);
+    send('pointerDown', t0());
+    send('pointerOut', t0() + 10);
+    expect(button()).toHaveTextContent(/^Stop$/);
+    press(80);
+    rerender(stop({ disabled: true }));
+    expect(button()).toHaveTextContent(/^Stop$/);
+    rerender(stop({ tap: true }));
+    press(80);
+    expect(button()).toHaveTextContent(/^Stop$/);
+  });
+});

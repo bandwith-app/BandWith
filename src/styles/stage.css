@@ -397,3 +397,10 @@
   padding-bottom: calc(var(--safe-bottom, 0px) + 12px);
   padding-right: max(1rem, var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
 }
+
+/* A 360 phone: while Stop says "Hold to stop", Pause beside it gives up its sign, not its word ("PAU…"). */
+@container (max-width: 340px) {
+  [data-with-stop]:has([data-told]) [data-pause-sign] {
+    display: none;
+  }
+}

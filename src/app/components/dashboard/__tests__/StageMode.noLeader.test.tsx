@@ -69,9 +69,9 @@ describe('Live v2, following', () => {
  * member is on their own (Prev / Next move them, useStageLive).
  */
 describe('Live v2 with no leader connected', () => {
-  it('says "Waiting for leader · On your own", never "Following"', () => {
+  it('says "Waiting for the leader · On your own", never "Following"', () => {
     render(<Stage c={live(null, 0, true, { leaderHere: false, leaderSeen: true })} />);
-    expect(document.querySelector('[data-state="alone"]')).toHaveTextContent('Waiting for leader');
+    expect(document.querySelector('[data-state="alone"]')).toHaveTextContent('Waiting for the leader');
     expect(document.querySelector('[data-state="alone"]')).toHaveTextContent('On your own');
     expect(document.querySelector('[data-state="following"]')).toBeNull();
     expect(screen.queryByText('Following')).toBeNull();
@@ -108,7 +108,7 @@ describe('Live v2 with no leader connected', () => {
     const away = { leaderHere: false, canTakeLead: true, takeLead };
     const { rerender } = render(<Stage c={live(null, 0, true, { ...away, leadOpen: false })} />);
     // Only just away: it waits, as before.
-    expect(document.querySelector('[data-state="alone"]')).toHaveTextContent('Waiting for leader');
+    expect(document.querySelector('[data-state="alone"]')).toHaveTextContent('Waiting for the leader');
     rerender(<Stage c={live(null, 0, true, { ...away, leadOpen: true })} />);
     const button = screen.getByRole('button', { name: /Take the lead/ });
     expect(button.closest('[data-v2-transport]')).not.toBeNull();

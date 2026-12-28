@@ -209,7 +209,7 @@ describe('one Live leader at a time (C-3, C-4)', () => {
     expect(member.result.current.leaderName).toBe('Sam');
   });
 
-  // E7 (the walk of Dec 27): the leader's phone dies, and who could take over read "Waiting for leader".
+  // E7 (the walk of Dec 27): the leader's phone dies, and who could take over read "Waiting for the leader".
   it('the lead is open only once the leader has been away a while, never for a blip of the signal', () => {
     const maya = phone('Maya Chen');
     act(() => maya.result.current.go(1));

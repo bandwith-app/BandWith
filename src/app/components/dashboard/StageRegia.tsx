@@ -53,6 +53,8 @@ export const TrackTime: React.FC<{ positionMs: number; durationMs: number | null
 );
 
 const BACK_MS = 2000;
+/** …and how long a tap on what must be held is answered. */
+const TOLD_MS = 2000;
 /** The sound is back: for a moment the big button only says so, and Pause and Stop stay where they were. */
 export function useJustBack(regia: Pick<StageRegia, 'silenced' | 'status'>): boolean {
   const silent = !!regia.silenced;
@@ -80,6 +82,10 @@ export const HoldButton: React.FC<{
   onHold: () => void;
   /** Now a tap is enough. */
   tap?: boolean;
+  /** A press too short to act says how it works: `hint`, for a moment, in the button itself (never over the song's words). */
+  tells?: boolean;
+  /** The room those words take (default: two lines, on one where the bar is wide). */
+  toldClassName?: string;
   'data-count-stop'?: string;
   disabled?: boolean;
   children: React.ReactNode;
@@ -95,6 +101,8 @@ export const HoldButton: React.FC<{
   className,
   fillClassName,
   tap,
+  tells,
+  toldClassName = '-mx-1.5 w-[8.9em] @min-[440px]:mx-0 @min-[440px]:w-auto',
   'data-count-stop': countStop,
 }) => {
   const timer = useRef<number | undefined>(undefined);
@@ -104,15 +112,22 @@ export const HoldButton: React.FC<{
   const held = useRef<{ by: number | string; at: number } | null>(null);
   const changed = useRef(-Infinity);
   const [holding, setHolding] = useState(false);
+  const [told, setTold] = useState(false);
   const cancel = () => {
     window.clearTimeout(timer.current);
     held.current = null;
     setHolding(false);
   };
+  useEffect(() => {
+    if (!told) return;
+    const id = window.setTimeout(() => setTold(false), TOLD_MS);
+    return () => window.clearTimeout(id);
+  }, [told]);
   // What it holds for has changed under the finger, or it is off now.
   useEffect(
     () => () => {
       cancel();
+      setTold(false);
       changed.current = performance.now();
     },
     [label, disabled],
@@ -120,6 +135,7 @@ export const HoldButton: React.FC<{
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const act = () => {
     cancel();
+    setTold(false);
     haptic.medium();
     onHold();
   };
@@ -134,8 +150,9 @@ export const HoldButton: React.FC<{
   };
   const lift = (by: number | string, at: number) => {
     const h = held.current;
-    if (h && h.by === by && at - h.at >= HOLD_MS && !disabled && !tap) act();
-    else cancel();
+    if (h && h.by === by && at - h.at >= HOLD_MS && !disabled && !tap) return act();
+    if (h && h.by === by && tells) setTold(true);
+    cancel();
   };
   return (
     <button
@@ -181,10 +198,20 @@ export const HoldButton: React.FC<{
         className={cn('absolute inset-y-0 left-0', fillClassName ?? 'bg-white/25')}
         style={{ width: holding ? '100%' : '0%', transition: holding ? `width ${HOLD_MS}ms linear` : 'none' }}
       />
-      <span className="relative flex items-center justify-center gap-2">{children}</span>
+      <span className="relative flex items-center justify-center gap-2">
+        {told ? (
+          // Two lines in every language; a wide bar has the room, a narrow one gives it for the moment.
+          <span data-told className={cn('bw-label-xs text-center text-balance', toldClassName)} style={MONO}>{hint}</span>
+        ) : (
+          children
+        )}
+      </span>
     </button>
   );
 };
+
+/** Full screen beside Turn off: on a phone, while that one says how it works, it gives it its place, so the card's words don't move (large text has its room already). */
+const LEAVES_ROOM = '@max-[340px]:[[data-regia-head]:has([data-told])>&]:hidden [.bw-large-text_&]:[[data-regia-head]:has([data-told])>&]:flex';
 
 /**
  * Turn off, beside the stage manager's full screen. While a song plays to the mixer it must be
@@ -195,6 +222,7 @@ const RegiaTurnOff: React.FC<{ regia: StageRegia }> = ({ regia }) => {
   const t = useT();
   // A phone: its icon, the words for screen readers, so the card's name and what it says are never cut.
   const shape = 'min-h-11 px-3 rounded-full bw-label-xs whitespace-nowrap shrink-0 @max-[340px]:w-11 @max-[340px]:px-0 [.bw-large-text_&]:w-11 [.bw-large-text_&]:px-0';
+  const grows = '@max-[340px]:has-[[data-told]]:w-auto @max-[340px]:has-[[data-told]]:px-3 [.bw-large-text_&]:has-[[data-told]]:w-auto [.bw-large-text_&]:has-[[data-told]]:px-1';
   const says = (words: string) => (
     <>
       <Power className="w-5 h-5 hidden @max-[340px]:block [.bw-large-text_&]:block" aria-hidden />
@@ -207,7 +235,10 @@ const RegiaTurnOff: React.FC<{ regia: StageRegia }> = ({ regia }) => {
         label={t('Turn off')}
         hint={t('Hold to turn off')}
         onHold={() => regia.turnOff()}
-        className={cn(shape, 'bg-white/10 text-white')}
+        className={cn(shape, grows, 'bg-white/10 text-white')}
+        // The icon says it for a moment, in two lines; where the words are already there, nothing moves.
+        tells
+        toldClassName="@max-[340px]:w-[10em] @max-[340px]:-mx-1.5 @max-[340px]:whitespace-normal [.bw-large-text_&]:w-[10em] [.bw-large-text_&]:whitespace-normal [.bw-large-text_&]:[font-size:calc(12px*min(1,1.3/var(--bw-text-scale)))]"
       >
         {says(t('Hold to turn off'))}
       </HoldButton>
@@ -481,6 +512,7 @@ export const RegiaPinned: React.FC<{
   return (
     <div
       data-regia-pinned
+      data-regia-head
       className="@container sticky top-0 z-20 h-14 shrink-0 flex items-center gap-2 bg-black border-b px-1"
       // Its own height, given back: the column's content doesn't move when it shows (4 px: the column's gap).
       style={{ marginBottom: 'calc(-3.5rem - 4px)', borderColor: accent }}
@@ -523,7 +555,7 @@ export const RegiaPinned: React.FC<{
           }}
           aria-label={t('Stage manager full screen')}
           title={t('Stage manager full screen')}
-          className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 text-white shrink-0"
+          className={cn('w-11 h-11 flex items-center justify-center rounded-full border border-white/30 text-white shrink-0', LEAVES_ROOM)}
         >
           <Maximize className="w-5 h-5" aria-hidden />
         </button>
@@ -692,7 +724,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
         className={cn('@container flex flex-col rounded-[20px] bg-[#0E0E0E] px-4', tight ? 'gap-1 py-2' : 'gap-2 py-3', className)}
       >
         {/* Label and status share the Turn off button's height (the setlist below keeps its room on short screens). */}
-        <div className="flex items-center gap-3 @max-[340px]:gap-2 min-w-0 shrink-0">
+        <div data-regia-head className="flex items-center gap-3 @max-[340px]:gap-2 min-w-0 shrink-0">
           <Volume2 className="w-4 h-4 shrink-0 @max-[340px]:hidden" style={{ color: accent }} aria-hidden />
           <span className="flex-1 min-w-0 flex flex-col">
             <span className="bw-label-xs text-white [overflow-wrap:anywhere]">{t('Stage manager')}</span>
@@ -742,7 +774,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
               }}
               aria-label={t('Stage manager full screen')}
               title={t('Stage manager full screen')}
-              className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 text-white shrink-0"
+              className={cn('w-11 h-11 flex items-center justify-center rounded-full border border-white/30 text-white shrink-0', LEAVES_ROOM)}
             >
               <Maximize className="w-5 h-5" aria-hidden />
             </button>

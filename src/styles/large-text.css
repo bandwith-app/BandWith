@@ -931,6 +931,13 @@
       line-height: 1.15;
       overflow-wrap: break-word;
     }
+    /* "Hold to stop", for the moment after a tap: two lines, and Pause beside it stays whole. */
+    .bw-large-text [data-with-stop] [data-told].bw-label-xs {
+      font-size: calc(12px / var(--bw-text-scale));
+    }
+    .bw-large-text [data-with-stop]:has([data-told]) [data-pause-sign] {
+      display: none;
+    }
     .bw-large-text [data-with-stop] :is([data-state='going'], [data-play-room]) {
       hyphens: auto;
     }

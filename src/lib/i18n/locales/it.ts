@@ -4057,7 +4057,6 @@ const dict: Dictionary = {
   // Stage mode live sync
   "Band follows you": "La band ti segue",
   "Following leader": "Col leader",
-  "Waiting for leader": "In attesa del leader",
   "Leader hasn't started yet": "Il leader non ha ancora iniziato",
   "Follow leader": "Segui il leader",
   "Reorder": "Riordina",
@@ -6862,8 +6861,7 @@ const dict: Dictionary = {
   "Your call": "La tua chiamata",
   "Live · {date} · Show {time}": "Live · {date} · Show {time}",
   "The band follows your screen": "La band segue il tuo schermo",
-  "In sync with {name}": "In sincrono con {name}",
-  "In sync with the leader": "In sincrono con il leader",
+  "In Live you follow the leader": "In Live segui il leader",
   "{name} gets a notification.": "{name} riceve una notifica.",
   "The member you pick gets a notification.": "Il membro che scegli riceve una notifica.",
   "Your yes to {title} couldn't be sent: you may no longer be on it.": "Il tuo sì a {title} non è stato inviato: forse non ci sei più.",

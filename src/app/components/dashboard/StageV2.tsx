@@ -115,10 +115,22 @@ export const StageV2SectionBar: React.FC<{ follow: FollowTempo; accent: string; 
 /** A phone, or the closed Duo, on its side: the song's name and the transport stand beside the music (StageMode's own grid). */
 export const useSideways = () => useMediaQuery('(max-height: 520px) and (min-width: 600px)');
 
-export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string; /** With `room`: its words at the left of it, right after what comes before (else at the right edge). */ start?: boolean; /** Never cut: it wraps. */ whole?: boolean }> = ({ text, offline, lit, accent, className, room, start, whole }) => {
+export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string; /** With `room`: its words at the left of it, right after what comes before (else at the right edge). */ start?: boolean; /** Never cut: it wraps. */ whole?: boolean; /** The song's place, before the words: always whole, they show only where they fit whole too. */ where?: string }> = ({ text, offline, lit, accent, className, room, start, whole, where }) => {
   // `start`: its words wrap in the room kept for them, so the row they are in never needs another line (iPad, 12-27: "Offline · content from 1:10 AM" moved the song 42 px).
   const wraps = whole || (!!room && start);
-  const words = (
+  const words = where ? (
+    <>
+      <span data-v2-where className="bw-num text-[15px] shrink-0">{where}</span>
+      {/* One line high: words with no room beside the number go to the line under, unseen (R6: "VORSCHAU · 02/…"). */}
+      <span className={cn('min-w-0 flex-1 flex flex-wrap items-center leading-[1.5]', !wraps && 'h-[1.5em] overflow-hidden')}>
+        <span aria-hidden className="w-0 h-[1.5em]" />
+        <span className={cn('inline-flex items-center gap-1.5', wraps ? 'text-balance' : 'whitespace-nowrap')}>
+          <span aria-hidden>·</span>
+          {text}
+        </span>
+      </span>
+    </>
+  ) : (
     <>
       <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={lit && !offline ? { backgroundColor: accent } : { boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.7)' }} />
       <span className={cn('min-w-0', wraps ? 'text-balance' : 'truncate')}>{text}</span>
@@ -235,7 +247,8 @@ export const StageV2Strip: React.FC<{
           <span className="flex flex-col min-w-0 flex-1">
             {/* Always here, above the title: a change of leader or of signal never moves the song. */}
             <LiveStatus
-              text={offline ?? status?.text ?? (peeking ? `${t('Looking')} · ${where}` : removed ? t('Removed from the setlist') : leader ? t('Leading') : mode === 'own' ? t('On your own') : leaderName ? t('Following {name}', { name: leaderName }) : t('Following'))}
+              where={peeking ? where : undefined}
+              text={offline ?? status?.text ?? (peeking ? t('Looking') : removed ? t('Removed from the setlist') : leader ? t('Leading') : mode === 'own' ? t('On your own') : leaderName ? t('Following {name}', { name: leaderName }) : t('Following'))}
               offline={!!offline}
               lit={status ? status.lit : leader || mode === 'following' || !mode}
               accent={accent}
@@ -637,7 +650,7 @@ const StateButton: React.FC<{
     case 'pause':
       return (
         <button type="button" data-state="pause" onClick={press(() => onPause?.())} aria-label={t('Pause the song for everyone')} className={cn(base, 'bg-white text-black')}>
-          <Pause className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
+          <Pause data-pause-sign className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
           {words(t('Pause'), hint)}
         </button>
       );
@@ -697,7 +710,7 @@ const StateButton: React.FC<{
       // No leader on the channel or linked: nothing is followed, Prev / Next move this phone. A fact: no outline, it isn't a button.
       return (
         <div data-state="alone" role="status" className={cn(base, 'text-white')}>
-          {words(t('Waiting for leader'), t('On your own'), undefined, true)}
+          {words(t('Waiting for the leader'), t('On your own'), undefined, true)}
         </div>
       );
     case 'cut':

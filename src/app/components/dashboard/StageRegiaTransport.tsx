@@ -83,6 +83,7 @@ export const StopButton: React.FC<{ counting: boolean; off: boolean; onStop: () 
       label={counting ? t('Stop the count-in') : t('Stop')}
       hint={counting ? undefined : t('Hold to stop')}
       tap={counting}
+      tells={!counting}
       data-count-stop={counting ? '' : undefined}
       disabled={off}
       onHold={onStop}
@@ -182,7 +183,7 @@ export const RegiaTransport: React.FC<{
               aria-label={t('Pause')}
               className={BAR_SIDE}
             >
-              <Pause className="w-6 h-6 shrink-0" aria-hidden />
+              <Pause data-pause-sign className="w-6 h-6 shrink-0" aria-hidden />
               <span className="@max-[560px]:hidden" style={MONO}>{t('Pause')}</span>
             </button>
           ) : undefined

@@ -1036,7 +1036,7 @@ const music: AreaText = {
             "Öffne die Seite des Songs oder Live. Halte eine Zeile oder einen Takt im Chart eine halbe Sekunde gedrückt und tippe auf **Notiz für mich**.",
             "Oder tippe auf **Notiz hinzufügen**: Es steht in **Meine Ansicht**, im Menü des Songs (in Live heißt der Button **Notiz**). **Meine Notizen** gehen von selbst an; beim ersten Mal erklärt ein Blatt, was sie sind: Tippe auf **Weiter**.",
             "Eine Leiste unten am Bildschirm sagt **Tippe auf die Zeile für deine Notiz**: Tippe auf die gewünschte Zeile oder auf **Ganzer Song** für eine Notiz zum ganzen Song. **Abbrechen** beendet das.",
-            "Wenn du in Live einen Song führst, fragt das Halten einer Zeile stattdessen, ob die Band dorthin springt: Tippe auf **Optionen**, dann auf **Notiz**.",
+            "Wenn du in Live einen Song leitest, fragt das Halten einer Zeile stattdessen, ob die Band dorthin springt: Tippe auf **Optionen**, dann auf **Notiz**.",
             "Dasselbe Menü kopiert den Text: **Zeile kopieren** oder **Ganzen Text kopieren** (mit eingeschalteten Meine Notizen öffnet das Halten einer Zeile dieses Menü, statt den Text zu markieren).",
             "Wähle bei einer Zeile, worauf sich die Notiz bezieht: **Ganze Zeile**, eines ihrer Wörter oder einen ihrer Akkorde.",
             "Schreib in **Meine Notiz** und tippe auf **Notiz speichern**.",
@@ -1647,7 +1647,7 @@ const music: AreaText = {
           type: "list",
           title: "Was du auf dem Bildschirm siehst",
           items: [
-            "Live öffnet sich beim aktuellen Song. Ein Streifen oben zeigt, wer führt, den Platz des Songs in der Setlist und seinen Titel, Tonart und BPM, dann **Weiter** mit dem Titel des nächsten Songs oder **Letzter Song**.",
+            "Live öffnet sich beim aktuellen Song. Ein Streifen oben zeigt, wer leitet, den Platz des Songs in der Setlist und seinen Titel, Tonart und BPM, dann **Weiter** mit dem Titel des nächsten Songs oder **Letzter Song**.",
             "Der Song füllt die Mitte, in der Ansicht, die du gewählt hast. Er folgt der Band, wenn der Song wechselt.",
             "Unten sitzen **Zurück**, **Weiter** und dazwischen eine Taste, die sich mit deiner Rolle ändert. Der Admin, der leitet, sieht **Play** (in der Probe danach **Pause**) oder **Du leitest** bei einem Song ohne BPM, immer mit **Stopp** daneben. Ein Mitglied sieht **Du folgst**, **Jetzt zurück** oder **Folgen**.",
             "In der Leiste sind zwei runde Tasten: **Optionen**, mit allem, was du nicht bei jedem Schlag brauchst, und X (**Live beenden**).",
@@ -1747,7 +1747,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Führt: startet jeden Song mit **Abspielen**, wechselt den aktuellen Song der Band, ordnet die Setlist durch Halten und Ziehen neu, lässt einen Song für heute aus und startet das Taktlicht der Band. Siehe [[lead-stage-mode]]." },
+            { role: "admin", text: "Leitet: startet jeden Song mit **Abspielen**, wechselt den aktuellen Song der Band, ordnet die Setlist durch Halten und Ziehen neu, lässt einen Song für heute aus und startet das Taktlicht der Band. Siehe [[lead-stage-mode]]." },
             { role: "member", text: "Folgt dem Leader, schaut kurz auf einen anderen Song oder bleibt auf eigene Faust. Siehe [[follow-in-stage-mode]]." },
             { role: "deputy", text: "Kein Live für Vertretungen: Sobald sie gebucht sind, lesen sie nur die Setlist dieses Gigs und die Songs seiner Proben." },
           ],
@@ -1813,7 +1813,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne Live beim Gig. Du folgst dem Leader: Der Button unten in der Mitte sagt **Du folgst**. Solange der Leader nicht da ist, steht dort **Warte auf Leader**.",
+            "Öffne Live beim Gig. Du folgst dem Leader: Der Button unten in der Mitte sagt **Du folgst**. Solange der Leader nicht da ist, steht dort **Warte auf den Leader**.",
             "Dein aktueller Song, Songtext und Akkorde wechseln, wenn der Admin weitergeht. Während die Band spielt, läuft die Markierung mit der Musik mit.",
             "Um auf einen anderen Song zu schauen, tippe auf **Zurück** oder **Weiter**, wisch seitlich über den Song oder tippe auf die Leiste und wähle einen Song. Die Leiste zeigt **Vorschau** und die Taste **Jetzt zurück**, darunter die verbleibenden Sekunden.",
             "Nach 8 Sekunden geht dein Bildschirm von selbst zum Song des Leaders zurück. Jede Berührung startet die 8 Sekunden neu. Tippe auf **Jetzt zurück**, um sofort zurückzugehen.",
@@ -1824,7 +1824,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Auf einen anderen Song zu schauen ändert nur deinen Bildschirm. Mitglieder können den Song anderer nicht wechseln und die Reihenfolge nicht ändern.",
-            "In der Setlist (tippe auf die Leiste) zeigt der Button neben **Setlist** **Warte auf Leader**, bis das Handy des Admins gefunden ist, dann **Mit dem Leader**. Auf eigene Faust zeigt er **Leader folgen**: Tippe darauf, um wieder zu folgen.",
+            "In der Setlist (tippe auf die Leiste) zeigt der Button neben **Setlist** **Warte auf den Leader**, bis das Handy des Admins gefunden ist, dann **Mit dem Leader**. Auf eigene Faust zeigt er **Leader folgen**: Tippe darauf, um wieder zu folgen.",
             "Ohne Internet sagt eine Zeile in Live, wie du mit dem Leader verbunden bist: **Mit dem Handy des Leaders verbunden** heißt, du folgst ihm per Bluetooth, **Nicht verbunden: bitte den Leader, Live zu öffnen** heißt, dein Handy hat ihn noch nicht gefunden. Solange das Internet läuft, erscheint diese Zeile nicht.",
             "**Offline** heißt, dass gerade nichts dein Handy erreichen kann.",
             "Steht dort **Die App des Leaders ist veraltet: bitte um ein Update**, folgst du trotzdem: Der Leader braucht nur die neueste Version von BandWith.",
@@ -2090,7 +2090,7 @@ const music: AreaText = {
           type: "steps",
           title: "Auf der Bühne",
           items: [
-            "Jeder Song der Setlist mit Audio hat sein eigenes **Play**, die runde Taste am Ende seiner Zeile: Tippe darauf, und dieser Song startet für alle. Leitet jemand anders die Band, kommt zuerst die Frage **Führung übernehmen?**. Unten, wo Live **Play** hat, macht **Synchron abspielen** dasselbe mit dem Song auf deinem Bildschirm. Alle Bildschirme springen zum Song und zeigen **Läuft gerade** mit der Zeit.",
+            "Jeder Song der Setlist mit Audio hat sein eigenes **Play**, die runde Taste am Ende seiner Zeile: Tippe darauf, und dieser Song startet für alle. Leitet jemand anders die Band, kommt zuerst die Frage **Leitung übernehmen?**. Unten, wo Live **Play** hat, macht **Synchron abspielen** dasselbe mit dem Song auf deinem Bildschirm. Alle Bildschirme springen zum Song und zeigen **Läuft gerade** mit der Zeit.",
             "Der Bildschirm der Regie ist Live, mit derselben Setlist, derselben Leiste und denselben **Optionen**: Der laufende Song ist limettengrün gefüllt, beim nächsten steht **Als Nächstes**. Auf einem Tablet oder Computer bleibt die Setlist neben dem Text, und **Songtext**, **Text & Akkorde**, **Akkordchart** und **Große Akkorde** sind Tabs darüber. Am Handy tippst du für die Setlist auf den Namen des Songs; die Ansichten sind in **Optionen**. **Zurück zu Live** lässt das Audio weiterlaufen und fragt nur vorher, wenn gerade etwas läuft. In Live hat die Setlist dasselbe **Play** in jeder Zeile, und **Regie im Vollbild** auf der Karte holt den Bildschirm zurück.",
             "Um einen Song vorzubereiten, ohne ihn zu starten, tippe in der Setlist auf seinen Namen, wische über den Song oder nutze **Zurück** und **Weiter**: Nur dein Bildschirm wechselt. In seiner Zeile steht **Vorgemerkt**, und über der Leiste liest du, welchen Song die Band spielt oder noch sieht. Dann bringt **Synchron abspielen** alle zu deinem. Am Ende eines Songs ist der nächste schon vorgemerkt.",
             "In **Optionen** findest du auch **Meine Notizen** und **Arrangement**, wie in Live. Leitet jemand anderes die Band, steht dort derselbe Schalter wie in Live: **Du folgst**, oder **Folgen**, um zur Band zurückzukehren.",
