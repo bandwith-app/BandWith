@@ -15,8 +15,9 @@ import type { Song } from '@/lib/services/songs';
 import { SongEditorPage } from '../SongEditorPage';
 
 const chart = { v: 1, source: 'ireal', title: 'Harbor Lights', key: 'G', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['G'] }, { chords: ['D'] }, { chords: ['Em'] }, { chords: ['C'] }] }] };
+const done = vi.fn();
 const open = () =>
-  render(<SongEditorPage song={{ id: 's1', band_id: 'band-1', title: 'Harbor Lights', key: 'G', bpm: 88, time_signature: '4/4', lyrics: '# Verse 1\n[G]Paper [D]boats [Em]at [C]night', chord_chart: chart, backing_track: 'song-files/a.m4a', band_marks: null, updated_at: 't1' } as unknown as Song} pane={false} stepRev={0} onDone={vi.fn()} onSaved={vi.fn()} onSetStatus={vi.fn()} liveV2={false} />);
+  render(<SongEditorPage song={{ id: 's1', band_id: 'band-1', title: 'Harbor Lights', key: 'G', bpm: 88, time_signature: '4/4', lyrics: '# Verse 1\n[G]Paper [D]boats [Em]at [C]night', chord_chart: chart, backing_track: 'song-files/a.m4a', band_marks: null, updated_at: 't1' } as unknown as Song} pane={false} stepRev={0} onDone={done} onSaved={vi.fn()} onSetStatus={vi.fn()} liveV2={false} />);
 const pickKey = (k: string) => fireEvent.change(screen.getByRole('combobox', { name: 'Key' }), { target: { value: k } });
 const question = () => document.querySelector('[data-key-question]');
 const words = () => {
@@ -68,15 +69,15 @@ it('back to the song’s key: nothing to ask', () => {
   expect(question()).toBeNull();
 });
 
-it('closing with the question open shows it first, then asks about saving', () => {
+it('closing with the question open shows it first; the next close keeps the draft', () => {
   open();
   pickKey('F');
   fireEvent.click(screen.getByRole('tab', { name: 'Lyrics & chords' }));
   const close = () => fireEvent.click(screen.getByRole('button', { name: 'Close the editor' }));
   close();
   expect(question()).toBeTruthy();
-  expect(screen.queryByText('Save your changes?')).toBeNull();
-  // Seen once: closing again is the person's choice.
+  expect(done).not.toHaveBeenCalled();
+  // Seen once: closing again is the person's choice (the draft is kept, nothing is saved).
   close();
-  expect(screen.getByText('Save your changes?')).toBeTruthy();
+  expect(done).toHaveBeenCalled();
 });
