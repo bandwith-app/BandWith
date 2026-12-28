@@ -89,6 +89,8 @@ const rehearsal: EventData = {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  // A test's own answer for the list must not stay for the next one.
+  mocks.rehearsals.mockReset();
 });
 
 describe('190: rehearsals for this gig', () => {

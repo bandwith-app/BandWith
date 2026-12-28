@@ -1478,7 +1478,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     error: gigRehearsalsError,
     reload: reloadGigRehearsals,
     savedAt: gigRehearsalsSavedAt,
-  } = useGigRehearsals(event.eventId, showGigRehearsals);
+  } = useGigRehearsals(event.eventId, showGigRehearsals, isAdmin);
   const subsShown = React.useRef(false);
   const loadDeputyRequests = React.useCallback(async () => {
     if (!canSeeSubs || !event.eventId) return;
@@ -3906,12 +3906,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )
             ) : (
               <ul className="flex flex-col gap-2">
-                {gigRehearsals.map((r) => (
+                {gigRehearsals.map((r) => {
+                  // A night I'm not on is plain information, as on a series' dates.
+                  const opens = !!onOpenEvent && (isAdmin || mayOpen(nightsICanOpen, r.id));
+                  return (
                   <li key={r.id}>
                     {/* Third walk Q6: it opens that rehearsal; Back is this gig again. */}
                     <button
                       type="button"
-                      disabled={!onOpenEvent}
+                      disabled={!opens}
                       onClick={() => guardUnsaved(() => onOpenEvent?.(r.id))}
                       className="w-full min-h-11 bg-card rounded-[16px] p-4 flex items-center gap-3 text-left cursor-pointer disabled:cursor-default"
                     >
@@ -3919,16 +3922,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         <span className="bw-body-md">
                           {[formatRehearsalDay(r.date), r.time ? formatEventTime(r.time) : ''].filter(Boolean).join(' · ')}
                         </span>
+                        {r.movedFrom && (
+                          <span className="bw-label-sm text-muted-foreground">{t('Moved from {date}', { date: longDate(r.movedFrom) })}</span>
+                        )}
                         {isAdmin && r.subs.length > 0 && (
                           <span className="bw-label-sm text-muted-foreground">
                             {t('{names} invited', { names: r.subs.map((n) => n.split(' ')[0]).join(', ') })}
                           </span>
                         )}
                       </span>
-                      {onOpenEvent && <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                      {opens && <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
                     </button>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
             {isAdmin && onAddRehearsal && (
