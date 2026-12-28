@@ -165,3 +165,11 @@ describe('Decline', () => {
     await waitFor(() => expect(h.declineByToken).toHaveBeenCalledWith(TOKEN));
   });
 });
+
+it('the band’s page left half typed opens again on it, not on How do you start?', async () => {
+  const { writeFormDraft } = await import('@/lib/formDraft');
+  h.user = { id: 'u1', email: SAM };
+  writeFormDraft('your-band:u1', { band: 'The Late Trains', plays: ['guitar'], name: '' });
+  render(<OnboardingProvider><OnboardingFlow onComplete={() => {}} /></OnboardingProvider>);
+  expect(await screen.findByLabelText('Band name')).toHaveValue('The Late Trains');
+});

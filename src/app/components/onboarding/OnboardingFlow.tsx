@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useLayoutEffect, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
@@ -11,6 +11,7 @@ import SignInScreen from './SignInScreen';
 import ForgotPasswordScreen from './ForgotPasswordScreen';
 import AccountCreation from './AccountCreation';
 import YourBand, { type AboutYou } from './YourBand';
+import { yourBandTyped } from '@/lib/yourBandDraft';
 import HowToStart from './HowToStart';
 import ProfileSetup from './ProfileSetup';
 import JoinerInviteLanding from './JoinerInviteLanding';
@@ -208,11 +209,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   /** Typed on "Create account", for an address that has one already. */
   const [signInEmail, setSignInEmail] = useState('');
   // Signed in, no invite link: first how to start, then "Join a band" or "Your band". A band made
-  // before (the app closed in between) opens on it.
+  // before (the app closed in between), or being typed, opens on it.
   const [start, setStart] = useState<'choose' | 'band' | 'join' | null>(null);
   // Somebody else signed in: they start from the question.
   useEffect(() => setStart(null), [myId]);
-  const startAt = start ?? (onboardingBandId ? 'band' : 'choose');
+  const bandTyped = useMemo(() => !!yourBandTyped(myId), [myId]);
+  const startAt = start ?? (onboardingBandId || bandTyped ? 'band' : 'choose');
 
   // Modal and back handling refs
   const closeInviteInputRef = useRef<(() => boolean) | null>(null);

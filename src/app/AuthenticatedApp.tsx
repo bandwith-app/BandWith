@@ -636,6 +636,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     }
   }, [activeTab]);
   const [isBandSwitcherOpen, setIsBandSwitcherOpen] = useState(false);
+  /** Opened by "Join a band": the code is asked for at once. */
+  const [joinAsked, setJoinAsked] = useState(false);
   const [isDayPickerOpen, setIsDayPickerOpen] = useState(false);
   const [expandedCard, setExpandedCard] = useLayerValue<NonNullable<ExpandedCardType>>(nav, 'card');
   // Money flow opens on numbers read now: a gig paid or a deposit recorded since the app started is in them.
@@ -6802,7 +6804,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const isHeaderHidden = !!expandedCard || isMenuOpen;
   const userRole: UserRole = isAdmin ? "admin" : "member";
   const permissions = getPermissions(userRole);
-  const soloWays = { onOpenMySongs: mySongs ? openMySongs : undefined, onJoinBand: () => setIsBandSwitcherOpen(true), onCreateBand: handleRequestCreateBand };
+  const soloWays = { onOpenMySongs: mySongs ? openMySongs : undefined, onJoinBand: () => { setJoinAsked(true); setIsBandSwitcherOpen(true); }, onCreateBand: handleRequestCreateBand };
   /** Above Home: the band just left, the first steps with no band. On the Duo's desk too, which covers the page. */
   const aboveHome = ((left && isSolo) || startHere) && (
     <>
@@ -7176,7 +7178,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         <Header
           activeTab={activeTab} selectedBand={selectedBand}
           bands={uiBands}
-          onOpenBandSwitcher={() => setIsBandSwitcherOpen(true)}
+          onOpenBandSwitcher={() => { setJoinAsked(false); setIsBandSwitcherOpen(true); }}
           filteredEventsCount={visuallyFilteredEvents.length} totalEventsCount={events.length}
           eventView={eventView} setEventView={setEventView}
           onCreateEvent={() => {
@@ -7330,7 +7332,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           onOpenBandSettings={() => withBand(() => openPricingOver('branding'))}
           onAddEntity={handleRequestCreateBand}
           // Every band, New band and Join a band, in the sheet Home opens; with no band, the way in with a code.
-          onSwitchBand={() => setIsBandSwitcherOpen(true)}
+          onSwitchBand={() => { setJoinAsked(false); setIsBandSwitcherOpen(true); }}
           onOpenPricing={() => withBand(() => openPricingOver('rates'))}
           // Over the hub: closing them returns to it (9).
           onOpenSettings={(section) => {
@@ -7350,6 +7352,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
 
         <SwitchBandPopup
           isOpen={isBandSwitcherOpen}
+          join={joinAsked}
           onClose={() => setIsBandSwitcherOpen(false)}
           bands={uiBands}
           selectedBand={selectedBand}
