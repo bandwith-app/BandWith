@@ -15,6 +15,7 @@ import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { getRehearsalAccentColor } from '@/app/components/ui/WizardAccentRail';
 import { BwSheet, Card, IconButton, NavBackButton, PillButton, PillField, Selector, Tag } from '@/app/components/bw';
 import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContainer';
+import { KeepAddress, useVenueRetype } from '@/app/components/ui/KeepAddress';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
 import { TimePicker } from '@/app/components/ui/TimePicker';
@@ -1304,20 +1305,39 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     );
   };
 
+  // Walk 7, F2: another place typed doesn't keep this one's address.
+  const venuePlace = useVenueRetype({ venue: data.location, address: data.address, city: '' });
+  const typePlace = (val: string) =>
+    setData(prev => {
+      const { venue, address } = venuePlace.retype({ venue: prev.location, address: prev.address, city: '' }, val);
+      return { ...prev, location: venue, address };
+    });
+  const placeCame = (location: string, address: string) => {
+    venuePlace.came({ venue: location, address, city: '' });
+    setData(prev => ({ ...prev, location, address }));
+  };
+  const keepAddress = () => {
+    const { address } = venuePlace.keep();
+    setData(prev => ({ ...prev, address }));
+  };
+
   const renderLocationField = (placeholder: string) => (
-    <PillShell label={t('Place')} icon={<MapPin />}>
-      <VenueAutocomplete
-        value={data.location}
-        onChange={val => setData(prev => ({ ...prev, location: val }))}
-        onSelect={place => {
-          // Location = venue (or street), Address = the rest: never the same text twice.
-          const { location, address } = venueFields(place);
-          setData(prev => ({ ...prev, location, address }));
-        }}
-        placeholder={placeholder}
-        className="border-0 pb-0 h-11 text-lg font-medium normal-case tracking-normal text-foreground placeholder:text-muted-foreground/60"
-      />
-    </PillShell>
+    <div className="flex flex-col gap-2 min-w-0">
+      <PillShell label={t('Place')} icon={<MapPin />}>
+        <VenueAutocomplete
+          value={data.location}
+          onChange={typePlace}
+          onSelect={place => {
+            // Location = venue (or street), Address = the rest: never the same text twice.
+            const { location, address } = venueFields(place);
+            placeCame(location, address);
+          }}
+          placeholder={placeholder}
+          className="border-0 pb-0 h-11 text-lg font-medium normal-case tracking-normal text-foreground placeholder:text-muted-foreground/60"
+        />
+      </PillShell>
+      <KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />
+    </div>
   );
 
   const renderDateTimeFields = () => (
@@ -1682,23 +1702,26 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         <FormRow label={t('Place')} testId="rehearsal-row-place" cue="type">
           <VenueAutocomplete
             value={placeSet ? data.location : ''}
-            onChange={val => setData(prev => ({ ...prev, location: val, address: '' }))}
+            onChange={typePlace}
             onSelect={place => {
               // Location = venue (or street), Address = the rest: never the same text twice.
               const { location, address } = venueFields(place);
-              setData(prev => ({ ...prev, location, address }));
+              placeCame(location, address);
             }}
             placeholder={t('Studio or address')}
             className={ROW_FIELD}
           />
           {placeSet && data.address && <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{data.address}</p>}
+          <div className="flex flex-col pb-1 empty:hidden">
+            <KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />
+          </div>
           <div role="group" aria-label={t('Recent places')} className="flex flex-wrap gap-x-2 gap-y-4 pt-1 pb-2">
             {recentPlaces.filter((place) => place.name !== data.location).map((place) => (
-              <Selector key={place.name} size="sm" selected={false} onClick={() => setData(prev => ({ ...prev, location: place.name, address: place.address ?? '' }))}>
+              <Selector key={place.name} size="sm" selected={false} onClick={() => placeCame(place.name, place.address ?? '')}>
                 {place.name}
               </Selector>
             ))}
-            <Selector size="sm" selected={data.location === builtinText('TBD')} onClick={() => setData(prev => ({ ...prev, location: builtinText('TBD'), address: '' }))}>
+            <Selector size="sm" selected={data.location === builtinText('TBD')} onClick={() => placeCame(builtinText('TBD'), '')}>
               {t('Not booked yet')}
             </Selector>
           </div>

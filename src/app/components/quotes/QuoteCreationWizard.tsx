@@ -27,6 +27,7 @@ import { cn } from '@/app/components/ui/utils';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { getEventAccentColor } from '@/app/components/ui/WizardAccentRail';
 import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContainer';
+import { KeepAddress } from '@/app/components/ui/KeepAddress';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { DatePicker } from '@/app/components/ui/DatePicker';
@@ -1645,6 +1646,16 @@ const QuoteWizardForm: React.FC<
     travelPlaceRef.current = venueName;
     setTravelNote(null);
   };
+  const [droppedPlace, setDroppedPlace] = useState<{ venue: string; address: string; city: string } | null>(null);
+  // Offered while another name stands with no address of its own.
+  const keepable = droppedPlace && !venueAddress && !venueCity && venueName.trim() && venueName.trim() !== builtinText('TBD') && !samePlace(venueName, droppedPlace.venue) ? droppedPlace : null;
+  const keepAddress = () => {
+    if (!keepable) return;
+    setVenueAddress(keepable.address);
+    setVenueCity(keepable.city);
+    setDroppedPlace(null);
+    pickVenueForTravel([keepable.address, keepable.city].filter(Boolean).join(', '), venueName.trim());
+  };
   /**
    * A place typed over another (the field left, or Save and Preview pressed): the first one's address, miles and
    * fee are not this one's. The new miles are asked for; with no answer the quote says the fee is to be checked.
@@ -1660,6 +1671,8 @@ const QuoteWizardForm: React.FC<
       return false;
     }
     if (samePlace(name, before, [venueAddress, venueCity].filter(Boolean).join(' '))) return false;
+    // Walk 7, F2: offered back with one tap.
+    if (venueAddress || venueCity) setDroppedPlace({ venue: before, address: venueAddress, city: venueCity });
     setVenueAddress('');
     setVenueCity('');
     // A saved quote doesn't say who wrote its fee: one its miles don't explain (or can't yet) is the person's.
@@ -3447,7 +3460,8 @@ const QuoteWizardForm: React.FC<
     setVenueName(location);
     // The street is the venue itself when the pick is just an address.
     setVenueAddress(isNamedPlace ? place.address || '' : '');
-    if (place.city) setVenueCity(place.city);
+    // Walk 7, F2: no other place's city stays.
+    setVenueCity(place.city || '');
     if (place.country) setVenueCountry(place.country);
     pickVenueForTravel(place.fullAddress || place.address || place.name || place.city || '', location);
   };
@@ -4256,6 +4270,9 @@ const QuoteWizardForm: React.FC<
               <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{[venueAddress, venueCity].filter(Boolean).join(', ')}</p>
             )
           )}
+          <div className="flex flex-col pb-1 empty:hidden">
+            <KeepAddress offer={keepable ? keepable.address.split(',')[0].trim() || keepable.city : null} onKeep={keepAddress} />
+          </div>
         </FormRow>
         {renderTravelRow()}
         <FoldCard

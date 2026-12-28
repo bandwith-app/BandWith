@@ -6,6 +6,7 @@ import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { Segmented } from '@/app/components/composer/Composer';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
+import { KeepAddress, useVenueRetype } from '@/app/components/ui/KeepAddress';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { DatePicker, DayConflictHint, toDatePickerEvents } from '@/app/components/ui/DatePicker';
@@ -557,9 +558,12 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scop
   const [v, setV] = useState<VenueCardValues>(() => venueCardValues(kind, event));
   const [initial, setInitial] = useState(v);
   const opened = useOpened(open, event);
+  // Walk 7, F2: another venue typed doesn't keep this one's address.
+  const place = useVenueRetype(v);
   useEffect(() => {
     if (!open) return;
     const now = venueCardValues(kind, event);
+    place.came(now);
     setV(now);
     setInitial(now);
     setError(null);
@@ -589,21 +593,21 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scop
           <VenueAutocomplete
             inputId="ovw-venue"
             value={v.venue}
-            onChange={(val) => setV((prev) => ({ ...prev, venue: val }))}
-            onSelect={(place) => {
-              const f = venueFields(place);
-              setV((prev) =>
+            onChange={(val) => setV((prev) => ({ ...prev, ...place.retype(prev, val) }))}
+            onSelect={(picked) => {
+              const f = venueFields(picked);
+              const came =
                 kind === 'rehearsal'
-                  ? { ...prev, venue: f.location, address: f.address }
+                  ? { venue: f.location, address: f.address, city: v.city }
                   : {
-                      ...prev,
                       venue: f.location,
                       // The street is the venue itself when the pick is just an address.
-                      address: f.isNamedPlace ? place.address || '' : '',
+                      address: f.isNamedPlace ? picked.address || '' : '',
                       // A new place never keeps the previous place's city.
-                      city: place.city || '',
-                    },
-              );
+                      city: picked.city || '',
+                    };
+              place.came(came);
+              setV((prev) => ({ ...prev, ...came }));
             }}
             placeholder={kind === 'rehearsal' ? t('Venue or studio name') : t('Search venue or location...')}
             className="h-[52px] pl-12 pr-10 pb-0 rounded-full bg-field border border-border text-foreground text-lg font-medium normal-case placeholder:text-muted-foreground/60 focus:border-2 focus:border-foreground"
@@ -615,6 +619,13 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scop
         value={v.address}
         onChange={(e) => setV((prev) => ({ ...prev, address: e.target.value }))}
         placeholder={t('Street, city, ZIP, country')}
+      />
+      <KeepAddress
+        offer={place.offer}
+        onKeep={() => {
+          const kept = place.keep();
+          setV((prev) => ({ ...prev, ...kept }));
+        }}
       />
       {kind === 'gig' && (
         <>

@@ -10142,6 +10142,7 @@ const dict: Dictionary = {
   "Back to rehearsal?": "Tornare alla prova?",
   "The rehearsal plays the setlist as it is saved. Without them, your changes stay here.": "La prova suona la scaletta salvata. Se apri senza, le modifiche restano qui.",
   "No songs played at this rehearsal.": "Nessun brano suonato a questa prova.",
+  "Keep {address}": "Tieni {address}",
 };
 
 export default dict;

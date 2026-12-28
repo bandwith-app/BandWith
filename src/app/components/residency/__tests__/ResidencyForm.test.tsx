@@ -250,3 +250,15 @@ describe('seeded from New gig', () => {
     expect(screen.getByTestId('residency-venue')).toHaveProperty('value', 'Blue Note');
   });
 });
+
+// Walk 7, F2.
+describe('a venue typed over the seeded one', () => {
+  it('empties its address and offers it back', () => {
+    const onChange = vi.fn();
+    render(<ResidencyForm bandId="band-1" members={members} currentUserId="u-ada" currency="USD" onCreated={vi.fn()} onChange={onChange} seed={{ venue: 'Glenwood Manor', venueAddress: '14 Orchard Rd', venueCity: 'Rhinebeck' }} />);
+    fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: 'Riverstone Hall' } });
+    expect(onChange.mock.lastCall![0]).toMatchObject({ venueAddress: null, venueCity: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Keep 14 Orchard Rd' }));
+    expect(onChange.mock.lastCall![0]).toMatchObject({ venueAddress: '14 Orchard Rd', venueCity: 'Rhinebeck' });
+  });
+});

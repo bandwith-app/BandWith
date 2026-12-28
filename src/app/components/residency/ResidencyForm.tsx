@@ -17,6 +17,7 @@ import { todayLocal } from '@/lib/dates';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { DatePicker } from '@/app/components/ui/DatePicker';
 import { TimePicker } from '@/app/components/ui/TimePicker';
+import { KeepAddress, useVenueRetype } from '@/app/components/ui/KeepAddress';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
 import { createResidency, type CreatedResidency } from '@/lib/services/residency';
@@ -182,6 +183,12 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   const [selected, setSelected] = useState<string[]>(start.selected);
   const [fees, setFees] = useState<Record<string, string>>(start.fees);
   const [nightFee, setNightFee] = useState(start.nightFee);
+  // Walk 7, F2: the address a venue's name came with.
+  const venuePlace = useVenueRetype({ venue, address: venueAddress ?? '', city: venueCity ?? '' });
+  const setPlace = (next: { address: string; city: string }) => {
+    setVenueAddress(next.address || null);
+    setVenueCity(next.city || null);
+  };
   // Dec 20 feedback 98: what is typed goes back to the gig wizard as it
   // changes, so "One night", Back or a reload never empty the form.
   const value: ResidencyFormValue = { venue, venueAddress, venueCity, weekdays, startTime, endTime, from, untilMode, until, count, selected, fees, nightFee };
@@ -292,17 +299,18 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
             value={venue}
             onChange={(v) => {
               setVenue(v);
-              setVenueAddress(null);
-              setVenueCity(null);
+              setPlace(venuePlace.retype({ venue, address: venueAddress ?? '', city: venueCity ?? '' }, v));
             }}
             onSelect={(place) => {
               const f = venueFields(place);
-              setVenue(f.location);
-              setVenueAddress(f.address || null);
-              setVenueCity(place.city?.trim() || null);
+              const came = { venue: f.location, address: f.address || '', city: place.city?.trim() || '' };
+              venuePlace.came(came);
+              setVenue(came.venue);
+              setPlace(came);
             }}
             placeholder={t('e.g. Blue Note')}
           />
+          <KeepAddress offer={venuePlace.offer} onKeep={() => setPlace(venuePlace.keep())} />
         </Section>
         <Section label={t('Days of the week')}>
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('Days of the week')}>
