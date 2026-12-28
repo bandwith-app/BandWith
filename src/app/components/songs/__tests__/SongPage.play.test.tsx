@@ -283,11 +283,33 @@ describe('with nothing to listen to', () => {
   it('a song with no BPM is counted at 120, and the 120 is not written in it', () => {
     const { p } = show({ song: { ...song, bpm: null } as unknown as Song });
     press();
-    expect(page().querySelector('[data-song-count]')!.textContent).toContain('120 BPM');
+    // Walk D4: said to be the app's number, with the way to set the song's.
+    expect(page().querySelector('[data-song-count]')!.textContent).toContain('No tempo yet, counting at 120');
+    expect(page().querySelector('[data-song-count] [data-set-tempo]')).toBeTruthy();
     wait(COUNTED);
     expect(state()).toBe('playing');
     expect(p.onSaved).not.toHaveBeenCalled();
     expect(p.onEdit).not.toHaveBeenCalled();
+  });
+
+  it('a song with no key and nothing moved says no number for my key (walk D11)', () => {
+    show({ song: { ...song, key: null } as unknown as Song });
+    const spoken = [...document.querySelectorAll('button')].map((b) => b.textContent ?? '').filter((x) => x.includes('My key'));
+    expect(spoken.length).toBeGreaterThan(0);
+    for (const x of spoken) expect(x).not.toMatch(/My key\s*[+-]?0/);
+  });
+
+  it('a phone on its side, playing: the row at the bottom draws (walk D4: nothing used before it is made)', () => {
+    const was = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(max-height: 479px)', media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      show();
+      press();
+      wait(COUNTED);
+      expect(state()).toBe('playing');
+    } finally {
+      window.matchMedia = was;
+    }
   });
 
   it('Pause stays on the bar, says it, and counts in again from it; Stop goes back to the start', () => {

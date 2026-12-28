@@ -33,6 +33,7 @@ const BY_EXT: Record<string, { kind: ChatFileKind; mime: string }> = {
   aac: { kind: 'audio', mime: 'audio/aac' },
   wav: { kind: 'audio', mime: 'audio/wav' },
   ogg: { kind: 'audio', mime: 'audio/ogg' },
+  opus: { kind: 'audio', mime: 'audio/ogg' },
   flac: { kind: 'audio', mime: 'audio/flac' },
   aif: { kind: 'audio', mime: 'audio/aiff' },
   aiff: { kind: 'audio', mime: 'audio/aiff' },

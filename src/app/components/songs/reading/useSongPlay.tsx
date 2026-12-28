@@ -109,6 +109,8 @@ export interface SongPlay {
   /** The count (null: the file is still on its way). */
   count: CountInState | null;
   countBpm: number;
+  /** The song says no tempo (nor its chart): 120 is counted, and said to be ours, not the song's (walk D4). */
+  noTempo: boolean;
   /** The count-in can be chosen: the app has it, and something here is counted. */
   canCount: boolean;
   bars: 0 | 1 | 2;
@@ -650,6 +652,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     },
     count: run?.count ?? null,
     countBpm: run?.count.bpm ?? countAt(0).bpm,
+    noTempo: !songBpm && !outsideMode && firstBarBpm({ ...countSong, bpm: null }, { marks: true }) == null,
     canCount: countFlag && !outsideMode && (!fileMode || !!bpm),
     bars,
     setBars: (n) => (source === 'track' ? setTrackBars(n) : setPracticeCountIn({ bars: n })),
