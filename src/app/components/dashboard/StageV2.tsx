@@ -402,6 +402,8 @@ const PLAY_WRAPS = {
   prev: '@max-[640px]:hidden @max-[800px]:[.bw-large-text_&]:hidden',
 };
 /** The bar's calm buttons (Prev, Next, the stage manager's Stop). */
+/** The corners of every button of the bar. */
+export const BAR_SHAPE = 'rounded-[28px]';
 export const BAR_SIDE = 'min-h-16 min-w-0 px-3 rounded-[28px] bg-white/10 text-white flex items-center justify-center gap-2 bw-button-sm @min-[440px]:text-[16px] disabled:opacity-40';
 
 /** Prev · state · Next (· Options on wide screens). */

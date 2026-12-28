@@ -86,7 +86,7 @@ export const HoldButton: React.FC<{
   tells?: boolean;
   /** The room those words take (default: two lines, on one where the bar is wide). */
   toldClassName?: string;
-  /** The words are over the button and what is on its left, for the moment: nothing moves, whatever they are as wide as. (Large text: the button takes what they need.) Its class says the color. */
+  /** The words are over the button and what is on its left, for the moment: nothing moves, whatever they are as wide as. (Large text: the button takes what they need.) Its class says the color and the shape. */
   still?: string;
   'data-count-stop'?: string;
   disabled?: boolean;
@@ -122,10 +122,11 @@ export const HoldButton: React.FC<{
     setHolding(false);
   };
   useEffect(() => {
-    if (!told) return;
+    // Not under a finger: a browser takes what goes away from under it for the finger leaving, and the hold would be lost.
+    if (!told || holding) return;
     const id = window.setTimeout(() => setTold(false), TOLD_MS);
     return () => window.clearTimeout(id);
-  }, [told]);
+  }, [told, holding]);
   // What it holds for has changed under the finger, or it is off now.
   useEffect(
     () => () => {
@@ -147,8 +148,6 @@ export const HoldButton: React.FC<{
     window.clearTimeout(timer.current);
     held.current = null;
     if (disabled || tap) return;
-    // The words are over what fills up as it is held.
-    if (still) setTold(false);
     held.current = { by, at: Math.max(at, changed.current) };
     setHolding(true);
     timer.current = window.setTimeout(act, HOLD_MS);
@@ -159,6 +158,13 @@ export const HoldButton: React.FC<{
     if (h && h.by === by && tells) setTold(true);
     cancel();
   };
+  const fill = (
+    <span
+      aria-hidden
+      className={cn('absolute inset-y-0 left-0 pointer-events-none', fillClassName ?? 'bg-white/25')}
+      style={{ width: holding ? '100%' : '0%', transition: holding ? `width ${HOLD_MS}ms linear` : 'none' }}
+    />
+  );
   return (
     <button
       type="button"
@@ -198,19 +204,17 @@ export const HoldButton: React.FC<{
       onContextMenu={(e) => e.preventDefault()}
       className={cn('relative overflow-hidden touch-none', className, still && told && '[body:not(.bw-large-text)_&]:overflow-visible [body:not(.bw-large-text)_&]:z-10')}
     >
-      <span
-        aria-hidden
-        className={cn('absolute inset-y-0 left-0', fillClassName ?? 'bg-white/25')}
-        style={{ width: holding ? '100%' : '0%', transition: holding ? `width ${HOLD_MS}ms linear` : 'none' }}
-      />
+      <span className={cn('contents', still && told && '[body:not(.bw-large-text)_&]:hidden')}>{fill}</span>
       <span className={cn('relative flex items-center justify-center gap-2', still && told && '[body:not(.bw-large-text)_&]:static')}>
         {told ? (
           // Two lines in every language.
           <>
             {still && <span aria-hidden className="flex items-center gap-2 invisible [.bw-large-text_&]:hidden">{children}</span>}
             {still ? (
-              <span className={cn('[body:not(.bw-large-text)_&]:absolute inset-y-0 right-0 min-w-full w-max max-w-[146px] [body:not(.bw-large-text)_&]:shadow-[-8px_0_0_#000] [.bw-large-text_&]:w-auto [.bw-large-text_&]:max-w-none [body:not(.bw-large-text)_&]:px-3 rounded-[28px] flex items-center justify-center', still)}>
-                <span data-told className={cn('bw-label-xs text-center text-balance [overflow-wrap:anywhere]', '[.bw-large-text_&]:-mx-1.5 [.bw-large-text_&]:w-[8.9em] [.bw-large-text_&]:@min-[440px]:mx-0 [.bw-large-text_&]:@min-[440px]:w-auto')} style={MONO}>{hint}</span>
+              <span className={cn('[body:not(.bw-large-text)_&]:absolute [body:not(.bw-large-text)_&]:overflow-hidden inset-y-0 right-0 min-w-full w-max max-w-[146px] [body:not(.bw-large-text)_&]:shadow-[-8px_0_0_#000] [.bw-large-text_&]:w-auto [.bw-large-text_&]:max-w-none [body:not(.bw-large-text)_&]:px-3 flex items-center justify-center', still)}>
+                {/* Over the button's own, so it fills here too. (Large text: they are in the button, and its own is seen.) */}
+                <span className="contents [.bw-large-text_&]:hidden">{fill}</span>
+                <span data-told className={cn('relative bw-label-xs text-center text-balance [overflow-wrap:anywhere]', '[.bw-large-text_&]:-mx-1.5 [.bw-large-text_&]:w-[8.9em] [.bw-large-text_&]:@min-[440px]:mx-0 [.bw-large-text_&]:@min-[440px]:w-auto')} style={MONO}>{hint}</span>
               </span>
             ) : (
               <span data-told className={cn('bw-label-xs text-center text-balance', toldClassName)} style={MONO}>{hint}</span>

@@ -3,7 +3,7 @@ import { widerFont } from '../support/widerFont';
 import { test, expect } from '../fixtures';
 import { SEED } from '../support/flows';
 import { brokenWords, cutText, largeText } from '../support/largeText';
-import { stopLive, WEEKLY } from '../support/live';
+import { expectPlaying, expectStopped, stopLive, WEEKLY } from '../support/live';
 import { holdStop } from '../support/live';
 import { big, member, openLiveOn, state, transport } from '../support/liveBand';
 
@@ -143,6 +143,28 @@ test.describe('Rehearsal: pause, and resume from there', () => {
           }
         });
       }
+    });
+  }
+
+  // Dec 28: the words went away under the finger that pressed them, the hold was lost with them and the song went on.
+  for (const where of ['in the middle', 'where the words are past the button']) {
+    test(`@smoke "Hold to stop", held at once ${where}: the song stops`, async ({ app }) => {
+      test.slow();
+      await openLiveOn(app, SEED.gigToday);
+      const { page } = app;
+      await big(page).click();
+      await expectPlaying(app);
+      const stop = transport(page).locator('[data-main-room] + button');
+      await stop.click();
+      const words = transport(page).locator('[data-told]');
+      await expect(words).toBeVisible();
+      const over = (await words.locator('..').boundingBox())!;
+      const own = (await stop.boundingBox())!;
+      await page.mouse.move(where === 'in the middle' ? own.x + own.width / 2 : over.x + 8, over.y + over.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(1_000);
+      await page.mouse.up();
+      await expectStopped(app);
     });
   }
 

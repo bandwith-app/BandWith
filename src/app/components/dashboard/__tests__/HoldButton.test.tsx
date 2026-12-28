@@ -146,6 +146,40 @@ describe('a tap on what is held says so', () => {
     expect(button()).toHaveTextContent(/^Stop$/);
   });
 
+  // On GitHub's Linux, and on the words left of the button anywhere: what was under the finger went away as it was pressed,
+  // the browser said the finger had left, and the song went on.
+  it.each([
+    ['right after', 100],
+    ['as the words are about to go', 1_900],
+  ])('held on those words, %s: nothing under the finger goes away, and it stops', (_, after) => {
+    for (const still of [undefined, 'bg-black']) {
+      onHold.mockClear();
+      const { unmount } = render(<HoldButton label="Stop" hint="Hold to stop" tells still={still} onHold={onHold}><span>Stop</span></HoldButton>);
+      press(80);
+      wait(after);
+      const under = [...button().querySelectorAll('*')];
+      send('pointerDown', t0());
+      wait(650);
+      expect(under.filter((el) => !el.isConnected)).toEqual([]);
+      expect(button()).toHaveTextContent(/Hold to stop$/);
+      wait(100);
+      expect(onHold).toHaveBeenCalledTimes(1);
+      expect(button()).toHaveTextContent(/^Stop$/);
+      unmount();
+    }
+  });
+
+  it('let go too soon again: the words stay their two seconds from then', () => {
+    render(stop());
+    press(80);
+    wait(1_900);
+    press(300);
+    wait(1_500);
+    expect(button()).toHaveTextContent(/^Hold to stop$/);
+    wait(600);
+    expect(button()).toHaveTextContent(/^Stop$/);
+  });
+
   it('a pedal’s or a keyboard’s short press too', () => {
     render(stop());
     const t = t0();
