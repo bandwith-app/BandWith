@@ -316,6 +316,8 @@ interface EventDetailProps {
   onSetlistShown?: () => void;
   /** Calendar events (for the personal-gig schedule conflict). */
   allEvents?: EventData[];
+  /** Every event on this phone, listed or not (`allEvents` is my own): where a series' nights went. */
+  everyNight?: EventData[];
   /** Personal gig clashes with a band event: tell that band's admin. */
   onNotifyConflict?: (bandId: string, eventId: string) => Promise<void> | void;
   /** Something on the event was saved from here (personal gig "Paid", a card edit). */
@@ -562,6 +564,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   startOnSetlist,
   onSetlistShown,
   allEvents,
+  everyNight,
   onNotifyConflict,
   onEventUpdated,
   onReadAnswer,
@@ -1943,7 +1946,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // push: shown as cancelled, with no RSVP or calendar (Claude #297 r5 minor 6).
   const cancelledDate = isRehearsal && !!event.is_recurring && isSkippedOccurrence(event, event.date);
   // Moved to another day is not canceled (357): where each such night of the series is now, by the date it left.
-  const moved = isRehearsal && !!event.is_recurring ? movedNights(event.eventId, allEvents) : [];
+  const moved = isRehearsal && !!event.is_recurring ? movedNights(event.eventId, everyNight ?? allEvents) : [];
   const movedAway = Object.fromEntries(moved.map((m) => [m.from, m]));
   const thisMoved = cancelledDate ? movedAway[occurrenceDate(event.date) || ''] : undefined;
   const movedFrom = isRehearsal && !event.is_recurring ? movedFromDay(event) : null;
@@ -2396,7 +2399,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
   })();
   // Third walk Q1: a date given its own time is on, not among the canceled ones.
-  const ownDates = isRehearsal && !!event.is_recurring ? ownNights(event.eventId, event.recurrence_rule, allEvents) : {};
+  const ownDates = isRehearsal && !!event.is_recurring ? ownNights(event.eventId, event.recurrence_rule, everyNight ?? allEvents) : {};
   const comingOwnDates = Object.fromEntries(Object.entries(ownDates).filter(([d]) => d >= todayYmd));
   const deletedDates =
     isRehearsal && !!event.is_recurring && isAdmin && !!onRestoreDate

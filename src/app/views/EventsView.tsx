@@ -97,6 +97,8 @@ interface EventsViewProps {
   declinedEvents?: EventData[];
   /** The same in every band and of every type: what the search looks in, as `rawEvents` is. */
   saidNoTo?: EventData[];
+  /** Every event on this phone, listed or not: a series' night moved there is moved, whoever reads it. */
+  everyNight?: EventData[];
   /** Change my mind about one of them (the caller asks first whether my place is taken). */
   onChangeMind?: (event: EventData) => void;
   /** The one being asked about. */
@@ -387,6 +389,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   allEvents,
   declinedEvents = NO_EVENTS,
   saidNoTo = NO_EVENTS,
+  everyNight = NO_EVENTS,
   onChangeMind,
   changingMind,
   onUndoAnswer,
@@ -738,7 +741,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     // rehearsal with no end made 24 identical cards). lib/series.
     const upcoming: SeriesEntry<EventData>[] = [
       ...shownEvents.filter(onPastMidnight),
-      ...collapseSeries(shownEvents, todayStr, undefined, [...rawEvents, ...saidNoTo]),
+      ...collapseSeries(shownEvents, todayStr, undefined, [...rawEvents, ...saidNoTo, ...everyNight]),
     ];
 
     // Upcoming sorted ascending (soonest first)
@@ -749,7 +752,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     });
 
     return { upcomingEvents: upcoming, pastCount };
-  }, [filteredAllEvents, shownEvents, todayStr, rawEvents, saidNoTo]);
+  }, [filteredAllEvents, shownEvents, todayStr, rawEvents, saidNoTo, everyNight]);
 
   // Residencies (250): one card per residency (SeriesCard, its next nights),
   // plus any night that needs attention on its own (someone out, no sub yet).
