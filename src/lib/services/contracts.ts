@@ -1214,9 +1214,9 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       const markSize = (it: PlotItem): [number, number] =>
         it.kind === 'player' ? [25, 25] : it.kind === 'speaker' ? real(it) ?? [16, 16] : it.kind === 'di' ? [22, 12] : it.kind === 'power' ? [12, 12]
           : it.kind === 'stand' ? [8, 14] : it.kind === 'iem' ? [18, 10] : real(it) ?? [22, 10];
-      const captionText = (it: PlotItem) => {
+      const captionText = (it: PlotItem): string => {
         if (it.kind === 'power') return powerText(it);
-        if (it.kind === 'player') return it.label || (it.instrument ? '' : it.code);
+        if (it.kind === 'player') return it.label || (it.instrument ? '' : it.code ?? '');
         return (it.kind === 'di' || it.kind === 'stand' || it.kind === 'iem' ? it.label : '') || '';
       };
       const sizeOfCaption = (it: PlotItem) => (it.kind === 'power' ? 6.5 : it.kind === 'stand' || it.kind === 'iem' ? 7 : 7.5);
@@ -1229,7 +1229,7 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
           bold: mixed,
         };
       });
-      const marks: PlotMarkBox[] = words.flatMap(({ it, badge, caption, bold }) => {
+      const marks = words.flatMap<PlotMarkBox>(({ it, badge, caption, bold }) => {
         if (it.kind === 'riser') {
           // Its size is a tab on its top edge: names stay off it.
           const r = riserBox(it);
@@ -1315,7 +1315,7 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
         if (name) centred(captionText(it), x0 + (name.left + name.width / 2) / K, top - (name.top + name.height) / K + 2, sizeOfCaption(it), false, 0.4);
         const [noName, noBadge] = [name === null, at === null];
         if (!noName && !noBadge) continue;
-        const what = it.kind === 'player' ? toWinAnsi(it.label || (it.instrument ? tr(it.instrument.charAt(0).toUpperCase() + it.instrument.slice(1)) : it.code)) : it.kind === 'di' ? toWinAnsi(['DI', it.label].filter(Boolean).join(' ')) : noName ? caption : toWinAnsi(it.label ?? '');
+        const what = it.kind === 'player' ? toWinAnsi(it.label || (it.instrument ? tr(it.instrument.charAt(0).toUpperCase() + it.instrument.slice(1)) : it.code ?? '')) : it.kind === 'di' ? toWinAnsi(['DI', it.label].filter(Boolean).join(' ')) : noName ? caption : toWinAnsi(it.label ?? '');
         unplaced.push([what, noBadge ? badge : ''].filter(Boolean).join(' '));
       }
       if (mixes.length) {

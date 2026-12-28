@@ -8,7 +8,7 @@ describe('a full stage plot keeps the wedge that came with its last musician', (
     const more = [{ id: 'p', kind: 'player', code: 'GT', instrument: 'guitar', x: 0.4, y: 0.6 }, { id: 'w', kind: 'wedge', of: 'p', x: 0.4, y: 0.9 }];
     const stage = asStageData({ plots: [{ id: 'a', name: 'Full band', width_m: 7, depth_m: 5, items: [...items, ...more] }] } as never);
     expect(stage.plots[0].items.map((i) => i.id)).toContain('w');
-    const again = asStageData(toStageRow(stage, true) as never);
+    const again = asStageData(toStageRow(stage) as never);
     expect(again.plots[0].items).toHaveLength(LIMITS.items + 1);
     expect(again.plots[0].items.map((i) => i.id)).toContain('w');
   });
