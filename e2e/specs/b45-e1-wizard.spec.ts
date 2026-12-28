@@ -60,8 +60,8 @@ test('@smoke 96 a new rehearsal on a phone: one page, a day already proposed, th
 
 // The tablet's composer: the phone's page of rows inside the columns, so the order is the phone's.
 for (const [item, order] of [
-  ['New gig', ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'Add only if you need it', 'Live preview']],
-  ['New rehearsal', ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who comes', 'Not sure of the day?', 'Add only if you need it', 'Live preview']],
+  ['New gig', ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'Add only if you need it', 'Preview']],
+  ['New rehearsal', ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who comes', 'Not sure of the day?', 'Add only if you need it', 'Preview']],
 ] as const) {
   test(`@smoke 96 on a tablet ${item} asks in the same order, on one screen`, async ({ app }) => {
     test.skip(app.locale !== 'en', 'English copy');

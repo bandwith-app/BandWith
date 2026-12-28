@@ -312,9 +312,9 @@ test.describe('Block 3 · song page and editor', () => {
     const sheet = app.page.getByRole('dialog').filter({ visible: true }).last();
     const files = sheet.getByRole('list', { name: app.t('Files') });
     await expect(files).toContainText('hudson-line-track.m4a');
-    await expect(files).toContainText(`${app.t('Recording')} · ${app.t('Practice, Live, rehearsals')}`);
+    await expect(files).toContainText(`${app.t('Recording')} · ${app.t('Practice, rehearsals, gigs')}`);
     await expect(files).toContainText('ferry-lights-score.pdf');
-    await expect(files).toContainText(`${app.t('Score')} · ${app.t('Practice, Live, rehearsals')}`);
+    await expect(files).toContainText(`${app.t('Score')} · ${app.t('Practice, rehearsals, gigs')}`);
     await expect(files).not.toContainText(app.t('Uploaded'));
     await expect(sheet.getByRole('button', { name: app.t('Add a file'), exact: true })).toBeVisible();
     await expect(files.getByRole('button', { name: /\|/ })).toHaveCount(0);

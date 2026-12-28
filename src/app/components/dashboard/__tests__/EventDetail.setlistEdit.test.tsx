@@ -291,7 +291,7 @@ describe('Case 248: Open in the gig’s "not ready for Live" sheet', () => {
   it('nowhere to open the song (not one of my bands): no Open button', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
     fireEvent.click((await screen.findAllByTestId('setlist-live-readiness'))[0]);
-    await screen.findByRole('dialog', { name: /Ready for Live/ });
+    await screen.findByRole('dialog', { name: /Ready to play/ });
     expect(screen.queryByRole('button', { name: 'Open O sole mio' })).toBeNull();
   });
 });

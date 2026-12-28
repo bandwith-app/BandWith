@@ -227,7 +227,7 @@ test('@smoke 63 Back while picking the line for a note ends the picking; the lyr
   await shot(app, '63');
 });
 
-/** Changes the server refused, kept on this phone (Settings › Offline & live and the gig's "not saved" button). */
+/** Changes the server refused, kept on this phone (Settings › Offline & sync and the gig's "not saved" button). */
 async function withRefused(app: App, items: Record<string, unknown>[]) {
   await app.page.evaluate(([key, list]) => localStorage.setItem(key as string, JSON.stringify(list)), [`bw:live_refused:${DEMO_USER_ID}`, items] as const);
 }

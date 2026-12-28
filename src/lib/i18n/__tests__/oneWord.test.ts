@@ -83,7 +83,7 @@ describe('leading the band is one word', () => {
     '{name} leads now. They will be told, and the band follows you from this song.', 'Another admin leads now. They will be told, and the band follows you from this song.',
     "You're no longer an admin for this band: another admin needs to lead.", "This device can't lead the band without internet.",
   ];
-  const ALSO = ['Take the lead', 'Take the lead?', '{name} took the lead', 'Another admin took the lead', 'Leader left Live', 'The band changed who can lead: connect to the internet once to follow the leader.'];
+  const ALSO = ['Take the lead', 'Take the lead?', '{name} took the lead', 'Another admin took the lead', 'Leader left', 'The band changed who can lead: connect to the internet once to follow the leader.'];
   it.each(LANGS)('the bar, the setlist and the messages say it the same way in %s', (l) => {
     const d = DICTIONARIES[l];
     for (const key of SAID) expect(d[key], key).toMatch(STEM[l]);

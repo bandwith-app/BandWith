@@ -103,10 +103,10 @@ describe('Stage mode on a gig (unchanged)', () => {
 describe('the words around a rehearsal', () => {
   it('the line under the button, the band’s link and who left', () => {
     expect(liveLine({ leads: false, online: true, bluetooth: false, rehearsal: true })).toBe('In the rehearsal you follow the leader');
-    expect(followLabel({ following: true, leaderSeen: true, leaderHere: false, connected: true, rehearsal: true })).toBe('Leader left the rehearsal');
-    expect(followLabel({ following: true, leaderSeen: true, leaderHere: false, connected: true, leaderName: 'Marta', rehearsal: true })).toBe('Marta left the rehearsal');
-    const base = { isLeader: false, followers: 0, unsigned: false, platform: 'ios' as const, online: false, rehearsal: true };
-    expect(stageBleNotice({ ...base, status: 'searching' })?.text).toBe('Not connected: ask the leader to open the rehearsal');
-    expect(stageBleNotice({ ...base, status: 'leading', isLeader: true })?.text).toBe('No phones connected yet: ask the band to open the rehearsal');
+    expect(followLabel({ following: true, leaderSeen: true, leaderHere: false, connected: true })).toBe('Leader left');
+    expect(followLabel({ following: true, leaderSeen: true, leaderHere: false, connected: true, leaderName: 'Marta' })).toBe('Marta left');
+    const base = { isLeader: false, followers: 0, unsigned: false, platform: 'ios' as const, online: false };
+    expect(stageBleNotice({ ...base, status: 'searching' })?.text).toBe('Not connected: ask the leader to join');
+    expect(stageBleNotice({ ...base, status: 'leading', isLeader: true })?.text).toBe('No phones connected yet: ask the band to join');
   });
 });

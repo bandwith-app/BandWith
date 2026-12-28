@@ -74,7 +74,7 @@ describe('a change that was not saved', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Copy' }));
     expect(writeText).toHaveBeenCalledWith('Capo 2 on the bridge');
     fireEvent.click(within(sheet).getByRole('button', { name: 'Remove' }));
-    // Removed through the list's own call: Settings › Offline & live no longer has it either.
+    // Removed through the list's own call: Settings › Offline & sync no longer has it either.
     expect(readRefusedLiveOps('u-1')).toEqual([]);
     expect(screen.queryByRole('button', { name: /wasn’t saved/ })).toBeNull();
   });

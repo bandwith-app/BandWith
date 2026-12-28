@@ -772,7 +772,7 @@ const BackNow: React.FC<{ until: number; onFollow: (e: React.MouseEvent) => void
       type="button"
       data-state="back"
       onClick={onFollow}
-      aria-label={t('Back to live now. It goes back by itself in {n} s', { n: seconds })}
+      aria-label={t('Back to the band now. It goes back by itself in {n} s', { n: seconds })}
       className="min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 px-3 border-2 text-white"
       style={{ borderColor: `${accent}99` }}
     >

@@ -692,7 +692,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       <ConfirmSheet
         open={confirming}
         title={atRehearsal ? t('Back to rehearsal?') : t('Back to Live?')}
-        body={atRehearsal ? t('The audio keeps playing. The Playback card in the rehearsal brings you back here.') : t('The audio keeps playing. The Playback card in Live brings you back here.')}
+        body={t('The audio keeps playing. The Playback card brings you back here.')}
         confirmLabel={atRehearsal ? t('Back') : t('Back to Live')}
         cancelLabel={t('Stay')}
         onConfirm={() => {

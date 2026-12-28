@@ -1,4 +1,4 @@
-/** Case 4 (offline, Dec 24): Offline & live says, for each near date, ready or what is missing. */
+/** Case 4 (offline, Dec 24): Offline & sync says, for each near date, ready or what is missing. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ pack: null as unknown, have: new Set<string>(), refresh: vi.fn(), audio: vi.fn(), native: true, rows: null as unknown[] | null, behind: false, kept: null as unknown, sizes: {} as Record<string, number>, personal: {} as unknown, pages: [] as string[] }));

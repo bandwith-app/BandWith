@@ -151,7 +151,7 @@ async function live(on: boolean): Promise<void> {
   if (!hasPlugin()) return;
   starting += 1;
   try {
-    const s = on ? await BwQuietLive.start({ when: t('While Live is open') }) : await BwQuietLive.stop();
+    const s = on ? await BwQuietLive.start({ when: t('While you play') }) : await BwQuietLive.stop();
     // Closed (or opened) meanwhile: the later call has the last word.
     if (wantQuiet === on) take(s);
   } catch {

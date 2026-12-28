@@ -116,7 +116,7 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
       const { count: n, chats } = takeArrived();
       if (n > 0)
         waiting.current.push({
-          message: n === 1 ? t('1 notification arrived during Live') : t('{n} notifications arrived during Live', { n }),
+          message: n === 1 ? t('1 notification arrived while you played') : t('{n} notifications arrived while you played', { n }),
           type: 'info',
           ...(open.current ? { action: { label: t('See'), onClick: () => open.current?.(chats) } } : {}),
         });

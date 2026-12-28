@@ -71,7 +71,7 @@ export function useScoreParts({ edit }: { edit: SongEdit }): ScoreParts | null {
         />
         {form && !followedForm({ form }, draft) && (
           <p role="status" className="bw-body-sm text-muted-foreground">
-            {t('In Live this score stays still: its bars aren’t the ones the song follows.')}
+            {t('This score stays still while you play: its bars aren’t the ones the song follows.')}
           </p>
         )}
       </>

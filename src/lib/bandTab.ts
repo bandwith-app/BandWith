@@ -20,7 +20,7 @@ export type PlaceName = 'offline' | 'privacy' | 'blocked' | 'help' | 'plan' | 'p
 /** Where something is, from the bottom menu on ("Band › App settings › Offline & live"), for texts that send a person there. */
 export function placeOf(name: PlaceName, t: T = now): string {
   const rows: Record<PlaceName, string[]> = {
-    offline: [t('App settings'), t('Offline & live')],
+    offline: [t('App settings'), t('Offline & sync')],
     privacy: [t('Privacy & account')],
     blocked: [t('Privacy & account'), t('Blocked people')],
     help: [t('Help & support')],

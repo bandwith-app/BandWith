@@ -75,7 +75,7 @@ describe('H8: no he or she for a person', () => {
     '{name} is still in the band. Not removed',
     'Saved. {name} was added meanwhile and stays on the lineup.',
     '{name} joined {band}',
-    '{name} left Live',
+    '{name} left',
   ];
   // Words that say he or she, or agree with one of the two, in each language's old sentences.
   const gendered: Record<string, RegExp> = {

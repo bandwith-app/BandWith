@@ -5173,7 +5173,7 @@ const QuoteWizardForm: React.FC<
 
     const preview = (
       <ComposerPreview
-        label={t('Live PDF')}
+        label={t('PDF')}
         caption={t('As the client sees it')}
         className={cn(landscape && 'sticky top-0 min-h-[min(720px,calc(100dvh-140px))]')}
         footer={

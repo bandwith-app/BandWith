@@ -10,7 +10,7 @@ describe('where something is', () => {
 
   it('starts from the menu item, as it is written there', () => {
     expect(bandTabWord()).toBe(BAND_TAB_NAME);
-    expect(placeOf('offline')).toBe(`${BAND_TAB_NAME} › App settings › Offline & live`);
+    expect(placeOf('offline')).toBe(`${BAND_TAB_NAME} › App settings › Offline & sync`);
     expect(placeOf('blocked')).toBe(`${BAND_TAB_NAME} › Privacy & account › Blocked people`);
     expect(placeOf('prices')).toBe(`${BAND_TAB_NAME} › Prices & quotes`);
   });

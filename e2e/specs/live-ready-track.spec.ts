@@ -10,7 +10,7 @@ import { openLiveSteps, openReadyRow, openRepertoire, openSong, openSongEditor, 
  *   the band comes in; the admin uses it, checks it and saves it.
  * - BPM: a recording just picked for a song with no BPM gives it, before it is saved.
  * - Sections on this track (D4, migration 215): a cut track's sections are
- *   marked in the song form; Ready for Live then checks their length.
+ *   marked in the song form; Ready to play then checks their length.
  * The demo's "Ferry Lights" plays the tempo test's track.
  */
 
@@ -165,7 +165,7 @@ test('a recording just picked for a song with no BPM: Find the tempo listens to 
   await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.bpm).toBe(120);
 });
 
-test('@smoke a cut track: its parts marked on the song page, Ready for Live checks their length and asks to sync the lines again', async ({ app }) => {
+test('@smoke a cut track: its parts marked on the song page, Ready to play checks their length and asks to sync the lines again', async ({ app }) => {
   await liveV2(app);
   // The track is a cut: 12 s, the verse only (the song as written is 2 sections, 32 s).
   await app.editDb((db) => {
@@ -176,7 +176,7 @@ test('@smoke a cut track: its parts marked on the song page, Ready for Live chec
   const ready = await openReadyRow(app);
   await ready.click();
   await app.settle();
-  const before = dialog(app, 'Ready for Live');
+  const before = dialog(app, 'Ready to play');
   await expect(before).toContainText(app.t('The track looks much shorter than the lyrics (a cut version?).'));
   await expect(before).toContainText(app.t('Mark the song parts this track plays, under Song parts on the recording.'));
   // The fix opens its exact step in the song's editor.
@@ -190,7 +190,7 @@ test('@smoke a cut track: its parts marked on the song page, Ready for Live chec
   await row.click();
   await app.settle();
   const sheet = partsSheet(app);
-  await expect(sheet).toContainText(app.t('The sections this track plays, in its order. Live follows them and still plays the track.'));
+  await expect(sheet).toContainText(app.t('The sections this track plays, in its order. The screens follow them and the track still plays.'));
   const order = sheet.getByRole('list', { name: app.t('Order') });
   await order.getByRole('button', { name: app.t('Remove {name}', { name: 'Chorus' }) }).click();
   await app.check('Song parts on the recording: the verse only');
@@ -207,7 +207,7 @@ test('@smoke a cut track: its parts marked on the song page, Ready for Live chec
     .toEqual(['string', 'Verse']);
 });
 
-test('Ready for Live on a cut track with its sections marked: the length is checked on them', async ({ app }) => {
+test('Ready to play on a cut track with its sections marked: the length is checked on them', async ({ app }) => {
   await liveV2(app);
   await app.editDb((db) => {
     const song = db.songs.find((s) => s.title === 'Ferry Lights')!;
@@ -229,7 +229,7 @@ test('Ready for Live on a cut track with its sections marked: the length is chec
   const ready = await openReadyRow(app, false);
   await ready.click();
   await app.settle();
-  const after = dialog(app, 'Ready for Live');
+  const after = dialog(app, 'Ready to play');
   await expect(after).toContainText(app.t('Close to the length of the sections marked on the track.'));
   await expect(after).not.toContainText(app.t('The track looks much shorter than the lyrics (a cut version?).'));
 });

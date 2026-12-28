@@ -1222,7 +1222,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
 
     const preview = (
       <ComposerPreview
-        label={t('Live preview')}
+        label={t('Preview')}
         caption={t('As members vote')}
         className={landscape ? 'sticky top-0 min-h-[min(720px,calc(100dvh-140px))]' : undefined}
         footer={

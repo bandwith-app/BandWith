@@ -1,7 +1,7 @@
 /**
  * Case 39 (12-20 feedback, DF8): I save the lyrics timing in "Get ready for
  * Live" and the step still says "to do" until a reload. Now a saved step
- * shows Done at once, and the page (Ready for Live) hears about it.
+ * shows Done at once, and the page (Ready to play) hears about it.
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';

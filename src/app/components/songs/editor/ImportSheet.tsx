@@ -292,7 +292,7 @@ export const ImportSheet: React.FC<{
             {found.parts && row('parts', t('Digital score'), [found.parts.parts.length === 1 ? t('1 part') : t('{n} parts', { n: found.parts.parts.length }), t('Next, who plays what')].join(' · '), !!withParts?.has)}
             {still && (
               <p role="status" className="bw-body-sm text-muted-foreground">
-                {t('In Live this score stays still: its bars aren’t the ones the song follows.')}
+                {t('This score stays still while you play: its bars aren’t the ones the song follows.')}
                 {bars && !on.chart && ` ${t('Take its chart too, and they go together.')}`}
               </p>
             )}

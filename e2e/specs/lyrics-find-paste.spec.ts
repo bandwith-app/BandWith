@@ -252,7 +252,7 @@ async function pickLrc(app: App, body = LRC, name = 'superstition.lrc') {
   const chosen = app.page.waitForEvent('filechooser');
   await sheet.getByRole('button', { name: app.t('Choose a file'), exact: true }).click();
   await (await chosen).setFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(body) });
-  await expect(sheet.locator('[data-line-times]')).toContainText(app.t('{n} lines with their times: Live lights them by itself.', { n: body.match(/^\[\d\d:\d\d\.\d\d\]./gm)!.length }));
+  await expect(sheet.locator('[data-line-times]')).toContainText(app.t('{n} lines with their times: they light up by themselves.', { n: body.match(/^\[\d\d:\d\d\.\d\d\]./gm)!.length }));
   return sheet;
 }
 const savedSong = async (app: App) => (await app.readDb()).songs.find((s) => s.title === 'Superstition')! as Record<string, unknown>;

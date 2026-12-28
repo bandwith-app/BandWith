@@ -547,7 +547,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               )}
             >
               <span aria-hidden className={cn('w-2 h-2 rounded-full', follow.following ? 'bg-accent-foreground' : 'border border-white')} />
-              {followLabel({ ...follow, rehearsal: atRehearsal })}
+              {followLabel(follow)}
             </button>
           )}
           {follow && !follow.isLeader && follow.canTakeLead && follow.takeLead && (

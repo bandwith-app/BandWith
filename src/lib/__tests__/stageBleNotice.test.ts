@@ -22,7 +22,7 @@ describe('stageBleNotice: one plain line, only when it matters', () => {
 
   it('member offline: linked to the leader, or what to do', () => {
     expect(stageBleNotice(member({ status: 'connected' }))).toEqual({ tone: 'ok', text: "Connected to the leader's phone" });
-    expect(stageBleNotice(member({ status: 'searching' }))).toEqual({ tone: 'warn', text: 'Not connected: ask the leader to open Live' });
+    expect(stageBleNotice(member({ status: 'searching' }))).toEqual({ tone: 'warn', text: 'Not connected: ask the leader to join' });
   });
 
   it("a demoted admin still leading: told another admin needs to lead, online or not (Claude on #288)", () => {
@@ -32,7 +32,7 @@ describe('stageBleNotice: one plain line, only when it matters', () => {
   });
 
   it('leader offline: how many phones follow', () => {
-    expect(stageBleNotice(leader({ followers: 0 }))).toEqual({ tone: 'warn', text: 'No phones connected yet: ask the band to open Live' });
+    expect(stageBleNotice(leader({ followers: 0 }))).toEqual({ tone: 'warn', text: 'No phones connected yet: ask the band to join' });
     expect(stageBleNotice(leader({ followers: 1 }))).toEqual({ tone: 'ok', text: '1 phone connected to you' });
     expect(stageBleNotice(leader({ followers: 4 }))).toEqual({ tone: 'ok', text: '4 phones connected to you' });
   });
@@ -149,7 +149,7 @@ describe('bleProblem: what a failed start means', () => {
   it("an admin leading with no key pair (offline before one was made, or this phone can't make one): told in plain words, offline only (Claude on #288)", () => {
     expect(stageBleNotice(leader({ followers: 2, unsigned: true }))).toEqual({
       tone: 'warn',
-      text: "Phones on the latest app can't check you yet: connect to the internet once with Live open.",
+      text: "Phones on the latest app can't check you yet: connect to the internet once with this screen open.",
     });
     expect(stageBleNotice(leader({ followers: 2, unsigned: true, online: true }))).toBeNull();
     expect(stageBleNotice(leader({ followers: 2, unsigned: false }))?.text).toBe('2 phones connected to you');
@@ -183,6 +183,6 @@ describe('followLabel: the member\'s follow button, one state at a time', () => 
   });
 
   it('audit 12-15 C-6: the leader closed Live (or their phone died): never "Following" over a frozen screen', () => {
-    expect(f({ leaderSeen: true, leaderHere: false, connected: true })).toBe('Leader left Live');
+    expect(f({ leaderSeen: true, leaderHere: false, connected: true })).toBe('Leader left');
   });
 });

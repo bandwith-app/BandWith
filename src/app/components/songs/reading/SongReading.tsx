@@ -801,7 +801,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             {read.tab === 'score' && digital ? (
               <>
                 {followed}
-                {isAdmin && p.stillInLive && <p className="bw-body-sm text-muted-foreground pt-4">{t('In Live this score stays still: its bars aren’t the ones the song follows.')}</p>}
+                {isAdmin && p.stillInLive && <p className="bw-body-sm text-muted-foreground pt-4">{t('This score stays still while you play: its bars aren’t the ones the song follows.')}</p>}
               </>
             ) : read.tab === 'score' && content.score ? (
               followed

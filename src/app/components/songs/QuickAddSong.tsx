@@ -763,7 +763,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       )}
       {isAdmin && lineTimes && askBpm && lyrics.trim() && (
         <div className="flex flex-col gap-3 p-4 rounded-[24px] bg-card text-card-foreground" data-times-need-bpm>
-          <p className="bw-body-md">{t('The file has a time for each line. Live counts in beats: write the song’s BPM to use them, or the song is added with the words only.')}</p>
+          <p className="bw-body-md">{t('The file has a time for each line, counted in beats: write the song’s BPM to use them, or the song is added with the words only.')}</p>
           <TimesBpm value={bpm} onChange={setBpm} recording={recording} />
         </div>
       )}

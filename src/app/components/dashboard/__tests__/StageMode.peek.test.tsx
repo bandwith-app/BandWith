@@ -47,14 +47,14 @@ const stage = (controls: StageLiveControls) =>
   render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={controls} onClose={vi.fn()} />);
 
 describe('Stage mode, live v2: a member peeking', () => {
-  it('shows "Back to live in N s" and "Stay here" instead of the follow switch', () => {
+  it('shows "Back to the band in N s" and "Stay here" instead of the follow switch', () => {
     const stayHere = vi.fn();
     const setFollowing = vi.fn();
     stage(live({ followMode: 'peeking', peekUntil: Date.now() + 8000, stayHere, setFollowing, touchPeek: vi.fn() }));
     expect(screen.queryByRole('button', { name: /Follow leader/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Stay here' }));
     expect(stayHere).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /Back to live in \d s/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Back to the band in \d s/ }));
     expect(setFollowing).toHaveBeenCalledWith(true);
   });
 

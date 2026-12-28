@@ -715,7 +715,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const both = audios.length > 1 && audios.every(({ ref }) => isStoredSongFile(ref)) && placeOf(audios[0].ref) === placeOf(audios[1].ref);
   /** Where each is heard: on stage only the one the band plays the song with. */
   const audioUse = (role: SongFileRole) =>
-    audios.length < 2 ? t('Practice, Live, rehearsals') : (role === 'track') === !!current.backing_track ? (role === 'track' ? t('Live, rehearsals') : t('Practice, Live, rehearsals')) : role === 'recording' ? t('Practice') : null;
+    audios.length < 2 ? t('Practice, rehearsals, gigs') : (role === 'track') === !!current.backing_track ? (role === 'track' ? t('Rehearsals, gigs') : t('Practice, rehearsals, gigs')) : role === 'recording' ? t('Practice') : null;
   const files: FileItem[] = [
     ...audios.map(({ role, ref }) => {
       const on = playing && (player.ref ?? heard.audio_url) === ref;
@@ -763,7 +763,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             kind: t('Score'),
             icon: isImage(score) ? <ScoreThumb refUrl={score} /> : <FileMusic className="w-5 h-5" />,
             name: nameOfRef(score),
-            use: current.chart_url ? `${t('Score')} · ${t('Practice, Live, rehearsals')}` : t('From {band}', { band: lent!.chartFrom }),
+            use: current.chart_url ? `${t('Score')} · ${t('Practice, rehearsals, gigs')}` : t('From {band}', { band: lent!.chartFrom }),
             action: {
               label: t('Open', { context: 'verb' }),
               icon: <ArrowUpRight className="w-4 h-4" />,
@@ -885,7 +885,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   if (reading) {
     const live = liveV2 ? songReadinessLabel(scored, t) : null;
     /** Ready: a rare thing to read, in More. Something to fix for the stage: one of the first rows. */
-    const liveRow = (icon: React.ReactElement): SheetAction => ({ key: 'live', label: t('Ready for Live'), hint: live!.label, icon, more: true, onSelect: () => setLiveOpen(true) });
+    const liveRow = (icon: React.ReactElement): SheetAction => ({ key: 'live', label: t('Ready to play', { context: 'song' }), hint: live!.label, icon, more: true, onSelect: () => setLiveOpen(true) });
     const none = !read.view;
     const rare = actions.filter((a) => a.key !== 'suggest' && a.key !== 'ready' && a.key !== 'learning' && !(mySongs?.own && copyTo.actions.includes(a)));
     const wholeSong = myNotes.find((n) => n.anchor.type === 'song');
@@ -1089,7 +1089,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             <TransposeProvider semitones={semitones} songKey={songKey}>
               <ScorePane song={{ ...content, score, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={current.title} />
               {isAdmin && ownDigital && !followedForm(ownDigital, content) && (
-                <p className="bw-body-sm text-muted-foreground">{t('In Live this score stays still: its bars aren’t the ones the song follows.')}</p>
+                <p className="bw-body-sm text-muted-foreground">{t('This score stays still while you play: its bars aren’t the ones the song follows.')}</p>
               )}
             </TransposeProvider>
           ) : shownView === 'score' && score ? (

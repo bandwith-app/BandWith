@@ -389,7 +389,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     const line = () => screen.queryByTestId('stage-ble-notice');
     const place = () => document.querySelector('[data-ble-notice-place]');
     const { rerender } = render(view({}));
-    expect(line()).toHaveTextContent('Not connected: ask the leader to open Live');
+    expect(line()).toHaveTextContent('Not connected: ask the leader to join');
     rerender(view({ bluetooth: 'outdated' }));
     expect(line()).toBeNull();
     expect(place()).toHaveClass('invisible');

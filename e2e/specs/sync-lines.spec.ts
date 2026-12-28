@@ -9,7 +9,7 @@ import { openReadyRow, openLiveSteps, openRepertoire, openSong, saveSongSection 
  * Sync lines (docs/plans/live-ready-songs.md §5, part 3): in the song form,
  * in Tempo & track, an admin taps along with the song's track when each line
  * starts (Undo, Back 5 s), or gives the bars each line lasts; Save writes
- * songs.line_timing. When the words change, "Ready for Live" asks for a new
+ * songs.line_timing. When the words change, "Ready to play" asks for a new
  * sync. The demo's "Ferry Lights" plays the tempo test's track (8 bars at
  * 120, then 8 at 92; bar 1 at 1 s).
  */
@@ -328,7 +328,7 @@ test('no track: bars per line, saved on the song', async ({ app }) => {
   await expect.poll(async () => ((await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.line_timing as { mode?: string } | null)?.mode).toBe('bars');
 });
 
-test('@smoke the words changed after a sync: Ready for Live asks for a new one', async ({ app }) => {
+test('@smoke the words changed after a sync: Ready to play asks for a new one', async ({ app }) => {
   await liveV2(app);
   await app.editDb((db) => {
     const song = db.songs.find((s) => s.title === 'Ferry Lights')!;
@@ -340,10 +340,10 @@ test('@smoke the words changed after a sync: Ready for Live asks for a new one',
   await expect(row).toContainText(app.t('1 thing to fix'));
   await row.click();
   await app.settle();
-  const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Ready for Live'))) }).filter({ visible: true });
+  const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Ready to play'))) }).filter({ visible: true });
   await expect(sheet).toContainText(app.t('Lines need a new sync: the words changed.'));
   await expect(sheet).toContainText(app.t('Time the lyrics again, under Lyrics timing.'));
-  await app.check('Ready for Live: lines need a new sync');
+  await app.check('Ready to play: lines need a new sync');
   // The fix opens its exact step: Lyrics timing, in the editor's Tempo & track.
   await sheet.getByRole('button', { name: app.t('Time the lyrics again, under Lyrics timing.') }).click();
   await app.settle();

@@ -85,7 +85,7 @@ describe('Offline ready: when it was saved', () => {
   it('offline, not on this device: says to connect, no Download', () => {
     render(<OfflineReadyRow pack={null} userId="u1" event={{ id: 'e1' }} online={false} />);
     expect(screen.getByText('Not on this device yet')).toBeTruthy();
-    expect(screen.getByText('Connect to the internet to save it for Live.')).toBeTruthy();
+    expect(screen.getByText('Connect to the internet to save it on this device.')).toBeTruthy();
     expect(screen.queryByText(/^Download lyrics/)).toBeNull();
     expect(screen.queryByRole('button', { name: /Download for offline/ })).toBeNull();
   });

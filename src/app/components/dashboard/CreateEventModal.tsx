@@ -2908,7 +2908,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const landscape = composerLayout.landscape;
     const preview = (
       <ComposerPreview
-        label={t('Live preview')}
+        label={t('Preview')}
         caption={t('As the band sees it')}
         className={cn('sticky top-0', landscape && 'min-h-[min(560px,calc(100dvh-140px))]')}
         footer={<div className="flex flex-col">{renderCreate()}</div>}

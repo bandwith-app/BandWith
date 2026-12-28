@@ -1,4 +1,4 @@
-/** Third walk Q2: "All songs are ready for Live" over a setlist where 8 of 9 had no words and no chords. */
+/** Third walk Q2: "All songs are ready to play" over a setlist where 8 of 9 had no words and no chords. */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
@@ -14,7 +14,7 @@ const bare = (title: string) => ({ title, bpm: 100 });
 describe('songs with nothing written', () => {
   it('the setlist says what is true, not "all ready", and which songs', () => {
     render(<SetlistReadinessRow songs={[words, bare('Harbor Lights'), bare('Night Ferry')]} isAdmin />);
-    expect(screen.queryByText('All songs are ready for Live')).toBeNull();
+    expect(screen.queryByText('All songs are ready to play')).toBeNull();
     const row = screen.getByRole('button', { name: 'Sound is ready. 2 songs have no words or chords yet' });
     expect(row.hasAttribute('data-live-ready')).toBe(false);
     fireEvent.click(row);
@@ -24,7 +24,7 @@ describe('songs with nothing written', () => {
 
   it('green only when nothing is missing', () => {
     render(<SetlistReadinessRow songs={[words]} isAdmin />);
-    expect(screen.getByText('All songs are ready for Live')).toBeTruthy();
+    expect(screen.getByText('All songs are ready to play')).toBeTruthy();
   });
 
   it('one song’s own row does not say "Ready" either', () => {

@@ -58,6 +58,8 @@ export type ReadinessDetail =
   | 'nothing'
   | 'pages'
   | 'synced'
+  /** No words, so no lines to time. */
+  | 'noWords'
   | 'estimated'
   /** Estimated with no length to go by. */
   | 'guessed'
@@ -152,7 +154,8 @@ export function liveReadiness(song: ReadinessSong): Readiness {
   // Tapped along the whole track, then its sections marked (D4): the taps don't fit the cut.
   if (timing && sections && timing.mode === 'tap') checks.push({ key: 'lines', status: 'fix', detail: 'trackCut' });
   else if (retap.length) checks.push({ key: 'lines', status: 'fix', detail: 'retap', lines: retap });
-  else if (!words || timing) checks.push({ key: 'lines', status: 'ok', detail: 'synced' });
+  else if (!words) checks.push({ key: 'lines', status: 'ok', detail: 'noWords' });
+  else if (timing) checks.push({ key: 'lines', status: 'ok', detail: 'synced' });
   // Synced, then the words changed (part 3): the sync no longer applies.
   else if (asLineTiming(song.lineTiming)) checks.push({ key: 'lines', status: 'fix', detail: 'stale' });
   else checks.push({ key: 'lines', status: 'info', detail: song.durationSeconds && song.durationSeconds > 0 ? 'estimated' : 'guessed' });

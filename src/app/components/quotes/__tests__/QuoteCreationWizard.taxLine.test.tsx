@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, within, fireEvent } from '@testing-library/react';
 
-// The tablet composer's Live PDF shows the tax line the client will get
+// The tablet composer's PDF shows the tax line the client will get
 // (quoteTax.ts): "Sales tax (exempt)" only when marked exempt, never "VAT 0%";
 // a band with no tax at all gets no tax line. Made-up client (New York).
 
@@ -73,7 +73,7 @@ async function livePdfText() {
   return within(pdf as HTMLElement).queryAllByText(/./).map((n) => n.textContent).join(' | ') + ' || ' + (document.body.textContent || '');
 }
 
-describe('quote composer Live PDF: the tax line', () => {
+describe('quote composer PDF: the tax line', () => {
   it('a New York band at 0%, not marked exempt: no tax line, and no VAT 0%', async () => {
     pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
     const text = await livePdfText();

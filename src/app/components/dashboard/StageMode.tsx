@@ -2000,7 +2000,7 @@ const StageScreen: React.FC<StageModeProps> = ({
                       className={cn('w-2 h-2 rounded-full shrink-0', live.following ? 'bg-black' : 'border border-white')}
                     />
                     <span className="truncate">
-                      {followLabel({ ...live, connected: live.connected && !appOffline, rehearsal })}
+                      {followLabel({ ...live, connected: live.connected && !appOffline })}
                     </span>
                   </button>
                 )}

@@ -122,9 +122,9 @@ test('@smoke Edit page, no signal: the same field there too: "Not saved" has bot
   const mine = app.page.getByRole('button', { name: app.t('Use mine') }).filter({ visible: true });
   await expect(app.page.getByText(/was changed elsewhere too, so part of your changes wasn’t saved/).first()).toBeVisible({ timeout: 20_000 });
   expect((await eventNow(app, TECH)).notes).toBe('Load in from Kent Ave');
-  // Both are kept in Settings › Offline & live.
+  // Both are kept in Settings › Offline & sync.
   await openHubPage(app, 'Settings & account');
-  const section = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Offline & live'))}`) }).filter({ visible: true }).first();
+  const section = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Offline & sync'))}`) }).filter({ visible: true }).first();
   await section.scrollIntoViewIfNeeded();
   if ((await section.getAttribute('aria-expanded')) !== 'true') await section.click();
   await expect(mine.last()).toBeVisible();

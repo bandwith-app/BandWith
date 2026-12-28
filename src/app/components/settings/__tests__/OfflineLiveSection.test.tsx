@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('Settings › Offline & live', () => {
+describe('Settings › Offline & sync', () => {
   it('automatic on/off follows the account; Wi-Fi only stays on this device', () => {
     render(<OfflineLiveSection userId="u-1" />);
     fireEvent.click(screen.getByRole('switch', { name: 'Automatic download' }));
@@ -131,7 +131,7 @@ describe('Settings › Offline & live', () => {
 
 // live_pack switched off (docs/flags.md): setlists may still be on the device,
 // so the space they take and "Delete all" stay; downloading choices go.
-describe('Settings › Offline & live with live_pack off', () => {
+describe('Settings › Offline & sync with live_pack off', () => {
   it('the space used, Delete all and Wi-Fi only (it still holds for the tidy-up), with a short note', async () => {
     const { __setAppFlagsForTest, __resetAppFlagsForTest } = await import('@/lib/appFlags');
     __resetAppFlagsForTest(null);

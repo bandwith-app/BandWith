@@ -180,7 +180,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     { id: 'notifications', label: t('Notifications'), hint: phoneApp ? t('Push and email') : t('Email notifications'), icon: Bell, group: 'account' },
     { id: 'calendar', label: t('Calendar sync'), hint: t('Your events in Apple or Google Calendar'), icon: Calendar, group: 'account' },
     // Stays while live_pack is off: what is on the device can still be seen and deleted.
-    { id: 'offline' as const, label: t('Offline & live'), hint: t('Setlists on this device for no signal'), icon: WifiOff, group: 'phone' as const },
+    { id: 'offline' as const, label: t('Offline & sync'), hint: t('Setlists on this device for no signal'), icon: WifiOff, group: 'phone' as const },
     ...(planBand ? [{ id: 'plan' as const, label: t('Plan'), hint: t('Your band’s plan'), value: planName(plan), icon: Crown }] : []),
     { id: 'appearance', label: t('Appearance'), hint: t('Light, dark or system'), value: themeLabel, icon: Sun, group: 'phone' },
     { id: 'units', label: t('Units'), hint: t('Distances in km or miles'), value: distanceUnit === 'mi' ? t('Miles') : t('Kilometres'), icon: Navigation, group: 'phone' },
@@ -466,7 +466,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     switch (section) {
       case 'notifications': return t('Notifications');
       case 'calendar': return t('Calendar sync');
-      case 'offline': return t('Offline & live');
+      case 'offline': return t('Offline & sync');
       case 'plan': return t('Plan');
       case 'appearance': return t('Appearance');
       case 'units': return t('Units');

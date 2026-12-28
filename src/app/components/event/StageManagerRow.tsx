@@ -6,7 +6,6 @@ import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { spot } from '@/lib/spotlight';
 import type { StageManagerChoice } from '@/lib/stageManager';
-import { useAtRehearsal } from '@/lib/atRehearsal';
 
 /**
  * Who is this event's stage manager (plans L4, migration 219).
@@ -34,7 +33,6 @@ export const StageManagerRow: React.FC<{
   className?: string;
 }> = ({ canAssign, mine, current, choices, online, onAssign, className }) => {
   const t = useT();
-  const atRehearsal = useAtRehearsal();
   const [open, setOpen] = useState(false);
   /** What the admin just picked, shown until the event comes back with it. */
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
@@ -53,7 +51,7 @@ export const StageManagerRow: React.FC<{
         <Volume2 className="w-5 h-5 shrink-0 text-success mt-0.5" aria-hidden />
         <span className="flex flex-col gap-0.5 flex-1 min-w-0">
           <span className="bw-body-md">{t('You run playback for this one')}</span>
-          <span className="bw-body-sm text-muted-foreground">{(atRehearsal ? t('In the rehearsal you play the audio and move everyone’s screen, like an admin.') : t('In Live you play the audio and move everyone’s screen, like an admin.'))}</span>
+          <span className="bw-body-sm text-muted-foreground">{t('You play the audio and move everyone’s screen, like an admin.')}</span>
         </span>
         <AcademyHelpButton article="stage-manager" size="sm" />
       </div>
@@ -95,7 +93,7 @@ export const StageManagerRow: React.FC<{
               <span>{t('Playback')}:</span>
               <span className="min-w-0 break-words">{name ?? t('Admins only')}</span>
             </span>
-            <span className="bw-body-sm text-muted-foreground">{(atRehearsal ? t('Plays the audio and moves everyone’s screen in the rehearsal. Admins always can.') : t('Plays the audio and moves everyone’s screen in Live. Admins always can.'))}</span>
+            <span className="bw-body-sm text-muted-foreground">{t('Plays the audio and moves everyone’s screen. Admins always can.')}</span>
           </span>
           <ChevronDown className={cn('w-4 h-4 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
         </button>

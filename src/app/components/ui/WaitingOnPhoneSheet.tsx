@@ -208,7 +208,7 @@ export const WaitingOnPhoneSheet: React.FC<{
         {nothing && <p className="bw-body-md">{t('Nothing is waiting any more')}</p>}
         {section(t('Gigs and rehearsals'), events)}
         {section(t('Songs & setlists'), repertoire)}
-        {section(t('From Live'), liveItems)}
+        {section(t('While you played'), liveItems)}
         {chat > 0 && (
           <section className="flex flex-col gap-2">
             <h3 className="bw-label-sm text-muted-foreground">{t('Chat')}</h3>

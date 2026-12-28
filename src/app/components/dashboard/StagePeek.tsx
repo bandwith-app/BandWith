@@ -43,7 +43,7 @@ export const StagePeekPill: React.FC<Props> = ({ until, total = PEEK_MS, accentC
       >
         <svg
           role="progressbar"
-          aria-label={t('Time left before going back to live')}
+          aria-label={t('Time left before going back to the band')}
           aria-valuemin={0}
           aria-valuemax={Math.ceil(total / 1000)}
           aria-valuenow={secs}
@@ -57,7 +57,7 @@ export const StagePeekPill: React.FC<Props> = ({ until, total = PEEK_MS, accentC
         </svg>
         {/* Audit 12-15 C-1: say that this phone left the band, and the way back. */}
         <span className="truncate">{t("You're browsing · Back to the band")}</span>
-        <span className="sr-only">{t('Back to live in {n} s', { n: secs })}</span>
+        <span className="sr-only">{t('Back to the band in {n} s', { n: secs })}</span>
       </button>
       <button
         type="button"
