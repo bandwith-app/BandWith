@@ -9769,7 +9769,7 @@ const dict: Dictionary = {
   "The last payment didn’t go through. Update the card to keep {plan} and your founding price.": "Die letzte Zahlung ist fehlgeschlagen. Aktualisiere die Karte, um {plan} und deinen Gründerpreis zu behalten.",
   "The band needs only one, and the other admin’s is in use. Cancel yours, or it renews on {date}.": "Die Band braucht nur eins, und genutzt wird das des anderen Admins. Kündige deins, sonst verlängert es sich am {date}.",
   "The band needs only one, and the other admin’s is in use. Cancel yours.": "Die Band braucht nur eins, und genutzt wird das des anderen Admins. Kündige deins.",
-  "Another admin also pays for Pro on this band. Yours is in use and theirs isn’t needed: ask them to cancel it, in Plan.": "Ein anderer Admin zahlt ebenfalls Pro für diese Band. Genutzt wird deins, seins ist nicht nötig: Bitte ihn, es unter „Tarif“ zu kündigen.",
+  "Another admin also pays for Pro on this band. Yours is in use and theirs isn’t needed: ask them to cancel it, in Plan.": "Ein anderer Admin zahlt ebenfalls Pro für diese Band. Genutzt wird deins, das andere ist nicht nötig: Bitte darum, es unter „Tarif“ zu kündigen.",
   "It takes over when the other admin’s plan ends.": "Es übernimmt, wenn der Tarif des anderen Admins endet.",
   "The band stays on {plan} until {date}. If their card doesn’t work by then, it goes to Free.": "Die Band bleibt bis {date} auf {plan}. Funktioniert die andere Karte bis dahin nicht, wechselt sie zu Free.",
   "The band stays on {plan} for now. If their card doesn’t work, it goes to Free.": "Die Band bleibt vorerst auf {plan}. Funktioniert die andere Karte nicht, wechselt sie zu Free.",

@@ -9773,7 +9773,7 @@ const dict: Dictionary = {
   "It takes over when the other admin’s plan ends.": "Il prend le relais quand la formule de l’autre admin se termine.",
   "The band stays on {plan} until {date}. If their card doesn’t work by then, it goes to Free.": "Le groupe reste sur {plan} jusqu’au {date}. Si sa carte ne fonctionne pas d’ici là, il passe en Free.",
   "The band stays on {plan} for now. If their card doesn’t work, it goes to Free.": "Le groupe reste sur {plan} pour l’instant. Si sa carte ne fonctionne pas, il passe en Free.",
-  "You can choose a plan here if they cancel theirs, or 60 days after it failed.": "Tu peux choisir une formule ici s’il résilie la sienne, ou 60 jours après l’échec du paiement.",
+  "You can choose a plan here if they cancel theirs, or 60 days after it failed.": "Tu peux choisir une formule ici si l’autre admin résilie la sienne, ou 60 jours après l’échec du paiement.",
   "{band} stays on its plan: another admin pays for it.": "{band} garde sa formule : un autre admin la paie.",
   "You can choose a plan again once it’s canceled.": "Tu pourras choisir une formule à nouveau quand il sera résilié.",
   "Cancel plan": "Résilier la formule",

@@ -25,7 +25,7 @@ const NOT_ON_IOS: Record<string, string> = {
   'Android asks once before BandWith can install updates. Tap Allow, turn on “Allow from this source”, then come back.': 'the APK updater (androidUpdate.ts: Android only)',
   'Update from Google Play to get the latest fixes and features. Nothing is lost.': 'iOS says the App Store (SoftUpdate.test.tsx)',
   'Renews automatically until you cancel. Cancel anytime in Google Play, at least a day before it renews.': 'iOS says the App Store (PlanSection: store === "apple")',
-  'You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.': 'iOS says another app store (SettingsView.deleteCheck.test.tsx)',
+  'You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing.': 'iOS says another app store (SettingsView.deleteCheck.test.tsx)',
   'Android and the web; it then shows on every device signed in to Google': 'iOS says in the browser (CalendarSyncSection.test.tsx)',
   'Google Play: ': 'iOS sends our own page (inviteMessage.test.ts)',
 };

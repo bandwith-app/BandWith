@@ -9777,7 +9777,7 @@ const dict: Dictionary = {
   "It takes over when the other admin’s plan ends.": "Ele entra em uso quando o plano do outro admin terminar.",
   "The band stays on {plan} until {date}. If their card doesn’t work by then, it goes to Free.": "A banda continua no {plan} até {date}. Se o cartão dele não funcionar até lá, ela passa para o Free.",
   "The band stays on {plan} for now. If their card doesn’t work, it goes to Free.": "Por enquanto a banda continua no {plan}. Se o cartão dele não funcionar, ela passa para o Free.",
-  "You can choose a plan here if they cancel theirs, or 60 days after it failed.": "Você pode escolher um plano aqui se ele cancelar o dele, ou 60 dias depois do pagamento recusado.",
+  "You can choose a plan here if they cancel theirs, or 60 days after it failed.": "Você pode escolher um plano aqui se o outro admin cancelar o dele, ou 60 dias depois do pagamento recusado.",
   "{band} stays on its plan: another admin pays for it.": "{band} mantém o plano: outro admin paga por ele.",
   "You can choose a plan again once it’s canceled.": "Você poderá escolher um plano de novo quando ela for cancelada.",
   "Cancel plan": "Cancelar o plano",
