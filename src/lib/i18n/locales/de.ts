@@ -1237,7 +1237,7 @@ const dict: Dictionary = {
   "A gig, a rehearsal or a date on hold": "Ein Gig, eine Probe oder ein vorgemerkter Termin",
   "Add your first date": "Füge den ersten Termin hinzu",
   "Add your songs": "Füge eure Songs hinzu",
-  "Import a list or start with 5 songs": "Importiere eine Liste oder starte mit 5 Songs",
+  "Import a list or add them one by one": "Importiere eine Liste oder füge sie einzeln hinzu",
   "Invite the band": "Lade die Band ein",
   "Send the band code or an email": "Schick den Bandcode oder eine E-Mail",
   "{done} of {total}": "{done} von {total}",

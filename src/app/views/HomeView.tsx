@@ -54,7 +54,9 @@ import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourT
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
 import { bandMarks } from '@/lib/bandColor';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
-import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
+import { GetStarted, InviteStep, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
+import { requestInviteSheet } from '@/app/components/notifications/InviteNoticeActions';
+import { useInviteStepAway } from '@/lib/inviteStep';
 import { feeCurrency } from '@/lib/homeMoney';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { useCoveredPlaces, useSuggestionsToReview } from '@/app/components/home/useAdminAsks';
@@ -156,6 +158,8 @@ interface HomeViewProps {
   setExpandedCard: (card: ExpandedCardType) => void;
   upcomingRehearsals: EventItem[];
   isHidden: boolean;
+  /** A page of the menu (Members, Repertoire…) is over Home: what it may change is counted again when it goes. */
+  pageOpen?: boolean;
   dashboardData?: DashboardData;
   dashboardLoading?: boolean;
   /** The dates (a member's: their lineups too) are being read for the first time on this phone: nothing is known yet. */
@@ -211,6 +215,8 @@ interface HomeViewProps {
   /** Opens a rehearsal poll (vote sheet) from the Band desk's action items. */
   onOpenPoll?: (poll: RehearsalPoll) => void;
   onCreateGig?: () => void;
+  /** A new band's first date, a gig or a rehearsal: the + menu, where both are. */
+  onAddDate?: () => void;
   onCreateRehearsal?: () => void;
   onCreateQuote?: () => void;
   onCreateTask?: () => void;
@@ -377,6 +383,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   setExpandedCard,
   upcomingRehearsals,
   isHidden,
+  pageOpen = false,
   dashboardData,
   dashboardLoading,
   datesWaiting,
@@ -410,6 +417,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onPollRead,
   onOpenPoll,
   onCreateGig,
+  onAddDate,
   onCreateRehearsal,
   onCreateQuote,
   onCreateTask,
@@ -927,12 +935,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // A new band (admin, nobody else, nothing planned): the Get started steps.
   const bandMembers = contextBand?.members?.length ?? 0;
   const maybeNewBand = !!isAdmin && !isSolo && !!contextBand?.id && (dashboardData?.upcomingEvents || []).length === 0;
-  const songCount = useBandSongCount(contextBand?.id, maybeNewBand);
-  const waitingInvites = useWaitingInvites(contextBand?.id, maybeNewBand && bandMembers <= 1);
+  const songCount = useBandSongCount(contextBand?.id, maybeNewBand, pageOpen);
+  // With a date the first steps are over, but a band of one still has its band to invite: until somebody
+  // joins, or the leader puts it away. An empty roster is one not read.
+  const [inviteAway, putInviteAway] = useInviteStepAway(currentUserId, contextBand?.id);
+  const inviteAlone = !!isAdmin && !isSolo && !maybeNewBand && !eventsLoadFailed && bandMembers === 1 && !inviteAway;
+  const waitingInvites = useWaitingInvites(contextBand?.id, (maybeNewBand && bandMembers <= 1) || inviteAlone, pageOpen);
+  const inviteBand = () => {
+    requestInviteSheet();
+    onQuickAction?.('Band Members');
+  };
 
   // Each create button shows only when the host passes its handler (role rules live there).
   // `more`: the rest of Home, so every pose reaches the quotes, the money and the tools.
-  const bandDesk = (more?: { calm?: boolean; lead?: React.ReactNode; numbers?: React.ReactNode; rest?: React.ReactNode; facts?: React.ReactNode }) => (
+  const bandDesk = (more?: { calm?: boolean; lead?: React.ReactNode; next?: React.ReactNode; numbers?: React.ReactNode; rest?: React.ReactNode; facts?: React.ReactNode }) => (
     <>
     <DateHoldSheet
       hold={holdInSheet}
@@ -950,7 +966,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <>
           {deskLead}
           {more?.lead}
-          <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} calm={more?.calm} unread={turnUnread} waiting={turnWaiting || moneyToCome} onRetry={retryTurn} />
+          {(turnItems.length > 0 || turnUnread || !more?.next) && <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} calm={more?.calm} unread={turnUnread} waiting={turnWaiting || moneyToCome} onRetry={retryTurn} />}
+          {more?.next}
           {more?.numbers}
         </>
       }
@@ -1177,11 +1194,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
     };
   });
   const getStartedSteps =
-    maybeNewBand && songCount !== null && (songCount === 0 || bandMembers <= 1)
+    maybeNewBand && songCount !== null && (songCount === 0 || (bandMembers <= 1 && !inviteAway))
       ? [
           { key: 'songs' as const, done: songCount > 0, onGo: () => onQuickAction?.('Setlist & Repertoire') },
-          { key: 'band' as const, done: bandMembers > 1, waiting: waitingInvites ?? 0, onGo: () => onQuickAction?.('Band Members') },
-          { key: 'date' as const, done: false, onGo: () => onCreateGig?.() },
+          { key: 'band' as const, done: bandMembers > 1, waiting: waitingInvites ?? 0, onGo: inviteBand },
+          { key: 'date' as const, done: false, onGo: () => (onAddDate ?? onCreateGig)?.() },
         ]
       : null;
 
@@ -1244,6 +1261,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // A band waits for their yes: said before the steps of a new band, whose button is then not the main one.
   const subsAsk = turnItems.some((i) => i.kind === 'sub');
   const getStartedList = getStartedSteps && <GetStarted steps={getStartedSteps} main={!subsAsk && (!day?.host || underDesk || !!eventsLoadFailed)} />;
+  const inviteStep = inviteAlone && <InviteStep waiting={waitingInvites ?? 0} main={turnItems.length === 0 && !gigDay} onGo={inviteBand} onLater={putInviteAway} />;
   const comingUpList = comingUp.length > 0 && (
     <div className="flex flex-col gap-3">
       <HomeLabel>{t('Coming up')}</HomeLabel>
@@ -1469,10 +1487,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {/* Closer to the header and to Your turn: the first answer is in sight above the menu. */}
           {!twoCol && !day && gigDay && <div className="-mt-6 -mb-4">{nextUpSection}</div>}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
-          {(turnItems.length > 0 || turnUnread || (!getStartedSteps && !isSolo)) && (
+          {(turnItems.length > 0 || turnUnread || (!getStartedSteps && !isSolo && !inviteStep)) && (
             <YourTurnList className={!twoCol && !day && !gigDay && !getStartedSteps ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} waiting={turnWaiting || moneyToCome} onRetry={retryTurn} />
           )}
           {subsAsk && getStartedList}
+          {inviteStep}
           {practiseAll.length > 0 && contextBand?.id && (
             // Q4: every song to practise, the hidden ones too (Show on Home there).
             <button
@@ -1520,6 +1539,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             {getStartedList}
           </>
         ),
+        next: inviteStep,
         facts: nextEvent && nextId && (
           <DeskFacts
             key={nextId}

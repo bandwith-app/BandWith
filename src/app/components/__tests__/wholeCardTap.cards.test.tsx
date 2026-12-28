@@ -41,7 +41,7 @@ describe('Get started', () => {
   it('a tap on an open step does what its button says, once', () => {
     const onGo = vi.fn();
     render(<GetStarted steps={[{ key: 'songs', done: false, onGo }, { key: 'band', done: true, onGo: vi.fn() }]} />);
-    fireEvent.click(screen.getByText('Import a list or start with 5 songs'));
+    fireEvent.click(screen.getByText('Import a list or add them one by one'));
     expect(onGo).toHaveBeenCalledTimes(1);
   });
 

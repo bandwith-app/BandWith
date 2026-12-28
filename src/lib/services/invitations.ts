@@ -5,11 +5,12 @@ import { sendOnboardingInviteEmail } from './email';
 import type { InviteData } from '@/app/components/onboarding/JoinerInviteLanding';
 import { t } from '@/lib/i18n';
 import { APP_URL } from '@/lib/appUrl';
+import { invitesChanged } from '@/lib/inviteEvents';
 
 /**
  * Band invitations (table `band_invitations`, migration 044).
  *
- * - An invitation has a random UUID token. The invite link is `<app>/?invite=<token>`
+ * - An invitation has a random UUID token. The invite link is `<app>/invite?invite=<token>`; links sent before are `/?invite=<token>`
  *   and the token itself is the "invite code" people can paste.
  * - Joining always goes through the `bw_accept_invitation` RPC, which checks
  *   that the invitation email matches the signed-in account.
@@ -312,7 +313,7 @@ export interface BandInvitation {
 
 /**
  * The invite link someone opens to join (same as the email's). Its own path, `/invite`, so that the phones can open the app
- * for an invite and for nothing else (docs/invite-links.md); the token stays in `?invite=`, which every app version reads.
+ * for an invite and for nothing else (docs/release-checklist.md); the token stays in `?invite=`, which every app version reads.
  */
 export const inviteLink = (token: string) => `${APP_URL}/invite?invite=${token}`;
 
@@ -353,6 +354,7 @@ export async function listBandInvitations(bandId: string): Promise<{ invites: Ba
 export async function cancelInvitation(invitationId: string): Promise<void> {
   const { error } = await supabase.rpc('bw_cancel_invitation', { p_invitation_id: invitationId });
   if (error) throw error;
+  invitesChanged();
 }
 
 export type InviteToBandResult =
@@ -427,6 +429,7 @@ export async function inviteToBand(input: {
   });
   if (error) throw await inviteFunctionError(error);
   if (!data?.success) throw new Error(data?.error || 'Could not send the invite');
+  invitesChanged();
 
   const token: string | null = typeof data.token === 'string' ? data.token : null;
   const inviteUrl: string | null = data.inviteUrl ?? null;
