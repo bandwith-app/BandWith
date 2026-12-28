@@ -675,6 +675,7 @@ marker(m, f, txt) AS (VALUES
   -- 350: who hasn't answered is reminded, and what each one said about a possible date is kept
   ('350', 'bw_remind_unanswered', 'WHERE r.sent_at <= now() - interval ''24 hours'''),
   ('350', 'bw_trg_event_hold_said', 'said_free = v_free, said_busy = v_busy'),
+  ('350', 'bw_lineup_waiting', 'SELECT u, coalesce(btrim(p.full_name), ''''), r.sent_at,'),
   ('350', 'bw_trg_events_skip_notice', 'CONTINUE WHEN cardinality(v_changes) = 0; -- 350'),
   -- 351: notices that reach, one way to write a day and a time (the changed lines: redefined_functions.sql)
   ('351', 'bw_notice_clock', 'WHERE m[1] IS NOT NULL OR m[2] IS NOT NULL),'),
