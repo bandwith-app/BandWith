@@ -2014,14 +2014,23 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // The subs are read again when it is sent, if it waits for the signal.
     onDelete?.(scope, canTellSubs && ctx ? ctx : undefined, insideNow());
   };
+  // Third walk Q3: the coming rehearsals tied to this gig stay on when it is canceled or deleted, and are named.
+  const nowDay = new Date();
+  const fromDay = `${nowDay.getFullYear()}-${String(nowDay.getMonth() + 1).padStart(2, '0')}-${String(nowDay.getDate()).padStart(2, '0')}`;
+  const staying = showGigRehearsals ? gigRehearsals.filter((r) => r.date >= fromDay).map((r) => formatRehearsalDay(r.date)) : [];
+  const stayingLine =
+    staying.length === 0 ? '' : staying.length === 1
+      ? t('The rehearsal on {day} stays on. Cancel it from its page if you don’t need it.', { day: staying[0] })
+      : t('The rehearsals on {days} stay on. Cancel them from their pages if you don’t need them.', { days: staying.join('; ') });
   // Dec 20 feedback #74: what goes with it, and who hears of it. A past gig leaves
   // the archive quietly (290); an upcoming one tells its lineup and its subs (292).
-  const deleteSentence =
+  const goesSentence =
     eventType !== 'gig' || isPersonalGig
       ? undefined
       : isPastForBand || gigCancelled || toldCount + subsTold === 0
         ? t('Lineup, payouts and notes go too. Nobody is told.')
         : t('Lineup, payouts and notes go too. Told: {who}.', { who: toldWho(toldCount, subsTold) });
+  const deleteSentence = [goesSentence, goesSentence && stayingLine].filter(Boolean).join(' ') || undefined;
   const toldLine = toldCount + subsTold > 0 ? t('Told: {who}.', { who: toldWho(toldCount, subsTold) }) : t('Nobody is told.');
   const askDelete = async () => {
     emailSubs.current = [];
@@ -5363,6 +5372,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   cancelDay ? t('The other dates stay as they are.') : t('Money and notes stay.'),
                 ].join(' ')}
               </p>
+              {!cancelDay && stayingLine && <p>{stayingLine}</p>}
               {!online && !cancelDay && <p>{t('You’re offline: the lineup is told when you’re back online.')}</p>}
               {deleteCheck === 'failed' && (
                 <p>

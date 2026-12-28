@@ -7500,6 +7500,8 @@ const dict: Dictionary = {
   "This gig was canceled": "Dieser Gig wurde abgesagt",
   "Its lineup, money and notes are kept.": "Besetzung, Geld und Notizen bleiben erhalten.",
   "Lineup, payouts and notes go too. Nobody is told.": "Besetzung, Auszahlungen und Notizen gehen mit. Niemand wird informiert.",
+  "The rehearsal on {day} stays on. Cancel it from its page if you don’t need it.": "Die Probe am {day} findet weiter statt. Sag sie auf ihrer Seite ab, wenn du sie nicht brauchst.",
+  "The rehearsals on {days} stay on. Cancel them from their pages if you don’t need them.": "Die Proben am {days} finden weiter statt. Sag sie auf ihren Seiten ab, wenn du sie nicht brauchst.",
   "Could not delete the event.": "Das Event konnte nicht gelöscht werden.",
   "Could not cancel the gig.": "Der Gig konnte nicht abgesagt werden.",
   "Date deleted. The quote is still in Quotes.": "Termin gelöscht. Das Angebot ist noch in Angebote.",

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
+import { within, render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
 
 /**
  * Block 5, H1 (Dec 20 feedback):
@@ -109,6 +109,20 @@ describe('234: no way to the old Edit rehearsal page', () => {
     const rows = await screen.findAllByRole('button', { name: /invited/ });
     fireEvent.click(rows[0]);
     expect(onOpenEvent).toHaveBeenCalledWith(expect.any(String));
+  });
+
+  it('third walk Q3: canceling and deleting the gig name the rehearsal that stays', async () => {
+    const stays = /The rehearsal on Tue, Jan 12 stays on\. Cancel it from its page if you don’t need it\./;
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} onCancelGig={vi.fn()} onDelete={vi.fn()} isAdmin currentUserId="u-1" />);
+    const options = async (name: RegExp) => {
+      fireEvent.click((await screen.findAllByRole('button', { name: 'Options' }))[0]);
+      fireEvent.click(within(await screen.findByRole('dialog', { name: /Options/ })).getByRole('button', { name }));
+    };
+    await options(/Cancel gig/);
+    expect((await screen.findByRole('dialog', { name: 'Cancel Rooftop Session?' })).textContent).toMatch(stays);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Keep the gig' })[0]);
+    await options(/Delete/);
+    expect((await screen.findByRole('dialog', { name: 'Delete Rooftop Session?' })).textContent).toMatch(stays);
   });
 
   it('every EDIT on a rehearsal stays on its page', async () => {
