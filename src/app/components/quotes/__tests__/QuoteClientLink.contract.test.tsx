@@ -1,5 +1,4 @@
 /** The third walk, S1: an accepted quote kept offering "Prepare contract" for a gig that had one, even signed, and one tap made a second. */
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 

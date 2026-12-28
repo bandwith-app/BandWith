@@ -2,7 +2,6 @@
  * The third walk, S2: Share quote after the yes. The sheet and the message say what the client's page says now: the
  * quote they accepted and its money, or a change that waits for their yes or no (and nothing published over it).
  */
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 

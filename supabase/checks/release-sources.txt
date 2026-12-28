@@ -154,12 +154,12 @@
 # until then: col quote_links.change, rpc bw_contract_message, rpc bw_quote_change_ask, rpc bw_quote_change_respond, rpc bw_quote_change_settle, rpc bw_quote_replace
 # until then: rpc bw_my_former_band_money
 345 #820 feat/owner-bands-bandleader 0d7f5166
-346 #825 fix/people-walk 8be2c67e
-347 #825 fix/people-walk 8be2c67e
-348 #825 fix/people-walk 8be2c67e
-350 #825 fix/people-walk 8be2c67e
-351 #825 fix/people-walk 8be2c67e
-352 #825 fix/people-walk 8be2c67e
-353 #825 fix/people-walk 8be2c67e
-354 #825 fix/people-walk 8be2c67e
+346 #825 fix/people-walk 4be6d33a
+347 #825 fix/people-walk 4be6d33a
+348 #825 fix/people-walk 4be6d33a
+350 #825 fix/people-walk 4be6d33a
+351 #825 fix/people-walk 4be6d33a
+352 #825 fix/people-walk 4be6d33a
+353 #825 fix/people-walk 4be6d33a
+354 #825 fix/people-walk 4be6d33a
 # == second half: release day (checklist, step 5): nothing in this release
