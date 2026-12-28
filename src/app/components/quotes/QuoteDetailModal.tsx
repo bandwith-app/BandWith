@@ -596,6 +596,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
       </OptionsSheet>
 
       <QuoteShareModal
+        members={selectedBand?.members}
         isOpen={isShareOpen}
         quote={quote}
         bandId={selectedBand?.id}

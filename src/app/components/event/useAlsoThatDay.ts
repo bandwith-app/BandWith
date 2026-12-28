@@ -21,7 +21,7 @@ export function useAlsoThatDay(bandId?: string | null, date?: string | null, own
         const { data } = await supabase.from('events').select('id, title, event_date, start_time, status, event_type').eq('band_id', bandId!).eq('event_date', day).order('start_time');
         const rows = ((data ?? []) as { id: string; title: string | null; start_time: string | null; status: string | null; event_type: string | null }[])
           .filter((e) => e.event_type !== 'rehearsal' && ['confirmed', 'completed'].includes(String(e.status || '').toLowerCase()))
-          .map((e) => ({ id: e.id, title: e.title || '', date: day, time: e.start_time, status: String(e.status) }));
+          .map((e) => ({ id: e.id, title: e.title || '', date: day, time: e.start_time ?? undefined, status: String(e.status) }));
         if (on) setRead({ key, rows });
       } catch {
         /* the line isn't shown */

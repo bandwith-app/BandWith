@@ -2,11 +2,10 @@
  * F1/F9: an accepted quote is changed with the client's yes. The sheet before anything is saved, the card while they
  * haven't answered, the wizard's road, and a copy that takes the first one's place. Made-up client (New York).
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor, within, act as act_ } from '@testing-library/react';
+import source from '../QuoteCreationWizard.tsx?raw';
 
 const m = vi.hoisted(() => ({
   prepare: vi.fn(), ask: vi.fn(), settle: vi.fn(), replace: vi.fn(), first: vi.fn(), state: vi.fn(), email: vi.fn(), sent: vi.fn(),
@@ -135,7 +134,6 @@ describe('the wizard asks before it saves over a yes', () => {
 });
 
 it('every layout of the wizard has the question (two of three had none: the save waited for ever)', () => {
-  const source = readFileSync(join(process.cwd(), 'src/app/components/quotes/QuoteCreationWizard.tsx'), 'utf8');
   expect(source.split('{yesSheets}').length).toBe(source.split('{renewSheet}').length);
   expect(source.split('{yesSheets}').length).toBe(4);
 });

@@ -17,6 +17,9 @@ import { amountKeys, parseAmount } from '@/lib/amount';
 import { gigFromAcceptedQuote, recordQuoteDeposit, type DepositMethod, type QuoteDepositResult } from '@/lib/services/quotes';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { clearQuoteConfirmFailed, markQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
+import { useConfirm } from '@/app/components/bw/Sheets';
+import { paymentOver } from '@/lib/paymentLimit';
+import { quoteErrorText } from '@/lib/quoteSaveError';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /**
@@ -144,6 +147,10 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   // The whole fee counts as received, whatever the deposit says: the balance is undone first.
   const paidInFull = (gig?.payment_status || '').toLowerCase() === 'paid';
   const value = parseAmount(amount);
+  const total = Number(quote.total) || 0;
+  const over = paymentOver(total, value);
+  const tooMuch = t('That’s far more than the quote’s total. Check the amount.');
+  const [confirmSheet, confirm] = useConfirm();
 
   const withoutLineup = (created: boolean) =>
     created
@@ -152,6 +159,18 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
 
   const save = async (on: boolean) => {
     if (busy) return;
+    // F11: more than the whole price is asked about first (tips, extra hours); far more is a slip.
+    if (on && over && value !== cameIn(gig)) {
+      if (over === 'far' || value == null) return;
+      const sure = await confirm({
+        title: t('More than the total?'),
+        body: t('{amount} is more than the {total} of the quote. Save it if tips or extra hours are in it.', { amount: money(value), total: money(total) }),
+        confirmLabel: t('Save anyway'),
+        cancelLabel: t('Change the amount'),
+        zIndex: zIndex + 20,
+      });
+      if (!sure) return;
+    }
     setBusy(on ? 'save' : 'undo');
     setFlash(null);
     setUnconfirmed(false);
@@ -161,7 +180,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     if (error || !data) {
       const msg = (error as { message?: string } | null)?.message || '';
       setFlash({
-        text: /cancelled/i.test(msg) ? t('The gig is canceled: there is no deposit to record.') : t('Could not save. Try again.'),
+        text: (error as { hint?: string } | null)?.hint === 'BW_PAYMENT_TOO_HIGH' ? quoteErrorText(error, '', t) : /cancelled/i.test(msg) ? t('The gig is canceled: there is no deposit to record.') : t('Could not save. Try again.'),
         tone: 'error',
       });
       return;
@@ -241,7 +260,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
 
   const footer = !loaded ? undefined : received && changing ? (
     <div className="flex flex-col gap-2">
-      <PillButton variant="primary" loading={busy === 'save'} disabled={value == null} icon={<Check className="w-4 h-4" />} onClick={() => void save(true)}>
+      <PillButton variant="primary" loading={busy === 'save'} disabled={value == null || over === 'far'} icon={<Check className="w-4 h-4" />} onClick={() => void save(true)}>
         {t('Save')}
       </PillButton>
       <PillButton variant="outline" loading={busy === 'undo'} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void save(false)}>
@@ -258,7 +277,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
       {t('Change')}
     </PillButton>
   ) : cancelled ? undefined : (
-    <BottomAction words={t('Mark received')} spoken={t('Mark deposit received')} loading={busy === 'save'} disabled={value == null} icon={<Check />} onClick={() => void save(true)} />
+    <BottomAction words={t('Mark received')} spoken={t('Mark deposit received')} loading={busy === 'save'} disabled={value == null || over === 'far'} icon={<Check />} onClick={() => void save(true)} />
   );
 
   return (
@@ -312,7 +331,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
                   inputMode="decimal"
                   value={amount}
                   onChange={(e) => setAmount(amountKeys(e.target.value))}
-                  error={amount.trim() && value == null ? t('Enter an amount, like {example}.', { example: localDecimal('1250.50') }) : undefined}
+                  error={amount.trim() && value == null ? t('Enter an amount, like {example}.', { example: localDecimal('1250.50') }) : over === 'far' ? tooMuch : undefined}
                   trailing={<span className="bw-label-sm text-muted-foreground">{currency}</span>}
                 />
                 {!changing && (
@@ -355,6 +374,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
           </>
         )}
       </div>
+      {confirmSheet}
     </BwSheet>
   );
 };

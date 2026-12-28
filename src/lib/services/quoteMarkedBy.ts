@@ -7,7 +7,7 @@ type Member = { user_id?: string | null; profile?: unknown };
 export async function quoteMarkedBy(quoteId: string, members: readonly Member[]): Promise<string | null> {
   try {
     const { data } = await getQuoteLinkState(quoteId);
-    const yes = (data?.activity ?? []).filter((a) => a.kind === 'accepted').at(-1);
+    const yes = (data?.activity ?? []).filter((a) => a.kind === 'accepted').slice(-1)[0];
     const m = yes?.actor_id ? members.find((x) => x.user_id === yes.actor_id) : undefined;
     return m ? personName(m.profile as Parameters<typeof personName>[0]) || null : null;
   } catch {

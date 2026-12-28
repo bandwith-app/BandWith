@@ -1651,6 +1651,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           <AnimatePresence>
             {sharingQuote && (
               <QuoteShareModal
+                members={selectedBand?.members}
                 isOpen={!!sharingQuote}
                 onClose={() => {
                   setSharingQuote(null);

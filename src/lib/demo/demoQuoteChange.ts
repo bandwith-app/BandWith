@@ -162,7 +162,7 @@ function replace(ctx: DemoQuoteChangeCtx, args: Row): Result {
     }
     if (link && Number(firstLink?.deposit_received_amount) > 0) Object.assign(link, { deposit_received_amount: firstLink!.deposit_received_amount, deposit_received_currency: firstLink!.deposit_received_currency });
     if (gig.deposit_paid) {
-      const how = ctx.table('quote_activity').filter((a) => a.quote_id === first.id && a.kind === 'deposit_received').at(-1);
+      const how = ctx.table('quote_activity').filter((a) => a.quote_id === first.id && a.kind === 'deposit_received').slice(-1)[0];
       log(ctx, next, 'deposit_received', link?.version ?? 1, how?.body ?? null, ctx.uid);
     }
   }

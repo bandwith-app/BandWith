@@ -227,7 +227,7 @@ describe('/contract.html: writing to the band (352)', () => {
     const calls = answer(() => new Response('{"sent":true}', { status: 200 }));
     const { box, said } = await write('  Can we move the load-in to 5 PM? ');
     await vi.waitFor(() => expect(said()).toBe('It’s sent. Velvet Static will get back to you.'));
-    expect(calls.at(-1)).toEqual({ fn: 'bw_contract_message', body: { p_token: TOKEN, p_body: 'Can we move the load-in to 5 PM?' } });
+    expect(calls.slice(-1)[0]).toEqual({ fn: 'bw_contract_message', body: { p_token: TOKEN, p_body: 'Can we move the load-in to 5 PM?' } });
     expect(box.value).toBe('');
   });
   it.each([
