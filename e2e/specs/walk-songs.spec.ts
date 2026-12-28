@@ -85,9 +85,8 @@ test.describe('walk: the paste sheet in German on a small phone', () => {
   test.use({ role: 'admin', lang: 'de' });
 
   test('@smoke Liste einfügen', async ({ app }) => {
-    // A Duo keeps its own panes at any window size the test gives it: it is never a 360 px phone.
-    test.skip(test.info().project.name.startsWith('duo-'), 'a small phone');
-    await app.page.setViewportSize({ width: 360, height: 740 });
+    // A Duo keeps its own panes at any window size the test gives it, so there it runs at its own size.
+    if (!test.info().project.name.startsWith('duo-')) await app.page.setViewportSize({ width: 360, height: 740 });
     await openRepertoire(app);
     await app.page.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).first().click();
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Paste a list')}`) }).click();
