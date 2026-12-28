@@ -9949,6 +9949,8 @@ const dict: Dictionary = {
   "Only the name was wrong": "Era sbagliato solo il nome",
   "The chords are still in {from}. Move them to {to}?": "Gli accordi sono ancora in {from}. Li spostiamo in {to}?",
   "Edit {title}": "Modifica {title}",
+  "How to pay the balance": "Come pagare il saldo",
+  "Change asked, no answer yet": "Modifica chiesta, ancora nessuna risposta",
 };
 
 export default dict;

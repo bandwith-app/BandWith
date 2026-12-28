@@ -43,6 +43,7 @@ export type QuoteStateKey =
   | 'paid'
   | 'rest_due'
   | 'not_settled'
+  | 'change_asked'
   | 'accepted'
   | 'declined'
   | 'past'
@@ -73,6 +74,8 @@ export interface QuoteSignals {
   paid: boolean | null;
   /** Marked paid, then the gig's price changed (338). */
   gap?: PaidGap | null;
+  /** 352: the client was asked about a change of what they accepted, and hasn't answered. */
+  changeAsked?: boolean;
   /** Its gig is on another day or at another time: the client can't accept it until they match (266). */
   gigApart?: boolean;
 }
@@ -83,6 +86,10 @@ export interface QuoteLinkLike {
   revoked_at: string | null;
   balance_sent_at?: string | null;
   balance_paid_at?: string | null;
+  /** The change's own status (352); absent: none, or a database before it. */
+  change_status?: string | null;
+  /** The demo gives the row whole. */
+  change?: { status?: string } | null;
 }
 /** A line of the quote's history, oldest first. */
 export interface QuoteLineLike {
@@ -150,6 +157,7 @@ export function signalsOf(
     balanceAsked: !!link?.balance_sent_at,
     paid: link?.balance_paid_at ? true : money ? String(money.payment_status || '') === 'paid' : null,
     ...(gap ? { gap } : {}),
+    ...((link?.change_status ?? link?.change?.status) === 'asked' ? { changeAsked: true } : {}),
   };
 }
 
@@ -209,6 +217,8 @@ export function quoteTurn(q: QuoteLike, signals?: QuoteSignals | null, onDay?: s
       if (signals.gig === 'pending') return { group: 'turn', state: 'gig_waiting', step: 'gig' };
       // A deposit over the price of now: said before any balance is asked.
       if (signals.gap?.unsettled) return { group: 'turn', state: 'not_settled', step: 'balance' };
+      // Until they answer, the deposit and the balance are still the ones of before.
+      if (signals.changeAsked) return { group: 'waiting', state: 'change_asked', step: null };
       if (played) {
         return signals.balanceAsked
           ? { group: 'waiting', state: 'balance_asked', step: 'balance' }
@@ -289,6 +299,8 @@ export function quoteStateText(state: QuoteStateKey, t: T): string {
       return t('Still to collect');
     case 'not_settled':
       return t('Not settled');
+    case 'change_asked':
+      return t('Change asked, no answer yet');
     case 'accepted':
       return t('Accepted');
     case 'declined':
