@@ -1790,7 +1790,7 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_accounts' AND c = 'grace_until')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_accounts' AND c = 'refunded_until')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_billing_apply' AND strpos(src, 'PERFORM public.bw_billing_note_account(v_acct, v_status, v_at, v_keep, p_event)') > 0)
-          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_payment_proved(uuid, uuid, text)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_payment_proved(uuid, uuid, text, text, text)'), 'EXECUTE'), true)
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.payment_waits'), 'SELECT, INSERT, UPDATE, DELETE'), true)
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.billing_alerts'), 'SELECT, INSERT, UPDATE, DELETE'), true)
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_subscriptions()'), 'EXECUTE'), false)
