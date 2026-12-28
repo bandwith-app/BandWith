@@ -115,6 +115,21 @@ describe('EventDetail: a gig whose fee was never set', () => {
   });
 });
 
+describe('EventDetail: the money card adds up as it reads (F2)', () => {
+  const row = (name: RegExp | string) => screen.getByText(name).parentElement;
+  it('a fee with cents: all with cents', async () => {
+    await page(gig('1999.49'));
+    expect(screen.getAllByText(/^[$€]1,999\.49$/).length).toBeGreaterThan(0);
+    expect(row(/Musician payouts/)).toHaveTextContent(/[$€]450\.00$/);
+    expect(row('Band fund')).toHaveTextContent(/[$€]1,549\.49$/);
+  });
+  it('no cents anywhere: none written', async () => {
+    await page(gig('1800'));
+    expect(row('Band fund')).toHaveTextContent(/[$€]1,350$/);
+    expect(document.body.textContent).not.toMatch(/\d\.00/);
+  });
+});
+
 describe('EventDetail: a played gig, what comes next', () => {
   const next = () => screen.queryByRole('region', { name: 'Next step' });
 

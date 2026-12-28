@@ -9985,6 +9985,11 @@ const dict: Dictionary = {
   "Only the name was wrong": "Seul le nom était faux",
   "The chords are still in {from}. Move them to {to}?": "Les accords sont encore en {from}. Les passer en {to} ?",
   "Edit {title}": "Modifier {title}",
+  "How to pay the balance": "Comment payer le solde",
+  "Change asked, no answer yet": "Modification demandée, pas encore de réponse",
+  "Client payment": "Paiement du client",
+  "Musicians’ pay": "Cachets des musiciens",
+  "Received as of {date}: {amount}.": "Reçu au {date} : {amount}.",
 };
 
 export default dict;

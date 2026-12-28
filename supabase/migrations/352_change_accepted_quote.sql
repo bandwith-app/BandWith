@@ -17,10 +17,12 @@
 --      without a word to the band (the night is still on), and who was on it, the subs asked, the tasks and the expenses
 --      go to the gig that stays. The first quote is archived and its page turned off. Refused, each with its reason:
 --      another client or day, money on both gigs or only on the copy's, a fee paid or a chat written on the copy's.
---      The first one's gig deleted: the deposit it had goes to the copy's.
+--      The first one's gig deleted: the deposit it had goes to the copy's. A title that still ends in "(copy)" becomes
+--      the first one's, on the quote, its gig, the client's page and a contract not signed yet.
 --   3. Also that day                    the admins' "accepted" notice names another gig of the same day.
 --   4. accepted_by_band                 in what the client's page reads: who in the band recorded the yes, when it was
---      the band. The yes the client gave: null.
+--      the band. The yes the client gave: null. And gig_paid: the gig marked paid with no balance asked, so the page
+--      stops asking for the deposit.
 --   5. A deposit far over the quote     refused: over twice the total, and over the total by more than 500. Tips and
 --      extra hours fit; a zero too many doesn't.
 --   6. A quote with money recorded      isn't deleted by a signed-in user; a band or an account going takes its quotes
@@ -61,6 +63,7 @@
 -- DROP FUNCTION IF EXISTS public.bw_contract_message(text, text);
 -- DROP FUNCTION IF EXISTS public.bw_quote_replace(uuid, uuid);
 -- DROP FUNCTION IF EXISTS public.bw_quote_gig_carry(uuid, uuid);
+-- DROP FUNCTION IF EXISTS public.bw_352_title(text);
 -- DROP FUNCTION IF EXISTS public.bw_quote_money_in(uuid, uuid);
 -- DROP FUNCTION IF EXISTS public.bw_quote_change_respond(text, text, text, integer, text);
 -- DROP FUNCTION IF EXISTS public.bw_quote_change_settle(uuid, text, integer);
@@ -642,6 +645,16 @@ BEGIN
 END;
 $function$;
 
+-- A copy's title without "(copy)", as the app writes it in its six languages. Internal.
+CREATE OR REPLACE FUNCTION public.bw_352_title(p_title text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path TO 'public'
+AS $function$
+  SELECT regexp_replace(p_title, '(\s*\((copy|copia|copie|kopie|cópia)\))+\s*$', '', 'i')
+$function$;
+
 CREATE OR REPLACE FUNCTION public.bw_quote_replace(p_quote_id uuid, p_first_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -660,6 +673,8 @@ DECLARE
   v_in boolean;
   v_own_in boolean;
   v_why text;
+  v_was text;
+  v_title text;
 BEGIN
   IF p_quote_id = p_first_id THEN RAISE EXCEPTION 'Two quotes are needed' USING ERRCODE = '22023'; END IF;
   PERFORM 1 FROM public.quotes q WHERE q.id IN (p_quote_id, p_first_id) AND q.band_id = v_band ORDER BY q.id FOR UPDATE;
@@ -703,6 +718,24 @@ BEGIN
   END;
   IF v_why IS NOT NULL THEN RETURN jsonb_build_object('done', false, 'reason', v_why); END IF;
 
+  -- The copy has the first one's place, and its name: "(copy)" was for the band's list. A title the band wrote stays.
+  v_was := v_new.event_name;
+  IF public.bw_352_title(v_was) IS DISTINCT FROM v_was THEN
+    v_title := coalesce(nullif(btrim(public.bw_352_title(v_first.event_name)), ''), nullif(btrim(public.bw_352_title(v_was)), ''));
+    v_new.event_name := v_title;
+    UPDATE public.quotes q SET event_name = v_title, updated_at = now() WHERE q.id = p_quote_id;
+    -- The page they accepted, and the one they may be asked about: only the name. The PDFs drawn with "(copy)" go; the page can be saved as one.
+    UPDATE public.quote_links l
+       SET snapshot = CASE WHEN l.snapshot ? 'title' THEN jsonb_set(l.snapshot, '{title}', to_jsonb(coalesce(v_title, public.bw_352_title(l.snapshot ->> 'title')))) ELSE l.snapshot END,
+           accepted_snapshot = CASE WHEN l.accepted_snapshot ? 'title' THEN jsonb_set(l.accepted_snapshot, '{title}', to_jsonb(coalesce(v_title, public.bw_352_title(l.accepted_snapshot ->> 'title')))) ELSE l.accepted_snapshot END,
+           change = CASE WHEN l.change #>> '{snapshot,title}' IS NOT NULL THEN jsonb_set(l.change, '{snapshot,title}', to_jsonb(public.bw_352_title(l.change #>> '{snapshot,title}'))) ELSE l.change END,
+           pdf_url = NULL, pdf_version = NULL, accepted_pdf_url = NULL, updated_at = now()
+     WHERE l.quote_id = p_quote_id;
+    UPDATE public.contracts c
+       SET title = replace(c.title, v_was, v_title), event_name = CASE WHEN c.event_name = v_was THEN v_title ELSE c.event_name END
+     WHERE c.event_id = v_own AND c.status <> 'signed' AND v_title IS NOT NULL;
+  END IF;
+
   -- The first one lets go: archived, its page off.
   UPDATE public.quotes q SET status = 'archived', converted_to_event_id = NULL, event_id = NULL, updated_at = now() WHERE q.id = p_first_id;
   UPDATE public.quote_links l SET revoked_at = coalesce(l.revoked_at, now()), updated_at = now() WHERE l.quote_id = p_first_id;
@@ -715,7 +748,7 @@ BEGIN
        SET quote_id = p_quote_id, status = CASE WHEN lower(coalesce(e.status::text, '')) IN ('tentative', 'quoted', 'quote') THEN 'confirmed' ELSE e.status END,
            fee = coalesce(v_new.total, e.fee), currency = CASE WHEN v_new.currency ~ '^[A-Za-z]{3}$' THEN upper(v_new.currency) ELSE e.currency END,
            deposit_amount = CASE WHEN coalesce(e.deposit_paid, false) THEN e.deposit_amount ELSE v_new.deposit_amount END,
-           title = CASE WHEN e.title IS NOT DISTINCT FROM v_first.event_name THEN coalesce(v_new.event_name, e.title) ELSE e.title END,
+           title = public.bw_352_title(CASE WHEN e.title IS NOT DISTINCT FROM v_first.event_name THEN coalesce(v_new.event_name, e.title) ELSE e.title END),
            event_date = coalesce(v_new.event_date, e.event_date), start_time = coalesce(v_new.event_time_start, e.start_time), end_time = coalesce(v_new.event_time_end, e.end_time),
            venue_name = coalesce(nullif(btrim(v_new.venue_name), ''), e.venue_name),
            venue_address = CASE WHEN nullif(btrim(v_new.venue_name), '') IS NULL THEN e.venue_address ELSE v_new.venue_address END,
@@ -738,6 +771,8 @@ BEGIN
            payment_status = CASE WHEN v_link.balance_paid_at IS NOT NULL THEN 'paid' ELSE 'partial' END
      WHERE e.id = v_own;
   END IF;
+  -- The first one's gig is gone: the copy's stays, under the same name.
+  IF v_gig IS NULL AND v_title IS NOT NULL THEN UPDATE public.events e SET title = v_title WHERE e.id = v_own AND e.title = v_was; END IF;
 
   IF v_in THEN
     -- What the client's receipt says of the deposit goes with the gig it was paid on.
@@ -845,6 +880,10 @@ VALUES
 $w$,
    $n$    'change', CASE WHEN coalesce(v_gig_status, '') <> 'cancelled' THEN public.bw_quote_change_shown(v_link) END, -- 352
     'accepted_by_band', CASE WHEN v_link.status = 'accepted' THEN public.bw_quote_accepted_by_band(v_link.quote_id) END, -- 352
+    -- 352: the gig marked paid, with no balance asked: all that they accepted ('full'), or less ('part'). The page asks for nothing.
+    'gig_paid', CASE WHEN v_gig_paid = 'paid' AND v_gig_status <> 'cancelled' THEN (
+      SELECT CASE WHEN coalesce(e.kept_amount, e.paid_amount, e.fee, 0) >= greatest(coalesce(e.fee, 0), CASE WHEN jsonb_typeof(v_snap -> 'total') = 'number' THEN (v_snap ->> 'total')::numeric ELSE 0 END)
+                  THEN 'full' ELSE 'part' END FROM public.events e WHERE e.id = public.bw_quote_gig_id(v_link.quote_id)) END,
     'called_off', coalesce(v_gig_status = 'cancelled', false) -- 344: read only for an accepted link
 $n$),
   -- 3: the client's yes, told to the admins
@@ -933,6 +972,7 @@ REVOKE ALL ON FUNCTION public.bw_quote_change_close(uuid, text, text, text, uuid
 REVOKE ALL ON FUNCTION public.bw_quote_change_told(uuid, text, jsonb, text, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_352_client_moves(text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_gig_carry(uuid, uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_352_title(text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_money_in(uuid, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_change_ask(uuid, jsonb, jsonb, jsonb, text, jsonb, boolean, timestamptz) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_quote_change_ask(uuid, jsonb, jsonb, jsonb, text, jsonb, boolean, timestamptz) TO authenticated;

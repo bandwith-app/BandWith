@@ -25,6 +25,7 @@ import { signQuotePdf } from "../_shared/quote-pdf-path.ts";
 import {
   pickQuoteEmailLang,
   quoteEmailDate,
+  quoteEmailMoneyIn,
   quoteEmailVars,
   type QuoteEmailKind,
   quoteBalanceEmailVars,
@@ -568,6 +569,7 @@ interface QuoteLinkRow {
   band_id: string;
   token: string;
   lang: string;
+  status: string;
   version: number;
   /** Point 10: when the version on the page was published (an edit after the last email may go sooner). */
   version_at: string | null;
@@ -583,7 +585,7 @@ interface QuoteLinkRow {
 }
 
 const QUOTE_LINK_COLUMNS =
-  "id, band_id, token, lang, version, version_at, pdf_url, pdf_version, snapshot, revoked_at, last_emailed_at, recipient_email, recipient_name, " +
+  "id, band_id, token, lang, status, version, version_at, pdf_url, pdf_version, snapshot, revoked_at, last_emailed_at, recipient_email, recipient_name, " +
   "quote:quotes(quote_number, event_name)";
 
 /**
@@ -734,7 +736,14 @@ async function sendQuoteClientEmailInner(
   const lang = pickQuoteEmailLang(link.lang);
   const snap = link.snapshot ?? {};
   const ref = clean(snap.ref ?? quote.quote_number, "");
-  const signed = kind === "reply" || link.pdf_version !== link.version
+  // F1: accepted, and something came in: no deposit asked again, and not the PDF drawn before it (the page has the right
+  // one). While a change waits for the client, the PDF is that change's own, made knowing it.
+  const { data: view } = link.status === "accepted" && kind !== "reply"
+    ? await admin.rpc("bw_quote_link_view", { p_token: link.token })
+    : { data: null };
+  const came = link.status === "accepted" && kind !== "reply" ? quoteEmailMoneyIn(view) : null;
+  const changing = (view as { change?: { status?: string } } | null)?.change?.status === "asked";
+  const signed = kind === "reply" || link.pdf_version !== link.version || (came && !changing)
     ? { url: null, failed: false }
     : await signedQuotePdf(admin, link.pdf_url, link.band_id);
   if (signed.failed) {
@@ -755,7 +764,8 @@ async function sendQuoteClientEmailInner(
       url: `${appUrl()}/quote.html?t=${encodeURIComponent(link.token)}`,
       pdfAttached: !!pdf,
       reply,
-      deposit: quoteDepositLabel(snap, lang),
+      deposit: came ? "" : quoteDepositLabel(snap, lang),
+      moneyIn: came === "unsaid" ? null : came,
       // The band's colour and logo, as on the client's page (checked again there).
       brand: snap.brand as QuoteEmailBrand | null | undefined,
     }),
@@ -933,10 +943,10 @@ async function sendQuoteFinalEmail(admin: SupabaseClient, caller: Caller, data: 
   if (!linkId || version === null) throw new HttpError(400, "Missing link");
   const { data: row } = await admin
     .from("quote_links")
-    .select(QUOTE_LINK_COLUMNS + ", status, accepted_version, accepted_snapshot")
+    .select(QUOTE_LINK_COLUMNS + ", accepted_version, accepted_snapshot")
     .eq("id", linkId)
     .maybeSingle();
-  const link = row as (QuoteLinkRow & { status: string; accepted_version: number | null; accepted_snapshot: Record<string, unknown> | null }) | null;
+  const link = row as (QuoteLinkRow & { accepted_version: number | null; accepted_snapshot: Record<string, unknown> | null }) | null;
   const skip = (why: string) => jsonResponse({ success: true, skipped: why });
   if (!link) return skip("no_link");
   if (link.revoked_at) return skip("revoked");

@@ -696,6 +696,7 @@ marker(m, f, txt) AS (VALUES
   ('352', 'bw_quote_change_ask', 'EXCEPTION WHEN SQLSTATE ''BWQ30'' THEN NULL;'),
   ('352', 'bw_quote_change_told', 'bm.user_id IS DISTINCT FROM p_actor'),
   ('352', 'bw_quote_replace', '''fee_paid_on_copy'''),
+  ('352', 'bw_quote_replace', 'v_title := coalesce(nullif(btrim(public.bw_352_title(v_first.event_name'),
   ('352', 'bw_quote_gig_carry', 'UPDATE public.deputy_requests q SET event_id = p_to WHERE q.event_id = p_from;'),
   ('352', 'bw_contract_message', 'v_c.view_token_email <> lower(btrim(coalesce(v_c.client_email'),
   -- 353 (walk 12-27): leaving a band (the patched line and the two trigger functions)

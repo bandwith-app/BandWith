@@ -24,8 +24,9 @@ every screen, in the messages the band gets and in the Academy.
 ## How we write
 
 - Like a musician of that country says it: short, never word for word.
-- One reader, so "tu", "du", "tú", "você". The formal form is only for texts the
-  client or the venue reads: quote messages, the document and the mail with the rider.
+- One reader, so "tu", "du", "tú", "você". The client and the venue read one form too, on every
+  page, email, message and PDF: "tu", "du", "tú", "você", and "vous" in French
+  (`clientOneForm.test.ts` keeps it).
 - Portuguese is Brazilian: "arquivo", "salvar", "compartilhar", "você".
 - For the client a gig is their event: "evento", "concerto", "Veranstaltung".
   In a residency Italian says "serata" for one night.

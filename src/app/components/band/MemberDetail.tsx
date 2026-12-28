@@ -499,7 +499,7 @@ export const MemberDetail: React.FC<{
           userId={viewerId}
           name={name}
           today={toLocalDateString(new Date())}
-          formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
+          formatMoney={(n, cents) => moneyWithCents(n, getActiveSymbol(), intlLocale(), cents)}
         />
       )}
       {guard.sheet}
