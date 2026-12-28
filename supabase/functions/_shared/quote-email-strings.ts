@@ -1,3 +1,4 @@
+import { paidAndLeft, type PaidAndLeft } from "./quote-money.ts";
 import { brandTheme, normalizeBrandColor, safeBrandLogo, textOn, withAlpha, type TicketColors } from "./quote-brand.ts";
 // Words of the client quote emails (templates "quote-link" and "quote-reply",
 // migration 099), in the client's language. The quote page (/quote.html) has
@@ -7,7 +8,8 @@ import { brandTheme, normalizeBrandColor, safeBrandLogo, textOn, withAlpha, type
 
 export type QuoteEmailLang = "en" | "it" | "es" | "fr" | "de" | "pt";
 /** 245 (point 8): "final" = the client chose an option and accepted it; the final quote follows. */
-export type QuoteEmailKind = "sent" | "updated" | "reminder" | "reply" | "final";
+/** 352: "change" = the band asks to change what they accepted; "accepted" = a quote they accepted, sent again. */
+export type QuoteEmailKind = "sent" | "updated" | "reminder" | "reply" | "final" | "change" | "accepted";
 
 interface Strings {
   locale: string;
@@ -35,6 +37,11 @@ interface Strings {
   /** 245: after the acceptance (the final quote). */
   noteFinal: string; // {band}
   depositNoteFinal: string; // {band} {deposit}
+  /** 352: a quote they accepted, sent again: their yes can be one the band recorded. */
+  noteAccepted: string; // {band}
+  stepAcceptedNote: string; // {band}
+  /** 352: a change of the accepted quote. The numbers are the change's, and say so. */
+  change: { cta: string; total: string; pdfAttached: string; pdfOnPage: string; noteTitle: string; note: string /* {agreed} */; paidStays: string; deposit: string /* {deposit} */; step: string };
   fallbackTitle: string;
   fallbackText: string;
   footer: string; // {band} {to}
@@ -60,6 +67,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Reminder: quote {ref} from {band}",
       reply: "{band} replied about quote {ref}",
       final: "{band} — Your final quote {ref}",
+      change: "{band} asks about a change to quote {ref}",
+      accepted: "{band} — Quote {ref}",
     },
     preheader: {
       sent: "{band} sent you a quote for {event}. Accept it, decline it or ask a question.",
@@ -67,6 +76,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Your quote from {band} for {event} is waiting for your answer.",
       reply: "{band} replied to your message about {event}.",
       final: "You chose {option}. Here is your final quote for {event}.",
+      change: "{band} asks for your yes or no to a change for {event}.",
+      accepted: "The quote you accepted for {event}, with the next steps.",
     },
     kicker: "Quote · {ref}",
     kickerReply: "Message from {band}",
@@ -76,6 +87,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Your quote\nis waiting.",
       reply: "A new\nreply.",
       final: "Your quote\nis confirmed.",
+      change: "A change:\nyes or no?",
+      accepted: "The quote\nyou accepted.",
     },
     intro: {
       sent: "{band} sent you a quote for {event}. Open it to see the details, then accept it, decline it or ask a question. No account needed.",
@@ -83,6 +96,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Just a reminder: your quote from {band} for {event} is waiting for your answer.",
       reply: "{band} replied to your message about {event}:",
       final: "You chose {option} and accepted the quote for {event}. This is your final quote: the page keeps it, with the next steps.",
+      change: "{band} asks to change the quote you accepted for {event}. Open the page to see what was and what would be, then say yes or no. Until you say yes, the quote stays as you accepted it.",
+      accepted: "Here is the quote you accepted for {event}. The page keeps it, with the next steps.",
     },
     cta: "Open the quote",
     ctaReply: "Reply on the quote page",
@@ -98,6 +113,15 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     depositNote: "To confirm the date, {band} asks for a deposit of {deposit}. After you accept, the page shows how to pay it: bank details and payment reference.",
     noteFinal: "{band} has your acceptance with your name and the time. It is not a signature: if a contract is needed, {band} sends it separately.",
     depositNoteFinal: "To confirm the date, {band} asks for a deposit of {deposit}. The quote page shows how to pay it: bank details and payment reference.",
+    noteAccepted: "{band} has your yes: there is nothing to accept again. It is not a signature: if a contract is needed, {band} sends it separately.",
+    stepAcceptedNote: "{band} has your yes",
+    change: {
+      cta: "See the change", total: "Total with the change", step: "Say yes",
+      pdfAttached: "The whole quote with the change is attached to this email as a PDF.",
+      pdfOnPage: "The whole quote with the change is on the page.",
+      noteTitle: "If you say no", note: "The quote stays as you accepted it: {agreed}.", paidStays: "What you already paid counts either way.",
+      deposit: "If you say yes, the deposit that confirms the date is {deposit}. The page then shows how to pay it.",
+    },
     fallbackTitle: "Button not working?",
     fallbackText: "Paste this link into your browser:",
     footer: "You’re getting this because {band} sent a quote to {to} through BandWith. To answer, use the quote page: replies to this email are not read.",
@@ -121,6 +145,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Promemoria: preventivo {ref} di {band}",
       reply: "{band} ha risposto sul preventivo {ref}",
       final: "{band} — Il tuo preventivo definitivo {ref}",
+      change: "{band} ti chiede una modifica al preventivo {ref}",
+      accepted: "{band} — Preventivo {ref}",
     },
     preheader: {
       sent: "{band} ti ha inviato un preventivo per {event}. Puoi accettarlo, rifiutarlo o fare una domanda.",
@@ -128,6 +154,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Il preventivo di {band} per {event} attende la tua risposta.",
       reply: "{band} ha risposto al tuo messaggio su {event}.",
       final: "Hai scelto {option}. Ecco il preventivo definitivo per {event}.",
+      change: "{band} ti chiede un sì o un no a una modifica per {event}.",
+      accepted: "Il preventivo che hai accettato per {event}, con i prossimi passi.",
     },
     kicker: "Preventivo · {ref}",
     kickerReply: "Messaggio da {band}",
@@ -137,6 +165,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Il preventivo\nti aspetta.",
       reply: "Una nuova\nrisposta.",
       final: "Preventivo\nconfermato.",
+      change: "Una modifica:\nsì o no?",
+      accepted: "Il preventivo\nche hai accettato.",
     },
     intro: {
       sent: "{band} ti ha inviato un preventivo per {event}. Aprilo per vedere i dettagli, poi accettalo, rifiutalo o fai una domanda. Non serve un account.",
@@ -144,6 +174,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Ti ricordiamo che il preventivo di {band} per {event} attende la tua risposta.",
       reply: "{band} ha risposto al tuo messaggio su {event}:",
       final: "Hai scelto {option} e accettato il preventivo per {event}. Questo è il preventivo definitivo: la pagina lo conserva, con i prossimi passi.",
+      change: "{band} chiede di modificare il preventivo che hai accettato per {event}. Apri la pagina per vedere com’era e come sarebbe, poi rispondi sì o no. Finché non dici di sì, il preventivo resta come l’hai accettato.",
+      accepted: "Ecco il preventivo che hai accettato per {event}. La pagina lo conserva, con i prossimi passi.",
     },
     cta: "Apri il preventivo",
     ctaReply: "Rispondi sulla pagina",
@@ -159,6 +191,15 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     depositNote: "Per confermare la data, {band} chiede un acconto di {deposit}. Dopo l’accettazione, la pagina mostra come pagarlo: coordinate bancarie e causale.",
     noteFinal: "{band} ha registrato la tua accettazione con nome e orario. Non è una firma: se serve un contratto, {band} lo invia a parte.",
     depositNoteFinal: "Per confermare la data, {band} chiede un acconto di {deposit}. La pagina del preventivo mostra come pagarlo: coordinate bancarie e causale.",
+    noteAccepted: "{band} ha già il tuo sì: non devi accettare di nuovo. Non è una firma: se serve un contratto, {band} lo invia a parte.",
+    stepAcceptedNote: "{band} ha il tuo sì",
+    change: {
+      cta: "Vedi la modifica", total: "Totale con la modifica", step: "Di’ di sì",
+      pdfAttached: "L’intero preventivo con la modifica è allegato a questa email in PDF.",
+      pdfOnPage: "L’intero preventivo con la modifica è sulla pagina.",
+      noteTitle: "Se dici di no", note: "Il preventivo resta come l’hai accettato: {agreed}.", paidStays: "Quello che hai già pagato conta in ogni caso.",
+      deposit: "Se dici di sì, l’acconto che conferma la data è di {deposit}. La pagina mostra poi come pagarlo.",
+    },
     fallbackTitle: "Il pulsante non funziona?",
     fallbackText: "Incolla questo link nel browser:",
     footer: "Ricevi questa email perché {band} ha inviato un preventivo a {to} tramite BandWith. Per rispondere usa la pagina del preventivo: le risposte a questa email non vengono lette.",
@@ -182,6 +223,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Recordatorio: presupuesto {ref} de {band}",
       reply: "{band} respondió sobre el presupuesto {ref}",
       final: "{band} — Tu presupuesto definitivo {ref}",
+      change: "{band} te pide un cambio en el presupuesto {ref}",
+      accepted: "{band} — Presupuesto {ref}",
     },
     preheader: {
       sent: "{band} te ha enviado un presupuesto para {event}. Acéptalo, recházalo o haz una pregunta.",
@@ -189,6 +232,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Tu presupuesto de {band} para {event} espera tu respuesta.",
       reply: "{band} ha respondido a tu mensaje sobre {event}.",
       final: "Elegiste {option}. Aquí tienes el presupuesto definitivo para {event}.",
+      change: "{band} te pide un sí o un no a un cambio para {event}.",
+      accepted: "El presupuesto que aceptaste para {event}, con los siguientes pasos.",
     },
     kicker: "Presupuesto · {ref}",
     kickerReply: "Mensaje de {band}",
@@ -198,6 +243,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Tu presupuesto\nte espera.",
       reply: "Una nueva\nrespuesta.",
       final: "Presupuesto\nconfirmado.",
+      change: "Un cambio:\n¿sí o no?",
+      accepted: "El presupuesto\nque aceptaste.",
     },
     intro: {
       sent: "{band} te ha enviado un presupuesto para {event}. Ábrelo para ver los detalles y luego acéptalo, recházalo o haz una pregunta. No necesitas cuenta.",
@@ -205,6 +252,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Te recordamos que el presupuesto de {band} para {event} está esperando tu respuesta.",
       reply: "{band} ha respondido a tu mensaje sobre {event}:",
       final: "Elegiste {option} y aceptaste el presupuesto para {event}. Este es el presupuesto definitivo: la página lo guarda, con los siguientes pasos.",
+      change: "{band} pide cambiar el presupuesto que aceptaste para {event}. Abre la página para ver cómo era y cómo quedaría, y luego di sí o no. Hasta que digas que sí, el presupuesto queda como lo aceptaste.",
+      accepted: "Aquí tienes el presupuesto que aceptaste para {event}. La página lo guarda, con los siguientes pasos.",
     },
     cta: "Abrir el presupuesto",
     ctaReply: "Responder en la página",
@@ -220,6 +269,15 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     depositNote: "Para confirmar la fecha, {band} pide un anticipo de {deposit}. Cuando aceptes, la página muestra cómo pagarlo: datos bancarios y concepto.",
     noteFinal: "{band} tiene registrada tu aceptación con tu nombre y la hora. No es una firma: si hace falta un contrato, {band} lo envía aparte.",
     depositNoteFinal: "Para confirmar la fecha, {band} pide un anticipo de {deposit}. La página del presupuesto muestra cómo pagarlo: datos bancarios y concepto.",
+    noteAccepted: "{band} ya tiene tu sí: no hace falta aceptar otra vez. No es una firma: si hace falta un contrato, {band} lo envía aparte.",
+    stepAcceptedNote: "{band} tiene tu sí",
+    change: {
+      cta: "Ver el cambio", total: "Total con el cambio", step: "Di que sí",
+      pdfAttached: "El presupuesto completo con el cambio va adjunto a este email en PDF.",
+      pdfOnPage: "El presupuesto completo con el cambio está en la página.",
+      noteTitle: "Si dices que no", note: "El presupuesto queda como lo aceptaste: {agreed}.", paidStays: "Lo que ya pagaste cuenta en cualquier caso.",
+      deposit: "Si dices que sí, el anticipo que confirma la fecha es de {deposit}. La página muestra entonces cómo pagarlo.",
+    },
     fallbackTitle: "¿El botón no funciona?",
     fallbackText: "Pega este enlace en tu navegador:",
     footer: "Recibes este email porque {band} envió un presupuesto a {to} a través de BandWith. Para responder, usa la página del presupuesto: las respuestas a este email no se leen.",
@@ -243,6 +301,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Rappel : devis {ref} de {band}",
       reply: "{band} a répondu au sujet du devis {ref}",
       final: "{band} — Votre devis définitif {ref}",
+      change: "{band} vous demande une modification du devis {ref}",
+      accepted: "{band} — Devis {ref}",
     },
     preheader: {
       sent: "{band} vous a envoyé un devis pour {event}. Acceptez-le, refusez-le ou posez une question.",
@@ -250,6 +310,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Votre devis de {band} pour {event} attend votre réponse.",
       reply: "{band} a répondu à votre message au sujet de {event}.",
       final: "Vous avez choisi {option}. Voici votre devis définitif pour {event}.",
+      change: "{band} vous demande un oui ou un non pour une modification concernant {event}.",
+      accepted: "Le devis que vous avez accepté pour {event}, avec les prochaines étapes.",
     },
     kicker: "Devis · {ref}",
     kickerReply: "Message de {band}",
@@ -259,6 +321,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Votre devis\nvous attend.",
       reply: "Une nouvelle\nréponse.",
       final: "Devis\nconfirmé.",
+      change: "Une modification :\noui ou non ?",
+      accepted: "Le devis\nque vous avez accepté.",
     },
     intro: {
       sent: "{band} vous a envoyé un devis pour {event}. Ouvrez-le pour voir le détail, puis acceptez-le, refusez-le ou posez une question. Aucun compte n’est nécessaire.",
@@ -266,6 +330,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Petit rappel : le devis de {band} pour {event} attend votre réponse.",
       reply: "{band} a répondu à votre message au sujet de {event} :",
       final: "Vous avez choisi {option} et accepté le devis pour {event}. Voici votre devis définitif : la page le conserve, avec les prochaines étapes.",
+      change: "{band} demande à modifier le devis que vous avez accepté pour {event}. Ouvrez la page pour voir ce qui était prévu et ce qui changerait, puis répondez oui ou non. Tant que vous n’avez pas dit oui, le devis reste comme vous l’avez accepté.",
+      accepted: "Voici le devis que vous avez accepté pour {event}. La page le conserve, avec les prochaines étapes.",
     },
     cta: "Ouvrir le devis",
     ctaReply: "Répondre sur la page",
@@ -281,6 +347,15 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     depositNote: "Pour confirmer la date, {band} demande un acompte de {deposit}. Après votre acceptation, la page indique comment le régler : coordonnées bancaires et référence.",
     noteFinal: "{band} a enregistré votre acceptation avec votre nom et l’heure. Ce n’est pas une signature : si un contrat est nécessaire, {band} vous l’envoie séparément.",
     depositNoteFinal: "Pour confirmer la date, {band} demande un acompte de {deposit}. La page du devis indique comment le régler : coordonnées bancaires et référence.",
+    noteAccepted: "{band} a déjà votre oui : vous n’avez rien à accepter de nouveau. Ce n’est pas une signature : si un contrat est nécessaire, {band} vous l’envoie séparément.",
+    stepAcceptedNote: "{band} a votre oui",
+    change: {
+      cta: "Voir la modification", total: "Total avec la modification", step: "Dites oui",
+      pdfAttached: "Le devis complet avec la modification est joint à cet e-mail en PDF.",
+      pdfOnPage: "Le devis complet avec la modification est sur la page.",
+      noteTitle: "Si vous dites non", note: "Le devis reste comme vous l’avez accepté : {agreed}.", paidStays: "Ce que vous avez déjà payé compte dans tous les cas.",
+      deposit: "Si vous dites oui, l’acompte qui confirme la date est de {deposit}. La page indique alors comment le régler.",
+    },
     fallbackTitle: "Le bouton ne fonctionne pas ?",
     fallbackText: "Collez ce lien dans votre navigateur :",
     footer: "Vous recevez cet e-mail parce que {band} a envoyé un devis à {to} via BandWith. Pour répondre, utilisez la page du devis : les réponses à cet e-mail ne sont pas lues.",
@@ -304,6 +379,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Erinnerung: Angebot {ref} von {band}",
       reply: "{band} hat zum Angebot {ref} geantwortet",
       final: "{band} — Dein endgültiges Angebot {ref}",
+      change: "{band} fragt dich nach einer Änderung am Angebot {ref}",
+      accepted: "{band} — Angebot {ref}",
     },
     preheader: {
       sent: "{band} hat dir ein Angebot für {event} gesendet. Nimm es an, lehne es ab oder stell eine Frage.",
@@ -311,6 +388,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Dein Angebot von {band} für {event} wartet auf deine Antwort.",
       reply: "{band} hat auf deine Nachricht zu {event} geantwortet.",
       final: "Du hast {option} gewählt. Hier ist dein endgültiges Angebot für {event}.",
+      change: "{band} bittet dich um ein Ja oder Nein zu einer Änderung für {event}.",
+      accepted: "Das Angebot, das du für {event} angenommen hast, mit den nächsten Schritten.",
     },
     kicker: "Angebot · {ref}",
     kickerReply: "Nachricht von {band}",
@@ -320,6 +399,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Dein Angebot\nwartet.",
       reply: "Eine neue\nAntwort.",
       final: "Angebot\nbestätigt.",
+      change: "Eine Änderung:\nJa oder Nein?",
+      accepted: "Dein angenommenes\nAngebot.",
     },
     intro: {
       sent: "{band} hat dir ein Angebot für {event} gesendet. Öffne es, um die Details zu sehen, und nimm es an, lehne es ab oder stell eine Frage. Ein Konto ist nicht nötig.",
@@ -327,6 +408,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Eine kurze Erinnerung: Das Angebot von {band} für {event} wartet auf deine Antwort.",
       reply: "{band} hat auf deine Nachricht zu {event} geantwortet:",
       final: "Du hast {option} gewählt und das Angebot für {event} angenommen. Das ist dein endgültiges Angebot: Die Seite bewahrt es auf, mit den nächsten Schritten.",
+      change: "{band} möchte das Angebot ändern, das du für {event} angenommen hast. Öffne die Seite, um zu sehen, was war und was wäre, und sag dann Ja oder Nein. Bis du Ja sagst, bleibt das Angebot so, wie du es angenommen hast.",
+      accepted: "Hier ist das Angebot, das du für {event} angenommen hast. Die Seite bewahrt es auf, mit den nächsten Schritten.",
     },
     cta: "Angebot öffnen",
     ctaReply: "Auf der Seite antworten",
@@ -342,6 +425,15 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     depositNote: "Um den Termin zu bestätigen, bittet {band} um eine Anzahlung von {deposit}. Nach der Annahme zeigt die Seite, wie du sie bezahlst: Bankverbindung und Verwendungszweck.",
     noteFinal: "{band} hat deine Annahme mit Name und Uhrzeit erfasst. Das ist keine Unterschrift: Falls ein Vertrag nötig ist, sendet {band} ihn separat.",
     depositNoteFinal: "Um den Termin zu bestätigen, bittet {band} um eine Anzahlung von {deposit}. Die Angebotsseite zeigt, wie du sie bezahlst: Bankverbindung und Verwendungszweck.",
+    noteAccepted: "{band} hat dein Ja: Du musst nichts noch einmal annehmen. Das ist keine Unterschrift: Falls ein Vertrag nötig ist, sendet {band} ihn separat.",
+    stepAcceptedNote: "{band} hat dein Ja",
+    change: {
+      cta: "Änderung ansehen", total: "Gesamt mit der Änderung", step: "Sag Ja",
+      pdfAttached: "Das ganze Angebot mit der Änderung ist dieser E-Mail als PDF angehängt.",
+      pdfOnPage: "Das ganze Angebot mit der Änderung steht auf der Seite.",
+      noteTitle: "Wenn du Nein sagst", note: "Das Angebot bleibt so, wie du es angenommen hast: {agreed}.", paidStays: "Was du schon bezahlt hast, zählt in jedem Fall.",
+      deposit: "Wenn du Ja sagst, beträgt die Anzahlung, die den Termin bestätigt, {deposit}. Die Seite zeigt dir dann, wie du sie bezahlst.",
+    },
     fallbackTitle: "Funktioniert der Button nicht?",
     fallbackText: "Füg diesen Link in deinen Browser ein:",
     footer: "Du erhältst diese E-Mail, weil {band} über BandWith ein Angebot an {to} gesendet hat. Bitte antworte über die Angebotsseite: Antworten auf diese E-Mail werden nicht gelesen.",
@@ -365,6 +457,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Lembrete: orçamento {ref} de {band}",
       reply: "{band} respondeu sobre o orçamento {ref}",
       final: "{band} — Seu orçamento final {ref}",
+      change: "{band} pede uma mudança no orçamento {ref}",
+      accepted: "{band} — Orçamento {ref}",
     },
     preheader: {
       sent: "{band} enviou um orçamento para {event}. Aceite, recuse ou faça uma pergunta.",
@@ -372,6 +466,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Seu orçamento de {band} para {event} está aguardando sua resposta.",
       reply: "{band} respondeu à sua mensagem sobre {event}.",
       final: "Você escolheu {option}. Aqui está o orçamento final para {event}.",
+      change: "{band} pede seu sim ou não para uma mudança em {event}.",
+      accepted: "O orçamento que você aceitou para {event}, com os próximos passos.",
     },
     kicker: "Orçamento · {ref}",
     kickerReply: "Mensagem de {band}",
@@ -381,6 +477,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Seu orçamento\nespera você.",
       reply: "Uma nova\nresposta.",
       final: "Orçamento\nconfirmado.",
+      change: "Uma mudança:\nsim ou não?",
+      accepted: "O orçamento\nque você aceitou.",
     },
     intro: {
       sent: "{band} enviou um orçamento para {event}. Abra para ver os detalhes e depois aceite, recuse ou faça uma pergunta. Não precisa de conta.",
@@ -388,6 +486,8 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
       reminder: "Só um lembrete: o orçamento de {band} para {event} está aguardando sua resposta.",
       reply: "{band} respondeu à sua mensagem sobre {event}:",
       final: "Você escolheu {option} e aceitou o orçamento para {event}. Este é o orçamento final: a página o guarda, com os próximos passos.",
+      change: "{band} pede para mudar o orçamento que você aceitou para {event}. Abra a página para ver como era e como ficaria, e depois diga sim ou não. Até você dizer sim, o orçamento fica como você aceitou.",
+      accepted: "Aqui está o orçamento que você aceitou para {event}. A página o guarda, com os próximos passos.",
     },
     cta: "Abrir o orçamento",
     ctaReply: "Responder na página",
@@ -403,6 +503,15 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     depositNote: "Para confirmar a data, {band} pede um sinal de {deposit}. Depois que você aceitar, a página mostra como pagar: dados bancários e referência.",
     noteFinal: "{band} registrou sua aceitação com seu nome e o horário. Não é uma assinatura: se for preciso um contrato, {band} envia separadamente.",
     depositNoteFinal: "Para confirmar a data, {band} pede um sinal de {deposit}. A página do orçamento mostra como pagar: dados bancários e referência.",
+    noteAccepted: "{band} já tem o seu sim: não é preciso aceitar de novo. Não é uma assinatura: se for preciso um contrato, {band} envia separadamente.",
+    stepAcceptedNote: "{band} tem o seu sim",
+    change: {
+      cta: "Ver a mudança", total: "Total com a mudança", step: "Diga sim",
+      pdfAttached: "O orçamento completo com a mudança está anexado a este e-mail em PDF.",
+      pdfOnPage: "O orçamento completo com a mudança está na página.",
+      noteTitle: "Se você disser não", note: "O orçamento fica como você aceitou: {agreed}.", paidStays: "O que você já pagou conta de qualquer forma.",
+      deposit: "Se você disser sim, o sinal que confirma a data é de {deposit}. A página mostra então como pagar.",
+    },
     fallbackTitle: "O botão não funciona?",
     fallbackText: "Cole este link no seu navegador:",
     footer: "Você está recebendo este e-mail porque {band} enviou um orçamento para {to} pelo BandWith. Para responder, use a página do orçamento: respostas a este e-mail não são lidas.",
@@ -450,47 +559,39 @@ export interface QuoteEmailInput {
   moneyIn?: QuoteEmailMoneyIn | null;
   /** 245: the option the client chose ("final"). */
   option?: string;
+  /** 352: what they accepted, already formatted ("change"): what stays if they say no. */
+  agreed?: string;
   /** The band's colour and logo from the client summary (snapshot.brand). */
   brand?: QuoteEmailBrand | null;
 }
 
-export interface QuoteEmailMoneyIn {
-  paid: number;
-  left: number;
-  total: number;
-  currency: string;
-  /** YYYY-MM-DD */
-  dueDate: string | null;
+export type QuoteEmailMoneyIn = Pick<PaidAndLeft, "paid" | "left" | "total" | "currency" | "dueDate">;
+
+/**
+ * What came in on an accepted quote, from what its client's page reads (quote-money.ts): on the total of the change they
+ * are asked about, when they are. null: nothing came in. "unsaid": something did, or could have, and the amounts don't
+ * say what is left: the email then names no sum to pay.
+ */
+export function quoteEmailMoneyIn(view: unknown): QuoteEmailMoneyIn | "unsaid" | null {
+  const status = (view as { status?: unknown } | null)?.status;
+  if (status && status !== "accepted") return null;
+  const m = paidAndLeft(view, { change: true });
+  return m === "unsaid" || m.paid > 0 ? m : null;
 }
 
 /**
- * What came in on an accepted quote, from what its client's page reads (bw_quote_link_view), with the page's rule
- * (src/quote/moneyNow.ts). null: nothing came in. "unsaid": something did, or could have, and the amounts don't say
- * what is left: the email then names no sum to pay.
+ * What an email about a quote is about (352), and the one set of numbers it says. An accepted quote is never offered to
+ * be accepted again: it is a change they are asked about, with that change's own numbers, or the quote as they accepted it.
  */
-export function quoteEmailMoneyIn(view: unknown): QuoteEmailMoneyIn | "unsaid" | null {
-  const v = view as Record<string, any> | null;
-  if (!v || typeof v !== "object") return "unsaid";
-  if (v.status !== "accepted") return null;
-  if (v.called_off === true) return "unsaid";
-  const cents = (n: number) => Math.round(n * 100) / 100;
-  const b = v.balance && Number(v.balance.amount) > 0 ? v.balance : null;
-  const currency = String(b?.currency || v.quote?.currency || "EUR").toUpperCase();
-  const total = Number(b?.total ?? v.quote?.total) || 0;
-  const say = (paid: number): QuoteEmailMoneyIn => ({ paid: cents(paid), left: cents(Math.max(0, total - paid)), total, currency, dueDate: typeof b?.dueDate === "string" ? b.dueDate : null });
-  if (!(total > 0)) return "unsaid";
-  if (v.balance_paid === true || v.gig_paid === "full") return say(total);
-  if (v.gig_paid) return "unsaid";
-  const same = String(v.deposit_paid_currency || currency).toUpperCase() === currency;
-  const deposit = v.deposit_paid === true ? Number(v.deposit_paid_amount ?? NaN) : 0;
-  if (!Number.isFinite(deposit) || (deposit > 0 && !same)) return "unsaid";
-  let paid = deposit;
-  if (b) {
-    const counted = (Array.isArray(b.received) ? b.received : []).reduce((sum: number, r: { amount?: unknown }) => sum + (Number(r?.amount) || 0), 0);
-    // The deposit it was sent with, or the one recorded since.
-    paid = typeof b.other === "number" && counted - b.other <= 0.005 ? deposit + counted : Math.max(counted, deposit);
-  }
-  return paid > 0 ? say(Math.min(paid, total)) : null;
+export function quoteEmailAbout(kind: QuoteEmailKind, accepted: boolean, snapshot: Record<string, unknown>, view: unknown): {
+  kind: QuoteEmailKind; snapshot: Record<string, unknown>; moneyIn: QuoteEmailMoneyIn | "unsaid" | null; agreed: string;
+} {
+  if (!accepted || kind === "reply" || kind === "final") return { kind, snapshot, moneyIn: null, agreed: "" };
+  const v = view as { quote?: Record<string, unknown> | null; change?: { status?: string; quote?: Record<string, unknown> } | null } | null;
+  const moneyIn = quoteEmailMoneyIn(view);
+  const agreed = typeof v?.quote?.totalLabel === "string" ? v.quote.totalLabel : "";
+  if (v?.change?.status === "asked") return { kind: "change", snapshot: v.change.quote ?? snapshot, moneyIn, agreed };
+  return { kind: "accepted", snapshot: v?.quote ?? snapshot, moneyIn, agreed };
 }
 
 export interface QuoteEmailBrand {
@@ -524,33 +625,51 @@ export function quoteEmailVars(i: QuoteEmailInput): Record<string, string> {
   const s = QUOTE_EMAIL_STRINGS[i.lang];
   const v = { band: i.band, ref: i.ref, event: i.event, to: i.to, option: i.option ?? "" };
   const final = i.kind === "final";
+  const change = i.kind === "change";
+  // They said yes already: nothing here says "after you accept".
+  const yes = final || i.kind === "accepted";
   const greet = i.clientName ? fill(s.greet, { name: i.clientName }) : s.greetNoName;
   const reply = i.kind === "reply";
   const m = reply ? null : i.moneyIn ?? null;
   const b = QUOTE_BALANCE_STRINGS[i.lang];
   const sum = (n: number) => quoteEmailMoney(n, m!.currency, s.locale);
   const due = m ? quoteEmailDate(m.dueDate, i.lang) : "";
+  const deposit = { ...v, deposit: i.deposit ?? "" };
+  const note = change
+    ? [i.deposit && !m ? fill(s.change.deposit, deposit) : "", fill(s.change.note, { agreed: i.agreed || "—" }), m ? s.change.paidStays : ""]
+    : yes
+      ? [i.deposit && !m ? fill(s.depositNoteFinal, deposit) : "", fill(final ? s.noteFinal : s.noteAccepted, v)]
+      : [i.deposit && !reply && !m ? fill(s.depositNote, deposit) : "", fill(s.noteText, v)];
+  const paidSteps: Record<string, string> = !m ? {} : {
+    DepositLabel: b.received,
+    Deposit: sum(m.paid),
+    // A change: their yes first, then the money, both on the change's total.
+    ...(change
+      ? { StepDeposit: b.received, StepDepositNote: fill(b.paidOf, { paid: sum(m.paid), total: sum(m.total) }) }
+      : { StepAccept: b.received, StepAcceptNote: fill(b.paidOf, { paid: sum(m.paid), total: sum(m.total) }), StepDeposit: "" }),
+    StepLast: `${s.stepBalance} ${sum(m.left)}`,
+    StepLastNo: change ? "03" : "02",
+    StepLastNote: !(m.left > 0) ? "" : due ? fill(b.dueBy, { date: due }) : fill(s.stepLater, v),
+  };
   return {
     Subject: fill(s.subject[i.kind], v),
     Preheader: fill(s.preheader[i.kind], v),
     Kicker: reply ? fill(s.kickerReply, v) : fill(s.kicker, v),
     Headline: s.headline[i.kind],
     Intro: `${greet}\n${fill(s.intro[i.kind], v)}`,
-    CtaLabel: reply ? s.ctaReply : s.cta,
+    CtaLabel: reply ? s.ctaReply : change ? s.change.cta : s.cta,
     QuoteURL: i.url,
     EventLabel: s.event,
     EventName: i.event,
     DateLabel: s.date,
     EventDate: i.date || "—",
-    TotalLabel: s.total,
+    TotalLabel: change ? s.change.total : s.total,
     Total: i.total || "—",
     PdfTitle: s.pdfTitle,
-    PdfText: i.pdfAttached ? s.pdfAttached : final || m ? s.pdfFinal : s.pdfOnPage,
-    NoteTitle: s.noteTitle,
+    PdfText: change ? (i.pdfAttached ? s.change.pdfAttached : s.change.pdfOnPage) : i.pdfAttached ? s.pdfAttached : yes || m ? s.pdfFinal : s.pdfOnPage,
+    NoteTitle: change ? s.change.noteTitle : s.noteTitle,
     // Before the answer, the client knows a deposit confirms the date and where to pay it (deposit tweaks).
-    NoteText: final
-      ? i.deposit ? `${fill(s.depositNoteFinal, { ...v, deposit: i.deposit })}\n${fill(s.noteFinal, v)}` : fill(s.noteFinal, v)
-      : i.deposit && !reply && !m ? `${fill(s.depositNote, { ...v, deposit: i.deposit })}\n${fill(s.noteText, v)}` : fill(s.noteText, v),
+    NoteText: note.filter(Boolean).join("\n"),
     FallbackTitle: s.fallbackTitle,
     FallbackText: s.fallbackText,
     FooterReason: fill(s.footer, v),
@@ -561,25 +680,14 @@ export function quoteEmailVars(i: QuoteEmailInput): Record<string, string> {
     DepositLabel: s.depositLabel,
     Deposit: reply ? "" : i.deposit ?? "",
     HowTitle: s.howTitle,
-    StepAccept: s.stepAccept,
-    StepAcceptNote: s.stepAcceptNote,
+    StepAccept: change ? s.change.step : s.stepAccept,
+    StepAcceptNote: yes ? fill(s.stepAcceptedNote, v) : s.stepAcceptNote,
     StepDeposit: i.deposit ? fill(s.stepDeposit, { deposit: i.deposit }) : "",
     StepDepositNote: s.stepDepositNote,
     StepLast: i.deposit ? s.stepBalance : s.stepPayment,
     StepLastNo: i.deposit ? "03" : "02",
     StepLastNote: fill(s.stepLater, v),
-    ...(m
-      ? {
-          DepositLabel: b.received,
-          Deposit: sum(m.paid),
-          StepAccept: b.received,
-          StepAcceptNote: fill(b.paidOf, { paid: sum(m.paid), total: sum(m.total) }),
-          StepDeposit: "",
-          StepLast: `${s.stepBalance} ${sum(m.left)}`,
-          StepLastNo: "02",
-          StepLastNote: !(m.left > 0) ? "" : due ? fill(b.dueBy, { date: due }) : fill(s.stepLater, v),
-        }
-      : {}),
+    ...paidSteps,
   };
 }
 

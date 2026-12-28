@@ -25,7 +25,7 @@ export type TurnKind = 'sub' | 'untold' | 'confirmed' | 'rsvp' | 'hold' | 'out' 
 
 /** A quote's row goes by what waits: its gig to make, a client to answer, a client who can't answer as it is, the balance; a reminder last. */
 type QuoteSlot = Extract<TurnSlot, `quote${string}`>;
-const QUOTE_SLOT: Partial<Record<QuoteStateKey, QuoteSlot>> = { no_gig: 'quoteGig', gig_waiting: 'quoteGig', question: 'quoteQuestion', balance_due: 'quoteBalance' };
+const QUOTE_SLOT: Partial<Record<QuoteStateKey, QuoteSlot>> = { no_gig: 'quoteGig', gig_waiting: 'quoteGig', question: 'quoteQuestion', balance_due: 'quoteBalance', balance_again: 'quoteBalance' };
 
 /** A quote about a day further back than this has no row of its own here. */
 export const QUOTE_ROW_DAYS = 60;

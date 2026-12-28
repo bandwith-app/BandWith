@@ -103,6 +103,9 @@ FROM (VALUES
   -- 352: a change of an accepted quote, who recorded the yes, another gig that day, a zero too many, the client who moved the date. One of these false: run 352 again.
   ('bw_quote_link_view', '352', '187, 344', '''accepted_by_band'', CASE WHEN v_link.status = ''accepted'' THEN'),
   ('bw_quote_link_view', '352', '187, 344', '''gig_paid'', CASE WHEN v_gig_paid = ''paid'''),
+  ('bw_quote_link_view', '352', '187, 344', 'v_link.balance_sent IS NOT NULL AND v_link.balance_sent_at IS NOT NULL'),
+  ('bw_quote_link_view', '352', '187, 344', '''other_paid'', CASE WHEN v_link.status = ''accepted'' AND NOT v_show_balance'),
+  ('bw_money_overview', '352', '212, 338', '''other'', public.bw_quote_other_received(l.balance_sent)'),
   ('bw_quote_notify', '352', '168', 'CASE WHEN p_type = ''quote_accepted'' THEN public.bw_also_that_day(p_quote_id, ''en'') END'),
   ('bw_trg_quote_notification_text', '352', '168', 'v_kind LIKE ''change\_%'''),
   ('bw_trg_quote_accepted_notify', '352', '246, 294', 'public.bw_also_that_day(NEW.id, l.lang)'),

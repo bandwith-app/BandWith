@@ -229,6 +229,8 @@ export interface QuoteLinkView {
   deposit_paid_currency?: string | null;
   /** 352: the gig is marked paid: all that they accepted, or less. Absent before 352. */
   gig_paid?: 'full' | 'part' | null;
+  /** 352: what they paid besides the deposit, while no balance on the page says it. Absent: none. */
+  other_paid?: number | null;
   /**
    * 344: accepted, then the band cancelled the gig. The page then says no sum received: deposit_paid_amount can be older
    * than what an admin said. Absent before 344.

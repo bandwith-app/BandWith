@@ -19,6 +19,7 @@ import type { ClientBalance, ClientQuoteSnapshot, QuoteLinkView } from './quote/
 import { QUOTE_STRINGS, fill, pickQuoteLang, type QuoteLang, type QuoteStrings } from './quote/strings';
 import { pageChanges, type PageChange } from './quote/changes';
 import { moneyCameIn, withMoneyNow } from './quote/moneyNow';
+import { paidAndLeft } from '../supabase/functions/_shared/quote-money';
 import { rememberFocus, restoreFocus } from './quote/focus';
 import { formatClock } from './lib/clockFormat';
 import { dayIn } from './lib/dayName';
@@ -436,7 +437,8 @@ function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   const got = cameIn(v);
   // Nor is it there when the band said that none of it came in: all of it is left.
   const none = got?.amount === 0;
-  const showDeposit = !!dep && !none && !(b && !v.deposit_paid);
+  const other = b ? 0 : v.other_paid ?? 0;
+  const showDeposit = !!dep && !none && !((b || other > 0) && !v.deposit_paid);
   const list = h('ol', { class: 'steps' });
   let n = 0;
   const step = (key: string, title: string, note: string | null, state: StepState, paid = false) => {
@@ -470,8 +472,10 @@ function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
       true,
     );
   }
-  const before = none ? 0 : got?.amount && got.cur === currency ? got.amount : dep?.amount ?? 0;
-  const rest = b ? b.amount : Math.max(0, q.total - before);
+  // 352: something else came in, and its balance is to be asked again: what is left counts it.
+  if (other > 0) step('other', S.otherPaidRow, money(other), 'done', true);
+  const before = none ? 0 : got?.amount && got.cur === currency ? got.amount : showDeposit ? dep?.amount ?? 0 : 0;
+  const rest = b ? b.amount : Math.max(0, q.total - before - other);
   step(
     'balance',
     fill(dep && !none ? S.stepBalance : S.stepPayment, { amount: money(rest) }),
@@ -575,7 +579,13 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
     line(S.balanceRow, money(v.balance_paid ? 0 : b.amount), v.balance_paid ? 'grand' : 'grand due');
   } else {
     line(S.total, money(q.total), 'grand');
-    if (q.deposit) {
+    const m = v.other_paid ? paidAndLeft(v) : null;
+    if (m && m !== 'unsaid') {
+      // 352: paid on a balance that is to be asked again: the lines say all of it, and what is left.
+      if (m.paid > m.other) line(S.depositReceivedRow, `−${money(m.paid - m.other)}`);
+      line(S.otherPaidRow, `−${money(m.other)}`);
+      line(S.balanceRow, money(m.left), 'grand');
+    } else if (q.deposit) {
       // Something else came in, or the date is off (344): this is what was asked, and says so.
       const got = cameIn(v);
       const other = v.called_off || (got?.amount != null && (got.amount !== q.deposit.amount || got.cur !== currency));
@@ -632,7 +642,8 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
         h(
           'div',
           { class: 'stack' },
-          old ? null : h('p', { class: 'mute small' }, S.pdfPending),
+          // Accepted, only a chosen option has one coming: after a change none is made (352).
+          old || (v.status === 'accepted' && !q.chosenOption) ? null : h('p', { class: 'mute small' }, S.pdfPending),
           h('button', { class: 'btn light no-print', type: 'button', onclick: () => window.print() }, ico('download'), S.savePdf),
         ),
   );
@@ -848,8 +859,8 @@ function depositCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
       h('p', {}, got ? fill(S.depositPaidBody, { ...vars(v), amount: got }) : fill(S.depositPaidBodyNoAmount, vars(v))),
     );
   }
-  // The band marked the gig paid (F1): nothing is asked.
-  if (v.gig_paid) return null;
+  // The band marked the gig paid (F1), or something else came in (352): no deposit is asked.
+  if (v.gig_paid || v.other_paid) return null;
   const pay = q.pay;
   // No way to pay on the page (a cancelled date, or a summary from before 168): nothing.
   if (!pay) return null;
@@ -1001,7 +1012,11 @@ function changeCard(v: QuoteLinkView) {
   const reason = h('textarea', { id: 'reason', maxlength: '1000' });
   reason.value = draft.reason;
   const disabled = busy || preview;
-  const got = cameIn(v);
+  const came = cameIn(v);
+  const m = paidAndLeft(v, { change: true });
+  const paid =
+    m === 'unsaid' ? ((came && came.amount !== 0) || v.gig_paid ? S.chgPaidStays : null)
+    : m.paid > 0 ? fill(m.left > 0 ? S.chgMoney : S.chgMoneyAll, { paid: money(m.paid, m.currency), left: money(m.left, m.currency) }) : null;
   return h(
     'section',
     { class: 'card', 'data-testid': 'change-asked' },
@@ -1009,7 +1024,7 @@ function changeCard(v: QuoteLinkView) {
     h('p', {}, fill(S.chgIntro, { date: v.accepted_at ? stampDate(v.accepted_at) : '' })),
     rows,
     whole,
-    got && got.amount !== 0 ? h('p', { class: 'small' }, S.chgPaidStays) : null,
+    paid ? h('p', { 'data-testid': 'change-money' }, paid) : null,
     h('div', { class: 'field' }, h('label', { class: 'kicker', for: 'acc-name' }, S.nameLabel), name),
     err('name'),
     h('div', { class: 'check' }, box, h('label', { for: 'acc-check' }, fill(S.chgCheck, { ...vars(v), n: c.version }))),
@@ -1361,6 +1376,7 @@ const viewKey = (a: QuoteLinkView) =>
     a.deposit_paid_amount,
     a.deposit_paid_currency,
     a.gig_paid,
+    a.other_paid,
   ]);
 
 /** 12-20 #143: how often an open page asks (and at once when it comes back to the screen). */

@@ -176,7 +176,7 @@ import { useBackOnline } from '@/app/hooks/useBackOnline';
 import { NoSignal, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { READINESS_ROW_ACTION, ReadinessSection } from '@/app/components/event/ReadinessSection';
 import { eventPrimary } from '@/lib/eventPrimary';
-import type { ReadinessKey } from '@/lib/readiness';
+import type { ReadinessInput, ReadinessKey } from '@/lib/readiness';
 import { DetailTile, DetailTiles } from '@/app/components/event/DetailTiles';
 import { CardGrow, cardLeft } from '@/app/components/strong/CardGrow';
 import { BigDate } from '@/app/components/strong/BigDate';
@@ -1581,7 +1581,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Show readiness: the gig's contract (contracts are admin-only).
   const [contractTurn, setContractTurn] = useState(0);
   const [contractUnread, setContractUnread] = useState(false);
-  const [gigContract, setGigContract] = useState<{ signed: boolean } | null | undefined>(undefined);
+  const [gigContract, setGigContract] = useState<ReadinessInput['contract']>(undefined);
   useEffect(() => {
     if (!isAdmin || !hasRiderStage || !event.eventId) {
       setGigContract(undefined);
@@ -2781,7 +2781,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     lyrics: setlistSongs.length > 0 ? () => setActiveSheet('setlist') : undefined,
     rider: showRiderStage ? () => setRiderOpen(true) : undefined,
     // Admins only (the row is there only for them).
-    contract: onOpenContract && isAdmin ? () => guardUnsaved(() => onOpenContract(!gigContract)) : undefined,
+    contract: onOpenContract && isAdmin ? () => guardUnsaved(() => onOpenContract(gigContract === null)) : undefined,
   };
 
 

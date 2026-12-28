@@ -50,7 +50,7 @@ describe('F1: what came in, on the quote’s PDF', () => {
 
   it('a balance was asked: by its date, with its other payments, only with the ways it was asked with', async () => {
     has(gigRow({ deposit_paid: true, deposit_amount: 700 }), {
-      deposit_received_amount: 700,
+      deposit_received_amount: 700, balance_sent_at: '2027-01-10T15:00:00Z',
       balance_sent: { v: 1, currency: 'USD', total: 2695.19, received: [], other: 200.5, amount: 1794.69, amountLabel: '$1,794.69', dueDate: '2027-03-01', reference: '', bank: [{ label: 'Account', value: '1' }], stripeUrl: null, cash: null, note: null },
     });
     const t = await make();
