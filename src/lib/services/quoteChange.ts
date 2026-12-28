@@ -98,8 +98,8 @@ export async function prepareQuoteChange(base: Partial<Quote>, typed: Partial<Qu
 }
 
 /** Why a change could not go in. `moved`: the quote isn't the one that was read. */
-export type ChangeRefusal = 'moved' | 'gig_cancelled' | 'link_off' | 'paid_in_full' | 'behind' | 'failed';
-const REFUSALS: Record<string, ChangeRefusal> = { BWQ31: 'moved', BWQ32: 'gig_cancelled', BWQ33: 'link_off', BWQ35: 'paid_in_full', BWQ36: 'moved', BWQ09: 'behind' };
+export type ChangeRefusal = 'moved' | 'gig_cancelled' | 'link_off' | 'paid_in_full' | 'below_received' | 'behind' | 'failed';
+const REFUSALS: Record<string, ChangeRefusal> = { BWQ31: 'moved', BWQ32: 'gig_cancelled', BWQ33: 'link_off', BWQ35: 'paid_in_full', BWQ36: 'moved', BWQ37: 'below_received', BWQ09: 'behind' };
 export const refusalOf = (e: unknown): ChangeRefusal => REFUSALS[String((e as { code?: string } | null)?.code ?? '')] ?? (isQuoteMovedError(e) ? 'moved' : 'failed');
 
 export const refusalText = (why: ChangeRefusal, t: T): string => {
@@ -108,6 +108,7 @@ export const refusalText = (why: ChangeRefusal, t: T): string => {
     case 'gig_cancelled': return t('The gig is canceled, so its quote can’t change.');
     case 'link_off': return t('The client’s link is turned off, so you can’t ask them there. If the change matters to them, tell them yourself.');
     case 'paid_in_full': return t('This gig is paid in full, so its price can’t change. Undo the payment first, then change it.');
+    case 'below_received': return t('The client has already paid more than this price. Give back the difference and correct the payment first, then change it.');
     case 'behind': return t('The gig doesn’t say the same as this quote. Check the day and the time, then try again.');
     default: return t('The change was not saved. Try again.');
   }
@@ -172,6 +173,21 @@ export async function replaceFirstQuote(quoteId: string, firstId: string): Promi
   const out = data as { done?: boolean; event_id?: string | null; reason?: string | null } | null;
   return { done: !!out?.done, eventId: out?.event_id ?? null, reason: out?.reason ?? null };
 }
+
+/** Why the first quote stays: each with the way out. */
+export const replaceRefusalText = (reason: string | null | undefined, t: T): string => {
+  switch (reason) {
+    case 'money_on_both': return t('Money is recorded on both gigs, so they can’t be put together. Undo one of the two payments first.');
+    case 'money_on_copy': return t('The payment is recorded on this quote’s gig, and the first gig is the one that stays. Undo it here, record it on the first gig, then replace it.');
+    case 'fee_paid_on_copy': return t('A musician’s fee is marked as paid on this quote’s gig. Mark it as not paid here, replace the first, then mark it as paid on the gig that stays.');
+    case 'chat_on_copy': return t('The chat of this quote’s gig has messages, and they would be lost. Write what matters in the first gig’s chat, delete them here, then replace it.');
+    case 'other_currency': return t('The first quote was paid in another currency, so they can’t be put together. Undo that payment first, then replace it.');
+    case 'paid_in_full': return t('The first gig is paid in full at another price. Undo that payment first, then replace it.');
+    case 'not_same': return t('The two quotes aren’t for the same client and day any more, so both stay.');
+    case 'changed': return t('One of the two quotes changed meanwhile. Open them again and check.');
+    default: return t('Not replaced. Try again.');
+  }
+};
 
 const FACTS: Partial<Record<ChangedFact, QuoteFact>> = { conditions: 'cancellation' };
 /** One change as a row: its name, what they accepted, what it would be. No values: it is only said that it changed. */

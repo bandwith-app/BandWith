@@ -13,7 +13,7 @@ import { useAlive } from '@/lib/useAlive';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { clientLinkMessage, markQuoteLinkSent, quoteLinkUrl, sendQuoteEmail, type QuoteChannel, type QuoteLinkRow } from '@/lib/services/quoteLinks';
-import { askQuoteChange, changeRow, findFirstQuote, refusalText, replaceFirstQuote, settleQuoteChange, type FirstQuote, type PreparedChange } from '@/lib/services/quoteChange';
+import { askQuoteChange, changeRow, findFirstQuote, refusalText, replaceFirstQuote, replaceRefusalText, settleQuoteChange, type FirstQuote, type PreparedChange } from '@/lib/services/quoteChange';
 import { pageChanges, type PageChange } from '@/quote/changes';
 
 /** What changes, a row each: what they accepted, then what it would be. */
@@ -256,12 +256,7 @@ export const ReplaceFirst: React.FC<{ quote: Quote; onReplaced: (eventId: string
       onReplaced(r.eventId ?? null);
       return;
     }
-    setError(
-      r.reason === 'money_on_both' ? t('Money is recorded on both gigs, so they can’t be put together. Undo one of the two payments first.')
-        : r.reason === 'paid_in_full' ? t('The first gig is paid in full at another price. Undo that payment first, then replace it.')
-          : r.reason === 'changed' ? t('One of the two quotes changed meanwhile. Open them again and check.')
-            : t('Not replaced. Try again.'),
-    );
+    setError(replaceRefusalText(r.reason, t));
   };
   const keep = () => {
     try {

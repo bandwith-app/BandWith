@@ -43,9 +43,9 @@
 -- 086 → 341, 088 → 341, 182 → 341, 195 → 341, 253 → 341, 259 → 341, 288 → 341, 290 → 341, 292 → 341, 298 → 341, 323 → 341,
 -- 185 → 342, 187 → 342, 264 → 342, 266 → 342, 292 → 342, 338 → 342, 293 → 342, 339 → 342, 341 → 342,
 -- 187 → 344, 209 → 344, 297 → 344.
--- 178 → 350, 182 → 350, 195 → 350, 258 → 350, 290 → 350, 292 → 350, 298 → 350, 323 → 350.
+-- 178 → 350, 182 → 350, 195 → 350, 258 → 350, 290 → 350, 292 → 350, 294 → 350, 298 → 350, 323 → 350.
 -- 178 → 351, 250 → 351, 258 → 351, 264 → 351, 265 → 351, 291 → 351, 292 → 351, 298 → 351, 308 → 351, 323 → 351.
--- 183 → 352, 246 → 352, 294 → 352, 302 → 352, 344 → 352.
+-- 183 → 352, 246 → 352, 258 → 352, 265 → 352, 294 → 352, 302 → 352, 344 → 352, 351 → 352.
 -- 233 → 354.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
@@ -99,6 +99,14 @@ FROM (VALUES
   -- 354: the two functions behind Calendar sync say when an answer is needed. One of these false: run 354 again.
   ('bw_member_calendar_feed', '354', '165, 178, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
   ('bw_member_calendar_event', '354', '182, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
+  -- 352: a change of an accepted quote, who recorded the yes, another gig that day, a zero too many, the client who moved the date. One of these false: run 352 again.
+  ('bw_quote_link_view', '352', '187, 344', '''accepted_by_band'', CASE WHEN v_link.status = ''accepted'' THEN'),
+  ('bw_quote_notify', '352', '168', 'CASE WHEN p_type = ''quote_accepted'' THEN public.bw_also_that_day(p_quote_id, ''en'') END'),
+  ('bw_trg_quote_notification_text', '352', '168', 'v_kind LIKE ''change\_%'''),
+  ('bw_trg_quote_accepted_notify', '352', '246, 294', 'public.bw_also_that_day(NEW.id, l.lang)'),
+  ('bw_quote_deposit_received', '352', '302', 'v_amount > greatest(q.total * 2, q.total + 500)'),
+  ('bw_reask_lineup', '352', '258, 351', 'v_creator := coalesce(public.bw_352_client_moves(v_lang), v_creator);'),
+  ('bw_trg_event_invite_refresh', '352', '265, 351', 'coalesce(public.bw_352_client_moves(r.lang), v_creator,'),
   -- 351: the push of "Gig confirmed", and one way to write a day and a time. One of these false: run 351 again.
   ('bw_trg_dispatch_push', '351', '301, 308, 337', 'public.bw_confirmed_push_wanted(NEW.id, NEW.user_id, NEW.data)'),
   ('bw_series_notify', '351', '250, 263', 'public.bw_notice_clock(substr(x, 12), v_lang)'),
@@ -112,12 +120,6 @@ FROM (VALUES
   ('bw_sub_email_gate', '342', '292', 'public.bw_event_notice_day('),
   ('bw_sub_email_withdrawn', '342', '292', 'public.bw_event_notice_day('),
   ('bw_quote_balance_publish_checked', '342', '264', 'v_dep := least(v_dep, (SELECT round(e.kept_amount, 2)'),
-  -- 352: a change of an accepted quote, who recorded the yes, another gig that day, a zero too many. One of these false: run 352 again.
-  ('bw_quote_link_view', '352', '187, 344', '''accepted_by_band'', CASE WHEN v_link.status = ''accepted'' THEN'),
-  ('bw_quote_notify', '352', '168', 'CASE WHEN p_type = ''quote_accepted'' THEN public.bw_also_that_day(p_quote_id, ''en'') END'),
-  ('bw_trg_quote_notification_text', '352', '168', 'v_kind LIKE ''change\_%'''),
-  ('bw_trg_quote_accepted_notify', '352', '246, 294', 'public.bw_also_that_day(NEW.id, l.lang)'),
-  ('bw_quote_deposit_received', '352', '302', 'v_amount > greatest(q.total * 2, q.total + 500)'),
   -- 344: the gig was called off, on the pages outside the app. One of these false: run 344 again.
   ('bw_quote_link_view', '344', '187', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
   ('bw_rider_view', '344', '209', '''called_off'', lower(coalesce(e.status::text, '''')) IN (''cancelled'', ''canceled'')'),
@@ -170,6 +172,7 @@ FROM (VALUES
   ('bw_trg_band_member_changed', '323', '180', 'SELECT nullif(btrim(bi.invitee_name), '''') FROM public.band_invitations bi'),
   ('bw_trg_event_changed', '323', '178, 290', '''FMHH12:MI AM''), '':00 '', '' '')'),
   ('bw_trg_events_skip_notice', '350', '195, 323', 'CONTINUE WHEN cardinality(v_changes) = 0; -- 350'),
+  ('bw_quote_tell_date_confirmed', '350', '294', 'AND public.bw_hold_hears_confirmed(v_gig, u) -- 350'),
   -- 253 re-creates 233's sub reply: the first yes takes the spot, the others are covered
   -- (233 → 253, soft: 233's lock-then-read lines stay). 270 re-creates 253's: only a sub who
   -- still exists holds a spot (253 → 270, hard: its guard raises without 253); 253's lines stay,

@@ -86,6 +86,7 @@ describe('F1: changing an accepted quote', () => {
   it('why it could not go in', () => {
     expect(refusalOf({ code: 'BWQ36' })).toBe('moved');
     expect(refusalOf({ code: 'BWQ35' })).toBe('paid_in_full');
+    expect(refusalOf({ code: 'BWQ37' })).toBe('below_received');
     expect(refusalOf(new Error('x'))).toBe('failed');
   });
 });
