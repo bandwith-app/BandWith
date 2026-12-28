@@ -38,6 +38,7 @@ import {
   Copy,
   Users,
   Lock,
+  ListChecks,
 } from '@/app/components/icons';
 import { closePracticePage, keyInPractice, openPracticeReader, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
@@ -73,6 +74,7 @@ import { useAddToSetlist } from '@/app/components/songs/useAddToSetlist';
 import { dismissAppToastSaying, showAppToast } from '@/lib/appToast';
 import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { PasteListSheet } from '@/app/components/songs/PasteListSheet';
 import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT, type AnalyzedSongList } from '@/lib/songListImport';
 import { SongChecklistSheet } from '@/app/components/songs/SongChecklistSheet';
 import { useConfirm } from '@/app/components/bw/Sheets';
@@ -990,8 +992,40 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Imported songs come in as Learning, to be checked; "Ready to play" is the band saying they already play them.
   const [importAsReady, setImportAsReady] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  // "Paste a list": the text stays until its songs are in (or another band is opened).
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasted, setPasted] = useState({ band: '', text: '' });
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmNode, confirm] = useConfirm();
+
+  /** A list's text, from a file or pasted: its preview, or why there is none. */
+  const previewList = (text: string, fileName: string, bandId: string): { text: string; error: boolean } | null => {
+    const list = analyzeSongList(text, songs);
+    if (list.songs.length === 0) {
+      return list.duplicates.length > 0
+        ? { text: t('All {count} songs are already in your library.', { count: list.duplicates.length }), error: false }
+        : { text: t('No songs found. Use one song per line or a CSV with a “title” column.'), error: true };
+    }
+    setNotice(null);
+    setImportAsReady(false);
+    setImportError(null);
+    const ids = list.songs.map((s) => {
+      const tried = importTried.get(triedKey(bandId, s));
+      if (tried && !songs.some((x) => x.id === tried)) return tried;
+      // That song is here, renamed since: this one is another song (and Undo must not touch that one).
+      importTried.delete(triedKey(bandId, s));
+      return newLocalId();
+    });
+    setImportPreview({ fileName, bandId, list, ids });
+    return null;
+  };
+
+  const readPastedList = (text: string): string | null => {
+    if (!selectedBand?.id || !isAdmin) return null;
+    const problem = previewList(text, '', selectedBand.id);
+    if (!problem) setPasteOpen(false);
+    return problem?.text ?? null;
+  };
 
   const handleImportList = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1003,28 +1037,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     setImporting(true);
     try {
-      const list = analyzeSongList(decodeSongListBytes(await file.arrayBuffer()), songs);
-      if (list.songs.length === 0) {
-        setImportStatus(
-          list.duplicates.length > 0
-            ? t('All {count} songs are already in your library.', { count: list.duplicates.length })
-            : t('No songs found. Use one song per line or a CSV with a “title” column.'),
-          list.duplicates.length === 0,
-        );
-        return;
-      }
-      setNotice(null);
-      setImportAsReady(false);
-      setImportError(null);
-      const bandId = selectedBand.id;
-      const ids = list.songs.map((s) => {
-        const tried = importTried.get(triedKey(bandId, s));
-        if (tried && !songs.some((x) => x.id === tried)) return tried;
-        // That song is here, renamed since: this one is another song (and Undo must not touch that one).
-        importTried.delete(triedKey(bandId, s));
-        return newLocalId();
-      });
-      setImportPreview({ fileName: file.name, bandId, list, ids });
+      const problem = previewList(decodeSongListBytes(await file.arrayBuffer()), file.name, selectedBand.id);
+      if (problem) setImportStatus(problem.text, problem.error);
     } catch (err) {
       setImportStatus(errorText(err, t('Could not read that file')), true);
     } finally {
@@ -1068,6 +1082,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     setImportError(null);
     setImportPreview(null);
+    // In: the pasted text has done its job.
+    if (!importPreview.fileName) setPasted({ band: '', text: '' });
     // After a retry, what is really in: the first try may have gone in, with what was ticked then. All of it is counted and undone.
     const sentIds = [...new Set([...triedIds, ...pickedIds])];
     const created = triedIds.length ? (await songsThere(sentIds)) ?? pickedIds : pickedIds;
@@ -2532,7 +2548,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   <EmptyState
                     title={t('No songs in library')}
                     // Straight into the library: admins only (members suggest songs).
-                    actions={isAdmin ? [{ label: t('Import list (CSV/TXT)'), loading: importing, onClick: () => importInputRef.current?.click() }] : undefined}
+                    actions={isAdmin ? [{ label: t('Paste a list'), onClick: () => setPasteOpen(true) }, { label: t('Import list (CSV/TXT)'), loading: importing, onClick: () => importInputRef.current?.click() }] : undefined}
                   >
                     {t('Add your first song or import your song list.')}
                   </EmptyState>
@@ -2874,6 +2890,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         zIndex={101}
         actions={[
           ...(mine && places.bands.length ? [{ key: 'bring', label: t('Bring from a band'), hint: t('Songs or a whole setlist'), icon: <Copy />, more: true, onSelect: () => setBringOpen(true) }] : []),
+          { key: 'paste', label: t('Paste a list'), hint: t('One song a line, from a chat or your notes'), icon: <ListChecks />, onSelect: () => setPasteOpen(true) },
           { key: 'import', label: t('Import song list'), icon: <Upload />, disabled: importing, onSelect: () => importInputRef.current?.click() },
           ...(isAdmin && songs.length > 0
             ? [{ key: 'delete-many', label: t('Delete songs'), hint: t('Pick several and delete them at once'), icon: <Trash2 />, danger: true, onSelect: () => setBulkDeleteOpen(true) }]
@@ -2889,7 +2906,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           if (importError) void fetchData();
         }}
         title={t('Import song list')}
-        overline={importPreview?.fileName}
+        overline={importPreview ? importPreview.fileName || t('Pasted list') : undefined}
         rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, artist: p.artist, songKey: p.key }))}
         initiallyChecked
         summary={
@@ -2897,15 +2914,22 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             <>
               <span className="bw-label-md">
                 {importPreview.list.songs.length === 1
-                  ? t('1 new song in this file.')
-                  : t('{count} new songs in this file.', { count: importPreview.list.songs.length })}
+                  ? t('1 new song in this list.')
+                  : t('{count} new songs in this list.', { count: importPreview.list.songs.length })}
               </span>
               {importPreview.list.duplicates.length > 0 && (
                 <span>{t('{count} already in your library: left out.', { count: importPreview.list.duplicates.length })}</span>
               )}
+              {/* Which ones, so nothing seems to have gone missing. */}
+              {importPreview.list.duplicates.length > 0 && (
+                <span className="bw-body-sm [overflow-wrap:anywhere]" data-already-in>
+                  {importPreview.list.duplicates.slice(0, 8).join(' · ') + (importPreview.list.duplicates.length > 8 ? ` · +${importPreview.list.duplicates.length - 8}` : '')}
+                </span>
+              )}
+              {importPreview.list.chat && <span>{t('Chat dates, names and marks were removed.')}</span>}
               {importPreview.list.skipped.length > 0 && (
                 <span>
-                  {t('{count} lines skipped (too short or not a song): {lines}', {
+                  {t(importPreview.list.skipped.length === 1 ? '1 line skipped (too short or not a song): {lines}' : '{count} lines skipped (too short or not a song): {lines}', {
                     count: importPreview.list.skipped.length,
                     lines: importPreview.list.skipped.slice(0, 5).map((l) => `“${l}”`).join(', ') + (importPreview.list.skipped.length > 5 ? '…' : ''),
                   })}
@@ -2926,6 +2950,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         busy={bulkBusy}
         error={importError}
         onConfirm={(ids) => void confirmImport(ids)}
+      />
+      <PasteListSheet
+        open={pasteOpen}
+        onClose={() => setPasteOpen(false)}
+        text={pasted.band === selectedBand?.id ? pasted.text : ''}
+        onText={(text) => setPasted({ band: selectedBand?.id ?? '', text })}
+        onRead={readPastedList}
       />
       <SongChecklistSheet
         open={bulkDeleteOpen}
