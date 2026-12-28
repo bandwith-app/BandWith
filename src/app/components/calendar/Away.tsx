@@ -144,7 +144,7 @@ export const AwaySheet: React.FC<{
         </div>
         <div className="flex flex-col gap-2 min-w-0">
           <label htmlFor="away-to" className="bw-label-md">{t('Last day')}</label>
-          <DatePicker id="away-to" value={to} onChange={setTo} placeholder={t('Pick the last day')} showShortcuts={false} />
+          <DatePicker id="away-to" min={from || today} value={to} onChange={setTo} placeholder={t('Pick the last day')} showShortcuts={false} />
         </div>
         {wrong && <FormError>{from && to && to < from ? t('The last day is before the first.') : t('Pick days from today to a year from now.')}</FormError>}
         {failed && <FormError>{t("Couldn't save. Try again.")}</FormError>}

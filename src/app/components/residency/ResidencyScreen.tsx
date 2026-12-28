@@ -815,7 +815,7 @@ const ExtendSheet: React.FC<{
         <p className="bw-body-md text-muted-foreground">{t('Same days, time and lineup, after the last night.')}</p>
         <Segmented label={t('Until')} value={mode} onChange={setMode} options={[{ value: 'count', label: t('A number of nights') }, { value: 'date', label: t('A last date') }]} />
         {mode === 'date' ? (
-          <DatePicker id="residency-extend-until" value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
+          <DatePicker id="residency-extend-until" min={lastNight} value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
         ) : (
           <PillField label={t('Number of nights')} hideLabel type="number" inputMode="numeric" min={1} max={104} value={count} onChange={(e) => setCount(e.target.value)} />
         )}
