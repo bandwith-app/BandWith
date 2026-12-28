@@ -7083,8 +7083,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       },
       // Who answered what is told to the admins (a notice from when someone was one stays in their list).
       answer: (id, who) => {
-        const m = isAdmin && lineupsOf(id) === 'read' ? (eventMembersMap[id] || []).find((x) => x.userId === who) : undefined;
-        return m && { name: dayNameOf(m), status: m.status };
+        const m = isAdmin && lineupsOf(id) === 'read' ? (homeLineups[id] || []).find((x) => x.userId === who) : undefined;
+        return m && { name: dayNameOf(m), status: m.status, left: m.left };
       },
       mine: (id) => {
         const m = lineupsOf(id) === 'read' ? (eventMembersMap[id] || []).find((x) => x.userId === user?.id) : undefined;
@@ -7105,7 +7105,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       onRetry: () => void refetchNotifications(),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- t and refetch are stable per language
-  }, [masterEventsList, optimisticallyHiddenEventIds, eventMembersMap, user?.id, isAdmin, isSolo, realBand, inboxNotifications, realNotifications, notificationsLoading, notificationsError, dayShown, dayNameOf, lineupsOf]);
+  }, [masterEventsList, optimisticallyHiddenEventIds, eventMembersMap, user?.id, isAdmin, isSolo, realBand, inboxNotifications, realNotifications, notificationsLoading, notificationsError, dayShown, dayNameOf, lineupsOf, homeLineups]);
 
   // 2.0: what the other bands ask has its row on Home too, under their name.
   const otherPollBands = useMemo(() => otherBandPolls(inboxNotifications, realBand?.id, isAdminOfNoticeBand), [inboxNotifications, realBand?.id, isAdminOfNoticeBand]);

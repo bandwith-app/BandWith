@@ -10,11 +10,11 @@ export function withLeftMembers<T extends Row>(
   events: ReadonlyArray<{ id?: string; band_id?: string | null }> | null | undefined,
   bands: ReadonlyArray<{ id: string; members?: ReadonlyArray<{ user_id?: string | null }> | null }> | null | undefined,
   names: ReadonlyMap<string, string>,
-): Record<string, T[]> {
+): Record<string, (T & { left?: boolean })[]> {
   const rosters = new Map((bands ?? []).filter((b) => b.members?.length).map((b) => [b.id, new Set(b.members!.map((m) => m.user_id))]));
   const bandOf = new Map((events ?? []).map((e) => [String(e.id), e.band_id]));
   let changed = false;
-  const out: Record<string, T[]> = {};
+  const out: Record<string, (T & { left?: boolean })[]> = {};
   for (const [id, rows] of Object.entries(lineups)) {
     const roster = rosters.get(String(bandOf.get(id)));
     if (!roster || rows.every((m) => !m.userId || roster.has(m.userId))) {

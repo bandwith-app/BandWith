@@ -10,6 +10,7 @@ import { useSheetTone } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { accountEpoch, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { userMessage } from '@/lib/userError';
+import { leftWord } from '@/lib/lineupAbsent';
 import { normalizeLyrics } from '@/lib/songFormat';
 import {
   ASSIGNABLE_PARTS,
@@ -471,7 +472,7 @@ export const WhoSingsWhatSheet: React.FC<{
                     )}
                   >
                     <span className="bw-singer-dot" aria-hidden />
-                    <span className={cn(PERSON_NAME, 'text-foreground')}>{names.get(x.id) ?? t('Former member')}</span>
+                    <span className={cn(PERSON_NAME, 'text-foreground')}>{names.get(x.id) ?? leftWord(t)}</span>
                     <span className={cn('bw-body-sm text-muted-foreground', !x.label && x.parts.length === 1 && voiceLabelClass(x.parts[0]))}>{partName(x)}</span>
                   </button>
                   <IconButton label={t('Remove {name}', { name: names.get(x.id) ?? t('Former member') })} size="sm" icon={<X />} onClick={() => remove(x.id)} />

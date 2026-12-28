@@ -10,7 +10,7 @@ export interface ChangeRow extends InboxRow {
 /** The app's own data now: what a line is checked against. Undefined: gone, or not read. */
 export interface Present {
   event: (eventId: string) => { title: string; date: string; time?: string | null; status?: string | null; setlistId?: string | null; over: boolean; currency?: string | null } | undefined;
-  answer: (eventId: string, userId: string) => { name: string; status?: string | null } | undefined;
+  answer: (eventId: string, userId: string) => { name: string; status?: string | null; left?: boolean } | undefined;
   /** The reader's own fee and payout. */
   mine: (eventId: string) => { fee?: number; paid: boolean };
   /** Someone in the band now: their name. */
@@ -29,6 +29,8 @@ export interface Change<T extends ChangeRow = ChangeRow> {
   date?: string;
   time?: string | null;
   name?: string;
+  /** `out`: they left the band. */
+  left?: boolean;
   amount?: number;
   /** The amount's, when the gig has one saved; none: the band's. */
   currency?: string | null;
@@ -91,7 +93,7 @@ function changeOf(row: ChangeRow, now: Present, today: string): Omit<Change, 'ro
       if (row.type === 'event_confirmed' && d.gig_confirmed) return lower(event.status) === 'confirmed' ? { kind: 'confirmed', ...about } : null;
       const who = now.answer(eventId, String(d.member_user_id ?? ''));
       const answer = row.type === 'member_dropped_out' ? 'declined' : 'confirmed';
-      return who && lower(who.status) === answer ? { kind: answer === 'declined' ? 'out' : 'in', name: who.name, ...about } : null;
+      return who && lower(who.status) === answer ? { kind: answer === 'declined' ? 'out' : 'in', name: who.name, ...(answer === 'declined' && who.left ? { left: true } : {}), ...about } : null;
     }
     case 'setlist_updated':
       return text(d.setlist_id) && d.setlist_id === event.setlistId ? { kind: 'setlist', ...about } : null;
