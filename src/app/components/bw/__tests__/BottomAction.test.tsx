@@ -68,3 +68,11 @@ it('a tap that reaches somebody keeps who it reaches beside the button, whatever
     document.body.classList.remove('bw-large-text');
   }
 });
+
+// People walk 12-27, A17: "Sam@example.com" over the button, where sam@example.com was typed.
+it('an email address keeps the letters it was typed with; words still start with a capital', () => {
+  const { rerender } = render(<BottomAction words="Invite" about="sam@example.com" />);
+  expect(screen.getByText('sam@example.com').className).not.toContain('first-letter:uppercase');
+  rerender(<BottomAction words="Invite" about="by email to Sam" />);
+  expect(screen.getByText('by email to Sam').className).toContain('first-letter:uppercase');
+});

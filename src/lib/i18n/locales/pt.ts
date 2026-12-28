@@ -7378,6 +7378,13 @@ const dict: Dictionary = {
   "Keep the invite": "Manter o convite",
   "Decline invite": "Recusar o convite",
   "You’re already in {band}": "Você já está em {band}",
+  // The invite sheet after sending, and what is shared (walk A10, A2)
+  "Copied. Send it to {name}.": "Copiado. Envie para {name}.",
+  "Copy invite": "Copiar convite",
+  "Join {band} on BandWith: gigs, rehearsals and setlists in one app.": "Entre em {band} no BandWith: shows, ensaios e setlists em um só app.",
+  "Sign up with {email}.": "Cadastre-se com {email}.",
+  "They open the link and sign in with the email they use on BandWith.": "A pessoa abre o link e entra com o e-mail que usa no BandWith.",
+  "They open the link and sign up with {email}.": "A pessoa abre o link e se cadastra com {email}.",
   // An invite: used, declined, opened again
   "This invite was already used. Sign in with the account that joined, or ask your band admin for a new one.": "Este convite já foi usado. Entre com a conta que aceitou ou peça um novo ao admin da banda.",
   "It was already used. Ask your band admin for a new one.": "Ele já foi usado. Peça um novo ao admin da banda.",
