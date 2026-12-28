@@ -112,6 +112,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
 }) => {
   const t = useT();
   const nn = useNowNext(follow, source, always);
+  const over = useFollowFrame(follow)?.status.kind === 'end' && follow.active;
   if (!nn) return null;
   const big = size === 'lg' ? 'clamp(48px, 6vw, 88px)' : 'clamp(40px, 5vw, 64px)';
   if (nn.starting && nn.next) {
@@ -129,7 +130,8 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
     );
   }
   return (
-    <div data-v2-now-next className={cn('flex items-end gap-4 min-w-0', className)}>
+    // The song is over: its room stays (the setlist above doesn't move), an empty NOW doesn't.
+    <div data-v2-now-next className={cn('flex items-end gap-4 min-w-0', over && 'invisible', className)}>
       <div className={cn('rounded-[20px] px-4 pt-2 pb-3 shrink-0', nn.starting ? 'bg-white/10 text-white/60' : 'text-black')} style={nn.starting ? undefined : { backgroundColor: accent }} aria-label={nn.now ? t('Now: {chord}', { chord: nn.now }) : undefined}>
         <p className="bw-label-xs" style={MONO}>
           {t('Now', { context: 'chord' })}
@@ -154,18 +156,18 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
 
 // ── Where in the song ──────────────────────────────────────────────────────
 
-/** "Verse 1 · Bar 7" and "Pre-chorus in 2 bars" / "Song ends in 8 bars". */
+/** "Verse 1 · Bar 7" and "Pre-chorus in 2 bars" / "Song ends in 8 bars". Nothing once the song is over. */
 function useWhere(follow: FollowTempo, t: T) {
   const frame = useFollowFrame(follow);
   const tl = follow.ctx?.timeline;
-  if (!follow.active || !frame || !tl) return null;
+  if (!follow.active || !frame || !tl || frame.status.kind === 'end') return null;
   // Paused: the same words as Resume. Otherwise as gigs have always read it.
   const sec = frame.section != null && frame.section >= 0 ? tl.sections[frame.section] : undefined;
   const name = sec?.label ? sectionLabel(sec.label, t) : frame.label ? sectionLabel(frame.label, t) : null;
   const barIn = sec ? frame.bar - sec.start + 1 : frame.bar + 1;
   const here = frame.status.kind === 'paused' ? placeText(tl, frame.bar, t) : name ? t('{section} · Bar {n}', { section: name, n: barIn }) : t('Bar {n}', { n: barIn });
   const left = tl.bars.length - frame.bar;
-  const then = frame.status.kind === 'last' || frame.status.kind === 'end' ? (left === 1 ? t('Song ends in 1 bar') : t('Song ends in {n} bars', { n: left })) : statusText(frame.status, t);
+  const then = frame.status.kind === 'last' ? (left === 1 ? t('Song ends in 1 bar') : t('Song ends in {n} bars', { n: left })) : statusText(frame.status, t);
   return { here, then };
 }
 

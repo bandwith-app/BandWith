@@ -183,10 +183,10 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(bottom()).toContainElement(next());
   });
 
-  it('a song that ran to its end: the place reads as it did before pause in rehearsals', () => {
+  it('a song that ran to its end: no place in it any more (2-E E5)', () => {
     tabletop();
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(30_000))} onClose={vi.fn()} />);
-    expect(deck()!).toHaveTextContent('Chorus · Bar 6');
+    expect(deck()!).not.toHaveTextContent(/Bar \d|Song ends in/);
   });
 
   it('Options opens from the deck', () => {
