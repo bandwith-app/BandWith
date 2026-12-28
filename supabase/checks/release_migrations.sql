@@ -738,6 +738,7 @@ marker(m, f, txt) AS (VALUES
   ('357', 'bw_trg_event_moved_from_kept', 'THEN OLD.moved_from END'),
   -- 358: the playback notice says so, in the six languages
   ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END;'),
+  ('358', 'bw_358_lines', '''You play the audio and move everyone''''s screen.'''),
   ('358', 'bw_358_lines', '''Du hast die Regie: '' || v_title'),
   -- 359: For the band, on a sub's link and Sub gigs
   ('359', 'bw_359_lines', 'v_out := v_out || jsonb_build_object(''for_band'', ('),
