@@ -164,6 +164,10 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(running.playhead.set).not.toHaveBeenCalled();
     fireEvent.click(stop(), { detail: 0 });
     expect(running.playhead.set).toHaveBeenCalledWith(expect.objectContaining({ on: false }));
+    // A tap is answered: how Stop works, in the button itself.
+    fireEvent.pointerDown(stop());
+    fireEvent.pointerUp(stop());
+    expect(stop()).toHaveTextContent(/^Hold to stop$/);
   });
 
   it('leader: Options has a Stop to tap, only while the song plays; a member has none', () => {

@@ -6,6 +6,7 @@ vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
 
+import { StageV2Strip } from '../StageV2';
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
 
@@ -71,5 +72,22 @@ describe('Stage mode, live v2: a member peeking', () => {
     expect(screen.queryByRole('button', { name: 'Stay here' })).toBeNull();
     fireEvent.pointerDown(screen.getByRole('dialog'));
     expect(touchPeek).not.toHaveBeenCalled();
+  });
+
+  // R6 (the walk of Dec 28): "VORSCHAU · 02/…" at 390, "VORSCHAU ·…" at 360. The words give way whole, the number never.
+  it.each([
+    ['with the signal', {}, 'Looking'],
+    ['with none', { connected: false }, 'Offline'],
+  ])('the song’s number stands on its own, whole, before the words (%s)', (_, over, words) => {
+    render(
+      <StageV2Strip songs={songs} index={1} mode="peeking" peekUntil={Date.now() + 8000} onStay={vi.fn()} onSetlist={vi.fn()} follow={{ store: { get: () => null, subscribe: () => () => {} } } as never} accent="#d4fb46" offline={'connected' in over ? 'Offline' : null} />,
+    );
+    const status = document.querySelector('[data-v2-strip] [data-v2-status]')!;
+    const where = status.querySelector('[data-v2-where]')!;
+    expect(where).toHaveTextContent(/^02\/02$/);
+    expect(where.className).toMatch(/shrink-0/);
+    expect(where.closest('.truncate')).toBeNull();
+    expect(status.textContent).toContain(words);
+    expect(status.textContent!.indexOf('02/02')).toBeLessThan(status.textContent!.indexOf(words));
   });
 });

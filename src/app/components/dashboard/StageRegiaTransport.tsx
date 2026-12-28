@@ -83,6 +83,7 @@ export const StopButton: React.FC<{ counting: boolean; off: boolean; onStop: () 
       label={counting ? t('Stop the count-in') : t('Stop')}
       hint={counting ? undefined : t('Hold to stop')}
       tap={counting}
+      tells={!counting}
       data-count-stop={counting ? '' : undefined}
       disabled={off}
       onHold={onStop}

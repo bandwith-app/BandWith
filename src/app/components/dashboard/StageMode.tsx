@@ -1002,7 +1002,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     canPause && !countUi.counting && (follow.paused || (playheadHere && !songEnded)) ? (
       <CountInButton counting={false} band={follow.paused ? 'resume' : 'pause'} place={pausedAt} onPress={follow.paused ? resumeSong : pauseSong} />
     ) : live?.v2 && live.isLeader && !countUi.counting && playheadHere && !songEnded ? (
-      <HoldButton label={t('Stop')} hint={t('Hold to stop')} onHold={stopSong} className="min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none bg-white/10 text-white">
+      <HoldButton label={t('Stop')} hint={t('Hold to stop')} tells onHold={stopSong} className="min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none bg-white/10 text-white">
         <Square className="w-5 h-5" aria-hidden />
         <span className="bw-label-xs mt-1">{t('Stop')}</span>
       </HoldButton>
@@ -1252,7 +1252,12 @@ export const StageMode: React.FC<StageModeProps> = ({
   // The Duo folded like a laptop, the setlist open: what is read (the gig, its times) on the upright half,
   // what is tapped (the songs, Play) on the flat one, so no row lies across the fold.
   const deckList = !!live?.v2 && laptop && !v2Song && !regiaFull;
+  /** The stage manager's card on the page, unless it is in Options or on the laptop's deck. */
+  const regiaCard = regiaBar && !regiaInOptions && !regiaInDeck ? regiaBar : null;
+  const regiaUp = deckList && !!regiaCard;
   const bigHead = !!split || deckList;
+  // With the card under them the times are one line, as on a phone.
+  const bigTimes = bigHead && !regiaUp;
   const compactHead = !bigHead;
   const phone = usePhoneScreen();
   const sideways = useSideways();
@@ -1568,7 +1573,8 @@ export const StageMode: React.FC<StageModeProps> = ({
     />
   ) : null;
   // A phone on its side: said under the gig's name, where there is room. Beside the tabs it took a line of the setlist's.
-  const statusLeft = sideways && skipOffered && views.length > 1 && !!leaderStatus;
+  // The Duo like a laptop: on its upright half, for the same reason.
+  const statusLeft = ((sideways && skipOffered && views.length > 1) || deckList) && !!leaderStatus;
 
   return (
     <ScoreWordsContext.Provider value={openWords}>
@@ -1781,7 +1787,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           className={cn(
             'grid shrink-0',
             // One line under the title; a split's own column keeps the big tiles (2.0).
-            bigHead
+            bigTimes
               ? cn('gap-3', shownSteps.length === 3 ? 'grid-cols-3' : 'grid-cols-2')
               : cn('gap-x-3 gap-y-2', shownSteps.length === 3 ? 'grid-cols-3' : 'grid-cols-2 @min-[300px]:grid-cols-[repeat(4,minmax(min-content,1fr))]'),
           )}
@@ -1794,19 +1800,19 @@ export const StageMode: React.FC<StageModeProps> = ({
               <li
                 key={s.label}
                 aria-current={next ? 'step' : undefined}
-                className={cn('flex flex-col gap-1 min-w-0', bigHead ? 'rounded-[16px] px-4 py-3 border @max-[260px]:px-3' : 'pt-2 border-t-2')}
+                className={cn('flex flex-col gap-1 min-w-0', bigTimes ? 'rounded-[16px] px-4 py-3 border @max-[260px]:px-3' : 'pt-2 border-t-2')}
                 style={{
                   borderColor: next ? accentColor : 'rgba(255,255,255,0.15)',
                   opacity: done && !next ? 0.4 : 1,
                 }}
               >
                 <span className="bw-label-xs text-white">
-                  {bigHead && next ? t('Next · {label}', { label: s.label }) : s.label}
-                  {!bigHead && next && <span className="sr-only"> · {t('Next step')}</span>}
+                  {bigTimes && next ? t('Next · {label}', { label: s.label }) : s.label}
+                  {!bigTimes && next && <span className="sr-only"> · {t('Next step')}</span>}
                 </span>
                 {/* No nowrap: "11:30 PM" in a tile narrower than it (the Duo closed on its side) sets PM under the digits, nothing spills. */}
                 <span
-                  className={cn('bw-num min-w-0 leading-[1.1]', bigHead ? (shownSteps.length === 3 ? 'text-[clamp(18px,6cqw,28px)]' : 'text-[clamp(20px,9cqw,32px)]') : 'text-[14px] @min-[480px]:text-[20px]')}
+                  className={cn('bw-num min-w-0 leading-[1.1]', bigTimes ? (shownSteps.length === 3 ? 'text-[clamp(18px,6cqw,28px)]' : 'text-[clamp(20px,9cqw,32px)]') : 'text-[14px] @min-[480px]:text-[20px]')}
                   style={{ ...MONO, color: next ? accentColor : '#fff' }}
                 >
                   {clockLabel(s.time) || s.display || t('TBD')}
@@ -1818,6 +1824,8 @@ export const StageMode: React.FC<StageModeProps> = ({
         </div>
         )}
 
+        {/* The Duo like a laptop, the setlist open: the stage manager's card stands up here, where there is room, and the flat half is the list's (R7). */}
+        {regiaUp && regiaCard}
         </div>
 
         {/* Setlist beside the song (wide layouts only; a phone held upright keeps the tabs). */}
@@ -1908,7 +1916,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             />
           )}
           {live && <QuietLiveRow over={regiaFull || (smallCard && !!regia?.on && !!regiaBar)} overList={deckList} className="pb-2" regia={regia} started={showOn} />}
-          {regiaBar && !regiaInOptions && !regiaInDeck && regiaBar}
+          {!regiaUp && regiaCard}
           {/* (Live v2, a song open: in the transport instead, so the track's start moves no word.) */}
           {regia?.nowPlaying && live && !v2Song && (
             <NowPlayingStrip
@@ -2382,7 +2390,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                         </span>
                         {/* Title, artist, key: the order of every song row (Dec 26); what there is to say before them (as the stage manager's). */}
                         {!overlay && !struck && (
-                            <span className="min-w-0 flex flex-col">
+                            <span className={cn('min-w-0 flex', deckList ? 'flex-wrap items-baseline gap-x-2' : 'flex-col')}>
                               {says && (
                                 <span className="bw-body-sm leading-[1.25] font-semibold text-white" style={index === upNext ? { color: accentColor } : undefined}>
                                   {says}

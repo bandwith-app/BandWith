@@ -53,6 +53,8 @@ export const TrackTime: React.FC<{ positionMs: number; durationMs: number | null
 );
 
 const BACK_MS = 2000;
+/** …and how long a tap on what must be held is answered. */
+const TOLD_MS = 2000;
 /** The sound is back: for a moment the big button only says so, and Pause and Stop stay where they were. */
 export function useJustBack(regia: Pick<StageRegia, 'silenced' | 'status'>): boolean {
   const silent = !!regia.silenced;
@@ -80,6 +82,8 @@ export const HoldButton: React.FC<{
   onHold: () => void;
   /** Now a tap is enough. */
   tap?: boolean;
+  /** A press too short to act says how it works: `hint`, for a moment, in the button itself (never over the song's words). */
+  tells?: boolean;
   'data-count-stop'?: string;
   disabled?: boolean;
   children: React.ReactNode;
@@ -95,6 +99,7 @@ export const HoldButton: React.FC<{
   className,
   fillClassName,
   tap,
+  tells,
   'data-count-stop': countStop,
 }) => {
   const timer = useRef<number | undefined>(undefined);
@@ -104,15 +109,22 @@ export const HoldButton: React.FC<{
   const held = useRef<{ by: number | string; at: number } | null>(null);
   const changed = useRef(-Infinity);
   const [holding, setHolding] = useState(false);
+  const [told, setTold] = useState(false);
   const cancel = () => {
     window.clearTimeout(timer.current);
     held.current = null;
     setHolding(false);
   };
+  useEffect(() => {
+    if (!told) return;
+    const id = window.setTimeout(() => setTold(false), TOLD_MS);
+    return () => window.clearTimeout(id);
+  }, [told]);
   // What it holds for has changed under the finger, or it is off now.
   useEffect(
     () => () => {
       cancel();
+      setTold(false);
       changed.current = performance.now();
     },
     [label, disabled],
@@ -120,6 +132,7 @@ export const HoldButton: React.FC<{
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const act = () => {
     cancel();
+    setTold(false);
     haptic.medium();
     onHold();
   };
@@ -134,8 +147,9 @@ export const HoldButton: React.FC<{
   };
   const lift = (by: number | string, at: number) => {
     const h = held.current;
-    if (h && h.by === by && at - h.at >= HOLD_MS && !disabled && !tap) act();
-    else cancel();
+    if (h && h.by === by && at - h.at >= HOLD_MS && !disabled && !tap) return act();
+    if (h && h.by === by && tells) setTold(true);
+    cancel();
   };
   return (
     <button
@@ -181,7 +195,14 @@ export const HoldButton: React.FC<{
         className={cn('absolute inset-y-0 left-0', fillClassName ?? 'bg-white/25')}
         style={{ width: holding ? '100%' : '0%', transition: holding ? `width ${HOLD_MS}ms linear` : 'none' }}
       />
-      <span className="relative flex items-center justify-center gap-2">{children}</span>
+      <span className="relative flex items-center justify-center gap-2">
+        {told ? (
+          // Two lines in every language; a wide bar has the room, a narrow one gives it for the moment.
+          <span data-told className="bw-label-xs -mx-1.5 w-[8.9em] @min-[440px]:mx-0 @min-[440px]:w-auto text-center text-balance" style={MONO}>{hint}</span>
+        ) : (
+          children
+        )}
+      </span>
     </button>
   );
 };
