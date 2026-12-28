@@ -17,6 +17,7 @@
 --      without a word to the band (the night is still on), and who was on it, the subs asked, the tasks and the expenses
 --      go to the gig that stays. The first quote is archived and its page turned off. Refused, each with its reason:
 --      another client or day, money on both gigs or only on the copy's, a fee paid or a chat written on the copy's.
+--      Who had answered on the copy's gig, for its hours, isn't asked or told about them again (350: bw_answers_mark_set).
 --      The first one's gig deleted: the deposit it had goes to the copy's. A title that still ends in "(copy)" becomes
 --      the first one's, on the quote, its gig, the client's page and a contract not signed yet.
 --   3. Also that day                    the admins' "accepted" notice names another gig of the same day.
@@ -35,7 +36,7 @@
 -- accepted, which is true. A page still open from before shows the version accepted, true too.
 --
 -- Additive: one column, one check with one kind more, new functions, lines put into live bodies. No row changed, no
--- grant taken. Idempotent. Needs 183, 258, 265, 294, 297, 302, 338, 342 and 344. Run 168's check, 099, 105, 168, 187, 246,
+-- grant taken. Idempotent. Needs 183, 258, 265, 294, 297, 302, 338, 342, 344 and 350. Run 168's check, 099, 105, 168, 187, 246,
 -- 258, 259, 265, 294, 297 or 302 again: run 352 again.
 -- 344's undo puts back the client page's body of before it: undo 352 first, then 344.
 --
@@ -744,6 +745,21 @@ BEGIN
 
   IF v_gig IS NOT NULL THEN
     UPDATE public.quotes q SET converted_to_event_id = v_gig, updated_at = now() WHERE q.id = p_quote_id;
+    -- Who answered last on the copy's gig answered for its hours: that answer goes on (bw_quote_gig_carry, below), so the
+    -- new hours are neither asked nor told to them (350: bw_answer_kept).
+    IF v_own IS NOT NULL AND lower(coalesce(v_o.status::text, '')) NOT IN ('cancelled', 'canceled')
+       AND coalesce(v_new.event_time_end, v_g.end_time) IS NOT DISTINCT FROM v_o.end_time THEN
+      PERFORM public.bw_answers_mark_set(v_gig, jsonb_build_object('day', coalesce(v_o.event_date, v_o.date), 'start', coalesce(v_o.start_time, v_o."time"), 'kept', (
+        SELECT coalesce(jsonb_agg(k.id), '[]'::jsonb) FROM (
+          SELECT m.user_id AS id FROM public.event_members m
+           WHERE m.event_id = v_own AND m.responded_at IS NOT NULL AND lower(coalesce(m.status::text, 'pending')) NOT IN ('pending', 'invited', '')
+             AND NOT EXISTS (SELECT 1 FROM public.event_members g WHERE g.event_id = v_gig AND g.user_id = m.user_id
+                              AND g.responded_at >= m.responded_at AND g.status::text IS DISTINCT FROM m.status::text)
+          UNION ALL
+          SELECT g.id FROM public.deputy_requests g JOIN public.deputy_requests c ON c.deputy_id = g.deputy_id AND c.event_id = v_own
+           WHERE g.event_id = v_gig AND c.status IN ('available', 'maybe') AND c.responded_at IS NOT NULL
+             AND NOT (g.responded_at >= c.responded_at AND g.status IS DISTINCT FROM c.status)) k)));
+    END IF;
     UPDATE public.events e
        SET quote_id = p_quote_id, status = CASE WHEN lower(coalesce(e.status::text, '')) IN ('tentative', 'quoted', 'quote') THEN 'confirmed' ELSE e.status END,
            fee = coalesce(v_new.total, e.fee), currency = CASE WHEN v_new.currency ~ '^[A-Za-z]{3}$' THEN upper(v_new.currency) ELSE e.currency END,
@@ -829,6 +845,7 @@ DECLARE
   v_c public.contracts;
   v_body text := nullif(left(btrim(coalesce(p_body, '')), 2000), '');
   v_token text;
+  v_message uuid := gen_random_uuid();
 BEGIN
   IF v_body IS NULL THEN RAISE EXCEPTION 'Empty message' USING ERRCODE = '22023'; END IF;
   -- The same door as the contract itself (297): the link, still for the address it was sent to.
@@ -848,7 +865,8 @@ BEGIN
     IF public.bw_quote_link_message(v_token, v_body) IS NOT NULL THEN RETURN jsonb_build_object('sent', true); END IF;
   END IF;
 
-  IF (SELECT count(DISTINCT n.created_at) FROM public.notifications n
+  -- One message is a notice for each admin, all with its id.
+  IF (SELECT count(DISTINCT n.data ->> 'message_id') FROM public.notifications n
        WHERE n.band_id = v_c.band_id AND n.type::text = 'quote_message' AND n.data ->> 'contract_id' = v_c.id::text AND n.created_at > now() - interval '1 hour') >= 10 THEN
     RAISE EXCEPTION 'Too many messages, try again later' USING ERRCODE = '54000';
   END IF;
@@ -856,7 +874,7 @@ BEGIN
   SELECT m.user_id, v_c.band_id, 'quote_message', -- the type every app knows, and pushes
          left(public.bw_352_text('contract_message', m.lang, jsonb_build_object('name', coalesce(nullif(btrim(v_c.client_name), ''), nullif(btrim(v_c.client_email), ''), public.bw_quote_apart_text('client', m.lang)))), 255),
          '"' || v_body || '"',
-         jsonb_strip_nulls(jsonb_build_object('kind', 'contract_message', 'contract_id', v_c.id, 'event_id', v_c.event_id, 'client_email', v_c.client_email, 'source', 'contract_link'))
+         jsonb_strip_nulls(jsonb_build_object('kind', 'contract_message', 'message_id', v_message, 'contract_id', v_c.id, 'event_id', v_c.event_id, 'client_email', v_c.client_email, 'source', 'contract_link'))
     FROM (SELECT DISTINCT bm.user_id, public.bw_invite_role_lang(bm.user_id) AS lang
             FROM public.band_members bm
            WHERE bm.band_id = v_c.band_id AND bm.role::text = 'admin' AND coalesce(bm.is_active, true) AND bm.user_id IS NOT NULL) m;
@@ -950,6 +968,7 @@ DECLARE
   r record;
   v_def text;
 BEGIN
+  IF to_regprocedure('public.bw_answers_mark_set(uuid, jsonb)') IS NULL THEN RAISE EXCEPTION '352 needs 350 first'; END IF;
   FOR r IN SELECT * FROM public.bw_352_lines() LOOP
     IF to_regprocedure(r.fn) IS NULL THEN RAISE EXCEPTION '352 needs 183, 258, 265, 294, 302 and 344 first: no %', r.fn; END IF;
     v_def := pg_get_functiondef(r.fn::regprocedure);
