@@ -125,7 +125,7 @@ describe.each(LANGS)('the site in %s says the app’s words', (l) => {
 
   test('the words left behind don’t come back', () => {
     const { word, fine } = LEFT_BEHIND[l];
-    const off = site.filter(([k, v]) => word.test(v.replace(/<[^>]+>/g, '')) && !SEARCHED.test(k) && !SPOKEN.has(k) && !fine?.test(k)).map(([k, v]) => `${k} → ${v}`);
+    const off = site.filter(([k, v]) => word.test(v.split(/<[^>]+>/).join('')) && !SEARCHED.test(k) && !SPOKEN.has(k) && !fine?.test(k)).map(([k, v]) => `${k} → ${v}`);
     expect(off).toEqual([]);
   });
 });
