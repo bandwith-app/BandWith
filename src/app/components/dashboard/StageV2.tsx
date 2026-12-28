@@ -650,7 +650,7 @@ const StateButton: React.FC<{
     case 'pause':
       return (
         <button type="button" data-state="pause" onClick={press(() => onPause?.())} aria-label={t('Pause the song for everyone')} className={cn(base, 'bg-white text-black')}>
-          <Pause className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
+          <Pause data-pause-sign className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
           {words(t('Pause'), hint)}
         </button>
       );

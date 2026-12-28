@@ -183,7 +183,7 @@ export const RegiaTransport: React.FC<{
               aria-label={t('Pause')}
               className={BAR_SIDE}
             >
-              <Pause className="w-6 h-6 shrink-0" aria-hidden />
+              <Pause data-pause-sign className="w-6 h-6 shrink-0" aria-hidden />
               <span className="@max-[560px]:hidden" style={MONO}>{t('Pause')}</span>
             </button>
           ) : undefined

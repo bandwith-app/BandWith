@@ -400,7 +400,7 @@
 
 /* A 360 phone: while Stop says "Hold to stop", Pause beside it gives up its sign, not its word ("PAU…"). */
 @container (max-width: 340px) {
-  [data-with-stop]:has([data-told]) [data-state='pause'] > svg {
+  [data-with-stop]:has([data-told]) [data-pause-sign] {
     display: none;
   }
 }
