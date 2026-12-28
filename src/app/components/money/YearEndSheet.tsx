@@ -48,12 +48,14 @@ export interface YearEndSheetProps {
   currency?: string | null;
   /** Today's year (tests pass a fixed one). */
   thisYear?: number;
+  /** bands.time_zone (216): says whether a band with no country is American. */
+  timeZone?: string | null;
   zIndex?: number;
 }
 
 type FileKind = 'income' | 'expenses' | 'payouts' | 'year_end';
 
-export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandId, bandName, currency, thisYear, zIndex }) => {
+export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandId, bandName, currency, thisYear, timeZone, zIndex }) => {
   const t = useT();
   const nowYear = thisYear ?? new Date().getFullYear();
   const [year, setYear] = useState(nowYear);
@@ -74,7 +76,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     if (open) setYear(nowYear);
   }, [open, nowYear]);
 
-  // The band: US or not (the country it invoices from, else its currency), and its W-9 ticks.
+  // The band: US or not (its country, else its time zone), and its W-9 ticks.
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -82,14 +84,14 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
       if (cancelled) return;
       const cur = pricing?.currency || currency || null;
       setBandCurrency(cur);
-      setUs(isUsBand({ country: pricing?.country ?? null, pricing_currency: cur }));
+      setUs(isUsBand({ country: pricing?.country ?? null, time_zone: timeZone }));
       setW9(flags.onFile);
       setW9Missing(flags.missing || !!flags.error);
     });
     return () => {
       cancelled = true;
     };
-  }, [open, bandId, currency]);
+  }, [open, bandId, currency, timeZone]);
 
   // The year's rows.
   useEffect(() => {

@@ -21,6 +21,8 @@ export interface Band {
   standard_lineup_size?: number;
   /** Free-form band settings (jsonb, readable by every member): `stage_units` (src/lib/stageUnits.ts). */
   settings?: Record<string, unknown> | null;
+  /** IANA name (216): where the band is, when it has no country. */
+  time_zone?: string | null;
   /** 'metric' | 'imperial' as the venue reads it (362, bw_my_stage_units). */
   stage_units_auto?: string | null;
   core_musician_fee?: number;

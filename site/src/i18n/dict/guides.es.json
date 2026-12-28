@@ -471,6 +471,8 @@
   "Mic or DI, channel {n}": "Micro o DI, canal {n}",
   "Remove channel {n}": "Quitar el canal {n}",
   "No channels yet. Add a musician and theirs come along.": "Aún no hay canales. Añade un músico y llegan los suyos.",
+  "Show the stage in meters": "Mostrar el escenario en metros",
+  "Show the stage in feet": "Mostrar el escenario en pies",
   "Add a channel": "Añadir un canal",
   "Monitor mixes": "Mezclas de monitores",
   "Mix {n}, who hears it": "Mezcla {n}, quién la escucha",

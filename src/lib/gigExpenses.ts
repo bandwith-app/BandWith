@@ -11,6 +11,7 @@
  * never tax advice: the band can change it).
  */
 import { roundCents } from '@/lib/services/quoteMath';
+import { stageUnitsFor, type BandUnitsSource } from '@/lib/stageUnits';
 
 /** Saved ids (English, like the Finance card's); labels come from t(). */
 export const GIG_EXPENSE_CATEGORIES = ['TRAVEL', 'RENTAL', 'COMMISSION', 'PARKING', 'FOOD', 'EQUIPMENT', 'OTHER'] as const;
@@ -18,11 +19,16 @@ export type GigExpenseCategory = (typeof GIG_EXPENSE_CATEGORIES)[number];
 
 export type DistanceUnit = 'mi' | 'km';
 
-/** US bands drive miles: the pricing country, else the currency. */
-export function distanceUnitFor(band: { pricing_currency?: string | null; country?: string | null } | null | undefined): DistanceUnit {
-  const country = String(band?.country ?? '').trim().toUpperCase();
-  if (country) return country === 'US' ? 'mi' : 'km';
-  return String(band?.pricing_currency ?? '').trim().toUpperCase() === 'USD' ? 'mi' : 'km';
+/** An admin's band carries its country in the price list (bw_band_private). */
+export type BandPlace = BandUnitsSource & { pricing_settings?: unknown };
+export const bandCountry = (band: BandPlace | null | undefined): string => {
+  const settings = band?.pricing_settings as { country?: unknown } | null | undefined;
+  return String(band?.country ?? settings?.country ?? '').trim().toUpperCase();
+};
+
+/** Miles for a band that reads feet, kilometers for one that reads meters: one rule (stageUnitsFor, 362). */
+export function distanceUnitFor(band: BandPlace | null | undefined): DistanceUnit {
+  return band && stageUnitsFor({ ...band, country: bandCountry(band) }) === 'imperial' ? 'mi' : 'km';
 }
 
 /**

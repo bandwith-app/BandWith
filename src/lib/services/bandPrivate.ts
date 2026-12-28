@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 
 /** Columns every member may read: identity, branding and logistics. */
 export const BAND_PUBLIC_COLUMNS =
-  'id, name, logo_url, description, created_by, created_at, updated_at, slug, cover_url, location, website, social_links, settings, plan, genre, formed_date, standard_lineup_size, home_base_address, home_base_latitude, home_base_longitude, pricing_currency';
+  'id, name, logo_url, description, created_by, created_at, updated_at, slug, cover_url, location, website, social_links, settings, plan, genre, formed_date, standard_lineup_size, home_base_address, home_base_latitude, home_base_longitude, pricing_currency, time_zone';
 
 /** Columns returned by bw_band_private() to admins only. */
 export const BAND_PRIVATE_COLUMNS = [

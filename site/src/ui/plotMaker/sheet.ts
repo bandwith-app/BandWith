@@ -9,9 +9,9 @@ import { A4, BLACK, fit, GREY, HAIR, LETTER, LIME, PALE, slugOf, WHITE, widthOf,
 import { lengthOf, mixes, mixNumber, RISER, type PlotSheet, type PlotThing } from './model';
 
 /** "24 × 16 ft", "7,5 × 5 m". */
-export function stageSize(s: PlotSheet, metric: boolean, locale: string, say: Say) {
+export function stageSize(s: PlotSheet, metric: boolean, locale: string) {
   const f = (cm: number) => lengthOf(cm, metric).toLocaleString(locale, { maximumFractionDigits: 1 });
-  return `${f(s.width)} × ${f(s.depth)} ${say('ft')}`;
+  return `${f(s.width)} × ${f(s.depth)} ${metric ? 'm' : 'ft'}`;
 }
 
 export function sheetPage(s: PlotSheet, say: Say, o: { metric: boolean; locale: string }): Page {
@@ -50,7 +50,7 @@ export function sheetPage(s: PlotSheet, say: Say, o: { metric: boolean; locale: 
   drawStage(ops, s, say, o, sx, sy, sw, sh, text);
   y = sy + sh + 14;
   text(say('Audience'), w / 2, y, 9, { bold: true, align: 'mid' });
-  text(stageSize(s, o.metric, o.locale, say), sx + sw, y, 9, { ink: GREY, align: 'end' });
+  text(stageSize(s, o.metric, o.locale), sx + sw, y, 9, { ink: GREY, align: 'end' });
   y += foot - 14;
 
   // Input list: one column, or two when there are many channels.

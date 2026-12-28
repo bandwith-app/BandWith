@@ -6,6 +6,7 @@
 import { t, LANG } from '../../i18n/runtime';
 import { INTL_LOCALE } from '../../i18n/langs';
 import { demoComplete } from '../../core/track';
+import { storageGet } from '../../core/storage';
 import { about } from '../maker/about';
 import { openDesk, put } from '../maker/desk';
 import { give, pdfOf } from '../maker/files';
@@ -14,17 +15,20 @@ import { plots, SHARED } from './shelf';
 import { fileName, sheetPage } from './sheet';
 import { inputsHtml, mixesHtml, pickedHtml, stageHtml } from './view';
 
-const METRIC = LANG !== 'en';
+/** The unit the visitor picked, kept in this browser. */
+const UNIT = 'bw-plot-unit';
 
 export function initPlotMaker(root: HTMLElement | null) {
   if (!root) return;
   const [stage, pick, inputs, mixList] = ['[data-stage]', '[data-pick]', '[data-inputs]', '[data-mixes]'].map((q) => root.querySelector<HTMLElement>(q)!);
   let picked: string | null = null, fresh = new Set<string>();
+  const chosen = storageGet(UNIT);
+  let metric = chosen ? chosen === 'm' : M.metricFor(navigator.languages ?? [], LANG);
 
   const desk = openDesk<M.PlotSheet>({
-    root, tool: 'stage-plot', stage, shelf: plots, shared: SHARED, encode: M.encode, decode: M.decode, example: (s) => M.isExample(s, t, METRIC), nothing: (s) => !s.items.length && !s.inputs.length,
+    root, tool: 'stage-plot', stage, shelf: plots, shared: SHARED, encode: M.encode, decode: M.decode, example: (s) => (M.isExample(s, t, false) || M.isExample(s, t, true)), nothing: (s) => !s.items.length && !s.inputs.length,
     link: { hash: M.HASH, left: '__bwPlot', event: 'bw-plot' },
-    first: () => M.fromTemplate('rock4', t, METRIC),
+    first: () => M.fromTemplate('rock4', t, metric),
     leave: () => { picked = null; },
     draw: (typing) => {
       const s = desk.s;
@@ -36,7 +40,10 @@ export function initPlotMaker(root: HTMLElement | null) {
       put(mixList, mixesHtml(s, t), typing);
       fresh = new Set();
       root.querySelectorAll<HTMLInputElement>('[data-f]').forEach((f) => { const v = s[f.dataset.f as 'band']; if (f.value !== v && !(typing && f === document.activeElement)) f.value = v; });
-      root.querySelectorAll<HTMLInputElement>('[data-dim]').forEach((f) => { f.value = M.lengthOf(s[f.dataset.dim as 'width'], METRIC).toLocaleString(INTL_LOCALE[LANG], { maximumFractionDigits: 1 }); });
+      const unit = $<HTMLButtonElement>('[data-unit]');
+      unit.textContent = metric ? 'm' : 'ft';
+      unit.setAttribute('aria-label', t(metric ? 'Show the stage in feet' : 'Show the stage in meters'));
+      root.querySelectorAll<HTMLInputElement>('[data-dim]').forEach((f) => { f.value = M.lengthOf(s[f.dataset.dim as 'width'], metric).toLocaleString(INTL_LOCALE[LANG], { maximumFractionDigits: 1 }); });
       root.querySelectorAll<HTMLButtonElement>('[data-add],[data-gear]').forEach((b) => { b.disabled = s.items.length >= M.MAX.items; });
       $<HTMLButtonElement>('[data-newch]').disabled = s.inputs.length >= M.MAX.inputs;
     },
@@ -66,7 +73,7 @@ export function initPlotMaker(root: HTMLElement | null) {
   const takeOff = (id: string) => { const i = desk.s.items.find((x) => x.id === id); if (!i) return; picked = null; change(M.remove(desk.s, id)); say(about(t, (it) => `${it} is off the stage`, M.calledOf(i, t))); stage.focus({ preventScroll: true }); };
 
   /* ── the files ── */
-  const page = () => sheetPage(desk.s, t, { metric: METRIC, locale: INTL_LOCALE[LANG] });
+  const page = () => sheetPage(desk.s, t, { metric, locale: INTL_LOCALE[LANG] });
   const files = {
     pdf: () => pdfOf([page()]),
     png: async () => { const { paint, blobOf } = await import('../maker/paint'); return blobOf(paint(page()), 'image/png'); },
@@ -82,8 +89,13 @@ export function initPlotMaker(root: HTMLElement | null) {
     else if ('t' in d) {
       const was = picked;
       picked = null;
-      const old = desk.begin(M.fromTemplate(d.t!, t, METRIC, desk.s));
+      const old = desk.begin(M.fromTemplate(d.t!, t, metric, desk.s));
       if (!old) picked = was; else say(t(old === 'kept' ? 'A new plot. The one you had is kept in Your plots here.' : 'A new stage. Undo brings the last one back.'));
+    }
+    else if ('unit' in d) {
+      metric = !metric;
+      try { localStorage.setItem(UNIT, metric ? 'm' : 'ft'); } catch { /* kept until the page is left */ }
+      draw();
     }
     else if ('add' in d) adding({ key: d.add! });
     else if ('gear' in d) adding({ kind: d.gear as M.MakerKind });
@@ -118,7 +130,7 @@ export function initPlotMaker(root: HTMLElement | null) {
     const n = Number(f.value.replace(',', '.'));
     // The field may have let go with the keyboard on its way to the next one: drawn once it is there.
     setTimeout(() => {
-      if (f.value.trim() && Number.isFinite(n) && n > 0) change({ ...desk.s, [dim]: M.cmOf(n, METRIC) });
+      if (f.value.trim() && Number.isFinite(n) && n > 0) change({ ...desk.s, [dim]: M.cmOf(n, metric) });
       draw();
     });
   });

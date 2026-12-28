@@ -292,3 +292,19 @@ describe('YearEndSheet (plan F7)', () => {
     expect(screen.queryByTestId('export-income')).toBeNull();
   });
 });
+
+describe('US tax words only for a US band', () => {
+  const at = (timeZone: string | null) => render(<YearEndSheet open onClose={() => {}} bandId="band-1" bandName="Velvet Static" thisYear={2026} timeZone={timeZone} />);
+  it('a New Zealand band in US dollars never reads them', async () => {
+    mocks.pricing.mockResolvedValue({ currency: 'USD' });
+    at('Pacific/Auckland');
+    await screen.findAllByTestId('year-end-row');
+    expect(document.body.textContent).not.toMatch(/1099|W-9/);
+  });
+  it('an American band in euros with no country does', async () => {
+    mocks.pricing.mockResolvedValue({ currency: 'EUR' });
+    at('America/Chicago');
+    await screen.findAllByTestId('year-end-row');
+    await waitFor(() => expect(document.body.textContent).toMatch(/1099-NEC/));
+  });
+});

@@ -39,6 +39,18 @@ export interface BandUnitsSource {
 /** The US and its territories: feet. Everybody else: meters. */
 const FEET = ['US', 'PR', 'VI', 'GU', 'MP', 'AS'];
 
+/** The fifty states and DC, by every name a device may give the zone. Territories have their own country. */
+const US_ZONES = new Set([
+  'America/New_York', 'America/Detroit', 'America/Chicago', 'America/Menominee', 'America/Denver', 'America/Boise',
+  'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'America/Juneau', 'America/Sitka', 'America/Metlakatla',
+  'America/Yakutat', 'America/Nome', 'America/Adak', 'America/Atka', 'America/Indianapolis', 'America/Fort_Wayne',
+  'America/Louisville', 'America/Knox_IN', 'America/Shiprock', 'Navajo', 'Pacific/Honolulu',
+]);
+export function isAmericanTimeZone(zone: string | null | undefined): boolean {
+  const z = String(zone ?? '').trim();
+  return US_ZONES.has(z) || /^(US|America\/(Indiana|Kentucky|North_Dakota))\//.test(z);
+}
+
 /** The band's stage units: its choice, else its country, else the server's answer, else its currency. */
 export function stageUnitsFor(band: BandUnitsSource | null | undefined): StageUnits {
   if (!band) return 'metric';

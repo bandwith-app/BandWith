@@ -70,6 +70,14 @@ let seq = 0;
 const nid = () => `p${++seq}`;
 
 export const emptySheet = (metric = false): PlotSheet => ({ band: '', event: '', contact: '', notes: '', ...stageOf(24, 16, metric), items: [], inputs: [] });
+/** The US and its territories read feet. The visitor's region says; without one, the page's language (English: feet). */
+export function metricFor(langs: readonly string[], page: string): boolean {
+  for (const l of langs) {
+    const region = /[-_]([A-Za-z]{2})\b/.exec(l || '')?.[1]?.toUpperCase();
+    if (region) return !['US', 'PR', 'VI', 'GU', 'MP', 'AS'].includes(region);
+  }
+  return page !== 'en';
+}
 /** Feet to centimeters; in a metric country the nearest half meter. */
 export function stageOf(widthFt: number, depthFt: number, metric: boolean) {
   const cm = (ft: number) => (metric ? Math.round((ft * 30.48) / 50) * 50 : Math.round(ft * 30.48));

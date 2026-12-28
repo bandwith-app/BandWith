@@ -590,3 +590,35 @@ describe('a monitor for every musician', () => {
     expect(off.items.filter((i) => i.kind === 'wedge')).toHaveLength(3);
   });
 });
+
+describe('feet or meters by where the visitor is', () => {
+  const open = (langs: string[]) => {
+    Object.defineProperty(navigator, 'languages', { value: langs, configurable: true });
+    document.body.innerHTML = makerHtml(rock(), en);
+    const root = document.querySelector<HTMLElement>('[data-pm]')!;
+    initPlotMaker(root);
+    return { root, unit: () => root.querySelector<HTMLElement>('[data-unit]')!, width: () => (root.querySelector('[data-dim=width]') as HTMLInputElement).value };
+  };
+  beforeEach(() => {
+    localStorage.clear(); sessionStorage.clear();
+    globalThis.CSS ??= {} as typeof CSS;
+    CSS.escape ??= (x: string) => x;
+  });
+
+  it.each([
+    [['en-US'], 'ft'], [['en-GB'], 'm'], [['it-IT'], 'm'], [['en'], 'ft'], [['en', 'en-NZ'], 'm'], [['es-US'], 'ft'], [['zh-Hant-TW'], 'm'],
+  ])('%j opens in %s', (langs, unit) => {
+    expect(M.metricFor(langs, 'en')).toBe(unit === 'm');
+    expect(open(langs).unit().textContent).toBe(unit);
+  });
+  it('with no region, an Italian or Spanish page reads meters', () => {
+    expect([M.metricFor(['it'], 'it'), M.metricFor([], 'es'), M.metricFor([], 'en')]).toEqual([true, true, false]);
+  });
+  it('can be changed, and stays changed on the next visit', () => {
+    const p = open(['en-US']);
+    expect([p.width(), p.unit().getAttribute('aria-label')]).toEqual(['24', 'Show the stage in meters']);
+    p.unit().click();
+    expect([p.unit().textContent, p.width(), p.unit().getAttribute('aria-label')]).toEqual(['m', '7.3', 'Show the stage in feet']);
+    expect(open(['en-US']).unit().textContent).toBe('m');
+  });
+});

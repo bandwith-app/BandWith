@@ -68,6 +68,7 @@ import { payNote } from '@/lib/payLinks';
 import { StatementSheet } from '@/app/components/event/StatementSheet';
 import { payoutState, sharesLocked, type PayoutDetails } from '@/lib/payouts';
 import { distanceUnitFor, gigBandFund, moneyWithCents } from '@/lib/gigExpenses';
+import { isUsBand } from '@/lib/moneyExports';
 import { onceOnGig } from '@/lib/moneyFlow';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 import { ShareGigSheet } from '@/app/components/event/ShareGigSheet';
@@ -5609,6 +5610,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           date={event.date}
           fee={bandFeeNum}
           unit={distanceUnitFor(bands?.find((b) => String(b.id) === String(event.band_id)) ?? selectedBand)}
+          us={isUsBand(bands?.find((b) => String(b.id) === String(event.band_id)) ?? selectedBand)}
           formatMoney={formatMoneyCents}
         />
       )}
