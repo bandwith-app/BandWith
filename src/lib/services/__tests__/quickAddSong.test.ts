@@ -20,6 +20,8 @@ const svc = vi.hoisted(() => ({
   uploadSongFile: vi.fn(async (..._a: unknown[]) => ({ ref: 'song-files/b1/rec.mp3', kind: 'audio', error: null }) as { ref: string | null; kind: string | null; error: Error | null }),
   removeSongFiles: vi.fn(async (..._a: unknown[]) => {}),
 }));
+const sent = vi.hoisted(() => ({ readSongNow: vi.fn(), saveSongDraft: vi.fn() }));
+vi.mock('@/lib/songDraftSave', () => ({ readSongNow: sent.readSongNow, saveSongDraft: sent.saveSongDraft }));
 vi.mock('@/lib/services/songs', () => ({ createSong: svc.createSong, NOT_ARCHIVED: 'x' }));
 vi.mock('@/lib/services/songFiles', () => ({
   uploadSongFile: svc.uploadSongFile,
@@ -147,5 +149,40 @@ describe('a new song with the tempo of its recording (12-26)', () => {
   it('without the file, without it', async () => {
     await quickAddSong({ ...base, bpm: '117', clock: { source: 'audio', segments: [], bar1: 2040 } });
     expect(svc.createSong.mock.calls[0][0]).not.toHaveProperty('first_downbeat_ms');
+  });
+});
+
+// Fifth walk, Z1: the waiting song was sent while its sheet was open; Save refused and the words could only be thrown away.
+describe('a waiting song sent while its sheet was open', () => {
+  const was = { id: 's1', band_id: 'b1', title: 'Paper Comet', status: 'ready' } as never;
+  // A bandmate added the key after it arrived.
+  const now = { id: 's1', band_id: 'b1', title: 'Paper Comet', status: 'ready', key: 'Am', updated_at: '2026-12-28T10:00:00Z' };
+  const typed: QuickAddInput = { bandId: 'b1', isAdmin: true, userId: 'u1', title: 'Paper Comet', status: 'ready', lyrics: 'Words typed here', waitingId: 's1', waiting: was };
+
+  beforeEach(() => {
+    sent.readSongNow.mockReset().mockResolvedValue(now);
+    sent.saveSongDraft.mockReset().mockImplementation(async (loaded: Record<string, unknown>, draft: { lyrics: string }) => ({ saved: { ...loaded, lyrics: draft.lyrics } }));
+  });
+
+  it('saves what was changed on the sent song, and nothing else', async () => {
+    const res = await quickAddSong(typed);
+    expect(res.error).toBeUndefined();
+    expect(res.song).toMatchObject({ id: 's1', lyrics: 'Words typed here' });
+    const [loaded, draft] = sent.saveSongDraft.mock.calls[0] as unknown as [Record<string, unknown>, Record<string, unknown>];
+    expect(loaded).toMatchObject({ key: 'Am' });
+    expect(draft).toMatchObject({ lyrics: 'Words typed here', key: 'Am', title: 'Paper Comet' });
+    expect(svc.createSong).not.toHaveBeenCalled();
+  });
+
+  it('says so, true, when the song was deleted meanwhile', async () => {
+    sent.readSongNow.mockResolvedValue(null);
+    const res = await quickAddSong(typed);
+    expect(res.error?.message).toBe('This song is no longer in your library, so it can’t be saved. What you typed is still here.');
+  });
+
+  it('says so when a member can’t change it any more', async () => {
+    const res = await quickAddSong({ ...typed, isAdmin: false, lyrics: undefined, title: 'Paper Comet 2' });
+    expect(res.error?.message).toBe('This song was sent meanwhile, and only an admin can change it now. What you typed is still here.');
+    expect(sent.saveSongDraft).not.toHaveBeenCalled();
   });
 });

@@ -3137,7 +3137,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           bandId={selectedBand.id}
           isAdmin={isAdmin}
           waiting={waitingSong}
-          onSaved={() => setWaitingSong(null)}
+          // Sent while it was open: saved in the library, read again.
+          onSaved={() => {
+            setWaitingSong(null);
+            void fetchData();
+          }}
           onKept={(_song, how) => {
             if (!how?.late) setWaitingSong(null);
           }}

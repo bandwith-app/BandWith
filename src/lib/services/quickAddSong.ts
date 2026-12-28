@@ -14,8 +14,10 @@ import { filesOf, placeFiles } from '@/lib/songAudio';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { supabase } from '@/lib/supabase';
-import { NOT_ARCHIVED, type Song } from '@/lib/services/songs';
-import { beforeCutoff, createSongOrQueue, editQueuedSong, findDuplicateNearby, findWaitingDuplicate, SEND_CUTOFF_MS } from '@/lib/offline/repertoireQueue';
+import { NOT_ARCHIVED, updateSong, type Song } from '@/lib/services/songs';
+import { asEdited, DRAFT_FIELDS, draftOf, sameField, type SongDraft } from '@/lib/songDraft';
+import { readSongNow, saveSongDraft } from '@/lib/songDraftSave';
+import { beforeCutoff, createSongOrQueue, editQueuedSong, findDuplicateNearby, findWaitingDuplicate, saveSongEditOrQueue, SEND_CUTOFF_MS } from '@/lib/offline/repertoireQueue';
 import { removeSongFiles, safeHttpsUrl, uploadSongFile } from '@/lib/services/songFiles';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { lyricsTooLong, songIdentity } from '@/lib/songPayload';
@@ -115,6 +117,8 @@ export interface QuickAddInput {
   /** Asked again after "already in your library": add a second copy. */
   allowDuplicate?: boolean;
   /** A song waiting to be sent (317), edited: its waiting copy takes these values. */
+  /** …as it was when the sheet opened: what was changed is measured against it. */
+  waiting?: Song | null;
   waitingId?: string;
   /** The new editor's Add song (song_page_v2): the rest of what it can say at once, as the song's own columns. */
   more?: Partial<Pick<Song, 'genre' | 'notes' | 'time_signature' | 'count_in_bars' | 'pickup_beats' | 'backing_track' | 'youtube_url' | 'spotify_id' | 'audio_url' | 'other_audio_url' | 'chart_url' | 'band_marks'>>;
@@ -154,6 +158,55 @@ export async function quickAddSong(input: QuickAddInput): Promise<QuickAddResult
   } finally {
     if (mine && addingNow.get(key) === entry) addingNow.delete(key);
   }
+}
+
+/** The fields the add sheet shows, as the song's columns. */
+const SHEET_COLUMNS = ['title', 'artist', 'key', 'bpm', 'duration_seconds', 'genre', 'lyrics', 'chord_chart', 'status', 'spotify_id', 'youtube_url', 'audio_url', 'other_audio_url', 'backing_track', 'chart_url'] as const;
+
+/**
+ * Save of a song that was waiting when its sheet opened and has been sent
+ * since: only what was changed here is written, over the song as it is now
+ * (a bandmate's work on the rest stays). No signal again: it waits, as any
+ * change does.
+ */
+async function saveSentSong(input: QuickAddInput, row: Partial<Song>, cutoffAt: number): Promise<QuickAddResult> {
+  if (!input.isAdmin) throw new UserError(t('This song was sent meanwhile, and only an admin can change it now. What you typed is still here.'));
+  const was = input.waiting ?? ({ id: input.waitingId!, band_id: input.bandId, title: row.title, status: row.status } as Song);
+  const read = getIsNetworkOnline() ? await beforeCutoff(readSongNow(was.id).then((song) => ({ song }), () => null), cutoffAt) : ({ done: false } as const);
+  const answer = read.done ? read.value : null;
+  if (answer && !answer.song) throw new UserError(t('This song is no longer in your library, so it can’t be saved. What you typed is still here.'));
+  const now = asEdited(answer?.song ?? was);
+  // Emptied in the sheet: cleared. Not on the sheet at all (a file, a link not typed): as it was.
+  const sheet: Record<string, unknown> = { ...was };
+  for (const column of SHEET_COLUMNS) {
+    if (column in row) sheet[column] = row[column];
+    else if (['artist', 'key', 'bpm', 'duration_seconds', 'genre', 'lyrics', 'chord_chart'].includes(column)) sheet[column] = null;
+  }
+  const opened = draftOf(asEdited(was));
+  const wanted = draftOf(asEdited(sheet as unknown as Song));
+  const changed = DRAFT_FIELDS.filter((k) => !sameField(k, opened, wanted));
+  const draft: SongDraft = { ...draftOf(now), ...Object.fromEntries(changed.map((k) => [k, wanted[k]])), ...(input.lineTimes && changed.includes('lyrics') ? { lineTimes: input.lineTimes } : {}) };
+  const chordsLabel = t('Chords');
+  const saved = await saveSongEditOrQueue({
+    loaded: now,
+    draft,
+    owner: input.userId,
+    chordsLabel,
+    cutoffAt: Math.max(cutoffAt, Date.now() + 1000),
+    send: async () => {
+      const result = await saveSongDraft(now, draft, chordsLabel, asEdited);
+      if (result.conflict) throw new UserError(t('Not saved: the song keeps changing. Try again in a moment.'));
+      // The status is written apart (the editor's Save does the same).
+      if (changed.includes('status')) {
+        const { error } = await updateSong(now.id, { status: draft.status });
+        if (error) throw error;
+        return { ...result.saved!, status: draft.status };
+      }
+      return result.saved!;
+    },
+  });
+  if ('queued' in saved) return { queued: { ...now, ...row, id: now.id } as Song, ...(saved.timedOut ? { timedOut: true } : {}) };
+  return { song: saved.sent };
 }
 
 async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
@@ -235,7 +288,10 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
       if (await editQueuedSong(input.waitingId, row as Partial<Song> & { title: string }, input.userId)) {
         return { queued: { ...row, id: input.waitingId } as Song };
       }
-      throw new UserError(t('This song was sent meanwhile. Open it from the list to change it.'));
+      // Sent while its sheet was open: the change goes on the song in the library (walk 5-Z1).
+      const song = await saveSentSong(input, { ...row, ...link } as Partial<Song>, cutoffAt);
+      uploaded.length = 0;
+      return song;
     }
     const sent = await createSongOrQueue(row as Partial<Song> & { title: string }, {
       bandId: input.bandId,
