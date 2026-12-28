@@ -339,7 +339,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'The band admins get a notification. At the top of the **Calendar** the proposal shows as **Your rehearsal proposal**, with **Pending admin**. It stays until an admin turns it into a poll or declines it, or until the last of your preferred days (7 days without one): then it leaves every list. If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second proposal.',
+          text: 'The band admins get a notification. On the **Calendar**, by your next date, the proposal shows as **Your rehearsal proposal**, with **Pending admin**. It stays until an admin turns it into a poll or declines it, or until the last of your preferred days (7 days without one): then it leaves every list. If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second proposal.',
         },
         {
           type: 'note',
@@ -370,7 +370,7 @@ const together: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Find the proposal on Home under **Your turn**, at the top of the **Calendar** (**Rehearsal proposal**, with who asked), or in its notification.',
+            'Find the proposal on Home under **Your turn**, on the **Calendar** by your next date (**Rehearsal proposal**, with who asked), or in its notification.',
             'Tap **Build poll** on it. **Ask the band** opens with the topic as its name, the note and the preferred days already picked.',
             'Check the days and publish as in [[create-a-rehearsal-poll]].',
             'Or open the proposal and tap **Decline**. In **Decline this proposal?**, add a reason if you like, then tap **Decline**. The member who proposed it is told, with your reason.',
@@ -407,7 +407,7 @@ const together: AreaModule = {
           ],
         },
         { type: 'shot', id: 'shot-poll-builder', caption: 'Ask the band: the days to offer, with how many members are free.' },
-        { type: 'p', text: 'Everyone asked to vote gets a notification. The poll sits on Home under **Your turn** and at the top of the **Calendar** until a date is locked in.' },
+        { type: 'p', text: 'Everyone asked to vote gets a notification. The poll sits on Home under **Your turn** and on the **Calendar** by your next date until a date is locked in.' },
         { type: 'p', text: 'What you had already set on the new rehearsal comes along: the day, the hours, the place, the people, the songs and the room cost. **Back** returns to it with everything still there. If you leave after changing something, **Discard this poll?** asks first: polls have no drafts.' },
         { type: 'p', text: 'If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second poll.' },
         {
@@ -474,7 +474,7 @@ const together: AreaModule = {
           type: 'steps',
           title: 'From the poll itself',
           items: [
-            'Tap the poll’s name, or **Vote** next to it at the top of the **Calendar**.',
+            'Tap the poll’s name, or **Vote** next to it on the **Calendar** by your next date.',
             'Under **Select the dates that work for you**, tap the dates you can make. **Responses** shows who voted for what, with the **Top pick**.',
             'Tap **Done**, or **None of these dates**. To change it later, tap **Change** next to the poll in the **Calendar**.',
           ],
@@ -522,7 +522,7 @@ const together: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Open the poll: **Lock in** next to it at the top of the **Calendar**, or its name on Home. Look under **Responses · Lock in a date**.',
+            'Open the poll: **Lock in** next to it on the **Calendar** by your next date, or its name on Home. Look under **Responses · Lock in a date**.',
             'Next to the date you want (often the **Top pick**), tap **Lock in**.',
             'Check the **Rehearsal location**. It starts with the place set in the poll, or empty: left empty, the rehearsal\'s place is TBD and its page asks for it later.',
             'Tap **Confirm rehearsal**. The line under it says how many invited members get the rehearsal in their calendar.',
@@ -600,7 +600,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Polls you still have to vote on are on Home under **Your turn**; admins also see there the proposals members sent. Your own proposal is not on Home: find it at the top of the **Calendar**, where every open proposal and poll is. They follow the band filter.',
+          text: 'Polls you still have to vote on are on Home under **Your turn**; admins also see there the proposals members sent. Your own proposal is not on Home: find it on the **Calendar** by your next date, where every open proposal and poll is. They follow the band filter.',
         },
         {
           type: 'roles',

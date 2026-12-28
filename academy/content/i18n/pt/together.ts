@@ -332,7 +332,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Os admins da banda recebem uma notificação. No alto do **Calendário** a proposta aparece como **Sua proposta de ensaio**, com **Aguarda admin**. Ela fica até um admin transformá-la em enquete ou recusar, ou até o último dos seus dias preferidos (7 dias se você não escolheu nenhum): depois sai de todas as listas. Se o aviso não saiu, o app diz: toque em **Enviar de novo**. Isso nunca cria uma segunda proposta.",
+          text: "Os admins da banda recebem uma notificação. No **Calendário**, junto da sua próxima data, a proposta aparece como **Sua proposta de ensaio**, com **Aguarda admin**. Ela fica até um admin transformá-la em enquete ou recusar, ou até o último dos seus dias preferidos (7 dias se você não escolheu nenhum): depois sai de todas as listas. Se o aviso não saiu, o app diz: toque em **Enviar de novo**. Isso nunca cria uma segunda proposta.",
         },
         {
           type: "note",
@@ -363,7 +363,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Encontre a proposta na tela Início, em **Sua vez**, no alto do **Calendário** (**Proposta de ensaio**, com quem pediu) ou na notificação dela.",
+            "Encontre a proposta na tela Início, em **Sua vez**, no **Calendário**, junto da sua próxima data (**Proposta de ensaio**, com quem pediu) ou na notificação dela.",
             "Toque em **Criar enquete**. **Perguntar à banda** abre com o tema como nome, a nota e os dias preferidos já escolhidos.",
             "Confira os dias e publique como em [[create-a-rehearsal-poll]].",
             "Ou abra a proposta e toque em **Recusar**. Em **Recusar esta proposta?**, dê um motivo se quiser e toque em **Recusar**. Quem propôs é avisado, com o seu motivo.",
@@ -400,7 +400,7 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "Perguntar à banda: os dias oferecidos, com quantos membros estão livres." },
-        { type: "p", text: "Quem deve votar recebe uma notificação. A enquete fica na tela Início, em **Sua vez**, e no alto do **Calendário** até uma data ser fechada." },
+        { type: "p", text: "Quem deve votar recebe uma notificação. A enquete fica na tela Início, em **Sua vez**, e no **Calendário**, junto da sua próxima data até uma data ser fechada." },
         { type: "p", text: "O que você já tinha colocado no ensaio novo vem junto: dia, horários, lugar, pessoas, músicas e custo da sala. **Voltar** volta com tudo no lugar. Se você sair depois de mudar algo, **Descartar esta enquete?** pergunta antes: enquetes não têm rascunho." },
         { type: "p", text: "Se o aviso não saiu, o app diz: toque em **Enviar de novo**. Isso nunca cria uma segunda enquete." },
         {
@@ -467,7 +467,7 @@ const together: AreaText = {
           type: "steps",
           title: "Na própria enquete",
           items: [
-            "Toque no nome da enquete, ou em **Votar** ao lado, no alto do **Calendário**.",
+            "Toque no nome da enquete, ou em **Votar** ao lado, no **Calendário**, junto da sua próxima data.",
             "Em **Escolha as datas em que você pode**, toque nas datas em que você pode. **Respostas** mostra quem votou em quê, com a **Favorita**.",
             "Toque em **Pronto**, ou em **Nenhuma destas datas**. Para mudar, toque em **Trocar** ao lado da enquete no **Calendário**.",
           ],
@@ -515,7 +515,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra a enquete: **Fixar** ao lado, no alto do **Calendário**, ou o nome dela na tela Início. Veja em **Respostas · Fixe uma data**.",
+            "Abra a enquete: **Fixar** ao lado, no **Calendário**, junto da sua próxima data, ou o nome dela na tela Início. Veja em **Respostas · Fixe uma data**.",
             "Ao lado da data que você quer (muitas vezes a **Favorita**), toque em **Fixar**.",
             "Confira o **Local do ensaio**. Ele começa com o lugar definido na enquete ou vazio: se ficar vazio, o local do ensaio fica a definir e a página dele pede o local depois.",
             "Toque em **Confirmar ensaio**. A linha abaixo diz quantos membros convidados recebem o ensaio no calendário.",
@@ -593,7 +593,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "As enquetes que faltam ficam na tela Início, em **Sua vez**; os admins também veem ali as propostas dos membros. A sua proposta não está na tela Início: está no alto do **Calendário**, com todas as propostas e enquetes abertas. Elas seguem o filtro de bandas.",
+          text: "As enquetes que faltam ficam na tela Início, em **Sua vez**; os admins também veem ali as propostas dos membros. A sua proposta não está na tela Início: está no **Calendário**, junto da sua próxima data, com todas as propostas e enquetes abertas. Elas seguem o filtro de bandas.",
         },
         {
           type: "roles",

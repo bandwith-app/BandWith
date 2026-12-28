@@ -37,7 +37,7 @@ const gigs: AreaModule = {
             'The days: the arrows (or a sideways swipe) move by month. **Today** brings you back. On a phone on its side you see one week, and **Full month** opens the rest.',
             'A day with something on takes the color of its event, and a small number means several. Tap a day to see it, or to add something. See [[add-from-a-free-day]].',
             '**Check who\'s free**: who can play on which day, in bands of two or more.',
-            'Open rehearsal polls, one line each: how many answered, and **Vote**. Members also see their own proposals here. See [[rehearsal-polls-explained]].',
+            'Open rehearsal polls, one line each: how many answered, and **Vote**. Members also see their own proposals here. On a phone they come right after your next date. See [[rehearsal-polls-explained]].',
             '**Upcoming**: one row per date, soonest first, with a filter at the top. See [[filter-the-calendar]].',
             'At the bottom, **{count} past events** and the **Past events archive**.',
           ],

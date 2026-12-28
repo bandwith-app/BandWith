@@ -27,7 +27,7 @@ const gigs: AreaText = {
             "Los días: las flechas (o deslizar hacia los lados) cambian de mes. **Hoy** te devuelve a hoy. Con el teléfono en horizontal ves una semana, y **Mes completo** abre el resto.",
             "Un día con algo toma el color de su evento, y un número pequeño indica que hay varios. Toca un día para verlo o para añadir algo. Consulta [[add-from-a-free-day]].",
             "**Ver quién está libre**: quién puede tocar cada día, en bandas de dos o más personas.",
-            "Las encuestas de ensayo abiertas, una línea cada una: cuántos han respondido, y **Votar**. Aquí los miembros también ven sus propias propuestas. Consulta [[rehearsal-polls-explained]].",
+            "Las encuestas de ensayo abiertas, una línea cada una: cuántos han respondido, y **Votar**. Aquí los miembros también ven sus propias propuestas. En el móvil van justo después de tu próxima fecha. Consulta [[rehearsal-polls-explained]].",
             "**Próximos**: una línea por fecha, la más próxima primero, con un filtro arriba. Consulta [[filter-the-calendar]].",
             "Abajo del todo, **{count} eventos pasados** y **Archivo de eventos pasados**.",
           ],

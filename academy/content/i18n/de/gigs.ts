@@ -28,7 +28,7 @@ const gigs: AreaText = {
             "Die Tage: Mit den Pfeilen (oder seitlichem Wischen) wechselst du den Monat. **Heute** bringt dich zurück. Mit dem Handy im Querformat siehst du eine Woche, und **Ganzer Monat** öffnet den Rest.",
             "Ein Tag mit Termin hat die Farbe seines Termins, eine kleine Zahl heißt mehrere. Tippe auf einen Tag, um ihn zu sehen oder etwas hinzuzufügen. Siehe [[add-from-a-free-day]].",
             "**Sehen, wer Zeit hat**: wer an welchem Tag spielen kann, in Bands ab zwei Personen.",
-            "Offene Umfragen für Proben, je eine Zeile: wie viele geantwortet haben, und **Abstimmen**. Mitglieder sehen hier auch ihre eigenen Vorschläge. Siehe [[rehearsal-polls-explained]].",
+            "Offene Umfragen für Proben, je eine Zeile: wie viele geantwortet haben, und **Abstimmen**. Mitglieder sehen hier auch ihre eigenen Vorschläge. Auf dem Handy stehen sie direkt nach dem nächsten Termin. Siehe [[rehearsal-polls-explained]].",
             "**Demnächst**: eine Zeile pro Termin, der nächste zuerst, mit einem Filter oben. Siehe [[filter-the-calendar]].",
             "Ganz unten **{count} vergangene Termine** und das **Archiv vergangener Termine**.",
           ],

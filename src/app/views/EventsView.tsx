@@ -468,6 +468,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const [page, setPage] = useState<HTMLDivElement | null>(null);
   const columns = useWidth(page) >= COLUMNS_FROM && !monthPane;
   const beside = columns || !!monthPane;
+  // One column (a phone): the month is whole, and the next date must still be in view (12-28).
+  // So the open polls come right after it and the colors' key under the list.
+  const stacked = !beside;
+  // A short screen wide enough for it (the Duo closed, upright): who's free goes on the month's line.
+  const snug = useMediaQuery('(max-height: 700px) and (min-width: 440px)') && stacked;
   // A folded Duo on its side: the buttons go on the month's line, and the next date is in view.
   const short = useMediaQuery('(orientation: landscape) and (max-height: 520px)') && !beside;
   const monthOpen = !short || monthKept;
@@ -1429,10 +1434,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
     );
   };
 
-  // Figma "Calendar Month": pill cells, 4px row gap.
+  // Figma "Calendar Month": pill cells, 4px row gap; 2px in one column, where the next date needs the room.
   // A day is a full 44 px tap target (it was 40, and a 24 px pill before Part U).
   const CELL_H = 44;
-  const ROW_GAP = 4;
+  const ROW_GAP = stacked ? 2 : 4;
   // Room around the days for the ring of today / the picked day and for the
   // "2" of a full day: the track clips what goes past it.
   const GRID_CLASS = 'grid grid-cols-7 gap-x-[5px] w-full px-1 py-1.5';
@@ -1704,7 +1709,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     (day) => day?.some(isAsked),
   );
   const legend = (
-          <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-4 flex-wrap" data-testid="calendar-key">
             {(adminOfShown ? (['gig', 'rehearsal', 'quote', 'personal'] as const) : (['gig', 'rehearsal', 'personal'] as const)).map((k) => (
               <span key={k} className="flex items-center gap-2">
                 <EventMark kind={k} size={20} />
@@ -1758,7 +1763,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
   // On a short screen the month opens and closes here; who's free is about these days too.
   const dayTools = (
-    <div className={cn('flex flex-wrap items-center gap-2', short ? 'justify-end' : 'justify-between pt-1')}>
+    <div className={cn('flex flex-wrap items-center gap-2', short || snug ? 'justify-end ml-auto' : 'justify-between pt-1')}>
         {short && <PillButton
           variant="outline"
           size="sm"
@@ -1772,7 +1777,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           {monthOpen ? t('One week') : t('Full month')}
         </PillButton>}
         {whoBand && whoMembers.length >= 2 && (
-          <PillButton variant="outline" size="sm" fullWidth={false} icon={<Users className="w-4 h-4 max-[340px]:hidden" />} onClick={() => openWho(pickedDay && pickedDay >= todayStr ? pickedDay : todayStr)} data-testid="open-who-is-free">
+          <PillButton variant="outline" size="sm" fullWidth={false} icon={snug ? undefined : <Users className="w-4 h-4 max-[340px]:hidden" />} onClick={() => openWho(pickedDay && pickedDay >= todayStr ? pickedDay : todayStr)} data-testid="open-who-is-free">
             {t("Check who's free")}
           </PillButton>
         )}
@@ -1783,11 +1788,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const monthBlock = (
           <div className="flex flex-col gap-2">
             {/* Which week or month, and back to today */}
-            <div data-month-row className={cn('flex items-center justify-between gap-3', short && 'flex-wrap')}>
+            <div data-month-row className={cn('flex items-center justify-between gap-3', (short || snug) && 'flex-wrap')}>
               <div className="flex items-center gap-2 min-w-0">
                 <IconButton label={monthOpen ? t('Previous month') : `${t('Previous week')}, ${weekDates(offsetNow - 1)}`} size="sm" icon={<ArrowLeft />} onClick={() => turnTo(offsetNow - 1)} />
                 <IconButton label={monthOpen ? t('Next month') : `${t('Next week')}, ${weekDates(offsetNow + 1)}`} size="sm" icon={<ArrowRight />} onClick={() => turnTo(offsetNow + 1)} />
-                <h2 data-month-name className="bw-h3 truncate" aria-live="polite">
+                {/* Sharing its line with the button, month and year go one over the other. */}
+                <h2 data-month-name className={cn('bw-h3', snug ? 'w-min !leading-none' : 'truncate')} aria-live="polite">
                   {periodName}
                 </h2>
               </div>
@@ -1796,7 +1802,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   {t('Today')}
                 </Selector>
               )}
-              {short && dayTools}
+              {(short || snug) && dayTools}
             </div>
 
             {/* Day Labels & Lateral Swipable Grid */}
@@ -1825,10 +1831,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 />
               </div>
 
-              {!short && dayTools}
+              {!short && !snug && dayTools}
 
               {/* What the colors of the days mean: with the whole month in view. */}
-              {monthOpen && legend}
+              {!stacked && monthOpen && legend}
 
               {/* Day with several events: pick one */}
               <AnimatePresence>
@@ -1924,6 +1930,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
           </div>
   );
 
+  const polls = !(laptopPose && !searchOpen) && pollRows;
+  // With no date coming there is nothing to put first: they stay over "Upcoming".
+  const pollsAfterNext = stacked && !!polls && listedUpcoming.length > 0 && !(loading && nothingRead);
+
   return (
     <motion.div
       key="events"
@@ -1949,7 +1959,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
           <div className="flex flex-col gap-4 min-w-0">
           {/* ═══ OPEN POLLS & PROPOSALS ═══ */}
-          {!(laptopPose && !searchOpen) && pollRows}
+          {!pollsAfterNext && polls}
 
           {/* ═══ UPCOMING: every coming date, soonest first ═══ */}
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -1957,7 +1967,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {filters}
           </div>
 
-          <div className="flex flex-col gap-2 -mt-2">
+          <div data-testid="upcoming-list" className="flex flex-col gap-2 -mt-2">
             {/* A failed read with a copy on screen says how old it is (303). */}
             {loadFailed && !nothingRead && <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} />}
             {loading && nothingRead ? (
@@ -1974,11 +1984,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 return (
                   <React.Fragment key={event.id}>
                     {named && (
-                      <h3 className="bw-label-md text-muted-foreground pt-3 pb-1">
+                      <h3 className={cn('bw-label-md text-muted-foreground pb-1', !(stacked && i === 0) && 'pt-3')}>
                         {key ? parseLocalDate(`${key}-01`).toLocaleDateString(intlLocale(), showsYear(parseLocalDate(`${key}-01`)) ? { month: 'long', year: 'numeric' } : { month: 'long' }) : t('No date yet')}
                       </h3>
                     )}
                     {renderUpcoming(event)}
+                    {pollsAfterNext && i === 0 && <div className="py-2">{polls}</div>}
                   </React.Fragment>
                 );
               })
@@ -2008,6 +2019,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </EmptyState>
             )}
           </div>
+
+          {stacked && monthOpen && legend}
 
           {/* ═══ PAST EVENTS: count + archive link (Figma) ═══ */}
           {pastCount > 0 && (
