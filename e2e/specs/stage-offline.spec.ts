@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, SEED, intoLive } from '../support/flows';
-import { expectSong, liveTransport, openSetlistView } from '../support/live';
+import { stageName, expectSong, liveTransport, openSetlistView } from '../support/live';
 
 /**
  * Live mode with no signal (plan docs/plans/live-offline-and-tempo.md §3):
@@ -14,7 +14,7 @@ import { expectSong, liveTransport, openSetlistView } from '../support/live';
 
 const prefix = (app: App, source: string) => app.t(source, { time: '§' }).split('§')[0];
 
-const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
+const stageDialog = (app: App) => app.page.getByRole('dialog', { name: stageName(app, SEED.gigToday) });
 
 async function closeEvent(app: App) {
   await app.button('Back', { exact: true }).filter({ visible: true }).first().click();
@@ -86,7 +86,7 @@ test.describe('Stage offline without a pack', () => {
     await openEvent(app, SEED.wedding);
     await intoLive(app);
     await app.settle();
-    const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.wedding }) });
+    const stage = app.page.getByRole('dialog', { name: stageName(app, SEED.wedding) });
     await expect(stage.getByText(app.t('Offline: the setlist couldn’t be loaded.'))).toBeVisible();
     await expect(stage.getByText(prefix(app, 'Offline · content from {time}'), { exact: false })).toHaveCount(0);
     await context.setOffline(false);

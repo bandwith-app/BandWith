@@ -5,7 +5,7 @@ import { openEvent, eventDetail, systemBack, SEED, liveControl, intoLive } from 
 import { openWith } from '../support/rehearsal';
 import { besideList, openHubPage, chip, pickFilter } from '../support/hub';
 import { itemForm, openAddGear } from '../support/gear';
-import { exitLive, openWithFocusSongs, openLive as openRehearsalLive, isLaptop, WEEKLY } from '../support/live';
+import { stageName, exitLive, openWithFocusSongs, openLive as openRehearsalLive, isLaptop, WEEKLY } from '../support/live';
 
 /**
  * Block 8 "Live and gear" (12-20 feedback, cases 241 242 245 264 265 266 268):
@@ -64,7 +64,7 @@ test.describe('241 · 242 · the stage manager’s audio', () => {
     });
     await openEvent(app, title);
     await intoLive(app);
-    const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
+    const stage = app.page.getByRole('dialog', { name: stageName(app, title) });
     await expect(stage).toBeAttached();
     await app.settle();
     await (await liveControl(app, stage, 'Playback: run the tracks from here')).click();

@@ -120,7 +120,8 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
     goingOpen: async ({ app }) => {
       // Drop out is in the page's Options (U2.2 part 2).
       expect(await eventOptionRows(app), 'Options has Drop out').toContain('drop');
-      await expect(btn(app, 'EVENT CHAT')).toBeVisible();
+      // Who plays it has the chat as a row of the band's list.
+      await expect(eventDetail(app).getByRole('button', { name: app.t('Event chat') }).first()).toBeVisible();
       await expect(pageBtn(app, "I'm in")).toHaveCount(0);
       await expect(radio(app, "I'm in")).toHaveCount(0);
       await app.check('gig, going');

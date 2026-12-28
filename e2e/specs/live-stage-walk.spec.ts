@@ -128,6 +128,10 @@ test.describe('a member before anybody leads', () => {
   test.use({ role: 'member' });
 
   test('the gig page never says in sync: Live says who it waits for', async ({ app }) => {
+    // The page says how Live works over its Live button: the soundcheck is now.
+    await app.editDb((db) => {
+      Object.assign(db.events.find((e) => e.title === SEED.gigToday)!, { load_in_time: '08:30', soundcheck_time: '10:15', start_time: '13:00', end_time: '15:30' });
+    });
     await openEvent(app, SEED.gigToday);
     await expect(eventDetail(app).getByTestId('ed-primary-bar')).toContainText(app.t('In Live you follow the leader'));
     await app.button('Open Live', { exact: true }).first().click();

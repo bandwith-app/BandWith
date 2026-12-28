@@ -100,8 +100,11 @@ export async function openWithFocusSongs(app: App, session?: SeedSession, notes:
 /** Duo Laptop pose: the song on the upright half, the controls on the flat one, over the live screen. */
 export const isLaptop = () => test.info().project.name === 'duo-laptop';
 
+/** The live screen is named by what the band does there: "Rehearsal" at a rehearsal (the seed's all say so in their title), "Live" at a gig. */
+export const stageName = (app: App, title: string): string => app.t(/rehearsal/i.test(title) ? 'Rehearsal: {title}' : 'Live: {title}', { title });
+
 export const liveDialog = (app: App, title = WEEKLY): Locator =>
-  app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
+  app.page.getByRole('dialog', { name: stageName(app, title) });
 
 export async function openLive(app: App, title = WEEKLY) {
   await intoLive(app);

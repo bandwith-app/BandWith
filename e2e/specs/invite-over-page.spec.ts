@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
-import { escapeRe, openEventOptions, openEvent, SEED, systemBack } from '../support/flows';
+import { intoLive, escapeRe, openEventOptions, openEvent, SEED, systemBack } from '../support/flows';
 
 /**
  * Fourth walk, review: an invite link of ours tapped in the phone app is opened by the app itself
@@ -132,7 +132,8 @@ test('over a sheet of an event too @smoke @ipad-portrait', async ({ app }) => {
 test('an invite that comes while Live is open waits, and comes by itself after @smoke @ipad-portrait', async ({ app }) => {
   await invite(app, { to: 'other@example.com' });
   await openEvent(app, SEED.rehearsalTomorrow);
-  await app.button('Open Live', { exact: true }).first().click();
+  // The day before, a rehearsal's Live is in the page's Options.
+  await intoLive(app);
   const stage = app.page.locator('.bw-stage');
   await expect(stage).toBeVisible();
   await app.settle();

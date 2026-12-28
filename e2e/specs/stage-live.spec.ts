@@ -3,7 +3,7 @@ import { test, expect, fakeDate, FIXED_NOW, type App } from '../fixtures';
 import { openEvent, eventDetail, systemBack, SEED, escapeRe, liveControl, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { settle } from '../support/settle';
-import { backToSong, exitLive, expectSong, liveTransport, openSetlistView } from '../support/live';
+import { stageName, backToSong, exitLive, expectSong, liveTransport, openSetlistView } from '../support/live';
 
 /**
  * Live mode (Stage mode, src/app/components/dashboard/StageMode.tsx): gigs
@@ -51,7 +51,7 @@ const headPrefix = (app: App, source: string) => app.t(source, { date: '§' }).s
 
 /** The live screen of a gig or rehearsal (a dialog; in Laptop pose the two halves lie over it). */
 const liveDialog = (app: App, kind: 'gig' | 'rehearsal', title: string) =>
-  app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
+  app.page.getByRole('dialog', { name: stageName(app, title) });
 
 async function openLive(app: App, kind: 'gig' | 'rehearsal', title: string) {
   await intoLive(app);
@@ -116,7 +116,7 @@ for (const role of ['admin', 'member'] as const) {
 
       // The song's name opens the rehearsal's setlist (focus songs).
       await openSetlistView(app);
-      await expect(live.getByText(headPrefix(app, 'Live · {date}'), { exact: false }).first()).toBeVisible();
+      await expect(live.getByText(headPrefix(app, 'Rehearsal · {date}'), { exact: false }).first()).toBeVisible();
       for (const title of FOCUS) await expect(live.getByText(title, { exact: true }).filter({ visible: true }).first()).toBeVisible();
       // No gig phases or times, nothing to strike off for tonight.
       await expect(app.page.getByRole('list', { name: app.t('Run of show') })).toHaveCount(0);
