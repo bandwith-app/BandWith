@@ -30,6 +30,9 @@ export interface BandLinkFlowProps {
   onSignIn: () => void;
 }
 
+/** No way back from here, but the band stays where it was on the page before. */
+const NO_BACK = <span aria-hidden />;
+
 /** The person waits here, often with the admin in the same room: soon at first, then less often. */
 const nextLook = (waited: number) => (waited < 3 * 60_000 ? 6_000 : waited < 10 * 60_000 ? 20_000 : 60_000);
 
@@ -170,6 +173,7 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
     return (
       <AuthScreen
         className={PINNED_FOOT}
+        top={NO_BACK}
         head={head(band, t('Request sent'))}
         bodyClassName="pt-6 gap-6"
         footer={
@@ -202,6 +206,7 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
     return (
       <AuthScreen
         className={PINNED_FOOT}
+        top={NO_BACK}
         head={head(band, words.title)}
         bodyClassName="pt-4 gap-4"
         footer={

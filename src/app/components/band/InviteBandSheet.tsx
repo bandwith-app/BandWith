@@ -147,7 +147,7 @@ export const InviteBandSheet: React.FC<{
           />
         )}
       >
-        <div ref={top} className="flex flex-col gap-5" data-testid="band-link">
+        <div ref={top} className="flex flex-col gap-5 scroll-mt-4" data-testid="band-link">
           {/* What the last tap did, at the top: it is what the person looks for. */}
           {said && (
             <p role="status" className="flex items-center gap-3 p-4 rounded-[16px] bg-card bw-body-md">
@@ -179,7 +179,7 @@ export const InviteBandSheet: React.FC<{
                 <p className="bw-body-md whitespace-pre-line" data-testid="band-link-message">{message.slice(0, message.lastIndexOf('\n'))}</p>
                 <p className="flex items-center gap-2 min-w-0 bw-body-sm">
                   <Link className="w-4 h-4 shrink-0" aria-hidden />
-                  <span className="truncate" data-testid="band-link-url">{shortLink(token)}</span>
+                  <span className={error ? 'min-w-0 break-all select-all' : 'truncate'} data-testid="band-link-url">{shortLink(token)}</span>
                 </p>
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                   <span className="bw-label-sm text-muted-foreground">{t('Works until {date}', { date: day(at.expiresAt) })}</span>

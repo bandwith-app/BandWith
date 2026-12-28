@@ -25,6 +25,13 @@ describe('news about who is in the band', () => {
     },
   );
 
+  it('somebody who asks to join is too, not an "Alert"', () => {
+    const asks = { ...notice('system', 'Ana Ruiz wants to join Velvet Static'), data: { kind: 'join_request', request_id: 'r1', name: 'Ana Ruiz' } };
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={asks as never} notifications={[asks as never]} />);
+    expect(screen.queryAllByText('Alert')).toHaveLength(0);
+    expect(screen.queryAllByText('Members').length).toBeGreaterThan(0);
+  });
+
   it('an invitation is still one', () => {
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={notice('invite_accepted', 'Invite accepted')} notifications={[]} />);
     expect(screen.queryAllByText('Invite').length).toBeGreaterThan(0);

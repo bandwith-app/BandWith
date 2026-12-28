@@ -54,6 +54,17 @@ describe('Invite the band', () => {
     expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
   });
 
+  it('a copy that is refused leaves the whole link to select by hand', async () => {
+    api.get.mockResolvedValue(ON);
+    written.mockRejectedValueOnce(new Error('NotAllowedError'));
+    render(<Page />);
+    expect((await screen.findByTestId('band-link-url')).className).toContain('truncate');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(await screen.findByText('Couldn’t copy the invite link. Try again.')).toBeTruthy();
+    expect(screen.getByTestId('band-link-url').className).toContain('select-all');
+    expect(screen.getByTestId('band-link-url').className).not.toContain('truncate');
+  });
+
   it('a new one asks first, replaces the old one and says so', async () => {
     api.get.mockResolvedValue(ON);
     api.make.mockResolvedValue({ ...ON, token: 'tok-2' });

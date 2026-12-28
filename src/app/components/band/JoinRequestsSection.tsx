@@ -1,6 +1,7 @@
 import React from 'react';
 import { Card } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { useT } from '@/lib/i18n';
 import { decideJoinRequest, InviteError } from '@/lib/services/invitations';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -88,7 +89,7 @@ export const JoinRequestsSection: React.FC<{
             <li key={c.requestId}>
               <Card className="gap-3">
                 <div className="flex flex-col gap-1 min-w-0">
-                  <span className="bw-label-md [overflow-wrap:anywhere]">{t('{name} wants to join', { name: c.name })}</span>
+                  <span className={PERSON_NAME}>{t('{name} wants to join', { name: c.name })}</span>
                   <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
                     {joinRequestLine(c, t)}
                   </span>

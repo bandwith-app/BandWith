@@ -197,6 +197,7 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/components/bw/AnchoredMenu.tsx': 'aria-hidden backdrop of a row menu: a tap outside closes the menu, no controls',
   '/src/app/components/chat/ChatDetailModal.tsx': 'chat page, opened from the chat list page',
   '/src/app/components/calendar/CalendarLinkNotice.tsx': 'inline card (role="region") in the event and in Settings › Calendar sync (#285), not a floating layer',
+  '/src/app/components/notifications/BandLinkNotice.tsx': 'the words and buttons inside InviteLinkNotice, which is the dialog',
   '/src/app/components/quotes/QuoteDetailModal.tsx': 'quote page, opened from the Quotes hub',
   '/src/app/components/profile/EditProfileModal.tsx': 'profile page, opened from the identity hub',
   '/src/app/components/band/BandRequired.tsx': 'Band members / Repertoire hub page when there is no band, opened from the identity hub',
