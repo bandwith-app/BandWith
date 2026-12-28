@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   platform: 'web',
   ent: {} as Record<string, unknown>,
   offers: {} as Record<string, string | null>,
+  offerMore: {} as Record<string, unknown>,
   subs: [] as unknown[],
   founder: null as unknown,
   leader: null as unknown,
@@ -32,7 +33,7 @@ vi.mock('@/lib/supabase', () => ({
       if (fn === 'bw_bandleader_offer') return { data: h.leader, error: null };
       if (fn === 'bw_checkout_offer') {
         const reason = h.offers[args!.p_plan!] ?? null;
-        return { data: { ok: reason === null, reason, plan: args!.p_plan, offering: 'standard', sandbox: false }, error: null };
+        return { data: { ok: reason === null, reason, plan: args!.p_plan, offering: 'standard', sandbox: false, ...h.offerMore }, error: null };
       }
       return { data: null, error: null };
     },
@@ -72,6 +73,7 @@ beforeEach(() => {
   h.founder = null;
   h.leader = { eligible: false, cap: 5, account: null, bands: [] };
   h.offers = {};
+  h.offerMore = {};
   h.openExternal.mockClear();
   h.openStoreManage.mockClear();
   h.invoke.mockClear();
@@ -165,7 +167,7 @@ describe('Plan: who pays', () => {
     h.ent = { enforced: true, plan: 'free', is_admin: true, checkout: true, limits: {}, usage: {} };
     h.offers = { pro: 'payment_arriving', bandleader: 'payment_arriving' };
     await show();
-    expect((await screen.findByTestId('plan-arriving')).textContent).toContain('A payment for this plan was just made');
+    expect((await screen.findByTestId('plan-arriving')).textContent).toContain('A payment for this plan is on its way');
     expect(screen.queryByTestId('plan-checkout')).toBeNull();
   });
 
@@ -219,6 +221,48 @@ describe('Plan: who pays', () => {
     cleanup();
     render(<CardRefusedCard bandId="b1" />);
     expect((await screen.findByTestId('plan-card-refused-home')).textContent).toContain('The last payment for your own Pro didn’t go through.');
+  });
+
+  // Third payments review 12-28, M4: it said "Update the card", and with a card that worked they both paid.
+  it.each(['card_refused', 'unpaid', 'paused'])('another admin pays for the band now, and the reader’s own is %s: cancel it, never "Update the card"', async (state) => {
+    const own = billing({ state, until: null, renews_at: null, holds: false, other_pays: true });
+    h.ent = { enforced: true, plan: 'pro', source: 'paddle', status: 'active', is_payer: false, is_admin: true, checkout: true, limits: {}, usage: {}, billing: own };
+    h.offers = { pro: 'payment_failed' };
+    await show();
+    const page = screen.getByTestId('plan-section').textContent!;
+    expect(page).toContain('Another admin pays for this band now, and');
+    expect(page).toContain('The band keeps its plan when you cancel yours.');
+    expect(page).not.toMatch(/Update|Resume|nothing to buy again/);
+    fireEvent.click(within(screen.getByTestId('plan-card-refused')).getByRole('button', { name: 'Cancel yours' }));
+    await waitFor(() => expect(h.openExternal).toHaveBeenCalledWith('https://portal.example/session'));
+    expect(screen.queryByTestId('plan-checkout')).toBeNull();
+    cleanup();
+    render(<CardRefusedCard bandId="b1" />);
+    if (state === 'paused') return;
+    const home = await screen.findByTestId('plan-card-refused-home');
+    expect(home.textContent).toContain('Cancel yours: if your card works again, you both pay.');
+    expect(home.textContent).not.toContain('Update');
+    expect(within(home).getByRole('button', { name: 'Cancel yours' })).toBeTruthy();
+  });
+
+  it('before buying: another admin’s plan is still there, and what happens to it (M4, 6)', async () => {
+    h.ent = { enforced: true, plan: 'free', is_admin: true, checkout: true, limits: {}, usage: {} };
+    await show();
+    expect(await screen.findByTestId('plan-checkout')).toBeTruthy();
+    expect(screen.queryByTestId('plan-other-running')).toBeNull();
+    cleanup();
+    h.offerMore = { other_running: true };
+    await show();
+    expect((await screen.findByTestId('plan-other-running')).textContent).toBe('Another admin still has a Pro for this band. Yours will be the one in use, but theirs can charge them again: ask them to cancel it.');
+  });
+
+  it('a confirmed payment that isn’t here for days: late at once, not "it can take a few minutes"', async () => {
+    h.ent = { enforced: true, plan: 'free', is_admin: true, checkout: true, limits: {}, usage: {} };
+    h.offers = { pro: 'payment_arriving' };
+    h.offerMore = { payment_late: true };
+    await show();
+    expect((await screen.findByTestId('plan-arriving')).textContent).toContain('It’s taking longer than usual. Don’t pay again');
+    expect(screen.queryByTestId('plan-checkout')).toBeNull();
   });
 
   it('refunded and still running on the web: said, with the page to cancel it, and nothing to buy (H2)', async () => {

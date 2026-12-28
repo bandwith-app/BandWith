@@ -3,9 +3,10 @@
 -- ----------------------------------------------------------------------------
 -- 1. The payer. `bw_band_entitlements` gives the plan's source and status to who pays also when they are not an admin
 --    any more (they could neither see nor manage it), and one key more, `billing`, to the payer only: their own
---    subscription for this band {plan, source, state, until, renews_at, holds}. State:
+--    subscription for this band {plan, source, state, until, renews_at, holds, other_pays}. other_pays: another admin's
+--    plan holds the band, so this one is one too many and is to be canceled. State:
 --      active         renews on renews_at
---      cancelled      runs to `until`, then ends
+--      cancelled      runs to `until`, then ends (also when it was canceled while its card was refused)
 --      card_refused   the last payment failed; the plan stays to `until` (plan_settings.grace_days, as 241 reads it)
 --      unpaid         that day is over, and the web or the store may still charge the card (60 days at most)
 --      paused         at the store (Play ends it with reason SUBSCRIPTION_PAUSED: paused for 95 days, 280's number)
@@ -14,7 +15,8 @@
 --    the card on Home). A failed payment counts from its first day once: billing_accounts.past_due_since, kept until a
 --    payment works (280's daily job gave it a new first day every week). In the stores the last day is the store's own
 --    (grace_until, RevenueCat's grace_period_expiration_at_ms); without one there is no day to say.
--- 2. Never two by accident. `bw_checkout_offer` answers five more reasons before any other (`bw_checkout_hold`):
+-- 2. Never two by accident. `bw_checkout_offer` answers five more reasons before any other (`bw_checkout_hold`), and
+--    already_paid also when the caller's own Pro for this band goes on behind another one:
 --      payment_arriving       a payment was just made and its plan is not on yet (payment_waits, below)
 --      payment_failed         the caller's own subscription for this band has a refused card: the card, not a new one.
 --                             In a store's app, for any band: that store sells one per account
@@ -24,15 +26,21 @@
 --      refund_running         the caller's own, refunded and not canceled
 --    and Bandleader waits also for a Pro bought in the App Store, unless who asks is the iPhone or iPad app (only
 --    there the store upgrades it): bought on the web or on Play it would be a second subscription.
+--    `other_running` in the offer: another admin's Pro for this band is paused, refused or refunded and can charge again;
+--    the app says it before they buy.
 --    payment_waits: one row per payment just made, written by the app (`bw_payment_sent`) when the web or the store
---    says it is done, settled when the subscription arrives. It holds for a day whoever wrote it, and the other admins
---    only when Paddle confirmed it (proved_at, paddle-checkout): a word alone stops nobody else.
---    Test subscriptions (sandbox) and real ones never stop or replace each other (`bw_billing_here`).
+--    says it is done, settled when its subscription arrives. The app's word holds for a day, and only who said it. One
+--    Paddle confirmed (proved_at, with its transaction: paddle-checkout) holds the other admins too, until it arrives or
+--    is settled (`payment_late` in the offer: for more than 15 minutes now); a second payment has its own row.
+--    Test subscriptions (sandbox) and real ones never stop or replace each other (`bw_billing_here`), and a test one
+--    never takes back a band somebody paid for (`bw_band_paid_for_real`).
 -- 3. Told in time. Every row of billing_events with an error ('stale' apart), every payment that isn't here after 15
---    minutes, and a payment function that answers with the same error three times in a day go in an email to the owner
+--    minutes, a payment function that answers with the same error three times in a day and a subscription Paddle didn't
+--    cancel when its payer deleted the account (delete-account) go in an email to the owner
 --    within 5 minutes (send-email's `billing_alert`), each once; every evening, what is still open. One problem of one
 --    subscription is one line, however many events repeat it, and is closed once (`bw_billing_settle`). A refunded
---    subscription that still runs stays in the evening list until it is over. Ids only: no name, no address, no amount.
+--    subscription that still runs stays in the evening list until it is over, and its cancellation taken back never
+--    brings the plan back without a new payment. Ids only: no name, no address, no amount.
 --    The address is the function's own setting.
 --    What was there before this migration counts as told.
 -- 4. The notice before the free months end (164) says to a founding band what it can still keep, and writes an English
@@ -80,9 +88,13 @@
 -- DROP FUNCTION IF EXISTS public.bw_payment_sent(uuid, text);
 -- DROP FUNCTION IF EXISTS public.bw_checkout_hold(uuid, uuid, text);
 -- DROP FUNCTION IF EXISTS public.bw_payment_open(uuid);
+-- DROP FUNCTION IF EXISTS public.bw_payment_account(uuid);
+-- DROP FUNCTION IF EXISTS public.bw_other_plan_running(uuid, uuid, text);
+-- DROP FUNCTION IF EXISTS public.bw_band_paid_for_real(uuid);
 -- DROP FUNCTION IF EXISTS public.bw_payer_billing(uuid, uuid);
+-- DROP FUNCTION IF EXISTS public.bw_other_pays(uuid, uuid);
 -- DROP FUNCTION IF EXISTS public.bw_billing_states(uuid, uuid);
--- DROP FUNCTION IF EXISTS public.bw_payment_proved(uuid, uuid, text);
+-- DROP FUNCTION IF EXISTS public.bw_payment_proved(uuid, uuid, text, text, text);
 -- DROP FUNCTION IF EXISTS public.bw_billing_problem(text, text, jsonb, text);
 -- DROP FUNCTION IF EXISTS public.bw_band_plan_gives_way(uuid, uuid);
 -- DROP FUNCTION IF EXISTS public.bw_billing_gives_way(uuid, boolean, text, uuid, timestamptz);
@@ -173,7 +185,7 @@ STABLE SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
   SELECT a.id, a.payer_user_id, a.band_id, a.plan, a.provider, s.state,
-         CASE s.state WHEN 'cancelled' THEN a.cancel_at
+         CASE s.state WHEN 'cancelled' THEN CASE WHEN a.status = 'past_due' THEN d.last ELSE a.cancel_at END
                       -- A store that gives no grace stops it at once: no day to promise.
                       WHEN 'card_refused' THEN CASE WHEN a.provider = 'paddle' OR a.grace_until IS NOT NULL THEN d.last END
                       WHEN 'unpaid' THEN CASE WHEN a.status = 'ended' THEN e.at ELSE d.last END END,
@@ -191,7 +203,14 @@ AS $$
     -- (keep_status, no end date) can come after the end and says nothing new.
     LEFT JOIN LATERAL (
       SELECT v.occurred_at AS at,
-             COALESCE(v.payload ->> 'end_reason' = 'BILLING_ERROR' OR v.payload ->> 'status_was' = 'past_due', false) AS refused,
+             -- Canceled by its payer while the card was refused: it ended, there is no card to update.
+             COALESCE(v.payload ->> 'end_reason' = 'BILLING_ERROR' AND NOT COALESCE((
+                        SELECT c.type = 'CANCELLATION' FROM billing_events c
+                         WHERE c.provider = v.provider AND c.payload ->> 'subscription_id' = v.payload ->> 'subscription_id' AND c.occurred_at < v.occurred_at
+                           AND c.type IN ('CANCELLATION', 'UNCANCELLATION', 'INITIAL_PURCHASE', 'RENEWAL') AND c.error IS DISTINCT FROM 'stale'
+                           AND NOT (c.type = 'CANCELLATION' AND c.payload ->> 'cancel_at' IS NULL)
+                         ORDER BY c.occurred_at DESC, c.received_at DESC LIMIT 1), false)
+                      OR v.payload ->> 'status_was' = 'past_due' AND v.payload ->> 'cancel_at' IS NULL, false) AS refused,
              COALESCE(v.payload ->> 'end_reason' = 'SUBSCRIPTION_PAUSED' OR v.payload ->> 'status_was' = 'paused', false) AS paused
         FROM billing_events v
        WHERE a.status = 'ended' AND v.provider = a.provider AND v.payload ->> 'subscription_id' = a.provider_subscription_id
@@ -205,7 +224,7 @@ AS $$
         WHEN a.status = 'ended' AND a.refunded_until IS NOT NULL AND a.cancel_at IS NULL
              AND NOT public.bw_billing_account_over(NULL, a.current_period_end, g.days, now()) THEN 'refunded'
         WHEN a.status = 'paused' OR (a.status = 'ended' AND e.paused AND e.at > now() - interval '95 days') THEN 'paused'
-        WHEN a.status = 'past_due' AND (d.last IS NULL OR d.last > now()) THEN 'card_refused'
+        WHEN a.status = 'past_due' AND (d.last IS NULL OR d.last > now()) THEN CASE WHEN a.cancel_at IS NOT NULL THEN 'cancelled' ELSE 'card_refused' END
         WHEN a.status = 'past_due' AND a.cancel_at IS NULL AND d.since > now() - interval '60 days' THEN 'unpaid'
         WHEN a.status = 'ended' AND a.refunded_until IS NULL AND e.refused AND e.at > now() - interval '60 days' THEN 'unpaid'
         WHEN a.status IN ('active', 'trialing') AND NOT public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, now())
@@ -214,6 +233,19 @@ AS $$
    WHERE (a.payer_user_id = p_uid OR a.band_id = p_band_id) AND s.state IS NOT NULL;
 $$;
 REVOKE ALL ON FUNCTION public.bw_billing_states(uuid, uuid) FROM PUBLIC, anon, authenticated;
+
+-- The band's plan now is paid by somebody else: one of p_uid's own for it is one too many.
+CREATE OR REPLACE FUNCTION public.bw_other_pays(p_band_id uuid, p_uid uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT EXISTS (SELECT 1 FROM band_plans bp JOIN billing_accounts o ON o.id = bp.billing_account_id
+                  WHERE bp.band_id = p_band_id AND o.payer_user_id IS DISTINCT FROM p_uid)
+         AND public.bw_band_effective_plan(p_band_id, now()) <> 'free';
+$$;
+REVOKE ALL ON FUNCTION public.bw_other_pays(uuid, uuid) FROM PUBLIC, anon, authenticated;
 
 -- The caller's own subscription, as the band's Plan screen shows it; null for everybody else.
 CREATE OR REPLACE FUNCTION public.bw_payer_billing(p_band_id uuid, p_uid uuid)
@@ -224,7 +256,7 @@ SET search_path TO 'public'
 AS $$
   SELECT jsonb_build_object('id', s.account_id, 'plan', s.plan, 'source', s.source, 'state', s.state, 'until', s.until, 'renews_at', s.renews_at,
                             -- false: this band has another plan now, theirs waits for it (244).
-                            'holds', COALESCE(s.account_id = bp.billing_account_id, false))
+                            'holds', COALESCE(s.account_id = bp.billing_account_id, false), 'other_pays', public.bw_other_pays(p_band_id, p_uid))
     FROM public.bw_billing_states(p_uid, NULL) s
     LEFT JOIN band_plans bp ON bp.band_id = p_band_id AND (bp.covered_until IS NULL OR bp.covered_until > now())
    WHERE p_uid IS NOT NULL AND (s.account_id = bp.billing_account_id OR s.band_id = p_band_id)
@@ -242,7 +274,7 @@ SET search_path TO 'public'
 AS $$
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
            'id', s.account_id, 'plan', s.plan, 'source', s.source, 'state', s.state, 'until', s.until, 'renews_at', s.renews_at,
-           'test', s.sandbox,
+           'test', s.sandbox, 'other_pays', s.plan = 'pro' AND public.bw_other_pays(s.band_id, auth.uid()),
            'bands', COALESCE((
               SELECT jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name,
                        'member', EXISTS (SELECT 1 FROM band_members m WHERE m.band_id = b.id AND m.user_id = auth.uid() AND COALESCE(m.is_active, true)))
@@ -268,33 +300,49 @@ CREATE TABLE IF NOT EXISTS public.payment_waits (
   alerted_at timestamptz,
   settled_at timestamptz,
   proved_at timestamptz,
-  UNIQUE (user_id, band_id, plan)
+  transaction_id text UNIQUE,
+  subscription_id text
 );
-ALTER TABLE public.payment_waits ADD COLUMN IF NOT EXISTS proved_at timestamptz;
+-- What the app says is one row, said again or not; each payment Paddle confirmed keeps its own.
+CREATE UNIQUE INDEX IF NOT EXISTS payment_waits_said_idx ON public.payment_waits (user_id, band_id, plan) WHERE proved_at IS NULL;
 CREATE INDEX IF NOT EXISTS payment_waits_band_idx ON public.payment_waits (band_id);
 ALTER TABLE public.payment_waits ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.payment_waits FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.payment_waits TO service_role;
-COMMENT ON TABLE public.payment_waits IS '347: a payment the web or a store said is done, until its subscription is here. Written by bw_payment_sent; proved_at: Paddle confirmed it.';
+COMMENT ON TABLE public.payment_waits IS '347: a payment the web or a store said is done, until its subscription is here. Written by bw_payment_sent; proved_at: Paddle confirmed it (transaction_id). subscription_id: the one it paid, once known.';
 DO $g$ BEGIN
   IF to_regprocedure('public.bw_guard_personal_bands()') IS NOT NULL THEN PERFORM public.bw_guard_personal_bands(); END IF;
 END $g$;
 
--- True while that payment's subscription isn't here. Its first event can be here before the app says it is done; one that
--- is over (refunded a minute ago, and bought again) isn't it.
+-- The subscription a payment became, once it is here. Its first event can be here before the app says it is done; one that is
+-- over (refunded a minute ago, and bought again) isn't it, nor one another payment became. One Paddle confirmed without naming
+-- its subscription is only a Paddle one of that day.
+CREATE OR REPLACE FUNCTION public.bw_payment_account(p_id uuid)
+RETURNS text
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT a.provider_subscription_id
+    FROM payment_waits w JOIN billing_accounts a ON a.payer_user_id = w.user_id OR a.provider_subscription_id = w.subscription_id
+   WHERE w.id = p_id
+     AND CASE WHEN w.subscription_id IS NOT NULL THEN a.provider_subscription_id = w.subscription_id
+              ELSE a.plan = w.plan AND (w.plan = 'bandleader' OR a.band_id = w.band_id)
+                   AND a.status IN ('active', 'trialing') AND a.last_event_at > w.created_at - interval '10 minutes'
+                   AND (w.proved_at IS NULL OR a.provider = 'paddle' AND a.last_event_at < w.created_at + interval '1 day')
+                   AND NOT EXISTS (SELECT 1 FROM payment_waits x WHERE x.id <> w.id AND x.subscription_id = a.provider_subscription_id) END
+   ORDER BY a.last_event_at DESC LIMIT 1;
+$$;
+REVOKE ALL ON FUNCTION public.bw_payment_account(uuid) FROM PUBLIC, anon, authenticated;
+
+-- True while that payment's subscription isn't here.
 CREATE OR REPLACE FUNCTION public.bw_payment_open(p_id uuid)
 RETURNS boolean
 LANGUAGE sql
 STABLE SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM payment_waits w
-     WHERE w.id = p_id AND w.settled_at IS NULL
-       AND NOT EXISTS (
-         SELECT 1 FROM billing_accounts a
-          WHERE a.payer_user_id = w.user_id AND a.plan = w.plan AND (w.plan = 'bandleader' OR a.band_id = w.band_id)
-            AND a.status IN ('active', 'trialing') AND a.last_event_at > w.created_at - interval '10 minutes'));
+  SELECT EXISTS (SELECT 1 FROM payment_waits w WHERE w.id = p_id AND w.settled_at IS NULL) AND public.bw_payment_account(p_id) IS NULL;
 $$;
 REVOKE ALL ON FUNCTION public.bw_payment_open(uuid) FROM PUBLIC, anon, authenticated;
 
@@ -308,27 +356,44 @@ BEGIN
   IF auth.uid() IS NULL OR p_plan IS NULL OR p_plan NOT IN ('pro', 'bandleader') OR NOT public.bw_is_band_admin(p_band_id, auth.uid()) THEN
     RAISE EXCEPTION 'Only band admins can do this' USING ERRCODE = '42501';
   END IF;
+  -- The same payment, that Paddle confirmed a moment ago.
+  IF EXISTS (SELECT 1 FROM payment_waits w WHERE w.user_id = auth.uid() AND w.band_id = p_band_id AND w.plan = p_plan
+                AND w.proved_at > now() - interval '10 minutes' AND w.settled_at IS NULL) THEN
+    RETURN;
+  END IF;
   -- Said again for the same payment (the app asked twice): its own time stays.
   INSERT INTO payment_waits AS w (user_id, band_id, plan) VALUES (auth.uid(), p_band_id, p_plan)
-  ON CONFLICT (user_id, band_id, plan) DO UPDATE SET created_at = now(), alerted_at = NULL, settled_at = NULL, proved_at = NULL
+  ON CONFLICT (user_id, band_id, plan) WHERE proved_at IS NULL DO UPDATE SET created_at = now(), alerted_at = NULL, settled_at = NULL, subscription_id = NULL
    WHERE w.created_at < now() - interval '1 day' OR NOT public.bw_payment_open(w.id);
 END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_payment_sent(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_payment_sent(uuid, text) TO authenticated;
 
--- By paddle-checkout, once Paddle says that transaction is paid, for this band and by this person.
-CREATE OR REPLACE FUNCTION public.bw_payment_proved(p_user_id uuid, p_band_id uuid, p_plan text)
+-- By paddle-checkout, once Paddle says that transaction is paid, for this band and by this person: what the app said a moment
+-- ago is that payment; any other has its own row.
+CREATE OR REPLACE FUNCTION public.bw_payment_proved(p_user_id uuid, p_band_id uuid, p_plan text, p_transaction text DEFAULT NULL, p_subscription text DEFAULT NULL)
 RETURNS void
-LANGUAGE sql
+LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
-  INSERT INTO payment_waits AS w (user_id, band_id, plan, proved_at) VALUES (p_user_id, p_band_id, p_plan, now())
-  ON CONFLICT (user_id, band_id, plan) DO UPDATE SET proved_at = now() WHERE w.settled_at IS NULL;
+BEGIN
+  UPDATE payment_waits w SET subscription_id = COALESCE(w.subscription_id, p_subscription)
+   WHERE w.transaction_id = p_transaction OR p_transaction IS NULL AND w.user_id = p_user_id AND w.band_id = p_band_id AND w.plan = p_plan
+         AND w.proved_at > now() - interval '1 day' AND w.settled_at IS NULL;
+  IF FOUND THEN RETURN; END IF;
+  UPDATE payment_waits w SET proved_at = now(), transaction_id = p_transaction, subscription_id = COALESCE(p_subscription, w.subscription_id)
+   WHERE w.user_id = p_user_id AND w.band_id = p_band_id AND w.plan = p_plan AND w.proved_at IS NULL AND w.settled_at IS NULL
+     AND w.created_at > now() - interval '1 day';
+  IF FOUND THEN RETURN; END IF;
+  INSERT INTO payment_waits (user_id, band_id, plan, proved_at, transaction_id, subscription_id)
+  VALUES (p_user_id, p_band_id, p_plan, now(), p_transaction, p_subscription)
+  ON CONFLICT (transaction_id) DO NOTHING;
+END;
 $$;
-REVOKE ALL ON FUNCTION public.bw_payment_proved(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.bw_payment_proved(uuid, uuid, text) TO service_role;
+REVOKE ALL ON FUNCTION public.bw_payment_proved(uuid, uuid, text, text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.bw_payment_proved(uuid, uuid, text, text, text) TO service_role;
 
 -- Why the caller can't pay now, before every other reason; null = nothing is in the way.
 CREATE OR REPLACE FUNCTION public.bw_checkout_hold(p_band_id uuid, p_uid uuid, p_plan text)
@@ -338,7 +403,7 @@ STABLE SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
   WITH own AS (
-    SELECT s.state FROM public.bw_billing_states(p_uid, NULL) s
+    SELECT s.state, s.plan, s.band_id FROM public.bw_billing_states(p_uid, NULL) s
      WHERE public.bw_billing_here(s.sandbox, p_band_id)
        AND (s.band_id = p_band_id OR s.plan = 'bandleader' OR p_plan = 'bandleader'
             -- A store has one subscription per account: a second purchase there would start this one again, for its own band.
@@ -346,7 +411,7 @@ AS $$
   SELECT CASE
     WHEN EXISTS (
       SELECT 1 FROM payment_waits w
-       WHERE w.created_at > now() - interval '1 day' AND public.bw_payment_open(w.id)
+       WHERE (w.proved_at IS NOT NULL OR w.created_at > now() - interval '1 day') AND public.bw_payment_open(w.id)
          AND (w.user_id = p_uid AND (w.band_id = p_band_id OR w.plan = 'bandleader' OR p_plan = 'bandleader')
               -- Another admin's: only a payment Paddle confirmed, and in this band's founding months never their Bandleader (280).
               OR w.proved_at IS NOT NULL AND p_plan = 'pro'
@@ -356,6 +421,8 @@ AS $$
     WHEN EXISTS (SELECT 1 FROM own WHERE state IN ('card_refused', 'unpaid')) THEN 'payment_failed'
     WHEN EXISTS (SELECT 1 FROM own WHERE state = 'paused') THEN 'paused'
     WHEN EXISTS (SELECT 1 FROM own WHERE state = 'refunded') THEN 'refund_running'
+    -- Theirs is paid for this band, also while another admin's holds it.
+    WHEN p_plan = 'pro' AND EXISTS (SELECT 1 FROM own WHERE state IN ('active', 'cancelled') AND plan = 'pro' AND band_id = p_band_id) THEN 'already_paid'
     -- Another admin's: theirs comes back by itself when the card works, so a second one would be paid twice. Not while the
     -- founding months are open: the founding price would be gone before that one is given up.
     WHEN p_plan = 'pro' AND NOT public.bw_founding_window_open(p_band_id, now())
@@ -366,6 +433,32 @@ AS $$
   END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_checkout_hold(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
+
+-- Another admin's Pro for this band is stopped and not over: it can charge them again after this purchase. Read before buying.
+CREATE OR REPLACE FUNCTION public.bw_other_plan_running(p_band_id uuid, p_uid uuid, p_plan text)
+RETURNS boolean
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT (p_plan = 'pro' OR public.bw_band_effective_plan(p_band_id, now()) = 'free')
+     AND EXISTS (SELECT 1 FROM public.bw_billing_states(NULL, p_band_id) s
+                  WHERE s.state IN ('card_refused', 'unpaid', 'paused', 'refunded') AND s.payer_user_id <> p_uid
+                    AND public.bw_billing_here(s.sandbox, p_band_id) AND public.bw_is_band_admin(p_band_id, s.payer_user_id));
+$$;
+REVOKE ALL ON FUNCTION public.bw_other_plan_running(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
+
+-- Somebody paid for this band with real money, once: a test subscription waits for it no more.
+CREATE OR REPLACE FUNCTION public.bw_band_paid_for_real(p_band_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT EXISTS (SELECT 1 FROM billing_accounts a WHERE NOT a.sandbox
+                    AND (a.band_id = p_band_id OR a.id = (SELECT bp.billing_account_id FROM band_plans bp WHERE bp.band_id = p_band_id)));
+$$;
+REVOKE ALL ON FUNCTION public.bw_band_paid_for_real(uuid) FROM PUBLIC, anon, authenticated;
 
 -- The plan the band has now doesn't stop this purchase: it is a test one and this is not (or the other way round), or in
 -- the founding months another admin's payment is failing.
@@ -433,11 +526,15 @@ AS $$
                             ELSE NULLIF(p_event ->> 'grace_until', '')::timestamptz END,
          refunded_until = CASE WHEN p_status IN ('active', 'trialing', 'canceled') THEN NULL ELSE a.refunded_until END
    WHERE a.id = p_account_id;
-  UPDATE payment_waits w SET settled_at = now()
+  -- One subscription closes one payment: its own, or the last one nobody named.
+  UPDATE payment_waits w SET settled_at = now(), subscription_id = a.provider_subscription_id
     FROM billing_accounts a
-   WHERE a.id = p_account_id AND p_status IN ('active', 'trialing') AND w.settled_at IS NULL
-     AND w.user_id = a.payer_user_id AND w.plan = a.plan AND (w.plan = 'bandleader' OR w.band_id = a.band_id)
-     AND p_at > w.created_at - interval '10 minutes';
+   WHERE a.id = p_account_id AND w.settled_at IS NULL
+     AND (w.subscription_id = a.provider_subscription_id
+          OR NOT EXISTS (SELECT 1 FROM payment_waits x WHERE x.subscription_id = a.provider_subscription_id)
+             AND w.id = (SELECT x.id FROM payment_waits x
+                          WHERE x.user_id = a.payer_user_id AND x.settled_at IS NULL AND public.bw_payment_account(x.id) = a.provider_subscription_id
+                          ORDER BY x.created_at DESC LIMIT 1));
 $$;
 REVOKE ALL ON FUNCTION public.bw_billing_note_account(uuid, text, timestamptz, boolean, jsonb) FROM PUBLIC, anon, authenticated;
 
@@ -516,7 +613,11 @@ DECLARE
   v_part jsonb;
   r record;
 BEGIN
-  UPDATE payment_waits w SET settled_at = now() WHERE w.settled_at IS NULL AND NOT public.bw_payment_open(w.id);
+  UPDATE payment_waits w SET settled_at = now(), subscription_id = y.sub
+    FROM (SELECT DISTINCT ON (q.sub) q.id, q.sub
+            FROM (SELECT x.id, x.created_at, public.bw_payment_account(x.id) AS sub FROM payment_waits x WHERE x.settled_at IS NULL) q
+           WHERE q.sub IS NOT NULL ORDER BY q.sub, q.created_at DESC) y
+   WHERE w.id = y.id;
 
   -- Dealt with already: the same problem again asks nothing more, unless a later period was paid with it.
   UPDATE billing_events e SET alerted_at = now(), settled_at = now(), settled_note = 'as before'
@@ -553,12 +654,12 @@ BEGIN
     UPDATE payment_waits SET alerted_at = now()
      WHERE alerted_at IS NULL AND settled_at IS NULL AND created_at < now() - interval '15 minutes'
      RETURNING *)
-  SELECT jsonb_agg(jsonb_build_object('what', 'not_arrived', 'at', w.created_at, 'plan', w.plan, 'band_id', w.band_id, 'payer_id', w.user_id, 'proved', w.proved_at IS NOT NULL) ORDER BY w.created_at)
+  SELECT jsonb_agg(jsonb_build_object('what', 'not_arrived', 'at', w.created_at, 'plan', w.plan, 'band_id', w.band_id, 'payer_id', w.user_id, 'transaction_id', w.transaction_id, 'proved', w.proved_at IS NOT NULL) ORDER BY w.created_at)
     INTO v_part FROM w;
   v_items := v_items || COALESCE(v_part, '[]'::jsonb);
 
   WITH t AS (
-    UPDATE billing_troubles SET alerted_at = now() WHERE alerted_at IS NULL AND (n >= 3 OR what LIKE 'PADDLE_ENV%') RETURNING *)
+    UPDATE billing_troubles SET alerted_at = now() WHERE alerted_at IS NULL AND (n >= 3 OR what LIKE 'PADDLE%') RETURNING *)
   SELECT jsonb_agg(jsonb_build_object('what', 'trouble', 'error', t.what, 'n', t.n, 'at', t.first_at) ORDER BY t.first_at)
     INTO v_part FROM t;
   v_items := v_items || COALESCE(v_part, '[]'::jsonb);
@@ -579,7 +680,7 @@ BEGIN
     END LOOP;
   END IF;
 
-  DELETE FROM payment_waits WHERE created_at < now() - interval '90 days';
+  DELETE FROM payment_waits WHERE created_at < now() - interval '90 days' AND (settled_at IS NOT NULL OR proved_at IS NULL);
   DELETE FROM billing_troubles WHERE day < current_date - 90;
   RETURN jsonb_array_length(v_items);
 END;
@@ -613,7 +714,7 @@ AS $$
                           ORDER BY r.received_at DESC LIMIT 1) v ON true
      WHERE a.status = 'ended' AND a.refunded_until IS NOT NULL AND a.cancel_at IS NULL AND NOT a.sandbox
     UNION ALL
-    SELECT w.created_at, jsonb_build_object('what', 'not_arrived', 'at', w.created_at, 'plan', w.plan, 'band_id', w.band_id, 'payer_id', w.user_id, 'proved', w.proved_at IS NOT NULL)
+    SELECT w.created_at, jsonb_build_object('what', 'not_arrived', 'at', w.created_at, 'plan', w.plan, 'band_id', w.band_id, 'payer_id', w.user_id, 'transaction_id', w.transaction_id, 'proved', w.proved_at IS NOT NULL)
       FROM payment_waits w
      WHERE w.created_at < now() - interval '15 minutes' AND public.bw_payment_open(w.id)
        AND (w.proved_at IS NOT NULL OR w.created_at > now() - interval '1 day')) x;
@@ -640,7 +741,7 @@ REVOKE ALL ON FUNCTION public.bw_billing_alerts_nightly() FROM PUBLIC, anon, aut
 
 -- By the owner, once dealt with: SELECT bw_billing_settle('paddle', 'evt_…', 'refunded by hand');
 -- every event of the same problem closes with it;
--- for a payment that never came, the payer's id with 'wait'.
+-- for a payment that never came, its transaction with 'wait' (or the payer's id: all of theirs).
 CREATE OR REPLACE FUNCTION public.bw_billing_settle(p_provider text, p_event_id text, p_note text DEFAULT NULL)
 RETURNS boolean
 LANGUAGE plpgsql
@@ -649,7 +750,7 @@ SET search_path TO 'public'
 AS $$
 BEGIN
   IF p_provider = 'wait' THEN
-    UPDATE payment_waits SET settled_at = now() WHERE user_id::text = p_event_id AND settled_at IS NULL;
+    UPDATE payment_waits SET settled_at = now() WHERE p_event_id IN (user_id::text, transaction_id) AND settled_at IS NULL;
   ELSE
     UPDATE billing_events e SET settled_at = now(), alerted_at = COALESCE(e.alerted_at, now()), settled_note = p_note
       FROM billing_events o
@@ -717,8 +818,18 @@ $n$),
   ('public.bw_checkout_offer(uuid,text)',
    $w$  v_switch := COALESCE((SELECT enabled FROM platform_switches WHERE key = 'plans_checkout'), false);
 $w$,
-   $n$  v_reason := COALESCE(public.bw_checkout_hold(p_band_id, v_uid, p_plan), v_reason); -- 347: never two by accident
+   $n$  -- 347: never two by accident. With the band's plan already on, a payment that never came is not on its way to it.
+  v_reason := COALESCE(NULLIF(public.bw_checkout_hold(p_band_id, v_uid, p_plan), CASE WHEN v_reason = 'already_paid' THEN 'payment_arriving' END), v_reason);
   v_switch := COALESCE((SELECT enabled FROM platform_switches WHERE key = 'plans_checkout'), false);
+$n$),
+  ('public.bw_checkout_offer(uuid,text)',
+   $w$    'plan', p_plan,
+$w$,
+   $n$    'plan', p_plan,
+    'other_running', public.bw_other_plan_running(p_band_id, v_uid, p_plan), -- 347: another admin's can charge them again
+    'payment_late', v_reason IS NOT DISTINCT FROM 'payment_arriving' AND EXISTS (
+      SELECT 1 FROM payment_waits w WHERE (w.user_id = v_uid OR w.band_id = p_band_id AND w.proved_at IS NOT NULL)
+         AND w.created_at < now() - interval '15 minutes' AND public.bw_payment_open(w.id)),
 $n$),
   ('public.bw_checkout_offer(uuid,text)',
    $w$       WHERE a.payer_user_id = v_uid AND a.plan = 'pro' AND a.provider IN ('paddle', 'google')
@@ -761,6 +872,12 @@ $w$,
      AND (a.status <> 'past_due' OR COALESCE(public.bw_refused_until(a.id), 'infinity') > now()) -- 347: its days of grace are over
 $n$),
   ('public.bw_billing_attach_waiting(uuid)',
+   $w$     AND public.bw_is_band_admin(p_band_id, a.payer_user_id)
+$w$,
+   $n$     AND public.bw_is_band_admin(p_band_id, a.payer_user_id)
+     AND NOT (a.sandbox AND public.bw_band_paid_for_real(p_band_id)) -- 347: a test one is never what a real one leaves
+$n$),
+  ('public.bw_billing_attach_waiting(uuid)',
    $w$   ORDER BY a.created_at, a.id
 $w$,
    $n$   ORDER BY a.sandbox, a.created_at, a.id -- 347: a real one first
@@ -777,19 +894,20 @@ $n$),
   ('public.bw_bandleader_sync(uuid)',
    $w$            AND (o.payer_user_id = a.payer_user_id OR public.bw_band_effective_plan(b.id, now()) = 'free')))$w$,
    $n$            -- 347: a test one never takes a real one's band
-            AND ((o.payer_user_id = a.payer_user_id AND (o.sandbox OR NOT a.sandbox)) OR (o.sandbox AND NOT a.sandbox) OR public.bw_band_effective_plan(b.id, now()) = 'free')))$n$),
+            AND ((o.payer_user_id = a.payer_user_id AND (o.sandbox OR NOT a.sandbox)) OR (o.sandbox AND NOT a.sandbox)
+                 OR (public.bw_band_effective_plan(b.id, now()) = 'free' AND NOT (a.sandbox AND public.bw_band_paid_for_real(b.id))))))$n$),
   ('public.bw_billing_apply(text,jsonb,boolean)',
    $w$       SET status = 'ended', last_event_at = GREATEST(COALESCE(last_event_at, v_at), v_at), updated_at = now()
      WHERE id = a.id;
 $w$,
    $n$       SET status = 'ended', last_event_at = GREATEST(COALESCE(last_event_at, v_at), v_at), updated_at = now(),
-           -- 347: Paddle gives the money back and keeps the subscription, unless it was canceled.
-           refunded_until = CASE WHEN p_provider = 'paddle' AND a.status <> 'canceled' AND a.cancel_at IS NULL THEN COALESCE(a.refunded_until, a.current_period_end, now()) END
+           -- 347: Paddle gives the money back and keeps the subscription, unless it is over: a cancellation can be taken back.
+           refunded_until = CASE WHEN p_provider = 'paddle' AND a.status <> 'canceled' THEN COALESCE(a.refunded_until, a.current_period_end, now()) END
      WHERE id = a.id;
 $n$),
   ('public.bw_billing_apply(text,jsonb,boolean)',
    $w$error = 'refunded' WHERE$w$,
-   $n$error = CASE WHEN EXISTS (SELECT 1 FROM billing_accounts x WHERE x.id = a.id AND x.refunded_until IS NOT NULL) THEN 'refunded_running' ELSE 'refunded' END WHERE$n$),
+   $n$error = CASE WHEN EXISTS (SELECT 1 FROM billing_accounts x WHERE x.id = a.id AND x.refunded_until IS NOT NULL AND x.cancel_at IS NULL) THEN 'refunded_running' ELSE 'refunded' END WHERE$n$),
   ('public.bw_billing_apply(text,jsonb,boolean)',
    $w$    v_status := a.status;
   END IF;
@@ -807,7 +925,8 @@ $n$),
   ('public.bw_billing_apply(text,jsonb,boolean)',
    $w$    IF other.id IS NOT NULL AND other.status IN ('active', 'trialing', 'past_due')
 $w$,
-   $n$    IF other.id IS NOT NULL AND other.status IN ('active', 'trialing', 'past_due')
+   $n$    IF COALESCE(p_sandbox, false) AND bp.billing_account_id IS DISTINCT FROM v_acct AND public.bw_band_paid_for_real(v_band) /* 347 */
+       OR other.id IS NOT NULL AND other.status IN ('active', 'trialing', 'past_due')
        AND NOT public.bw_billing_gives_way(other.id, p_sandbox, v_status, v_band, v_at) -- 347
 $n$),
   ('public.bw_billing_apply(text,jsonb,boolean)',

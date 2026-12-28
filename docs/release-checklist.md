@@ -137,7 +137,7 @@ All of it in one evening, before the builds go to the stores, so that whoever re
    - after 325: `owner-stats`. The one of before counts everybody's My songs as a band.
    - `send-email`, at any moment: the quiet-band reminder counts repeating dates and leaves out cancelled ones. The one of before works on the new database as today.
    - after 336: `delete-account`. The one of before leaves the added pages of a song in Storage.
-   - after 347: `send-email` (again if it went out before), `paddle-webhook`, `revenuecat-webhook`, `paddle-checkout`, `paddle-portal` and `delete-account`. The ones of before work on the new database, but a refunded subscription that still runs isn't canceled with its account, and nobody is told of a payment that went wrong. The address is the secret `OWNER_ALERT_EMAIL` (without it, the reply address of the emails).
+   - after 347: `send-email` (again if it went out before), `paddle-webhook`, `revenuecat-webhook`, `paddle-checkout`, `paddle-portal` and `delete-account`. The ones of before work on the new database, but a paused subscription, or a refunded one that still runs, isn't canceled with its account, and nobody is told of a payment that went wrong. The address is the secret `OWNER_ALERT_EMAIL` (without it, the reply address of the emails).
    - `member-calendar`, at any moment: a date not answered yet reads "Answer needed" in the phone's calendar. Before 354 it writes what it wrote until today.
    - `send-push`, at any moment: who turned off "Chat messages" gets no push for them (mentions still ring). Who has an older app gets them as today.
 3. Check:

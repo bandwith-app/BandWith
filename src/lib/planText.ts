@@ -128,9 +128,18 @@ function payerLine(b: PayerBilling): string | null {
   }
 }
 
+/** Another admin's plan is on the band: the reader's own, stopped, is one too many. Never "update the card" (347). */
+function oneTooMany(b: PayerBilling): string | null {
+  if (!b.otherPays) return null;
+  const plan = paidName(b.plan);
+  if (cardRefused(b)) return t('Another admin pays for this band now, and the last payment for your own {plan} didn’t go through. Cancel yours: if your card works again, you both pay.', { plan });
+  if (b.state === 'paused') return t('Another admin pays for this band now, and your own {plan} is paused. Cancel yours: when it starts again, you both pay.', { plan });
+  return null;
+}
+
 /** One subscription of the reader, away from its band's page. */
 export const subscriptionLine = (b: PayerBilling): string =>
-  b.state === 'active' ? (b.renewsAt ? t('Renews on {date}.', { date: longDate(b.renewsAt) }) : t('Paid by you.')) : (payerLine(b) ?? t('Paid by you.'));
+  oneTooMany(b) ?? (b.state === 'active' && b.renewsAt ? t('Renews on {date}.', { date: longDate(b.renewsAt) }) : (payerLine(b) ?? t('Paid by you.')));
 
 /** The reader pays a plan of their own while the band is on another one (244): said, or it renews unseen. */
 export function ownPlanLine(ent: Entitlements | null | undefined): string | null {
@@ -141,6 +150,8 @@ export function ownPlanLine(ent: Entitlements | null | undefined): string | null
   if (b.state === 'active') {
     return b.renewsAt ? t('You also pay for {plan} yourself. It renews on {date}.', { plan, date: longDate(b.renewsAt) }) : t('You also pay for {plan} yourself.', { plan });
   }
+  const extra = oneTooMany(b);
+  if (extra) return extra;
   // The band has its plan all the same (its free months, another plan): nothing is off, only theirs doesn't go on.
   if (ent && ent.plan !== 'free') {
     if (cardRefused(b)) return t('The last payment for your own {plan} didn’t go through. Update the card and it goes on by itself.', { plan });

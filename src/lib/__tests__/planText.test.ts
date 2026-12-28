@@ -3,7 +3,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import type { Entitlements, PayerBilling } from '../plans';
-import { planLine, planName, planUsageRows, planNotice, noticeDate, planStart, planWillInclude, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown, firstOfMonthLabel, longDate, offerDate, chooseFrom, ownPlanLine } from '../planText';
+import { planLine, planName, planUsageRows, planNotice, noticeDate, planStart, planWillInclude, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown, firstOfMonthLabel, longDate, offerDate, chooseFrom, ownPlanLine, subscriptionLine } from '../planText';
 import { setLocalePref } from '@/lib/i18n';
 import { demoPlanLimits } from '../demo/planRows';
 
@@ -110,6 +110,12 @@ describe('plan text: the line under the name', () => {
     expect(ownPlanLine(e)).toBe('You also pay for Pro yourself. It renews on January 30, 2027.');
     expect(ownPlanLine(ent({ ...e, billing: { ...e.billing!, state: 'cancelled', renewsAt: null, until: '2027-01-20T12:00:00Z' } }))).toBe('Your own Pro is canceled. It ends on January 20, 2027.');
     expect(ownPlanLine(ent({ plan: 'pro', billing: { ...e.billing!, holds: true } }))).toBeNull();
+    // Third payments review 12-28, M4: another admin's plan holds the band.
+    const over = { ...e.billing!, state: 'unpaid' as const, renewsAt: null, otherPays: true };
+    expect(ownPlanLine(ent({ ...e, billing: over }))).toBe('Another admin pays for this band now, and the last payment for your own Pro didn’t go through. Cancel yours: if your card works again, you both pay.');
+    expect(subscriptionLine(over)).toBe(ownPlanLine(ent({ ...e, billing: over })));
+    expect(ownPlanLine(ent({ ...e, billing: { ...over, state: 'paused' } }))).toBe('Another admin pays for this band now, and your own Pro is paused. Cancel yours: when it starts again, you both pay.');
+    expect(ownPlanLine(ent({ ...e, billing: { ...over, otherPays: undefined } }))).toBe('The last payment for your own Pro didn’t go through. Update the card and it goes on by itself.');
   });
 });
 

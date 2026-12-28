@@ -53,7 +53,7 @@ export const PlanCard: React.FC<PlanCardProps> = ({ bandId, bandName, onOpen, se
         <span className="bw-h3 flex-1 min-w-0 [overflow-wrap:anywhere]">{planName(ent)}</span>
         {!upgrade && <ChevronRight aria-hidden className="w-[18px] h-[18px] shrink-0" />}
       </span>
-      <span className="bw-body-sm text-muted-foreground">{payment ? (payment.mine ? t('Payment received, turning your plan on') : t('A payment for this plan was just made')) : planLine(ent, new Date())}</span>
+      <span className="bw-body-sm text-muted-foreground">{payment ? (payment.mine ? t('Payment received, turning your plan on') : t('A payment for this plan is on its way')) : planLine(ent, new Date())}</span>
       {/* Owner 12-13: the call under the text, so the card reads top to bottom. */}
       {upgrade && (
         <span
