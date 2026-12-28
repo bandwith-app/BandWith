@@ -91,6 +91,12 @@ export async function deleteDeputy(id: string, bandId?: string): Promise<{ error
   }
 }
 
+/** Plays the part to cover, as a main instrument or as a second one. */
+export function playsPart(d: Deputy, role: string | null | undefined): boolean {
+  const want = instrumentKeys(role);
+  return want.length === 0 || instrumentKeys(d.instrument).some((k) => want.includes(k));
+}
+
 /** Same instrument first ("Bass" matches "Bass · Backing vocals"). */
 export function rankDeputies(deputies: Deputy[], role: string | null | undefined): Deputy[] {
   const want = instrumentKeys(role);
