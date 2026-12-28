@@ -18,6 +18,7 @@ import {
 import { callerDeletionRefusal } from "../_shared/deletion-gate.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { EmailTemplateName, renderEmail } from "../_shared/email-templates.ts";
+import { BAND_EMAIL_VALUES, readerLang, renderBandEmail, roleInLang } from "../_shared/band-email-words.ts";
 import { signQuotePdf } from "../_shared/quote-pdf-path.ts";
 import {
   pickQuoteEmailLang,
@@ -109,6 +110,8 @@ interface EmailRequest {
     inviteeName?: string;
     firstName?: string;
     daysRemaining?: number;
+    /** Who sent the invitation (server only): their language when the invitee has none. */
+    inviterId?: string;
     /** Invitation token: app callers name the invitation, the server reads the rest. */
     token?: string;
   };
@@ -150,8 +153,6 @@ const safeLink = (value: unknown): string => {
 };
 
 /** "today" / "tomorrow" / "in N days" for the reminder copy. */
-const expiresIn = (days: number): string =>
-  days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -424,11 +425,11 @@ async function invitationOf(admin: SupabaseClient, id: string | undefined) {
 async function profileByEmail(admin: SupabaseClient, email: string) {
   const { data } = await admin
     .from("profiles")
-    .select("id, full_name, notification_preferences")
+    .select("id, full_name, notification_preferences, preferred_language")
     .ilike("email", email.replace(/[\\%_]/g, (c) => `\\${c}`))
     .limit(1);
   return (data?.[0] ?? null) as
-    | { id: string; full_name: string | null; notification_preferences: Record<string, unknown> | null }
+    | { id: string; full_name: string | null; notification_preferences: Record<string, unknown> | null; preferred_language?: string | null }
     | null;
 }
 
@@ -444,10 +445,10 @@ async function authUser(admin: SupabaseClient, id: string | undefined) {
 async function profileOf(admin: SupabaseClient, id: string) {
   const { data } = await admin
     .from("profiles")
-    .select("full_name, notification_preferences")
+    .select("full_name, notification_preferences, preferred_language")
     .eq("id", id)
     .maybeSingle();
-  return data as { full_name: string | null; notification_preferences: Record<string, unknown> | null } | null;
+  return data as { full_name: string | null; notification_preferences: Record<string, unknown> | null; preferred_language?: string | null } | null;
 }
 
 const metaName = (meta: Record<string, unknown> | undefined) =>
@@ -522,6 +523,7 @@ async function resolveDispatch(
       to: inv.email,
       bandId: inv.band_id,
       inviterName,
+      inviterId: inv.invited_by ?? undefined,
       inviteUrl: `${appUrl()}/?invite=${inv.token}`,
       role: roleLabel(inv.role),
       // Round (230): right after the day-7 renewal 6.99 days are left, "in 7 days".
@@ -1332,6 +1334,16 @@ serve(async (req) => {
     if (!EMAIL_RE.test(to)) throw new HttpError(400, "Missing or invalid recipient email");
 
     const vars: Record<string, string> = { To: to, AppURL: appUrl() };
+    // In the reader's language (walk I6). Somebody invited without an account
+    // reads the inviter's.
+    const invite = type === "onboarding_invite" || type === "onboarding_reminder";
+    const inviterId = invite ? invitation?.invited_by ?? rawData?.inviterId ?? (caller.kind === "user" ? caller.id : undefined) : undefined;
+    const readerProfile = await profileByEmail(admin, to);
+    const lang = readerLang(
+      readerProfile?.preferred_language,
+      inviterId && !readerProfile?.preferred_language ? (await profileOf(admin, inviterId))?.preferred_language : undefined,
+    );
+    const words = BAND_EMAIL_VALUES[lang];
 
     if (type === "welcome") {
       // Only to yourself (or from the server).
@@ -1355,8 +1367,8 @@ serve(async (req) => {
       }
       const { data: band } = await admin.from("bands").select("name").eq("id", bandId).maybeSingle();
       if (!band) throw new HttpError(404, "Band not found");
-      vars.BandName = clean(band.name, "your band");
-      vars.Role = clean(rawData.role, "Musician");
+      vars.BandName = clean(band.name, words.yourBand);
+      vars.Role = roleInLang(clean(rawData.role, "Musician"), lang);
 
       if (type === "onboarding_invite" || type === "onboarding_reminder") {
         // A signed-in admin is the inviter: read their name here rather than
@@ -1366,25 +1378,26 @@ serve(async (req) => {
           const me = await authUser(admin, caller.id);
           inviter = clean((await nameOf(admin, caller.id, me?.email, me?.user_metadata)).name) || clean(shownEmail(me?.email));
         }
-        vars.InviterName = inviter || "Your bandmate";
+        vars.InviterName = inviter || words.bandmate;
         vars.InviteURL = safeLink(rawData.inviteUrl);
       }
       if (type === "onboarding_reminder") {
         const days = Math.max(0, Math.min(30, Math.floor(Number(rawData.daysRemaining) || 0)));
-        vars.ExpiresIn = expiresIn(days);
-        vars.ExpiresInLabel = capitalise(expiresIn(days));
+        const when = days <= 0 ? words.today : days === 1 ? words.tomorrow : words.inDays(days);
+        vars.ExpiresIn = when;
+        vars.ExpiresInLabel = capitalise(when);
       }
       if (type === "member_joined") {
         // Name first; without one, the address. The big headline can't fit an
         // address, so there it falls back to "A new member".
         const name = clean(realName([rawData.newMemberName], rawData.newMemberEmail));
         const email = clean(shownEmail(rawData.newMemberEmail));
-        vars.NewMemberName = name || email || "A new member";
-        vars.HeroName = name || "A new member";
+        vars.NewMemberName = name || email || words.newMember;
+        vars.HeroName = name || words.newMember;
       }
       if (type === "invite_expired") {
         // Name first; without one, the address (resolveDispatch already did this).
-        vars.InviteeName = clean(rawData.inviteeName, "your invitee");
+        vars.InviteeName = clean(rawData.inviteeName, words.invitee);
       }
     }
 
@@ -1397,7 +1410,7 @@ serve(async (req) => {
       );
     }
 
-    const { subject, html } = renderEmail(template, vars);
+    const { subject, html } = renderBandEmail(template, vars, lang);
 
     console.log(`Sending ${type} email`);
 
