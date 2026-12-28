@@ -180,6 +180,7 @@ All of it in one evening, before the builds go to the stores, so that whoever re
 1. **Google Play: turn Managed publishing on first** (Play Console › Publishing overview; it has been off since Dec 10). With it off, the update goes live by itself as soon as Google approves it. Then upload the bundle and send it for review.
 2. **TestFlight**: add the build to **Team BandWith** only. **Amici** gets it in step 5. If the iOS version is new, Apple reviews its first build for Amici, which takes a day or more: send it for that review now, with automatic notification of testers off.
 3. The owner and the partner use it for real on their phones. The database is all in.
+4. **"Tell me when to leave" on a real Android phone**: turned on for the first time it asks for “Alarms & reminders” and stays off without it; allowed, the notice comes on the minute with the app closed, with the phone locked, and after a restart; permission taken away, the sheet says so and no notice comes.
 
 **Way back**: Google Play, remove the change from Publishing overview. TestFlight, remove the build from the group.
 

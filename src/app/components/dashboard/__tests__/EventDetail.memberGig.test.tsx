@@ -335,3 +335,34 @@ describe('at the venue the night comes first', () => {
     expect(order()).toEqual(['gig-day-card', 'music-display', 'detail-tiles']);
   });
 });
+
+// Left for from the first gig, not from home: no time to leave is given.
+describe('the second gig of a day', () => {
+  const first = gig({ id: 2, eventId: 'evt-0', title: 'Lunch set', loadInTime: '10:00', soundcheckTime: undefined, time: '11:00', endTime: '12:00', myAnswer: 'in' } as unknown as Partial<EventData>);
+  const open = async () => {
+    setTravelStart({ label: '118 Kent Ave' }, 'me');
+    render(page({}, { allEvents: [first, gig({ myAnswer: 'in' } as unknown as Partial<EventData>)] }));
+    await flush();
+    await flush();
+  };
+
+  it('days before: how far it is, and no time to leave', async () => {
+    at(16, 10);
+    await open();
+    await waitFor(() => expect(screen.getByTestId('tile-travel').textContent).toContain('2 h by car'));
+    expect(screen.getByTestId('tile-travel').textContent).not.toMatch(/Leave/);
+    fireEvent.click(screen.getByTestId('tile-travel'));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.queryByText(/^Leave (by|around|now)$/)).toBeNull();
+    expect(sheet.getByText('This is from your start: you have another gig first that day.')).toBeTruthy();
+    expect(sheet.queryByText(/every gig you play/)).toBeNull();
+  });
+
+  it('on the day: the same, with no “Leave by”', async () => {
+    at(21, 12, 30);
+    await open();
+    await waitFor(() => expect(screen.getByTestId('tile-travel').textContent).toContain('2 h by car'));
+    expect(screen.queryByTestId('leave-how')).toBeNull();
+    expect(screen.queryByText(/^Leave/)).toBeNull();
+  });
+});

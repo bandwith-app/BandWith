@@ -246,6 +246,7 @@ import { dressWords, forBandRows, mealWords, onSiteWords, setsWords } from '@/li
 import { daySteps } from '@/lib/gigDaySteps';
 import { useGigChanges } from '@/lib/gigSeen';
 import { dayButton, rehearsingNow, atTheVenue, stillToArrive, stillToGetIn } from '@/lib/leaveBy';
+import { playsEarlier } from '@/lib/leaveNotice';
 import { GettingInCard, GettingThereSheet, GettingThereTile, GigBandList, GigChangedCard, GigRehearsalTile, LeaveLine, tripHow, useTrip, type GigContact } from '@/app/components/event/MemberGig';
 import { useNowUntil } from '@/app/hooks/useNowUntil';
 import { FactsCard } from '@/app/components/event/ForBand';
@@ -1939,7 +1940,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const placeAsked = placeToReach({ venue: event.venueName || event.location?.split(',')[0], address: event.venueAddress || event.location?.split(',').slice(1).join(','), city: event.venueCity });
   // To a rehearsal too, for who has said where they start from: nobody is asked it there.
   const rehearsalTrip = isRehearsal && !isPersonalGig && !gigCancelled && !isPast && userResponse !== 'declined';
-  const trip = useTrip(memberGig || rehearsalTrip ? placeAsked : '', gigSteps, isRehearsal);
+  // Another gig of mine earlier that day: this one isn't left for from home.
+  const otherFirst = !isRehearsal && playsEarlier(allEvents ?? [], event.eventId, event.date, gigSteps.find((s) => s.key !== 'end')?.at, new Date());
+  const trip = useTrip(memberGig || rehearsalTrip ? placeAsked : '', gigSteps, isRehearsal, otherFirst);
   const [tripOpen, setTripOpen] = useState(false);
   // Its day goes by with the page open: what comes next is looked at every half minute.
   const dayNow = useNowUntil((at) => new Date(at.getTime() + ((memberGig || isRehearsal) && isGigDay ? 30_000 : 3_600_000)));
@@ -3401,7 +3404,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <TimesRow times={nightTimes} />
         </div>
       )}
-      {onTheWay && <GettingThereTile wide trip={trip} onOpen={() => setTripOpen(true)} />}
+      {onTheWay && <GettingThereTile wide={!(trip.otherFirst && trip.start)} trip={trip} onOpen={() => setTripOpen(true)} />}
       {showsWayIn && <GettingInCard how={howIn} contact={dayContact} />}
       {toRehearse.map((r) => <GigRehearsalTile key={r.id} rehearsal={r} today={todayYmd} onOpen={onOpenRehearsal ? () => onOpenRehearsal(r.id) : undefined} />)}
       {dayView && <HomeLabel className="mt-4 mb-1">{evening ? t('Tonight') : t('Today')}</HomeLabel>}

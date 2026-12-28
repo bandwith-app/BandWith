@@ -21,7 +21,7 @@ import type { GigChange, SeenPart } from '@/lib/gigSeen';
 import { haptic } from '@/lib/haptics';
 import { dateName, useT } from '@/lib/i18n';
 import { leaveFor, leaveNow, type Leave } from '@/lib/leaveBy';
-import { canTellWhenToLeave, leaveClock, noticeAt, setLeaveNotice, useLeaveNotice, useNoticesRefused } from '@/lib/leaveNotice';
+import { canTellWhenToLeave, leaveClock, noticeAt, leaveNoticeWanted, openExactSetting, setLeaveNotice, useExactAlarms, useLeaveNotice, useLeaveNoticeWanted, useNoticesRefused } from '@/lib/leaveNotice';
 import { openNotificationSettings } from '@/lib/services/pushNotifications';
 import type { GigRehearsal } from '@/lib/services/rehearsalSubs';
 import { setTravelSpare, SPARE_MINUTES, useTravelSpare, useTravelStart, useTravelTo, type Travel, type TravelStart } from '@/lib/travel';
@@ -105,14 +105,16 @@ export interface Trip {
   leave: Leave | null;
   /** To a rehearsal: its start has another name, and no notice is told. */
   rehearsal?: boolean;
+  /** Another gig first that day: how far this one is, never when to leave from home. */
+  otherFirst?: boolean;
 }
 
-export function useTrip(to: string, steps: DayStep[], rehearsal?: boolean): Trip {
+export function useTrip(to: string, steps: DayStep[], rehearsal?: boolean, otherFirst?: boolean): Trip {
   const { start, signedIn } = useTravelStart();
   const travel = useTravelTo(to);
   const spare = useTravelSpare();
-  const leave = useMemo(() => leaveFor(steps, travel?.minutes, spare), [steps, travel, spare]);
-  return { to, start, signedIn, travel, spare, steps, leave, rehearsal };
+  const leave = useMemo(() => (otherFirst ? null : leaveFor(steps, travel?.minutes, spare)), [steps, travel, spare, otherFirst]);
+  return { to, start, signedIn, travel, spare, steps, leave, rehearsal, otherFirst };
 }
 
 const useFar = () => {
@@ -133,7 +135,7 @@ export const GettingThereTile: React.FC<{ trip: Trip; wide?: boolean; onOpen: ()
         <span className="flex-1 min-w-0 flex flex-col gap-1.5">
           <span className="bw-label-xs text-muted-foreground">{t('Getting there')}</span>
           <span className={ROW_TITLE}>{t('Add where you start from')}</span>
-          <span className="bw-body-sm text-muted-foreground">{t('See when to leave')}</span>
+          <span className="bw-body-sm text-muted-foreground">{trip.otherFirst ? t('See how far it is') : t('See when to leave')}</span>
         </span>
         <ArrowUpRight className="w-[18px] h-[18px] shrink-0" aria-hidden />
       </button>
@@ -142,7 +144,7 @@ export const GettingThereTile: React.FC<{ trip: Trip; wide?: boolean; onOpen: ()
   const { start, travel, leave } = trip;
   const drive = travel?.minutes ? t('{time} by car', { time: durationLabel(travel.minutes, t) }) : '';
   const [value, sub] = !start
-    ? [t('Add your start'), t('See when to leave')]
+    ? [t('Add your start'), trip.otherFirst ? t('See how far it is') : t('See when to leave')]
     : travel === undefined
       ? [null, undefined]
       : travel === null
@@ -177,11 +179,18 @@ const LeaveNoticeRow: React.FC<{ leave: Leave | null }> = ({ leave }) => {
   const on = useLeaveNotice();
   const [said, setRefused] = useState(false);
   const offSince = useNoticesRefused(on);
+  const exact = useExactAlarms();
+  const wanted = useLeaveNoticeWanted();
+  // Asked for, or on and taken away since: the switch is off and says what is missing.
+  const late = exact === false && (on || wanted);
+  const checked = on && exact !== false;
   const refused = said || offSince;
   if (!canTellWhenToLeave()) return null;
   const turn = async (next: boolean) => {
     haptic.tap();
-    setRefused(!(await setLeaveNotice(next)));
+    const done = await setLeaveNotice(next);
+    // Not done for the alarms alone says itself below.
+    setRefused(!done && !leaveNoticeWanted());
   };
   return (
     <section className="flex flex-col gap-3">
@@ -189,11 +198,17 @@ const LeaveNoticeRow: React.FC<{ leave: Leave | null }> = ({ leave }) => {
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="bw-body-md font-semibold">{t('Tell me when to leave')}</span>
           <span className="bw-body-sm text-muted-foreground">
-            {on && leave && noticeAt(leave) > new Date() ? t('At {time}, then for every gig you play', { time: leaveClock({ ...leave, at: noticeAt(leave) }) }) : t('15 minutes before, for every gig you play')}
+            {checked && leave && noticeAt(leave) > new Date() ? t('At {time}, then for the first gig of each day', { time: leaveClock({ ...leave, at: noticeAt(leave) }) }) : t('15 minutes before, for the first gig of each day')}
           </span>
         </span>
-        <Toggle checked={on} onCheckedChange={(next) => void turn(next)} aria-label={t('Tell me when to leave')} />
+        <Toggle checked={checked} onCheckedChange={(next) => void turn(next)} aria-label={t('Tell me when to leave')} />
       </label>
+      {late && (
+        <div role="alert" className="flex items-center gap-3">
+          <span className="flex-1 min-w-0 bw-body-sm">{t('To tell you on time, BandWith needs “Alarms & reminders” allowed in Settings.')}</span>
+          <PillButton size="sm" variant="outline" fullWidth={false} className="min-h-11 shrink-0" onClick={openExactSetting}>{t('Settings')}</PillButton>
+        </div>
+      )}
       {refused && (
         <div role="alert" className="flex items-center gap-3">
           <span className="flex-1 min-w-0 bw-body-sm">{t('Notifications are off on this device')}</span>
@@ -252,7 +267,9 @@ export const GettingThereSheet: React.FC<{ trip: Trip; today: boolean; open: boo
                   ? t('The route can’t be read now. Look again with signal.')
                   : !travel.minutes
                     ? t('No route by car found: this is only about how far it is.')
-                    : first
+                    : trip.otherFirst
+                      ? t('This is from your start: you have another gig first that day.')
+                      : first
                       ? t('Without traffic: on a busy road leave earlier.')
                       : t('Without traffic. The gig has no times yet.')}
             </p>

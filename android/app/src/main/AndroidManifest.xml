@@ -130,6 +130,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- "Tell me when to leave": the notice comes on the minute, only once the person allows "Alarms & reminders". -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- In-app updates of the tester APK (ApkUpdatePlugin): Android asks the user once
          ("Allow from this source") before BandWith may open the installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
