@@ -83,6 +83,33 @@ describe('the digital score in the band’s key', () => {
     expect(await show('A', 'A E', 2)).toBe('Notes in G');
   });
 
+  it('names the concert key as such on a part that transposes', async () => {
+    const trumpet = { ...(score as { parts: object[] }).parts[0], id: 'P1', transpose: -2 };
+    const said = async (what: string) => {
+      localStorage.setItem('bw-score-part:s1', what);
+      const file = { ...(score as object), parts: [trumpet], notesIn: 'F' } as never;
+      render(<ScorePane song={{ chart: null, lyrics: '', score: null, digital: file }} size={24} muted="" />);
+      await screen.findByRole('img');
+      const out = document.querySelector('[data-notes-key]')?.textContent ?? null;
+      cleanup();
+      return out;
+    };
+    expect(await said('*full')).toBe('Notes in concert F, as in the file');
+    expect(await said('P1')).toBe('Notes in concert F, as in the file');
+  });
+
+  it('notes left behind are drawn with the file’s chords, not the song’s', async () => {
+    localStorage.setItem('bw-score-part:s1', '*full');
+    const file = { ...(score as object), ownChords: true } as never;
+    const moved = transposeChart(tide.own!, 2);
+    render(<ScorePane page={{ bars: tide.bars, full: false }} song={{ chart: moved, lyrics: tide.lyrics, score: null, digital: file }} size={24} muted="" />);
+    await screen.findByRole('img');
+    const [xmlSeen, own, bars, said, fileOnly] = vi.mocked(link).mock.calls[vi.mocked(link).mock.calls.length - 1]!;
+    expect(fileOnly).toBe(true);
+    const chordsOf = (c: { sections: { bars: { chords: string[] }[] }[] }) => c.sections.flatMap((s) => s.bars.map((b) => b.chords));
+    expect(chordsOf(link(xmlSeen, own, bars, said, true)!.base)).toEqual(chordsOf(musicXmlForm(xml)!.chart));
+  });
+
   it('chords over the words go back to the file in its own spelling: sharps in a sharp key', async () => {
     localStorage.setItem('bw-score-part:s1', '*full');
     // The file is in D; the band plays it in F.

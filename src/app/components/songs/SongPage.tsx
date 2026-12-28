@@ -51,7 +51,7 @@ import { useOnline } from '@/lib/offline/useOnline';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { SongBody, useSongViewPreference } from '@/app/components/ui/SongViews';
 import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
-import { keyLabel, asSongChart } from '@/lib/ireal';
+import { asSongChart, songKeyOf } from '@/lib/ireal';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { MyNotesBar, openNoteFor, PersonalLayerScope, type HeldPlace } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
@@ -424,7 +424,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const ownView: SongView | null = textViews.includes(preferred) ? preferred : textViews.includes('chords') && preferred === 'structure' ? 'chords' : textViews[0] ?? null;
   const textView = spotView && textViews.includes(spotView) ? spotView : ownView;
   const shownView: PageView | null = reading ? read.view : (scoreView && score) || (digital && preferred === 'score' && !spotView) ? 'score' : textView ?? (score || digital ? 'score' : null);
-  const ownKey = current.key || keyLabel(chart?.key) || null;
+  const ownKey = songKeyOf(current.key, chart);
   // In a setlist that plays it in another key (330): that one first, then mine.
   const setKeyMoved = ownKey && setShift(setlist?.key, ownKey) ? playedKeyOf(setlist!.key, ownKey) : null;
   const { mine: semitones, setMine: setSemitones, semitones: written } = useKeyInSet(song.id, setKeyMoved ?? ownKey, ownKey);

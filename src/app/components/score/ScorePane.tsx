@@ -133,8 +133,8 @@ export const ScorePane: React.FC<{
     if (!paged || !text) return null;
     // Spelled as the file's key is written.
     const flats = prefersFlats(written, -shift);
-    return link(text, own && shift ? transposeChart(own, -shift) : own, plays ?? 0, said && shift ? said.map((bar) => bar.map((c) => transposeChord(c, -shift, flats))) : said);
-  }, [paged, text, own, plays, said, shift, written]);
+    return link(text, own && shift ? transposeChart(own, -shift) : own, plays ?? 0, said && shift ? said.map((bar) => bar.map((c) => transposeChord(c, -shift, flats))) : said, digital.ownChords);
+  }, [paged, text, own, plays, said, shift, written, digital.ownChords]);
   const whole = React.useMemo(() => (linked?.follows ? fileCells(linked) : undefined), [linked]);
 
   // My pencil, on the song's page: on the notes of one part, or on the bars of the whole score.
@@ -177,6 +177,11 @@ export const ScorePane: React.FC<{
   const takeAll = !!jump && !!form && !!drawn;
   /** The notes on screen aren't in the key the song is read in: said beside their part, never silently. */
   const inKey = digital.notesIn && shown && shown !== UPLOADED ? drawnKey(transposeKey(digital.notesIn, mineBy)) : null;
+  /** A part that transposes is written in another key signature: the key named is then the concert one. */
+  const concert = !!inKey && (shown === FULL ? digital.parts : digital.parts.filter((p) => p.id === shown)).some((p) => p.transpose % 12);
+  const sounding = !inKey ? '' : semitones
+    ? concert ? t('Notes in concert {key}', { key: inKey }) : t('Notes in {key}', { key: inKey })
+    : concert ? t('Notes in concert {key}, as in the file', { key: inKey }) : t('Notes in {key}, as in the file', { key: inKey });
   /** Which part this is: a tap changes it. */
   const row = (choose || takeAll || inKey) && (
     <div data-score-head className="flex flex-wrap items-center gap-2">
@@ -201,7 +206,7 @@ export const ScorePane: React.FC<{
       )}
       {inKey && (
         <p data-notes-key className={cn('bw-body-sm whitespace-nowrap', muted)}>
-          <AccText text={semitones ? t('Notes in {key}', { key: inKey }) : t('Notes in {key}, as in the file', { key: inKey })} />
+          <AccText text={sounding} />
         </p>
       )}
     </div>

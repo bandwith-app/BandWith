@@ -314,3 +314,22 @@ describe('any order of writes, the app moving key and chords together', () => {
     for (let by = -5; by <= 6; by++) expect(scoreMove(p, anchorOf({ key: 'C', chart: p, lyrics: '' }), { key: transposeKey('C', by), chart: transposeChart(p, by), lyrics: '' })).toBe(by);
   });
 });
+
+describe('no chords in the song when the file arrived', () => {
+  const none = { key: 'F', chart: [], lyrics: [] };
+  const F = 'F Bb C7 D- Bb C';
+
+  it('chords added later: a label set wrong moves nothing, on a file without chords', () => {
+    expect(scoreMove(chart('', 'F'), none, song(F, 'G'))).toBe(0);
+    expect(scoreMove(chart('', 'F'), none, { key: 'G', lyrics: words(F) })).toBe(0);
+  });
+
+  it('only the file’s own chords can say then', () => {
+    expect(scoreMove(chart(F, 'F'), none, song(up(F, 2), 'G'))).toBe(2);
+    expect(scoreMove(chart(F, 'F'), none, song(F, 'G'))).toBe(0);
+  });
+
+  it('chords taken away since: the label alone moves nothing', () => {
+    expect(scoreMove(chart('', 'F'), anchorOf(song(F, 'F')), song('', 'G'))).toBe(0);
+  });
+});

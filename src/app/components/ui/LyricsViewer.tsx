@@ -15,7 +15,7 @@ import { repeatedSections } from '@/lib/songPage/repeats';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor';
-import { asSongChart, keyLabel, wholeChart } from '@/lib/ireal';
+import { asSongChart, wholeChart, songKeyOf } from '@/lib/ireal';
 import { ChordToken } from './MusicSymbol';
 import { useChordTap } from './ChordShapes';
 import { transposeChord } from '@/lib/transpose';
@@ -422,18 +422,19 @@ export const LyricsViewer: React.FC = () => {
   // Admins fix the chords from the reader (the band song, the same for everyone).
   const band = useOptionalBand();
   const canEditChords = !!band?.isAdmin && !!doc?.songId && !!doc.lyrics?.trim();
+  const hasChart = !!doc?.chart;
+  // The person's view (instrument or last pick); a menu item can open another one.
+  const fileScore = useSongScore(doc?.bandId ?? band?.selectedBand?.id, doc?.songId);
   React.useEffect(() => {
     const onSaved = (e: Event) => {
       const d = (e as CustomEvent<{ id: string; lyrics?: string }>).detail;
       // A save of something else brings no words: the ones shown stay.
-      if (d && doc?.songId === d.id && typeof d.lyrics === 'string') openLyrics({ ...doc, lyrics: d.lyrics });
+      // With a digital score everything comes at once (useSongNow): key, chart, words and notes move together.
+      if (d && !fileScore && doc?.songId === d.id && typeof d.lyrics === 'string') openLyrics({ ...doc, lyrics: d.lyrics });
     };
     window.addEventListener(SONG_SAVED, onSaved);
     return () => window.removeEventListener(SONG_SAVED, onSaved);
-  }, [doc]);
-  const hasChart = !!doc?.chart;
-  // The person's view (instrument or last pick); a menu item can open another one.
-  const fileScore = useSongScore(doc?.bandId ?? band?.selectedBand?.id, doc?.songId);
+  }, [doc, fileScore]);
   const songNow = useSongNow(doc, !!fileScore, doc?.bandId ?? band?.selectedBand?.id);
   // Not until the song it is measured against is here: never from fewer facts than the song's page has.
   const digital = songNow ? bandScore(fileScore, songNow) : undefined;
@@ -441,7 +442,8 @@ export const LyricsViewer: React.FC = () => {
   const [opened, setOpened] = React.useState<SongView | null>(null);
   React.useEffect(() => {
     setOpened(doc?.view ?? null);
-  }, [doc]);
+    // The song read again keeps the view on screen: only another opening asks for one.
+  }, [doc?.songId, doc?.view, doc?.queue?.index]); // eslint-disable-line react-hooks/exhaustive-deps
   const song = React.useMemo(() => ({ lyrics: normalizeLyrics(doc?.lyrics), chart: doc?.chart && wholeChart(doc.chart), marks: doc?.marks, score: doc?.score ?? null, digital }), [doc, digital]);
   const view = resolveView(opened ?? preferred, song) ?? 'lyrics';
   // The letters, or a PDF's pages.
@@ -454,7 +456,7 @@ export const LyricsViewer: React.FC = () => {
   const kind = songViewLabel(view, tr);
   // Transpose on this device: only when there are chords to move.
   // In a setlist with its own key for the song: that one first, then mine.
-  const ownKey = doc?.songKey || keyLabel(asSongChart(doc?.chart)?.key) || null;
+  const ownKey = songKeyOf(doc?.songKey, asSongChart(doc?.chart));
   const { semitones, songKey, key: keyHere, mine: myShift, setMine: setMyShift } = useKeyInSet(doc?.songId, doc?.setKey || ownKey, ownKey);
   const hasChords = hasChart || /\[[A-G][^\]\s]{0,15}\]/.test(doc?.lyrics || '');
   // My notes and files on this band song (109), only for its band's members.

@@ -163,6 +163,8 @@ export interface SongScore {
   shift?: number;
   /** The key the notes are in, when it isn't the song's (move.ts); not kept. */
   notesIn?: string;
+  /** The song's chords are another key's than the notes': the file's own are written over them; not kept. */
+  ownChords?: boolean;
   source: 'file' | 'photo';
   updatedAt: string;
   /** Member → the part they play. */

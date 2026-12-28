@@ -1,6 +1,7 @@
 import type { SongChart } from '../ireal';
+import { songKeyOf } from '../ireal';
 import { transposeChart } from '../transpose';
-import { anchorOf, notesKey, scoreMove, type SongNow } from './move';
+import { anchorOf, chordsAstray, notesKey, scoreMove, type SongNow } from './move';
 import { scoreBarIndex, type ScoreForm, type SongScore } from './parts';
 
 /** What a song in Live or in Practice has when it has a digital score. */
@@ -31,15 +32,16 @@ function moveOf(score: SongScore, song: SongNow): number {
 export function bandScore<S extends SongScore | null | undefined>(score: S, song: SongNow): S {
   if (!score) return score;
   const by = moveOf(score, song);
-  const notesIn = notesKey(score.form?.chart.key, by, song.key);
-  if (!by && !notesIn) return score;
+  const notesIn = notesKey(score.form?.chart.key, by, songKeyOf(song.key, song.chart));
+  const ownChords = !!notesIn || chordsAstray(score.form?.chart, score.anchor, by, song);
+  if (!by && !ownChords) return score;
   const made = moved.get(score) ?? new Map<string, SongScore>();
   moved.set(score, made);
-  const as = `${by} ${notesIn ?? ''}`;
+  const as = `${by} ${notesIn ?? ''} ${ownChords}`;
   let out = made.get(as);
   if (!out) {
     const form = by && score.form ? { ...score.form, chart: transposeChart(score.form.chart, by) } : score.form;
-    made.set(as, (out = { ...score, ...(by ? { shift: by, form } : {}), ...(notesIn ? { notesIn } : {}) }));
+    made.set(as, (out = { ...score, ...(by ? { shift: by, form } : {}), ...(notesIn ? { notesIn } : {}), ...(ownChords ? { ownChords } : {}) }));
   }
   return out as S;
 }

@@ -87,6 +87,12 @@ await save(FERRY, 'five');
 ok(same(await anchor(FERRY), { key: null, chart: [], lyrics: [] }), 'a song with no key and no chords');
 ok(!!(await rpc(PRIYA, `bw_remove_score($1)`, [FERRY])) && (await anchor(FERRY)) === undefined, 'removed, its anchor goes with it');
 
+await q(`UPDATE songs SET lyrics = $2 WHERE id = $1`, [HARBOR, '[C]'.repeat(60000)]);
+await save(HARBOR, 'seven');
+ok((await anchor()) === null, 'a song too big to keep: no anchor, and the save goes through');
+await q(`UPDATE songs SET lyrics = NULL WHERE id = $1`, [HARBOR]);
+await save(HARBOR, 'eight');
+
 // ── 3. Who reads and writes ─────────────────────────────────────────────────
 ok((await as(LEO, `SELECT anchor FROM song_scores WHERE song_id = $1`, [HARBOR])).rows.length === 1, 'a member reads it');
 ok(!!(await as(PRIYA, `UPDATE song_scores SET anchor = NULL WHERE song_id = $1`, [HARBOR])).error, 'not even an admin writes it');

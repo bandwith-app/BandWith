@@ -106,15 +106,19 @@ export async function saveScore(
   try {
     const up = await supabase.storage.from(SCORE_BUCKET).upload(path, body, { contentType: body.type, upsert: false });
     if (up.error) return { score: null, problem: refusal(up.error as { message?: string }) };
-    const { data, error } = await supabase.rpc('bw_save_score', {
-      p_song_id: songId,
-      p_path: path,
-      p_file_name: file.fileName,
-      p_parts: file.parts,
-      p_form: opts.anchor ? { ...file.form, anchor: opts.anchor } : file.form,
-      p_source: opts.source,
-      p_players: opts.players,
-    });
+    const send = (form: unknown) =>
+      supabase.rpc('bw_save_score', {
+        p_song_id: songId,
+        p_path: path,
+        p_file_name: file.fileName,
+        p_parts: file.parts,
+        p_form: form,
+        p_source: opts.source,
+        p_players: opts.players,
+      });
+    let { data, error } = await send(opts.anchor ? { ...file.form, anchor: opts.anchor } : file.form);
+    // A form at the size limit: the file is worth more than its anchor.
+    if (opts.anchor && error?.code === '23514') ({ data, error } = await send(file.form));
     if (error) {
       // The song keeps the score it had; the file nobody uses goes.
       await removeFiles([path]);

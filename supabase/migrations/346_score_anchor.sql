@@ -38,16 +38,16 @@ ALTER TABLE public.song_scores ADD COLUMN IF NOT EXISTS anchor jsonb
   CONSTRAINT song_scores_anchor_shape CHECK (anchor IS NULL OR (jsonb_typeof(anchor) = 'object' AND pg_column_size(anchor) < 262144));
 COMMENT ON COLUMN public.song_scores.anchor IS 'The song''s key and chords when this file arrived (346): the score is moved as far as the song has moved since.';
 
-/** The song as it stands, in the anchor's shape. */
+/** The song as it stands, in the anchor's shape; NULL when too big to keep: no anchor, never a refused save. */
 CREATE OR REPLACE FUNCTION public.bw_score_anchor(p_song_id uuid)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
 AS $$
-  SELECT jsonb_build_object(
+  SELECT CASE WHEN pg_column_size(a.j) < 262144 THEN a.j END FROM (SELECT jsonb_build_object(
            'key', nullif(s.key, ''),
            'chart', coalesce(jsonb_path_query_array(s.chord_chart, '$.sections[*].bars[*].chords[*] ? (@.type() == "string")'), '[]'::jsonb),
            'lyrics', coalesce((SELECT jsonb_agg(m.x[1] ORDER BY m.i)
-                                 FROM regexp_matches(coalesce(s.lyrics, ''), '\[([^\]\s]{1,16})\]', 'g') WITH ORDINALITY AS m(x, i)), '[]'::jsonb))
-    FROM songs s WHERE s.id = p_song_id;
+                                 FROM regexp_matches(coalesce(s.lyrics, ''), '\[([^\]\s]{1,16})\]', 'g') WITH ORDINALITY AS m(x, i)), '[]'::jsonb)) AS j
+    FROM songs s WHERE s.id = p_song_id) a;
 $$;
 
 CREATE OR REPLACE FUNCTION public.bw_trg_score_anchor()
@@ -58,7 +58,8 @@ BEGIN
   IF TG_OP = 'UPDATE' THEN
     IF OLD.path IS NOT DISTINCT FROM NEW.path THEN RETURN NEW; END IF;
   END IF;
-  NEW.anchor := coalesce(CASE WHEN jsonb_typeof(NEW.form -> 'anchor') = 'object' THEN NEW.form -> 'anchor' END, public.bw_score_anchor(NEW.song_id));
+  NEW.anchor := coalesce(CASE WHEN jsonb_typeof(NEW.form -> 'anchor') = 'object' AND pg_column_size(NEW.form -> 'anchor') < 262144 THEN NEW.form -> 'anchor' END,
+                         public.bw_score_anchor(NEW.song_id));
   RETURN NEW;
 END;
 $$;

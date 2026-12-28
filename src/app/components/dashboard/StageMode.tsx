@@ -50,7 +50,7 @@ import { SortableSongList } from '@/app/components/ui/SortableSongList';
 import { prefersFlats } from '@/lib/transpose';
 import { TransposeControl, TransposeProvider, useKeyInSet, useSongTranspose } from '@/app/components/ui/Transpose';
 import { setShift } from '@/lib/songPage/setKeys';
-import { accidentals, chordLabel, keyLabel } from '@/lib/ireal';
+import { accidentals, chordLabel, songKeyOf } from '@/lib/ireal';
 import { firstChordOf, playedCue } from '@/lib/setlistAware';
 import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
@@ -308,7 +308,7 @@ const DOUBLE_TAP_MS = 600;
 
 /** A song read in the key its setlist plays it in, and my own on top, as the one being played. */
 const InItsKey: React.FC<{ song: StageSong; children: React.ReactNode }> = ({ song, children }) => {
-  const { semitones, songKey } = useKeyInSet(song.songId, song.key || keyLabel(song.chart?.key) || null, song.ownKey);
+  const { semitones, songKey } = useKeyInSet(song.songId, songKeyOf(song.key, song.chart), song.ownKey);
   return <TransposeProvider semitones={semitones} songKey={songKey}>{children}</TransposeProvider>;
 };
 
@@ -492,7 +492,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   // In another key for this setlist: that one first, then mine.
   const { semitones, songKey: lyricsKey, mine: myShift, setMine: setMyShift, key: keyHere } = useKeyInSet(
     lyricsSong?.songId,
-    lyricsSong?.key || keyLabel(lyricsSong?.chart?.key) || null,
+    songKeyOf(lyricsSong?.key, lyricsSong?.chart),
     lyricsSong?.ownKey,
   );
   // My notes and files over the band's version (109), only I see them.
