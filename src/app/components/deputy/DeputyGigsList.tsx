@@ -27,6 +27,8 @@ import {
   type DeputyGig,
   type DeputySetlistSong,
 } from '@/lib/services/deputies';
+import { sendOrKeep, waitingAction } from '@/lib/offline/keptActions';
+import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { answerSubPoll, getRehearsalExtras, listSubPolls, type SubPoll } from '@/lib/services/rehearsalSubs';
 
@@ -97,24 +99,58 @@ export const DeputyGigCard: React.FC<{
 
   const answered = gig.status === 'available' || gig.status === 'maybe' || gig.status === 'unavailable';
   const changed = (gig.status === 'available' || gig.status === 'maybe') && gig.changes.length > 0;
-  const showAnswers = !gig.closed && (!answered || editing);
+  const answersNeeded = !gig.closed && (!answered || editing);
+
+  // Given with no signal: kept on this device, sent when the signal is back (walk 2-L1).
+  const [keptHere, setKeptHere] = React.useState<DeputyAnswer | null>(null);
+  const waiting = gig.waiting ?? keptHere;
+  React.useEffect(() => {
+    if (!keptHere) return;
+    return subscribeToSyncQueue(() => {
+      void waitingAction('sub_answer', { requestId: gig.id }).then((w) => !w && setKeptHere(null));
+    });
+  }, [keptHere, gig.id]);
 
   const reply = async (a: DeputyAnswer, keepNote = true) => {
     if (busy) return;
     setBusy(a);
     setError(null);
-    const { data, error: e } = await answerDeputyGig(gig.token, a, keepNote ? note : gig.reply_note);
-    setBusy(null);
-    if (e || !data) {
+    const written = keepNote ? note : gig.reply_note;
+    const said = written?.trim() || null;
+    let out;
+    try {
+      out = await sendOrKeep('sub_answer', { requestId: gig.id, token: gig.token, answer: a, note: said, title: gig.event_title || '', date: gig.event_date }, async () => {
+        const { data, error: e } = await answerDeputyGig(gig.token, a, written);
+        if (e || !data) throw e ?? new Error('BW_SUB_NO_REPLY');
+        return data;
+      });
+    } catch {
+      setBusy(null);
       setError(t('Something went wrong. Please try again in a moment.'));
       return;
     }
+    setBusy(null);
     setEditing(false);
+    if ('kept' in out) {
+      setKeptHere(a);
+      return;
+    }
+    setKeptHere(null);
+    const data = out.sent;
     onChanged({ ...gig, ...data, id: gig.id, token: gig.token, calendar_token: data.calendar_token ?? gig.calendar_token,
       gig_calendar_token: data.gig_calendar_token ?? gig.gig_calendar_token });
   };
 
-  const status: { label: string; tone: StatusTone } = rehearsal
+  const showAnswers = answersNeeded && (!waiting || editing);
+  const answerWords: Record<DeputyAnswer, string> = { available: t("I'm in"), maybe: t('Not sure yet'), unavailable: t("I can't") };
+  // Beside the buttons: under the sticky answer bar nobody saw it (Duo closed).
+  const problem = error && (
+    <p role="alert" className="basis-full bw-body-sm text-destructive">
+      {error}
+    </p>
+  );
+
+  const serverStatus: { label: string; tone: StatusTone } = rehearsal
     ? gig.event_cancelled
       ? { label: t('Rehearsal canceled'), tone: 'off' }
       : gig.status === 'cancelled'
@@ -141,6 +177,9 @@ export const DeputyGigCard: React.FC<{
             : gig.status === 'unavailable'
               ? { label: t("You said you can't"), tone: 'no' }
               : { label: t('Waiting for your answer'), tone: 'wait' };
+  // An answer still on this device: the card doesn't say it waits for one (walk 2-L1).
+  const status: { label: string; tone: StatusTone } =
+    waiting && !gig.closed && !gig.event_cancelled && gig.status !== 'cancelled' ? { label: t('Not sent yet'), tone: 'wait' } : serverStatus;
 
   // Older saves repeated the city in the address: show the street once.
   const street = addressWithoutCity(gig.venue_address, gig.venue_city) || null;
@@ -250,7 +289,7 @@ export const DeputyGigCard: React.FC<{
         </div>
       )}
 
-      {changed && !gig.closed && (
+      {changed && !gig.closed && !waiting && (
         <section className="rounded-[16px] bg-surface-inverse text-surface-inverse-foreground p-4 flex flex-col gap-3" aria-label={t('Something changed')}>
           <p className="bw-label-md">{t('Something changed')}</p>
           <p className="bw-body-sm opacity-80">{t('Since your answer, {band} changed:', { band: gig.band_name })}</p>
@@ -304,9 +343,11 @@ export const DeputyGigCard: React.FC<{
 
       {gig.reply_note && !showAnswers && <p className="bw-body-sm text-muted-foreground">“{gig.reply_note}”</p>}
 
-      {error && (
-        <p role="alert" className="bw-body-sm text-destructive">
-          {error}
+      {!showAnswers && problem}
+
+      {waiting && !editing && !gig.closed && (
+        <p role="status" className="bw-label-md">
+          {`“${answerWords[waiting]}” · ${t('Saved on this device, sent when you’re back online.')}`}
         </p>
       )}
 
@@ -347,6 +388,7 @@ export const DeputyGigCard: React.FC<{
             // clearance); in the flow while typing, where an offset would only shift it.
             style={typing ? undefined : { bottom: 'max(calc(var(--safe-bottom, 0px) + 8px), var(--bw-hub-pinned-clear, 0px))' }}
           >
+            {problem}
             <PillButton size="md" className="flex-[1_1_100%] @min-[520px]:flex-[1_1_0]" loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
               {/* The gig page's two answers, in its words and its lime, on every card (12-26). */}
               {t("I'm in")}
@@ -546,6 +588,16 @@ function SubPollCard({ token, poll, t }: { token: string; poll: SubPoll; t: Retu
   const [sent, setSent] = React.useState(poll.answered);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState(false);
+  const [kept, setKept] = React.useState(false);
+  const requestId = `${token}:${poll.poll_id}`;
+  React.useEffect(() => {
+    void waitingAction('sub_dates', { requestId }).then((w) => {
+      if (!w) return;
+      setPicked(w.optionIds);
+      setSent(true);
+      setKept(true);
+    });
+  }, [requestId]);
   const toggle = (id: string) => {
     setSent(false);
     setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
@@ -554,10 +606,17 @@ function SubPollCard({ token, poll, t }: { token: string; poll: SubPoll; t: Retu
     if (busy) return;
     setBusy(true);
     setError(false);
-    const { error: e } = await answerSubPoll(token, poll.poll_id, picked);
+    try {
+      const out = await sendOrKeep('sub_dates', { requestId, token, pollId: poll.poll_id, optionIds: picked }, async () => {
+        const { error: e } = await answerSubPoll(token, poll.poll_id, picked);
+        if (e) throw e;
+      });
+      setKept('kept' in out);
+      setSent(true);
+    } catch {
+      setError(true);
+    }
     setBusy(false);
-    if (e) setError(true);
-    else setSent(true);
   };
   return (
     <section role="group" aria-label={t('When can you rehearse?')} className="flex flex-col gap-2">
@@ -587,7 +646,7 @@ function SubPollCard({ token, poll, t }: { token: string; poll: SubPoll; t: Retu
         </p>
       )}
       {sent ? (
-        <p role="status" className="bw-label-sm text-muted-foreground">{t('Sent')}</p>
+        <p role="status" className="bw-label-sm text-muted-foreground">{kept ? t('Saved on this device, sent when you’re back online.') : t('Sent')}</p>
       ) : (
         <PillButton size="sm" variant="primary" fullWidth={false} loading={busy} disabled={busy} onClick={() => void send()}>
           {t('Send my dates')}

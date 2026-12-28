@@ -100,6 +100,54 @@ describe('the question found at launch', () => {
   });
 });
 
+// Walk 2-L3: tapping Chat at once brought the poll's pop-up over Chat, though Home had its row.
+describe('a question asked for Home', () => {
+  const poll = { id: 'n2', type: 'rehearsal_poll', band_id: 'b1', data: { poll_id: 'p1', band_id: 'b1' } };
+  const asked = (homeOnly: boolean | undefined, onScreen: boolean) => {
+    const onHome = vi.fn();
+    const onPopUp = vi.fn();
+    const view = renderHook(({ on }) => useLaunchAsk(poll, onHome, onPopUp, { onScreen: on, homeOnly }), { initialProps: { on: onScreen } });
+    return { onHome, onPopUp, go: (on: boolean) => view.rerender({ on }) };
+  };
+
+  it('never lands on the page the person went to, whatever Home had said', () => {
+    // Home said "read" before the polls were in, and was left at once.
+    act(() => publishHomeAsks(home([])));
+    act(() => publishHomeAsks(null));
+    const r = asked(true, false);
+    act(() => void vi.advanceTimersByTime(HOME_ROW_MS * 4));
+    expect(r.onPopUp).not.toHaveBeenCalled();
+    act(() => publishHomeAsks(home(['poll:p1'])));
+    r.go(true);
+    expect(r.onHome).toHaveBeenCalledWith(poll);
+    expect(r.onPopUp).not.toHaveBeenCalled();
+  });
+
+  it('left while Home waits for the row: the wait stops, and starts again on Home', () => {
+    act(() => publishHomeAsks(home([])));
+    const r = asked(true, true);
+    r.go(false);
+    act(() => void vi.advanceTimersByTime(HOME_ROW_MS * 2));
+    expect(r.onPopUp).not.toHaveBeenCalled();
+    r.go(true);
+    act(() => void vi.advanceTimersByTime(HOME_ROW_MS));
+    expect(r.onPopUp).toHaveBeenCalledTimes(1);
+  });
+
+  it('one that arrives while the person is elsewhere is said there', () => {
+    act(() => publishHomeAsks(home([])));
+    act(() => publishHomeAsks(null));
+    const r = asked(undefined, false);
+    expect(r.onPopUp).toHaveBeenCalledTimes(1);
+  });
+
+  it('Home says it has read only with the polls in', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync: (p: string, e: 'utf8') => string };
+    const src = readFileSync(`${(globalThis as unknown as { process: { cwd(): string } }).process.cwd()}/src/app/views/HomeView.tsx`, 'utf8');
+    expect(src).toMatch(/const datesRead = !datesWaiting && !dashboardLoading && !pollsWaiting/);
+  });
+});
+
 describe('the money card at launch', () => {
   const accepted = { id: 'm1', type: 'quote_accepted', band_id: 'b1', data: { quote_id: 'q1', band_id: 'b1' } };
   const card = (items: Array<typeof accepted>) => {

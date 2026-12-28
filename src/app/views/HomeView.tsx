@@ -165,6 +165,8 @@ interface HomeViewProps {
   dashboardLoading?: boolean;
   /** The dates (a member's: their lineups too) are being read for the first time on this phone: nothing is known yet. */
   datesWaiting?: boolean;
+  /** The polls are still being read: what Home asks isn't all there yet. */
+  pollsWaiting?: boolean;
   onQuickAction?: (action: string) => void;
   onViewChange?: (tab: string) => void;
   onFilterEvents?: (filter: string) => void;
@@ -388,6 +390,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   dashboardData,
   dashboardLoading,
   datesWaiting,
+  pollsWaiting,
   onQuickAction,
   onViewChange,
   onFilterEvents,
@@ -918,7 +921,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [columnsRef, columnsWidth] = useElementWidth();
   const twoCol = !day && columnsWidth >= 720;
   // The questions asked here: no pop-up opens by itself over their row.
-  const datesRead = !datesWaiting && !dashboardLoading && (isSolo || dateHolds !== null);
+  const datesRead = !datesWaiting && !dashboardLoading && !pollsWaiting && (isSolo || dateHolds !== null);
   useEffect(() => {
     publishHomeAsks({ bandId: contextBand?.id ?? null, settled: datesRead, keys: askKeysOf(turnItems) });
   }, [contextBand?.id, datesRead, turnItems]);

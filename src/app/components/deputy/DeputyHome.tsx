@@ -7,6 +7,8 @@ import { DeputyGigsScreen, DeputyHomeFooter } from './DeputyGigsScreen';
 import { GuidedTour } from '@/app/components/onboarding/GuidedTour';
 import { NotifyAsk } from '@/app/components/notifications/NotifyAsk';
 import { useAutoTurn } from '@/lib/autoOpen';
+import { useNetworkStatus } from '@/lib/offline/useNetworkStatus';
+import { subDroppedMessage } from '@/lib/offline/subAnswers';
 import { tourAutoStart } from '@/lib/guidedTour';
 import { askSpot, clearSpot } from '@/lib/spotlight';
 import { focusFirstRequest } from './focusFirstRequest';
@@ -22,6 +24,13 @@ const DeputyHome: React.FC<{ onStartBand: () => void; onSignOut: () => void }> =
   // First visits: the deputy's guided tour (GuidedTour), resumed where it was skipped.
   const [showTour, setShowTour] = React.useState(() => tourAutoStart('deputy'));
   const tourTurn = useAutoTurn('tour', 'tour', showTour);
+
+  // What waits on this device goes from here too, and an answer the server didn't take is said (walk 2-L1).
+  const [notSent, setNotSent] = React.useState<string>();
+  useNetworkStatus(undefined, (dropped) => {
+    setNotSent(subDroppedMessage(dropped) ?? undefined);
+    window.dispatchEvent(new Event('bw:refresh-deputy-gigs'));
+  });
 
   // Requests reach the deputy as pushes: register this device.
   React.useEffect(() => {
@@ -43,7 +52,7 @@ const DeputyHome: React.FC<{ onStartBand: () => void; onSignOut: () => void }> =
 
   return (
     <DuoAuthLayout screenKey="deputy-home">
-      <DeputyGigsScreen standalone footer={<DeputyHomeFooter onStartBand={onStartBand} onSignOut={onSignOut} />} />
+      <DeputyGigsScreen standalone notSent={notSent} footer={<DeputyHomeFooter onStartBand={onStartBand} onSignOut={onSignOut} />} />
       {showTour && tourTurn && <GuidedTour role="deputy" onClose={() => setShowTour(false)} onAction={focusFirstRequest} />}
       <NotifyAsk />
     </DuoAuthLayout>

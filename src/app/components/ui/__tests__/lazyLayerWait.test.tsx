@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /** Walk L8: a page still downloading showed nothing; one that never came had no way back. */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { lazyLayer } from '../lazyLayer';
+import { lazyLayer, SLOW_PAGE_MS } from '../lazyLayer';
 
 afterEach(cleanup);
 
@@ -17,6 +17,21 @@ describe('a lazy page', () => {
     const Page = lazyLayer<React.FC<{ isOpen: boolean }>>(() => new Promise(() => {}));
     render(<Page isOpen={false} />);
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  // Walk 2-L4: the spinner stayed for as long as the line hung, with no way out, and taps went through.
+  it('keeps touches off the page under it, and after some seconds says so with a way back', () => {
+    vi.useFakeTimers();
+    const Page = lazyLayer<React.FC<{ onClose: () => void }>>(() => new Promise(() => {}));
+    const onClose = vi.fn();
+    render(<Page onClose={onClose} />);
+    expect(screen.getByRole('status', { name: 'Loading…' }).className).not.toContain('pointer-events-none');
+    expect(screen.queryByRole('button', { name: 'Go back' })).toBeNull();
+    act(() => void vi.advanceTimersByTime(SLOW_PAGE_MS));
+    expect(screen.getByText('This is taking a while')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+    expect(onClose).toHaveBeenCalled();
+    vi.useRealTimers();
   });
 
   it('that never comes has a way back', async () => {

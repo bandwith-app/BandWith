@@ -23,6 +23,8 @@ interface PendingInvitesPromptProps {
   onToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   /** Hide while another full-screen surface is open. */
   hidden?: boolean;
+  /** Another page than Home is in front: nothing comes by itself there (walk 2-L3). One asked for does. */
+  away?: boolean;
 }
 
 const DISMISSED_KEY = 'bw:dismissed_invites';
@@ -87,7 +89,7 @@ type NoticeProblem = { kind: 'expired' | 'answered' | 'failed'; bandId: string |
  * Card shown to signed-in users who have a pending band invitation
  * (invite sent to an email that already has an account).
  */
-export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: PendingInvitesPromptProps) {
+export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden, away }: PendingInvitesPromptProps) {
   const t = useT();
   const { refreshProfile } = useAuth();
   const [invites, setInvites] = useState<PendingInvitation[]>([]);
@@ -163,7 +165,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
   const current = invites[0];
   const confirmDecline = !!current && confirmDeclineId === current.id;
   // One thing at a time (lib/autoOpen): an invite comes before everything else that opens by itself.
-  const myTurn = useAutoTurn('invite', 'invite', !userId || hidden ? false : current ? true : read ? false : 'reading');
+  const myTurn = useAutoTurn('invite', 'invite', !userId || hidden || away ? false : current ? true : read ? false : 'reading');
   const up = !!current && !hidden && (myTurn || asked === current.id);
   const problemUp = !!problem && !current && !hidden;
   // Back and Escape: "Decide later", or closing the line that says why there is no invite.

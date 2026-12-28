@@ -551,6 +551,8 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     for (const { id, e } of upcoming) {
       const d = eventDay(e);
       if (!d || d > until || typeOf(e) === 'personal') continue;
+      // Made with no signal and still on this device: nobody has been asked yet.
+      if (id.startsWith('offline_')) continue;
       const pending = (input.lineups?.[id] ?? []).filter((m) => m.status === 'pending' && m.userId !== userId).map((m) => m.name);
       if (!pending.length) continue;
       const sid = seriesOf(e);
