@@ -14,6 +14,8 @@ import { BigDate } from '@/app/components/strong/BigDate';
 import { SongWords } from '@/app/components/strong/SongRows';
 import { keyLabel } from '@/lib/ireal';
 import { dayMoment, daySteps } from '@/lib/gigDaySteps';
+import { runsLate } from '@/lib/gigTiming';
+import { rowTimes } from '@/lib/upcomingList';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -520,11 +522,11 @@ export const DeputyGigCard: React.FC<{
 };
 
 const dayTimesOf = (gig: DeputyGig) => ({ loadIn: gig.load_in_time, soundcheck: gig.soundcheck_time, show: gig.start_time, end: gig.end_time });
-/** A gig I'm booked on, on its day (past midnight it is still that night until its end). */
+/** A gig I'm booked on, on its day (past midnight it is still that night until its end, and while it runs late). */
 function playsToday(gig: DeputyGig): boolean {
   if (gig.event_type === 'rehearsal' || gig.status !== 'available' || gig.closed) return false;
   const today = parseLocalDate(gig.event_date ?? '').toDateString() === new Date().toDateString();
-  return today || dayMoment(daySteps(gig.event_date ?? undefined, dayTimesOf(gig)))?.kind === 'on';
+  return today || dayMoment(daySteps(gig.event_date ?? undefined, dayTimesOf(gig)))?.kind === 'on' || runsLate(rowTimes(gig));
 }
 
 /** Upcoming first (tonight's gig on top, then open requests), then the closed ones. */
