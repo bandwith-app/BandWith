@@ -38,6 +38,7 @@ import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { getEventAccentColor } from '@/app/components/ui/WizardAccentRail';
 import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContainer';
+import { KeepAddress, useVenueRetype } from '@/app/components/ui/KeepAddress';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
 import { TimePicker } from '@/app/components/ui/TimePicker';
@@ -104,6 +105,7 @@ import { ForBandFields } from '@/app/components/event/ForBand';
 import { NO_FOR_BAND, forBandNewRow, forBandSummary, type ForBandValues } from '@/lib/forBand';
 import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
 import { asksLineupAgain, reaskNote as reaskWords } from '@/lib/dateReask';
+import { parseLocalDate } from '@/lib/dates';
 import { newRowKey } from '@/lib/uuid';
 import { isOfflineEventId, waitingGigExtras } from '@/lib/offline/syncQueue';
 import { placeOf } from '@/lib/bandTab';
@@ -705,6 +707,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   });
   /** The page as it opened: an edit saves only what differs from it (second audit E1). */
   const [openedDetails] = useState(details);
+  // Walk 7, F2: another venue typed doesn't keep this one's address.
+  const venuePlace = useVenueRetype(details);
   // The duration set by hand stays; until then it follows the start and end times.
   const [durationManual, setDurationManual] = useState(
     () => (editingEvent ? editingEvent.performanceMinutes != null : !!ds?.durationManual),
@@ -1941,14 +1945,19 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       </div>
     );
 
+  const typeVenue = (val: string) => setDetails(prev => ({ ...prev, ...venuePlace.retype(prev, val) }));
+  const keepAddress = () => {
+    const kept = venuePlace.keep();
+    setDetails(prev => ({ ...prev, ...kept }));
+  };
   const selectPlace: React.ComponentProps<typeof VenueAutocomplete>['onSelect'] = place => {
     const { location, isNamedPlace } = venueFields(place);
+    // The street is the venue itself when the pick is just an address; no other place's city stays.
+    const came = { venue: location, address: isNamedPlace ? place.address || '' : '', city: place.city || '' };
+    venuePlace.came(came);
     setDetails(prev => ({
       ...prev,
-      venue: location,
-      // The street is the venue itself when the pick is just an address.
-      address: isNamedPlace ? place.address || '' : '',
-      ...(place.city ? { city: place.city } : {}),
+      ...came,
       ...(place.state ? { province: place.state } : {}),
       ...(place.postcode ? { zip: place.postcode } : {}),
       ...(place.country ? { country: place.country } : {}),
@@ -1961,12 +1970,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <MapPin className="w-5 h-5 absolute left-4 top-4 z-[1] pointer-events-none text-foreground" />
         <VenueAutocomplete
           value={details.venue}
-          onChange={val => setDetails(prev => ({ ...prev, venue: val }))}
+          onChange={typeVenue}
           onSelect={selectPlace}
           placeholder={placeholder}
           className="h-[52px] pl-12 pr-10 pb-0 rounded-full bg-field border border-border text-foreground text-lg font-medium normal-case placeholder:text-muted-foreground/60 focus:border-2 focus:border-foreground"
         />
       </div>
+      <KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />
     </div>
   );
 
@@ -2328,6 +2338,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         isAdmin
         onPreview={setResidencyPreview}
         initial={residencyValue}
+        seed={{
+          venue: details.venue.trim(),
+          venueAddress: details.address || null,
+          venueCity: details.city || null,
+          ...(details.date ? { from: details.date, weekdays: [parseLocalDate(details.date).getDay()] } : {}),
+          ...(details.startTime ? { startTime: details.startTime } : {}),
+          endTime: details.endTime,
+        }}
         onChange={setResidencyValue}
         onSaving={setIsSaving}
         forBand={forBand}
@@ -2401,16 +2419,17 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // 2.0: a gig is a day, a time and a place; its name writes itself. One page, no steps:
   // the lineup is the usual one, and everything else waits, closed, saying what it holds.
   const placeSet = !!details.venue.trim() && details.venue !== builtinText('TBD');
-  const pickVenue = (v: (typeof recentVenues)[number]) =>
+  const pickVenue = (v: (typeof recentVenues)[number]) => {
+    const came = { venue: v.name, address: v.address || '', city: v.city || '' };
+    venuePlace.came(came);
     setDetails(prev => ({
       ...prev,
-      venue: v.name,
-      address: v.address || '',
-      city: v.city || '',
+      ...came,
       province: '',
       zip: '',
       ...(v.country ? { country: v.country } : {}),
     }));
+  };
   // The gig in one card of rows, the same on a phone and in the columns of a tablet and a computer.
   const renderRows = () => (
       <FormCard testId="gig-rows">
@@ -2477,7 +2496,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <FormRow label={t('Place')} testId="gig-row-place" cue="type">
           <VenueAutocomplete
             value={details.venue}
-            onChange={val => setDetails(prev => ({ ...prev, venue: val }))}
+            onChange={typeVenue}
             onSelect={selectPlace}
             placeholder={t('Venue or address')}
             className={ROW_FIELD}
@@ -2485,6 +2504,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           {placeSet && (details.address || details.city) && (
             <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{[details.address, details.city].filter(Boolean).join(', ')}</p>
           )}
+          <div className="flex flex-col pb-1 empty:hidden">
+            <KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />
+          </div>
           {!placeSet && (
             // The band's own recent venues (gigs and quotes, latest first), or "not known yet".
             <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-x-2 gap-y-4 pt-1 pb-2">
@@ -2496,7 +2518,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               <Selector
                 size="sm"
                 selected={details.venue === builtinText('TBD')}
-                onClick={() => setDetails(prev => ({ ...prev, venue: builtinText('TBD'), address: '', city: '', province: '', zip: '' }))}
+                onClick={() => {
+                  venuePlace.came({ venue: '', address: '', city: '' });
+                  setDetails(prev => ({ ...prev, venue: builtinText('TBD'), address: '', city: '', province: '', zip: '' }));
+                }}
               >
                 {builtinText('TBD')}
               </Selector>

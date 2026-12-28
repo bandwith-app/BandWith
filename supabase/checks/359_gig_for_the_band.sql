@@ -15,5 +15,13 @@ SELECT 'a series keeps them, out of the apps'' reach',
        EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'gig_series' AND c.column_name = 'for_band')
          AND NOT has_column_privilege('authenticated', 'public.gig_series', 'for_band', 'SELECT')
 UNION ALL
+SELECT 'a change is told by 359''s own function, on the six columns, the name, the notes, the length and the dress code',
+       EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_details_notice' AND tg.tgrelid = 'public.events'::regclass
+                 AND tg.tgfoid = to_regprocedure('public.bw_trg_event_band_notice()') AND array_length(tg.tgattr::int2[], 1) = 10)
+UNION ALL
+SELECT 'no app can call its notice or its words',
+       (SELECT bool_and(NOT has_function_privilege(r, f, 'EXECUTE'))
+          FROM unnest(ARRAY['anon', 'authenticated']) r, unnest(ARRAY['public.bw_trg_event_band_notice()', 'public.bw_359_notice_words(text[], text)']) f)
+UNION ALL
 SELECT 'no app can call its lines',
        NOT has_function_privilege('anon', 'public.bw_359_lines()', 'EXECUTE') AND NOT has_function_privilege('authenticated', 'public.bw_359_lines()', 'EXECUTE');

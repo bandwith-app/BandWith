@@ -7,7 +7,7 @@
  * 89: one row per event (or per date of a repeating one), never one per
  *     title, day and time: two lessons at 5 PM in two studios are two rows.
  */
-import { gigEndsAt, isGigOver } from './gigTiming';
+import { gigEndsAt, isGigOver, runsLate } from './gigTiming';
 
 /** The fields the lists read, in the database shape or the app's (EventItem / EventData). */
 export interface UpcomingRow {
@@ -33,17 +33,26 @@ const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 export const rowDay = (e: UpcomingRow): string => String(e.event_date || e.date || '').slice(0, 10);
 
 /**
- * Still on: its day is today or later, or it began on an earlier day and has
- * not ended yet (a show past midnight, until its end time). A row with no
- * date stays, as before.
+ * Not over: its day is today or later, or it began on an earlier day and has
+ * not ended yet (a show past midnight). A row with no date stays, as before.
+ * Which night of a repeating event comes next goes by this (lib/nextNight, the
+ * server's twin); what Home and the Calendar list goes by stillOn.
  */
-export function stillOn(e: UpcomingRow, now: Date = new Date()): boolean {
+export function notOver(e: UpcomingRow, now: Date = new Date()): boolean {
   const day = rowDay(e);
-  if (!day || day >= ymd(now)) return true;
-  return !isGigOver({ date: day, start: e.start_time ?? e.time ?? null, end: e.end_time ?? e.endTime ?? null }, now);
+  return !day || day >= ymd(now) || !isGigOver(rowTimes(e), now);
 }
 
-/** Began on an earlier day and is still on now (after midnight, before its end). */
+/**
+ * Still on, for the lists: not over, or running late. As long as its page keeps
+ * Live (gigTiming.runsLate), Home and the Calendar keep it too.
+ */
+export const stillOn = (e: UpcomingRow, now: Date = new Date()): boolean => notOver(e, now) || runsLate(rowTimes(e), now);
+
+/** The row's day and written times, for gigTiming. */
+export const rowTimes = (e: UpcomingRow) => ({ date: rowDay(e), start: e.start_time ?? e.time ?? null, end: e.end_time ?? e.endTime ?? null });
+
+/** Began on an earlier day and is still on now (after midnight: before its end, or running late). */
 export const endsAfterMidnightNow = (e: UpcomingRow, now: Date = new Date()): boolean => {
   const day = rowDay(e);
   return !!day && day < ymd(now) && stillOn(e, now);

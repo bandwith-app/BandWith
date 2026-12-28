@@ -20,17 +20,24 @@ describe('85: stillOn, until the event ends', () => {
   it('a show past midnight is on until its end time', () => {
     expect(stillOn(show, at(2099, 3, 2, 0, 10))).toBe(true);
     expect(stillOn(show, at(2099, 3, 2, 1, 29))).toBe(true);
-    expect(stillOn(show, at(2099, 3, 2, 1, 30))).toBe(false);
+    expect(stillOn(show, at(2099, 3, 2, 1, 30))).toBe(true); // late, below
   });
   it('the app shape (date, time, endTime) too', () => {
     expect(stillOn({ date: '2099-03-01', time: '22:00', endTime: '02:00' }, at(2099, 3, 2, 1))).toBe(true);
   });
-  it('yesterday with no end time, or ended before midnight, is over', () => {
-    expect(stillOn({ event_date: '2099-03-01', start_time: '22:00' }, at(2099, 3, 2, 0, 10))).toBe(false);
-    expect(stillOn({ event_date: '2099-03-01', start_time: '20:00', end_time: '23:00' }, at(2099, 3, 2, 0, 10))).toBe(false);
+  // Walk 7, F1: as long as the page keeps Live (runsLate), the lists keep the gig.
+  it('past its end it stays three hours; with no end, until 6 the next morning', () => {
+    const early = { event_date: '2099-03-01', start_time: '20:00', end_time: '23:00' };
+    expect(stillOn(early, at(2099, 3, 2, 1, 59))).toBe(true);
+    expect(stillOn(early, at(2099, 3, 2, 2, 0))).toBe(false);
+    expect(stillOn(show, at(2099, 3, 2, 4, 29))).toBe(true);
+    expect(stillOn(show, at(2099, 3, 2, 4, 30))).toBe(false);
+    expect(stillOn({ event_date: '2099-03-01', start_time: '22:00' }, at(2099, 3, 2, 5, 59))).toBe(true);
+    expect(stillOn({ event_date: '2099-03-01', start_time: '22:00' }, at(2099, 3, 2, 6, 0))).toBe(false);
+    expect(endsAfterMidnightNow(early, at(2099, 3, 2, 0, 50))).toBe(true);
   });
   it('two days ago is over whatever its times', () => {
-    expect(stillOn({ event_date: '2099-02-28', start_time: '22:00', end_time: '01:30' }, at(2099, 3, 2, 0, 10))).toBe(false);
+    expect(stillOn({ event_date: '2099-02-28', start_time: '22:00', end_time: '01:30' }, at(2099, 3, 2, 6, 10))).toBe(false);
   });
   it('endsAfterMidnightNow: only the show from the day before that is still on', () => {
     expect(endsAfterMidnightNow(show, at(2099, 3, 2, 0, 10))).toBe(true);

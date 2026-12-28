@@ -35,11 +35,20 @@
 -- the series' own call (p_series -> 'for_band'), so it is saved with the nights
 -- or not at all.
 --
--- It tells nobody anything: no notice is added, none changes.
+-- A change is told, quietly (a walk of 2.0, Dec 2026): one line in the inbox,
+-- no sound and no phone notification, to who is on the lineup and to a sub with
+-- an account who said yes or "not sure yet". It is the line 280 wrote for a new
+-- name or new notes, now one for all of them: a newer change takes the place of
+-- an unread one and says what that one said too. The trigger
+-- bw_event_details_notice now calls bw_trg_event_band_notice; 298's function
+-- stays, unused, for the undo. Never for a quote or a possible gig (178), a
+-- canceled or past gig, or a residency's "all upcoming nights". Never the client.
+--
 -- Additive: no row changed. Idempotent. Needs 081, 247, 260, 298 (and 259's
--- bw_series_add_nights).
+-- bw_series_add_nights) and 341.
 -- Run 253 or 298 again (they write the whole function): run 330, 337 and 359
--- again. Run 250, 259 or 260 again: run 359 again.
+-- again. Run 250, 259 or 260 again: run 359 again. Run 280, 290 or 298 again:
+-- run 359 again (they give the trigger back to their own function).
 --
 -- BEFORE the app that reads these columns: that app names them in every read of
 -- a gig.
@@ -62,6 +71,12 @@
 -- END
 -- $u$;
 -- DROP FUNCTION IF EXISTS public.bw_359_lines();
+-- DROP TRIGGER IF EXISTS bw_event_details_notice ON public.events;
+-- CREATE TRIGGER bw_event_details_notice
+--   AFTER UPDATE OF title, notes ON public.events
+--   FOR EACH ROW WHEN (NEW.title IS DISTINCT FROM OLD.title OR NEW.notes IS DISTINCT FROM OLD.notes)
+--   EXECUTE FUNCTION public.bw_trg_event_details_notice();
+-- DROP FUNCTION IF EXISTS public.bw_trg_event_band_notice(), public.bw_359_notice_words(text[], text);
 -- ALTER TABLE public.events DROP COLUMN IF EXISTS set_count, DROP COLUMN IF EXISTS meal_included, DROP COLUMN IF EXISTS meal_time,
 --   DROP COLUMN IF EXISTS meal_place, DROP COLUMN IF EXISTS arrival_notes, DROP COLUMN IF EXISTS on_site;
 -- ALTER TABLE public.gig_series DROP COLUMN IF EXISTS for_band;
@@ -82,6 +97,10 @@ BEGIN
   IF to_regprocedure('public.bw_create_gig_series(uuid, jsonb, jsonb, uuid)') IS NULL
      OR to_regprocedure('public.bw_series_add_nights(uuid, date[])') IS NULL THEN
     RAISE EXCEPTION '359 needs 260 (residencies)';
+  END IF;
+  IF to_regprocedure('public.bw_trg_event_details_notice()') IS NULL
+     OR to_regprocedure('public.bw_event_notice_day(date, boolean, jsonb, uuid)') IS NULL THEN
+    RAISE EXCEPTION '359 needs 298 (the quiet inbox line) and 341';
   END IF;
 END
 $guard$;
@@ -181,6 +200,152 @@ BEGIN
   END LOOP;
 END
 $do$;
+
+-- ── A change for the band, told quietly ─────────────────────────────────────
+-- What changed, in the reader's language: the head and the line under it.
+CREATE OR REPLACE FUNCTION public.bw_359_notice_words(p_what text[], p_lang text)
+RETURNS TABLE (head text, list text)
+LANGUAGE sql IMMUTABLE SET search_path TO 'public'
+AS $f$
+  WITH l AS (SELECT CASE p_lang WHEN 'it' THEN 2 WHEN 'es' THEN 3 WHEN 'fr' THEN 4 WHEN 'de' THEN 5 WHEN 'pt' THEN 6 ELSE 1 END AS n)
+  SELECT
+    (ARRAY['{title}: new details for the band', '{title}: novità per la band', '{title}: novedades para la banda',
+           '{title} : du nouveau pour le groupe', '{title}: Neues für die Band', '{title}: novidades para a banda'])[l.n],
+    (ARRAY['Changed: ', 'Cambiato: ', 'Cambios: ', 'Modifié : ', 'Geändert: ', 'Alterado: '])[l.n] || (
+      SELECT string_agg(w.words[l.n], ', ' ORDER BY w.at)
+        FROM (VALUES
+          (1, 'title', ARRAY['name', 'nome', 'nombre', 'nom', 'Name', 'nome']),
+          (2, 'sets', ARRAY['sets', 'set', 'pases', 'sets', 'Sets', 'sets']),
+          (3, 'dress', ARRAY['dress code', 'dress code', 'vestimenta', 'tenue', 'Dresscode', 'traje']),
+          (4, 'meal', ARRAY['meal', 'pasto', 'comida', 'repas', 'Essen', 'refeição']),
+          (5, 'arrival', ARRAY['parking and entrance', 'parcheggio e ingresso', 'aparcamiento y entrada', 'parking et entrée', 'Parken und Eingang', 'estacionamento e entrada']),
+          (6, 'there', ARRAY['what is already there', 'cosa c’è già sul posto', 'lo que ya está allí', 'ce qui est déjà sur place', 'was schon vor Ort ist', 'o que já está no local']),
+          (7, 'notes', ARRAY['notes', 'note', 'notas', 'notes', 'Notizen', 'notas'])
+        ) w(at, key, words)
+       WHERE w.key = ANY (p_what))
+    FROM l
+$f$;
+REVOKE ALL ON FUNCTION public.bw_359_notice_words(text[], text) FROM PUBLIC, anon, authenticated;
+
+-- 298's bw_trg_event_details_notice (with 341's day) and what has its own field.
+CREATE OR REPLACE FUNCTION public.bw_trg_event_band_notice()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+  -- 359: a change of name, notes or anything for the band is one quiet inbox line.
+DECLARE
+  v_details text[] := '{}';
+  v_band text[] := '{}';
+  v_all text[];
+  v_old jsonb;
+  v_was jsonb;
+  v_title_was text;
+  v_title text;
+  v_body text;
+  v_key text;
+  v_lang text;
+  v_kind text;
+  v_day date;
+  v_actor uuid := auth.uid();
+  r record;
+BEGIN
+  IF NEW.band_id IS NULL THEN RETURN NULL; END IF;
+  IF NEW.title IS DISTINCT FROM OLD.title THEN v_details := array_append(v_details, 'title'::text); END IF;
+  -- Notes taken away: nothing to read, nothing to tell.
+  IF NEW.notes IS DISTINCT FROM OLD.notes AND nullif(btrim(coalesce(NEW.notes, '')), '') IS NOT NULL THEN
+    v_details := array_append(v_details, 'notes'::text);
+  END IF;
+  -- The length alone is how long they play, not for the band's page; with sets said, it is each set's.
+  IF NEW.set_count IS DISTINCT FROM OLD.set_count
+     OR (coalesce(NEW.set_count, OLD.set_count) IS NOT NULL AND NEW.performance_minutes IS DISTINCT FROM OLD.performance_minutes) THEN
+    v_band := array_append(v_band, 'sets'::text);
+  END IF;
+  IF nullif(btrim(NEW.dress_code), '') IS DISTINCT FROM nullif(btrim(OLD.dress_code), '') THEN v_band := array_append(v_band, 'dress'::text); END IF;
+  IF (NEW.meal_included, NEW.meal_time, nullif(btrim(NEW.meal_place), ''))
+     IS DISTINCT FROM (OLD.meal_included, OLD.meal_time, nullif(btrim(OLD.meal_place), '')) THEN
+    v_band := array_append(v_band, 'meal'::text);
+  END IF;
+  IF nullif(btrim(NEW.arrival_notes), '') IS DISTINCT FROM nullif(btrim(OLD.arrival_notes), '') THEN v_band := array_append(v_band, 'arrival'::text); END IF;
+  IF NEW.on_site IS DISTINCT FROM OLD.on_site THEN v_band := array_append(v_band, 'there'::text); END IF;
+  -- The date, time or place moved in the same save: that notice says the name and the notes.
+  IF public.bw_b8_event_mark(NEW.id::text) IS NOT NULL THEN v_details := '{}'; END IF;
+  IF cardinality(v_details) = 0 AND cardinality(v_band) = 0 THEN RETURN NULL; END IF;
+  -- A quote's are its admins' (178): not while it is one, nor in the save that confirms it.
+  IF lower(coalesce(NEW.status::text, '')) IN ('draft', 'cancelled', 'canceled', 'completed')
+     OR lower(coalesce(OLD.status::text, '')) IN ('draft')
+     OR public.bw_event_quote_private(NEW.id, NEW.status::text, NEW.event_type::text, NEW.quote_id)
+     OR public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN
+    RETURN NULL;
+  END IF;
+  -- Past where the band is (at 9 PM in New York tonight is still to come).
+  IF public.bw_b8_event_over(NEW) THEN RETURN NULL; END IF;
+  IF NEW.series_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.gig_series_bulk_marks m
+                                            WHERE m.txid = txid_current() AND m.series_id = NEW.series_id) THEN
+    RETURN NULL;
+  END IF;
+  v_kind := CASE WHEN lower(coalesce(NEW.event_type::text, '')) = 'rehearsal' THEN 'rehearsal' ELSE 'gig' END;
+  v_day := public.bw_event_notice_day(coalesce(NEW.event_date, NEW.date), NEW.is_recurring, NEW.recurrence_rule, NEW.band_id);
+
+  -- The lineup, and the subs who can read it on their page (298's extras): a name or notes alone are not news to a sub.
+  FOR r IN
+    SELECT u AS user_id, NULL::uuid AS request_id
+      FROM unnest(public.bw_event_recipient_ids(NEW.id, NEW.band_id, false)) u
+    UNION ALL
+    SELECT d.user_id, q.id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+     WHERE q.event_id = NEW.id AND q.status IN ('available', 'maybe') AND cardinality(v_band) > 0
+       AND NOT d.user_id = ANY (public.bw_event_recipient_ids(NEW.id, NEW.band_id, false))
+  LOOP
+    CONTINUE WHEN r.user_id IS NULL OR r.user_id IS NOT DISTINCT FROM v_actor;
+    v_lang := public.bw_series_lang(r.user_id);
+    -- One line per gig: what an unread one said is said again here (the app drops data.replaces from an open inbox).
+    WITH gone AS (
+      DELETE FROM public.notifications x
+       WHERE x.user_id = r.user_id AND x.reference_id = coalesce(r.request_id, NEW.id)
+         AND x.type = CASE WHEN r.request_id IS NULL THEN 'event_update' ELSE 'deputy_gig_changed' END
+         AND x.data ->> 'kind' = 'details' AND NOT coalesce(x.read, false)
+      RETURNING x.id, x.data)
+    SELECT jsonb_agg(g.id), jsonb_agg(g.data) -> 0 INTO v_old, v_was FROM gone g;
+    v_all := ARRAY(SELECT DISTINCT k FROM (SELECT unnest(v_details || v_band) AS k
+                    UNION ALL SELECT jsonb_array_elements_text(coalesce(v_was -> 'details', '[]'::jsonb))) s
+                    WHERE r.request_id IS NULL OR k <> ALL (ARRAY['title']));
+    v_title_was := coalesce(v_was ->> 'title_was', CASE WHEN NEW.title IS DISTINCT FROM OLD.title THEN OLD.title END);
+    IF v_all <@ ARRAY['title', 'notes'] THEN
+      -- A name and notes alone: 280's words, as ever.
+      v_key := CASE WHEN cardinality(v_all) = 2 THEN 'details.both.title'
+                    WHEN v_all[1] = 'title' THEN 'details.name.title' ELSE 'details.notes.title' END;
+      v_title := public.bw_b8_text(v_key, v_lang, jsonb_build_object('title', coalesce(NEW.title, '')));
+      v_body := CASE WHEN 'notes' = ANY (v_all) THEN left(coalesce(NEW.notes, ''), 300)
+                     ELSE public.bw_b8_text('details.name.body', v_lang, jsonb_build_object('old', v_title_was)) END;
+    ELSE
+      SELECT replace(w.head, '{title}', coalesce(NEW.title, '')), w.list INTO v_title, v_body
+        FROM public.bw_359_notice_words(v_all, v_lang) w;
+    END IF;
+    INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
+    VALUES (r.user_id, CASE WHEN r.request_id IS NULL THEN NEW.band_id END,
+      CASE WHEN r.request_id IS NULL THEN 'event_update' ELSE 'deputy_gig_changed' END, left(v_title, 250), NULL,
+      CASE WHEN v_old IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('replaces', v_old) END ||
+      CASE WHEN r.request_id IS NULL THEN jsonb_build_object('event_id', NEW.id)
+           ELSE jsonb_build_object('deputy_request_id', r.request_id,
+                                   'band_name', (SELECT b.name FROM public.bands b WHERE b.id = NEW.band_id)) END ||
+      CASE WHEN v_title_was IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('title_was', v_title_was) END ||
+      jsonb_build_object('kind', 'details', 'event_title', NEW.title, 'event_type', v_kind, 'event_date', v_day,
+                         'details', to_jsonb(v_all), 'skip_push', 'true', 'b8_title', left(v_title, 250), 'b8_body', v_body),
+      false, coalesce(r.request_id, NEW.id), CASE WHEN r.request_id IS NULL THEN 'event' ELSE 'deputy_request' END);
+  END LOOP;
+  RETURN NULL;
+EXCEPTION WHEN others THEN
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+  RAISE WARNING 'bw_trg_event_band_notice: %', SQLERRM;
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_band_notice() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS bw_event_details_notice ON public.events;
+CREATE TRIGGER bw_event_details_notice
+  AFTER UPDATE OF title, notes, set_count, performance_minutes, dress_code, meal_included, meal_time, meal_place, arrival_notes, on_site
+  ON public.events
+  FOR EACH ROW WHEN ((NEW.title, NEW.notes, NEW.set_count, NEW.performance_minutes, NEW.dress_code, NEW.meal_included, NEW.meal_time, NEW.meal_place, NEW.arrival_notes, NEW.on_site)
+    IS DISTINCT FROM (OLD.title, OLD.notes, OLD.set_count, OLD.performance_minutes, OLD.dress_code, OLD.meal_included, OLD.meal_time, OLD.meal_place, OLD.arrival_notes, OLD.on_site))
+  EXECUTE FUNCTION public.bw_trg_event_band_notice();
 
 NOTIFY pgrst, 'reload schema';
 

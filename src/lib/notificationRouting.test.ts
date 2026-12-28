@@ -242,6 +242,7 @@ describe('the spot a notification lights', () => {
     ['event_update', { ...ev, kind: 'answer_note', member_name: 'Marta', member_user_id: 'u1' }, { kind: 'lineup', id: 'u1' }],
     ['event_update', { ...ev, kind: 'schedule_conflict', conflict_user_id: 'u2' }, { kind: 'lineup', id: 'u2' }],
     ['event_update', { ...ev, kind: 'details', details: ['notes'] }, { kind: 'notes' }],
+    ['event_update', { ...ev, kind: 'details', details: ['dress', 'meal'] }, { kind: 'notes' }],
     ['event_update', { ...ev, changes: ['date', 'venue'] }, { kind: 'details', parts: ['date', 'venue'] }],
     ['event_update', { ...ev, kind: 'stage_manager' }, { kind: 'stage' }],
     ['event_update', { ...ev, kind: 'rider_answer', contract_id: 'c1' }, { kind: 'rider' }],

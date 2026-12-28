@@ -66,6 +66,8 @@ export function notificationTarget(
 }
 
 /** The spot to light, from what the payload already carries; undefined: the screen itself is the answer. */
+const FOR_BAND_PARTS = ['notes', 'sets', 'dress', 'meal', 'arrival', 'there'];
+
 function notificationFocus(kind: string, d: Record<string, unknown>, target: NotificationScreen): SpotFocus | undefined {
   const spotOf = (k: SpotFocus['kind'], id?: unknown, more: Partial<SpotFocus> = {}): SpotFocus => {
     const own = str(id);
@@ -119,7 +121,8 @@ function notificationFocus(kind: string, d: Record<string, unknown>, target: Not
   if (kind === 'event_update') {
     const parts = list(d.details) ?? list(d.changes);
     if (!parts) return undefined;
-    return parts.length === 1 && parts[0] === 'notes' ? spotOf('notes') : spotOf('details', undefined, { parts });
+    // 359: the sets, dress code, meal, parking and what is there are in the same place as the notes.
+    return parts.every((p) => FOR_BAND_PARTS.includes(p)) ? spotOf('notes') : spotOf('details', undefined, { parts });
   }
   return undefined;
 }

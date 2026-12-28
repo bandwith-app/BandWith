@@ -744,7 +744,10 @@ marker(m, f, txt) AS (VALUES
   ('359', 'bw_359_lines', 'v_out := v_out || jsonb_build_object(''for_band'', ('),
   -- 359: a residency's nights are made with what New gig said for the band.
   ('359', 'bw_359_lines', 'nullif(p_series -> ''for_band'', ''null''::jsonb)'),
-  ('359', 'bw_359_lines', 'THEN nullif(ARRAY(SELECT jsonb_array_elements_text(s.for_band -> ''on_site'')), ''{}'') END')
+  ('359', 'bw_359_lines', 'THEN nullif(ARRAY(SELECT jsonb_array_elements_text(s.for_band -> ''on_site'')), ''{}'') END'),
+  -- 359: a change for the band is told, quietly, to the lineup and the subs.
+  ('359', 'bw_trg_event_band_notice', '-- 359: a change of name, notes or anything for the band is one quiet inbox line.'),
+  ('359', 'bw_359_notice_words', '''{title}: new details for the band''')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -1933,8 +1936,10 @@ FROM (VALUES
           AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'arrival_notes' AND g.grantee = 'anon' AND g.privilege_type = 'SELECT')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_extras' AND strpos(src, 'jsonb_build_object(''for_band'', (') > 0)
           AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'gig_series' AND c.column_name = 'for_band')
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_series_add_nights' AND strpos(src, 's.for_band ->> ''dress_code''') > 0),
-          'six columns on events, read by members; one key more for a sub who said yes; a residency keeps them and makes its nights with them'),
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_series_add_nights' AND strpos(src, 's.for_band ->> ''dress_code''') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_details_notice' AND tg.tgrelid = to_regclass('public.events')
+                        AND tg.tgfoid = to_regprocedure('public.bw_trg_event_band_notice()')),
+          'six columns on events, read by members; one key more for a sub who said yes; a residency keeps them and makes its nights with them; a change is one quiet inbox line'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

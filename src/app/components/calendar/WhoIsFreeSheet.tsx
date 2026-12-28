@@ -323,7 +323,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
         )}
         <p className="bw-body-sm text-sheet-foreground/70">
           {loaded && !failed && elsewhere.some((n) => n > 0)
-            ? t('Maybe free: someone has something else that day. It counts in the total, and only they see what it is.')
+            ? t('Maybe free: someone has something else that day, and isn’t counted as free. Only they see what it is.')
             : t("Shows the days each member marked busy and the band's own dates. Other calendars only count toward the free totals.")}
         </p>
       </div>

@@ -9420,7 +9420,7 @@ const dict: Dictionary = {
   "Maybe free": "Peut-être libre",
   "1 person has something else that day.": "1 personne a autre chose ce jour-là.",
   "{count} people have something else that day.": "{count} personnes ont autre chose ce jour-là.",
-  "Maybe free: someone has something else that day. It counts in the total, and only they see what it is.": "Peut-être libre : quelqu’un a autre chose ce jour-là. Ça compte dans le total, et seule cette personne voit ce que c’est.",
+  "Maybe free: someone has something else that day, and isn’t counted as free. Only they see what it is.": "Peut-être libre : quelqu’un a autre chose ce jour-là et n’est pas compté comme libre. Seule cette personne voit ce que c’est.",
   "This page isn’t on this device yet. It opens as soon as you’re online.": "Cette page n’est pas encore sur cet appareil. Elle s’ouvre dès que tu es en ligne.",
   "This page can’t be shown.": "Cette page ne peut pas s’afficher.",
   "These pages stay still while it plays.": "Ces pages restent immobiles pendant la lecture.",
@@ -10141,6 +10141,7 @@ const dict: Dictionary = {
   "Back to rehearsal?": "Retour à la répétition ?",
   "The rehearsal plays the setlist as it is saved. Without them, your changes stay here.": "La répétition joue la setlist enregistrée. Si tu ouvres sans elles, tes modifications restent ici.",
   "No songs played at this rehearsal.": "Aucun morceau joué à cette répétition.",
+  "Keep {address}": "Garder {address}",
 };
 
 export default dict;

@@ -189,6 +189,32 @@ export const subForBandRows = (b: SubForBand | null | undefined, t: T, clock?: (
       }, t, clock)
     : [];
 
+/** What the member's page keeps to say "Changed" (lib/gigSeen), as stored, not in words. */
+export function forBandSeen(g: ForBandGig): Record<'sets' | 'dress' | 'meal' | 'arrival' | 'there', string> {
+  return {
+    sets: g.setCount ? `${g.setCount}/${g.performanceMinutes ?? ''}` : '',
+    dress: plain(g.dressCode),
+    meal: g.mealIncluded == null ? '' : JSON.stringify([g.mealIncluded, plain(g.mealTime).slice(0, 5), plain(g.mealPlace)]),
+    arrival: plain(g.arrivalNotes),
+    there: g.onSite?.length ? JSON.stringify(g.onSite) : '',
+  };
+}
+
+/** One of them back in words; '' stays ''. */
+export function forBandSeenWords(key: 'sets' | 'dress' | 'meal' | 'arrival' | 'there', v: string, t: T): string {
+  if (!v) return '';
+  if (key === 'sets') {
+    const [n, min] = v.split('/').map(Number);
+    return setsWords(n, min || null, t);
+  }
+  if (key === 'dress') return dressWords(v, t);
+  if (key === 'meal') {
+    const [included, time, place] = JSON.parse(v) as [boolean, string, string];
+    return mealWords(included, time, place, t);
+  }
+  return key === 'there' ? onSiteWords(JSON.parse(v) as string[], t) : v;
+}
+
 /** New gig's folded row: what it holds, or what it is for. */
 export function forBandSummary(v: ForBandValues, t: T): string {
   const row = forBandRow(v);

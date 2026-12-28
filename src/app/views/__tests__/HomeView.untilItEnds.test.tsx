@@ -89,21 +89,41 @@ describe('85: a gig stays on Home until it ends', () => {
     const { unmount } = renderHome([weekly]);
     expect(screen.getByTestId('next-up').getAttribute('data-date')).toBe('2099-03-01');
     unmount();
-    vi.setSystemTime(new Date(2099, 2, 2, 1, 31));
+    vi.setSystemTime(new Date(2099, 2, 2, 4, 31));
     renderHome([weekly]);
     expect(screen.getByTestId('next-up').getAttribute('data-date')).toBe('2099-03-08');
   });
 
-  it('once the show has ended it leaves Home', () => {
+  // Walk 7, F1: its page keeps Live for three hours past the end, and so does Home.
+  it('running late: still Next up, with Live, and no "Until" a time gone by', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2099, 2, 2, 1, 31));
+    vi.setSystemTime(new Date(2099, 2, 2, 1, 50));
+    const onGoLive = vi.fn();
+    renderHome([gig, rehearsal], { onGoLive });
+    const next = screen.getByTestId('next-up');
+    expect(next.getAttribute('aria-label')).toMatch(/Rooftop Session/);
+    expect(within(next).getByRole('button', { name: /Live/ })).toBeTruthy();
+    expect(within(next).queryByText(/^Until/)).toBeNull();
+    expect(within(next).getAllByText('Yesterday').length).toBeGreaterThan(0);
+  });
+
+  it('a rehearsal running late keeps Rehearse, though its own times are over', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2099, 2, 3, 0, 30));
+    renderHome([{ ...rehearsal, start_time: '21:00', end_time: '23:00' }], { onGoLive: vi.fn() });
+    expect(within(screen.getByTestId('next-up')).getByRole('button', { name: /Rehearse/ })).toBeTruthy();
+  });
+
+  it('once the late hours are over it leaves Home', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2099, 2, 2, 4, 31));
     renderHome([gig, rehearsal]);
     expect(screen.getByTestId('next-up').getAttribute('aria-label')).toMatch(/Weekly rehearsal/);
   });
 
-  it('a show that ended before midnight is gone the next day', () => {
+  it('a show that ended before midnight is gone the next day, three hours past its end', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2099, 2, 2, 0, 10));
+    vi.setSystemTime(new Date(2099, 2, 2, 2, 10));
     renderHome([{ ...gig, start_time: '20:00', end_time: '23:00' }, rehearsal]);
     expect(screen.getByTestId('next-up').getAttribute('aria-label')).toMatch(/Weekly rehearsal/);
   });
