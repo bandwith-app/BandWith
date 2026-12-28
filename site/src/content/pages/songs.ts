@@ -51,7 +51,7 @@ export const page: ChannelPage = {
       {
         title: 'Write on it with My pencil',
         tag: 'Only you see it',
-        body: 'Mark a breath, circle a bar, highlight a word or draw with a finger. On the words, the chart or the score’s pages, at home and in Live.',
+        body: 'Mark a breath, circle a bar, highlight a word or draw with a finger. On the words, the chart or the score’s pages, at home and while you play.',
         ui: { shot: 'music-reader', region: [0.3, 0.62], alt: 'A song in the reader: Harbor Lights, verse 1, with the chords G, D, Em and C above the words' },
       },
       {

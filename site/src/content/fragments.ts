@@ -39,7 +39,7 @@ const MEMBERS = ['Leo', 'Sara', 'Nico', 'Tom'];
 
 export const FRAGMENTS: Record<string, Fragment> = {
   'stage-tempo': {
-    alt: 'Live while the band plays: the chord to play now is lit, the line being sung is tinted, and Up next names September in A♭ at 126 BPM',
+    alt: 'The song screen while the band plays: the chord to play now is lit, the line being sung is tinted, and Up next names September in A♭ at 126 BPM',
     html:
       `<div class="frag fr-card fr-tempo">` +
         `<p class="fr-m fr-tempo__top"><span>Harbor Lights · Verse 2</span><span>88 BPM</span></p>` +

@@ -185,7 +185,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     ...(SCORES_LIVE ? [{
       q: 'Can each player have their own part of a score?',
-      a: 'Yes, since version 2.0. An admin adds a MusicXML file to the song in BandWith and says who plays what, and each player opens the song on their own part. In Live the bar being played lights up, and whoever leads can take everyone to a letter or a bar number.',
+      a: 'Yes, since version 2.0. An admin adds a MusicXML file to the song in BandWith and says who plays what, and each player opens the song on their own part. While you play, the bar being played lights up, and whoever leads can take everyone to a letter or a bar number.',
     }] : []),
     {
       q: 'Can I import chord charts from iReal Pro?',
@@ -218,22 +218,22 @@ export const ANSWERS: Record<string, QA[]> = {
       a: 'Playback is for one device, an admin’s or a named member’s, the one that plays the songs’ audio into the mixer. In BandWith it shows the setlist, the song that’s playing and the next one, with Prev, Play, Stop and Next. Open another song to check it while the band plays: the band’s phones stay where they are.',
     },
     {
-      q: 'Does Live have a metronome?',
-      a: 'It has one you see, not one you hear. The beat light in BandWith Live is a glow around the edge of every phone on the beat, brighter on one, as a tempo reference. It isn’t meant for in-ear monitors. It lives in Options, for rehearsals. To start a song there is the count-in, which can add a click sound in headphones.',
+      q: 'Is there a metronome?',
+      a: 'It has one you see, not one you hear. The beat light in BandWith is a glow around the edge of every phone on the beat, brighter on one, as a tempo reference. It isn’t meant for in-ear monitors. It lives in Options, for rehearsals. To start a song there is the count-in, which can add a click sound in headphones.',
     },
     {
       q: 'How does the band count in a song?',
-      a: 'In BandWith Live the leader taps Play and every phone shows the same countdown, then GO. Stop ends it on every phone: held while the song plays, a tap during the count-in. In a rehearsal, Pause keeps the place. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online; in a browser it needs the internet.',
+      a: 'In BandWith the leader taps Play and every phone shows the same countdown, then GO. Stop ends it on every phone: held while the song plays, a tap during the count-in. In a rehearsal, Pause keeps the place. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online; in a browser it needs the internet.',
     },
     {
       q: 'How do I stop calls and notifications during a gig?',
       // The steps for Apple devices are in the Apple app only: until it is in the App Store, those readers have the web app.
-      a: 'From version 2.0, BandWith’s own notifications wait in the inbox while Live is on the screen. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it. On Android 10 to 14, an app you let through still rings. On Apple phones and tablets and on a computer, turn on Do Not Disturb yourself. Alarms still ring.',
-      aLive: 'From version 2.0, BandWith’s own notifications wait in the inbox while Live is on the screen. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it. On Android 10 to 14, an app you let through still rings. On Apple phones and tablets, BandWith shows how to make a Focus just for it, once: your Do Not Disturb stays as it is. On a computer, turn on Do Not Disturb yourself. Alarms still ring.',
+      a: 'From version 2.0, BandWith’s own notifications wait in the inbox while you play. In the Android app, allow it once and Do Not Disturb turns on when you play and off after. On Android 10 to 14, an app you let through still rings. On Apple phones and tablets and on a computer, turn on Do Not Disturb yourself. Alarms still ring.',
+      aLive: 'From version 2.0, BandWith’s own notifications wait in the inbox while you play. In the Android app, allow it once and Do Not Disturb turns on when you play and off after. On Android 10 to 14, an app you let through still rings. On Apple phones and tablets, BandWith shows how to make a Focus just for it, once: your Do Not Disturb stays as it is. On a computer, turn on Do Not Disturb yourself. Alarms still ring.',
     },
     {
       q: 'Can every phone follow the song bar by bar?',
-      a: 'Yes. When the leader taps Play in BandWith Live, the chord to play lights up on its beat and the line being sung is tinted on every phone that follows, and Up next names the next song. Each player can turn Moving highlight off in Options. The leader can repeat a section or stop. The song needs a BPM.',
+      a: 'Yes. When the leader taps Play in BandWith, the chord to play lights up on its beat and the line being sung is tinted on every phone that follows, and Up next names the next song. Each player can turn Moving highlight off in Options. The leader can repeat a section or stop. The song needs a BPM.',
     },
   ],
   'stage-plot-rider': [
@@ -302,7 +302,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'What can the phone apps do that the web can’t?',
-      a: 'The BandWith phone apps add push notifications, Face ID or fingerprint, app lock, setlists downloaded by themselves for gigs with no signal, and Bluetooth sync in Live. The web app has the same data and roles, without those: it keeps a gig you opened readable offline.',
+      a: 'The BandWith phone apps add push notifications, Face ID or fingerprint, app lock, setlists downloaded by themselves for gigs with no signal, and Bluetooth sync between phones. The web app has the same data and roles, without those: it keeps a gig you opened readable offline.',
     },
   ],
 };

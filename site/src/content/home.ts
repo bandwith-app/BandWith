@@ -78,7 +78,7 @@ const STORIES: Story[] = [
   { shot: 'live', title: 'Every screen on the same line.', line: 'One phone leads, everybody’s follows.', href: '/features/stage/',
     alt: 'Live in the app: the line being sung is lit, the next song is named at the top',
     // True on every device. What each one does about the calls and the other apps is on the Live page, under its questions.
-    fine: 'While Live is on the screen, BandWith’s own notifications wait.' },
+    fine: 'While you play, BandWith’s own notifications wait.' },
   { shot: 'money', title: 'See who’s been paid.', line: 'Mark each player’s pay as sent, and they tap Received. Each one sees only their own.', href: '/features/money/',
     alt: 'The money of a gig in the app: the client has paid, and three of five players have received their pay' },
 ];

@@ -42,7 +42,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['full screen (#228)', 'stage', [/Full screen/]],
   ['pedals (#236)', 'stage', [/page-turner pedal/i]],
   // The new Live (live_v2, on in production): Full screen keeps the strip and the big buttons; there is no Song only.
-  ['Full screen, same screen (new Live)', 'stage', [/Full screen gives Live the whole display/, /The strip and the big buttons stay/]],
+  ['Full screen, same screen (new Live)', 'stage', [/Full screen gives the song the whole display/, /The strip and the big buttons stay/]],
   ['calendar sync for everyone (#220)', 'calendar-gigs', [/Calendar sync/, /Apple/, /Google/, /Outlook/, /Add to calendar/]],
   ['venue search finds venues by name (#222)', 'calendar-gigs', [/by name/]],
   ['pending invites (#224)', 'people', [/Invited/, /Send again/, /Cancel invite/]],
