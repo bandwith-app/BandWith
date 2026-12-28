@@ -1923,7 +1923,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               "Waiting for leader" by Count-in on a phone), the pills take a line of their own.
               Live v2 with a song open: the strip and the transport say all this. */}
           {!v2Song && (
-          <div className={cn('flex items-center justify-between gap-y-1 shrink-0 pb-2 [@media(max-height:520px)]:pb-1 min-h-11', statusLeft ? 'gap-x-2' : 'flex-wrap gap-x-3')}>
+          <div className={cn('flex items-center justify-between gap-y-1 shrink-0 pb-2 [@media(max-height:700px)]:pb-1 min-h-11', statusLeft ? 'gap-x-2' : 'flex-wrap gap-x-3')}>
             {views.length > 1 ? (
               // The app's own tabs, on black. A phone: a line of their own, the words beside them under it.
               // Wider: both halves as wide as the longer name needs, so none is cut and the words still fit beside them.
@@ -2291,7 +2291,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   live?.move(from, to);
                 }}
                 label={t('Setlist')}
-                rowHead={(i) => sets && sets[i] !== sets[i - 1] && <SetHead n={sets[i]} className={i === 0 ? 'pb-1' : 'pt-5 pb-1'} />}
+                rowHead={(i) => sets && sets[i] !== sets[i - 1] && <SetHead n={sets[i]} className={i === 0 ? 'pb-1 [@media(max-height:700px)]:pb-0' : 'pt-5 pb-1'} />}
                 tone="stage"
                 rowClassName="rounded-none pl-0 border-b border-white/15 last:border-b-0"
                 rowPad={deckList ? 'py-1.5' : regiaOn ? '[@media(max-height:740px)]:py-1.5' : undefined}
