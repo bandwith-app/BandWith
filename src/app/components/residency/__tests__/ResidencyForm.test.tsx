@@ -227,3 +227,26 @@ describe('ResidencyForm', () => {
     expect(screen.getByRole('alert').textContent).toBeTruthy();
   });
 });
+
+// Walk 7, F5: "Repeats every week" opens on what New gig already says.
+describe('seeded from New gig', () => {
+  const seed = { venue: 'Riverstone Hall', venueAddress: '2 River Rd', venueCity: 'Beacon', weekdays: [6], from: '2026-12-19', startTime: '20:00', endTime: '23:30' };
+  it('opens filled in, counts as untouched, and what was typed before wins', () => {
+    const onChange = vi.fn();
+    const props = { bandId: 'band-1', members, currentUserId: 'u-ada', currency: 'USD', onCreated: vi.fn(), onChange };
+    const first = render(<ResidencyForm {...props} seed={seed} />);
+    expect(screen.getByTestId('residency-venue')).toHaveProperty('value', 'Riverstone Hall');
+    expect(screen.getByTestId('residency-start')).toHaveProperty('value', '20:00');
+    expect(screen.getByTestId('residency-end')).toHaveProperty('value', '23:30');
+    expect(screen.getByTestId('residency-from')).toHaveProperty('value', '2026-12-19');
+    expect(screen.getByRole('button', { name: /Sat/ }).getAttribute('aria-pressed')).toBe('true');
+    // Nothing kept: New gig changed afterwards still comes across.
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: 'Blue Note' } });
+    const kept = onChange.mock.lastCall![0];
+    expect(kept).toMatchObject({ venue: 'Blue Note', venueAddress: null, startTime: '20:00' });
+    first.unmount();
+    render(<ResidencyForm {...props} seed={seed} initial={kept} />);
+    expect(screen.getByTestId('residency-venue')).toHaveProperty('value', 'Blue Note');
+  });
+});

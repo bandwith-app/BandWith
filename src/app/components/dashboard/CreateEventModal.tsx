@@ -104,6 +104,7 @@ import { ForBandFields } from '@/app/components/event/ForBand';
 import { NO_FOR_BAND, forBandNewRow, forBandSummary, type ForBandValues } from '@/lib/forBand';
 import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
 import { asksLineupAgain, reaskNote as reaskWords } from '@/lib/dateReask';
+import { parseLocalDate } from '@/lib/dates';
 import { newRowKey } from '@/lib/uuid';
 import { isOfflineEventId, waitingGigExtras } from '@/lib/offline/syncQueue';
 import { placeOf } from '@/lib/bandTab';
@@ -2328,6 +2329,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         isAdmin
         onPreview={setResidencyPreview}
         initial={residencyValue}
+        seed={{
+          venue: details.venue.trim(),
+          venueAddress: details.address || null,
+          venueCity: details.city || null,
+          ...(details.date ? { from: details.date, weekdays: [parseLocalDate(details.date).getDay()] } : {}),
+          ...(details.startTime ? { startTime: details.startTime } : {}),
+          endTime: details.endTime,
+        }}
         onChange={setResidencyValue}
         onSaving={setIsSaving}
         forBand={forBand}

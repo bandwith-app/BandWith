@@ -66,6 +66,8 @@ export interface ResidencyFormProps {
   onPreview?: (preview: ResidencyPreview) => void;
   /** What was typed before (the form closed with "One night" or Back, or a gig draft): the form opens with it. */
   initial?: ResidencyFormValue | null;
+  /** What New gig already says (venue, day, times): a form nothing was typed in opens with it. */
+  seed?: Partial<ResidencyFormValue>;
   /** What is typed, as it changes; null while nothing differs from a new form (Dec 20 feedback 98). */
   onChange?: (value: ResidencyFormValue | null) => void;
   /** The nights are being created; false only if they were not (created, the form closes). */
@@ -137,6 +139,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   onCreated,
   onPreview,
   initial,
+  seed,
   onChange,
   onSaving,
   needs,
@@ -163,6 +166,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
       defaultMemberIds && defaultMemberIds.length ? defaultMemberIds.filter((id) => members.some((m) => m.user_id === id)) : members.map((m) => m.user_id),
     fees: { ...(defaultFees || {}) },
     nightFee: '',
+    ...seed,
   }));
   const start = initial ?? fresh;
   const [venue, setVenue] = useState(start.venue);
