@@ -690,7 +690,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         aria-label={struck ? t('Bring back {title}', { title: song.title }) : t('Skip {title} tonight', { title: song.title })}
         className="min-h-11 px-4 shrink-0 rounded-full border border-white/60 text-white bw-label-xs whitespace-nowrap"
       >
-        {struck ? t('Bring back') : t('Skip')}
+        {struck ? t('Bring back') : t('Skip', { context: 'song' })}
       </button>
     );
   };
@@ -910,9 +910,13 @@ export const StageMode: React.FC<StageModeProps> = ({
   // come from only while the app's bar isn't up (it says it, C-13); never "Leading" with no signal.
   // First of all, that the leader's moves don't arrive: the song would stay on screen while the band goes on.
   const bandCut = !!live && !(live.connected && !appOffline);
+  /** Nothing of the leader reaches this phone: said once, the same, on top and in the bar (2-E E1). */
+  const cutOff = bandCut && !live.isLeader && !bleLinked(live.bluetooth);
+  // Nobody leads: not for a phone with no signal to say, unless its Bluetooth is looking and finds no one.
+  const nobodyLeads = !!live && !live.leaderHere && live.leadOpen !== false && !(cutOff && live.bluetooth !== 'searching');
   const v2Offline = !live?.v2
     ? null
-    : bandCut && !live.isLeader && live.followMode !== 'own' && !bleLinked(live.bluetooth)
+    : cutOff && live.followMode !== 'own'
       ? t('Offline · not following')
       : offlineFrom && !barUp
         ? t('Offline · content from {time}', { time: packSavedLabel(offlineFrom, t) })
@@ -954,6 +958,13 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Rehearsals (owner, 12-22): Pause, then Resume from the start of that bar. A gig only stops.
   const canPause = rehearsal && !!live?.v2 && live.isLeader && countUi.available && follow.available && !!follow.ctx;
   const songEnded = useSyncExternalStore(follow.store.subscribe, () => follow.store.get()?.status.kind === 'end', () => false);
+  // The songs whose playhead this phone followed to the end: what it can say was played (2-E E3). Right after a change of
+  // song `songEnded` is still the last one's, the store is not.
+  const [playedOut, setPlayedOut] = useState<ReadonlySet<string>>(new Set());
+  const endedId = songEnded && playheadHere ? currentSong?.id : undefined;
+  useEffect(() => {
+    if (endedId && follow.store.get()?.status.kind === 'end') setPlayedOut((was) => (was.has(endedId) ? was : new Set(was).add(endedId)));
+  }, [endedId, follow.store]);
   // The last song is over and nothing of it still sounds: nothing to stop, only Live to leave.
   const sounding = !!regia?.nowPlaying?.state.playing && regia.nowPlaying.state.songId === currentSong?.id;
   const setFinished = songEnded && !sounding && !setlistLine(songs, Math.max(0, current), live?.skipped)?.next;
@@ -1089,7 +1100,8 @@ export const StageMode: React.FC<StageModeProps> = ({
     ended: songEnded,
     finished: setFinished,
     leaderHere: live?.leaderHere,
-    leadOpen: !!live?.leadOpen && !!live.takeLead,
+    cut: cutOff,
+    leadOpen: nobodyLeads && !!live?.leadOpen && !!live.takeLead,
   });
   // No leader on the channel or linked: the strip says "On your own", not "Following" (12-14).
   const v2Mode = live?.followMode === 'following' && !live.isLeader && live.leaderHere === false ? 'own' : live?.followMode;
@@ -1403,7 +1415,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     };
   });
   // Away from the band (peeking, on their own) the bar says how to come back, as for anyone; Stop stays in reach.
-  const regiaRuns = regiaOn && !!live && (live.isLeader || ['following', 'alone', 'take'].includes(transport.kind) || !!regia!.silenced);
+  const regiaRuns = regiaOn && !!live && (live.isLeader || ['following', 'alone', 'cut', 'take'].includes(transport.kind) || !!regia!.silenced);
   const followRow =
     regiaOn && live && !live.isLeader && ['following', 'follow', 'back'].includes(transport.kind) ? (
       <RegiaFollowRow
@@ -1501,6 +1513,21 @@ export const StageMode: React.FC<StageModeProps> = ({
     '[@media(max-height:520px)_and_(min-width:600px)]:col-start-2 [@media(max-height:520px)_and_(min-width:600px)]:row-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-span-3 [@media(max-height:520px)_and_(min-width:600px)]:self-end [@media(max-height:520px)_and_(min-width:600px)]:justify-self-center [@media(max-height:520px)_and_(min-width:600px)]:z-10 [@media(max-height:520px)_and_(min-width:600px)]:bg-black',
     v2Layout === 'rail' ? 'col-start-2 row-start-2 self-end justify-self-center z-10 bg-black' : split && 'col-start-2 row-start-1 row-span-3 self-end justify-self-center z-10 bg-black',
   );
+  /** The last song is over: over its words, or in Laptop pose on the flat half, whole over the transport. */
+  const setEnd = (className?: string) =>
+    live?.v2 && (
+      <StageSetEnd
+        follow={follow}
+        songs={songs}
+        index={Math.max(0, current)}
+        skipped={live.skipped}
+        playedOut={playedOut}
+        onExit={handleClose}
+        accent={accentColor}
+        sounding={sounding}
+        className={className}
+      />
+    );
   /** "Moved the band to X · Undo", wherever the move was made from; and, when the music couldn't come back with the song, that. */
   const undoBar = (className?: string) => {
     if (undoShown && !skipUndo) {
@@ -1878,7 +1905,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               accent={accentColor}
             />
           )}
-          {live && <QuietLiveRow over={regiaFull || (smallCard && !!regia?.on && !!regiaBar)} className="pb-2" regia={regia} started={showOn} />}
+          {live && <QuietLiveRow over={regiaFull || (smallCard && !!regia?.on && !!regiaBar)} overList={deckList} className="pb-2" regia={regia} started={showOn} />}
           {regiaBar && !regiaInOptions && !regiaInDeck && regiaBar}
           {/* (Live v2, a song open: in the transport instead, so the track's start moves no word.) */}
           {regia?.nowPlaying && live && !v2Song && (
@@ -1967,7 +1994,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                       className={cn('w-2 h-2 rounded-full shrink-0', live.following ? 'bg-black' : 'border border-white')}
                     />
                     <span className="truncate">
-                      {followLabel(live)}
+                      {followLabel({ ...live, connected: live.connected && !appOffline })}
                     </span>
                   </button>
                 )}
@@ -1990,12 +2017,12 @@ export const StageMode: React.FC<StageModeProps> = ({
                     onClick={() => {
                       haptic.tap();
                       // Nobody leads now: no one to ask about. Someone leads: ask first.
-                      if (live.leaderHere || live.leadOpen === false) setTakeAsk(true);
-                      else takeLeadNow();
+                      if (nobodyLeads) takeLeadNow();
+                      else setTakeAsk(true);
                     }}
                     className="flex items-center min-h-11 px-3 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap shrink-0"
                   >
-                    {live.leaderHere || live.leadOpen === false ? t('Take the lead') : t('Nobody is leading · Take the lead')}
+                    {nobodyLeads ? t('Nobody is leading · Take the lead') : t('Take the lead')}
                   </button>
                 )}
               </span>
@@ -2070,18 +2097,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               )}
               {/* Sticky: where the whole column scrolls (a phone on its side), following the line keeps it in view. */}
               <FollowStrip follow={follow} accent={accentColor} className="pb-2 sticky top-0 z-[1] bg-black" noStart={!!live?.v2 && countUi.forceable} compact={v2Song} noStatus={v2Wide} />
-              {live?.v2 && (
-                <StageSetEnd
-                  follow={follow}
-                  songs={songs}
-                  index={Math.max(0, current)}
-                  skipped={live.skipped}
-                  onExit={handleClose}
-                  accent={accentColor}
-                  sounding={sounding}
-                  className="shrink-0 mb-3 sticky top-0 z-[2]"
-                />
-              )}
+              {!laptopSong && setEnd('shrink-0 mb-3 sticky top-0 z-[2]')}
               {live?.v2 && !v2Wide && (
                 <StageUpNext
                   follow={follow}
@@ -2209,6 +2225,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                     <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                     <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null} bar={
                         <div className="flex flex-col gap-2">
+                          {setEnd()}
                           {undoBar()}
                           {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}
                         </div>
@@ -2276,7 +2293,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 rowHead={(i) => sets && sets[i] !== sets[i - 1] && <SetHead n={sets[i]} className={i === 0 ? 'pb-1' : 'pt-5 pb-1'} />}
                 tone="stage"
                 rowClassName="rounded-none pl-0 border-b border-white/15 last:border-b-0"
-                rowPad={regiaOn ? '[@media(max-height:740px)]:py-1.5' : undefined}
+                rowPad={deckList ? 'py-1.5' : regiaOn ? '[@media(max-height:740px)]:py-1.5' : undefined}
                 isCurrent={(_, i) => i === current}
                 rowAction={
                   regiaOn

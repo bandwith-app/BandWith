@@ -9945,6 +9945,9 @@ const dict: Dictionary = {
   "The chat of this quote’s gig has messages, and they would be lost. Write what matters in the first gig’s chat, delete them here, then replace it.": "O chat do show deste orçamento tem mensagens que se perderiam. Escreva o que importa no chat do primeiro show, exclua-as aqui e depois substitua.",
   "The first quote was paid in another currency, so they can’t be put together. Undo that payment first, then replace it.": "O primeiro orçamento foi pago em outra moeda, então não dá para juntá-los. Desfaça antes esse pagamento e depois substitua.",
   "The two quotes aren’t for the same client and day any more, so both stay.": "Os dois orçamentos não são mais para o mesmo cliente e o mesmo dia, então os dois ficam.",
+  "Skip|song": "Pular",
+  "No signal": "Sem sinal",
+  "Follows again when it’s back": "Volta a seguir quando ele voltar",
 };
 
 export default dict;

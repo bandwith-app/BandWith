@@ -124,10 +124,11 @@ describe('setlist line (plan L5)', () => {
     expect(setlistLine(songs, 9)).toBeNull();
   });
 
-  it('struck songs are skipped and not counted', () => {
+  // Second walk, 2-E E2: the leader read 03/11 and the member 02/10 on the same song.
+  it('struck songs are skipped, and keep their number: the one on the saved setlist, its PDF and every other screen', () => {
     const struck = new Set(['c']);
-    expect(setlistLine(songs, 1, struck)).toEqual({ position: 2, total: 3, title: 'Valerie', next: { index: 3, title: 'September' }, struck: false, ends: null });
-    expect(setlistLine(songs, 3, struck)?.position).toBe(3);
+    expect(setlistLine(songs, 1, struck)).toEqual({ position: 2, total: 4, title: 'Valerie', next: { index: 3, title: 'September' }, struck: false, ends: null });
+    expect(setlistLine(songs, 3, struck)?.position).toBe(4);
     expect(setlistLine(songs, 2, struck)?.struck).toBe(true);
   });
 });

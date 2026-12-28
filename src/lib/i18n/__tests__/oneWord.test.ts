@@ -61,6 +61,15 @@ const LEFT_BEHIND: Record<L, { word: RegExp; fine?: RegExp }> = {
   pt: { word: /\bgigs?\b|\b(teus?|tuas?|tens|estás|ficheiros?|morada|registad[oa]s?|partilh\w+|secç\w+)\b/i },
 };
 
+// Second walk, 2-E E6: "Song auslassen", then "Überspringen" on each row, then "ausgelassen".
+describe('skipping a song tonight is one word', () => {
+  const STEM: Record<L, RegExp> = { it: /salt/i, de: /aus(ge)?lass/i, es: /salt/i, fr: /saut/i, pt: /pul/i };
+  it.each(LANGS)('the button, each row and the message say it the same way in %s', (l) => {
+    const d = DICTIONARIES[l];
+    for (const key of ['Skip a song', 'Skip|song', 'Skip {title} tonight', '{title} skipped tonight, for everyone · Undo']) expect(d[key] ?? d[key.split('|')[0]], key).toMatch(STEM[l]);
+  });
+});
+
 describe('words that share a line with others', () => {
   // The song's quick settings, three pills in a row on a 390 phone: 31 letters is what the row holds with "A +2" and "21"
   // (the store picture in Italian showed "Conteggio 1 battuta" cut).

@@ -175,6 +175,26 @@ describe('Quiet Live, the device', () => {
     expect(document.querySelector('[data-quiet-room]')).not.toBeNull();
   });
 
+  it('closed by hand over a list with little room (the Duo like a laptop), the list has it at once; gone by itself, it stays', async () => {
+    native({ granted: false });
+    end = startQuietLive();
+    await settle();
+    const first = render(<QuietLiveRow regia={null} started={false} overList />);
+    await settle();
+    first.rerender(<QuietLiveRow regia={null} started overList />);
+    expect(document.querySelector('[data-quiet-room]')).not.toBeNull();
+    first.unmount();
+    end();
+    __resetQuietLive();
+    end = startQuietLive();
+    await settle();
+    render(<QuietLiveRow regia={null} started={false} overList />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(row()).toBeNull();
+    expect(document.querySelector('[data-quiet-room]')).toBeNull();
+  });
+
   it('Android: what it says after the settings has its room from the start', async () => {
     native({ granted: false });
     end = startQuietLive();

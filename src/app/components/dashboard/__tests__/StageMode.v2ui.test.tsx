@@ -683,6 +683,21 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     expect(foot()).toEqual(stopped);
   });
 
+  // Second walk, 2-E E5: the song was over, and under the setlist it still said "Song ends in 1 bar" beside an empty NOW.
+  it.each([['on its side', 1194, 834, '[data-v2-rail]'], ['held upright', 744, 1133, '[data-v2-top-deck]']])('a tablet %s, the song over: no bar count and no empty NOW, and the setlist stays where it is', (_, w, h, box) => {
+    size(w, h);
+    const ui = (l: StageLiveControls) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={cued} bandId="band-1" live={l} onClose={onClose} />;
+    const { rerender } = render(ui(live({}, playing(2_500)).controls));
+    const at = () => document.querySelector(box) as HTMLElement;
+    const foot = () => [...at().lastElementChild!.children].map((c) => c.tagName);
+    const running = foot();
+    expect(at()).toHaveTextContent(/Bar \d/);
+    rerender(ui(live({}, playing(600_000)).controls));
+    expect(at()).not.toHaveTextContent(/Song ends in|Bar \d/);
+    expect(at().querySelector('[data-v2-now-next]')).toHaveClass('invisible');
+    if (box === '[data-v2-rail]') expect(foot()).toEqual(running);
+  });
+
   it('a tablet held upright: the first chord holds the place of NOW, so Play moves no word', () => {
     size(744, 1133);
     const ui = (l: StageLiveControls) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={cued} bandId="band-1" live={l} onClose={onClose} />;
