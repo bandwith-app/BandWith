@@ -67,7 +67,7 @@ const regia = (over: Partial<StageRegia> = {}): StageRegia =>
     ...over,
   }) as unknown as StageRegia;
 const stage = (r: StageRegia, l = live()) => <StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={l} regia={r} accentColor="#D5FB46" onClose={vi.fn()} />;
-const card = () => screen.getByRole('region', { name: 'Stage manager' });
+const card = () => screen.getByRole('region', { name: 'Playback' });
 /** The one bar at the bottom, here and full screen. */
 const bar = () => document.querySelector<HTMLElement>('.bw-regia-dock')!;
 const failedSecond = { audio: { [file(1)]: { state: 'ready' }, [file(2)]: { state: 'failed', reason: 'link' } }, failed: [{ title: 'Low Tide in Red Hook', reason: 'link' }] } as Partial<StageRegia>;
@@ -79,10 +79,10 @@ describe('a warning of the stage manager is whole', () => {
     expect(within(card()).getByRole('alert')).toHaveTextContent(SHORT);
     expect(card()).not.toHaveTextContent(FULL);
     fireEvent.click(within(card()).getByRole('button', { name: starts(SHORT) }));
-    const sheet = screen.getByRole('dialog', { name: 'Stage manager' });
+    const sheet = screen.getByRole('dialog', { name: 'Playback' });
     expect(sheet).toHaveTextContent(FULL);
     fireEvent.click(within(sheet).getAllByRole('button', { name: 'Close' })[0]);
-    expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Playback' })).toBeNull();
   });
 
   // It was cut by the height left to it: 28 px on an iPad mini in landscape.
@@ -103,7 +103,7 @@ describe('a warning of the stage manager is whole', () => {
     const root = document.querySelector<HTMLElement>('[data-regia-full]')!;
     fireEvent.click(within(root).getByRole('button', { name: 'Next song' }));
     fireEvent.click(within(root).getByRole('button', { name: starts('“Low Tide in Red Hook” can’t be played.') }));
-    const sheet = screen.getAllByRole('dialog', { name: 'Stage manager' }).pop()!;
+    const sheet = screen.getAllByRole('dialog', { name: 'Playback' }).pop()!;
     expect(sheet).toHaveTextContent('“Low Tide in Red Hook” can’t be played.');
     expect(sheet).not.toHaveTextContent('Harbor Lights');
     fireEvent.click(within(sheet).getByRole('button', { name: 'Try again' }));
@@ -117,7 +117,7 @@ describe('a warning of the stage manager is whole', () => {
     localStorage.setItem('bw-regia-full-v1', full);
     render(stage(regia({ outputWarning: 'speaker' })));
     fireEvent.click(screen.getAllByRole('button', { name: starts(SHORT) }).pop()!);
-    const sheet = screen.getAllByRole('dialog', { name: 'Stage manager' }).pop()!;
+    const sheet = screen.getAllByRole('dialog', { name: 'Playback' }).pop()!;
     expect(sheet).toHaveTextContent(FULL);
     expect(sheet.parentElement).toBe(document.body);
     expect(sheet.querySelector('.bw-stage-sheet-head')).toContainElement(within(sheet).getAllByRole('button', { name: 'Close' })[0]);
@@ -133,12 +133,12 @@ describe('a warning of the stage manager is whole', () => {
     expect(says[0]).toHaveTextContent('“Harbor Lights” can’t be played.');
     expect(says[0]).not.toHaveTextContent('may be too weak');
     fireEvent.click(within(says[0]).getByRole('button'));
-    const sheet = screen.getByRole('dialog', { name: 'Stage manager' });
+    const sheet = screen.getByRole('dialog', { name: 'Playback' });
     expect(sheet).toHaveTextContent('The recording isn’t loading. The connection may be too weak.');
     expect(sheet).toHaveTextContent(FULL);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Try again' }));
     expect(r.tryAgain).toHaveBeenCalledOnce();
-    expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Playback' })).toBeNull();
   });
 
   // The setlist changed an hour ago: that hid "Sound from this device" while a track sounded into the room.
@@ -150,7 +150,7 @@ describe('a warning of the stage manager is whole', () => {
     if (h < 700 && says().length === 1) expect(says()[0]).toHaveTextContent('+1');
     expect(within(says().slice(-1)[0]).queryByText('+0')).toBeNull();
     fireEvent.click(within(says()[0]).getByRole('button'));
-    const sheet = screen.getByRole('dialog', { name: 'Stage manager' });
+    const sheet = screen.getByRole('dialog', { name: 'Playback' });
     expect(Array.from(sheet.querySelectorAll('li')).map((li) => li.textContent).slice(0, 2)).toEqual([FULL, 'The setlist changed meanwhile. Pick the song again.']);
   });
 
@@ -158,7 +158,7 @@ describe('a warning of the stage manager is whole', () => {
     screenOf(466, 678);
     render(stage(regia({ ...failedSecond, outputWarning: 'speaker', loadedId: 'r2', error: { kind: 'insert' } })));
     fireEvent.click(within(screen.getByTestId('regia-messages')).getAllByRole('button')[0]);
-    const lines = Array.from(screen.getByRole('dialog', { name: 'Stage manager' }).querySelectorAll('li')).map((li) => li.textContent);
+    const lines = Array.from(screen.getByRole('dialog', { name: 'Playback' }).querySelectorAll('li')).map((li) => li.textContent);
     expect(lines[0]).toMatch(/^“Low Tide in Red Hook” can’t be played\./);
     expect(lines.slice(1, 3)).toEqual([FULL, 'The song couldn’t be added to the setlist.']);
   });
@@ -173,7 +173,7 @@ describe('a warning of the stage manager is whole', () => {
     localStorage.removeItem('bw-regia-full-v1');
     screenOf(844, 390);
     const broken = { audio: { [file(1)]: { state: 'failed', reason: 'link' }, [file(2)]: { state: 'ready' } }, outputWarning: 'speaker' } as Partial<StageRegia>;
-    const said = () => within(within(screen.getByRole('dialog', { name: 'Stage manager' })).getByRole('region', { name: 'Song' })).getByRole('alert');
+    const said = () => within(within(screen.getByRole('dialog', { name: 'Playback' })).getByRole('region', { name: 'Song' })).getByRole('alert');
     const { rerender } = render(stage(regia(broken)));
     expect(said()).toHaveTextContent('“Harbor Lights” can’t be played.');
     rerender(stage(regia({ ...broken, cached: new Set([file(1)]) })));
@@ -182,7 +182,7 @@ describe('a warning of the stage manager is whole', () => {
     expect(said()).not.toHaveTextContent('can’t be played');
     rerender(stage(regia(broken)));
     fireEvent.click(within(said()).getByRole('button'));
-    const sheet = screen.getAllByRole('dialog', { name: 'Stage manager' }).slice(-1)[0];
+    const sheet = screen.getAllByRole('dialog', { name: 'Playback' }).slice(-1)[0];
     expect([...sheet.querySelectorAll('li')].map((li) => li.textContent).slice(0, 2)).toEqual([expect.stringMatching(/^“Harbor Lights” can’t be played\./), FULL]);
   });
 
@@ -190,7 +190,7 @@ describe('a warning of the stage manager is whole', () => {
     localStorage.removeItem('bw-regia-full-v1');
     screenOf(844, 390);
     render(stage(regia({ outputWarning: 'speaker', error: { kind: 'changed' } })));
-    const song = within(screen.getByRole('dialog', { name: 'Stage manager' })).getByRole('region', { name: 'Song' });
+    const song = within(screen.getByRole('dialog', { name: 'Playback' })).getByRole('region', { name: 'Song' });
     expect(within(song).getByRole('alert')).toHaveTextContent(SHORT);
   });
 
@@ -198,7 +198,7 @@ describe('a warning of the stage manager is whole', () => {
     localStorage.removeItem('bw-regia-full-v1');
     screenOf(844, 390);
     render(stage(regia({ outputWarning: 'speaker', loadedId: 'r1', status: 'playing', error: { kind: 'changed' } })));
-    const song = within(screen.getByRole('dialog', { name: 'Stage manager' })).getByRole('region', { name: 'Song' });
+    const song = within(screen.getByRole('dialog', { name: 'Playback' })).getByRole('region', { name: 'Song' });
     expect(within(song).getByRole('alert')).toHaveTextContent(SHORT);
     expect(within(song).getByRole('alert')).toHaveTextContent('+1');
   });
@@ -214,11 +214,11 @@ describe('a warning of the stage manager is whole', () => {
     localStorage.removeItem('bw-regia-full-v1');
     screenOf(844, 390);
     render(stage(regia({ outputWarning: 'speaker', loadedId: 'r1', status: 'error', error: { kind: 'load', title: 'Harbor Lights', reason: 'offline' } })));
-    const full = screen.getByRole('dialog', { name: 'Stage manager' });
+    const full = screen.getByRole('dialog', { name: 'Playback' });
     const song = within(full).getByRole('region', { name: 'Song' });
     expect(within(song).getAllByRole('alert')).toHaveLength(1);
     fireEvent.click(within(within(song).getByRole('alert')).getByRole('button'));
-    const sheet = screen.getAllByRole('dialog', { name: 'Stage manager' }).slice(-1)[0];
+    const sheet = screen.getAllByRole('dialog', { name: 'Playback' }).slice(-1)[0];
     expect(sheet).not.toBe(full);
     expect(sheet).toHaveTextContent('“Harbor Lights” can’t be played.');
     expect(sheet).toHaveTextContent(FULL);
@@ -258,10 +258,10 @@ describe('the step to silence the device, on a small screen', () => {
     render(stage(regia()));
     expect(row()).toBeNull();
     fireEvent.click(within(card()).getByRole('button', { name: ASK }));
-    const sheet = screen.getByRole('dialog', { name: 'Stage manager' });
+    const sheet = screen.getByRole('dialog', { name: 'Playback' });
     // Closed for good: nothing is left to say, and the sheet goes with it.
     fireEvent.click(within(sheet.querySelector<HTMLElement>('[data-quiet-live]')!).getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Playback' })).toBeNull();
     expect(card()).not.toHaveTextContent(ASK);
   });
 
@@ -277,7 +277,7 @@ describe('the step to silence the device, on a small screen', () => {
     render(stage(regia({ outputWarning: 'speaker' })));
     expect(card()).not.toHaveTextContent(ASK);
     fireEvent.click(within(card()).getByRole('button', { name: starts(SHORT) }));
-    expect(screen.getByRole('dialog', { name: 'Stage manager' })).toHaveTextContent(ASK);
+    expect(screen.getByRole('dialog', { name: 'Playback' })).toHaveTextContent(ASK);
   });
 
   it('a tablet has the room: its row, as without the stage manager', () => {
@@ -336,7 +336,7 @@ describe('a call takes the sound while a song plays', () => {
     const off = within(card()).getByRole('button', { name: 'Turn off · Hold to turn off' });
     expect(off.querySelector('svg')).toBeTruthy();
     expect(within(off).getByText('Hold to turn off').className).toContain(':sr-only');
-    for (const words of [within(card()).getByText('Stage manager'), within(card()).getByRole('status')]) expect(words.className).not.toMatch(/truncate/);
+    for (const words of [within(card()).getByText('Playback'), within(card()).getByRole('status')]) expect(words.className).not.toMatch(/truncate/);
   });
 
   it('the bar pinned over the song: what is wrong is whole, and the button that mends it is the bar’s', () => {
@@ -345,7 +345,7 @@ describe('a call takes the sound while a song plays', () => {
     const said = screen.getByRole('alert');
     expect(said).toHaveTextContent('No sound here. The song goes on.');
     expect(said.className).not.toMatch(/truncate/);
-    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Stage manager']);
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Playback']);
   });
 
   it('what it says is true for a weak signal too, and nothing is sure to be a call', () => {
@@ -368,7 +368,7 @@ describe('a call takes the sound while a song plays', () => {
     localStorage.removeItem('bw-regia-full-v1');
     screenOf(844, 390);
     render(stage(silent({ outputWarning: 'speaker' })));
-    const song = within(screen.getAllByRole('dialog', { name: 'Stage manager' }).slice(-1)[0]).getByRole('region', { name: 'Song' });
+    const song = within(screen.getAllByRole('dialog', { name: 'Playback' }).slice(-1)[0]).getByRole('region', { name: 'Song' });
     expect(within(song).getByRole('alert')).toHaveTextContent('No sound here. The song goes on.');
   });
 
@@ -376,7 +376,7 @@ describe('a call takes the sound while a song plays', () => {
     localStorage.setItem('bw-regia-full-v1', '1');
     const r = silent();
     render(stage(r));
-    const full = screen.getAllByRole('dialog', { name: 'Stage manager' }).slice(-1)[0];
+    const full = screen.getAllByRole('dialog', { name: 'Playback' }).slice(-1)[0];
     expect(full).toHaveTextContent(/No sound here|went silent/);
     expect(within(full).queryByText('Playing in sync')).toBeNull();
     fireEvent.click(within(full).getByRole('button', { name: 'Back in sync' }));
@@ -523,7 +523,7 @@ describe('a song that can’t play here says why', () => {
     screenOf(1194, 834);
     const r = regia(failedSecond);
     render(stage(r));
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Stage manager' })).getByRole('button', { name: 'Why “Low Tide in Red Hook” can’t be played' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Playback' })).getByRole('button', { name: 'Why “Low Tide in Red Hook” can’t be played' }));
     expect(screen.getByRole('dialog', { name: '1 song can’t be downloaded' })).toHaveTextContent('Low Tide in Red Hook');
     expect(r.play).not.toHaveBeenCalled();
   });

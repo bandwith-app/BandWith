@@ -62,6 +62,26 @@ describe("Who's free", () => {
   });
 });
 
+describe("Who's free: said in words", () => {
+  const show = (over: Partial<React.ComponentProps<typeof WhoIsFreeSheet>>) =>
+    render(<WhoIsFreeSheet open onClose={() => {}} bandId="b1" members={members} events={[]} startDay="2026-12-17" today="2026-12-15" currentUserId="me" {...over} />);
+
+  it('says what it is for: an admin plans from a day, a member only looks', async () => {
+    show({ onCreate: vi.fn() });
+    expect(await screen.findByText('Tap a day to plan a rehearsal or a gig.')).toBeTruthy();
+    cleanup();
+    show({});
+    expect(await screen.findByText('See when everyone is free.')).toBeTruthy();
+    expect(screen.queryByText(/Tap a day/)).toBeNull();
+  });
+
+  it('names, not initials; two with the same first name are told apart', async () => {
+    show({ members: [{ userId: 'me', name: 'Sam Ortiz' }, { userId: 'a', name: 'Alex Rivera' }, { userId: 'c', name: 'Alex Kim' }, { userId: 'b', name: 'Bea Kim' }] });
+    const names = (await screen.findAllByRole('rowheader')).map((h) => h.textContent);
+    expect(names).toEqual(expect.arrayContaining(['You', 'Alex R.', 'Alex K.', 'Bea']));
+  });
+});
+
 describe("Who's free: a day tapped (Dec 20 feedback 110)", () => {
   it('a day opens what can be done on it: the free count, the bands, a new rehearsal or gig there', async () => {
     const onCreate = vi.fn();

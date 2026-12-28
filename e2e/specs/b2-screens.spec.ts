@@ -144,7 +144,7 @@ test('@smoke 109: Who’s free shows no table until the busy days are read', asy
   await app.tab('Calendar');
   await setReadFaults(app, { member_busy_days: 'fail' });
   // Duo Laptop pose: the Planner covers the Calendar; its Deck has the button.
-  const open = isLaptop() ? button(app, "Who's free", app.page.locator('.bw-fold-deck')).first() : app.page.getByTestId('open-who-is-free').filter({ visible: true }).first();
+  const open = isLaptop() ? button(app, "Check who's free", app.page.locator('.bw-fold-deck')).first() : app.page.getByTestId('open-who-is-free').filter({ visible: true }).first();
   await open.click();
   const sheet = app.page.getByTestId('who-is-free');
   const box = loadFailed(app, 'Couldn’t load who’s free', sheet);

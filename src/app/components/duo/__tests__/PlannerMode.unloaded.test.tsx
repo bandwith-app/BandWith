@@ -68,9 +68,9 @@ describe('Planner: Who’s free (109)', () => {
     tabletop();
     const onWhoIsFree = vi.fn();
     const { rerender } = render(<PlannerMode events={[]} isAdmin selectedDate="2026-11-07" onWhoIsFree={onWhoIsFree} />);
-    fireEvent.click(screen.getByRole('button', { name: "Who's free" }));
+    fireEvent.click(screen.getByRole('button', { name: "Check who's free" }));
     expect(onWhoIsFree).toHaveBeenCalledWith('2026-11-07');
     rerender(<PlannerMode events={[]} isAdmin selectedDate="2026-11-07" />);
-    expect(screen.queryByRole('button', { name: "Who's free" })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Check who's free" })).toBeNull();
   });
 });

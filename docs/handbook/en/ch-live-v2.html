@@ -62,7 +62,7 @@
       <tr><td><b class="ui">For rehearsals</b></td><td><b class="ui">Beat light</b> starts or stops the beat light. <b class="ui">Count-in</b> opens the count-in options (see <a data-ref="stage-click">Use the beat light in Live</a> and <a data-ref="count-in">Count the band in</a>).</td></tr>
       <tr><td><b class="ui">While the song plays</b></td><td>The leader's <b class="ui">Hold</b> and <b class="ui">Tap tempo</b>, shown while the band plays the song (see <a data-ref="live-v2-lead-a-song">Lead a song: Play, Sync here and tap tempo</a>).</td></tr>
       <tr><td>Your notes</td><td>The switch and the buttons for your own notes on this song (see <a data-ref="my-notes-and-files">My notes and files on a song</a>).</td></tr>
-      <tr><td><b class="ui">Stage manager: play audio here</b></td><td>Admins, and the member named stage manager for the event: makes this device the one that plays the songs' audio (see <a data-ref="stage-manager">Play the songs' audio from the stage manager device</a>). Once it plays, its controls are on the screen again.</td></tr>
+      <tr><td><b class="ui">Playback: run the tracks from here</b></td><td>Admins, and the member named to run playback for the event: makes this device the one that plays the songs' audio (see <a data-ref="stage-manager">Playback: run the songs' audio from one device</a>). Once it plays, its controls are on the screen again.</td></tr>
       <tr><td><b class="ui">Full screen</b></td><td>Gives Live the whole screen. The strip and the buttons stay.</td></tr>
       <tr><td><b class="ui">Exit Live</b></td><td>Closes Live.</td></tr>
     </tbody>
@@ -80,7 +80,7 @@
     <li>Play: the song starts on bar 1 for everyone. To stop it for the whole band, hold <b class="ui">Stop</b>, beside the middle button: a tap by mistake can't cut the song. During the count-in a tap is enough. In a rehearsal the middle button is <b class="ui">Pause</b>, then <b class="ui">Resume</b> from that bar or <b class="ui">From the top</b>.</li>
   </ol>
   <ul>
-    <li><b class="ui">Play</b> is there on every song with a BPM, also with a backing track or while the stage manager plays the audio. The stage manager's file starts lined up with the band's bar 1, and in the middle you read <b class="ui">Track + band</b> while that track plays.</li>
+    <li><b class="ui">Play</b> is there on every song with a BPM, also with a backing track or while playback runs the audio. Its file starts lined up with the band's bar 1, and in the middle you read <b class="ui">Track + band</b> while that track plays.</li>
     <li>A song with no BPM can't be counted in: the button says <b class="ui">Leading</b> and the band still follows you from song to song. To add the BPM see <a data-ref="song-live-settings">Set a song up for the count-in</a>.</li>
     <li>How the band counts is set in the count-in options (see <a data-ref="count-in">Count the band in</a>).</li>
   </ul>
@@ -187,13 +187,13 @@
     <li>The row is there for a song with at least two sections.</li>
     <li>A song played with a backing track keeps the recording's order: the row says <b class="ui">As the recording</b> and the sheet has nothing to change.</li>
     <li>At a rehearsal there is no <b class="ui">Tonight only</b>: the order is saved on the song.</li>
-    <li>The stage manager's device plays no audio file for a song with its own order.</li>
+    <li>The playback device plays no audio file for a song with its own order.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Sets the order from <b class="ui">Options</b>.</div>
     <div data-role="member">Follows the order on the screen. There is no <b class="ui">Arrangement</b> row in <b class="ui">Options</b>.</div>
   </div>
-  <aside class="note tip">When the song's recording is a cut and its song parts are marked (see <a data-ref="live-v2-track-sections">Mark the song parts a cut recording plays</a>), Live follows those sections and the stage manager's device still plays the file. An order of your own, or <b class="ui">As written</b>, wins over them: then no file plays.</aside>
+  <aside class="note tip">When the song's recording is a cut and its song parts are marked (see <a data-ref="live-v2-track-sections">Mark the song parts a cut recording plays</a>), Live follows those sections and the playback device still plays the file. An order of your own, or <b class="ui">As written</b>, wins over them: then no file plays.</aside>
 
   <h3 id="art-live-v2-tempo-map" data-roles="admin">Find the tempo of a recording, its bar 1 and its changes</h3>
   <p>With a recording on the song, the app can listen to it and find its BPM, where bar 1 is and every speed-up or slow-down. The highlight, the chords, the beat light and the count-in then follow the recording bar by bar on every phone.</p>
@@ -286,7 +286,7 @@
   <aside class="note tip">A recording cut to some sections (see <a data-ref="live-v2-track-sections">Mark the song parts a cut recording plays</a>) can't be tapped along: use <b class="ui">Bars per line</b>. Lines tapped before its song parts were marked need timing again.</aside>
 
   <h3 id="art-live-v2-track-sections" data-roles="admin">Mark the song parts a cut recording plays</h3>
-  <p>A recording that skips sections (a short version, a piece of a medley) doesn't match the song as written. <b class="ui">Ready for Live</b> then says <b class="ui">The track looks much shorter than the lyrics (a cut version?).</b> Mark the song parts the recording plays, in its order: Live follows them on every phone, and the stage manager's device still plays the file, lined up bar by bar.</p>
+  <p>A recording that skips sections (a short version, a piece of a medley) doesn't match the song as written. <b class="ui">Ready for Live</b> then says <b class="ui">The track looks much shorter than the lyrics (a cut version?).</b> Mark the song parts the recording plays, in its order: Live follows them on every phone, and the playback device still plays the file, lined up bar by bar.</p>
   <p class="steps-title">Mark the song parts</p>
   <ol class="steps">
     <li>Open the song's page and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, open <b class="ui">Tempo &amp; track</b>: the row is at its end.</li>
@@ -302,7 +302,7 @@
     <li>The sections are marked for one recording. Change the song's recording and they are not used until you mark them again.</li>
     <li><b class="ui">As written</b> clears them: the recording plays the song as written.</li>
     <li>The tempo changes and bar 1 belong to the recording, so they still apply.</li>
-    <li>An order the band sets in Live, or <b class="ui">As written</b> there, wins over the recording's sections. Then the stage manager's device plays no file (see <a data-ref="live-v2-arrangement">Change the order a song's sections are played in</a>).</li>
+    <li>An order the band sets in Live, or <b class="ui">As written</b> there, wins over the recording's sections. Then the playback device plays no file (see <a data-ref="live-v2-arrangement">Change the order a song's sections are played in</a>).</li>
     <li>A recording cut to some sections can't be tapped along in <b class="ui">Lyrics timing</b>: use <b class="ui">Bars per line</b>.</li>
   </ul>
   <div class="roles">

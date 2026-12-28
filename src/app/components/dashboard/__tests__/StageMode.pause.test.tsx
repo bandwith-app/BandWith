@@ -420,7 +420,7 @@ const regia = (over: Partial<StageRegia> = {}): StageRegia =>
     nextPlayable: 1, checking: false, error: null, output: null, outputWarning: null, status: 'playing', positionMs: 0,
     durationMs: null, loadedId: 'r1', nextIndex: 1, play: vi.fn(), toggle: vi.fn(), stop: vi.fn(), playExtra: vi.fn(), nowPlaying: null, ...over,
   }) as StageRegia;
-const layer = () => within(screen.getByRole('dialog', { name: 'Stage manager' }));
+const layer = () => within(screen.getByRole('dialog', { name: 'Playback' }));
 
 // Two phones on the real server, Dec 26: Stop did nothing in a song with a tempo and no words, chart or score.
 // Every control that needs a place in the song: it works, or it isn't there.
@@ -741,7 +741,7 @@ describe('the stage manager’s full screen in a rehearsal', () => {
     fireEvent.click(layer().getByRole('button', { name: /^Play in sync/ }));
     expect(counts[counts.length - 1].on).toBe(true);
     wait(1_000);
-    fireEvent.click(screen.getByRole('dialog', { name: 'Stage manager' }).querySelector('[data-count-stop]')!);
+    fireEvent.click(screen.getByRole('dialog', { name: 'Playback' }).querySelector('[data-count-stop]')!);
     expect(counts[counts.length - 1].on).toBe(false);
   });
   it('two quick taps, the second on From the top: still paused', () => {
@@ -756,7 +756,7 @@ describe('the stage manager’s full screen in a rehearsal', () => {
   it('beside its card, while the band plays a song with no file: Pause, not Play', () => {
     localStorage.setItem('bw-regia-full-v1', '0');
     render(<Live start={playing(IN_CHORUS_2)} regia={regia({ status: 'idle', loadedId: null })} />);
-    expect(screen.queryByRole('button', { name: /^Play/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Play\b/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Pause the song for everyone' }));
     expect(last()).toMatchObject({ paused: true, bar: 5 });
   });

@@ -100,7 +100,7 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
   };
 
   return (
-    <div className={cn('flex flex-col gap-3', line ? '' : 'bg-card rounded-[16px] p-4', className)} aria-label={personal ? t('Audio on this device') : t('Audio for the stage manager')} role="group">
+    <div className={cn('flex flex-col gap-3', line ? '' : 'bg-card rounded-[16px] p-4', className)} aria-label={personal ? t('Audio on this device') : t('Tracks for playback')} role="group">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <span className={cn('flex gap-3 flex-1', line ? 'items-center min-w-0' : 'items-start min-w-[200px] [&>svg]:mt-0.5')}>
           {allReady ? (
@@ -126,10 +126,10 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
                     ? t('Ready: the songs play with no internet.')
                     : t('Download it now: the songs play with no internet.')
                 : allReady
-                  ? t('Ready: the stage manager plays it without internet.')
+                  ? t('Ready: it plays without internet.')
                   : rehearsal
-                    ? t('Download it now: at the rehearsal the stage manager plays it without internet.')
-                    : t('Download it now: at the gig the stage manager plays it without internet.')}
+                    ? t('Download it now: at the rehearsal it plays without internet.')
+                    : t('Download it now: at the gig it plays without internet.')}
             </span>
           </span>
         </span>

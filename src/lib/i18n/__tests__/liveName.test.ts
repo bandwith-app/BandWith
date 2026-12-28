@@ -4,7 +4,7 @@
  * page (en, it) calls it "Live" / "live mode" (or the old translated
  * names), and the brand word "Live" stays untranslated in the buttons and
  * titles. Code identifiers (StageMode, liveMode…) and analytics screen names
- * are not copy and are not checked. The Regia ("Stage manager") and the
+ * are not copy and are not checked. The Regia ("Playback") and the
  * physical stage (rider, stage plot) keep their names.
  */
 import { describe, it, expect } from 'vitest';

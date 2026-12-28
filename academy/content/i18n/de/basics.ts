@@ -1308,7 +1308,7 @@ const basics: AreaText = {
           head: ["Bildschirm", "Display (obere Hälfte)", "Deck (untere Hälfte)"],
           rows: [
             ["Start: Band-Pult", "Der nächste Gig als Plakat (die nächste Probe, wenn kein Gig bestätigt ist)", "Du bist dran, wie auf Start (Abstimmungen, Auszahlungen, Zusagen), Erstellen-Buttons, Statistiken ansehen (Admins), Tabs"],
-            ["Kalender: Planer", "Der Monat mit einem Punkt pro Terminart und den Zahlen des Monats", "Die Agenda des gewählten Tages, **+ Gig** / **+ Probe** (Mitglieder: **Privater Gig** / **Probe vorschlagen**), **An dem Tag kann ich nicht**, **Wer Zeit hat**"],
+            ["Kalender: Planer", "Der Monat mit einem Punkt pro Terminart und den Zahlen des Monats", "Die Agenda des gewählten Tages, **+ Gig** / **+ Probe** (Mitglieder: **Privater Gig** / **Probe vorschlagen**), **An dem Tag kann ich nicht**, **Sehen, wer Zeit hat**"],
             ["Probenumfrage: Termin finden", "Mitglieder × mögliche Tage, der beste Tag hervorgehoben, wie viele abgestimmt haben", "Deine eigenen Tagesfelder, dann Festlegen (Admin) oder Fertig (Mitglied)"],
             ["Live: Bühnenmonitor", "Der Song mit Text und Akkorden", "Der Akkord jetzt und der nächste, wo die Band ist, die Karte der Teile, der Hinweis auf den nächsten Song und die Buttons"],
             ["Angebot: Angebots-Pult", "Das Angebot, wie der Kunde es liest", "Positionen mit Mengenreglern, Rabatt, MwSt. und Senden"],

@@ -483,40 +483,6 @@ const HeroWhen: React.FC<React.HTMLAttributes<HTMLElement> & { onEdit?: () => vo
   );
 };
 
-/** Set flow: one dot column per song, height = song length (opener → encore). */
-const SetFlow: React.FC<{ seconds: number[]; max: number }> = ({ seconds, max }) => {
-  const ROWS = 7;
-  const dot = seconds.length <= 16 ? 10 : 8;
-  return (
-    <span className="flex justify-between w-full" aria-hidden="true">
-      {seconds.map((s, c) => {
-        const lit = s > 0 && max > 0 ? Math.max(1, Math.round((s / max) * ROWS)) : 0;
-        return (
-          <span key={c} className="flex flex-col gap-1">
-            {Array.from({ length: ROWS }).map((_, r) => {
-              const fromBottom = ROWS - 1 - r;
-              const on = fromBottom < lit;
-              const peak = on && fromBottom === lit - 1;
-              return (
-                <span
-                  key={`${r}-${on ? 'on' : 'off'}`}
-                  className={'rounded-full block' + (peak ? ' bw-dot-pop' : on ? ' bw-dot-rise' : '')}
-                  style={{
-                    width: dot,
-                    height: dot,
-                    backgroundColor: peak ? 'var(--accent-ink)' : on ? 'var(--dot-on)' : 'var(--dot-off)',
-                    ['--d' as string]: `${150 + c * 35 + fromBottom * 30}ms`,
-                  }}
-                />
-              );
-            })}
-          </span>
-        );
-      })}
-    </span>
-  );
-};
-
 /** The whole live pack (my notes and files, band notes) is fetched again at most this often per event. */
 const FULL_PACK_MS = 5 * 60 * 1000;
 const fullPackAt = new Map<string, number>();
@@ -1504,7 +1470,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // A change or a delete tells the subs: of a gig, or of a rehearsal they are asked to.
   const canTellSubs = isAdmin && !isPast && !gigCancelled && !isPersonalGig && !!event.band_id;
   // 190: the rehearsals made for this gig, on the gig's page (admins, until it is over).
-  const showGigRehearsals = isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId && !isPast;
+  // Everyone in the band sees them; a sub's gig is of a band that isn't theirs.
+  const showGigRehearsals = !event.subOf && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId && !isPast;
   const {
     rehearsals: gigRehearsals,
     loading: gigRehearsalsLoading,
@@ -1772,7 +1739,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       resolvedMembers.filter((m) => m.userId).map((m) => ({ id: m.userId as string, name: m.name })),
     );
   }, [bands, selectedBand, event.band_id, resolvedMembers, t]);
-  // Who is the stage manager: admins name a member (or keep it to themselves); the member named is told.
+  // Who runs playback: admins name a member (or keep it to themselves); the member named is told.
   const stageChoices = useMemo(() => {
     const roster = (bands ?? []).find((b) => b.id === event.band_id) ?? (selectedBand?.id === event.band_id ? selectedBand : undefined);
     return stageManagerChoices(
@@ -2823,8 +2790,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // The total is only of the lengths that are known, and says how many are not.
   const noLength = totalSongSeconds > 0 ? songSeconds.filter((n) => n === 0).length : 0;
   const noLengthText = noLength === 0 ? '' : noLength === 1 ? t('1 with no length') : t('{count} with no length', { count: noLength });
-  const maxSongSeconds = Math.max(0, ...songSeconds);
-  const showSetFlow = numSongs >= 2 && numSongs <= 24 && maxSongSeconds > 0;
   // Band admin: reorder, add and remove songs right here (setlists are admin-only, 074).
   /** A rehearsal's songs, by the same name on the page and in the sheet. */
   const songsTitle = rehearsalSongsTitle(isPast ? null : occurrenceDate(event.date) ?? null, event.time, t);
@@ -3802,18 +3767,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 songs={previewSongs}
                 onMore={() => openSetlistSheet('view')}
                 totalLabel={totalSongSeconds > 0 ? [t('{duration} TOTAL', { duration: durationLabel(Math.round(totalSongSeconds / 60), t) }), noLengthText].filter(Boolean).join(' · ') : undefined}
-                headerLast={dayView}
-                header={
-                  showSetFlow ? (
-                    <span className={cn('flex flex-col gap-2 w-full', dayView ? 'pt-3 border-t border-border' : 'pb-3 border-b border-border')}>
-                      <SetFlow seconds={songSeconds} max={maxSongSeconds} />
-                      <span className="flex items-center justify-between bw-label-xs text-muted-foreground">
-                        <span>{t('SET FLOW · ENERGY')}</span>
-                        <span>{t('OPENER → ENCORE')}</span>
-                      </span>
-                    </span>
-                  ) : undefined
-                }
               />
             )}
           </section>
@@ -3935,7 +3888,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     rehearsals: (
       <>
         {/* ─── REHEARSALS FOR THIS GIG (190) ─── */}
-        {inOverview && showGigRehearsals && (
+        {/* A member with none reads nothing: only admins can add one. */}
+        {inOverview && showGigRehearsals && (isAdmin || gigRehearsals.length > 0 || gigRehearsalsError) && (
           <section className="flex flex-col gap-6" aria-label={t('Rehearsals for this gig')}>
             <SectionTitle title={t('Rehearsals for this gig')} />
             <SavedCopyLine savedAt={gigRehearsalsSavedAt} />
@@ -3965,7 +3919,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         <span className="bw-body-md">
                           {[formatRehearsalDay(r.date), r.time ? formatEventTime(r.time) : ''].filter(Boolean).join(' · ')}
                         </span>
-                        {r.subs.length > 0 && (
+                        {isAdmin && r.subs.length > 0 && (
                           <span className="bw-label-sm text-muted-foreground">
                             {t('{names} invited', { names: r.subs.map((n) => n.split(' ')[0]).join(', ') })}
                           </span>
@@ -3977,7 +3931,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 ))}
               </ul>
             )}
-            {onAddRehearsal && (
+            {isAdmin && onAddRehearsal && (
               <PillButton variant="outline" size="md" type="button" onClick={onAddRehearsal}>
                 {t('Add a rehearsal')}
               </PillButton>
@@ -5801,7 +5755,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           force={
             wedgeCount.forceable && !wedgeCount.available
               ? {
-                  reason: liveSong?.backingTrack ? t('This song is played with a backing track: the track starts the band.') : t('The stage manager is playing this song.'),
+                  reason: liveSong?.backingTrack ? t('This song is played with a backing track: the track starts the band.') : t('Playback is running this song.'),
                   start: wedgeCount.start,
                 }
               : null

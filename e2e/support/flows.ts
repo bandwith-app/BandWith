@@ -217,8 +217,8 @@ export async function cancelThisDate(app: App) {
 export const datesQuestion = (app: App) => app.page.getByRole('dialog', { name: app.t('This date or all of them?') });
 
 /**
- * App 2.0: on a phone the Calendar opens on one week. Opens the whole month
- * (a no-op where the month is always there: wide screens, the Laptop's Planner).
+ * The Calendar opens on the whole month. On a phone on its side it is one week:
+ * this opens the month there (a no-op everywhere else).
  */
 export async function openMonth(app: App) {
   const toggle = app.page.getByTestId('toggle-month').filter({ visible: true }).first();

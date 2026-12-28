@@ -19,15 +19,15 @@ const gigs: AreaText = {
       keywords: ["calendrier", "agenda", "planning", "mois", "événements", "à venir"],
       related: ["filter-the-calendar", "search-events", "add-from-a-free-day", "past-events", "calendar-on-tablet-and-duo"],
       body: [
-        { type: "p", text: "Touche **Calendrier** dans la barre du bas. Sur le téléphone, il s’ouvre sur une semaine, avec tes prochaines dates juste en dessous." },
-        { type: "shot", id: "calendar-month", device: "phone", caption: "L’onglet Calendrier : la semaine, Mois entier et Qui est libre, et les prochaines dates." },
+        { type: "p", text: "Touche **Calendrier** dans la barre du bas. Il s’ouvre sur tout le mois, avec tes prochaines dates juste en dessous." },
+        { type: "shot", id: "calendar-month", device: "phone", caption: "L’onglet Calendrier : le mois, Voir qui est libre, et les prochaines dates." },
         {
           type: "list",
           title: "Ce que tu trouves à l’écran",
           items: [
-            "Les jours : les flèches (ou un balayage latéral) changent de semaine. **Mois entier** ouvre tout le mois et **Une semaine** le referme ; l’app retient ton choix. **Aujourd’hui** te ramène à aujourd’hui.",
+            "Les jours : les flèches (ou un balayage latéral) changent de mois. **Aujourd’hui** te ramène à aujourd’hui. Avec le téléphone à l’horizontale tu vois une semaine, et **Mois entier** ouvre le reste.",
             "Un jour occupé prend la couleur de son événement, et un petit chiffre en indique plusieurs. Touche un jour pour le voir ou pour ajouter quelque chose. Voir [[add-from-a-free-day]].",
-            "**Qui est libre** : qui peut jouer quel jour, dans les groupes de deux personnes ou plus.",
+            "**Voir qui est libre** : qui peut jouer quel jour, dans les groupes de deux personnes ou plus.",
             "Les sondages de répétition ouverts, une ligne chacun : combien ont répondu, et **Voter**. Les membres y voient aussi leurs propres propositions. Voir [[rehearsal-polls-explained]].",
             "**À venir** : une ligne par date, la plus proche d’abord, avec un filtre en haut. Voir [[filter-the-calendar]].",
             "Tout en bas, **{count} événements passés** et **Archives des événements**.",
@@ -147,7 +147,7 @@ const gigs: AreaText = {
             "Tu ne peux pas jouer ce jour-là ? Touche **Je ne suis pas dispo ce jour-là**. Il est barré pour toi, et le groupe te voit occupé dans les comptes de disponibilité, le choix des dates et les sondages. **Finalement je suis dispo** l’annule.",
             "Tu avais dit oui à quelque chose ce jour-là ? **Tu te retires aussi ?** le demande date par date, pour tes autres groupes aussi : marquer le jour ne te retire pas d’une date.",
             "Tu pars plusieurs jours ? Touche **Absence plus longue** sur un jour, ou **Absence** sous **+**, et choisis le premier et le dernier. La même feuille liste les **Jours que tu as marqués** : **Retirer** les libère.",
-            "**Qui est libre** ouvre une semaine de membres et de jours : un point quand ils sont libres, un cercle barré les jours marqués occupés, et les dates du groupe. Touche un jour pour voir combien sont libres ; les admins y trouvent **Nouvelle répétition** et **Nouveau concert**.",
+            "**Voir qui est libre** ouvre une semaine de membres et de jours : un point quand ils sont libres, un cercle barré les jours marqués occupés, et les dates du groupe. Touche un jour pour voir combien sont libres ; les admins y trouvent **Nouvelle répétition** et **Nouveau concert**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Les autres calendriers ne sont jamais montrés par personne : ils comptent seulement dans le total. Le groupe voit que tu es occupé, jamais pourquoi." },
@@ -665,7 +665,7 @@ const gigs: AreaText = {
       summary: "Réordonne, ajoute et retire des morceaux directement dans le concert, puis enregistre une fois et préviens la formation.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["setlist", "ordre des morceaux", "réordonner les morceaux", "ajouter des morceaux au concert", "déroulé"],
+      keywords: ["setlist", "ordre des morceaux", "réordonner les morceaux", "ajouter des morceaux au concert"],
       related: ["build-a-setlist", "gig-workspace", "stage-mode"],
       body: [
         {
@@ -684,7 +684,6 @@ const gigs: AreaText = {
           title: "Ce que montre la section",
           items: [
             "Les premiers morceaux avec leur numéro, leur titre, l’artiste, la tonalité et la durée. Avec des sets, chaque set affiche son nom, son nombre de morceaux et ses premiers morceaux.",
-            "**DÉROULÉ · ÉNERGIE** : une colonne de points par morceau, aussi haute que le morceau est long, de **OUVERTURE → RAPPEL** (2 à 24 morceaux).",
             "**{duration} AU TOTAL** pour tout le set.",
             "**+ … autres morceaux** sous l’aperçu, ou **Voir les morceaux** quand ils y sont tous, ouvre toute la setlist pour la lire, avec **Jouer la setlist**. **Options** (•••) contient **Exporter la setlist en PDF** et, pour les admins, **Nouvelle répétition** avec les mêmes morceaux.",
           ],
@@ -1751,7 +1750,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Le calendrier et l’événement ouvert sont côte à côte ; l’événement ouvert est encadré dans la liste. Les concerts ont les onglets **APERÇU / SETLIST / FICHE TECHNIQUE & SCÈNE / ARGENT**. **Nouveau concert** ouvre l’éditeur." },
-            { devices: ["duoLaptop"], text: "Le calendrier devient le planning. Moitié haute : le mois avec un point par type d’événement et les totaux **Concerts**, **Répétitions**, **Cachets** (admins uniquement) et **Week-ends libres**. Moitié basse : les filtres, l’**Agenda** du jour sélectionné avec **Jour précédent** et **Jour suivant**, et **+ Concert** / **+ Répétition** pour les admins, **Concert perso** et **Proposer une répétition** pour les membres, puis **Je ne suis pas dispo ce jour-là** et **Qui est libre**. Les jours vides indiquent **Rien ce jour-là.**" },
+            { devices: ["duoLaptop"], text: "Le calendrier devient le planning. Moitié haute : le mois avec un point par type d’événement et les totaux **Concerts**, **Répétitions**, **Cachets** (admins uniquement) et **Week-ends libres**. Moitié basse : les filtres, l’**Agenda** du jour sélectionné avec **Jour précédent** et **Jour suivant**, et **+ Concert** / **+ Répétition** pour les admins, **Concert perso** et **Proposer une répétition** pour les membres, puis **Je ne suis pas dispo ce jour-là** et **Voir qui est libre**. Les jours vides indiquent **Rien ce jour-là.**" },
             { devices: ["duoBook", "duoLand"], text: "Le calendrier est sur la page de gauche et l’événement ouvert sur la page de droite. La recherche garde ses résultats à gauche. Pour un nouveau concert, la page de gauche montre un aperçu en direct." },
             { devices: ["duoClosed"], text: "Retour, **Rechercher**, **Ouvrir Live** et **Options** se trouvent dans le rail latéral et non dans chaque écran." },
           ],

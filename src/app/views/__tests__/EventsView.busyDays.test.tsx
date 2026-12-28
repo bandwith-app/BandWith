@@ -137,7 +137,7 @@ describe("Calendar: a day you can't make", () => {
     const member = (user_id: string, full_name: string) => ({ user_id, is_active: true, profile: { full_name, email: `${user_id}@example.com` } });
     bandCtx.value = { bands: [{ id: 'b1', name: 'Hudson Line', members: [member('me', 'Sam Ortiz'), member('a', 'Alex Rivera'), member('b', 'Bea Kim')] }] };
     renderCalendar();
-    fireEvent.click(screen.getByRole('button', { name: "Who's free" }));
+    fireEvent.click(screen.getByRole('button', { name: "Check who's free" }));
     const grid = await screen.findByTestId('who-is-free');
     expect(grid.querySelectorAll('tbody tr')).toHaveLength(3);
   });
@@ -165,15 +165,44 @@ describe("Calendar: a day you can't make", () => {
         onShowToast={() => {}}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: "Who's free" }));
+    fireEvent.click(screen.getByRole('button', { name: "Check who's free" }));
     await screen.findByTestId('who-is-free');
     const label = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
     expect(screen.getByLabelText(new RegExp(`^Alex[^,]*, ${label}: Rehearsal`))).toBeTruthy();
   });
 
+  it("Who's free opens on the band open in the app, also with All bands", async () => {
+    const member = (user_id: string, full_name: string) => ({ user_id, is_active: true, profile: { full_name, email: `${user_id}@example.com` } });
+    const bands = [
+      { id: 'b1', name: 'Hudson Line', members: [member('me', 'Sam Ortiz'), member('a', 'Alex Rivera')] },
+      { id: 'b2', name: 'Late Shift', members: [member('me', 'Sam Ortiz'), member('c', 'Cleo Park')] },
+    ];
+    bandCtx.value = { bands, selectedBand: bands[1] };
+    render(
+      <EventsView
+        eventFilter="ALL"
+        setEventFilter={() => {}}
+        eventSearch=""
+        setEventSearch={() => {}}
+        eventView="calendar"
+        groupedEvents={[]}
+        allEvents={[]}
+        rawEvents={[]}
+        onEventClick={() => {}}
+        bands={bands.map(({ id, name }) => ({ id, name }))}
+        currentUserId="me"
+        onShowToast={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: "Check who's free" }));
+    const grid = await screen.findByTestId('who-is-free');
+    expect(grid.textContent).toContain('Cleo');
+    expect(grid.textContent).not.toContain('Alex');
+  });
+
   it("Who's free is not offered without band members to compare", () => {
     renderCalendar();
-    expect(screen.queryByRole('button', { name: "Who's free" })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Check who's free" })).toBeNull();
   });
 
   // Walk C2: "your band sees you can't make it" was said on a day I had said yes to, and I stayed on.

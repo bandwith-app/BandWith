@@ -106,7 +106,7 @@ const regia = (over: Partial<StageRegia> = {}): StageRegia =>
 const stage = (r: StageRegia, l: StageLiveControls) =>
   render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={l} regia={r} onClose={vi.fn()} />);
 const playingOne = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;
-const layer = () => screen.getByRole('dialog', { name: 'Stage manager' });
+const layer = () => screen.getByRole('dialog', { name: 'Playback' });
 
 describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () => {
   it('on the song shown: the count-in and the shared playhead start for it (the file follows the playhead)', () => {

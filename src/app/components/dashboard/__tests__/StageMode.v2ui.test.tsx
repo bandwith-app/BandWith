@@ -257,13 +257,13 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={leader.controls} regia={regia(false)} onClose={onClose} />);
     expect(screen.queryByText('Press Play: the band is counted in, then the song starts')).toBeNull();
     expect(screen.queryByLabelText('My notes')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Stage manager: play audio here' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Playback: run the tracks from here' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Options' }));
     expect(sheet.getByLabelText('My notes')).toBeTruthy();
     // Easy to find for the one who needs it: the first row (it was the last of a long list).
-    const way = sheet.getByRole('button', { name: 'Stage manager: play audio here' });
-    expect(way).toHaveTextContent('Stage managerPlay the band’s audio from this device');
+    const way = sheet.getByRole('button', { name: 'Playback: run the tracks from here' });
+    expect(way).toHaveTextContent('PlaybackPlay the band’s audio from this device');
     expect(document.querySelector('[data-v2-options-sheet]')!.firstElementChild).toContainElement(way);
     // "Note" picks a line on the song: the sheet gets out of the way.
     fireEvent.click(sheet.getByRole('button', { name: 'Add note' }));
@@ -291,7 +291,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     const { rerender } = render(view(false));
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     expect(screen.getByRole('dialog', { name: 'Options' })).toBeTruthy();
-    // "Stage manager: play audio here" turned it on: its full screen opens.
+    // "Playback: run the tracks from here" turned it on: its full screen opens.
     rerender(view(true));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Options' })).toBeNull());
   });

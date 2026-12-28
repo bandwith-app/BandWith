@@ -19,15 +19,15 @@ const gigs: AreaText = {
       keywords: ["calendario", "programma", "mese", "eventi", "agenda", "in arrivo"],
       related: ["filter-the-calendar", "search-events", "add-from-a-free-day", "past-events", "calendar-on-tablet-and-duo"],
       body: [
-        { type: "p", text: "Tocca **Calendario** nella barra in basso. Sul telefono si apre su una settimana, con le tue prossime date subito sotto." },
-        { type: "shot", id: "calendar-month", device: "phone", caption: "La scheda Calendario: la settimana, Tutto il mese e Chi è libero, e le prossime date." },
+        { type: "p", text: "Tocca **Calendario** nella barra in basso. Si apre su tutto il mese, con le tue prossime date subito sotto." },
+        { type: "shot", id: "calendar-month", device: "phone", caption: "La scheda Calendario: il mese, Vedi chi è libero, e le prossime date." },
         {
           type: "list",
           title: "Cosa trovi sulla schermata",
           items: [
-            "I giorni: le frecce (o uno scorrimento laterale) cambiano settimana. **Tutto il mese** apre tutto il mese e **Una settimana** lo chiude; l’app ricorda la tua scelta. **Oggi** ti riporta a oggi.",
+            "I giorni: le frecce (o uno scorrimento laterale) cambiano mese. **Oggi** ti riporta a oggi. Con il telefono in orizzontale vedi una settimana, e **Tutto il mese** apre il resto.",
             "Un giorno con qualcosa in programma prende il colore del suo evento, e un numerino vuol dire che sono più di uno. Tocca un giorno per vederlo o per aggiungere qualcosa. Vedi [[add-from-a-free-day]].",
-            "**Chi è libero**: chi può suonare in quale giorno, nelle band di due o più persone.",
+            "**Vedi chi è libero**: chi può suonare in quale giorno, nelle band di due o più persone.",
             "I sondaggi per le prove aperti, una riga ciascuno: quanti hanno risposto, e **Vota**. Qui i membri vedono anche le proprie proposte. Vedi [[rehearsal-polls-explained]].",
             "**Prossimi**: una riga per data, dalla più vicina, con un filtro in alto. Vedi [[filter-the-calendar]].",
             "In fondo, **{count} eventi passati** e l’archivio **Archivio eventi passati**.",
@@ -147,7 +147,7 @@ const gigs: AreaText = {
             "Quel giorno non puoi suonare? Tocca **Questo giorno non ci sono**. Per te viene barrato, e la band ti vede occupato nei conteggi di chi è libero, nella scelta delle date e nei sondaggi. **Alla fine ci sono** lo annulla.",
             "Quel giorno avevi detto sì a qualcosa? **Ti ritiri anche?** lo chiede data per data, anche per le altre tue band: segnare il giorno non ti toglie da una data.",
             "Via per più giorni? Tocca **Non ci sono per più giorni** su un giorno, oppure **Non ci sono** sotto **+**, e scegli il primo e l’ultimo. Lo stesso foglio elenca i **Giorni che hai segnato**: **Rimuovi** li libera.",
-            "**Chi è libero** apre una settimana di membri e giorni: un punto quando sono liberi, un cerchio barrato nei giorni segnati come occupati, e le date della band. Tocca un giorno per vedere quanti sono liberi; lì gli admin trovano **Nuova prova** e **Nuovo gig**.",
+            "**Vedi chi è libero** apre una settimana di membri e giorni: un punto quando sono liberi, un cerchio barrato nei giorni segnati come occupati, e le date della band. Tocca un giorno per vedere quanti sono liberi; lì gli admin trovano **Nuova prova** e **Nuovo gig**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Gli altri calendari non si vedono mai per persona: contano solo nel totale. La band vede che sei occupato, mai perché." },
@@ -665,7 +665,7 @@ const gigs: AreaText = {
       summary: "Riordina, aggiungi e togli brani direttamente nel gig, poi salva una volta sola e avvisa la formazione.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["scaletta", "setlist", "ordine dei brani", "riordinare brani", "aggiungere brani al gig", "andamento del set"],
+      keywords: ["scaletta", "setlist", "ordine dei brani", "riordinare brani", "aggiungere brani al gig"],
       related: ["build-a-setlist", "gig-workspace", "stage-mode"],
       body: [
         {
@@ -684,7 +684,6 @@ const gigs: AreaText = {
           title: "Cosa mostra la sezione",
           items: [
             "I primi brani con numero, titolo, artista, tonalità e durata. Con i set, ogni set mostra il suo nome, quanti brani ha e i suoi primi brani.",
-            "**ANDAMENTO · ENERGIA**: una colonna di punti per brano, alta quanto il brano è lungo, da **APERTURA → BIS** (da 2 a 24 brani).",
             "**{duration} TOTALE** per l’intero set.",
             "**+ altri … brani** sotto l’anteprima, o **Vedi i brani** quando ci sono già tutti, apre tutta la scaletta da leggere, con **Suona la scaletta**. **Opzioni** (•••) ha **Esporta scaletta in PDF** e, per gli admin, **Nuova prova** con gli stessi brani.",
           ],
@@ -1751,7 +1750,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Il calendario e l’evento aperto stanno affiancati; l’evento aperto è evidenziato nell’elenco. I gig hanno le schede **PANORAMICA / SCALETTA / RIDER & PALCO / SOLDI**. **Nuovo gig** apre il composer." },
-            { devices: ["duoLaptop"], text: "Il calendario diventa il Planner. Metà alta: il mese con un pallino per tipo di evento e i conteggi **Gig**, **Prove**, **Compensi** (solo admin) e **Weekend liberi**. Metà bassa: i filtri, l’**Agenda** del giorno selezionato con **Giorno precedente** e **Giorno successivo**, e **+ Gig** / **+ Prova** per gli admin, **Gig personale** e **Proponi prova** per i membri, poi **Questo giorno non ci sono** e **Chi è libero**. I giorni vuoti dicono **Niente in questo giorno.**" },
+            { devices: ["duoLaptop"], text: "Il calendario diventa il Planner. Metà alta: il mese con un pallino per tipo di evento e i conteggi **Gig**, **Prove**, **Compensi** (solo admin) e **Weekend liberi**. Metà bassa: i filtri, l’**Agenda** del giorno selezionato con **Giorno precedente** e **Giorno successivo**, e **+ Gig** / **+ Prova** per gli admin, **Gig personale** e **Proponi prova** per i membri, poi **Questo giorno non ci sono** e **Vedi chi è libero**. I giorni vuoti dicono **Niente in questo giorno.**" },
             { devices: ["duoBook", "duoLand"], text: "Il calendario è sulla pagina sinistra e l’evento che apri sulla pagina destra. La ricerca tiene i risultati a sinistra. Per un nuovo gig la pagina sinistra mostra un’anteprima dal vivo." },
             { devices: ["duoClosed"], text: "Indietro, **Cerca**, **Apri Live** e **Opzioni** stanno nella barra laterale invece che in ogni schermata." },
           ],

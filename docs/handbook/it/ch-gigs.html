@@ -5,13 +5,13 @@
   <h2>Il calendario</h2>
 
   <h3 id="art-calendar-overview" data-roles="admin,member">La schermata Calendario</h3>
-  <p>Si apre con <b class="ui">Calendar</b> nella barra in basso. Sul telefono mostra una settimana, con le prossime date subito sotto.</p>
-  <figure class="shot" data-shot="calendar-month" data-device="phone"><figcaption>La scheda Calendario: la settimana, Tutto il mese e Chi è libero, e le prossime date.</figcaption></figure>
+  <p>Si apre con <b class="ui">Calendar</b> nella barra in basso. Mostra tutto il mese, con le prossime date subito sotto.</p>
+  <figure class="shot" data-shot="calendar-month" data-device="phone"><figcaption>La scheda Calendario: il mese, Vedi chi è libero, e le prossime date.</figcaption></figure>
   <p class="steps-title">Cosa c’è sulla schermata</p>
   <ul>
-    <li>I giorni: le frecce (o uno scorrimento laterale) cambiano settimana. <b class="ui">Full month</b> apre tutto il mese e <b class="ui">One week</b> lo chiude; l’app ricorda la scelta. <b class="ui">Today</b> riporta a oggi.</li>
+    <li>I giorni: le frecce (o uno scorrimento laterale) cambiano mese. <b class="ui">Today</b> riporta a oggi. Con il telefono in orizzontale si vede una settimana, e <b class="ui">Full month</b> apre il resto.</li>
     <li>Un giorno con qualcosa in programma prende il colore del suo evento, e un numerino indica che sono più di uno. Toccando un giorno lo si vede o si aggiunge qualcosa: <a data-ref="add-from-a-free-day">apri un giorno, o aggiungi qualcosa</a>.</li>
-    <li><b class="ui">Who's free</b>: chi può suonare in quale giorno, nelle band di due o più persone.</li>
+    <li><b class="ui">Check who's free</b>: chi può suonare in quale giorno, nelle band di due o più persone.</li>
     <li>I sondaggi per le prove aperti, una riga ciascuno: quanti hanno risposto, e <b class="ui">Vote</b>. Qui i membri vedono anche le proprie proposte (<a data-ref="rehearsal-polls-explained">come funzionano proposte e sondaggi</a>).</li>
     <li><b class="ui">Upcoming</b>: una riga per data, dalla più vicina, con un filtro in alto (<a data-ref="filter-the-calendar">filtrare per tipo o per band</a>).</li>
     <li>In fondo, <b class="ui">{count} past events</b> e l’archivio <b class="ui">Past events archive</b>.</li>
@@ -73,7 +73,7 @@
     <li>Chi quel giorno non può suonare tocca <b class="ui">I can't make this day</b>. Il giorno viene barrato per quella persona, e la band la vede occupata nei conteggi di chi è libero, nella scelta delle date e nei sondaggi. <b class="ui">I'm free after all</b> lo annulla.</li>
     <li>Se quel giorno si era detto sì a qualcosa, <b class="ui">Drop out too?</b> lo chiede data per data, anche per le altre band: segnare il giorno non toglie da una data.</li>
     <li>Per più giorni: <b class="ui">Away for longer</b> su un giorno, oppure <b class="ui">Away</b> sotto <b class="ui">+</b>, con il primo e l'ultimo giorno. Lo stesso foglio elenca <b class="ui">Days you marked</b>: <b class="ui">Remove</b> li libera.</li>
-    <li><b class="ui">Who's free</b> apre una settimana di membri e giorni: un punto quando sono liberi, un cerchio barrato nei giorni segnati come occupati, e le date della band. Toccando un giorno si vede quanti sono liberi; lì gli admin trovano <b class="ui">New rehearsal</b> e <b class="ui">New gig</b>.</li>
+    <li><b class="ui">Check who's free</b> apre una settimana di membri e giorni: un punto quando sono liberi, un cerchio barrato nei giorni segnati come occupati, e le date della band. Toccando un giorno si vede quanti sono liberi; lì gli admin trovano <b class="ui">New rehearsal</b> e <b class="ui">New gig</b>.</li>
   </ul>
   <aside class="note privacy">Gli altri calendari non si vedono mai per persona: contano solo nel totale. La band vede che una persona è occupata, mai perché.</aside>
   <aside class="note tip">Un giorno tratteggiato e sbiadito è una bozza salvata: toccandolo la si vede (<a data-ref="gig-drafts">bozze di gig</a>).</aside>
@@ -367,7 +367,7 @@
   <p>Il salvataggio invia alla formazione una sola notifica, es. "2 songs moved, 1 added". Uscendo con modifiche in sospeso compare <b class="ui">Save the setlist changes?</b>. Se qualcun altro ha cambiato la scaletta durante la modifica, nulla viene salvato sopra le sue modifiche: l'app lo dice e le proprie restano sullo schermo.</p>
   <ul>
     <li>Numerazione continua tra i set (01, 02…), titolo, artista, tonalità, durata, <b class="ui">Lyrics</b> o <b class="ui">Chart</b> se il brano li ha.</li>
-    <li><b class="ui">SET FLOW · ENERGY</b>: una colonna di punti per brano, alta quanto la sua durata, da <b class="ui">OPENER → ENCORE</b> (da 2 a 24 brani); <b class="ui">{duration} TOTAL</b> per il set.</li>
+    <li><b class="ui">{duration} TOTAL</b> per il set.</li>
     <li>Nella panoramica la scaletta è un'anteprima in sola lettura: i primi 5 brani (con più set, nome, numero di brani e primi brani di ogni set), poi <b class="ui">+ {count} more songs</b> (<b class="ui">See songs</b> quando ci sono già tutti), che apre <b class="ui">Setlist · {count}</b> in un pannello. Lì niente maniglie né X.</li>
     <li><b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b> (admin) apre la modifica della scaletta in quel pannello. Aperto da leggere, il pannello ha <b class="ui">Play setlist</b> e, per gli admin, <b class="ui">Edit</b>; <b class="ui">Options</b> ha <b class="ui">Export setlist as PDF</b> e, per gli admin, <b class="ui">New rehearsal</b> con gli stessi brani. Su uno schermo largo anche la scheda <b class="ui">SETLIST</b> si apre da leggere. Se non è cambiato nulla, <b class="ui">Done</b> torna da <b class="ui">Edit</b> alla lettura, anche sul telefono.</li>
   </ul>

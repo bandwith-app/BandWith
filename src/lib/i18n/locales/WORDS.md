@@ -16,6 +16,7 @@ every screen, in the messages the band gets and in the Academy.
 | score, chart as a file | spartito | Noten | partitura | partition | partitura |
 | rider | rider | Rider | rider | fiche technique | rider |
 | lineup | formazione | Besetzung | formación | formation | formação |
+| playback (runs the tracks and moves everyone's screen in Live) | regia | Regie | cabina | régie | cabine |
 | band leader | Leader | Bandleader | Líder | Leader | Líder |
 | fee | compenso | Gage | caché | cachet | cachê |
 | input, channel (stage) | canale | Kanal | canal | voie | canal |

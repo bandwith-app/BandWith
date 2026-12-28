@@ -495,7 +495,7 @@ describe('EventDetail opened from a notification', () => {
     const one = page(mine);
     rerender(React.cloneElement(one, { event: { ...one.props.event, stageManagerUserId: 'u-2' } }));
     await act(async () => read());
-    expect(await lit()).toHaveTextContent('You are the stage manager for this event');
+    expect(await lit()).toHaveTextContent('You run playback for this one');
   });
 
   it('no signal: nothing is read again, what is on the page is lit', async () => {

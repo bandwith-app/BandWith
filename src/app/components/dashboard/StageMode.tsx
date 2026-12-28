@@ -566,7 +566,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     countUi.available || countStopping ? <CountInButton counting={countStopping} onPress={countStopping ? countUi.stop : countUi.start} play={!!live?.v2} /> : null;
   const countForce =
     countUi.forceable && !countUi.available
-      ? { reason: currentSong?.backingTrack ? t('This song is played with a backing track: the track starts the band.') : t('The stage manager is playing this song.'), start: countUi.start }
+      ? { reason: currentSong?.backingTrack ? t('This song is played with a backing track: the track starts the band.') : t('Playback is running this song.'), start: countUi.start }
       : null;
   const lyricsRef = useRef<HTMLDivElement | null>(null);
   // Live v2 (plan L6): a swipe on the song or a pedal steps the song. A

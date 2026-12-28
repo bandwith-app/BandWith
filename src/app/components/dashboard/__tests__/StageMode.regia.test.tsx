@@ -97,7 +97,7 @@ describe('Live: the Regia (stage manager mode)', () => {
     const r = regia();
     renderStage(r);
     openOptions();
-    fireEvent.click(screen.getByRole('button', { name: 'Stage manager: play audio here' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Playback: run the tracks from here' }));
     expect(r.turnOn).toHaveBeenCalledOnce();
   });
 
@@ -105,9 +105,9 @@ describe('Live: the Regia (stage manager mode)', () => {
     const r = regia({ heldBy: 'Marco' });
     renderStage(r);
     openOptions();
-    fireEvent.click(screen.getByRole('button', { name: 'Stage manager: play audio here' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Playback: run the tracks from here' }));
     expect(r.turnOn).not.toHaveBeenCalled();
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('Marco’s device is the stage manager');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Marco is running playback');
     fireEvent.click(screen.getByRole('button', { name: 'Take over' }));
     expect(r.turnOn).toHaveBeenCalledOnce();
   });
@@ -115,8 +115,8 @@ describe('Live: the Regia (stage manager mode)', () => {
   it('on: the card with its readiness, each song’s own Play, and the main one at the bottom', () => {
     const r = regia({ on: true });
     renderStage(r);
-    expect(screen.getByRole('region', { name: 'Stage manager' })).toHaveTextContent('Audio ready 2/2');
-    const plays = screen.getAllByRole('button', { name: /^Play/ });
+    expect(screen.getByRole('region', { name: 'Playback' })).toHaveTextContent('Audio ready 2/2');
+    const plays = screen.getAllByRole('button', { name: /^Play\b/ });
     expect(plays.map((b) => b.getAttribute('aria-label'))).toEqual(['Play Volare', 'Play Azzurro', 'Play in sync']);
     // …which plays the current song; a row's, its own.
     fireEvent.click(plays[2]);
@@ -180,7 +180,7 @@ describe('Live: the Regia (stage manager mode)', () => {
         },
       }),
     );
-    const card = screen.getByRole('region', { name: 'Stage manager' });
+    const card = screen.getByRole('region', { name: 'Playback' });
     expect(card).toHaveTextContent('Downloading 1/2 · 20%');
     expect(screen.getByRole('progressbar', { name: 'Downloading audio' })).toHaveAttribute('aria-valuenow', '20');
     expect(screen.getByText('Downloading · 40%').closest('li')).toHaveTextContent('Volare');
@@ -195,7 +195,7 @@ describe('Live: the Regia (stage manager mode)', () => {
       failed: [{ title: 'Azzurro', reason: 'link' }],
     });
     renderStage(r);
-    const card = screen.getByRole('region', { name: 'Stage manager' });
+    const card = screen.getByRole('region', { name: 'Playback' });
     expect(card).toHaveTextContent('Audio ready 1/2');
     // The list opens in its own sheet: the card keeps its size (short screens, every Duo posture).
     fireEvent.click(screen.getByRole('button', { name: '1 song can’t be downloaded' }));
@@ -218,7 +218,7 @@ describe('Live: the Regia (stage manager mode)', () => {
   it('the current song has no audio: says so, and Play is still that song’s', () => {
     const r = regia({ on: true, nextPlayable: 0 });
     renderStage(r, live({ index: 2 }));
-    const card = screen.getByRole('region', { name: 'Stage manager' });
+    const card = screen.getByRole('region', { name: 'Playback' });
     expect(card).toHaveTextContent('“Senza audio” has no audio: the band plays it live.');
     fireEvent.click(screen.getByRole('button', { name: 'Play in sync' }));
     expect(r.play).toHaveBeenCalledWith(2);
@@ -227,42 +227,42 @@ describe('Live: the Regia (stage manager mode)', () => {
 
   it('while it checks what is on the device: says so (not “need internet”)', () => {
     renderStage(regia({ on: true, checking: true, readiness: { withAudio: 2, ready: 0, missing: 2, noAudio: 1 } }));
-    const card = screen.getByRole('region', { name: 'Stage manager' });
+    const card = screen.getByRole('region', { name: 'Playback' });
     expect(card).toHaveTextContent('Checking the audio…');
     expect(card).not.toHaveTextContent('need internet');
   });
 
   it('Play on a song still downloading: says to wait', () => {
     renderStage(regia({ on: true, loadedId: 'r1', status: 'error', error: { kind: 'load', title: 'Volare', reason: 'pending' } }));
-    expect(screen.getByRole('region', { name: 'Stage manager' })).toHaveTextContent('“Volare” can’t be played. It’s still downloading: wait a moment, then press Play again.');
+    expect(screen.getByRole('region', { name: 'Playback' })).toHaveTextContent('“Volare” can’t be played. It’s still downloading: wait a moment, then press Play again.');
   });
 
   it('its link doesn’t answer: says so, with Try again', () => {
     const r = regia({ on: true, loadedId: 'r1', status: 'idle', error: { kind: 'load', title: 'Volare', reason: 'slow' }, tryAgain: vi.fn(async () => {}) });
     renderStage(r);
-    expect(screen.getByRole('region', { name: 'Stage manager' })).toHaveTextContent('“Volare” can’t be played. The recording isn’t loading. The connection may be too weak.');
+    expect(screen.getByRole('region', { name: 'Playback' })).toHaveTextContent('“Volare” can’t be played. The recording isn’t loading. The connection may be too weak.');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(r.tryAgain).toHaveBeenCalledOnce();
   });
 
   it('the previous recording plays, the new one doesn’t come: said beside the progress line, in room it always has', () => {
     renderStage(regia({ on: true, loadedId: 'r1', status: 'playing', previous: 'refused' }));
-    expect(screen.getByRole('region', { name: 'Stage manager' })).toHaveTextContent('Playing the previous recording. The new one can’t be opened.');
+    expect(screen.getByRole('region', { name: 'Playback' })).toHaveTextContent('Playing the previous recording. The new one can’t be opened.');
     // Not among the messages, which push what is under the card down.
     expect(screen.queryByTestId('regia-messages')).toBeNull();
     cleanup();
     renderStage(regia({ on: true, loadedId: 'r2', status: 'playing', previous: null }));
-    expect(screen.getByRole('region', { name: 'Stage manager' })).not.toHaveTextContent('previous recording');
+    expect(screen.getByRole('region', { name: 'Playback' })).not.toHaveTextContent('previous recording');
   });
 
   it('no song after it can play: the card says the band plays it live', () => {
     renderStage(regia({ on: true, nextPlayable: null }), live({ index: 2 }));
-    expect(screen.getByRole('region', { name: 'Stage manager' })).toHaveTextContent('“Senza audio” has no audio: the band plays it live.');
+    expect(screen.getByRole('region', { name: 'Playback' })).toHaveTextContent('“Senza audio” has no audio: the band plays it live.');
   });
 
   it('Play failed: names the song, the reason and the fix', () => {
     renderStage(regia({ on: true, loadedId: 'r2', status: 'error', nextPlayable: null, error: { kind: 'load', title: 'Azzurro', reason: 'offline' } }));
-    expect(screen.getByRole('region', { name: 'Stage manager' })).toHaveTextContent(
+    expect(screen.getByRole('region', { name: 'Playback' })).toHaveTextContent(
       '“Azzurro” can’t be played. No internet, and it isn’t on this device yet. It downloads once you’re back online.',
     );
   });
@@ -272,7 +272,7 @@ describe('Live: the Regia (stage manager mode)', () => {
     const r = regia();
     renderStage(r, live({ canEdit: false, canReorder: false }));
     openOptions();
-    fireEvent.click(screen.getByRole('button', { name: 'Stage manager: play audio here' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Playback: run the tracks from here' }));
     expect(r.turnOn).toHaveBeenCalled();
     cleanup();
     // On, back from its full screen: the Regia bar over the setlist.
@@ -296,7 +296,7 @@ describe('Live: the Regia (stage manager mode)', () => {
     });
     renderStage(r, live({ isLeader: false, canReorder: false, canStrike: false, following: false, index: 0 }));
     screen.queryAllByRole('button', { name: 'Options' }).forEach((b) => fireEvent.click(b));
-    expect(screen.queryByRole('button', { name: 'Stage manager: play audio here' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Playback: run the tracks from here' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Play / })).toBeNull();
     const strip = screen.getByText(/Now playing · Azzurro/).closest('[role="status"]')!;
     expect(strip).toHaveTextContent('1:12 / 3:58');

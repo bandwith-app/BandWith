@@ -1297,7 +1297,7 @@ const basics: AreaText = {
           head: ["Pantalla", "Display (mitad de arriba)", "Deck (mitad de abajo)"],
           rows: [
             ["Inicio: escritorio de la banda", "El próximo concierto como un cartel (el próximo ensayo si no hay ningún concierto confirmado)", "Te toca, como en Inicio (votos, pagos, respuestas), botones de crear, Ver estadísticas (admins), pestañas"],
-            ["Calendario: planificador", "El mes con un punto por tipo de evento y los totales del mes", "La agenda del día elegido, **+ Concierto** / **+ Ensayo** (miembros: **Concierto personal** / **Proponer ensayo**), **Este día no puedo**, **Quién está libre**"],
+            ["Calendario: planificador", "El mes con un punto por tipo de evento y los totales del mes", "La agenda del día elegido, **+ Concierto** / **+ Ensayo** (miembros: **Concierto personal** / **Proponer ensayo**), **Este día no puedo**, **Ver quién está libre**"],
             ["Sondeo de ensayo: busca una fecha", "Miembros × días propuestos, el mejor día resaltado, cuántos han votado", "Tus propios botones de día, y luego Cerrar (admin) o Listo (miembro)"],
             ["Live: monitor de suelo", "La canción, con la letra y los acordes", "El acorde de ahora y el siguiente, por dónde va la banda, el mapa de las secciones, el aviso de la siguiente canción y los botones"],
             ["Presupuesto: mesa de presupuestos", "El presupuesto tal como lo lee el cliente", "Líneas con selectores de cantidad, descuento, IVA y Enviar"],

@@ -336,7 +336,7 @@ test('@smoke 110 Who is free with every band shown: tap a day, pick the band, cr
   await app.tab('Calendar');
   // Laptop pose: the Planner's own button (the phone's calendar stays under it).
   const open = laptop()
-    ? app.page.getByTestId('planner-actions').getByRole('button', { name: app.t("Who's free"), exact: true })
+    ? app.page.getByTestId('planner-actions').getByRole('button', { name: app.t("Check who's free"), exact: true })
     : app.page.getByTestId('open-who-is-free').filter({ visible: true }).first();
   await open.scrollIntoViewIfNeeded();
   await open.click();

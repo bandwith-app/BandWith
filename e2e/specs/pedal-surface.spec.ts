@@ -121,7 +121,7 @@ test.describe('a pedal turns the pages that are read', () => {
 
   test('@smoke the stage manager’s full screen', async ({ app }) => {
     await openLiveOnPages(app, { v2: true });
-    await (await liveControl(app, app.page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Stage manager: play audio here')).click();
+    await (await liveControl(app, app.page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Playback: run the tracks from here')).click();
     await app.settle();
     await throughThePages(app, shownSong(app), 'the stage manager');
   });
