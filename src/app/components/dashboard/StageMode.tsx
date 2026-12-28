@@ -2141,7 +2141,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   display={
                     <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
                       {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
-                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2 pr-20" count />
+                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2 bw-count-room" count />
                       {mine && <MyNotesBar className="shrink-0" parts="content" />}
                       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                         <FollowArea follow={follow} accent={accentColor}>

@@ -104,6 +104,17 @@
 .bw-count-title {
   font-size: calc(88px / var(--bw-text-scale, 1));
 }
+/* Its place at the end of the title's row, kept all the time so nothing moves: beside the clock block, never under it. */
+.bw-count-room {
+  --bw-count-end: 0px;
+  padding-inline-end: calc(var(--bw-count-end) + 5rem) !important;
+}
+:root[data-bw-status-block]:not([data-bw-rail-edge="left"]) .bw-count-room {
+  --bw-count-end: max(0px, calc(var(--bw-display-head-x, 0px) - 12px));
+}
+.bw-count-room .bw-count-title {
+  inset-inline-end: var(--bw-count-end);
+}
 /* Larger text in a narrow bar: the number alone, the chord is on the lit line. */
 @container (max-width: 560px) {
   .bw-large-text [data-count-aside] {

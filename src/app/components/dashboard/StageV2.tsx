@@ -582,7 +582,7 @@ const CountCell: React.FC<{ over?: boolean; edge?: boolean }> = ({ over, edge })
 export const CountOnTitle: React.FC = () => {
   const beat = useCountBeat();
   return beat?.label ? (
-    <span aria-hidden data-count-title className="bw-count-title bw-num absolute right-0 top-1/2 -translate-y-1/2 w-20 text-center font-semibold leading-none tabular-nums text-white">
+    <span aria-hidden data-count-title className="bw-count-title bw-num absolute top-1/2 -translate-y-1/2 w-20 text-center font-semibold leading-none tabular-nums text-white">
       {beat.label}
     </span>
   ) : null;
