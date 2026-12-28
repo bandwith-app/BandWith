@@ -122,6 +122,7 @@ import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
 import { prefetchStageKey, stageBleReady } from '@/lib/stageBleNative';
 import { liveLine } from '@/lib/liveLine';
+import { LiveBoundary } from '@/app/components/dashboard/LiveBoundary';
 import { getSong } from '@/lib/services/songs';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
 import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist } from '@/lib/livePackStore';
@@ -1668,6 +1669,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     putBack: stageLive.putBack,
     rowHere: stageLive.rowHere,
   });
+  /** The band's click, count or Play, or the stage manager's audio, run from this device: leaving Live stops them. */
+  const liveRuns =
+    (stageRegia.on && stageRegia.status === 'playing') ||
+    (stageLive.isLeader && ((!!stageLive.click?.mine && !!stageLive.click.state?.on) || (!!stageLive.countIn?.mine && !!stageLive.countIn.state?.on) || (!!stageLive.playhead?.mine && !!stageLive.playhead.state?.on)));
   const liveSong = stageLive.songs[stageLive.index];
   // The floor wedge's Count in (the countdown itself is Stage mode's).
   const [countStyle, setCountStyle, countStyleFailed] = useBandCountInStyle(isStageOpen ? event.band_id ?? undefined : undefined);
@@ -5451,6 +5456,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
       <AnimatePresence>
         {isStageOpen && (
+          <LiveBoundary key="live" runs={liveRuns} onLeave={() => setIsStageOpen(false)}>
           <StageMode
             kind={stageKind ?? 'gig'}
             title={event.title}
@@ -5489,6 +5495,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             exitRef={stageExitRef}
             onClose={() => setIsStageOpen(false)}
           />
+          </LiveBoundary>
         )}
       </AnimatePresence>
 
@@ -5496,6 +5503,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           only with Stage mode and only in the pose, since it keeps the screen
           awake and takes the arrow / page-turner keys while mounted. */}
       {isStageOpen && laptopPose && !stageLive.v2 && !stageSummaryUp && (
+        <LiveBoundary runs={liveRuns} onLeave={() => setIsStageOpen(false)}>
         <FloorWedgeMode
           songs={stageLive.songs}
           rehearsal={isRehearsalLive}
@@ -5537,6 +5545,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           onShowSummary={() => setStageSummaryAsk((n) => n + 1)}
           notes={isRehearsalLive ? liveNotes : undefined}
         />
+        </LiveBoundary>
       )}
       {isStageOpen && laptopPose && !stageLive.v2 && (
         <CountInSheet

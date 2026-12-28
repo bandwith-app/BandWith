@@ -8,9 +8,10 @@ interface ErrorBoundaryProps {
   children: React.ReactNode;
   /**
    * What shows instead of the broken part. 'app': the shared "Couldn't load this" screen with Reload
-   * (the last resort around the whole app). Anything else is drawn in place.
+   * (the last resort around the whole app). Anything else is drawn in place; a function gets what
+   * happened and the way to draw the children again.
    */
-  fallback: React.ReactNode | 'app';
+  fallback: React.ReactNode | 'app' | ((failure: { missing: boolean; again: () => void }) => React.ReactNode);
   /** A new value (another song, new lyrics…) tries again. */
   resetKey?: unknown;
 }
@@ -51,7 +52,9 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     if (!this.state.failed) return this.props.children;
     // The page is reloading onto a new web release (src/lib/staleBuildReload.ts).
     if (isReloadingForNewBuild()) return null;
-    if (this.props.fallback !== 'app') return this.props.fallback;
+    const { fallback } = this.props;
+    if (typeof fallback === 'function') return fallback({ missing: !!this.state.missing, again: () => this.setState({ failed: false }) });
+    if (fallback !== 'app') return fallback;
     return (
       <div
         data-bw-app-stopped=""

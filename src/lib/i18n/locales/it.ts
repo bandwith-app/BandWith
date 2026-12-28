@@ -9676,6 +9676,11 @@ const dict: Dictionary = {
   "Offline · the band can't follow you": "Offline · la band non può seguirti",
   "Offline · you can follow by Bluetooth": "Offline · puoi seguire via Bluetooth",
   "Offline · you can't follow the leader": "Offline · non puoi seguire il leader",
+  "The rest of the app still works.": "Il resto dell’app funziona ancora.",
+  "Live stopped on this screen": "Live si è fermato su questo schermo",
+  "The band goes on. If you leave, the music stops for everyone.": "La band va avanti. Se esci, la musica si ferma per tutti.",
+  "The band goes on. Reopen it to be back on the song.": "La band va avanti. Riaprilo per tornare sul brano.",
+  "Reopen Live": "Riapri Live",
 };
 
 export default dict;

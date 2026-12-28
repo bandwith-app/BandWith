@@ -1,5 +1,6 @@
 import React from 'react';
 import { loadOrWaitForReload } from '@/lib/staleBuildReload';
+import { guardLayer } from './LayerBoundary';
 
 /**
  * React.lazy for the app's screens: the only way to load one (eslint refuses
@@ -15,13 +16,14 @@ export function lazyScreen<T extends React.ComponentType<any>>(load: () => Promi
  * one page opens for the first time while another closes, a shared Suspense
  * hid the list mid-change and the closing page's exit never finished, so it
  * stayed on screen (the Duo hub showed two pages, Back lost).
+ * In its own boundary (LayerBoundary): a page that breaks leaves the rest of the app. `pane`: where it stands.
  */
-export function lazyLayer<T extends React.ComponentType<any>>(load: () => Promise<{ default: T }>): React.FC<React.ComponentProps<T>> {
+export function lazyLayer<T extends React.ComponentType<any>>(load: () => Promise<{ default: T }>, pane?: 'hub' | 'detail'): React.FC<React.ComponentProps<T>> {
   const Lazy = lazyScreen(load);
   const Layer: React.FC<React.ComponentProps<T>> = (props) => (
     <React.Suspense fallback={null}>
       <Lazy {...props} />
     </React.Suspense>
   );
-  return Layer;
+  return guardLayer(Layer, pane);
 }
