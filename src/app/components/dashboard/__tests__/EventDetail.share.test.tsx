@@ -37,7 +37,7 @@ vi.mock('@/lib/memberCalendar', async (orig) => ({
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [{ id: 'band-1', name: 'Velvet Static' }] }) }));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [{ id: 'band-1', name: 'Velvet Static' }] }), useOptionalBand: () => null }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({ members: [], loading: false, error: null, paidSupported: false, markAllPaid: vi.fn(), markingPaid: false, markError: null, reload: vi.fn() }),

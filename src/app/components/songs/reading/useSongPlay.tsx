@@ -56,6 +56,7 @@ interface Steps {
   error: string | null;
   link: string | null;
   retry: boolean;
+  other?: { label: string; play: () => void } | null;
   previous: PreviousWhy | null;
   /** Where it rests, while it doesn't play (seconds). */
   rest: number;
@@ -67,7 +68,7 @@ onDeviceAccountLeaves(() => {
 });
 const steps = (): Steps => {
   const p = playerState();
-  const next: Steps = { id: p.track?.id ?? null, ref: p.ref ?? null, status: p.status, duration: p.duration, error: p.error, link: p.sourceUrl, retry: !!p.retry, previous: p.previous ?? null, rest: p.status === 'playing' ? 0 : p.position };
+  const next: Steps = { id: p.track?.id ?? null, ref: p.ref ?? null, status: p.status, duration: p.duration, error: p.error, link: p.sourceUrl, retry: !!p.retry, other: p.other, previous: p.previous ?? null, rest: p.status === 'playing' ? 0 : p.position };
   if (last && (Object.keys(next) as (keyof Steps)[]).every((k) => last![k] === next[k])) return last;
   return (last = next);
 };
@@ -137,7 +138,8 @@ export interface SongPlay {
   playFile: (which?: 'recording' | 'track') => void;
   outside: OutsidePlayer;
   /** `retry`: its link doesn't answer; Play asks again. */
-  error: { text: string | null; link: string | null; retry: boolean } | null;
+  /** other: a second way on (play the file as it is, when it couldn't be prepared). */
+  error: { text: string | null; link: string | null; retry: boolean; other?: { label: string; play: () => void } } | null;
   /** It is the song's previous recording that plays: why the new one doesn't. */
   previous: PreviousWhy | null;
   /** Over everything: the beat light. */
@@ -722,7 +724,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       if (s) playWith(s);
     },
     outside,
-    error: fileMode && phase === 'error' ? { text: player.error, link: player.link, retry: player.retry, other: player.other } : null,
+    error: fileMode && phase === 'error' ? { text: player.error, link: player.link, retry: player.retry, other: player.other ?? undefined } : null,
     previous: fileMode && mine ? player.previous : null,
     layer:
       silentOn && click?.on && typeof document !== 'undefined'

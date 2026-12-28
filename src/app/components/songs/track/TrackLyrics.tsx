@@ -69,7 +69,7 @@ export const TrackLyrics: React.FC<{ track: Track; onDone: () => void }> = ({ tr
             track.go(Math.max(0, track.msAt((starts[k] - 1) * num)));
           }}
         >
-          {t('Tap the lines while it plays')}
+          {t('Tap along')}
         </PillButton>
       )}
       {plan.sections.some((s, k) => !s.lines.length && /verse|chorus|bridge/i.test(s.name) && !plan.sections.slice(0, k).some((x) => x.lines.length > 0 && samePart(x.name, s.name))) && (

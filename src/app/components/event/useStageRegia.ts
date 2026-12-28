@@ -21,7 +21,7 @@ import {
 import { setClickRight } from '@/lib/liveAudio';
 import { liveTrackUrl, playsInLive, type LiveTrackSong } from '@/lib/track/live';
 import { usePreparer, type MixJob, type MixState } from '@/lib/track/prepare';
-import { mustBeMade, outputNow, setOutput, type Playing } from '@/lib/track/playing';
+import { mustBeMade, outputNow, setOutput as setTrackOutput, type Playing } from '@/lib/track/playing';
 import { useClickTrack } from '@/app/components/songs/track/useClickTrack';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from '@/lib/previousRecording';
 import { audioStart } from '@/lib/playSequence';
@@ -1509,7 +1509,7 @@ export function useStageRegia({
     retryMix: () => frontJob && mixes.retry(frontJob),
     /** Back to stereo, from the label beside Play. Null: no click on the right here. */
     stereo: clickRight ? () => {
-      setOutput('stereo');
+      setTrackOutput('stereo');
       setOutputs((n) => n + 1);
     } : null,
     /** The song loaded plays its previous recording: why the new one doesn't. */

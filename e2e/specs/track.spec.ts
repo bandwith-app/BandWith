@@ -81,6 +81,7 @@ test('@smoke a backing track: the tempo found and heard, the sections and the ly
   await expect(track, 'the sections fill the track').toContainText(app.t('{n} bars, the whole track.', { n: 16 }));
   await say(app, track, 'They match').click();
   await expect(track.locator('[data-track]')).toHaveAttribute('data-track', 'lyrics');
+  await expect(say(app, track, 'Tap along'), 'the guessed places are tapped along').toBeVisible();
   await app.check('Track: Lyrics');
   await say(app, track, 'They follow').click();
   await expect(track).toHaveCount(0);

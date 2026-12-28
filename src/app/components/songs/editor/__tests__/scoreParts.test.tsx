@@ -182,7 +182,7 @@ describe('among the song’s files', () => {
   it('says when its bars are not the song’s', () => {
     at.score = stored();
     open({ chord_chart: { v: 1, source: 'manual', title: '', key: 'G', time: '4/4', sections: [{ name: 'A', bars: [{ chords: ['G'] }, { chords: ['D'] }, { chords: ['C'] }] }] } });
-    expect(screen.getByText(/In Live this score stays still/)).toBeInTheDocument();
+    expect(screen.getByText(/This score stays still while you play/)).toBeInTheDocument();
   });
 
   it.each([
