@@ -27,6 +27,7 @@ export interface PickedSong {
   /** The song's own key. */
   key?: string | null;
   duration_seconds?: number;
+  bpm?: number | null;
   category?: string;
   source_url?: string;
 }
@@ -159,6 +160,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       artist: song.artist || '',
       key: song.key,
       duration_seconds: song.duration_seconds,
+      bpm: song.bpm,
       category: song.category,
     };
     if (multiSelect && onRemoveSelected && selectedIds.includes(song.id)) {
@@ -191,7 +193,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
     const byId = new Map(listed.map(s => [s.id, s]));
     const selected = Array.from(multiSelected).flatMap(id => byId.get(id) ?? []).map(s => ({
       id: s.id, title: s.title, artist: s.artist || '', key: s.key,
-      duration_seconds: s.duration_seconds, category: s.category,
+      duration_seconds: s.duration_seconds, bpm: s.bpm, category: s.category,
     }));
     onSelectMultiple(selected);
   }, [multiSelected, unselected, listed, onSelectMultiple, onRemoveSelected]);
@@ -227,6 +229,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       artist: created.artist || '',
       key: created.key,
       duration_seconds: created.duration_seconds,
+      bpm: created.bpm,
       category: created.category,
       source_url: created.youtube_url || created.audio_url || undefined,
     });

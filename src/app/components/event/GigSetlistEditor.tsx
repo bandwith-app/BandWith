@@ -9,6 +9,7 @@ import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { formatDuration } from '@/lib/songFields';
 import { supabase } from '@/lib/supabase';
 import { dropUnsavedPart } from '@/lib/unsavedEventParts';
 import { createSetlist, getSetlist, getSetlists, replaceSetlistSongs, type Setlist, type SetlistState } from '@/lib/services/songs';
@@ -59,6 +60,8 @@ interface DraftSong {
   ownKey?: string | null;
   /** The loaded row (key, duration, lyrics…), kept for the optimistic list after Save. */
   source?: GigSetlistSong;
+  /** Picked now, with no row yet: its length and tempo, as the loaded ones say them. */
+  picked?: { duration?: string; bpm?: number };
 }
 interface DraftSet {
   uid: string;
@@ -237,7 +240,7 @@ export function useGigSetlistDraft(opts: {
             prev,
             picked
               .filter((p) => p.id)
-              .map((p): DraftSong => ({ uid: newUid('song'), songId: p.id, title: p.title, artist: p.artist || undefined, songKey: p.key })),
+              .map((p): DraftSong => ({ uid: newUid('song'), songId: p.id, title: p.title, artist: p.artist || undefined, songKey: p.key, picked: { duration: formatDuration(p.duration_seconds) || undefined, bpm: p.bpm ?? undefined } })),
           ),
           () => ({ uid: newUid('set'), songs: [] }),
         )
@@ -293,7 +296,7 @@ export function useGigSetlistDraft(opts: {
     const next: GigSetlistSong[] = draft
       .filter((s) => s.songs.length > 0)
       .flatMap((s, i) =>
-        s.songs.map((sg) => ({ ...(sg.source ?? (sg.songKey ? { key: sg.songKey } : {})), id: undefined, setKey: sg.source?.setKey !== undefined ? sg.source.setKey : keyHere(sg), songId: sg.songId, setNumber: i + 1, title: sg.title, artist: sg.artist }))
+        s.songs.map((sg) => ({ ...(sg.source ?? { ...sg.picked, ...(sg.songKey ? { key: sg.songKey } : {}) }), id: undefined, setKey: sg.source?.setKey !== undefined ? sg.source.setKey : keyHere(sg), songId: sg.songId, setNumber: i + 1, title: sg.title, artist: sg.artist }))
       );
     /** Kept on this device, to be sent: the page shows it, and says so. */
     const kept = (id: string, timedOut: boolean): true => {
@@ -462,6 +465,7 @@ export const GigSetlistEditor: React.FC<{
           const moved = !!own && setShift(row.key, own) !== 0;
           return {
             songId: row.song_id, setNumber: row.set_number || 1, title: row.song?.title || t('Untitled'), artist: row.song?.artist || undefined,
+            duration: formatDuration(row.song?.duration_seconds) || undefined, bpm: row.song?.bpm || undefined,
             key: moved ? playedKeyOf(row.key, own!) : own, ...(moved ? { ownKey: own } : {}), setKey: row.key || null,
           };
         }),
@@ -486,7 +490,7 @@ export const GigSetlistEditor: React.FC<{
       <SetlistSongs<DraftSong>
         sets={sets}
         canEdit
-        facts={(sg) => ({ title: sg.title, artist: sg.artist, own: sg.ownKey || sg.songKey, inSet: sg.ownKey ? sg.songKey : null, seconds: secondsOf(sg.source?.duration) })}
+        facts={(sg) => ({ title: sg.title, artist: sg.artist, own: sg.ownKey || sg.songKey, inSet: sg.ownKey ? sg.songKey : null, seconds: secondsOf(sg.source?.duration ?? sg.picked?.duration) })}
         layerZ={layerZ}
         onReorder={draft.reorder}
         onRemoveSong={draft.remove}

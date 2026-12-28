@@ -2792,7 +2792,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Follows the admin's edits while they wait for Save (new songs count 0 until saved).
   const songSeconds = (
     setlistDraft.dirty
-      ? setlistDraft.sets.flatMap((s) => s.songs.map((sg) => sg.source?.duration as string | undefined))
+      ? setlistDraft.sets.flatMap((s) => s.songs.map((sg) => (sg.source?.duration as string | undefined) ?? sg.picked?.duration))
       : setlistSongs.map((s) => s.duration)
   ).map((d) => parseDurationSeconds(d));
   const totalSongSeconds = songSeconds.reduce((a, b) => a + b, 0);
@@ -2821,7 +2821,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ? setlistDraft.sets
         .filter((set) => set.songs.length > 0)
         .flatMap((set, i) =>
-          set.songs.map((sg) => ({ ...((sg.source ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, setNumber: i + 1 })),
+          set.songs.map((sg) => ({ ...((sg.source ?? sg.picked ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, setNumber: i + 1 })),
         )
     : setlistSongs
   ).map((s: PreviewSong) => ({ ...s, reads: s.songId ? songReads.get(s.songId) : undefined }));
