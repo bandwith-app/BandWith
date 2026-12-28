@@ -95,5 +95,13 @@ ok(!!(await extras('maybe')).for_band, 'so does a sub not sure yet');
 for (const t of ['asked', 'no', 'closed']) ok((await extras(t)).for_band === undefined, `not on a request that is "${t}"`);
 ok((await extras('bare')).for_band === null, 'a gig that says nothing: nothing');
 
+// The undo in the header: the function as it was, the columns gone, and it goes back in.
+const undo = mig.slice(mig.indexOf('-- @undo') + 8, mig.indexOf('-- @end')).replace(/^-- ?/gm, '');
+await db.exec(undo);
+const gone = (await db.query(`SELECT count(*)::int n FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'events' AND column_name IN ('set_count', 'arrival_notes', 'on_site')`)).rows[0].n;
+ok(gone === 0 && (await extras('yes')).for_band === undefined && (await extras('yes')).notes === 'Ask for Nora.', 'undone: no column, the notes as before');
+await db.exec(mig);
+ok((await extras('bare')).for_band === null, 'and it goes back in');
+
 console.log(fails ? `\n${fails} FAILED` : '\nall ok');
 process.exit(fails ? 1 : 0);

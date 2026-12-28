@@ -200,6 +200,8 @@ FROM (VALUES
   ('bw_member_statement', '353', '207, 338', '-- 353: their own rows'),
   ('bw_event_private', '338', '078', '''paid_amount'', e.paid_amount,'),
   ('bw_money_overview', '338', '212', '-- 338: what had been paid then; null: the price.'),
+  -- 359: For the band on a sub's link. False: run 359 again.
+  ('bw_deputy_request_extras', '359', '253, 298', 'jsonb_build_object(''for_band'', ('),
   ('bw_deputy_request_extras', '337', '253, 298, 330', '''own_key'', CASE WHEN ss.key IS NOT NULL THEN'),
   ('bw_deputy_request_rehearsal', '337', '291, 330', '''own_key'', CASE WHEN ss.key IS NOT NULL THEN'),
   ('bw_notify_song_suggestion_outcome', '337', '108', 'public.bw_song_news_text(''still_mine'', v_lang)'),

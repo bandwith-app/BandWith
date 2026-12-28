@@ -738,7 +738,9 @@ marker(m, f, txt) AS (VALUES
   ('357', 'bw_trg_event_moved_from_kept', 'THEN OLD.moved_from END'),
   -- 358: the playback notice says so, in the six languages
   ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END;'),
-  ('358', 'bw_358_lines', '''Du hast die Regie: '' || v_title')
+  ('358', 'bw_358_lines', '''Du hast die Regie: '' || v_title'),
+  -- 359: For the band, on a sub's link and Sub gigs
+  ('359', 'bw_359_lines', 'v_out := v_out || jsonb_build_object(''for_band'', (')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -891,7 +893,8 @@ source(m, pr) AS (VALUES
   ('354', '#825'),
   ('356', '#825'),
   ('357', '#825'),
-  ('358', '#825')
+  ('358', '#825'),
+  ('359', '#825')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1919,6 +1922,13 @@ FROM (VALUES
   ('358', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_stage_manager_notify' AND strpos(src, 'ELSE ''You run playback for '' || v_title END; -- 358') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_stage_manager_notify' AND strpos(src, '''La regia è tua: '' || v_title') > 0),
           'the title of one notice, in six languages'),
+  -- 359: For the band: sets, meal, parking, what is already there.
+  ('359', (SELECT count(*) = 6 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'events'
+             AND c.column_name IN ('set_count', 'meal_included', 'meal_time', 'meal_place', 'arrival_notes', 'on_site'))
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'arrival_notes' AND g.grantee = 'authenticated' AND g.privilege_type = 'SELECT')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'arrival_notes' AND g.grantee = 'anon' AND g.privilege_type = 'SELECT')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_extras' AND strpos(src, 'jsonb_build_object(''for_band'', (') > 0),
+          'six columns on events, read by members; one key more for a sub who said yes'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
