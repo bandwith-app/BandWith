@@ -153,5 +153,5 @@
 342 #814 integration/2.0 66db9889
 343 #814 integration/2.0 c9f3723f
 344 #814 integration/2.0 c593baa9
-345 #820 feat/owner-bands-bandleader f578bcda
+345 #820 feat/owner-bands-bandleader ddb91d6f
 # == second half: release day (checklist, step 5): nothing in this release
