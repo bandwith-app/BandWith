@@ -7,8 +7,14 @@ import { useBand } from '@/lib/BandContext';
 import { cn } from '@/app/components/ui/utils';
 
 export function useFormBandName(): string | undefined {
-  const { bands, selectedBand } = useBand();
-  return (bands?.length ?? 0) > 1 ? selectedBand?.name : undefined;
+  // A page shown outside the band context (its own tests) has no band to name.
+  let ctx: ReturnType<typeof useBand> | null = null;
+  try {
+    ctx = useBand();
+  } catch {
+    ctx = null;
+  }
+  return (ctx?.bands?.length ?? 0) > 1 ? ctx?.selectedBand?.name : undefined;
 }
 
 export const FormTitle: React.FC<{ title: string; className?: string }> = ({ title, className }) => {
