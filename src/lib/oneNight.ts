@@ -10,7 +10,10 @@ import { parseLocalDate } from '@/lib/dates';
 import { occurrenceOn, occursOn } from '@/lib/recurrenceSkips';
 import type { CoverableMember } from '@/lib/covers';
 import type { GivenAnswer } from '@/lib/rowAnswer';
+import type { OnNight } from '@/app/data/events';
 import type { MyAnswer } from '@/app/components/calendar/DateRow';
+
+export type { OnNight };
 
 /** A person's answer for one night, as the server has it. */
 export interface NightRow {
@@ -81,12 +84,7 @@ export function withMine(rows: readonly NightRow[], mine: readonly NightRow[]): 
   return said.size ? [...rows.filter((r) => !said.has(`${r.user_id}|${nightKey(r.event_id, r.night)}`)), ...said.values()] : [...rows];
 }
 
-/** What a list of dates says of a rehearsal on one of its nights. */
-export interface OnNight {
-  goingCount: number;
-  bookedUserIds: string[];
-  myAnswer?: MyAnswer;
-}
+
 export function nightsOf(members: readonly (Nightly & CoverableMember & { userId: string })[], me: string | null | undefined, answerOf: (members: readonly { userId: string; status?: string | null }[], me?: string | null) => MyAnswer | undefined): Record<string, OnNight> | undefined {
   const days = new Set(members.flatMap((m) => m.cantNights ?? []));
   if (!days.size) return undefined;

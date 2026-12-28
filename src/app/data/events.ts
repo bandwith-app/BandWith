@@ -1,8 +1,14 @@
 import { Play, Truck, Volume2, LogOut } from '@/app/components/icons';
-import type { OnNight } from '@/lib/oneNight';
 
 // Event types
 export type EventStatus = 'CONFIRMED' | 'TENTATIVE' | 'DRAFT' | 'QUOTE' | 'REHEARSAL';
+
+/** What a list of dates says of a rehearsal on one of its nights (lib/oneNight). */
+export interface OnNight {
+  goingCount: number;
+  bookedUserIds: string[];
+  myAnswer?: 'in' | 'out' | 'ask';
+}
 
 export interface EventItem {
   id: number;
