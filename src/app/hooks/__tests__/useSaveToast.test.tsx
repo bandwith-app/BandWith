@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
@@ -109,6 +110,24 @@ describe('useSaveToast', () => {
       rerender({ sheet: true });
       act(() => result.current[1]({ message: 'Copied', type: 'success' }));
       expect(result.current[0]?.message).toBe('Copied');
+    });
+
+    // Case 194 on the book Duo: "Saved. 4 people told" and the "Tell Noa" sheet are set in one turn. On a
+    // slow device the toast's age was taken after the sheet had drawn: taken for an old one, and never read.
+    it('a message set in the same turn as the sheet that opens stays, however long the screen takes', () => {
+      const { result, rerender } = renderHook(({ sheet }: { sheet: boolean }) => {
+        useSheetUp(sheet);
+        const toast = useSaveToast();
+        // Half a second goes by in the effects, after the sheet is up.
+        useEffect(() => { if (sheet) vi.advanceTimersByTime(500); }, [sheet]);
+        return toast;
+      }, { initialProps: { sheet: false } });
+      act(() => vi.advanceTimersByTime(5000));
+      act(() => {
+        result.current[1]({ message: 'Saved. 4 people told', type: 'success' });
+        rerender({ sheet: true });
+      });
+      expect(result.current[0]?.message).toBe('Saved. 4 people told');
     });
   });
 });
