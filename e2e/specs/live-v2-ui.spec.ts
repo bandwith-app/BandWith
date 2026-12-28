@@ -338,7 +338,7 @@ test.describe('Live v2 screen', () => {
     }
     expect.soft(await transportOverflow(transport), 'transport labels fit their buttons while playing').toEqual([]);
     if (process.env.V2_SHOTS) {
-      // After GO has faded (within a beat): the song as the band reads it.
+      // Past the first line: the song as the band reads it.
       await page.waitForTimeout(1500);
       await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-playing.png` });
     }
@@ -357,7 +357,7 @@ test.describe('Live v2 screen', () => {
       await transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') }).click();
       await expect(liveStop(app)).toBeEnabled({ timeout: 15_000 });
       await expect(page.locator('[data-v2-rail] [data-v2-now-next]')).toBeVisible({ timeout: 15_000 });
-      // The count-in is over and GO has faded.
+      // The count is over: the song is running.
       if (process.env.V2_SHOTS) await page.waitForTimeout(3000);
       if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-full.png` });
       await holdStop(app);

@@ -147,4 +147,66 @@ test.describe('The count, in the bar', () => {
     await expect(liveTransport(app.page).locator('[data-state="going"]')).toContainText(app.t('Playing'));
     await expect(number(app.page)).toHaveCount(0);
   });
+
+  test('@smoke somebody in the band counts: pressed on the one, the song runs at once on both phones, with no numbers', async ({ app }) => {
+    test.slow();
+    await app.open();
+    await seed(app, { v2: true });
+    await app.page.evaluate((k) => {
+      const db = JSON.parse(localStorage.getItem(k) || '{}');
+      for (const b of db.bands) b.count_in_by = 'band';
+      localStorage.setItem(k, JSON.stringify(db));
+    }, DB);
+    await app.open();
+    await openLive(app, 'gig');
+    const other = await memberPhone(app);
+    await openLive(other, 'gig');
+    const phones = [app, other];
+    for (const a of phones) {
+      await expect(firstLine(a.page)).toBeVisible();
+      await expect(a.page.locator('[data-follow-now]')).toHaveCount(0);
+    }
+    await expect(liveTransport(app.page)).toContainText(app.t('Press on the one'));
+
+    // On each phone's own clock (one computer, one time): when the first line lit, and whether a number ever showed.
+    const watch = (page: Page) =>
+      page.evaluate(
+        (first) =>
+          new Promise<{ lit: number; line: string; counted: boolean }>((done) => {
+            const t0 = Date.now();
+            let lit = 0;
+            let line = '';
+            let counted = false;
+            const frame = () => {
+              if (document.querySelector('[data-testid="countin-number"], [data-count-title], .bw-countin')) counted = true;
+              const now = document.querySelector('[data-follow-now]');
+              if (now && !lit) {
+                lit = Date.now();
+                line = (now.closest('[data-line]') ?? now).textContent?.includes(first) ? first : now.textContent ?? '';
+              }
+              if ((lit && Date.now() - lit > 1_000) || Date.now() - t0 > 15_000) return done({ lit, line, counted });
+              requestAnimationFrame(frame);
+            };
+            frame();
+          }),
+        FIRST,
+      );
+    const seen = phones.map((a) => watch(a.page));
+    await app.page.evaluate(() => {
+      const w = window as unknown as { pressedAt: number };
+      w.pressedAt = 0;
+      window.addEventListener('pointerdown', () => (w.pressedAt ||= Date.now()), { capture: true });
+    });
+    await liveTransport(app.page).getByRole('button', { name: app.t('Play: the song starts at once'), exact: true }).click();
+    const both = await Promise.all(seen);
+    const pressedAt = await app.page.evaluate(() => (window as unknown as { pressedAt: number }).pressedAt);
+    for (const [who, s] of [['the leader', both[0]], ['the member', both[1]]] as const) {
+      expect(s.line, `${who}: the first line is lit`).toBe(FIRST);
+      expect(s.counted, `${who}: no number, ever`).toBe(false);
+      // A count here is 4 s (60 BPM), and the page may be slow to draw: well inside the first bar.
+      expect(s.lit - pressedAt, `${who}: lit at once`).toBeLessThan(1_500);
+    }
+    await expect(liveTransport(app.page).locator('[data-state="going"]')).toContainText(app.t('Playing'));
+    await other.page.close();
+  });
 });
