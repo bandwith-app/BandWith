@@ -143,7 +143,7 @@ test('an address typed by hand: Enter leaves the suggestions, and Save is in rea
   await expect(sheet.getByRole('group', { name: app.t('Time to spare') })).toBeVisible();
 });
 
-test('@smoke Practice before, Rehearse when the band is together, and one line for when to leave', async ({ app }) => {
+test('@smoke a rehearsal before its day: Practice, and nobody asks where they start from', async ({ app }) => {
   await openEvent(app, SEED.rehearsalTomorrow);
   const bar = eventDetail(app).getByTestId('ed-primary-bar');
   await expect(bar.getByRole('button')).toContainText(app.t('Practice'));
@@ -159,8 +159,11 @@ test('@smoke Practice before, Rehearse when the band is together, and one line f
   await shot(app, 'rehearsal-practice');
   await back(app);
   await expect(bar.getByRole('button')).toContainText(app.t('Practice'));
+});
 
-  // Its day, an hour before; where they start from was said on a gig.
+test('@smoke a rehearsal on its day: when to leave, then Rehearse', async ({ app }) => {
+  const bar = eventDetail(app).getByTestId('ed-primary-bar');
+  // An hour before; where they start from was said on a gig.
   await app.page.evaluate((id) => localStorage.setItem(`bw:travel_start:${id}`, JSON.stringify({ label: '118 Kent Ave, Brooklyn' })), DEMO_USER_ID);
   const today = (start: string) =>
     app.editDb((db) => {
