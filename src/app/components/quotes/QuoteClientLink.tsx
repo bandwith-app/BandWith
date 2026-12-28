@@ -1240,6 +1240,24 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
 
   return (
     <>
+      {/* What waits for the client comes before what they accepted: on a phone the accepted card fills the screen. */}
+      {status === 'accepted' && !revoked && link.change?.status === 'asked' && link.accepted_snapshot && (
+        <PendingChange
+          quote={quote}
+          link={link}
+          sent={activity.some((a) => (a.kind === 'sent' || a.kind === 'resent') && a.created_at > link.change!.at)}
+          bandName={bandName || ''}
+          signer={signer}
+          notify={notify}
+          onChanged={(settled) => {
+            void load();
+            if (settled) {
+              reloadGig();
+              onQuoteChanged?.();
+            }
+          }}
+        />
+      )}
       <section className="@container flex flex-col gap-3" aria-label={t('Client confirmation')}>
         {/* The outline of a notification's spot goes around the card, in the page's ink. */}
         {upThere(
@@ -1276,23 +1294,6 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       </section>
 
       {replaceFirst}
-      {status === 'accepted' && !revoked && link.change?.status === 'asked' && link.accepted_snapshot && (
-        <PendingChange
-          quote={quote}
-          link={link}
-          sent={activity.some((a) => (a.kind === 'sent' || a.kind === 'resent') && a.created_at > link.change!.at)}
-          bandName={bandName || ''}
-          signer={signer}
-          notify={notify}
-          onChanged={(settled) => {
-            void load();
-            if (settled) {
-              reloadGig();
-              onQuoteChanged?.();
-            }
-          }}
-        />
-      )}
 
       {revoked && confirmCard}
 

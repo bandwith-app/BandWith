@@ -149,7 +149,10 @@ describe('on the quote: a change not answered yet', () => {
   it('says what waits, sends it again, and takes the answer given by phone', async () => {
     const onQuoteChanged = vi.fn();
     show(link(), [act('accepted', { body: 'Nora Patel' })], { onQuoteChanged });
-    const card = within(await screen.findByTestId('quote-change-pending'));
+    const waiting = await screen.findByTestId('quote-change-pending');
+    // Before the accepted card, which fills a phone's screen.
+    expect(waiting.compareDocumentPosition(screen.getByRole('region', { name: 'Client confirmation' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const card = within(waiting);
     expect(card.getByText('Waiting for Nora Patel to accept the change')).toBeTruthy();
     expect(card.getByText(/^Not sent yet/)).toBeTruthy();
     fireEvent.click(card.getByRole('button', { name: 'They said yes' }));

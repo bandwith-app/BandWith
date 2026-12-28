@@ -35,6 +35,12 @@ describe('demo 352: a change of an accepted quote', () => {
     expect(db.events[0]).toMatchObject({ id: 'e1', fee: 4000, end_time: '23:59', deposit_paid: true, deposit_amount: 1050 });
     expect(db.quote_links[0].change.status).toBe('accepted');
   });
+  it('accepted with no page kept: what the app reads as accepted is, as on the server, not a link that has only a title', () => {
+    const { db, ask } = setup();
+    Object.assign(db.quote_links[0], { snapshot: { title: 'Hudson Valley Wedding' }, accepted_snapshot: undefined });
+    ask();
+    expect(db.quote_links[0].accepted_snapshot).toBe(page);
+  });
   it('no: nothing moved, and an answer already given changes nothing', () => {
     const { db, call, ask } = setup();
     ask();

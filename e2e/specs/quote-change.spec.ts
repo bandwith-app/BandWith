@@ -44,6 +44,7 @@ test('@smoke F1: an accepted quote is changed itself, and stands as accepted unt
   await app.settle();
   const pending = app.page.getByTestId('quote-change-pending').filter({ visible: true }).last();
   await expect(pending).toContainText(NEW_TITLE);
+  await expect(pending.getByTestId('quote-change-rows').locator('dt'), 'only what changes').toHaveCount(1);
   await app.check('An accepted quote with a change the client has not answered');
   const after = await wedding(app);
   expect(after.quotes, 'no second quote').toBe(before.quotes);

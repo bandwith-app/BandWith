@@ -102,7 +102,7 @@ function ask(ctx: DemoQuoteChangeCtx, args: Row): Result {
     return { handled: true, data: { done: true } };
   }
   if (l?.status !== 'accepted' || !l.accepted_snapshot) {
-    const theirs = l?.status === 'accepted' ? l.snapshot ?? args.p_current : args.p_current;
+    const theirs = args.p_current;
     ctx.publish({ p_quote_id: q.id, p_snapshot: theirs, p_lang: args.p_lang });
     l = ctx.table('quote_links').find((x) => x.quote_id === q.id)!;
     Object.assign(l, { status: 'accepted', sent_at: l.sent_at ?? new Date().toISOString(), responded_at: q.responded_at ?? new Date().toISOString(), accepted_name: q.client_name ?? null, accepted_version: l.version, accepted_snapshot: theirs });
