@@ -636,6 +636,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     }
   }, [activeTab]);
   const [isBandSwitcherOpen, setIsBandSwitcherOpen] = useState(false);
+  /** Opened by "Join a band": the code is asked for at once. */
+  const [joinAsked, setJoinAsked] = useState(false);
   const [isDayPickerOpen, setIsDayPickerOpen] = useState(false);
   const [expandedCard, setExpandedCard] = useLayerValue<NonNullable<ExpandedCardType>>(nav, 'card');
   // Money flow opens on numbers read now: a gig paid or a deposit recorded since the app started is in them.
@@ -2895,12 +2897,15 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // deputy with no band gets the deputy tour, over Deputy gigs).
   const [tourShown, setTourShown] = useState<TourRole | null>(null);
   const tourReady = !!realBand?.id || isSolo;
+  // From Home only: not over the place somebody went to first, or a notification opened.
+  const tourFromHome = tourReady && activeTab === 'Home';
+  const justLeft = !!left;
   useEffect(() => {
-    if (tourReady && tourAutoStart(tourRole)) {
+    if (tourFromHome && tourAutoStart(tourRole, { left: justLeft, createdAt: user?.created_at })) {
       setTourShown(tourRole);
       setShowAdminTour(true);
     }
-  }, [tourReady, tourRole]);
+  }, [tourFromHome, tourRole, justLeft, user?.created_at]);
   // Settings › Show the tour again: Settings closes and the tour resumes (or,
   // seen to the end, starts over) on the main screen, where its controls are.
   useEffect(() => {
@@ -6807,7 +6812,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const isHeaderHidden = !!expandedCard || isMenuOpen;
   const userRole: UserRole = isAdmin ? "admin" : "member";
   const permissions = getPermissions(userRole);
-  const soloWays = { onOpenMySongs: mySongs ? openMySongs : undefined, onJoinBand: () => setIsBandSwitcherOpen(true), onCreateBand: handleRequestCreateBand };
+  const soloWays = { onOpenMySongs: mySongs ? openMySongs : undefined, onJoinBand: () => { setJoinAsked(true); setIsBandSwitcherOpen(true); }, onCreateBand: handleRequestCreateBand };
   /** Above Home: the band just left, the first steps with no band. On the Duo's desk too, which covers the page. */
   const aboveHome = ((left && isSolo) || startHere) && (
     <>
@@ -7181,7 +7186,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         <Header
           activeTab={activeTab} selectedBand={selectedBand}
           bands={uiBands}
-          onOpenBandSwitcher={() => setIsBandSwitcherOpen(true)}
+          onOpenBandSwitcher={() => { setJoinAsked(false); setIsBandSwitcherOpen(true); }}
           filteredEventsCount={visuallyFilteredEvents.length} totalEventsCount={events.length}
           eventView={eventView} setEventView={setEventView}
           onCreateEvent={() => {
@@ -7208,7 +7213,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         {!isMenuOpen && (activeTab === "Home" || activeTab === "More") && aboveHome}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId, turn) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId, turn); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} pageOpen={hubOpen || isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId, turn) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId, turn); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -7246,6 +7251,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             onPollRead={settlePollNotices}
             onOpenPoll={(poll) => setVotePollId(poll.id)}
             onCreateGig={() => { setCreateEventInitialDate(null); setEditingEventData(null); if (!isAdmin || isSolo) { setEditingPersonalGig(null); setShowPersonalGigModal(true); } else { setCreateEventType(null); setIsCreateEventOpen(true); } }}
+            onAddDate={() => setIsPlusMenuOpen(true)}
             onCreateRehearsal={isSolo ? undefined : () => { setCreateEventInitialDate(null); setEditingEventData(null); handleCreateEvent('rehearsal'); }}
             onCreateQuote={isAdmin && !isSolo ? () => { setCreateEventInitialDate(null); setEditingEventData(null); setCreateEventType('quote'); setIsCreateEventOpen(true); } : undefined}
             onOpenEventDraft={openEventDraft}
@@ -7334,7 +7340,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           onOpenBandSettings={() => withBand(() => openPricingOver('branding'))}
           onAddEntity={handleRequestCreateBand}
           // Every band, New band and Join a band, in the sheet Home opens; with no band, the way in with a code.
-          onSwitchBand={() => setIsBandSwitcherOpen(true)}
+          onSwitchBand={() => { setJoinAsked(false); setIsBandSwitcherOpen(true); }}
           onOpenPricing={() => withBand(() => openPricingOver('rates'))}
           // Over the hub: closing them returns to it (9).
           onOpenSettings={(section) => {
@@ -7354,6 +7360,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
 
         <SwitchBandPopup
           isOpen={isBandSwitcherOpen}
+          join={joinAsked}
           onClose={() => setIsBandSwitcherOpen(false)}
           bands={uiBands}
           selectedBand={selectedBand}

@@ -48,7 +48,7 @@ describe('invite for another address (E-14)', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Sign out and use sam@example\.com$/ }));
     expect(onSwitch).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: `Ask Maya R. to invite ${HIDDEN}` })).toBeTruthy();
+    expect(screen.getByRole('button', { name: `Ask for an invite: Ask Maya R. to invite ${HIDDEN}` })).toBeTruthy();
   });
 
   it('with the invite link (256): ask the admins to let this account in, then wait for them', () => {

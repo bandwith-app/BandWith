@@ -14,6 +14,8 @@ import { useWaitingSiteSetlist } from '@/app/hooks/useWaitingSiteSetlist';
 import { siteEncoreSets, siteTitleKey } from '@/lib/siteSetlist';
 import { siteSetlistName } from '@/lib/services/siteSetlistApply';
 import { useT } from '@/lib/i18n';
+import { useFormDraft } from '@/lib/formDraft';
+import { yourBandKey, yourBandTyped, type YourBandTyped } from '@/lib/yourBandDraft';
 import { WizardTop, wizardStep } from './OnboardingChrome';
 
 export interface AboutYou {
@@ -40,10 +42,11 @@ export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, error =
   // The setlist made on the website is saved with the band.
   useEffect(() => seedSiteSetlist(), [seedSiteSetlist, siteList?.id]);
 
-  const form = useBandForm({ name: bandData?.name, photo: bandData?.avatarUrl, currency: bandData?.currency, plays: profileData?.instruments });
+  const [typed] = useState(() => (bandData?.name ? null : yourBandTyped(user?.id)));
+  const form = useBandForm({ name: bandData?.name ?? typed?.band, photo: bandData?.avatarUrl, currency: bandData?.currency ?? typed?.currency, plays: profileData?.instruments ?? typed?.plays });
 
   const knownName: string = profile?.full_name || user?.user_metadata?.full_name || '';
-  const [name, setName] = useState(profileData?.fullName || knownName);
+  const [name, setName] = useState(profileData?.fullName || knownName || typed?.name || '');
   // Asked only when nobody gave it: the sign-up form, Google and most Apple accounts did.
   const [askName] = useState(() => (profileData?.fullName || knownName).trim().length < 2);
   // Apple's name is saved just after the sign-in: it can land while this screen is open.
@@ -51,6 +54,15 @@ export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, error =
     if (knownName) setName((n) => (n.trim() ? n : knownName));
   }, [knownName]);
   const nameOptional = isAppleAccount(user);
+
+  const plays = form.allPlays();
+  const draft = useFormDraft<YourBandTyped>(
+    yourBandKey(user?.id),
+    { band: form.name, plays, name: askName ? name : '', currency: form.currency },
+    form.name.trim() !== (bandData?.name ?? '').trim() || plays.join() !== (profileData?.instruments ?? []).join() || (askName && name.trim() !== knownName.trim()),
+    500,
+    true,
+  );
 
   const [noName, setNoName] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -76,6 +88,7 @@ export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, error =
       setBandError(saved.error);
       return;
     }
+    draft.clear();
     onBandReady({ fullName: name.trim(), instruments: form.allPlays() });
   };
 

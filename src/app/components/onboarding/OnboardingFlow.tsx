@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useLayoutEffect, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
@@ -11,17 +11,21 @@ import SignInScreen from './SignInScreen';
 import ForgotPasswordScreen from './ForgotPasswordScreen';
 import AccountCreation from './AccountCreation';
 import YourBand, { type AboutYou } from './YourBand';
+import { yourBandTyped } from '@/lib/yourBandDraft';
 import HowToStart from './HowToStart';
 import ProfileSetup from './ProfileSetup';
 import JoinerInviteLanding from './JoinerInviteLanding';
 import JoinerWelcomeBand from './JoinerWelcomeBand';
+import InviteDeclined from './InviteDeclined';
 import JoinerEmailLookup from './JoinerEmailLookup';
 import JoinerNoInvites from './JoinerNoInvites';
 import JoinMyBand from './JoinMyBand';
 import { PendingInvitesPrompt } from '@/app/components/notifications/PendingInvitesPrompt';
 import { SMALL_TOAST } from '@/app/components/bw/smallToast';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
-import { declineInvitation, declineInvitationByToken, inviteErrorMessage, InviteError, requestJoinWithInvite, joinRequestStatus } from '@/lib/services/invitations';
+import { declineInvitation, declineInvitationByToken, invitationState, inviteErrorMessage, InviteError, parseInviteCode, requestJoinWithInvite, joinRequestStatus, undeclineInvitation } from '@/lib/services/invitations';
+import { forgetInvite, inviteOpenings, keptInvite, markInviteAccepted, markInviteAsked, openInvite, setInviteAside } from '@/lib/pendingInvite';
+import { loadOnboardingResume } from '@/lib/onboardingResume';
 import { closeTopOverlay, isEditableTarget } from '@/lib/overlayBack';
 import { DuoAuthLayout } from './DuoAuthLayout';
 import { useLaptopPose } from '@/app/components/duo';
@@ -37,6 +41,8 @@ import { AUTH_SCREEN_PARAM, START_PARAM, authScreenFromUrl, dropUrlParams } from
 interface OnboardingFlowProps {
   onComplete: () => void;
   inviteToken?: string;
+  /** Which opening of this run it is (pendingInvite.ts); 0: not tapped now, kept on the device from before. */
+  inviteOpened?: number;
   /** Opened from a deputy reply link: the band that asked (shown on the welcome screen). */
   deputyBand?: string | null;
 }
@@ -52,9 +58,10 @@ const NOTHING_TYPED: AboutYou = { fullName: '', instruments: [] };
 export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   onComplete,
   inviteToken,
+  inviteOpened = 1,
   deputyBand,
 }) => {
-  const { isAuthenticated, user, authError, signOut } = useAuth();
+  const { isAuthenticated, user, profile, authError, signOut } = useAuth();
   const {
     path,
     currentStep,
@@ -62,6 +69,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     goToStep: goToAnyStep,
     completeOnboarding,
     finishApprovedJoin,
+    joinApproved,
     acceptInviteCode,
     loadInviteData,
     inviteData,
@@ -71,6 +79,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     resetOnboarding,
     bandId: onboardingBandId,
     discardOnboardingBand,
+    profileData,
     setProfileData,
     setInviteToken,
     bandData: onboardingBandData,
@@ -120,15 +129,17 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   // "Create your account" (/?start=signup), signed out and with no invite:
   // straight to the Create account form (its Back leads to Welcome).
   const [urlScreen] = useState(() => authScreenFromUrl(window.location.search));
+  // Kept from before, the invite comes after what was asked for now (a sign-in, a sign-up link, the code's page).
+  const inviteKept = !!inviteToken && inviteOpened === 0;
   const [signUpFromLink, setSignUpFromLink] = useState(
-    () => urlScreen === 'sign-up' && !isAuthenticated && !inviteToken && !path
+    () => urlScreen === 'sign-up' && !isAuthenticated && (!inviteToken || inviteKept) && !path
   );
   // Off to the mail app for the sign-up code and closed by the phone meanwhile: "Check your email"
   // again, on the way it was reached. A link opened now comes first, and once signed in it is over.
   const [codeAwaited, setCodeAwaited] = useState(() => {
     const entry = loadPendingSignup();
     if (!entry || path) return null;
-    if (!isAuthenticated && !inviteToken && !urlScreen) return entry;
+    if (!isAuthenticated && (!inviteToken || inviteKept) && !urlScreen) return entry;
     clearPendingSignup();
     return null;
   });
@@ -172,7 +183,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const completingRef = useRef(false);
   const [declining, setDeclining] = useState(false);
   const [declineError, setDeclineError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(!!inviteToken);
+  /** Set aside for now: the steps this account was on are picked up (App), or the page asked for opens first. */
+  const [inviteWaits] = useState(
+    () => inviteKept && (isAuthenticated ? !!loadOnboardingResume(user?.id) : !!(codeAwaited || urlScreen || authError)),
+  );
+  const [isLoading, setIsLoading] = useState(!!inviteToken && !inviteWaits);
   const [inviteCodeLoading, setInviteCodeLoading] = useState(false);
   const [inviteCodeError, setInviteCodeError] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
@@ -183,12 +198,23 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [askingJoin, setAskingJoin] = useState(false);
   const [checkingJoin, setCheckingJoin] = useState(false);
   const [joining, setJoining] = useState(false);
+  /** An admin let this account in: its name and what it plays are still to say. */
+  const [approved, setApproved] = useState(false);
+  // "Decline" asks once, then says what happened.
+  const [askDecline, setAskDecline] = useState(false);
+  const [declined, setDeclined] = useState<{ token: string; band: string | null; justNow: boolean; canUndo: boolean } | null>(null);
+  const [undoing, setUndoing] = useState(false);
+  /** Over the sign-in form: the invite that was opened is already used. */
+  const [signInNote, setSignInNote] = useState<string | null>(null);
+  /** Typed on "Create account", for an address that has one already. */
+  const [signInEmail, setSignInEmail] = useState('');
   // Signed in, no invite link: first how to start, then "Join a band" or "Your band". A band made
-  // before (the app closed in between) opens on it.
+  // before (the app closed in between), or being typed, opens on it.
   const [start, setStart] = useState<'choose' | 'band' | 'join' | null>(null);
   // Somebody else signed in: they start from the question.
   useEffect(() => setStart(null), [myId]);
-  const startAt = start ?? (onboardingBandId ? 'band' : 'choose');
+  const bandTyped = useMemo(() => !!yourBandTyped(myId), [myId]);
+  const startAt = start ?? (onboardingBandId || bandTyped ? 'band' : 'choose');
 
   // Modal and back handling refs
   const closeInviteInputRef = useRef<(() => boolean) | null>(null);
@@ -205,6 +231,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     isAuthenticated,
     forgotFrom,
     startAt,
+    declined: !!declined,
   });
 
   useEffect(() => {
@@ -217,6 +244,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       isAuthenticated,
       forgotFrom,
       startAt,
+      declined: !!declined,
     };
   });
 
@@ -224,7 +252,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   // an email link, which reload the page): continue at "What brings you
   // here?", not on the welcome screen that offers to sign in.
   useEffect(() => {
-    if (isAuthenticated && !path && !inviteToken) {
+    if (isAuthenticated && !path && (!inviteToken || inviteWaits)) {
       startOnboarding('creator');
       goToStep(1);
       setScreenMode('flow');
@@ -238,21 +266,58 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     if (authError && !isAuthenticated && screenMode === 'welcome') setScreenMode('sign-in');
   }, [authError, isAuthenticated, screenMode]);
 
-  // When user authenticates while on sign-in screen, go back to flow
-  useEffect(() => {
-    if (isAuthenticated && screenMode === 'sign-in') {
-      if (!path) {
-        startOnboarding('creator');
-      }
-      setScreenMode('flow');
-    }
-  }, [isAuthenticated, screenMode, path, startOnboarding]);
 
   // Handle invite token on mount. Dec 20 feedback 204: no connection (or a
   // server that didn't answer) is not a dead invite: it says so, with Try again.
   const [inviteLinkProblem, setInviteLinkProblem] = useState<'network' | 'server' | null>(null);
   const stepRef = useRef({ path, step: currentStep, token: linkToken });
   stepRef.current = { path, step: currentStep, token: linkToken };
+  /** The opening whose invite is on screen already (a pasted code): not read twice. */
+  const shownOpening = useRef(0);
+  /** Signed in with nothing to open: how to start. Signed out: the first page. */
+  const startOver = useCallback((at: 'choose' | 'join' = 'choose') => {
+    if (!isAuthenticated) {
+      setScreenMode('welcome');
+      return;
+    }
+    startOnboarding('creator');
+    goToStep(1);
+    setStart(at === 'join' ? 'join' : null);
+    setScreenMode('flow');
+  }, [isAuthenticated, startOnboarding, goToStep]);
+  /** The invite no longer opens: what became of it (348). Found from before, only one that ran out says so. */
+  const notOpenAnyMore = useCallback(async (token: string) => {
+    const was = await invitationState(token);
+    if (gone()) return;
+    setIsLoading(false);
+    forgetInvite(token);
+    if (was?.state === 'member' && isAuthenticated) {
+      onComplete();
+      return;
+    }
+    if (inviteKept) {
+      if (was?.state === 'expired') setInviteCodeError(inviteErrorMessage('invite_expired'));
+      startOver(was?.state === 'expired' ? 'join' : 'choose');
+      return;
+    }
+    if (was?.state === 'declined' && was.canUndo) {
+      setDeclined({ token, band: was.bandName, justNow: false, canUndo: true });
+      return;
+    }
+    if (was?.state === 'accepted' && !isAuthenticated) {
+      setSignInNote(was.bandName ? t('This invite was already used. Sign in to open {band}.', { band: was.bandName }) : inviteErrorMessage('invite_used'));
+      setScreenMode('sign-in');
+      return;
+    }
+    setInviteCodeError(
+      was?.state === 'accepted'
+        ? t('It was already used. Ask your band admin for a new one.')
+        : was?.state === 'expired'
+          ? inviteErrorMessage('invite_expired')
+          : t('This invite link isn’t valid any more. Ask your band admin for a new one.'),
+    );
+    startOver('join');
+  }, [gone, inviteKept, isAuthenticated, onComplete, startOver]);
   const openInviteLink = useCallback(() => {
     if (!inviteToken) return;
     // The account was just made from this invite and the app mounted this again:
@@ -267,22 +332,59 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     setInviteCodeError(null);
     setInviteLinkProblem(null);
     void loadInviteData(inviteToken).then((result) => {
+      if (result === 'invalid') {
+        void notOpenAnyMore(inviteToken);
+        return;
+      }
       setIsLoading(false);
       if (result === 'ok') {
         startOnboarding('joiner');
+        // Back from Google or Apple, which load the page again: they had said yes already.
+        if (isAuthenticated && keptInvite()?.token === inviteToken && keptInvite()?.accepted) goToStep(1);
         setScreenMode('flow');
-      } else if (result === 'network' || result === 'server') {
-        setInviteLinkProblem(result);
-      } else {
-        setInviteCodeError(
-          t('This invite link isn’t valid any more. Ask your band admin for a new one.')
-        );
-      }
+      } else setInviteLinkProblem(result);
     });
-  }, [inviteToken, loadInviteData, startOnboarding]);
+  }, [inviteToken, loadInviteData, startOnboarding, notOpenAnyMore, isAuthenticated, goToStep]);
+  // Once for each time it is opened: signing in halfway is the same invite, still on screen.
+  const openLinkRef = useRef(openInviteLink);
+  openLinkRef.current = openInviteLink;
+  const waited = useRef(inviteWaits);
   useEffect(() => {
-    openInviteLink();
-  }, [openInviteLink]);
+    if (!inviteToken) return;
+    if (waited.current) {
+      waited.current = false;
+      return;
+    }
+    if (inviteOpened && inviteOpened === shownOpening.current) return;
+    openLinkRef.current();
+  }, [inviteToken, inviteOpened]);
+
+  // When user authenticates while on sign-in screen, go back to flow: to the invite they came with, if there is one.
+  useEffect(() => {
+    if (isAuthenticated && screenMode === 'sign-in') {
+      setSignInNote(null);
+      if (!path && inviteToken) {
+        openLinkRef.current();
+        return;
+      }
+      if (!path) {
+        startOnboarding('creator');
+      }
+      setScreenMode('flow');
+    }
+  }, [isAuthenticated, screenMode, path, startOnboarding, inviteToken]);
+
+  // Signed in with another address than the invited one: said now, before asking for a name and an instrument. The way
+  // on is to ask the band (256), or the invited account.
+  const invitedEmail = inviteData?.email ?? '';
+  useEffect(() => {
+    if (path !== 'joiner' || !isAuthenticated || currentStep < 1 || approved || !invitedEmail || !user?.email) return;
+    if (invitedEmail.toLowerCase() === user.email.toLowerCase()) return;
+    setJoinMismatch({ invited: invitedEmail, current: user.email });
+    const asked = keptInvite()?.asked;
+    if (asked?.by === user.id) setJoinRequest((r) => r ?? { id: asked.request, status: 'pending' });
+    if (currentStep < 3) goToStep(3);
+  }, [path, isAuthenticated, currentStep, approved, invitedEmail, user?.email, user?.id, goToStep]);
   // Back online: try the link again by itself.
   useEffect(() => {
     if (inviteLinkProblem !== 'network') return;
@@ -304,15 +406,18 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   // (holding it is the proof). Leave only once the server has it.
   const handleDeclineInvite = useCallback(async (invitationId?: string) => {
     if (declining) return;
+    let justNow = true;
     setDeclineError(null);
     setDeclining(true);
     try {
-      if (isAuthenticated && invitationId) await declineInvitation(invitationId);
-      else if (linkToken) await declineInvitationByToken(linkToken);
+      // By its link: by its id only the invited address can, and with another one nothing happened (106).
+      if (linkToken) await declineInvitationByToken(linkToken);
+      else if (invitationId) await declineInvitation(invitationId);
     } catch (e) {
       // Already declined, accepted or expired: nothing left to decline.
       if (!(e instanceof InviteError && (e.code === 'invite_not_found' || e.code === 'invite_expired'))) {
         setDeclining(false);
+        setAskDecline(false);
         setDeclineError(
           e instanceof InviteError && e.code === 'network'
             ? e.message
@@ -320,10 +425,59 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         );
         return;
       }
+      justNow = false;
     }
+    const was = linkToken ? await invitationState(linkToken) : null;
+    if (linkToken) forgetInvite(linkToken);
     setDeclining(false);
+    setAskDecline(false);
+    if (gone()) return;
+    setDeclined({ token: linkToken ?? '', band: was?.bandName ?? inviteData?.band?.name ?? null, justNow, canUndo: was?.state === 'declined' && was.canUndo });
+  }, [declining, linkToken, inviteData?.band?.name, gone]);
+
+  /** Back from the invite, not answered: signed in, this account isn't shown it again by itself. */
+  const leaveInvite = useCallback(() => {
+    setInviteAside(myId);
     handleBackToWelcome();
-  }, [declining, isAuthenticated, linkToken, handleBackToWelcome]);
+    startOver();
+  }, [handleBackToWelcome, startOver, myId]);
+  /** From the page that says it was declined: on to the rest of the app. */
+  const leaveDeclined = useCallback(() => {
+    setDeclined(null);
+    setDeclineError(null);
+    handleBackToWelcome();
+    startOver();
+  }, [handleBackToWelcome, startOver]);
+  const openDeclinedAgain = useCallback(async () => {
+    if (!declined || undoing) return;
+    setUndoing(true);
+    setDeclineError(null);
+    try {
+      await undeclineInvitation(declined.token);
+    } catch (e) {
+      setUndoing(false);
+      setDeclineError(e instanceof InviteError ? e.message : t('We couldn’t open the invite again. Try again.'));
+      return;
+    }
+    setUndoing(false);
+    setDeclined(null);
+    openInvite(declined.token);
+  }, [declined, undoing]);
+
+  /** The band let this account in. A name and an instrument first, if they never said them. */
+  const letIn = useCallback(async () => {
+    if (gone()) return;
+    if (profileData || profile?.instrument) {
+      await finishApprovedJoin();
+      if (!gone()) onComplete();
+      return;
+    }
+    setApproved(true);
+    setJoinMismatch(null);
+    setJoinError(null);
+    joinApproved();
+    goToStep(2);
+  }, [gone, profileData, profile?.instrument, finishApprovedJoin, onComplete, joinApproved, goToStep]);
 
   const askToJoin = useCallback(async () => {
     if (!linkToken || askingJoin) return;
@@ -332,17 +486,20 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     try {
       const r = await requestJoinWithInvite(linkToken);
       if (r.status === 'member') {
-        await finishApprovedJoin();
-        if (!gone()) onComplete();
+        await letIn();
         return;
       }
-      if (r.requestId) setJoinRequest({ id: r.requestId, status: 'pending' });
+      if (r.requestId) {
+        // Closed while waiting for the band: it goes on waiting, it doesn't ask again.
+        if (myId) markInviteAsked(linkToken, myId, r.requestId);
+        setJoinRequest({ id: r.requestId, status: 'pending' });
+      }
     } catch (e) {
       setJoinError(e instanceof Error && e.name === 'InviteError' ? e.message : t('We couldn’t send your request. Try again.'));
     } finally {
       setAskingJoin(false);
     }
-  }, [linkToken, askingJoin, finishApprovedJoin, onComplete, gone]);
+  }, [linkToken, askingJoin, letIn, myId]);
 
   const checkJoinRequest = useCallback(async (quiet = false) => {
     if (!joinRequest || joinRequest.status !== 'pending') return;
@@ -350,8 +507,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     try {
       const status = await joinRequestStatus(joinRequest.id);
       if (status === 'approved') {
-        await finishApprovedJoin();
-        if (!gone()) onComplete();
+        await letIn();
         return;
       }
       if (status === 'declined' || status === 'expired' || status === 'cancelled') {
@@ -363,7 +519,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     } finally {
       if (!quiet) setCheckingJoin(false);
     }
-  }, [joinRequest, finishApprovedJoin, onComplete, gone]);
+  }, [joinRequest, letIn]);
 
   // While waiting on this screen with the app in front: look again every
   // 20 s, every 60 s after 5 minutes; coming back to the app looks at once.
@@ -398,7 +554,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       setJoinError(null);
       setJoinMismatch(null);
       try {
-        await completeOnboarding();
+        // Approved for another address: the band is there, accepting the invite would be refused.
+        await (approved ? finishApprovedJoin() : completeOnboarding());
       } catch (e) {
         completingRef.current = false;
         setJoining(false);
@@ -443,7 +600,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       return;
     }
     onComplete();
-  }, [completeOnboarding, onComplete, path, inviteData, lookupEmail, user?.email, gone, startOnboarding, goToStep]);
+  }, [completeOnboarding, finishApprovedJoin, approved, onComplete, path, inviteData, lookupEmail, user?.email, gone, startOnboarding, goToStep]);
 
   useEffect(() => {
     if (!finishing) return;
@@ -465,6 +622,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       }
       startOnboarding('joiner');
       setScreenMode('flow');
+      const token = parseInviteCode(code);
+      if (token) {
+        openInvite(token);
+        shownOpening.current = inviteOpenings(token);
+      }
       return true;
     },
     [acceptInviteCode, startOnboarding, gone]
@@ -486,6 +648,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
     const s = backNavStateRef.current;
 
+    if (s.declined) {
+      leaveDeclined();
+      return true;
+    }
 
     // 2. Screen modes: forgot-password -> where it was opened from
     if (s.screenMode === 'forgot-password') {
@@ -534,7 +700,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     if (s.path === 'joiner') {
       if (s.currentStep === 0) {
         if (s.inviteData) {
-          handleBackToWelcome();
+          leaveInvite();
           return true;
         }
         if (s.joinerSubStep === 'invite-waiting' || s.joinerSubStep === 'no-invites') {
@@ -556,7 +722,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     // Fallback: return to welcome screen
     handleBackToWelcome();
     return true;
-  }, [handleBackToWelcome, goToStep, startOnboarding]);
+  }, [handleBackToWelcome, leaveInvite, leaveDeclined, goToStep, startOnboarding]);
 
   // Register Capacitor hardware/soft-key back button listener + Escape key for web
   useEffect(() => {
@@ -668,6 +834,20 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     );
   }
 
+  if (declined) {
+    return duo(
+      <InviteDeclined
+        bandName={declined.band}
+        justNow={declined.justNow}
+        canUndo={declined.canUndo}
+        onUndo={() => void openDeclinedAgain()}
+        undoing={undoing}
+        error={declineError}
+        onDone={leaveDeclined}
+      />
+    );
+  }
+
   // ─── SCREEN MODE ROUTING ───
 
   if (screenMode === 'forgot-password') {
@@ -682,7 +862,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   if (screenMode === 'sign-in') {
     return duo(
       <SignInScreen
-        onBack={() => setScreenMode('welcome')}
+        onBack={() => {
+          setSignInNote(null);
+          setScreenMode('welcome');
+        }}
+        note={signInNote}
+        initialEmail={signInEmail}
         onSuccess={() => {
           // Auth state change will be handled by the useEffect above
         }}
@@ -745,7 +930,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
             onBack={handleBackToWelcome}
             onComplete={() => goToStep(1)}
             prefilledEmail={lookupEmail || undefined}
-            onSignIn={() => setScreenMode('sign-in')}
+            onSignIn={(typed) => {
+              setSignInEmail(typed ?? '');
+              setScreenMode('sign-in');
+            }}
           />
         );
       }
@@ -902,7 +1090,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     };
 
     // From the invite link (token): accepted at the end of the joiner flow.
-    const handleAcceptInvite = () => goToStep(1);
+    const handleAcceptInvite = () => {
+      markInviteAccepted(linkToken);
+      goToStep(1);
+    };
 
     // Signed in with the invited address, the pending invite shows on
     // "Your band" (PendingInvitesPrompt).
@@ -916,15 +1107,33 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       if (currentStep === 0) {
         if (inviteData) {
           return (
-            <JoinerInviteLanding
-              key="invite-landing-token"
-              inviteData={inviteData}
-              onAccept={handleAcceptInvite}
-              onDecline={() => void handleDeclineInvite(inviteData.id)}
-              onBack={handleBackToWelcome}
-              declining={declining}
-              declineError={declineError}
-            />
+            <>
+              <JoinerInviteLanding
+                key="invite-landing-token"
+                inviteData={inviteData}
+                onAccept={handleAcceptInvite}
+                onDecline={() => {
+                  setDeclineError(null);
+                  setAskDecline(true);
+                }}
+                onBack={leaveInvite}
+                declining={declining}
+                declineError={declineError}
+              />
+              <ConfirmSheet
+                open={askDecline}
+                title={t('Decline {band}?', { band: inviteData.band?.name || t('the band') })}
+                body={inviteData.inviter?.full_name ? t('{name} will know.', { name: inviteData.inviter.full_name }) : t('The band will know.')}
+                busy={declining}
+                confirmLabel={t('Decline invite')}
+                cancelLabel={t('Keep the invite')}
+                destructive
+                onConfirm={() => void handleDeclineInvite(inviteData.id)}
+                onCancel={() => {
+                  if (!declining) setAskDecline(false);
+                }}
+              />
+            </>
           );
         }
         switch (joinerSubStep) {
@@ -978,7 +1187,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               setForgotEmail(typed || inviteData?.email || lookupEmail || '');
               setScreenMode('forgot-password');
             }}
-            onSignIn={() => setScreenMode('sign-in')}
+            onSignIn={(typed) => {
+              setSignInEmail(typed ?? '');
+              setScreenMode('sign-in');
+            }}
           />
         );
       }

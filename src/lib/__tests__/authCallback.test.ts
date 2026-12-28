@@ -162,8 +162,8 @@ describe('vercel.json', () => {
   it('serves the app at /auth/callback (Google sign-in and email links come back there)', () => {
     const cfg = JSON.parse(vercelJson);
     expect(cfg.rewrites).toContainEqual({ source: '/auth/callback', destination: '/index.html' });
-    // Only that path: the static pages (deputy.html, quote.html, academy/…) stay as they are.
-    expect(cfg.rewrites).toHaveLength(1);
+    // Only that path and the invite's (inviteLinks.test.ts): the static pages (deputy.html, quote.html, academy/…) stay as they are.
+    expect(cfg.rewrites.map((r: { source: string }) => r.source)).toEqual(['/auth/callback', '/invite']);
   });
 
   it('no other site can show the app inside a page of its own (its own guide and legal pages can)', () => {

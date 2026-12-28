@@ -333,7 +333,8 @@ export const DayFirstStep: React.FC<{ steps: GetStartedStep[]; main?: boolean }>
   const c = stepCopy(step, t);
   return (
     <section className="rounded-[32px] bg-card p-6 flex flex-col items-start gap-5" data-testid="day-first-step">
-      <span className="bw-label-sm text-muted-foreground">{t('Get started')} · {(at + 1).toLocaleString(intlLocale())}/{steps.length}</span>
+      {/* The step, not a count: how many are done is on the list beside it. */}
+      <span className="bw-label-sm text-muted-foreground">{t('Step {step} of {total}', { step: at + 1, total: steps.length })}</span>
       <div className="flex flex-col gap-2">
         <h2 className={cn(ROW_TITLE, 'text-[32px]')}>{c.title}</h2>
         <p className="bw-body-md text-muted-foreground">{c.hint}</p>

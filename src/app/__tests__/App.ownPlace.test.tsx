@@ -30,7 +30,7 @@ vi.mock('@/lib/services/ownThings', () => ({
   getOwnThings: () => { h.asked += 1; return h.ask(); },
   choseOwnPlace: async () => { h.saved += 1; },
 }));
-vi.mock('@/lib/services/invitations', () => ({ inviteTokenFromUrl: () => null }));
+vi.mock('@/lib/services/invitations', () => ({ inviteTokenFromUrl: () => null, getMyPendingInvitations: async () => [] }));
 vi.mock('@/lib/chartInbox', () => ({ isOpenedFileUrl: () => false, receiveChartFile: async () => {} }));
 vi.mock('@/lib/appLock', () => ({ appLockSupported: () => false, adoptLegacyAppLock: () => {}, markUnlocked: () => {}, shouldLockOnLaunch: () => false }));
 vi.mock('@/lib/i18n/serverLocale', () => ({ useServerLocaleSync: () => {} }));

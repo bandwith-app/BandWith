@@ -18,7 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LANGS = ['en', 'it', 'es', 'fr', 'de', 'pt'];
-const FILES = ['robots.txt', 'llms.txt', 'academy/sitemap.xml', 'academy/llms.txt', 'academy/llms-full.txt', 'badges'];
+const FILES = ['robots.txt', 'llms.txt', 'academy/sitemap.xml', 'academy/llms.txt', 'academy/llms-full.txt', 'badges', '.well-known'];
 
 /** The folder `cap copy` fills for a platform, or null (web, unknown). */
 export function nativePublicDir(root, platform) {

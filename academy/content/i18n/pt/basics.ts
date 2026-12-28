@@ -336,7 +336,7 @@ const basics: AreaText = {
           items: [
             "Abra o link do convite no e-mail que o admin da banda enviou. Ou, na tela de boas-vindas, toque em **Entre em uma banda**, cole o código em **Código ou link de convite** e toque em **Entrar**.",
             "Aguarde **Verificando o código…**. O convite mostra **Você foi convidado**, a banda, os membros e os shows deste ano, e quem convidou você e com qual função.",
-            "Toque em **Aceitar**. Para recusar, toque em **Recusar convite**.",
+            "Toque em **Aceitar**. Para recusar, toque em **Recusar convite** e confirme; a página seguinte pode abri-lo de novo.",
             "Em **Entre em uma banda**, cadastre-se com Google, Apple ou com e-mail e senha. Se o endereço já tiver uma conta, digite a senha dela: o app faz o login.",
             "Em **Fale sobre você**, confira seu nome (toque em **Trocar** para editar), escolha seus instrumentos e toque em **Continuar**.",
             "Em **Você está entrando em**, toque em **Entrar** seguido do nome da banda. O app abre na banda.",
@@ -578,7 +578,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Os membros nunca veem os cachês dos outros, os totais dos orçamentos nem a receita da banda na tela Início. Os cartões de dinheiro deles contam só os próprios cachês." },
         { type: "p", text: "Nenhuma data à vista? Embaixo de **A seguir**, os admins veem **Nenhuma data próxima** com **Novo show** e **Novo orçamento** (os membros recebem um pedido para deixar a data livre enquanto você espera o cliente); os membros veem **Ainda não há novas datas**." },
-        { type: "p", text: "Uma banda nova sem nada planejado mostra ao admin **Começar** com três passos: **Adicione suas músicas**, **Convide a banda** e **Adicione a primeira data**; toque num passo para fazê-lo. Os passos somem quando a banda tem músicas e um segundo membro, ou uma primeira data." },
+        { type: "p", text: "Uma banda nova sem nada planejado mostra ao admin **Começar** com três passos: **Adicione suas músicas**, **Convide a banda** e **Adicione a primeira data**; toque num passo para fazê-lo. Os passos somem quando a banda tem músicas e um segundo membro, ou uma primeira data. **Convide a banda** fica no Início até entrar uma segunda pessoa; **Agora não** o guarda, e ele volta uma única vez, uma semana depois." },
         {
           type: "devices",
           rows: [

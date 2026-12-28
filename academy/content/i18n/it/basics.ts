@@ -336,7 +336,7 @@ const basics: AreaText = {
           items: [
             "Apri il link d’invito nell’email che ti ha mandato l’admin della band. Oppure, nella schermata di benvenuto, tocca **Entra in una band**, incollalo in **Codice o link d’invito** e tocca **Entra**.",
             "Aspetta **Verifica del codice invito…**. L’invito mostra **Sei invitato**, la band, i suoi membri e i gig di quest’anno, e chi ti ha invitato e con quale ruolo.",
-            "Tocca **Accetta**. Per rifiutarlo, tocca **Rifiuta invito**.",
+            "Tocca **Accetta**. Per rifiutarlo, tocca **Rifiuta invito** e conferma; la pagina dopo può riaprirlo.",
             "In **Entra in una band**, registrati con Google, Apple o con email e password. Se l’indirizzo ha già un account, scrivi la sua password: l’app ti fa accedere.",
             "In **Parlaci di te**, controlla il tuo nome (tocca **Cambia** per modificarlo) e scegli i tuoi strumenti, poi tocca **Continua**.",
             "In **Stai entrando in**, tocca **Entra** seguito dal nome della band. L’app si apre sulla band.",
@@ -578,7 +578,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Nella Home i membri non vedono mai i compensi degli altri, i totali dei preventivi o gli incassi della band. Le loro schede sui soldi contano solo i propri compensi." },
         { type: "p", text: "Nessuna data in vista? Sotto **A seguire**, gli admin vedono **Nessuna data in arrivo** con **Nuovo gig** e **Nuovo preventivo** (ai membri viene chiesto di tenere libera la data mentre aspetti il cliente); i membri vedono **Ancora nessuna nuova data**." },
-        { type: "p", text: "Una band nuova senza niente in programma mostra al suo admin **Inizia** con tre passi: **Aggiungi i tuoi brani**, **Invita la band** e **Aggiungi la prima data**; tocca un passo per farlo. I passi spariscono quando la band ha dei brani e un secondo membro, oppure una prima data." },
+        { type: "p", text: "Una band nuova senza niente in programma mostra al suo admin **Inizia** con tre passi: **Aggiungi i tuoi brani**, **Invita la band** e **Aggiungi la prima data**; tocca un passo per farlo. I passi spariscono quando la band ha dei brani e un secondo membro, oppure una prima data. **Invita la band** resta nella Home finché non entra una seconda persona; **Non ora** lo mette via, e torna una volta sola, dopo una settimana." },
         {
           type: "devices",
           rows: [

@@ -47,6 +47,8 @@ Placeholders are `{{Name}}`. Values must be HTML-escaped and links checked again
 
 `band-invite`, `invite-reminder`, `member-joined`, `invite-expired` and `welcome` are sent in the reader's language (EN, IT, ES, FR, DE, PT; somebody invited without an account reads the inviter's): their sentences are translated in `supabase/functions/_shared/band-email-words.ts`. A sentence changed or added in one of these five needs its row there (`src/lib/__tests__/bandEmails.test.ts`).
 
+**The app, small, after the main button.** Invite, reminder, confirmation and welcome have the two store links in the light card (`store_links` in `build.py`), never a second button.
+
 **Names, not addresses.** Wherever an email names a person, it shows their name and falls back to their address only when there is no name. Sign-up saves the part of the address before the @ as `full_name` when no name was given, so `send-email` treats that as no name. The inviter's name is read on the server, not taken from the app.
 
 ### Who sends what

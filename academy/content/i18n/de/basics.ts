@@ -336,7 +336,7 @@ const basics: AreaText = {
           items: [
             "Öffne den Einladungslink in der E-Mail deines Band-Admins. Oder tippe auf dem Willkommensbildschirm auf **Tritt einer Band bei**, füge ihn bei **Einladungscode oder -link** ein und tippe auf **Beitreten**.",
             "Warte auf **Einladungscode wird geprüft…**. Die Einladung zeigt **Du bist eingeladen**, die Band, ihre Mitglieder und Gigs in diesem Jahr sowie, wer dich in welcher Rolle eingeladen hat.",
-            "Tippe auf **Annehmen**. Zum Ablehnen tippe auf **Einladung ablehnen**.",
+            "Tippe auf **Annehmen**. Zum Ablehnen tippe auf **Einladung ablehnen** und bestätige; auf der nächsten Seite kannst du sie wieder öffnen.",
             "Registriere dich bei **Tritt einer Band bei** mit Google, Apple oder deiner E-Mail und einem Passwort. Hat die Adresse schon ein Konto, gib dessen Passwort ein: Die App meldet dich an.",
             "Prüfe bei **Erzähl uns von dir** deinen Namen (mit **Ändern** passt du ihn an), wähle deine Instrumente und tippe auf **Weiter**.",
             "Tippe bei **Du trittst bei** auf **Beitreten** mit dem Namen der Band. Die App öffnet die Band.",
@@ -578,7 +578,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Mitglieder sehen auf Start nie die Gagen anderer, Angebotssummen oder die Einnahmen der Band. Ihre Geld-Karten zählen nur ihre eigenen Gagen." },
         { type: "p", text: "Keine Termine in Sicht? Unter **Als Nächstes** sehen Admins **Keine anstehenden Termine** mit **Neuer Gig** und **Neues Angebot** (die Mitglieder werden gebeten, sich den Termin freizuhalten, während du auf den Kunden wartest); Mitglieder sehen **Noch keine neuen Termine**." },
-        { type: "p", text: "Eine neue Band ohne Pläne zeigt ihrem Admin **Loslegen** mit drei Schritten: **Füge eure Songs hinzu**, **Lade die Band ein** und **Füge den ersten Termin hinzu**; tippe auf einen Schritt, um ihn zu erledigen. Die Schritte verschwinden, sobald die Band Songs und ein zweites Mitglied hat oder einen ersten Termin." },
+        { type: "p", text: "Eine neue Band ohne Pläne zeigt ihrem Admin **Loslegen** mit drei Schritten: **Füge eure Songs hinzu**, **Lade die Band ein** und **Füge den ersten Termin hinzu**; tippe auf einen Schritt, um ihn zu erledigen. Die Schritte verschwinden, sobald die Band Songs und ein zweites Mitglied hat oder einen ersten Termin. **Lade die Band ein** bleibt auf Home, bis eine zweite Person dabei ist; **Nicht jetzt** legt es weg, und es kommt einmal wieder, eine Woche später." },
         {
           type: "devices",
           rows: [

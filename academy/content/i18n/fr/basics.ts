@@ -336,7 +336,7 @@ const basics: AreaText = {
           items: [
             "Ouvre le lien d’invitation dans l’e-mail envoyé par l’admin de ton groupe. Ou, sur l’écran d’accueil, touche **Rejoins un groupe**, colle-le dans **Code ou lien d’invitation** et touche **Rejoindre**.",
             "Attends **Vérification du code…**. L’invitation affiche **Tu es invité**, le groupe, ses membres et ses concerts de l’année, ainsi que qui t’a invité et avec quel rôle.",
-            "Touche **Accepter**. Pour refuser, touche **Refuser l’invitation**.",
+            "Touche **Accepter**. Pour refuser, touche **Refuser l’invitation** et confirme ; la page suivante peut la rouvrir.",
             "Sur **Rejoins un groupe**, inscris-toi avec Google, Apple ou ton e-mail et un mot de passe. Si l’adresse a déjà un compte, saisis son mot de passe : l’app te connecte.",
             "Sur **Parle-nous de toi**, vérifie ton nom (touche **Changer** pour le modifier) et choisis tes instruments, puis touche **Continuer**.",
             "Sur **Tu rejoins**, touche **Rejoindre** suivi du nom du groupe. L’app s’ouvre sur le groupe.",
@@ -578,7 +578,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Les membres ne voient jamais les cachets des autres, les totaux des devis ni les recettes du groupe sur l’accueil. Leurs cartes d’argent ne comptent que leurs propres cachets." },
         { type: "p", text: "Aucune date en vue ? Sous **À suivre**, les admins voient **Aucune date à venir** avec **Nouveau concert** et **Nouveau devis** (on demande aux membres de garder la date libre pendant que tu attends le client) ; les membres voient **Pas encore de nouvelles dates**." },
-        { type: "p", text: "Un nouveau groupe sans rien de prévu montre à son admin **Commencer** avec trois étapes : **Ajoute tes morceaux**, **Invite le groupe** et **Ajoute ta première date** ; touche une étape pour la faire. Les étapes disparaissent quand le groupe a des morceaux et un deuxième membre, ou une première date." },
+        { type: "p", text: "Un nouveau groupe sans rien de prévu montre à son admin **Commencer** avec trois étapes : **Ajoute tes morceaux**, **Invite le groupe** et **Ajoute ta première date** ; touche une étape pour la faire. Les étapes disparaissent quand le groupe a des morceaux et un deuxième membre, ou une première date. **Invite le groupe** reste sur l’Accueil jusqu’à l’arrivée d’une deuxième personne ; **Pas maintenant** le range, et il revient une seule fois, une semaine plus tard." },
         {
           type: "devices",
           rows: [

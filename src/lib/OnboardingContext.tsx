@@ -22,6 +22,7 @@ import {
 } from './supabase';
 import {
   acceptInvitation,
+  invitationState,
   InviteError,
   inviteErrorMessage,
   inviteToBand,
@@ -41,6 +42,7 @@ import {
   type SentInvite,
 } from './onboardingResume';
 import type { InviteData } from '@/app/components/onboarding/JoinerInviteLanding';
+import { forgetInvite } from './pendingInvite';
 
 // Onboarding step definitions
 export type OnboardingPath = 'solo' | 'creator' | 'joiner';
@@ -212,6 +214,8 @@ interface OnboardingContextType extends OnboardingState {
    * the membership already exists: save the profile and finish, no accept.
    */
   finishApprovedJoin: () => Promise<void>;
+  /** Approved, and they still have to say their name and what they play: the band is there, the steps go on. */
+  joinApproved: () => void;
   /**
    * Joiner: accepts the invite as soon as the account exists, so closing the
    * app before the last screen doesn't leave the person outside the band.
@@ -442,12 +446,16 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   const joinEarly = useCallback(async (): Promise<boolean> => {
     if (!user || state.path !== 'joiner' || !(state.inviteToken || state.pendingInvitationId)) return false;
     if (state.joinedEarly) return true;
+    // Sent to another address: the server would refuse it. That page asks the band instead (256).
+    const invited = state.inviteToken ? state.inviteData?.email : null;
+    if (invited && user.email && invited.toLowerCase() !== user.email.toLowerCase()) return false;
     if (joiningRef.current) return joiningRef.current;
     const ref = state.inviteToken ? { token: state.inviteToken } : { invitationId: state.pendingInvitationId! };
     let run: Promise<boolean> | null = null;
     run = (async () => {
       try {
         await acceptInvitation(ref);
+        forgetInvite();
         setMine((prev) => (prev.path === 'joiner' ? { ...prev, joinedEarly: true } : prev));
         return true;
       } catch {
@@ -458,7 +466,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     })();
     joiningRef.current = run;
     return run;
-  }, [user, state.path, state.inviteToken, state.pendingInvitationId, state.joinedEarly, setMine]);
+  }, [user, state.path, state.inviteToken, state.inviteData, state.pendingInvitationId, state.joinedEarly, setMine]);
 
   // ═══════════════════════════════════════════════════════════════
   // Saving as the steps go (UX review 12-13, #1)
@@ -822,6 +830,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   // Complete onboarding
   const finishApprovedJoin = useCallback(async () => {
     if (!user) return;
+    forgetInvite();
     const duration = state.startedAt ? Math.round((Date.now() - state.startedAt.getTime()) / 1000) : 0;
     if (state.profileData) {
       await supabase
@@ -837,6 +846,11 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     await refreshProfile();
     setMine((prev) => ({ ...prev, isComplete: true }));
   }, [user, state.startedAt, state.profileData, refreshProfile, setMine]);
+
+  const joinApproved = useCallback(() => {
+    forgetInvite();
+    setMine((prev) => ({ ...prev, joinedEarly: true }));
+  }, [setMine]);
 
   const completeOnboarding = useCallback(async () => {
     if (!user) return;
@@ -869,6 +883,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
           ? { token: state.inviteToken }
           : { invitationId: state.pendingInvitationId! }
       );
+      forgetInvite();
 
       await updateOnboardingProgress(user.id, {
         path: 'joiner',
@@ -1105,6 +1120,9 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         }));
         return { ok: true };
       } catch (err) {
+        // Pasted again by who has joined with it.
+        if (err instanceof InviteError && err.code === 'invite_not_found' && ['accepted', 'member'].includes((await invitationState(token))?.state ?? ''))
+          return { ok: false, error: inviteErrorMessage('invite_used') };
         return {
           ok: false,
           error: err instanceof InviteError ? err.message : inviteErrorMessage('network'),
@@ -1250,6 +1268,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     resetOnboarding,
     completeOnboarding,
     finishApprovedJoin,
+    joinApproved,
     joinEarly,
     saveBand,
     discardOnboardingBand,

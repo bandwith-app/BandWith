@@ -40,6 +40,10 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
 - [ ] Each new feature that can be turned off has its switch in `app_flags`.
 - [ ] **Paid plans on ⇒ flip the docs switch `plans` + regenerate the handbook PDF.** Only on the launch day of the plans (`docs/plans/paid-plans.md` §0.7 step 3): `"plans": true` in `academy/content/switches.json` and the expectation in `src/lib/docsPlans.test.ts`, then the prerender above and both handbook editions.
 - [ ] The release worktree is a clean checkout of the release commit, with the local-only files copied in: `ios/App/App/GoogleService-Info.plist` (without it, iPhone crashes are unreadable), `android/app/google-services.json` (without it, no push), `android/local.properties`, and `.env.production.local` with `VITE_REVENUECAT_IOS_KEY` and `VITE_REVENUECAT_ANDROID_KEY` (without them, no plan can be bought).
+- [ ] **Invites open the installed app** (`/invite?invite=…`, and on iPhone the older `/?invite=…` too; no other address of the web app does). Without the three below nothing breaks: the link opens in the browser, as before.
+  - Apple Developer › Identifiers › `app.bandwith.mobile`: **Associated Domains** is on. The provisioning profile is made again after that (Xcode does it by itself when it signs); without it the archive can't be signed.
+  - `public/.well-known/assetlinks.json` has the SHA-256 fingerprint of the **app signing key** of Google Play (Play Console › the app › App integrity › App signing; not the upload key). A fingerprint only: never a key or a keystore.
+  - Resend › Domains: click tracking is off for the sending domain. A rewritten link opens the browser.
 - [ ] Release notes: TestFlight "What to Test" and Google Play "What's new", in the six languages. They say to update the app on every device: an older app has no My songs, and it shows a song's first file only.
 
 ## 2 · Release
@@ -115,9 +119,9 @@ bw_apply 323
 
 All of it in one evening, before the builds go to the stores, so that whoever reviews them finds a database that knows them.
 
-1. **First half**, in this order: 323, 325, 326, 327, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 351
+1. **First half**, in this order: 323, 325, 326, 327, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 348, 351
    - It is the whole release: there is no second half. 320 is in since Dec 24.
-   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `323_told_once.sql`, `325_my_songs.sql`, `326_my_songs_links.sql`, `327_my_songs_proposals.sql`, `330_setlist_song_key.sql`, `331_song_page_prefs.sql`, `333_song_band_marks.sql`, `334_song_personal_marks.sql`, `335_song_two_files.sql`, `336_song_pages.sql`, `337_song_news_once.sql`, `338_paid_amount.sql`, `339_repeat_nights.sql`, `340_setlist_keys_saved_together.sql`, `341_notice_next_night.sql`, `342_client_wants_to_accept.sql`, `343_quote_sent_over_answer.sql`, `344_called_off_on_client_pages.sql`, `345_owner_bands_bandleader.sql`, `351_notices_that_reach.sql`: every row `ok = true`. 332 has only its row.
+   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `323_told_once.sql`, `325_my_songs.sql`, `326_my_songs_links.sql`, `327_my_songs_proposals.sql`, `330_setlist_song_key.sql`, `331_song_page_prefs.sql`, `333_song_band_marks.sql`, `334_song_personal_marks.sql`, `335_song_two_files.sql`, `336_song_pages.sql`, `337_song_news_once.sql`, `338_paid_amount.sql`, `339_repeat_nights.sql`, `340_setlist_keys_saved_together.sql`, `341_notice_next_night.sql`, `342_client_wants_to_accept.sql`, `343_quote_sent_over_answer.sql`, `344_called_off_on_client_pages.sql`, `345_owner_bands_bandleader.sql`, `348_invite_said_no.sql`, `351_notices_that_reach.sql`: every row `ok = true`. 332 has only its row.
    - **Never run one of these again alone** later: 325, 326 and 327 write functions that a later one changes. If it happens, run all the ones after it again, in this order: run twice, each leaves things as they are.
    - **Never run 292 again alone** either: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
    - **Never run 170, 178, 198, 223 or 235 again alone** either: each writes back a body without 339's lines, and a rehearsal that repeats is seen only on its first date again (offline copies, Remind, member numbers). If it happens, run 339 again right after it, and read its check. 339 taken off with the undo in its header is put back the same way: run it again (the undo drops `event_member_nights`: the nights kept so far are gone, and members who had said no since read a lower number).
@@ -179,8 +183,10 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
    ```sh
    scripts/deploy-web.sh
    ```
+   Check: `curl -sI https://app.bandwith.fun/.well-known/apple-app-site-association` says 200 and `application/json`, `/.well-known/assetlinks.json` says 200, and `https://app.bandwith.fun/invite?invite=x` opens the app's page.
    Check: app.bandwith.fun opens and signs in; `/contract.html`, `/deputy.html?stop=x` and `/academy/` open.
-3. **Functions**: none left, `owner-stats`, `send-email` and `delete-account` went out in step 1.
+3. **Functions**: `owner-stats`, `send-email` and `delete-account` went out in step 1. Now `invite-member` (and `send-email` again, if the one of step 1 is from before `/invite`), then `npx supabase secrets set INVITE_PATH=/invite --project-ref elvlzpowkohjbhxjasvd`: the invites they send open the installed app. **Never before the web app is out**: the one of before answers `/invite` with a 404.
+   - The store links in the invite, reminder and welcome emails go out with `send-email`; those of the confirmation email when `confirm-signup.html` is pasted in the dashboard. Both need the owner's yes.
 4. **Google Play**: Publishing overview › Publish changes. **TestFlight**: add the build to **Amici**.
 5. Check, on a test band: bring a song to My songs, change it, propose it, say yes from a second account; add a photo to a song's score, open it on the other phone. Create a gig with a setlist: one notice.
 
@@ -230,6 +236,7 @@ npx vercel@latest rollback status
 
 - On the Hobby plan, rollback goes to the **previous** production deployment only. To go further back: `npx vercel@latest promote <older-deployment-url> --yes`.
 - **What stops with the build before this release** (1.1.0): My songs, the pages added to a score, the second file of a song, the band's signs and the pencil are not shown. Nothing of them is lost: they are there again with the next build. On a song with two files 1.1.0 plays the one in front, and can't replace it ("Not saved. Nothing is lost.").
+- **A build from before `/invite` answers it with a 404.** Rolling back to one: `npx supabase secrets unset INVITE_PATH --project-ref elvlzpowkohjbhxjasvd` right away, so new invites carry the old address. Those already out open again with the next build, so make it soon.
 - **After a rollback, Vercel stops moving the domains to new production deploys.** The next `scripts/deploy-web.sh` builds but does not go live: make it live with `npx vercel@latest promote <fixed-deployment-url> --yes`, or "Undo Rollback" in the dashboard.
 - **Web app shell worker (`/sw.js`, `src/sw/shellWorker.ts`).** It keeps the build's files so the web app opens offline. A rollback is safe: it fetches pages from the network first. If the worker itself misbehaves, deploy with the kill switch:
   ```sh

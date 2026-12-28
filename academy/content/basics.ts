@@ -343,7 +343,7 @@ const basics: AreaModule = {
           items: [
             "Open the invite link in the email your band admin sent. Or, on the welcome screen, tap **Join a band**, paste it into **Invite code or link** and tap **Join**.",
             "Wait for **Checking invite code…**. The invite shows **You're invited**, the band, its members and gigs this year, and who invited you and as what role.",
-            "Tap **Accept**. To refuse it, tap **Decline invitation**.",
+            "Tap **Accept**. To refuse it, tap **Decline invitation** and confirm; the next page can open it again.",
             "On **Join a band**, sign up with Google, Apple or your email and a password. If the address already has an account, type its password: the app signs you in.",
             "On **Tell us about you**, check your name (tap **Change** to edit it) and pick your instruments, then tap **Continue**.",
             "On **You’re joining**, tap **Join** followed by the band's name. The app opens on the band.",
@@ -585,7 +585,7 @@ const basics: AreaModule = {
         },
         { type: "note", tone: "privacy", text: "Members never see other people's fees, quote totals or the band's revenue on Home. Their money cards count only their own fees." },
         { type: "p", text: "No dates ahead? Under **Next up**, admins see **No upcoming dates** with **New gig** and **New quote** (members are asked to keep the date free while you wait for the client); members see **No new dates yet**." },
-        { type: "p", text: "A new band with nothing planned shows its admin **Get started** with three steps: **Add your songs**, **Invite the band** and **Add your first date**; tap a step to do it. The steps leave once the band has songs and a second member, or a first date." },
+        { type: "p", text: "A new band with nothing planned shows its admin **Get started** with three steps: **Add your songs**, **Invite the band** and **Add your first date**; tap a step to do it. The steps leave once the band has songs and a second member, or a first date. **Invite the band** stays on Home until a second person is in; **Not now** puts it away, and it comes back once, a week later." },
         {
           type: "devices",
           rows: [

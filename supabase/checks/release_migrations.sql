@@ -665,6 +665,9 @@ marker(m, f, txt) AS (VALUES
   -- 345 (2.0.1): the owners' own bands
   ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
   ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
+  -- 348: what became of an invite, and a no taken back
+  ('348', 'bw_invitation_state', 'AND NOT v_over AND v_inv.declines_undone < 3'),
+  ('348', 'bw_undecline_invitation', 'declines_undone = bi.declines_undone + 1'),
   -- 351: notices that reach, one way to write a day and a time (the changed lines: redefined_functions.sql)
   ('351', 'bw_notice_clock', 'WHERE m[1] IS NOT NULL OR m[2] IS NOT NULL),'),
   ('351', 'bw_confirmed_push_wanted', '-- now() is the transaction''s: what this same save wrote.')
@@ -810,6 +813,7 @@ source(m, pr) AS (VALUES
   ('343', '#814'),
   ('344', '#814'),
   ('345', '#820'),
+  ('348', '#822'),
   ('351', '#825')
 ),
 marked(m, ok, fns) AS (
@@ -1736,6 +1740,11 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
           'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),
+  -- 348: what became of an invite, and a no taken back.
+  ('348', coalesce(has_function_privilege('anon', to_regprocedure('public.bw_invitation_state(uuid)'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_undecline_invitation(uuid)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.band_invitations'), 'SELECT'), true),
+          'two functions the invite''s link can call; the table of the invites still closed to the apps'),
   -- 351 (walk, journey I): "Gig confirmed" is pushed; days and hours in notices written one way.
   ('351', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_notifications_confirmed_push')
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_confirmed_push_wanted(uuid, uuid, jsonb)'), 'EXECUTE'), true)

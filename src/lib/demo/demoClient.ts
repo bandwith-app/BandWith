@@ -2308,6 +2308,9 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_my_pending_invitations':
     case 'bw_accept_invitation':
     case 'bw_decline_invitation':
+    case 'bw_decline_invitation_by_token':
+    case 'bw_invitation_state':
+    case 'bw_undecline_invitation':
     case 'bw_request_join_with_invite':
     case 'bw_invite_details': {
       ({ data, error } = demoInvitationRpc(fn, args, { table, persist, uuid, me: DEMO_USER.id, email: DEMO_USER.email }));

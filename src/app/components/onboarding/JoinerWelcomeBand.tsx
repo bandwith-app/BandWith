@@ -49,7 +49,8 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
   const t = useT();
   const [copied, setCopied] = useState(false);
   const { profileData } = useOnboarding();
-  const [showConfetti, setShowConfetti] = useState(true);
+  // For who is joining, not for "wrong address" or an error.
+  const [showConfetti, setShowConfetti] = useState(!mismatch);
 
   useEffect(() => {
     const timer = setTimeout(() => setShowConfetti(false), 3000);
@@ -115,19 +116,22 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
             <BottomAction tells words={t('Ask to join')} about={t('As {email}', { email: mismatch.current })} spoken={t('Ask to join as {email}', { email: mismatch.current })} onClick={onAskToJoin} loading={asking} aria-busy={asking} />
           ) : null}
           {request === 'pending' || (request === null && onAskToJoin) ? (
-            <PillButton variant="outline" onClick={onSwitchAccount}>
-              <span className="block max-w-[260px] truncate">{t('Sign out and use {email}', { email: mismatch.invited })}</span>
+            // The address is whole in the text above, never cut in the button.
+            <PillButton variant="outline" onClick={onSwitchAccount} spoken={t('Sign out and use {email}', { email: mismatch.invited })}>
+              {t('Switch account')}
             </PillButton>
           ) : (
             <BottomAction tells words={t('Switch account')} about={t('To {name}', { name: mismatch.invited })} spoken={t('Sign out and use {email}', { email: mismatch.invited })} onClick={onSwitchAccount} />
           )}
           {request !== 'pending' && !(request === null && onAskToJoin) && (
-            <PillButton variant="outline" onClick={() => void askAdmin()}>
-              <span className="block max-w-[260px] truncate">
-                {copied ? t('Copied') : inviterName
-                  ? t('Ask {admin} to invite {email}', { admin: inviterName, email: mismatch.current })
-                  : t('Ask an admin to invite {email}', { email: mismatch.current })}
-              </span>
+            <PillButton
+              variant="outline"
+              onClick={() => void askAdmin()}
+              spoken={copied ? undefined : inviterName
+                ? t('Ask {admin} to invite {email}', { admin: inviterName, email: mismatch.current })
+                : t('Ask an admin to invite {email}', { email: mismatch.current })}
+            >
+              {copied ? t('Copied') : t('Ask for an invite')}
             </PillButton>
           )}
         </div>
@@ -144,7 +148,7 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
       )}
     >
       {/* Confetti */}
-      {showConfetti && (
+      {showConfetti && !mismatch && !error && (
         <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
           {[...Array(40)].map((_, i) => (
             <motion.div
@@ -190,7 +194,7 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2, duration: 0.35 }}
       >
-        <Kicker overline={t('You’re joining')} title={bandName} size="xl" className="break-words" />
+        <Kicker overline={mismatch ? t('Band invite') : t('You’re joining')} title={bandName} size="xl" className="break-words" />
       </motion.div>
 
       {/* Bandmates */}
@@ -256,6 +260,15 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
           <p className="bw-label-sm truncate">{youMeta}</p>
         </div>
       </motion.div>
+
+      {mismatch && request === null && onAskToJoin && (
+        <div role="status" className="bg-muted rounded-[24px] px-4 py-3 flex flex-col gap-1">
+          <p className="bw-h3 [overflow-wrap:anywhere]">{t('This invite is for {email}', { email: mismatch.invited })}</p>
+          <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {t('You’re signed in as {account}. Ask to join {band} with this account, or sign out and open the invite with {email}.', { account: mismatch.current, band: bandName, email: mismatch.invited })}
+          </p>
+        </div>
+      )}
 
       {mismatch && request === 'pending' && (
         <div role="status" className="bg-muted rounded-[24px] px-4 py-3 flex flex-col gap-1">
