@@ -47,6 +47,8 @@ import type { QuoteTemplateTask } from './newQuoteHost';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
 import { editedFieldsOf, editOnTop, onlyTyped, putEditBack, same, typedByPart, type QuoteEditCopy, type QuotePart } from './quoteEditCopy';
 import { askWhenOpen } from '@/lib/askAboutChange';
+import { QuoteChangeSheet, type ChangeOutcome } from '@/app/components/quotes/QuoteChange';
+import { prepareQuoteChange, type PreparedChange } from '@/lib/services/quoteChange';
 import { canAskClient, type AskClient } from '@/lib/services/acceptedVersion';
 import { changedQuoteLineup, dbQuoteToAppQuote, getQuote, quoteUpdateRecord } from '@/lib/services/quotes';
 import { isTbdVenue as venueIsTbd } from '@/lib/venueTbd';
@@ -388,6 +390,8 @@ export interface QuoteCreationWizardProps {
    * the parent's own copy (the baseline its save compares with) moves to it.
    */
   onReloaded?: (quote: Partial<Quote>) => void;
+  /** 352: an accepted quote's change was asked to the client (`saved`: they had said yes already, and it is in). Without it the edit is saved as it is. */
+  onChangeAsked?: (quoteId: string, saved: boolean) => void;
   /** The client answered while the quote is open here: the quote as saved now, for the parent's list. */
   onAnswerSeen?: (quote: Quote) => void;
   /**
@@ -533,6 +537,7 @@ const QuoteWizardForm: React.FC<
   onAnswerSeen,
   onReloadQuote,
   onChangedSince,
+  onChangeAsked,
   onStartOver,
   onOpenDraft,
   freshStart,
@@ -736,7 +741,7 @@ const QuoteWizardForm: React.FC<
   const acceptedNote =
     isEditing && String(initialData?.status || '').toUpperCase() === 'ACCEPTED' ? (
       <p className="bw-body-sm text-muted-foreground" data-testid="quote-accepted-client-note">
-        {t('This quote has been accepted: you can correct the client’s details (a typo in the name, the phone written another way, a typo in the email until you ask for the balance), but to send it to someone else, make a copy.')}
+        {t('The client accepted this quote. Change it, and they are asked about it before anything counts. For someone else, make a copy.')}
       </p>
     ) : null;
   // Ask the lineup for availability now (RSVP), before the client accepts.
@@ -2671,10 +2676,12 @@ const QuoteWizardForm: React.FC<
         return false;
       }
       triedOn = now.updatedAt;
-      const r = await onCreate(quote, { ...opts, base: now, ...(asks ? { ask: true } : {}), ...(overYes ? { share: false, send: false } : {}), ...(acceptedOn ? { acceptedOn } : {}) });
+      const saveIt = () => onCreate(quote, { ...opts, base: now, ...(asks ? { ask: true } : {}), ...(overYes ? { share: false, send: false } : {}), ...(acceptedOn ? { acceptedOn } : {}) });
+      // Accepted when it was opened, or meanwhile and they chose to ask: the client's yes first (352).
+      const r = await (overAccepted && onChangeAsked && (!answered || asks) ? askFirst(quote, now, saveIt) : saveIt());
       if (r === 'moved') continue;
       if (r !== false) keptOverRef.current = seen;
-      if (asks && r !== false) askWhenOpen(String(savedQuote.id));
+      if (asks && r !== false && !onChangeAsked) askWhenOpen(String(savedQuote.id));
       return r;
     }
     showAppToast(t('This quote was changed meanwhile, and it couldn’t be read again. Nothing was saved: try again in a moment.'), 'error');
@@ -2688,6 +2695,35 @@ const QuoteWizardForm: React.FC<
   /** Nothing typed: nothing to save, nothing to ask. The question "Save your changes?" closes by itself. */
   const closeUnsaved = (): true => {
     if (!leaveSaveRef.current) setTimeout(onClose, 0);
+    return true;
+  };
+  // 352: over the client's yes nothing is saved by itself: they are asked first, and see what changes.
+  const [change, setChange] = useState<{ of: PreparedChange; choose: (outcome: ChangeOutcome) => void } | null>(null);
+  const askFirst = async (quote: Partial<Quote>, base: Partial<Quote>, saveIt: () => ReturnType<typeof onCreate>): Promise<void | boolean | 'moved'> => {
+    let of: PreparedChange | null;
+    try {
+      of = await prepareQuoteChange(base, quote, currentBandId, selectedBand?.name || '');
+    } catch {
+      showAppToast(t('What the client accepted couldn’t be read, so nothing was saved. Try again in a moment.'), 'error');
+      return false;
+    }
+    if (!of) return saveIt();
+    const prepared = of;
+    const outcome = await new Promise<ChangeOutcome>((choose) => setChange({ of: prepared, choose }));
+    setChange(null);
+    if (!outcome) return false;
+    if (outcome.how === 'moved') return 'moved';
+    showAppToast(
+      outcome.how === 'said'
+        ? t('The quote and the gig say the change now.')
+        : outcome.emailed
+          ? t('Asked by email. You get a notification when they answer.')
+          : outcome.emailed === false
+            ? t('It’s on their page, but the email didn’t go out. Send it from the quote.')
+            : t('It’s on their page. Send them the link from the quote.'),
+      outcome.how === 'asked' && outcome.emailed === false ? 'error' : 'success',
+    );
+    onChangeAsked!(String(base.id), outcome.how === 'said');
     return true;
   };
   const saveQuote = (sendImmediately: boolean, sendToClient: boolean) => {
@@ -2722,7 +2758,8 @@ const QuoteWizardForm: React.FC<
       ...(sendToClient ? { send: true } : {}),
       ...(w?.openSavedDraft ? { openSavedDraft: true } : {}),
     };
-    const first = onCreate(quoteData, opts);
+    const saveIt = () => onCreate(quoteData, opts);
+    const first = accepted && onChangeAsked && savedQuote!.updatedAt ? askFirst(quoteData, savedQuote!, saveIt) : saveIt();
     const pending = first && typeof first.then === 'function' ? first.then((r) => (r === 'moved' ? saveOnTop(quoteData, opts) : r)) : first;
     // Saved: the draft kept on the device goes (124). The parent answers false
     // when nothing was saved (the wizard stays open with everything typed).
@@ -4808,6 +4845,14 @@ const QuoteWizardForm: React.FC<
     </BwSheet>
   );
 
+  // Over the client's yes: on every layout, or a save there waits for a question nobody sees.
+  const yesSheets = (
+    <>
+      {answeredSheet}
+      <QuoteChangeSheet change={change?.of ?? null} onDone={(outcome) => change?.choose(outcome)} />
+    </>
+  );
+
   // Review 12-20 #1: an expired quote about to reach the client.
   const renewSheet = (
     <BwSheet
@@ -4964,7 +5009,7 @@ const QuoteWizardForm: React.FC<
         )}
         {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
         {renewSheet}
-        {answeredSheet}
+        {yesSheets}
         {guard.sheet}
       </motion.div>
     );
@@ -5188,6 +5233,7 @@ const QuoteWizardForm: React.FC<
         {pendingOverlay('screen')}
         {sendPreview}
         {renewSheet}
+        {yesSheets}
         {guard.sheet}
       </>
     );
@@ -5286,6 +5332,7 @@ const QuoteWizardForm: React.FC<
       {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
       {sendPreview}
       {renewSheet}
+      {yesSheets}
       {guard.sheet}
     </motion.div>
   );

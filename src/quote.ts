@@ -17,6 +17,7 @@
 import { clientQuotePdfUrl, isQuoteStoragePdf, type QuotePdfKeys } from './lib/quotePdfLink';
 import type { ClientBalance, ClientQuoteSnapshot, QuoteLinkView } from './quote/types';
 import { QUOTE_STRINGS, fill, pickQuoteLang, type QuoteLang, type QuoteStrings } from './quote/strings';
+import { pageChanges, type PageChange } from './quote/changes';
 import { rememberFocus, restoreFocus } from './quote/focus';
 import { formatClock } from './lib/clockFormat';
 import { dayIn } from './lib/dayName';
@@ -98,6 +99,8 @@ type Api = {
   view: () => Promise<QuoteLinkView | null>;
   respond: (action: 'accept' | 'decline', name: string | null, reason: string | null, version: number, option?: string | null) => Promise<QuoteLinkView | null>;
   message: (body: string) => Promise<QuoteLinkView | null>;
+  /** 352: the answer to a change of the accepted quote. */
+  change: (action: 'accept' | 'decline', name: string | null, reason: string | null, version: number) => Promise<QuoteLinkView | null>;
 };
 
 class RpcError extends Error {
@@ -135,6 +138,8 @@ const remoteApi: Api = {
   respond: (action, name, reason, version, option) =>
     rpc('bw_quote_link_respond', { p_token: token, p_action: action, p_name: name, p_reason: reason, p_version: version, ...(option ? { p_option: option } : {}) }),
   message: (body) => rpc('bw_quote_link_message', { p_token: token, p_body: body }),
+  change: (action, name, reason, version) =>
+    rpc('bw_quote_change_respond', { p_token: token, p_action: action, p_name: name, p_version: version, p_reason: reason }),
 };
 let api: Api = remoteApi;
 
@@ -187,7 +192,9 @@ function readFields() {
  */
 function applyView(next: QuoteLinkView | null, keepStale = false) {
   if (!next) return;
-  const revised = !!view && next.status !== 'accepted' && next.version !== view.version;
+  const asked = (v: QuoteLinkView | null) => (v?.change?.status === 'asked' ? v.change.version : null);
+  // Another quote to say yes to, or (352) another change: the box ticked for the old one is not a yes to it.
+  const revised = !!view && (next.status !== 'accepted' ? next.version !== view.version : asked(next) !== null && asked(view) !== null && asked(next) !== asked(view));
   if (next.stale) behind = !revised && !!view;
   else if (revised || next.status !== view?.status) behind = false;
   if (revised) draft.checked = false;
@@ -257,6 +264,24 @@ function decline() {
   readFields();
   const version = view!.version;
   void act(() => api.respond('decline', null, draft.reason.trim() || null, version));
+}
+
+/** 352: yes or no to the change of a quote accepted before. */
+function answerChange(action: 'accept' | 'decline') {
+  readFields();
+  const c = view!.change;
+  if (c?.status !== 'asked') return;
+  fieldError = null;
+  if (action === 'accept') {
+    if (draft.name.trim().length < 2) fieldError = { field: 'name', text: S.needName };
+    else if (!draft.checked) fieldError = { field: 'check', text: S.needCheck };
+    if (fieldError) {
+      render();
+      document.getElementById(fieldError.field === 'name' ? 'acc-name' : 'acc-check')?.focus();
+      return;
+    }
+  }
+  void act(() => api.change(action, action === 'accept' ? draft.name.trim() : null, action === 'decline' ? draft.reason.trim() || null : null, c.version));
 }
 
 function send() {
@@ -865,19 +890,20 @@ function statusCard(v: QuoteLinkView) {
       h('p', {}, fill(S.offBody, vars(v))),
     );
   }
+  if (v.change?.status === 'asked') return null;
   if (v.status === 'accepted' && v.accepted_at) {
-    const at = { ...vars(v), who: v.accepted_name || '', date: stampDate(v.accepted_at), time: stampTime(v.accepted_at) };
+    const at = { ...vars(v), who: v.accepted_by_band || v.accepted_name || '', date: stampDate(v.accepted_at), time: stampTime(v.accepted_at) };
     return h(
       'section',
       { class: 'card ink', role: 'status' },
       h('h2', { 'data-focus': true, tabindex: '-1' }, S.acceptedTitle),
       // No name: the band recorded the client's yes (by phone, in person).
-      h('p', {}, fill(v.accepted_name ? S.acceptedBody : S.acceptedBodyBand, at)),
+      h('p', {}, fill(v.accepted_by_band ? S.acceptedBodyBy : v.accepted_name ? S.acceptedBody : S.acceptedBodyBand, at)),
       // 245: the option the client chose.
       v.quote.chosenOption?.label
         ? h('p', { 'data-testid': 'accepted-option' }, h('b', {}, fill(S.acceptedChoice, { option: v.quote.chosenOption.label })))
         : null,
-      h('p', { class: 'mute small' }, S.acceptedLegal),
+      v.accepted_by_band ? null : h('p', { class: 'mute small' }, S.acceptedLegal),
     );
   }
   if (v.unavailable) {
@@ -909,6 +935,83 @@ function statusCard(v: QuoteLinkView) {
     );
   }
   return null;
+}
+
+/** One value of a change, as the page writes it elsewhere. */
+function changeWords(c: PageChange, side: 'was' | 'now', cur: string): string {
+  const x = c[side];
+  if (x === null) return S.chgNone;
+  if (c.fact === 'price' || c.fact === 'deposit') return money(Number(x), cur);
+  if (c.fact === 'day') return factDate(String(x));
+  if (c.fact === 'validUntil') return shortDate(String(x));
+  if (c.fact === 'hours') return String(x).split('-').filter(Boolean).map((p) => hhmm(p)).join('–');
+  return String(x);
+}
+
+/** 352: the band asks to change what was accepted: what it was, what it would be, yes or no. Until then nothing moves. */
+function changeCard(v: QuoteLinkView) {
+  const c = v.change;
+  if (!c || v.status !== 'accepted' || v.called_off) return null;
+  if (c.status === 'declined') {
+    return h('section', { class: 'card', role: 'status', 'data-testid': 'change-declined' }, h('h2', {}, S.chgDeclinedTitle), h('p', {}, fill(S.chgDeclinedBody, vars(v))));
+  }
+  const q = c.quote;
+  const names: Record<PageChange['fact'], string> = {
+    day: S.date, hours: S.time, place: S.venue, city: S.city, lineup: S.lineup, sets: S.sets, included: S.itemsTitle, tax: q.vatLabel || v.quote.vatLabel || S.total,
+    price: S.total, deposit: S.depositRow, validUntil: S.validUntil, guests: S.guests, title: S.chgEvent, conditions: S.conditions, terms: S.terms, notes: S.notes,
+  };
+  const rows = h('dl', { class: 'chg', 'data-testid': 'change-rows' });
+  for (const x of pageChanges(v.quote, q)) {
+    rows.append(
+      h('dt', {}, names[x.fact]),
+      x.was === null && x.now === null
+        ? h('dd', {}, h('b', {}, S.chgChanged))
+        : h('dd', {}, h('s', {}, changeWords(x, 'was', v.quote.currency)), h('span', { class: 'to' }, iconNode('arrowRight', { size: 16 }), h('span', { class: 'sr' }, S.chgNow), h('b', {}, changeWords(x, 'now', q.currency)))),
+    );
+  }
+  const items = h('ul', { class: 'items' });
+  for (const it of q.items || []) items.append(h('li', {}, h('div', { class: 'what' }, h('b', {}, it.label), it.detail ? h('span', {}, it.detail) : null), h('div', { class: 'amt' }, it.amount == null ? S.included : money(it.amount, q.currency))));
+  const whole = h(
+    'details',
+    {},
+    h('summary', {}, S.chgWhole),
+    items,
+    h('div', { class: 'totals' }, h('div', { class: 'grand' }, h('span', {}, S.total), h('span', {}, money(q.total, q.currency)))),
+    q.notes ? h('p', { class: 'pre' }, q.notes) : null,
+    ...(q.conditions ?? []).map((x) => h('p', { class: 'small' }, h('b', {}, x.label), ` ${x.value}`)),
+    q.terms ? h('p', { class: 'pre mute small' }, q.terms) : null,
+  );
+  const err = (field: 'name' | 'check') => (fieldError?.field === field ? h('p', { class: 'err', id: `${field}-err`, role: 'alert' }, fieldError.text) : null);
+  const name = h('input', { id: 'acc-name', type: 'text', autocomplete: 'name', maxlength: '120', 'aria-invalid': fieldError?.field === 'name' ? 'true' : 'false', ...(fieldError?.field === 'name' ? { 'aria-describedby': 'name-err' } : {}) });
+  name.value = draft.name;
+  const box = h('input', { id: 'acc-check', type: 'checkbox', ...(fieldError?.field === 'check' ? { 'aria-describedby': 'check-err' } : {}) });
+  box.checked = draft.checked;
+  const reason = h('textarea', { id: 'reason', maxlength: '1000' });
+  reason.value = draft.reason;
+  const disabled = busy || preview;
+  const got = cameIn(v);
+  return h(
+    'section',
+    { class: 'card', 'data-testid': 'change-asked' },
+    h('h2', { 'data-focus': true, tabindex: '-1' }, fill(S.chgTitle, vars(v))),
+    h('p', {}, fill(S.chgIntro, { date: v.accepted_at ? stampDate(v.accepted_at) : '' })),
+    rows,
+    whole,
+    got && got.amount !== 0 ? h('p', { class: 'small' }, S.chgPaidStays) : null,
+    h('div', { class: 'field' }, h('label', { class: 'kicker', for: 'acc-name' }, S.nameLabel), name),
+    err('name'),
+    h('div', { class: 'check' }, box, h('label', { for: 'acc-check' }, fill(S.chgCheck, { ...vars(v), n: c.version }))),
+    err('check'),
+    h('div', { class: 'stack' }, h('button', { class: 'btn lime acc', type: 'button', disabled, onclick: () => answerChange('accept') }, ico('check'), S.chgAccept)),
+    h('p', { class: 'mute small' }, S.chgKeep),
+    h(
+      'details',
+      {},
+      h('summary', {}, S.chgDeclineOpen),
+      h('div', { class: 'field' }, h('label', { class: 'kicker', for: 'reason' }, S.reasonLabel), reason),
+      h('div', { class: 'stack' }, h('button', { class: 'btn light', type: 'button', disabled, onclick: () => answerChange('decline') }, ico('x'), S.chgDecline)),
+    ),
+  );
 }
 
 /** The client can still answer (accept or decline) on this page. */
@@ -1057,6 +1160,12 @@ function render() {
   let fold: HTMLElement | null = null;
   let bar: HTMLElement | null = null;
   let barTarget: HTMLElement | null = null;
+  // 352: a change to answer comes before everything else on the page.
+  const change = changeCard(v);
+  if (change) {
+    if (stale && v.change?.status === 'asked') col.push(h('section', { class: 'card ink', role: 'status' }, h('h2', {}, S.staleTitle), h('p', {}, S.staleBody)));
+    col.push(change);
+  }
   if (b) {
     // 168: the balance first, then how to pay, then the same quote.
     if (!v.balance_paid) {
@@ -1113,7 +1222,7 @@ function render() {
     // One column, the order a client reads in: how to pay (balance, deposit)
     // right under the card that announces it; the answer after the quote.
     if (side && (b || side.dataset.testid === 'deposit-pay' || side.dataset.testid === 'deposit-paid')) {
-      col.splice(fold ? col.indexOf(fold) + 1 : 0, 0, side);
+      col.splice(col.indexOf(fold ?? change ?? side) + 1, 0, side);
     } else if (side) {
       col.push(side);
     }
@@ -1223,6 +1332,9 @@ const viewKey = (a: QuoteLinkView) =>
   JSON.stringify([
     a.version,
     a.status,
+    a.accepted_by_band ?? null,
+    a.change?.status ?? null,
+    a.change?.version ?? null,
     a.accepted_at ?? null,
     a.accepted_name ?? null,
     a.declined_at ?? null,

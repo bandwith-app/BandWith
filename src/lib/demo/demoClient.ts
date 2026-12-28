@@ -31,6 +31,7 @@ import { demoCopySong } from './demoCopySong';
 import { demoTwoFiles } from './demoSongFiles';
 import { demoMySongsRpc, keepBarSigns } from './demoMySongs';
 import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
+import { demoQuoteChangeRpc, demoQuoteHasMoney } from './demoQuoteChange';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -784,6 +785,10 @@ class DemoQuery implements PromiseLike<Result> {
       }
       case 'delete': {
         const rows = this.matches();
+        // 352: a quote with money recorded isn't deleted.
+        if (this.name === 'quotes' && rows.some((r) => demoQuoteHasMoney(table, r))) {
+          return { data: null, error: { message: 'This quote has money recorded, so it can’t be deleted. Take back the payment first, or cancel the gig.', code: 'P0001', hint: 'BW_QUOTE_HAS_MONEY' }, status: 400, statusText: 'Bad Request' } as Result;
+        }
         const gone = new Set(rows);
         const kept = t.filter((r) => !gone.has(r));
         getDB()[this.name] = kept;
@@ -1905,6 +1910,16 @@ const rpcOnline = (fn: string, args: Row = {}) => {
   const answer = demoQuoteAnswersRpc(fn, args, { table, uuid, persist, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) });
   if (answer.handled) {
     const res = { data: answer.data ?? null, error: answer.error ?? null, count: null, status: answer.error ? 400 : 200, statusText: answer.error ? 'Bad Request' : 'OK' };
+    return chainable(Promise.resolve(res));
+  }
+  // 352: a change of an accepted quote, and the second quote that takes the first one's place.
+  const change = demoQuoteChangeRpc(fn, args, {
+    table, uuid, persist, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b),
+    paid: (g, was) => void demoPaidAmount(g, was),
+    publish: (a) => rpcOnline('bw_quote_link_publish', a),
+  });
+  if (change.handled) {
+    const res = { data: change.data ?? null, error: change.error ?? null, count: null, status: change.error ? 400 : 200, statusText: change.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
   }
   // 314: report, block, unblock, who I blocked.
@@ -3409,7 +3424,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         l.accepted_version = l.version;
         l.decline_reason = null;
       } else l.decline_reason = args.p_reason ?? null;
-      table('quote_activity').push({ id: uuid(), quote_id: l.quote_id, band_id: l.band_id, kind: outcome, channel: null, version: l.version, body: outcome === 'accepted' ? l.accepted_name : l.decline_reason, created_at: now });
+      table('quote_activity').push({ id: uuid(), quote_id: l.quote_id, band_id: l.band_id, kind: outcome, channel: null, version: l.version, body: outcome === 'accepted' ? l.accepted_name : l.decline_reason, actor_id: demoUid(), created_at: now });
       persist();
       data = outcome;
       break;
@@ -3760,6 +3775,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         break;
       }
       const method = ['transfer', 'cash', 'other'].includes(String(args.p_method || '').toLowerCase()) ? String(args.p_method).toLowerCase() : 'other';
+      // 352: a payment far above the price is a slip of the keys.
+      const price = Number(q.total) || 0;
+      if (received && price > 0 && Number(args.p_amount) > Math.max(price * 2, price + 500)) {
+        error = { message: 'That’s far more than the quote’s total. Check the amount.', code: 'P0001', hint: 'BW_PAYMENT_TOO_HIGH' };
+        break;
+      }
       const was = !!g.deposit_paid;
       const gWas = { ...g };
       g.deposit_paid = received;

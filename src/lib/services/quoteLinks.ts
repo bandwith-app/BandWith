@@ -84,6 +84,8 @@ export interface QuoteLinkRow {
   /** The version their page shows, and (187) the one they accepted. */
   snapshot?: ClientQuoteSnapshot | null;
   accepted_snapshot?: ClientQuoteSnapshot | null;
+  /** 352: a change of the accepted quote, waiting for their yes or answered (absent before 352). */
+  change?: QuoteLinkChange | null;
 }
 
 export type QuoteActivityKind =
@@ -104,7 +106,21 @@ export type QuoteActivityKind =
   | 'balance_paid'
   | 'balance_reopened'
   | 'deposit_received'
-  | 'deposit_reopened';
+  | 'deposit_reopened'
+  | 'change_declined'
+  | 'change_withdrawn';
+
+/** 352: the change of an accepted quote the client was asked about: the last one, whatever came of it. */
+export interface QuoteLinkChange {
+  status: 'asked' | 'accepted' | 'declined' | 'withdrawn';
+  version: number;
+  snapshot: ClientQuoteSnapshot;
+  at: string;
+  answered_at?: string | null;
+  /** 'client', or who in the band recorded the answer. */
+  by?: string | null;
+  reason?: string | null;
+}
 
 export interface QuoteActivity {
   id: string;
@@ -634,6 +650,8 @@ const BALANCE_COLUMNS = 'balance, balance_version, balance_at, balance_sent_at, 
 const RECIPIENT_COLUMNS = 'recipient_name, recipient_email, deposit_received_amount';
 // 185: what the client was sent, read with a fallback before 185 is applied.
 const SENT_COLUMNS = 'balance_sent';
+// 352: the change the client is asked about.
+const CHANGE_COLUMNS = 'change';
 
 export interface QuoteContact {
   client_name: string | null;
@@ -695,7 +713,7 @@ export async function getQuoteLinkState(quoteId: string): Promise<Result<{ link:
     supabase.from('quote_activity').select(columns).eq('quote_id', quoteId).order('created_at', { ascending: true });
   const linkOf = (columns: string) => supabase.from('quote_links').select(columns).eq('quote_id', quoteId).maybeSingle();
   const [first, firstActivity] = await Promise.all([
-    linkOf(`${LINK_COLUMNS}, ${BALANCE_COLUMNS}, ${SENT_COLUMNS}, ${RECIPIENT_COLUMNS}`),
+    linkOf(`${LINK_COLUMNS}, ${BALANCE_COLUMNS}, ${SENT_COLUMNS}, ${RECIPIENT_COLUMNS}, ${CHANGE_COLUMNS}`),
     activityOf('id, kind, body, channel, version, created_at, link_id, actor_id'),
   ]);
   // Before 183 the timeline has no link_id: read it without.
@@ -704,18 +722,20 @@ export async function getQuoteLinkState(quoteId: string): Promise<Result<{ link:
     : firstActivity;
   // Before 183 / 185 / 168 the newer columns don't exist: drop the missing ones and read again.
   let link = first;
-  let optional = { recipient: true, sent: true, balance: true };
-  for (let i = 0; i < 3 && link.error; i++) {
+  let optional = { recipient: true, sent: true, balance: true, change: true };
+  for (let i = 0; i < 4 && link.error; i++) {
     const message = link.error.message || '';
-    if (optional.recipient && /recipient_/.test(message)) optional = { ...optional, recipient: false };
+    if (optional.change && /\bchange\b/.test(message)) optional = { ...optional, change: false };
+    else if (optional.recipient && /recipient_/.test(message)) optional = { ...optional, recipient: false };
     else if (optional.sent && /balance_sent/.test(message)) optional = { ...optional, sent: false };
-    else if (optional.balance && /balance/.test(message)) optional = { recipient: optional.recipient, sent: false, balance: false };
+    else if (optional.balance && /balance/.test(message)) optional = { ...optional, sent: false, balance: false };
     else break;
     link = await linkOf([
       LINK_COLUMNS,
       optional.balance ? BALANCE_COLUMNS : '',
       optional.sent ? SENT_COLUMNS : '',
       optional.recipient ? RECIPIENT_COLUMNS : '',
+      optional.change ? CHANGE_COLUMNS : '',
     ].filter(Boolean).join(', '));
   }
   if (link.error) return { data: null, error: asError(link.error) };

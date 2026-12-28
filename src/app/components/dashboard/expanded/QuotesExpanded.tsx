@@ -1190,6 +1190,17 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     });
   };
 
+  /** The quote as it is now; `gigToo`: its gig took the change. */
+  const rereadQuote = async (id: string, gigToo: boolean) => {
+    const { data } = await getQuote(id);
+    if (data) {
+      const now = dbQuoteToAppQuote(data, services) as MockQuote;
+      replaceQuote(id, () => now);
+      if (gigToo && now.convertedToEventId) onGigChanged?.(now.convertedToEventId);
+    }
+    onQuotesChanged?.();
+  };
+
   const handleEditQuote = (quote: Quote) => {
     // Review #2: another quote's Edit while one is in the editor asks first.
     if (isCreating && editingQuote?.id !== quote.id) {
@@ -1521,6 +1532,14 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 templateTasks={newQuoteTasks}
                 onDraftTasks={setNewQuoteTasks}
                 onForgetStart={() => setNewQuoteTasks(undefined)}
+                // 352: the client is asked about the change (or had said yes already): the quote shows it.
+                onChangeAsked={(id, saved) => {
+                  const back = quotes.find((q) => q.id === id) ?? editingQuote;
+                  setIsCreating(false);
+                  setEditingQuote(null);
+                  if (back) setSelectedQuote(back as MockQuote);
+                  void rereadQuote(id, saved);
+                }}
                 // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.
                 onReloaded={(fresh) => {
                   setEditingQuote(fresh as Quote);
@@ -1603,11 +1622,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   onOpenEvent?.(id);
                 }}
                 onGigMoved={(eventId) => onGigChanged?.(eventId)}
-                onQuoteChanged={(q) => {
-                  void getQuote(q.id).then(({ data }) => {
-                    if (data) replaceQuote(q.id, () => dbQuoteToAppQuote(data, services) as MockQuote);
-                    onQuotesChanged?.();
-                  });
+                onQuoteChanged={(q) => void rereadQuote(q.id, true)}
+                onReplaced={(q, eventId) => {
+                  void rereadQuote(q.id, true);
+                  if (eventId) onGigChanged?.(eventId);
                 }}
                 onDepositChanged={(q, eventId, confirmed) => {
                   dropUndo(q.id);

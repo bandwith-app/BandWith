@@ -47,6 +47,7 @@ import {
 import { isQuoteMovedError, quoteUpdateRecord, updateQuote } from '@/lib/services/quotes';
 import { acceptedDifferences, acceptedFields, canKeep, keepAccepted } from '@/lib/services/acceptedVersion';
 import { acceptedWords, askAboutChange, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
+import { PendingChange, ReplaceFirst } from '@/app/components/quotes/QuoteChange';
 import { samePlace } from '@/lib/services/acceptedQuote';
 import { updateEvent } from '@/lib/services/events';
 import { useAlive } from '@/lib/useAlive';
@@ -94,6 +95,13 @@ export interface QuoteClientLinkProps {
   /** Opens "Deposit received" (migration 168). */
   onDeposit?: () => void;
   notify?: (text: string, tone?: 'ok' | 'error') => void;
+  /** 352: for the message that asks about a change. */
+  bandName?: string;
+  signer?: string | null;
+  /** F9: who in the band recorded an answer. */
+  adminName?: (userId: string) => string | null;
+  /** 352: this quote took the place of the first one the client accepted for the day. */
+  onReplaced?: (eventId: string | null) => void;
   /** 156: an expired quote goes out again with a new date (the editor offers the renewal). */
   onRenew?: () => void;
   /** 2.0: a declined quote starts again from a copy. */
@@ -204,6 +212,10 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   onBalance,
   onDeposit,
   notify,
+  bandName,
+  signer,
+  adminName,
+  onReplaced,
   onRenew,
   onCopy,
   bar,
@@ -653,7 +665,11 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       case 'updated':
         return t('Quote updated · version {n}', { n: a.version ?? '' });
       case 'accepted':
-        return t('Accepted by {name}', { name: a.body || t('the client') });
+        return a.actor_id && adminName?.(a.actor_id) ? t('Marked as accepted by {name}', { name: adminName(a.actor_id)! }) : t('Accepted by {name}', { name: a.body || t('the client') });
+      case 'change_declined':
+        return a.body ? t('The client said no to the change: “{reason}”', { reason: a.body }) : t('The client said no to the change');
+      case 'change_withdrawn':
+        return t('Change taken back');
       case 'declined':
         return a.body ? t('Declined: “{reason}”', { reason: a.body }) : t('Declined');
       case 'link_rotated':
@@ -890,6 +906,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const linkFinal = link?.status === 'accepted' || link?.status === 'declined';
   const status = linkFinal ? link!.status : quote.status === 'ACCEPTED' ? 'accepted' : quote.status === 'DECLINED' ? 'declined' : link?.status ?? 'draft';
   const answeredInApp = !linkFinal && status !== link?.status;
+  // F9: a yes recorded in the app is said with who recorded it, never as the client's own.
+  const lastYes = status === 'accepted' ? activity.filter((a) => a.kind === 'accepted').slice(-1)[0] : undefined;
+  const markedBy = lastYes?.actor_id ? adminName?.(lastYes.actor_id) ?? null : null;
   const final = status === 'accepted' || status === 'declined';
   const turn = quoteTurn(
     { ...quote, status: status === 'accepted' ? 'ACCEPTED' : status === 'declined' ? 'DECLINED' : status === 'discussing' ? 'NEGOTIATING' : status === 'viewed' ? 'VIEWED' : quote.status },
@@ -902,6 +921,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       {quoteStateText(turn.state, t)}
     </h2>
   );
+
+  const replaceFirst = status === 'accepted' && onReplaced ? <ReplaceFirst quote={quote} notify={notify} onReplaced={onReplaced} /> : null;
 
   if (!link || link.status === 'draft') {
     // Answered outside the link (by phone, in person) or closed: nothing to
@@ -916,11 +937,13 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
             {(!top || steps) && (
               <Card className="gap-3" {...spotAt('steps', { accepted: false, declined: false })}>
                 {!top && stateLabel}
+                {markedBy && <p className="bw-body-md">{t('Marked as accepted by {name}', { name: markedBy })}</p>}
                 {steps?.body}
               </Card>
             )}
             {mainButton(steps?.act ?? again)}
           </section>
+          {replaceFirst}
           {children}
         </>
       );
@@ -1144,7 +1167,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       return (
         <>
           <p className="bw-body-md">
-            {answeredInApp
+            {markedBy
+              ? t('Marked as accepted by {name}', { name: markedBy })
+              : answeredInApp
               ? t('You marked this quote as accepted.')
               : t('Accepted by {name} on {date} · version {n}', {
                   name: link.accepted_name || t('the client'),
@@ -1239,7 +1264,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               {top && settle && <div className="flex flex-col gap-1.5">{settle}</div>}
               {steps?.body}
               {top && turn.state === 'gig_apart' && onOpenGig && <OpenGigButton onClick={onOpenGig} />}
-              {status === 'accepted' && !answeredInApp && (
+              {status === 'accepted' && !answeredInApp && !markedBy && (
                 <p className="bw-body-sm text-muted-foreground">{t('A recorded acceptance, not a signature: formal signing stays in Contracts.')}</p>
               )}
               {asking && replyForm}
@@ -1249,6 +1274,25 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         {/* While a reply is being written, Send reply is the button. */}
         {!(writing && asking) && mainButton(act)}
       </section>
+
+      {replaceFirst}
+      {status === 'accepted' && !revoked && link.change?.status === 'asked' && link.accepted_snapshot && (
+        <PendingChange
+          quote={quote}
+          link={link}
+          sent={activity.some((a) => (a.kind === 'sent' || a.kind === 'resent') && a.created_at > link.change!.at)}
+          bandName={bandName || ''}
+          signer={signer}
+          notify={notify}
+          onChanged={(settled) => {
+            void load();
+            if (settled) {
+              reloadGig();
+              onQuoteChanged?.();
+            }
+          }}
+        />
+      )}
 
       {revoked && confirmCard}
 

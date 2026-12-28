@@ -36,6 +36,7 @@ import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { clockRange } from '@/lib/clock';
 import { quoteBandSize } from '@/lib/quoteFacts';
 import { cachedBandPricing, getBandPricing, type BandPricingSettings } from '@/lib/services/pricing';
+import { personName } from '@/lib/personName';
 import { useQuoteTaxLabel } from '@/app/components/quotes/useQuoteTaxLabel';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { useSystemBack } from '@/lib/backStack';
@@ -75,6 +76,8 @@ interface QuoteDetailModalProps {
   onGigMoved?: (eventId: string) => void;
   /** The quote went back to what the client accepted: read it again. */
   onQuoteChanged?: (quote: Quote) => void;
+  /** 352: this quote took the place of the first one: one gig stays, this one or null. */
+  onReplaced?: (quote: Quote, eventId: string | null) => void;
   /** An answer is being recorded (Accepted / Declined pressed). */
   answering?: boolean;
   /**
@@ -130,6 +133,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   onDepositChanged,
   onGigMoved,
   onQuoteChanged,
+  onReplaced,
   answering,
   gigStep,
   onRetryGig,
@@ -190,7 +194,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const canEdit = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
   // 12-20 #144: why Edit is off, and the way to change it.
   // Not while the answer is still being written: the optimistic state is no answer yet.
-  const editOffLine = canEdit || answering
+  // 352: accepted, it is changed with the client's yes: same quote, same gig.
+  const canChange = quote.status === 'ACCEPTED' && !!onEdit && !answering && isUuid(quote.id);
+  const editOffLine = canEdit || canChange || answering
     ? null
     : onUndoOutcome
       ? t('To change it, undo or make a copy.')
@@ -313,10 +319,17 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   ].filter(Boolean) as { label: string; value: string }[];
 
 
+  /** Who in the band recorded an answer. */
+  const adminName = (id: string): string | null => {
+    const m = (selectedBand?.members ?? []).find((x) => x.user_id === id);
+    return m ? personName(m.profile) || null : null;
+  };
+
   const options: SheetAction[] = [
     ...(canEdit && onEdit ? [{ key: 'edit', label: t('Edit quote'), icon: <Edit2 />, onSelect: () => onEdit(quote) }] : []),
+    ...(canChange ? [{ key: 'change', label: t('Change this quote'), icon: <Edit2 />, onSelect: () => onEdit!(quote), hint: t('Same quote, same gig: the client is asked about the change.') }] : []),
     ...(onUndoOutcome ? [{ key: 'undo', label: t('Undo'), icon: <RotateCcw />, onSelect: onUndoOutcome, disabled: undoing }] : []),
-    ...(onDuplicate ? [{ key: 'copy', label: t('Make a copy'), icon: <Copy />, onSelect: () => onDuplicate(quote) }] : []),
+    ...(onDuplicate ? [{ key: 'copy', label: t('Make a copy'), icon: <Copy />, onSelect: () => onDuplicate(quote), ...(canChange ? { hint: t('For another event or another client.') } : {}) }] : []),
     { key: 'share', label: t('Share quote'), icon: <Share2 />, onSelect: () => openShare('sent') },
     // Only records the status: sending is the page's button.
     ...(quote.status === 'DRAFT' && onSend ? [{ key: 'sent', label: t('Mark as sent'), icon: <Check />, onSelect: () => onSend(quote), hint: t('Records it as sent; doesn’t send anything.') }] : []),
@@ -532,6 +545,10 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 onBalance={quote.status === 'ACCEPTED' && selectedBand?.id ? () => setIsBalanceOpen(true) : undefined}
                 onDeposit={quote.status === 'ACCEPTED' && selectedBand?.id ? () => setIsDepositOpen(true) : undefined}
                 notify={notify}
+                bandName={selectedBand?.name}
+                signer={pricing?.signer_name}
+                adminName={adminName}
+                onReplaced={onReplaced ? (eventId) => onReplaced(quote, eventId) : undefined}
                 onRenew={onEdit && canEdit ? () => onEdit(quote) : undefined}
                 onCopy={onDuplicate ? () => onDuplicate(quote) : undefined}
                 answeredElsewhere={byPhone}

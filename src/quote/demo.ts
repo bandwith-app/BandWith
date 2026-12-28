@@ -1,5 +1,5 @@
 // Development only: /quote.html?t=demo shows a sample quote kept in memory
-// (`&state=discussing|accepted|deposit_paid|declined|expired|balance|balance_paid|options|called_off`, `&l=it`,
+// (`&state=discussing|accepted|accepted_band|change|change_declined|deposit_paid|declined|expired|balance|balance_paid|options|called_off`, `&l=it`,
 // `&brand=0E5E6F`: the band's own colour). Production
 // builds drop it (quote.ts imports it behind import.meta.env.DEV).
 import type { QuoteLinkView } from './types';
@@ -96,6 +96,15 @@ export function demoQuoteApi(state: string, brand = '') {
     };
   }
   if (state === 'accepted' || state === 'deposit_paid') v = { ...v, status: 'accepted', accepted_name: 'Leo M.', accepted_at: ago(20), deposit_paid: state === 'deposit_paid', deposit_paid_amount: state === 'deposit_paid' ? 1200 : null, deposit_paid_currency: state === 'deposit_paid' ? 'USD' : null };
+  if (state === 'accepted_band') v = { ...v, status: 'accepted', accepted_name: null, accepted_by_band: 'Mia Torres', accepted_at: ago(20) };
+  // 352: accepted, the deposit in, then the band asks to play one hour more.
+  if (state === 'change' || state === 'change_declined') {
+    const quote = { ...v.quote, end: '00:30', items: [...v.quote.items, { label: 'ONE HOUR MORE', detail: null, amount: 500 }], subtotal: 5200, net: 5200, total: 5200, totalLabel: '$5,200.00', deposit: { ...v.quote.deposit!, amount: 1560 } };
+    v = {
+      ...v, status: 'accepted', accepted_name: 'Leo M.', accepted_at: ago(60 * 24 * 2), deposit_paid: true, deposit_paid_amount: 1410, deposit_paid_currency: 'USD',
+      change: state === 'change' ? { status: 'asked', version: 2, at: ago(30), quote } : { status: 'declined', version: 2, at: ago(10) },
+    };
+  }
   // 168: the band asked for the final balance (and, for balance_paid, recorded it).
   if (state === 'balance' || state === 'balance_paid') {
     v = {
@@ -191,6 +200,13 @@ export function demoQuoteApi(state: string, brand = '') {
         action === 'accept'
           ? { ...v, status: 'accepted', accepted_name: name, accepted_at: new Date().toISOString() }
           : { ...v, status: 'declined', declined_at: new Date().toISOString(), decline_reason: reason };
+      return wait(v);
+    },
+    change: (action: 'accept' | 'decline', name: string | null, _reason: string | null, version: number) => {
+      const c = v.change;
+      if (c?.status !== 'asked' || c.version !== version) return wait({ ...v, stale: true });
+      const at = new Date().toISOString();
+      v = action === 'accept' ? { ...v, quote: { ...c.quote, pay: v.quote.pay }, version, accepted_name: name, accepted_by_band: null, accepted_at: at, change: null } : { ...v, change: { status: 'declined', version, at } };
       return wait(v);
     },
     message: (body: string) => {
