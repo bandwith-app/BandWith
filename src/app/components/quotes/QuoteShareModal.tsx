@@ -754,8 +754,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     const from = { bandName, signer: settings.signer_name };
     if (changeAsked) return changeMessage(current(), changeAsked, from);
     const snapshot = buildClientQuoteSnapshot(quoteRef.current, docLang, settings);
-    // Accepted on their page: what it says now, never "accept it, decline it".
+    // Accepted, on their page or by phone (the page has just gone out accepted, 352): never "accept it, decline it".
     if (linkRow?.status === 'accepted') return acceptedMessage(current(), { ...linkRow, token }, snapshot, pdfResult?.moneyRows, docLang, from);
+    if (linkStatusRef.current === 'accepted') return acceptedMessage(current(), { token, accepted_snapshot: snapshot }, snapshot, pdfResult?.moneyRows, docLang, from);
     return clientLinkMessage(current(), {
       bandName,
       url: quoteLinkUrl(token),
@@ -1601,7 +1602,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                 {!sentHero && <p className="bw-body-sm text-muted-foreground">
                   {changeAsked
                     ? t('The client’s link asks for a yes or no to the change. Until they answer, the quote stays as they accepted it.')
-                    : linkRow?.status === 'accepted'
+                    : linkRow?.status === 'accepted' || isAccepted
                     ? t('The client’s link shows the quote they accepted, what is paid and what is left.')
                     : firstName
                     ? t('A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.', { name: firstName })

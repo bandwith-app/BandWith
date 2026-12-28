@@ -97,6 +97,13 @@ describe('demo 352: a change of an accepted quote', () => {
     expect(call('bw_quote_replace', { p_quote_id: 'q2', p_first_id: 'q1' }).data).toMatchObject({ done: true });
     expect(db.quote_links.find((l) => l.quote_id === 'q2')).toMatchObject({ balance_sent: { total: 4000, other: 500, amount: 2450 }, balance_sent_at: null });
   });
+  it('a copy at the same price: the balance they were asked goes on as asked, with the day of the other payment', () => {
+    const { db, call } = setup();
+    Object.assign(db.quote_links[0], paidMore());
+    db.quotes.push({ id: 'q2', band_id: 'b1', status: 'accepted', total: 3500, currency: 'USD', event_date: '2027-01-16', converted_to_event_id: null, client_name: 'Nora Patel' });
+    expect(call('bw_quote_replace', { p_quote_id: 'q2', p_first_id: 'q1' }).data).toMatchObject({ done: true });
+    expect(db.quote_links.find((l) => l.quote_id === 'q2')).toMatchObject({ balance_sent: { total: 3500, other: 500, amount: 1950, otherOn: '2026-12-20' }, balance_sent_at: '2026-12-20T15:00:00Z' });
+  });
   it('no: the PDF of what they accepted is there again', () => {
     const { db, call, ask } = setup();
     Object.assign(db.quote_links[0], { pdf_url: 'accepted.pdf', pdf_version: 1 });
