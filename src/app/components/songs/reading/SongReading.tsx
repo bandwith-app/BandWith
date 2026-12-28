@@ -1,4 +1,5 @@
 import React from 'react';
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, FileMusic, FileText, HelpCircle, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
 import { PaneHead } from '@/app/components/bw/PaneHead';
@@ -146,7 +147,7 @@ const BandNote: React.FC<{ text: string; own?: boolean }> = ({ text, own }) => {
   return (
     <div role="note" aria-label={own ? t('Notes') : t('Band note')} className="w-full min-h-11 px-4 py-3 rounded-[20px] bg-card text-card-foreground flex items-start gap-3">
       <StickyNote className="w-5 h-5 shrink-0 mt-px" aria-hidden />
-      <span className="flex-1 min-w-0 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</span>
+      <span className="flex-1 min-w-0 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]"><LinkedText text={text} /></span>
     </div>
   );
 };
