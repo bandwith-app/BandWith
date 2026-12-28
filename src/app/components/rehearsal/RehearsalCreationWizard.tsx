@@ -1333,10 +1333,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             placeCame(location, address);
           }}
           placeholder={placeholder}
+          below={<KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />}
           className="border-0 pb-0 h-11 text-lg font-medium normal-case tracking-normal text-foreground placeholder:text-muted-foreground/60"
         />
       </PillShell>
-      <KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />
     </div>
   );
 
@@ -1710,11 +1710,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             }}
             placeholder={t('Studio or address')}
             className={ROW_FIELD}
+            below={<KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />}
           />
           {placeSet && data.address && <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{data.address}</p>}
-          <div className="flex flex-col pb-1 empty:hidden">
-            <KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />
-          </div>
           <div role="group" aria-label={t('Recent places')} className="flex flex-wrap gap-x-2 gap-y-4 pt-1 pb-2">
             {recentPlaces.filter((place) => place.name !== data.location).map((place) => (
               <Selector key={place.name} size="sm" selected={false} onClick={() => placeCame(place.name, place.address ?? '')}>

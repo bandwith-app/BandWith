@@ -1973,10 +1973,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           onChange={typeVenue}
           onSelect={selectPlace}
           placeholder={placeholder}
+          below={<KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />}
           className="h-[52px] pl-12 pr-10 pb-0 rounded-full bg-field border border-border text-foreground text-lg font-medium normal-case placeholder:text-muted-foreground/60 focus:border-2 focus:border-foreground"
         />
       </div>
-      <KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />
     </div>
   );
 
@@ -2500,13 +2500,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             onSelect={selectPlace}
             placeholder={t('Venue or address')}
             className={ROW_FIELD}
+            below={<KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />}
           />
           {placeSet && (details.address || details.city) && (
             <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{[details.address, details.city].filter(Boolean).join(', ')}</p>
           )}
-          <div className="flex flex-col pb-1 empty:hidden">
-            <KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />
-          </div>
           {!placeSet && (
             // The band's own recent venues (gigs and quotes, latest first), or "not known yet".
             <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-x-2 gap-y-4 pt-1 pb-2">

@@ -34,6 +34,8 @@ export interface VenueAutocompleteProps {
   heading?: string;
   /** id for the input, so an external <label htmlFor> can point at it. */
   inputId?: string;
+  /** Under the field and over the places found (the "Keep" offer): read and tapped while typing. A tap closes the list. */
+  below?: React.ReactNode;
 }
 
 export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
@@ -48,6 +50,7 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
   required = false,
   heading,
   inputId,
+  below,
 }) => {
   const t = useT();
   const [isOpen, setIsOpen] = useState(false);
@@ -286,6 +289,18 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
           )}
         </div>
       </div>
+
+      {below && (
+        <div
+          className="flex flex-col [&:not(:empty)]:pt-2"
+          onClick={() => {
+            leftRef.current = true;
+            setIsOpen(false);
+          }}
+        >
+          {below}
+        </div>
+      )}
 
       {/* Suggestions, as light or dark as the form */}
       {isOpen && suggestions.length > 0 && (

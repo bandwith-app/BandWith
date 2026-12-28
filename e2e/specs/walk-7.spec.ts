@@ -23,6 +23,12 @@ test.describe('a gig that runs past its written end', () => {
 });
 
 test('another venue typed over keeps no old address, and one tap puts it back', async ({ app }) => {
+  // Places found, always the same: the list is open when "Keep" is tapped, as on a phone with no Escape.
+  await app.page.route(/photon\.komoot\.io/, (route) =>
+    route.fulfill({
+      json: { features: ['212', '214', '216'].map((n) => ({ properties: { name: 'Riverstone Hall', street: 'Water St', housenumber: n, city: 'Brooklyn', country: 'United States' } })) },
+    }),
+  );
   await openEvent(app, SEED.gigToday);
   await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Edit venue') }), 'Venue & location');
   const sheet = editSheet(app, 'Venue & location');
@@ -33,7 +39,10 @@ test('another venue typed over keeps no old address, and one tap puts it back', 
   await sheet.locator('#ovw-venue').fill('Riverstone Hall');
   await expect(sheet.getByLabel(app.t('Address'), { exact: true })).toHaveValue('');
   const keep = sheet.getByRole('button', { name: app.t('Keep {address}', { address: '14 Orchard Rd' }), exact: true });
+  await expect(sheet.getByRole('listbox')).toBeVisible();
   await keep.click();
+  // The places found go with it: nothing left over the fields under it.
+  await expect(sheet.getByRole('listbox')).toHaveCount(0);
   await expect(sheet.getByLabel(app.t('Address'), { exact: true })).toHaveValue('14 Orchard Rd');
 });
 
