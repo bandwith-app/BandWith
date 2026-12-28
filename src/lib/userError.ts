@@ -114,7 +114,7 @@ export function planOr(error: unknown, otherwise: string): string {
 /** A plan refusal (161) as an error written for people, else null: for services that rewrap errors. */
 export function planRefusal(error: unknown): UserError | null {
   const msg = error && typeof error === 'object' ? (error as { message?: unknown }).message : null;
-  if (typeof msg === 'string' && /BW_PLAN_LIMIT:/.test(msg)) return new UserError(t('Your band’s plan has no room for this.'));
+  if (typeof msg === 'string' && /BW_PLAN_LIMIT:/.test(msg)) return new UserError(t('Your band’s plan has no room for this.'), { cause: error });
   // An account being deleted holds the band (180): also written for people.
   const deleting = deletionRefusalMessage(error);
   return deleting ? new UserError(deleting) : null;
