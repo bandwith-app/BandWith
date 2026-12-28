@@ -109,7 +109,7 @@ test('349: whoever taps it signs up with any email, says who they are, waits, an
   await app.check('waiting');
   const db = await app.readDb();
   expect(db.band_join_requests).toMatchObject([{ user_id: DEMO_USER_ID, status: 'pending', band_id: BAND_ID }]);
-  expect(db.profiles.find((p) => p.id === DEMO_USER_ID)).toMatchObject({ full_name: 'Ana Ruiz', instrument: 'Bass' });
+  expect(db.profiles.find((p) => p.id === DEMO_USER_ID)).toMatchObject({ full_name: 'Ana Ruiz', instrument: 'bass' });
   expect(db.band_members.some((m) => m.user_id === DEMO_USER_ID)).toBe(false);
 
   // The page closed and opened again without the link: still waiting, never "How do you start?".

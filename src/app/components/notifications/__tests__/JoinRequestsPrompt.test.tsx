@@ -129,7 +129,7 @@ describe('join requests for admins (E-14)', () => {
     requestRows = [requestRows[0], { ...requestRows[0], id: 'r2', user_id: 'ana', accepted_email: 'ana@example.com', created_at: '2026-12-16T11:00:00Z' }];
     people.mockReturnValue([
       { request_id: 'r1', name: 'Sam Ortiz', instrument: 'drums', by_link: true, was_here: 'removed' },
-      { request_id: 'r2', name: 'Ana Ruiz', instrument: 'Bass', by_link: true, was_here: null },
+      { request_id: 'r2', name: 'Ana Ruiz', instrument: 'bass', by_link: true, was_here: null },
     ]);
     const view = render(<JoinRequestsPrompt userId="admin-1" />);
     await settle();
