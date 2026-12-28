@@ -664,7 +664,11 @@ marker(m, f, txt) AS (VALUES
   ('344', 'bw_344_lines', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
   -- 345 (2.0.1): the owners' own bands
   ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
-  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')')
+  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
+  -- 353 (walk 12-27): leaving a band (the patched line and the two trigger functions)
+  ('353', 'bw_member_statement', '-- 353: their own rows'),
+  ('353', 'bw_trg_member_left_notices', '''band_left'''),
+  ('353', 'bw_trg_member_left_owed', '''left_owed''')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -806,7 +810,8 @@ source(m, pr) AS (VALUES
   ('342', '#814'),
   ('343', '#814'),
   ('344', '#814'),
-  ('345', '#820')
+  ('345', '#820'),
+  ('353', '#WALK')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1732,6 +1737,12 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
           'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),
+  -- 353 (walk 12-27): a member who leaves keeps their own pay readable; the band's questions close; the admins are told.
+  ('353', (SELECT count(*) = 2 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.band_members') AND tg.tgname IN ('bw_band_member_zz_left_notices', 'bw_band_member_zz_left_owed') AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_statement' AND strpos(src, '-- 353: their own rows') > 0)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_former_band_money()'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_my_former_band_money()'), 'EXECUTE'), true),
+          'two triggers on band_members, one line of bw_member_statement, and bw_my_former_band_money for signed-in people'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
