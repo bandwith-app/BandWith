@@ -71,6 +71,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/event/GigSetlist.tsx': { via: 'OptionsSheet', file: '/src/app/components/bw/Sheets.tsx' },
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
+  // The row of the part being read, drawn in the page's own top and in its menu.
+  '/src/app/components/score/ScorePane.tsx': { not: 'part of the song page, drawn in its top and in its menu: it opens over nothing' },
   // Home on two panes: the band's day is part of the page, drawn in the right one.
   '/src/app/views/HomeView.tsx': { not: 'page content beside Home, out of reach (inert) under what opens on it' },
   // Two columns: the next gig's kit, or who covers what, beside the list of its page.
