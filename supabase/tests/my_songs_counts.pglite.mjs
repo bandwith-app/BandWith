@@ -200,7 +200,7 @@ const WHY = Object.fromEntries([
     'bw_deputy_calendar_feed', 'bw_deputy_claim', 'bw_deputy_covered_notify', 'bw_deputy_gig_calendar', 'bw_deputy_notify', 'bw_deputy_request_view', 'bw_sub_email_enqueue', 'bw_sub_email_unsent', 'bw_sub_email_withdrawn', 'bw_sub_rehearsal_notify', 'bw_trg_deputy_deleted_free_spots',
   ], 'starts from a sub or a request to one, which the guard refuses'],
   [[
-    'bw_member_calendar_event', 'bw_member_calendar_feed', 'bw_public_gig', 'bw_stage_set_signer', 'bw_trg_deputy_gig_changed', 'bw_trg_event_band_currency', 'bw_trg_gig_off_rehearsals', 'bw_trg_quote_link_event_removed',
+    'bw_member_calendar_event', 'bw_member_calendar_feed', 'bw_public_gig', 'bw_stage_set_signer', 'bw_trg_deputy_gig_changed', 'bw_trg_event_band_currency', 'bw_trg_event_band_notice', 'bw_trg_gig_off_rehearsals', 'bw_trg_quote_link_event_removed',
   ], 'starts from a gig, which the guard refuses'],
   [[
     'bw_decide_join_request', 'bw_invitation_state', 'bw_preview_invitation', 'bw_request_join_with_invite', 'bw_trg_invite_declined_notify',
