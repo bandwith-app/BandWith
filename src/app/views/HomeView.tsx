@@ -85,7 +85,8 @@ import { clockLabel } from '@/lib/clock';
 import { subAsks, subEvents, subRequestOf } from '@/lib/subHome';
 import type { DeputyGig } from '@/lib/services/deputies';
 import { dayBefore, nextNight } from '@/lib/nextNight';
-import { byFirstCall, endsAfterMidnightNow, firstCall, onePerEvent, stillOn } from '@/lib/upcomingList';
+import { byFirstCall, endsAfterMidnightNow, firstCall, onePerEvent, rowTimes, stillOn } from '@/lib/upcomingList';
+import { runsLate } from '@/lib/gigTiming';
 import { collapseResidencyNights } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
 import { homeFirst, myOtherDates, type OtherBands } from '@/lib/otherBands';
@@ -1164,6 +1165,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const nextDate: string | undefined = nextEvent ? String(nextEvent.event_date || nextEvent.date || '').slice(0, 10) || undefined : undefined;
   // 85: began yesterday and still on (a show past midnight): today's, with Live, until its end.
   const onPastMidnight = !!nextEvent && endsAfterMidnightNow(nextEvent);
+  // Past its written end, the band maybe still on: Live stays, and nothing says "until".
+  const late = !!nextEvent && runsLate(rowTimes(nextEvent));
   // Not my band's page and tools: my own answer and fee only, as a personal gig.
   const nextIsMine = !!nextEvent && (!!awayBand(nextEvent) || upcomingKind(nextEvent) === 'personal');
   const nextIsToday = nextDate === todayIso || onPastMidnight;
@@ -1174,7 +1177,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const nextSteps = nextEvent && nextIsToday
     ? daySteps(nextDate, { loadIn: nextEvent.load_in_time || nextEvent.loadInTime, soundcheck: nextEvent.soundcheck_time || nextEvent.soundcheckTime, show: nextEvent.start_time || nextEvent.time, end: nextEvent.end_time || nextEvent.endTime })
     : [];
-  const liveTime = !!nextEvent && nextIsToday && (!isRehearsalEvent(nextEvent) || rehearsingNow(nextSteps, minute));
+  const liveTime = !!nextEvent && nextIsToday && (late || !isRehearsalEvent(nextEvent) || rehearsingNow(nextSteps, minute));
   const nextFee = !nextEvent ? undefined : upcomingKind(nextEvent) === 'personal' ? personalFeeFor(nextEvent) : myFeeFor(nextEvent);
   const openNext = () => (onSelectEvent && nextId ? onSelectEvent(nextId, nextEvent.event_date || nextEvent.date || undefined) : onViewChange?.('Events'));
   const nextUpSection = (
@@ -1190,7 +1193,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           band={bandMarkOf(nextEvent)}
           isAdmin={!!isAdmin && !nextIsMine}
           isToday={nextIsToday}
-          until={onPastMidnight ? clockLabel(nextEvent.end_time || nextEvent.endTime) || undefined : undefined}
+          until={onPastMidnight && !late ? clockLabel(nextEvent.end_time || nextEvent.endTime) || undefined : undefined}
+          late={late}
           lineup={eventMembersMap ? eventMembersMap[String(nextEvent.occurrence_of || nextId)] ?? [] : undefined}
           myFee={nextFee}
           feeCurrency={feeCurrency(nextEvent)}

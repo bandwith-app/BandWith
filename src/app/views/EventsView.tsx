@@ -32,6 +32,7 @@ import { useGivenAnswers } from '@/lib/rowAnswer';
 import { normalizeDateStr, pastPage } from '@/lib/pastSeries';
 import { collapseSeries, mayOpen, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
 import { endsAfterMidnightNow } from '@/lib/upcomingList';
+import { lastNights } from '@/lib/nextNight';
 import { clockRange } from '@/lib/clock';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { SeriesExceptionCard, seriesDayLabel } from '@/app/components/series/SeriesCard';
@@ -733,16 +734,18 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
   // The archive's count, as its list has them: each series once (U4), from the same events the page is given.
   const { upcomingEvents, pastCount } = useMemo(() => {
-    // 85: a show from yesterday that runs past midnight is still upcoming until it ends.
+    // 85: a show from yesterday that runs past midnight, or runs late, is still upcoming; a repeating one's night too.
     const now = new Date();
-    const onPastMidnight = (event: EventData) => !event.is_recurring && endsAfterMidnightNow(event, now);
+    const lastNight = lastNights(shownEvents, now)
+      .map((event) => ({ ...event, date: (event as { event_date?: string }).event_date ?? event.date }))
+      .filter((event) => endsAfterMidnightNow(event, now));
     const listed = pastPage(pastEvents ?? filteredAllEvents, isAdmin, todayStr);
     const pastCount = listed.singles.length + listed.series.length;
     // Upcoming: each repeating rehearsal ONCE, on its next date, and its moved
     // or cancelled dates on their own (owner request Dec 15: a weekly
     // rehearsal with no end made 24 identical cards). lib/series.
     const upcoming: SeriesEntry<EventData>[] = [
-      ...shownEvents.filter(onPastMidnight),
+      ...lastNight,
       ...collapseSeries(shownEvents, todayStr, undefined, [...rawEvents, ...saidNoTo, ...everyNight]),
     ];
 
