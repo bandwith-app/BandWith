@@ -29,11 +29,12 @@ import { PillButton, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { declinedRowsOf } from '@/lib/declinedDates';
 import { useGivenAnswers } from '@/lib/rowAnswer';
+import { groupPastSeries } from '@/lib/pastSeries';
 import { collapseSeries, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
 import { endsAfterMidnightNow } from '@/lib/upcomingList';
 import { clockRange } from '@/lib/clock';
 import { rehearsalCadence } from '@/app/components/event/format';
-import { SeriesExceptionCard } from '@/app/components/series/SeriesCard';
+import { SeriesExceptionCard, seriesDayLabel } from '@/app/components/series/SeriesCard';
 import { EventData } from '@/app/components/dashboard/EventCard';
 import { t, useT, dateName, intlLocale, localDecimal, weekdayInitials, getLocale } from '@/lib/i18n';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
@@ -725,16 +726,13 @@ export const EventsView: React.FC<EventsViewProps> = ({
     };
   }, [eventSearch, rawEvents, filteredAllEvents, isAdmin, adminOfBand, todayStr, saidNoTo]);
 
-  const { upcomingEvents, pastEvents } = useMemo(() => {
-    const past: EventData[] = [];
+  // The archive's count, as its list has them: each series once (U4).
+  const { upcomingEvents, pastCount } = useMemo(() => {
     // 85: a show from yesterday that runs past midnight is still upcoming until it ends.
     const now = new Date();
     const onPastMidnight = (event: EventData) => !event.is_recurring && endsAfterMidnightNow(event, now);
-    filteredAllEvents.forEach((event) => {
-      const normDate = normalizeDateStr(event.date);
-      // A date deleted from a series on its own is not shown as past (audit 05 #4).
-      if (normDate && normDate < todayStr && !isSkippedOccurrence(event as any, normDate) && !onPastMidnight(event)) past.push(event);
-    });
+    const { singles, series } = groupPastSeries(filteredAllEvents.map((e) => ({ ...e, date: normalizeDateStr(e.date) ?? '' })), todayStr);
+    const pastCount = singles.filter((e) => !onPastMidnight(e)).length + series.length;
     // Upcoming: each repeating rehearsal ONCE, on its next date, and its moved
     // or cancelled dates on their own (owner request Dec 15: a weekly
     // rehearsal with no end made 24 identical cards). lib/series.
@@ -750,14 +748,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       return dateA.localeCompare(dateB);
     });
 
-    // Past sorted descending (most recent past first)
-    past.sort((a, b) => {
-      const dateA = normalizeDateStr(a.date) || '';
-      const dateB = normalizeDateStr(b.date) || '';
-      return dateB.localeCompare(dateA);
-    });
-
-    return { upcomingEvents: upcoming, pastEvents: past };
+    return { upcomingEvents: upcoming, pastCount };
   }, [filteredAllEvents, shownEvents, todayStr]);
 
   // Residencies (250): one card per residency (SeriesCard, its next nights),
@@ -1202,10 +1193,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
           kind={calendarKind(event)}
           exception={event.seriesException.kind}
           title={event.title}
-          date={normalizeDateStr(event.date) || event.date}
+          date={event.seriesException.kind === 'moved' ? event.seriesException.toDate : normalizeDateStr(event.date) || event.date}
           fromDate={event.seriesException.kind === 'moved' ? event.seriesException.fromDate : undefined}
           timeLabel={event.time ? clockRange(event.time, event.endTime || '') : undefined}
-          onOpen={() => onEventClick(event)}
+          onOpen={() => onEventClick(event.seriesException?.kind === 'moved' ? (event.seriesException.to as EventData) : event)}
         />
       );
     }
@@ -1358,6 +1349,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </Fact>
             ) : null}
             {later.length > 0 && <Fact>{t('then {dates}', { dates: later.join(', ') })}</Fact>}
+            {live && event.movedNight && (
+              <Fact data-testid="date-moved">{event.movedNight.from ? t('Moved from {date}', { date: seriesDayLabel(event.movedNight.from) }) : t('Moved from another day')}</Fact>
+            )}
             {live && total > 0 && (badge === 'REHEARSAL' || badge === 'GIG') && event.band_id && (
               <Fact data-testid="date-going">{placesIn(t, { done: event.goingCount ?? 0, total })}</Fact>
             )}
@@ -2017,10 +2011,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
           </div>
 
           {/* ═══ PAST EVENTS: count + archive link (Figma) ═══ */}
-          {pastEvents.length > 0 && (
+          {pastCount > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 py-2">
               <span className="bw-body-md text-muted-foreground">
-                {pastEvents.length === 1 ? t('{count} past event', { count: pastEvents.length }) : t('{count} past events', { count: pastEvents.length })}
+                {pastCount === 1 ? t('{count} past event', { count: pastCount }) : t('{count} past events', { count: pastCount })}
               </span>
               {onOpenPastEvents && (
                 <button
@@ -2233,14 +2227,14 @@ export const EventsView: React.FC<EventsViewProps> = ({
           // The page's "Who's free" sits under the Planner in this pose (109).
           onWhoIsFree={whoBand && whoMembers.length >= 2 ? openWho : undefined}
           footer={
-            pastEvents.length > 0 && onOpenPastEvents ? (
+            pastCount > 0 && onOpenPastEvents ? (
               // The page's archive link sits under the Planner in this pose.
               <button
                 type="button"
                 onClick={onOpenPastEvents}
                 className="min-h-11 flex flex-wrap items-center justify-between gap-3 bw-body-md text-muted-foreground cursor-pointer"
               >
-                <span>{pastEvents.length === 1 ? t('{count} past event', { count: pastEvents.length }) : t('{count} past events', { count: pastEvents.length })}</span>
+                <span>{pastCount === 1 ? t('{count} past event', { count: pastCount }) : t('{count} past events', { count: pastCount })}</span>
                 <span className="flex items-center gap-2 bw-button-sm text-foreground">
                   <History className="w-3.5 h-3.5" />
                   {t('Past events archive')}

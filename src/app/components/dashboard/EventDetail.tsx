@@ -3734,7 +3734,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
               {goingCount > 0 && bandFeeNum > 0 && (
                 <KeyValueRow
-                  label={t('Split between {count} going', { count: goingCount })}
+                  label={goingCount === 1 ? t('Split between 1 person going') : t('Split between {count} going', { count: goingCount })}
                   value={t('{amount} EACH', { amount: formatMoneyCents(bandFeeNum / goingCount) })}
                   muted
                 />
@@ -4317,7 +4317,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {eventType === 'gig' && !isPersonalGig ? t('ATTENDANCE') : t('STATUS')}
           </span>
           <span className="bw-label-md">
-            {activeMembers.length > 0 && !isPersonalGig ? t('{count} MEMBERS', { count: activeMembers.length }) : t('ARCHIVED')}
+            {activeMembers.length > 0 && !isPersonalGig ? (activeMembers.length === 1 ? t('1 MEMBER') : t('{count} MEMBERS', { count: activeMembers.length })) : t('ARCHIVED')}
           </span>
         </div>
       ) : personalNoPlace ? null : (

@@ -88,7 +88,7 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     expect(opened.date >= daysFromNow(0) && opened.date <= daysFromNow(7)).toBe(true);
   });
 
-  it('a moved date and a cancelled date get their own cards', () => {
+  it('a moved night is an ordinary card that says it moved; a cancelled date its own card', () => {
     const start = daysFromNow(-21);
     const plus = (n: number) => {
       const d = new Date(`${start}T12:00:00`);
@@ -106,8 +106,24 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
       expect.stringMatching(/DATE CANCELED/),
       expect.stringMatching(/DATE CANCELED/),
     ]);
-    expect(screen.getByTestId('series-moved').textContent).toMatch(/MOVED TO /);
-    expect(screen.getByTestId('series-moved').textContent).not.toMatch(/instead of/);
+    expect(screen.queryByTestId('series-moved')).toBeNull();
+    const card = screen.getAllByTestId('date-row').find((el) => el.getAttribute('data-date') === plus(30))!;
+    expect(card.textContent).toMatch(/Moved from another day/);
+  });
+
+  it('a kept original date is said on both days', () => {
+    const start = daysFromNow(-21);
+    const plus = (n: number) => {
+      const d = new Date(`${start}T12:00:00`);
+      d.setDate(d.getDate() + n);
+      return ymd(d);
+    };
+    const s = series({ date: start, recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: [plus(28)] } });
+    const moved = { ...series({ id: 12, eventId: 'one-off', date: plus(30), is_recurring: false, recurrence_rule: undefined }), parentEventId: 'series-1', movedFrom: plus(28) } as EventData;
+    renderCalendar([s, moved]);
+    expect(screen.queryByTestId('series-cancelled')).toBeNull();
+    expect(screen.getByTestId('series-moved').textContent).toMatch(/MOVED TO .*instead of /);
+    expect(screen.getAllByTestId('date-row').find((el) => el.getAttribute('data-date') === plus(30))!.textContent).toMatch(/Moved from [A-Z][a-z]{2}, /);
   });
 
   it('one move and one deleted date: no guessed "instead of", the date shows as off (re-audit #6)', () => {
@@ -122,8 +138,7 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     renderCalendar([s, moved]);
     // A move, or a restore after a move plus a cancel: the rows can't tell.
     expect(screen.getAllByTestId('series-cancelled')).toHaveLength(1);
-    expect(screen.getByTestId('series-moved').textContent).toMatch(/MOVED TO /);
-    expect(screen.getByTestId('series-moved').textContent).not.toMatch(/instead of/);
+    expect(screen.queryByTestId('series-moved')).toBeNull();
   });
 
   it.each([-20, -13])('356: a past night (%i days) changed on its own is there once: not canceled, not moved, the series on its next date', (back) => {

@@ -62,6 +62,8 @@ export interface EventData {
   seriesDate?: string;
   /** A one-off made from one date of a series ("Only this date"): the series' id (events.parent_event_id). */
   parentEventId?: string;
+  /** The series date a moved one-off replaced, when the row keeps it. */
+  movedFrom?: string;
   /** The event's status is cancelled (shown as a draft): a residency's cancelled night stays in its history only (final total audit 12-18 #8). */
   cancelled?: boolean;
   memberUserIds?: string[];

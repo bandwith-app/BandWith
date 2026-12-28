@@ -459,6 +459,7 @@ const eventToEventItem = (event: Event): EventItem => {
     is_recurring: (event as any).is_recurring || false,
     recurrence_rule: (event as any).recurrence_rule || undefined,
     parentEventId: (event as any).parent_event_id || undefined,
+    movedFrom: (event as any).moved_from || undefined,
     cancelled: isCancelledStatus(event.status) || undefined,
     paymentStatus: event.payment_status || undefined,
     paidAmount: readAmount(event.paid_amount),

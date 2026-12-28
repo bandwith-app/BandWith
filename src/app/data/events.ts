@@ -59,6 +59,7 @@ bookedUserIds?: string[];
   recurrence_rule?: any;
   /** A one-off made from one date of a series ("Only this date"): the series' id. */
   parentEventId?: string;
+  movedFrom?: string;
   /** Status cancelled (shown as a draft; final total audit 12-18 #8). */
   cancelled?: boolean;
   /** Set on one expanded date of a repeating event: the series id. The row
