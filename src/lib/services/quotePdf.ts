@@ -659,9 +659,11 @@ const drawQuoteSheets = (params: SingleQuotePageParams): { sheets: Sheet[]; end:
   const gap = 20;
   const boxW = (WIDTH - gap * (plan.length - 1)) / plan.length;
   const boxH = 112;
+  // The outlined one is where it stands now.
+  const at = !accepted ? 0 : cameIn ? plan.length - 1 : Math.min(1, plan.length - 1);
   plan.forEach(([head, note], i) => {
     const x = M + i * (boxW + gap);
-    ctx!.strokeStyle = i === 0 ? BW_INK : '#D9D6D2';
+    ctx!.strokeStyle = i === at ? BW_INK : '#D9D6D2';
     ctx!.lineWidth = 3;
     roundRect(ctx!, x, y, boxW, boxH, 20);
     ctx!.stroke();
