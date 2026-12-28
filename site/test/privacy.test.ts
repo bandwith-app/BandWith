@@ -177,9 +177,9 @@ describe('Privacy Policy covers Google Analytics on the website (consent only)',
 describe('Privacy Policy covers error reports', () => {
   const LEGAL = path.resolve(SITE, '../public/legal');
   const policies: Record<string, { file: string; setting: string; days: string; updated: string }> = {
-    en: { file: 'privacy.html', setting: 'Send crash reports', days: '14 days', updated: 'Last updated: 24 December 2026' },
-    it: { file: 'privacy-it.html', setting: 'Invia segnalazioni di errore', days: '14 giorni', updated: 'Ultimo aggiornamento: 24 dicembre 2026' },
-    es: { file: 'privacy-es.html', setting: 'Enviar informes de errores', days: '14 días', updated: 'Última actualización: 24 de diciembre de 2026' },
+    en: { file: 'privacy.html', setting: 'Send crash reports', days: '14 days', updated: 'Last updated: 28 December 2026' },
+    it: { file: 'privacy-it.html', setting: 'Invia segnalazioni di errore', days: '14 giorni', updated: 'Ultimo aggiornamento: 28 dicembre 2026' },
+    es: { file: 'privacy-es.html', setting: 'Enviar informes de errores', days: '14 días', updated: 'Última actualización: 28 de diciembre de 2026' },
   };
 
   for (const [lang, p] of Object.entries(policies)) {
@@ -204,6 +204,19 @@ describe('Privacy Policy covers error reports', () => {
     const short = /<strong>In short\.<\/strong>([\s\S]*?)<\/p>/.exec(html)?.[1] ?? '';
     expect(short).toMatch(/error reports/i);
   });
+});
+
+/** 2.1: what the app newly keeps or sends (src/lib/travel.ts, src/lib/track/store.ts, 361). */
+describe('Privacy Policy covers the start of a trip, the track files and the plug-ins', () => {
+  for (const [file, device] of [['privacy.html', 'stays on your device'], ['privacy-it.html', 'resta sul tuo dispositivo'], ['privacy-es.html', 'se queda en tu dispositivo']] as const) {
+    it(file, () => {
+      const html = readFileSync(path.resolve(SITE, '../public/legal', file), 'utf8');
+      const start = /<li id="start">([\s\S]*?)<\/li>/.exec(html)?.[1] ?? '';
+      for (const s of [device, 'Google', 'Komoot Photon']) expect(start, s).toContain(s);
+      expect(html).toContain('<li id="plug-in">');
+      expect(html).toContain('<p id="track-files">');
+    });
+  }
 });
 
 describe('Postal address in the legal pages', () => {
