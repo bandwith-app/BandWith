@@ -62,6 +62,8 @@ const checkStatus = (t: Translate, c: ReadinessCheck): string => {
       return t('Synced to the music.');
     case 'estimated':
       return t('Estimated from the song’s length.');
+    case 'guessed':
+      return t('Estimated: the song has no length yet.');
     case 'stale':
       return t('Lines need a new sync: the words changed.');
     case 'trackCut':

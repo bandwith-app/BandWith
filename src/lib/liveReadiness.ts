@@ -59,6 +59,8 @@ export type ReadinessDetail =
   | 'pages'
   | 'synced'
   | 'estimated'
+  /** Estimated with no length to go by. */
+  | 'guessed'
   | 'stale'
   | 'trackCut'
   | 'retap'
@@ -153,7 +155,7 @@ export function liveReadiness(song: ReadinessSong): Readiness {
   else if (!words || timing) checks.push({ key: 'lines', status: 'ok', detail: 'synced' });
   // Synced, then the words changed (part 3): the sync no longer applies.
   else if (asLineTiming(song.lineTiming)) checks.push({ key: 'lines', status: 'fix', detail: 'stale' });
-  else checks.push({ key: 'lines', status: 'info', detail: 'estimated' });
+  else checks.push({ key: 'lines', status: 'info', detail: song.durationSeconds && song.durationSeconds > 0 ? 'estimated' : 'guessed' });
 
   const written = track && song.durationSeconds && song.durationSeconds > 0 ? writtenMs(song, sections) : null;
   if (!track) checks.push({ key: 'length', status: 'ok', detail: 'noTrack' });
