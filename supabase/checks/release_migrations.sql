@@ -698,7 +698,11 @@ marker(m, f, txt) AS (VALUES
   ('353', 'bw_trg_member_left_notices', '''band_left'''),
   ('353', 'bw_trg_member_left_owed', '''left_owed'''),
   -- 354: a date not answered yet says so in the phone's calendar
-  ('354', 'bw_354_lines', '''answer_needed'', (e.band_id IS NOT NULL AND em.id IS NOT NULL')
+  ('354', 'bw_354_lines', '''answer_needed'', (e.band_id IS NOT NULL AND em.id IS NOT NULL'),
+  -- 355: a member can't make one date of a repeating rehearsal
+  ('355', 'bw_answer_night', '''kind'', ''one_night'''),
+  ('355', 'bw_trg_event_one_night', 'AND em.user_id = a.user_id AND a.answer = ''declined'''),
+  ('355', 'bw_355_lines', 'AND NOT public.bw_cant_on(p_event, em.user_id, p_day)')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -848,7 +852,8 @@ source(m, pr) AS (VALUES
   ('351', '#825'),
   ('352', '#825'),
   ('353', '#825'),
-  ('354', '#825')
+  ('354', '#825'),
+  ('355', '#825')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1844,6 +1849,14 @@ FROM (VALUES
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_member_calendar_feed(text)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_member_calendar_event(uuid, uuid)'), 'EXECUTE'), true),
           'one line in the two live bodies behind Calendar sync'),
+  -- 355 (walk, a member's): "I can't" on one date of a repeating rehearsal.
+  ('355', coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_answer_night(uuid, date, text, text, boolean, timestamptz, jsonb, uuid, uuid)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_answer_night(uuid, date, text, text, boolean, timestamptz, jsonb, uuid, uuid)'), 'EXECUTE'), true)
+          AND coalesce(has_table_privilege('authenticated', to_regclass('public.event_night_answers'), 'SELECT'), false)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.event_night_answers'), 'INSERT, UPDATE, DELETE'), true)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_remind' AND strpos(src, 'bw_cant_on') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_calendar_feed' AND strpos(src, 'bw_rule_without_cant') > 0),
+          'a table the band reads and no app writes, one function to answer for oneself, a line in thirteen live bodies'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

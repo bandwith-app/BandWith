@@ -801,10 +801,10 @@ END $do$;`;
     // 195 redefines it from 095 only when the live body doesn't read
     // skip_dates yet, so after 178 it is skipped (Codex triage, 11-23: the
     // two bodies are NOT the same).
-    // 261 (Codex audit 12-17) re-creates 248's with the night before a marked day.
-    expect(final('bw_band_free_slots')).toBe('261');
-    expect(rows.find((r) => r.fn === 'bw_band_free_slots')?.replaces).toEqual(['178', '195', '248']);
-    expect(rows.find((r) => r.fn === 'bw_band_free_slots')?.mark).toContain('member_busy_days');
+    // 261 (Codex audit 12-17) re-creates 248's with the night before a marked day; 355 adds a line to it (who can't make that one date).
+    expect(final('bw_band_free_slots')).toBe('355');
+    expect(rows.find((r) => r.fn === 'bw_band_free_slots')?.replaces).toEqual(['178', '195', '248', '261']);
+    expect(rows.find((r) => r.fn === 'bw_band_free_slots' && r.final === '261')?.mark).toContain('member_busy_days');
     expect(SAME_BODY.has('bw_band_free_slots')).toBe(false);
     expect(final('bw_chat_preview')).toBe('192');
     expect(final('bw_js_left')).toBe('192');
@@ -832,7 +832,9 @@ END $do$;`;
     // 339 (a rehearsal that repeats) changes lines of 178's.
     expect(final('bw_live_pack_window_events')).toBe('339');
     // 341 (a notice says the next night) changes a line of each function that writes an event's day.
-    for (const fn of ['bw_trg_event_changed', 'bw_trg_server_notification_text', 'bw_trg_stage_manager_notify', 'bw_deputy_request_reply']) expect(final(fn), fn).toBe('341');
+    for (const fn of ['bw_trg_event_changed', 'bw_trg_stage_manager_notify', 'bw_deputy_request_reply']) expect(final(fn), fn).toBe('341');
+    // 355 ("I can't" on one date) adds its own to the server's words.
+    expect(final('bw_trg_server_notification_text')).toBe('355');
     // 301 (b8 12-20 #286 #287) re-creates 178's with the two poll notices pushed; 308 301's with the to-dos.
     // 337 adds the new songs; 351 "Gig confirmed", at the end of the save.
     expect(final('bw_trg_dispatch_push')).toBe('351');

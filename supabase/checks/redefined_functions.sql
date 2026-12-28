@@ -47,6 +47,7 @@
 -- 178 → 351, 250 → 351, 258 → 351, 264 → 351, 265 → 351, 291 → 351, 292 → 351, 298 → 351, 308 → 351, 323 → 351.
 -- 183 → 352, 246 → 352, 258 → 352, 265 → 352, 294 → 352, 302 → 352, 344 → 352, 351 → 352.
 -- 233 → 354.
+-- 195 → 355, 261 → 355, 269 → 355, 288 → 355, 301 → 355, 339 → 355, 350 → 355, 354 → 355.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -66,6 +67,20 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
+  -- 355: "I can't" on one date of a repeating rehearsal, wherever the next night is counted. One of these false: run 355 again.
+  ('bw_event_remind', '355', '301, 341', 'AND NOT public.bw_cant_on(p_event, em.user_id, p_day)'),
+  ('bw_unanswered', '355', '350', 'AND NOT public.bw_cant_on(p_id, em.user_id, public.bw_remind_day(p_id))'),
+  ('bw_live_pack_invite_sweep', '355', '170, 198, 339', 'AND NOT public.bw_cant_on(w.event_id, m.u, w.event_date)'),
+  ('bw_live_pack_refresh_targets', '355', '170, 198', 'AND NOT public.bw_cant_on(e.id, m.u, public.bw_remind_day(e.id))'),
+  ('bw_live_pack_remind', '355', '170, 198, 339', 'IF public.bw_cant_on(p_event_id, p_user_id, w.event_date) THEN RETURN false; END IF;'),
+  ('bw_band_free_slots', '355', '178, 195, 248, 261', 'AND NOT public.bw_cant_on(e.id, m.user_id, coalesce(e.event_date, e.date)::date)'),
+  ('bw_member_calendar_feed', '355', '165, 178, 233, 354', 'public.bw_rule_without_cant(e.recurrence_rule, e.id, v_uid)'),
+  ('bw_member_calendar_event', '355', '182, 233, 354', 'public.bw_rule_without_cant(e.recurrence_rule, e.id, p_uid)'),
+  ('bw_member_stats', '355', '178, 223, 339', 'JOIN ev all_ev ON all_ev.id = em.event_id'),
+  ('bw_keep_nights', '355', '339', 'a.night = n.night AND a.answer = ''declined'')'),
+  ('bw_move_rehearsal_date', '355', '195, 291', 'AND public.bw_cant_on(p_event_id, em.user_id, p_date) THEN ''declined'' ELSE em.status END'),
+  ('bw_trg_app_notification_text', '355', '090, 273, 288, 323, 341', 'public.bw_night_text(''all_dates'', v_lang)'),
+  ('bw_trg_server_notification_text', '355', '089, 195, 341', 'OR d ->> ''kind'' = ''one_night'' THEN'),
   -- 2.0 (323-344): most of these change a line or two in the live bodies, and leave the rest as it was:
   -- the marker is that line, and the rows further down of the same functions say that the earlier lines stay.
   -- 326 creates the functions of My songs; 333, 334 and 335 change some: 326 or 327 run again alone would

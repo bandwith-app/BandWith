@@ -162,4 +162,5 @@
 352 #825 fix/people-walk a304dac6
 353 #825 fix/people-walk a304dac6
 354 #825 fix/people-walk a304dac6
+355 #825 feat/one-night 5f4af66e
 # == second half: release day (checklist, step 5): nothing in this release
