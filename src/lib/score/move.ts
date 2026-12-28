@@ -6,12 +6,13 @@
  *   1. from the file to the anchor, what the song was when the file arrived (song_scores.anchor, 346);
  *   2. from the anchor to the song now (its chart, else the chords over its words).
  *
- * Where the file's key and the anchor's label differ and the chords don't confirm it, nothing moves at all.
+ * Where the file's key and the anchor's label differ and the chords don't confirm it, nothing moves at all; nor when the
+ * key moved since the file arrived and the chords don't confirm that.
  *
  * Without an anchor (a database without 346): from the file to the song now.
  *
  * A step moves notes only with two witnesses that agree: the key moved by t (as key signatures: C and Am are one),
- * and the chords fit at t. A label typed or put right alone moves nothing; neither does a chart replaced by another
+ * and the chords fit at t and nowhere else. A label typed or put right alone moves nothing; neither does a chart replaced by another
  * section of the song. With a key missing on a side, only the whole sequence transposed exactly can say. With no chords
  * to compare, the label alone moves a file that has none, or a song of words whose label the file's key agreed with.
  * Anything else: that step is 0, the notes stay as written. Pure.
@@ -95,8 +96,8 @@ function common(a: number[], b: number[]): number {
 
 /**
  * The ways `now` can be `ref` moved, both as changes of chord; none: they can't say. The same chords in the same order
- * of changes count at any length. Otherwise most of them must be there, enough of them, and only the ways nearly as
- * good as the best one count.
+ * of changes count at any length. Otherwise most of them must be there and enough of them; every way within a third of
+ * the best counts too, so a part of a song that sits in several places says nothing (step takes one way only).
  */
 function fits(ref: number[], now: number[]): number[] {
   const is = shape(now);
@@ -107,7 +108,7 @@ function fits(ref: number[], now: number[]): number[] {
   if (n < 4 && new Set(short).size < 3) return [];
   const found = ALL.map((t) => common(up(ref, t), now));
   const best = Math.max(...found);
-  return best < 0.75 * n ? [] : ALL.filter((t) => found[t] > best - near(n));
+  return best < 0.75 * n ? [] : ALL.filter((t) => found[t] > best - Math.max(1, Math.round(n / 3)));
 }
 
 const near = (n: number) => Math.max(1, Math.round(0.15 * n));
@@ -149,7 +150,7 @@ function step(pairs: Pair[], by: number | null, bare: boolean): number {
       if (t !== null) return t;
     } else {
       const ways = fits(ref, now);
-      if (ways.length) return ways.includes(mod12(by)) ? by : 0;
+      if (ways.length) return ways.length === 1 && ways[0] === mod12(by) ? by : 0;
     }
   }
   return 0;
@@ -175,10 +176,13 @@ export function scoreMove(file: SongChart | null | undefined, anchor: Anchor | n
   if (apart && !stood) return 0;
   // Chart against chart and words against words, whenever both times had them. With no chords to compare, the label
   // speaks alone only for notes without chords, or once the file's key showed it was right.
+  const since = keys(anchor.key, now.key);
   const moved = step(
     [chart.length && chartThen.length ? [chartThen, chart] : [then, song], [wordsThen, words]],
-    keys(anchor.key, now.key),
+    since,
     !inFile.length || (apart === 0 && !then.length && !song.length),
   );
+  // The key moved since and the chords don't say the same: not where it stood either, the file's own.
+  if (since && !moved) return 0;
   return foldSemitones(stood + moved);
 }

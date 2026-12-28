@@ -85,6 +85,17 @@ describe('one witness alone moves nothing', () => {
     expect(move('G C D E-', 'G', song(up('A- B7 E- C7 F^7', 2), 'B-'), then)).toBe(0);
   });
 
+  it('a file followed at upload, then a move the chords can’t confirm: back to the file’s key, not the one it stood in', () => {
+    const then = song('G C D E-', 'G');
+    expect(move('F Bb C D-', 'F', then, then)).toBe(2);
+    expect(move('F Bb C D-', 'F', song('B7 C7 E- G-', 'A'), then)).toBe(0);
+  });
+
+  it('a part that sits in two places in the file says nothing', () => {
+    // The whole file has C F G C as it is, and again a tone up.
+    expect(move('C F G C A- E- D G A D', 'C', song('D G A D', 'D'), song('D G A D', 'D'))).toBe(0);
+  });
+
   it('a chart rewritten past reading, the key moved: nothing', () => {
     expect(move('C F G C', 'C', song('F# C#- E B', 'D'), song('C F G C', 'C'))).toBe(0);
   });
@@ -244,8 +255,10 @@ describe('any order of writes, the app moving key and chords together', () => {
   const NOTES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
   const chordOf = () => `${NOTES[rnd(12)]}${['', '', '-', '7'][rnd(4)]}`;
 
-  it('400 songs, 12 writes each', () => {
+  it('400 songs, 12 writes each: the band’s key or the file’s, never another', () => {
     let checked = 0;
+    /** Moved, but the chords could no longer say so: the file's key, the safe answer. */
+    let stayed = 0;
     for (let run = 0; run < 400; run++) {
       // Eight to sixteen chords, the roots mostly different: enough to be told apart from itself.
       let chords = Array.from({ length: 8 + rnd(9) }, chordOf);
@@ -285,11 +298,15 @@ describe('any order of writes, the app moving key and chords together', () => {
           put = 0;
         } else if (lyrics) withChart = !withChart;
         const got = scoreMove(chart(file.join(' '), fileKey), at, now());
-        expect({ run, step, got }).toEqual({ run, step, got: FOLD(off) });
+        if (got !== FOLD(off)) {
+          expect({ run, step, got }).toEqual({ run, step, got: 0 });
+          stayed++;
+        }
         checked++;
       }
     }
     expect(checked).toBe(4800);
+    expect(stayed).toBeLessThan(480);
   });
 
   it('the real chart transpose too', () => {
