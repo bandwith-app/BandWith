@@ -661,7 +661,9 @@ marker(m, f, txt) AS (VALUES
   ('342', 'bw_trg_quote_apart_forget', 'AND public.bw_quote_apart_state(q.id) IS NULL;'),
   ('342', 'bw_quote_no_again', 'AND n.type::text = ''quote_declined'' AND n.created_at >= l.responded_at'),
   ('343', 'bw_trg_quote_sent_kept', 'NEW.sent_at := OLD.sent_at;'),
-  ('344', 'bw_344_lines', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)')
+  ('344', 'bw_344_lines', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
+  -- 345 (2.0.1): the owners' own bands
+  ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -802,7 +804,8 @@ source(m, pr) AS (VALUES
   ('341', '#814'),
   ('342', '#814'),
   ('343', '#814'),
-  ('344', '#814')
+  ('344', '#814'),
+  ('345', '#820')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1722,6 +1725,12 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_344_lines()'), 'EXECUTE'), true)
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_link_view(text)'), 'EXECUTE'), false),
           'a line in bw_quote_link_view, bw_rider_view and bw_contract_view; the list of them, which no app can call'),
+  -- 345 (2.0.1): Bandleader for good in the owners' own bands, from a list written by hand.
+  ('345', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.band_members') AND tg.tgname = 'bw_owner_bands' AND tg.tgenabled <> 'D')
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_bands_grant()'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
+          'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
