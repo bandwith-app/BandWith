@@ -173,6 +173,29 @@ describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
     expect(document.querySelector('[data-v2-set-end]')).toBeNull();
   });
 
+  // Second walk, 2-E E3: one song played of eleven, and it said "11 songs played".
+  it('"songs played" only when this phone saw every one of them played to its end', () => {
+    const two = [songs[0], { ...songs[0], id: 'r4', songId: 's4', title: 'Bay Ridge' }];
+    const skipped = new Set<string>();
+    const at = (index: number, ms: number) => (
+      <StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={two} live={{ ...live({ ...playing(ms), songId: two[index].id! }, true, skipped), index }} crew={crew} currentUserId="u-me" onClose={vi.fn()} />
+    );
+    // Straight to the last one: how many were played, nobody can say.
+    render(at(1, 30_000));
+    expect(document.querySelector('[data-v2-set-end]')).toHaveTextContent('End of the setlist');
+    expect(document.querySelector('[data-v2-set-end]')).not.toHaveTextContent('played');
+    cleanup();
+    // The first one left half way: not certain either.
+    const half = render(at(0, 6_000));
+    half.rerender(at(1, 30_000));
+    expect(document.querySelector('[data-v2-set-end]')).not.toHaveTextContent('played');
+    cleanup();
+    const all = render(at(0, 30_000));
+    all.rerender(at(1, 6_000));
+    all.rerender(at(1, 30_000));
+    expect(document.querySelector('[data-v2-set-end]')).toHaveTextContent('2 songs played');
+  });
+
   it('who leads, at the end of the setlist: nothing to stop, one action; while its track still sounds, Stop first and a plain Exit Live', () => {
     const skipped = new Set(['r2', 'r3']);
     const show = (regia?: any) =>

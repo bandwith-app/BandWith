@@ -138,8 +138,8 @@ export const ArtistKey: React.FC<{ song: { artist?: string | null; key?: string 
   ) : null;
 
 /**
- * The last song played out (live v2): "End of the setlist", how many songs,
- * and Exit Live, the one thing left to do. While its track still sounds Stop
+ * The last song played out (live v2): "End of the setlist", how many songs were
+ * played when this phone saw each to its end (else no number), and Exit Live, the one thing left to do. While its track still sounds Stop
  * comes first, so here Exit Live is plain (`sounding`). Nothing while it plays, nor when another song comes next.
  */
 export const StageSetEnd: React.FC<{
@@ -147,22 +147,25 @@ export const StageSetEnd: React.FC<{
   songs: LineSong[];
   index: number;
   skipped?: ReadonlySet<string>;
+  /** The songs this phone followed to their end. */
+  playedOut?: ReadonlySet<string>;
   onExit: () => void;
   accent: string;
   sounding?: boolean;
   className?: string;
-}> = ({ follow, songs, index, skipped, onExit, accent, sounding, className }) => {
+}> = ({ follow, songs, index, skipped, playedOut, onExit, accent, sounding, className }) => {
   const t = useT();
   const frame = useFollowFrame(follow);
   if (!follow.v2 || frame?.status.kind !== 'end') return null;
   const line = setlistLine(songs, index, skipped);
   if (!line || line.next) return null;
-  const played = songs.filter((s) => !(s.id && skipped?.has(s.id))).length;
+  const seen = (s: LineSong) => !!s.id && !!playedOut?.has(s.id);
+  const played = songs.every((s) => seen(s) || (!!s.id && !!skipped?.has(s.id))) ? songs.filter(seen).length : 0;
   return (
     <div data-v2-set-end role="status" className={cn('rounded-[24px] bg-[#0E0E0E] border border-white/15 px-5 py-4 flex flex-wrap items-center gap-4', className)}>
       <div className="flex-1 min-w-[180px]">
         <p className="text-2xl font-semibold text-white">{t('End of the setlist')}</p>
-        <p className="bw-body-sm text-white/70">{played === 1 ? t('1 song played') : t('{n} songs played', { n: played })}</p>
+        {played > 0 && <p className="bw-body-sm text-white/70">{played === 1 ? t('1 song played') : t('{n} songs played', { n: played })}</p>}
       </div>
       <button type="button" onClick={onExit} className={cn('min-h-14 px-6 rounded-full text-base font-semibold', sounding ? 'border border-white/40 text-white' : 'text-black')} style={sounding ? undefined : { backgroundColor: accent }}>
         {t('Exit Live')}

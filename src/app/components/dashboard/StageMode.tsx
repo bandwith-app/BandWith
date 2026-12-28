@@ -958,6 +958,13 @@ export const StageMode: React.FC<StageModeProps> = ({
   const sounding = !!regia?.nowPlaying?.state.playing && regia.nowPlaying.state.songId === currentSong?.id;
   const setFinished = songEnded && !sounding && !setlistLine(songs, Math.max(0, current), live?.skipped)?.next;
   const pausedAt = follow.paused && follow.ctx && live?.playhead?.state ? placeText(follow.ctx.timeline, live.playhead.state.bar, t) : undefined;
+  // The songs whose playhead this phone followed to the end: what it can say was played (2-E E3). Right after a change of
+  // song `songEnded` is still the last one's, the store is not.
+  const [playedOut, setPlayedOut] = useState<ReadonlySet<string>>(new Set());
+  const endedId = songEnded && playheadHere ? currentSong?.id : undefined;
+  useEffect(() => {
+    if (endedId && follow.store.get()?.status.kind === 'end') setPlayedOut((was) => (was.has(endedId) ? was : new Set(was).add(endedId)));
+  }, [endedId, follow.store]);
   const pausedHead = follow.paused ? live?.playhead?.state : null;
   // Paused: the stage manager's time stays where the file comes back in, wherever it is shown, whoever leads.
   const pausedFile = pausedHead && follow.ctx ? pausedFileMs(pausedHead, follow.ctx.timeline, songs.find((s) => s.id === pausedHead.songId)?.firstDownbeatMs) : undefined;
@@ -2081,6 +2088,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   sounding={sounding}
                   className="shrink-0 mb-3 sticky top-0 z-[2]"
                 />
+                  playedOut={playedOut}
               )}
               {live?.v2 && !v2Wide && (
                 <StageUpNext
