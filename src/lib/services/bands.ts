@@ -21,6 +21,8 @@ export interface Band {
   standard_lineup_size?: number;
   /** Free-form band settings (jsonb, readable by every member): `stage_units` (src/lib/stageUnits.ts). */
   settings?: Record<string, unknown> | null;
+  /** 'metric' | 'imperial' as the venue reads it (362, bw_my_stage_units). */
+  stage_units_auto?: string | null;
   core_musician_fee?: number;
   additional_musician_fee?: number;
   ceremony_musician_fee?: number;
@@ -95,6 +97,16 @@ export interface Invitation {
 // ============================================
 // BANDS CRUD
 // ============================================
+
+/** Feet or meters for each of my bands, by the database's one rule (362). Empty without it, or with no signal. */
+const stageUnitsOfMine = async (): Promise<Map<string, string>> => {
+  try {
+    const { data, error } = await supabase.rpc('bw_my_stage_units');
+    return new Map(error || !Array.isArray(data) ? [] : data.map((r: { band_id: string; units: string }) => [r.band_id, r.units] as const));
+  } catch {
+    return new Map();
+  }
+};
 
 /**
  * Fetch all bands for the current user, including members and role.
@@ -175,7 +187,8 @@ export const getBands = async (): Promise<{ data: BandWithMembers[] | null; erro
 
     // Banking, tax and pricing come from bw_band_private (077), admins only.
     const bandRows = data.map((item: any) => item.bands).filter(Boolean);
-    const bandsWithPrivate = new Map((await attachBandPrivate(bandRows)).map((b: any) => [b.id, b]));
+    const [withPrivate, units] = await Promise.all([attachBandPrivate(bandRows), stageUnitsOfMine()]);
+    const bandsWithPrivate = new Map(withPrivate.map((b: any) => [b.id, b]));
 
     // Transform data
     const bands = data
@@ -187,6 +200,7 @@ export const getBands = async (): Promise<{ data: BandWithMembers[] | null; erro
         
         return {
           ...band,
+          ...(units.has(band.id) ? { stage_units_auto: units.get(band.id) } : {}),
           user_role: item.role,
           member_count: members.length || 0,
           members: members || [],

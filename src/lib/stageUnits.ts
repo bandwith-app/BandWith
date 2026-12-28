@@ -4,9 +4,13 @@
  *
  * Per band, not per device (unlike the km / miles setting in src/lib/units.ts):
  * the PDF and what the venue reads must say the same thing whoever opens it.
- * Automatic from the country the band invoices from, else its currency; an
- * admin can choose in Band settings › Travel & sound, kept in
- * `bands.settings.stage_units` (readable by every member, no migration).
+ * One rule, the same for every member and for the venue (362,
+ * bw_stage_units_of): an admin's choice in Band settings › Travel & sound
+ * (`bands.settings.stage_units`), else the band's country, else the place of
+ * its time zone, else its currency. The country is admins only and the time
+ * zone rule lives in the database: it says 'metric' or 'imperial' for each of
+ * my bands (bw_my_stage_units, on the band as `stage_units_auto`). Without
+ * 362: the country where it is known, else the currency.
  *
  * The plot always stores meters (event_stage.plots width_m / depth_m, one
  * decimal): only what people read and type is converted. One decimal of a
@@ -26,18 +30,24 @@ export interface BandUnitsSource {
   settings?: unknown;
   /** bands.pricing_currency, readable by every member. */
   pricing_currency?: string | null;
-  /** pricing_settings.country (admins only): wins over the currency. */
+  /** pricing_settings.country (admins only). */
   country?: string | null;
+  /** The server's answer (362), for who can't read the country. */
+  stage_units_auto?: string | null;
 }
 
-/** The band's stage units: its choice, else its country, else its currency. */
+/** The US and its territories: feet. Everybody else: meters. */
+const FEET = ['US', 'PR', 'VI', 'GU', 'MP', 'AS'];
+
+/** The band's stage units: its choice, else its country, else the server's answer, else its currency. */
 export function stageUnitsFor(band: BandUnitsSource | null | undefined): StageUnits {
   if (!band) return 'metric';
   const s = band.settings;
   const chosen = s && typeof s === 'object' ? (s as Record<string, unknown>).stage_units : undefined;
   if (isUnits(chosen)) return chosen;
   const country = String(band.country ?? '').trim().toUpperCase();
-  if (country) return country === 'US' ? 'imperial' : 'metric';
+  if (country) return FEET.includes(country) ? 'imperial' : 'metric';
+  if (isUnits(band.stage_units_auto)) return band.stage_units_auto;
   return String(band.pricing_currency ?? '').trim().toUpperCase() === 'USD' ? 'imperial' : 'metric';
 }
 

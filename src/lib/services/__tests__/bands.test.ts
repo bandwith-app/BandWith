@@ -64,6 +64,30 @@ describe('Band Service', () => {
     });
   });
 
+  // 362: 'metric' or 'imperial' for each of my bands, as the venue reads them.
+  describe('stage units', () => {
+    const rows = () => {
+      mockFrom.mockImplementation(() => ({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ data: [{ band_id: 'b1', role: 'member', bands: { id: 'b1', name: 'Coast', pricing_currency: 'EUR' } }], error: null }) }),
+          in: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ data: [], error: null }) }),
+        }),
+      }));
+    };
+    it('come with the band', async () => {
+      rows();
+      mockRpc.mockImplementation((fn: string) => Promise.resolve(fn === 'bw_my_stage_units' ? { data: [{ band_id: 'b1', units: 'imperial' }], error: null } : { data: [], error: null }));
+      expect((await getBands()).data?.[0]).toMatchObject({ id: 'b1', stage_units_auto: 'imperial' });
+    });
+    it('a server without them leaves the band as before', async () => {
+      rows();
+      mockRpc.mockImplementation((fn: string) => (fn === 'bw_my_stage_units' ? Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'not found' } }) : Promise.resolve({ data: [], error: null })));
+      const r = await getBands();
+      expect(r.error).toBeNull();
+      expect(r.data?.[0]).not.toHaveProperty('stage_units_auto');
+    });
+  });
+
   describe('createBand', () => {
     it('what the creator plays goes on their own row; a failure there leaves the band made', async () => {
       const band = { id: 'b9', name: 'Brass Tacks' };
