@@ -24,7 +24,7 @@ import { ChevronRight } from '@/app/components/icons';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { clockLabel } from '@/lib/clock';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
-import { groupPastSeries, type PastSeries } from '@/lib/pastSeries';
+import { normalizeDateStr, pastPage, type PastSeries } from '@/lib/pastSeries';
 
 interface PastEventsViewProps {
   onClose: () => void;
@@ -44,20 +44,6 @@ interface PastEventsViewProps {
   loadFailed?: boolean;
   onRetry?: () => void;
 }
-
-const normalizeDateStr = (rawDate: string | undefined): string | null => {
-  if (!rawDate) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return rawDate;
-  if (rawDate.includes('T')) return rawDate.split('T')[0];
-  const parsed = parseLocalDate(rawDate);
-  if (!isNaN(parsed.getTime())) {
-    const y = parsed.getFullYear();
-    const m = String(parsed.getMonth() + 1).padStart(2, '0');
-    const d = String(parsed.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-  return rawDate;
-};
 
 const parseFee = (price?: string) => {
   const n = parseFloat(price?.replace(/[^0-9.]/g, '') || '0');
@@ -168,8 +154,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   const [nightsOf, setNightsOf] = useState<PastSeries<EventData> | null>(null);
   const listed = useMemo(() => {
     if (activePayFilter !== 'All') return filteredEvents.map((event) => ({ event, series: null as PastSeries<EventData> | null }));
-    const visible = allEvents.filter((e) => isAdmin || !((e.status as string) === 'QUOTE' || (e.status as string) === 'QUOTED' || e.eventType === 'quote'));
-    const { singles, series } = groupPastSeries(visible.map((e) => ({ ...e, date: normalizeDateStr(e.date) ?? '' })), todayStr);
+    const { singles, series } = pastPage(allEvents, isAdmin, todayStr);
     return [...singles.map((event) => ({ event, series: null as PastSeries<EventData> | null })), ...series.map((s) => ({ event: s.nights[0], series: s }))]
       .sort((a, b) => b.event.date.localeCompare(a.event.date));
   }, [activePayFilter, filteredEvents, allEvents, isAdmin, todayStr]);

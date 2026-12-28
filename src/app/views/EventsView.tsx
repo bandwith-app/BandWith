@@ -29,7 +29,7 @@ import { PillButton, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { declinedRowsOf } from '@/lib/declinedDates';
 import { useGivenAnswers } from '@/lib/rowAnswer';
-import { groupPastSeries } from '@/lib/pastSeries';
+import { normalizeDateStr, pastPage } from '@/lib/pastSeries';
 import { collapseSeries, mayOpen, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
 import { endsAfterMidnightNow } from '@/lib/upcomingList';
 import { clockRange } from '@/lib/clock';
@@ -111,6 +111,8 @@ interface EventsViewProps {
   /** `bandId`: create in that band (made active), whatever the filter shows (Who's free, 110). */
   onCreateEvent?: (type: 'gig' | 'rehearsal' | 'quote', date?: string, bandId?: string) => void;
   onOpenPastEvents?: () => void;
+  /** What that page is given (its own filters, not the Calendar's): "N past events" counts it. */
+  pastEvents?: EventData[];
   /** Members: open the "Propose rehearsal" flow (empty-schedule hero; a day of the calendar: that day). */
   onProposeRehearsal?: (date?: string) => void;
   /** Who can't create band events: a personal gig on a day of the calendar (Dec 20 feedback 83). */
@@ -251,20 +253,6 @@ const calendarKind = (event: EventData, isPast = false): EventKind => {
 type ListedDate = SeriesEntry<EventData> & { declined?: boolean };
 const NO_EVENTS: EventData[] = [];
 
-const normalizeDateStr = (rawDate: string | undefined): string | null => {
-  if (!rawDate) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return rawDate;
-  if (rawDate.includes('T')) return rawDate.split('T')[0];
-  const parsed = parseLocalDate(rawDate);
-  if (!isNaN(parsed.getTime())) {
-    const y = parsed.getFullYear();
-    const m = String(parsed.getMonth() + 1).padStart(2, '0');
-    const d = String(parsed.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-  return rawDate;
-};
-
 const formatEventDate = (dateStr: string): string => {
   if (!dateStr) return t('TBD');
   const d = parseLocalDate(dateStr);
@@ -389,6 +377,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   selectedBandPill = 'all',
   onBandPillClick = () => {},
   allEvents,
+  pastEvents,
   declinedEvents = NO_EVENTS,
   saidNoTo = NO_EVENTS,
   everyNight = NO_EVENTS,
@@ -732,13 +721,13 @@ export const EventsView: React.FC<EventsViewProps> = ({
     };
   }, [eventSearch, rawEvents, filteredAllEvents, isAdmin, adminOfBand, todayStr, saidNoTo]);
 
-  // The archive's count, as its list has them: each series once (U4).
+  // The archive's count, as its list has them: each series once (U4), from the same events the page is given.
   const { upcomingEvents, pastCount } = useMemo(() => {
     // 85: a show from yesterday that runs past midnight is still upcoming until it ends.
     const now = new Date();
     const onPastMidnight = (event: EventData) => !event.is_recurring && endsAfterMidnightNow(event, now);
-    const { singles, series } = groupPastSeries(filteredAllEvents.map((e) => ({ ...e, date: normalizeDateStr(e.date) ?? '' })), todayStr);
-    const pastCount = singles.filter((e) => !onPastMidnight(e)).length + series.length;
+    const listed = pastPage(pastEvents ?? filteredAllEvents, isAdmin, todayStr);
+    const pastCount = listed.singles.length + listed.series.length;
     // Upcoming: each repeating rehearsal ONCE, on its next date, and its moved
     // or cancelled dates on their own (owner request Dec 15: a weekly
     // rehearsal with no end made 24 identical cards). lib/series.
@@ -755,7 +744,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     });
 
     return { upcomingEvents: upcoming, pastCount };
-  }, [filteredAllEvents, shownEvents, todayStr, rawEvents, saidNoTo, everyNight]);
+  }, [filteredAllEvents, pastEvents, isAdmin, shownEvents, todayStr, rawEvents, saidNoTo, everyNight]);
 
   // Residencies (250): one card per residency (SeriesCard, its next nights),
   // plus any night that needs attention on its own (someone out, no sub yet).

@@ -103,3 +103,20 @@ describe('another date on that day', () => {
     expect([e.members, e.memberUserIds, e.bookedUserIds]).toEqual([[], undefined, undefined]);
   });
 });
+
+// Last walk Y3: the link said a number the Past events page didn't list (a past sub gig was counted there too).
+describe('"N past events" on the Calendar', () => {
+  it('counts what the Past events page lists, not the past dates played as a sub', () => {
+    const own: EventData = { id: 'e1', eventId: 'e1', title: 'Rooftop Set', date: soon(-3), eventType: 'gig', status: 'CONFIRMED', band_id: 'b1' } as unknown as EventData;
+    const events = [own, ...subCalendar([sub({ event_date: soon(-2) })])];
+    render(
+      <EventsView
+        eventFilter="ALL" setEventFilter={() => {}} eventSearch="" setEventSearch={() => {}} eventView="list" groupedEvents={[]}
+        allEvents={events} rawEvents={events} pastEvents={[own]} onEventClick={() => {}} onOpenPastEvents={() => {}}
+        isAdmin bands={[{ id: 'b1', name: 'Hudson Line' }]} bandFilterOptions={[]}
+      />,
+    );
+    expect(screen.getAllByText('1 past event').length).toBeGreaterThan(0);
+    expect(screen.queryByText('2 past events')).toBeNull();
+  });
+});
