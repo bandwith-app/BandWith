@@ -10110,6 +10110,8 @@ const dict: Dictionary = {
   "15 minutes before, for every gig you play": "15 Minuten vorher, bei jedem Gig, den du spielst",
   "Leave by": "Losfahren bis",
   "Leave around": "Losfahren gegen",
+  "Leave now": "Jetzt losfahren",
+  "When to leave": "Wann losfahren",
   "Leave {time}": "Losfahren {time}",
   "Change how you get there": "Anfahrt ändern",
   "There: {what}": "Vor Ort: {what}",

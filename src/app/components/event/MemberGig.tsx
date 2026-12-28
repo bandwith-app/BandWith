@@ -20,7 +20,7 @@ import type { DayStep } from '@/lib/gigDaySteps';
 import type { GigChange, SeenPart } from '@/lib/gigSeen';
 import { haptic } from '@/lib/haptics';
 import { dateName, useT } from '@/lib/i18n';
-import { leaveFor, type Leave } from '@/lib/leaveBy';
+import { leaveFor, leaveNow, type Leave } from '@/lib/leaveBy';
 import { canTellWhenToLeave, leaveClock, noticeAt, setLeaveNotice, useLeaveNotice, useNoticesRefused } from '@/lib/leaveNotice';
 import { openNotificationSettings } from '@/lib/services/pushNotifications';
 import type { GigRehearsal } from '@/lib/services/rehearsalSubs';
@@ -165,7 +165,7 @@ export const LeaveLine: React.FC<{ trip: Trip; onOpen: () => void }> = ({ trip, 
       onClick={() => { haptic.tap(); onOpen(); }}
       className="relative self-start max-w-full min-h-7 py-1 px-2.5 rounded-[14px] border border-current inline-flex items-center text-left bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-x-0 after:-inset-y-2 after:content-['']"
     >
-      {t('Leave by {time}', { time: leaveClock(leave) })} · {durationLabel(travel.minutes, t)}
+      {leaveNow(leave) ? t('Leave now') : t('Leave by {time}', { time: leaveClock(leave) })} · {durationLabel(travel.minutes, t)}
       <span className="sr-only">{t('By car')}</span>
     </button>
   );
@@ -242,7 +242,9 @@ export const GettingThereSheet: React.FC<{ trip: Trip; today: boolean; open: boo
           <section className="flex flex-col gap-3" aria-live="polite">
             {first && <KeyValueRow label={trip.rehearsal ? t('Rehearsal') : stepName(first.key, t)} value={clockLabel(first.time)} />}
             {travel && <KeyValueRow label={t('By car')} value={[travel.minutes ? durationLabel(travel.minutes, t) : '', far(travel)].filter(Boolean).join(' · ')} />}
-            {leave && <KeyValueRow strong label={today ? t('Leave by') : t('Leave around')} value={leaveClock(leave)} />}
+            {leave && (leaveNow(leave)
+              ? <KeyValueRow strong label={t('When to leave')} value={t('Leave now')} />
+              : <KeyValueRow strong label={today ? t('Leave by') : t('Leave around')} value={leaveClock(leave)} />)}
             <p className="bw-body-sm text-muted-foreground">
               {travel === undefined
                 ? t('Loading…')

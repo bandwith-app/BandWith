@@ -200,15 +200,19 @@ export interface ListedGig {
 export function gigsToLeaveFor(events: ListedGig[], now: Date) {
   const until = now.getTime() + DAYS_AHEAD * 86_400_000;
   // A gig that repeats is in the list once, on its first night: its next one is the one to leave for.
-  return upcomingOccurrences(events, now)
+  const mine = upcomingOccurrences(events, now)
     .filter((e) => e.eventId && !e.cancelled && e.myAnswer === 'in' && e.status !== 'REHEARSAL' && e.status !== 'QUOTE' && e.eventType !== 'rehearsal')
     .flatMap((e) => {
       const steps = daySteps(e.date?.slice(0, 10), { loadIn: e.loadInTime, soundcheck: e.soundcheckTime, show: e.time, end: e.endTime });
       const first = steps.find((s) => s.key !== 'end');
       const to = placeToReach({ venue: e.venueName, address: e.venueAddress, city: e.venueCity });
-      return first && to && first.at > now && first.at.getTime() < until ? [{ id: e.eventId!, title: e.title, steps, to, first: first.at.getTime(), ...(e.is_recurring && { night: e.date.slice(0, 10) }) }] : [];
+      return first ? [{ id: e.eventId!, title: e.title, day: e.date.slice(0, 10), steps, to, first: first.at.getTime(), ...(e.is_recurring && { night: e.date.slice(0, 10) }) }] : [];
     })
-    .sort((a, b) => a.first - b.first)
+    .sort((a, b) => a.first - b.first);
+  // Two gigs on one day: the second is left for from the first, not from home. Only the first is told.
+  return mine
+    .filter((g, i) => mine.findIndex((other) => other.day === g.day) === i)
+    .flatMap(({ day: _day, to, ...g }) => (to && g.first > now.getTime() && g.first < until ? [{ ...g, to }] : []))
     .slice(0, AT_MOST);
 }
 

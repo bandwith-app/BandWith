@@ -41,6 +41,16 @@ describe('the gigs somebody is told to leave for', () => {
     const none: Partial<ListedGig>[] = [{ myAnswer: 'ask' }, { myAnswer: 'out' }, { cancelled: true }, { eventType: 'rehearsal' }, { status: 'QUOTE' }, { date: '2026-11-10' }, { date: '2027-03-01' }, { venueAddress: undefined, venueCity: undefined }, { loadInTime: undefined, time: undefined, endTime: undefined }];
     expect(gigsToLeaveFor([gig(), ...none.map((x) => gig(x))], NOW)).toHaveLength(1);
   });
+
+  // The second is left for from the first, not from home: a notice from home would be wrong.
+  it('two gigs on one day: only the first of them, also once it has begun or has no address', () => {
+    const late = gig({ eventId: 'g2', loadInTime: '21:00', time: '22:00', endTime: '23:30' });
+    const early = gig({ loadInTime: '12:00', time: '13:00', endTime: '14:00' });
+    expect(gigsToLeaveFor([late, early], NOW).map((g) => g.id)).toEqual(['g1']);
+    expect(gigsToLeaveFor([late, early], new Date(2026, 10, 21, 12, 30))).toEqual([]);
+    expect(gigsToLeaveFor([late, { ...early, venueAddress: undefined, venueCity: undefined }], NOW)).toEqual([]);
+    expect(gigsToLeaveFor([late, { ...early, cancelled: true }], NOW).map((g) => g.id)).toEqual(['g2']);
+  });
 });
 
 describe('the notice', () => {

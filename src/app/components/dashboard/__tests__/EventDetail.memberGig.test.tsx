@@ -26,9 +26,16 @@ const { calc, band } = vi.hoisted(() => ({
   calc: vi.fn(),
   band: { id: 'band-1', name: 'Velvet Static', members: [{ role: 'admin', is_active: true, user_id: 'marta', profile: { id: 'marta', email: '', full_name: 'Marta C.', phone: '+1 917 555 0100' } }] },
 }));
+// The gig's setlist, where a test needs the black card.
+const { setlist } = vi.hoisted(() => ({ setlist: { rows: null as unknown[] | null } }));
+vi.mock('@/lib/livePackStore', async (orig) => {
+  const real = await orig<typeof import('@/lib/livePackStore')>();
+  return { ...real, fetchSetlistRows: async (id: string) => (setlist.rows ? { rows: setlist.rows as never, error: null } : real.fetchSetlistRows(id)) };
+});
 vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: calc }));
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [band] }), useOptionalBand: () => null }));
-vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
+// The real one says "Past event" of any day gone by.
+vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => <span data-testid="weather" /> }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({
     members: [
@@ -69,6 +76,7 @@ const flush = () => act(async () => { await Promise.resolve(); await Promise.res
 
 beforeEach(() => {
   localStorage.clear();
+  setlist.rows = null;
   vi.useFakeTimers({ toFake: ['Date'] });
   setDeviceAccount('me');
   calc.mockReset();
@@ -195,13 +203,24 @@ describe('on its day', () => {
     expect(within(screen.getByTestId('gig-band-list')).getByTestId('row-fee').textContent).toContain('$300');
   });
 
-  it('past the time to leave the load-in is the large one again', async () => {
+  it('a time to leave that has just gone by says to leave now, until the load-in', async () => {
     at(21, 13);
+    render(page());
+    await waitFor(() => expect(screen.getByTestId('leave-how')).toBeTruthy());
+    expect(within(screen.getByTestId('gig-day-card')).getByRole('heading', { level: 2 }).textContent).toBe('Leave now, LOAD-IN 3\u00a0PM');
+    fireEvent.click(screen.getByTestId('leave-how'));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByText('Leave now')).toBeTruthy();
+    expect(sheet.queryByText('Leave by')).toBeNull();
+  });
+
+  it('from the load-in nobody is told to leave', async () => {
+    at(21, 15);
     render(page());
     await flush();
     await flush();
+    expect(screen.queryByText('Leave now')).toBeNull();
     expect(screen.queryByTestId('leave-how')).toBeNull();
-    expect(screen.getByRole('heading', { level: 2, name: /Load-in/i })).toBeTruthy();
   });
 
   it('at the venue no button, then Live from half an hour before the soundcheck', async () => {
@@ -235,5 +254,84 @@ describe('on its day', () => {
     render(page());
     await flush();
     expect(screen.queryByRole('button', { name: 'Open Live' })).toBeNull();
+  });
+});
+
+describe('a show that runs late locks nobody out', () => {
+  const live = () => screen.queryAllByRole('button', { name: 'Open Live' });
+  const who: [string, Partial<React.ComponentProps<typeof EventDetail>>][] = [['who plays it', {}], ['an admin', { isAdmin: true }]];
+
+  it.each(who)('%s has Live until three hours after the written end, and the page does not call it past', async (_w, props) => {
+    at(22, 0, 30);
+    render(page({}, props));
+    await flush();
+    expect(live()).toHaveLength(1);
+    expect(screen.queryByText('PAST GIG')).toBeNull();
+    expect(screen.queryByText('COMPLETED')).toBeNull();
+    expect(screen.queryByTestId('weather')).toBeNull();
+  });
+
+  it.each(who)('%s: after that the gig is past', async (_w, props) => {
+    at(22, 2, 30);
+    render(page({}, props));
+    await flush();
+    expect(live()).toHaveLength(0);
+    expect(screen.getByText('PAST GIG')).toBeTruthy();
+  });
+
+  it('after midnight, with the show still on, the header does not say the day is past', async () => {
+    at(22, 0, 30);
+    render(page({ time: '22:00', endTime: '01:00' }));
+    await flush();
+    expect(screen.queryByTestId('weather')).toBeNull();
+  });
+
+  it('the same for a rehearsal that runs over', async () => {
+    at(22, 0, 30);
+    render(page({ eventType: 'rehearsal', status: 'REHEARSAL', time: '21:00', endTime: '23:30', loadInTime: undefined, soundcheckTime: undefined }));
+    await flush();
+    // A rehearsal's button says Rehearse.
+    expect(screen.queryAllByRole('button', { name: 'Rehearse' })).toHaveLength(1);
+    expect(screen.queryByText('PAST REHEARSAL')).toBeNull();
+  });
+});
+
+describe('at the venue the night comes first', () => {
+  const song = { id: 'r1', song_id: 's1', set_number: 1, position: 1, song: { title: 'Glory Days', artist: '', duration_seconds: 240 } };
+  beforeEach(() => {
+    setlist.rows = [song];
+    setTravelStart({ label: '118 Kent Ave' }, 'me');
+  });
+  /** What the page says first, top down. */
+  const order = () =>
+    [...document.querySelectorAll('[data-testid="gig-day-card"], [data-testid="music-display"], [data-testid="gig-getting-in"], [data-testid="detail-tiles"]')]
+      .map((e) => e.getAttribute('data-testid'));
+  const open = async (over: Partial<EventData> = {}) => {
+    render(page({ setlistId: 'sl-1', ...over } as Partial<EventData>));
+    await waitFor(() => expect(screen.getByTestId('music-display')).toBeTruthy());
+    await flush();
+  };
+
+  it('before the load-in the page is about getting there, as it was', async () => {
+    at(21, 14, 59);
+    await open();
+    expect(order()).toEqual(['gig-day-card', 'gig-getting-in', 'detail-tiles', 'music-display']);
+  });
+
+  it.each([
+    ['from the load-in', 15, 0, {}],
+    ['with no load-in, from the soundcheck', 16, 30, { loadInTime: undefined }],
+    ['with only a show time, from half an hour before it', 20, 0, { loadInTime: undefined, soundcheckTime: undefined }],
+  ])('%s: the setlist under the times, then getting in, then the evening', async (_w, h, m, over) => {
+    at(21, h, m);
+    await open(over as Partial<EventData>);
+    expect(order()).toEqual(['gig-day-card', 'music-display', 'gig-getting-in', 'detail-tiles']);
+    expect(screen.queryByTestId('tile-travel')).toBeNull();
+  });
+
+  it('once the show is on, the way in is gone and the setlist stays on top', async () => {
+    at(21, 21);
+    await open();
+    expect(order()).toEqual(['gig-day-card', 'music-display', 'detail-tiles']);
   });
 });

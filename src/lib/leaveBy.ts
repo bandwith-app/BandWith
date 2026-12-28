@@ -21,6 +21,9 @@ export function leaveFor(steps: DayStep[], drive: number | null | undefined, spa
   return { at: new Date(Math.floor((step.at.getTime() - (drive + spare) * MINUTE) / ROUND) * ROUND), step };
 }
 
+/** The time to leave has just gone by and the first time of the day has not come: leave now. */
+export const leaveNow = (leave: Leave, now: Date = new Date()): boolean => now > leave.at && now < leave.step.at;
+
 /** Live is the page's button this long before the soundcheck. */
 export const LIVE_BEFORE = 30;
 
@@ -61,6 +64,17 @@ export const stillToArrive = (steps: DayStep[], now: Date): boolean => {
   const first = steps.find((s) => s.key !== 'end');
   return !!first && now < first.at;
 };
+
+/**
+ * There already: from the first time somebody has to be there, the load-in, else
+ * the soundcheck, else half an hour before the show.
+ */
+export function atTheVenue(steps: DayStep[], now: Date): boolean {
+  const at = (key: DayStep['key']) => steps.find((s) => s.key === key)?.at.getTime();
+  const show = at('show');
+  const from = at('loadIn') ?? at('soundcheck') ?? (show === undefined ? undefined : show - LIVE_BEFORE * MINUTE);
+  return from !== undefined && now.getTime() >= from;
+}
 
 /** How to get in stays until the show: who comes after the load-in needs it too. */
 export const stillToGetIn = (steps: DayStep[], now: Date): boolean => {

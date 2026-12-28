@@ -173,7 +173,7 @@ import { GigTodos } from '@/app/components/tasks/GigTodos';
 import { useGigRehearsals } from '@/lib/services/rehearsalSubs';
 import { RehearsalSubsSection } from '@/app/components/rehearsal/RehearsalSubsSection';
 import { bandTaskPeople, mergeTaskPeople } from '@/app/components/tasks/people';
-import { isGigOver, isLiveDay, wallClockIn } from '@/lib/gigTiming';
+import { isGigOver, runsLate, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
 import { hasSomethingToRead } from '@/lib/songFormat';
 import { computeReadiness, notNeededOf, riderReadinessInput } from '@/lib/readiness';
@@ -245,7 +245,7 @@ import { durationLabel, windowMinutes } from '@/lib/gigDuration';
 import { dressWords, forBandRows, mealWords, onSiteWords, setsWords } from '@/lib/forBand';
 import { daySteps } from '@/lib/gigDaySteps';
 import { useGigChanges } from '@/lib/gigSeen';
-import { dayButton, rehearsingNow, stillToArrive, stillToGetIn } from '@/lib/leaveBy';
+import { dayButton, rehearsingNow, atTheVenue, stillToArrive, stillToGetIn } from '@/lib/leaveBy';
 import { GettingInCard, GettingThereSheet, GettingThereTile, GigBandList, GigChangedCard, GigRehearsalTile, LeaveLine, tripHow, useTrip, type GigContact } from '@/app/components/event/MemberGig';
 import { useNowUntil } from '@/app/hooks/useNowUntil';
 import { FactsCard } from '@/app/components/event/ForBand';
@@ -1636,7 +1636,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // A date deleted from its series, opened from the "Rehearsal cancelled"
   // push: shown as cancelled, with no RSVP or calendar (Claude #297 r5 minor 6).
   const cancelledDate = isRehearsal && !!event.is_recurring && isSkippedOccurrence(event, event.date);
-  const stageKind = gigCancelled || cancelledDate ? null : liveKind({ eventType, isPast, isPersonalGig });
+  // Over by the clock, but the night may not be: Live stays for who had it, and the header doesn't say past.
+  // Money, lists and the steps of after go by isPast as before.
+  const late = isPast && runsLate(gigTimes);
+  const stageKind = gigCancelled || cancelledDate ? null : liveKind({ eventType, isPast: isPast && !late, isPersonalGig });
   const canStage = stageKind !== null;
   const isRehearsalLive = stageKind === 'rehearsal';
   // The same screen has the name of what the band does there: Live in front of people, Rehearse on its own.
@@ -2566,7 +2569,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // ─── Hero chips (Figma: "GIG · CONFIRMED", "PERSONAL · ONLY YOU", "REHEARSAL · EVERY TUESDAY") ───
   const primaryChip = isPersonalGig
     ? t('PERSONAL')
-    : isPast
+    : isPast && !late
       ? pastTypeLabels[eventType]
       : typeLabels[eventType];
   const statusChips: string[] = [];
@@ -3070,7 +3073,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // bottom, as on every other device (2.0: on the day a play sign with no words was all there was).
   // The quiet one at the top: Live all the day of a gig, Rehearse at a rehearsal; before that Practice, with songs to go over.
   // Who plays it has it all the day of a gig too: the leader may have opened it already, and this page does not listen.
-  const headDoes = !canStage || notForMe || primary?.kind === 'live' || primary?.kind === 'practice' ? null : together ? 'live' : practice ? 'practice' : null;
+  const headDoes = !canStage || notForMe || primary?.kind === 'live' || primary?.kind === 'practice' ? null : together || late ? 'live' : practice ? 'practice' : null;
   const headRun = headDoes === 'live'
     ? () => {
         haptic.medium();
@@ -3084,7 +3087,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       label: headLabel,
       icon: <Play />,
       pane: true,
-      prominent: isGigDay,
+      prominent: isGigDay || late,
     },
   );
   if (notForMe) return null;
@@ -3352,7 +3355,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     </div>
   ) : null;
   // ─── The gig for who plays it (review of 2.0, points 1 to 3) ───
-  const onTheWay = memberGig && dayView && stillToArrive(gigSteps, dayNow);
+  // There, on its day: the night's setlist goes right under the times, the trip is over.
+  const there = memberGig && dayView && atTheVenue(gigSteps, dayNow);
+  const onTheWay = memberGig && dayView && !there;
   const plays = setsWords(event.setCount, event.performanceMinutes, t).split(' · ');
   const meal = mealWords(event.mealIncluded, event.mealTime, event.mealPlace, t).split(' · ');
   const dress = dressWords(event.dressCode, t);
@@ -3424,10 +3429,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Everyone is in: the tile says it, and there is no name to show. A sub is one: who plays for whom.
   const allGoing = resolvedMembers.every((m) => m.status === 'confirmed') && !membersStale && !lineupSavedAt && !membersError;
   const showTodos = !isPersonalGig && !!event.eventId && !!event.band_id && (shownTasks.length > 0 || canEditOverview || !!eventTasksError);
+  const memberSetlist = memberGig && !tab && showMusic ? <div {...spot('setlist')} data-spot-around className={cn(there && '-mt-4')}>{musicDisplay}</div> : null;
   const sections = {
     member: memberGig && inOverview && memberTop,
     memberMusic: (
-      <>{memberGig && !tab && showMusic && <div {...spot('setlist')} data-spot-around>{musicDisplay}</div>}</>
+      <>{!there && memberSetlist}</>
     ),
     band: (
       <>{memberGig && inOverview && <GigBandList rows={memberRows} />}</>
@@ -4469,7 +4475,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       {chip(primaryChip)}
       {/* On the day "You're in" says it: a gig still open to be called off has its own chip. */}
       {statusChips.filter((tag) => !(dayView && answerInHero && tag === t('CONFIRMED'))).map((tag, i) => chip(tag, `s-${i}`))}
-      {isPast
+      {isPast && !late
         ? chip(
             <>
               <Check className="w-3 h-3" />
@@ -4558,7 +4564,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   const heroAside = (
     <>
-      {isPast ? (
+      {isPast && !late ? (
         <div className="flex flex-col items-end gap-1">
           <span className="bw-label-xs opacity-85">
             {eventType === 'gig' && !isPersonalGig ? t('ATTENDANCE') : t('STATUS')}
@@ -4567,7 +4573,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {activeMembers.length > 0 && !isPersonalGig ? (activeMembers.length === 1 ? t('1 MEMBER') : t('{count} MEMBERS', { count: activeMembers.length })) : t('ARCHIVED')}
           </span>
         </div>
-      ) : personalNoPlace || cancelledDate ? null : (
+      ) : personalNoPlace || cancelledDate || isGigOver({ date: event.date }) ? null : (
+        // Not on a day gone by: after midnight it would call a show still on "Past event".
         <WeatherWidget
           eventDate={event.date}
           location={fullLocationQuery || event.location}
@@ -4920,10 +4927,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   onDirections={handleOpenMaps}
                   onEditTimes={editTimes ?? (isPersonalGig ? onEdit : undefined)}
                   onEditVenue={canEditOverview ? () => openEdit('venue') : isPersonalGig ? onEdit : undefined}
-                  leave={memberGig && trip.leave ? { at: trip.leave.at, how: tripHow(trip, t), onOpen: () => setTripOpen(true) } : null}
+                  leave={memberGig && !there && trip.leave ? { at: trip.leave.at, step: trip.leave.step, how: tripHow(trip, t), onOpen: () => setTripOpen(true) } : null}
                   noDirections={primary?.kind === 'directions'}
                 />
               )}
+              {there && memberSetlist}
               {/* ─── THE NOTICE THAT OPENED IT (2.0) ─── */}
               <WhyYouAreHere eventId={event.eventId} />
               {/* ─── PARTS OF A NEW OR EDITED EVENT NOT SAVED (Dec 20 feedback 78, 79) ─── */}
