@@ -133,7 +133,7 @@ export async function openTempo(app: App) {
 
 /** The Track page of the open editor: the song's file is listened to first, when its tempo isn't known. */
 export async function openTrack(app: App) {
-  await (await openTempo(app)).getByRole('button', { name: starts(app.t('Tempo, sections, lyrics')) }).click();
+  await (await openTempo(app)).getByRole('button', { name: new RegExp(`^(${app.t('Make the words follow')}|${app.t('Count the song in bars')})`) }).click();
   const page = app.page.getByRole('dialog').filter({ has: app.page.locator('[data-track]') });
   await expect(page).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('button[aria-busy], .animate-spin')).toHaveCount(0, { timeout: 20_000 });

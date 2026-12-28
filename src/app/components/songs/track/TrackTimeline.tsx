@@ -90,7 +90,7 @@ export const TrackTimeline: React.FC<{ track: Track }> = ({ track }) => {
           })}
           {ear?.map((b, i) => (
             <span key={i} className="absolute top-6 h-8 px-2 rounded-[8px] bg-foreground text-background flex items-center bw-label-sm" style={{ left: at(b * num) + 1 }}>
-              {sectionLabel(plan.sections[i].name, t)}
+              {sectionLabel(track.ear?.names?.[i] ?? '', t)}
             </span>
           ))}
           {hasFile && (

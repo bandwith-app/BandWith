@@ -1,3 +1,4 @@
+import { RegiaMixNotice } from './RegiaMixNotice';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, ChevronRight, Loader2, Maximize, Play, Power, RotateCw, Search, Square, Volume2, X } from '@/app/components/icons';
@@ -526,7 +527,7 @@ export const RegiaPinned: React.FC<{
 }> = ({ regia, title, onShowCard, onFullScreen, accent }) => {
   const t = useT();
   // Something on the card wants reading: the speaker warning, a song that can't play, a failed download.
-  const warn = regia.silenced || !!regia.outputWarning || !!regia.error || !!regia.previousHeld || regia.failed.length > 0;
+  const warn = !!regia.mix || regia.silenced || !!regia.outputWarning || !!regia.error || !!regia.previousHeld || regia.failed.length > 0;
   return (
     <div
       data-regia-pinned
@@ -799,6 +800,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
           )}
           <RegiaTurnOff regia={regia} />
         </div>
+        <RegiaMixNotice regia={regia} />
         {(shownSays.length > 0 || roomPx > 0 || (regia.error?.kind === 'load' && regia.error.reason === 'slow')) && (
           <div ref={saysRef} className={cn('flex flex-col shrink-0', small ? 'gap-0.5' : 'gap-2')} style={roomPx ? { minHeight: roomPx } : undefined} data-testid="regia-messages">
             <RegiaMessages says={shownSays} small={small} lines={lines} onOpen={() => setSaysOpen(true)} accent={accent} />

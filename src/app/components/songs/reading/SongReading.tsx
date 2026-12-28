@@ -60,7 +60,7 @@ import { FollowArea } from '@/app/components/dashboard/StageFollow';
 import { isOutside } from '@/lib/songPage/sources';
 import { HoldToPlay } from './HoldToPlay';
 import { SongShapes } from './SongShapes';
-import { TrackStrip } from '../track/TrackStrip';
+import { TrackStrip, trackStripOn } from '../track/TrackStrip';
 import { useBarsName } from './ListenSettings';
 import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOptions';
 import { PlayPointSheet } from './PlayPointSheet';
@@ -572,8 +572,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       ? [{ key: 'error', above: <PlayError play={play} />, node: () => turns }]
       : transport
         ? [
-            ...(play.previous ? [] : [{ key: 'transport', node: () => <><div className="flex-1 min-w-[300px]"><SongTransport play={play} onSetTempo={setTempo} /></div>{turns}</> }]),
-            { key: 'over', above: <><SongTransport play={play} onSetTempo={setTempo} />{before}</>, node: () => turns },
+            ...(play.previous ? [] : [{ key: 'transport', node: () => <><div className="flex-1 min-w-[300px]"><SongTransport play={play} onSetTempo={setTempo} partAbove={trackStripOn(heard ?? song, play)} /></div>{turns}</> }]),
+            { key: 'over', above: <><SongTransport play={play} onSetTempo={setTempo} partAbove={trackStripOn(heard ?? song, play)} />{before}</>, node: () => turns },
           ]
         : set
           ? [{ key: 'next', node: () => <SetRow set={set} onTurn={turn} className="flex-1 min-w-[260px]" /> }, { key: 'turns', node: () => turns }]
@@ -865,7 +865,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                   <PlayError play={play} />
                 ) : transport ? (
                   <>
-                    <SongTransport play={play} onSetTempo={setTempo} />
+                    <SongTransport play={play} onSetTempo={setTempo} partAbove={trackStripOn(heard ?? song, play)} />
                     {before}
                   </>
                 ) : quick.length > 0 ? <QuickRow items={quick} /> : null}

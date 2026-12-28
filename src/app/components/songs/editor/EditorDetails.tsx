@@ -50,6 +50,8 @@ export interface NewSongParts {
 export interface EditorDetailsProps {
   edit: SongEdit;
   /** A big screen: everything in view, in two columns. */
+  /** The Track page open (BackingTrackBox). */
+  trackPage: [boolean, (open: boolean) => void];
   wide: boolean;
   /** iPhone Duo standing half folded: the song on the Display, the rest on the Deck. */
   laptop?: boolean;
@@ -75,7 +77,7 @@ const hasFile = (s: FileSlot) => !!s.file || !!s.ref;
 const ROUND = 'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 border-border text-foreground active:scale-[var(--press-scale,0.97)] transition-transform';
 
 /** The song's facts, its files, how it is counted. Short on a phone, whole on a big screen. */
-export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts, onWords, keyQuestion }) => {
+export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts, onWords, keyQuestion, trackPage }) => {
   const t = useT();
   const { draft, set, loaded } = edit;
   const clock = useSongClock(edit, !!isNew);
@@ -432,7 +434,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
     </Group>
   );
 
-  const tempo = <BackingTrackBox edit={edit} clock={clock} liveV2={liveV2} />;
+  const tempo = <BackingTrackBox edit={edit} clock={clock} liveV2={liveV2} page={trackPage} />;
   const many = isNew?.onMany && <OpenRow icon={<Music2 />} label={t('Several songs from iReal Pro')} hint={t('A whole playlist, with chords, key and tempo')} onClick={isNew.onMany} />;
 
   if (wide)

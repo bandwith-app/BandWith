@@ -11,6 +11,7 @@ import { haptic } from '@/lib/haptics';
 import { regiaTransport } from '@/lib/liveTransport';
 import { Pause, Square } from '@/app/components/icons';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
+import { RegiaMixNotice } from './RegiaMixNotice';
 import { HoldButton, useJustBack } from './StageRegia';
 import { useNoStrayTaps } from './useNoStrayTaps';
 import { BAR_SHAPE, BAR_SIDE, StageV2Transport } from './StageV2';
@@ -62,6 +63,8 @@ export const regiaNow = (regia: StageRegia, sync?: RegiaSync) => [!!regia.silenc
 
 /** Play for everyone, from the bar or a row: Live's own (counted in, the playhead starts); else the file alone. */
 export const playForAll = (regia: StageRegia, sync: RegiaSync | undefined, i: number) => {
+  // Not made yet: it goes to the card, which says so; the band isn't counted in over silence.
+  if (regia.waits?.(i)) return void regia.play(i);
   if (!sync?.play(i)) void regia.play(i);
 };
 
@@ -158,6 +161,9 @@ export const RegiaTransport: React.FC<{
     onSent?.();
   };
   const fileAlone = regia.status === 'paused' && at.here;
+  // Its file isn't made yet: Play waits, and the line over the bar says so and offers the file as it is.
+  const waits = state.kind === 'play' && regia.waits?.(on);
+  const preparing = waits && regia.mix?.state === 'preparing';
   const pause = () => {
     if (at.synced && sync?.pause) sync.pause();
     else void regia.pause();
@@ -165,21 +171,22 @@ export const RegiaTransport: React.FC<{
   const lost = state.kind === 'silent' || state.kind === 'inSync';
   return (
     <div className={cn('bw-regia-dock shrink-0', className)} style={style} onClickCapture={noStray}>
+      <RegiaMixNotice regia={regia} className="px-3 pb-2" />
       <StageV2Transport
         state={state}
         canPrev={canPrev}
         canNext={canNext}
         onPrev={onPrev}
         onNext={onNext}
-        onPlay={state.kind === 'silent' || fileAlone ? () => void regia.toggle() : send}
+        onPlay={waits ? () => void regia.play(on) : state.kind === 'silent' || fileAlone ? () => void regia.toggle() : send}
         onPause={at.synced && sync?.pause ? sync.pause : () => void regia.toggle()}
         onResume={() => sync?.paused?.resume()}
         place={sync?.paused?.place || undefined}
         onFollow={() => {}}
         onStayOwn={() => {}}
         play={{
-          label: fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
-          spoken: cued || on !== index ? [t('Play in sync'), reach === 'all' ? t('Everyone jumps to {n} · {title}', { n: pad2(on + 1), title: songs[on].title }) : `${pad2(on + 1)} · ${songs[on].title} · ${cueSays(t, reach)}`].join(' · ') : fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
+          label: preparing ? t('Preparing…') : fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
+          spoken: preparing ? t('Preparing…') : cued || on !== index ? [t('Play in sync'), reach === 'all' ? t('Everyone jumps to {n} · {title}', { n: pad2(on + 1), title: songs[on].title }) : `${pad2(on + 1)} · ${songs[on].title} · ${cueSays(t, reach)}`].join(' · ') : fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
         }}
         playRoom={t('Play in sync')}
         // One line; but for a song that isn't the one on screen (in Live, its track over): then which one.

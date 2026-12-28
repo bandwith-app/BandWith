@@ -391,7 +391,7 @@ export function useFollowTempo(opts: {
             bpm: song.bpm,
             durationSeconds: secondsOf(song.duration),
             lineTiming: song.lineTiming,
-            trackPlan: planPlayed(song.trackPlan, song.audio),
+            trackPlan: planPlayed(song.trackPlan, song.audio, song),
             // Live v2 (S3): every phone follows the same arranged timeline.
             ...(v2
               ? {

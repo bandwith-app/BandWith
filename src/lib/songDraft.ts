@@ -24,7 +24,7 @@ import { isStoredSongFile, safeHttpsUrl } from './services/songFiles';
 import { filesOf, placeFiles } from './songAudio';
 import { linesPlacedAgain, type ClockRow, type LineTimes } from './lrc';
 import { linesKey, partsKey, sameTime, timeColumns, type DraftClock, type DraftLines, type DraftParts, type RecordingTime } from './songClock';
-import { planOf, type TrackPlan } from './track/plan';
+import { planAgainst, type TrackPlan } from './track/plan';
 import { validLineTiming } from './lineTiming';
 import type { PagesDraft } from './pages/draft';
 import type { DigitalDraft } from './score/draft';
@@ -185,7 +185,7 @@ export function draftOf(song: Song): SongDraft {
     clock: null,
     lines: null,
     parts: null,
-    plan: planOf(song),
+    plan: planAgainst((song as { track_plan?: unknown }).track_plan, song as object),
   };
 }
 

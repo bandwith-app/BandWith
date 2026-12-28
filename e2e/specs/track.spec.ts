@@ -81,6 +81,7 @@ test('@smoke a backing track: the tempo found and heard, the sections and the ly
   await expect(track, 'the sections fill the track').toContainText(app.t('{n} bars, the whole track.', { n: 16 }));
   await say(app, track, 'They match').click();
   await expect(track.locator('[data-track]')).toHaveAttribute('data-track', 'lyrics');
+  await expect(say(app, track, 'Tap along'), 'the guessed places are tapped along').toBeVisible();
   await app.check('Track: Lyrics');
   await say(app, track, 'They follow').click();
   await expect(track).toHaveCount(0);
@@ -90,14 +91,15 @@ test('@smoke a backing track: the tempo found and heard, the sections and the ly
   expect((await planOf(app, 'Paper Boats'))!.bar1, 'bar 1 where the band comes in').toBeGreaterThan(2400);
   expect((await planOf(app, 'Paper Boats'))!.bar1).toBeLessThan(2600);
 
-  // The song page: Play is the track; the section and what comes next; Stop.
+  // The song page: Play is the track; the section and what comes next; Pause.
   await openSongMenus(app);
   await pagePlay(app).click();
   const strip = songPage(app).locator('[data-track-strip]');
   await expect(strip).toBeVisible({ timeout: 15_000 });
   await expect(strip.locator('[data-next]')).not.toBeEmpty();
   await app.check('Song page: the track is playing');
-  await strip.getByRole('button', { name: app.t('Stop here'), exact: true }).click();
+  await expect(strip.getByRole('button', { name: app.t('Stop'), exact: true })).toHaveCount(0);
+  await pagePlay(app).click();
   await expect(songPage(app).locator('[data-play="playing"]')).toHaveCount(0);
 });
 

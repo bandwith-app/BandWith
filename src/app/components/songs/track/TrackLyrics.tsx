@@ -9,6 +9,7 @@ import { MAX_OVERLAP_BARS, overlapPairs } from '@/lib/lineOverlap';
 import { liveLines } from '@/lib/lineTiming';
 import { tapLines } from '@/lib/syncLines';
 import { sectionLabel } from '@/lib/songFormat';
+import { samePart } from '@/lib/track/timeline';
 import { placeText } from '@/lib/track/plan';
 import { Head, Small } from './parts';
 import type { Track } from './useTrack';
@@ -57,7 +58,23 @@ export const TrackLyrics: React.FC<{ track: Track; onDone: () => void }> = ({ tr
 
   return (
     <>
-      <Head title={plan.ok.lyrics ? t('The lyrics follow') : t('Do the lyrics follow?')}>{t('Placed from the chords and the bars. Tap a line to move it, or do one section again by ear.')}</Head>
+      <Head title={plan.ok.lyrics ? t('The lyrics follow') : t('Do the lyrics follow?')}>{plan.ok.lyrics ? t('Tap a line to move it, or do one section again by ear.') : t('These places are a guess. Play it once and tap each line as it starts.')}</Head>
+      {!plan.ok.lyrics && (
+        <PillButton
+          onClick={() => {
+            const k = plan.sections.findIndex((s) => s.lines.length > 0);
+            track.setSel(k);
+            track.setLoop(false);
+            track.setEar({ kind: 'lyrics', k, at: [], all: true });
+            track.go(Math.max(0, track.msAt((starts[k] - 1) * num)));
+          }}
+        >
+          {t('Tap along')}
+        </PillButton>
+      )}
+      {plan.sections.some((s, k) => !s.lines.length && /verse|chorus|bridge/i.test(s.name) && !plan.sections.slice(0, k).some((x) => x.lines.length > 0 && samePart(x.name, s.name))) && (
+        <Small>{t('A part sung again has no words here. Write it again in the lyrics, as it is sung.')}</Small>
+      )}
       {plan.sections.map((s, k) => s.lines.length > 0 && (
         <section key={k} className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">
@@ -113,6 +130,7 @@ export const TrackLyrics: React.FC<{ track: Track; onDone: () => void }> = ({ tr
       )}
       {!plan.ok.lyrics && (
         <PillButton
+          variant="outline"
           onClick={() => {
             track.put({ ok: { grid: true, sections: true, lyrics: true } });
             track.done();

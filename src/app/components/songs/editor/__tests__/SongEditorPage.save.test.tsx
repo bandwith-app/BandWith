@@ -354,7 +354,7 @@ describe('the backing track beside the recording (335)', () => {
       fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [new File([new Uint8Array(64)], 'track.mp3', { type: 'audio/mpeg' })] } });
     });
     expect((await part.findByTestId('slot-track')).textContent).toContain('track.mp3');
-    expect(part.getByRole('button', { name: /^Tempo, sections, lyrics/ })).toBeTruthy();
+    expect(part.getByRole('button', { name: /^Make the words follow/ })).toBeTruthy();
   });
   it('the track removed: the recording is played again', async () => {
     open({ audio_url: TRACK, other_audio_url: TAKE, backing_track: true });

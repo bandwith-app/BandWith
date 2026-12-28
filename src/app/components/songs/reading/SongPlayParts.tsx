@@ -84,7 +84,7 @@ export const CountCard: React.FC<{ play: SongPlay; className?: string; /** Opens
 };
 
 /** Where the song is: Stop, the part and the bar, the time, and a cursor that goes bar by bar. */
-export const SongTransport: React.FC<{ play: SongPlay; onSetTempo?: () => void }> = ({ play, onSetTempo }) => {
+export const SongTransport: React.FC<{ play: SongPlay; onSetTempo?: () => void; /** The part is already written over the song (the track's strip): only the bar here. */ partAbove?: boolean }> = ({ play, partAbove, onSetTempo }) => {
   const t = useT();
   const noTempo = useNoTempo(play);
   const placeName = usePlaceName();
@@ -105,16 +105,23 @@ export const SongTransport: React.FC<{ play: SongPlay; onSetTempo?: () => void }
   const clock = play.clock();
   const max = tl ? tl.bars.length - 1 : Math.floor(clock.of);
   const value = Math.min(max, held ?? (tl ? play.barNow() : Math.floor(clock.at)));
-  const place = tl ? placeName(barPlace(tl, value)) : null;
+  const at = tl ? barPlace(tl, value) : null;
+  const place = at ? placeName(at) : null;
+  const shown = at && partAbove ? placeName({ ...at, label: '' }) : place;
   const time = clock.of > 0 ? `${playerClockText(clock.at)} / ${playerClockText(clock.of)}` : null;
   return (
     <div data-song-transport className="flex items-center gap-3">
       <IconButton label={t('Stop')} icon={<Square />} className="border-border" onClick={play.stop} />
       <div className="flex-1 min-w-0 flex flex-col">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 bw-label-sm normal-case">
-          <span data-song-place>{place ?? (play.phase === 'paused' ? t('Paused') : t('Playing'))}</span>
+          <span data-song-place>{shown ?? (play.phase === 'paused' ? t('Paused') : t('Playing'))}</span>
           {time && <span className="tabular-nums text-muted-foreground shrink-0">{time}</span>}
         </div>
+        {play.split && play.stereo && (
+          <button type="button" onClick={play.stereo} aria-label={t('Click on the right. Tap for stereo.')} className="min-h-11 self-start bw-label-sm underline underline-offset-4">
+            {t('Click on the right')}
+          </button>
+        )}
         {noTempo && (
           <div className="flex flex-wrap items-center gap-x-3">
             <span data-no-tempo className="bw-body-sm text-muted-foreground">{noTempo}</span>
@@ -216,6 +223,11 @@ export const PlayError: React.FC<{ play: SongPlay; className?: string }> = ({ pl
         {play.error.text}
       </p>
       <span className="flex flex-wrap gap-2">
+        {play.error.other && (
+          <PillButton size="md" variant="outline" fullWidth={false} onClick={play.error.other.play}>
+            {play.error.other.label}
+          </PillButton>
+        )}
         {play.error.retry && (
           <PillButton size="md" variant="outline" fullWidth={false} onClick={play.press}>
             {t('Try again')}

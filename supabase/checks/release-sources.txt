@@ -171,7 +171,7 @@
 357 #825 fix/people-walk 92781e55
 358 #825 feat/antonio-2 3d5e72e7
 359 #825 fix/walk-7 8e18495d
-360 #825 feat/track-words 2114c99e
+360 #825 feat/track-words 82bd55fc
 361 #825 feat/input-words 1ac1f08f
 # Until 362 the app and the venue read feet or meters as before.
 # until then: rpc bw_my_stage_units

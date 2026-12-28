@@ -50,8 +50,10 @@ export interface TrackPlan {
   skip?: number[];
   /** Two voices at once: a line that stays lit under the next one, and for how many ticks (lineTiming.over: liveLines order). */
   over?: [number, number][];
-  /** The key the file is in ('' unknown). */
+  /** The key the file is in, once somebody has chosen it ('' until then: nothing is transposed). */
   key: string;
+  /** What the song's columns held when this was saved: newer ones are never written over (madeOf). */
+  made?: Made;
   /** How loud, 0 to 1. */
   track: number;
   click: number;
@@ -69,6 +71,50 @@ export function asPlan(raw: unknown): TrackPlan | null {
   return p as TrackPlan;
 }
 export const planOf = (song: unknown): TrackPlan | null => asPlan((song as { track_plan?: unknown } | null)?.track_plan);
+
+// ── Whose times are the newest ──
+
+/** A song's times, by the database's names or the live pack's; undefined: not read here. */
+export interface TimesHeld {
+  tempo_map?: unknown;
+  first_downbeat_ms?: number | null;
+  line_timing?: unknown;
+  tempoMap?: unknown;
+  firstDownbeatMs?: number | null;
+  lineTiming?: unknown;
+}
+export interface Made {
+  bar1: number | null;
+  /** '' none. */
+  lines: string;
+  tempo?: string;
+}
+const tempoPrint = (map: unknown) => JSON.stringify(((map as { segments?: TempoSegment[] } | null)?.segments ?? []).map((s) => [Math.round(s.at), Math.round(s.bpm * 100)]));
+const linesPrint = (timing: unknown) => {
+  const t = timing as Partial<LineTiming> | null | undefined;
+  return t?.at ? lyricsHash(JSON.stringify([t.hash, t.mode, t.at.map((x) => Math.round(x * 100))])) : '';
+};
+/**
+ * The song has times the plan was not saved with: someone set them elsewhere (an older app, a .lrc, a suggestion).
+ * Bar 1 and lines not there at all say nothing: a copy of the song may not carry them.
+ */
+export function planStale(plan: Pick<TrackPlan, 'file' | 'made'>, song: TimesHeld): boolean {
+  const made = plan.made;
+  if (!made) return false;
+  const lines = linesPrint(song.line_timing ?? song.lineTiming);
+  if (lines && lines !== made.lines) return true;
+  // On no file, bar 1 and the tempo are the recording's own.
+  if (!plan.file) return false;
+  const bar1 = song.first_downbeat_ms ?? song.firstDownbeatMs;
+  if (typeof bar1 === 'number' && made.bar1 != null && Math.abs(bar1 - made.bar1) > 1) return true;
+  const map = song.tempo_map ?? song.tempoMap;
+  return !!map && !!made.tempo && tempoPrint(map) !== made.tempo;
+}
+/** The stored plan as far as it can be trusted beside the song's times: a stale one is all to be checked again. */
+export function planAgainst(raw: unknown, song: TimesHeld): TrackPlan | null {
+  const p = asPlan(raw);
+  return p && planStale(p, song) ? { ...p, ok: { grid: false, sections: false, lyrics: false } } : p;
+}
 
 export const meterFor = (song: { timeSignature?: string | null; chart?: unknown }): Meter => songMeter({ timeSignature: song.timeSignature || null, chart: asSongChart(song.chart) });
 
@@ -242,30 +288,55 @@ export function shiftFor(trackKey: string, songKey: string | null | undefined): 
 
 /**
  * What goes with the song's one Save: the plan (its `file` already the stored one) and, when that file is the one in front,
- * the tempo map, bar 1 and the lines an app from before follows. Lines nobody confirmed are not written: only the section
- * is followed.
+ * the tempo map, bar 1 and the lines an app from before follows. Only what somebody confirmed is written: nothing before
+ * the tempo, no lines before the lyrics, and nothing over times set elsewhere since (planStale).
  */
 export function planColumns(base: Song, changes: object, plan: TrackPlan): Record<string, unknown> {
   const next = { ...base, ...changes } as Song;
+  if (planStale(plan, base as TimesHeld)) return { track_plan: plan };
+  // Made on a file that isn't the one in front (or not the song's any more): kept, and said on the Track page.
+  if (plan.file && plan.file !== next.audio_url) return { track_plan: plan };
+  if (plan.file && !plan.ok.grid) return { track_plan: plan };
   const m = songMeter({ timeSignature: next.time_signature, chart: asSongChart(next.chord_chart) });
   const lyrics = next.lyrics ?? '';
   // New words the plan has no places for: the times the song has follow them on their own (lineTimingCarry).
-  const its = holdsLines(plan, lyrics);
-  const timed = its && plan.ok.lyrics ? timingOf(plan, lyrics, m) : null;
+  const its = plan.ok.lyrics && holdsLines(plan, lyrics);
+  const timed = its ? timingOf(plan, lyrics, m) : null;
   const timing = timed && timed.hash === lyricsHash(lyrics) ? timed : null;
-  const lineTimes = (more: Partial<LineTiming>) => (its ? { line_timing: timing && { ...timing, ...more } } : {});
-  // On no file: counted in bars, they stay whatever recording comes later.
-  if (!plan.file) return { track_plan: plan, ...lineTimes({ mode: 'bars', bars: timing ? barsPerLine(plan, timing.at, m) : [] }) };
-  // Made on a file that isn't the one in front (or not the song's any more): kept, and said on the Track page.
-  if (plan.file !== next.audio_url) return { track_plan: plan };
-  const audio = audioKey(plan.file);
-  return {
-    track_plan: plan,
-    tempo_map: { v: 1, audio, source: plan.from === 'click' || plan.from === 'file' ? 'click' : plan.from === 'audio' ? 'audio' : 'tap', segments: plan.segments },
-    first_downbeat_ms: Math.round(plan.bar1),
-    ...lineTimes({ audio }),
-    ...((base as { track_arrangement?: unknown }).track_arrangement ? { track_arrangement: null } : {}),
+  const audio = plan.file ? audioKey(plan.file) : '';
+  const more: Partial<LineTiming> = plan.file ? { audio } : timing ? { mode: 'bars', bars: barsPerLine(plan, timing.at, m) } : {};
+  // A cut version has no times for the lines it skips: the whole song's would fall wrong on it.
+  const lines = timing ? { line_timing: { ...timing, ...more } } : its && plan.skip?.length ? { line_timing: null } : {};
+  const times: Record<string, unknown> = { ...lines };
+  if (plan.file) {
+    times.tempo_map = { v: 1, audio, source: plan.from === 'click' || plan.from === 'file' ? 'click' : plan.from === 'audio' ? 'audio' : 'tap', segments: plan.segments };
+    times.first_downbeat_ms = Math.round(plan.bar1);
+    if (plan.ok.sections && (base as { track_arrangement?: unknown }).track_arrangement) times.track_arrangement = null;
+  }
+  const after = { ...next, ...times } as TimesHeld;
+  const made: Made = {
+    bar1: plan.file ? Math.round(plan.bar1) : null,
+    lines: linesPrint(after.line_timing),
+    ...(plan.file ? { tempo: tempoPrint(times.tempo_map) } : {}),
   };
+  return { track_plan: { ...plan, made }, ...times };
+}
+
+/**
+ * The same lines at the same instants on other sections (a bar more, a part split in two). Null: one of them has no
+ * place left, and somebody has to look again.
+ */
+export function linesStay(before: PlanSection[], after: PlanSection[], m: Meter): PlanSection[] | null {
+  const starts = startsOf(after).map((b) => b * m.num);
+  const end = barsOf(after) * m.num;
+  const out = after.map((s) => ({ ...s, lines: [] as PlanLine[] }));
+  for (const { i, tick } of lineTicks({ sections: before }, m)) {
+    if (tick >= end) return null;
+    // A line sung in the last beat before its section belongs to that section.
+    const k = Math.max(0, starts.filter((s) => tick >= s - ticksPerBeat(m)).length - 1);
+    out[k].lines.push({ i, t: Math.round((tick - starts[k]) * 100) / 100 });
+  }
+  return out;
 }
 
 /** Bars from each line to the next; the last one's, to the end of the song. */

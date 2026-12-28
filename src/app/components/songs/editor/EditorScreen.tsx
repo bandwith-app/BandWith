@@ -140,6 +140,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const t = useT();
   const { wide, twoPane } = useRailLayout();
   const laptop = useLaptopPose();
+  const trackPage = React.useState(false);
   const mine = useOnlyMine();
   const low = useLowScreen();
   const tabsInHead = wide || low;
@@ -593,7 +594,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
           <fieldset disabled={persist.saving} className="contents">
             {tab === 'details' && suggest?.details && <SuggestDetails edit={edit} suggest={suggest.details} />}
             {tab === 'details' && !suggest && (
-              <EditorDetails
+              <EditorDetails trackPage={trackPage}
                 edit={edit}
                 wide={wide}
                 laptop={laptop && !wide}

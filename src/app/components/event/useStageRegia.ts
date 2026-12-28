@@ -19,8 +19,9 @@ import {
   type RegiaPlayerSnapshot,
 } from '@/lib/regiaAudio';
 import { setClickRight } from '@/lib/liveAudio';
-import { liveTrackUrl, playsInLive, prepareLiveTrack, type LiveTrackSong } from '@/lib/track/live';
-import { outputNow, type Playing } from '@/lib/track/playing';
+import { liveTrackUrl, playsInLive, type LiveTrackSong } from '@/lib/track/live';
+import { usePreparer, type MixJob, type MixState } from '@/lib/track/prepare';
+import { mustBeMade, outputNow, setOutput as setTrackOutput, type Playing } from '@/lib/track/playing';
 import { useClickTrack } from '@/app/components/songs/track/useClickTrack';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from '@/lib/previousRecording';
 import { audioStart } from '@/lib/playSequence';
@@ -210,7 +211,17 @@ export type RegiaError =
   | { kind: 'no-audio'; title: string }
   | { kind: 'insert' }
   /** Another admin changed the setlist meanwhile: nothing added, the list reloads, pick again. */
-  | { kind: 'changed' };
+  | { kind: 'changed' }
+  /** Its file in tonight's key, or with its click, isn't made yet: nothing plays in its place. */
+  | { kind: 'mix'; title: string };
+
+/** The song in front waits for its file, or it couldn't be made. */
+export interface RegiaMix {
+  title: string;
+  state: Exclude<MixState, 'ready'>;
+  /** The file's own key, when the key is what changes; null: only the click. */
+  key: string | null;
+}
 
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
 
@@ -244,9 +255,10 @@ const letGo = (src: PlayableAudio | null) => {
  * sound together), or refused, the previous recording saved here (`why`). With none, the link has GIVE_UP_MS (`slow`).
  * A link that answers later changes nothing. Null: nobody waits for it any more (`current`).
  */
-async function loadRecording(player: RegiaPlayer, ref: string, songId: string, current: () => boolean, how: Playing | null, patience: number): Promise<{ ok: boolean; local: boolean; why?: PreviousWhy; slow?: boolean } | null> {
+async function loadRecording(player: RegiaPlayer, ref: string, songId: string, current: () => boolean, how: Playing | null, patience: number): Promise<{ ok: boolean; local: boolean; why?: PreviousWhy; slow?: boolean; mix?: boolean } | null> {
   if (how) {
-    // Made ahead, while the song before plays. Not there in time: the file as it is, never silence.
+    // Made ahead, when the setlist opens. Another key or the click not there in time: nothing plays, never the file as
+    // it is by itself. A level alone: the file as it is, never silence.
     let late = false;
     const making = liveTrackUrl(ref, songId, how).then((url) => {
       if (url && (late || !current())) URL.revokeObjectURL(url);
@@ -257,6 +269,7 @@ async function loadRecording(player: RegiaPlayer, ref: string, songId: string, c
     if (!current()) return null;
     if (url && (await player.load(url))) return current() ? { ok: true, local: true } : null;
     if (!current()) return null;
+    if (mustBeMade(how)) return { ok: false, local: false, mix: true };
   }
   const asked = Date.now();
   const link = { src: null as PlayableAudio | null, ok: false, live: true };
@@ -363,29 +376,33 @@ export function useStageRegia({
   const [lostTo, setLostTo] = useState<string | null>(null);
   /** Track left, click right: chosen on this device (Track, Sound), and only with a plan that has it. */
   const paidClick = useClickTrack(bandId);
+  /** Drawn again after the output is changed here. */
+  const [, setOutputs] = useState(0);
   const split = on && paidClick && outputNow() === 'split';
-  const splitRef = useRef(split);
-  splitRef.current = split;
-  useEffect(() => {
-    setClickRight(split);
-    return () => setClickRight(false);
-  }, [split]);
-  // This song's track and the next one's, ready before Play asks for them.
+  /** Songs played as their file is, because it was asked for. */
+  const [asItIsFor, setAsItIsFor] = useState<ReadonlySet<string>>(() => new Set());
+  const howOf = useCallback((s: LiveTrackSong & { id?: string; songId?: string }) => (s.audio && !asItIsFor.has(s.songId ?? s.id ?? '') ? playsInLive(s, split) : null), [asItIsFor, split]);
+  const howRef = useRef(howOf);
+  howRef.current = howOf;
+  // The whole setlist is made ready from the song in front on, one file at a time.
   const here = Math.max(0, songs.findIndex((s) => s.id === currentId));
-  const ahead = useMemo(() => songs.slice(here, here + 2), [songs, here]);
+  const jobs = useMemo(
+    () =>
+      on
+        ? [...songs.slice(here), ...songs.slice(0, here)].flatMap((s): MixJob[] => {
+            const how = howOf(s);
+            return how ? [{ ref: s.audio!, songId: s.songId ?? s.id ?? null, how }] : [];
+          })
+        : [],
+    [on, songs, here, howOf],
+  );
+  const mixes = usePreparer(jobs);
+  // The click goes on the right only while the song in front has its own on the right.
+  const clickRight = !!(songs[here] && howOf(songs[here])?.split);
   useEffect(() => {
-    if (!on) return;
-    let live = true;
-    void (async () => {
-      for (const s of ahead) {
-        const how = live && s.audio ? playsInLive(s, split) : null;
-        if (how) await prepareLiveTrack(s.audio!, s.songId ?? s.id ?? null, how);
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [on, split, ahead]);
+    setClickRight(clickRight);
+    return () => setClickRight(false);
+  }, [clickRight]);
   /** Someone else's Regia (what plays on the band's stage now). */
   const [remote, setRemote] = useState<{ state: RegiaState; receivedAt: number } | null>(null);
   const remoteRef = useRef(remote);
@@ -839,11 +856,20 @@ export function useStageRegia({
           return false;
         }
         setOpening(true);
-        const got = await loadRecording(player, song.audio, song.songId ?? song.id, current, playsInLive(ctx.current.songs.find((x) => x.id === song.id) ?? song, splitRef.current), at != null ? MIX_COUNTED_MS : MIX_MS);
+        const got = await loadRecording(player, song.audio, song.songId ?? song.id, current, howRef.current(ctx.current.songs.find((x) => x.id === song.id) ?? song), at != null ? MIX_COUNTED_MS : MIX_MS);
         if (!got || !current()) return false;
         setOpening(false);
         // Put back in the setlist while it loaded: on its new row.
         const row = rowRef.current(song.id)!;
+        if (got.mix) {
+          // The song before goes too: Play must not bring it back under this title.
+          await player.stop(0);
+          if (!current()) return false;
+          player.unload();
+          setError({ kind: 'mix', title: song.title });
+          publish({ on: true, playing: false, positionMs: 0, durationMs: null });
+          return false;
+        }
         if (got.why && got.ok) setStandIn({ id: row, why: got.why, held: at != null });
         localRef.current = got.local;
         if (got.ok) fileRef.current = row;
@@ -1429,6 +1455,22 @@ export function useStageRegia({
   const thereRow = otherRegia ? rowHere(otherRegia.state.songId) : null;
   const playingThere = useMemo(() => (otherRegia && thereRow !== otherRegia.state.songId ? { ...otherRegia, state: { ...otherRegia.state, songId: thereRow } } : otherRegia), [otherRegia, thereRow]);
 
+  const front: (typeof songs)[number] | undefined = songs.find((s) => s.id === loadedId) ?? songs[here];
+  const frontHow = on && front ? howOf(front) : null;
+  const frontJob = front && frontHow && mustBeMade(frontHow) ? { ref: front.audio!, songId: front.songId ?? front.id, how: frontHow } : null;
+  const frontState = frontJob ? mixes.state(frontJob) : 'ready';
+  const mix: RegiaMix | null = front && frontJob && frontState !== 'ready' ? { title: front.title, state: frontState, key: frontHow!.shift ? frontHow!.plan!.key : null } : null;
+  /** This song's file isn't made yet: Play waits. */
+  const waits = (i: number) => {
+    const s = songs[i];
+    const how = on && s ? howOf(s) : null;
+    return !!how && mustBeMade(how) && mixes.state({ ref: s.audio!, how }) !== 'ready';
+  };
+  // Ready now: what Play said about it is over.
+  useEffect(() => {
+    if (!mix) setError((e) => (e?.kind === 'mix' ? null : e));
+  }, [!mix]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return {
     /** This device can be the Regia (an admin in Stage mode of a band gig). */
     available,
@@ -1456,6 +1498,20 @@ export function useStageRegia({
     nextPlayable,
     error,
     tryAgain,
+    mix,
+    waits,
+    /** The file as it is, for this song, because it was asked for. */
+    playAsItIs: () => {
+      const id = front?.songId ?? front?.id;
+      setError(null);
+      if (id) setAsItIsFor((was) => new Set(was).add(id));
+    },
+    retryMix: () => frontJob && mixes.retry(frontJob),
+    /** Back to stereo, from the label beside Play. Null: no click on the right here. */
+    stereo: clickRight ? () => {
+      setTrackOutput('stereo');
+      setOutputs((n) => n + 1);
+    } : null,
     /** The song loaded plays its previous recording: why the new one doesn't. */
     previous: standIn && standIn.id === loadedId ? standIn.why : null,
     /** …and it is ready but silent: the band's count doesn't start it, `toggle` does. */

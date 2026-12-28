@@ -10,7 +10,7 @@ import { useT } from '@/lib/i18n';
 import { useOnlyMine } from '@/lib/songBand';
 import { playedFile, type FileSlot, type SongDraft } from '@/lib/songDraft';
 import { findGrid, heardOf, type FoundGrid } from '@/lib/track/grid';
-import { barsIn, barsOf, tempoLabel, CLICK_LEVEL, holdsLines, meterFor, shiftFor, type TempoFrom, type TrackPlan } from '@/lib/track/plan';
+import { barsIn, barsOf, tempoLabel, CLICK_LEVEL, holdsLines, meterFor, planStale, shiftFor, type TempoFrom, type TrackPlan } from '@/lib/track/plan';
 import { sectionsCut, sectionsFrom, sectionsWithTimes, trackState } from '@/lib/track/sections';
 import { useTrackSound, type TrackSound } from '@/lib/track/sound';
 import { Label, Small } from './parts';
@@ -19,29 +19,46 @@ import { TrackScreen } from './TrackScreen';
 const holds = (s: FileSlot) => !!s.file || !!s.ref || !!s.link.trim();
 const nameOf = (s: FileSlot) => (s.file ? s.file.name : s.link.trim() || fileNameOf(s.ref ?? ''));
 
-/** What the song already had of its tempo, in this file. */
-function gridHad(clock: SongClock, d: SongDraft): FoundGrid | null {
-  const { segments, bar1, source } = clock.time;
-  if (!segments.length || typeof clock.source !== 'string' || clock.source !== playedFile(d)?.id) return null;
-  const from: TempoFrom = source === 'click' || source === 'midi' ? 'file' : source === 'audio' ? 'audio' : 'hand';
-  return { bpm: segments[0].bpm, segments, bar1: bar1 ?? segments[0].at, from };
+/** Where the song already has its bar 1 in this file: set on it, or what its lines are counted from. */
+function bar1Had(clock: SongClock, d: SongDraft): number | null {
+  if (typeof clock.source !== 'string' || clock.source !== playedFile(d)?.id) return null;
+  return clock.time.bar1 ?? clock.time.segments[0]?.at ?? (clock.timing ? 0 : null);
 }
 
+/** What the song already had of its tempo, in this file. */
+function gridHad(clock: SongClock, d: SongDraft): FoundGrid | null {
+  const { segments, source } = clock.time;
+  const bar1 = bar1Had(clock, d);
+  const bpm = segments[0]?.bpm ?? (Number(d.bpm) || 0);
+  if (bar1 == null || !bpm) return null;
+  const from: TempoFrom = source === 'click' || source === 'midi' ? 'file' : source === 'audio' ? 'audio' : 'hand';
+  return { bpm, segments: segments.length ? segments : [{ at: bar1, bpm }], bar1, from };
+}
+
+/** A tempo found now, on the song's own bar 1: that one was set by somebody, and its lines are counted from it. */
+const onBar1 = (grid: FoundGrid, bar1: number): FoundGrid => {
+  const by = bar1 - grid.bar1;
+  return { ...grid, bar1, segments: grid.segments.map((s) => ({ ...s, at: s.at + by })) };
+};
+
 /** A plan for the song as it is now. Its sections and its lines stay where they still fit. */
-export function planFor(d: SongDraft, grid: FoundGrid | null, had: boolean, clock: Pick<SongClock, 'timing' | 'parts'>, sound: TrackSound | null): TrackPlan {
+export function planFor(d: SongDraft, grid: FoundGrid | null, had: boolean, clock: Pick<SongClock, 'timing' | 'parts' | 'row'>, sound: TrackSound | null): TrackPlan {
   const m = meterFor(d);
   const file = playedFile(d)?.id ?? '';
-  const was = d.plan ?? null;
+  // Timed again elsewhere since: its parts are kept, its tempo and lines are read from the song again.
+  const stale = !!d.plan && planStale(d.plan, clock.row);
+  const was = d.plan ? { ...d.plan, ...(stale ? { made: undefined } : {}) } : null;
   const time = file ? (grid ?? was!) : { bpm: Number(d.bpm) || 120, segments: [], bar1: 0, from: 'song' as const };
   const fresh = sectionsFrom(d, m, time.bpm, sound ? barsIn(time, sound.ms, m) : null);
-  const fits = !!was && holdsLines(was, d.lyrics);
+  const fits = !stale && !!was && holdsLines(was, d.lyrics);
   // A cut version whose parts were marked before: its own order, without the times of the whole song.
   const cut = was || !file ? { sections: fresh } : sectionsCut(fresh, clock.parts);
   const timed = fits || cut.sections !== fresh ? null : sectionsWithTimes(was ? was.sections : fresh, clock.timing, d.lyrics, m);
   const otherFile = !was || was.file !== file;
   return {
     v: 1,
-    key: d.key,
+    // Nothing is transposed until somebody says which key this file is in.
+    key: '',
     track: 1,
     click: CLICK_LEVEL,
     ...(was ?? {}),
@@ -53,18 +70,18 @@ export function planFor(d: SongDraft, grid: FoundGrid | null, had: boolean, cloc
     skip: fits ? was!.skip : cut.skip,
     over: (fits && was!.over) || clock.timing?.over,
     ok: {
-      grid: file ? (otherFile ? had : !!was?.ok.grid) : !!Number(d.bpm),
+      grid: file ? (otherFile || stale ? had : !!was?.ok.grid) : !!Number(d.bpm),
       sections: fits && !otherFile && !!was?.ok.sections,
       lyrics: (fits && !otherFile && !!was?.ok.lyrics) || (!!timed && !!clock.timing && !clock.timing.retap?.length),
     },
   } as TrackPlan;
 }
 
-export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV2: boolean }> = ({ edit, clock, liveV2 }) => {
+export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV2: boolean; /** The Track page open, kept by the editor: a foldable turned or opened builds this box again. */ page: [boolean, (open: boolean) => void] }> = ({ edit, clock, liveV2, page }) => {
   const t = useT();
   const { draft, setDraft } = edit;
   const mine = useOnlyMine();
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = page;
   const own = holds(draft.track);
   const rec = holds(draft.audio);
   /** The song is played over a file: its own, or the recording. */
@@ -97,12 +114,14 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
   React.useEffect(() => leave, [file]);
   const enter = async () => {
     if (stop.current) return;
-    if (file && !sound) return setAsked(true);
+    // The file and what the song has of its times are both read first.
+    if ((file && !sound) || !clock.ready) return setAsked(true);
     setAsked(false);
-    if (state === 'new' || state === 'otherFile' || state === 'otherLyrics') {
+    const stale = !!draft.plan && planStale(draft.plan, clock.row);
+    if (state === 'new' || state === 'otherFile' || state === 'otherLyrics' || stale) {
       const before = gridHad(clock, draft);
       let grid = file && state !== 'otherLyrics' ? before : null;
-      if (file && state !== 'otherLyrics' && !grid) {
+      if (file && (state !== 'otherLyrics' || stale) && !grid) {
         const run = (stop.current = new AbortController());
         setPart(0);
         try {
@@ -115,6 +134,8 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
             setPart(null);
           }
         }
+        const bar1 = bar1Had(clock, draft);
+        if (grid && bar1 != null) grid = onBar1(grid, bar1);
       }
       if (playedFile(latest.current)?.id !== slot?.id) return;
       const next = planFor(latest.current, grid, !!before, clock, sound ?? null);
@@ -124,7 +145,7 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
   };
   // Asked for before the file was read: in as soon as it is.
   React.useEffect(() => {
-    if (asked && sound) void enter();
+    if (asked && (sound || !file) && clock.ready) void enter();
   });
 
   const shift = plan && draft.key ? shiftFor(plan.key, draft.key) : 0;
@@ -134,13 +155,13 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
     if (listening) return t('Listening for the beat, {n}%', { n: Math.round(part * 100) });
     if (file && sound === null && (there || plan)) return t('This device can’t read the file');
     if (asked) return t('Reading the file…');
-    if (state === 'new') return t('To set up');
+    if (state === 'new') return file ? t('3 short checks, by ear') : t('Optional. Needs no file.');
     if (state === 'otherFile') return t('Another file: check the tempo');
     if (state === 'otherLyrics') return t('The lyrics changed: check them');
     if (state === 'toCheck') return t('Still to check: {what}', { what: left.map((x) => names[x]).join(', ') });
     const facts = [tempoLabel(plan!.bpm, meterFor(draft)), t('{n} bars', { n: barsOf(plan!.sections) })];
     if (shift) facts.push(Math.abs(shift) === 1 ? t('{n} semitone', { n: `${shift > 0 ? '+' : '−'}1` }) : t('{n} semitones', { n: `${shift > 0 ? '+' : '−'}${Math.abs(shift)}` }));
-    return t('Ready. {facts}', { facts: facts.join(', ') });
+    return draft.lyrics.trim() ? t('Ready: the words follow. {facts}', { facts: facts.join(', ') }) : t('Ready. {facts}', { facts: facts.join(', ') });
   })();
 
   const inTrack = draft.backingTrack && draft.countInBars === 0;
@@ -181,7 +202,7 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
         <div data-editor-step="start">
           <div data-editor-step="changes">
             <div data-editor-step="parts" className="flex flex-col gap-2">
-              <OpenRow icon={<ListMusic />} label={t('Tempo, sections, lyrics')} hint={hint} onClick={() => void enter()} />
+              <OpenRow icon={<ListMusic />} label={file ? t('Make the words follow') : t('Count the song in bars')} hint={hint} onClick={() => void enter()} />
               {(listening || (asked && sound === undefined)) && (
                 <PillButton size="md" variant="ghost" fullWidth={false} className="self-start" onClick={leave}>
                   {t('Cancel')}

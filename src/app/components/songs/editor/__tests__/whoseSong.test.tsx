@@ -132,7 +132,7 @@ describe('a private song', () => {
     expect(screen.getByTestId('song-editor').querySelector('[data-editor-head]')!.textContent).toContain('Only you');
     await press(/^More tools/);
     noBand();
-    expect(screen.getByRole('button', { name: /^Tempo, sections, lyrics/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Make the words follow/ })).toBeTruthy();
     tab('Lyrics & chords');
     noBand();
     await press(/^Import/);

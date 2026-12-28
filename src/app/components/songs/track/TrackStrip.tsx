@@ -1,10 +1,10 @@
-/** While the backing track plays: the section, what comes next and when, and the ways to stop. A loop in rehearsal only. */
+/** While the backing track plays: the section, what comes next and when, and the fade. A loop in rehearsal only. */
 import React from 'react';
 import { Repeat, Square } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import type { SongPlay } from '@/app/components/songs/reading/useSongPlay';
 import { cn } from '@/app/components/ui/utils';
-import { fadePlayer, pausePlayer, seekTo } from '@/lib/audioPlayer';
+import { fadePlayer, seekTo } from '@/lib/audioPlayer';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import type { Song } from '@/lib/services/songs';
@@ -18,10 +18,13 @@ const HOLD_MS = 600;
 const FADE_MS = 4000;
 const ROUND = 'border-background/40 bg-transparent text-background';
 
+/** The strip is up: it says which part is playing, so nothing else does. Its way to pause is the page's own button. */
+export const trackStripOn = (song: Song, play: SongPlay) => !!planOf(song)?.file && play.source === 'track' && (play.phase === 'playing' || play.phase === 'paused');
+
 export const TrackStrip: React.FC<{ song: Song; play: SongPlay; set?: SongInSetlist | null }> = ({ song, play, set }) => {
   const t = useT();
   const plan = planOf(song);
-  const on = !!plan?.file && play.source === 'track' && (play.phase === 'playing' || play.phase === 'paused');
+  const on = trackStripOn(song, play);
   const [, draw] = React.useReducer((n: number) => n + 1, 0);
   const [loop, setLoop] = React.useState<number | null>(null);
   const [held, setHeld] = React.useState(false);
@@ -111,28 +114,25 @@ export const TrackStrip: React.FC<{ song: Song; play: SongPlay; set?: SongInSetl
         />
       )}
       {play.phase === 'playing' && (
-        <>
-          <button
-            type="button"
-            data-fade
-            disabled={fading}
-            aria-label={t('Fade out, hold')}
-            onPointerDown={press}
-            onPointerUp={release}
-            onPointerLeave={release}
-            onPointerCancel={release}
-            onContextMenu={(e) => e.preventDefault()}
-            onClick={(e) => {
-              // From a keyboard or a screen reader: nothing to hold.
-              if (e.detail === 0) fade();
-            }}
-            className="relative overflow-hidden shrink-0 h-11 px-4 rounded-full border border-background/40 bw-label-sm select-none touch-none disabled:opacity-50"
-          >
-            <span aria-hidden className={cn('absolute inset-0 origin-left bg-background/35 transition-transform ease-linear', held ? 'scale-x-100 duration-[600ms]' : 'scale-x-0 duration-100')} />
-            {tip && !fading ? t('Keep it pressed') : t('Fade')}
-          </button>
-          <IconButton label={t('Stop here')} icon={<Square />} className={ROUND} onClick={() => pausePlayer()} />
-        </>
+        <button
+          type="button"
+          data-fade
+          disabled={fading}
+          aria-label={t('Fade out, hold')}
+          onPointerDown={press}
+          onPointerUp={release}
+          onPointerLeave={release}
+          onPointerCancel={release}
+          onContextMenu={(e) => e.preventDefault()}
+          onClick={(e) => {
+            // From a keyboard or a screen reader: nothing to hold.
+            if (e.detail === 0) fade();
+          }}
+          className="relative overflow-hidden shrink-0 h-11 px-4 rounded-full border border-background/40 bw-label-sm select-none touch-none disabled:opacity-50"
+        >
+          <span aria-hidden className={cn('absolute inset-0 origin-left bg-background/35 transition-transform ease-linear', held ? 'scale-x-100 duration-[600ms]' : 'scale-x-0 duration-100')} />
+          {tip && !fading ? t('Keep it pressed') : t('Fade')}
+        </button>
       )}
     </div>
   );

@@ -10,6 +10,7 @@ import { useSaveAction } from '@/lib/saveAction';
 import { pagesOf, type PagesDraft } from '@/lib/pages/draft';
 import { linkFields, quickAddSong } from '@/lib/services/quickAddSong';
 import { digitalToKeep, saveDigital } from '@/lib/score/draft';
+import { saveSongDraft } from '@/lib/songDraftSave';
 import { savePages, sendPageFiles } from '@/lib/services/songPages';
 import type { Song } from '@/lib/services/songs';
 import type { CatalogSong } from '@/lib/songCatalog';
@@ -234,6 +235,12 @@ export function useSongAdd({
           const rest = withoutFiles ? null : pagesOf(draft);
           const all = !rest || !res.song.chart_url || (await addPages(user?.id, res.song, rest));
           // Once the song is there.
+          // The Track page's bars, on the file that just went up.
+          if (draft.plan && !withoutFiles) {
+            const stored = draftOf(res.song);
+            const { plan } = timesWithFiles(draft, { ...draft, audio: stored.audio, track: stored.track });
+            if (plan) await saveSongDraft(res.song, { ...stored, plan }, t('Chords')).then((r) => { if (r.saved) res.song = r.saved; }, () => say(t('The song is saved, the tempo of its recording isn’t. Open it and set it again.'), 'error'));
+          }
           const scored = !draft.digital || withoutFiles || !(await saveDigital(user?.id, res.song, draft.digital));
           if (!scored) say(t('“{title}” is added, its digital score isn’t: open the song and add it again.', { title: res.song.title }), 'error');
           else if (all) say(t('“{title}” added.', { title: res.song.title }), 'success');

@@ -6,7 +6,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { sectionLabel } from '@/lib/songFormat';
-import type { PlanSection } from '@/lib/track/plan';
+import { linesStay, type PlanSection } from '@/lib/track/plan';
 import { CARD, Head } from './parts';
 import type { Track } from './useTrack';
 
@@ -18,6 +18,21 @@ export function sectionsMarked(sections: PlanSection[], at: number[]): PlanSecti
   const lead = /^intro/i.test(sections[0].name) ? at[0] : 0;
   const out = sections.map((s, i) => (i + 1 < at.length ? { ...s, bars: Math.max(1, at[i + 1] - at[i] + (i ? 0 : lead)) } : s));
   return at[0] > lead ? [{ name: 'Intro', bars: at[0], lines: [] }, ...out] : out;
+}
+
+/** The parts as they were heard and named, repeats and all. The words stay on the first time each part is sung. */
+export function sectionsNamed(sections: PlanSection[], at: number[], names: string[], end: number, num: number): { sections: PlanSection[]; skip: number[] } {
+  if (!at.length) return { sections, skip: [] };
+  const plain = (x: string) => x.toLowerCase().replace(/[^\p{L}]/gu, '');
+  const left = sections.filter((s) => s.lines.length);
+  const out: PlanSection[] = at[0] > 0 ? [{ name: 'Intro', bars: at[0], lines: [] }] : [];
+  at.forEach((bar, i) => {
+    const bars = Math.max(1, (at[i + 1] ?? Math.max(end, bar + 1)) - bar);
+    const k = left.findIndex((s) => plain(s.name) === plain(names[i]));
+    const its = k < 0 ? null : left.splice(k, 1)[0];
+    out.push({ name: its?.name ?? names[i], bars, lines: (its?.lines ?? []).map((l) => ({ ...l, t: Math.round((l.t / num / its!.bars) * bars) * num })) });
+  });
+  return { sections: out, skip: left.flatMap((s) => s.lines.map((l) => l.i)).sort((a, b) => a - b) };
 }
 
 /** A section cut at a bar: its lines go with the half they are in. */
@@ -36,7 +51,15 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
   const t = useT();
   const { plan, starts, total, len, num, sel, hasFile } = track;
   const bars = (n: number) => (n === 1 ? t('1 bar') : t('{n} bars', { n }));
-  const write = (sections: PlanSection[]) => track.put({ sections });
+  /** The lyrics have to be looked at again: a change of the sections took a line's place away. */
+  const [lost, setLost] = React.useState(false);
+  const write = (sections: PlanSection[]) => {
+    // Lines somebody put in place stay at their instant: the sections move around them.
+    const kept = plan.ok.lyrics ? linesStay(plan.sections, sections, track.meter) : null;
+    if (kept) return track.put({ sections: kept });
+    if (plan.ok.lyrics) setLost(true);
+    track.put({ sections, ok: { ...plan.ok, lyrics: false } });
+  };
   const edit = (k: number, change: Partial<PlanSection>) => write(plan.sections.map((s, i) => (i === k ? { ...s, ...change } : s)));
 
   const bar = Math.round(track.tick / num);
@@ -60,9 +83,14 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
         ? t('The sections: {n} bars. The track: {total}. {left} left at the end.', { n: total, total: len, left: len - total })
         : t('The sections: {n} bars. The track has {total}: take {over} away.', { n: total, total: len, over: total - len });
 
+  // More than a bar of ring-out short, or past the end: nobody can say they match.
+  const off = hasFile && Math.abs(total - len) > 1;
+  const title = off ? (total < len ? t('The sections end before the track') : t('The sections run past the track')) : plan.ok.sections ? t('The sections match') : t('Do the sections match?');
+
   return (
     <>
-      <Head title={plan.ok.sections ? t('The sections match') : t('Do the sections match?')}>{fits}</Head>
+      <Head title={title}>{fits}</Head>
+      {lost && !plan.ok.lyrics && <p role="status" className="bw-body-md">{t('Check the lyrics again: their places changed.')}</p>}
       <div className="flex flex-wrap gap-2">
         <PillButton
           size="md"
@@ -70,11 +98,11 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
           fullWidth={false}
           onClick={() => {
             track.setLoop(false);
-            track.setEar({ kind: 'sections', k: 0, at: [] });
+            track.setEar({ kind: 'sections', k: 0, at: [], names: [] });
             track.go(0);
           }}
         >
-          {t('Mark by ear')}
+          {t('Tap them while it plays')}
         </PillButton>
         <PillButton size="md" variant="outline" fullWidth={false} icon={<Plus className="w-4 h-4" />} disabled={!canSplit} onClick={split}>
           {t('Section at bar {n}', { n: Math.max(0, Math.min(bar, bar >= total ? total : bar)) + 1 })}
@@ -108,7 +136,9 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
                   onClick={() => {
                     // A cut version: its lines are not in this file. Back with Undo, or from Lyrics.
                     const gone = [...(plan.skip ?? []), ...s.lines.map((l) => l.i)].sort((a, b) => a - b);
-                    track.put({ sections: plan.sections.filter((_, i) => i !== k), ...(gone.length ? { skip: gone } : {}) });
+                    // The file doesn't play it: what comes after is earlier in it, and is looked at again.
+                    if (plan.ok.lyrics && k < plan.sections.length - 1) setLost(true);
+                    track.put({ sections: plan.sections.filter((_, i) => i !== k), ...(gone.length ? { skip: gone } : {}), ...(k < plan.sections.length - 1 ? { ok: { ...plan.ok, lyrics: false } } : {}) });
                     track.setSel(Math.max(0, k - 1));
                   }}
                 />
@@ -119,7 +149,7 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
       </ol>
       {!plan.ok.sections && (
         <PillButton
-          variant={hasFile && total > len + 1 ? 'outline' : 'primary'}
+          variant={off ? 'outline' : 'primary'}
           onClick={() => {
             track.put({ ok: { ...plan.ok, sections: true, lyrics: plan.ok.lyrics || !track.lines.length } });
             track.done();
@@ -127,7 +157,7 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
             else onDone();
           }}
         >
-          {t('They match')}
+          {off ? t('Keep anyway') : t('They match')}
         </PillButton>
       )}
     </>

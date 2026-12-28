@@ -42,6 +42,8 @@ export interface Playing {
 }
 /** The click sounds only on a tempo somebody confirmed. */
 export const clicksIn = (p: Playing) => p.split && !!p.plan?.ok.grid && p.plan.click > 0;
+/** The file as it is would be another key, or has no click: it never takes this one's place unasked. */
+export const mustBeMade = (p: Playing) => !!p.shift || p.split;
 /** The file as it is does. */
 export const asItIs = (p: Playing) => !p.shift && !p.split && (p.plan?.track ?? 1) === 1;
 export const signOf = (ref: string, p: Playing) =>

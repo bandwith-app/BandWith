@@ -1,5 +1,6 @@
 /** Track, when it is wanted: what comes out and where, how loud, in which key. */
 import React from 'react';
+import { ChevronDown } from '@/app/components/icons';
 import { PillButton, SegmentedTabs } from '@/app/components/bw';
 import { KeyField } from '@/app/components/songs/KeyField';
 import { cn } from '@/app/components/ui/utils';
@@ -15,7 +16,8 @@ const FAR = 3;
 
 export const TrackSound: React.FC<{ track: Track }> = ({ track }) => {
   const t = useT();
-  const { plan, draft, out, shift } = track;
+  const { plan, draft, out, shift, sound } = track;
+  const [volumes, setVolumes] = React.useState(false);
   const level = (what: 'track' | 'click', name: string) => {
     const db = dbOf(plan[what]);
     const said = db <= DB_MIN ? t('Off', { context: 'level' }) : `${db < 0 ? '−' : ''}${Math.abs(db)} dB`;
@@ -40,26 +42,34 @@ export const TrackSound: React.FC<{ track: Track }> = ({ track }) => {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <Label>{t('Your output')}</Label>
-        <SegmentedTabs label={t('Your output')} value={out} onChange={(v) => track.chooseOutput(v)} tabs={[{ value: 'stereo', label: t('Stereo') }, { value: 'split', label: t('Track L, click R') }]} />
-        {out === 'split' ? <Sides song={draft.title} off={!plan.ok.grid} /> : <Small>{track.paid ? t('The track in stereo, with no click.') : t('The track in stereo. The click comes with Pro.')}</Small>}
+        <Label>{t('What you hear')}</Label>
+        <SegmentedTabs label={t('What you hear')} value={out} onChange={(v) => track.chooseOutput(v)} tabs={[{ value: 'stereo', label: t('As it is') }, { value: 'split', label: t('Click on the right') }]} />
+        {out === 'split' ? <Sides song={draft.title} off={!sound.click && !plan.ok.grid} /> : <Small>{sound.click ? (sound.click.side === 'left' ? t('This file has its own click, on the left. You hear it as it is.') : t('This file has its own click, on the right. You hear it as it is.')) : track.paid ? t('The backing track, with no click.') : t('The backing track. The click comes with Pro.')}</Small>}
         <Small>{t('Only for you, on this device.')}</Small>
       </div>
-      {out === 'split' && !plan.ok.grid && <PillButton variant="outline" onClick={() => track.setTab('tempo')}>{t('Check the tempo')}</PillButton>}
-      <div className={cn(CARD, 'px-4 py-3 flex flex-col gap-3')}>
-        {level('track', t('Track'))}
-        {level('click', t('Click'))}
+      {out === 'split' && !sound.click && !plan.ok.grid && <PillButton variant="outline" onClick={() => track.setTab('tempo')}>{t('Check the tempo')}</PillButton>}
+      <div className={cn(CARD, 'px-4 py-1 flex flex-col')}>
+        <button type="button" aria-expanded={volumes} onClick={() => setVolumes(!volumes)} className="min-h-12 flex items-center gap-3 text-left">
+          <span className="flex-1 bw-body-lg">{t('Volume')}</span>
+          <ChevronDown aria-hidden className={cn('w-4 h-4 transition-transform', volumes && 'rotate-180')} />
+        </button>
+        {volumes && (
+          <div className="flex flex-col gap-3 pb-3">
+            {level('track', t('Track'))}
+            {level('click', t('Click'))}
+          </div>
+        )}
       </div>
       <div className="flex items-end gap-3">
-        <KeyField label={t('The track’s key')} value={plan.key} onChange={(key) => track.put({ key })} className="w-32" />
+        <KeyField label={t('This file is in')} value={plan.key} onChange={(key) => track.put({ key })} className="w-32" />
         <p className="flex-1 min-w-0 pb-3 bw-body-md" data-shift>
           {!plan.key || !draft.key
-            ? t('Set both keys and the track follows the song.')
+            ? t('Say the key of the song and of this file: a key change then moves the backing track.')
             : !shift
-              ? t('Same as the song, {key}.', { key: draft.key })
+              ? t('Same as the song, {key}. The backing track plays as it is.', { key: draft.key })
               : Math.abs(shift) === 1
-                ? t('The song is in {key}: the track plays {n} semitone. The click stays as it is.', { key: draft.key, n: semitones })
-                : t('The song is in {key}: the track plays {n} semitones. The click stays as it is.', { key: draft.key, n: semitones })}
+                ? (shift > 0 ? t('The song is in {key}: the backing track plays {n} semitone higher. The click and the recording stay as they are.', { key: draft.key, n: Math.abs(shift) }) : t('The song is in {key}: the backing track plays {n} semitone lower. The click and the recording stay as they are.', { key: draft.key, n: Math.abs(shift) }))
+                : (shift > 0 ? t('The song is in {key}: the backing track plays {n} semitones higher. The click and the recording stay as they are.', { key: draft.key, n: Math.abs(shift) }) : t('The song is in {key}: the backing track plays {n} semitones lower. The click and the recording stay as they are.', { key: draft.key, n: Math.abs(shift) }))}
         </p>
       </div>
       {Math.abs(shift) > FAR && <Small>{t('That far, voices and drums start to sound artificial. A file recorded in {key} sounds better.', { key: transposeKey(plan.key, shift) })}</Small>}

@@ -56,6 +56,7 @@ interface Steps {
   error: string | null;
   link: string | null;
   retry: boolean;
+  other?: { label: string; play: () => void } | null;
   previous: PreviousWhy | null;
   /** Where it rests, while it doesn't play (seconds). */
   rest: number;
@@ -67,7 +68,7 @@ onDeviceAccountLeaves(() => {
 });
 const steps = (): Steps => {
   const p = playerState();
-  const next: Steps = { id: p.track?.id ?? null, ref: p.ref ?? null, status: p.status, duration: p.duration, error: p.error, link: p.sourceUrl, retry: !!p.retry, previous: p.previous ?? null, rest: p.status === 'playing' ? 0 : p.position };
+  const next: Steps = { id: p.track?.id ?? null, ref: p.ref ?? null, status: p.status, duration: p.duration, error: p.error, link: p.sourceUrl, retry: !!p.retry, other: p.other, previous: p.previous ?? null, rest: p.status === 'playing' ? 0 : p.position };
   if (last && (Object.keys(next) as (keyof Steps)[]).every((k) => last![k] === next[k])) return last;
   return (last = next);
 };
@@ -120,6 +121,8 @@ export interface SongPlay {
   setBars: (n: 0 | 1 | 2) => void;
   /** The track is playing on the left, its click on the right. */
   split: boolean;
+  /** Back to stereo, from the label beside Play. */
+  stereo?: () => void;
   /** Play, Pause or stop the count: the one button. */
   press: () => void;
   /** Back to the start of the song. */
@@ -135,7 +138,8 @@ export interface SongPlay {
   playFile: (which?: 'recording' | 'track') => void;
   outside: OutsidePlayer;
   /** `retry`: its link doesn't answer; Play asks again. */
-  error: { text: string | null; link: string | null; retry: boolean } | null;
+  /** other: a second way on (play the file as it is, when it couldn't be prepared). */
+  error: { text: string | null; link: string | null; retry: boolean; other?: { label: string; play: () => void } } | null;
   /** It is the song's previous recording that plays: why the new one doesn't. */
   previous: PreviousWhy | null;
   /** Over everything: the beat light. */
@@ -156,6 +160,7 @@ export interface SongPlayArgs {
   goesOn?: boolean;
   /** The track goes left and its click right, for the person who runs it: the count is heard on the right. */
   split?: boolean;
+  onStereo?: () => void;
 }
 
 /** Away for longer than this, nothing starts by itself when the page is seen again. */
@@ -169,7 +174,7 @@ export const AWAY_MS = 5 * 60_000;
  * What is on screen is what is happening: with a file, the audio itself says whether it plays (a
  * call or another app that takes it leaves the page paused on that bar).
  */
-export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, goesOn = false, split = false }: SongPlayArgs): SongPlay {
+export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, goesOn = false, split = false, onStereo }: SongPlayArgs): SongPlay {
   const online = useOnline();
   const own = React.useMemo(() => sourcesOf(song), [song]);
   const [picked, setPicked] = React.useState<PlaySource | null>(null);
@@ -683,6 +688,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     canCount: countFlag && !outsideMode && (!fileMode || !!bpm),
     bars,
     split: split && source === 'track',
+    stereo: onStereo,
     setBars: (n) => (source === 'track' ? setTrackBars(n) : setPracticeCountIn({ bars: n })),
     press: () => tap('play', phase === 'playing' || phase === 'counting' || phase === 'loading' ? pause : () => begin(phase === 'paused' ? barNow() : 0)),
     stop: () => tap('stop', stop),
@@ -718,7 +724,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       if (s) playWith(s);
     },
     outside,
-    error: fileMode && phase === 'error' ? { text: player.error, link: player.link, retry: player.retry } : null,
+    error: fileMode && phase === 'error' ? { text: player.error, link: player.link, retry: player.retry, other: player.other ?? undefined } : null,
     previous: fileMode && mine ? player.previous : null,
     layer:
       silentOn && click?.on && typeof document !== 'undefined'

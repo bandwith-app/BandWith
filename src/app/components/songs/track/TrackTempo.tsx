@@ -8,7 +8,7 @@ import { clockFileText, clockFromClick, clockFromMidi } from '@/lib/clockFiles';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { scaledTime } from '@/lib/songClock';
-import { findGrid, heardOf, onBars, sameTempo, type FoundGrid } from '@/lib/track/grid';
+import { accentClash, findGrid, heardOf, onBars, sameTempo, type FoundGrid } from '@/lib/track/grid';
 import { barsIn, beatNote, bpmNumber, changesIn, placeText, temposOf, tempoLabel, withTempos, type Tempo, type TrackPlan } from '@/lib/track/plan';
 import { sectionsFrom } from '@/lib/track/sections';
 import { CARD, Head, Label, Small, Steps } from './parts';
@@ -279,6 +279,7 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
     if (plan.from === 'song') return t('The song’s own tempo, placed on the file.');
     return t('Set by hand.');
   })();
+  const accents = hasFile && sound.click ? accentClash(sound.click.levels, meter.time) : null;
   const whole = (x: Tempo) => Math.abs(x.tick - x.bar * num) < 0.5;
   const placeOfChange = (x: Tempo) => (whole(x) ? t('Bar {n}', { n: x.bar + 1 }) : placeText(x.tick, meter, t));
   const unit = beatNote(meter);
@@ -321,6 +322,11 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
       <Head title={plan.ok.grid ? t('The tempo is set') : t('Is the click in time?')}>
         {`${moves ? t('{n} tempos', { n: tempos.length }) : tempoLabel(real, meter)}, ${meter.time}. ${from}`}
       </Head>
+      {accents && (
+        <p role="status" data-accents className="bw-body-md">
+          {t('The click in this file is accented every {n} clicks, and Time says {time}. Check Time below.', { n: accents, time: meter.time })}
+        </p>
+      )}
 
       {ways.length > 0 && (
         <div role="group" aria-label={t('Which one is it?')} data-which className={cn(CARD, 'px-4 py-3 flex flex-col gap-1')}>
@@ -409,7 +415,14 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
           <PillButton variant="outline" onClick={() => confirm(false)}>{t('Song tempo')}</PillButton>
         </div>
       ) : (
-        !plan.ok.grid && !ways.length && <PillButton variant={track.playing || track.now ? 'primary' : 'outline'} onClick={yes}>{t('In time')}</PillButton>
+        !plan.ok.grid && !ways.length && (
+          <div className="flex flex-col gap-2">
+            <Small>{t('Press Play. The high click should fall on the first beat of each bar.')}</Small>
+            <PillButton variant={track.playing || track.now ? 'primary' : 'outline'} onClick={yes}>{t('In time')}</PillButton>
+            <PillButton size="md" variant="ghost" onClick={() => setOpen(0)}>{t('Not in time')}</PillButton>
+            {draft.timeSignature ? null : <Small>{t('Counting 3 or 6 to the bar? Change Time below.')}</Small>}
+          </div>
+        )
       )}
 
       <div className={cn(CARD, 'px-4')} data-pickup>

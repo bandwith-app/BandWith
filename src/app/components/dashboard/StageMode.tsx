@@ -89,6 +89,7 @@ import type { WithScore } from '@/lib/score/stage';
 import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangementFor } from '@/lib/arrangement';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { planPlayed } from '@/lib/track/timeline';
+import { useTrackPart } from '@/app/components/songs/track/useTrackPart';
 import { buildTimeline, stopPlayhead } from '@/lib/playhead';
 import { countStartBar, pausedFileMs } from '@/lib/playSequence';
 import { saveArrangement } from '@/lib/services/arrangements';
@@ -520,7 +521,7 @@ const StageScreen: React.FC<StageModeProps> = ({
   const arrangementOf = useCallback(
     (song: StageSong | null) => {
       if (!canArrange || !song) return null;
-      const written = buildTimeline({ chart: song.chart, form: song.form, lyrics: song.lyrics, timeSignature: song.timeSignature, trackPlan: planPlayed(song.trackPlan, song.audio) })?.sections ?? [];
+      const written = buildTimeline({ chart: song.chart, form: song.form, lyrics: song.lyrics, timeSignature: song.timeSignature, trackPlan: planPlayed(song.trackPlan, song.audio, song) })?.sections ?? [];
       if (written.length < 2) return null;
       // D4: with no order of the band's, the sections the cut track plays.
       const track = trackArrangementFor(song.trackArrangement, song.audio);
@@ -923,8 +924,9 @@ const StageScreen: React.FC<StageModeProps> = ({
     const song = songs[i] && toCountIn(songs[i]);
     return song?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(song, { marks: true }) ?? song.bpm) }) : undefined;
   };
+  const trackPart = useTrackPart(lyricsSong?.trackPlan, follow.ctx?.timeline, live?.playhead?.state, live?.playhead?.offset ?? 0);
   // Live v2: the key on my screen (mine if I moved it, and it says so) and the tempo; who leads, how Play starts it.
-  const { facts: v2Facts, shownKey: v2Key, printedKey } = useSongFacts(lyricsSong, keyHere, myShift, live?.v2 && countUi.available ? countHint(Math.max(0, current)) : undefined);
+  const { facts: songFacts, shownKey: v2Key, printedKey } = useSongFacts(lyricsSong, keyHere, myShift, live?.v2 && countUi.available ? countHint(Math.max(0, current)) : undefined, trackPart);
   // Live v2: the first chord on the count-in's last beat (the start cue's, else the song's; transposed for me).
   const countSong = live?.countIn?.state?.on ? songs.find((s) => !!s.id && s.id === live.countIn!.state!.songId) : undefined;
   // Resume (rehearsals): the chord of the bar it comes back on.
@@ -1660,7 +1662,7 @@ const StageScreen: React.FC<StageModeProps> = ({
             accent={accentColor}
             chordSource={chordSource}
             guard={liveRows.guard}
-            offline={v2Offline} removed={!!live?.removed} facts={v2Facts}
+            offline={v2Offline} removed={!!live?.removed} facts={songFacts}
             onSetlist={() => setView('setlist')}
             className="bw-status-clear-shift"
           />
@@ -1668,7 +1670,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         ) : v2Layout === 'rail' ? (
           <>
             <div style={{ gridColumn: 2, gridRow: 1 }} className="bw-status-clear-shift">
-              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live?.skipped} />
+              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={songFacts} onSetlist={() => setView('setlist')} skipped={live?.skipped} />
             </div>
             <div style={{ gridColumn: 1, gridRow: '1 / span 3' }} className="min-h-0 flex flex-col">
               <TransposeProvider semitones={semitones} songKey={lyricsKey}>
@@ -1704,7 +1706,7 @@ const StageScreen: React.FC<StageModeProps> = ({
             accent={accentColor}
             offline={v2Offline}
             removed={!!live?.removed}
-            facts={v2Facts}
+            facts={songFacts}
             leader={!!live?.isLeader}
             leaderName={live?.leaderName}
             className="bw-status-clear-shift"
@@ -2207,7 +2209,7 @@ const StageScreen: React.FC<StageModeProps> = ({
                   display={
                     <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
                       {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
-                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
+                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={songFacts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
                       {mine && <MyNotesBar className="shrink-0" parts="content" />}
                       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                         <FollowArea follow={follow} accent={accentColor}>

@@ -21,6 +21,10 @@ export interface Ear {
   k: number;
   /** Bars, or ticks from the section's start. */
   at: number[];
+  /** Sections: the part named at each tap. */
+  names?: string[];
+  /** Lyrics: every section one after the other. */
+  all?: boolean;
 }
 
 const UNDO = 50;
@@ -109,18 +113,30 @@ export function useTrack({ edit, file, plan, onPlan }: TrackArgs) {
     };
     return () => deck.close();
   }, [deck]);
+  /** The other key couldn't be made: said, and the file's own key plays only when asked. */
+  const [keyFailed, setKeyFailed] = React.useState<'unsupported' | 'failed' | null>(null);
+  const [asItIsAsked, setAsItIsAsked] = React.useState(false);
+  const semitones = file && !asItIsAsked ? shift : 0;
   React.useEffect(() => {
-    let live = true;
+    setAsItIsAsked(false);
+  }, [shift, sound]);
+  React.useEffect(() => {
+    // Given up on when the song, the file or the key changes.
+    const run = new AbortController();
     setBusy(true);
-    void pitched(sound.buffer, file ? shift : 0, musicSide(sound)).then((channels) => {
-      if (!live) return;
-      deck.setTrack(channels, sound.buffer.sampleRate);
-      setBusy(false);
-    });
-    return () => {
-      live = false;
-    };
-  }, [deck, sound, shift, file]);
+    setKeyFailed(null);
+    void pitched(sound.buffer, semitones, musicSide(sound), { signal: run.signal }).then(
+      (channels) => {
+        if (run.signal.aborted) return;
+        deck.setTrack(channels, sound.buffer.sampleRate);
+        setBusy(false);
+      },
+      (e) => {
+        if (!run.signal.aborted) setKeyFailed((e as { reason?: string })?.reason === 'unsupported' ? 'unsupported' : 'failed');
+      },
+    );
+    return () => run.abort();
+  }, [deck, sound, semitones]);
   const sounds = preview ?? plan;
   const clickKey = JSON.stringify([sounds.bpm, sounds.bar1, sounds.segments, meter.time, sound.ms]);
   React.useEffect(() => {
@@ -213,6 +229,8 @@ export function useTrack({ edit, file, plan, onPlan }: TrackArgs) {
     preview,
     setPreview,
     shift,
+    keyFailed,
+    playAsItIs: () => setAsItIsAsked(true),
     /** Where it is, in ticks from bar 1, and its section (null: after the last one). */
     tick,
     section: tick >= total * num ? null : plan.sections[here],
