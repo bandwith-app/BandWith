@@ -2931,7 +2931,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         }}
         title={t('Import song list')}
         overline={importPreview ? importPreview.fileName || t('Pasted list') : undefined}
-        rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, artist: p.artist, songKey: p.key }))}
+        rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, artist: p.artist, songKey: p.key, off: p.doubt }))}
         initiallyChecked
         summary={
           importPreview && (
