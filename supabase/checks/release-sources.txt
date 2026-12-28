@@ -155,13 +155,13 @@
 # until then: rpc bw_my_former_band_money
 # 356 names nothing new. Until then a past date can't be changed on its own: the app says so (hint bw:date_past).
 345 #820 feat/owner-bands-bandleader 0d7f5166
-346 #825 fix/people-walk f59eadb4
-347 #825 fix/people-walk f59eadb4
-348 #825 fix/people-walk f59eadb4
-350 #825 fix/people-walk f59eadb4
-351 #825 fix/people-walk f59eadb4
-352 #825 fix/people-walk f59eadb4
-353 #825 fix/people-walk f59eadb4
-354 #825 fix/people-walk f59eadb4
-356 #825 fix/people-walk f59eadb4
+346 #825 fix/people-walk b4097c21
+347 #825 fix/people-walk b4097c21
+348 #825 fix/people-walk b4097c21
+350 #825 fix/people-walk b4097c21
+351 #825 fix/people-walk b4097c21
+352 #825 fix/people-walk b4097c21
+353 #825 fix/people-walk b4097c21
+354 #825 fix/people-walk b4097c21
+356 #825 fix/people-walk b4097c21
 # == second half: release day (checklist, step 5): nothing in this release
