@@ -71,10 +71,10 @@ const NOW: Record<Kind, Record<string, number>> = {
     'components/money/MyMoneySheet.tsx': 1,
     'components/notifications/EventRSVPSheet.tsx': 1,
     'components/notifications/FinanceAttentionPopup.tsx': 1,
-    'components/notifications/InviteLinkNotice.tsx': 1,
+    // The band invite's card, three of these before: the one piece of both invite cards.
+    'components/notifications/InviteCard.tsx': 1,
     'components/notifications/JoinRequestsPrompt.tsx': 1,
     'components/notifications/NotificationDetailModal.tsx': 1,
-    'components/notifications/PendingInvitesPrompt.tsx': 2,
     'components/notifications/UrgentNotificationPopup.tsx': 1,
     'components/onboarding/GuidedTour.tsx': 1,
     'components/onboarding/QuickSignInOffer.tsx': 1,
