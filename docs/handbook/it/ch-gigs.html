@@ -71,6 +71,8 @@
   <ul>
     <li>Con una sola band mostrata, un giorno libero dice quanti sono liberi, per esempio 4 of 5 free.</li>
     <li>Chi quel giorno non può suonare tocca <b class="ui">I can't make this day</b>. Il giorno viene barrato per quella persona, e la band la vede occupata nei conteggi di chi è libero, nella scelta delle date e nei sondaggi. <b class="ui">I'm free after all</b> lo annulla.</li>
+    <li>Se quel giorno si era detto sì a qualcosa, <b class="ui">Drop out too?</b> lo chiede data per data, anche per le altre band: segnare il giorno non toglie da una data.</li>
+    <li>Per più giorni: <b class="ui">Away for longer</b> su un giorno, oppure <b class="ui">Away</b> sotto <b class="ui">+</b>, con il primo e l'ultimo giorno. Lo stesso foglio elenca <b class="ui">Days you marked</b>: <b class="ui">Remove</b> li libera.</li>
     <li><b class="ui">Who's free</b> apre una settimana di membri e giorni: un punto quando sono liberi, un cerchio barrato nei giorni segnati come occupati, e le date della band. Toccando un giorno si vede quanti sono liberi; lì gli admin trovano <b class="ui">New rehearsal</b> e <b class="ui">New gig</b>.</li>
   </ul>
   <aside class="note privacy">Gli altri calendari non si vedono mai per persona: contano solo nel totale. La band vede che una persona è occupata, mai perché.</aside>
@@ -324,7 +326,7 @@
     <li><b class="ui">RIDER &amp; STAGE</b> (<a data-ref="rider-and-stage">rider e pianta palco</a>), poi <b class="ui">MONEY</b> per gli admin, <b class="ui">DETAILS</b> per i membri.</li>
     <li><b class="ui">EVENT CHAT</b>, per gli admin e per chi ha detto sì (<a data-ref="event-and-rehearsal-chats">chat di evento e di prova</a>).</li>
   </ul>
-  <p>In <b class="ui">Options</b> gli admin trovano <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to calendar</b>, <b class="ui">Share this gig</b>, <b class="ui">Revert to quote</b>, <b class="ui">Cancel gig</b> e <b class="ui">Delete this gig</b> (<a data-ref="edit-a-gig">modificare un gig</a>, <a data-ref="delete-a-gig">annullare o eliminare un gig</a>). I membri trovano <b class="ui">Add to calendar</b> e <b class="ui">Drop out of this gig</b>.</p>
+  <p>In <b class="ui">Options</b> gli admin trovano <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to this device's calendar</b>, <b class="ui">Add to Google Calendar</b>, <b class="ui">Share this gig</b>, <b class="ui">Revert to quote</b>, <b class="ui">Cancel gig</b> e <b class="ui">Delete this gig</b> (<a data-ref="edit-a-gig">modificare un gig</a>, <a data-ref="delete-a-gig">annullare o eliminare un gig</a>). I membri trovano <b class="ui">Add to this device's calendar</b>, <b class="ui">Add to Google Calendar</b> e <b class="ui">Drop out of this gig</b>.</p>
   <p>Un gig passato dice <b class="ui">PAST GIG</b> e conserva <b class="ui">VIEW SETLIST</b> ed <b class="ui">EVENT CHAT</b>. Gli admin lo modificano ancora nelle sue parti, o lo tolgono con <b class="ui">Remove from archive</b> in <b class="ui">Options</b>.</p>
   <div class="devnote" data-devices="tablet">Le parti sono schede: <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> e, per gli admin, <b class="ui">MONEY</b>. Il gig si apre accanto al calendario.</div>
   <div class="devnote" data-devices="duoClosed">Indietro e <b class="ui">Open Live</b> sono nella barra laterale. Il giorno del gig <b class="ui">Live</b> è invece il pulsante grande in basso.</div>
@@ -741,7 +743,7 @@
     <li>Intestazione rosa con <b class="ui">PERSONAL</b> e <b class="ui">ONLY YOU</b>, e riquadri <b class="ui">START</b> ed <b class="ui">END</b>. Senza un luogo, <b class="ui">Add a place</b> apre il modulo.</li>
     <li>Se nella stessa data c'è un gig o una prova della band: <b class="ui">SCHEDULE CONFLICT</b>; <b class="ui">NOTIFY {band} ADMIN</b> avvisa gli admin di quella band e diventa <b class="ui">ADMIN NOTIFIED</b>.</li>
     <li><b class="ui">EARNINGS</b>: <b class="ui">My fee</b> e interruttore <b class="ui">Paid</b>; nell'archivio questi compensi rientrano in <b class="ui">Received in {year}</b> quando <b class="ui">Paid</b> è attivo, altrimenti in <b class="ui">Still to collect</b>.</li>
-    <li><b class="ui">Options</b> (…): <b class="ui">Edit</b>, <b class="ui">Add to calendar</b> e <b class="ui">Delete this gig</b> (poi <b class="ui">Confirm delete</b>).</li>
+    <li><b class="ui">Options</b> (…): <b class="ui">Edit</b>, <b class="ui">Add to this device's calendar</b>, <b class="ui">Add to Google Calendar</b> e <b class="ui">Delete this gig</b> (poi <b class="ui">Confirm delete</b>).</li>
   </ul>
   <p>Nessuna formazione, scaletta, rider o chat. Per suonarlo con altri, il modulo propone <b class="ui">Create a free band</b>. Chiudendo il modulo dopo aver scritto qualcosa compare <b class="ui">Save as a draft?</b>: la bozza resta su questo dispositivo e il modulo la riapre la volta successiva.</p>
 
@@ -833,7 +835,7 @@
     <dt>Si può duplicare un gig?</dt>
     <dd>Non c'è una funzione di duplicazione: si crea un nuovo gig e si caricano la stessa scaletta da <b class="ui">Start from a saved setlist</b> e le stesse cose da fare da una lista, in <b class="ui">Or use a list</b>. Per tenere quelle del primo gig come lista, toccare <b class="ui">Save as a list</b> nella sua pagina.</dd>
     <dt>I gig della band si possono aggiungere al calendario del telefono?</dt>
-    <dd>Aprire il gig, toccare <b class="ui">Options</b> e <b class="ui">Add to calendar</b>. Anche da un invito si può toccare <b class="ui">Add to calendar</b>. I sostituti possono anche usare <b class="ui">Subscribe to my gigs</b> per un feed sempre aggiornato. Ogni membro può abbonarsi a tutti i propri eventi in <b class="ui">Band › Calendar sync</b> (<a data-ref="calendar-sync">Sincronizzare gli eventi con il calendario</a>).</dd>
+    <dd>Aprire il gig, toccare <b class="ui">Options</b> e <b class="ui">Add to this device's calendar</b> o <b class="ui">Add to Google Calendar</b>. Anche da un invito si può toccare <b class="ui">Add to calendar</b>. I sostituti possono anche usare <b class="ui">Subscribe to my gigs</b> per un feed sempre aggiornato. Ogni membro può abbonarsi a tutti i propri eventi in <b class="ui">Band › Calendar sync</b> (<a data-ref="calendar-sync">Sincronizzare gli eventi con il calendario</a>).</dd>
     <dt>La pianta palco si modifica dal telefono?</dt>
     <dd>Sì, su ogni dispositivo: si tiene premuto un elemento per spostarlo, o un punto vuoto per aggiungerne uno lì. La pianta di un gig passato è in sola lettura.</dd>
   </dl>

@@ -258,7 +258,7 @@ const together: AreaText = {
             "**NOTES POUR LE GROUPE** : l’objectif ou la note de la répétition, s’il y en a une (les notes par morceau sont sous **NOTES DE RÉPÉTITION**).",
             "**TÂCHES** : ce qu’il faut préparer, qui s’en charge et combien sont faites. Touche une tâche pour la cocher.",
             "**COÛT DU STUDIO** : la salle, les heures, le total et **Partagé entre les {count} qui viennent**, avec le montant **CHACUN**.",
-            "En bas : **CHAT RÉPÉTITION** pour les admins et les membres qui ont dit qu’ils viennent. **Options** (…) a **Ajouter au calendrier** ; les admins y trouvent aussi **Modifier le titre, la date et les horaires** et **Supprimer cette répétition**, les membres **Me retirer de cette répétition**.",
+            "En bas : **CHAT RÉPÉTITION** pour les admins et les membres qui ont dit qu’ils viennent. **Options** (…) a **Ajouter au calendrier de cet appareil** et **Ajouter à Google Agenda** ; les admins y trouvent aussi **Modifier le titre, la date et les horaires** et **Supprimer cette répétition**, les membres **Me retirer de cette répétition**.",
           ],
         },
         {
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Aucun push n’arrive pour une discussion ouverte à l’écran. Ouvrir une discussion marque ses notifications comme lues.",
             "Pour calmer une discussion trop active, ouvre-la, touche **Options** puis **Mettre cette discussion en sourdine** : ses messages arrivent toujours dans la cloche, mais ton téléphone ne sonne plus, sauf quand quelqu’un te mentionne. **Réactiver le son de cette discussion** remet le son.",
             "Si la notification concerne un autre de tes groupes, l’app te demande d’abord si tu veux changer de groupe.",
-            "Coupe tous les push dans **Groupe › Notifications** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). La cloche garde toutes les notifications : en ouvrir une la marque comme lue, seul **Supprimer** sur l’une, ou **Supprimer** à côté de la liste, la retire.",
+            "Coupe tous les push dans **Groupe › Notifications** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). Seulement les discussions ? Coupe **Messages des discussions** au même endroit. La cloche garde toutes les notifications : en ouvrir une la marque comme lue, seul **Supprimer** sur l’une, ou **Supprimer** à côté de la liste, la retire.",
           ],
         },
       ],

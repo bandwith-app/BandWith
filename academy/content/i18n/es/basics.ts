@@ -567,6 +567,7 @@ const basics: AreaText = {
           items: [
             "**Calendario**, junto a **Siguiente**, abre el calendario.",
             "Un toque en cualquier parte de la tarjeta **Siguiente**, o en **Abrir**, abre el evento; **Cómo llegar** abre el lugar en tu app de mapas. Un show que pasa de medianoche sigue ahí, con **Hasta las {time}**, hasta que termina.",
+            "¿Tocas en más de una banda? Una fecha a la que dijiste que sí con otra banda, o un concierto personal, sale también aquí, con su nombre: en **Siguiente** si es hoy o mañana y va primero, si no en **Próximamente**.",
             "El día del evento la tarjeta dice **Hoy** y su botón grande es **Live**, que abre el evento en el Live ([[stage-mode]]).",
             "Una fila de **Próximamente** abre ese evento.",
             "En **Números**, **Conciertos** y **Ensayos** abren el calendario solo con esos. Para los admins, **Presupuestos** abre los presupuestos y **Contratado {year}** abre **Estadísticas**. Para los miembros, **Próximamente** y **Tocado {year}** abren **Mi dinero**.",
@@ -814,7 +815,7 @@ const basics: AreaText = {
           head: ["Sección", "Qué contiene", "Se aplica a"],
           rows: [
             ["**El plan de tu banda**", "Cuando estás en una banda, en **Tu banda**: para los admins, una tarjeta encima de las secciones que abre **Plan**; para los miembros, una línea después de **Este dispositivo** con el plan de la banda", "La banda"],
-            ["**Notificaciones**", "**Notificaciones push**, **Notificaciones por correo**, **Novedades del producto**", "Tu cuenta (todos los dispositivos)"],
+            ["**Notificaciones**", "**Notificaciones push**, **Mensajes del chat**, **Notificaciones por correo**, **Novedades del producto**", "Tu cuenta (todos los dispositivos)"],
             ["**Sincronizar calendario**", "Un enlace privado a tus eventos para **Calendario de Apple**, **Google Calendar** u Outlook ([[calendar-sync]])", "Tu cuenta (todos los dispositivos)"],
             ["**Sin conexión y en vivo**", "**Descarga automática**, **Solo con Wi-Fi**, **Espacio usado** para las setlists guardadas para cuando no hay señal ([[offline-and-live-settings]])", "Depende: **Descarga automática** sigue a tu cuenta, el resto es de este dispositivo"],
             ["**Apariencia**", "Tema: **Claro**, **Oscuro**, **Sistema**", "Este dispositivo"],
@@ -850,6 +851,7 @@ const basics: AreaText = {
           items: [
             "Abre **Banda** y toca **Notificaciones**.",
             "En la app del teléfono, activa o desactiva **Notificaciones push** (invitaciones a conciertos, sondeos, mensajes del chat). En la web no hay push: la página dice **Las notificaciones push llegan en la app del teléfono.**",
+            "Justo debajo, **Mensajes del chat** apaga solo las push de los chats: las invitaciones, las encuestas y los cambios siguen llegando, y también un mensaje que te menciona. El número de no leídos se queda. Para un solo chat con mucho movimiento, ábrelo y usa **Silenciar este chat**.",
             "Activa o desactiva **Notificaciones por correo** (invitaciones y miembros nuevos por email).",
             "Activa o desactiva **Novedades del producto** (lo nuevo de BandWith, unas pocas veces al año). Está desactivado mientras las notificaciones por correo lo estén. En Europa empieza desactivado: actívalo si te interesa.",
           ],
@@ -895,12 +897,13 @@ const basics: AreaText = {
             "En tu calendario, añade un calendario desde una URL (suscripción) y pega el enlace.",
           ],
         },
-        { type: "p", text: "Solo un evento: abre el concierto o el ensayo, toca **Opciones** (el botón … de arriba) y luego **Añadir al calendario**: **Añadir al calendario** (Calendario de Apple, Outlook) o **Google Calendar**. Así añades una copia: usa **Sincronizar calendario** si quieres que los cambios lleguen solos." },
+        { type: "p", text: "Solo un evento: abre el concierto o el ensayo, toca **Opciones** (el botón … de arriba) y luego **Añadir al calendario de este dispositivo** (Calendario de Apple, Outlook) o **Añadir a Google Calendar**. Así añades una copia: usa **Sincronizar calendario** si quieres que los cambios lleguen solos." },
         {
           type: "list",
           title: "Qué muestra el calendario",
           items: [
             "Los conciertos y ensayos en los que estás y que no rechazaste. Los admins ven todos los eventos de la banda, salvo los que rechazaron.",
+            "Una fecha que aún no has respondido empieza por «Falta tu respuesta:» y sale como provisional. Cambia cuando respondes y desaparece si no puedes ir.",
             "Tus conciertos personales.",
             "Los ensayos que se repiten, como evento repetido.",
             "Horarios de montaje, prueba de sonido y show, el lugar y tu rol.",

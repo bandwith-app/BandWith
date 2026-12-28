@@ -71,6 +71,8 @@
   <ul>
     <li>With one band shown, a free day says how many are free, for example 4 of 5 free.</li>
     <li>Can’t play that day? Tap <b class="ui">I can't make this day</b>. It is crossed out for you, and the band sees you as busy in the free counts, the date pickers and the polls. <b class="ui">I'm free after all</b> takes it back.</li>
+    <li>Said yes to something that day? <b class="ui">Drop out too?</b> asks date by date, your other bands’ too: marking the day alone doesn’t take you off a date.</li>
+    <li>Away for several days? Tap <b class="ui">Away for longer</b> on a day, or <b class="ui">Away</b> under <b class="ui">+</b>, and pick the first and the last. The same sheet lists the <b class="ui">Days you marked</b>: <b class="ui">Remove</b> frees them again.</li>
     <li><b class="ui">Who's free</b> opens one week of members and days: a dot when they are free, a crossed circle on a day they marked busy, and the band’s own dates. Tap a day to see how many are free; admins get <b class="ui">New rehearsal</b> and <b class="ui">New gig</b> on it.</li>
   </ul>
   <aside class="note privacy">Other calendars are never shown per person: they only count toward the total. The band sees that you are busy, never why.</aside>
@@ -324,7 +326,7 @@
     <li><b class="ui">RIDER &amp; STAGE</b> (<a data-ref="rider-and-stage">rider and stage plot</a>), then <b class="ui">MONEY</b> for admins, <b class="ui">DETAILS</b> for members.</li>
     <li><b class="ui">EVENT CHAT</b>, for admins and for who said yes (<a data-ref="event-and-rehearsal-chats">event and rehearsal chats</a>).</li>
   </ul>
-  <p>In <b class="ui">Options</b>, admins find <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to calendar</b>, <b class="ui">Share this gig</b>, <b class="ui">Revert to quote</b>, <b class="ui">Cancel gig</b> and <b class="ui">Delete this gig</b> (<a data-ref="edit-a-gig">edit a gig</a>, <a data-ref="delete-a-gig">cancel or delete a gig</a>). Members find <b class="ui">Add to calendar</b> and <b class="ui">Drop out of this gig</b>.</p>
+  <p>In <b class="ui">Options</b>, admins find <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to this device's calendar</b>, <b class="ui">Add to Google Calendar</b>, <b class="ui">Share this gig</b>, <b class="ui">Revert to quote</b>, <b class="ui">Cancel gig</b> and <b class="ui">Delete this gig</b> (<a data-ref="edit-a-gig">edit a gig</a>, <a data-ref="delete-a-gig">cancel or delete a gig</a>). Members find <b class="ui">Add to this device's calendar</b>, <b class="ui">Add to Google Calendar</b> and <b class="ui">Drop out of this gig</b>.</p>
   <p>A past gig says <b class="ui">PAST GIG</b> and keeps <b class="ui">VIEW SETLIST</b> and <b class="ui">EVENT CHAT</b>. Admins still change it on its parts, or take it away with <b class="ui">Remove from archive</b> in <b class="ui">Options</b>.</p>
   <div class="devnote" data-devices="tablet">The parts are tabs: <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> and, for admins, <b class="ui">MONEY</b>. The gig opens beside the calendar.</div>
   <div class="devnote" data-devices="duoClosed">Back and <b class="ui">Open Live</b> sit in the rail. On the gig day <b class="ui">Live</b> is the big button at the bottom instead.</div>
@@ -741,7 +743,7 @@
     <li>A pink header with <b class="ui">PERSONAL</b> and <b class="ui">ONLY YOU</b>, and the <b class="ui">START</b> and <b class="ui">END</b> tiles. With no place yet, <b class="ui">Add a place</b> opens the form.</li>
     <li>If a band gig or rehearsal falls on the same date: <b class="ui">SCHEDULE CONFLICT</b>; <b class="ui">NOTIFY {band} ADMIN</b> warns that band’s admins and then reads <b class="ui">ADMIN NOTIFIED</b>.</li>
     <li><b class="ui">EARNINGS</b>: <b class="ui">My fee</b> and a <b class="ui">Paid</b> switch; in the archive these fees count in <b class="ui">Received in {year}</b> once <b class="ui">Paid</b> is on, else in <b class="ui">Still to collect</b>.</li>
-    <li><b class="ui">Options</b> (…): <b class="ui">Edit</b>, <b class="ui">Add to calendar</b> and <b class="ui">Delete this gig</b> (then <b class="ui">Confirm delete</b>).</li>
+    <li><b class="ui">Options</b> (…): <b class="ui">Edit</b>, <b class="ui">Add to this device's calendar</b>, <b class="ui">Add to Google Calendar</b> and <b class="ui">Delete this gig</b> (then <b class="ui">Confirm delete</b>).</li>
   </ul>
   <p>No lineup, setlist, rider or chat. To play it with others, the form offers <b class="ui">Create a free band</b>. Closing the form with something typed asks <b class="ui">Save as a draft?</b>: the draft stays on this device, and the form opens with it next time.</p>
 
@@ -833,7 +835,7 @@
     <dt>Can I duplicate a gig?</dt>
     <dd>There is no duplicate feature: create a new gig and load the same setlist from <b class="ui">Start from a saved setlist</b> and the same to-dos from a list, under <b class="ui">Or use a list</b>. To keep the to-dos of the first gig as a list, tap <b class="ui">Save as a list</b> on its page.</dd>
     <dt>Can band gigs go into the phone’s calendar?</dt>
-    <dd>Open the gig, tap <b class="ui">Options</b> and <b class="ui">Add to calendar</b>. From a gig invitation you can also tap <b class="ui">Add to calendar</b>. Subs can also use <b class="ui">Subscribe to my gigs</b> for a live feed. Every member can subscribe to all their events in <b class="ui">Band › Calendar sync</b> (<a data-ref="calendar-sync">Sync your events with your calendar</a>).</dd>
+    <dd>Open the gig, tap <b class="ui">Options</b> and <b class="ui">Add to this device's calendar</b> or <b class="ui">Add to Google Calendar</b>. From a gig invitation you can also tap <b class="ui">Add to calendar</b>. Subs can also use <b class="ui">Subscribe to my gigs</b> for a live feed. Every member can subscribe to all their events in <b class="ui">Band › Calendar sync</b> (<a data-ref="calendar-sync">Sync your events with your calendar</a>).</dd>
     <dt>Can I edit the stage plot on my phone?</dt>
     <dd>Yes, on every device: hold an item to move it, or an empty spot to add one there. The plot of a past gig is read-only.</dd>
   </dl>

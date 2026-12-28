@@ -265,7 +265,7 @@ const together: AreaModule = {
             '**NOTES FOR THE BAND**: the rehearsal\'s goal or note, when there is one (the per-song notes are under **REHEARSAL NOTES**).',
             '**TO-DOS**: what to prepare, who does it, and how many are done. Tap a to-do to tick it.',
             '**STUDIO COST**: the room, the hours, the total and **Split between {count} going**, with the amount **EACH**.',
-            'At the bottom: **REHEARSAL CHAT** for admins, and for members who said they are coming. **Options** (…) has **Add to calendar**; admins also find **Edit title, date & times** and **Delete this rehearsal**, members **Drop out of this rehearsal**.',
+            'At the bottom: **REHEARSAL CHAT** for admins, and for members who said they are coming. **Options** (…) has **Add to this device\'s calendar** and **Add to Google Calendar**; admins also find **Edit title, date & times** and **Delete this rehearsal**, members **Drop out of this rehearsal**.',
           ],
         },
         {
@@ -956,7 +956,7 @@ const together: AreaModule = {
             'No push arrives for a chat you have open on screen. Opening a chat marks its notifications as read.',
             'To quiet one busy chat, open it, tap **Options** and **Mute this chat**: its messages still reach the bell, but your phone doesn\'t ring, except when someone mentions you. **Unmute this chat** turns it back on.',
             'If the notification belongs to another of your bands, the app asks whether to switch band first.',
-            'Turn all pushes off in **Band › Notifications** with **Push notifications** ("Gig invites, polls, chat messages"). The bell keeps every notification: opening one marks it read, only **Delete** or **Clear** remove it.',
+            'Turn all pushes off in **Band › Notifications** with **Push notifications** ("Gig invites, polls, chat messages"). Only the chats? Turn off **Chat messages** there. The bell keeps every notification: opening one marks it read, only **Delete** or **Clear** remove it.',
           ],
         },
       ],

@@ -570,6 +570,7 @@ const basics: AreaText = {
           items: [
             "**Calendrier** à côté de **À suivre** ouvre le calendrier.",
             "Toucher la carte **À suivre** n’importe où, ou **Ouvrir**, ouvre l’événement ; **Itinéraire** ouvre le lieu dans ton app de cartes. Un concert qui dépasse minuit y reste, avec **Jusqu’à {time}**, jusqu’à sa fin.",
+            "Tu joues dans plusieurs groupes ? Une date à laquelle tu as dit oui avec un autre groupe, ou un concert perso, apparaît aussi ici, avec son nom : dans **À suivre** si c’est aujourd’hui ou demain et qu’elle vient en premier, sinon dans **À venir**.",
             "Le jour de l’événement, la carte indique **Aujourd’hui** et son grand bouton est **Live**, qui ouvre l’événement dans le Live ([[stage-mode]]).",
             "Une ligne dans **À venir** ouvre cet événement.",
             "Dans **Chiffres**, **Concerts** et **Répétitions** ouvrent le calendrier avec eux seuls. Pour les admins, **Devis** ouvre les devis et **Confirmé {year}** ouvre **Statistiques**. Pour les membres, **À venir** et **Joué {year}** ouvrent **Mon argent**.",
@@ -819,7 +820,7 @@ const basics: AreaText = {
           head: ["Section", "Contenu", "S’applique à"],
           rows: [
             ["**La formule de ton groupe**", "Quand tu es dans un groupe, sous **Ton groupe** : pour les admins, une carte au-dessus des sections qui ouvre **Formule** ; pour les membres, une ligne après **Cet appareil** avec la formule du groupe", "Le groupe"],
-            ["**Notifications**", "**Notifications push**, **Notifications par e-mail**, **Nouveautés**", "Ton compte (tous les appareils)"],
+            ["**Notifications**", "**Notifications push**, **Messages des discussions**, **Notifications par e-mail**, **Nouveautés**", "Ton compte (tous les appareils)"],
             ["**Synchroniser le calendrier**", "Un lien privé vers tes événements pour **Calendrier Apple**, **Google Agenda** ou Outlook ([[calendar-sync]])", "Ton compte (tous les appareils)"],
             ["**Hors ligne et live**", "**Téléchargement automatique**, **Wi-Fi uniquement**, **Espace utilisé** pour les setlists gardées pour les endroits sans réseau ([[offline-and-live-settings]])", "Variable : **Téléchargement automatique** suit ton compte, le reste vaut pour cet appareil"],
             ["**Apparence**", "Thème : **Clair**, **Sombre**, **Système**", "Cet appareil"],
@@ -855,6 +856,7 @@ const basics: AreaText = {
           items: [
             "Ouvre **Groupe**, puis touche **Notifications**.",
             "Dans l’app sur téléphone, active ou désactive **Notifications push** (invitations de concert, sondages, messages de chat). Sur le web il n’y a pas de push : la page indique **Les notifications push arrivent dans l’app sur téléphone.**",
+            "Juste en dessous, **Messages des discussions** ne coupe que les push des discussions : les invitations, les sondages et les changements arrivent toujours, tout comme un message qui te mentionne. Le nombre de non lus reste. Pour une seule discussion trop animée, ouvre-la et utilise **Mettre cette discussion en sourdine**.",
             "Active ou désactive **Notifications par e-mail** (invitations et nouveaux membres par e-mail).",
             "Active ou désactive **Nouveautés** (les nouveautés de BandWith, quelques fois par an). L’option est coupée tant que les notifications par e-mail le sont. En Europe, l’option est coupée au départ : active-la si elle t’intéresse.",
           ],
@@ -900,12 +902,13 @@ const basics: AreaText = {
             "Dans ton calendrier, ajoute un calendrier depuis une URL (abonnement) et colle le lien.",
           ],
         },
-        { type: "p", text: "Un seul événement : ouvre le concert ou la répétition, touche **Options** (le bouton … en haut), puis **Ajouter au calendrier** : **Ajouter au calendrier** (Calendrier Apple, Outlook) ou **Google Agenda**. Tu ajoutes ainsi une copie : utilise **Synchroniser le calendrier** si tu veux que les changements suivent." },
+        { type: "p", text: "Un seul événement : ouvre le concert ou la répétition, touche **Options** (le bouton … en haut), puis **Ajouter au calendrier de cet appareil** (Calendrier Apple, Outlook) ou **Ajouter à Google Agenda**. Tu ajoutes ainsi une copie : utilise **Synchroniser le calendrier** si tu veux que les changements suivent." },
         {
           type: "list",
           title: "Ce que montre le calendrier",
           items: [
             "Les concerts et répétitions où tu es et que tu n’as pas refusés. Les admins voient tous les événements du groupe, sauf ceux qu’ils ont refusés.",
+            "Une date à laquelle tu n’as pas encore répondu commence par « Réponse attendue : » et reste provisoire. Elle change quand tu réponds, et disparaît si tu ne peux pas venir.",
             "Tes concerts personnels.",
             "Les répétitions qui se répètent, comme événement récurrent.",
             "Les horaires d’installation, de balances et du concert, le lieu et ton rôle.",

@@ -258,7 +258,7 @@ const together: AreaText = {
             "**NOTIZEN FÜR DIE BAND**: das Ziel oder die Notiz zur Probe, falls es eine gibt (die Notizen pro Song stehen unter **PROBENNOTIZEN**).",
             "**AUFGABEN**: was vorzubereiten ist, wer es macht und wie viele erledigt sind. Tippe auf eine Aufgabe, um sie abzuhaken.",
             "**STUDIOKOSTEN**: der Raum, die Stunden, die Summe und **Geteilt durch {count} Zusagen**, mit dem Betrag **PRO KOPF**.",
-            "Unten: **PROBEN-CHAT** für Admins und für Mitglieder, die zugesagt haben. **Optionen** (…) hat **Zum Kalender hinzufügen**; Admins finden dort auch **Titel, Datum und Zeiten bearbeiten** und **Diese Probe löschen**, Mitglieder **Aus dieser Probe aussteigen**.",
+            "Unten: **PROBEN-CHAT** für Admins und für Mitglieder, die zugesagt haben. **Optionen** (…) hat **Zum Kalender dieses Geräts hinzufügen** und **Zu Google Kalender hinzufügen**; Admins finden dort auch **Titel, Datum und Zeiten bearbeiten** und **Diese Probe löschen**, Mitglieder **Aus dieser Probe aussteigen**.",
           ],
         },
         {
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Für einen Chat, den du gerade offen hast, kommt keine Push-Mitteilung. Öffnest du einen Chat, werden seine Mitteilungen als gelesen markiert.",
             "Um einen sehr aktiven Chat ruhigzustellen, öffne ihn, tippe auf **Optionen** und **Diesen Chat stummschalten**: Seine Nachrichten landen weiter in der Glocke, aber dein Telefon klingelt nicht, außer wenn dich jemand erwähnt. **Stummschaltung aufheben** schaltet den Ton wieder ein.",
             "Gehört die Mitteilung zu einer anderen deiner Bands, fragt die App zuerst, ob du die Band wechseln willst.",
-            "Schalte alle Push-Mitteilungen unter **Band › Mitteilungen** mit **Push-Mitteilungen** aus („Gig-Einladungen, Umfragen, Chatnachrichten“). Unter der Glocke bleibt jede Mitteilung erhalten: Wer eine öffnet, markiert sie als gelesen; nur **Löschen** bei einem Eintrag oder **Löschen** für die ganze Liste entfernt ihn.",
+            "Schalte alle Push-Mitteilungen unter **Band › Mitteilungen** mit **Push-Mitteilungen** aus („Gig-Einladungen, Umfragen, Chatnachrichten“). Nur die Chats? Schalte dort **Chat-Nachrichten** aus. Unter der Glocke bleibt jede Mitteilung erhalten: Wer eine öffnet, markiert sie als gelesen; nur **Löschen** bei einem Eintrag oder **Löschen** für die ganze Liste entfernt ihn.",
           ],
         },
       ],

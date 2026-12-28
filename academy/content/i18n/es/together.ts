@@ -226,7 +226,7 @@ const together: AreaText = {
             "**NOTAS PARA LA BANDA**: el objetivo o la nota del ensayo, si la hay (las notas por canción están en **NOTAS DEL ENSAYO**).",
             "**TAREAS**: qué preparar, quién lo hace y cuántas están hechas. Toca una tarea para marcarla.",
             "**COSTE DE SALA**: la sala, las horas, el total y **Dividido entre {count} asistentes**, con el importe **C/U**.",
-            "Abajo: **CHAT DEL ENSAYO** para los admins y para los miembros que dijeron que van. **Opciones** (…) tiene **Añadir al calendario**; los admins ven también **Editar título, fecha y horarios** y **Eliminar este ensayo**, los miembros **Retirarme de este ensayo**.",
+            "Abajo: **CHAT DEL ENSAYO** para los admins y para los miembros que dijeron que van. **Opciones** (…) tiene **Añadir al calendario de este dispositivo** y **Añadir a Google Calendar**; los admins ven también **Editar título, fecha y horarios** y **Eliminar este ensayo**, los miembros **Retirarme de este ensayo**.",
           ],
         },
         {
@@ -804,7 +804,7 @@ const together: AreaText = {
             "No llega ninguna push de un chat que tienes abierto en pantalla. Abrir un chat marca sus notificaciones como leídas.",
             "Para silenciar un chat muy activo, ábrelo, toca **Opciones** y **Silenciar este chat**: sus mensajes siguen llegando a la campana, pero tu teléfono no suena, salvo cuando alguien te menciona. **Activar el sonido de este chat** lo vuelve a activar.",
             "Si la notificación es de otra de tus bandas, la app te pregunta antes si quieres cambiar de banda.",
-            "Desactiva todas las push en **Banda › Notificaciones** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). La campana conserva todas las notificaciones: abrir una la marca como leída, solo **Eliminar** en una, o **Eliminar** junto a la lista, la quita.",
+            "Desactiva todas las push en **Banda › Notificaciones** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). ¿Solo los chats? Apaga allí **Mensajes del chat**. La campana conserva todas las notificaciones: abrir una la marca como leída, solo **Eliminar** en una, o **Eliminar** junto a la lista, la quita.",
           ],
         },
       ],

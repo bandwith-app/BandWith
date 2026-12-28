@@ -570,6 +570,7 @@ const basics: AreaText = {
           items: [
             "**Calendario** accanto a **A seguire** apre il calendario.",
             "Un tocco in qualsiasi punto della scheda **A seguire**, o su **Apri**, apre l’evento; **Indicazioni** apre il luogo nella tua app di mappe. Uno show che va oltre la mezzanotte resta lì, con **Fino alle {time}**, finché non finisce.",
+            "Suoni in più band? Una data a cui hai detto sì con un’altra band, o un gig personale, compare anche qui, con il suo nome: in **A seguire** se è oggi o domani e viene per prima, altrimenti in **In arrivo**.",
             "Il giorno dell’evento la scheda dice **Oggi** e il suo pulsante grande è **Live**, che apre l’evento in Live ([[stage-mode]]).",
             "Una riga in **In arrivo** apre quell’evento.",
             "In **Numeri**, **Gig** e **Prove** aprono il calendario con solo quelli. Per gli admin, **Preventivi** apre i preventivi e **Confermato {year}** apre **Statistiche**. Per i membri, **In arrivo** e **Suonato {year}** aprono **I miei compensi**.",
@@ -819,7 +820,7 @@ const basics: AreaText = {
           head: ["Sezione", "Cosa contiene", "Vale per"],
           rows: [
             ["**Il piano della tua band**", "Quando sei in una band, sotto **La tua band**: per gli admin una scheda sopra le sezioni che apre **Piano**; per i membri una riga dopo **Questo dispositivo** con il piano della band", "La band"],
-            ["**Notifiche**", "**Notifiche push**, **Notifiche email**, **Novità del prodotto**", "Il tuo account (tutti i dispositivi)"],
+            ["**Notifiche**", "**Notifiche push**, **Messaggi in chat**, **Notifiche email**, **Novità del prodotto**", "Il tuo account (tutti i dispositivi)"],
             ["**Sincronizza calendario**", "Un link privato ai tuoi eventi per **Calendario Apple**, **Google Calendar** o Outlook ([[calendar-sync]])", "Il tuo account (tutti i dispositivi)"],
             ["**Offline e live**", "**Download automatico**, **Solo con Wi-Fi**, **Spazio occupato** per le scalette salvate per quando non c’è campo ([[offline-and-live-settings]])", "Dipende: **Download automatico** segue il tuo account, il resto vale per questo dispositivo"],
             ["**Aspetto**", "Tema: **Chiaro**, **Scuro**, **Sistema**", "Questo dispositivo"],
@@ -855,6 +856,7 @@ const basics: AreaText = {
           items: [
             "Apri **Band**, poi tocca **Notifiche**.",
             "Nell’app per telefono, attiva o disattiva **Notifiche push** (inviti ai gig, sondaggi, messaggi in chat). Sul web le push non ci sono: la pagina dice **Le notifiche push arrivano nell’app per telefono.**",
+            "Subito sotto, **Messaggi in chat** spegne solo le push delle chat: inviti, sondaggi e cambiamenti arrivano ancora, e anche un messaggio che ti menziona. Il numero dei non letti resta. Per una sola chat troppo vivace, aprila e usa **Silenzia questa chat**.",
             "Attiva o disattiva **Notifiche email** (inviti e nuovi membri via email).",
             "Attiva o disattiva **Novità del prodotto** (le novità di BandWith, qualche volta all’anno). Resta disattivata finché le notifiche email sono disattivate. In Europa parte disattivata: attivala se ti interessa.",
           ],
@@ -900,12 +902,13 @@ const basics: AreaText = {
             "Nel tuo calendario aggiungi un calendario da URL (abbonamento) e incolla il link.",
           ],
         },
-        { type: "p", text: "Un solo evento: apri il gig o la prova, tocca **Opzioni** (il pulsante … in alto), poi **Aggiungi al calendario**: **Aggiungi al calendario** (Calendario Apple, Outlook) oppure **Google Calendar**. Così aggiungi una copia: usa **Sincronizza calendario** se vuoi che i cambiamenti arrivino da soli." },
+        { type: "p", text: "Un solo evento: apri il gig o la prova, tocca **Opzioni** (il pulsante … in alto), poi **Aggiungi al calendario di questo dispositivo** (Calendario Apple, Outlook) oppure **Aggiungi a Google Calendar**. Così aggiungi una copia: usa **Sincronizza calendario** se vuoi che i cambiamenti arrivino da soli." },
         {
           type: "list",
           title: "Cosa mostra il calendario",
           items: [
             "I gig e le prove in cui ci sei e che non hai rifiutato. Gli admin vedono tutti gli eventi della band, tranne quelli che hanno rifiutato.",
+            "Una data a cui non hai ancora risposto comincia con “Serve una risposta:” ed è segnata come provvisoria. Cambia quando rispondi, e sparisce se non puoi esserci.",
             "I tuoi gig personali.",
             "Le prove ricorrenti, come evento ricorrente.",
             "Orari di carico, soundcheck e show, il luogo e il tuo ruolo.",
