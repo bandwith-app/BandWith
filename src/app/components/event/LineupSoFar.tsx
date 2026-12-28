@@ -79,7 +79,7 @@ export const LineupSoFar: React.FC<{
   );
 
   const avatars = (
-    <span className="flex -space-x-2 shrink-0" aria-hidden>
+    <span data-faces className="flex -space-x-2 shrink-0" aria-hidden>
       {people.slice(0, 5).map((p) => (
         <span
           key={p.userId}
