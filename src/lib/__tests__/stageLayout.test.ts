@@ -48,10 +48,10 @@ describe('where everybody stands', () => {
     expect(at(p, 'double-bass')).toMatchObject({ code: 'DB', label: 'Double bass' });
   });
 
-  it('a monitor for who is at the front or sings, and no PA', () => {
+  it('a monitor for every musician, and no PA', () => {
     const p = plotOf('owner');
     expect(p.items.some((i) => i.kind === 'speaker')).toBe(false);
-    for (const i of playersOf(p)) expect(p.items.filter((w) => w.of === i.id).length, i.label).toBe(i.y > 0.55 || i.sings ? 1 : 0);
+    for (const i of playersOf(p)) expect(p.items.filter((w) => w.of === i.id).length, i.label).toBe(1);
   });
 });
 

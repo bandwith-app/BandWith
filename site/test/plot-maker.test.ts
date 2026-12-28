@@ -26,7 +26,7 @@ import { es as ES } from '../src/i18n/dict/es';
 const en: M.Say = (s) => s;
 const rock = () => M.fromTemplate('rock4', en, false);
 const list = (s: M.PlotSheet) => s.inputs.map((c) => `${c.source}/${c.mic}`);
-const strip = (s: M.PlotSheet) => ({ ...s, items: s.items.map(({ id: _, ...i }) => i), inputs: s.inputs.map(({ id: _, itemId, ...c }) => ({ ...c, on: s.items.findIndex((i) => i.id === itemId) })) });
+const strip = (s: M.PlotSheet) => ({ ...s, items: s.items.map(({ id: _, of, ...i }) => ({ ...i, ...(of ? { of: s.items.findIndex((o) => o.id === of) } : {}) })), inputs: s.inputs.map(({ id: _, itemId, ...c }) => ({ ...c, on: s.items.findIndex((i) => i.id === itemId) })) });
 
 describe('the places, the drawings and the names are the app’s', () => {
   const app = (s: M.PlotSheet) => spotsFor(s.items.filter((i) => i.kind === 'player').map((i) => ({ id: i.id, kind: 'player' as const, x: i.x, y: i.y, lead: i.lead, sings: i.sings || i.key === 'vocals', instrument: ({ acoustic: 'guitar', upright: 'double-bass' } as Record<string, string>)[i.key] ?? (i.key || undefined) })), s.width / 100, s.depth / 100);
@@ -568,5 +568,25 @@ describe('in the page', () => {
       expect(seen, lang).toEqual(['https://bandwith.fun/stage-plot-maker/?utm_source=a']);
       expect((w as unknown as { __bwPlot?: string }).__bwPlot, lang).toMatch(/^#plot=/);
     }
+  });
+});
+
+describe('a monitor for every musician', () => {
+  const each = (s: M.PlotSheet) => s.items.filter((i) => i.kind === 'player').map((m) => s.items.filter((i) => (i.kind === 'wedge' || i.kind === 'iem') && i.of === m.id).length);
+  it('every band to start from, each just downstage of its musician (the wedding band’s drummer is on in-ears)', () => {
+    for (const t of M.TEMPLATES) for (const metric of [false, true]) {
+      const s = M.fromTemplate(t.id, en, metric);
+      expect(each(s), t.id).toEqual(each(s).map(() => 1));
+      for (const w of s.items.filter((i) => i.kind === 'wedge')) expect(w.y, `${t.id} ${w.who}`).toBeGreaterThan(s.items.find((i) => i.id === w.of)!.y);
+    }
+  });
+  it('a musician added brings one and takes it away; one added by hand stays; the link keeps which is whose', () => {
+    const start = M.fromTemplate('duo', en, true);
+    const more = M.add(start, { key: 'bass' }, en)!;
+    expect(each(more.sheet)).toEqual([1, 1, 1]);
+    const hand = M.add(more.sheet, { kind: 'wedge' }, en)!;
+    const back = M.decode(M.encode(hand.sheet))!;
+    const off = M.remove(back, back.items.find((i) => i.kind === 'player' && i.key === 'bass')!.id);
+    expect(off.items.filter((i) => i.kind === 'wedge')).toHaveLength(3);
   });
 });

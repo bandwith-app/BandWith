@@ -38,11 +38,14 @@ export const roomOf = (p: Pick<PlotItem, 'kind' | 'instrument' | 'widthM' | 'dep
 /** What takes room on the floor. */
 export const takesRoom = (i: Pick<PlotItem, 'kind'>): boolean => i.kind === 'player' || i.kind === 'wedge' || i.kind === 'speaker';
 
-/** Who has no room of their own: over someone else, or past the stage's edge, by more than 15 cm. */
+/**
+ * Who has no room of their own: over someone else, or past the stage's edge, by more than 15 cm. Monitors are
+ * left out: one each is how a stage is drawn, and it goes wherever there is a gap.
+ */
 export function cramped(items: PlotItem[], W: number, D: number): Set<string> {
   const spare = 0.15;
   const out = new Set<string>();
-  const boxes = items.filter(takesRoom).map((p) => {
+  const boxes = items.filter((i) => takesRoom(i) && i.kind !== 'wedge').map((p) => {
     const [w, d] = roomOf(p);
     return { id: p.id, l: p.x * W - w / 2, r: p.x * W + w / 2, t: p.y * D - d / 2, b: p.y * D + d / 2 };
   });
@@ -64,9 +67,36 @@ const HORNS = ['sax', 'trumpet', 'trombone', 'bass-clarinet'];
 const STRINGS = ['violin', 'cello', 'viola'];
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const stageOf = (plot: StagePlot): [number, number] => [plot.widthM ?? 6, plot.depthM ?? 4];
-/** Where the monitor of whoever stands at y goes: the front edge, or just before them further back. */
-const wedgeY = (y: number) => (y > 0.55 ? 0.94 : r3(y + 0.25));
-const needsWedge = (p: Player) => p.y > 0.55 || (!!p.sings && p.instrument !== 'drums');
+/**
+ * Where a musician's monitor goes: just downstage of them (the front edge for who stands at the front), clear of
+ * every circle and, where there is room, of the names and number boxes, as a 360 px phone draws the stage, with
+ * the monitor at its real size on it.
+ */
+function wedgeSpot(p: Spot & { label?: string }, players: (Spot & { label?: string })[], plot: StagePlot, taken: Spot[]): Spot {
+  const [wm, dm] = stageOf(plot);
+  const W = 295, H = W / (plot.widthM && plot.depthM ? Math.min(2.1, Math.max(1.3, wm / dm)) : 1.6);
+  const size = roomOf({ kind: 'wedge' } as PlotItem);
+  const w = Math.max(22, (size[0] / wm) * W), h = Math.max(13, (size[1] / dm) * H);
+  type Box = [number, number, number, number]; // centre, width, height
+  const at = (s: Spot): Box => [s.x * W, s.y * H, w, h];
+  const hit = (a: Box, b: Box) => Math.abs(a[0] - b[0]) * 2 < a[2] + b[2] - 2 && Math.abs(a[1] - b[1]) * 2 < a[3] + b[3] - 2;
+  // The app draws a musician 44 px across (the touch size), the venue's page a little smaller: clear of the
+  // larger where the stage allows it, always of the smaller.
+  const rings = (d: number) => players.map((q): Box => [q.x * W, q.y * H, d, d]);
+  const circles = rings(36), wide = rings(44);
+  const words = players.flatMap((q): Box[] => [[q.x * W, q.y * H + 27, (q.label ?? '').length * 7, 13], [q.x * W + 20, q.y * H - 17, 30, 15]]);
+  const usual = p.y > 0.55 ? 0.94 : p.y + 0.25;
+  const lowest = Math.min(1 - h / 2 / H, 0.95);
+  // Nearest to the usual place first: a step closer or further, then to one side.
+  const spots = [0, -0.04, 0.04, -0.07, 0.07, -0.1, 0.1, -0.13, 0.13, -0.16, 0.16]
+    .flatMap((dx) => [0, -0.03, 0.03, -0.06, 0.06, -0.09, 0.09, -0.12, 0.12].map((dy) => ({ x: r3(Math.min(1 - w / 2 / W, Math.max(w / 2 / W, p.x + dx))), y: r3(Math.min(lowest, usual + dy)), far: Math.abs(dy) + Math.abs(dx) * 1.5 })))
+    .filter((s) => s.y > p.y + 0.05)
+    .sort((a, b) => a.far - b.far);
+  const free = (avoid: Box[]) => spots.find((s) => !avoid.some((b) => hit(at(s), b)));
+  const wedges = taken.map(at);
+  const best = free([...wide, ...wedges, ...words]) ?? free([...circles, ...wedges, ...words]) ?? free([...wide, ...wedges]) ?? free([...circles, ...wedges]) ?? free(circles) ?? spots[0] ?? { x: p.x, y: lowest };
+  return { x: best.x, y: best.y };
+}
 
 /** The musicians who sing: marked on the plot, or with a vocal channel (older plots, any language of the app). */
 export function withSingers(plot: StagePlot, inputs: InputChannel[]): StagePlot {
@@ -200,16 +230,20 @@ export function arrange(plot: StagePlot): StagePlot {
   if (!players.length) return plot;
   const to = spotsFor(players, W, D);
   const has = new Set(plot.items.filter((i) => i.kind === 'wedge' && players.some((p) => p.id === i.of)).map((i) => i.of));
+  const placed = players.map((p) => ({ ...p, ...to.get(p.id)! }));
+  const taken: Spot[] = [];
   const items = plot.items.map((i) => {
     if (i.kind === 'player') return { ...i, ...to.get(i.id)! };
     if (i.kind !== 'wedge') return i;
-    // Tied to someone, else to the nearest one right behind it who has none.
+    // Tied to someone, else to the nearest one right behind it who has none. One placed by hand moves with
+    // that musician and stays nobody's (`of`: only the monitor that came with them).
     const near = (p: PlotItem) => Math.hypot((p.x - i.x) * W, Math.max(0, p.y - i.y) * 9 + Math.abs(i.y - p.y) * D * 0.5) + (i.y < p.y + 0.1 ? 5 : 0);
     const own = players.find((p) => p.id === i.of) ?? players.filter((p) => !has.has(p.id)).sort((a, b) => near(a) - near(b)).filter((p) => near(p) <= 1.6)[0];
     if (!own) return i;
     has.add(own.id);
-    const s = to.get(own.id)!;
-    return { ...i, of: own.id, x: s.x, y: wedgeY(s.y) };
+    const at = wedgeSpot(placed.find((p) => p.id === own.id)!, placed, plot, taken);
+    taken.push(at);
+    return { ...i, ...at };
   });
   return { ...plot, items: withRisers(plot.items, items, W, D) };
 }
@@ -220,14 +254,25 @@ export const sameSpots = (a: StagePlot, b: StagePlot): boolean =>
     return !!o && Math.abs(o.x - i.x) < 0.004 && Math.abs(o.y - i.y) < 0.004;
   });
 
-/** A monitor for each of these musicians who needs one and has none. */
+/** Where the monitor of a musician already on the plot goes, among the monitors already there. */
+export const monitorSpot = (items: PlotItem[], p: PlotItem, widthM?: number, depthM?: number): Spot =>
+  wedgeSpot(p, items.filter((i) => i.kind === 'player'), { widthM, depthM } as StagePlot, items.filter((i) => i.kind === 'wedge'));
+
+/** A monitor for each of these musicians who has none of their own. */
 function withWedges(plot: StagePlot, who: (p: PlotItem) => boolean, id: () => string): StagePlot {
-  const add = plot.items.filter((p) => p.kind === 'player' && who(p) && needsWedge(p) && wedgesOf(plot, p).size === 0);
-  return add.length ? { ...plot, items: [...plot.items, ...add.map((p): PlotItem => ({ id: id(), kind: 'wedge', of: p.id, x: p.x, y: wedgeY(p.y) }))] } : plot;
+  const players = plot.items.filter((i) => i.kind === 'player');
+  const items = [...plot.items];
+  for (const p of players) {
+    if (!who(p) || items.some((i) => i.kind === 'wedge' && i.of === p.id)) continue;
+    const at = wedgeSpot(p, players, plot, items.filter((i) => i.kind === 'wedge'));
+    items.push({ id: id(), kind: 'wedge', of: p.id, ...at });
+  }
+  return items.length > plot.items.length ? { ...plot, items } : plot;
 }
 
-/** A first plot: everyone in place, a monitor for each one at the front and for whoever sings further back. */
-export const firstPlot = (plot: StagePlot, id: () => string): StagePlot => withWedges(arrange(plot), () => true, id);
+/** A first plot: everyone in place, each with their monitor. `inEars`: who hears themselves in in-ears, so none. */
+export const firstPlot = (plot: StagePlot, id: () => string, inEars?: ReadonlySet<string>): StagePlot =>
+  withWedges(arrange(plot), (p) => !inEars?.has(p.id), id);
 
 /** The usual stage sizes, in metres: whole feet for the bands that read feet. */
 const SIZES = {
@@ -260,7 +305,7 @@ const within = (v: number, half: number) => Math.min(1 - half, Math.max(half, v)
 export function followEdit(
   prev: StagePlot,
   next: StagePlot,
-  o: { auto: boolean; dragged?: boolean; /** Monitors with a mix: never taken away. */ mixed?: ReadonlySet<string>; free: (items: PlotItem[], want: Spot) => Spot; id: () => string },
+  o: { auto: boolean; dragged?: boolean; /** Monitors with a mix. */ mixed?: ReadonlySet<string>; free: (items: PlotItem[], want: Spot) => Spot; id: () => string },
 ): { plot: StagePlot; auto: boolean } {
   const was = new Map(prev.items.map((i) => [i.id, i]));
   const [W, D] = stageOf(next);
@@ -274,13 +319,7 @@ export function followEdit(
   }
   if (added && added.kind !== 'player') return { plot: next, auto: o.auto };
   if (added) {
-    if (o.auto) {
-      const placed = arrange(next);
-      // Whoever moved to the back and doesn't sing no longer has a monitor in front.
-      const gone = new Set(placed.items.filter((i) => i.kind === 'player' && !needsWedge(i) && needsWedge(was.get(i.id) ?? i)).map((i) => i.id));
-      const items = placed.items.filter((i) => !(i.kind === 'wedge' && i.of && gone.has(i.of) && !o.mixed?.has(i.id)));
-      return { plot: withWedges({ ...placed, items }, (p) => p.id === added.id, o.id), auto: true };
-    }
+    if (o.auto) return { plot: withWedges(arrange(next), (p) => p.id === added.id, o.id), auto: true };
     // The others stay: only the new one goes to their usual place, or beside it.
     const want = added.instrument ? spotsFor(next.items.filter((i) => i.kind === 'player'), W, D).get(added.id)! : added;
     const at = o.free(prev.items, { x: want.x, y: want.y });
@@ -289,8 +328,8 @@ export function followEdit(
   }
   const left = prev.items.find((i) => !next.items.some((n) => n.id === i.id));
   if (left) {
-    const own = left.kind === 'player' ? wedgesOf(prev, left) : new Set<string>();
-    const plot = { ...next, items: next.items.filter((i) => !own.has(i.id)) };
+    // Only the monitor that came with them: one placed by hand stays.
+    const plot = { ...next, items: next.items.filter((i) => !(left.kind === 'player' && i.kind === 'wedge' && i.of === left.id)) };
     return { plot: left.kind === 'player' && o.auto ? arrange(plot) : plot, auto: o.auto };
   }
   const moved = next.items.find((i) => was.get(i.id)!.x !== i.x || was.get(i.id)!.y !== i.y);
@@ -309,7 +348,7 @@ export function followEdit(
       i.id === moved.id
         ? { ...i, x, y }
         : own.has(i.id)
-          ? { ...i, of: moved.id, x: within(i.x + x - old.x, roomOf(i)[0] / 2 / W), y: within(i.y + y - old.y, roomOf(i)[1] / 2 / D) }
+          ? { ...i, x: within(i.x + x - old.x, roomOf(i)[0] / 2 / W), y: within(i.y + y - old.y, roomOf(i)[1] / 2 / D) }
           : i,
     );
     return { plot: { ...next, items: moved.kind === 'player' ? withRisers(prev.items, items, W, D) : items }, auto: o.auto && !takesRoom(moved) };

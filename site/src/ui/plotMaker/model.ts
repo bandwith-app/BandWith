@@ -11,7 +11,7 @@
 import type { Say } from '../maker/about';
 import { arr, line, linkTo, num, ODD, pack, unpack } from '../maker/code';
 import { asPlotItem, channelsForItem, deskGroup, freeSpot, insertChannels, PRESET_NAME } from '../stagePlotRules';
-import { arrange, spotsFor } from '../../../../src/lib/stageLayout';
+import { arrange, monitorSpot, spotsFor } from '../../../../src/lib/stageLayout';
 
 export const KINDS = ['player', 'wedge', 'iem', 'speaker', 'di', 'amp', 'riser', 'power'] as const;
 export type MakerKind = (typeof KINDS)[number];
@@ -26,6 +26,8 @@ export interface PlotThing {
   lead?: boolean; sings?: boolean;
   /** A wedge or an in-ear pack is a monitor mix: who hears it and what they want in it. */
   who?: string; wants?: string;
+  /** The musician this monitor or pack came with: taken off the stage with them. */
+  of?: string;
 }
 export interface PlotChannel { id: string; source: string; mic: string; itemId: string; group: number }
 export interface PlotSheet {
@@ -130,7 +132,7 @@ function inPlace(s: PlotSheet): PlotSheet {
 }
 
 const hasLead = (s: PlotSheet) => s.items.some((i) => i.lead);
-type Extra = Partial<Pick<PlotThing, 'x' | 'y' | 'rot' | 'lead' | 'sings' | 'label' | 'who' | 'wants'>>;
+type Extra = Partial<Pick<PlotThing, 'x' | 'y' | 'rot' | 'lead' | 'sings' | 'label' | 'who' | 'wants' | 'of'>>;
 /** A musician ("bass") or a piece of gear ("wedge") on the stage, with its channels. Without a place it takes the nearest free one. */
 export function add(s: PlotSheet, what: { key: string } | { kind: MakerKind }, say: Say, extra: Extra = {}, gap = 0): { sheet: PlotSheet; id: string } | null {
   if (s.items.length >= MAX.items) return null;
@@ -150,14 +152,21 @@ export function add(s: PlotSheet, what: { key: string } | { kind: MakerKind }, s
   const sheet = { ...s, inputs: insert(s.inputs, channelsOf(item, say)) };
   // A musician: everyone in place again while nobody was moved by hand, else only the new one, at theirs or beside it.
   if (kind === 'player' && !given) {
-    if (untouched(s)) return { id: item.id, sheet: inPlace({ ...sheet, items: [...s.items, item] }) };
+    if (untouched(s)) return { id: item.id, sheet: withMonitor(inPlace({ ...sheet, items: [...s.items, item] }), item, say) };
     const want = spotsFor([...s.items, item].filter((i) => i.kind === 'player').map(ruled), s.width / 100, s.depth / 100).get(item.id)!;
     spot = freeSpot(others, want, s.width / s.depth, gap);
     item = { ...item, ...spot };
   }
-  return { id: item.id, sheet: { ...sheet, items: [...s.items, item] } };
+  const added = { ...sheet, items: [...s.items, item] };
+  return { id: item.id, sheet: kind === 'player' && !given ? withMonitor(added, item, say) : added };
 }
-export const remove = (s: PlotSheet, id: string): PlotSheet => ({ ...s, items: s.items.filter((i) => i.id !== id), inputs: s.inputs.filter((c) => c.itemId !== id) });
+/** A musician added by hand brings their monitor, just downstage of them. */
+function withMonitor(s: PlotSheet, p: PlotThing, say: Say): PlotSheet {
+  if (s.items.length >= MAX.items) return s;
+  const to = monitorSpot(s.items.map(ruled), ruled(p), s.width / 100, s.depth / 100);
+  return { ...s, items: [...s.items, { id: nid(), kind: 'wedge', key: '', label: '', rot: 0, who: calledOf(p, say), wants: '', of: p.id, x: spot(to.x), y: spot(to.y) }] };
+}
+export const remove = (s: PlotSheet, id: string): PlotSheet => ({ ...s, items: s.items.filter((i) => i.id !== id && i.of !== id), inputs: s.inputs.filter((c) => c.itemId !== id) });
 const patch = (s: PlotSheet, id: string, p: Partial<PlotThing>): PlotSheet => ({ ...s, items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
 export const move = (s: PlotSheet, id: string, x: number, y: number) => patch(s, id, { x: clamp(x), y: clamp(y) });
 export const turn = (s: PlotSheet, id: string) => patch(s, id, { rot: ((s.items.find((i) => i.id === id)?.rot ?? 0) + 1) % 8 });
@@ -192,22 +201,22 @@ const G = (k: string) => (KINDS as readonly string[]).includes(k);
 export const TEMPLATES: { id: string; name: string; size: [number, number]; put: Put[] }[] = [
   { id: 'rock4', name: '4-piece rock', size: [24, 16], put: [
     ['riser', 0.5, 0.27], ['drums', 0.5, 0.25], ['amp', 0.16, 0.15], ['bass', 0.16, 0.4], ['amp', 0.84, 0.15], ['guitar', 0.84, 0.4, { sings: true, lead: false }], ['vocals', 0.5, 0.64, { lead: true }],
-    ['wedge', 0.5, 0.88, { mix: 'vocals' }], ['wedge', 0.84, 0.7, { mix: 'guitar' }], ['wedge', 0.16, 0.7, { mix: 'bass' }], ['wedge', 0.71, 0.24, { mix: 'drums', rot: 6 }]] },
+    ['wedge', 0.5, 0.88, { mix: 'vocals' }], ['wedge', 0.84, 0.7, { mix: 'guitar' }], ['wedge', 0.16, 0.7, { mix: 'bass' }], ['wedge', 0.5, 0.45, { mix: 'drums' }]] },
   { id: 'rock5', name: '5-piece with keys', size: [28, 18], put: [
     ['riser', 0.5, 0.25], ['drums', 0.5, 0.23], ['amp', 0.27, 0.12], ['bass', 0.27, 0.35], ['amp', 0.86, 0.15], ['guitar', 0.86, 0.38], ['keys', 0.11, 0.56, { sings: true, lead: false }], ['vocals', 0.5, 0.63, { lead: true }],
-    ['wedge', 0.5, 0.88, { mix: 'vocals' }], ['wedge', 0.86, 0.68, { mix: 'guitar' }], ['wedge', 0.3, 0.64, { mix: 'bass' }], ['wedge', 0.11, 0.84, { mix: 'keys' }], ['wedge', 0.7, 0.22, { mix: 'drums', rot: 6 }]] },
+    ['wedge', 0.5, 0.88, { mix: 'vocals' }], ['wedge', 0.86, 0.68, { mix: 'guitar' }], ['wedge', 0.3, 0.64, { mix: 'bass' }], ['wedge', 0.11, 0.84, { mix: 'keys' }], ['wedge', 0.5, 0.45, { mix: 'drums' }]] },
   { id: 'trio', name: 'Power trio', size: [20, 14], put: [
     ['drums', 0.5, 0.26], ['amp', 0.17, 0.16], ['guitar', 0.25, 0.52, { sings: true, lead: true }], ['amp', 0.83, 0.16], ['bass', 0.75, 0.52, { sings: true, lead: false }],
-    ['wedge', 0.25, 0.84, { mix: 'guitar' }], ['wedge', 0.75, 0.84, { mix: 'bass' }], ['wedge', 0.65, 0.24, { mix: 'drums', rot: 6 }]] },
+    ['wedge', 0.25, 0.84, { mix: 'guitar' }], ['wedge', 0.75, 0.84, { mix: 'bass' }], ['wedge', 0.5, 0.48, { mix: 'drums' }]] },
   { id: 'duo', name: 'Acoustic duo', size: [16, 12], put: [
     ['acoustic', 0.33, 0.45, { sings: true, lead: false }], ['vocals', 0.67, 0.45, { lead: true }], ['wedge', 0.33, 0.78, { mix: 'acoustic' }], ['wedge', 0.67, 0.78, { mix: 'vocals' }]] },
   { id: 'solo', name: 'Solo with guitar', size: [12, 8], put: [
     ['acoustic', 0.5, 0.42, { sings: true, lead: true }], ['wedge', 0.5, 0.78, { mix: 'acoustic' }], ['power', 0.1, 0.14]] },
   { id: 'jazz', name: 'Jazz quartet', size: [20, 14], put: [
-    ['keys', 0.17, 0.42], ['upright', 0.43, 0.3], ['drums', 0.76, 0.32], ['sax', 0.5, 0.62], ['wedge', 0.5, 0.87, { mix: 'sax' }], ['wedge', 0.17, 0.74, { mix: 'keys' }], ['wedge', 0.92, 0.32, { mix: 'drums', rot: 6 }]] },
+    ['keys', 0.17, 0.42], ['upright', 0.43, 0.3], ['drums', 0.76, 0.32], ['sax', 0.5, 0.62], ['wedge', 0.5, 0.87, { mix: 'sax' }], ['wedge', 0.17, 0.74, { mix: 'keys' }], ['wedge', 0.76, 0.55, { mix: 'drums' }], ['wedge', 0.43, 0.55, { mix: 'upright' }]] },
   { id: 'party', name: 'Wedding band with horns', size: [32, 20], put: [
     ['riser', 0.5, 0.23], ['drums', 0.5, 0.21], ['amp', 0.3, 0.1], ['bass', 0.3, 0.32], ['amp', 0.7, 0.1], ['guitar', 0.7, 0.32], ['keys', 0.1, 0.42], ['sax', 0.81, 0.46], ['trumpet', 0.92, 0.46], ['vocals', 0.42, 0.62, { lead: true }], ['vocals', 0.58, 0.62, { lead: false }],
-    ['wedge', 0.42, 0.88, { mix: 'vocals' }], ['wedge', 0.58, 0.88, { mix: 'vocals2' }], ['wedge', 0.72, 0.62, { mix: 'guitar' }], ['wedge', 0.28, 0.62, { mix: 'bass' }], ['wedge', 0.1, 0.74, { mix: 'keys' }], ['wedge', 0.865, 0.76, { mix: 'sax' }], ['iem', 0.6, 0.16, { mix: 'drums' }]] },
+    ['wedge', 0.42, 0.88, { mix: 'vocals' }], ['wedge', 0.58, 0.88, { mix: 'vocals2' }], ['wedge', 0.72, 0.62, { mix: 'guitar' }], ['wedge', 0.28, 0.62, { mix: 'bass' }], ['wedge', 0.1, 0.74, { mix: 'keys' }], ['wedge', 0.865, 0.76, { mix: 'sax' }], ['wedge', 0.92, 0.72, { mix: 'trumpet' }], ['iem', 0.6, 0.16, { mix: 'drums' }]] },
   { id: 'blank', name: 'Empty stage', size: [24, 16], put: [] },
 ];
 /** The band of a template on its stage. What you already wrote (band, event, contact, notes) stays. */
@@ -215,15 +224,19 @@ export function fromTemplate(id: string, say: Say, metric: boolean, keep?: PlotS
   const t = TEMPLATES.find((x) => x.id === id) ?? TEMPLATES[0];
   let s: PlotSheet = { ...emptySheet(metric), ...stageOf(t.size[0], t.size[1], metric) };
   if (keep) s = { ...s, band: keep.band, event: keep.event, contact: keep.contact, notes: keep.notes };
-  const names: Record<string, string> = {};
+  const names: Record<string, string> = {}, ids: Record<string, string> = {};
   for (const [what, x, y, { mix, ...more } = {}] of t.put) {
-    const to = add(s, G(what) ? { kind: what as MakerKind } : { key: what }, say, { x, y, ...more, ...(mix ? { who: names[mix] } : {}) });
+    const to = add(s, G(what) ? { kind: what as MakerKind } : { key: what }, say, { x, y, ...more, ...(mix ? { who: names[mix], of: ids[mix] } : {}) });
     if (!to) break;
     s = to.sheet;
     const it = s.items[s.items.length - 1];
-    if (it.kind === 'player') names[names[what] ? `${what}2` : what] = it.label;
+    if (it.kind === 'player') {
+      const k = names[what] ? `${what}2` : what;
+      names[k] = it.label;
+      ids[k] = it.id;
+    }
   }
-  // Who stands where and whose monitor is in front of them are the app's; the drummer's stays beside the kit.
+  // Who stands where, and each one's monitor just downstage of them, are the app's.
   return inPlace(s);
 }
 
@@ -241,7 +254,7 @@ export const cleanNotes = (v: unknown) => {
 };
 /** A sheet as a short list: positions in thousandths, a channel's item by its place. */
 const short = (s: PlotSheet) => [1, s.band, s.event, s.contact, s.notes, s.width, s.depth,
-  s.items.map((i) => [KINDS.indexOf(i.kind), i.key, i.label, Math.round(i.x * 1000), Math.round(i.y * 1000), i.rot, (i.lead ? 1 : 0) + (i.sings ? 2 : 0), ...(i.kind === 'wedge' || i.kind === 'iem' ? [i.who ?? '', i.wants ?? ''] : [])]),
+  s.items.map((i) => [KINDS.indexOf(i.kind), i.key, i.label, Math.round(i.x * 1000), Math.round(i.y * 1000), i.rot, (i.lead ? 1 : 0) + (i.sings ? 2 : 0), ...(i.kind === 'wedge' || i.kind === 'iem' ? [i.who ?? '', i.wants ?? '', ...(i.of && s.items.some((o) => o.id === i.of) ? [s.items.findIndex((o) => o.id === i.of)] : [])] : [])]),
   s.inputs.map((c) => [c.source, c.mic, s.items.findIndex((i) => i.id === c.itemId), c.group])];
 
 /** Whatever came in, as a sheet that keeps to the limits; null when it is no plot at all. */
@@ -249,8 +262,9 @@ export function clean(v: unknown): PlotSheet | null {
   if (!Array.isArray(v) || v[0] !== 1 || !Array.isArray(v[7]) || !Array.isArray(v[8])) return null;
   const items: PlotThing[] = [];
   const at: (string | undefined)[] = [];
+  const owners: [PlotThing, number][] = [];
   for (const raw of arr(v[7]).slice(0, MAX.items)) {
-    const [k, key, label, x, y, rot, flags, who, wants] = arr(raw);
+    const [k, key, label, x, y, rot, flags, who, wants, of] = arr(raw);
     const kind = typeof k === 'number' ? KINDS[k] : undefined;
     if (!kind) { at.push(undefined); continue; }
     const player = kind === 'player', inst = player && isKey(key) ? key : '', f = num(flags, 0, 3, 0) | 0;
@@ -258,9 +272,11 @@ export function clean(v: unknown): PlotSheet | null {
     if (player && f & 1) item.lead = true;
     if (player && f & 2 && inst !== 'vocals') item.sings = true;
     if (kind === 'wedge' || kind === 'iem') { item.who = line(who, MAX.text); item.wants = line(wants, MAX.line); }
+    if ((kind === 'wedge' || kind === 'iem') && typeof of === 'number') owners.push([item, of]);
     items.push(item);
     at.push(item.id);
   }
+  for (const [item, n] of owners) if (at[n]) item.of = at[n];
   const inputs = arr(v[8]).slice(0, MAX.inputs).map((raw): PlotChannel => {
     const [source, mic, n, group] = arr(raw);
     return { id: nid(), source: line(source, MAX.text), mic: line(mic, MAX.text), itemId: (typeof n === 'number' && at[n]) || '', group: num(group, 0, 9, 9) | 0 };

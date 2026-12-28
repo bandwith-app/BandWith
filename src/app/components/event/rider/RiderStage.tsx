@@ -1153,7 +1153,7 @@ const PlotEditor: React.FC<{
   const roomy = over?.size ? roomier(sung, units) : null;
   // Who has no room, when the stage itself is big enough.
   const tight = roomy ? null : over;
-  const close = tight ? [...new Set(plot.items.filter((i) => tight.has(i.id)).map((i) => (i.kind === 'wedge' ? t('Wedge') : i.kind === 'speaker' ? 'PA' : i.label || t('Other musician'))))] : [];
+  const close = tight ? [...new Set(plot.items.filter((i) => tight.has(i.id)).map((i) => (i.kind === 'speaker' ? 'PA' : i.label || t('Other musician'))))] : [];
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">

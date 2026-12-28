@@ -277,7 +277,7 @@ export function mixesFromPlot(plot: StagePlot | undefined, inputs: InputChannel[
   return monitorsOf(plot)
     .slice(0, LIMITS.mixes)
     .map((m) => {
-      const near = [...players].sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
+      const near = players.find((p) => p.id === m.of) ?? [...players].sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
       return {
         id: newId(),
         kind: m.kind === 'iem' ? ('iem' as const) : ('wedge' as const),
@@ -494,10 +494,19 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 /**
  * A first plot and input list from the gig's lineup (admins see it as a
  * suggestion until they save it). Everyone stands where their instrument
- * usually does, with a monitor for who is at the front or sings
+ * usually does, each with a monitor, except who is on in-ears in `mixes`
  * (src/lib/stageLayout.ts). No PA: it is the venue's, or added by hand.
  */
-export function starterStage(lineup: LineupPlayer[], t: Tr = plain, size: { widthM: number; depthM: number } = { widthM: 6, depthM: 4 }): StageData {
+export function starterStage(
+  lineup: LineupPlayer[],
+  t: Tr = plain,
+  size: { widthM: number; depthM: number } = { widthM: 6, depthM: 4 },
+  mixes?: MonitorMix[],
+): StageData {
+  // In-ears, as the band's monitor mixes say it: by first name, and only when one musician has it.
+  const iems = new Set((mixes ?? []).filter((m) => m.kind === 'iem').map((m) => m.who.trim().toLowerCase()));
+  const names = lineup.map((p) => firstName(p.name).toLowerCase());
+  const inEars = new Set<string>();
   const items: PlotItem[] = [];
   // Channels in the usual desk order: drums, bass, guitars, keys, others, vocals.
   const inputs: { c: InputChannel; group: number }[] = [];
@@ -521,6 +530,8 @@ export function starterStage(lineup: LineupPlayer[], t: Tr = plain, size: { widt
     // The instrument's own short name; what the band wrote, when the app doesn't know it.
     const label = PLOT_NAMES.includes(key) ? presetName(key, t) : typed;
     itemId = newId();
+    const low = who.toLowerCase();
+    if (iems.has(low) && names.filter((n) => n === low).length === 1) inEars.add(itemId);
     group = key === 'drums' ? 0 : key === 'bass' || key === 'double-bass' ? 1 : key === 'guitar' ? 2 : key === 'keys' ? 3 : 4;
     if (key === 'drums') {
       ch(t('Kick'), 'Beta 52', who);
@@ -553,7 +564,7 @@ export function starterStage(lineup: LineupPlayer[], t: Tr = plain, size: { widt
   const list = inputs.sort((a, b) => a.group - b.group).map((x) => x.c);
   return {
     ...EMPTY_STAGE,
-    plots: items.length > 0 ? [{ id: newId(), name: t('Full band'), widthM: size.widthM, depthM: size.depthM, items }].map((p) => firstPlot(p, newId)) : [],
+    plots: items.length > 0 ? [{ id: newId(), name: t('Full band'), widthM: size.widthM, depthM: size.depthM, items }].map((p) => firstPlot(p, newId, inEars)) : [],
     inputs: list.map((c, i) => ({ ...c, auto: `${key}:${i}/${list.length}` })),
   };
 }
