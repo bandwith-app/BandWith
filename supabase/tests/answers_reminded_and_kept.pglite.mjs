@@ -64,7 +64,7 @@ const told = async () => (await q(`SELECT user_id, type, title, body, data FROM 
 const of = async (u) => (await told()).filter((n) => n.user_id === u);
 const pushed = async () => (await q(`SELECT body FROM net.calls`)).map((r) => `${r.body.user_id} ${r.body.data.type}`).sort();
 const remind = async (who, kind, e) => { const r = (await as(who, 'SELECT bw_remind_unanswered($1, $2) AS r', [kind, e]))[0]; return r.error ?? { sent: [...r.r.sent].sort(), waiting: [...r.r.waiting].sort() }; };
-const waiting = async (who, kind, e) => { const r = await as(who, 'SELECT * FROM bw_lineup_waiting($1, $2) ORDER BY user_id', [kind, e]); return r[0]?.error ?? r.map((x) => [x.user_id, !!x.reminded_at, x.said_free]); };
+const waiting = async (who, kind, e) => { const r = await as(who, 'SELECT * FROM bw_lineup_waiting($1, $2) ORDER BY user_id', [kind, e]); return r[0]?.error ?? r.map((x) => [x.user_id, !!x.reminded_at, x.said_free, x.name]); };
 const status = async (e) => Object.fromEntries((await q(`SELECT user_id, status FROM event_members WHERE event_id = $1`, [e])).map((r) => [r.user_id, r.status]));
 
 // ── Remind: a gig ───────────────────────────────────────────────────────────
@@ -72,7 +72,7 @@ const GIG = id(100);
 await make(GIG, {}, { [ANA]: 'pending', [LEO]: 'confirmed', [MIA]: 'pending', [JO]: 'invited', [KIM]: 'declined', [GONE]: 'pending' });
 await q(`UPDATE band_members SET is_active = false WHERE user_id = $1`, [GONE]);
 await clear();
-same(await waiting(ANA, 'event', GIG), [[MIA, false, false], [JO, false, false]], 'who hasn\'t answered: not who said yes or no, not who left the band, not the leader who asks');
+same(await waiting(ANA, 'event', GIG), [[MIA, false, false, 'Mia'], [JO, false, false, 'Jo']], 'who hasn\'t answered: not who said yes or no, not who left the band, not the leader who asks');
 same(await remind(ANA, 'event', GIG), { sent: [MIA, JO], waiting: [] }, 'Remind: only those two');
 {
   const [mia] = await of(MIA);
@@ -82,7 +82,7 @@ same(await remind(ANA, 'event', GIG), { sent: [MIA, JO], waiting: [] }, 'Remind:
   same(jo?.title, 'Deine Antwort fehlt: Harbor Night', 'in German');
   same(await pushed(), [`${MIA} event_invite`, `${JO} event_invite`], 'pushed once each, nobody else');
 }
-same(await waiting(SAM, 'event', GIG), [[ANA, false, false], [MIA, true, false], [JO, true, false]], 'the other leader sees they were reminded (and that Ana hasn\'t answered)');
+same(await waiting(SAM, 'event', GIG), [[ANA, false, false, 'Ana'], [MIA, true, false, 'Mia'], [JO, true, false, 'Jo']], 'the other leader sees they were reminded (and that Ana hasn\'t answered)');
 same(await remind(SAM, 'event', GIG), { sent: [ANA], waiting: [MIA, JO] }, 'and can\'t send it to them again');
 clock('2026-12-29T16:59:00Z');
 same(await remind(ANA, 'event', GIG), { sent: [], waiting: [MIA, JO] }, 'a minute before 24 hours: not yet');

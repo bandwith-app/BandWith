@@ -9682,6 +9682,10 @@ const dict: Dictionary = {
   "{count} song without a duration: the total is not exact.": "{count} brano senza durata: il totale non è esatto.",
   "{count} songs without a duration: the total is not exact.": "{count} brani senza durata: il totale non è esatto.",
   "Play|setlist": "Suona",
+  "No answer from {names}": "Manca la risposta di {names}",
+  "Reminded: {names}. You can remind them again {when}.": "Promemoria inviato a {names}. Puoi rifarlo da {when}.",
+  "No reminder went out. Check your connection and try again.": "Nessun promemoria inviato. Controlla la connessione e riprova.",
+  "Said they’re free on this date": "Aveva detto che può",
 };
 
 export default dict;

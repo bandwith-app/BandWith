@@ -225,6 +225,8 @@ import { editedAs } from '@/lib/services/cancelledMeanwhile';
 import { subscribeEventEdit, takeEventEdit } from '@/lib/pendingEventEdit';
 import { useDateHoldAnswersRead } from '@/app/hooks/useDateHolds';
 import { dateLineup, type DateLineupRow } from '@/lib/dateLineup';
+import { RemindWaiting } from '@/app/components/event/RemindWaiting';
+import { useRemind } from '@/app/hooks/useRemind';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { durationLabel, windowMinutes } from '@/lib/gigDuration';
 import { usePosture } from '@/lib/posture';
@@ -1437,6 +1439,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         dateCount('pending') > 0 && t('No answer yet ({count})', { count: dateCount('pending') }),
       ].filter((x): x is string => !!x)
     : [];
+  // Who hasn't answered is asked again from here (350): the server says who, and how often.
+  const remind = useRemind('event', event.eventId, isAdmin && !isPast && !gigCancelled && !isPersonalGig && !!event.band_id && (dateRows.some((m) => m.status === 'pending') || (isQuote && resolvedMembers.length === 0)), dateRows.map((m) => `${m.userId}:${m.status}`).join());
+  const saidFree = new Set(remind.waiting?.filter((w) => w.saidFree).map((w) => w.userId));
+  /** Under the name: said yes to the date while it was only possible, still to confirm. */
+  const rowDetail = (m: DateLineupRow) => (m.offLineup ? t('Not on the lineup') : m.userId && m.status === 'pending' && saidFree.has(m.userId) ? t('Said they’re free on this date') : undefined);
   // A member said no: the admin can ask one of the band's deputies instead.
   const canFindDeputy = isAdmin && !isPast && !gigCancelled && !isRehearsal && !isPersonalGig && !!event.band_id;
   // A change or a delete tells the subs: of a gig, or of a rehearsal they are asked to.
@@ -3301,7 +3308,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {/* Who can keep the date free (178): admins only. */}
             {/* Only with no lineup beside it: the lineup below says it for each person. */}
             {isAdmin && !isPast && event.eventId && memberCount === 0 && !(membersLoading && !dbMembers) && (
-              <DateHoldAnswers eventId={event.eventId} />
+              <DateHoldAnswers eventId={event.eventId} remind={remind} />
             )}
             <QuoteSummaryCard
               quote={linkedQuote}
@@ -3343,7 +3350,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     >
                       {dateRows.slice(0, LINEUP_ON_PAGE).map((m, i) => (
                         <span key={m.userId || i} data-testid="date-lineup-row" className="flex w-full min-w-0">
-                          <MemberRow member={m} availability spotted noWord={m.unread} detail={m.offLineup ? t('Not on the lineup') : undefined} />
+                          <MemberRow member={m} availability spotted noWord={m.unread} detail={rowDetail(m)} />
                         </span>
                       ))}
                       {dateRows.length > LINEUP_ON_PAGE && (
@@ -3354,6 +3361,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </button>
                     </>
                   )}
+                  <RemindWaiting remind={remind} />
                   {isAdmin && !isPast && (
                     <span className="bw-body-sm text-muted-foreground">{t('Members see only the day, time and place, and keep the date free until you confirm.')}</span>
                   )}
@@ -3510,7 +3518,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 editLabel={`${t('EDIT')}: ${isRehearsal ? t('ATTENDANCE') : t('LINEUP')}`}
                 max={LINEUP_ON_PAGE}
                 declinedInSheet={canFindDeputy}
-              />
+                detailOf={rowDetail}
+              >
+                <RemindWaiting remind={remind} className="mx-4 border-t border-border py-4" />
+              </AttendanceLine>
             ) : (
             <div className="bg-card rounded-[16px] p-4 flex flex-col gap-4">
               {/* Reading it again failed: the lineup stays, and says it is not the latest. */}
@@ -3538,7 +3549,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <span className="sr-only">{t('Open lineup details')}</span>
                   {resolvedMembers.slice(0, LINEUP_ON_PAGE).map((m, i) => (
                     // Who said no is shown in the sheet, next to Find a sub.
-                    <MemberRow key={m.userId || i} member={m} spotted={!(canFindDeputy && m.status === 'declined')} />
+                    <MemberRow key={m.userId || i} member={m} spotted={!(canFindDeputy && m.status === 'declined')} detail={rowDetail(m)} />
                   ))}
                   {resolvedMembers.length > 6 && (
                     <span className="bw-label-xs text-muted-foreground pl-14">
@@ -3557,6 +3568,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   </span>
                 </span>
               )}
+              <RemindWaiting remind={remind} />
               {isAdmin && !isPast && !isRehearsal && (canEditOverview ? lineupReady : !!onEdit) && (
                 <PillButton variant="outline" size="md" type="button" onClick={canEditOverview ? () => openEdit('lineup') : onEdit}>
                   <Plus className="w-4 h-4" />
@@ -5008,6 +5020,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 {resolvedMembers.length > 0 ? (
                   <div className="flex flex-col gap-2">
                     {isQuote && dateAnswers.failed && <p role="status" className="bw-body-sm text-muted-foreground">{t('Couldn’t load who’s free')}</p>}
+                    <RemindWaiting remind={remind} className="pb-2" />
                     {dateRows.map((m, i) => (
                       <div
                         data-testid={isQuote ? 'date-lineup-row' : undefined}
@@ -5015,7 +5028,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         {...(m.userId ? { ...spot('lineup', m.userId), role: 'group', 'aria-label': m.name } : {})}
                         className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-[16px] bg-card px-3 py-3"
                       >
-                        <MemberRow className="w-auto flex-[1_1_calc(8.5rem*var(--bw-text-scale,1))]" member={m} availability={isQuote} noWord={m.unread} detail={m.offLineup ? t('Not on the lineup') : undefined} />
+                        <MemberRow className="w-auto flex-[1_1_calc(8.5rem*var(--bw-text-scale,1))]" member={m} availability={isQuote} noWord={m.unread} detail={rowDetail(m)} />
                         {feeOfRow(m)}
                         {/* Subs are asked once the gig is confirmed: the server refuses before (178). */}
                         {canFindDeputy && !isQuote && m.status === 'declined' && !coverOf(m) && (

@@ -211,7 +211,7 @@ $f$;
 REVOKE ALL ON FUNCTION public.bw_unanswered(text, uuid) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.bw_lineup_waiting(p_kind text, p_id uuid)
-RETURNS TABLE (user_id uuid, reminded_at timestamptz, said_free boolean)
+RETURNS TABLE (user_id uuid, name text, reminded_at timestamptz, said_free boolean)
 LANGUAGE plpgsql
 STABLE SECURITY DEFINER
 SET search_path TO 'public'
@@ -224,11 +224,13 @@ BEGIN
     RAISE EXCEPTION 'Only band admins see who hasn''t answered' USING ERRCODE = '42501';
   END IF;
   RETURN QUERY
-    SELECT u, r.sent_at,
+    SELECT u, coalesce(btrim(p.full_name), ''), r.sent_at,
            p_kind = 'event' AND EXISTS (SELECT 1 FROM event_date_holds h WHERE h.event_id = p_id AND u = ANY (h.said_free))
       FROM unnest(public.bw_unanswered(p_kind, p_id)) u
+      LEFT JOIN profiles p ON p.id = u
       LEFT JOIN answer_reminders r ON r.kind = p_kind AND r.ref_id = p_id AND r.user_id = u AND r.sent_at > now() - interval '24 hours'
-     WHERE u <> auth.uid();
+     WHERE u <> auth.uid()
+     ORDER BY 2, 1;
 END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_lineup_waiting(text, uuid) FROM PUBLIC, anon;
