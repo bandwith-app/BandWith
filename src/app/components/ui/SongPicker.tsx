@@ -184,7 +184,9 @@ export const SongPicker: React.FC<SongPickerProps> = ({
   const commitMulti = useCallback(() => {
     if (onRemoveSelected && unselected.size > 0) onRemoveSelected(Array.from(unselected));
     if (!onSelectMultiple) return;
-    const selected = listed.filter(s => multiSelected.has(s.id)).map(s => ({
+    // The order they were ticked is the order they are played (walk D7).
+    const byId = new Map(listed.map(s => [s.id, s]));
+    const selected = Array.from(multiSelected).flatMap(id => byId.get(id) ?? []).map(s => ({
       id: s.id, title: s.title, artist: s.artist || '', key: s.key,
       duration_seconds: s.duration_seconds, category: s.category,
     }));

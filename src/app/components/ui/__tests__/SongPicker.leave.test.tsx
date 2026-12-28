@@ -76,3 +76,14 @@ describe('song picker: leaving (23)', () => {
     expect(onAdd).not.toHaveBeenCalled();
   });
 });
+
+describe('song picker: the order (walk D7)', () => {
+  it('adds the songs in the order they were ticked', async () => {
+    const onAdd = vi.fn();
+    render(<Host onAdd={onAdd} />);
+    fireEvent.click(await screen.findByText('Queensboro'));
+    fireEvent.click(screen.getByText('Ferry Lights'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 2 songs' }));
+    expect(onAdd).toHaveBeenCalledWith(['song-2', 'song-1']);
+  });
+});
