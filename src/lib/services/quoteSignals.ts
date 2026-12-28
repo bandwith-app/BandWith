@@ -37,8 +37,8 @@ const LINK_COLUMNS = 'id, quote_id, status, first_viewed_at, revoked_at, balance
 /** The clients' pages; a database before 352 has no change to say. */
 async function readLinks(bandId: string) {
   const read = (columns: string) => supabase.from('quote_links').select(columns).eq('band_id', bandId);
-  const all = await read(`${LINK_COLUMNS}, change_status:change->>status`);
-  return all.error && /change/.test(all.error.message || '') ? read(LINK_COLUMNS) : all;
+  const all = await read(`${LINK_COLUMNS}, change_status:change->>status, balance_left:balance_sent->>amount`);
+  return all.error && /change|balance_sent\b/.test(all.error.message || '') ? read(LINK_COLUMNS) : all;
 }
 
 const byQuoteId = (rows: readonly ActivityRow[]) => {

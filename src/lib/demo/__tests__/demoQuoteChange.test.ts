@@ -73,6 +73,38 @@ describe('demo 352: a change of an accepted quote', () => {
     ask({ p_patch: { event_name: 'Patel & Ruiz wedding' }, p_snapshot: { ...page, title: 'Patel & Ruiz wedding' }, p_said: true });
     expect(db.events[0].title).toBe(want);
   });
+  // The review: $500 typed as "Other payments" when the balance was asked is written only on that balance.
+  const paidMore = (over: Row = {}) => ({ balance_sent: { v: 1, currency: 'USD', total: 3500, received: [], other: 500, amount: 1950, amountLabel: '$1,950', pdfUrl: 'x' }, balance_sent_at: '2026-12-20T15:00:00Z', balance_send_pending: { v: 1 }, ...over });
+  it('a yes to another price keeps what was paid besides the deposit, and the balance is to be asked again', () => {
+    const { db, ask } = setup();
+    Object.assign(db.quote_links[0], paidMore(), { pdf_url: 'asks', pdf_version: 1 });
+    ask({ p_said: true });
+    expect(db.quote_links[0]).toMatchObject({ balance_sent: { total: 4000, other: 500, amount: 2450, amountLabel: '' }, balance_sent_at: null, balance_send_pending: null, pdf_url: null, accepted_pdf_url: null });
+    expect(db.quote_links[0].balance_sent).not.toHaveProperty('pdfUrl');
+  });
+  it('less than the deposit and the other payments together: not asked; the balance paid: another price neither', () => {
+    const low = setup();
+    Object.assign(low.db.quote_links[0], paidMore());
+    expect(low.ask({ p_snapshot: { ...page, total: 1500 } }).error?.code).toBe('BWQ37');
+    const paid = setup();
+    Object.assign(paid.db.quote_links[0], paidMore({ balance_paid_at: '2026-12-22T15:00:00Z' }));
+    expect(paid.ask().error?.code).toBe('BWQ35');
+  });
+  it('a copy takes the first one’s place: the other payments go with it, to be asked at its price', () => {
+    const { db, call } = setup();
+    Object.assign(db.quote_links[0], paidMore());
+    db.quotes.push({ id: 'q2', band_id: 'b1', status: 'accepted', total: 4000, currency: 'USD', event_date: '2027-01-16', converted_to_event_id: null, client_name: 'Nora Patel' });
+    expect(call('bw_quote_replace', { p_quote_id: 'q2', p_first_id: 'q1' }).data).toMatchObject({ done: true });
+    expect(db.quote_links.find((l) => l.quote_id === 'q2')).toMatchObject({ balance_sent: { total: 4000, other: 500, amount: 2450 }, balance_sent_at: null });
+  });
+  it('no: the PDF of what they accepted is there again', () => {
+    const { db, call, ask } = setup();
+    Object.assign(db.quote_links[0], { pdf_url: 'accepted.pdf', pdf_version: 1 });
+    ask();
+    Object.assign(db.quote_links[0], { pdf_url: 'asks.pdf', pdf_version: 2 });
+    call('bw_quote_change_settle', { p_quote_id: 'q1', p_action: 'decline', p_version: 2 });
+    expect(db.quote_links[0]).toMatchObject({ pdf_url: 'accepted.pdf', pdf_version: 2 });
+  });
   it('read before someone else saved: not asked', () => expect(setup().ask({ p_read_at: '2026-11-16T14:00:00Z' }).error?.code).toBe('BWQ36'));
 
   it('a copy takes the first one’s place: one gig, its deposit, the first archived with its link off', () => {

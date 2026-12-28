@@ -8,7 +8,7 @@ import { render, screen, cleanup, fireEvent, waitFor, within, act as act_ } from
 import source from '../QuoteCreationWizard.tsx?raw';
 
 const m = vi.hoisted(() => ({
-  prepare: vi.fn(), ask: vi.fn(), settle: vi.fn(), replace: vi.fn(), first: vi.fn(), state: vi.fn(), email: vi.fn(), sent: vi.fn(),
+  prepare: vi.fn(), ask: vi.fn(), settle: vi.fn(), replace: vi.fn(), first: vi.fn(), state: vi.fn(), email: vi.fn(), sent: vi.fn(), open: vi.fn(), gig: vi.fn(),
 }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
@@ -27,8 +27,9 @@ vi.mock('@/lib/services/quoteChange', async (orig) => ({
 }));
 vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quoteLinks')>()),
-  getQuoteLinkState: m.state, sendQuoteEmail: m.email, markQuoteLinkSent: m.sent, getQuoteAnswerState: vi.fn(async () => ({ data: null, error: null })),
+  getBalanceGig: m.gig, getQuoteLinkState: m.state, sendQuoteEmail: m.email, markQuoteLinkSent: m.sent, getQuoteAnswerState: vi.fn(async () => ({ data: null, error: null })),
 }));
+vi.mock('@/lib/nativeFiles', async (orig) => ({ ...(await orig<typeof import('@/lib/nativeFiles')>()), openExternal: m.open }));
 vi.mock('@/lib/services/pricing', async (orig) => {
   const real = (await orig()) as Record<string, unknown> & { DEFAULT_BAND_PRICING: object };
   return { ...real, getBandPricing: vi.fn(async () => ({ ...real.DEFAULT_BAND_PRICING, country: 'US', currency: 'USD' })) };
@@ -55,6 +56,7 @@ beforeEach(() => {
   m.email.mockResolvedValue({ ok: true });
   m.sent.mockResolvedValue({ error: null });
   m.settle.mockResolvedValue({ done: true, reason: null });
+  m.gig.mockResolvedValue({ data: null, error: null });
 });
 afterEach(cleanup);
 
@@ -159,10 +161,38 @@ describe('on the quote: a change not answered yet', () => {
     await waitFor(() => expect(m.settle).toHaveBeenCalledWith(quote.id, 'accept', 2));
     await waitFor(() => expect(onQuoteChanged).toHaveBeenCalled());
   });
+  it('the message asks yes or no to the change, with its total, what they paid and what is left of it', async () => {
+    m.gig.mockResolvedValue({ data: { id: 'e1', status: 'confirmed', currency: 'USD', fee: 3500, deposit_paid: true, deposit_amount: 1050, payment_status: 'partial' }, error: null });
+    show(link({ deposit_received_amount: 1050, balance_sent_at: '2026-11-16T15:00:00Z', balance_sent: { v: 1, currency: 'USD', total: 3500, received: [], other: 500, amount: 1950, dueDate: '2027-01-10' } }), [act('accepted', { body: 'Nora Patel' })]);
+    fireEvent.click(within(await screen.findByTestId('quote-change-pending')).getByRole('button', { name: /WhatsApp/ }));
+    await waitFor(() => expect(m.open).toHaveBeenCalled());
+    const text = new URL(m.open.mock.calls[0][0]).searchParams.get('text')!;
+    expect(text).toContain('With the change the total is $4,000. You already paid $1,550. With the change, $2,450 is left to pay.');
+    expect(text).toContain('Say yes or no here:');
+    expect(text).not.toMatch(/accept it, decline it|updated your quote|January 10/);
+  });
   it('answered: no card', async () => {
     show(link({ change: { status: 'declined', version: 2, at: '2026-11-17T15:00:00Z' } }), [act('accepted', { body: 'Nora Patel' })]);
     await screen.findAllByText(/^Accepted by Nora Patel/);
     expect(screen.queryByTestId('quote-change-pending')).toBeNull();
+  });
+});
+
+describe('after a yes to another price', () => {
+  const after = (more = {}) => link({ change: { status: 'accepted', version: 2 }, accepted_snapshot: asked, balance_sent_at: null, balance_sent: { v: 1, currency: 'USD', total: 4000, other: 500, received: [], amount: 2450 }, ...more });
+  const gig = { id: 'e1', status: 'confirmed', currency: 'USD', event_date: '2099-01-16', fee: 4000, deposit_paid: true, deposit_amount: 1050, payment_status: 'partial' };
+  const ways = { onBalance: () => {}, onOpenGig: () => {}, onCreateGig: () => {}, onDeposit: () => {} };
+  it('the band is asked to ask the balance again, before the gig too', async () => {
+    m.gig.mockResolvedValue({ data: gig, error: null });
+    show(after(), [act('accepted', { body: 'Nora Patel' })], ways);
+    expect((await screen.findByTestId('quote-next-steps')).textContent).toContain('To ask again');
+    expect(screen.getByRole('button', { name: 'Request balance' })).toBeTruthy();
+  });
+  it('asked again: it waits, as any balance', async () => {
+    m.gig.mockResolvedValue({ data: gig, error: null });
+    show(after({ balance_sent_at: '2026-11-18T15:00:00Z' }), [act('accepted', { body: 'Nora Patel' })], ways);
+    expect((await screen.findByTestId('quote-next-steps')).textContent).toContain('Asked');
+    expect(screen.queryByRole('button', { name: 'Request balance' })).toBeNull();
   });
 });
 

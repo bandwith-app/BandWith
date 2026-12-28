@@ -59,7 +59,7 @@ export interface OverviewGig extends Pick<PaidGig, 'paidAmount' | 'paidLaterAmou
   quoteId: string | null;
   clientName: string | null;
   /** The balance the client was sent, if any. */
-  balance: { amount: number; dueDate: string | null; invoice: ClientInvoice | null; sentAt: string | null; paidAt: string | null } | null;
+  balance: { amount: number; dueDate: string | null; invoice: ClientInvoice | null; sentAt: string | null; paidAt: string | null; /** What they paid besides the deposit (352). */ other?: number } | null;
 }
 
 export interface OverviewPayout {
@@ -202,6 +202,9 @@ const cents = (v: number): number => {
 };
 const money = (c: number): number => c / 100;
 
+/** The balance's own currency, when it isn't the gig's: its sums can't be put together with the gig's. */
+const sameCurrency = (balance: unknown, gig: unknown): boolean => !str(balance) || !str(gig) || str(balance)!.toUpperCase() === str(gig)!.toUpperCase();
+
 /** The answer of bw_money_overview, read defensively (numeric columns may arrive as text). */
 export function parseOverviewRows(raw: unknown): OverviewRows {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -233,7 +236,7 @@ export function parseOverviewRows(raw: unknown): OverviewRows {
       quoteId: str(g.quote_id),
       clientName: str(g.client_name),
       balance: b
-        ? { amount: Math.max(0, num(b.amount)), dueDate: day(b.due_date), invoice: readClientInvoice(b.invoice), sentAt: str(b.sent_at), paidAt: str(b.paid_at) }
+        ? { amount: Math.max(0, num(b.amount)), dueDate: day(b.due_date), invoice: readClientInvoice(b.invoice), sentAt: str(b.sent_at), paidAt: str(b.paid_at), ...(num(b.other) > 0 && sameCurrency(b.currency, g.currency) ? { other: num(b.other) } : {}) }
         : null,
     });
   }
@@ -301,8 +304,15 @@ const asPaid = (g: OverviewGig): PaidGig => ({ ...g, cancelled: isCancelledStatu
 /** The deposit received, in cents: how much of it counts is inHandCents' rule. */
 const depositCents = (g: OverviewGig): number => (g.depositPaid ? cents(g.depositReceivedAmount ?? g.depositAmount) : 0);
 
-/** What the client has paid for this gig and the band still has, in cents. */
-const receivedCents = (g: OverviewGig): number => inHandCents(asPaid(g), depositCents(g));
+/**
+ * What the client has paid for this gig and the band still has, in cents. What they paid besides the deposit is known
+ * only from the balance they were sent, with no day of its own: it is in "collected", never in the dated payments.
+ */
+const receivedCents = (g: OverviewGig): number => {
+  const got = inHandCents(asPaid(g), depositCents(g));
+  const other = paidCents(asPaid(g)) === null && !isCancelledStatus(g.status) ? cents(g.balance?.other ?? 0) : 0;
+  return other > 0 ? Math.min(cents(g.fee), got + other) : got;
+};
 
 export interface ClientPayment {
   eventId: string;

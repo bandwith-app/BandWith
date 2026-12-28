@@ -34,10 +34,15 @@ export interface MoneyInLink {
   deposit_received_amount?: number | string | null;
 }
 
-/** `total`: what the client accepted, in `currency`; `asked`: its deposit, for a gig that only says "received". */
-export function quoteMoneyIn(total: number, currency: string, asked: number, gig: object | null, link: MoneyInLink | null): QuoteMoneyIn {
+/**
+ * `total`: what the client accepted, in `currency`; `asked`: its deposit, for a gig that only says "received".
+ * `proposed`: `total` is of a change they haven't answered: the balance they were asked has its day only at the same price.
+ */
+export function quoteMoneyIn(total: number, currency: string, asked: number, gig: object | null, link: MoneyInLink | null, proposed = false): QuoteMoneyIn {
   const row = (gig ?? {}) as Record<string, unknown>;
-  const sent = balanceClientHas(link);
+  const had = balanceClientHas(link);
+  // Asked at another price (352): what was received on it counts, its day and its ways don't.
+  const sent = link?.balance_sent_at && !(proposed && roundCents(Number(had?.total) || 0) !== roundCents(total)) ? had : null;
   const dueDate = sent?.dueDate ?? null;
   const say = (state: QuoteMoneyIn['state'], deposit = 0, other = 0, left = 0): QuoteMoneyIn => ({ state, deposit: roundCents(deposit), other: roundCents(other), left: roundCents(left), dueDate, ...(sent ? { bank: !!sent.bank?.length, card: !!sent.stripeUrl } : {}) });
   if (isCancelledStatus(row.status as string | null)) return say('closed');
@@ -53,7 +58,7 @@ export function quoteMoneyIn(total: number, currency: string, asked: number, gig
   }
   // The deposit came in another currency than the quote's: there is no rest to work out.
   if (!same && came > 0) return say('closed');
-  const other = previousOtherReceived(sent);
+  const other = previousOtherReceived(had);
   const left = Math.max(0, total - came - other);
   if (came + other <= 0) return say('open', 0, 0, total);
   return say(left > 0 ? 'part' : 'paid', came, other, left);
