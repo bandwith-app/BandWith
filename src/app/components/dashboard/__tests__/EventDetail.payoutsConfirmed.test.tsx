@@ -26,6 +26,7 @@ vi.mock('@/lib/supabase', () => {
 });
 const mocks = vi.hoisted(() => ({
   setPaid: vi.fn(async () => true),
+  received: vi.fn(async () => ({ deposit: null as number | null, other: 0 })),
   markAllPaid: vi.fn(async () => true),
   confirmReceived: vi.fn(async () => true),
   closeUnconfirmed: vi.fn(async () => true),
@@ -41,7 +42,7 @@ vi.mock('@/lib/services/payouts', async (orig) => ({
   getEventPayoutPrefs: mocks.prefs,
   getPayoutNotes: (ids: string[]) => mocks.notes(ids),
 }));
-vi.mock('@/lib/services/gigPayment', async (orig) => ({ ...(await orig<typeof import('@/lib/services/gigPayment')>()), setGigPaid: mocks.setGigPaid }));
+vi.mock('@/lib/services/gigPayment', async (orig) => ({ ...(await orig<typeof import('@/lib/services/gigPayment')>()), setGigPaid: mocks.setGigPaid, receivedOnQuote: mocks.received }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));
@@ -139,6 +140,23 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     const next = within(screen.getByTestId('ed-primary-bar'));
     expect(next.queryByText('Mark as sent')).toBeNull();
     expect(next.getByRole('button', { name: 'Money', hidden: true })).toBeInTheDocument();
+  });
+
+  // $500 typed as "Other payments" with the balance: Money said $410 left, the gig "Not paid yet" or $910.
+  it('what the client paid besides the deposit is on the gig too, also when it comes in while the gig is open', async () => {
+    mocks.members = lineup();
+    mocks.prefs.mockResolvedValue({ data: {}, error: null });
+    for (const [over, was, now] of [[{ depositPaid: true, depositAmount: 90 }, '$90 paid, $910 still to collect', '$590 paid, $410 still to collect'], [{}, 'Not paid yet', '$500 paid, $500 still to collect']] as const) {
+      const deposit = 'depositPaid' in over ? 90 : null;
+      mocks.received.mockResolvedValue({ deposit, other: 0 });
+      render(<EventDetail event={gig({ currency: 'USD', paymentStatus: 'pending', quoteId: 'q-1', ...over })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+      const sheet = await feeSheet();
+      expect(within(sheet.getByTestId('client-payment')).getByText(was)).toBeTruthy();
+      mocks.received.mockResolvedValue({ deposit, other: 500 });
+      await act(async () => void window.dispatchEvent(new Event('bw:quote-changed')));
+      expect(within(sheet.getByTestId('client-payment')).getByText(now)).toBeTruthy();
+      cleanup();
+    }
   });
 
   // Dec 26: marked paid, then cancelled and given back. Once the toast had gone, nothing could take it back and the

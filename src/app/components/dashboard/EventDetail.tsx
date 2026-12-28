@@ -155,7 +155,7 @@ import {
 import { FeePayoutsContent } from '@/app/components/event/FeePayoutsContent';
 import { useMarkPaid } from '@/app/components/money/useMarkPaid';
 import { askWhenOpen } from '@/lib/askAboutChange';
-import { KeptMoney, useDepositOnQuote } from '@/app/components/money/KeptMoney';
+import { KeptMoney, useReceivedOnQuote } from '@/app/components/money/KeptMoney';
 import { clientPaidOf } from '@/app/components/money/clientPaid';
 import { PaidPriceSheet } from '@/app/components/money/PaidPriceSheet';
 import { RecordPaymentSheet } from '@/app/components/money/RecordPaymentSheet';
@@ -725,16 +725,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     (gigCancelled ? clientPaid : !canAskBalance);
   // 338: marked paid, then the price changed; called off, how much of the client's money was kept.
   // A deposit over the price is asked about too: the amount its quote recorded comes first, as in Money.
-  const depositOnQuote = useDepositOnQuote(isAdmin && event.depositPaid && !gigCancelled ? event.quoteId : null);
+  // What they paid besides the deposit is on the quote too: "still to collect" is Money's own.
+  const onQuote = useReceivedOnQuote(isAdmin && eventType === 'gig' && !isPersonalGig && !gigCancelled ? event.quoteId : null);
   const clientMoney = {
     fee: feeAmount, paymentStatus: event.paymentStatus, cancelled: gigCancelled, paidAmount: event.paidAmount, paidLaterAmount: event.paidLaterAmount, keptAmount: event.keptAmount,
-    deposit: event.depositPaid ? depositOnQuote ?? event.depositAmount : null, cameIn: cameInOf(event.internalNotes),
+    deposit: event.depositPaid ? onQuote.deposit ?? event.depositAmount : null, other: onQuote.other, cameIn: cameInOf(event.internalNotes),
   };
   const clientGap = event.paidAmount === undefined ? null : paidGap(clientMoney);
   const [howMuchOpen, setHowMuchOpen] = useState(false);
   // A part of the price came in (a deposit): said with what is left, never "Not paid yet".
-  const clientCame = isAdmin && (clientPaid || event.depositPaid) ? cameInSoFar(clientMoney) : 0;
-  const clientPart = !clientPaid && !gigCancelled && clientCame > 0 && clientCame < feeAmount ? { paid: clientCame, rest: Math.round((feeAmount - clientCame) * 100) / 100 } : null;
+  const clientCame = isAdmin && (clientPaid || event.depositPaid || onQuote.other > 0) ? cameInSoFar(clientMoney) : 0;
+  const clientPart = !clientPaid && !gigCancelled && clientCame > 0 && (onQuote.other > 0 || clientCame < feeAmount) ? { paid: clientCame, rest: Math.max(0, Math.round((feeAmount - clientCame) * 100) / 100) } : null;
   const canRecordPart = canMarkPaid && !gigCancelled && feeAmount > 0 && (clientPaid ? !!clientGap?.owed : !clientGap);
   const [recordOpen, setRecordOpen] = useState(false);
   // What this device still has to say of the client's money goes before its figures are read.

@@ -483,6 +483,11 @@ for (const how of ['client', 'phone', 'back']) {
   same((await as('authenticated', ANNA, `SELECT bw_quote_balance_send_failed($1, 1) AS v`, [x.Q]))[0].v, false, 'an email that failed before the change doesn’t put the old balance back');
   const mine2 = (await as('authenticated', ANNA, `SELECT bw_money_overview($1, current_date, current_date + 90) AS v`, [BAND]))[0];
   same(mine2.v?.gigs.find((g) => g.id === x.G)?.balance?.other ?? mine2, 500, 'Money knows it too');
+  // Dated: the day the balance that says it was asked, so the year it came in is one for everybody.
+  await quiet(`INSERT INTO quote_activity (quote_id, band_id, kind, version, created_at) VALUES ('${x.Q}', '${BAND}', 'balance_requested', 1, '2024-03-05T15:00:00Z')`);
+  const overview = async (from, to) => (await as('authenticated', ANNA, `SELECT bw_money_overview($1, $2, $3) AS v`, [BAND, from, to]))[0].v.gigs.map((g) => [g.id, g.balance?.other_on]);
+  same(await overview('2024-03-01', '2024-03-31'), [[x.G, '2024-03-05']], 'the $500 are money of the day they were recorded: the gig is read with that month too');
+  same(await overview('2024-04-01', '2024-04-30'), [], 'and with no other');
   // Twice: what was typed stays, whatever the number of changes.
   await ask(x, { base_fee: 4200 }, page({ end: '23:59', total: 4200, totalLabel: '$4,200.00', deposit: { required: true, amount: 1260 } }));
   await answer(x.token, 'accept', 3);
@@ -525,9 +530,68 @@ for (const how of ['client', 'phone', 'back']) {
     await quiet(`UPDATE quotes SET base_fee = 4000, total = 4000, subtotal = 4000, net_amount = 4000, deposit_amount = 1200 WHERE id = '${copy.Q}'; UPDATE events SET fee = 4000 WHERE id = '${copy.G}'`);
     same([(await replace(copy, first)).done, await other(copy.Q), (await linkOf(copy.Q))?.sent?.amount, (await linkOf(copy.Q))?.at ?? null], [true, 500, 2450, null], `the copy takes the first one’s place, ${words}: the $500 go with it`);
   }
+  // The same price: what the first one asked is still what is left to ask. Nothing is new, and nothing is asked again.
+  for (const [n, link, words] of [[53, true, 'with its page'], [54, false, 'marked by phone, with no page']]) {
+    const [d, on] = [(await one(`SELECT (current_date + ${n})::text AS d`)).d, `2024-0${n - 48}-06`];
+    const first = await asked(await accepted({ day: d }));
+    await quiet(`INSERT INTO quote_activity (quote_id, band_id, kind, version, created_at) VALUES ('${first.Q}', '${BAND}', 'balance_requested', 1, '${on}T15:00:00Z')`);
+    const copy = await accepted({ day: d, paid: false, link });
+    await quiet(`UPDATE quote_links SET balance_sent_at = '${on}T15:00:00Z' WHERE quote_id = '${first.Q}'`);
+    same((await replace(copy, first)).done, true, `the copy at the same price, ${words}`);
+    const l = await linkOf(copy.Q);
+    same([l?.sent?.amount, l?.sent?.other, l?.at?.toISOString?.() ?? l?.at], [1950, 500, `${on}T15:00:00.000Z`], 'the balance the client was asked goes on as asked');
+    if (link) same([(await view(copy.token)).balance?.amount, (await view(copy.token)).other_paid ?? null], [1950, null], 'and the copy’s page shows it');
+    same((await overview(on, on)).map(([g]) => g), [first.G], 'the $500 keep their day');
+  }
+  {
+    const d = (await one(`SELECT (current_date + 55)::text AS d`)).d;
+    const first = await asked(await accepted({ day: d }));
+    await quiet(`INSERT INTO quote_activity (quote_id, band_id, kind, version, created_at) VALUES ('${first.Q}', '${BAND}', 'balance_requested', 1, '2024-07-08T15:00:00Z')`);
+    const copy = await accepted({ day: d, paid: false });
+    await quiet(`UPDATE quotes SET base_fee = 4000, total = 4000, subtotal = 4000, net_amount = 4000, deposit_amount = 1200 WHERE id = '${copy.Q}'; UPDATE events SET fee = 4000 WHERE id = '${copy.G}'`);
+    await replace(copy, first);
+    same(await overview('2024-07-01', '2024-07-31'), [[first.G, '2024-07-08']], 'at another price too');
+  }
   const day3 = (await one(`SELECT (current_date + 52)::text AS d`)).d;
   const [keep, copy] = [await accepted({ day: day3 }), await asked(await accepted({ day: day3, paid: false }), { received: [{ label: 'Already paid', amount: 500 }], amount: 3000 })];
   same((await replace(copy, keep)).reason, 'money_on_both', 'the $500 on the copy are money there');
+}
+// ── 10b. a yes given by phone before the page went out ─────────────────────
+{
+  const draftOf = async (over = {}) => {
+    const y = await accepted({ day: over.day ?? d0, paid: false });
+    await quiet(`UPDATE quote_links SET status = 'draft', sent_at = NULL, responded_at = NULL, accepted_snapshot = NULL, accepted_version = NULL, accepted_name = NULL, pdf_url = 'https://x.example/q.pdf', pdf_version = 1 WHERE quote_id = '${y.Q}';
+      UPDATE quotes SET accepted_at = '2026-01-02T03:04:05Z' WHERE id = '${y.Q}'; DELETE FROM quote_activity WHERE quote_id = '${y.Q}'`);
+    if (over.by !== null) await quiet(`INSERT INTO quote_activity (quote_id, band_id, kind, body, version, actor_id, created_at) VALUES ('${y.Q}', '${BAND}', 'accepted', 'Emma Carter', 1, '${ANNA}', '2026-01-02T03:04:05Z')`);
+    return y;
+  };
+  const sent = async (y, channel = 'copy') => (await as('authenticated', ANNA, `SELECT bw_quote_link_mark_sent($1, 'sent', $2, $3, 1) AS v`, [y.Q, channel, y.token]))[0];
+  const row = (y) => one(`SELECT status, sent_at IS NOT NULL AS sent, responded_at AS at, accepted_snapshot IS NOT NULL AS page, accepted_version AS version, accepted_pdf_url AS pdf FROM quote_links WHERE quote_id = $1`, [y.Q]);
+  const y = await draftOf();
+  same((await sent(y)).v, 'accepted', 'sent for the first time after a yes given by phone: the page is accepted, as the quote is');
+  const v = await view(y.token);
+  same([v.status, v.accepted_by_band, v.quote.total, v.accepted_at?.slice(0, 10)], ['accepted', 'Anna Reed', 3500, '2026-01-02'], 'it says who in the band recorded it, and when: nothing to accept');
+  same([(await row(y)).version, (await row(y)).pdf], [1, 'https://x.example/q.pdf'], 'the version accepted is the one sent, with its PDF');
+  same((await q(`SELECT kind FROM quote_activity WHERE quote_id = $1 ORDER BY created_at`, [y.Q])).map((a) => a.kind), ['accepted', 'sent'], 'one yes in the history, and the send');
+  same(((await ask(y, HOUR, NEWPAGE)).v ?? {}).version, 2, 'and a change can be asked on it');
+  const none = await draftOf({ by: null });
+  await sent(none);
+  same([(await view(none.token)).status, (await view(none.token)).accepted_by_band ?? null, (await view(none.token)).accepted_name ?? null], ['accepted', null, null], 'nobody on record: accepted, with no name made up');
+  const failed = await draftOf();
+  await sent(failed, 'email');
+  same((await as('authenticated', ANNA, `SELECT bw_quote_link_send_failed($1, 1) AS v`, [failed.Q]))[0].v, true, 'the email didn’t go out: taken back');
+  same(await row(failed), { status: 'draft', sent: false, at: null, page: false, version: null, pdf: null }, 'the page is a draft again');
+  same((await quoteOf(failed.Q)).status, 'accepted', 'the quote stays accepted');
+  await sent(failed, 'email');
+  same((await view(failed.token)).status, 'accepted', 'and the next send puts it right again');
+  // Sent before 352, still asking: the next send says it too. An open quote stays a question.
+  const old = await draftOf();
+  await quiet(`UPDATE quote_links SET status = 'viewed', sent_at = now() WHERE quote_id = '${old.Q}'`);
+  await sent(old);
+  same((await view(old.token)).status, 'accepted', 'a page that went out still asking: put right by the next send');
+  const open = await draftOf();
+  await quiet(`UPDATE quotes SET status = 'sent' WHERE id = '${open.Q}'`);
+  same([(await sent(open)).v, (await view(open.token)).status], ['sent', 'sent'], 'a quote nobody answered: sent, as before');
 }
 // ── 11. twice, the check, the rights, the undo ─────────────────────────────
 const mine = await schemaOf(db);
@@ -543,8 +607,18 @@ same(await seen(), 1, 'or refusing the band’s own delete too: the same');
 await db.exec(readFileSync(MIG, 'utf8'));
 same(await seen(), 0, 'run again: put right');
 await quiet(`INSERT INTO quote_activity (quote_id, band_id, kind, version) SELECT id, band_id, 'change_declined', 2 FROM quotes LIMIT 1`);
+// Two pages with $500 paid besides the deposit: one with the balance to ask again, one with it asked.
+const pages = await q(`SELECT l.quote_id AS id, l.token, l.balance_sent_at IS NOT NULL AS asked FROM quote_links l JOIN quotes q ON q.id = l.quote_id
+  WHERE l.status = 'accepted' AND l.revoked_at IS NULL AND q.status = 'accepted' AND bw_quote_other_received(l.balance_sent) = 500 AND l.balance_paid_at IS NULL AND (l.balance_sent ->> 'amount')::numeric > 0`);
 await db.exec(undoOf(MIG));
 await db.exec(undoOf(MIG));
+for (const asked of [false, true]) {
+  const p = pages.find((x) => x.asked === asked);
+  const b = (await view(p.token)).balance;
+  const kept = await one(`SELECT (balance_sent ->> 'other')::float AS other, balance_sent_at IS NOT NULL AS asked FROM quote_links WHERE quote_id = $1`, [p.id]);
+  // The page shows a balance only over zero (balanceOf in src/quote.ts, since 168).
+  same([(b?.amount ?? 0) > 0, kept], [asked, { other: 500, asked }], asked ? 'after the undo, the balance the client was asked is still on the page' : 'and one nobody asked for isn’t, while the $500 stay on record');
+}
 const left = schemaDiff(before, await schemaOf(db)).filter((l) => !/quote_activity_kind_check/.test(JSON.stringify(l)));
 ok(left.length === 0, `the undo, run twice, leaves the database of before (${left.join('; ')})`);
 await db.exec(readFileSync(MIG, 'utf8'));

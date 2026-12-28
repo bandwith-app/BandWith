@@ -25,6 +25,8 @@ export interface PaidGig {
   keptAmount?: number | null;
   /** The deposit received, as the quote recorded it or else the gig; null: none. */
   deposit?: number | null;
+  /** What they paid besides the deposit, as the balance they were asked says; counted while the gig isn't marked paid. */
+  other?: number | null;
   /** Called off: what had come in of that deposit, when it was less (cameInOf). */
   cameIn?: CameIn | null;
   /** The price an admin last said "the client paid" at. */
@@ -253,10 +255,10 @@ export function saidPaid(g: PaidGig, amount: number): { paid_amount?: number; pa
   };
 }
 
-/** What has come in so far, whatever the price says now: the deposit while the gig isn't marked paid. */
+/** What has come in so far, whatever the price says now: the deposit, and what was paid besides it, while the gig isn't marked paid. */
 export function cameInSoFar(g: PaidGig): number {
   const paid = paidCents(g);
-  if (paid === null) return depositCameIn(g);
+  if (paid === null) return (cents(depositCameIn(g)) + (g.cancelled ? 0 : cents(g.other))) / 100;
   return (g.keptAmount == null ? paid : Math.min(paid, cents(g.keptAmount))) / 100;
 }
 

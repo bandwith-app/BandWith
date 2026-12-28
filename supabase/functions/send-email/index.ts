@@ -26,6 +26,7 @@ import {
   pickQuoteEmailLang,
   quoteEmailDate,
   quoteEmailAbout,
+  quoteEmailUnread,
   quoteEmailVars,
   type QuoteEmailKind,
   quoteBalanceEmailVars,
@@ -739,6 +740,9 @@ async function sendQuoteClientEmailInner(
   const { data: view } = link.status === "accepted" && kind !== "reply"
     ? await admin.rpc("bw_quote_link_view", { p_token: link.token })
     : { data: null };
+  if (quoteEmailUnread(kind, link.status === "accepted", view)) {
+    return jsonResponse({ success: false, code: "not_sent", error: "The client's page could not be read, so the email was not sent. Try again." }, 503);
+  }
   // 352: one set of numbers: of the change they are asked about, or of what they accepted.
   const about = quoteEmailAbout(kind, link.status === "accepted", link.snapshot ?? {}, view);
   const snap = about.snapshot;

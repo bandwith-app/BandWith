@@ -13,6 +13,8 @@ import { deviceAccount } from '@/lib/deviceAccount';
 import { whileSending } from '@/lib/sendingNow';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { cameFirst, cameInOf, depositCameIn, paidGap, paidGigOf, paymentIn, restPaid, saidPaid, withCameIn, withSaidAt, type CameIn, type PaidGig } from '@/lib/paidAmount';
+import { previousOtherReceived } from '@/lib/otherReceived';
+import type { ClientBalance } from '@/quote/types';
 import { getEventPrivate } from './eventPrivate';
 import { newFeeSave, sendFeeSave } from './eventFees';
 
@@ -356,11 +358,12 @@ export async function clientMoneyOf(eventId: string, row: Record<string, unknown
   if (row.deposit_paid !== true) return paidGigOf(row);
   const { data } = await supabase.from('events').select('quote_id, status').eq('id', eventId).maybeSingle();
   const { quote_id: quoteId, status } = (data ?? {}) as { quote_id?: string | null; status?: string | null };
-  return { ...paidGigOf(row, quoteId ? await depositReceivedOn(quoteId) : null), cancelled: isCancelledStatus(status) };
+  return { ...paidGigOf(row, quoteId ? (await receivedOnQuote(quoteId)).deposit : null), cancelled: isCancelledStatus(status) };
 }
 
-/** The deposit recorded as received on a quote; null: none there, or it couldn't be read (the gig's own counts). */
-export async function depositReceivedOn(quoteId: string): Promise<number | null> {
-  const { data } = await supabase.from('quote_links').select('deposit_received_amount').eq('quote_id', quoteId).maybeSingle();
-  return Number((data as { deposit_received_amount?: number | string | null } | null)?.deposit_received_amount) || null;
+/** What a quote recorded as received: the deposit (null: none there, or it couldn't be read: the gig's own counts), and what was paid besides it. */
+export async function receivedOnQuote(quoteId: string): Promise<{ deposit: number | null; other: number }> {
+  const { data } = await supabase.from('quote_links').select('deposit_received_amount, balance_sent').eq('quote_id', quoteId).maybeSingle();
+  const row = data as { deposit_received_amount?: number | string | null; balance_sent?: ClientBalance | null } | null;
+  return { deposit: Number(row?.deposit_received_amount) || null, other: previousOtherReceived(row?.balance_sent) };
 }
