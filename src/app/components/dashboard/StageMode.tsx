@@ -2289,7 +2289,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 rowHead={(i) => sets && sets[i] !== sets[i - 1] && <SetHead n={sets[i]} className={i === 0 ? 'pb-1' : 'pt-5 pb-1'} />}
                 tone="stage"
                 rowClassName="rounded-none pl-0 border-b border-white/15 last:border-b-0"
-                rowPad={regiaOn ? '[@media(max-height:740px)]:py-1.5' : undefined}
+                rowPad={deckList ? 'py-1.5' : regiaOn ? '[@media(max-height:740px)]:py-1.5' : undefined}
                 isCurrent={(_, i) => i === current}
                 rowAction={
                   regiaOn
