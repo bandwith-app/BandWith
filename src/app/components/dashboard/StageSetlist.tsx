@@ -14,6 +14,7 @@ import { instrumentText } from '@/lib/instruments';
 import { cueLength, isMyCue, playedCue, setlistLine, type CueHow, type StartCue } from '@/lib/setlistAware';
 import { accidentals, keyText } from '@/lib/ireal';
 import { useFollowFrame, type FollowTempo } from './StageFollow';
+import { useAtRehearsal } from '@/lib/atRehearsal';
 
 type T = ReturnType<typeof useT>;
 
@@ -155,6 +156,7 @@ export const StageSetEnd: React.FC<{
   className?: string;
 }> = ({ follow, songs, index, skipped, playedOut, onExit, accent, sounding, className }) => {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
   const frame = useFollowFrame(follow);
   if (!follow.v2 || frame?.status.kind !== 'end') return null;
   const line = setlistLine(songs, index, skipped);
@@ -168,7 +170,7 @@ export const StageSetEnd: React.FC<{
         {played > 0 && <p className="bw-body-sm text-white/70">{played === 1 ? t('1 song played') : t('{n} songs played', { n: played })}</p>}
       </div>
       <button type="button" onClick={onExit} className={cn('min-h-14 px-6 rounded-full text-base font-semibold', sounding ? 'border border-white/40 text-white' : 'text-black')} style={sounding ? undefined : { backgroundColor: accent }}>
-        {t('Exit Live')}
+        {atRehearsal ? t('Exit rehearsal') : t('Exit Live')}
       </button>
     </div>
   );

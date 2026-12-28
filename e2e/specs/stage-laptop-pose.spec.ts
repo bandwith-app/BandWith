@@ -1,6 +1,6 @@
 import type { BrowserContext, Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED, fullScreenOf } from '../support/flows';
+import { openEvent, eventDetail, SEED, fullScreenOf, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { backToSong, liveTransport, openSetlistView, PLAY } from '../support/live';
 
@@ -90,7 +90,7 @@ async function openStage(app: App, context: BrowserContext, opts: { offline: boo
   ).toBeAttached();
   await deviceInsets(app);
   if (opts.offline) await context.setOffline(true);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
   await expect(stageDialog(app)).toBeAttached();
   await app.settle();

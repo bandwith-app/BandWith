@@ -36,6 +36,7 @@ import { SetlistRows, StageV2Rail, StageV2TitleRow, type ChordSource, type Setli
 import type { FollowTempo } from './StageFollow';
 import type { CrewMember } from './StageSetlist';
 import type { StageSong } from './StageMode';
+import { useAtRehearsal } from '@/lib/atRehearsal';
 
 /**
  * The stage manager's own screen (owner request, 12-02). Since Dec 27 it is Live itself, with its parts and in its
@@ -199,6 +200,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   sync,
 }) => {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
   const { w, h } = useViewport();
   const { twoPane } = useRailLayout();
   const laptop = useLaptopPose();
@@ -590,7 +592,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       onSetlist={() => setListOpen(true)}
       onOptions={openOptions}
       onExit={leave}
-      exitBack={t('Back to Live')}
+      exitBack={atRehearsal ? t('Back to rehearsal') : t('Back to Live')}
       status={state}
       follow={follow}
       accent={accent}
@@ -665,7 +667,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         viewsOut={layout !== 'strip'}
         transpose={shown.chart || /\[[A-G][^\]\s]{0,15}\]/.test(content.lyrics || '') ? { semitones: myKey, set: setMyKey, label: shownKey ? accidentals(shownKey) : null, by: shownKey && printedKey ? setShift(shownKey, printedKey) : myKey } : null}
         follow={follow}
-        exitLabel={t('Back to Live')}
+        exitLabel={atRehearsal ? t('Back to rehearsal') : t('Back to Live')}
         onExit={() => {
           setOptionsOpen(false);
           leave();
@@ -689,9 +691,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       </BwSheet>
       <ConfirmSheet
         open={confirming}
-        title={t('Back to Live?')}
-        body={t('The audio keeps playing. The Playback card in Live brings you back here.')}
-        confirmLabel={t('Back to Live')}
+        title={atRehearsal ? t('Back to rehearsal?') : t('Back to Live?')}
+        body={atRehearsal ? t('The audio keeps playing. The Playback card in the rehearsal brings you back here.') : t('The audio keeps playing. The Playback card in Live brings you back here.')}
+        confirmLabel={atRehearsal ? t('Back') : t('Back to Live')}
         cancelLabel={t('Stay')}
         onConfirm={() => {
           setConfirming(false);
@@ -795,10 +797,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 /** Out of the stage manager's screen, in words where there is room for them: beside a name on the Duo's half, the arrow alone, as on a phone (the name keeps its room). */
 const BackToLive: React.FC<{ onPress: () => void }> = ({ onPress }) => {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
+  const words = atRehearsal ? t('Back to rehearsal') : t('Back to Live');
   return (
-    <button type="button" onClick={onPress} aria-label={t('Back to Live')} className="shrink-0 min-w-11 min-h-11 flex items-center justify-center gap-2 px-4 @max-[600px]:px-0 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap" style={MONO}>
+    <button type="button" onClick={onPress} aria-label={words} className="shrink-0 min-w-11 min-h-11 flex items-center justify-center gap-2 px-4 @max-[600px]:px-0 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap" style={MONO}>
       <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden />
-      <span className="@max-[600px]:hidden">{t('Back to Live')}</span>
+      <span className="@max-[600px]:hidden">{words}</span>
     </button>
   );
 };

@@ -6,6 +6,7 @@ import { useT } from '@/lib/i18n';
 import { useBeOnStage } from '@/lib/onStage';
 import { useLiveOwnsScreen } from '@/lib/stageChrome';
 import { isReloadingForNewBuild } from '@/lib/staleBuildReload';
+import { useAtRehearsal } from '@/lib/atRehearsal';
 
 /** Live opens again by itself this many times... */
 export const REOPENS = 2;
@@ -75,6 +76,7 @@ const LiveOpening: React.FC = () => {
 
 const LiveStopped: React.FC<{ onReopen: () => void; onLeave: () => void; runs: boolean }> = ({ onReopen, onLeave, runs }) => {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
   // Still on stage: calls and notices stay quiet, and Back is Live's, not the gig's beneath.
   useBeOnStage();
   useLiveOwnsScreen(true);
@@ -85,7 +87,7 @@ const LiveStopped: React.FC<{ onReopen: () => void; onLeave: () => void; runs: b
   // A pedal or a keyboard is on this page, not on what was under it.
   const page = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => page.current?.focus(), []);
-  const title = t('Live stopped on this screen');
+  const title = atRehearsal ? t('Rehearsal stopped on this screen') : t('Live stopped on this screen');
   return (
     <div
       ref={page}
@@ -101,7 +103,7 @@ const LiveStopped: React.FC<{ onReopen: () => void; onLeave: () => void; runs: b
         anySignal
         title={title}
         body={runs ? t('The band goes on. If you leave, the music stops for everyone.') : t('The band goes on. Reopen it to be back on the song.')}
-        retryLabel={t('Reopen Live')}
+        retryLabel={atRehearsal ? t('Reopen rehearsal') : t('Reopen Live')}
         onRetry={onReopen}
         backLabel={runs ? t('Stop and leave') : t('Leave')}
         onBack={onLeave}

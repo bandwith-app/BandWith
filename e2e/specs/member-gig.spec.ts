@@ -1,5 +1,5 @@
-import { test, expect, type App } from '../fixtures';
-import { back, SEED, openEvent, eventDetail } from '../support/flows';
+import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
+import { back, SEED, openEvent, eventDetail, eventOptionRows, openEventOptions } from '../support/flows';
 
 /**
  * Review of 2.0, points 1 to 3: the gig's page for who plays it. Days before it
@@ -47,6 +47,15 @@ test('@smoke days before: what concerns me, when to leave, and no large button',
   const at = await page.getByTestId('tile-travel').innerText();
   await sheet.getByRole('button', { name: app.t('{count} min', { count: 30 }), exact: true }).click();
   await expect.poll(() => page.getByTestId('tile-travel').innerText()).not.toBe(at);
+  // Told by the phone, once somebody wants it.
+  const tell = sheet.getByRole('switch', { name: app.t('Tell me when to leave') });
+  await expect(tell).not.toBeChecked();
+  await tell.click();
+  await expect(tell).toBeChecked();
+  await tell.scrollIntoViewIfNeeded();
+  await app.settle();
+  await app.check('getting there, told when to leave');
+  await shot(app, 'leave-notice');
   await sheet.getByRole('button', { name: app.t('Done'), exact: true }).click();
   await expect(sheet).toBeHidden();
   await app.settle();
@@ -57,7 +66,8 @@ test('@smoke days before: what concerns me, when to leave, and no large button',
   await shot(app, 'before-band');
   // On this device, never in the band's data.
   expect(JSON.stringify(await app.readDb())).not.toContain('Kent Ave');
-  await expect(page.getByRole('button', { name: app.t('Open Live'), exact: true })).toBeVisible();
+  // "Live" is the word of the gig's day: before it, it is among the options.
+  await expect((await openEventOptions(app)).locator('[data-action="live"]')).toBeVisible();
 });
 
 test('a time that changed is said on top until it is closed', async ({ app }) => {
@@ -130,4 +140,44 @@ test('an address typed by hand: Enter leaves the suggestions, and Save is in rea
   await expect(app.page.getByRole('option')).toHaveCount(0);
   await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
   await expect(sheet.getByRole('group', { name: app.t('Time to spare') })).toBeVisible();
+});
+
+test('@smoke Practice before, Rehearse when the band is together, and one line for when to leave', async ({ app }) => {
+  await openEvent(app, SEED.rehearsalTomorrow);
+  const bar = eventDetail(app).getByTestId('ed-primary-bar');
+  await expect(bar.getByRole('button')).toContainText(app.t('Practice'));
+  // Nobody is asked where they start from here.
+  await expect(eventDetail(app).getByTestId('leave-line')).toHaveCount(0);
+  await app.settle();
+  await app.check('a rehearsal, before');
+  await shot(app, 'rehearsal-before');
+  await bar.getByRole('button').click();
+  // The setlist's first song, on its page; Back is the rehearsal.
+  await expect(eventDetail(app)).toBeHidden();
+  await app.settle();
+  await shot(app, 'rehearsal-practice');
+  await back(app);
+  await expect(bar.getByRole('button')).toContainText(app.t('Practice'));
+
+  // Its day, an hour before; where they start from was said on a gig.
+  await app.page.evaluate((id) => localStorage.setItem(`bw-travel-start:${id}`, JSON.stringify({ label: '118 Kent Ave, Brooklyn' })), DEMO_USER_ID);
+  const today = (start: string) =>
+    app.editDb((db) => {
+      Object.assign(db.events.find((e) => e.title === 'Weekly rehearsal')!, { event_date: '2026-11-16', date: '2026-11-16', start_time: start, end_time: '14:00' });
+    });
+  await today('12:30');
+  await openEvent(app, SEED.rehearsalTomorrow);
+  await expect(bar.getByRole('button')).toContainText(app.t('Practice'));
+  await expect(eventDetail(app).getByTestId('leave-line')).toBeVisible();
+  await app.settle();
+  await app.check('a rehearsal, its day');
+  await shot(app, 'rehearsal-leave');
+
+  await today('10:25');
+  await openEvent(app, SEED.rehearsalTomorrow);
+  await expect(bar.getByRole('button')).toContainText(app.t('Rehearse'));
+  await app.settle();
+  await shot(app, 'rehearsal-now');
+  await bar.getByRole('button').click();
+  await expect(app.page.getByRole('dialog', { name: app.t('Rehearsal: {title}', { title: SEED.rehearsalTomorrow }) })).toBeVisible();
 });

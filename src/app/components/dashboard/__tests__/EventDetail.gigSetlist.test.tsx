@@ -208,7 +208,8 @@ describe('the setlist of a gig, as in Setlists', { timeout: 30000 }, () => {
     const view = render(<EventDetail event={gig} onClose={vi.fn()} isAdmin={false} currentUserId="u-1" />);
     // Who plays it has the songs as one drawing on the page, and all of them a tap away.
     await waitFor(() => expect(screen.getByTestId('tile-setlist')).toBeTruthy(), { timeout: 15000 });
-    fireEvent.click(screen.getAllByRole('button', { name: /Live/ })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Live' }));
     await waitFor(() => expect(screen.getAllByText(/Queens Express/).length).toBeGreaterThan(0), { timeout: 15000 });
     const before = screen.getAllByText(/Queens Express/).length;
     view.rerender(<EventDetail event={{ ...gig, setlistId: undefined }} onClose={vi.fn()} isAdmin={false} currentUserId="u-1" />);

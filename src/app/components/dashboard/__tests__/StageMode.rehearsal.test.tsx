@@ -7,6 +7,8 @@ vi.mock('@/lib/haptics', () => ({
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import { liveLine } from '@/lib/liveLine';
+import { followLabel, stageBleNotice } from '@/lib/stageBleNotice';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -47,12 +49,12 @@ const STEPS = [
 ];
 
 describe('Stage mode on a rehearsal (live mode)', () => {
-  it('is called Live mode, has no run of show and nothing to strike off for tonight', () => {
+  it('is called the rehearsal, not Live, has no run of show and nothing to strike off for tonight', () => {
     render(
       <StageMode kind="rehearsal" title="Weekly rehearsal" dateLabel="Tue 17 Nov" date="2026-11-17" steps={[]} songs={songs} live={leader()} onClose={vi.fn()} />,
     );
-    expect(screen.getByRole('dialog', { name: 'Live: Weekly rehearsal' })).toBeInTheDocument();
-    expect(screen.getByText('Live · Tue 17 Nov')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Rehearsal: Weekly rehearsal' })).toBeInTheDocument();
+    expect(screen.getByText('Rehearsal · Tue 17 Nov')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Run of show' })).toBeNull();
     expect(screen.queryByText('Load-in')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Skip a song' })).toBeNull();
@@ -60,7 +62,10 @@ describe('Stage mode on a rehearsal (live mode)', () => {
     expect(screen.getByText('Paper Boats')).toBeInTheDocument();
     expect(screen.getByText('Superstition')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next song' })).toBeEnabled();
-    expect(screen.getAllByRole('button', { name: 'Exit Live' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Exit rehearsal' }).length).toBeGreaterThan(0);
+    // Nowhere on the screen is a rehearsal called Live: that word is the gig's.
+    expect(document.body.textContent).not.toMatch(/\bLive\b/);
+    for (const el of Array.from(document.querySelectorAll('[aria-label]'))) expect(el.getAttribute('aria-label')).not.toMatch(/\bLive\b/);
   });
 
   it('says when no focus songs were picked', () => {
@@ -92,5 +97,16 @@ describe('Stage mode on a gig (unchanged)', () => {
   it('with no setlist says so for the gig', () => {
     render(<StageMode title="Rooftop Session" dateLabel="Mon 16 Nov" steps={STEPS} songs={[]} onClose={vi.fn()} />);
     expect(screen.getByText('No setlist attached to this gig.')).toBeInTheDocument();
+  });
+});
+
+describe('the words around a rehearsal', () => {
+  it('the line under the button, the band’s link and who left', () => {
+    expect(liveLine({ leads: false, online: true, bluetooth: false, rehearsal: true })).toBe('In the rehearsal you follow the leader');
+    expect(followLabel({ following: true, leaderSeen: true, leaderHere: false, connected: true, rehearsal: true })).toBe('Leader left the rehearsal');
+    expect(followLabel({ following: true, leaderSeen: true, leaderHere: false, connected: true, leaderName: 'Marta', rehearsal: true })).toBe('Marta left the rehearsal');
+    const base = { isLeader: false, followers: 0, unsigned: false, platform: 'ios' as const, online: false, rehearsal: true };
+    expect(stageBleNotice({ ...base, status: 'searching' })?.text).toBe('Not connected: ask the leader to open the rehearsal');
+    expect(stageBleNotice({ ...base, status: 'leading', isLeader: true })?.text).toBe('No phones connected yet: ask the band to open the rehearsal');
   });
 });

@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { actionError, expectNoRawServerText, expectQuestion, loadFailed, readFaultsFromStart, setReadFaults, setWriteFaults, shot, toast } from '../support/b2';
 import { editSheet, openLineupEditor } from '../support/event';
-import { escapeRe, eventDetail, isWide, offerNextWeek, openCreate, openEvent, openPollBuilder, openResidency, SEED, systemBack } from '../support/flows';
+import { escapeRe, eventDetail, isWide, offerNextWeek, openCreate, openEvent, openPollBuilder, openResidency, SEED, systemBack, intoLive } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { isLaptop, liveDialog, liveTransport, PLAY } from '../support/live';
 
@@ -331,7 +331,7 @@ const countInOnLive = async (app: App, song: { bpm: number; count_in_bars: numbe
     Object.assign(db.songs.find((x) => x.title === 'Superstition')!, { time_signature: '4/4', ...song });
   });
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
   await liveTransport(app.page).getByRole('button', { name: app.t(PLAY) }).click();
   await expect(app.page.getByTestId('countin-number').first()).toBeAttached();

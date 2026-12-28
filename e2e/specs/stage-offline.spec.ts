@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED } from '../support/flows';
+import { openEvent, eventDetail, SEED, intoLive } from '../support/flows';
 import { expectSong, liveTransport, openSetlistView } from '../support/live';
 
 /**
@@ -39,7 +39,7 @@ async function reopenOffline(app: App) {
     await app.settle();
     await openEvent(app, SEED.gigToday);
   }
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
 }
 
 for (const role of ['admin', 'member'] as const) {
@@ -84,7 +84,7 @@ test.describe('Stage offline without a pack', () => {
     // Nothing kept yet: the network goes before the gig is ever opened.
     await context.setOffline(true);
     await openEvent(app, SEED.wedding);
-    await app.button('Open Live', { exact: true }).first().click();
+    await intoLive(app);
     await app.settle();
     const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.wedding }) });
     await expect(stage.getByText(app.t('Offline: the setlist couldn’t be loaded.'))).toBeVisible();

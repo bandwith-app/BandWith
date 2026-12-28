@@ -82,7 +82,7 @@ afterEach(() => {
 describe('days before', () => {
   beforeEach(() => at(16, 10));
 
-  it('is what concerns them, with no large button, and Live at the top', async () => {
+  it('is what concerns them, with no large button, and Live among the options', async () => {
     render(page());
     await flush();
     const mine = within(tiles());
@@ -98,11 +98,11 @@ describe('days before', () => {
     expect(rest).toContain('80');
     expect(rest).toContain('Bring a smile');
     expect(rest).not.toContain('Suits');
-    // Once: at the top, as on every page; not again among the options.
-    expect(screen.getAllByRole('button', { name: 'Open Live' })).toHaveLength(1);
+    // Live is the word of the gig's day: before it, it stays among the options.
+    expect(screen.queryByRole('button', { name: 'Open Live' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     await screen.findByRole('dialog');
-    expect(screen.queryByText('Live', { selector: '[role="dialog"] *' })).toBeNull();
+    expect(screen.getAllByText('Live', { selector: '[role="dialog"] *' }).length).toBeGreaterThan(0);
   });
 
   it('keeps the Setting row: indoors or out is read by who plays', async () => {
@@ -228,5 +228,12 @@ describe('on its day', () => {
     render(page());
     await flush();
     expect(screen.getAllByRole('button', { name: 'Open Live' })).toHaveLength(1);
+  });
+
+  it('the next night, a gig that is over offers nothing to open, as for an admin', async () => {
+    at(22, 20);
+    render(page());
+    await flush();
+    expect(screen.queryByRole('button', { name: 'Open Live' })).toBeNull();
   });
 });

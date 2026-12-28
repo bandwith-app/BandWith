@@ -14,6 +14,7 @@ import { chooseThisEvent, hasAnswered, readChoice } from '@/lib/livePackConsent'
 import { LARGE_SCORE_BYTES } from '@/lib/pages/store';
 import { downloadPackNow } from './LivePackConsentSheet';
 import { useScoresToCome } from './useScoresToCome';
+import { useAtRehearsal } from '@/lib/atRehearsal';
 
 type T = ReturnType<typeof useT>;
 
@@ -48,6 +49,7 @@ const OfflineReadyRowInner: React.FC<{
   pending?: Promise<boolean> | null;
 }> = ({ pack, userId, event, occurrenceDate, online, className, onAsk, pending }) => {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
   const waiting = useWaitingChanges(userId);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<false | 'full' | 'other'>(false);
@@ -108,11 +110,11 @@ const OfflineReadyRowInner: React.FC<{
                 ? t('This device is full. Free up some space, then try again.')
                 : t('Couldn’t download it. Try again with internet.')
               : ready
-                ? [t('Lyrics, chords and your notes work in Live without signal.'), linksText(linkedScores(pack!.songs), t)].filter(Boolean).join(' ')
+                ? [(atRehearsal ? t('Lyrics, chords and your notes work at the rehearsal without signal.') : t('Lyrics, chords and your notes work in Live without signal.')), linksText(linkedScores(pack!.songs), t)].filter(Boolean).join(' ')
                 : online
-                  ? [t('Download lyrics, chords and your notes to use Live without signal.'), weigh].filter(Boolean).join(' ')
+                  ? [(atRehearsal ? t('Download lyrics, chords and your notes to use them at the rehearsal without signal.') : t('Download lyrics, chords and your notes to use Live without signal.')), weigh].filter(Boolean).join(' ')
                   : // No signal: the download needs it, so no button and no "Download" (audit 12-15 C-19).
-                    t('Connect to the internet to save it for Live.')}
+                    (atRehearsal ? t('Connect to the internet to save it for the rehearsal.') : t('Connect to the internet to save it for Live.'))}
           </span>
           <WaitingChangesTag userId={userId} className="mt-1" />
         </span>

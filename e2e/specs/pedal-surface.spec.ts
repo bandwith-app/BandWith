@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { liveControl, openEvent, SEED, systemBack } from '../support/flows';
+import { liveControl, openEvent, SEED, systemBack, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { openRepertoire, openSongEditor, saveSongSection } from '../support/songs';
 import { liveTransport, PLAY, songOnScreen } from '../support/live';
@@ -66,7 +66,7 @@ async function openLiveOnPages(app: App, { v2, view = 'score' }: { v2: boolean; 
     }
   }).toPass({ timeout: 25_000 });
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
 }
 

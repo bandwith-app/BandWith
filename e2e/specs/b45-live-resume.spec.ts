@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, intoLive } from '../support/flows';
 import { exitLive as leave, liveTransport, songOnScreen } from '../support/live';
 
 /**
@@ -12,7 +12,7 @@ const live = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {ti
 /** A button of Live. In Laptop pose Live's page lies under the two halves: theirs are the last ones. */
 const btn = (app: App, name: string) => app.page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true }).last();
 const openLive = async (app: App) => {
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await expect(live(app)).toBeAttached();
   await app.settle();
 };

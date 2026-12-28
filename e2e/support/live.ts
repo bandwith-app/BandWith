@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { App } from '../fixtures';
-import { liveOptions } from './flows';
+import { liveOptions, intoLive, escapeRe } from './flows';
 import { openWith } from './rehearsal';
 
 /**
@@ -104,7 +104,7 @@ export const liveDialog = (app: App, title = WEEKLY): Locator =>
   app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
 
 export async function openLive(app: App, title = WEEKLY) {
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await expect(liveDialog(app, title)).toBeAttached();
   await app.settle();
 }
@@ -202,12 +202,14 @@ export const previousSong = (app: App) => liveTransport(app.page).getByRole('but
 
 /** Leave Live: the X beside Options on a phone, else in Options. */
 export async function exitLive(app: App) {
-  const x = app.page.locator('[data-bw-stage], .bw-duo-rail').getByRole('button', { name: app.t('Exit Live'), exact: true }).filter({ visible: true });
+  // At a rehearsal it says so: "Live" is the gig's word.
+  const name = new RegExp(`^(${['Exit Live', 'Exit rehearsal'].map((k) => escapeRe(app.t(k))).join('|')})$`);
+  const x = app.page.locator('[data-bw-stage], .bw-duo-rail').getByRole('button', { name }).filter({ visible: true });
   if (!(await x.count())) {
     await liveOptions(app, app.page.locator('[data-bw-stage]')).click();
     await app.settle();
   }
-  await app.button('Exit Live', { exact: true }).last().click();
+  await app.page.getByRole('button', { name }).last().click();
   await app.settle();
 }
 

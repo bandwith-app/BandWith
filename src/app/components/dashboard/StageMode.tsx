@@ -96,6 +96,7 @@ import { ArrangementSheet } from './ArrangementSheet';
 import { clockLabel } from '@/lib/clock';
 import { useAppOffline } from '@/lib/offline/useAppOffline';
 import { watchSize } from '@/lib/watchSize';
+import { AtRehearsal } from '@/lib/atRehearsal';
 
 export interface StageStep {
   label: string;
@@ -302,7 +303,7 @@ const InItsKey: React.FC<{ song: StageSong; children: React.ReactNode }> = ({ so
  * step highlighted, the setlist in large type. No decoration and no looping
  * animation; the only motion is the 200ms fade on entry.
  */
-export const StageMode: React.FC<StageModeProps> = ({
+const StageScreen: React.FC<StageModeProps> = ({
   kind = 'gig',
   title,
   venue,
@@ -1188,7 +1189,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   useEffect(() => () => void exitBrowserFullScreen(), []);
   const fullLabel = full ? t('Exit full screen') : t('Full screen');
   const fullIcon = full ? <Minimize /> : <Maximize />;
-  const exitLabel = t('Exit Live');
+  const exitLabel = rehearsal ? t('Exit rehearsal') : t('Exit Live');
 
   // Full screen across two panes: times and steps on the leading pane, the
   // setlist / lyrics on the trailing one, split at the panes' edge (the fold
@@ -1552,7 +1553,7 @@ export const StageMode: React.FC<StageModeProps> = ({
       on={bandFollows}
       label={
         showSave
-          ? saveLabel(live.saveState, t)
+          ? saveLabel(live.saveState, t, rehearsal)
           : bandFollows
             ? live.removed
               ? t('Removed from the setlist')
@@ -1580,7 +1581,7 @@ export const StageMode: React.FC<StageModeProps> = ({
       data-lyric-cols={v2Layout ? lyricCols : undefined}
       // Live v2: any touch while peeking restarts the countdown back to live.
       onPointerDownCapture={live?.followMode === 'peeking' ? live.touchPeek : undefined}
-      aria-label={t('Live: {title}', { title })}
+      aria-label={rehearsal ? t('Rehearsal: {title}', { title }) : t('Live: {title}', { title })}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -1715,9 +1716,9 @@ export const StageMode: React.FC<StageModeProps> = ({
               <span className={cn('min-w-0', compactHead && !sideways && 'truncate')}>
               {appOffline && !barUp
                 ? `${t('Offline')} · ${dateLabel}`
-                : setUnderWay && showTime && !bigHead
+                : !rehearsal && setUnderWay && showTime && !bigHead
                 ? t('Live · {date} · Show {time}', { date: dateLabel, time: showTime })
-                : [t('Live · {date}', { date: dateLabel }), compactHead && (venue || city)].filter(Boolean).join(' · ')}
+                : [rehearsal ? t('Rehearsal · {date}', { date: dateLabel }) : t('Live · {date}', { date: dateLabel }), compactHead && (venue || city)].filter(Boolean).join(' · ')}
               </span>
             </span>
             <FitText as="h1" text={title} sizes={compactHead ? FIT.stageCompact : FIT.stage} maxLines={compactHead ? 1 : 2} wholeWords className="bw-display-lg text-white" />
@@ -1999,7 +2000,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                       className={cn('w-2 h-2 rounded-full shrink-0', live.following ? 'bg-black' : 'border border-white')}
                     />
                     <span className="truncate">
-                      {followLabel({ ...live, connected: live.connected && !appOffline })}
+                      {followLabel({ ...live, connected: live.connected && !appOffline, rehearsal })}
                     </span>
                   </button>
                 )}
@@ -2660,7 +2661,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         zIndex={188}
         footer={
           <div className="flex flex-col gap-2">
-            <PillButton spoken={t('Stay in Live')} onClick={stayInLive}>{t('Stay')}</PillButton>
+            <PillButton spoken={rehearsal ? t('Stay in rehearsal') : t('Stay in Live')} onClick={stayInLive}>{t('Stay')}</PillButton>
             <PillButton variant="outline" onClick={stopAndExit}>
               {t('Stop and exit')}
             </PillButton>
@@ -2671,7 +2672,7 @@ export const StageMode: React.FC<StageModeProps> = ({
       </BwSheet>
       <ConfirmSheet
         open={leaveAsk}
-        title={t('Leave Live?')}
+        title={rehearsal ? t('Leave rehearsal?') : t('Leave Live?')}
         body={
           runsForBand
             ? t('The beat light, the count-in and Play stop for the whole band.')
@@ -2840,7 +2841,7 @@ const UndoWords: React.FC<{ text: string; accent: string }> = ({ text, accent })
 };
 
 
-const saveLabel = (state: StageSaveState, t: ReturnType<typeof useT>) =>
+const saveLabel = (state: StageSaveState, t: ReturnType<typeof useT>, rehearsal: boolean) =>
   state === 'saving'
     ? t('Saving…')
     : state === 'error'
@@ -2849,7 +2850,7 @@ const saveLabel = (state: StageSaveState, t: ReturnType<typeof useT>) =>
         ? t('Saved on this device')
         : state === 'saved'
           ? t('Saved')
-          : t('Live');
+          : rehearsal ? t('Rehearsal') : t('Live');
 
 /**
  * Leader's live dot and status. `room`: the words it shows most of the time. A shorter "Offline" or
@@ -2923,3 +2924,10 @@ const SongNotesScope: React.FC<{ song: StageSong; bandId: string; still: boolean
   const mine = useMemo(() => (song.songId ? { id: song.songId, band_id: bandId, title: song.title, lyrics: normalizeLyrics(song.lyrics) } : null), [song.songId, song.title, song.lyrics, bandId]);
   return <MyNotesScope song={mine} {...rest} />;
 };
+
+/** What it draws, and what hangs on it, knows whether this is a rehearsal (its words). */
+export const StageMode: React.FC<StageModeProps> = (props) => (
+  <AtRehearsal.Provider value={props.kind === 'rehearsal'}>
+    <StageScreen {...props} />
+  </AtRehearsal.Provider>
+);

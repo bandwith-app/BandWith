@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, intoLive } from '../support/flows';
 
 /**
  * Live: a finger across the song goes to the next one. With real touch events (the browser's own input, not a
@@ -33,7 +33,7 @@ async function openLive(app: App) {
   );
   await app.open();
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
 }
 

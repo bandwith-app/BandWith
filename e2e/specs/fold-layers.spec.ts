@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { liveTransport, openSetlistView } from '../support/live';
 import { openReadiness } from '../support/event';
-import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, openPollBuilder, quoteMore, quotePage, rehearsalPlace, SEED } from '../support/flows';
+import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, openPollBuilder, quoteMore, quotePage, rehearsalPlace, SEED, intoLive } from '../support/flows';
 import { howToStart, toYourBand } from '../support/arrival';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { DUO_KEYBOARD_DECK_H, focusedField, showKeyboard } from '../support/keyboard';
@@ -135,7 +135,7 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
 
   test('@laptop Stage mode: no setlist row rests on the fold', async ({ app }) => {
     await openEvent(app, SEED.gigToday);
-    await app.page.getByRole('button', { name: app.t('Open Live'), exact: true }).filter({ visible: true }).first().click();
+    await intoLive(app);
     // Laptop pose: the song on the upright half, the controls on the flat one, over
     // Stage mode, also when the gig was opened over a hub (search, Calendar).
     await expect(app.page.locator('.bw-fold-display')).toBeVisible();

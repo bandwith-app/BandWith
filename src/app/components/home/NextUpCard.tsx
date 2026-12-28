@@ -286,7 +286,7 @@ export const NextUpCard: React.FC<{
         {liveFirst && (
           <button type="button" className={cn(btn, tight, filled, 'grow text-[14px] [.bw-large-text_&]:@max-[270px]:basis-full')} onClick={onLive}>
             <Play className="w-5 h-5" aria-hidden />
-            {t('Live')}
+            {kind === 'rehearsal' ? t('Rehearse') : t('Live')}
           </button>
         )}
         <button type="button" data-card-primary className={cn(btn, tight, liveFirst ? ghost : cn(filled, 'grow'))} onClick={open}>

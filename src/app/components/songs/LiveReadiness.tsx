@@ -28,6 +28,7 @@ import {
   type SongRowLike,
 } from '@/lib/liveReadiness';
 import { retapLabel } from '@/lib/lineTimingCarry';
+import { useAtRehearsal } from '@/lib/atRehearsal';
 
 type Translate = ReturnType<typeof useT>;
 
@@ -268,6 +269,7 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
   onOpen?: (song: T, key: ReadinessKey) => void;
 }): React.ReactElement | null {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
   const [open, setOpen] = React.useState(false);
   const go = (song: T, key: ReadinessKey) => {
     setOpen(false);
@@ -281,13 +283,13 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
     return (
       <p data-live-ready="" data-testid="setlist-live-readiness" className="flex items-center gap-2 bw-body-sm text-muted-foreground">
         <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden />
-        {t('All songs are ready for Live')}
+        {atRehearsal ? t('All songs are ready for the rehearsal') : t('All songs are ready for Live')}
       </p>
     );
   }
   const label = !notReady.length
     ? unwritten.length === 1 ? t('Sound is ready. 1 song has no words or chords yet') : t('Sound is ready. {count} songs have no words or chords yet', { count: unwritten.length })
-    : notReady.length === 1 ? t('1 song isn’t ready for Live') : t('{count} songs aren’t ready for Live', { count: notReady.length });
+    : notReady.length === 1 ? (atRehearsal ? t('1 song isn’t ready for the rehearsal') : t('1 song isn’t ready for Live')) : atRehearsal ? t('{count} songs aren’t ready for the rehearsal', { count: notReady.length }) : t('{count} songs aren’t ready for Live', { count: notReady.length });
   // Nothing written alone is no alarm: a band that plays by ear is fine.
   const Icon = notReady.length ? AlertCircle : Info;
   return (

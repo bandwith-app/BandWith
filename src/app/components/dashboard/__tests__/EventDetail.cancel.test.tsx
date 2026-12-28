@@ -224,7 +224,11 @@ describe('re-review 2 L1: a cancelled gig is not played or covered', () => {
   };
   it('the gig as confirmed offers Live and a sub for who said no', async () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} />);
-    expect(screen.queryAllByRole('button', { name: /Open Live/ }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Live' }));
+    expect(await screen.findByRole('dialog', { name: /^Live: / })).toBeTruthy();
+    cleanup();
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} />);
     await openLineup();
     expect(screen.getByRole('button', { name: 'Find a sub' })).toBeTruthy();
   });

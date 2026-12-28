@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures';
 import { openSetlistView } from '../support/live';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, intoLive } from '../support/flows';
 import { openHubPage } from '../support/hub';
 
 /**
@@ -58,7 +58,7 @@ test('@smoke Contracts: the list scrolls under the pinned New contract', async (
 
 test('@smoke Live: every run-of-show time fits its tile', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
   await openSetlistView(app);
   const run = app.page.getByRole('list', { name: app.t('Run of show') }).filter({ visible: true });

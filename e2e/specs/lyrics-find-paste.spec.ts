@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import type { Page, TestInfo } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, intoLive } from '../support/flows';
 import { cutText, largeText } from '../support/largeText';
 import { becomeMember, secondDevice } from '../support/twoDevices';
 import { editorPart, openRepertoire, openSongEditor } from '../support/songs';
@@ -278,7 +278,7 @@ test.describe('A .lrc file', () => {
 
     await app.open();
     await openEvent(app, SEED.gigToday);
-    await app.button('Open Live', { exact: true }).first().click();
+    await intoLive(app);
     await app.settle();
     await recordLit(app.page);
     await app.page.getByRole('button', { name: app.t('Play: count in the band, then the song starts'), exact: true }).filter({ visible: true }).last().click();
@@ -311,7 +311,7 @@ test.describe('A .lrc file', () => {
 
     const openLive = async (one: App) => {
       await openEvent(one, SEED.gigToday);
-      await one.button('Open Live', { exact: true }).first().click();
+      await intoLive(one);
       await one.settle();
     };
     await app.open();

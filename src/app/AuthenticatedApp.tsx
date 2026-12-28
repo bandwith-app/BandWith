@@ -108,6 +108,7 @@ import { ToastActions, ToastText } from "@/app/components/bw/ToastText";
 import { deleteNotification as deleteNotificationService, createNotification, notifyMemberNote } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
 import { useAppIconNumber } from "@/app/hooks/useAppIconNumber";
+import { useLeaveNotices } from "@/lib/leaveNotice";
 import { ErrorState } from "@/app/components/ui/ErrorState";
 import { LeadingCompanionSlot } from "@/app/components/duo";
 import { usePosture } from "@/lib/posture";
@@ -3485,6 +3486,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   }, [convertedChats]);
   // Whose admin I am decides which notices show: not before the bands are here.
   const bandsHere = !bandsLoading && !(bandsError && !realBands?.length);
+  useLeaveNotices(events, user?.id, !eventsLoading && !eventsError && !lineupsRead.failed && (lineupsRead.ids.size > 0 || !masterEventsList?.length));
   useAppIconNumber({
     userId: user?.id,
     bell: notifications,

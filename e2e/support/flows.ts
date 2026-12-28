@@ -216,6 +216,17 @@ export async function cancelThisDate(app: App) {
 }
 export const datesQuestion = (app: App) => app.page.getByRole('dialog', { name: app.t('This date or all of them?') });
 
+/** Into the band's live screen: its button when it is time for it (Live, or Rehearse), else the page's Options. */
+export async function intoLive(app: App) {
+  await app.settle();
+  const names = ['Open Live', 'Rehearse'].map((x) => escapeRe(app.t(x))).join('|');
+  const button = app.page.getByRole('button', { name: new RegExp(`^(${names})$`) }).filter({ visible: true }).first();
+  if (await button.isVisible().catch(() => false)) return button.click();
+  const sheet = await openEventOptions(app);
+  await sheet.locator('[data-action="live"]').click();
+  await expect(sheet).toBeHidden();
+}
+
 /**
  * The Calendar opens on the whole month. On a phone on its side it is one week:
  * this opens the month there (a no-op everywhere else).

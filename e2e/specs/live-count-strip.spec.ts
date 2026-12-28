@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, closeUrgentPopup, type App } from '../fixtures';
-import { openEvent, SEED, fullScreenOf } from '../support/flows';
+import { openEvent, SEED, fullScreenOf, intoLive } from '../support/flows';
 import { isLaptop, liveDialog, openWithFocusSongs, WEEKLY } from '../support/live';
 import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
 import { settle } from '../support/settle';
@@ -52,7 +52,7 @@ async function seed(app: App, { v2, words = true, bpm = 60, song = {} }: { v2: b
 
 async function openLive(app: App, kind: 'gig' | 'rehearsal') {
   await openEvent(app, kind === 'gig' ? SEED.gigToday : WEEKLY);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
 }
 

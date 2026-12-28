@@ -1,5 +1,6 @@
 import { forgetGigsSeen } from '@/lib/gigSeen';
 import { setTravelStart } from './travel';
+import { forgetLeaveNotice } from '@/lib/leaveNotice';
 import { useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 import { clearDeviceSession, deletionSignOutStep, onAccountBeingDeleted } from './deletionSignOut';
@@ -35,6 +36,7 @@ export const clearThisDevice = (gone: string | null): Promise<void> =>
       await clearOfflineCache('bw:', { keepPendingWrites: true, discardPendingWritesOf: gone });
       await discardAccountWrites(gone);
       setTravelStart(null, gone);
+      forgetLeaveNotice(gone);
       forgetGigsSeen(gone);
     },
     clearStageCache: () => {

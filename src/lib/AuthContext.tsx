@@ -1,5 +1,6 @@
 import { forgetGigsSeen } from '@/lib/gigSeen';
 import { setTravelStart } from './travel';
+import { forgetLeaveNotice } from '@/lib/leaveNotice';
 import React, {
   createContext,
   useContext,
@@ -567,6 +568,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       forgetSiteSetlistTyped(user?.id);
       // Where they start from is an address: not left on a device they signed out of.
       if (!keepDeviceSession) setTravelStart(null, user?.id);
+      forgetLeaveNotice(user?.id);
       forgetGigsSeen(user?.id);
       // The band's private recordings downloaded for Stage go too, downloads on their way included
       // (audit 06 #2). Awaited: the app navigates as soon as this returns (#296 B4); 3 s at most.

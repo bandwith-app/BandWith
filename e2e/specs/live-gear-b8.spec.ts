@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, systemBack, SEED, liveControl } from '../support/flows';
+import { openEvent, eventDetail, systemBack, SEED, liveControl, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { besideList, openHubPage, chip, pickFilter } from '../support/hub';
 import { itemForm, openAddGear } from '../support/gear';
@@ -63,7 +63,7 @@ test.describe('241 · 242 · the stage manager’s audio', () => {
       });
     });
     await openEvent(app, title);
-    await visible(app.button('Open Live', { exact: true })).click();
+    await intoLive(app);
     const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
     await expect(stage).toBeAttached();
     await app.settle();

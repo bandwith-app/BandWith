@@ -20,6 +20,7 @@ import {
 } from '@/lib/quietLive';
 import { useStageSong } from '@/lib/stageSong';
 import type { AudioOutput } from '@/lib/audioOutput';
+import { useAtRehearsal } from '@/lib/atRehearsal';
 
 /**
  * Quiet Live, the step for the person (lib/quietLive.ts says what each system allows).
@@ -30,11 +31,12 @@ import type { AudioOutput } from '@/lib/audioOutput';
  */
 const useAsk = () => {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
   const device = quietDevice();
-  if (device === 'android') return t('Silence calls and notifications during Live');
+  if (device === 'android') return atRehearsal ? t('Silence calls and notifications during the rehearsal') : t('Silence calls and notifications during Live');
   if (device === 'computer') return t('Turn on Do Not Disturb on this computer');
   if (device === 'device') return t('Turn on Do Not Disturb on this device');
-  return t('Silence calls during Live');
+  return atRehearsal ? t('Silence calls during the rehearsal') : t('Silence calls during Live');
 };
 /** Android 7 to 9: one Do Not Disturb for everybody, and the person's own stays. */
 const useOwnOn = () => useT()('Your own Do Not Disturb is on. The calls it allows still ring.');
@@ -50,6 +52,7 @@ export function QuietLiveRow({ regia, started, over = false, overList = false, c
   className?: string;
 }) {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
   const ask = useAsk();
   const ownOn = useOwnOn();
   const row = useQuietRow({ mixer: !!regia?.on && intoMixer(regia.output), started });
@@ -73,7 +76,8 @@ export function QuietLiveRow({ regia, started, over = false, overList = false, c
   if (!row) return room.current && room.current.song === song ? <div aria-hidden data-quiet-room className="shrink-0" style={{ height: room.current.px }} /> : null;
   const android = quietDevice() === 'android';
   const button = isApple() ? t('How') : android ? (row === 'ask' ? t('Allow') : t('Settings')) : null;
-  const quiet = `${t('This device goes quiet in Live.')} ${t('Alarms still ring.')}`;
+  const goesQuiet = atRehearsal ? t('This device goes quiet during the rehearsal.') : t('This device goes quiet in Live.');
+  const quiet = `${goesQuiet} ${t('Alarms still ring.')}`;
   const off = t('Do Not Disturb didn’t turn on: check BandWith in the settings.');
   // Back from Android's settings it says something else: every one of its words has room from the start.
   const kept = android ? { words: [ask, off, ownOn, quiet], buttons: [t('Allow'), t('Settings')] } : null;
@@ -192,11 +196,15 @@ function QuietSteps({ open, onClose }: { open: boolean; onClose: () => void }) {
 /** The row's words, for the stage manager's card on a small screen: there it is one of its messages, the row behind it. */
 export function useQuietSays(o: { mixer: boolean; started: boolean }): { short: string; full: string } | null {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
   const ask = useAsk();
   const ownOn = useOwnOn();
   const row = useQuietRow(o);
   if (!row) return null;
-  if (row === 'quiet') return { short: t('This device goes quiet in Live.'), full: `${t('This device goes quiet in Live.')} ${t('Alarms still ring.')}` };
+  if (row === 'quiet') {
+    const short = atRehearsal ? t('This device goes quiet during the rehearsal.') : t('This device goes quiet in Live.');
+    return { short, full: `${short} ${t('Alarms still ring.')}` };
+  }
   const full = row === 'off' ? t('Do Not Disturb didn’t turn on: check BandWith in the settings.') : row === 'own' ? ownOn : ask;
   return { short: full, full };
 }

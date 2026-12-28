@@ -245,12 +245,13 @@ import { durationLabel, windowMinutes } from '@/lib/gigDuration';
 import { dressWords, forBandRows, mealWords, onSiteWords, setsWords } from '@/lib/forBand';
 import { daySteps } from '@/lib/gigDaySteps';
 import { useGigChanges } from '@/lib/gigSeen';
-import { dayButton, stillToArrive, stillToGetIn } from '@/lib/leaveBy';
-import { GettingInCard, GettingThereSheet, GettingThereTile, GigBandList, GigChangedCard, GigRehearsalTile, tripHow, useTrip, type GigContact } from '@/app/components/event/MemberGig';
+import { dayButton, rehearsingNow, stillToArrive, stillToGetIn } from '@/lib/leaveBy';
+import { GettingInCard, GettingThereSheet, GettingThereTile, GigBandList, GigChangedCard, GigRehearsalTile, LeaveLine, tripHow, useTrip, type GigContact } from '@/app/components/event/MemberGig';
 import { useNowUntil } from '@/app/hooks/useNowUntil';
 import { FactsCard } from '@/app/components/event/ForBand';
 import { usePosture } from '@/lib/posture';
 import { EmptyState } from '@/app/components/ui/EmptyState';
+import { AtRehearsal } from '@/lib/atRehearsal';
 
 interface EventDetailProps {
   event: EventData;
@@ -1638,7 +1639,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const stageKind = gigCancelled || cancelledDate ? null : liveKind({ eventType, isPast, isPersonalGig });
   const canStage = stageKind !== null;
   const isRehearsalLive = stageKind === 'rehearsal';
-  const openStageLabel = t('Open Live');
+  // The same screen has the name of what the band does there: Live in front of people, Rehearse on its own.
+  const stageName = isRehearsalLive ? t('Rehearse') : t('Live');
+  const openStageLabel = isRehearsalLive ? t('Rehearse') : t('Open Live');
   // The stage manager of this event (plans L4, 219): the member an admin
   // named leads its Live like an admin (the Regia, the band's screens), here
   // only. Saving to the setlist or the band's settings stays the admins'.
@@ -1931,10 +1934,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     [event.date, event.loadInTime, event.soundcheckTime, gigTimes],
   );
   const placeAsked = placeToReach({ venue: event.venueName || event.location?.split(',')[0], address: event.venueAddress || event.location?.split(',').slice(1).join(','), city: event.venueCity });
-  const trip = useTrip(memberGig ? placeAsked : '', gigSteps);
+  // To a rehearsal too, for who has said where they start from: nobody is asked it there.
+  const rehearsalTrip = isRehearsal && !isPersonalGig && !gigCancelled && !isPast && userResponse !== 'declined';
+  const trip = useTrip(memberGig || rehearsalTrip ? placeAsked : '', gigSteps, isRehearsal);
   const [tripOpen, setTripOpen] = useState(false);
   // Its day goes by with the page open: what comes next is looked at every half minute.
-  const dayNow = useNowUntil((at) => new Date(at.getTime() + (memberGig && isGigDay ? 30_000 : 3_600_000)));
+  const dayNow = useNowUntil((at) => new Date(at.getTime() + ((memberGig || isRehearsal) && isGigDay ? 30_000 : 3_600_000)));
   const hour = (v?: string | null) => (v ? v.slice(0, 5) : '');
   const { changes: gigChanged, gotIt: gigChangesRead } = useGigChanges(
     event.eventId,
@@ -2025,6 +2030,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     }
   };
   const optionActions: SheetAction[] = [];
+  // Always here, for everyone: on the page it is only when it is time for it.
+  if (canStage) {
+    optionActions.push({ key: 'live', label: stageName, icon: <Play />, onSelect: openLive });
+  }
   if (canManage && canEditOverview) {
     optionActions.push({ key: 'edit', label: t('Edit title, date & times'), icon: <Pencil />, onSelect: () => openEdit('event') });
   } else if (canManage && onEdit) {
@@ -3031,10 +3040,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const setlistUnsaved = setlistDraft.dirty && activeSheet !== 'setlist';
   // Who plays it: days before the page is there to be read; on the day the way there, then Live.
   const memberButton = memberGig && isGigDay ? dayButton(gigSteps, dayNow, { directions: hasValidLocation, live: canStage }) : null;
+  // Alone before, with its songs; together from half an hour before the rehearsal, or as soon as somebody starts it.
+  const sessionOn = rehearsalSession.status === 'live' || rehearsalSession.status === 'paused';
+  const together = isGigDay && (!isRehearsal || sessionOn || (rehearsalSession.status !== 'ended' && rehearsingNow(gigSteps, dayNow)));
+  const firstSong = setlistSongs.find((s) => !!s.songId)?.songId;
+  const practice = canStage && openSongPage && firstSong ? () => { haptic.tap(); openSongPage(firstSong, true); } : undefined;
   const primary: EventPrimary | null = gigCancelled || cancelledDate || setlistUnsaved ? null : memberGig ? (memberButton ? { kind: memberButton } : null) : eventPrimary({
     past: isPast,
     liveDay: isGigDay,
     canStage,
+    apart: isRehearsal && !together,
+    practice: isRehearsal && !!practice,
     isAdmin,
     bandGig: eventType === 'gig' && !isPersonalGig && !!event.band_id,
     readiness: showReadiness && readinessLoaded ? readiness : null,
@@ -3052,15 +3068,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   });
   // iPhone Duo: Live joins the rail's Side Actions, unless it is the page's own button at the
   // bottom, as on every other device (2.0: on the day a play sign with no words was all there was).
+  // The quiet one at the top: Live all the day of a gig, Rehearse at a rehearsal; before that Practice, with songs to go over.
+  // Who plays it has it all the day of a gig too: the leader may have opened it already, and this page does not listen.
+  const headDoes = !canStage || notForMe || primary?.kind === 'live' || primary?.kind === 'practice' ? null : together ? 'live' : practice ? 'practice' : null;
+  const headRun = headDoes === 'live'
+    ? () => {
+        haptic.medium();
+        openLive();
+      }
+    : headDoes === 'practice' ? practice : undefined;
+  const headLabel = headDoes === 'practice' ? t('Practice') : openStageLabel;
   const stageInRail = useRailAction(
-    canStage && !notForMe && primary?.kind !== 'live'
-      ? () => {
-          haptic.medium();
-          openLive();
-        }
-      : undefined,
+    headRun,
     {
-      label: openStageLabel,
+      label: headLabel,
       icon: <Play />,
       pane: true,
       prominent: isGigDay,
@@ -3074,14 +3095,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ? null
     : primary.kind === 'directions'
     ? { title: t('Directions'), sub: [venueShown, event.venueCity].filter((x, i, all) => x && all.indexOf(x) === i).join(', '), spoken: t('Directions to {place}', { place: fullLocationQuery }) }
+    : primary.kind === 'practice'
+    ? { title: t('Practice'), sub: [numSongs === 1 ? t('1 song') : t('{count} songs', { count: numSongs }), totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : ''].filter(Boolean).join(' · ') }
     : primary.kind === 'live'
       ? {
-          title: t('Live'),
+          title: stageName,
           spoken: openStageLabel,
           // By role (audit 12-15 C-9): a member opening Live opens nothing for the band.
           sub: noSongsYet
             ? t('No songs yet')
-            : liveLine({ leads: canLead, online, bluetooth: stageBleReady(event.eventId) }),
+            : liveLine({ leads: canLead, online, bluetooth: stageBleReady(event.eventId), rehearsal: isRehearsalLive }),
         }
       : primary.kind === 'pickSongs'
         ? { title: t('Pick songs'), sub: t('No songs yet') }
@@ -3246,22 +3269,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         className={cn('ml-auto', pinned && 'max-[479px]:hidden')}
       />
       {/* On the day the Stage entry is the bottom primary instead (U2.2). */}
-      {/* Who plays it has it here whenever it isn't the large button: the leader may start Live at any time. */}
-      {canStage && !stageInRail && primary?.kind !== 'live' && (
+      {headRun && !stageInRail && (
         <button
           type="button"
-          onClick={() => {
-            haptic.medium();
-            openLive();
-          }}
-          aria-label={openStageLabel}
+          onClick={headRun}
+          aria-label={headLabel}
           className="h-11 pl-3 pr-4 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer"
           // Quiet beside Pick songs.
           style={isGigDay && !memberGig && primary?.kind !== 'pickSongs' ? heroChipStyle : undefined}
         >
           {/* A visible word (audit 12-15 C-9): a bare Play triangle read as "play the audio". */}
           <Play className="w-4 h-4" />
-          <span aria-hidden className="bw-label-sm">{t('Live')}</span>
+          <span aria-hidden className="bw-label-sm">{headDoes === 'practice' ? t('Practice') : stageName}</span>
         </button>
       )}
       {/* Edit, calendar, revert, delete / drop out: one Options sheet (U2.2). */}
@@ -4533,6 +4552,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         )}
         </span>
       </span>
+      {rehearsalTrip && stillToArrive(gigSteps, dayNow) && <LeaveLine trip={trip} onOpen={() => setTripOpen(true)} />}
       {heroSettingAsk}
     </div>
   );
@@ -4643,13 +4663,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               words={primaryText.title}
               about={primaryText.sub}
               spoken={primaryText.spoken}
-              icon={primary.kind === 'live' ? <Play /> : primary.kind === 'directions' ? <ArrowUpRight /> : primary.kind === 'pay' || primary.kind === 'clientPay' ? <Wallet /> : primary.kind === 'songs' || primary.kind === 'pickSongs' ? <Music /> : <ListChecks />}
+              icon={primary.kind === 'live' || primary.kind === 'practice' ? <Play /> : primary.kind === 'directions' ? <ArrowUpRight /> : primary.kind === 'pay' || primary.kind === 'clientPay' ? <Wallet /> : primary.kind === 'songs' || primary.kind === 'pickSongs' ? <Music /> : <ListChecks />}
               onClick={() => {
                 if (primary.kind === 'live') {
                   haptic.medium();
                   openLive();
                   return;
                 }
+                if (primary.kind === 'practice') return practice?.();
                 haptic.tap();
                 if (primary.kind === 'directions') handleOpenMaps();
                 else if (primary.kind === 'pay' || primary.kind === 'clientPay') setActiveSheet('fee');
@@ -4676,6 +4697,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     </>
   );
   return (
+    <AtRehearsal.Provider value={isRehearsalLive}>
     <>
       <motion.div
         initial={{ opacity: 0 }}
@@ -5216,7 +5238,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         <UnsavedChangesSheet
           open={liveAsks}
           title={t('Save the setlist changes?')}
-          body={t('Live plays the setlist as it is saved. Without them, your changes stay here.')}
+          body={(isRehearsalLive ? t('The rehearsal plays the setlist as it is saved. Without them, your changes stay here.') : t('Live plays the setlist as it is saved. Without them, your changes stay here.'))}
           saveLabel={t('Save and open')}
           goOnLabel={t('Open without them')}
           saving={setlistDraft.saving || liveAfterSave}
@@ -5982,7 +6004,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }}
           // Stage mode's Exit: it asks first while the band's audio, beat light or Play run (case 241).
           onClose={() => (stageExitRef.current ? stageExitRef.current() : setIsStageOpen(false))}
-          exitLabel={isRehearsalLive ? t('Exit Live') : undefined}
+          exitLabel={isRehearsalLive ? t('Exit rehearsal') : undefined}
           session={isRehearsalLive ? rehearsalSession : undefined}
           onShowSummary={() => setStageSummaryAsk((n) => n + 1)}
           notes={isRehearsalLive ? liveNotes : undefined}
@@ -6127,6 +6149,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         />
       )}
     </>
+    </AtRehearsal.Provider>
   );
 };
 

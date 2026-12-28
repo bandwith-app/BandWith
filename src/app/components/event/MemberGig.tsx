@@ -9,6 +9,7 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { KeyValueRow } from '@/app/components/event/parts';
+import { Toggle } from '@/app/components/bw/Toggle';
 import { TravelStartForm } from '@/app/components/travel/Travel';
 import { cn } from '@/app/components/ui/utils';
 import { clockLabel, clockRange } from '@/lib/clock';
@@ -20,6 +21,8 @@ import type { GigChange, SeenPart } from '@/lib/gigSeen';
 import { haptic } from '@/lib/haptics';
 import { dateName, useT } from '@/lib/i18n';
 import { leaveFor, type Leave } from '@/lib/leaveBy';
+import { canTellWhenToLeave, leaveClock, noticeAt, setLeaveNotice, useLeaveNotice } from '@/lib/leaveNotice';
+import { openNotificationSettings } from '@/lib/services/pushNotifications';
 import type { GigRehearsal } from '@/lib/services/rehearsalSubs';
 import { setTravelSpare, SPARE_MINUTES, useTravelSpare, useTravelStart, useTravelTo, type Travel, type TravelStart } from '@/lib/travel';
 import { formatDistance, KM_PER_MILE, useDistanceUnit } from '@/lib/units';
@@ -100,21 +103,18 @@ export interface Trip {
   spare: number;
   steps: DayStep[];
   leave: Leave | null;
+  /** To a rehearsal: its start has another name, and no notice is told. */
+  rehearsal?: boolean;
 }
 
-export function useTrip(to: string, steps: DayStep[]): Trip {
+export function useTrip(to: string, steps: DayStep[], rehearsal?: boolean): Trip {
   const { start, signedIn } = useTravelStart();
   const travel = useTravelTo(to);
   const spare = useTravelSpare();
   const leave = useMemo(() => leaveFor(steps, travel?.minutes, spare), [steps, travel, spare]);
-  return { to, start, signedIn, travel, spare, steps, leave };
+  return { to, start, signedIn, travel, spare, steps, leave, rehearsal };
 }
 
-/** The hour; with its day when it isn't the gig's ("Thu 10 PM"). */
-const leaveClock = (leave: Leave) => {
-  const time = clockOf(leave.at);
-  return leave.at.toDateString() === leave.step.at.toDateString() ? time : `${dateName(leave.at, { weekday: 'short' })} ${time}`;
-};
 const useFar = () => {
   const unit = useDistanceUnit();
   return (travel: Travel) => formatDistance(Math.max(travel.km, unit === 'mi' ? KM_PER_MILE : 1), unit);
@@ -153,6 +153,55 @@ export const GettingThereTile: React.FC<{ trip: Trip; wide?: boolean; onOpen: ()
   return <DetailTile testId="tile-travel" label={t('Getting there')} value={value} sub={sub} onOpen={onOpen} />;
 };
 
+/** A rehearsal: one line under its place, only for who wrote where they start from. */
+export const LeaveLine: React.FC<{ trip: Trip; onOpen: () => void }> = ({ trip, onOpen }) => {
+  const t = useT();
+  const { leave, travel } = trip;
+  if (!leave || !travel?.minutes) return null;
+  return (
+    <button
+      type="button"
+      data-testid="leave-line"
+      onClick={() => { haptic.tap(); onOpen(); }}
+      className="relative self-start max-w-full min-h-7 py-1 px-2.5 rounded-[14px] border border-current inline-flex items-center text-left bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-x-0 after:-inset-y-2 after:content-['']"
+    >
+      {t('Leave by {time}', { time: leaveClock(leave) })} · {durationLabel(travel.minutes, t)}
+      <span className="sr-only">{t('By car')}</span>
+    </button>
+  );
+};
+
+/** Told by the phone before it is time to go: off until somebody wants it, then for every gig. */
+const LeaveNoticeRow: React.FC<{ leave: Leave | null }> = ({ leave }) => {
+  const t = useT();
+  const on = useLeaveNotice();
+  const [refused, setRefused] = useState(false);
+  if (!canTellWhenToLeave()) return null;
+  const turn = async (next: boolean) => {
+    haptic.tap();
+    setRefused(!(await setLeaveNotice(next)));
+  };
+  return (
+    <section className="flex flex-col gap-3">
+      <label className="flex items-center gap-3">
+        <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span className="bw-body-md font-semibold">{t('Tell me when to leave')}</span>
+          <span className="bw-body-sm text-muted-foreground">
+            {on && leave && noticeAt(leave) > new Date() ? t('At {time}, then for every gig you play', { time: leaveClock({ ...leave, at: noticeAt(leave) }) }) : t('15 minutes before, for every gig you play')}
+          </span>
+        </span>
+        <Toggle checked={on} onCheckedChange={(next) => void turn(next)} aria-label={t('Tell me when to leave')} />
+      </label>
+      {refused && (
+        <div role="alert" className="flex items-center gap-3">
+          <span className="flex-1 min-w-0 bw-body-sm">{t('Notifications are off on this device')}</span>
+          <PillButton size="sm" variant="outline" fullWidth={false} className="min-h-11 shrink-0" onClick={() => void openNotificationSettings().catch(() => {})}>{t('Settings')}</PillButton>
+        </div>
+      )}
+    </section>
+  );
+};
+
 /** Where you start from, how early you like to be, and the time to leave they give. */
 export const GettingThereSheet: React.FC<{ trip: Trip; today: boolean; open: boolean; onClose: () => void }> = ({ trip, today, open, onClose }) => {
   const t = useT();
@@ -189,7 +238,7 @@ export const GettingThereSheet: React.FC<{ trip: Trip; today: boolean; open: boo
             </section>
           ) : null}
           <section className="flex flex-col gap-3" aria-live="polite">
-            {first && <KeyValueRow label={stepName(first.key, t)} value={clockLabel(first.time)} />}
+            {first && <KeyValueRow label={trip.rehearsal ? t('Rehearsal') : stepName(first.key, t)} value={clockLabel(first.time)} />}
             {travel && <KeyValueRow label={t('By car')} value={[travel.minutes ? durationLabel(travel.minutes, t) : '', far(travel)].filter(Boolean).join(' · ')} />}
             {leave && <KeyValueRow strong label={today ? t('Leave by') : t('Leave around')} value={leaveClock(leave)} />}
             <p className="bw-body-sm text-muted-foreground">
@@ -204,6 +253,7 @@ export const GettingThereSheet: React.FC<{ trip: Trip; today: boolean; open: boo
                       : t('Without traffic. The gig has no times yet.')}
             </p>
           </section>
+          {!trip.rehearsal && !!travel?.minutes && <LeaveNoticeRow leave={leave} />}
         </div>
       ))}
     </BwSheet>

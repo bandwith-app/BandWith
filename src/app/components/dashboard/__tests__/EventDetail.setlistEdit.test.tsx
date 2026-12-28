@@ -192,6 +192,13 @@ describe('EventDetail setlist editing (EDIT opens the setlist sheet)', () => {
 });
 
 // E3 (the walk of Dec 27): the page said 12 songs, Live opened with the 11 saved ones and nobody was told.
+// Days before the gig "Live" is among the options (the head says it on the day).
+const liveFromOptions = async () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+  const sheet = await screen.findByRole('dialog');
+  fireEvent.click(sheet.querySelector('[data-action="live"]') as HTMLElement);
+};
+
 describe('Live with setlist changes not saved', () => {
   const live = () => screen.queryByRole('dialog', { name: 'Live: Wedding Rossi' });
   const change = async () => {
@@ -205,7 +212,7 @@ describe('Live with setlist changes not saved', () => {
   it('asks first: Save and open', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
     await change();
-    fireEvent.click(screen.getByRole('button', { name: 'Open Live' }));
+    await liveFromOptions();
     expect(live()).toBeNull();
     expect(await screen.findByText('Save the setlist changes?')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Save and open' }));
@@ -216,7 +223,7 @@ describe('Live with setlist changes not saved', () => {
   it('Open without them: Live opens, nothing is saved, the changes still wait on the page', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
     await change();
-    fireEvent.click(screen.getByRole('button', { name: 'Open Live' }));
+    await liveFromOptions();
     fireEvent.click(await screen.findByRole('button', { name: 'Open without them' }));
     await waitFor(() => expect(live()).not.toBeNull());
     expect(mocks.replaceSetlistSongs).not.toHaveBeenCalled();
@@ -227,7 +234,7 @@ describe('Live with setlist changes not saved', () => {
     mocks.replaceSetlistSongs.mockResolvedValue({ error: null, conflict: true, previous: [] });
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
     await change();
-    fireEvent.click(screen.getByRole('button', { name: 'Open Live' }));
+    await liveFromOptions();
     fireEvent.click(await screen.findByRole('button', { name: 'Save and open' }));
     await waitFor(() => expect(screen.queryAllByText(/Someone else changed this setlist/).length).toBeGreaterThan(0));
     expect(live()).toBeNull();
@@ -244,7 +251,8 @@ describe('Live with setlist changes not saved', () => {
 
   it('nothing waiting: Live opens at once', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Open Live' }));
+    await screen.findByRole('button', { name: 'Options' });
+    await liveFromOptions();
     await waitFor(() => expect(live()).not.toBeNull());
     expect(screen.queryByText('Save the setlist changes?')).toBeNull();
   });

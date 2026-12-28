@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect, closeUrgentPopup, type App } from '../fixtures';
 import { hubRow, openHub } from '../support/hub';
-import { escapeRe, liveOptions, openEvent, SEED } from '../support/flows';
+import { escapeRe, liveOptions, openEvent, SEED, intoLive } from '../support/flows';
 import { settle } from '../support/settle';
 import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
 import { openLiveSteps, saveSongSection } from '../support/songs';
@@ -107,7 +107,7 @@ const countDialog = (page: Page, app: App) => page.getByRole('dialog', { name: a
 /** Open Stage mode on the gig of tonight (the leader's: the demo user is an admin). */
 async function openStage(app: App) {
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
 }
 
@@ -188,7 +188,7 @@ test.describe('Count-in on two devices, one clock', () => {
     await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
     await settle(page);
     await openEvent(other, SEED.gigToday);
-    await other.button('Open Live', { exact: true }).first().click();
+    await intoLive(other);
     await settle(page);
     // Members don't count in; the leader does.
     await expect(page.getByRole('button', { name: app.t(PLAY), exact: true })).toHaveCount(0);

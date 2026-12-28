@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { test, expect, fakeDate, FIXED_NOW, type App } from '../fixtures';
-import { openEvent, eventDetail, systemBack, SEED, escapeRe, liveControl } from '../support/flows';
+import { openEvent, eventDetail, systemBack, SEED, escapeRe, liveControl, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { settle } from '../support/settle';
 import { backToSong, exitLive, expectSong, liveTransport, openSetlistView } from '../support/live';
@@ -53,12 +53,8 @@ const headPrefix = (app: App, source: string) => app.t(source, { date: '§' }).s
 const liveDialog = (app: App, kind: 'gig' | 'rehearsal', title: string) =>
   app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
 
-/** The play button of the event on screen (hero header, or the Duo rail). */
-const openLiveButton = (app: App, kind: 'gig' | 'rehearsal') =>
-  app.button('Open Live', { exact: true }).first();
-
 async function openLive(app: App, kind: 'gig' | 'rehearsal', title: string) {
-  await openLiveButton(app, kind).click();
+  await intoLive(app);
   await expect(liveDialog(app, kind, title)).toBeAttached();
   await app.settle();
 }
@@ -69,7 +65,7 @@ async function expectBackOnEvent(app: App, kind: 'gig' | 'rehearsal', title: str
   await expect(app.page.locator('.bw-fold-split')).toHaveCount(0);
   await expect(eventDetail(app)).toBeVisible();
   await expect(eventDetail(app).getByText(title).first()).toBeVisible();
-  await expect(openLiveButton(app, kind)).toBeVisible();
+  await expect(app.button('Options', { exact: true }).first()).toBeVisible();
 }
 
 /** The current song's chords show (in Laptop pose a copy lies under the two halves: the last one is on top). */

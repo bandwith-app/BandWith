@@ -1,5 +1,5 @@
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
-import { escapeRe, openEvent, SEED } from '../support/flows';
+import { escapeRe, openEvent, SEED, intoLive } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { moneyCard, openMoneyPage } from '../support/money';
 import { bandOf, planSection, switchPlansOn, type Db } from '../support/plans';
@@ -188,7 +188,7 @@ test.describe('Limit prompt and Stage mode', () => {
   test('never over Stage mode', async ({ app }) => {
     await app.editDb((db) => switchPlansOn(db));
     await openEvent(app, SEED.gigToday);
-    await app.button('Open Live', { exact: true }).first().click();
+    await intoLive(app);
     await expect(app.page.locator('.bw-stage').first()).toBeAttached();
     await app.settle();
     await refuse(app, 'client_events_month', 7, 7);

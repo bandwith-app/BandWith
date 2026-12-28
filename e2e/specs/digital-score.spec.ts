@@ -3,7 +3,7 @@ import { test, expect } from '../fixtures';
 import { caseShot } from '../support/practice';
 import { drawnScore, openWithScores, SCORE_FILE } from '../support/scores';
 import { big, member, state } from '../support/liveBand';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, intoLive } from '../support/flows';
 import { editOpenSong, openMoreTools, openRepertoire, openSong, openSongMenus, openSongOptions, pagePlay } from '../support/songs';
 
 /**
@@ -191,7 +191,7 @@ test.describe('Digital scores: Live', () => {
     await app.page.reload();
     await app.settle();
     await openEvent(app, SEED.gigToday);
-    await app.button('Open Live', { exact: true }).first().click();
+    await intoLive(app);
     await app.settle();
     const mine = await drawnScore(app, 'P1');
     await caseShot(app, info.project.name, 'score-live-stopped');

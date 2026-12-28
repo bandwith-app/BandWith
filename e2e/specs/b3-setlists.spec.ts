@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
-import { escapeRe, eventDetail, liveControl, openEvent, SEED } from '../support/flows';
+import { escapeRe, eventDetail, liveControl, openEvent, SEED, intoLive } from '../support/flows';
 import { openLiveSteps, openRepertoire, openSong, songPage, editSongSection, saveSongSection } from '../support/songs';
 import { WEEKLY, openWithFocusSongs } from '../support/live';
 import { savedSetlistButton, showGigSetlist } from '../support/event';
@@ -207,7 +207,7 @@ test('@smoke 63 Back while picking the line for a note ends the picking; the lyr
     db.songs.find((s) => s.title === 'Superstition')!.lyrics = '[Verse]\n[Ebm]Neon on the corner, [Ab7]shoes across the floor';
   });
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
   const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
   await expect(stage).toBeAttached();

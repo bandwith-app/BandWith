@@ -92,10 +92,12 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Live: Harbor Lights' })).not.toBeNull());
   });
 
-  it('before the gig day, the way into Live is a labeled button, not a bare Play icon (C-9)', async () => {
+  it('before the gig day, Live is in Options, and with no songs there is nothing to practise', async () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig('2099-12-12')} />);
-    const entry = await screen.findByRole('button', { name: 'Open Live' });
-    expect(entry.textContent).toBe('Live');
+    fireEvent.click(await screen.findByRole('button', { name: 'Options' }));
+    expect(await screen.findByRole('button', { name: 'Live' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open Live' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Practice' })).toBeNull();
   });
 
   // 2.0: "3 things still open" and "Complete: contract, lyrics & charts +1" said it twice, and "+1" hid one.
@@ -118,8 +120,7 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('2099-12-12')} />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
     expect(bar()).toBeNull();
-    // Away from the day, Stage still opens from the header as before.
-    expect(screen.getByRole('button', { name: /Open Live/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Open Live/ })).toBeNull();
   });
 
   it('after the gig, admins: "Mark as sent" with what is owed, opening Fee & payouts', async () => {

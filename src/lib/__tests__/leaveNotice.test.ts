@@ -1,0 +1,98 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+
+const h = vi.hoisted(() => ({
+  native: true, display: 'granted',
+  pending: [] as { id: number; extra?: unknown }[],
+  schedule: vi.fn(async () => ({})), cancel: vi.fn(async () => {}), calc: vi.fn(),
+}));
+vi.mock('@capacitor/core', async (real) => ({ ...(await real<object>()), Capacitor: { isNativePlatform: () => h.native, getPlatform: () => 'ios', isPluginAvailable: () => false } }));
+vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { getPending: async () => ({ notifications: h.pending }), schedule: h.schedule, cancel: h.cancel, requestPermissions: async () => ({ display: h.display }) } }));
+vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: h.calc }));
+vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+
+import { setDeviceAccount } from '@/lib/deviceAccount';
+import { setTravelStart } from '@/lib/travel';
+import { forgetLeaveNotice, gigsToLeaveFor, LEAVE_NOTICE, leaveNoticeOn, noticeId, setLeaveNotice, useLeaveNotices, type ListedGig } from '@/lib/leaveNotice';
+import { notificationTarget } from '@/lib/notificationRouting';
+
+const NOW = new Date(2026, 10, 16, 10);
+const gig = (over: Partial<ListedGig> = {}): ListedGig => ({
+  eventId: 'g1', title: 'Harbor Lights', date: '2026-11-21', loadInTime: '15:00', time: '20:30', endTime: '23:30',
+  venueName: 'Harbor Bar', venueAddress: '12 Dock St', venueCity: 'Hoboken', status: 'CONFIRMED', eventType: 'gig', myAnswer: 'in', ...over,
+});
+const sent = () => (h.schedule.mock.calls as unknown as [{ notifications: { id: number; title: string; body: string; schedule: { at: Date }; extra: object }[] }][]).slice(-1)[0]?.[0].notifications;
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+  setDeviceAccount('me');
+  Object.assign(h, { native: true, display: 'granted', pending: [] });
+  h.schedule.mockClear();
+  h.cancel.mockClear();
+  h.calc.mockReset().mockResolvedValue({ distanceKm: 40, durationMinutes: 45, provider: 'google' });
+  setTravelStart({ label: '9 Elm St, Newark' });
+});
+afterEach(() => vi.useRealTimers());
+
+describe('the gigs somebody is told to leave for', () => {
+  it('are theirs, ahead, with an hour and a place', () => {
+    const none: Partial<ListedGig>[] = [{ myAnswer: 'ask' }, { myAnswer: 'out' }, { cancelled: true }, { eventType: 'rehearsal' }, { status: 'QUOTE' }, { date: '2026-11-10' }, { date: '2027-03-01' }, { venueAddress: undefined, venueCity: undefined }, { loadInTime: undefined, time: undefined, endTime: undefined }];
+    expect(gigsToLeaveFor([gig(), ...none.map((x) => gig(x))], NOW)).toHaveLength(1);
+  });
+});
+
+describe('the notice', () => {
+  it('is written 15 minutes before, says the hour it counts from and never the address, and opens the gig', async () => {
+    expect(await setLeaveNotice(true)).toBe(true);
+    const list = [gig()];
+    renderHook(() => useLeaveNotices(list, 'me', true));
+    await waitFor(() => expect(h.schedule).toHaveBeenCalled());
+    const [n] = sent()!;
+    // Load-in 3 PM, 45 minutes and 15 to spare: leave by 2 PM.
+    expect(n.schedule.at).toEqual(new Date(2026, 10, 21, 13, 45));
+    expect(n.title).toBe('Leave by 2 PM');
+    expect(n.body).toBe('Harbor Lights · Load-in 3 PM · 45 min by car, without traffic');
+    expect(JSON.stringify(n)).not.toContain('Elm');
+    expect(notificationTarget(LEAVE_NOTICE, n.extra as Record<string, unknown>)).toMatchObject({ screen: 'event', eventId: 'g1' });
+  });
+
+  it('off: none is written, and the ones waiting go; the others on the phone stay', async () => {
+    h.pending = [{ id: noticeId('g1'), extra: { type: LEAVE_NOTICE } }, { id: 5, extra: { type: 'chat_message' } }];
+    const list = [gig()];
+    renderHook(() => useLeaveNotices(list, 'me', true));
+    await waitFor(() => expect(h.cancel).toHaveBeenCalledWith({ notifications: [{ id: noticeId('g1') }] }));
+    expect(h.schedule).not.toHaveBeenCalled();
+    expect(h.calc).not.toHaveBeenCalled();
+  });
+
+  it('a gig not there any more is not told; one whose way can’t be read now keeps its own', async () => {
+    await setLeaveNotice(true);
+    h.calc.mockResolvedValue(null);
+    h.pending = ['g1', 'gone'].map((id) => ({ id: noticeId(id), extra: { type: LEAVE_NOTICE } }));
+    const list = [gig()];
+    renderHook(() => useLeaveNotices(list, 'me', true));
+    await waitFor(() => expect(h.cancel).toHaveBeenCalledWith({ notifications: [{ id: noticeId('gone') }] }));
+  });
+
+  it('nothing is touched until the events have been read', async () => {
+    await setLeaveNotice(true);
+    h.pending = [{ id: noticeId('g1'), extra: { type: LEAVE_NOTICE } }];
+    renderHook(() => useLeaveNotices([], 'me', false));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(h.cancel).not.toHaveBeenCalled();
+  });
+
+  it('stays off when the phone says no, and goes with who signs out', async () => {
+    h.display = 'denied';
+    expect(await setLeaveNotice(true)).toBe(false);
+    expect(leaveNoticeOn('me')).toBe(false);
+    h.display = 'granted';
+    await setLeaveNotice(true);
+    h.pending = [{ id: noticeId('g1'), extra: { type: LEAVE_NOTICE } }];
+    forgetLeaveNotice('me');
+    expect(leaveNoticeOn('me')).toBe(false);
+    await waitFor(() => expect(h.cancel).toHaveBeenCalled());
+  });
+});

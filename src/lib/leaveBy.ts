@@ -41,6 +41,21 @@ export function dayButton(steps: DayStep[], now: Date, can: { directions: boolea
   return can.directions && ms < (loadIn ?? liveFrom) ? 'directions' : null;
 }
 
+/** A rehearsal runs over: still together this long after its end. */
+const RUNS_OVER = 60;
+
+/**
+ * The band is at the rehearsal: from half an hour before it starts until an
+ * hour after its end. With no hour written, all of its day.
+ */
+export function rehearsingNow(steps: DayStep[], now: Date): boolean {
+  const start = steps.find((s) => s.key === 'show')?.at.getTime();
+  const end = steps.find((s) => s.key === 'end')?.at.getTime();
+  if (start === undefined) return true;
+  const ms = now.getTime();
+  return ms >= start - LIVE_BEFORE * MINUTE && (end === undefined || ms < end + RUNS_OVER * MINUTE);
+}
+
 /** On the way still: the first time of the day is to come. */
 export const stillToArrive = (steps: DayStep[], now: Date): boolean => {
   const first = steps.find((s) => s.key !== 'end');

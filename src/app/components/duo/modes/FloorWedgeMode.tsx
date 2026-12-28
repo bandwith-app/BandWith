@@ -34,6 +34,7 @@ import { followLabel, type StageBleStatus } from '@/lib/stageBleNotice';
 import { StageBleNoticeLine } from '@/app/components/event/StageBleNoticeLine';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { NoteSheetsHost, WedgeNotesPad, useNoteSheets, type LiveNotes } from '@/app/components/dashboard/RehearsalNotes';
+import { useAtRehearsal } from '@/lib/atRehearsal';
 
 /**
  * Floor wedge (Stage mode in Laptop pose): the phone stands on the stage
@@ -198,7 +199,8 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
 }) => {
   useBeOnStage();
   const t = useT();
-  const exitLabel = exitLabelProp ?? t('Exit Live');
+  const atRehearsal = useAtRehearsal();
+  const exitLabel = exitLabelProp ?? (atRehearsal ? t('Exit rehearsal') : t('Exit Live'));
   // Stage mode full screen hides the rail, which holds Exit and Full screen:
   // the Deck shows Exit full screen and Exit instead.
   const [barHidden, setBarHidden] = useStageBarHidden();
@@ -318,7 +320,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   const display = (
     <div className={cn('bw-fold-pad flex flex-col gap-3 pt-3 pb-4 bg-black text-white select-none', showLyrics ? 'h-full' : 'min-h-full')}>
       <div className={cn('flex items-baseline justify-between gap-4 bw-label-md uppercase text-white/60', songOnly && 'hidden')}>
-        <span className="truncate">{[setLabel, title].filter(Boolean).join(' · ') || t('Live')}</span>
+        <span className="truncate">{[setLabel, title].filter(Boolean).join(' · ') || (atRehearsal ? t('Rehearsal') : t('Live'))}</span>
         <span className="shrink-0 tabular-nums" aria-label={session ? t('Rehearsed {time}', { time: elapsed }) : t('Elapsed {time}', { time: elapsed })}>
           {session?.status === 'paused' ? `${t('Timer paused')} · ` : ''}
           {elapsed}
@@ -528,7 +530,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               {follow.connected || (follow.bluetooth === 'leading' && (follow.bluetoothFollowers ?? 0) > 0)
                 ? t('Leading · the band follows you')
                 : follow.bluetooth === 'leading'
-                  ? t('Live')
+                  ? atRehearsal ? t('Rehearsal') : t('Live')
                   : t('Offline')}
             </span>
           ) : (
@@ -545,7 +547,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               )}
             >
               <span aria-hidden className={cn('w-2 h-2 rounded-full', follow.following ? 'bg-accent-foreground' : 'border border-white')} />
-              {followLabel(follow)}
+              {followLabel({ ...follow, rehearsal: atRehearsal })}
             </button>
           )}
           {follow && !follow.isLeader && follow.canTakeLead && follow.takeLead && (

@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, systemBack, SEED, fullScreenOf } from '../support/flows';
+import { openEvent, systemBack, SEED, fullScreenOf, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { openWithFocusSongs, turnLiveV2Off, WEEKLY } from '../support/live';
 
@@ -41,7 +41,7 @@ async function expectOffFolds(el: Locator, what: string) {
 }
 
 async function openLiveSong(app: App, kind: 'gig' | 'rehearsal', title: string) {
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await expect(liveDialog(app, kind, title)).toBeAttached();
   await app.settle();
   if (isLaptop()) {
@@ -238,7 +238,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       }
       await turnLiveV2Off(app);
       await openEvent(app, title);
-      await app.button('Open Live', { exact: true }).first().click();
+      await intoLive(app);
       await expect(liveDialog(app, kind, title)).toBeAttached();
       await app.settle();
       const tabs = liveDialog(app, kind, title).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab');

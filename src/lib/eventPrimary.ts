@@ -18,6 +18,8 @@ export type EventPhase = 'before' | 'day' | 'after';
 export type EventPrimary =
   | { kind: 'complete'; missing: ReadinessKey[]; more: number; open: ReadinessKey }
   | { kind: 'live' }
+  /** A rehearsal, until the band is together: its songs, to go over alone. */
+  | { kind: 'practice' }
   /** Who plays it, on the day and still to arrive (lib/leaveBy dayButton): the way there. */
   | { kind: 'directions' }
   | { kind: 'pay'; amount: number; count: number }
@@ -36,6 +38,10 @@ export interface EventPrimaryInput {
   liveDay: boolean;
   /** The page can open Stage / live mode. */
   canStage: boolean;
+  /** Its day, and the band isn't together yet, or not any more (a rehearsal, lib/leaveBy rehearsingNow). */
+  apart?: boolean;
+  /** A rehearsal with songs to go over. */
+  practice?: boolean;
   isAdmin: boolean;
   /** A band gig (not a quote, a rehearsal or a personal gig). */
   bandGig: boolean;
@@ -67,6 +73,8 @@ export function eventPrimary(input: EventPrimaryInput): EventPrimary | null {
   const phase = eventPhase(input.past, input.liveDay);
 
   if (phase === 'day' && input.pickSongs) return { kind: 'pickSongs' };
+  const practice: EventPrimary | null = input.practice ? { kind: 'practice' } : null;
+  if (phase === 'day' && input.apart) return practice;
   if (phase === 'day') return input.canStage ? { kind: 'live' } : null;
 
   if (phase === 'after') {
@@ -76,11 +84,11 @@ export function eventPrimary(input: EventPrimaryInput): EventPrimary | null {
   }
 
   if (!input.isAdmin) {
-    if (!input.bandGig || !input.mine) return null;
+    if (!input.bandGig || !input.mine) return practice;
     if (input.mine.todos > 0) return { kind: 'todos', count: input.mine.todos };
     return input.mine.songs > 0 ? { kind: 'songs' } : null;
   }
-  if (!input.bandGig || !input.readiness) return null;
+  if (!input.bandGig || !input.readiness) return practice;
   const missing = input.readiness.items.filter((i) => !i.done && input.openable.has(i.key)).map((i) => i.key);
   if (missing.length === 0) return null;
   // Tap opens the most urgent of them (readiness "next"): it is named first,

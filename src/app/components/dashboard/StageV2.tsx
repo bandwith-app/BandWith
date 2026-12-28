@@ -30,6 +30,7 @@ import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { watchSize } from '@/lib/watchSize';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useNoStrayTaps } from './useNoStrayTaps';
+import { useAtRehearsal } from '@/lib/atRehearsal';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -219,6 +220,7 @@ export const StageV2Strip: React.FC<{
   className?: string;
 }> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, onExit, follow, accent, offline, removed, leader = false, leaderName, facts, exitBack, status, className }) => {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
   const root = useRef<HTMLDivElement>(null);
   const sideways = useSideways();
   const line = setlistLine(songs, index, skipped);
@@ -313,7 +315,7 @@ export const StageV2Strip: React.FC<{
               haptic.tap();
               onExit();
             }}
-            aria-label={exitBack ?? t('Exit Live')}
+            aria-label={exitBack ?? (atRehearsal ? t('Exit rehearsal') : t('Exit Live'))}
             // Not in a narrow strip (under 320 px, the closed Duo on its side): there the title needs the
             // width (CI 12-16: "SUPERSTITIO / N"), and Exit Live stays in Options.
             data-v2-strip-exit
@@ -853,6 +855,7 @@ export const OptionsSwitch: React.FC<{ on: boolean; onChange: () => void; name: 
 
 export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
   const [anticipation, setAnticipation] = useChordAnticipation();
   const [simple, setSimple] = useSimplifiedChords();
   // A PDF or photos: the letters are the paper's, so what changes is the page.
@@ -872,7 +875,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
   const sideways = useSideways();
   const exit = (
     <button type="button" onClick={p.onExit} className="w-full min-h-14 rounded-[20px] border border-white/40 text-white bw-button-sm" style={MONO}>
-      {p.exitLabel ?? t('Exit Live')}
+      {p.exitLabel ?? (atRehearsal ? t('Exit rehearsal') : t('Exit Live'))}
     </button>
   );
   // Built on BwSheet (Part U's shared sheet family can restyle it later).

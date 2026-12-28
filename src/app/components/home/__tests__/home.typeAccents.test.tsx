@@ -64,7 +64,7 @@ describe('Next up card: the event type colour', () => {
       for (const b of within(card).getAllByRole('button')) {
         expect(b.className).not.toMatch(/(^|\s)(bg-black|text-black|border-black\/40)(\s|$)/);
       }
-      expect(within(card).getByRole('button', { name: 'Live' })).toBeTruthy();
+      expect(within(card).getByRole('button', { name: kind === 'rehearsal' ? 'Rehearse' : 'Live' })).toBeTruthy();
     });
   }
 

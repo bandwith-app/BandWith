@@ -81,7 +81,7 @@ describe('EventDetail · one Options sheet (U2.2 part 2)', () => {
       <EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} onRevertQuote={vi.fn()} onEdit={vi.fn()} />,
     );
     const sheet = await openOptions();
-    expect(rows(sheet)).toEqual(['edit', 'calendar', 'calendar-google', 'share', 'revert', 'delete']);
+    expect(rows(sheet)).toEqual(['live', 'edit', 'calendar', 'calendar-google', 'share', 'revert', 'delete']);
     expect(within(sheet).getByRole('button', { name: 'Edit title, date & times' })).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: /Delete this gig/ })).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: /Close/ }));
@@ -127,7 +127,7 @@ describe('EventDetail · one Options sheet (U2.2 part 2)', () => {
       <EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={ev()} userResponse="accepted" canRespond onDecline={onDecline} onDelete={vi.fn()} onRevertQuote={vi.fn()} />,
     );
     const sheet = await openOptions();
-    expect(rows(sheet)).toEqual(['calendar', 'calendar-google', 'drop']);
+    expect(rows(sheet)).toEqual(['live', 'calendar', 'calendar-google', 'drop']);
     expect(screen.queryByRole('button', { name: 'DROP OUT' })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Drop out of this gig' }));
     const ask = await screen.findByRole('dialog', { name: 'Drop out?' });

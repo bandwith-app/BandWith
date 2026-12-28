@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, closeUrgentPopup, type App } from '../fixtures';
-import { openEvent } from './flows';
+import { openEvent, intoLive } from './flows';
 import { openWithFocusSongs } from './live';
 import { settle } from './settle';
 import { pressItself, tabScreenUp, type TabName } from './tabs';
@@ -39,7 +39,7 @@ export async function openLiveOn(app: App, title: string) {
   await app.page.reload();
   await app.settle();
   await openEvent(app, title);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
 }
 
@@ -73,7 +73,7 @@ export async function member(app: App, title: string, role: 'member' | 'admin' =
     button: (s: string, o: { exact?: boolean } = {}) => page.getByRole('button', { name: app.t(s), exact: o.exact ?? false }).filter({ visible: true }),
   } as unknown as App;
   await openEvent(other, title);
-  await other.button('Open Live', { exact: true }).first().click();
+  await intoLive(other);
   await settle(page);
   return page;
 }

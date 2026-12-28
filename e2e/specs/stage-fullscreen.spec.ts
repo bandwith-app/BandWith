@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, systemBack, SEED, fullScreenOf } from '../support/flows';
+import { openEvent, systemBack, SEED, fullScreenOf, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { exitLive, expectSong, liveTransport } from '../support/live';
 
@@ -19,7 +19,7 @@ const liveDialog = (app: App, kind: 'gig' | 'rehearsal', title: string) =>
   app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
 
 async function openLive(app: App, kind: 'gig' | 'rehearsal', title: string) {
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await expect(liveDialog(app, kind, title)).toBeAttached();
   await app.settle();
 }

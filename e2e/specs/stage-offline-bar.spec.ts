@@ -1,6 +1,6 @@
 import type { BrowserContext } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, liveOptions, SEED } from '../support/flows';
+import { openEvent, eventDetail, liveOptions, SEED, intoLive } from '../support/flows';
 import { backToSong, liveTransport, openSetlistView } from '../support/live';
 import { openWith } from '../support/rehearsal';
 
@@ -78,7 +78,7 @@ async function stageWithoutSignal(app: App, context: BrowserContext) {
     eventDetail(app).getByText(app.t('Offline ready · updated {time}', { time: '§' }).split('§')[0], { exact: false }).first(),
   ).toBeAttached();
   await context.setOffline(true);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
   await expect(stageDialog(app)).toBeAttached();
   await app.settle();
@@ -115,7 +115,7 @@ test.describe('No signal in Stage mode: the offline bar', () => {
       db.songs.find((s) => s.title === 'Superstition')!.lyrics = '[Verse]\n[Ebm]Neon on the corner, [Ab7]shoes across the floor';
     });
     await openEvent(app, SEED.gigToday);
-    await app.button('Open Live', { exact: true }).first().click();
+    await intoLive(app);
     await app.settle();
     // In Laptop pose a copy of the song lies under the upright half: the last one is on top.
     const line = app.page.getByText('Neon on the corner', { exact: false }).filter({ visible: true }).last();

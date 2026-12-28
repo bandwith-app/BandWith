@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { daySteps } from '@/lib/gigDaySteps';
-import { dayButton, leaveFor, stillToArrive, stillToGetIn } from '@/lib/leaveBy';
+import { dayButton, leaveFor, rehearsingNow, stillToArrive, stillToGetIn } from '@/lib/leaveBy';
 
 const DAY = '2026-11-21';
 const at = (h: number, m = 0, d = 21) => new Date(2026, 10, d, h, m);
@@ -62,5 +62,18 @@ describe('the large button of the day', () => {
     expect(stillToGetIn(all, new Date(show - 60_000))).toBe(true);
     expect(stillToGetIn(all, new Date(show))).toBe(false);
     expect(stillToGetIn([], at(9))).toBe(false);
+  });
+});
+
+describe('the band at its rehearsal', () => {
+  it('is together from half an hour before to an hour after, all day with no hour', () => {
+    const r = daySteps(DAY, { show: '19:00', end: '22:00' });
+    expect(rehearsingNow(r, at(10))).toBe(false);
+    expect(rehearsingNow(r, at(18, 29))).toBe(false);
+    expect(rehearsingNow(r, at(18, 30))).toBe(true);
+    expect(rehearsingNow(r, at(22, 59))).toBe(true);
+    expect(rehearsingNow(r, at(23))).toBe(false);
+    expect(rehearsingNow(daySteps(DAY, { show: '19:00' }), at(23, 30))).toBe(true);
+    expect(rehearsingNow([], at(8))).toBe(true);
   });
 });
