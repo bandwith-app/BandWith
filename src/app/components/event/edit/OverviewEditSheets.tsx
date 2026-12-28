@@ -104,13 +104,15 @@ const EditSheet: React.FC<{
   saveHint?: string | null;
   /** What Save waits for is further down the sheet: a tap on the hint goes there. */
   onSaveHint?: () => void;
+  /** A question Save waits for: in the bar with it, in sight wherever the change was made. */
+  ask?: React.ReactNode;
   saving: boolean;
   error: string | null;
   onSave: () => void;
   /** The question on leaving, e.g. "Save the lineup?" (default "Save your changes?"). */
   leaveTitle?: string;
   children: React.ReactNode;
-}> = ({ open, onClose, title, overline, dirty, canSave = true, saveHint, onSaveHint, saving, error, onSave, leaveTitle, children }) => {
+}> = ({ open, onClose, title, overline, dirty, canSave = true, saveHint, onSaveHint, ask, saving, error, onSave, leaveTitle, children }) => {
   const hintId = React.useId();
   const t = useT();
   // Leaving with edits (closing, opening another card's editor, or the tab
@@ -182,6 +184,7 @@ const EditSheet: React.FC<{
       title={title}
       footer={
         <div className="flex flex-col gap-2">
+          {ask}
           {error && <FormError>{error}</FormError>}
           <PillButton
             variant="primary"
@@ -328,7 +331,7 @@ const WhichDates: React.FC<{ dates: ReturnType<typeof useWhichDates>; /** Someth
   const t = useT();
   if (!dates.repeats || (!changed && !dates.locked)) return null;
   return (
-    <div className="flex flex-col gap-2" data-testid="which-dates">
+    <div className="flex flex-col gap-2 pb-2" data-testid="which-dates">
       {!dates.locked && (
         <>
           <Label>{t('Change which dates?')}</Label>
@@ -428,6 +431,14 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
       }
       saving={saving}
       error={error}
+      ask={
+        <WhichDates
+          dates={dates}
+          changed={asks}
+          // One date has no repeat of its own: what was changed there goes back, in sight.
+          onPick={(s) => s === 'date' && set({ recurrence: initial.recurrence, seriesEnd: initial.seriesEnd })}
+        />
+      }
       onSave={() => run(() => (only ? dates.save(patch, v.date) : api.saveFields(patch, opened)))}
     >
       <PillField
@@ -506,12 +517,6 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
           <TimePicker id="ovw-end" value={v.endTime} onChange={(x) => set({ endTime: x })} accentColor={accent} align="end" textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
         </div>
       </div>
-      <WhichDates
-        dates={dates}
-        changed={asks}
-        // One date has no repeat of its own: what was changed there goes back, in sight.
-        onPick={(s) => s === 'date' && set({ recurrence: initial.recurrence, seriesEnd: initial.seriesEnd })}
-      />
       {reask && (
         <p className="bw-body-sm text-muted-foreground" role="note">
           {reaskNote(t, reask)}
@@ -563,6 +568,7 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scop
       saveHint={dates.waits ? dates.hint : null}
       saving={saving}
       error={error}
+      ask={<WhichDates dates={dates} changed={!!patch} />}
       onSave={() => run(() => dates.save(patch))}
     >
       <div className="flex flex-col gap-2">
@@ -616,7 +622,6 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scop
           </div>
         </>
       )}
-      <WhichDates dates={dates} changed={!!patch} />
     </EditSheet>
   );
 };
@@ -1312,6 +1317,7 @@ const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, eve
       saveHint={dates.waits ? dates.hint : null}
       saving={saving}
       error={error}
+      ask={<WhichDates dates={dates} changed={!!patch} />}
       onSave={() => run(() => dates.save(patch))}
     >
       <Segmented
@@ -1346,7 +1352,6 @@ const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, eve
           </div>
         </div>
       )}
-      <WhichDates dates={dates} changed={!!patch} />
     </EditSheet>
   );
 };
@@ -1396,6 +1401,7 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scop
       saveHint={dates.waits ? dates.hint : null}
       saving={saving}
       error={error}
+      ask={<WhichDates dates={dates} changed={!!patch} />}
       onSave={() => run(() => dates.save(patch))}
     >
       {kind === 'gig' && (
@@ -1435,7 +1441,6 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scop
           className={AREA}
         />
       </div>
-      <WhichDates dates={dates} changed={!!patch} />
     </EditSheet>
   );
 };
