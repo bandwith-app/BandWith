@@ -119,7 +119,8 @@ function inPlace(s: PlotSheet): PlotSheet {
     const to = by && placed.get(by.id);
     if (!to) return i;
     let x = i.x + to.x - by.x;
-    const y = i.y + to.y - by.y;
+    // (and inside the drawing: an amp at the very back was cut by its edge).
+    const y = Math.max(0.07, i.y + to.y - by.y);
     // Not on somebody's monitor: towards the middle until it has 90 cm to itself.
     const taken = () => [...placed.values()].some((p) => p.id !== i.id && p.kind !== 'riser' && p.kind !== 'stand' && Math.hypot(((p.x - x) * s.width) / 100, ((p.y - y) * s.depth) / 100) < 0.9);
     for (let n = 0; n < 6 && taken(); n++) x += x < 0.5 ? 0.03 : -0.03;
