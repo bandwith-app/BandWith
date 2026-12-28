@@ -9,6 +9,7 @@ import {
   CHAT_PUSH_WINDOW_MS,
   LEGACY_CANDIDATES,
   noticeSettled,
+  chatOff,
   chatPreview,
   chatPreviewIn,
   chatPushData,
@@ -928,8 +929,9 @@ Deno.serve(async (req: Request) => {
 
     // UX audit B-10: a muted chat keeps its inbox row but no device rings (a
     // mention still does). Like push off: no device, so the claim settles as
-    // "nothing to deliver" below. A failed lookup rings as before.
-    let mutedIds: string[] = [];
+    // "nothing to deliver" below. A failed lookup rings as before. Who switched
+    // chat messages off in Settings has every chat muted.
+    let mutedIds: string[] = chatPush ? chatOff(peopleRows) : [];
     if (chatPush && requestChat.chatId && !silent) {
       const { data: mutedRows, error: mutedError } = await supabase
         .from('chat_participants')
@@ -938,7 +940,7 @@ Deno.serve(async (req: Request) => {
         .eq('muted', true)
         .in('user_id', ringIds);
       if (mutedError) console.warn('Muted lookup failed (ringing everyone):', mutedError.message);
-      else mutedIds = (mutedRows || []).map((r: { user_id: string }) => String(r.user_id));
+      else mutedIds = [...mutedIds, ...(mutedRows || []).map((r: { user_id: string }) => String(r.user_id))];
     }
 
     const { data: tokens, error: tokenError } = await supabase

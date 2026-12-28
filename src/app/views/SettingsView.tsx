@@ -17,6 +17,7 @@ import {
   Lock,
   Sun,
   Star,
+  MessageCircle,
   MessageSquare,
   Globe,
   Trash2,
@@ -246,6 +247,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   useSystemBack(!twoPane && !!activeSection && openedFromMenu, () => setActiveSection(null));
 
   const [pushEnabled, setPushEnabled] = useState(() => readLocalPref('push'));
+  const [chatEnabled, setChatEnabled] = useState(() => readLocalPref('chat'));
   const [emailEnabled, setEmailEnabled] = useState(() => readLocalPref('email'));
   const [productUpdatesEnabled, setProductUpdatesEnabled] = useState(() => readLocalPref('product_updates'));
   useEffect(() => {
@@ -253,6 +255,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     loadNotificationPrefs().then((prefs) => {
       if (cancelled || !prefs) return;
       if (prefs.push !== undefined) setPushEnabled(prefs.push);
+      if (prefs.chat !== undefined) setChatEnabled(prefs.chat);
       if (prefs.email !== undefined) setEmailEnabled(prefs.email);
       if (prefs.product_updates !== undefined) setProductUpdatesEnabled(prefs.product_updates);
     });
@@ -272,6 +275,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     saveNotificationPref('push', val).then(({ error }) => {
       if (error) {
         setPushEnabled(!val);
+        setNotifError(notifSaveError(error));
+      }
+    });
+  };
+
+  const handleToggleChat = (val: boolean) => {
+    setChatEnabled(val);
+    setNotifError(null);
+    saveNotificationPref('chat', val).then(({ error }) => {
+      if (error) {
+        setChatEnabled(!val);
         setNotifError(notifSaveError(error));
       }
     });
@@ -553,6 +567,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         ) : (
           <p className="bw-body-sm text-muted-foreground p-4">{t('Push works in the phone app.')}</p>
         )}
+        {/* Walk C10: a loud chat turned off by itself, never the invites and the reminders with it. */}
+        {phoneApp && (
+          <div className={ROW}>
+            <IconTile>
+              <MessageCircle />
+            </IconTile>
+            <RowText
+              title={t('Chat messages')}
+              hint={pushEnabled ? t('Mentions still notify you. New messages stay counted in the app.') : t('Off while push notifications are off')}
+            />
+            <Toggle
+              checked={pushEnabled && chatEnabled}
+              disabled={!pushEnabled}
+              onCheckedChange={handleToggleChat}
+              aria-label={t('Chat messages')}
+            />
+          </div>
+        )}
         <div className={ROW}>
           <IconTile>
             <Mail />
@@ -591,6 +623,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </p>
       )}
 
+      {phoneApp && (
+        <p className="bw-body-sm text-muted-foreground">
+          {t('To quiet only one chat, open its Options and tap Mute this chat.')}
+        </p>
+      )}
       {phoneApp && (
         <p className="bw-body-sm text-muted-foreground">
           {t('Urgent invites and polls always show a pop-up, even when push is off.')}

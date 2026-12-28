@@ -24,7 +24,7 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: { from }, getSafeUser: () => mockGetUser(), get isDemoMode() { return demo.on; } };
 });
 
-import { saveNotificationPrefs, saveNotificationPref, readLocalPref, inEurope, defaultPref, settleProductUpdatesDefault } from '../notificationPrefs';
+import { loadNotificationPrefs, saveNotificationPrefs, saveNotificationPref, readLocalPref, inEurope, defaultPref, settleProductUpdatesDefault } from '../notificationPrefs';
 
 beforeEach(() => {
   selectResults.length = 0;
@@ -52,6 +52,18 @@ describe('saveNotificationPrefs', () => {
     expect(res.error?.message).toBe('permission denied');
     expect(readLocalPref('push')).toBe(true);
     expect(readLocalPref('email')).toBe(true);
+  });
+
+  it('chat messages have their own key, on by default, apart from push (walk C10)', async () => {
+    expect(readLocalPref('chat')).toBe(true);
+    selectResults.push({ data: { notification_preferences: { push: true } }, error: null });
+    await saveNotificationPref('chat', false);
+    expect(updateMock).toHaveBeenCalledWith({ notification_preferences: { push: true, chat: false } });
+    expect(readLocalPref('chat')).toBe(false);
+    expect(readLocalPref('push')).toBe(true);
+    selectResults.push({ data: { notification_preferences: { chat: true } }, error: null });
+    expect(await loadNotificationPrefs()).toEqual({ chat: true });
+    expect(readLocalPref('chat')).toBe(true);
   });
 
   it('product news has its own key, on by default', async () => {

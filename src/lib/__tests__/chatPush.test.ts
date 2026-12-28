@@ -25,6 +25,7 @@ import {
   pushAllowed,
   mentionNames,
   notMuted,
+  chatOff,
   resolveChatId,
   senderDisplayName,
   shownEmail,
@@ -419,5 +420,26 @@ describe('muted chats', () => {
   });
   it('nobody muted: everyone rings', () => {
     expect(notMuted(['bob', 'alice'], [], typeFor)).toEqual(['bob', 'alice']);
+  });
+});
+
+describe('chat messages switched off in the notification settings (walk C10)', () => {
+  const prefs = [
+    { id: 'on', notification_preferences: { push: true } },
+    { id: 'off', notification_preferences: { push: true, chat: false } },
+    { id: 'offText', notification_preferences: { chat: 'false' } },
+    { id: 'never', notification_preferences: null },
+  ];
+  it('names only who turned them off: never chosen is on', () => {
+    expect(chatOff(prefs)).toEqual(['off', 'offText']);
+  });
+  it('rings nobody of them, except for a mention, as in a muted chat', () => {
+    const plain = () => 'chat_message' as const;
+    const mention = () => 'chat_mention' as const;
+    expect(notMuted(['on', 'off', 'never'], chatOff(prefs), plain)).toEqual(['on', 'never']);
+    expect(notMuted(['on', 'off'], chatOff(prefs), mention)).toEqual(['on', 'off']);
+  });
+  it('is only about chat: gig alerts still ring', () => {
+    expect(pushAllowed(['on', 'off', 'never'], prefs)).toEqual(['on', 'off', 'never']);
   });
 });
