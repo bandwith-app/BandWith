@@ -137,6 +137,26 @@ const clean = (v?: string) => {
 const BULLET = /^\s*(?:[•·▪▫◦●○■□►▶➤→✓✔☐☑]\s*|[*+>\-–—]\s+)/;
 const stripNumber = (line: string) => unchatLine(line.replace(BULLET, '').replace(/^\s*\d{1,4}[.)\-:]\s+/, '').replace(BULLET, '').trim()).line.trim();
 
+/** "1 - Title", "02 – Title": a number with a space before its mark. */
+const SPACED_NUMBER = /^([^\S\t]*)(\d{1,3})[^\S\t]*[-–—.):][^\S\t]+(?=\S)/;
+
+/**
+ * Those become "1. Title" when the lines around count up: a song that starts
+ * with a number ("99 - Toto") has no neighbor one more or one less.
+ */
+function spacedNumbers(lines: string[]): string[] {
+  const found = lines.flatMap((l, at) => {
+    // "1. Block" between songs 4 and 5 is a set's name, not part of the count.
+    const m = sectionKind(l) ? null : unchatLine(l).line.match(SPACED_NUMBER);
+    return m ? [{ at, mark: m[0], n: Number(m[2]) }] : [];
+  });
+  const out = [...lines];
+  found.forEach((x, i) => {
+    if (found[i - 1]?.n === x.n - 1 || found[i + 1]?.n === x.n + 1) out[x.at] = `${x.n}. ${unchatLine(lines[x.at]).line.slice(x.mark.length)}`;
+  });
+  return out;
+}
+
 /** A line with a list's mark: "1. ", "• ", "- ". */
 const MARKED = (line: string) => BULLET.test(line) || /^\s*\d{1,4}[.)\-:]\s/.test(line);
 
@@ -226,9 +246,36 @@ function looseHints(line: string, column: boolean): { line: string; hints: Hints
   return { line, hints: {} };
 }
 
+/** "…, 96 bpm", "… - bpm 96": a tempo said as one is never part of a name. */
+const END_BPM = /^(.*?[^\s,;|–—-])(?:\s*[,;|]|\s+[-–—]|\s)\s*(?:bpm\s*:?\s*(\d{2,3})|(\d{2,3}(?:[.,]\d{1,2})?)\s*bpm)$/i;
+/** A length after a bracket or a tempo: "(Dm) 3:40", "96 bpm 3:40". */
+const END_TIME = /^(.*(?:[)\]]|\dbpm|\d bpm))\s*[,;|–—-]?\s*(\d{1,2}:\d{2})$/;
+
+/** Takes tempos and lengths off the end, so what stands before them is read. */
+function endNumbers(line: string): { line: string; hints: Hints } {
+  let out = line;
+  const hints: Hints = {};
+  for (;;) {
+    // Looked at only when the end can be one: a very long line is not searched for nothing.
+    const bpm = /bpm/i.test(out.slice(-14)) ? out.match(END_BPM) : null;
+    const time = !bpm && /\d:\d\d$/.test(out) ? out.match(END_TIME) : null;
+    if (bpm) hints.bpm ??= parseBpm(bpm[2] ?? bpm[3]);
+    else if (time) hints.duration ??= parseDuration(time[2]);
+    else return { line: out, hints };
+    out = (bpm ?? time)![1];
+  }
+}
+
 /** Everything after the title that says key, tempo or time: brackets first, then what stands loose. */
 function endHints(line: string, column: boolean): { line: string; hints: Hints } {
-  const outer = bracketHints(line);
+  const numbers = endNumbers(line);
+  const outer = bracketHints(numbers.line);
+  outer.hints = { ...outer.hints, ...numbers.hints };
+  // "(Dm) 3:40" may now end with its bracket's neighbor: read once more.
+  const again = endNumbers(outer.line);
+  const rest = bracketHints(again.line);
+  outer.line = rest.line;
+  outer.hints = { ...rest.hints, ...again.hints, ...outer.hints };
   const loose = looseHints(outer.line, column);
   const inner = bracketHints(loose.line);
   return { line: inner.line, hints: { ...inner.hints, ...loose.hints, ...outer.hints } };
@@ -292,6 +339,7 @@ interface Shape {
 }
 
 const BY = /^(.*\S)\s+by\s+(\S.*)$/i;
+const CLOCK = /(?:^|\s)(?:at|till?|until|alle|a las|à|às|um|ab|vor|nach)$/i;
 
 /** One line → a song. When it isn't certain where the artist starts, the whole line is the title. */
 const parseFreeLine = (line: string, shape: Shape): ParsedSong | null => {
@@ -303,7 +351,8 @@ const parseFreeLine = (line: string, shape: Shape): ParsedSong | null => {
   const song = (title: string, artist?: string): ParsedSong => ({ title: named(title).replace(/\s+/g, ' '), ...(artist && clean(named(artist)) ? { artist: clean(named(artist)) } : {}), ...hints });
   const separated = DASH_SPLIT.test(text) || text.includes('|') || text.includes(',');
   const time = text.match(/^(.*\S\S)\s+(\d{1,2}:\d{2})$/);
-  if (time && (separated || shape.times)) {
+  // Minutes under ten are a song's length, unless the words say it is the clock ("Meet Me at 4:00").
+  if (time && (separated || shape.times || (/^[1-9]:/.test(time[2]) && !CLOCK.test(time[1])))) {
     text = time[1].replace(/\s*[,|–—-]$/, '');
     hints = { duration: parseDuration(time[2]), ...hints };
   }
@@ -377,7 +426,7 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
   /** The line has a blank one before it. */
   const gap: boolean[] = [];
   let blank = false;
-  for (const l of said.text.split(/\r\n|\r|\n/).map((x) => x.replace(/^[^\S\t]+|[^\S\t]+$/g, ''))) {
+  for (const l of spacedNumbers(said.text.split(/\r\n|\r|\n/)).map((x) => x.replace(/^[^\S\t]+|[^\S\t]+$/g, ''))) {
     if (!l.trim()) blank = raw.length > 0;
     else {
       raw.push(l);
@@ -450,9 +499,13 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
       const its = raw.map((l, i) => ({ l, i })).filter(({ i }) => blocks[i] === block);
       return lastBlock > 0 && (block === 0 || block === lastBlock) && its.length <= 3 && !its.some(({ i }) => heading(i)) && its.some(({ l }) => SET_APART_GREETING.test(stripNumber(l)));
     };
+    // In a chat whose titles start with a capital, "ok final order" and "love it" are someone talking.
+    const small = (t: string) => /^\p{Ll}[^\s]*\s+\S/u.test(t);
+    const capitals = !!said.found && out.filter((s) => /^\p{Lu}/u.test(s.title)).length * 2 > out.length;
     const odd = (n: number) => {
       const at = from[n];
       const s = out[n];
+      if (capitals && !full[n] && small(s.title)) return true;
       if (!s.artist && !s.key && GREETING.test(stripNumber(raw[at])) && (n < 2 || n >= out.length - 2)) return true;
       // Under a set's name it is a song.
       if (full[n] || (at > 0 && heading(at - 1)) || (numbering && marks[n])) return false;
@@ -478,6 +531,15 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
     const hasHeader = col.title !== undefined;
     const rows = hasHeader ? lines.slice(1) : lines;
     const roles = hasHeader ? null : columnRoles(rows.map((l) => splitLine(l, delim)));
+    // Keys written Do, Re, Mi in a column of their own: one that can't be a word says what the column is.
+    const latinColumns = new Set<number>();
+    if (roles) {
+      const table = rows.map((l) => splitLine(l, delim));
+      for (let i = roles.title + 1; i < Math.max(...table.map((r) => r.length)); i++) {
+        const values = table.map((r) => r[i] ?? '').filter((v) => v && !hint(v));
+        if (i !== roles.artist && values.length && values.every((v) => readKey(v, { german, latin: true })) && values.some((v) => !isBareNote(v))) latinColumns.add(i);
+      }
+    }
     for (const [n, line] of rows.entries()) {
       if (out.length >= SONG_LIST_MAX_ROWS) break;
       const at = lines.length - rows.length + n;
@@ -500,7 +562,8 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
         // No header: title and artist by their columns, key, tempo and time from any other.
         const { numbers, title, artist } = roles!;
         const name = cells[artist] ?? '';
-        const sorted = sortCells(cells.filter((c, i) => i !== title && i !== numbers && (i !== artist || !!hint(c))));
+        const sorted = sortCells(cells.filter((c, i) => i !== title && i !== numbers && !latinColumns.has(i) && (i !== artist || !!hint(c))));
+        for (const i of latinColumns) if (cells[i]) sorted.hints.key = readKey(cells[i], { german, latin: true })!;
         const own = stripNumber(cells[title] || '');
         // No column for the artist: the title's cell may say it itself ("Title - Artist<tab>Dm").
         const read = artist < 0 ? parseFreeLine(own, { comma: false, by: false, times: false, keyColumn: false, artists: new Set() }) : null;
