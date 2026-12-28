@@ -40,7 +40,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Nunca tem limite, em nenhum plano",
         items: [
-          "Músicas, setlists, o Live e a Cabine.",
+          "Músicas, setlists, a tela da música e a Cabine.",
           "Setlists guardadas no aparelho para quando não há sinal.",
           "Membros e substitutos.",
           "Ensaios, enquetes, chat, listas de tarefas e equipamento.",
@@ -129,7 +129,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "O painel mostra o nome do admin, por exemplo “Alex Kim, o admin, cuida do plano.”, com um botão para mandar uma mensagem, e **Fechar**." },
         ],
       },
-      { type: "note", tone: "tip", text: "O painel nunca abre por cima do Live nem da Cabine. Uma contagem que se renova a cada mês recomeça no primeiro dia do mês da banda." },
+      { type: "note", tone: "tip", text: "O painel nunca abre por cima da tela da música nem da Cabine. Uma contagem que se renova a cada mês recomeça no primeiro dia do mês da banda." },
     ],
   },
   {

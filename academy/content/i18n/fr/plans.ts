@@ -40,7 +40,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Jamais limité, quelle que soit la formule",
         items: [
-          "Les morceaux, les setlists, le Live et la régie.",
+          "Les morceaux, les setlists, l’écran du morceau et la régie.",
           "Les setlists gardées sur l’appareil pour jouer sans réseau.",
           "Les membres et les remplaçants.",
           "Les répétitions, les sondages, la discussion, les listes de tâches et le matériel.",
@@ -129,7 +129,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "La feuille nomme l’admin, par exemple « Alex Kim, l’admin, s’occupe de la formule. », avec un bouton pour lui écrire, et **Fermer**." },
         ],
       },
-      { type: "note", tone: "tip", text: "La feuille ne s’ouvre jamais par-dessus le Live ou la régie. Un compteur qui se renouvelle chaque mois repart le premier jour du mois du groupe." },
+      { type: "note", tone: "tip", text: "La feuille ne s’ouvre jamais pendant que tu joues ni par-dessus la régie. Un compteur qui se renouvelle chaque mois repart le premier jour du mois du groupe." },
     ],
   },
   {

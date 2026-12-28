@@ -4,8 +4,8 @@ import type { AreaText } from '../../types';
 export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-screen",
-    title: "A tela do Live: faixa, música e botões",
-    summary: "O que há na tela do Live: a faixa no alto, a música, os botões embaixo, e como ela muda em telas largas.",
+    title: "A tela da música: faixa, música e botões",
+    summary: "O que há na tela da música: a faixa no alto, a música, os botões embaixo, e como ela muda em telas largas.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["tela do live", "faixa do alto", "transporte", "anterior", "próximo", "coluna", "deck", "fim da setlist", "offline"],
@@ -13,9 +13,9 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "O Live abre na música. Uma faixa no alto diz em que ponto da setlist a banda está, a música ocupa o centro e os botões grandes ficam embaixo. Todo o resto está em **Opções** (veja [[live-v2-options]]).",
+        text: "**Live** (num ensaio, **Ensaiar**) abre a tela na música. Uma faixa no alto diz em que ponto da setlist a banda está, a música ocupa o centro e os botões grandes ficam embaixo. Todo o resto está em **Opções** (veja [[live-v2-options]]).",
       },
-      { type: "shot", id: "live-v2-screen", caption: "O Live antes da primeira música: a música com suas linhas de acordes, o andamento da contagem ao lado do tom, e Play." },
+      { type: "shot", id: "live-v2-screen", caption: "A tela antes da primeira música: a música com suas linhas de acordes, o andamento da contagem ao lado do tom, e Play." },
       {
         type: "list",
         title: "A faixa no alto",
@@ -24,7 +24,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Sob o título, o tom e o BPM, depois **Próximo** e o título da próxima música, ou **Última música**. Para o admin que conduz, o BPM é o da contagem, por exemplo “Contagem · 100 BPM”. As músicas puladas hoje ficam de fora, e cada música mantém o seu número.",
           "Uma barra fina com um trecho para cada seção da música. Enquanto a banda toca, a seção que está tocando fica acesa.",
           "Toque na faixa para abrir a setlist. Você continua seguindo o líder enquanto lê.",
-          "À direita há dois botões redondos: **Opções** e X (**Sair do Live**). Numa tela muito estreita aparece só **Opções**, com a saída dentro.",
+          "À direita há dois botões redondos: **Opções** e X (**Sair do Live**; num ensaio, **Sair do ensaio**). Numa tela muito estreita aparece só **Opções**, com a saída dentro.",
           "Sem internet, uma etiqueta diz **Offline**, **Offline · banda via Bluetooth**, ou “Offline · conteúdo de …” com a hora em que as músicas foram salvas no aparelho.",
         ],
       },
@@ -44,16 +44,16 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**A seguir**, perto do fim da música (veja [[live-v2-up-next]]).",
           "As suas notas sobre a música, quando estão ativadas (veja [[my-notes-and-files]]).",
-          "Quando a última música da setlist termina, **Fim da setlist** e **Sair do Live**.",
+          "Quando a última música da setlist termina, **Fim da setlist** e **Sair do Live** (**Sair do ensaio** num ensaio).",
         ],
       },
       {
         type: "list",
-        title: "Silêncio durante o Live",
+        title: "Silêncio enquanto você toca",
         items: [
-          "Enquanto o Live está na tela, as notificações do BandWith não aparecem nem tocam: elas esperam em Avisos com o número vermelho, e uma linha diz quantas chegaram quando você fecha o Live. Fora do Live é igual enquanto toca uma música, um clique ou uma contagem.",
-          "No Android, toque em **Permitir** ao lado de **Silencie ligações e notificações durante o Live**, uma vez só, e ative o acesso para o BandWith. A partir daí o Não perturbe liga com o Live e desliga depois: ligações e outros apps ficam mudos. No Android 10 a 14, um app que você deixa passar no Não perturbe ainda toca. Em um celular mais antigo, uma ligação ainda pode aparecer na tela e, se o seu próprio Não perturbe já estiver ligado, é ele que decide quem pode tocar. Os alarmes ainda tocam. Depois de três horas sem um toque, sem música nova e sem nada tocando, as ligações voltam a tocar até o próximo toque ou música.",
-          "No iPhone e no iPad, um app não pode silenciar as ligações. Toque em **Como** ao lado de **Silencie as ligações durante o Live**: com esses passos você cria uma vez um Foco só para o BandWith, que liga sozinho enquanto o BandWith está aberto. Deixe as Notificações Relevantes desativadas: com elas ativadas, lembretes e entregas ainda tocam. O seu Não Perturbe fica como está.",
+          "Enquanto você toca, as notificações do BandWith não aparecem nem tocam: elas esperam em Avisos com o número vermelho, e uma linha diz quantas chegaram quando você fecha a tela da música. Fora dela é igual enquanto toca uma música, um clique ou uma contagem.",
+          "No Android, toque em **Permitir** ao lado de **Silencie ligações e notificações enquanto toca**, uma vez só, e ative o acesso para o BandWith. A partir daí o Não perturbe liga quando você toca e desliga depois: ligações e outros apps ficam mudos. No Android 10 a 14, um app que você deixa passar no Não perturbe ainda toca. Em um celular mais antigo, uma ligação ainda pode aparecer na tela e, se o seu próprio Não perturbe já estiver ligado, é ele que decide quem pode tocar. Os alarmes ainda tocam. Depois de três horas sem um toque, sem música nova e sem nada tocando, as ligações voltam a tocar até o próximo toque ou música.",
+          "No iPhone e no iPad, um app não pode silenciar as ligações. Toque em **Como** ao lado de **Silencie as ligações enquanto toca**: com esses passos você cria uma vez um Foco só para o BandWith, que liga sozinho enquanto o BandWith está aberto. Deixe as Notificações Relevantes desativadas: com elas ativadas, lembretes e entregas ainda tocam. O seu Não Perturbe fica como está.",
           "No computador, ative você o Não perturbe: uma página da web não consegue silenciar outros programas.",
           "A linha aparece antes da primeira música, nunca sobre uma que já começou. Se você fechar, ela está em **Banda** › **Notificações**.",
         ],
@@ -87,8 +87,8 @@ export const liveV2Texts: AreaText['articles'] = [
   },
   {
     id: "live-v2-options",
-    title: "Opções no Live: visualizações, tamanho do texto e ferramentas",
-    summary: "Tudo o que há na folha Opções da tela do Live, linha por linha.",
+    title: "Opções na tela da música: visualizações, tamanho do texto e ferramentas",
+    summary: "Tudo o que há na folha Opções da tela da música, linha por linha.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["opções", "acordes grandes", "tamanho do texto", "transpor", "destaque em movimento", "próximo acorde", "conexão", "tela cheia", "sair do ao vivo"],
@@ -118,8 +118,8 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Enquanto a música toca**", "**Repetir** e **Tap tempo** do líder, mostrados enquanto a banda toca a música (veja [[live-v2-lead-a-song]])."],
           ["As suas notas", "A chave e os botões das suas notas sobre esta música (veja [[my-notes-and-files]])."],
           ["**Cabine: áudio daqui**", "Os admins, e o membro escolhido como cabine para o evento: faz deste aparelho o que toca o áudio das músicas (veja [[stage-manager]]). Quando ele toca, os controles voltam para a tela."],
-          ["**Tela cheia**", "Dá ao Live a tela inteira. A faixa e os botões ficam."],
-          ["**Sair do Live**", "Fecha o Live."],
+          ["**Tela cheia**", "Dá à música a tela inteira. A faixa e os botões ficam."],
+          ["**Sair do Live**", "Fecha a tela da música. No ensaio a linha diz **Sair do ensaio**."],
         ],
       },
     ],
@@ -200,7 +200,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Ao abrir o Live você segue o líder. Ainda não há ninguém? No meio aparece **Aguardando o líder** e você move a sua tela. Quando o líder entra, a música da sua tela muda com ele, e enquanto a banda toca o destaque acompanha a música. Um só botão vale para as duas coisas: o do meio, **Seguindo**. Se o seu aparelho fica sem sinal, ele diz **Sem sinal** e volta a seguir sozinho quando o sinal volta.",
+        text: "Ao abrir a tela da música você segue o líder. Ainda não há ninguém? No meio aparece **Aguardando o líder** e você move a sua tela. Quando o líder entra, a música da sua tela muda com ele, e enquanto a banda toca o destaque acompanha a música. Um só botão vale para as duas coisas: o do meio, **Seguindo**. Se o seu aparelho fica sem sinal, ele diz **Sem sinal** e volta a seguir sozinho quando o sinal volta.",
       },
       {
         type: "steps",
@@ -274,7 +274,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-step-songs",
     title: "Ir para outra música: botões, deslizar, pedais e Desfazer",
-    summary: "Quatro jeitos de ir para a próxima música ou para a anterior no Live, e como o líder desfaz um deslize.",
+    summary: "Quatro jeitos de ir para a próxima música ou para a anterior enquanto você toca, e como o líder desfaz um deslize.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["deslizar", "pedal", "vira-páginas", "próxima música", "música anterior", "desfazer", "setas", "page down"],
@@ -282,7 +282,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Há quatro formas de ir para outra música no Live. As músicas puladas hoje são ignoradas.",
+        text: "Há quatro formas de ir para outra música enquanto você toca. As músicas puladas hoje são ignoradas.",
       },
       {
         type: "list",
@@ -347,7 +347,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-arrangement",
     title: "Mudar a ordem em que as seções de uma música são tocadas",
-    summary: "Como admin, defina a ordem das seções de uma música só para hoje à noite ou para sempre, em Opções no Live.",
+    summary: "Como admin, defina a ordem das seções de uma música só para hoje à noite ou para sempre, em Opções na tela da música.",
     roles: ["admin"],
     kind: "task",
     keywords: ["arranjo", "ordem das seções", "versão curta", "só hoje à noite", "sempre", "repetir o refrão", "pular um verso", "como está escrito"],
@@ -360,7 +360,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "No Live, vá até a música e toque em **Opções**.",
+          "Na tela da música, vá até a música e toque em **Opções**.",
           "Toque em **Arranjo**. A linha mostra a ordem tocada agora.",
           "Em **Ordem**, suba ou desça uma seção com as setas, ou tire-a com ×.",
           "Em **Adicionar uma seção**, toque no nome de uma seção para colocá-la no fim da ordem. Toque de novo para tocá-la mais uma vez.",
@@ -382,7 +382,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Se a gravação da música é cortada e as seções dela estão marcadas (veja [[live-v2-track-sections]]), o Live segue essas seções e o aparelho do diretor de palco ainda toca o arquivo. Uma ordem de vocês, ou **Como está escrito**, vale mais que elas: aí nenhum arquivo toca.",
+        text: "Se a gravação da música é cortada e as seções dela estão marcadas (veja [[live-v2-track-sections]]), as telas da banda seguem essas seções e o aparelho do diretor de palco ainda toca o arquivo. Uma ordem de vocês, ou **Como está escrito**, vale mais que elas: aí nenhum arquivo toca.",
       },
       {
         type: "roles",
@@ -461,8 +461,8 @@ export const liveV2Texts: AreaText['articles'] = [
   },
   {
     id: "live-v2-ready-for-live",
-    title: "Pronta para o Live: o que uma música precisa antes do show",
-    summary: "Em uma música e em uma setlist, veja o que o Live precisa para acompanhar cada música com a banda e, como admin, como corrigir.",
+    title: "Pronta para tocar: o que uma música precisa antes do show",
+    summary: "Em uma música e em uma setlist, veja o que as telas da banda precisam para acompanhar cada música e, como admin, como corrigir.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["pronta para o live", "compasso 1", "andamento", "linhas de acordes", "duração da faixa", "coisas para corrigir", "setlist", "medley"],
@@ -470,29 +470,29 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Antes do show, o BandWith confere o que o Live precisa para acompanhar cada música com a banda. No menu da música, a linha **Pronta para o Live** mostra um visto, ou quantas coisas há para corrigir. Toque nela para ver a lista. Para um admin, cada correção é um botão que abre o editor da música naquele passo.",
+        text: "Antes do show ou do ensaio, o BandWith confere o que as telas da banda precisam para acompanhar cada música. No menu da música, a linha **Pronta para tocar** mostra um visto, ou quantas coisas há para corrigir. Toque nela para ver a lista. Para um admin, cada correção é um botão que abre o editor da música naquele passo.",
       },
       {
         type: "table",
         head: ["Verificação", "Pronta quando", "Como um admin corrige"],
         rows: [
-          ["**Andamento**", "A música tem um BPM. Sem ele, o Live não consegue acompanhá-la.", "“Defina o andamento: toque junto ou pegue da gravação.” abre o **BPM** em **Detalhes**."],
+          ["**Andamento**", "A música tem um BPM. Sem ele, as telas não conseguem acompanhá-la.", "“Defina o andamento: toque junto ou pegue da gravação.” abre o **BPM** em **Detalhes**."],
           ["**Compasso 1**", "A música não tem faixa, ou o compasso 1 está definido na faixa (veja [[live-v2-tempo-map]]). Sem ele, a faixa e as telas podem ficar defasadas pela contagem.", "“Defina onde está o compasso 1, em Onde a música começa.” abre **Onde a música começa**. O app pode encontrá-lo na faixa."],
-          ["**Acordes**", "A música tem grade, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, o Live mostra a letra. Sem nada escrito, é só uma informação: o Live toca a faixa e a luz do tempo mesmo assim, e a música não conta como não pronta.", "Nada a corrigir. Para acender acordes no Live, escreva-os sobre a letra ou em linhas, ou importe uma grade."],
+          ["**Acordes**", "A música tem grade, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, aparece só a letra. Sem nada escrito, é só uma informação: a faixa e a luz do tempo funcionam mesmo assim, e a música não conta como não pronta.", "Nada a corrigir. Para os acordes acenderem enquanto você toca, escreva-os sobre a letra ou em linhas, ou importe uma grade."],
           ["**Tempo da letra**", "Sincronizadas com [[live-v2-sync-lines]], ou estimadas pela duração da música (só informação). Editar a letra mantém o tempo de cada linha que continua lá (uma palavra corrigida mantém tudo); uma linha nova precisa do tempo de novo: isso é para corrigir, por exemplo “Linha 9 · Toque o tempo dela de novo”.", "“Sincronize a letra de novo, em Tempo da letra.” abre **Tempo da letra**."],
           ["**Duração da faixa**", "A faixa não é muito mais curta que a letra, ou as partes da música que ela toca estão marcadas (veja [[live-v2-track-sections]]). Senão uma versão cortada, como um medley, espalharia toda a letra em menos tempo.", "“Marque as partes da música que esta faixa toca, em Partes da música na gravação.” abre **Partes da música na gravação**."],
         ],
       },
-      { type: "shot", id: "live-v2-ready-song", caption: "Pronta para o Live numa música cuja faixa ainda não tem compasso 1: cada verificação, e como um admin corrige." },
+      { type: "shot", id: "live-v2-ready-song", caption: "Pronta para tocar numa música cuja faixa ainda não tem compasso 1: cada verificação, e como um admin corrige." },
       {
         type: "list",
         title: "Em uma setlist",
         items: [
-          "A setlist de um show ou de um ensaio mostra uma linha como “3 músicas não estão prontas para o Live”. Toque nela para ver essas músicas e o que falta em cada uma.",
-          "Quando todas as músicas estão prontas, a linha diz **Todas as músicas estão prontas para o Live**.",
+          "A setlist de um show ou de um ensaio mostra uma linha como “3 músicas não estão prontas para tocar”. Toque nela para ver essas músicas e o que falta em cada uma.",
+          "Quando todas as músicas estão prontas, a linha diz **Todas as músicas estão prontas para tocar**.",
         ],
       },
-      { type: "shot", id: "live-v2-ready-setlist", caption: "A setlist de hoje à noite: a linha embaixo das músicas diz que uma música não está pronta para o Live." },
+      { type: "shot", id: "live-v2-ready-setlist", caption: "A setlist de hoje à noite: a linha embaixo das músicas diz que uma música não está pronta para tocar." },
       {
         type: "note",
         tone: "tip",
@@ -503,7 +503,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-sync-lines",
     title: "Tempo da letra: toque onde cada linha começa",
-    summary: "Como admin, marque no ritmo da faixa da música, ou diga quantos compassos dura cada linha, para o Live seguir as linhas onde elas são cantadas.",
+    summary: "Como admin, marque no ritmo da faixa da música, ou diga quantos compassos dura cada linha, para as telas da banda seguirem as linhas onde elas são cantadas.",
     roles: ["admin"],
     kind: "task",
     keywords: ["sincronizar linhas", "marcar no ritmo", "compassos por linha", "tempo das linhas", "letra", "desfazer", "voltar 5 s", "estimadas", "letra mudou"],
@@ -511,7 +511,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Até você sincronizar a letra, o Live posiciona as linhas pela duração da música. Basta uma escuta: toque quando cada linha começa e o Live segue as linhas onde elas são cantadas. As seções e suas linhas de acordes também seguem as linhas, então uma estrofe longa ou um refrão curto tocam os compassos que têm de verdade.",
+        text: "Até você sincronizar a letra, as telas posicionam as linhas pela duração da música. Basta uma escuta: toque quando cada linha começa e as telas da banda seguem as linhas onde elas são cantadas. As seções e suas linhas de acordes também seguem as linhas, então uma estrofe longa ou um refrão curto tocam os compassos que têm de verdade.",
       },
       {
         type: "steps",
@@ -538,7 +538,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Mover todas as linhas juntas",
         items: [
           "Todas as linhas acendem um pouco antes ou depois? Abra **Tempo da letra** em uma música marcada na faixa: abaixo dos botões está **Mover todas as linhas**.",
-          "Toque em **Tocar**, ou em uma linha da lista para começar pouco antes. **Acesa agora no Live** mostra a linha que o Live acenderia naquele momento.",
+          "Toque em **Tocar**, ou em uma linha da lista para começar pouco antes. **Acesa agora** mostra a linha que se acenderia naquele momento.",
           "Toque em 0,1 s ou 0,5 s em **Antes** ou **Mais tarde** até ficar certo, depois toque em **Pronto** e salve a música.",
         ],
       },
@@ -546,7 +546,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Sem faixa: compassos por linha",
         items: [
-          "Sem gravação, com uma que este dispositivo não consegue tocar, ou em **Compassos por linha**, cada linha tem − e + para dizer quantos compassos dura, desde o compasso 1. Começa pela estimativa do Live.",
+          "Sem gravação, com uma que este dispositivo não consegue tocar, ou em **Compassos por linha**, cada linha tem − e + para dizer quantos compassos dura, desde o compasso 1. Começa pela estimativa do app.",
           "Toque em **Pronto** e salve a música. **Usar a estimativa** tira uma sincronização salva.",
         ],
       },
@@ -573,7 +573,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-track-sections",
     title: "Marcar as partes da música que uma gravação cortada toca",
-    summary: "Como admin, quando a gravação de uma música é uma versão curta ou um trecho de medley, marque as partes da música que ela toca para o Live segui-las e a faixa ainda tocar.",
+    summary: "Como admin, quando a gravação de uma música é uma versão curta ou um trecho de medley, marque as partes da música que ela toca para as telas as seguirem e a faixa ainda tocar.",
     roles: ["admin"],
     kind: "task",
     keywords: ["seções desta faixa", "versão cortada", "versão curta", "medley", "playback", "faixa mais curta", "como está escrito"],
@@ -581,7 +581,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Uma gravação que pula seções (uma versão curta, um trecho de medley) não bate com a música como está escrita. **Pronta para o Live** mostra então “A faixa parece bem mais curta que a letra (uma versão cortada?).” Marque as seções que a gravação toca, na ordem dela: o Live as segue em todos os celulares e o aparelho do diretor de palco ainda toca o arquivo, alinhado compasso a compasso.",
+        text: "Uma gravação que pula seções (uma versão curta, um trecho de medley) não bate com a música como está escrita. **Pronta para tocar** mostra então “A faixa parece bem mais curta que a letra (uma versão cortada?).” Marque as seções que a gravação toca, na ordem dela: as telas as seguem em todos os celulares e o aparelho do diretor de palco ainda toca o arquivo, alinhado compasso a compasso.",
       },
       {
         type: "steps",
@@ -603,7 +603,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "As seções valem para uma gravação. Troque a gravação da música e elas não são usadas até você marcá-las de novo.",
           "**Como está escrito** as remove: a gravação toca a música como está escrita.",
           "As mudanças de andamento e o compasso 1 são da gravação, então continuam valendo.",
-          "Uma ordem que a banda define no Live, ou **Como está escrito** lá, vale mais que as seções da gravação. Aí o aparelho do diretor de palco não toca nenhum arquivo (veja [[live-v2-arrangement]]).",
+          "Uma ordem que a banda define enquanto toca, ou **Como está escrito** lá, vale mais que as seções da gravação. Aí o aparelho do diretor de palco não toca nenhum arquivo (veja [[live-v2-arrangement]]).",
           "Uma gravação cortada em algumas seções não pode ser marcada no ritmo em **Tempo da letra**: use **Compassos por linha**.",
         ],
       },
@@ -611,7 +611,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Marca as partes da música no editor dela, em **Andamento e base**." },
-          { role: "member", text: "Segue as partes no Live. Vê se o passo está feito, com **Avisar o admin**." },
+          { role: "member", text: "Segue as partes enquanto toca. Vê se o passo está feito, com **Avisar o admin**." },
         ],
       },
     ],

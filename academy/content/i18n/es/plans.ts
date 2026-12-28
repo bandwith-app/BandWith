@@ -40,7 +40,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Nunca limitado, en ningún plan",
         items: [
-          "Canciones, setlists, el Live y la cabina.",
+          "Canciones, setlists, la pantalla de la canción y la cabina.",
           "Las setlists guardadas en el dispositivo para cuando no hay señal.",
           "Miembros y sustitutos.",
           "Ensayos, encuestas, chat, listas de tareas y equipo.",
@@ -129,7 +129,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "La hoja nombra al admin, por ejemplo «Alex Kim, el admin, se ocupa del plan.», con un botón para escribirle, y **Cerrar**." },
         ],
       },
-      { type: "note", tone: "tip", text: "La hoja nunca se abre encima del Live ni de la cabina. Un recuento que se renueva cada mes vuelve a empezar el primer día del mes de la banda." },
+      { type: "note", tone: "tip", text: "La hoja nunca se abre encima de la pantalla de la canción ni de la cabina. Un recuento que se renueva cada mes vuelve a empezar el primer día del mes de la banda." },
     ],
   },
   {

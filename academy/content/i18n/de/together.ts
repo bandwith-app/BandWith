@@ -47,7 +47,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Ein Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben die **Live-Vorschau**." },
+            { devices: ["tablet"], text: "Ein Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben die **Vorschau**." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Ein Telefon mit zwei Bildschirmen nutzt die Seite des Telefons. Schließen und Zurück wandern in die Seitenleiste, wenn sie zu sehen ist." },
           ],
         },
@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Kommst du?** in der Leiste unten, bis du antwortest; danach **Deine Antwort** mit **Ändern** ([[answer-a-rehearsal-invite]]).",
-            "**Live** oben rechts: die Songs mit Texten, Akkorden und Taktlicht, der Admin leitet ([[stage-mode]]). Am Probentag ist **Live** der große Button unten; gibt es noch keine Songs, sieht der Admin dort **Songs auswählen**.",
+            "**Proben** oben rechts: die Songs mit Texten, Akkorden und Taktlicht, der Admin leitet ([[stage-mode]]). Am Probentag ist **Proben** der große Button unten; gibt es noch keine Songs, sieht der Admin dort **Songs auswählen**.",
             "Tag, Uhrzeit und Dauer zusammen. Admins tippen darauf, um sie zu ändern. Der Ort steht unter dem Titel, mit **Route**.",
             "**Regie** unter den Songs (Admins): Ein Mitglied kann nur für diese Probe den Ton abspielen und alle Bildschirme steuern ([[stage-manager]]).",
             "**Dabei**, **Notizen** und **Aufgaben**: ein Tipp zu allen, die kommen, und ihren Antworten, zu den Notizen aus den Songs und zu dem, was vorzubereiten ist.",
@@ -406,7 +406,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Ein Bildschirm mit vier Karten: **Session & Besetzung**, **Tage zur Abstimmung**, **Ort, Kosten & Songs** und **Abstimmungsfrist & Notiz**. **Live-Vorschau** zeigt die Tage, wie die Mitglieder abstimmen. **Schon festgelegt** listet, was von der neuen Probe kommt." },
+            { devices: ["tablet"], text: "Ein Bildschirm mit vier Karten: **Session & Besetzung**, **Tage zur Abstimmung**, **Ort, Kosten & Songs** und **Abstimmungsfrist & Notiz**. **Vorschau** zeigt die Tage, wie die Mitglieder abstimmen. **Schon festgelegt** listet, was von der neuen Probe kommt." },
           ],
         },
         { type: "note", tone: "privacy", text: "Die Zahl der Freien kommt aus allen Kalendern, aber nur die Zahl ist zu sehen, nie wer verplant ist oder warum." },

@@ -54,7 +54,7 @@ const together: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'One screen: the same rows as on a phone, in columns, with a **Live preview** beside them.' },
+            { devices: ['tablet'], text: 'One screen: the same rows as on a phone, in columns, with a **Preview** beside them.' },
             { devices: ['duoClosed', 'duoBook', 'duoLaptop', 'duoLand'], text: 'A dual-screen phone uses the phone’s page. Close and Back move to the side rail when the rail is shown.' },
           ],
         },
@@ -257,7 +257,7 @@ const together: AreaModule = {
           type: 'list',
           items: [
             '**Are you coming?** in the bar at the bottom, until you answer; then **Your answer**, with **Change** ([[answer-a-rehearsal-invite]]).',
-            '**Live**, at the top right: the songs with lyrics, chords and the beat light, the admin leading ([[stage-mode]]). On the rehearsal day, **Live** is the big button at the bottom; with no songs yet, an admin sees **Pick songs** there.',
+            '**Rehearse**, at the top right: the songs with lyrics, chords and the beat light, the admin leading ([[stage-mode]]). On the rehearsal day, **Rehearse** is the big button at the bottom; with no songs yet, an admin sees **Pick songs** there.',
             'The day, the hours and how long it lasts, together. Admins tap them to change them. The place is under the title, with **Directions**.',
             '**Playback**, under the songs (admins): one member can play the audio and move everyone’s screen for this rehearsal only ([[stage-manager]]).',
             '**Going**, **Notes** and **To-dos**: one tap to who comes and what they answered, to the notes from the songs, and to what to prepare.',
@@ -413,7 +413,7 @@ const together: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'One screen with four cards: **Session & roster**, **Days to vote on**, **Place, cost & songs** and **Vote deadline & note**. **Live preview** shows the days as members vote. **Already set** lists what came from the new rehearsal.' },
+            { devices: ['tablet'], text: 'One screen with four cards: **Session & roster**, **Days to vote on**, **Place, cost & songs** and **Vote deadline & note**. **Preview** shows the days as members vote. **Already set** lists what came from the new rehearsal.' },
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The free counts come from everyone’s calendars, but only the number is shown, never who is busy or why.' },
@@ -496,7 +496,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'tip',
-          text: 'Votes update live for everyone. With no signal your vote stays on your device (**Saved on this device, sent when you’re back online.**) and is sent when the connection is back. If the vote has closed meanwhile, it doesn’t count and the app tells you.',
+          text: 'Votes update for everyone as they happen. With no signal your vote stays on your device (**Saved on this device, sent when you’re back online.**) and is sent when the connection is back. If the vote has closed meanwhile, it doesn’t count and the app tells you.',
         },
         { type: 'shot', id: 'shot-poll-card', caption: 'An active poll with its date pads and details.' },
         {

@@ -251,7 +251,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En una tablet o un ordenador, un concierto nuevo es una pantalla: las mismas filas en columnas, con una vista previa en vivo al lado. Consulta [[create-a-gig-on-ipad]]." },
+            { devices: ["tablet"], text: "En una tablet o un ordenador, un concierto nuevo es una pantalla: las mismas filas en columnas, con una vista previa al lado. Consulta [[create-a-gig-on-ipad]]." },
             { devices: ["duoBook", "duoLand"], text: "La página izquierda muestra el concierto como lo verá la banda y se completa mientras escribes." },
           ],
         },
@@ -348,14 +348,14 @@ const gigs: AreaText = {
     {
       id: "create-a-gig-on-ipad",
       title: "Crea un concierto en el iPad",
-      summary: "En una tablet, un concierto nuevo es una sola pantalla: las mismas filas que en el teléfono, en columnas, con una vista previa en vivo al lado.",
+      summary: "En una tablet, un concierto nuevo es una sola pantalla: las mismas filas que en el teléfono, en columnas, con una vista previa al lado.",
       roles: ["admin"],
       kind: "task",
       keywords: ["ipad", "tablet", "editor", "vista previa", "nuevo concierto en ipad"],
       related: ["create-a-gig", "rider-and-stage", "gig-drafts"],
       body: [
         { type: "p", text: "En una tablet o un ordenador, **Nuevo concierto** abre el editor. Tiene los mismos campos que en el teléfono y guarda el mismo concierto. Después, un concierto se cambia directamente en su página ([[edit-a-gig]])." },
-        { type: "shot", id: "ipad-gig-composer", caption: "El editor de la tablet: las filas del concierto, lo que añades solo si lo necesitas y, a la derecha, la vista previa en vivo." },
+        { type: "shot", id: "ipad-gig-composer", caption: "El editor de la tablet: las filas del concierto, lo que añades solo si lo necesitas y, a la derecha, la vista previa." },
         {
           type: "steps",
           items: [
@@ -365,7 +365,7 @@ const gigs: AreaText = {
             "**Nombre** puede quedar vacío: la app escribe uno a partir del cliente, el tipo de concierto o el lugar.",
             "Toca **Quién toca** para cambiar la formación y revisar los cachés ([[gig-lineup-and-fees]]).",
             "En **Añade solo lo que necesites**, toca lo que pide este concierto: **Para la banda**, **Cliente**, **Tipo de concierto**, **Montaje y prueba de sonido**, **Setlist**, **Rider y escenario**, **Tareas** o **Qué necesita este concierto**. **Rider y escenario** abre una hoja; toca **Listo** para cerrarla.",
-            "Revisa la **Vista previa en vivo** (**Como lo ve la banda**) y la línea de debajo, que dice qué falta todavía.",
+            "Revisa la **Vista previa** (**Como lo ve la banda**) y la línea de debajo, que dice qué falta todavía.",
             "Toca **Crear concierto**, o **Guardar borrador** para terminarlo más tarde.",
           ],
         },
@@ -611,7 +611,7 @@ const gigs: AreaText = {
             "**TAREAS**: quién hace qué, y para cuándo ([[event-tasks]]).",
             "**FORMACIÓN**: quién toca y sus respuestas. Los admins tocan **EDITAR** o **AÑADIR MÚSICO**.",
             "**Para la banda**: pases, vestimenta, comida, aparcamiento, lo que ya está allí, invitados y las notas. Para un admin, debajo está **Cliente**.",
-            "**Ensayos para este concierto**, luego **SETLIST** ([[gig-setlist]]), y una línea que dice si sus canciones están listas para Live y sin cobertura.",
+            "**Ensayos para este concierto**, luego **SETLIST** ([[gig-setlist]]), y una línea que dice si sus canciones están listas para tocar, también sin cobertura.",
             "**RIDER Y ESCENARIO** ([[rider-and-stage]]), luego **DINERO** para los admins, **DETALLES** para los miembros.",
             "**CHAT DEL EVENTO**, para los admins y para quien dijo que sí ([[event-and-rehearsal-chats]]).",
           ],
@@ -703,7 +703,7 @@ const gigs: AreaText = {
             { role: "member", text: "Ve la vista previa y la setlist entera, con **Tocar la setlist** y **Exportar setlist en PDF**. No puede cambiarla. Si no hay: **El admin de la banda aún no ha añadido una setlist.**" },
           ],
         },
-        { type: "note", tone: "tip", text: "En una sala sin señal el Live sigue teniendo las canciones. Las apps de móvil y tablet guardan las canciones y setlists de tu banda, así que vale incluso para un concierto que nunca abriste; en la web vale para lo que abriste con conexión. Sin señal, los cambios de setlist hechos desde esta página esperan en el dispositivo y se envían después." },
+        { type: "note", tone: "tip", text: "En una sala sin señal las canciones siguen ahí. Las apps de móvil y tablet guardan las canciones y setlists de tu banda, así que vale incluso para un concierto que nunca abriste; en la web vale para lo que abriste con conexión. Sin señal, los cambios de setlist hechos desde esta página esperan en el dispositivo y se envían después." },
         { type: "p", text: "Para crear setlists desde cero, con sets y setlists guardadas, consulta [[build-a-setlist]]." },
       ],
     },
@@ -1646,7 +1646,7 @@ const gigs: AreaText = {
     {
       id: "gig-on-home",
       title: "Los conciertos en Inicio",
-      summary: "El próximo concierto, la preparación, Live, los pagos por hacer y los borradores en la pantalla de Inicio.",
+      summary: "El próximo concierto, la preparación, el botón Live, los pagos por hacer y los borradores en la pantalla de Inicio.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["inicio", "próximo concierto", "go live", "pagos por hacer", "borradores", "panel"],
@@ -1736,9 +1736,9 @@ const gigs: AreaText = {
           items: [
             "Crear o editar un concierto o ensayo sin conexión lo guarda en el dispositivo con **Guardado sin conexión · Se sincronizará al conectarte**. Su tarjeta muestra **Sinc.** hasta que llega al servidor, junto con su setlist, tareas, formación y rider.",
             "Los borradores de conciertos se quedan en el dispositivo y funcionan sin conexión.",
-            "En una sala sin señal el Live tiene las canciones: en las apps de móvil y tablet, incluso de un concierto que nunca abriste. La formación, el rider, el plano de escenario y las tareas ya abiertos se pueden volver a leer.",
+            "En una sala sin señal las canciones están: en las apps de móvil y tablet, incluso de un concierto que nunca abriste. La formación, el rider, el plano de escenario y las tareas ya abiertos se pueden volver a leer.",
             "Los cambios de setlist hechos en la página del concierto, los del plano de escenario, un gasto nuevo, **Cancelar concierto** y eliminar un concierto también esperan en el dispositivo y se envían una sola vez cuando vuelve la señal.",
-            "Si mientras tanto alguien cambió el caché, la setlist, el escenario o el mismo campo del concierto, o modificó un concierto que eliminaste o cancelaste sin conexión, tu cambio no se guarda encima del suyo. Lo encuentras en **Banda** › **Ajustes** › **Sin conexión y en vivo** y decides ahí.",
+            "Si mientras tanto alguien cambió el caché, la setlist, el escenario o el mismo campo del concierto, o modificó un concierto que eliminaste o cancelaste sin conexión, tu cambio no se guarda encima del suyo. Lo encuentras en **Banda** › **Ajustes** › **Sin conexión y sincronía** y decides ahí.",
           ],
         },
       ],
@@ -1757,7 +1757,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "El calendario y el evento abierto quedan lado a lado; el evento abierto aparece resaltado en la lista. Los conciertos tienen las pestañas **RESUMEN / SETLIST / RIDER Y ESCENARIO / DINERO**. **Nuevo concierto** abre el editor." },
             { devices: ["duoLaptop"], text: "El calendario se convierte en el planificador. Mitad de arriba: el mes con un punto por tipo de evento y los totales **Conciertos**, **Ensayos**, **Cachés** (solo admins) y **Findes libres**. Mitad de abajo: los filtros, la **Agenda** del día elegido con **Día anterior** y **Día siguiente**, y **+ Concierto** / **+ Ensayo** para los admins, **Concierto personal** y **Proponer ensayo** para los miembros, y además **Este día no puedo** y **Quién está libre**. Los días sin nada dicen **Nada este día.**" },
-            { devices: ["duoBook", "duoLand"], text: "El calendario está en la página izquierda y el evento que abres, en la derecha. La búsqueda mantiene sus resultados a la izquierda. En un concierto nuevo, la página izquierda muestra una vista previa en directo." },
+            { devices: ["duoBook", "duoLand"], text: "El calendario está en la página izquierda y el evento que abres, en la derecha. La búsqueda mantiene sus resultados a la izquierda. En un concierto nuevo, la página izquierda muestra una vista previa." },
             { devices: ["duoClosed"], text: "Atrás, **Buscar**, **Abrir Live** y **Opciones** están en la barra lateral en lugar de en cada pantalla." },
           ],
         },

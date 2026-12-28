@@ -254,7 +254,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Su tablet e computer, un nuovo gig è una schermata: le stesse righe in colonne, con accanto un’anteprima dal vivo. Vedi [[create-a-gig-on-ipad]]." },
+            { devices: ["tablet"], text: "Su tablet e computer, un nuovo gig è una schermata: le stesse righe in colonne, con accanto un’anteprima. Vedi [[create-a-gig-on-ipad]]." },
             { devices: ["duoBook", "duoLand"], text: "La pagina sinistra mostra il gig come lo vedrà la band, e si riempie mentre scrivi." },
           ],
         },
@@ -316,7 +316,7 @@ const gigs: AreaText = {
           items: [
             "**Inizia** e **Termina** delimitano lo show. Un orario di fine prima dell’inizio significa che lo show va oltre la mezzanotte: dalle 21:00 alle 02:00 è un unico gig che finisce la mattina dopo.",
             "Un gig resta in arrivo finché il suo giorno non è finito o, dopo mezzanotte, finché lo show non finisce davvero: nella Home, nell’elenco del Calendario e nella sua pagina. L’archivio degli eventi passati va per data.",
-            "**Carico (facolt.)** e **Soundcheck (facolt.)** sono orari di ritrovo. Compaiono sul gig come **Carico** e **Soundcheck**, sulla scheda Home del membro e in Live. Niente viene inventato: un orario che nessuno ha impostato dice **Da def.**.",
+            "**Carico (facolt.)** e **Soundcheck (facolt.)** sono orari di ritrovo. Compaiono sul gig come **Carico** e **Soundcheck**, sulla scheda Home del membro e nella schermata del brano. Niente viene inventato: un orario che nessuno ha impostato dice **Da def.**.",
           ],
         },
         {
@@ -351,14 +351,14 @@ const gigs: AreaText = {
     {
       id: "create-a-gig-on-ipad",
       title: "Crea un gig su iPad",
-      summary: "Su un tablet, un nuovo gig è un’unica schermata: le stesse righe del telefono, in colonne, con accanto un’anteprima dal vivo.",
+      summary: "Su un tablet, un nuovo gig è un’unica schermata: le stesse righe del telefono, in colonne, con accanto un’anteprima.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["ipad", "tablet", "composer", "anteprima live", "nuovo gig su ipad"],
+      keywords: ["ipad", "tablet", "composer", "anteprima", "nuovo gig su ipad"],
       related: ["create-a-gig", "rider-and-stage", "gig-drafts"],
       body: [
         { type: "p", text: "Su tablet e computer, **Nuovo gig** apre il composer. Ha gli stessi campi del telefono e salva lo stesso gig. Dopo, un gig si modifica direttamente nella sua pagina ([[edit-a-gig]])." },
-        { type: "shot", id: "ipad-gig-composer", caption: "Il composer per tablet: le righe del gig, cosa aggiungere solo se ti serve e, a destra, l’anteprima dal vivo." },
+        { type: "shot", id: "ipad-gig-composer", caption: "Il composer per tablet: le righe del gig, cosa aggiungere solo se ti serve e, a destra, l’anteprima." },
         {
           type: "steps",
           items: [
@@ -368,7 +368,7 @@ const gigs: AreaText = {
             "**Nome** può restare vuoto: l’app ne scrive uno dal cliente, dal tipo di gig o dal luogo.",
             "Tocca **Chi suona** per cambiare la formazione e controllare i compensi ([[gig-lineup-and-fees]]).",
             "In **Aggiungi solo se ti serve**, tocca quello che serve a questo gig: **Per la band**, **Cliente**, **Tipo di gig**, **Carico e soundcheck**, **Scaletta**, **Rider & palco**, **Cose da fare** o **Cosa serve per questo gig**. **Rider & palco** apre un foglio; tocca **Fatto** per chiuderlo.",
-            "Controlla l’**Anteprima live** (**Come la vede la band**) e la riga sotto, che dice cosa manca ancora.",
+            "Controlla l’**Anteprima** (**Come la vede la band**) e la riga sotto, che dice cosa manca ancora.",
             "Tocca **Crea gig**, oppure **Salva bozza** per finire più tardi.",
           ],
         },
@@ -616,7 +616,7 @@ const gigs: AreaText = {
             "**COSE DA FARE**: chi fa cosa, ed entro quando ([[event-tasks]]).",
             "**FORMAZIONE**: chi suona e le risposte. Gli admin toccano **MODIFICA** o **AGGIUNGI MUSICISTA**.",
             "**Per la band**: set, dress code, pasto, parcheggio, cosa è già sul posto, ospiti e le note. Per un admin, sotto c’è **Cliente**.",
-            "**Prove per questo gig**, poi **SCALETTA** ([[gig-setlist]]), e una riga che dice se i brani sono pronti per Live e senza segnale.",
+            "**Prove per questo gig**, poi **SCALETTA** ([[gig-setlist]]), e una riga che dice se i brani sono pronti da suonare e senza segnale.",
             "**RIDER & PALCO** ([[rider-and-stage]]), poi **SOLDI** per gli admin, **DETTAGLI** per i membri.",
             "**CHAT EVENTO**, per gli admin e per chi ha detto sì ([[event-and-rehearsal-chats]]).",
           ],
@@ -629,7 +629,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "Le parti sono schede: **PANORAMICA**, **SCALETTA**, **RIDER & PALCO** e, per gli admin, **SOLDI**. Il gig si apre accanto al calendario." },
             { devices: ["duoClosed"], text: "Indietro e **Apri Live** sono nella barra laterale. Il giorno del gig **Live** è invece il pulsante grande in basso." },
             { devices: ["duoBook", "duoLand"], text: "Il gig si apre sulla pagina destra. Un foglio come **Soldi** prende la pagina destra e il gig passa a sinistra." },
-            { devices: ["duoLaptop"], text: "Il titolo e gli orari stanno nella metà alta, il resto in quella bassa. Live diventa una spia da palco." },
+            { devices: ["duoLaptop"], text: "Il titolo e gli orari stanno nella metà alta, il resto in quella bassa. La schermata del brano diventa una spia da palco." },
           ],
         },
       ],
@@ -1746,7 +1746,7 @@ const gigs: AreaText = {
             "Le bozze dei gig restano sul dispositivo e funzionano offline.",
             "In un locale senza segnale Live ha i brani: nelle app per telefono e tablet anche per un gig che non hai mai aperto. Formazione, rider, stage plot e cose da fare già aperti si possono rileggere.",
             "Anche le modifiche alla scaletta fatte dalla pagina del gig, quelle allo stage plot, una nuova spesa, **Annulla il gig** e l’eliminazione di un gig aspettano sul dispositivo e partono una volta sola quando torna il segnale.",
-            "Se intanto qualcun altro ha cambiato compensi, scaletta, palco o lo stesso campo del gig, o ha modificato un gig che hai eliminato o annullato offline, la tua modifica non viene salvata sopra la sua. La trovi in **Band** › **Impostazioni** › **Offline e live** e decidi lì.",
+            "Se intanto qualcun altro ha cambiato compensi, scaletta, palco o lo stesso campo del gig, o ha modificato un gig che hai eliminato o annullato offline, la tua modifica non viene salvata sopra la sua. La trovi in **Band** › **Impostazioni** › **Offline e sincronia** e decidi lì.",
           ],
         },
       ],
@@ -1765,7 +1765,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Il calendario e l’evento aperto stanno affiancati; l’evento aperto è evidenziato nell’elenco. I gig hanno le schede **PANORAMICA / SCALETTA / RIDER & PALCO / SOLDI**. **Nuovo gig** apre il composer." },
             { devices: ["duoLaptop"], text: "Il calendario diventa il Planner. Metà alta: il mese con un pallino per tipo di evento e i conteggi **Gig**, **Prove**, **Compensi** (solo admin) e **Weekend liberi**. Metà bassa: i filtri, l’**Agenda** del giorno selezionato con **Giorno precedente** e **Giorno successivo**, e **+ Gig** / **+ Prova** per gli admin, **Gig personale** e **Proponi prova** per i membri, poi **Questo giorno non ci sono** e **Chi è libero**. I giorni vuoti dicono **Niente in questo giorno.**" },
-            { devices: ["duoBook", "duoLand"], text: "Il calendario è sulla pagina sinistra e l’evento che apri sulla pagina destra. La ricerca tiene i risultati a sinistra. Per un nuovo gig la pagina sinistra mostra un’anteprima dal vivo." },
+            { devices: ["duoBook", "duoLand"], text: "Il calendario è sulla pagina sinistra e l’evento che apri sulla pagina destra. La ricerca tiene i risultati a sinistra. Per un nuovo gig la pagina sinistra mostra un’anteprima." },
             { devices: ["duoClosed"], text: "Indietro, **Cerca**, **Apri Live** e **Opzioni** stanno nella barra laterale invece che in ogni schermata." },
           ],
         },

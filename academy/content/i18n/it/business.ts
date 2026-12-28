@@ -32,7 +32,7 @@ const business: AreaText = {
             "Tocca **Anteprima**. L’**Anteprima** mostra ogni pagina del PDF come la riceve il cliente. Tocca **Invia** per salvare il preventivo e mandare al cliente il suo link con il PDF via email, oppure **Altri modi** per salvarlo e scegliere un canale. Il preventivo riceve il suo numero (per esempio Q-2026-0014), vedi [[share-a-quote]].",
           ],
         },
-        { type: "shot", id: "quote-wizard-review", caption: "Un nuovo preventivo: una pagina, con il totale sempre in vista. Su un tablet o un computer, una schermata con il PDF dal vivo." },
+        { type: "shot", id: "quote-wizard-review", caption: "Un nuovo preventivo: una pagina, con il totale sempre in vista. Su un tablet o un computer, una schermata con il PDF." },
         { type: "p", text: "Il **Totale stimato** in basso si aggiorna mentre scrivi, e una riga sopra il pulsante dice che cosa manca ancora. Senza un **Titolo dell’evento** (in **Tipo di evento e dettagli**) il preventivo prende il nome dal tipo di evento e dal cliente, per esempio “Matrimonio - Emma Parker”." },
         { type: "note", tone: "tip", text: "I campi numerici (ospiti, set, minuti per set, distanza, sconto, aliquota e musicisti di ogni opzione) hanno una piccola freccia in giù che apre un elenco di valori comuni. Puoi sempre scrivere qualsiasi numero." },
         { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, tocca **Salva bozza** in alto, oppure torna indietro e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
@@ -41,8 +41,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "web"], text: "Su un tablet o un computer le stesse righe, con **Altri strumenti**, stanno accanto al **PDF dal vivo** (“Come lo vede il cliente”), nella lingua del cliente. **Salva bozza** è in alto; sotto il PDF ci sono **Condividi** e **Anteprima**." },
-            { devices: ["duoBook"], text: "Aperto a libro, l’altra pagina mostra il preventivo dal vivo mentre scrivi." },
+            { devices: ["tablet", "web"], text: "Su un tablet o un computer le stesse righe, con **Altri strumenti**, stanno accanto al **PDF** (“Come lo vede il cliente”), nella lingua del cliente. **Salva bozza** è in alto; sotto il PDF ci sono **Condividi** e **Anteprima**." },
+            { devices: ["duoBook"], text: "Aperto a libro, l’altra pagina mostra il preventivo mentre scrivi." },
             { devices: ["duoLaptop"], text: "In posizione laptop l’anteprima del preventivo occupa la metà alta e il modulo, con i suoi pulsanti, passa nella metà bassa." },
             { devices: ["duoClosed"], text: "Su un telefono a doppio schermo chiuso il pulsante di chiusura si trova nella barra laterale, sotto l’orologio." },
           ],
@@ -272,7 +272,7 @@ const business: AreaText = {
           title: "Dove lo trovi",
           items: [
             "La schermata di invio del preventivo (**Invia a {name}**), sopra i modi per inviarlo. Cambiandolo, il PDF viene ricreato nella nuova lingua.",
-            "Il composer dei preventivi su tablet, sotto il **PDF dal vivo**.",
+            "Il composer dei preventivi su tablet, sotto il **PDF**.",
             "Il foglio **Invia al cliente** di contratti e rider.",
           ],
         },
@@ -312,7 +312,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "Nelle app per telefono e tablet, **Apri PDF** apre il file nel visualizzatore del dispositivo: il visualizzatore PDF del sistema. Da lì lo salvi, lo condividi o lo stampi." },
             { devices: ["web"], text: "Su un computer il pulsante è **Scarica PDF** e salva il file sul computer; non c’è un foglio di condivisione di sistema, quindi anche **Condividi il PDF** lo scarica." },
-            { devices: ["tablet"], text: "Nel composer per tablet, **Anteprima** sta sotto il PDF dal vivo; il suo **Invia** manda subito il link via email: vedi [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Nel composer per tablet, **Anteprima** sta sotto il PDF; il suo **Invia** manda subito il link via email: vedi [[send-quote-by-email]]." },
           ],
         },
       ],

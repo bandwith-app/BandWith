@@ -32,7 +32,7 @@ const business: AreaText = {
             "Touche **Aperçu**. L’**Aperçu** montre chaque page du PDF telle que le client la reçoit. Touche **Envoyer** pour enregistrer le devis et envoyer au client son lien avec le PDF par e-mail, ou **Autres moyens** pour l’enregistrer et choisir un canal. Le devis reçoit son numéro (par exemple Q-2026-0014), voir [[share-a-quote]].",
           ],
         },
-        { type: "shot", id: "quote-wizard-review", caption: "Un nouveau devis : une page, avec le total toujours visible. Sur une tablette ou un ordinateur, un écran avec le PDF en direct." },
+        { type: "shot", id: "quote-wizard-review", caption: "Un nouveau devis : une page, avec le total toujours visible. Sur une tablette ou un ordinateur, un écran avec le PDF à côté." },
         { type: "p", text: "Le **Total estimé** en bas se met à jour pendant que tu écris, et une ligne au-dessus du bouton dit ce qui manque encore. Sans **Titre de l’événement** (dans **Type d’événement et détails**), le devis prend le nom du type d’événement et du client, par exemple « Mariage - Emma Parker »." },
         { type: "note", tone: "tip", text: "Les champs numériques (invités, sets, minutes par set, distance, remise, taux de taxe et musiciens de chaque option) ont une petite flèche vers le bas qui ouvre une liste de valeurs courantes. Tu peux toujours taper n’importe quel nombre." },
         { type: "note", tone: "tip", text: "Pour garder un devis sans l’envoyer, touche **Enregistrer le brouillon** en haut, ou reviens en arrière et choisis **Enregistrer le brouillon**. Voir [[quote-drafts]]." },
@@ -41,7 +41,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "web"], text: "Sur une tablette ou un ordinateur, les mêmes lignes, avec **Plus d’outils**, sont à côté du **PDF en direct** (« Tel que le client le voit »), dans la langue du client. **Enregistrer le brouillon** est en haut ; sous le PDF, il y a **Partager** et **Aperçu**." },
+            { devices: ["tablet", "web"], text: "Sur une tablette ou un ordinateur, les mêmes lignes, avec **Plus d’outils**, sont à côté du **PDF** (« Tel que le client le voit »), dans la langue du client. **Enregistrer le brouillon** est en haut ; sous le PDF, il y a **Partager** et **Aperçu**." },
             { devices: ["duoBook"], text: "Ouvert comme un livre, l’autre page montre le devis en direct pendant que tu écris." },
             { devices: ["duoLaptop"], text: "En position ordinateur, l’aperçu du devis occupe la moitié haute et le formulaire, avec ses boutons, passe sur la moitié basse." },
             { devices: ["duoClosed"], text: "Sur un téléphone à double écran fermé, le bouton de fermeture se trouve dans le rail latéral, sous l’heure." },
@@ -272,7 +272,7 @@ const business: AreaText = {
           title: "Où le trouver",
           items: [
             "L’écran d’envoi du devis (**Envoyer à {name}**), au-dessus des moyens d’envoi. Le changer reconstruit le PDF dans la nouvelle langue.",
-            "L’éditeur de devis de la tablette, sous le **PDF en direct**.",
+            "L’éditeur de devis de la tablette, sous le **PDF**.",
             "La feuille **Envoyer au client** des contrats et des fiches techniques.",
           ],
         },
@@ -312,7 +312,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "Dans les apps pour téléphone et tablette, **Ouvrir le PDF** ouvre le fichier dans la visionneuse de l’appareil : la visionneuse PDF du système. De là, tu l’enregistres, tu le partages ou tu l’imprimes." },
             { devices: ["web"], text: "Sur un ordinateur, le bouton s’appelle **Télécharger le PDF** et enregistre le fichier sur ton ordinateur ; il n’y a pas de feuille de partage système, donc **Partager le PDF** le télécharge." },
-            { devices: ["tablet"], text: "Dans l’éditeur sur tablette, **Aperçu** se trouve sous le PDF en direct ; son **Envoyer** envoie le lien par e-mail tout de suite : voir [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Dans l’éditeur sur tablette, **Aperçu** se trouve sous le PDF ; son **Envoyer** envoie le lien par e-mail tout de suite : voir [[send-quote-by-email]]." },
           ],
         },
       ],

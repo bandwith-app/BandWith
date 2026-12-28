@@ -40,7 +40,7 @@ const business: AreaModule = {
             'Tap **Preview**. The **Preview** shows every page of the PDF as the client gets it. Tap **Send** to save the quote and email the client its link with the PDF, or **Other ways** to save it and pick a channel. The quote gets its number (for example Q-2026-0014), see [[share-a-quote]].',
           ],
         },
-        { type: 'shot', id: 'quote-wizard-review', caption: 'A new quote: one page, with the total always in sight. On a tablet or a computer, one screen with the live PDF.' },
+        { type: 'shot', id: 'quote-wizard-review', caption: 'A new quote: one page, with the total always in sight. On a tablet or a computer, one screen with the PDF.' },
         { type: 'p', text: "The **Total estimate** at the bottom updates as you type, and a line above the button says what is still missing. Without an **Event title** (in **Kind of event and details**) the quote is named from the event type and the client, for example “Wedding - Emma Parker”." },
         { type: 'note', tone: 'tip', text: "Number fields (guests, sets, minutes per set, distance, discount, tax rate and each option’s musicians) have a small down arrow that opens a list of common values. You can still type any number." },
         { type: 'note', tone: 'tip', text: 'To keep a quote without sending it, tap **Save draft** at the top, or go back and choose **Save draft**. See [[quote-drafts]].' },
@@ -49,8 +49,8 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet', 'web'], text: "On a tablet or a computer the same rows, with **More tools**, sit beside the **Live PDF** (“As the client sees it”), in the client's language. **Save draft** is at the top; under the PDF are **Share** and **Preview**." },
-            { devices: ['duoBook'], text: 'Opened like a book, the other page shows the live quote while you type.' },
+            { devices: ['tablet', 'web'], text: "On a tablet or a computer the same rows, with **More tools**, sit beside the **PDF** (“As the client sees it”), in the client's language. **Save draft** is at the top; under the PDF are **Share** and **Preview**." },
+            { devices: ['duoBook'], text: 'Opened like a book, the other page shows the quote as you type.' },
             { devices: ['duoLaptop'], text: 'In laptop posture the quote preview fills the top half and the form, with its buttons, moves to the bottom half.' },
             { devices: ['duoClosed'], text: 'On a closed dual-screen phone the close button sits in the side rail, under the clock.' },
           ],
@@ -280,7 +280,7 @@ const business: AreaModule = {
           title: 'Where you find it',
           items: [
             "The quote send screen (**Send to {name}**), above the ways to send. Changing it rebuilds the PDF in the new language.",
-            'The tablet quote composer, under the **Live PDF**.',
+            'The tablet quote composer, under the **PDF**.',
             'The contract and rider **Send to client** sheet.',
           ],
         },
@@ -320,7 +320,7 @@ const business: AreaModule = {
           rows: [
             { devices: ['phone', 'tablet'], text: 'In the phone and tablet apps, **Open PDF** opens the file in the device\'s own viewer: the system\'s own PDF viewer. Save, share or print it from there.' },
             { devices: ['web'], text: 'On a computer the button is **Download PDF** and saves the file to your computer; there is no system share sheet, so **Share PDF document** downloads it.' },
-            { devices: ['tablet'], text: 'On the tablet composer, **Preview** sits under the live PDF; its **Send** emails the link straight away: see [[send-quote-by-email]].' },
+            { devices: ['tablet'], text: 'On the tablet composer, **Preview** sits under the PDF; its **Send** emails the link straight away: see [[send-quote-by-email]].' },
           ],
         },
       ],

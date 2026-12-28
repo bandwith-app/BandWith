@@ -4,8 +4,8 @@ import type { AreaText } from '../../types';
 export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-screen",
-    title: "La schermata Live: striscia, brano e pulsanti",
-    summary: "Cosa c’è nella schermata Live: la striscia in alto, il brano, i pulsanti in basso, e come cambia sugli schermi larghi.",
+    title: "La schermata del brano: striscia, brano e pulsanti",
+    summary: "Cosa c’è nella schermata del brano: la striscia in alto, il brano, i pulsanti in basso, e come cambia sugli schermi larghi.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["schermata live", "striscia", "trasporto", "indietro", "avanti", "colonna", "deck", "fine della scaletta", "offline"],
@@ -13,9 +13,9 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Live si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e i pulsanti grandi stanno in basso. Tutto il resto è in **Opzioni** (vedi [[live-v2-options]]).",
+        text: "Tocca **Live** su un gig (in prova il pulsante è **In prova**) e la schermata si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e i pulsanti grandi stanno in basso. Tutto il resto è in **Opzioni** (vedi [[live-v2-options]]).",
       },
-      { type: "shot", id: "live-v2-screen", caption: "Live prima del primo brano: il brano con le sue righe di accordi, il tempo del conteggio accanto alla tonalità, e Play." },
+      { type: "shot", id: "live-v2-screen", caption: "Prima del primo brano: il brano con le sue righe di accordi, il tempo del conteggio accanto alla tonalità, e Play." },
       {
         type: "list",
         title: "La striscia in alto",
@@ -24,7 +24,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Sotto il titolo, la tonalità e i BPM, poi **Avanti** e il titolo del brano dopo, o **Ultimo brano**. Per l’admin che guida, i BPM sono quelli del conteggio, per esempio “Conteggio · 100 BPM”. I brani saltati stasera vengono scavalcati, e ogni brano tiene il suo numero.",
           "Una barra sottile con un pezzo per ogni sezione del brano. Mentre la band suona, la sezione in corso è accesa.",
           "Tocca la striscia per aprire la scaletta. Mentre la leggi continui a seguire il leader.",
-          "A destra ci sono due pulsanti rotondi: **Opzioni** e X (**Esci da Live**). Su uno schermo molto stretto c’è solo **Opzioni**, con l’uscita al suo interno.",
+          "A destra ci sono due pulsanti rotondi: **Opzioni** e X (**Esci da Live**; in prova, **Esci dalla prova**). Su uno schermo molto stretto c’è solo **Opzioni**, con l’uscita al suo interno.",
           "Senza internet, un’etichetta dice **Offline**, **Offline · band via Bluetooth**, oppure “Offline · contenuti di …” con l’ora in cui i brani sono stati salvati sul dispositivo.",
         ],
       },
@@ -44,16 +44,16 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Dopo**, verso la fine del brano (vedi [[live-v2-up-next]]).",
           "Le tue note sul brano, quando sono attive (vedi [[my-notes-and-files]]).",
-          "Quando l’ultimo brano della scaletta è finito, **Fine della scaletta** e **Esci da Live**.",
+          "Quando l’ultimo brano della scaletta è finito, **Fine della scaletta** e **Esci da Live** (in prova, **Esci dalla prova**).",
         ],
       },
       {
         type: "list",
-        title: "Silenzio durante il Live",
+        title: "Silenzio mentre suoni",
         items: [
-          "Finché il Live è sullo schermo, le notifiche di BandWith non compaiono e non suonano: aspettano in In arrivo con il numero rosso, e una riga dice quante ne sono arrivate quando chiudi il Live. Lo stesso vale fuori dal Live mentre suona un brano, un click o un conteggio.",
-          "Su Android tocca **Consenti** accanto a **Silenzia chiamate e notifiche durante il Live**, una volta sola, e attiva l’accesso per BandWith. Da lì in poi Non disturbare si attiva con il Live e si disattiva dopo: chiamate e altre app restano mute. Su Android da 10 a 14, un’app che fai passare in Non disturbare suona comunque. Su un telefono meno recente una chiamata può comunque comparire sullo schermo e, se il tuo Non disturbare è già attivo, decide lui chi può suonare. Le sveglie suonano comunque. Dopo tre ore senza un tocco, senza un nuovo brano e senza niente che suona, le chiamate suonano di nuovo fino al prossimo tocco o brano.",
-          "Su iPhone e iPad un’app non può silenziare le chiamate. Tocca **Come** accanto a **Silenzia le chiamate durante il Live**: con quei passaggi crei una volta una full immersion solo per BandWith, che si attiva da sola mentre BandWith è aperto. Lascia disattivate le Notifiche urgenti (Notifiche tempestive su iOS 27): se sono attive, promemoria e consegne suonano comunque. Il tuo Non disturbare resta com’è.",
+          "Mentre suoni, le notifiche di BandWith non compaiono e non suonano: aspettano in In arrivo con il numero rosso, e una riga dice quante ne sono arrivate quando chiudi la schermata del brano. Lo stesso vale fuori da quella schermata mentre suona un brano, un click o un conteggio.",
+          "Su Android tocca **Consenti** accanto a **Silenzia chiamate e notifiche mentre suoni**, una volta sola, e attiva l’accesso per BandWith. Da lì in poi Non disturbare si attiva quando suoni e si disattiva dopo: chiamate e altre app restano mute. Su Android da 10 a 14, un’app che fai passare in Non disturbare suona comunque. Su un telefono meno recente una chiamata può comunque comparire sullo schermo e, se il tuo Non disturbare è già attivo, decide lui chi può suonare. Le sveglie suonano comunque. Dopo tre ore senza un tocco, senza un nuovo brano e senza niente che suona, le chiamate suonano di nuovo fino al prossimo tocco o brano.",
+          "Su iPhone e iPad un’app non può silenziare le chiamate. Tocca **Come** accanto a **Silenzia le chiamate mentre suoni**: con quei passaggi crei una volta una full immersion solo per BandWith, che si attiva da sola mentre BandWith è aperto. Lascia disattivate le Notifiche urgenti (Notifiche tempestive su iOS 27): se sono attive, promemoria e consegne suonano comunque. Il tuo Non disturbare resta com’è.",
           "Su un computer attiva tu Non disturbare: una pagina web non può zittire gli altri programmi.",
           "La riga compare prima del primo brano, mai sopra uno già iniziato. Se la chiudi, la ritrovi in **Band** › **Notifiche**.",
         ],
@@ -87,8 +87,8 @@ export const liveV2Texts: AreaText['articles'] = [
   },
   {
     id: "live-v2-options",
-    title: "Opzioni in Live: viste, dimensione del testo e strumenti",
-    summary: "Tutto quello che c’è nel foglio Opzioni della schermata Live, riga per riga.",
+    title: "Opzioni nella schermata del brano: viste, dimensione del testo e strumenti",
+    summary: "Tutto quello che c’è nel foglio Opzioni della schermata del brano, riga per riga.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["opzioni", "accordi grandi", "dimensione testo", "trasponi", "evidenziazione mobile", "accordo successivo", "connessione", "schermo intero", "esci dal live"],
@@ -118,8 +118,8 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Mentre suona il brano**", "**Ripeti** e **Tap tempo** del leader, mostrati mentre la band suona il brano (vedi [[live-v2-lead-a-song]])."],
           ["Le tue note", "L’interruttore e i pulsanti delle tue note su questo brano (vedi [[my-notes-and-files]])."],
           ["**Regia: audio da qui**", "Gli admin, e il membro scelto come regia per l’evento: fa di questo dispositivo quello che riproduce l’audio dei brani (vedi [[stage-manager]]). Quando riproduce, i suoi comandi tornano sullo schermo."],
-          ["**Schermo intero**", "Dà a Live tutto lo schermo. La striscia e i pulsanti restano."],
-          ["**Esci da Live**", "Chiude Live."],
+          ["**Schermo intero**", "Dà al brano tutto lo schermo. La striscia e i pulsanti restano."],
+          ["**Esci da Live**", "Chiude la schermata del brano. In prova la riga dice **Esci dalla prova**."],
         ],
       },
     ],
@@ -200,7 +200,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Quando apri Live segui il leader. Non c’è ancora nessuno? Al centro leggi **In attesa del leader** e muovi il tuo schermo da solo. Quando il leader è dentro, il brano sul tuo schermo cambia con il suo, e mentre la band suona l’evidenziazione segue la musica. Un interruttore vale per tutti e due: il pulsante al centro, **Stai seguendo**. Se il tuo dispositivo resta senza rete dice **Senza segnale**, e riprende a seguire da solo quando il segnale torna.",
+        text: "Quando apri la schermata del brano segui il leader. Non c’è ancora nessuno? Al centro leggi **In attesa del leader** e muovi il tuo schermo da solo. Quando il leader è dentro, il brano sul tuo schermo cambia con il suo, e mentre la band suona l’evidenziazione segue la musica. Un interruttore vale per tutti e due: il pulsante al centro, **Stai seguendo**. Se il tuo dispositivo resta senza rete dice **Senza segnale**, e riprende a seguire da solo quando il segnale torna.",
       },
       {
         type: "steps",
@@ -274,7 +274,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-step-songs",
     title: "Passare a un altro brano: pulsanti, scorrimento, pedali e Annulla",
-    summary: "Quattro modi per andare al brano successivo o precedente in Live, e come il leader annulla uno scorrimento.",
+    summary: "Quattro modi per andare al brano successivo o precedente mentre suoni, e come il leader annulla uno scorrimento.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["scorrimento", "pedale", "voltapagine", "brano successivo", "brano precedente", "annulla", "frecce", "pagina giù"],
@@ -282,7 +282,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "In Live ci sono quattro modi per passare a un altro brano. I brani saltati stasera vengono scavalcati.",
+        text: "Mentre suoni ci sono quattro modi per passare a un altro brano. I brani saltati stasera vengono scavalcati.",
       },
       {
         type: "list",
@@ -347,7 +347,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-arrangement",
     title: "Cambiare l’ordine in cui si suonano le sezioni di un brano",
-    summary: "Da admin, imposta l’ordine delle sezioni di un brano solo per stasera o per sempre, da Opzioni in Live.",
+    summary: "Da admin, imposta l’ordine delle sezioni di un brano solo per stasera o per sempre, da Opzioni nella schermata del brano.",
     roles: ["admin"],
     kind: "task",
     keywords: ["arrangiamento", "ordine delle sezioni", "versione corta", "solo stasera", "sempre", "ripetere il ritornello", "saltare una strofa", "come scritto"],
@@ -360,7 +360,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "In Live, vai al brano e tocca **Opzioni**.",
+          "Nella schermata del brano, vai al brano e tocca **Opzioni**.",
           "Tocca **Arrangiamento**. La riga mostra l’ordine suonato adesso.",
           "Sotto **Ordine**, sposta una sezione in su o in giù con le frecce, oppure toglila con ×.",
           "Sotto **Aggiungi una sezione**, tocca il nome di una sezione per aggiungerla in fondo all’ordine. Toccalo di nuovo per suonarla un’altra volta.",
@@ -382,7 +382,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Se la registrazione del brano è tagliata e le sue sezioni sono segnate (vedi [[live-v2-track-sections]]), Live segue quelle sezioni e il dispositivo del regista fa comunque partire il file. Un ordine vostro, o **Come scritto**, vince su di esse: allora non parte nessun file.",
+        text: "Se la registrazione del brano è tagliata e le sue sezioni sono segnate (vedi [[live-v2-track-sections]]), gli schermi seguono quelle sezioni e il dispositivo del regista fa comunque partire il file. Un ordine vostro, o **Come scritto**, vince su di esse: allora non parte nessun file.",
       },
       {
         type: "roles",
@@ -461,8 +461,8 @@ export const liveV2Texts: AreaText['articles'] = [
   },
   {
     id: "live-v2-ready-for-live",
-    title: "Pronto per Live: cosa serve a un brano prima della data",
-    summary: "Su un brano e su una scaletta, vedi cosa serve a Live per seguire ogni brano con la band e, da admin, come sistemarlo.",
+    title: "Pronto da suonare: cosa serve a un brano prima della data",
+    summary: "Su un brano e su una scaletta, vedi cosa serve agli schermi per seguire ogni brano con la band e, da admin, come sistemarlo.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["pronto per live", "battuta 1", "tempo", "righe di accordi", "durata della traccia", "cose da sistemare", "scaletta", "medley"],
@@ -470,29 +470,29 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Prima del gig, BandWith controlla ciò che serve a Live per seguire ogni brano con la band. Nel menu del brano, la riga **Pronto per Live** mostra una spunta, o quante cose ci sono da sistemare. Toccala per vedere l’elenco. Per un admin, ogni cosa da sistemare è un pulsante che apre l’editor del brano in quel punto.",
+        text: "Prima del gig, BandWith controlla ciò che serve agli schermi per seguire ogni brano con la band. Nel menu del brano, la riga **Pronto da suonare** mostra una spunta, o quante cose ci sono da sistemare. Toccala per vedere l’elenco. Per un admin, ogni cosa da sistemare è un pulsante che apre l’editor del brano in quel punto.",
       },
       {
         type: "table",
         head: ["Controllo", "Pronto quando", "Come lo sistema un admin"],
         rows: [
-          ["**Tempo**", "Il brano ha un BPM. Senza, Live non può seguirlo.", "“Imposta il tempo: battilo o prendilo dalla registrazione.” apre il **BPM** in **Dettagli**."],
+          ["**Tempo**", "Il brano ha un BPM. Senza, gli schermi non possono seguirlo.", "“Imposta il tempo: battilo o prendilo dalla registrazione.” apre il **BPM** in **Dettagli**."],
           ["**Battuta 1**", "Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi [[live-v2-tempo-map]]). Senza, traccia e schermi possono sfasare di tutto il conteggio.", "“Imposta dov’è la battuta 1, in Dove parte il brano.” apre **Dove parte il brano**. L’app può trovarla nella traccia."],
-          ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo. Senza niente di scritto è solo un’informazione: Live suona comunque la traccia e la luce del tempo, e il brano non conta tra quelli non pronti.", "Niente da sistemare. Per accendere gli accordi in Live, scrivili sopra le parole o in righe, oppure importa una griglia di accordi."],
+          ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, si vede solo il testo. Senza niente di scritto è solo un’informazione: la traccia e la luce del tempo vanno comunque, e il brano non conta tra quelli non pronti.", "Niente da sistemare. Per accendere gli accordi mentre suoni, scrivili sopra le parole o in righe, oppure importa una griglia di accordi."],
           ["**Tempi del testo**", "Segnate con [[live-v2-sync-lines]], oppure stimate dalla durata del brano (solo un’informazione). Modificare il testo mantiene i tempi di ogni riga che resta (una parola corretta li tiene tutti); una riga nuova va segnata di nuovo: è una cosa da sistemare, per esempio “Riga 9 · Batti di nuovo il suo tempo”.", "“Sincronizza di nuovo il testo, in Tempi del testo.” apre **Tempi del testo**."],
           ["**Durata della traccia**", "La traccia non è molto più corta del testo, oppure le parti del brano che suona sono segnate (vedi [[live-v2-track-sections]]). Altrimenti una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo.", "“Segna le parti del brano che suona questa traccia, in Parti del brano nella registrazione.” apre **Parti del brano nella registrazione**."],
         ],
       },
-      { type: "shot", id: "live-v2-ready-song", caption: "Pronto per Live su un brano la cui traccia non ha ancora la battuta 1: ogni controllo, e come lo sistema un admin." },
+      { type: "shot", id: "live-v2-ready-song", caption: "Pronto da suonare su un brano la cui traccia non ha ancora la battuta 1: ogni controllo, e come lo sistema un admin." },
       {
         type: "list",
         title: "Su una scaletta",
         items: [
-          "La scaletta di una data o di una prova mostra una riga come “3 brani non sono pronti per Live”. Toccala per vedere quei brani e cosa manca a ciascuno.",
-          "Quando tutti i brani sono pronti, la riga dice **Tutti i brani sono pronti per Live**.",
+          "La scaletta di una data o di una prova mostra una riga come “3 brani non sono pronti da suonare”. Toccala per vedere quei brani e cosa manca a ciascuno.",
+          "Quando tutti i brani sono pronti, la riga dice **Tutti i brani sono pronti da suonare**.",
         ],
       },
-      { type: "shot", id: "live-v2-ready-setlist", caption: "La scaletta di stasera: la riga sotto i brani dice che un brano non è pronto per Live." },
+      { type: "shot", id: "live-v2-ready-setlist", caption: "La scaletta di stasera: la riga sotto i brani dice che un brano non è pronto da suonare." },
       {
         type: "note",
         tone: "tip",
@@ -503,7 +503,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-sync-lines",
     title: "Tempi del testo: tocca dove inizia ogni riga",
-    summary: "Da admin, tocca a tempo sulla traccia del brano, o indica quante battute dura ogni riga, così Live segue le righe dove vengono cantate.",
+    summary: "Da admin, tocca a tempo sulla traccia del brano, o indica quante battute dura ogni riga, così gli schermi seguono le righe dove vengono cantate.",
     roles: ["admin"],
     kind: "task",
     keywords: ["sincronizza righe", "tocca a tempo", "battute per riga", "tempi delle righe", "testo", "annulla", "indietro 5 s", "stimate", "testo cambiato"],
@@ -511,7 +511,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Finché non le segni, Live colloca le righe in base alla durata del brano. Basta un ascolto: tocca quando inizia ogni riga e Live seguirà le righe dove vengono cantate. Anche le sezioni e le loro righe di accordi seguono le righe, così una strofa lunga o un ritornello corto suonano le battute che hanno davvero.",
+        text: "Finché non le segni, l’app colloca le righe in base alla durata del brano. Basta un ascolto: tocca quando inizia ogni riga e gli schermi seguiranno le righe dove vengono cantate. Anche le sezioni e le loro righe di accordi seguono le righe, così una strofa lunga o un ritornello corto suonano le battute che hanno davvero.",
       },
       {
         type: "steps",
@@ -538,7 +538,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Spostare tutte le righe insieme",
         items: [
           "Le righe si accendono tutte un po’ troppo presto o troppo tardi? Apri **Tempi del testo** su un brano segnato sulla sua traccia: sotto i pulsanti c’è **Sposta tutte le righe**.",
-          "Tocca **Riproduci**, o una riga dell’elenco per partire da poco prima. **Accesa ora in Live** mostra la riga che Live accenderebbe in quel momento.",
+          "Tocca **Riproduci**, o una riga dell’elenco per partire da poco prima. **Accesa ora** mostra la riga che si accenderebbe in quel momento.",
           "Tocca 0,1 s o 0,5 s sotto **Prima** o **Più tardi** finché è giusto, poi tocca **Fatto** e salva il brano.",
         ],
       },
@@ -546,7 +546,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Senza traccia: battute per riga",
         items: [
-          "Senza registrazione, con una che questo dispositivo non riesce a riprodurre, o in **Battute per riga**, ogni riga ha − e + per dire quante battute dura, dalla battuta 1. Si parte dalla stima di Live.",
+          "Senza registrazione, con una che questo dispositivo non riesce a riprodurre, o in **Battute per riga**, ogni riga ha − e + per dire quante battute dura, dalla battuta 1. Si parte dalla stima dell’app.",
           "Tocca **Fatto** e salva il brano. **Usa la stima** toglie i tempi salvati.",
         ],
       },
@@ -573,7 +573,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-track-sections",
     title: "Segna le parti del brano che suona una registrazione tagliata",
-    summary: "Da admin, quando la registrazione di un brano è una versione corta o un pezzo di medley, segna le parti del brano che suona: Live le segue e la traccia parte comunque.",
+    summary: "Da admin, quando la registrazione di un brano è una versione corta o un pezzo di medley, segna le parti del brano che suona: gli schermi le seguono e la traccia parte comunque.",
     roles: ["admin"],
     kind: "task",
     keywords: ["sezioni di questa traccia", "versione tagliata", "versione corta", "medley", "base", "traccia più corta", "come scritto"],
@@ -581,7 +581,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Una registrazione che salta delle sezioni (una versione corta, un pezzo di medley) non corrisponde al brano come è scritto. **Pronto per Live** dice allora “La traccia sembra molto più corta del testo (una versione tagliata?).” Segna le sezioni che la registrazione suona, nel suo ordine: Live le segue su ogni telefono e il dispositivo del regista fa comunque partire il file, allineato battuta per battuta.",
+        text: "Una registrazione che salta delle sezioni (una versione corta, un pezzo di medley) non corrisponde al brano come è scritto. **Pronto da suonare** dice allora “La traccia sembra molto più corta del testo (una versione tagliata?).” Segna le sezioni che la registrazione suona, nel suo ordine: gli schermi le seguono su ogni telefono e il dispositivo del regista fa comunque partire il file, allineato battuta per battuta.",
       },
       {
         type: "steps",
@@ -603,7 +603,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Le sezioni valgono per una registrazione. Se cambi la registrazione del brano non si usano finché non le segni di nuovo.",
           "**Come scritto** le toglie: la registrazione suona il brano come è scritto.",
           "I cambi di tempo e la battuta 1 appartengono alla registrazione, quindi restano validi.",
-          "Un ordine che la band imposta in Live, o **Come scritto** lì, vince sulle sezioni della registrazione. Allora il dispositivo del regista non fa partire nessun file (vedi [[live-v2-arrangement]]).",
+          "Un ordine che la band imposta nella schermata del brano, o **Come scritto** lì, vince sulle sezioni della registrazione. Allora il dispositivo del regista non fa partire nessun file (vedi [[live-v2-arrangement]]).",
           "Una registrazione tagliata ad alcune sezioni non si può segnare a tempo in **Tempi del testo**: usa **Battute per riga**.",
         ],
       },
@@ -611,7 +611,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Segna le parti del brano nell’editor del brano, in **Tempo e base**." },
-          { role: "member", text: "Le segue in Live. Vede se il passo è fatto, con **Avvisa l’admin**." },
+          { role: "member", text: "Le segue mentre suona. Vede se il passo è fatto, con **Avvisa l’admin**." },
         ],
       },
     ],

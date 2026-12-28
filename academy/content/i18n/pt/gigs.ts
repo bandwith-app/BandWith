@@ -254,7 +254,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Em um tablet ou computador, um show novo é uma tela: as mesmas linhas em colunas, com uma prévia ao vivo ao lado. Veja [[create-a-gig-on-ipad]]." },
+            { devices: ["tablet"], text: "Em um tablet ou computador, um show novo é uma tela: as mesmas linhas em colunas, com uma prévia ao lado. Veja [[create-a-gig-on-ipad]]." },
             { devices: ["duoBook", "duoLand"], text: "A página esquerda mostra o show como a banda vai ver, e vai se completando enquanto você escreve." },
           ],
         },
@@ -351,14 +351,14 @@ const gigs: AreaText = {
     {
       id: "create-a-gig-on-ipad",
       title: "Criar um show no iPad",
-      summary: "No tablet, um novo show fica numa tela só: as mesmas linhas do celular, em colunas, com uma prévia ao vivo ao lado.",
+      summary: "No tablet, um novo show fica numa tela só: as mesmas linhas do celular, em colunas, com uma prévia ao lado.",
       roles: ["admin"],
       kind: "task",
       keywords: ["ipad", "tablet", "tela de criação", "prévia ao vivo", "novo show no ipad"],
       related: ["create-a-gig", "rider-and-stage", "gig-drafts"],
       body: [
         { type: "p", text: "Em um tablet ou computador, **Novo show** abre o editor. Ele tem os mesmos campos do celular e salva o mesmo show. Depois, um show se edita direto na página dele ([[edit-a-gig]])." },
-        { type: "shot", id: "ipad-gig-composer", caption: "A tela de criação do tablet: as linhas do show, o que adicionar só se precisar e, à direita, a prévia ao vivo." },
+        { type: "shot", id: "ipad-gig-composer", caption: "A tela de criação do tablet: as linhas do show, o que adicionar só se precisar e, à direita, a prévia." },
         {
           type: "steps",
           items: [
@@ -368,7 +368,7 @@ const gigs: AreaText = {
             "**Nome** pode ficar vazio: o app escreve um a partir do cliente, do tipo de show ou do local.",
             "Toque em **Quem toca** para mudar a formação e conferir os cachês ([[gig-lineup-and-fees]]).",
             "Em **Adicione só se precisar**, toque no que este show pede: **Para a banda**, **Cliente**, **Tipo de show**, **Montagem e passagem de som**, **Setlist**, **Rider e palco**, **Tarefas** ou **O que este show precisa**. **Rider e palco** abre um painel; toque em **Pronto** para fechá-lo.",
-            "Confira a **Prévia ao vivo** (**Como a banda vê**) e a linha abaixo dela, que diz o que ainda falta.",
+            "Confira a **Prévia** (**Como a banda vê**) e a linha abaixo dela, que diz o que ainda falta.",
             "Toque em **Criar show**, ou em **Salvar rascunho** para terminar depois.",
           ],
         },
@@ -616,7 +616,7 @@ const gigs: AreaText = {
             "**TAREFAS**: quem faz o quê, e até quando ([[event-tasks]]).",
             "**FORMAÇÃO**: quem toca e as respostas. Os admins tocam em **EDITAR** ou **ADICIONAR MÚSICO**.",
             "**Para a banda**: sets, traje, refeição, estacionamento, o que já está no local, convidados e as notas. Para um admin, **Cliente** fica embaixo.",
-            "**Ensaios para este show**, depois **SETLIST** ([[gig-setlist]]), e uma linha que diz se as músicas estão prontas para o Live e sem sinal.",
+            "**Ensaios para este show**, depois **SETLIST** ([[gig-setlist]]), e uma linha que diz se as músicas estão prontas para tocar, mesmo sem sinal.",
             "**RIDER E PALCO** ([[rider-and-stage]]), depois **DINHEIRO** para os admins, **DETALHES** para os membros.",
             "**CHAT DO EVENTO**, para os admins e para quem disse sim ([[event-and-rehearsal-chats]]).",
           ],
@@ -708,7 +708,7 @@ const gigs: AreaText = {
             { role: "member", text: "Vê a prévia e a setlist inteira, com **Tocar a setlist** e **Exportar setlist em PDF**. Não pode mudá-la. Sem setlist: **O admin da banda ainda não anexou uma setlist.**" },
           ],
         },
-        { type: "note", tone: "tip", text: "Num local sem sinal o Live continua com as músicas. Os apps de celular e tablet guardam as músicas e setlists da banda, então vale até para um show que você nunca abriu; na web, vale para o que você abriu com internet. Sem sinal, as mudanças de setlist feitas nesta página esperam no aparelho e são enviadas depois." },
+        { type: "note", tone: "tip", text: "Num local sem sinal as músicas continuam lá. Os apps de celular e tablet guardam as músicas e setlists da banda, então vale até para um show que você nunca abriu; na web, vale para o que você abriu com internet. Sem sinal, as mudanças de setlist feitas nesta página esperam no aparelho e são enviadas depois." },
         { type: "p", text: "Para montar setlists do zero, com sets e setlists salvas, veja [[build-a-setlist]]." },
       ],
     },
@@ -1744,9 +1744,9 @@ const gigs: AreaText = {
           items: [
             "Criar ou editar um show ou ensaio offline salva no aparelho com **Salvo offline · Sincroniza quando conectar**. O card mostra **Sinc.** até chegar ao servidor, junto com setlist, tarefas, formação e rider.",
             "Os rascunhos de shows ficam no aparelho e funcionam offline.",
-            "Num local sem sinal o Live tem as músicas: nos apps de celular e tablet, até de um show que você nunca abriu. Formação, rider, mapa de palco e tarefas já abertos podem ser lidos de novo.",
+            "Num local sem sinal as músicas estão lá: nos apps de celular e tablet, até de um show que você nunca abriu. Formação, rider, mapa de palco e tarefas já abertos podem ser lidos de novo.",
             "Mudanças de setlist feitas na página do show, mudanças no mapa de palco, uma despesa nova, **Cancelar show** e excluir um show também esperam no aparelho e são enviados uma só vez quando o sinal volta.",
-            "Se nesse meio-tempo alguém mudou o cachê, a setlist, o palco ou o mesmo campo do show, ou mexeu num show que você excluiu ou cancelou offline, sua mudança não é salva por cima. Você a encontra em **Banda** › **Configurações** › **Offline e ao vivo** e decide ali.",
+            "Se nesse meio-tempo alguém mudou o cachê, a setlist, o palco ou o mesmo campo do show, ou mexeu num show que você excluiu ou cancelou offline, sua mudança não é salva por cima. Você a encontra em **Banda** › **Configurações** › **Offline e sincronia** e decide ali.",
           ],
         },
       ],
@@ -1765,7 +1765,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "O calendário e o evento aberto ficam lado a lado; o evento aberto fica destacado na lista. Os shows ganham as abas **VISÃO GERAL / SETLIST / RIDER E PALCO / DINHEIRO**. **Novo show** abre a tela de criação." },
             { devices: ["duoLaptop"], text: "O calendário vira o planejador. Metade de cima: o mês com um ponto por tipo de evento e as contagens **Shows**, **Ensaios**, **Cachês** (só admins) e **Fins de semana livres**. Metade de baixo: os filtros, a **Agenda** do dia selecionado com **Dia anterior** e **Próximo dia**, e **+ Show** / **+ Ensaio** para os admins, **Show pessoal** e **Propor ensaio** para os membros, e também **Neste dia não posso** e **Quem está livre**. Os dias sem nada dizem **Nada neste dia.**" },
-            { devices: ["duoBook", "duoLand"], text: "O calendário fica na página da esquerda e o evento que você abre, na da direita. A busca mantém os resultados à esquerda. Num show novo, a página da esquerda mostra uma prévia ao vivo." },
+            { devices: ["duoBook", "duoLand"], text: "O calendário fica na página da esquerda e o evento que você abre, na da direita. A busca mantém os resultados à esquerda. Num show novo, a página da esquerda mostra uma prévia." },
             { devices: ["duoClosed"], text: "Voltar, **Buscar**, **Abrir o Live** e **Opções** ficam na barra lateral em vez de em cada tela." },
           ],
         },

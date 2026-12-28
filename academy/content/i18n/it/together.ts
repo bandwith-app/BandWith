@@ -47,7 +47,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Una schermata: le stesse righe del telefono, in colonne, con accanto l’**Anteprima live**." },
+            { devices: ["tablet"], text: "Una schermata: le stesse righe del telefono, in colonne, con accanto l’**Anteprima**." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Un telefono a doppio schermo usa la pagina del telefono. Chiudi e Indietro passano nella barra laterale quando c’è." },
           ],
         },
@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Ci sei?** nella barra in basso, finché non rispondi; poi **La tua risposta**, con **Cambia** ([[answer-a-rehearsal-invite]]).",
-            "**Live**, in alto a destra: i brani con testi, accordi e luce del tempo, con l’admin che guida ([[stage-mode]]). Il giorno della prova, **Live** è il pulsante grande in basso; se non ci sono ancora brani, lì l’admin vede **Scegli i brani**.",
+            "**In prova**, in alto a destra: i brani con testi, accordi e luce del tempo, con l’admin che guida ([[stage-mode]]). Il giorno della prova, **In prova** è il pulsante grande in basso; se non ci sono ancora brani, lì l’admin vede **Scegli i brani**.",
             "Il giorno, gli orari e quanto dura, insieme. Gli admin li toccano per cambiarli. Il luogo è sotto il titolo, con **Indicazioni**.",
             "**Regia**, sotto i brani (admin): un membro può far partire l’audio e muovere lo schermo di tutti solo per questa prova ([[stage-manager]]).",
             "**Chi c’è**, **Note** e **Da fare**: a un tocco chi viene e cosa ha risposto, le note prese sui brani e le cose da preparare.",
@@ -406,7 +406,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Una schermata con quattro schede: **Sessione e organico**, **Giorni da votare**, **Luogo, costo e brani** e **Scadenza del voto e nota**. **Anteprima live** mostra i giorni come li votano i membri. **Già impostato** elenca ciò che viene dalla nuova prova." },
+            { devices: ["tablet"], text: "Una schermata con quattro schede: **Sessione e organico**, **Giorni da votare**, **Luogo, costo e brani** e **Scadenza del voto e nota**. **Anteprima** mostra i giorni come li votano i membri. **Già impostato** elenca ciò che viene dalla nuova prova." },
           ],
         },
         { type: "note", tone: "privacy", text: "I conteggi di chi è libero vengono dai calendari di tutti, ma si vede solo il numero, mai chi è occupato o perché." },

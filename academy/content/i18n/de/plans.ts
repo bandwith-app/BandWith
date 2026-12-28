@@ -40,7 +40,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Nie begrenzt, in keinem Tarif",
         items: [
-          "Songs, Setlists, Live und die Regie.",
+          "Songs, Setlists, der Song-Bildschirm und die Regie.",
           "Setlists, die für Orte ohne Netz auf dem Gerät gespeichert sind.",
           "Mitglieder und Vertretungen.",
           "Proben, Umfragen, Chat, To-do-Listen und Equipment.",
@@ -129,7 +129,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "Das Blatt nennt den Admin, zum Beispiel „Alex Kim, der Admin, kümmert sich um den Tarif.“, mit einem Button, um ihm zu schreiben, und **Schließen**." },
         ],
       },
-      { type: "note", tone: "tip", text: "Das Blatt öffnet sich nie über Live oder der Regie. Eine Zählung, die sich jeden Monat erneuert, beginnt am ersten Tag des Monats der Band von vorn." },
+      { type: "note", tone: "tip", text: "Das Blatt öffnet sich nie beim Spielen oder über der Regie. Eine Zählung, die sich jeden Monat erneuert, beginnt am ersten Tag des Monats der Band von vorn." },
     ],
   },
   {

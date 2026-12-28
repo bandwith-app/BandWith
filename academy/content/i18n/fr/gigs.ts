@@ -254,7 +254,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Sur une tablette ou un ordinateur, un nouveau concert est un écran : les mêmes lignes en colonnes, avec un aperçu en direct à côté. Voir [[create-a-gig-on-ipad]]." },
+            { devices: ["tablet"], text: "Sur une tablette ou un ordinateur, un nouveau concert est un écran : les mêmes lignes en colonnes, avec un aperçu à côté. Voir [[create-a-gig-on-ipad]]." },
             { devices: ["duoBook", "duoLand"], text: "La page de gauche montre le concert comme le groupe le verra, et se remplit pendant que tu écris." },
           ],
         },
@@ -351,14 +351,14 @@ const gigs: AreaText = {
     {
       id: "create-a-gig-on-ipad",
       title: "Créer un concert sur iPad",
-      summary: "Sur tablette, un nouveau concert tient sur un seul écran : les mêmes lignes que sur le téléphone, en colonnes, avec un aperçu en direct à côté.",
+      summary: "Sur tablette, un nouveau concert tient sur un seul écran : les mêmes lignes que sur le téléphone, en colonnes, avec un aperçu à côté.",
       roles: ["admin"],
       kind: "task",
       keywords: ["ipad", "tablette", "éditeur", "aperçu en direct", "nouveau concert ipad"],
       related: ["create-a-gig", "rider-and-stage", "gig-drafts"],
       body: [
         { type: "p", text: "Sur une tablette ou un ordinateur, **Nouveau concert** ouvre l’éditeur. Il a les mêmes champs que sur le téléphone et enregistre le même concert. Ensuite, un concert se modifie directement sur sa page ([[edit-a-gig]])." },
-        { type: "shot", id: "ipad-gig-composer", caption: "L’éditeur de la tablette : les lignes du concert, ce que tu ajoutes si besoin et, à droite, l’aperçu en direct." },
+        { type: "shot", id: "ipad-gig-composer", caption: "L’éditeur de la tablette : les lignes du concert, ce que tu ajoutes si besoin et, à droite, l’aperçu." },
         {
           type: "steps",
           items: [
@@ -368,7 +368,7 @@ const gigs: AreaText = {
             "**Nom** peut rester vide : l’app en écrit un à partir du client, du type de concert ou du lieu.",
             "Touche **Qui joue** pour changer la formation et vérifier les cachets ([[gig-lineup-and-fees]]).",
             "Sous **À ajouter si besoin**, touche ce qu’il faut pour ce concert : **Pour le groupe**, **Client**, **Type de concert**, **Arrivée et balance**, **Setlist**, **Fiche technique & scène**, **Tâches** ou **Ce qu’il faut pour ce concert**. **Fiche technique & scène** ouvre une feuille ; touche **OK** pour la fermer.",
-            "Vérifie l’**Aperçu en direct** (**Tel que le groupe le voit**) et la ligne en dessous, qui dit ce qui manque encore.",
+            "Vérifie l’**Aperçu** (**Tel que le groupe le voit**) et la ligne en dessous, qui dit ce qui manque encore.",
             "Touche **Créer le concert**, ou **Enregistrer le brouillon** pour finir plus tard.",
           ],
         },
@@ -616,7 +616,7 @@ const gigs: AreaText = {
             "**TÂCHES** : qui fait quoi, et pour quand ([[event-tasks]]).",
             "**FORMATION** : qui joue et les réponses. Les admins touchent **MODIFIER** ou **AJOUTER UN MUSICIEN**.",
             "**Pour le groupe** : sets, tenue, repas, parking, ce qui est déjà sur place, invités et les notes. Pour un admin, **Client** est en dessous.",
-            "**Répétitions pour ce concert**, puis **SETLIST** ([[gig-setlist]]), et une ligne qui dit si ses morceaux sont prêts pour Live et sans réseau.",
+            "**Répétitions pour ce concert**, puis **SETLIST** ([[gig-setlist]]), et une ligne qui dit si ses morceaux sont prêts à jouer, même sans réseau.",
             "**FICHE TECHNIQUE & SCÈNE** ([[rider-and-stage]]), puis **ARGENT** pour les admins, **DÉTAILS** pour les membres.",
             "**CHAT ÉVÉNEMENT**, pour les admins et ceux qui ont dit oui ([[event-and-rehearsal-chats]]).",
           ],
@@ -1722,7 +1722,7 @@ const gigs: AreaText = {
     },
     {
       id: "live-updates-and-offline",
-      title: "Mises à jour en direct et travail hors ligne",
+      title: "Mises à jour et travail hors ligne",
       summary: "Comment un concert reste à jour pendant qu’il est ouvert, et ce qui fonctionne sans connexion.",
       roles: ["admin", "member"],
       kind: "reference",
@@ -1731,7 +1731,7 @@ const gigs: AreaText = {
       body: [
         {
           type: "list",
-          title: "En direct pendant qu’il est ouvert",
+          title: "Mises à jour tant que l’app est ouverte",
           items: [
             "Quand quelqu’un modifie la formation, les tâches ou la setlist, le concert ouvert recharge aussitôt cette partie.",
             "Quand quelqu’un enregistre le concert lui-même, le concert ouvert prend les nouvelles valeurs. Tes modifications de setlist non enregistrées sont conservées.",
@@ -1746,7 +1746,7 @@ const gigs: AreaText = {
             "Les brouillons de concerts restent sur l’appareil et fonctionnent hors ligne.",
             "Dans une salle sans réseau, le Live a les morceaux : dans les apps téléphone et tablette, même pour un concert jamais ouvert. La formation, la fiche technique, le plan de scène et les tâches déjà ouverts se relisent.",
             "Les changements de setlist faits sur la page du concert, ceux du plan de scène, une nouvelle dépense, **Annuler le concert** et la suppression d’un concert attendent aussi sur l’appareil et partent une seule fois au retour du réseau.",
-            "Si entre-temps quelqu’un a changé les cachets, la setlist, la scène ou le même champ du concert, ou modifié un concert que tu as supprimé ou annulé hors ligne, ton changement n’est pas enregistré par-dessus le sien. Tu le retrouves dans **Groupe** › **Réglages** › **Hors ligne et live** et tu décides là.",
+            "Si entre-temps quelqu’un a changé les cachets, la setlist, la scène ou le même champ du concert, ou modifié un concert que tu as supprimé ou annulé hors ligne, ton changement n’est pas enregistré par-dessus le sien. Tu le retrouves dans **Groupe** › **Réglages** › **Hors ligne et synchro** et tu décides là.",
           ],
         },
       ],
@@ -1765,7 +1765,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Le calendrier et l’événement ouvert sont côte à côte ; l’événement ouvert est encadré dans la liste. Les concerts ont les onglets **APERÇU / SETLIST / FICHE TECHNIQUE & SCÈNE / ARGENT**. **Nouveau concert** ouvre l’éditeur." },
             { devices: ["duoLaptop"], text: "Le calendrier devient le planning. Moitié haute : le mois avec un point par type d’événement et les totaux **Concerts**, **Répétitions**, **Cachets** (admins uniquement) et **Week-ends libres**. Moitié basse : les filtres, l’**Agenda** du jour sélectionné avec **Jour précédent** et **Jour suivant**, et **+ Concert** / **+ Répétition** pour les admins, **Concert perso** et **Proposer une répétition** pour les membres, puis **Je ne suis pas dispo ce jour-là** et **Qui est libre**. Les jours vides indiquent **Rien ce jour-là.**" },
-            { devices: ["duoBook", "duoLand"], text: "Le calendrier est sur la page de gauche et l’événement ouvert sur la page de droite. La recherche garde ses résultats à gauche. Pour un nouveau concert, la page de gauche montre un aperçu en direct." },
+            { devices: ["duoBook", "duoLand"], text: "Le calendrier est sur la page de gauche et l’événement ouvert sur la page de droite. La recherche garde ses résultats à gauche. Pour un nouveau concert, la page de gauche montre un aperçu." },
             { devices: ["duoClosed"], text: "Retour, **Rechercher**, **Ouvrir Live** et **Options** se trouvent dans le rail latéral et non dans chaque écran." },
           ],
         },

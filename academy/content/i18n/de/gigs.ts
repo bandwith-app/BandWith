@@ -254,7 +254,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Auf Tablet und Computer ist ein neuer Gig ein Bildschirm: dieselben Zeilen in Spalten, daneben eine Live-Vorschau. Siehe [[create-a-gig-on-ipad]]." },
+            { devices: ["tablet"], text: "Auf Tablet und Computer ist ein neuer Gig ein Bildschirm: dieselben Zeilen in Spalten, daneben eine Vorschau. Siehe [[create-a-gig-on-ipad]]." },
             { devices: ["duoBook", "duoLand"], text: "Die linke Seite zeigt den Gig so, wie die Band ihn sieht, und füllt sich beim Tippen." },
           ],
         },
@@ -351,14 +351,14 @@ const gigs: AreaText = {
     {
       id: "create-a-gig-on-ipad",
       title: "Einen Gig auf dem iPad erstellen",
-      summary: "Auf dem Tablet ist ein neuer Gig ein Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben eine Live-Vorschau.",
+      summary: "Auf dem Tablet ist ein neuer Gig ein Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben eine Vorschau.",
       roles: ["admin"],
       kind: "task",
       keywords: ["iPad", "Tablet", "Editor", "Live-Vorschau", "neuer Gig iPad"],
       related: ["create-a-gig", "rider-and-stage", "gig-drafts"],
       body: [
         { type: "p", text: "Auf Tablet und Computer öffnet **Neuer Gig** den Editor. Er hat dieselben Felder wie auf dem Handy und speichert denselben Gig. Danach bearbeitest du einen Gig direkt auf seiner Seite ([[edit-a-gig]])." },
-        { type: "shot", id: "ipad-gig-composer", caption: "Der Tablet-Editor: die Zeilen des Gigs, was du nur bei Bedarf hinzufügst, und rechts die Live-Vorschau." },
+        { type: "shot", id: "ipad-gig-composer", caption: "Der Tablet-Editor: die Zeilen des Gigs, was du nur bei Bedarf hinzufügst, und rechts die Vorschau." },
         {
           type: "steps",
           items: [
@@ -368,7 +368,7 @@ const gigs: AreaText = {
             "**Name** kann leer bleiben: Die App schreibt einen aus Kunde, Art des Gigs oder Ort.",
             "Tippe auf **Wer spielt**, um die Besetzung zu ändern und die Gagen zu prüfen ([[gig-lineup-and-fees]]).",
             "Tippe unter **Nur wenn du es brauchst** auf das, was dieser Gig braucht: **Für die Band**, **Kunde**, **Art des Gigs**, **Load-in und Soundcheck**, **Setlist**, **Rider & Bühne**, **Aufgaben** oder **Was dieser Gig braucht**. **Rider & Bühne** öffnet ein Fenster; tippe auf **Fertig**, um es zu schließen.",
-            "Prüfe die **Live-Vorschau** (**So sieht es die Band**) und die Zeile darunter, die sagt, was noch fehlt.",
+            "Prüfe die **Vorschau** (**So sieht es die Band**) und die Zeile darunter, die sagt, was noch fehlt.",
             "Tippe auf **Gig erstellen** oder auf **Entwurf speichern**, um später weiterzumachen.",
           ],
         },
@@ -616,7 +616,7 @@ const gigs: AreaText = {
             "**AUFGABEN**: wer was macht, und bis wann ([[event-tasks]]).",
             "**BESETZUNG**: wer spielt, und die Antworten. Admins tippen auf **ÄNDERN** oder **MUSIKER HINZUFÜGEN**.",
             "**Für die Band**: Sets, Dresscode, Essen, Parken, was schon vor Ort ist, Gäste und die Notizen. Für Admins steht darunter **Kunde**.",
-            "**Proben für diesen Gig**, dann **SETLIST** ([[gig-setlist]]) und eine Zeile, die sagt, ob die Songs für Live und ohne Netz bereit sind.",
+            "**Proben für diesen Gig**, dann **SETLIST** ([[gig-setlist]]) und eine Zeile, die sagt, ob die Songs spielbereit sind, auch ohne Netz.",
             "**RIDER & BÜHNE** ([[rider-and-stage]]), dann **GELD** für Admins, **DETAILS** für Mitglieder.",
             "**EVENT-CHAT**, für Admins und alle, die zugesagt haben ([[event-and-rehearsal-chats]]).",
           ],
@@ -1717,7 +1717,7 @@ const gigs: AreaText = {
     },
     {
       id: "live-updates-and-offline",
-      title: "Live-Updates und offline arbeiten",
+      title: "Updates und offline arbeiten",
       summary: "Wie ein offener Gig aktuell bleibt und was ohne Verbindung funktioniert.",
       roles: ["admin", "member"],
       kind: "reference",
@@ -1726,7 +1726,7 @@ const gigs: AreaText = {
       body: [
         {
           type: "list",
-          title: "Live, solange er offen ist",
+          title: "Updates, solange die App offen ist",
           items: [
             "Ändert jemand Besetzung, Aufgaben oder Setlist, lädt der offene Gig diesen Teil sofort neu.",
             "Speichert jemand den Gig selbst, übernimmt der offene Gig die neuen Werte. Deine eigenen ungespeicherten Änderungen an der Setlist bleiben erhalten.",
@@ -1741,7 +1741,7 @@ const gigs: AreaText = {
             "Gig-Entwürfe bleiben auf dem Gerät und funktionieren offline.",
             "In einer Location ohne Empfang hat Live die Songs: in den Apps für Handy und Tablet auch für einen Gig, den du nie geöffnet hast. Schon geöffnete Besetzung, Rider, Bühnenplan und Aufgaben kannst du wieder lesen.",
             "Setlist-Änderungen auf der Seite des Gigs, Änderungen am Bühnenplan, eine neue Ausgabe, **Gig absagen** und das Löschen eines Gigs warten ebenfalls auf dem Gerät und werden einmal gesendet, sobald der Empfang zurück ist.",
-            "Hat inzwischen jemand anders Gagen, Setlist, Bühne oder dasselbe Feld des Gigs geändert oder einen Gig bearbeitet, den du offline gelöscht oder abgesagt hast, wird deine Änderung nicht darüber gespeichert. Du findest sie unter **Band** › **Einstellungen** › **Offline & live** und entscheidest dort.",
+            "Hat inzwischen jemand anders Gagen, Setlist, Bühne oder dasselbe Feld des Gigs geändert oder einen Gig bearbeitet, den du offline gelöscht oder abgesagt hast, wird deine Änderung nicht darüber gespeichert. Du findest sie unter **Band** › **Einstellungen** › **Offline & Sync** und entscheidest dort.",
           ],
         },
       ],
@@ -1760,7 +1760,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Kalender und geöffneter Termin stehen nebeneinander; der geöffnete Termin ist in der Liste umrandet. Gigs bekommen die Tabs **ÜBERSICHT / SETLIST / RIDER & BÜHNE / GELD**. **Neuer Gig** öffnet den Editor." },
             { devices: ["duoLaptop"], text: "Der Kalender wird zum Planer. Obere Hälfte: der Monat mit einem Punkt pro Terminart und den Zahlen **Gigs**, **Proben**, **Gagen** (nur Admins) und **Freie Wochenenden**. Untere Hälfte: die Filter, die **Agenda** des gewählten Tages mit **Vorheriger Tag** und **Nächster Tag**, **+ Gig** / **+ Probe** für Admins, **Privater Gig** und **Probe vorschlagen** für Mitglieder, dazu **An dem Tag kann ich nicht** und **Wer Zeit hat**. Tage ohne Termine zeigen **An diesem Tag nichts.**" },
-            { devices: ["duoBook", "duoLand"], text: "Der Kalender steht auf der linken Seite, der geöffnete Termin auf der rechten. Die Suche behält ihre Ergebnisse links. Bei einem neuen Gig zeigt die linke Seite eine Live-Vorschau." },
+            { devices: ["duoBook", "duoLand"], text: "Der Kalender steht auf der linken Seite, der geöffnete Termin auf der rechten. Die Suche behält ihre Ergebnisse links. Bei einem neuen Gig zeigt die linke Seite eine Vorschau." },
             { devices: ["duoClosed"], text: "Zurück, **Suchen**, **Live öffnen** und **Optionen** sitzen in der seitlichen Leiste statt auf jedem Bildschirm." },
           ],
         },

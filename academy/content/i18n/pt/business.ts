@@ -32,7 +32,7 @@ const business: AreaText = {
             "Toque em **Prévia**. A **Prévia** mostra cada página do PDF como o cliente recebe. Toque em **Enviar** para salvar o orçamento e mandar ao cliente o link dele com o PDF por e-mail, ou em **Outras formas** para salvar e escolher um canal. O orçamento recebe o número (por exemplo Q-2026-0014), veja [[share-a-quote]].",
           ],
         },
-        { type: "shot", id: "quote-wizard-review", caption: "Um orçamento novo: uma página, com o total sempre à vista. Em um tablet ou computador, uma tela com o PDF ao vivo." },
+        { type: "shot", id: "quote-wizard-review", caption: "Um orçamento novo: uma página, com o total sempre à vista. Em um tablet ou computador, uma tela com o PDF ao lado." },
         { type: "p", text: "O **Total estimado** embaixo se atualiza enquanto você escreve, e uma linha acima do botão diz o que ainda falta. Sem um **Título do evento** (em **Tipo de evento e detalhes**), o orçamento recebe o nome do tipo de evento e do cliente, por exemplo “Casamento - Emma Parker”." },
         { type: "note", tone: "tip", text: "Os campos numéricos (convidados, sets, minutos por set, distância, desconto, alíquota e músicos de cada opção) têm uma pequena seta para baixo que abre uma lista de valores comuns. Você ainda pode digitar qualquer número." },
         { type: "note", tone: "tip", text: "Para guardar um orçamento sem enviar, toque em **Salvar rascunho** no alto, ou volte e escolha **Salvar rascunho**. Veja [[quote-drafts]]." },
@@ -41,7 +41,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "web"], text: "Em um tablet ou computador, as mesmas linhas, com **Mais ferramentas**, ficam ao lado do **PDF ao vivo** (“Como o cliente vê”), no idioma do cliente. **Salvar rascunho** fica no alto; abaixo do PDF ficam **Compartilhar** e **Prévia**." },
+            { devices: ["tablet", "web"], text: "Em um tablet ou computador, as mesmas linhas, com **Mais ferramentas**, ficam ao lado do **PDF** (“Como o cliente vê”), no idioma do cliente. **Salvar rascunho** fica no alto; abaixo do PDF ficam **Compartilhar** e **Prévia**." },
             { devices: ["duoBook"], text: "Aberto como um livro, a outra página mostra o orçamento ao vivo enquanto você escreve." },
             { devices: ["duoLaptop"], text: "Na posição notebook, a prévia do orçamento ocupa a metade de cima e o formulário, com os botões, passa para a metade de baixo." },
             { devices: ["duoClosed"], text: "Com um celular de duas telas fechado, o botão de fechar fica na barra lateral, abaixo do relógio." },
@@ -272,7 +272,7 @@ const business: AreaText = {
           title: "Onde encontrar",
           items: [
             "Na tela de envio do orçamento (**Enviar para {name}**), acima das formas de envio. Mudar o idioma gera o PDF de novo no novo idioma.",
-            "Na tela de criação de orçamentos do tablet, abaixo do **PDF ao vivo**.",
+            "Na tela de criação de orçamentos do tablet, abaixo do **PDF**.",
             "No painel **Enviar ao cliente** de contratos e riders.",
           ],
         },
@@ -312,7 +312,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "Nos apps de celular e tablet, **Abrir PDF** abre o arquivo no visualizador do aparelho: o visualizador de PDF do próprio sistema. De lá você salva, compartilha ou imprime." },
             { devices: ["web"], text: "No computador o botão é **Baixar PDF** e salva o arquivo no computador; não há painel de compartilhamento do sistema, então **Compartilhar o PDF** também baixa o arquivo." },
-            { devices: ["tablet"], text: "Na tela de criação do tablet, **Prévia** fica abaixo do PDF ao vivo; o **Enviar** dela manda o link por e-mail na hora: veja [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Na tela de criação do tablet, **Prévia** fica abaixo do PDF; o **Enviar** dela manda o link por e-mail na hora: veja [[send-quote-by-email]]." },
           ],
         },
       ],

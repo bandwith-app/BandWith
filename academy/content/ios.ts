@@ -140,12 +140,12 @@ export const EDITS: Record<string, Record<Lang, Edit>> = {
     pt: ['Um Pro pago na web ou no Google Play é cancelado antes', 'Qualquer outro Pro que você paga é cancelado antes'],
   },
   'stage-mode-on-devices/1': {
-    en: ['Android Back and Escape leave Live first,', 'Escape leaves Live first,'],
-    it: ['Il tasto Indietro di Android ed Esc chiudono prima Live,', 'Esc chiude prima Live,'],
-    es: ['Atrás en Android y Escape salen primero del Live,', 'Escape sale primero del Live,'],
-    fr: ['Le bouton Retour d’Android et Échap quittent d’abord le Live,', 'Échap quitte d’abord le Live,'],
-    de: ['Zurück auf Android und Escape verlassen zuerst Live,', 'Escape verlässt zuerst Live,'],
-    pt: ['O Voltar do Android e o Esc saem primeiro do Live,', 'O Esc sai primeiro do Live,'],
+    en: ['Android Back and Escape close the song screen first,', 'Escape closes the song screen first,'],
+    it: ['Il tasto Indietro di Android ed Esc chiudono prima la schermata del brano,', 'Esc chiude prima la schermata del brano,'],
+    es: ['Atrás en Android y Escape salen primero de la pantalla de la canción,', 'Escape sale primero de la pantalla de la canción,'],
+    fr: ['Le bouton Retour d’Android et Échap quittent d’abord l’écran du morceau,', 'Échap quitte d’abord l’écran du morceau,'],
+    de: ['Zurück auf Android und Escape verlassen zuerst den Song-Bildschirm,', 'Escape verlässt zuerst den Song-Bildschirm,'],
+    pt: ['O Voltar do Android e o Esc saem primeiro da tela da música,', 'O Esc sai primeiro da tela da música,'],
   },
 };
 

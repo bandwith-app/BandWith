@@ -140,8 +140,8 @@
     <li><b class="ui">My songs, a repertoire of your own</b>: Your own songs and setlists: only you see them, and they stay the same when you switch band. Bring songs from your bands, and suggest yours to a band when they’re ready (see <a data-ref="my-songs">My songs: your own repertoire</a>).</li>
     <li><b class="ui">Open a song and play</b>: The words, the chart or the score, at your size and in your key. Play counts you in and the page follows the song. What you write with My pencil, only you see (see <a data-ref="read-a-song">Read lyrics and chords</a>).</li>
     <li><b class="ui">Write a song the way you play it</b>: For admins: signs such as Stop or Build, rhythms and short phrases over the bars, and colors on a bigger screen. A score can be PDF pages and photos, in the order you choose (see <a data-ref="chord-editor">Edit a song's chords</a>).</li>
-    <li><b class="ui">One Play, and everybody follows</b>: In Live, the admin taps Play: every screen counts in and follows the song. A setlist can have its own key for a song, and Play setlist runs through it before the gig (see <a data-ref="stage-mode">Live</a>).</li>
-    <li><b class="ui">Your band, with no signal</b>: Gigs, songs, setlists and the pages you’ve already seen still open. What you change waits on your device until you’re back online. Offline &amp; live shows if your next 7 days are ready (see <a data-ref="offline-mode">Using BandWith offline</a>).</li>
+    <li><b class="ui">One Play, and everybody follows</b>: While you play, the admin taps Play: every screen counts in and follows the song. A setlist can have its own key for a song, and Play setlist runs through it before the gig (see <a data-ref="stage-mode">The song screen</a>).</li>
+    <li><b class="ui">Your band, with no signal</b>: Gigs, songs, setlists and the pages you’ve already seen still open. What you change waits on your device until you’re back online. Offline &amp; sync shows if your next 7 days are ready (see <a data-ref="offline-mode">Using BandWith offline</a>).</li>
     <li><b class="ui">Who owes what, in one line each</b>: For admins: Money lists the clients who owe you and the musicians you owe. A payout reads Received only when the musician says so (see <a data-ref="analytics">Money (Analytics)</a>).</li>
     <li><b class="ui">Quotes, by whose turn it is</b>: For admins: yours, the client’s or done, each with the button of its next step (see <a data-ref="quotes-overview">The Quotes screen</a>).</li>
     <li><b class="ui">Find a sub from the gig</b>: For admins: when someone can’t make it, the band’s subs are one tap from their name, the same instrument first (see <a data-ref="find-a-deputy">Find a sub for a gig</a>).</li>
@@ -307,14 +307,14 @@
     <li>The label reads <b class="ui">Your turn · {count}</b>. What is about today, tomorrow or the day after comes first. Then what a band asks you as a sub, because the first sub to say yes gets the gig, then the answers others are waiting for, your to-dos (today’s are at the top), money and the rest. The first line's button is the filled one.</li>
     <li>A phone shows the first 5 lines; tap <b class="ui">{count} more</b> to see the rest.</li>
     <li>With nothing waiting, Home says <b class="ui">You’re all caught up</b> and <b class="ui">Nothing needs you right now</b>.</li>
-    <li><b class="ui">To practice · See all</b> under the list opens the <b class="ui">To practice</b> page (<a data-ref="stage-mode">Live</a>).</li>
+    <li><b class="ui">To practice · See all</b> under the list opens the <b class="ui">To practice</b> page (<a data-ref="stage-mode">The song screen</a>).</li>
   </ul>
   <p class="steps-title">What you can tap</p>
   <ul>
     <li><b class="ui">Calendar</b> next to <b class="ui">Next up</b> opens the calendar.</li>
     <li>A tap anywhere on the <b class="ui">Next up</b> card, or on <b class="ui">Open</b>, opens the event; <b class="ui">Directions</b> opens its place in your maps app. A show that runs past midnight stays there, marked <b class="ui">Until {time}</b>, until it ends.</li>
     <li>Play in more than one band? A date you said yes to with another band, or a personal gig, shows here too, with its name: in <b class="ui">Next up</b> if it is today or tomorrow and comes first, otherwise in <b class="ui">Coming up</b>.</li>
-    <li>On the day of the event the card says <b class="ui">Today</b> and its big button is <b class="ui">Live</b>, which opens the event in Live (<a data-ref="stage-mode">Live</a>).</li>
+    <li>On the day of the event the card says <b class="ui">Today</b> and its big button is <b class="ui">Live</b> (at a rehearsal, <b class="ui">Rehearse</b>), which opens the song screen (<a data-ref="stage-mode">The song screen</a>).</li>
     <li>A row in <b class="ui">Coming up</b> opens that event.</li>
     <li>Under <b class="ui">Numbers</b>, <b class="ui">Gigs</b> and <b class="ui">Rehearsals</b> open the calendar with only those. For admins, <b class="ui">Quotes</b> opens the quotes and <b class="ui">Booked {year}</b> opens <b class="ui">Analytics</b>. For members, <b class="ui">Coming up</b> and <b class="ui">Played {year}</b> open <b class="ui">My money</b>.</li>
     <li><b class="ui">Band tools</b> is where you set the band up: songs, members, gear, to-do lists and contracts. A tool with nothing in it says what it is for, and admins see <b class="ui">Set up</b>; after that its line has the count, such as 19 songs · 1 learning. <b class="ui">See all</b> opens every band tool.</li>
@@ -419,7 +419,7 @@
     <li>For admins: a new expense on a gig, canceling or deleting a gig (with <b class="ui">Undo</b>), and changes to the stage plot and inputs.</li>
   </ul>
   <p>The strip counts what is waiting, for example <b class="ui">You’re offline · 2 changes waiting for signal</b>: tap it to see the list. When the connection comes back it is all sent, and the strip says <b class="ui">Back online · sending 2 changes</b>, then <b class="ui">Back online · up to date</b>. If something doesn’t go, it says <b class="ui">Not sent yet: 1 change</b>: tap <b class="ui">Send now</b> to try again at once, or the words to see the list. If you were online all along, that strip comes after half a minute.</p>
-  <p>Nothing is dropped without telling you. If the server refuses a change, or someone else changed the same thing meanwhile, you see <b class="ui">Not saved</b> and you decide: for example <b class="ui">Delete anyway</b> for a gig, a song, a setlist or a to-do somebody else changed, <b class="ui">Use mine</b> or <b class="ui">Keep theirs</b> for an expense two admins corrected, <b class="ui">Try again</b> for what didn’t go through. You also find these in <b class="ui">Band</b> › <b class="ui">App settings</b> › <b class="ui">Offline &amp; live</b>.</p>
+  <p>Nothing is dropped without telling you. If the server refuses a change, or someone else changed the same thing meanwhile, you see <b class="ui">Not saved</b> and you decide: for example <b class="ui">Delete anyway</b> for a gig, a song, a setlist or a to-do somebody else changed, <b class="ui">Use mine</b> or <b class="ui">Keep theirs</b> for an expense two admins corrected, <b class="ui">Try again</b> for what didn’t go through. You also find these in <b class="ui">Band</b> › <b class="ui">App settings</b> › <b class="ui">Offline &amp; sync</b>.</p>
   <p class="steps-title">Needs a connection</p>
   <ul>
     <li>Saving a quote (offline it stays on your device as a draft), and sending quotes, contracts and balance requests.</li>
@@ -429,7 +429,7 @@
     <li>Adding a file to a song.</li>
     <li>Creating an account or a band, joining or declining an invite, signing in for the first time on a device.</li>
   </ul>
-  <aside class="note tip">Signing out sends waiting changes first, which can take a few seconds. Sign out only once the strip says up to date if you want to be sure. For Live, see <a data-ref="live-mode-offline">Use Live without signal</a>.</aside>
+  <aside class="note tip">Signing out sends waiting changes first, which can take a few seconds. Sign out only once the strip says up to date if you want to be sure. For playing with no signal, see <a data-ref="live-mode-offline">Play without signal</a>.</aside>
 
   <h2>Profile and settings</h2>
 
@@ -451,7 +451,7 @@
     <tbody>
       <tr><td><b class="ui">Notifications</b></td><td><b class="ui">Push notifications</b>, <b class="ui">Chat messages</b>, <b class="ui">Email notifications</b>, <b class="ui">Product news</b></td><td>Your account (all devices)</td></tr>
       <tr><td><b class="ui">Calendar sync</b></td><td>A private link to your events for <b class="ui">Apple Calendar</b>, <b class="ui">Google Calendar</b> or Outlook (<a data-ref="calendar-sync">Sync your events with your calendar</a>)</td><td>Your account (all devices)</td></tr>
-      <tr><td><b class="ui">Offline &amp; live</b></td><td><b class="ui">Automatic download</b>, <b class="ui">Wi-Fi only</b>, <b class="ui">Space used</b> for the setlists kept for no signal (<a data-ref="offline-and-live-settings">Change your offline choice</a>)</td><td>Mixed: <b class="ui">Automatic download</b> follows your account, the rest is this device</td></tr>
+      <tr><td><b class="ui">Offline &amp; sync</b></td><td><b class="ui">Automatic download</b>, <b class="ui">Wi-Fi only</b>, <b class="ui">Space used</b> for the setlists kept for no signal (<a data-ref="offline-and-live-settings">Change your offline choice</a>)</td><td>Mixed: <b class="ui">Automatic download</b> follows your account, the rest is this device</td></tr>
       <tr><td><b class="ui">Plan</b></td><td>The plan of the band you are in</td><td>The band</td></tr>
       <tr><td><b class="ui">Appearance</b></td><td>Theme: <b class="ui">Light</b>, <b class="ui">Dark</b>, <b class="ui">System</b></td><td>This device</td></tr>
       <tr><td><b class="ui">Units</b></td><td><b class="ui">Kilometres</b> or <b class="ui">Miles</b></td><td>This device</td></tr>
@@ -611,7 +611,7 @@
     <li>Check that each musician got a <b class="ui">Gig invitation</b>. On the gig, <b class="ui">LINEUP</b> shows who answered; <b class="ui">INVITE PENDING</b> means not yet (<a data-ref="answer-a-gig-invitation">Answer a gig invitation</a>).</li>
     <li>Open <b class="ui">EVENT CHAT</b> on the gig to talk logistics with the lineup (<a data-ref="event-and-rehearsal-chats">Event and rehearsal chats</a>).</li>
     <li>Open <b class="ui">RIDER &amp; STAGE</b> to prepare the rider PDF and share it with the venue (<a data-ref="rider-and-stage">Rider and stage</a>).</li>
-    <li>On the day, tap <b class="ui">Live</b> on the <b class="ui">Next up</b> card on Home, or open the gig and tap <b class="ui">Live</b> (<a data-ref="stage-mode">Live</a>).</li>
+    <li>On the day, tap <b class="ui">Live</b> on the <b class="ui">Next up</b> card on Home, or open the gig and tap <b class="ui">Live</b> (<a data-ref="stage-mode">The song screen</a>).</li>
   </ol>
   <aside class="note privacy">Each musician sees only their own fee on the invitation and the gig. Nobody but admins sees the other fees or what the client pays.</aside>
   <aside class="note tip">The lineup lists only the people who have already joined the band: send the band invites first and wait until your bandmates join, or ask a sub for the gig (<a data-ref="ask-a-deputy">Ask a sub</a>).</aside>

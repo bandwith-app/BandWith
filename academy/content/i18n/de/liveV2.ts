@@ -4,8 +4,8 @@ import type { AreaText } from '../../types';
 export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-screen",
-    title: "Der Live-Bildschirm: Leiste, Song und Tasten",
-    summary: "Was auf dem Live-Bildschirm ist: die Leiste oben, der Song, die Tasten unten, und was sich auf breiten Bildschirmen ändert.",
+    title: "Der Song-Bildschirm: Leiste, Song und Tasten",
+    summary: "Was auf dem Song-Bildschirm ist: die Leiste oben, der Song, die Tasten unten, und was sich auf breiten Bildschirmen ändert.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["live-bildschirm", "leiste", "transport", "zurück", "weiter", "spalte", "deck", "ende der setlist", "offline"],
@@ -13,9 +13,9 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Live öffnet sich auf dem Song. Eine Leiste oben sagt, wo die Band in der Setlist ist, der Song füllt die Mitte, und unten sitzen die großen Tasten. Alles andere ist in **Optionen** (siehe [[live-v2-options]]).",
+        text: "Tippe bei einem Gig auf **Live** (bei einer Probe heißt der Button **Proben**): Der Bildschirm öffnet sich auf dem Song. Eine Leiste oben sagt, wo die Band in der Setlist ist, der Song füllt die Mitte, und unten sitzen die großen Tasten. Alles andere ist in **Optionen** (siehe [[live-v2-options]]).",
       },
-      { type: "shot", id: "live-v2-screen", caption: "Live vor dem ersten Song: der Song mit seinen Akkordzeilen, das Tempo des Einzählens neben der Tonart, und Play." },
+      { type: "shot", id: "live-v2-screen", caption: "Vor dem ersten Song: der Song mit seinen Akkordzeilen, das Tempo des Einzählens neben der Tonart, und Play." },
       {
         type: "list",
         title: "Die Leiste oben",
@@ -24,7 +24,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Unter dem Titel stehen Tonart und BPM, dann **Weiter** und der Titel des nächsten Songs oder **Letzter Song**. Beim Admin, der leitet, stehen dort die BPM des Einzählens, zum Beispiel „Einzählen · 100 BPM“. Heute ausgelassene Songs werden übergangen, und jeder Song behält seine Nummer.",
           "Ein dünner Balken mit einem Stück pro Teil des Songs. Während die Band spielt, leuchtet der Teil, der gerade läuft.",
           "Tippe auf die Leiste, um die Setlist zu öffnen. Du folgst dem Leader weiter, während du sie liest.",
-          "Rechts sind zwei runde Tasten: **Optionen** und X (**Live beenden**). Auf einem sehr schmalen Bildschirm ist nur **Optionen** da, mit dem Ausgang darin.",
+          "Rechts sind zwei runde Tasten: **Optionen** und X (**Live beenden**; bei einer Probe **Probe verlassen**). Auf einem sehr schmalen Bildschirm ist nur **Optionen** da, mit dem Ausgang darin.",
           "Ohne Internet steht dort **Offline**, **Offline · Band über Bluetooth** oder „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden.",
         ],
       },
@@ -44,16 +44,16 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Als Nächstes**, gegen Ende des Songs (siehe [[live-v2-up-next]]).",
           "Deine eigenen Notizen zum Song, wenn sie eingeschaltet sind (siehe [[my-notes-and-files]]).",
-          "Wenn der letzte Song der Setlist zu Ende gespielt ist, **Ende der Setlist** und **Live beenden**.",
+          "Wenn der letzte Song der Setlist zu Ende gespielt ist, **Ende der Setlist** und **Live beenden** (bei einer Probe **Probe verlassen**).",
         ],
       },
       {
         type: "list",
-        title: "Ruhe während Live",
+        title: "Ruhe beim Spielen",
         items: [
-          "Solange Live auf dem Bildschirm ist, erscheinen die Mitteilungen von BandWith nicht und machen keinen Ton: Sie warten im Eingang mit der roten Zahl, und nach Live sagt eine Zeile, wie viele kamen. Dasselbe gilt außerhalb von Live, solange ein Song, ein Klick oder ein Einzähler läuft.",
-          "Unter Android tippst du einmal auf **Erlauben** neben **Anrufe und Mitteilungen während Live stummschalten** und schaltest den Zugriff für BandWith ein. Von da an geht Nicht stören mit Live an und danach wieder aus: Anrufe und andere Apps bleiben stumm. Unter Android 10 bis 14 klingelt eine App, die du bei Nicht stören zulässt, trotzdem. Auf einem älteren Handy kann ein Anruf trotzdem auf dem Bildschirm erscheinen, und wenn dein eigenes Nicht stören schon an ist, entscheidet es, wer klingeln darf. Wecker klingeln trotzdem. Nach drei Stunden ohne Berührung, ohne neuen Song und ohne dass etwas spielt, klingeln Anrufe wieder, bis zur nächsten Berührung oder zum nächsten Song.",
-          "Auf iPhone und iPad kann eine App keine Anrufe stummschalten. Tippe auf **So geht’s** neben **Anrufe während Live stummschalten**: Mit diesen Schritten richtest du einmal einen Fokus nur für BandWith ein, der von selbst angeht, solange BandWith offen ist. Lass Dringliche Mitteilungen darin aus: Sind sie an, melden sich Erinnerungen und Lieferungen trotzdem. Dein eigenes Nicht stören bleibt, wie es ist.",
+          "Solange der Song-Bildschirm offen ist, erscheinen die Mitteilungen von BandWith nicht und machen keinen Ton: Sie warten im Eingang mit der roten Zahl, und nach dem Schließen sagt eine Zeile, wie viele kamen. Dasselbe gilt sonst in der App, solange ein Song, ein Klick oder ein Einzähler läuft.",
+          "Unter Android tippst du einmal auf **Erlauben** neben **Anrufe und Mitteilungen beim Spielen stummschalten** und schaltest den Zugriff für BandWith ein. Von da an geht Nicht stören beim Spielen an und danach wieder aus: Anrufe und andere Apps bleiben stumm. Unter Android 10 bis 14 klingelt eine App, die du bei Nicht stören zulässt, trotzdem. Auf einem älteren Handy kann ein Anruf trotzdem auf dem Bildschirm erscheinen, und wenn dein eigenes Nicht stören schon an ist, entscheidet es, wer klingeln darf. Wecker klingeln trotzdem. Nach drei Stunden ohne Berührung, ohne neuen Song und ohne dass etwas spielt, klingeln Anrufe wieder, bis zur nächsten Berührung oder zum nächsten Song.",
+          "Auf iPhone und iPad kann eine App keine Anrufe stummschalten. Tippe auf **So geht’s** neben **Anrufe beim Spielen stummschalten**: Mit diesen Schritten richtest du einmal einen Fokus nur für BandWith ein, der von selbst angeht, solange BandWith offen ist. Lass Dringliche Mitteilungen darin aus: Sind sie an, melden sich Erinnerungen und Lieferungen trotzdem. Dein eigenes Nicht stören bleibt, wie es ist.",
           "Auf einem Computer schaltest du Nicht stören selbst ein: Eine Webseite kann andere Programme nicht stummschalten.",
           "Die Zeile erscheint vor dem ersten Song, nie über einem, der schon läuft. Hast du sie geschlossen, findest du sie unter **Band** › **Mitteilungen**.",
         ],
@@ -87,8 +87,8 @@ export const liveV2Texts: AreaText['articles'] = [
   },
   {
     id: "live-v2-options",
-    title: "Optionen in Live: Ansichten, Textgröße und Werkzeuge",
-    summary: "Alles im Blatt Optionen des Live-Bildschirms, Zeile für Zeile.",
+    title: "Optionen auf dem Song-Bildschirm: Ansichten, Textgröße und Werkzeuge",
+    summary: "Alles im Blatt Optionen des Song-Bildschirms, Zeile für Zeile.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["optionen", "große akkorde", "textgröße", "transponieren", "mitlaufende markierung", "nächster akkord", "verbindung", "vollbild", "live beenden"],
@@ -118,8 +118,8 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Während der Song läuft**", "**Wiederholen** und **Tap Tempo** des Leaders, sichtbar während die Band den Song spielt (siehe [[live-v2-lead-a-song]])."],
           ["Deine Notizen", "Der Schalter und die Tasten für deine eigenen Notizen zu diesem Song (siehe [[my-notes-and-files]])."],
           ["**Regie: Audio von hier**", "Admins und das für das Event als Regie gewählte Mitglied: macht dieses Gerät zu dem, das das Audio der Songs abspielt (siehe [[stage-manager]]). Sobald es spielt, sind seine Bedienelemente wieder auf dem Bildschirm."],
-          ["**Vollbild**", "Gibt Live den ganzen Bildschirm. Die Leiste und die Tasten bleiben."],
-          ["**Live beenden**", "Schließt Live."],
+          ["**Vollbild**", "Der Song nutzt den ganzen Bildschirm. Die Leiste und die Tasten bleiben."],
+          ["**Live beenden**", "Schließt den Song-Bildschirm. Bei einer Probe heißt die Zeile **Probe verlassen**."],
         ],
       },
     ],
@@ -200,7 +200,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Wenn du Live öffnest, folgst du dem Leader. Noch niemand da? In der Mitte steht **Warte auf den Leader**, und du blätterst selbst. Sobald der Leader da ist, wechselt der Song auf deinem Bildschirm mit ihm, und während die Band spielt, läuft die Markierung mit der Musik. Ein Schalter gilt für beides: der Button in der Mitte, **Du folgst**. Verliert dein Gerät das Netz, steht dort **Kein Netz**, und es folgt von selbst wieder, sobald das Netz zurück ist.",
+        text: "Wenn du den Song-Bildschirm öffnest, folgst du dem Leader. Noch niemand da? In der Mitte steht **Warte auf den Leader**, und du blätterst selbst. Sobald der Leader da ist, wechselt der Song auf deinem Bildschirm mit ihm, und während die Band spielt, läuft die Markierung mit der Musik. Ein Schalter gilt für beides: der Button in der Mitte, **Du folgst**. Verliert dein Gerät das Netz, steht dort **Kein Netz**, und es folgt von selbst wieder, sobald das Netz zurück ist.",
       },
       {
         type: "steps",
@@ -274,7 +274,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-step-songs",
     title: "Zu einem anderen Song gehen: Tasten, Wischen, Pedale und Rückgängig",
-    summary: "Vier Wege zum nächsten oder vorigen Song in Live, und wie der Leader ein Wischen zurücknimmt.",
+    summary: "Vier Wege zum nächsten oder vorigen Song beim Spielen, und wie der Leader ein Wischen zurücknimmt.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["wischen", "pedal", "seitenwender", "nächster song", "voriger song", "rückgängig", "pfeiltasten", "bild ab"],
@@ -282,7 +282,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "In Live gibt es vier Wege zu einem anderen Song. Heute ausgelassene Songs werden übersprungen.",
+        text: "Auf diesem Bildschirm gibt es vier Wege zu einem anderen Song. Heute ausgelassene Songs werden übersprungen.",
       },
       {
         type: "list",
@@ -347,7 +347,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-arrangement",
     title: "Die Reihenfolge ändern, in der die Teile eines Songs gespielt werden",
-    summary: "Lege als Admin die Reihenfolge der Teile eines Songs nur für heute Abend oder für immer fest, über Optionen in Live.",
+    summary: "Lege als Admin die Reihenfolge der Teile eines Songs nur für heute Abend oder für immer fest, über Optionen auf dem Song-Bildschirm.",
     roles: ["admin"],
     kind: "task",
     keywords: ["arrangement", "reihenfolge der teile", "kurze version", "nur heute abend", "immer", "refrain wiederholen", "strophe auslassen", "wie notiert"],
@@ -360,7 +360,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Geh in Live zum Song und tippe auf **Optionen**.",
+          "Geh auf dem Song-Bildschirm zum Song und tippe auf **Optionen**.",
           "Tippe auf **Arrangement**. Die Zeile zeigt die Reihenfolge, die jetzt gespielt wird.",
           "Verschiebe unter **Reihenfolge** einen Teil mit den Pfeilen nach oben oder unten, oder nimm ihn mit × heraus.",
           "Tippe unter **Teil hinzufügen** auf den Namen eines Teils, um ihn ans Ende der Reihenfolge zu setzen. Tippe noch einmal, um ihn ein weiteres Mal zu spielen.",
@@ -382,7 +382,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Ist die Aufnahme des Songs gekürzt und sind ihre Teile markiert (siehe [[live-v2-track-sections]]), folgt Live diesen Teilen und das Gerät des Stage-Managers spielt die Datei trotzdem ab. Eine eigene Reihenfolge oder **Wie notiert** hat Vorrang: Dann spielt keine Datei.",
+        text: "Ist die Aufnahme des Songs gekürzt und sind ihre Teile markiert (siehe [[live-v2-track-sections]]), folgen die Bildschirme diesen Teilen und das Gerät des Stage-Managers spielt die Datei trotzdem ab. Eine eigene Reihenfolge oder **Wie notiert** hat Vorrang: Dann spielt keine Datei.",
       },
       {
         type: "roles",
@@ -461,8 +461,8 @@ export const liveV2Texts: AreaText['articles'] = [
   },
   {
     id: "live-v2-ready-for-live",
-    title: "Bereit für Live: was ein Song vor dem Gig braucht",
-    summary: "Sieh bei einem Song und in einer Setlist, was Live braucht, um jedem Song mit der Band zu folgen, und als Admin, wie du es behebst.",
+    title: "Spielbereit: was ein Song vor dem Gig braucht",
+    summary: "Sieh bei einem Song und in einer Setlist, was die Bildschirme der Band brauchen, um jedem Song zu folgen, und als Admin, wie du es behebst.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["bereit für live", "takt 1", "tempo", "akkordzeilen", "track-länge", "punkte zu beheben", "setlist", "medley"],
@@ -470,29 +470,29 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Vor dem Gig prüft BandWith, was Live braucht, um jedem Song mit der Band zu folgen. Im Menü des Songs zeigt die Zeile **Bereit für Live** einen Haken oder wie viele Punkte zu beheben sind. Tippe darauf, um die Liste zu sehen. Für einen Admin ist jede Lösung ein Button, der den Editor des Songs bei diesem Schritt öffnet.",
+        text: "Vor dem Gig prüft BandWith, was die Bildschirme der Band brauchen, um jedem Song zu folgen. Im Menü des Songs zeigt die Zeile **Spielbereit** einen Haken oder wie viele Punkte zu beheben sind. Tippe darauf, um die Liste zu sehen. Für einen Admin ist jede Lösung ein Button, der den Editor des Songs bei diesem Schritt öffnet.",
       },
       {
         type: "table",
         head: ["Prüfung", "Bereit, wenn", "Wie ein Admin es behebt"],
         rows: [
-          ["**Tempo**", "Der Song hat ein BPM. Ohne kann Live ihm nicht folgen.", "„Setz das Tempo: tippe es ein oder nimm es aus der Aufnahme.“ öffnet das **BPM** in **Details**."],
+          ["**Tempo**", "Der Song hat ein BPM. Ohne können die Bildschirme ihm nicht folgen.", "„Setz das Tempo: tippe es ein oder nimm es aus der Aufnahme.“ öffnet das **BPM** in **Details**."],
           ["**Takt 1**", "Der Song hat keinen Track, oder Takt 1 ist in seinem Track gesetzt (siehe [[live-v2-tempo-map]]). Ohne können Track und Bildschirme um das Einzählen versetzt sein.", "„Leg fest, wo Takt 1 ist, unter Wo der Song einsetzt.“ öffnet **Wo der Song einsetzt**. Die App kann ihn im Track finden."],
-          ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text. Ist nichts geschrieben, ist das nur ein Hinweis: Live spielt trotzdem den Track und das Taktlicht, und der Song zählt nicht als nicht bereit.", "Nichts zu beheben. Damit in Live Akkorde leuchten, schreib sie über den Text oder in Zeilen, oder importiere ein Akkord-Chart."],
+          ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text wird nur der Text angezeigt. Ist nichts geschrieben, ist das nur ein Hinweis: Track und Taktlicht laufen trotzdem, und der Song zählt nicht als nicht bereit.", "Nichts zu beheben. Damit Akkorde leuchten, schreib sie über den Text oder in Zeilen, oder importiere ein Akkord-Chart."],
           ["**Text-Timing**", "Mit [[live-v2-sync-lines]] getimt oder aus der Länge des Songs geschätzt (nur zur Info). Änderst du den Text, bleibt das Timing jeder Zeile, die noch da ist (ein korrigiertes Wort behält alles); eine neue Zeile braucht ihren Einsatz neu: Das ist zu beheben, zum Beispiel „Zeile 9 · Tippe ihren Einsatz neu“.", "„Timing des Textes neu setzen – unter Text-Timing.“ öffnet **Text-Timing**."],
           ["**Track-Länge**", "Der Track ist nicht viel kürzer als der Text, oder die Songteile, die er spielt, sind markiert (siehe [[live-v2-track-sections]]). Sonst würde eine gekürzte Version, etwa ein Medley, den ganzen Text auf weniger Zeit verteilen.", "„Markiere die Songteile, die diese Spur spielt – unter Songteile auf der Aufnahme.“ öffnet **Songteile auf der Aufnahme**."],
         ],
       },
-      { type: "shot", id: "live-v2-ready-song", caption: "Bereit für Live bei einem Song, dessen Track noch keinen Takt 1 hat: jede Prüfung, und wie ein Admin sie behebt." },
+      { type: "shot", id: "live-v2-ready-song", caption: "Spielbereit bei einem Song, dessen Track noch keinen Takt 1 hat: jede Prüfung, und wie ein Admin sie behebt." },
       {
         type: "list",
         title: "In einer Setlist",
         items: [
-          "Die Setlist eines Gigs oder einer Probe zeigt eine Zeile wie „3 Songs sind nicht bereit für Live“. Tippe darauf, um diese Songs zu sehen und was jedem fehlt.",
-          "Wenn alle Songs bereit sind, steht dort **Alle Songs sind bereit für Live**.",
+          "Die Setlist eines Gigs oder einer Probe zeigt eine Zeile wie „3 Songs sind nicht spielbereit“. Tippe darauf, um diese Songs zu sehen und was jedem fehlt.",
+          "Wenn alle Songs bereit sind, steht dort **Alle Songs sind spielbereit**.",
         ],
       },
-      { type: "shot", id: "live-v2-ready-setlist", caption: "Die Setlist von heute Abend: Die Zeile unter den Songs sagt, dass ein Song nicht bereit für Live ist." },
+      { type: "shot", id: "live-v2-ready-setlist", caption: "Die Setlist von heute Abend: Die Zeile unter den Songs sagt, dass ein Song nicht spielbereit ist." },
       {
         type: "note",
         tone: "tip",
@@ -503,7 +503,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-sync-lines",
     title: "Text-Timing: tippen, wo jede Zeile beginnt",
-    summary: "Tippe als Admin zur Aufnahme des Songs mit, oder gib an, wie viele Takte jede Zeile dauert, damit Live den Zeilen dort folgt, wo sie gesungen werden.",
+    summary: "Tippe als Admin zur Aufnahme des Songs mit, oder gib an, wie viele Takte jede Zeile dauert, damit die Bildschirme den Zeilen dort folgen, wo sie gesungen werden.",
     roles: ["admin"],
     kind: "task",
     keywords: ["zeilen synchronisieren", "mittippen", "takte pro zeile", "zeilen-timing", "songtext", "rückgängig", "5 s zurück", "geschätzt", "text geändert"],
@@ -511,7 +511,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Bis du sie timst, setzt Live die Zeilen nach der Länge des Songs. Einmal anhören reicht: Tippe, wenn jede Zeile beginnt, und Live folgt den Zeilen dort, wo sie gesungen werden. Auch die Teile und ihre Akkordzeilen folgen den Zeilen, also spielen eine lange Strophe oder ein kurzer Refrain die Takte, die sie wirklich haben.",
+        text: "Bis du sie timst, werden die Zeilen nach der Länge des Songs gesetzt. Einmal anhören reicht: Tippe, wenn jede Zeile beginnt, und die Bildschirme folgen den Zeilen dort, wo sie gesungen werden. Auch die Teile und ihre Akkordzeilen folgen den Zeilen, also spielen eine lange Strophe oder ein kurzer Refrain die Takte, die sie wirklich haben.",
       },
       {
         type: "steps",
@@ -538,7 +538,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Alle Zeilen zusammen verschieben",
         items: [
           "Leuchten alle Zeilen etwas zu früh oder zu spät? Öffne **Text-Timing** bei einem Song, der zu seinem Track getippt ist: Unter den Tasten steht **Alle Zeilen verschieben**.",
-          "Tippe auf **Abspielen** oder auf eine Zeile der Liste, um kurz davor zu starten. **Leuchtet jetzt in Live** zeigt die Zeile, die Live in diesem Moment beleuchten würde.",
+          "Tippe auf **Abspielen** oder auf eine Zeile der Liste, um kurz davor zu starten. **Leuchtet jetzt** zeigt die Zeile, die in diesem Moment leuchten würde.",
           "Tippe unter **Früher** oder **Später** auf 0,1 s oder 0,5 s, bis es stimmt, dann auf **Fertig**, und speichere den Song.",
         ],
       },
@@ -546,7 +546,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Ohne Track: Takte pro Zeile",
         items: [
-          "Ohne Aufnahme, mit einer, die dieses Gerät nicht abspielen kann, oder unter **Takte pro Zeile** hat jede Zeile − und +, um zu sagen, wie viele Takte sie dauert, ab Takt 1. Los geht es mit der Schätzung von Live.",
+          "Ohne Aufnahme, mit einer, die dieses Gerät nicht abspielen kann, oder unter **Takte pro Zeile** hat jede Zeile − und +, um zu sagen, wie viele Takte sie dauert, ab Takt 1. Los geht es mit der Schätzung der App.",
           "Tippe auf **Fertig** und speichere den Song. **Schätzung verwenden** entfernt ein gespeichertes Timing.",
         ],
       },
@@ -573,7 +573,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-track-sections",
     title: "Die Songteile markieren, die eine gekürzte Aufnahme spielt",
-    summary: "Als Admin: Ist die Aufnahme eines Songs eine Kurzversion oder ein Stück aus einem Medley, markiere die Songteile, die sie spielt, damit Live ihnen folgt und der Track trotzdem läuft.",
+    summary: "Als Admin: Ist die Aufnahme eines Songs eine Kurzversion oder ein Stück aus einem Medley, markiere die Songteile, die sie spielt, damit die Bildschirme ihnen folgen und der Track trotzdem läuft.",
     roles: ["admin"],
     kind: "task",
     keywords: ["teile dieses tracks", "gekürzte version", "kurzversion", "medley", "playback", "track kürzer", "wie notiert"],
@@ -581,7 +581,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Eine Aufnahme, die Teile auslässt (eine Kurzversion, ein Stück aus einem Medley), passt nicht zum Song, wie er notiert ist. **Bereit für Live** zeigt dann „Der Track wirkt viel kürzer als der Text (eine gekürzte Version?).“ Markiere die Teile, die die Aufnahme spielt, in ihrer Reihenfolge: Live folgt ihnen auf jedem Handy, und das Gerät des Stage-Managers spielt die Datei trotzdem ab, Takt für Takt ausgerichtet.",
+        text: "Eine Aufnahme, die Teile auslässt (eine Kurzversion, ein Stück aus einem Medley), passt nicht zum Song, wie er notiert ist. **Spielbereit** zeigt dann „Der Track wirkt viel kürzer als der Text (eine gekürzte Version?).“ Markiere die Teile, die die Aufnahme spielt, in ihrer Reihenfolge: jedes Handy folgt ihnen, und das Gerät des Stage-Managers spielt die Datei trotzdem ab, Takt für Takt ausgerichtet.",
       },
       {
         type: "steps",
@@ -603,7 +603,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Die Teile gelten für eine Aufnahme. Änderst du die Aufnahme des Songs, werden sie nicht verwendet, bis du sie neu markierst.",
           "**Wie notiert** entfernt sie: Die Aufnahme spielt den Song, wie er notiert ist.",
           "Tempowechsel und Takt 1 gehören zur Aufnahme und gelten daher weiter.",
-          "Eine Reihenfolge, die die Band in Live festlegt, oder **Wie notiert** dort, hat Vorrang vor den Teilen der Aufnahme. Dann spielt das Gerät des Stage-Managers keine Datei (siehe [[live-v2-arrangement]]).",
+          "Eine Reihenfolge, die die Band beim Spielen festlegt, oder **Wie notiert** dort, hat Vorrang vor den Teilen der Aufnahme. Dann spielt das Gerät des Stage-Managers keine Datei (siehe [[live-v2-arrangement]]).",
           "Eine auf einige Teile gekürzte Aufnahme lässt sich in **Text-Timing** nicht im Takt antippen: Nimm **Takte pro Zeile**.",
         ],
       },
@@ -611,7 +611,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Markiert die Songteile im Editor des Songs, unter **Tempo & Playback**." },
-          { role: "member", text: "Folgt ihnen in Live. Sieht, ob der Schritt erledigt ist, mit **Admin Bescheid sagen**." },
+          { role: "member", text: "Folgt ihnen beim Spielen. Sieht, ob der Schritt erledigt ist, mit **Admin Bescheid sagen**." },
         ],
       },
     ],

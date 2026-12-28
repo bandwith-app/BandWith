@@ -40,7 +40,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Mai limitati, su ogni piano",
         items: [
-          "Brani, scalette, Live e la regia.",
+          "Brani, scalette, la schermata del brano e la regia.",
           "Le scalette salvate sul dispositivo per quando non c’è segnale.",
           "Membri e sostituti.",
           "Prove, sondaggi, chat, checklist e attrezzatura.",
@@ -129,7 +129,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "Il foglio indica l’admin, per esempio “Del piano si occupa Alex Kim, l’admin.”, con un pulsante per scrivergli, e **Chiudi**." },
         ],
       },
-      { type: "note", tone: "tip", text: "Il foglio non si apre mai sopra Live o la regia. Un conteggio che si rinnova ogni mese riparte il primo giorno del mese della band." },
+      { type: "note", tone: "tip", text: "Il foglio non si apre mai sopra la schermata del brano o la regia. Un conteggio che si rinnova ogni mese riparte il primo giorno del mese della band." },
     ],
   },
   {

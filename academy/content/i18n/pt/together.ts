@@ -47,7 +47,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Uma tela: as mesmas linhas do celular, em colunas, com a **Prévia ao vivo** ao lado." },
+            { devices: ["tablet"], text: "Uma tela: as mesmas linhas do celular, em colunas, com a **Prévia** ao lado." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Um celular de tela dupla usa a página do celular. Fechar e Voltar vão para a barra lateral quando ela aparece." },
           ],
         },
@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Você vem?** na barra de baixo, até você responder; depois **Sua resposta**, com **Trocar** ([[answer-a-rehearsal-invite]]).",
-            "**Live**, no alto à direita: as músicas com letra, acordes e luz do tempo, com o admin conduzindo ([[stage-mode]]). No dia do ensaio, **Live** é o botão grande de baixo; sem músicas ainda, o admin vê ali **Escolher músicas**.",
+            "**Ensaiar**, no alto à direita: as músicas com letra, acordes e luz do tempo, com o admin conduzindo ([[stage-mode]]). No dia do ensaio, **Ensaiar** é o botão grande de baixo; sem músicas ainda, o admin vê ali **Escolher músicas**.",
             "O dia, os horários e a duração, juntos. Os admins tocam para mudar. O lugar fica sob o título, com **Como chegar**.",
             "**Cabine**, sob as músicas (admins): um membro pode tocar o áudio e mover a tela de todos só neste ensaio ([[stage-manager]]).",
             "**Quem vai**, **Notas** e **Tarefas**: a um toque, quem vem e o que respondeu, as notas das músicas e o que preparar.",
@@ -406,7 +406,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Uma tela com quatro cartões: **Sessão e elenco**, **Dias para votar**, **Local, custo e músicas** e **Prazo de votação e nota**. **Prévia ao vivo** mostra os dias como os membros votam. **Já definido** lista o que veio do ensaio novo." },
+            { devices: ["tablet"], text: "Uma tela com quatro cartões: **Sessão e elenco**, **Dias para votar**, **Local, custo e músicas** e **Prazo de votação e nota**. **Prévia** mostra os dias como os membros votam. **Já definido** lista o que veio do ensaio novo." },
           ],
         },
         { type: "note", tone: "privacy", text: "O número de livres vem dos calendários de todos, mas só o número aparece, nunca quem está ocupado nem por quê." },

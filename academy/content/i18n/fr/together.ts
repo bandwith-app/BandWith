@@ -47,7 +47,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Un écran : les mêmes lignes que sur le téléphone, en colonnes, avec l’**Aperçu en direct** à côté." },
+            { devices: ["tablet"], text: "Un écran : les mêmes lignes que sur le téléphone, en colonnes, avec l’**Aperçu** à côté." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Un téléphone à double écran utilise la page du téléphone. Fermer et Retour passent dans la barre latérale quand elle est affichée." },
           ],
         },
@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Tu viens ?** dans la barre du bas, jusqu’à ta réponse ; ensuite **Ta réponse**, avec **Changer** ([[answer-a-rehearsal-invite]]).",
-            "**Live**, en haut à droite : les morceaux avec paroles, accords et lumière du tempo, l’admin aux commandes ([[stage-mode]]). Le jour de la répétition, **Live** est le grand bouton du bas ; sans morceaux, l’admin y voit **Choisir les morceaux**.",
+            "**Répéter**, en haut à droite : les morceaux avec paroles, accords et lumière du tempo, l’admin aux commandes ([[stage-mode]]). Le jour de la répétition, **Répéter** est le grand bouton du bas ; sans morceaux, l’admin y voit **Choisir les morceaux**.",
             "Le jour, les horaires et la durée, ensemble. Les admins les touchent pour les changer. Le lieu est sous le titre, avec **Itinéraire**.",
             "**Régie**, sous les morceaux (admins) : un membre peut lancer l’audio et faire avancer l’écran de tous pour cette répétition seulement ([[stage-manager]]).",
             "**Qui vient**, **Notes** et **Tâches** : en un geste, qui vient et les réponses, les notes sur les morceaux, et ce qu’il faut préparer.",
@@ -406,7 +406,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Un écran avec quatre cartes : **Séance et effectif**, **Jours à voter**, **Lieu, coût et morceaux** et **Date limite du vote et note**. **Aperçu en direct** montre les jours comme les membres votent. **Déjà réglé** liste ce qui vient de la nouvelle répétition." },
+            { devices: ["tablet"], text: "Un écran avec quatre cartes : **Séance et effectif**, **Jours à voter**, **Lieu, coût et morceaux** et **Date limite du vote et note**. **Aperçu** montre les jours comme les membres votent. **Déjà réglé** liste ce qui vient de la nouvelle répétition." },
           ],
         },
         { type: "note", tone: "privacy", text: "Le nombre de membres libres vient des calendriers de chacun, mais seul le nombre s’affiche, jamais qui est pris ni pourquoi." },

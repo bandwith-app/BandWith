@@ -41,7 +41,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "web"], text: "Auf einem Tablet oder Computer stehen dieselben Zeilen mit **Weitere Werkzeuge** neben dem **Live-PDF** („So sieht es der Kunde“), in der Sprache des Kunden. **Entwurf speichern** ist oben; unter dem PDF stehen **Teilen** und **Vorschau**." },
+            { devices: ["tablet", "web"], text: "Auf einem Tablet oder Computer stehen dieselben Zeilen mit **Weitere Werkzeuge** neben dem **PDF** („So sieht es der Kunde“), in der Sprache des Kunden. **Entwurf speichern** ist oben; unter dem PDF stehen **Teilen** und **Vorschau**." },
             { devices: ["duoBook"], text: "Aufgeklappt wie ein Buch zeigt die andere Seite das Angebot live, während du schreibst." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung füllt die Angebotsvorschau die obere Hälfte, das Formular mit seinen Buttons wandert in die untere Hälfte." },
             { devices: ["duoClosed"], text: "Auf einem zugeklappten Dual-Screen-Handy sitzt der Schließen-Button in der seitlichen Leiste unter der Uhr." },
@@ -272,7 +272,7 @@ const business: AreaText = {
           title: "Wo du sie findest",
           items: [
             "Im Sendefenster des Angebots (**An {name} senden**) über den Wegen zum Senden. Eine Änderung erstellt das PDF in der neuen Sprache neu.",
-            "Im Angebotseditor auf dem Tablet unter dem **Live-PDF**.",
+            "Im Angebotseditor auf dem Tablet unter dem **PDF**.",
             "Im Fenster **An Kunden senden** bei Verträgen und Ridern.",
           ],
         },
@@ -312,7 +312,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "In den Apps für Handy und Tablet öffnet **PDF öffnen** die Datei im Viewer des Geräts: dem systemeigenen PDF-Viewer. Von dort speicherst, teilst oder druckst du sie." },
             { devices: ["web"], text: "Am Computer heißt der Button **PDF herunterladen** und speichert die Datei auf deinem Rechner; ein Teilen-Menü des Systems gibt es nicht, deshalb lädt auch **PDF teilen** sie herunter." },
-            { devices: ["tablet"], text: "Im Tablet-Editor steht **Vorschau** unter dem Live-PDF; sein **Senden** schickt den Link sofort per E-Mail: siehe [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Im Tablet-Editor steht **Vorschau** unter dem PDF; sein **Senden** schickt den Link sofort per E-Mail: siehe [[send-quote-by-email]]." },
           ],
         },
       ],

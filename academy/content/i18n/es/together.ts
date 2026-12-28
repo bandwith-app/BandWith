@@ -46,7 +46,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Una pantalla: las mismas filas que en el teléfono, en columnas, con la **Vista previa en vivo** al lado." },
+            { devices: ["tablet"], text: "Una pantalla: las mismas filas que en el teléfono, en columnas, con la **Vista previa** al lado." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Un teléfono de doble pantalla usa la página del teléfono. Cerrar y Atrás pasan a la barra lateral cuando está visible." },
           ],
         },
@@ -218,7 +218,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**¿Vienes?** en la barra de abajo, hasta que respondas; luego **Tu respuesta**, con **Cambiar** ([[answer-a-rehearsal-invite]]).",
-            "**Live**, arriba a la derecha: las canciones con letra, acordes y la luz del pulso, con el admin al mando ([[stage-mode]]). El día del ensayo, **Live** es el botón grande de abajo; si aún no hay canciones, el admin ve ahí **Elegir canciones**.",
+            "**Ensayar**, arriba a la derecha: las canciones con letra, acordes y la luz del pulso, con el admin al mando ([[stage-mode]]). El día del ensayo, **Ensayar** es el botón grande de abajo; si aún no hay canciones, el admin ve ahí **Elegir canciones**.",
             "El día, las horas y cuánto dura, juntos. Los admins los tocan para cambiarlos. El lugar está bajo el título, con **Cómo llegar**.",
             "**Cabina**, bajo las canciones (admins): un miembro puede poner el audio y mover la pantalla de todos solo en este ensayo ([[stage-manager]]).",
             "**Vienen**, **Notas** y **Tareas**: a un toque, quién viene y qué respondió, las notas de las canciones y lo que hay que preparar.",
@@ -357,7 +357,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Una pantalla con cuatro tarjetas: **Sesión y plantilla**, **Días para votar**, **Lugar, coste y canciones** y **Plazo de votación y nota**. **Vista previa en vivo** muestra los días tal como votan los miembros. **Ya definido** enumera lo que viene del ensayo nuevo." },
+            { devices: ["tablet"], text: "Una pantalla con cuatro tarjetas: **Sesión y plantilla**, **Días para votar**, **Lugar, coste y canciones** y **Plazo de votación y nota**. **Vista previa** muestra los días tal como votan los miembros. **Ya definido** enumera lo que viene del ensayo nuevo." },
           ],
         },
         { type: "note", tone: "privacy", text: "Los recuentos de quién está libre salen de los calendarios de todos, pero solo se ve el número, nunca quién está ocupado ni por qué." },

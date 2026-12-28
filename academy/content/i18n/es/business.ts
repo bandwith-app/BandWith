@@ -31,7 +31,7 @@ const business: AreaText = {
             "Toca **Vista previa**. La **Vista previa** muestra cada página del PDF tal como la recibe el cliente. Toca **Enviar** para guardar el presupuesto y enviarle al cliente su enlace con el PDF por email, u **Otras formas** para guardarlo y elegir un canal. El presupuesto recibe su número (por ejemplo Q-2026-0014), consulta [[share-a-quote]].",
           ],
         },
-        { type: "shot", id: "quote-wizard-review", caption: "Un presupuesto nuevo: una página, con el total siempre a la vista. En una tableta o un ordenador, una pantalla con el PDF en vivo." },
+        { type: "shot", id: "quote-wizard-review", caption: "Un presupuesto nuevo: una página, con el total siempre a la vista. En una tableta o un ordenador, una pantalla con el PDF al lado." },
         { type: "p", text: "El **Total estimado** de abajo se actualiza mientras escribes, y una línea encima del botón dice qué falta. Sin un **Título del evento** (en **Tipo de evento y detalles**), el presupuesto toma el nombre del tipo de evento y del cliente, por ejemplo «Boda - Emma Parker»." },
         { type: "note", tone: "tip", text: "Los campos numéricos (invitados, sets, minutos por set, distancia, descuento, tipo de impuesto y músicos de cada opción) tienen una pequeña flecha hacia abajo que abre una lista de valores habituales. Puedes seguir escribiendo cualquier número." },
         { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, toca **Guardar borrador** arriba, o vuelve atrás y elige **Guardar borrador**. Mira [[quote-drafts]]." },
@@ -40,7 +40,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "web"], text: "En una tableta o un ordenador, las mismas filas, con **Más herramientas**, están junto al **PDF en vivo** («Como lo ve el cliente»), en el idioma del cliente. **Guardar borrador** está arriba; debajo del PDF están **Compartir** y **Vista previa**." },
+            { devices: ["tablet", "web"], text: "En una tableta o un ordenador, las mismas filas, con **Más herramientas**, están junto al **PDF** («Como lo ve el cliente»), en el idioma del cliente. **Guardar borrador** está arriba; debajo del PDF están **Compartir** y **Vista previa**." },
             { devices: ["duoBook"], text: "Abierto como un libro, la otra página muestra el presupuesto en vivo mientras escribes." },
             { devices: ["duoLaptop"], text: "En postura portátil, la vista previa del presupuesto ocupa la mitad de arriba y el formulario, con sus botones, pasa a la de abajo." },
             { devices: ["duoClosed"], text: "En un móvil de doble pantalla cerrado, el botón de cerrar está en la barra lateral, bajo el reloj." },
@@ -271,7 +271,7 @@ const business: AreaText = {
           title: "Dónde está",
           items: [
             "En la pantalla de envío del presupuesto (**Enviar a {name}**), encima de las formas de enviarlo. Al cambiarlo, el PDF se rehace en el nuevo idioma.",
-            "En el editor de presupuestos de la tablet, bajo el **PDF en vivo**.",
+            "En el editor de presupuestos de la tablet, bajo el **PDF**.",
             "En la hoja **Enviar al cliente** de los contratos y los riders.",
           ],
         },
@@ -311,7 +311,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "En las apps de móvil y tablet, **Abrir PDF** abre el archivo en el visor del dispositivo: el visor de PDF del propio sistema. Desde ahí lo guardas, lo compartes o lo imprimes." },
             { devices: ["web"], text: "En un ordenador el botón es **Descargar PDF** y guarda el archivo en tu ordenador; no hay hoja de compartir del sistema, así que **Compartir el PDF** lo descarga." },
-            { devices: ["tablet"], text: "En el editor de la tablet, **Vista previa** está bajo el PDF en vivo; su **Enviar** envía el enlace por email al momento: consulta [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "En el editor de la tablet, **Vista previa** está bajo el PDF; su **Enviar** envía el enlace por email al momento: consulta [[send-quote-by-email]]." },
           ],
         },
       ],
