@@ -92,12 +92,11 @@ async function cancelPaddleSubscriptions(admin: ReturnType<typeof adminClient>, 
   // The key opens one side of Paddle: a test subscription is never asked of the live one.
   const test = env === "sandbox";
   try {
+    // `ended` is our own word (a refund, or 241's backstop on one that is paused or whose card fails): in Paddle it can
+    // still run. Paddle's own end is `canceled`.
     const { data, error } = await admin.from("billing_accounts").select("provider_subscription_id, status")
-      .eq("payer_user_id", uid).eq("provider", "paddle").eq("sandbox", test).in("status", ["active", "trialing", "past_due", "paused"]).is("cancel_at", null);
-    // 347: one refunded in full and never canceled goes on too. Asked apart: before 347 the column isn't there.
-    const { data: refunded } = await admin.from("billing_accounts").select("provider_subscription_id, status")
-      .eq("payer_user_id", uid).eq("provider", "paddle").eq("sandbox", test).eq("status", "ended").not("refunded_until", "is", null).is("cancel_at", null);
-    running = [...(data ?? []), ...(refunded ?? [])];
+      .eq("payer_user_id", uid).eq("provider", "paddle").eq("sandbox", test).in("status", ["active", "trialing", "past_due", "paused", "ended"]).is("cancel_at", null);
+    running = data ?? [];
     if (error) failed = [`payer ${uid}`];
     if (!running.length && !error) return;
     const key = Deno.env.get(paddleSecretName("PADDLE_API_KEY", env));

@@ -19,6 +19,7 @@ import {
   verifyPaddleSignature,
   type CheckoutOffer,
 } from '../../../supabase/functions/_shared/billing';
+import portal from '../../../supabase/functions/paddle-portal/index.ts?raw';
 import deleteAccount from '../../../supabase/functions/delete-account/index.ts?raw';
 
 const BAND = '00000000-0000-4000-8000-000000000001';
@@ -288,11 +289,18 @@ describe('delete-account: the deleted payer\'s Paddle subscriptions end at the p
   it('what failed is told to the owner, a missing key too, and a test subscription is never asked of the live side', () => {
     expect(deleteAccount).toMatch(/for \(const id of failed\) await trouble\(admin, `\$\{CANCEL_FAILED\} \$\{id\}`\)/);
     expect(deleteAccount).toContain('if (!key) throw new Error');
-    expect(deleteAccount.match(/\.eq\("sandbox", test\)/g)).toHaveLength(2);
+    expect(deleteAccount).toContain('.eq("sandbox", test)');
+    // `ended` is our own backstop's word on a paused one: Paddle still has it.
+    expect(deleteAccount).toContain('"past_due", "paused", "ended"]');
   });
 });
 
 describe('paddle-portal: which account the caller manages (244, F6 + F14)', () => {
+  // M4, 12-28: "Cancel yours" opened nothing once our backstop had called a failing one ended.
+  it('one we call ended can still be opened, after the live ones', () => {
+    expect(portal).toMatch(/\.eq\("status", "ended"\)\.order\("created_at"/);
+    expect(portal).toMatch(/Array\.isArray\(own\) \? own : \[\]\), \.\.\.\(Array\.isArray\(stopped\)/);
+  });
   const OTHER = '11111111-1111-4111-8111-111111111111';
   const acct = (o: Record<string, unknown>) => ({ provider: 'paddle', provider_customer_id: 'ctm_1', provider_subscription_id: 'sub_1', payer_user_id: USER, band_id: BAND, plan: 'pro', ...o });
   it('the band\'s paying account when it is the caller\'s', () => {
