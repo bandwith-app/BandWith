@@ -32,6 +32,7 @@ import {
   draftChanges,
   draftFieldLabel as labelOf,
   transposeDraft,
+  resolvedShift,
   draftOf,
   hasPickedFile,
   keepBothNotes,
@@ -532,8 +533,7 @@ export function useSongEdit({
       if (how === 'theirs') (next as unknown as Record<string, unknown>)[k] = theirs[k];
       else if (how === 'both' && k === 'bandNotes') next.bandNotes = keepBothNotes(conflict.draft.bandNotes, theirs.bandNotes);
     }
-    // Their key or chords, their score's too.
-    if (how === 'theirs' && conflict.conflicts.some((c) => c.field === 'key' || c.field === 'chart' || c.field === 'lyrics')) next.scoreShift = theirs.scoreShift;
+    next.scoreShift = resolvedShift(how, next, theirs, conflict.conflicts.map((c) => c.field));
     // The new base is theirs: the save goes over what they saved, with what I chose
     // (run once the new base is on screen, so the save reads it).
     setLoaded(theirsSong);

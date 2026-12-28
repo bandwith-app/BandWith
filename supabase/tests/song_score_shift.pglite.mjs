@@ -2,9 +2,10 @@
 // real schema. Checks:
 //   1. the column: 0 on every song, -11..11, read and written by people signed in; a save without it keeps it;
 //   2. a score file added, replaced or removed puts it at 0; the same file saved again keeps it;
-//   3. a copy to another band starts at 0; a My songs copy carries it, and it goes with the key when a change is
-//      taken or accepted between the two;
-//   4. run twice leaves the same, and the undo written in 346 gives back the schema from before.
+//   3. an app that doesn't send it moves key and chords: the number follows; a hand correction of the key doesn't;
+//   4. a copy to another band starts at 0; between My songs and the band the interval travels, never the number;
+//      a new file resets the copies linked to the song;
+//   5. run twice leaves the same, and the undo written in 346 gives back the schema from before.
 // Failing first: with /dev/null as 346 there is no score_shift (ERROR).
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node song_score_shift.pglite.mjs <repo>
@@ -67,53 +68,150 @@ ok((await shift()) === 2, 'a save without it (an app from before) keeps it');
 ok((await as(LEO, `SELECT score_shift FROM songs WHERE id = $1`, [HARBOR])).rows[0]?.score_shift === 2, 'a member reads it');
 
 // ── 2. The score file ───────────────────────────────────────────────────────
-const file = async (name) => {
-  const path = `${VELVET}/${HARBOR}/${name}.musicxml`;
+let n = 100;
+const newFile = async (song, name) => {
+  const path = `${VELVET}/${song}/${name}.musicxml`;
   await q(`INSERT INTO storage.objects (bucket_id, name, metadata) VALUES ('song-scores', $1, '{"size": 100}') ON CONFLICT DO NOTHING`, [path]);
-  return path;
+  const r = await rpc(PRIYA, `bw_save_score($1, $2, 'a.musicxml', '[{"id": "P1", "name": "Voice"}]'::jsonb, NULL, 'file', '{}'::jsonb)`, [song, path]);
+  if (r?.error) throw new Error(r.error);
 };
-const save = async (name) => rpc(PRIYA, `bw_save_score($1, $2, 'a.musicxml', '[{"id": "P1", "name": "Voice"}]'::jsonb, NULL, 'file', '{}'::jsonb)`, [HARBOR, await file(name)]);
-await save('one');
+await newFile(HARBOR, 'one');
 ok((await shift()) === 0, 'a score added: 0');
 await move(3, 'G#');
-await save('one');
+await newFile(HARBOR, 'one');
 ok((await shift()) === 3, 'the same file saved again keeps it');
-await save('two');
+await newFile(HARBOR, 'two');
 ok((await shift()) === 0, 'another file: 0');
 await move(-2, 'Eb');
 await rpc(PRIYA, `bw_remove_score($1)`, [HARBOR]);
 ok((await shift()) === 0, 'removed: 0');
 
-// ── 3. Between bands and My songs ───────────────────────────────────────────
-await save('three');
-await move(2, 'G');
-const copy = await rpc(PRIYA, `bw_copy_song_to_band($1, $2)`, [HARBOR, OWLS]);
-ok(typeof copy === 'string' && (await shift(copy)) === 0, 'copied to another band (no score travels): 0');
+// ── 3. A change from an app that doesn't know the number ────────────────────
+const CHART = (...chords) => JSON.stringify({ sections: [{ label: 'A', bars: chords.map((c) => ({ chords: [c] })) }] });
+const WORDS = '[F]Night [Bb]ferry [C7]home';
+const UP2 = '[G]Night [C]ferry [D7]home';
+/** A band song with a score, moved `by` from its file. */
+const scored = async (title, { key = 'F', lyrics = WORDS, chart = null, by = 0 } = {}) => {
+  const song = id(++n);
+  await q(`INSERT INTO songs (id, band_id, title, status, key, lyrics, chord_chart) VALUES ($1, $2, $3, 'ready', $4, $5, $6)`, [song, VELVET, title, key, lyrics, chart]);
+  await newFile(song, 'one');
+  if (by) await q(`UPDATE songs SET score_shift = $2 WHERE id = $1`, [song, by]);
+  return song;
+};
+const set = async (song, cells, uid = PRIYA) => {
+  const cols = Object.keys(cells);
+  const r = await as(uid, `UPDATE songs SET ${cols.map((c, i) => `${c} = $${i + 2}`).join(', ')} WHERE id = $1`, [song, ...cols.map((c) => cells[c])]);
+  if (r.error) console.log('     ', r.error);
+};
 
+let s = await scored('Old up');
+await set(s, { key: 'G', lyrics: UP2 });
+ok((await shift(s)) === 2, 'an app from before transposes (key and words): the notes move too');
+await set(s, { key: 'F', lyrics: WORDS });
+ok((await shift(s)) === 0, 'and back');
+s = await scored('Old chart', { lyrics: '', chart: CHART('F', 'Bb', 'C7'), by: 5 });
+await set(s, { key: 'G', chord_chart: CHART('G', 'C', 'D7') });
+ok((await shift(s)) === -5, 'key and chart: added to what it had, the nearest way round');
+s = await scored('Old 189');
+await rpc(PRIYA, `bw_save_song_lyrics($1, $2, $3, '{"key": "G"}'::jsonb)`, [s, UP2, WORDS]);
+ok((await shift(s)) === 2, 'through 189 too');
+s = await scored('Label only');
+await set(s, { key: 'G' });
+ok((await shift(s)) === 0, 'a key corrected by hand alone moves nothing');
+await set(s, { key: 'A', lyrics: '[F]Night [Bb]ferries [C7]home' });
+ok((await shift(s)) === 0, 'nor with a typo put right in the words');
+s = await scored('Relabel', { key: 'C', lyrics: '[C]La [Am]la' });
+await set(s, { key: 'Am', lyrics: '[C]La la [Am]la' });
+ok((await shift(s)) === 0, 'C called A minor: not a transpose');
+s = await scored('No key', { key: null, lyrics: '[Chorus]', chart: CHART('C', 'F', 'G') });
+await set(s, { chord_chart: CHART('D', 'G', 'A') });
+ok((await shift(s)) === 2, 'no key: all the chords moved together say it');
+await set(s, { chord_chart: CHART('D', 'G', 'B') });
+ok((await shift(s)) === 2, 'one chord changed is not a move');
+s = await scored('New app');
+await set(s, { key: 'G', lyrics: UP2, score_shift: 2 });
+ok((await shift(s)) === 2, 'an app that sends the number: not counted twice');
+
+// ── 4. Between bands and My songs: the interval, never the number ───────────
 const space = (await as(LEO, `SELECT bw_my_space(true) AS id`)).rows[0].id;
-await rpc(LEO, 'bw_bring_songs($1, $2)', [VELVET, [HARBOR]]);
-const mine = (await one(`SELECT id FROM songs WHERE band_id = $1`, [space])).id;
-ok((await shift(mine)) === 2, 'brought to My songs: it shows the band\'s score, as far');
+await as(PRIYA, `SELECT bw_my_space(true)`);
+const bring = async (uid, song) => {
+  await rpc(uid, 'bw_bring_songs($1, $2)', [VELVET, [song]]);
+  return (await one(`SELECT k.song_id AS id FROM song_links k WHERE k.owner_id = $1 AND k.source_song_id = $2`, [uid, song])).id;
+};
+const fields = async (song) => (await one(`SELECT bw_song_fields(s) AS f FROM songs s WHERE id = $1`, [song])).f;
+const keyOf = async (song) => (await one(`SELECT key FROM songs WHERE id = $1`, [song])).key;
+const accept = async (sent, parts, song) => rpc(PRIYA, `bw_review_song_version($1, 'accept', $2, NULL, $3)`, [sent.suggestion_id, parts, await fields(song)]);
 
-await move(4, 'A');
-const seen = (await one(`SELECT bw_song_fields(s) AS f FROM songs s WHERE id = $1`, [HARBOR])).f;
-ok((await rpc(LEO, 'bw_take_band_song($1, $2, $3, $4)', [mine, VELVET, ['key'], seen])).song?.score_shift === 4 && (await shift(mine)) === 4, 'the band\'s key taken: its number with it');
+s = await scored('Copied', { by: 2 });
+const copy = await rpc(PRIYA, `bw_copy_song_to_band($1, $2)`, [s, OWLS]);
+ok(typeof copy === 'string' && (await shift(copy)) === 0, 'copied to another band (no score travels): 0');
+let mine = await bring(LEO, s);
+ok((await shift(mine)) === 2, 'brought to My songs: it shows the band score, as far');
 
-await move(5, 'A#', mine, LEO);
-const sent = await rpc(LEO, 'bw_propose_song($1, $2)', [mine, VELVET]);
-ok(sent.status === 'pending' && (await shift()) === 4, 'sent to the admins: nothing moves yet');
-await move(6, 'B', mine, LEO); // changed after it was sent: what was sent is what counts
-const asNow = (await one(`SELECT bw_song_fields(s) AS f FROM songs s WHERE id = $1`, [HARBOR])).f;
-ok((await rpc(PRIYA, `bw_review_song_version($1, 'accept', $2, NULL, $3)`, [sent.suggestion_id, ['key'], asNow])).status === 'accepted' && (await shift()) === 5 && (await one(`SELECT key FROM songs WHERE id = $1`, [HARBOR])).key === 'A#', 'accepted: the key with the number it was sent with');
+// Linked by its name: theirs was there before.
+s = await scored('By Name', { key: 'G', lyrics: UP2, by: 2 });
+const byName = id(++n);
+await q(`INSERT INTO songs (id, band_id, title, status, key, lyrics) VALUES ($1, $2, 'By Name', 'ready', 'G', $3)`, [byName, space, UP2]);
+ok((await bring(LEO, s)) === byName && (await shift(byName)) === 2, 'linked by name: the band number');
+s = await scored('By Name Lower', { key: 'G', lyrics: UP2, by: 2 });
+const lower = id(++n);
+await q(`INSERT INTO songs (id, band_id, title, status, key) VALUES ($1, $2, 'By Name Lower', 'ready', 'F')`, [lower, space]);
+await bring(LEO, s);
+ok((await shift(lower)) === 0, 'mine kept a tone under theirs: the notes where my chords are');
 
-// An admin's own My songs change goes straight in.
-await rpc(PRIYA, 'bw_bring_songs($1, $2)', [VELVET, [HARBOR]]);
-const priyas = (await one(`SELECT k.song_id AS id FROM song_links k WHERE k.owner_id = $1 AND k.source_song_id = $2`, [PRIYA, HARBOR])).id;
-await move(-1, 'E', priyas, PRIYA);
-const hers = (await one(`SELECT bw_song_fields(s) AS f FROM songs s WHERE id = $1`, [HARBOR])).f;
-ok((await rpc(PRIYA, 'bw_propose_song($1, $2, NULL, $3)', [priyas, VELVET, hers])).status === 'added' && (await shift()) === -1, 'an admin\'s own, in at once, with its number');
+// Taken onto my song.
+s = await scored('Take', { chart: CHART('F', 'Bb', 'C7') });
+mine = await bring(LEO, s);
+await set(s, { key: 'G', chord_chart: CHART('G', 'C', 'D7'), lyrics: UP2, score_shift: 2 });
+ok((await rpc(LEO, 'bw_take_band_song($1, $2, $3, $4)', [mine, VELVET, ['chart'], await fields(s)])).song?.score_shift === 2, 'the chart taken without the key: the notes move with it');
+s = await scored('Take key');
+mine = await bring(LEO, s);
+await set(s, { key: 'A', lyrics: '[A]Night [D]ferry [E7]home', score_shift: 4 });
+ok((await rpc(LEO, 'bw_take_band_song($1, $2, $3, $4)', [mine, VELVET, ['key'], await fields(s)])).song?.score_shift === 4, 'the key taken: the interval');
 
-// ── 4. The undo ─────────────────────────────────────────────────────────────
+// An admin's own, in at once.
+s = await scored('Admin', { key: 'G', lyrics: UP2, by: 2 });
+const own = await bring(PRIYA, s);
+await q(`UPDATE songs SET score_shift = 0 WHERE id = $1`, [own]);
+await set(own, { key: 'A' });
+ok((await rpc(PRIYA, 'bw_propose_song($1, $2, NULL, $3)', [own, VELVET, await fields(s)])).status === 'added' && (await keyOf(s)) === 'A' && (await shift(s)) === 4, 'an admin A over the band G: two more, whatever their copy says');
+
+// Sent to the admins.
+s = await scored('Sent', { by: 3 });
+mine = await bring(LEO, s);
+await set(mine, { key: 'G', lyrics: UP2, score_shift: 5 }, LEO);
+let sent = await rpc(LEO, 'bw_propose_song($1, $2)', [mine, VELVET]);
+ok(sent.status === 'pending' && (await shift(s)) === 3 && !('score_shift' in (await one(`SELECT proposed FROM song_suggestions WHERE id = $1`, [sent.suggestion_id])).proposed), 'sent: nothing moves, no number travels');
+await accept(sent, ['key', 'words'], s);
+ok((await shift(s)) === 5, 'accepted: the band number plus the interval');
+
+s = await scored('Replaced', { by: 3 });
+mine = await bring(LEO, s);
+ok((await shift(mine)) === 3, 'mine as far as the band one');
+await set(mine, { key: 'G', lyrics: UP2, score_shift: 5 }, LEO);
+sent = await rpc(LEO, 'bw_propose_song($1, $2)', [mine, VELVET]);
+await newFile(s, 'two');
+ok((await shift(s)) === 0 && (await shift(mine)) === 2, 'a new file: the band at 0, my copy as far as my key is from theirs');
+await accept(sent, ['key', 'words'], s);
+ok((await shift(s)) === 2, 'the proposal from before the new file: only its interval');
+await rpc(PRIYA, `bw_remove_score($1)`, [s]);
+ok((await shift(s)) === 0 && (await shift(mine)) === 0, 'score taken away: 0 on both');
+
+s = await scored('No key sent', { key: null, lyrics: '', chart: CHART('C', 'F', 'G') });
+mine = await bring(LEO, s);
+await set(mine, { chord_chart: CHART('D', 'G', 'A') }, LEO);
+sent = await rpc(LEO, 'bw_propose_song($1, $2)', [mine, VELVET]);
+await accept(sent, ['chart'], s);
+ok((await shift(s)) === 2, 'no key: the proposed chords say how far');
+s = await scored('Words only');
+mine = await bring(LEO, s);
+await set(mine, { key: 'G', lyrics: UP2 }, LEO);
+sent = await rpc(LEO, 'bw_propose_song($1, $2)', [mine, VELVET]);
+await accept(sent, ['words'], s);
+ok((await shift(s)) === 2, 'the words accepted without the key: the notes follow their chords');
+
+// ── 5. The undo ─────────────────────────────────────────────────────────────
 await db.exec(undoOf(MIG));
 const diff = schemaDiff(before, await schemaOf(db));
 ok(!diff.length, `the undo gives back the schema from before (${JSON.stringify(diff)})`);

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Minus, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { foldSemitones, prefersFlats, semitoneLabel, transposeKey } from '@/lib/transpose';
+import { foldSemitones, prefersFlats, semitoneLabel, transposeKey, type Spelling } from '@/lib/transpose';
 import { useT } from '@/lib/i18n';
 import { myKeyOf } from '@/lib/songPage/myKey';
 import { setShift } from '@/lib/songPage/setKeys';
@@ -14,7 +14,7 @@ import { setShift } from '@/lib/songPage/setKeys';
 export interface TransposeValue {
   semitones: number;
   /** Spell moved chords with flats (from the song's key). */
-  flats: boolean;
+  flats: Spelling;
 }
 
 const TransposeContext = React.createContext<TransposeValue>({ semitones: 0, flats: true });

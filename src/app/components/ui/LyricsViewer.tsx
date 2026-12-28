@@ -9,6 +9,7 @@ import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { useReadSize } from '@/lib/songPage/pageLook';
 import { useSongScore } from '@/lib/score/store';
 import { bandScore } from '@/lib/score/stage';
+import { useScoreShift } from '@/lib/score/useScoreShift';
 import { chordRow, closeLyrics, openLyrics, parseInline, parseLyrics, splitChords, useLyricsDoc, type ChordRowPart } from '@/lib/lyrics';
 import { repeatedSections } from '@/lib/songPage/repeats';
 import { useOptionalBand } from '@/lib/BandContext';
@@ -431,7 +432,9 @@ export const LyricsViewer: React.FC = () => {
   }, [doc]);
   const hasChart = !!doc?.chart;
   // The person's view (instrument or last pick); a menu item can open another one.
-  const digital = bandScore(useSongScore(doc?.bandId ?? band?.selectedBand?.id, doc?.songId), doc?.scoreShift);
+  const fileScore = useSongScore(doc?.bandId ?? band?.selectedBand?.id, doc?.songId);
+  // Who opens the reader without the number (the mini player, a suggestion): it is read.
+  const digital = bandScore(fileScore, useScoreShift(doc?.songId, doc?.scoreShift, !!fileScore));
   const [preferred, setPreferred] = useSongViewPreference(digital, doc?.score ?? null);
   const [opened, setOpened] = React.useState<SongView | null>(null);
   React.useEffect(() => {

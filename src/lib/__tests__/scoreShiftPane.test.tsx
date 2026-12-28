@@ -58,4 +58,14 @@ describe('the digital score in the band’s key', () => {
     const own = calls[calls.length - 1][1]!;
     expect(own.sections.map((s) => s.bars.map((b) => b.chords))).toEqual(tide.own!.sections.map((s) => s.bars.map((b) => b.chords)));
   });
+
+  it('chords over the words go back to the file in its own spelling: sharps in a sharp key', async () => {
+    localStorage.setItem('bw-score-part:s1', '*full');
+    // The file is in D; the band plays it in F.
+    const sharp = { ...(score as object), form: { measures: [0], chart: { key: 'D', sections: [{ name: 'A', bars: [{ chords: ['D'] }] }] } } } as never;
+    render(<ScorePane page={{ bars: 4, full: false, chords: [['F'], ['Am'], ['Bb'], ['C']] }} song={{ chart: null, lyrics: 'Night ferry', score: null, digital: bandScore(sharp, 3)! }} size={24} muted="" />);
+    await screen.findByRole('img');
+    const calls = vi.mocked(link).mock.calls;
+    expect(calls[calls.length - 1][3]).toEqual([['D'], ['F#m'], ['G'], ['A']]);
+  });
 });

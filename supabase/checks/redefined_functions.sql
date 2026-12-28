@@ -66,12 +66,9 @@ FROM (VALUES
   -- the marker is that line, and the rows further down of the same functions say that the earlier lines stay.
   -- 326 creates the functions of My songs; 333, 334 and 335 change some: 326 or 327 run again alone would
   -- bring their first bodies back. One of these false: run 333, 334, 335, 336 and 337 again, in this order.
-  -- 346: the score's number goes with the key. One of these false: run 346 again (the rows of these functions
-  -- further down say that the earlier lines stay).
-  ('bw_copy_song_row', '346', '326, 333, 335', 'CASE WHEN p_track THEN p_src.score_shift ELSE 0 END'),
-  ('bw_take_band_song', '346', '326, 333', 'score_shift = s.score_shift WHERE id = p_song_id'),
-  ('bw_propose_song', '346', '327, 333', 'score_shift = m.score_shift WHERE id = s.id'),
-  ('bw_review_song_version', '346', '327', 'g.proposed ? ''score_shift'''),
+  -- 346: what is written between My songs and a band says so (the score's number). One of these false: run 346
+  -- again (the rows of these functions further down say that the earlier lines stay).
+  ('bw_write_song_parts', '346', '326', 'PERFORM set_config(''bw.score_parts'', ''1'', true);'),
   ('bw_trg_live_pack_stale_song', '346', '235, 333', '''band_marks'', ''score_shift'''),
   ('bw_accept_song_parts', '333', '327', 'THEN PERFORM public.bw_keep_bar_marks(p_song_id, true); END IF;'),
   ('bw_bring_songs', '334', '326, 333', 'FROM song_personal_marks n WHERE n.song_id = v_id AND n.user_id = v_uid'),

@@ -15,6 +15,8 @@ import { carryPlayers, suggestPlayers } from '@/lib/score/players';
 import type { ScorePart, SongScore } from '@/lib/score/parts';
 import { assignParts, readScoreFile, removeScore, saveScore, type readScoreText, type ScoreFile, type ScorePlayers, type ScoreProblem, type ScoreSource } from '@/lib/services/songScores';
 import { updateSong, type Song, type SongChanges } from '@/lib/services/songs';
+import { SONG_SAVED } from '@/lib/songEdit';
+import { readScoreShift } from '@/lib/score/useScoreShift';
 
 /** In the song's editor: it is handed over, and goes up with Save. */
 export interface PartsDraft {
@@ -111,6 +113,15 @@ export const ScorePartsSheet: React.FC<{
       return had === part ? rest : { ...rest, [user]: part };
     });
 
+  /** Another file, or none: the database moved the song's number (346), and the page takes it. */
+  const shiftNow = async (): Promise<Partial<Song>> => {
+    if (song.score_shift === undefined) return {};
+    const n = await readScoreShift(song.id);
+    if (n === undefined || n === song.score_shift) return {};
+    window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: song.id, patch: { score_shift: n } } }));
+    return { score_shift: n };
+  };
+
   const save = async () => {
     if (busy) return;
     if (!file && !score) {
@@ -132,13 +143,16 @@ export const ScorePartsSheet: React.FC<{
       return;
     }
     if (file) {
+      const moved = await shiftNow();
       // Live follows the song's own tempo and time signature: a song without them takes the score's.
       const { bpm, time } = file.form.chart;
       const fill: SongChanges = { ...(!song.bpm && bpm ? { bpm: Math.round(bpm) } : {}), ...(!song.time_signature && time ? { time_signature: time } : {}) };
+      let filled = false;
       if (Object.keys(fill).length) {
         const { data } = await updateSong(song.id, fill);
-        if (data) onSongChanged?.({ ...song, ...(fill as Partial<Song>) });
+        filled = !!data;
       }
+      if (filled || 'score_shift' in moved) onSongChanged?.({ ...song, ...(filled ? (fill as Partial<Song>) : {}), ...moved });
       if (!score) onAdded?.();
     }
     setBusy(null);
@@ -161,6 +175,8 @@ export const ScorePartsSheet: React.FC<{
     if (!ok) return;
     setBusy('removing');
     const p = await removeScore(userId, score);
+    const moved = p ? {} : await shiftNow();
+    if ('score_shift' in moved) onSongChanged?.({ ...song, ...moved });
     setBusy(null);
     if (p) setProblem(p);
     else onClose();

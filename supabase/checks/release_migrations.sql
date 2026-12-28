@@ -664,7 +664,7 @@ marker(m, f, txt) AS (VALUES
   ('344', 'bw_344_lines', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
   -- 346 (2.0.x): the band's transpose takes the digital score along
   ('346', 'bw_trg_score_shift_reset', 'UPDATE songs SET score_shift = 0'),
-  ('346', 'bw_346_lines', 'CASE WHEN p_track THEN p_src.score_shift ELSE 0 END')
+  ('346', 'bw_346_lines', 'set_config(''bw.score_parts'', ''1'', true)')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -1726,13 +1726,13 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_344_lines()'), 'EXECUTE'), true)
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_link_view(text)'), 'EXECUTE'), false),
           'a line in bw_quote_link_view, bw_rider_view and bw_contract_view; the list of them, which no app can call'),
-  -- 346: songs.score_shift, its two triggers on song_scores, and lines in four of My songs' functions and in 235's list.
+  -- 346: songs.score_shift, its triggers on songs, song_scores and song_links, a line in 326's writer and in 235's list.
   ('346', EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.songs') AND a.attname = 'score_shift' AND NOT a.attisdropped
                    AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT') AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'UPDATE'))
-          AND (SELECT count(*) = 2 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.song_scores') AND tg.tgname IN ('bw_score_shift_reset', 'bw_score_shift_replaced') AND tg.tgenabled <> 'D')
-          AND (SELECT count(*) = 4 FROM body WHERE n IN ('bw_copy_song_row', 'bw_take_band_song', 'bw_propose_song', 'bw_review_song_version') AND strpos(src, 'score_shift') > 0)
+          AND (SELECT count(*) = 4 FROM pg_trigger tg WHERE tg.tgname IN ('bw_score_shift_follow', 'bw_score_shift_reset', 'bw_score_shift_replaced', 'bw_score_shift_linked') AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_write_song_parts' AND strpos(src, 'bw.score_parts') > 0)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_346_lines()'), 'EXECUTE'), true),
-          'songs.score_shift; two triggers on song_scores; lines in four functions of My songs and in the offline copies'' list; the list of them, which no app can call'),
+          'songs.score_shift; four triggers; a line in bw_write_song_parts and in the offline copies'' list; the list of them, which no app can call'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
