@@ -43,6 +43,7 @@
 -- 086 → 341, 088 → 341, 182 → 341, 195 → 341, 253 → 341, 259 → 341, 288 → 341, 290 → 341, 292 → 341, 298 → 341, 323 → 341,
 -- 185 → 342, 187 → 342, 264 → 342, 266 → 342, 292 → 342, 338 → 342, 293 → 342, 339 → 342, 341 → 342,
 -- 187 → 344, 209 → 344, 297 → 344.
+-- 178 → 351, 250 → 351, 258 → 351, 264 → 351, 265 → 351, 291 → 351, 292 → 351, 298 → 351, 308 → 351, 323 → 351.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -92,6 +93,15 @@ FROM (VALUES
   ('bw_live_pack_remind', '339', '170, 198', 'PERFORM public.bw_live_pack_night_passed(p_event_id);'),
   ('bw_live_pack_window_events', '339', '170, 178', 'AND n.night <= greatest(d.today, current_date) + 7'),
   ('bw_member_stats', '339', '178, 223', 'SELECT kept.nights FROM kept WHERE kept.user_id = bm.user_id'),
+  -- 351: the push of "Gig confirmed", and one way to write a day and a time. One of these false: run 351 again.
+  ('bw_trg_dispatch_push', '351', '301, 308, 337', 'public.bw_confirmed_push_wanted(NEW.id, NEW.user_id, NEW.data)'),
+  ('bw_series_notify', '351', '250, 263', 'public.bw_notice_clock(substr(x, 12), v_lang)'),
+  ('bw_trg_notification_merge', '351', '298', '''time'', public.bw_b8_time(v_start, v_lang)'),
+  ('bw_trg_event_invite_refresh', '351', '265', '''time'', public.bw_b8_time(v_start, r.lang)'),
+  ('bw_reask_lineup', '351', '258', '''time'', public.bw_b8_time(p_start, v_lang)'),
+  ('bw_trg_deputy_rehearsal_text', '351', '291', 'public.bw_notice_clock(v_start, v_lang)'),
+  ('bw_trg_band_member_left_spots', '351', '292, 342', 'to_char((g ->> ''date'')::date, ''Dy, Mon FMDD'')'),
+  ('bw_flag_payout', '351', '254, 264', 'public.bw_i18n_short_date(v_date, l.lang)'),
   -- 341: a repeating rehearsal's next night. One of these false: run 341 again.
   ('bw_sub_email_gate', '342', '292', 'public.bw_event_notice_day('),
   ('bw_sub_email_withdrawn', '342', '292', 'public.bw_event_notice_day('),
