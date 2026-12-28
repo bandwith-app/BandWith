@@ -941,6 +941,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
     onQuickAction?.('Band Members');
   };
 
+  // The plan's cards at the top of Home. On the Duo standing like a laptop the desk covers Home, so they are on the desk.
+  const planCards = (
+    <>
+      {/* Whoever pays, admin or not: a refused card (walk 12-28, G5). */}
+      {contextBand?.id && (
+        <motion.div variants={dashboardItemVariants} className="empty:hidden">
+          <CardRefusedCard bandId={contextBand.id} onOpenPlan={onOpenPlan} />
+        </motion.div>
+      )}
+      {/* Paid plans: the launch notice for admins, while the plans are off (§5.3). */}
+      {isAdmin && !isSolo && contextBand?.id && (
+        // empty:hidden: with no notice to show, no extra gap above Your turn.
+        <motion.div variants={dashboardItemVariants} className="empty:hidden">
+          <LaunchNoticeCard bandId={contextBand.id} onOpenPlan={onOpenPlan} />
+          <PlanEndingCard bandId={contextBand.id} onOpenPlan={onOpenPlan} />
+        </motion.div>
+      )}
+    </>
+  );
+
   // Each create button shows only when the host passes its handler (role rules live there).
   // `more`: the rest of Home, so every pose reaches the quotes, the money and the tools.
   const bandDesk = (more?: { calm?: boolean; lead?: React.ReactNode; next?: React.ReactNode; numbers?: React.ReactNode; rest?: React.ReactNode; facts?: React.ReactNode }) => (
@@ -960,6 +980,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       turn={
         <>
           {deskLead}
+          {underDesk && planCards}
           {more?.lead}
           {(turnItems.length > 0 || turnUnread || !more?.next) && <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} calm={more?.calm} unread={turnUnread} waiting={turnWaiting || moneyToCome} onRetry={retryTurn} />}
           {more?.next}
@@ -1470,20 +1491,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       )}
       {...coveredProps}
     >
-      {/* Whoever pays, admin or not: a refused card (walk 12-28, G5). */}
-      {contextBand?.id && (
-        <motion.div variants={dashboardItemVariants} className="empty:hidden">
-          <CardRefusedCard bandId={contextBand.id} onOpenPlan={onOpenPlan} />
-        </motion.div>
-      )}
-      {/* Paid plans: the launch notice for admins, while the plans are off (§5.3). */}
-      {isAdmin && !isSolo && contextBand?.id && (
-        // empty:hidden: with no notice to show, no extra gap above Your turn.
-        <motion.div variants={dashboardItemVariants} className="empty:hidden">
-          <LaunchNoticeCard bandId={contextBand.id} onOpenPlan={onOpenPlan} />
-          <PlanEndingCard bandId={contextBand.id} onOpenPlan={onOpenPlan} />
-        </motion.div>
-      )}
+      {!underDesk && planCards}
 
       {/* ═══ PART U · HOME A REV 2 ═══
           Your turn → Next up → Coming up → (drafts) → dot cards → Quick actions.
