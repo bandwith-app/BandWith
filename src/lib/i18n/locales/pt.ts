@@ -2638,6 +2638,8 @@ const dict: Dictionary = {
   "Not now": "Agora não",
   "{title} was already given to another sub, so your yes didn’t book you.": "{title} já foi dado a outro substituto, então seu sim não confirmou você.",
   "Your answer to {title} wasn’t sent: the request is closed.": "Sua resposta a {title} não foi enviada: o pedido foi encerrado.",
+  "This is taking a while": "Está demorando",
+  "The signal may be weak. Wait, or go back.": "O sinal pode estar fraco. Espere ou volte.",
   "Turn on notifications?": "Ativar as notificações?",
   "So you hear when you’re called for a gig.": "Assim você fica sabendo quando chamam você para um show.",
   "Enter a valid email address.": "Digite um e-mail válido.",
