@@ -46,7 +46,8 @@ describe('a new date for one date of a series', () => {
 
   it('the question is in the bar with Save, never below it (walk B3)', () => {
     setup();
-    const bar = save().parentElement!;
+    // The bar: the question and Save, each in its half (side by side on a phone on its side).
+    const bar = save().parentElement!.parentElement!;
     const ask = within(bar).getByRole('radiogroup', { name: 'Change which dates?' });
     expect(ask.compareDocumentPosition(save()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
