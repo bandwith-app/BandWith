@@ -80,8 +80,8 @@ const accepted = async ({ client = 'Emma Carter', email = 'emma@example.com', li
   }
   return { Q, G, token, day };
 };
-const ask = async (x, patch, snap, { uid = ANNA, lineup = null, current = null } = {}) =>
-  (await as('authenticated', uid, `SELECT bw_quote_change_ask($1, $2, $3, $4, 'en', NULL, $5) AS v`, [x.Q, JSON.stringify(patch), lineup && JSON.stringify(lineup), JSON.stringify(snap), current && JSON.stringify(current)]))[0];
+const ask = async (x, patch, snap, { uid = ANNA, lineup = null, current = null, said = false, readAt = null } = {}) =>
+  (await as('authenticated', uid, `SELECT bw_quote_change_ask($1, $2, $3, $4, 'en', $5, $6, $7) AS v`, [x.Q, JSON.stringify(patch), lineup && JSON.stringify(lineup), JSON.stringify(snap), current && JSON.stringify(current), said, readAt]))[0];
 const answer = async (token, action, version, { name = 'Emma Carter', reason = null } = {}) =>
   (await as('anon', null, `SELECT bw_quote_change_respond($1, $2, $3, $4, $5) AS v`, [token, action, name, version, reason]))[0];
 const settle = async (x, action, version, uid = ANNA) => (await as('authenticated', uid, `SELECT bw_quote_change_settle($1, $2, $3) AS v`, [x.Q, action, version]))[0];
@@ -103,7 +103,7 @@ await db.exec(readFileSync(MIG, 'utf8'));
   same((await ask(x, { ...HOUR, status: 'draft' }, NEWPAGE)).code, '22023', 'a change can’t have the status');
   same((await ask(x, { ...HOUR, client_email: 'other@example.com' }, NEWPAGE)).code, '22023', 'or who it is for');
   const r = await ask(x, HOUR, NEWPAGE);
-  same(r.v ?? r, { token: x.token, version: 2 }, 'asked: the same page, version 2');
+  same(r.v ?? r, { done: false, token: x.token, version: 2 }, 'asked: the same page, version 2');
   same([await quoteOf(x.Q), await gigOf(x.G)], [q0, g0], 'the quote, its gig and its money are as accepted');
   const v = await view(x.token);
   same([v.status, v.quote.total, v.version, v.change.status, v.change.version, v.change.quote.total, v.deposit_paid_amount ?? null], ['accepted', 3500, 1, 'asked', 2, 4000, 1050], 'the page: the $3,500 accepted, the $4,000 asked, the $1,050 received');
@@ -164,6 +164,17 @@ for (const how of ['client', 'phone', 'back']) {
   const r = await ask(y, HOUR, { ...NEWPAGE, date: d1 }, { current: page({ date: d1 }) });
   const w = await view(r.v?.token);
   same([w?.status, w?.quote.total, w?.change?.quote.total, w?.accepted_by_band], ['accepted', 3500, 4000, 'Anna Reed'], 'with it: the client reads both, and who recorded the first yes');
+}
+{
+  const x = await accepted();
+  same((await ask(x, HOUR, NEWPAGE, { said: true })).v?.done, true, 'they said yes on the phone, asked and answered at once');
+  same([(await view(x.token)).quote.total, (await view(x.token)).accepted_by_band, (await gigOf(x.G)).fee, (await gigOf(x.G)).paid], [4000, 'Anna Reed', 4000, true], 'the page, the gig, and the money in');
+  const y = await accepted({ link: false });
+  same([(await ask(y, HOUR, NEWPAGE, { said: true })).v?.done, (await quoteOf(y.Q)).total, (await q(`SELECT 1 FROM quote_links WHERE quote_id = $1`, [y.Q])).length], [true, 4000, 0], 'all by phone: no page is made for it');
+  same((await ask(y, { base_fee: 4100 }, NEWPAGE, { said: true, readAt: '2020-01-01' })).code, 'BWQ36', 'a screen that read an older quote: refused');
+  await quiet(`UPDATE quotes SET presentation = '{"musicianCount": 4, "acceptedAs": {"at": null, "was": {}}}' WHERE id = '${x.Q}'`);
+  await ask(x, { base_fee: 4100, presentation: { musicianCount: 5, acceptedAs: { at: null, was: {} } } }, page({ end: '23:59', total: 4100, totalLabel: '$4,100.00', deposit: { required: true, amount: 1230 } }), { said: true });
+  same((await one(`SELECT presentation FROM quotes WHERE id = $1`, [x.Q])).presentation, { musicianCount: 5 }, 'the marks of the yes before go with it');
 }
 // ── 5. nothing written ─────────────────────────────────────────────────────
 {

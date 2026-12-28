@@ -58,9 +58,10 @@
 -- DROP FUNCTION IF EXISTS public.bw_quote_replace(uuid, uuid);
 -- DROP FUNCTION IF EXISTS public.bw_quote_change_respond(text, text, text, integer, text);
 -- DROP FUNCTION IF EXISTS public.bw_quote_change_settle(uuid, text, integer);
--- DROP FUNCTION IF EXISTS public.bw_quote_change_ask(uuid, jsonb, jsonb, jsonb, text, text, jsonb);
+-- DROP FUNCTION IF EXISTS public.bw_quote_change_ask(uuid, jsonb, jsonb, jsonb, text, jsonb, boolean, timestamptz);
 -- DROP FUNCTION IF EXISTS public.bw_quote_change_close(uuid, text, text, text, uuid);
 -- DROP FUNCTION IF EXISTS public.bw_quote_change_apply(uuid, jsonb, jsonb, jsonb, jsonb);
+-- DROP FUNCTION IF EXISTS public.bw_quote_terms_of(jsonb);
 -- DROP FUNCTION IF EXISTS public.bw_quote_change_shown(public.quote_links);
 -- DROP FUNCTION IF EXISTS public.bw_quote_accepted_by_band(uuid);
 -- DROP FUNCTION IF EXISTS public.bw_also_that_day(uuid, text);
@@ -165,7 +166,7 @@ AS $function$
   SELECT nullif(btrim(coalesce(p.full_name, '')), '')
     FROM (SELECT a.actor_id FROM public.quote_activity a
            WHERE a.quote_id = p_quote_id AND a.kind = 'accepted'
-           ORDER BY a.created_at DESC LIMIT 1) y
+           ORDER BY a.created_at DESC, a.version DESC NULLS LAST LIMIT 1) y
     JOIN public.profiles p ON p.id = y.actor_id;
 $function$;
 
@@ -189,6 +190,16 @@ AS $function$
   END;
 $function$;
 
+-- What a quote's presentation says, without the marks of an earlier yes (acceptedAs). Internal.
+CREATE OR REPLACE FUNCTION public.bw_quote_terms_of(p jsonb)
+RETURNS jsonb
+LANGUAGE sql
+IMMUTABLE
+SET search_path TO 'public'
+AS $function$
+  SELECT CASE WHEN jsonb_typeof(p) = 'object' THEN nullif(p - 'acceptedAs', '{}'::jsonb) END;
+$function$;
+
 -- The change written: the quote's columns, who plays, the gig. BWQ09: the quote isn't what the change was made on, or
 -- wouldn't be what the page says; the caller's block takes everything back. Internal; the caller holds the locks.
 CREATE OR REPLACE FUNCTION public.bw_quote_change_apply(p_quote_id uuid, p_patch jsonb, p_was jsonb, p_lineup jsonb, p_snapshot jsonb)
@@ -205,16 +216,15 @@ DECLARE
   v_gig uuid := public.bw_quote_gig_id(p_quote_id);
 BEGIN
   SELECT * INTO v_old FROM public.quotes q WHERE q.id = p_quote_id;
-  IF EXISTS (SELECT 1 FROM jsonb_each(p_was) AS w(k, v) WHERE w.k <> 'presentation' AND (to_jsonb(v_old) -> w.k) IS DISTINCT FROM w.v) THEN
+  IF EXISTS (SELECT 1 FROM jsonb_each(p_was) AS w(k, v) WHERE CASE WHEN w.k = 'presentation' THEN public.bw_quote_terms_of(to_jsonb(v_old) -> w.k) IS DISTINCT FROM public.bw_quote_terms_of(w.v)
+                         ELSE (to_jsonb(v_old) -> w.k) IS DISTINCT FROM w.v END) THEN
     RAISE EXCEPTION 'The quote changed since' USING ERRCODE = 'BWQ09';
   END IF;
   SELECT string_agg(format('%I', k), ', ' ORDER BY k), string_agg(format('r.%I', k), ', ' ORDER BY k)
     INTO v_cols, v_vals FROM jsonb_object_keys(p_patch) k WHERE k <> 'presentation';
   -- The marks of the yes go with the yes: what the quote says now is what is accepted.
   UPDATE public.quotes q
-     SET presentation = nullif((coalesce(CASE WHEN jsonb_typeof(q.presentation) = 'object' THEN q.presentation END, '{}'::jsonb)
-                                || coalesce(CASE WHEN jsonb_typeof(p_patch -> 'presentation') = 'object' THEN p_patch -> 'presentation' END, '{}'::jsonb))
-                               - 'acceptedAs', '{}'::jsonb)
+     SET presentation = public.bw_quote_terms_of(CASE WHEN p_patch ? 'presentation' THEN p_patch -> 'presentation' ELSE q.presentation END)
    WHERE q.id = p_quote_id;
   IF v_cols IS NOT NULL THEN
     EXECUTE format('UPDATE public.quotes q SET (%s) = (SELECT %s FROM jsonb_populate_record(NULL::public.quotes, $1) r) WHERE q.id = $2', v_cols, v_vals)
@@ -337,8 +347,9 @@ END;
 $function$;
 
 -- An admin asks. p_patch: the quote's columns that change, as the app saves them; p_lineup: who plays, when that
--- changes; p_snapshot: the page with the change; p_current: the page as accepted, for a yes given with no page.
-CREATE OR REPLACE FUNCTION public.bw_quote_change_ask(p_quote_id uuid, p_patch jsonb, p_lineup jsonb, p_snapshot jsonb, p_lang text DEFAULT NULL, p_pdf_url text DEFAULT NULL, p_current jsonb DEFAULT NULL)
+-- changes; p_snapshot: the page with the change; p_current: the page as accepted, for a yes given with no page;
+-- p_said: the client said yes already, by phone: asked and answered at once; p_read_at: when the screen read the quote.
+CREATE OR REPLACE FUNCTION public.bw_quote_change_ask(p_quote_id uuid, p_patch jsonb, p_lineup jsonb, p_snapshot jsonb, p_lang text DEFAULT NULL, p_current jsonb DEFAULT NULL, p_said boolean DEFAULT false, p_read_at timestamptz DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -380,7 +391,10 @@ BEGIN
   IF lower(coalesce(v_q.status::text, '')) <> 'accepted' THEN
     RAISE EXCEPTION 'The quote is not accepted' USING ERRCODE = 'BWQ31';
   END IF;
-  IF v_link.revoked_at IS NOT NULL THEN RAISE EXCEPTION 'The link is turned off' USING ERRCODE = 'BWQ33'; END IF;
+  IF p_read_at IS NOT NULL AND v_q.updated_at IS DISTINCT FROM p_read_at THEN
+    RAISE EXCEPTION 'The quote was changed meanwhile' USING ERRCODE = 'BWQ36';
+  END IF;
+  IF v_link.revoked_at IS NOT NULL AND NOT coalesce(p_said, false) THEN RAISE EXCEPTION 'The link is turned off' USING ERRCODE = 'BWQ33'; END IF;
   IF EXISTS (SELECT 1 FROM public.events e WHERE e.id = public.bw_quote_gig_id(p_quote_id) AND lower(coalesce(e.status::text, '')) IN ('cancelled', 'canceled')) THEN
     RAISE EXCEPTION 'The gig is cancelled' USING ERRCODE = 'BWQ32';
   END IF;
@@ -398,6 +412,15 @@ BEGIN
   EXCEPTION WHEN SQLSTATE 'BWQ30' THEN NULL;
   END;
 
+  -- Both by phone, with no page: the quote and its gig take the change, and who recorded it is kept.
+  IF p_said AND (v_link.id IS NULL OR v_link.status <> 'accepted') THEN
+    PERFORM public.bw_quote_change_apply(p_quote_id, p_patch, v_was, p_lineup, p_snapshot);
+    UPDATE public.quotes q SET accepted_at = now(), responded_at = now(), updated_at = now() WHERE q.id = p_quote_id;
+    INSERT INTO public.quote_activity (quote_id, band_id, kind, body, version, actor_id, link_id)
+    VALUES (p_quote_id, v_band, 'accepted', nullif(btrim(v_q.client_name), ''), coalesce(v_link.version, 1), auth.uid(), v_link.id);
+    RETURN jsonb_build_object('done', true);
+  END IF;
+
   -- Accepted by phone, on no page yet: the page is what was accepted first, then the change.
   IF v_link.id IS NULL OR v_link.status <> 'accepted' OR v_link.accepted_snapshot IS NULL THEN
     IF jsonb_typeof(p_current) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'The accepted page is needed' USING ERRCODE = '22023'; END IF;
@@ -413,16 +436,18 @@ BEGIN
   END IF;
 
   -- What the client reads is the same: nothing to ask them (the app saves it as it is).
-  IF (SELECT l.accepted_snapshot = p_snapshot FROM public.quote_links l WHERE l.quote_id = p_quote_id) THEN
+  IF (SELECT l.accepted_snapshot = p_snapshot - 'client' OR l.accepted_snapshot ->> 'contentKey' = p_snapshot ->> 'contentKey'
+        FROM public.quote_links l WHERE l.quote_id = p_quote_id) THEN
     RAISE EXCEPTION 'Nothing the client sees changes' USING ERRCODE = 'BWQ34';
   END IF;
-  SELECT * INTO v_pub FROM public.bw_quote_link_publish(p_quote_id, p_snapshot, p_lang, p_pdf_url);
+  SELECT * INTO v_pub FROM public.bw_quote_link_publish(p_quote_id, p_snapshot, p_lang, NULL);
   UPDATE public.quote_links l
      SET change = jsonb_build_object('status', 'asked', 'version', l.version, 'snapshot', l.snapshot, 'patch', p_patch, 'was', v_was,
                                      'lineup', CASE WHEN jsonb_typeof(p_lineup) = 'array' THEN p_lineup END, 'at', now(), 'asked_by', auth.uid()),
          updated_at = now()
    WHERE l.quote_id = p_quote_id;
-  RETURN jsonb_build_object('token', v_pub.token, 'version', v_pub.version);
+  IF p_said THEN PERFORM public.bw_quote_change_close(p_quote_id, 'accept', NULL, NULL, auth.uid()); END IF;
+  RETURN jsonb_build_object('token', v_pub.token, 'version', v_pub.version, 'done', coalesce(p_said, false));
 END;
 $function$;
 
@@ -723,10 +748,11 @@ REVOKE ALL ON FUNCTION public.bw_352_lines() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_also_that_day(uuid, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_accepted_by_band(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_change_shown(public.quote_links) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_terms_of(jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_change_apply(uuid, jsonb, jsonb, jsonb, jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_change_close(uuid, text, text, text, uuid) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.bw_quote_change_ask(uuid, jsonb, jsonb, jsonb, text, text, jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_quote_change_ask(uuid, jsonb, jsonb, jsonb, text, text, jsonb) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_change_ask(uuid, jsonb, jsonb, jsonb, text, jsonb, boolean, timestamptz) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_quote_change_ask(uuid, jsonb, jsonb, jsonb, text, jsonb, boolean, timestamptz) TO authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_change_settle(uuid, text, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_quote_change_settle(uuid, text, integer) TO authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_change_respond(text, text, text, integer, text) FROM PUBLIC;

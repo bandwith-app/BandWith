@@ -15,9 +15,9 @@ SELECT 'the client answers with the link; asking, settling and replacing are for
            AND p.proname IN ('bw_quote_change_ask', 'bw_quote_change_settle', 'bw_quote_replace', 'bw_quote_change_respond', 'bw_contract_message'))
 UNION ALL
 SELECT 'what they are made of can''t be called by an app',
-       (SELECT count(*) = 7 AND NOT bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))
+       (SELECT count(*) = 8 AND NOT bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))
           FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
-           AND p.proname IN ('bw_quote_change_apply', 'bw_quote_change_close', 'bw_quote_change_shown', 'bw_quote_accepted_by_band', 'bw_also_that_day', 'bw_352_lines', 'bw_352_text'))
+           AND p.proname IN ('bw_quote_change_apply', 'bw_quote_change_close', 'bw_quote_change_shown', 'bw_quote_accepted_by_band', 'bw_also_that_day', 'bw_352_lines', 'bw_352_text', 'bw_quote_terms_of'))
 UNION ALL
 SELECT 'a quote with money recorded isn''t deleted',
        EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = 'public.quotes'::regclass AND t.tgname = 'bw_quote_money_kept' AND t.tgenabled = 'O')

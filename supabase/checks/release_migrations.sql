@@ -666,7 +666,7 @@ marker(m, f, txt) AS (VALUES
   ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
   ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
   -- 352: the change of an accepted quote (the changed lines: redefined_functions.sql)
-  ('352', 'bw_quote_change_apply', 'WHERE w.k <> ''presentation'' AND (to_jsonb(v_old) -> w.k) IS DISTINCT FROM w.v'),
+  ('352', 'bw_quote_change_apply', 'ELSE (to_jsonb(v_old) -> w.k) IS DISTINCT FROM w.v END)'),
   ('352', 'bw_quote_change_ask', 'EXCEPTION WHEN SQLSTATE ''BWQ30'' THEN NULL;'),
   ('352', 'bw_quote_replace', '''reason'', ''money_on_both'''),
   ('352', 'bw_contract_message', 'v_c.view_token_email <> lower(btrim(coalesce(v_c.client_email')
