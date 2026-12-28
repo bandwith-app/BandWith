@@ -3,7 +3,7 @@
  * is a row of Home's "Your turn" with that band's name. Made-up bands (New York area).
  */
 import { describe, expect, it } from 'vitest';
-import { otherBandEvents, otherBandPolls, otherBandPossible } from '../otherBands';
+import { homeFirst, myOtherDates, otherBandEvents, otherBandPolls, otherBandPossible } from '../otherBands';
 import { yourTurn } from '../yourTurn';
 import { askKeysOf } from '../homeAsks';
 
@@ -85,5 +85,38 @@ describe('their questions on Home', () => {
     expect(items).toMatchObject([{ kind: 'rsvp', possible: true, bandName: 'Night Owls', event: { id: 'q' } }]);
     expect(askKeysOf(items).has('event:q')).toBe(true);
     expect(turn({ elsewhere: asked, lineups: { q: [{ name: 'Me', userId: ME, status: 'confirmed' }] } })).toEqual([]);
+  });
+});
+
+describe('my dates in the other bands, on Home (walk C3)', () => {
+  const said = (status: string) => ({ a: [{ userId: ME, status }, { userId: 'u2', status: 'confirmed' }] });
+  const of = (over: Record<string, unknown> = {}, lineup: Record<string, { userId: string; status?: string }[]> = said('confirmed')) => myOtherDates(otherBandEvents([ev('a', over)], 'b1', names, TODAY), lineup, ME, TODAY);
+
+  it('the ones I said yes to, with the band; not one still asked, said no to, or run by me without playing', () => {
+    expect(of()).toMatchObject([{ id: 'a', other: 'Night Owls', title: 'Loft Party', event_date: '2026-11-28', venue_name: 'Dock Street Hall' }]);
+    for (const s of ['pending', 'declined']) expect(of({}, said(s))).toEqual([]);
+    expect(of({}, { a: [{ userId: 'u2', status: 'confirmed' }] })).toEqual([]);
+    expect(of({ event_date: '2026-11-14' })).toEqual([]);
+    // Last night's may still be on: Home says until when.
+    expect(of({ event_date: '2026-11-15' })).toHaveLength(1);
+  });
+
+  it('nothing of the band’s money, client or notes comes with them', () => {
+    const [row] = of({ fee: 1200, deposit_amount: 300, client_name: 'Dana', client_email: 'd@example.com', quote_id: 'q', notes: 'cash at the door', custom_fields: { price: 1200 } });
+    expect(JSON.stringify(row)).not.toMatch(/1200|300|Dana|d@example|"q"|cash/);
+  });
+
+  it('a weekly rehearsal is once, on its next date, opened on that date', () => {
+    expect(of({ event_type: 'rehearsal', event_date: '2026-11-04', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } })).toMatchObject([{ occurrence_of: 'a', event_date: '2026-11-18', is_recurring: false }]);
+  });
+
+  it('it comes first on Home only today or tomorrow, or when this band has nothing', () => {
+    const mine = { id: 'm', event_date: '2026-11-20' };
+    const other = (event_date: string) => ({ id: 'o', event_date, other: 'Night Owls' });
+    const first = (...rows: { id: string; event_date: string; other?: string }[]) => homeFirst(rows, TODAY).map((r) => r.id);
+    expect(first(other('2026-11-16'), mine)).toEqual(['o', 'm']);
+    expect(first(other('2026-11-17'), mine)).toEqual(['o', 'm']);
+    expect(first(other('2026-11-18'), mine)).toEqual(['m', 'o']);
+    expect(first(other('2026-11-18'))).toEqual(['o']);
   });
 });

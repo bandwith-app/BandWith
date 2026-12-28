@@ -83,7 +83,7 @@ import { dayBefore, nextNight } from '@/lib/nextNight';
 import { endsAfterMidnightNow, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { collapseResidencyNights } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
-import type { OtherBands } from '@/lib/otherBands';
+import { homeFirst, myOtherDates, type OtherBands } from '@/lib/otherBands';
 import type { PipelineTotal } from '@/lib/quotePipeline';
 
 
@@ -440,6 +440,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const bandMarkOf = (event: any) => event?.sub?.band ?? (event?.band_id ? myBandMarks[event.band_id] : undefined);
   // A date as a sub has no page in a band of mine: Sub gigs, on that gig.
   const subDates = useMemo(() => subEvents(subGigs), [subGigs]);
+  // My dates in my other bands (walk C3): with that band's name, and nothing of its money.
+  const otherDates = useMemo(() => myOtherDates(elsewhere?.events ?? [], eventMembersMap, currentUserId, toLocalDateString(new Date())), [elsewhere?.events, eventMembersMap, currentUserId]);
+  /** Not the band on screen: a band I play for as a sub, or another of mine. */
+  const awayBand = (event: any): string | undefined => event?.sub?.band.name ?? event?.other;
   const onSelectEvent = onSelectOwn && ((id: string, date?: string) => {
     const request = subRequestOf(id);
     if (request) onOpenSub?.(request);
@@ -518,7 +522,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [eventMembersMap, currentUserId],
   );
   const upcomingGigsAndRehearsals = React.useMemo(() => {
-    const raw = [...(dashboardData?.upcomingEvents || []), ...subDates];
+    const raw = [...(dashboardData?.upcomingEvents || []), ...subDates, ...otherDates];
     const now = new Date();
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
@@ -635,8 +639,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     });
 
     // Next up + up to 3 coming up (Part U · Home A rev 2).
-    return listed.slice(0, 4);
-  }, [dashboardData?.upcomingEvents, subDates, upcomingRehearsals, residencyProblems, saidNo]);
+    return homeFirst(listed, todayStr).slice(0, 4);
+  }, [dashboardData?.upcomingEvents, subDates, otherDates, upcomingRehearsals, residencyProblems, saidNo]);
 
 
 
@@ -739,8 +743,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       soundcheck: gig.soundcheck_time || gig.soundcheckTime || null,
       start: gig.start_time || gig.time || null,
       // As a sub: whose gig it is. Their line-up isn't mine to read, nor is my pay the gig's fee.
-      lineup: gig.sub ? [gig.sub.band.name] : lineup,
-      fee: !gig.sub && Number.isFinite(fee) && fee > 0 ? fee : null,
+      lineup: gig.sub ? [gig.sub.band.name] : gig.other ? [gig.other] : lineup,
+      fee: !gig.sub && !gig.other && Number.isFinite(fee) && fee > 0 ? fee : null,
       currency: feeCurrency(gig),
     };
   }, [dashboardData?.upcomingEvents, upcomingGigsAndRehearsals, subDates, eventMembersMap, saidNo, t]);
@@ -1105,7 +1109,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const fee = personalFeeFor(event);
       return fee ? shortMoney(fee) : upcomingTime(event);
     }
-    if (isAdmin && !event.sub) {
+    if (isAdmin && !awayBand(event)) {
       return event.fee != null && event.fee > 0 ? shortMoney(event.fee, feeCurrency(event)) : upcomingTime(event);
     }
     const fee = myFeeFor(event);
@@ -1127,7 +1131,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     if (upcomingKind(event) === 'personal') {
       return join([t('Personal gig'), where || venue]);
     }
-    if ((!isAdmin || event.sub) && myFeeFor(event)) {
+    if ((!isAdmin || awayBand(event)) && myFeeFor(event)) {
       return join([event.sub?.band.name, t('Your fee'), venue || where]);
     }
     if (event.sub) return join([event.sub.band.name, venue || where]);
@@ -1141,7 +1145,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // 85: began yesterday and still on (a show past midnight): today's, with Live, until its end.
   const onPastMidnight = !!nextEvent && endsAfterMidnightNow(nextEvent);
   // Not my band's page and tools: my own answer and fee only, as a personal gig.
-  const nextIsMine = !!nextEvent && (!!nextEvent.sub || upcomingKind(nextEvent) === 'personal');
+  const nextIsMine = !!nextEvent && (!!awayBand(nextEvent) || upcomingKind(nextEvent) === 'personal');
   const nextIsToday = nextDate === todayIso || onPastMidnight;
   // A-9: the next date is today and it isn't a rehearsal.
   const gigDay = !!nextEvent && nextIsToday && !isRehearsalEvent(nextEvent);
@@ -1185,6 +1189,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       kind: upcomingKind(event),
       // A sub's band is one they aren't in: its name is in the facts, not only a dot.
       band: event.sub ? undefined : bandMarkOf(event),
+      nameBand: !!event.other,
       title: event.title || t('Untitled Event'),
       meta: seriesOfRow(event) ? [t('Residency'), upcomingMeta(event)].filter(Boolean).join(' · ') : upcomingMeta(event),
       repeat: !!seriesOfRow(event),
@@ -1549,7 +1554,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             answer={nextIsMine ? undefined : eventMembersMap?.[lineupId]?.find((m) => m.userId === currentUserId)?.status}
             fee={nextFee}
             feeCurrency={feeCurrency(nextEvent)}
-            band={nextEvent.sub?.band.name}
+            band={awayBand(nextEvent)}
           />
         ),
         numbers: numbersShown && numbersLine,
