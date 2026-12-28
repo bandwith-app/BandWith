@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { PillButton } from '@/app/components/bw/Form';
 import { useAuth } from '@/lib/AuthContext';
-import { acceptInvitation, InviteError, inviteErrorMessage, invitationState, previewInvitation, requestJoinWithInvite, undeclineInvitation } from '@/lib/services/invitations';
+import { acceptInvitation, askedToJoin, InviteError, inviteErrorMessage, invitationState, previewInvitation, requestJoinWithInvite, undeclineInvitation } from '@/lib/services/invitations';
 import { keptInvite } from '@/lib/pendingInvite';
 import { openInviteNotice } from './PendingInvitesPrompt';
 import { useT } from '@/lib/i18n';
@@ -27,7 +27,7 @@ type State =
   | { kind: 'loading' }
   | { kind: 'other-account'; email: string; band: string }
   /** Dec 20 feedback 205: asked to join with this account; an admin decides. */
-  | { kind: 'asked'; band: string; member: boolean }
+  | { kind: 'asked'; band: string; member: boolean; /** Asked before, and still waiting. */ before?: boolean }
   /** They said no to it, and it can still be opened again (348). */
   | { kind: 'declined'; band: string }
   | { kind: 'error'; message: string };
@@ -76,7 +76,10 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
           onDoneRef.current();
           return;
         }
-        setState({ kind: 'other-account', email: invite.email, band: invite.band.name });
+        // Asked already (P3): nothing to ask again.
+        const before = !!user?.id && (await askedToJoin(invite.id, user.id).catch(() => false));
+        if (!alive) return;
+        setState(before ? { kind: 'asked', band: invite.band.name, member: false, before } : { kind: 'other-account', email: invite.email, band: invite.band.name });
       })
       .catch(async (e) => {
         if (!alive) return;
@@ -163,7 +166,9 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
                   : state.kind === 'asked'
                     ? state.member
                       ? t('You’re already in {band}', { band: state.band })
-                      : t('Request sent to {band}', { band: state.band })
+                      : state.before
+                        ? t('Request sent, waiting for {band}', { band: state.band })
+                        : t('Request sent to {band}', { band: state.band })
                     : state.kind === 'declined'
                       ? t('You declined this invite')
                       : t('This invite can’t be opened')}

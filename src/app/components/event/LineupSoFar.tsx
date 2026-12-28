@@ -4,15 +4,16 @@ import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { lineupInitials, type LineupPerson, type LineupStatus, type LineupSummary } from '@/lib/lineupSoFar';
+import { hasLeft, leftWord } from '@/lib/lineupAbsent';
 import { instrumentText } from '@/lib/instruments';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 
 const DOT: Record<LineupStatus, StatusTone> = { in: 'yes', maybe: 'wait', pending: 'wait', out: 'no' };
 
 /** Status dot + label ("● IN", "● PENDING"). */
-export const LineupStatusTag: React.FC<{ status: LineupStatus; className?: string }> = ({ status, className }) => {
+export const LineupStatusTag: React.FC<{ status: LineupStatus; left?: boolean; className?: string }> = ({ status, left, className }) => {
   const t = useT();
-  const label = { in: t('In', { context: 'rsvp' }), maybe: t('Maybe'), pending: t('Pending'), out: t('Declined', { context: 'rsvp' }) }[status];
+  const label = left ? leftWord(t) : { in: t('In', { context: 'rsvp' }), maybe: t('Maybe'), pending: t('Pending'), out: t('Declined', { context: 'rsvp' }) }[status];
   return (
     <span className={cn('flex items-center gap-1.5 shrink-0 bw-label-xs uppercase', className)}>
       <StatusDot tone={DOT[status]} />
@@ -25,6 +26,7 @@ export const LineupStatusTag: React.FC<{ status: LineupStatus; className?: strin
 export const LineupPersonRow: React.FC<{ person: LineupPerson }> = ({ person }) => {
   const t = useT();
   const sub = person.coveredBy;
+  const left = !sub && hasLeft(person);
   const part = sub?.role || person.instrument;
   const about = [part && instrumentText(part), sub && (person.isViewer ? t('plays for you') : t('plays for {name}', { name: person.name }))].filter(Boolean).join(' · ');
   return (
@@ -35,11 +37,13 @@ export const LineupPersonRow: React.FC<{ person: LineupPerson }> = ({ person }) 
       >
         {sub ? lineupInitials(sub.name) : person.initials}
       </span>
-      <span className={cn('flex-1 min-w-0 bw-body-md', sub ? '[overflow-wrap:anywhere]' : 'truncate')}>
+      <span className={cn('flex-1 min-w-0 bw-body-md', sub || left ? '[overflow-wrap:anywhere]' : 'truncate')}>
         <span className="font-semibold">{sub ? sub.name : person.isViewer ? t('You') : person.name}</span>
         {about && <span className="text-muted-foreground"> · {about}</span>}
+        {/* Under the name: too long to stand beside it. */}
+        {left && <LineupStatusTag status={person.status} left className="mt-1" />}
       </span>
-      <LineupStatusTag status={sub ? 'in' : person.status} />
+      {!left && <LineupStatusTag status={sub ? 'in' : person.status} />}
     </li>
   );
 };
@@ -74,7 +78,7 @@ export const LineupSoFar: React.FC<{
   const out = people.filter((p) => p.status === 'out' && !p.coveredBy);
   const covers = people.flatMap((p) => (p.coveredBy ? [{ sub: p.coveredBy.name, name: p.name }] : []));
   const heading = readinessItemLabel(
-    { key: 'lineup', done: false, count: { done: counts.in, total: people.length }, ...(covers.length ? { covers } : {}), ...(out.length ? { cannot: out.map((p) => p.name) } : {}) },
+    { key: 'lineup', done: false, count: { done: counts.in, total: people.length }, ...(covers.length ? { covers } : {}), ...(out.some((p) => !hasLeft(p)) ? { cannot: out.filter((p) => !hasLeft(p)).map((p) => p.name) } : {}), ...(out.some(hasLeft) ? { left: out.filter(hasLeft).map((p) => p.name) } : {}) },
     t,
   );
 

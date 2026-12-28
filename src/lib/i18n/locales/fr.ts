@@ -1035,7 +1035,6 @@ const dict: Dictionary = {
   "{band}: {event} is back on": "{band} : {event} a de nouveau lieu",
   "Hi {name}, it's {band}: \"{event}\" is back on. The details:": "Salut {name}, c'est {band} : « {event} » a de nouveau lieu. Les détails :",
   "{band}: {event} is off": "{band} : {event} est annulé",
-  "NOT IN THE BAND": "PLUS DANS LE GROUPE",
   "{name} removed": "{name} retiré",
   "Their spot is open on these gigs. Find a sub on each:": "Sa place est libre sur ces concerts. Trouve un remplaçant pour chacun :",
   "Gigs that need a sub": "Concerts qui cherchent un remplaçant",
@@ -7396,6 +7395,14 @@ const dict: Dictionary = {
   "Keep the invite": "Garder l’invitation",
   "Decline invite": "Refuser l’invitation",
   "You’re already in {band}": "Tu es déjà dans {band}",
+  // Third walk P2 and P3: only who is there is told; asked already
+  "Their spot opens on 1 gig: you find a sub there.": "Sa place se libère sur 1 concert : tu y trouves un remplaçant.",
+  "Their spot opens on {count} gigs: you find a sub on each.": "Sa place se libère sur {count} concerts : tu trouves un remplaçant pour chacun.",
+  "{date} is canceled. Nobody else is told. The other nights stay as they are.": "{date} est annulée. Personne d’autre n’est prévenu. Les autres soirées restent telles quelles.",
+  "Request sent, waiting for {band}": "Demande envoyée, en attente de {band}",
+  // Third walk P1: who left is never "can’t be there"
+  "No longer in the band": "Ne fait plus partie du groupe",
+  "{names} are no longer in the band": "{names} ne font plus partie du groupe",
   // The invited address and an account with another one (walk 2-A2)
   "Continue signs you in as {email}, or makes a new account for it.": "Continuer te connecte avec {email}, ou crée un nouveau compte pour cette adresse.",
   "Already on BandWith with another email?": "Tu utilises déjà BandWith avec une autre adresse e-mail ?",

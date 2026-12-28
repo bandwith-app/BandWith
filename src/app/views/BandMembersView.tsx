@@ -358,6 +358,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   useEffect(() => setMemberAlert(null), [detailId]);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const adminCount = members.filter((m) => m.role === 'admin').length;
+  /** Another admin than me once they are removed: the ones the server tells (292). */
+  const othersTold = members.some((m) => m.role === 'admin' && m.user_id !== authUser?.id && m.user_id !== pendingRemoval?.user_id);
   const isLastAdmin = (member: BandMember) => member.role === 'admin' && adminCount <= 1;
 
   // Case 192: the gigs to come that count the member, read before Remove (never an
@@ -1283,9 +1285,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                   ))}
                 </ul>
                 <p>
-                  {removalGigs.gigs.length === 1
-                    ? t('Their spot opens on 1 gig: you find a sub there, and the other admins are told.')
-                    : t('Their spot opens on {count} gigs: you find a sub on each, and the other admins are told.', { count: removalGigs.gigs.length })}
+                  {othersTold
+                    ? removalGigs.gigs.length === 1
+                      ? t('Their spot opens on 1 gig: you find a sub there, and the other admins are told.')
+                      : t('Their spot opens on {count} gigs: you find a sub on each, and the other admins are told.', { count: removalGigs.gigs.length })
+                    : removalGigs.gigs.length === 1
+                      ? t('Their spot opens on 1 gig: you find a sub there.')
+                      : t('Their spot opens on {count} gigs: you find a sub on each.', { count: removalGigs.gigs.length })}
                 </p>
               </>
             ) : null}

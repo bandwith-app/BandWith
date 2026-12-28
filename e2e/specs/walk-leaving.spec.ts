@@ -67,4 +67,12 @@ test('@smoke second walk: after removing someone, Find a sub and back', async ({
   // Home says who can't make those gigs, and why.
   await expect(page.getByText(app.t('{name} is no longer in the band', { name: 'Marta' })).first()).toBeVisible();
   await shot(app, `walk2-home-${app.locale}`);
+  // Third walk P1: the next gig card and the Lineup box say the same, never "can't be there".
+  for (const words of ['{names} can’t be there', "{name} can't make it"]) {
+    await expect(page.getByText(app.t(words, { name: 'Marta C.', names: 'Marta C.' }))).toHaveCount(0);
+  }
+  // The card says it on a phone; with a right side, the Lineup box does.
+  const box = page.getByTestId('day-lineup').filter({ visible: true });
+  const said = (await box.count()) ? box.first().getByText(app.t('No longer in the band')) : page.getByText(app.t('{name} is no longer in the band', { name: 'Marta C.' })).filter({ visible: true }).first();
+  await expect(said).toBeVisible();
 });

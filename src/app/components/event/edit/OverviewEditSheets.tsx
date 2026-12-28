@@ -24,6 +24,7 @@ import type { MemberFeeEdit } from '@/lib/services/eventFees';
 import { personInitials, personName } from '@/lib/personName';
 import { memberInstrument } from '@/lib/bandMembership';
 import { instrumentText } from '@/lib/instruments';
+import { hasLeft, leftWord } from '@/lib/lineupAbsent';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import {
   amountOf,
@@ -1001,7 +1002,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
                 <span className="min-w-0 flex flex-col">
                   <span className={cn(PERSON_NAME, on ? 'text-foreground' : 'text-muted-foreground')}>{p.name}</span>
                   <span className={cn('bw-body-sm [overflow-wrap:anywhere]', cant ? 'text-destructive' : 'text-muted-foreground')}>
-                    {cant ? answerWord(answer) : [p.label, answerWord(answer)].filter(Boolean).join(' · ')}
+                    {cant ? (member && hasLeft(member) ? leftWord(t) : answerWord(answer)) : [p.label, answerWord(answer)].filter(Boolean).join(' · ')}
                   </span>
                 </span>
               </div>
