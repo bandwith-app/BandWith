@@ -9666,6 +9666,7 @@ const dict: Dictionary = {
   "{count} songs without a duration: the total is not exact.": "{count} morceaux sans durée : le total n’est pas exact.",
   "Play|setlist": "Jouer",
   "{title} stopped. Press Play to start it again.": "{title} s’est arrêté. Appuie sur Play pour le relancer.",
+  "Nobody is leading": "Personne ne mène",
 };
 
 export default dict;

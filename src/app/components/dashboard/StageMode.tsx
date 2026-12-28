@@ -218,6 +218,8 @@ export interface StageLiveControls {
   isLeader: boolean;
   /** An admin's phone following another leader: Take the lead (audit 12-15 C-3). */
   canTakeLead?: boolean;
+  /** …and nobody has led for a while: it is the main button (E7). */
+  leadOpen?: boolean;
   takeLead?: () => void;
   /** The followed leader's first name (C-4). */
   leaderName?: string | null;
@@ -1087,6 +1089,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     ended: songEnded,
     finished: setFinished,
     leaderHere: live?.leaderHere,
+    leadOpen: !!live?.leadOpen && !!live.takeLead,
   });
   // No leader on the channel or linked: the strip says "On your own", not "Following" (12-14).
   const v2Mode = live?.followMode === 'following' && !live.isLeader && live.leaderHere === false ? 'own' : live?.followMode;
@@ -1400,7 +1403,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     };
   });
   // Away from the band (peeking, on their own) the bar says how to come back, as for anyone; Stop stays in reach.
-  const regiaRuns = regiaOn && !!live && (live.isLeader || transport.kind === 'following' || transport.kind === 'alone' || !!regia!.silenced);
+  const regiaRuns = regiaOn && !!live && (live.isLeader || ['following', 'alone', 'take'].includes(transport.kind) || !!regia!.silenced);
   const followRow =
     regiaOn && live && !live.isLeader && ['following', 'follow', 'back'].includes(transport.kind) ? (
       <RegiaFollowRow
@@ -1465,6 +1468,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         play={live.isLeader ? { label: t('Play', { context: 'live' }), spoken: t('Play: count in the band, then the song starts') } : undefined}
         onFollow={() => live.setFollowing(true)}
         onStayOwn={() => live.setFollowing(false)}
+        onTake={takeLeadNow}
         hint={
           track && track.state.songId === currentSong?.id ? <TrackHint nowPlaying={fileTimed ?? track} clockOffset={trackOffset} /> : follow.paused && !live.isLeader ? t('Paused') : trackOn ? t('Track + band') : undefined
         }
@@ -1982,12 +1986,12 @@ export const StageMode: React.FC<StageModeProps> = ({
                     onClick={() => {
                       haptic.tap();
                       // Nobody leads now: no one to ask about. Someone leads: ask first.
-                      if (live.leaderHere) setTakeAsk(true);
+                      if (live.leaderHere || live.leadOpen === false) setTakeAsk(true);
                       else takeLeadNow();
                     }}
                     className="flex items-center min-h-11 px-3 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap shrink-0"
                   >
-                    {live.leaderHere ? t('Take the lead') : t('Nobody is leading · Take the lead')}
+                    {live.leaderHere || live.leadOpen === false ? t('Take the lead') : t('Nobody is leading · Take the lead')}
                   </button>
                 )}
               </span>

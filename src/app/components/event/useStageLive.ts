@@ -2278,6 +2278,18 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const leaderOnline = connected && (rtLeaders.size > 0 || leadFresh);
   const leaderHere = !leads && (leaderOnline || bleLinked);
   leaderHereRef.current = leaderHere;
+  /**
+   * Nobody has led for as long as a quiet leader is still waited for: whoever may lead is asked to (E7).
+   * A blip of anybody's signal, or the leader opening Live again, is over before that.
+   */
+  const [leadOpen, setLeadOpen] = useState(false);
+  const mayTake = isLeader && standby;
+  useEffect(() => {
+    setLeadOpen(false);
+    if (!open || !mayTake || leaderHere) return;
+    const timer = setTimeout(() => setLeadOpen(true), LIVE_LEAD_FRESH_MS);
+    return () => clearTimeout(timer);
+  }, [open, mayTake, leaderHere]);
   /** A member back at their own song while the leader here is on another: never moved, told. */
   // Only from a leader still here: another one, silent, is on the first song.
   const songSaid = leaderHere && !!bandSong && !!bandSongFrom && rtLeaders.has(bandSongFrom);
@@ -2426,7 +2438,9 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     /** This phone leads now (may lead, and not on standby: C-3). */
     isLeader: leads,
     /** An admin's phone following another leader: it may Take the lead (C-3). */
-    canTakeLead: isLeader && standby,
+    canTakeLead: mayTake,
+    /** …and nobody leads, for long enough to say so. */
+    leadOpen: leadOpen && mayTake && !leaderHere,
     takeLead,
     /** The followed leader's first name, when known (C-4). */
     leaderName: leaderId ? names[leaderId] ?? null : null,
