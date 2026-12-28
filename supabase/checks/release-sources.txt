@@ -168,5 +168,5 @@
 356 #825 fix/people-walk 92781e55
 357 #825 fix/people-walk 92781e55
 358 #825 feat/antonio-2 3d5e72e7
-359 #825 feat/antonio-2 08794438
+359 #825 fix/walk-7 8e18495d
 # == second half: release day (checklist, step 5): nothing in this release
