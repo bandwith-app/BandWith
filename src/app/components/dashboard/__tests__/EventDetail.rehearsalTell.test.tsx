@@ -179,7 +179,7 @@ describe('Deleting a rehearsal or its series (#743 round 2)', () => {
     expect(sent).not.toContain('Dec 19');
   });
 
-  it('R2-8: busy while reading, and leaving the page does not drop the delete', async () => {
+  it('busy while reading (R2-8); leaving the page before the yes deletes nothing (walk B7)', async () => {
     const onDelete = vi.fn();
     const page = render(<EventDetail event={weekly} onClose={vi.fn()} onEventUpdated={vi.fn()} onToast={vi.fn()} currentUserId="u-1" isAdmin onDelete={onDelete} />);
     await openOption('Delete this rehearsal');
@@ -189,7 +189,7 @@ describe('Deleting a rehearsal or its series (#743 round 2)', () => {
     expect(((await screen.findByRole('button', { name: 'Confirm delete' })) as HTMLButtonElement).disabled).toBe(true);
     page.unmount();
     await act(async () => release({ data: [request('r1', 'd1')], error: null }));
-    await vi.waitFor(() => expect(onDelete).toHaveBeenCalledWith('series', expect.anything(), expect.anything()));
+    expect(onDelete).not.toHaveBeenCalled();
   });
 });
 

@@ -119,6 +119,7 @@ import { isFlagOn } from '@/lib/appFlags';
 import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, nextDayOf, skippedDates } from '@/lib/recurrenceSkips';
 import { seriesUpcomingDates } from '@/lib/series';
+import { MAX_TIMES, readSeriesEnd } from '@/lib/seriesEnds';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
 import { prefetchStageKey, stageBleReady } from '@/lib/stageBleNative';
@@ -645,17 +646,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // The page's one Options sheet (U2.2 part 2), what it asks before acting, and Add to calendar.
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [optionsSeen, setOptionsSeen] = useState(false);
-  const [ask, setAsk] = useState<null | 'delete' | 'cancel' | 'revert' | 'drop'>(null);
+  const [ask, setAsk] = useState<null | 'delete' | 'series' | 'cancel' | 'revert' | 'drop'>(null);
   // Delete first reads the gig's subs (N4): reading, or the read failed.
   const [deleteCheck, setDeleteCheck] = useState<'idle' | 'loading' | 'failed'>('idle');
   const deleteSeq = useRef(0);
-  const onScreen = useRef(true);
-  useEffect(() => {
-    onScreen.current = true;
-    return () => {
-      onScreen.current = false;
-    };
-  }, []);
   /** Subs told by the app or our email when the gig is deleted (the question's count). */
   const [subsTold, setSubsTold] = useState(0);
   /** The date of a rehearsal "Cancel this date" is asking about; null: the gig. */
@@ -2077,37 +2071,26 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setSubsTold(subs.linked + (subs.byEmail?.length ?? 0));
     setDeleteCheck('idle');
   };
-  // The whole series of a rehearsal: its subs as for a gig deleted.
-  const deleteSeries = async () => {
+  // The whole series of a rehearsal asks once more, with how many dates and who is told (walk B7); its subs as for a gig deleted.
+  const askDeleteSeries = async () => {
     emailSubs.current = [];
-    if (!canTellSubs || !event.eventId || !event.band_id) {
-      setAsk(null);
-      return onDelete?.('series', undefined, insideNow());
-    }
-    if (!online) {
-      setAsk(null);
-      return deleteGig('series');
-    }
-    // R2-8: the sheet stays, busy, while the subs are read.
+    setDeleteCheck('idle');
+    setAsk('series'); // the row just closed the question
+    if (!canTellSubs || !event.eventId || !event.band_id || !online) return;
     const seq = ++deleteSeq.current;
     setDeleteCheck('loading');
-    setAsk('delete'); // the row just closed the question
     const reqs = await listDeputyRequests(event.eventId);
     const subs = reqs.error ? null : await subsToTell(event.band_id, reqs.data, 'called_off');
     if (seq !== deleteSeq.current) return;
-    setAsk(null);
-    setDeleteCheck('idle');
-    if (!subs || subs.error) {
-      onToast?.(t('Couldn’t check the booked subs: tell them about the change yourself.'), 'error');
-      return onDelete?.('series', undefined, insideNow());
-    }
+    if (!subs || subs.error) return setDeleteCheck('failed');
     emailSubs.current = subs.byEmail ?? [];
-    // They left the page meanwhile: the delete they chose goes on, and the subs
-    // to write to are listed once it is done.
-    if (!onScreen.current) emailSubs.current = [...subs.data, ...emailSubs.current];
-    if (!onScreen.current || subs.data.length === 0) return deleteGig('series');
-    setSeriesOff(true);
-    setTellOff(subs.data);
+    setSubsTold(subs.linked + emailSubs.current.length);
+    setDeleteCheck('idle');
+    if (subs.data.length > 0) {
+      setAsk(null);
+      setSeriesOff(true);
+      setTellOff(subs.data);
+    }
   };
   // Dec 20 feedback #75: Cancel gig keeps the gig (and can be undone); Delete removes everything.
   if (isAdmin && eventType === 'gig' && !isPersonalGig && !isPast && !gigCancelled && onCancelGig) {
@@ -2415,6 +2398,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   };
   const longDate = (day: string) =>
     dateName(parseLocalDate(day), { weekday: 'short', day: 'numeric', month: 'short', ...(showsYear(parseLocalDate(day)) ? { year: 'numeric' } : {}) });
+
+  // What "Delete the whole series" takes away: how many dates, from when to when; with no end, from when on.
+  const seriesGone = isRehearsal && !!event.is_recurring && !!event.recurrence_rule
+    ? seriesUpcomingDates({ id: event.id, date: event.seriesDate || event.date, is_recurring: true, recurrence_rule: event.recurrence_rule }, todayYmd, MAX_TIMES)
+    : [];
+  const seriesGoneLine =
+    seriesGone.length === 0
+      ? null
+      : readSeriesEnd(event.recurrence_rule).mode === 'never'
+        ? t('Every date from {from} on', { from: longDate(seriesGone[0]) })
+        : seriesGone.length === 1
+          ? t('1 date, {date}', { date: longDate(seriesGone[0]) })
+          : t('{count} dates, {from} to {to}', { count: seriesGone.length, from: longDate(seriesGone[0]), to: longDate(seriesGone[seriesGone.length - 1]) });
 
   const handleOpenMaps = () => {
     if (!hasValidLocation) return;
@@ -5369,6 +5365,35 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           zIndex={120}
         />
 
+        {/* The whole series: how many dates, and who is told (walk B7). */}
+        <ConfirmSheet
+          open={ask === 'series'}
+          title={t('Delete the whole series?')}
+          body={
+            <div className="flex flex-col gap-2">
+              {seriesGoneLine && <p className="text-foreground">{seriesGoneLine}</p>}
+              <p>{[t('Its notes go too.'), deleteCheck !== 'failed' && toldLine].filter(Boolean).join(' ')}</p>
+              {!online && <p>{t('You’re offline: it’s deleted when you’re back online.')}</p>}
+              {deleteCheck === 'failed' && <p>{t('Couldn’t read the subs on this rehearsal: tell them yourself.')}</p>}
+            </div>
+          }
+          confirmLabel={deleteCheck === 'failed' ? t('Delete anyway') : t('Confirm delete')}
+          cancelLabel={t('Keep the series')}
+          destructive
+          busy={deleteCheck === 'loading'}
+          onConfirm={() => {
+            setDeleteCheck('idle');
+            setAsk(null);
+            deleteGig('series');
+          }}
+          onCancel={() => {
+            deleteSeq.current += 1;
+            setDeleteCheck('idle');
+            setAsk(null);
+          }}
+          zIndex={120}
+        />
+
         {/* Delete: a repeating rehearsal asks which dates (audit 05 #4). */}
         {repeatingRehearsal && deleteCheck === 'idle' ? (
           <ActionSheet
@@ -5393,7 +5418,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     danger: true,
                     onSelect: () => onDelete?.('date'),
                   }]),
-              { key: 'series', label: t('Delete the whole series'), icon: <Trash2 />, danger: true, onSelect: () => void deleteSeries() },
+              { key: 'series', label: t('Delete the whole series'), icon: <Trash2 />, danger: true, onSelect: () => void askDeleteSeries() },
             ]}
           >
             <p className="bw-body-md text-sheet-foreground/80 mb-4">
@@ -5477,7 +5502,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           ctx={seriesOff && isRehearsal && deputyCtx ? { ...deputyCtx, series: true } : deputyCtx}
           subs={tellOff ?? []}
           reason="called_off"
-          note={deleteSentence}
+          note={seriesOff ? [seriesGoneLine && `${seriesGoneLine}.`, t('Its notes go too.')].filter(Boolean).join(' ') : deleteSentence}
           action={{
             label: t('Confirm delete'),
             danger: true,
