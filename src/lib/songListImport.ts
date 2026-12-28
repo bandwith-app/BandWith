@@ -32,12 +32,12 @@ export const SONG_LIST_ACCEPT = '.csv,.tsv,.txt,text/csv,text/plain,text/tab-sep
 export const SONG_LIST_MAX_ROWS = 2000;
 
 const HEADER_ALIASES: Record<keyof ParsedSong, string[]> = {
-  title: ['title', 'song', 'song title', 'name', 'track', 'titolo', 'brano'],
-  artist: ['artist', 'band', 'original artist', 'performer', 'artista'],
-  key: ['key', 'tonality', 'tonalità', 'tonalita'],
+  title: ['title', 'song', 'song title', 'name', 'track', 'titolo', 'brano', 'título', 'titulo', 'canción', 'cancion', 'titre', 'chanson', 'titel', 'lied', 'música', 'musica'],
+  artist: ['artist', 'band', 'original artist', 'performer', 'artista', 'interprete', 'intérprete', 'artiste', 'interprète', 'interpret', 'künstler'],
+  key: ['key', 'tonality', 'tonalità', 'tonalita', 'tono', 'tonalidad', 'tonalité', 'tonart', 'tom', 'tonalidade'],
   bpm: ['bpm', 'tempo'],
-  duration: ['duration', 'length', 'time', 'durata'],
-  genre: ['genre', 'style', 'genere'],
+  duration: ['duration', 'length', 'time', 'durata', 'duración', 'duracion', 'durée', 'duree', 'dauer', 'länge', 'duração', 'duracao'],
+  genre: ['genre', 'style', 'genere', 'género', 'genero', 'genre musical', 'stil', 'gênero'],
 };
 
 /** What may stand before the quote that opens a cell: spaces, or the line's number. */
