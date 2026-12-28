@@ -79,7 +79,7 @@ import { useRegiaMediaKeys } from '@/app/components/event/useRegiaMediaKeys';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { HoldButton, NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaFollowRow, RegiaOptionsEntry, RegiaPinned, RegiaRowPlay, RegiaRowWhy, RegiaSheet, rowSays, rowFailure, StopRow, TrackHint, useSmallCard } from './StageRegia';
 import { StageRegiaFull, useRegiaFullScreen } from './StageRegiaFull';
-import { canStop, playForAll, regiaBusy, RegiaStop, RegiaTransport, stopAll, StopButton, type RegiaSync } from './StageRegiaTransport';
+import { canStop, playForAll, regiaBusy, RegiaStop, RegiaTransport, stopAll, StopButton, type BandReach, type RegiaSync } from './StageRegiaTransport';
 import { enterScreen } from '@/lib/appAnalytics';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { packSavedLabel } from '@/app/components/event/OfflineReadyRow';
@@ -628,8 +628,9 @@ export const StageMode: React.FC<StageModeProps> = ({
     return () => window.clearTimeout(id);
   }, [swipeUndo]);
   // With no signal and nobody on Bluetooth, only this screen moved (offline study, Dec 24). The channel may still say connected for a while.
-  const leadsBand = !!live && ((live.connected && !appOffline) || live.bluetooth === 'leading');
   const bandFollows = !!live && ((live.connected && !appOffline) || live.bluetooth === 'connected' || (live.bluetooth === 'leading' && live.bluetoothFollowers !== 0));
+  /** Who Play and a move get to: the stage manager says it before Play is pressed. */
+  const reach: BandReach = !live || (live.connected && !appOffline) ? 'all' : bandFollows ? 'bluetooth' : 'none';
   /**
    * Skipping a song tonight reaches everyone following, so it is asked for first ("Skip a song"):
    * the button was on every row, one tap wide, beside the grip and under a thumb that scrolls (2.0).
@@ -913,7 +914,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         ? t('Offline · content from {time}', { time: packSavedLabel(offlineFrom, t) })
         : !bandCut
           ? null
-          : live.bluetooth === 'leading' || bleLinked(live.bluetooth)
+          : (live.bluetooth === 'leading' && live.bluetoothFollowers !== 0) || bleLinked(live.bluetooth)
             ? t('Offline · band via Bluetooth')
             : t('Offline');
   const countHint = (i: number) => {
@@ -1447,6 +1448,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     regiaFull ? null : live && regiaRuns ? (
       // This device plays the band's audio: its Play is the only one on screen (Dec 27, two at once).
       <RegiaTransport
+        reach={reach}
         regia={regia!}
         songs={songs}
         index={Math.max(0, current)}
@@ -1547,11 +1549,11 @@ export const StageMode: React.FC<StageModeProps> = ({
   const leaderStatus = live?.isLeader ? (
     <LiveStatus
       // Without signal nobody follows, whatever the channel still believes for a while.
-      on={leadsBand}
+      on={bandFollows}
       label={
         showSave
           ? saveLabel(live.saveState, t)
-          : leadsBand
+          : bandFollows
             ? live.removed
               ? t('Removed from the setlist')
               : leadingLabel
@@ -1706,7 +1708,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             className="bw-status-clear-shift"
           />
         ) : (
-        <div data-bw-clock-row className={cn('flex items-start justify-between gap-4 shrink-0 bw-status-clear-shift [@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-1', split && 'col-start-1 row-start-1', showSide && !split && '[@media(min-width:900px)_and_(min-height:521px)]:col-span-2')}>
+        <div data-bw-clock-row style={{ '--head-buttons': (hasOptions ? 1 : 0) + (!phone || !hasOptions ? 1 : 0) + 1 } as React.CSSProperties} className={cn('flex items-start justify-between gap-4 shrink-0 bw-status-clear-shift [@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-1', split && 'col-start-1 row-start-1', showSide && !split && '[@media(min-width:900px)_and_(min-height:521px)]:col-span-2')}>
           <div className={cn('flex flex-col min-w-0 flex-1', compactHead ? 'gap-1.5' : 'gap-2')}>
             <span className="flex items-center gap-2 bw-label-sm text-white min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: accentColor }} />
@@ -1740,14 +1742,14 @@ export const StageMode: React.FC<StageModeProps> = ({
           {layoutFull ? (
             // The rail is hidden: Exit full screen and Exit stay on screen
             // here, stacked in the narrow column of the short-and-wide layout.
-            <span className="flex items-center gap-2 shrink-0 [@media(max-height:520px)_and_(min-width:600px)]:flex-col">
+            <span data-head-buttons className="flex items-center gap-2 shrink-0 [@media(max-height:520px)_and_(min-width:600px)]:flex-col">
               {hasOptions && <IconButton label={t('Options')} variant="sheet" icon={<OptionsGlyph />} onClick={openStageOptions} className="border-white/40 text-white" />}
               {/* A phone has it in Options, unless it has to come back from there. */}
               {(!phone || !hasOptions) && <IconButton label={fullLabel} variant="sheet" icon={fullIcon} onClick={toggleFull} className="border-white/40 text-white" />}
               <IconButton label={exitLabel} variant="sheet" icon={<X />} onClick={handleClose} className="border-white text-white" />
             </span>
           ) : (
-            <span className="flex items-center gap-2 shrink-0">
+            <span data-head-buttons className="flex items-center gap-2 shrink-0">
               {hasOptions && <HeaderAction pane label={t('Options')} variant="sheet" icon={<OptionsGlyph />} onClick={openStageOptions} className="border-white/40 text-white" />}
               {/* A phone has it in Options: the title needs the room. */}
               {(!phone || !hasOptions) && <HeaderAction pane label={fullLabel} variant="sheet" icon={fullIcon} onClick={toggleFull} className="border-white/40 text-white" />}
@@ -2694,7 +2696,8 @@ export const StageMode: React.FC<StageModeProps> = ({
           current={Math.max(0, current)}
           skipped={live.skipped}
           place={place}
-          offline={v2Offline ?? (live.connected ? null : t('Offline'))}
+          offline={v2Offline ?? (bandCut ? t('Offline') : null)}
+          reach={reach}
           viewOf={savedViewOf}
           onView={(v, song) => {
             wordsOnce.end();

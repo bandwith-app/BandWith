@@ -167,7 +167,8 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden, away }
   const myTurn = useAutoTurn('invite', 'invite', !userId || hidden ? false : current ? true : read ? false : 'reading', { gate: !away });
   // Asked for (its link tapped, its notice opened): in front of whatever is open, `hidden` or not.
   const front = !!current && asked === current.id;
-  const up = front || (!!current && !hidden && myTurn);
+  // By itself it is a card over Home: on another tab it covered that tab's list.
+  const up = front || (!!current && !hidden && !away && myTurn);
   const problemUp = !!problem && !up;
   // An error belongs to the invite it happened on.
   useEffect(() => {
@@ -249,7 +250,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden, away }
 
   return (
     <>
-    <InviteCard open={!!problem && problemUp} front cardKey="invite-notice-problem" labelledBy="invite-notice-problem-title" onBack={() => setProblem(null)}>
+    <InviteCard open={!!problem && problemUp} front cardKey="invite-notice-problem" labelledBy="invite-notice-problem-title" onBack={() => setProblem(null)} onElsewhere={() => setProblem(null)}>
       {problem && (
         <>
           <div className="flex items-start gap-3">
@@ -275,7 +276,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden, away }
         </>
       )}
     </InviteCard>
-    <InviteCard open={!!current && up} front={front} alwaysBack auto cardKey={current?.id ?? 'invite'} labelledBy="pending-invite-title" onBack={() => { if (!busy) handleLater(); }}>
+    <InviteCard open={!!current && up} front={front} alwaysBack auto cardKey={current?.id ?? 'invite'} labelledBy="pending-invite-title" onBack={() => { if (!busy) handleLater(); }} onElsewhere={() => setAsked(null)}>
       {current && (
         <>
           {/* Figma: Home / Pending band invite (dark card) */}

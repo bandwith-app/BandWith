@@ -287,6 +287,79 @@ describe('Playback, full screen (StageRegiaFull)', () => {
     expect(r.play).toHaveBeenCalledWith(1);
   });
 
+  // Walk 5, Z5: with no signal a song cued took "Offline" away and promised that Play would bring everyone.
+  describe('no signal', () => {
+    const cueNext = () => fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
+    const cut = (over: Partial<StageLiveControls> = {}) => live({ connected: false, ...over });
+    const line = () => layer().querySelector('[data-regia-cue]');
+    const play = () => within(layer()).getByRole('button', { name: /^Play in sync/ });
+
+    it('nobody on Bluetooth: Offline stays, and Play starts only here, on the screen and out loud', () => {
+      render(stage(regia(), cut()));
+      expect(heading()).toHaveTextContent('Offline');
+      cueNext();
+      expect(heading()).toHaveTextContent('Offline');
+      expect(within(layer()).queryByText('Cued · not sent')).toBeNull();
+      expect(line()).toHaveTextContent('No signal: the band isn’t following you');
+      expect(line()).toHaveTextContent('Play in sync starts only on this device.');
+      expect(layer().textContent).not.toMatch(/everyone|The band still sees/i);
+      expect(play().getAttribute('aria-label')).toBe('Play in sync · 02 · Low Tide in Red Hook · Play in sync starts only on this device.');
+    });
+
+    it('the device says it has no signal while the channel still believes it is there: the same', () => {
+      const was = Object.getOwnPropertyDescriptor(window.navigator, 'onLine');
+      Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false });
+      try {
+        render(stage(regia(), live()));
+        fireEvent(window, new Event('offline'));
+        cueNext();
+        expect(heading()).toHaveTextContent('Offline');
+        expect(line()).toHaveTextContent('Play in sync starts only on this device.');
+      } finally {
+        if (was) Object.defineProperty(window.navigator, 'onLine', was);
+        else delete (window.navigator as { onLine?: boolean }).onLine;
+        fireEvent(window, new Event('online'));
+      }
+    });
+
+    it('somebody follows by Bluetooth: they, and only they, are brought', () => {
+      render(stage(regia(), cut({ v2: true, bluetooth: 'leading', bluetoothFollowers: 2 } as Partial<StageLiveControls>)));
+      cueNext();
+      expect(heading()).toHaveTextContent('Offline · band via Bluetooth');
+      expect(line()).toHaveTextContent('The band still sees Harbor Lights');
+      expect(line()).toHaveTextContent('Play in sync brings only who follows you by Bluetooth.');
+    });
+
+    it('Bluetooth on and nobody there: only here', () => {
+      render(stage(regia(), cut({ v2: true, bluetooth: 'leading', bluetoothFollowers: 0 } as Partial<StageLiveControls>)));
+      cueNext();
+      expect(heading()).toHaveTextContent('Offline');
+      expect(heading()).not.toHaveTextContent('Bluetooth');
+      expect(line()).toHaveTextContent('Play in sync starts only on this device.');
+    });
+
+    it('a song playing, another cued: Stop still says what it ends', () => {
+      render(stage(regia({ status: 'playing', loadedId: 'r1', positionMs: 5000 }), cut()));
+      cueNext();
+      expect(heading()).toHaveTextContent('Offline');
+      expect(line()).toHaveTextContent('Play in sync starts only on this device. Hold Stop to end Harbor Lights.');
+    });
+
+    it('nothing cued: Offline, and no line', () => {
+      render(stage(regia({ status: 'playing', loadedId: 'r1' }), cut()));
+      expect(heading()).toHaveTextContent('Offline');
+      expect(line()).toBeNull();
+    });
+
+    it('the signal comes back: the cued line is true again', () => {
+      const { rerender } = render(stage(regia(), cut()));
+      cueNext();
+      rerender(stage(regia(), live()));
+      expect(heading()).toHaveTextContent('Cued · not sent');
+      expect(line()).toHaveTextContent('Play in sync sends everyone here.');
+    });
+  });
+
   // Gianluca, Dec 27: every song its own Play, outlined; lime is only the main one.
   it('every song that can play has its own Play: outlined, 44 px and more; a tap on the row only cues', () => {
     const r = regia();

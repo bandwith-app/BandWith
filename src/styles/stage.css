@@ -66,6 +66,8 @@
   padding-left: var(--safe-left, 0px) !important;
 }
 :root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="right"] .bw-stage :is([data-v2-strip], [data-bw-clock-row]) {
+  /* The same room where the row is laid out by its page (large-text.css). */
+  --bw-live-clock-x: max(0px, calc(var(--bw-rail-w) - 1rem - var(--safe-right, 0px)));
   padding-right: max(0px, calc(var(--bw-rail-w) - 1rem - var(--safe-right, 0px)));
   margin-right: 0;
 }
@@ -398,9 +400,13 @@
   padding-right: max(1rem, var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
 }
 
-/* A 360 phone: while Stop says "Hold to stop", Pause beside it gives up its sign, not its word ("PAU…"). */
-@container (max-width: 340px) {
-  [data-with-stop]:has([data-told]) [data-pause-sign] {
+/* A phone: while Stop says "Hold to stop" over the end of the button beside it, that one keeps its sign, in the part still seen
+   ("PAUS"). Nothing changes size. (Large text: Stop takes the room, large-text.css.) */
+@container (min-width: 300.02px) and (max-width: 439.98px) {
+  body:not(.bw-large-text) [data-with-stop]:has([data-told]) [data-main-room] > [data-state] {
+    padding-right: 100px;
+  }
+  body:not(.bw-large-text) [data-with-stop]:has([data-told]) [data-main-room] > [data-state] > [data-bar-words] {
     display: none;
   }
 }

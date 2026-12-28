@@ -54,6 +54,7 @@ const inFront = (card: Locator) =>
 
 async function openChat(app: App) {
   await app.tab('Chat');
+  // Home's own cards leave with Home: the list under the finger is free.
   await app.page.getByRole('button', { name: /^Marta/ }).filter({ visible: true }).first().click();
   const composer = app.page.locator('.bw-chat-detail');
   await expect(composer).toBeVisible();
@@ -143,4 +144,15 @@ test('an invite that comes while Live is open waits, and comes by itself after @
   await systemBack(app);
   await expect(stage).toBeHidden();
   await comesInFront(app, title, 'after-live');
+});
+
+// The card that comes by itself is Home's: on another tab it covered that tab's list (short screens: the rows couldn't be pressed).
+test('a pending invite’s own card stays on Home: the Chat list is free, and the card is there on the way back @smoke @ipad-portrait', async ({ app }) => {
+  await invite(app, { to: 'me' });
+  const pending = card(app, BAND);
+  await expect(pending).toBeVisible();
+  await app.tab('Chat');
+  await expect(pending).toBeHidden();
+  await app.tab('Home');
+  await expect(pending).toBeVisible();
 });

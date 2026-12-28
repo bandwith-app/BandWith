@@ -1,6 +1,7 @@
 import { isSeries, type SeriesSource } from './series';
 import { daysOf, isSkippedOccurrence, occurrenceOn } from './recurrenceSkips';
 import { addDaysLocal } from './assetStatus';
+import { parseLocalDate, showsYear, toLocalDateString } from '@/lib/dates';
 
 /**
  * Past dates with each repeating series once (fourth walk U2, U4). Its nights gone by are those of its rule and
@@ -13,6 +14,21 @@ export interface PastSeries<T> {
 }
 
 type Past = SeriesSource & { date: string };
+/** A stored or written date as YYYY-MM-DD. */
+export const normalizeDateStr = (rawDate: string | undefined): string | null => {
+  if (!rawDate) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return rawDate;
+  if (rawDate.includes('T')) return rawDate.split('T')[0];
+  const parsed = parseLocalDate(rawDate);
+  if (!isNaN(parsed.getTime())) {
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, '0');
+    const d = String(parsed.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  return rawDate;
+};
+
 const dayOf = (s?: string | null) => (s || '').slice(0, 10);
 
 export function groupPastSeries<T extends Past>(events: readonly T[], todayYmd: string): { singles: T[]; series: PastSeries<T>[] } {
@@ -35,4 +51,14 @@ export function groupPastSeries<T extends Past>(events: readonly T[], todayYmd: 
   }
   for (const e of events) if (!rows.has(e) && !taken.has(e) && past(e) && !isSkippedOccurrence(e, e.date)) singles.push(e);
   return { singles, series };
+}
+
+/**
+ * What the Past events page lists, and so what the Calendar's "N past events" counts: members never see a
+ * quote, each series once. `date` comes back as YYYY-MM-DD.
+ */
+export function pastPage<T extends SeriesSource & { date?: string; eventType?: string }>(events: readonly T[], isAdmin: boolean, todayYmd: string) {
+  const quote = (e: T) => /^quot(e|ed)$/i.test(String(e.status ?? '')) || e.eventType === 'quote';
+  const visible = isAdmin ? events : events.filter((e) => !quote(e));
+  return groupPastSeries(visible.map((e) => ({ ...e, date: normalizeDateStr(e.date) ?? '' })), todayYmd);
 }

@@ -35,6 +35,8 @@ vi.mock('@/lib/services/invitations', async (orig) => ({
   undeclineInvitation: svc.undecline,
   askedToJoin: svc.asked,
 }));
+const band = vi.hoisted(() => ({ selected: null as null | { id: string } }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => (band.selected ? { selectedBand: band.selected, bands: [band.selected] } : undefined) }));
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'me', email: 'leo.work@example.com' }, profile: { id: 'me', full_name: 'Leo M.' }, refreshProfile: vi.fn() }),
 }));
@@ -161,13 +163,30 @@ describe('a link that no longer opens, signed in', () => {
     svc.state.mockResolvedValue({ state, bandName: 'Velvet Static', bandId: null, canUndo: false, ...over });
   };
 
-  it('used by me: the band opens, never "not valid"', async () => {
+  // Last walk Y2: an old link switched band under the person and closed the page they had open.
+  it('used by me: nothing changes by itself; "Open {band}" opens it, never "not valid"', async () => {
     was('member', { bandId: 'b1' });
     const onOpenBand = vi.fn();
-    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onOpenBand={onOpenBand} onSignOut={() => {}} />);
+    const onDone = vi.fn();
+    render(<InviteLinkNotice token="tok-1" onDone={onDone} onOpenBand={onOpenBand} onSignOut={() => {}} />);
     expect(await screen.findByText('You’re already in Velvet Static')).toBeTruthy();
-    expect(onOpenBand).toHaveBeenCalledWith('b1');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(onOpenBand).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
     expect(screen.queryByText(/isn’t valid/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Velvet Static' }));
+    expect(onOpenBand).toHaveBeenCalledWith('b1');
+    expect(onDone).toHaveBeenCalled();
+  });
+
+  it('used by me, in that band already: Close only', async () => {
+    band.selected = { id: 'b1' };
+    was('member', { bandId: 'b1' });
+    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onOpenBand={vi.fn()} onSignOut={() => {}} />);
+    expect(await screen.findByText('You’re already in Velvet Static')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open Velvet Static' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+    band.selected = null;
   });
 
   it('used by somebody else: says used', async () => {

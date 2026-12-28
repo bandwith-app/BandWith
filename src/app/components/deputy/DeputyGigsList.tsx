@@ -1,3 +1,4 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import { watchSize } from '@/lib/watchSize';
 import React from 'react';
 import { subClashes, subWaits } from '@/lib/subHome';
@@ -366,7 +367,7 @@ export const DeputyGigCard: React.FC<{
         })}
       </dl>
 
-      {gig.reply_note && !showAnswers && <p className="bw-body-sm text-muted-foreground">“{gig.reply_note}”</p>}
+      {gig.reply_note && !showAnswers && <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">“<LinkedText text={gig.reply_note} />”</p>}
 
       {!showAnswers && problem}
 

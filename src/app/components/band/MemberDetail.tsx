@@ -1,3 +1,4 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
@@ -291,7 +292,7 @@ export const MemberDetail: React.FC<{
         {bio && (
           <section className="flex flex-col gap-1" aria-label={t('Bio')}>
             <h2 className="bw-label-sm uppercase text-muted-foreground">{t('Bio')}</h2>
-            <p className="bw-body-md whitespace-pre-line [overflow-wrap:anywhere]">{bio}</p>
+            <p className="bw-body-md whitespace-pre-line [overflow-wrap:anywhere]"><LinkedText text={bio} /></p>
           </section>
         )}
 

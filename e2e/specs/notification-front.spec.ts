@@ -40,8 +40,8 @@ const DESTINATIONS: Record<NotificationTarget['screen'] | 'notice' | 'newGig', D
     { detail: (i) => ({ quoteId: i.quote }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: /40th birthday party/i }).last(), backs: 2 },
   ],
   finance: [{ detail: () => ({}), page: (app) => hub(app, 'Money flow') }],
-  // The seed has no invitation: "This invite expired" shows, and the first Back closes it (walk L1).
-  invites: [{ detail: () => ({}), page: home, backs: 2 }],
+  // The seed has no invitation: "This invite expired" shows, in front of everything, and the first Back closes it (walk L1).
+  invites: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('This invite expired') })).last(), backs: 2 }],
   bandMembers: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub, .bw-hub-shell')).filter({ hasText: SEED.members[0] }).last() }],
   repertoire: [{ detail: () => ({}), page: (app) => hub(app, 'Repertoire') }],
   songSuggestions: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).last(), backs: 2 }],

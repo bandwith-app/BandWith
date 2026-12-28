@@ -1,3 +1,4 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import { changeCopy, keptRead } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
@@ -768,7 +769,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         ).map(([label, value]) => (
           <div key={label} className="flex flex-col gap-1 py-3">
             <dt className={"bw-label-xs text-muted-foreground"}>{label}</dt>
-            <dd className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{value}</dd>
+            <dd className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{typeof value === 'string' ? <LinkedText text={value} /> : value}</dd>
           </div>
         ))}
       </dl>

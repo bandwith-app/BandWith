@@ -1,3 +1,4 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import React from 'react';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { drawnKey } from '@/lib/accidentalShapes';
@@ -962,7 +963,7 @@ export const SuggestionDetail: React.FC<{
         {s.message && !details && (
           <Card className="gap-1">
             <span className="bw-label-sm text-muted-foreground">{t('Message')}</span>
-            <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{s.message}</p>
+            <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]"><LinkedText text={s.message} /></p>
           </Card>
         )}
 
@@ -970,14 +971,14 @@ export const SuggestionDetail: React.FC<{
           <Card className="gap-2">
             <span className="bw-label-sm text-muted-foreground">{t('Key, tempo or length')}</span>
             <SongDetailsChange song={song ?? {}} proposed={details.proposed} />
-            {details.message && <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{details.message}</p>}
+            {details.message && <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]"><LinkedText text={details.message} /></p>}
           </Card>
         )}
 
         {s.kind === 'note' && !details && (
           <Card className="gap-1">
             <span className="bw-label-sm text-muted-foreground">{t('Note for the band')}</span>
-            <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{s.proposed.note}</p>
+            <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]"><LinkedText text={s.proposed.note} /></p>
           </Card>
         )}
 
@@ -1031,7 +1032,7 @@ export const SuggestionDetail: React.FC<{
             <span className="bw-label-sm text-muted-foreground">
               {t('Reason from {name}', { name: personName(s.reviewer || {}, t('the admin')) })}
             </span>
-            <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{s.reason}</p>
+            <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]"><LinkedText text={s.reason} /></p>
           </Card>
         )}
 
@@ -1286,7 +1287,7 @@ const NewSongSummary: React.FC<{ song?: SongRow; gone: boolean }> = ({ song, gon
         </ul>
       )}
       {playError && <FormError>{playError}</FormError>}
-      {song.notes?.trim() && <p className="bw-body-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{song.notes}</p>}
+      {song.notes?.trim() && <p className="bw-body-sm whitespace-pre-wrap [overflow-wrap:anywhere]"><LinkedText text={song.notes} /></p>}
     </Card>
   );
 };

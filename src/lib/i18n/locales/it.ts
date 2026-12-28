@@ -3787,6 +3787,7 @@ const dict: Dictionary = {
   "UPCOMING DATES": "PROSSIME DATE",
   "{date}, open now": "{date}, aperta ora",
   "Open {date}": "Apri {date}",
+  "Open {band}": "Apri {band}",
   "OPEN NOW": "APERTA ORA",
   "Options for {date}": "Opzioni per {date}",
   "SHOW MORE": "MOSTRA ALTRE",
@@ -7956,6 +7957,7 @@ const dict: Dictionary = {
   "Moved to {when}": "Nuovo orario: {when}",
   "Moved from {date}": "Spostata da {date}",
   "Moved to {date}": "Spostata a {date}",
+  "Move it back to {date}": "Riportala a {date}",
   "Moved dates": "Date spostate",
   "Canceled and moved dates": "Date annullate e spostate",
   "Moved from another day": "Spostata da un altro giorno",
@@ -10053,6 +10055,12 @@ const dict: Dictionary = {
   "Received as of {date}: {amount}.": "Ricevuto al {date}: {amount}.",
   "{count} song without a duration: tap it, then Edit, for an exact total.": "{count} brano senza durata: toccalo, poi Modifica, per un totale esatto.",
   "{count} songs without a duration: tap one, then Edit, for an exact total.": "{count} brani senza durata: toccane uno, poi Modifica, per un totale esatto.",
+  "Back online": "Di nuovo online",
+  "No signal: the band isn’t following you": "Senza segnale: la band non ti segue",
+  "Play in sync starts only on this device.": "Play in sync parte solo su questo dispositivo.",
+  "Play in sync starts only on this device. Hold Stop to end {title}.": "Play in sync parte solo su questo dispositivo. Tieni premuto Stop per fermare {title}.",
+  "Play in sync brings only who follows you by Bluetooth.": "Play in sync porta solo chi ti segue via Bluetooth.",
+  "Play in sync brings only who follows you by Bluetooth. Hold Stop to end {title}.": "Play in sync porta solo chi ti segue via Bluetooth. Tieni premuto Stop per fermare {title}.",
 };
 
 export default dict;

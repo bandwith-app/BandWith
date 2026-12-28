@@ -21,6 +21,7 @@ every screen, in the messages the band gets and in the Academy.
 | fee | compenso | Gage | caché | cachet | cachê |
 | input, channel (stage) | canale | Kanal | canal | voie | canal |
 | notification | notifica | Mitteilung | notificación | notification | notificação |
+| Play in sync (the button) | Play in sync | Synchron abspielen | Play en sincronía | Lire en synchro | Tocar em sincronia |
 
 ## How we write
 
