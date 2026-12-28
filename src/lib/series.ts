@@ -29,6 +29,7 @@ export interface SeriesSource {
   movedFrom?: string | null;
   /** Start time (HH:MM...) and status: a one-off back on its own date (re-audit c #7). */
   time?: string;
+  endTime?: string;
   status?: string;
   /** The app's own rows say it here (their status reads as a draft). */
   cancelled?: boolean;
@@ -90,13 +91,15 @@ export function movedFromDay(ev: Pick<SeriesSource, 'date' | 'parentEventId' | '
 /** A night I'm not on is plain information: nothing to open. No set: everything opens. */
 export const mayOpen = (mine: ReadonlySet<string> | undefined, eventId: string | undefined): boolean => !mine || (!!eventId && mine.has(eventId));
 
-export interface MovedNight { from: string; date: string; eventId: string; time?: string }
+const hours = (c: SeriesSource) => ({ ...(c.time ? { time: c.time } : {}), ...(c.endTime ? { endTime: c.endTime } : {}) });
+
+export interface MovedNight { from: string; date: string; eventId: string; time?: string; endTime?: string }
 
 /** The nights of a series moved to another day, and the date each one left (357). */
 export function movedNights(seriesId: string | undefined, events: readonly SeriesSource[] | undefined): MovedNight[] {
   return (events ?? []).flatMap((c) => {
     const from = seriesId && c.parentEventId === seriesId && c.eventId && isLive(c) ? movedFromDay(c) : null;
-    return from && dayOf(c.date) ? [{ from, date: dayOf(c.date), eventId: c.eventId!, ...(c.time ? { time: c.time } : {}) }] : [];
+    return from && dayOf(c.date) ? [{ from, date: dayOf(c.date), eventId: c.eventId!, ...hours(c) }] : [];
   });
 }
 
@@ -104,13 +107,13 @@ export function movedNights(seriesId: string | undefined, events: readonly Serie
  * Third walk Q1: the dates of a series that have a gig of their own on that very day (one date given a new
  * time or place). Such a date is on: an ordinary card, never "canceled" plus "moved to" the same day.
  */
-export function ownNights(seriesId: string | undefined, rule: unknown, events: readonly SeriesSource[] | undefined): Record<string, { eventId: string; time?: string }> {
-  const out: Record<string, { eventId: string; time?: string }> = {};
+export function ownNights(seriesId: string | undefined, rule: unknown, events: readonly SeriesSource[] | undefined): Record<string, { eventId: string; time?: string; endTime?: string }> {
+  const out: Record<string, { eventId: string; time?: string; endTime?: string }> = {};
   if (!seriesId) return out;
   const skip = new Set(skippedDates(rule as RepeatRule));
   for (const c of events ?? []) {
     const day = dayOf(c.date);
-    if (c.parentEventId === seriesId && c.eventId && skip.has(day) && isLive(c)) out[day] = { eventId: c.eventId, ...(c.time ? { time: c.time } : {}) };
+    if (c.parentEventId === seriesId && c.eventId && skip.has(day) && isLive(c)) out[day] = { eventId: c.eventId, ...hours(c) };
   }
   return out;
 }

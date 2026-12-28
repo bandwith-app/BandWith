@@ -155,7 +155,8 @@ async function everyNotification(app: App, screen: string, open: Open, rows: typ
     await open(app, i, detail);
     await push(app, detail);
     if (screen === 'Live') await leaveLive(app).getByRole('button', { name: app.t('Leave'), exact: true }).click();
-    const shown = await expect.poll(() => inFront(row.page(app)), { timeout: 5000 }).toBe(true).then(() => true, () => false);
+    // Ten seconds: on CI's iPad (WebKit, three workers) the new gig form once took more than five after the reload.
+    const shown = await expect.poll(() => inFront(row.page(app)), { timeout: 10_000 }).toBe(true).then(() => true, () => false);
     if (!shown) {
       behind.push(row.name);
       continue;

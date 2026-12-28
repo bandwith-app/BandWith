@@ -215,6 +215,23 @@ test('206: on two panes the join request card lies over the open gig, and steps 
   await expect(request).toBeVisible();
 });
 
+// Like the invite's own card (PendingInvitesPrompt): it is Home's, and on another tab it covered that tab's list.
+test('a join request’s card stays on Home: the Chat list is free, and the card is there on the way back @smoke @ipad-portrait', async ({ app }) => {
+  await app.editDb((db) => {
+    db.band_join_requests = [{
+      id: 'e2e00000-0000-4000-8000-0000000e1000', invitation_id: 'e2e00000-0000-4000-8000-0000000b1000', band_id: db.bands[0].id,
+      user_id: 'e2e00000-0000-4000-8000-0000000f1000', invited_email: 'sam.lee@example.com', accepted_email: 'sam.work@example.com',
+      status: 'pending', expires_at: new Date(Date.now() + 6 * 86_400_000).toISOString(), created_at: new Date().toISOString(),
+    }];
+  });
+  const request = app.page.getByRole('dialog').filter({ hasText: 'sam.work@example.com' });
+  await expect(request).toBeVisible({ timeout: 30_000 });
+  await app.tab('Chat');
+  await expect(request).toBeHidden();
+  await app.tab('Home');
+  await expect(request).toBeVisible();
+});
+
 test('203: on two panes the "This invite expired" card can be pressed @smoke', async ({ app }) => {
   test.skip(!(await twoPane(app)), 'two panes only (b2-load covers every screen)');
   await go(app, { screen: 'invites', bandId: 'e2e00000-0000-4000-8000-00000000dead' });
