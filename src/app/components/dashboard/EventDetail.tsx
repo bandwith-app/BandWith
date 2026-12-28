@@ -120,7 +120,7 @@ import { isFlagOn } from '@/lib/appFlags';
 import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, nextDayOf, skippedDates } from '@/lib/recurrenceSkips';
 import { seriesSeen } from '@/lib/inviteWhen';
-import { seriesUpcomingDates } from '@/lib/series';
+import { ownNights, seriesUpcomingDates } from '@/lib/series';
 import { MAX_TIMES, readSeriesEnd } from '@/lib/seriesEnds';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
@@ -2014,14 +2014,23 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // The subs are read again when it is sent, if it waits for the signal.
     onDelete?.(scope, canTellSubs && ctx ? ctx : undefined, insideNow());
   };
+  // Third walk Q3: the coming rehearsals tied to this gig stay on when it is canceled or deleted, and are named.
+  const nowDay = new Date();
+  const fromDay = `${nowDay.getFullYear()}-${String(nowDay.getMonth() + 1).padStart(2, '0')}-${String(nowDay.getDate()).padStart(2, '0')}`;
+  const staying = showGigRehearsals ? gigRehearsals.filter((r) => r.date >= fromDay).map((r) => formatRehearsalDay(r.date)) : [];
+  const stayingLine =
+    staying.length === 0 ? '' : staying.length === 1
+      ? t('The rehearsal on {day} stays on. Cancel it from its page if you don’t need it.', { day: staying[0] })
+      : t('The rehearsals on {days} stay on. Cancel them from their pages if you don’t need them.', { days: staying.join('; ') });
   // Dec 20 feedback #74: what goes with it, and who hears of it. A past gig leaves
   // the archive quietly (290); an upcoming one tells its lineup and its subs (292).
-  const deleteSentence =
+  const goesSentence =
     eventType !== 'gig' || isPersonalGig
       ? undefined
       : isPastForBand || gigCancelled || toldCount + subsTold === 0
         ? t('Lineup, payouts and notes go too. Nobody is told.')
         : t('Lineup, payouts and notes go too. Told: {who}.', { who: toldWho(toldCount, subsTold) });
+  const deleteSentence = [goesSentence, goesSentence && stayingLine].filter(Boolean).join(' ') || undefined;
   const toldLine = toldCount + subsTold > 0 ? t('Told: {who}.', { who: toldWho(toldCount, subsTold) }) : t('Nobody is told.');
   const askDelete = async () => {
     emailSubs.current = [];
@@ -2380,9 +2389,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const n = new Date();
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
   })();
+  // Third walk Q1: a date given its own time is on, not among the canceled ones.
+  const ownDates = isRehearsal && !!event.is_recurring ? ownNights(event.eventId, event.recurrence_rule, allEvents) : {};
+  const comingOwnDates = Object.fromEntries(Object.entries(ownDates).filter(([d]) => d >= todayYmd));
   const deletedDates =
     isRehearsal && !!event.is_recurring && isAdmin && !!onRestoreDate
-      ? Array.from(skippedDates(event.recurrence_rule)).filter((d) => d >= todayYmd && d !== occurrenceDate(event.date)).sort()
+      ? Array.from(skippedDates(event.recurrence_rule)).filter((d) => d >= todayYmd && d !== occurrenceDate(event.date) && !ownDates[d]).sort()
       : [];
   // The series' dates from today on, for its "Upcoming dates" (owner request Dec 15).
   const upcomingSeriesDates =
@@ -3929,15 +3941,26 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             ) : (
               <ul className="flex flex-col gap-2">
                 {gigRehearsals.map((r) => (
-                  <li key={r.id} className="bg-card rounded-[16px] p-4 flex flex-col gap-1">
-                    <span className="bw-body-md">
-                      {[formatRehearsalDay(r.date), r.time ? formatEventTime(r.time) : ''].filter(Boolean).join(' · ')}
-                    </span>
-                    {r.subs.length > 0 && (
-                      <span className="bw-label-sm text-muted-foreground">
-                        {t('{names} invited', { names: r.subs.map((n) => n.split(' ')[0]).join(', ') })}
+                  <li key={r.id}>
+                    {/* Third walk Q6: it opens that rehearsal; Back is this gig again. */}
+                    <button
+                      type="button"
+                      disabled={!onOpenEvent}
+                      onClick={() => guardUnsaved(() => onOpenEvent?.(r.id))}
+                      className="w-full min-h-11 bg-card rounded-[16px] p-4 flex items-center gap-3 text-left cursor-pointer disabled:cursor-default"
+                    >
+                      <span className="flex-1 min-w-0 flex flex-col gap-1">
+                        <span className="bw-body-md">
+                          {[formatRehearsalDay(r.date), r.time ? formatEventTime(r.time) : ''].filter(Boolean).join(' · ')}
+                        </span>
+                        {r.subs.length > 0 && (
+                          <span className="bw-label-sm text-muted-foreground">
+                            {t('{names} invited', { names: r.subs.map((n) => n.split(' ')[0]).join(', ') })}
+                          </span>
+                        )}
                       </span>
-                    )}
+                      {onOpenEvent && <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -4034,6 +4057,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <SeriesUpcomingDates
             className={spanUnder}
             dates={upcomingSeriesDates}
+            own={comingOwnDates}
+            onOpenOwn={onOpenEvent}
             currentDate={occurrenceDate(event.date) ?? undefined}
             timeLabel={clockRange(event.time, event.endTime)}
             canManage={canEditOverview}
@@ -4325,7 +4350,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
             {/* A residency checks each of its nights itself. */}
             {/* Read before saying yes: beside the answers at every text size. */}
-            {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date, bandId: event.band_id }, t('Event'))} className="pb-2.5" />}
+            <AlsoThatDay what={event.seriesId ? undefined : alsoOn(allEvents, { eventId: event.eventId, date: event.date, bandId: event.band_id }, t('Event'))} date={event.date} className="pb-2.5" />
             {showRsvpCard && event.seriesId ? (
               <ResidencyAnswerBar
                 seriesId={event.seriesId}
@@ -5347,6 +5372,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   cancelDay ? t('The other dates stay as they are.') : t('Money and notes stay.'),
                 ].join(' ')}
               </p>
+              {!cancelDay && stayingLine && <p>{stayingLine}</p>}
               {!online && !cancelDay && <p>{t('You’re offline: the lineup is told when you’re back online.')}</p>}
               {deleteCheck === 'failed' && (
                 <p>

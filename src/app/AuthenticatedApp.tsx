@@ -8333,7 +8333,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             // This page only: asked twice (a decline kept with no signal), the one beneath stays.
             onClose={() => { if (layerIn(topOf(nav.now()), 'event')?.key === openEventLayerKey) closeSelectedEventRef.current(); }}
             onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined}
-            onOpenEvent={(eventId) => { void navigateToEvent(eventId); }}
+            // In front of this one: Back from a gig's rehearsal is the gig again (third walk Q6).
+            onOpenEvent={(eventId) => { void navigateToEvent(eventId, null, undefined, { again: false, ask: (go) => { go(); } }); }}
             // The gig stays beneath: Back from the quote is this gig again.
             onOpenQuote={isAdminOfBand(selectedEvent.band_id) ? (quoteId: string) => inItemBand(selectedEvent.band_id, "open it", () => {
               window.dispatchEvent(new Event('bw:close-event-search'));

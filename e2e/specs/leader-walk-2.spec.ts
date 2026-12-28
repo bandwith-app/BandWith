@@ -103,3 +103,17 @@ test('@smoke a sub asked for a gig: Home says who is waited for (B6)', async ({ 
   await app.check('Home, a sub asked');
   await shot(app, 'b6-home');
 });
+
+test('@smoke a rehearsal opened from its gig: Back is the gig again (third walk Q6)', async ({ app }) => {
+  await app.editDb((db) => {
+    const evs = db.events as Record<string, any>[];
+    evs.find((e) => e.title === SEED.rehearsalTomorrow)!.linked_gig_id = evs.find((e) => e.title === 'Hudson Valley Wedding')!.id;
+  });
+  await openEvent(app, 'Hudson Valley Wedding');
+  await eventDetail(app).getByRole('button', { name: /Nov 17/ }).first().click();
+  await app.settle();
+  await expect(eventDetail(app).getByText(SEED.rehearsalTomorrow).first()).toBeVisible();
+  await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first().click();
+  await app.settle();
+  await expect(eventDetail(app).getByText(app.t('Rehearsals for this gig')).first()).toBeAttached();
+});

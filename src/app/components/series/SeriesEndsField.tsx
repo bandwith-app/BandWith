@@ -53,6 +53,7 @@ export const SeriesEndsField: React.FC<SeriesEndsFieldProps> = ({ startYmd, cade
         <DatePicker
           id={`${idPrefix}-until`}
           value={value.until}
+          min={startYmd}
           onChange={(d) => onChange({ mode: 'on', until: d < startYmd ? startYmd : d })}
           accentColor={accentColor}
           placeholder={t('Last date')}

@@ -240,8 +240,11 @@ export const readinessOfLiveSong = (s: LiveSongLike) =>
     pages: s.score,
   });
 
-/** A setlist: the songs with something to fix, in setlist order. */
-export function setlistReadiness<T extends LiveSongLike>(songs: T[]): { total: number; notReady: { song: T; readiness: Readiness }[] } {
-  const notReady = songs.map((song) => ({ song, readiness: readinessOfLiveSong(song) })).filter((x) => !x.readiness.ready);
-  return { total: songs.length, notReady };
+/** No words, no chords, no score and no pages: Live has nothing to show (not a blocker, a band may play by ear). */
+export const nothingWritten = (r: Readiness): boolean => r.checks.some((c) => c.key === 'chords' && c.detail === 'nothing');
+
+/** A setlist: the songs with something to fix, and those with nothing to show (third walk Q2), in setlist order. */
+export function setlistReadiness<T extends LiveSongLike>(songs: T[]): { total: number; notReady: { song: T; readiness: Readiness }[]; unwritten: T[] } {
+  const all = songs.map((song) => ({ song, readiness: readinessOfLiveSong(song) }));
+  return { total: songs.length, notReady: all.filter((x) => !x.readiness.ready), unwritten: all.filter((x) => nothingWritten(x.readiness)).map((x) => x.song) };
 }
