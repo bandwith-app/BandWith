@@ -32,7 +32,7 @@ One list for everything that waits on the person. A row goes by its stage, then 
 17. `todo`: To-dos given to you, one row per event
 18. `quoteBalance`: The balance of a quote whose show was played
 19. `owing`: Clients who still owe
-20. `plugIn`: undefined
+20. `plugIn`: How do you plug in? (asked by an admin)
 21. `suggestions`: Songs and corrections members suggested
 22. `seriesEnds`: A repeating rehearsal about to end
 23. `lineup`: Musicians who haven't answered
