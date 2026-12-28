@@ -60,7 +60,7 @@ describe('the poll builder, first time', () => {
     expect(publishBtn().disabled).toBe(false);
     await act(async () => { fireEvent.click(publishBtn()); });
     expect(publish).toHaveBeenCalledTimes(1);
-    expect(sent().title).toBe('Upcoming Rehearsal Availability');
+    expect(sent().title).toBe('Rehearsal');
     // Wednesday and Thursday are still ahead this week; Monday and today are not.
     expect(sent().timeSlots.map((s) => s.proposed_date)).toEqual(['2026-12-16', '2026-12-17']);
   });

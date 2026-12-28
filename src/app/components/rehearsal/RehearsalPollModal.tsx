@@ -198,7 +198,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   }, [excludedFromCarry, roster]);
   const [title, setTitle] = useState('');
   /** Offered in the empty title field, with an accept button: never typed in for the admin. */
-  const titleSuggestion = initialProposal ? t('Rehearsal Availability Poll') : t('Upcoming Rehearsal Availability');
+  const titleSuggestion = t('Rehearsal'); // the rehearsal's name once a date is locked in, as one made by hand
   const [notes, setNotes] = useState('');
 
   // Generator preset state: Mon–Thu still ahead this week, or next week's (UX review Dec 15).

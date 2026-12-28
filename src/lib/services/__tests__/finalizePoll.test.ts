@@ -5,6 +5,7 @@ const log: string[] = [];
 let claimRows: { id: string }[] = [{ id: 'p1' }];
 let pollStatus = 'polling';
 let invitedIds: string[] = [];
+let pollTitle = 'Practice';
 let bandRows: { user_id: string; role: string }[] = [];
 let adminVotes: { id: string }[] = [];
 /** Votes for the winning option (b8 12-20 #286). */
@@ -32,7 +33,7 @@ const query = (table: string) => {
         return async () => {
           log.push(`${table}.single`);
           if (table === 'rehearsal_poll_options') return { data: { id: 'o1', proposed_date: '2026-12-01', start_time: '20:00' }, error: null };
-          return { data: { id: 'p1', band_id: 'b1', title: 'Practice', status: pollStatus, invited_user_ids: invitedIds }, error: null };
+          return { data: { id: 'p1', band_id: 'b1', title: pollTitle, status: pollStatus, invited_user_ids: invitedIds }, error: null };
         };
       }
       return (...args: unknown[]) => {
@@ -73,6 +74,7 @@ beforeEach(() => {
   claimRows = [{ id: 'p1' }];
   pollStatus = 'polling';
   invitedIds = [];
+  pollTitle = 'Practice';
   bandRows = [];
   adminVotes = [];
   winVotes = [];
@@ -113,6 +115,19 @@ describe('finalizePollIntoRehearsal (lock in once)', () => {
     const { error } = await finalizePollIntoRehearsal(args);
     expect(error?.message).toBe('boom');
     expect(log.some((l) => l.startsWith('rehearsal_polls.update:polling'))).toBe(true);
+  });
+});
+
+describe('finalizePollIntoRehearsal (its name, walk B5)', () => {
+  const made = () => (createEvent.mock.calls[0] as unknown[])[0] as { title: string };
+  it('the name given to the poll is the rehearsal\'s', async () => {
+    await finalizePollIntoRehearsal(args);
+    expect(made().title).toBe('Practice');
+  });
+  it.each(['Upcoming Rehearsal Availability', 'Rehearsal Availability Poll', 'Rehearsal Proposal', ''])('nobody named it ("%s"): a rehearsal, not a poll', async (title) => {
+    pollTitle = title;
+    await finalizePollIntoRehearsal(args);
+    expect(made().title).toBe('Rehearsal');
   });
 });
 

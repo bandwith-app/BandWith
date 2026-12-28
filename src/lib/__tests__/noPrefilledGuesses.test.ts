@@ -20,8 +20,8 @@ const CASES: { file: string; bad: RegExp; what: string }[] = [
   { file: 'src/app/components/rehearsal/RehearsalSetlistEditorModal.tsx', bad: /setName\(t\('New Setlist'\)\)/, what: 'a new setlist typed "New Setlist"' },
   {
     file: 'src/app/components/rehearsal/RehearsalPollModal.tsx',
-    bad: /title:\s*initialProposal\s*\?[^\n]*t\('Upcoming Rehearsal Availability'\)/,
-    what: 'a new poll typed "Upcoming Rehearsal Availability"',
+    bad: /title:\s*initialProposal\s*\?[^\n]*t\('Rehearsal'\)/,
+    what: 'a new poll typed "Rehearsal"',
   },
 ];
 
