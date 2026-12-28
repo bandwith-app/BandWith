@@ -11,7 +11,7 @@ import { bandScore } from '@/lib/score/stage';
 import { anchorOf } from '@/lib/score/move';
 import { musicXmlForm } from '@/lib/musicxml';
 import { link } from '@/lib/songPage/score';
-import { transposeChart } from '@/lib/transpose';
+import { transposeChart, transposeKey } from '@/lib/transpose';
 
 const tide = songOf('slow-tide');
 const xml = demoScore('slow-tide', tide.t, tide.own!)!;
@@ -33,10 +33,10 @@ const score = { songId: 's1', bandId: 'b1', path: 'p', fileName: 'a.musicxml', p
 
 async function drawn(shift: number, mine: number, paged = false) {
   localStorage.setItem('bw-score-part:s1', '*full');
-  const chart = transposeChart(tide.own!, shift);
+  const [chart, key] = [transposeChart(tide.own!, shift), transposeKey(tide.own!.key!, shift)];
   render(
     <TransposeProvider semitones={mine}>
-      <ScorePane {...(paged ? { page: { bars: tide.bars, full: false } } : {})} song={{ chart, lyrics: tide.lyrics, score: null, digital: bandScore(score, { chart, lyrics: tide.lyrics })! }} size={24} muted="" />
+      <ScorePane {...(paged ? { page: { bars: tide.bars, full: false } } : {})} song={{ chart, lyrics: tide.lyrics, score: null, digital: bandScore(score, { key, chart, lyrics: tide.lyrics })! }} size={24} muted="" />
     </TransposeProvider>,
   );
   return Number((await screen.findByRole('img')).getAttribute('data-semitones'));
@@ -63,8 +63,8 @@ describe('the digital score in the band’s key', () => {
   it('chords over the words go back to the file in its own spelling: sharps in a sharp key', async () => {
     localStorage.setItem('bw-score-part:s1', '*full');
     // The file is in D; the band plays it in F.
-    const sharp = { ...(score as object), form: { measures: [0], chart: { key: 'D', sections: [{ name: 'A', bars: [{ chords: ['D'] }] }] } } } as never;
-    render(<ScorePane page={{ bars: 4, full: false, chords: [['F'], ['Am'], ['Bb'], ['C']] }} song={{ chart: null, lyrics: 'Night ferry', score: null, digital: bandScore(sharp, { lyrics: '[F]Night ferry' })! }} size={24} muted="" />);
+    const sharp = { ...(score as object), form: { measures: [0], chart: { key: 'D', sections: [{ name: 'A', bars: [{ chords: ['D'] }] }] } }, anchor: { key: 'D', chart: ['D'], lyrics: [] } } as never;
+    render(<ScorePane page={{ bars: 4, full: false, chords: [['F'], ['Am'], ['Bb'], ['C']] }} song={{ chart: null, lyrics: 'Night ferry', score: null, digital: bandScore(sharp, { key: 'F', lyrics: '[F]Night ferry' })! }} size={24} muted="" />);
     await screen.findByRole('img');
     const calls = vi.mocked(link).mock.calls;
     expect(calls[calls.length - 1][3]).toEqual([['D'], ['F#m'], ['G'], ['A']]);
