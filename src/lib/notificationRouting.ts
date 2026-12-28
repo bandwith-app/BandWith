@@ -320,11 +320,13 @@ export function notificationBandId(n: { band_id?: string | null; data?: Record<s
  * `notificationId`: an inbox row that goes away once its screen is open
  * (kept when the user cancels the band switch).
  */
-export function navigateToNotificationTarget(target: ReturnType<typeof pushTarget>, bandId?: string, notificationId?: string): void {
+export function navigateToNotificationTarget(target: ReturnType<typeof pushTarget>, bandId?: string, notificationId?: string, back?: boolean): void {
   const detail = {
     ...(target ?? { screen: 'home' }),
     ...(target && bandId ? { bandId } : {}),
     ...(notificationId ? { notificationId } : {}),
+    // Opened by a card about this one thing: closed, the person is where they were.
+    ...(back ? { back } : {}),
   };
   window.dispatchEvent(new CustomEvent('push-navigate', { detail }));
 }
