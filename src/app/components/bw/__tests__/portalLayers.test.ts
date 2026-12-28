@@ -142,6 +142,8 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/rehearsal/RehearsalPollModal.tsx': 'modal',
   '/src/app/components/dashboard/RehearsalSession.tsx': 'modal',
   '/src/app/components/dashboard/StageMode.tsx': 'modal',
+  // Live stopped on this screen, in the place of Live (role="alertdialog").
+  '/src/app/components/dashboard/LiveBoundary.tsx': 'modal',
   '/src/app/components/deputy/DeputyGigsScreen.tsx': 'modal',
   '/src/app/components/event/rider/RiderStage.tsx': 'modal',
   '/src/app/components/notifications/EventRSVPSheet.tsx': 'modal',
@@ -183,6 +185,7 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/auth/callback.tsx': 'sign-in callback page, before the app',
   '/src/app/components/bw/BesidePane.tsx': 'the right column of a hub page, a region beside its list',
   '/src/app/components/ui/ErrorBoundary.tsx': 'error page in place of the app',
+  '/src/app/components/ui/LayerBoundary.tsx': 'error page in place of the page that did not draw',
   '/src/app/components/pages/PageSheet.tsx': 'a page of a score, on paper: page content, not a layer',
   '/src/app/components/dashboard/StageClick.tsx': 'aria-hidden click flash of Stage mode, no controls',
   '/src/app/components/bw/AnchoredMenu.tsx': 'aria-hidden backdrop of a row menu: a tap outside closes the menu, no controls',

@@ -83,6 +83,7 @@ const LiveStopped: React.FC<{ onReopen: () => void; onLeave: () => void; runs: b
       ref={page}
       tabIndex={-1}
       role="alertdialog"
+      aria-modal="true"
       aria-label={title}
       data-live-stopped=""
       className="dark bw-stage bw-pane-detail bw-fold-message fixed inset-0 z-[120] flex flex-col overflow-y-auto bg-black text-white select-none outline-none"
