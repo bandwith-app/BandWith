@@ -255,7 +255,7 @@ def band_invite(variant="lime"):
                  "Accept invite", "{{InviteURL}}",
                  details([("Band", "{{BandName}}"), ("Your role", "{{Role}}"), ("Invited by", "{{InviterName}}")])),
             info_card([
-                store_links("Sign in there with {{To}} and the invite is waiting."),
+                store_links("Use {{To}} there and the invite is waiting."),
                 fallback_link("{{InviteURL}}"),
                 info_block("Not expecting this?",
                            "Ignore it &mdash; you won&rsquo;t join any band unless you accept. The invite expires in 7 days."),
@@ -275,7 +275,7 @@ def invite_reminder(variant="lime"):
                  "Accept invite", "{{InviteURL}}",
                  details([("Band", "{{BandName}}"), ("Your role", "{{Role}}"), ("Expires", "{{ExpiresInLabel}}")])),
             info_card([
-                store_links("Sign in there with {{To}} and the invite is waiting."),
+                store_links("Use {{To}} there and the invite is waiting."),
                 fallback_link("{{InviteURL}}"),
                 info_block("Not for you?",
                            "Ignore this email and the invite simply expires. Nothing else happens."),
@@ -338,7 +338,7 @@ def welcome(variant="lime"):
                     ("Add your first gig", "Date, venue and fee &mdash; everyone in the band sees it the moment you save."),
                     ("Bring the band in", "Invite members by email or share a link. Roles keep admins and members apart."),
                 ]),
-                store_links("Sign in there with {{To}}: your band is on every device."),
+                store_links("Use {{To}} there: it&rsquo;s the same account."),
             ]),
             footer("You&rsquo;re getting this because you created a BandWith account with {{To}}.", APP),
         ],
