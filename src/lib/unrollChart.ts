@@ -87,13 +87,19 @@ const jumpOf = (c: Cell): Jump | null => {
   return null;
 };
 
+/**
+ * Up to 2.0 the MusicXML reader took the lines that close a repeat for the end of the song too, and charts
+ * were saved that way: there, a bar that repeats back is not the last one. iReal says it on purpose ("}" then "Z").
+ */
+const asWritten = (chart: SongChart, b: ChartBar): ChartBar => (chart.source === 'musicxml' && b.repeatEnd && b.final ? { ...b, final: undefined } : b);
+
 function cellsOf(chart: SongChart, baseTime?: string | null): Cell[] {
   const cells: Cell[] = [];
   let time = normalizeTime(baseTime) ?? normalizeTime(chart.time) ?? DEFAULT_TIME;
   chart.sections.forEach((s, si) =>
     s.bars.forEach((b, bi) => {
       if (b.time) time = normalizeTime(b.time) ?? time;
-      cells.push({ section: si, bar: bi, data: b, marks: textSymbols(b.text), time, label: s.label });
+      cells.push({ section: si, bar: bi, data: asWritten(chart, b), marks: textSymbols(b.text), time, label: s.label });
     }),
   );
   return cells;

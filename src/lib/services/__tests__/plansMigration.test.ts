@@ -41,6 +41,8 @@ const EARLY_GRANT = /CREATE OR REPLACE FUNCTION public\.bw_early_months_grant\(\
 // The daily ending notices (216) again: notes to the admins, never a plan.
 const ENDING_NOTICES = /CREATE OR REPLACE FUNCTION public\.bw_plan_ending_notices\(\)[\s\S]*?\n\$\$;/;
 const EARLY_NEW_BAND = /CREATE OR REPLACE FUNCTION public\.bw_trg_early_months_new_band\(\)[\s\S]*?\$function\$;/;
+// And (345) the owners' own bands: from a list written by hand, never in the repository. Service role and trigger only.
+const OWNER_BAND = /CREATE OR REPLACE FUNCTION public\.bw_owner_band_give\(p_band_id uuid\)[\s\S]*?\$function\$;/;
 const withoutTrialStart = (path: string, body: string) =>
   path.endsWith('/164_plan_grants.sql')
     ? body.replace(TRIAL_START, '')
@@ -74,6 +76,9 @@ const withoutTrialStart = (path: string, body: string) =>
                         // 315 (a subscription bought again): the writer, the whole function only.
                         : path.endsWith('/315_store_restart_band.sql')
                           ? body.replace(BILLING_APPLY, '')
+                          // 345: one band of the owners, the whole function only.
+                          : path.endsWith('/345_owner_bands_bandleader.sql')
+                            ? body.replace(OWNER_BAND, '')
       : body;
 
 describe('160 paid plans', () => {
@@ -96,6 +101,19 @@ describe('160 paid plans', () => {
     expect(body.replace(FOUNDING_GRANT, '').replace(EARLY_GRANT, '').replace(EARLY_NEW_BAND, '').replace(ENDING_NOTICES, '').replace('AFTER INSERT ON public.bands', '')).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/);
     for (const re of [EARLY_GRANT, EARLY_NEW_BAND]) expect(body.match(re)![0]).not.toMatch(/INTO plan_founders/);
     for (const f of ['bw_founding_months_end()', 'bw_early_months_until()', 'bw_plans_start_on()', 'bw_founding_upcoming(uuid)', 'bw_early_months_grant()', 'bw_trg_early_months_new_band()', 'bw_founding_grant()'])
+      expect(body).toContain(`REVOKE ALL ON FUNCTION public.${f} FROM PUBLIC, anon, authenticated;`);
+  });
+
+  it('the owners\' own bands (345) come from a list that is never in the repository, and no app can call it', () => {
+    const raw = ALL[Object.keys(ALL).find((k) => k.endsWith('/345_owner_bands_bandleader.sql'))!];
+    const body = noComments(raw);
+    expect(body.replace(OWNER_BAND, '').replace('AFTER INSERT OR UPDATE OF role, is_active, user_id ON public.band_members', '').replace("TG_OP = 'INSERT'", '')).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/);
+    expect(raw).not.toMatch(/@|[0-9a-f]{8}-[0-9a-f]{4}-/i);
+    // Any admin can write anybody down as one: only the owner's own hand gives the plan, or the bands named one by one.
+    expect(body).toMatch(/NEW\.user_id = auth\.uid\(\)/);
+    expect(body).toMatch(/bw_owner_bands_grant\(p_band_ids uuid\[\]\)/);
+    expect(body).not.toMatch(/GRANT EXECUTE/);
+    for (const f of ['bw_owner_ids()', 'bw_owner_band_give(uuid)', 'bw_owner_bands_grant(uuid[])', 'bw_trg_owner_bands()'])
       expect(body).toContain(`REVOKE ALL ON FUNCTION public.${f} FROM PUBLIC, anon, authenticated;`);
   });
 

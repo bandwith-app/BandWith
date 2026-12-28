@@ -251,6 +251,9 @@ const endingNumbers = (s: string): number[] =>
 
 const clip = (s: string) => (s.length > MAX_TEXT ? `${s.slice(0, MAX_TEXT - 1)}…` : s);
 
+/** A <barline> that closes a repeat. */
+const goesBack = (barline: XmlElement | null) => !!barline?.children.some((c) => c.nodeName === 'repeat' && c.getAttribute('direction') === 'backward');
+
 /** The words of two bars that become one. */
 const bothTexts = (a?: string, b?: string): { text?: string } => (a && b ? { text: clip(`${a} ${b}`) } : {});
 
@@ -390,7 +393,8 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
           break;
         }
         case 'bar-style':
-          if (el.textContent?.trim() === 'light-heavy' && el.parentElement?.getAttribute('location') !== 'left') bar.final = true;
+          // The end of a repeat is drawn with the same lines: only a barline that doesn't go back ends the song.
+          if (el.textContent?.trim() === 'light-heavy' && el.parentElement?.getAttribute('location') !== 'left' && !goesBack(el.parentElement)) bar.final = true;
           break;
         // <note>, <lyric> and the rest are melody: skipped.
       }

@@ -662,6 +662,9 @@ marker(m, f, txt) AS (VALUES
   ('342', 'bw_quote_no_again', 'AND n.type::text = ''quote_declined'' AND n.created_at >= l.responded_at'),
   ('343', 'bw_trg_quote_sent_kept', 'NEW.sent_at := OLD.sent_at;'),
   ('344', 'bw_344_lines', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
+  -- 345 (2.0.1): the owners' own bands
+  ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
+  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
   -- 346 (2.0.x): the band's transpose takes the digital score along
   ('346', 'bw_trg_score_shift_reset', 'UPDATE songs SET score_shift = 0'),
   ('346', 'bw_346_lines', 'set_config(''bw.score_parts'', ''1'', true)')
@@ -806,7 +809,9 @@ source(m, pr) AS (VALUES
   ('342', '#814'),
   ('343', '#814'),
   ('344', '#814'),
-  ('346', '#823')
+  ('345', '#820'),
+  -- PENDING: 346's PR number (#0) until its PR is open (release-sources.txt).
+  ('346', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1726,6 +1731,12 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_344_lines()'), 'EXECUTE'), true)
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_link_view(text)'), 'EXECUTE'), false),
           'a line in bw_quote_link_view, bw_rider_view and bw_contract_view; the list of them, which no app can call'),
+  -- 345 (2.0.1): Bandleader for good in the owners' own bands, from a list written by hand.
+  ('345', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.band_members') AND tg.tgname = 'bw_owner_bands' AND tg.tgenabled <> 'D')
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_bands_grant(uuid[])'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
+          'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),
   -- 346: songs.score_shift, its triggers on songs, song_scores and song_links, a line in 326's writer and in 235's list.
   ('346', EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.songs') AND a.attname = 'score_shift' AND NOT a.attisdropped
                    AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT') AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'UPDATE'))

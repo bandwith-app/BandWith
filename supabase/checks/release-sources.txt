@@ -153,5 +153,7 @@
 342 #814 integration/2.0 66db9889
 343 #814 integration/2.0 c9f3723f
 344 #814 integration/2.0 c593baa9
-346 #823 fix/score-moves-with-band-key 03e5c2e6
+345 #820 feat/owner-bands-bandleader 0d7f5166
+# PENDING: 346's PR number (#0) until its PR is open; write it here and in release_migrations.sql.
+346 #0 fix/score-moves-with-band-key 94ccfd61
 # == second half: release day (checklist, step 5): nothing in this release
