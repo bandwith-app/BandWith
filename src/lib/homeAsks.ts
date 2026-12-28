@@ -91,15 +91,22 @@ const mayCome = (n: AskNotice, home: HomeAsks | null): boolean => !!home && (!ho
 
 /**
  * The launch question, sent the right way: `onHome` when Home's row asks it,
- * `onPopUp` when nothing on the screen does (another page). While Home is still reading, it waits.
+ * `onPopUp` when nothing on the screen does. While Home is still reading, it waits.
+ * A question asked for Home (found at the start, `homeOnly`; or arrived while Home was on screen) pops up
+ * on Home only (walk 2-L3): the person who went elsewhere at once is asked when they are back.
  */
-export function useLaunchAsk<N extends AskNotice>(ask: N | null, onHome: (n: N) => void, onPopUp: (n: N) => void): void {
+export function useLaunchAsk<N extends AskNotice>(ask: N | null, onHome: (n: N) => void, onPopUp: (n: N) => void, where?: { onScreen: boolean; homeOnly?: boolean }): void {
   const home = useHomeAsks();
+  // Where the person was when it came.
+  const came = useRef<{ id: string; home: boolean } | null>(null);
+  if (ask && came.current?.id !== ask.id) came.current = { id: ask.id, home: !!where?.onScreen };
+  const bound = !!where && (where.homeOnly ?? !!came.current?.home);
+  const away = bound && !where.onScreen;
   // Gone from Home: what it listed still counts; left before it had read, it is waited for.
   const rows = home ?? last;
   const here = isOnHome(ask ?? { id: '', type: '' }, rows);
-  // Another band's question has its row too (2.0), with the band's name.
-  const waits = !!ask && !here && !!rows && keysOfNotice(ask).length > 0 && !(rows.settled && !home);
+  // Another band's question has its row too (2.0), with the band's name. Asked for Home, its word is waited for.
+  const waits = !!ask && !here && ((bound && !home?.settled) || (!!rows && keysOfNotice(ask).length > 0 && !(rows.settled && !home)));
   const settled = !!home?.settled;
   const go = useRef({ onHome, onPopUp });
   go.current = { onHome, onPopUp };
@@ -109,14 +116,15 @@ export function useLaunchAsk<N extends AskNotice>(ask: N | null, onHome: (n: N) 
       go.current.onHome(ask);
       return;
     }
+    if (away) return;
     if (!waits) {
       go.current.onPopUp(ask);
       return;
     }
     if (!settled) return;
-    const id = setTimeout(() => go.current.onPopUp(ask), HOME_ROW_MS);
+    const id = setTimeout(() => go.current.onPopUp(ask), keysOfNotice(ask).length > 0 ? HOME_ROW_MS : 0);
     return () => clearTimeout(id);
-  }, [ask, here, waits, settled]);
+  }, [ask, here, waits, settled, away]);
 }
 
 /**
