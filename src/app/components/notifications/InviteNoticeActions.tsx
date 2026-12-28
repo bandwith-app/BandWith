@@ -3,6 +3,8 @@ import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/AuthContext';
 import { AlreadyInBandError, decideJoinRequest, InviteError, inviteToBand } from '@/lib/services/invitations';
+import { joinRequestPeople, type JoinRequestPerson } from '@/lib/services/bandLink';
+import { joinRequestPast } from './JoinRequestsPrompt';
 
 /** The inbox notices this answers (Dec 20 feedback 202, 206, 291). */
 export const inviteNoticeKind = (n: { type: string; data?: Record<string, unknown> }): 'join_request' | 'invite_declined' | null => {
@@ -88,6 +90,16 @@ export const InviteNoticeActions: React.FC<{
   const [busy, setBusy] = React.useState<'approve' | 'decline' | 'again' | null>(null);
   const [done, setDone] = React.useState<{ text: string; warn?: boolean } | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  // Nobody comes back unseen (349): said here too, where it can be approved with one tap.
+  const [person, setPerson] = React.useState<JoinRequestPerson | undefined>();
+  const requestId = kind === 'join_request' ? String(d.request_id) : null;
+  React.useEffect(() => {
+    let alive = true;
+    setPerson(undefined);
+    if (requestId) void joinRequestPeople([requestId]).then((people) => { if (alive) setPerson(people.get(requestId)); });
+    return () => { alive = false; };
+  }, [requestId]);
+  const past = joinRequestPast({ person }, t);
 
   const decide = async (approve: boolean) => {
     if (busy) return;
@@ -162,6 +174,7 @@ export const InviteNoticeActions: React.FC<{
         <PillButton variant="dark" onClick={onLater}>{laterLabel}</PillButton>
       ) : kind === 'join_request' ? (
         <>
+          {past && <p className="bw-body-sm font-medium">{past}</p>}
           <div className="flex items-center gap-3">
             <PillButton variant="outline" className="flex-[0_0_40%]" disabled={!!busy} onClick={() => void decide(false)}>
               {busy === 'decline' ? t('Declining…') : t('Decline')}
