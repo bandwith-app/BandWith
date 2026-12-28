@@ -117,9 +117,9 @@ export interface QuickAddInput {
   /** Asked again after "already in your library": add a second copy. */
   allowDuplicate?: boolean;
   /** A song waiting to be sent (317), edited: its waiting copy takes these values. */
+  waitingId?: string;
   /** …as it was when the sheet opened: what was changed is measured against it. */
   waiting?: Song | null;
-  waitingId?: string;
   /** The new editor's Add song (song_page_v2): the rest of what it can say at once, as the song's own columns. */
   more?: Partial<Pick<Song, 'genre' | 'notes' | 'time_signature' | 'count_in_bars' | 'pickup_beats' | 'backing_track' | 'youtube_url' | 'spotify_id' | 'audio_url' | 'other_audio_url' | 'chart_url' | 'band_marks'>>;
 }
