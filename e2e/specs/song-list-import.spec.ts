@@ -30,7 +30,7 @@ test('@smoke a .txt list shows a preview first; Cancel adds nothing, Add then Un
   await pickList(app);
   const preview = app.page.getByRole('dialog', { name: app.t('Import song list') });
   await expect(preview).toBeVisible();
-  await expect(preview).toContainText(app.t('{count} new songs in this file.', { count: 3 }));
+  await expect(preview).toContainText(app.t('{count} new songs in this list.', { count: 3 }));
   await expect(preview).toContainText(app.t('{count} already in your library: left out.', { count: 1 }));
   await expect(preview).toContainText('“a”');
   await expect(preview.getByRole('checkbox')).toHaveCount(3);
