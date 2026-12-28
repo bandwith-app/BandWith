@@ -28,7 +28,7 @@ stateDiagram-v2
 | `free` | Settings → Plan: Free, "Every tool, with limits on how many." and the meters. *(PlanSection.tsx; planText.ts planLine, planUsageRows)* |
 | `trial` | Pro, "Trial: 9 days left."; no meters for the counted limits left (Pro has none written). *(resolvePlan (trial); planLine)* |
 | `pro` | Pro, "Paid by you." *(resolvePlan (paid, active); planLine (is_payer))* |
-| `pastDue` | Still Pro (inside the grace days), "The last payment didn’t go through. Update the card to keep Pro." *(resolvePlan (past_due, grace_days); planLine)* |
+| `pastDue` | Still Pro (inside the grace days), "The last payment didn’t go through. Update the card by (the last day of grace) to keep Pro." *(resolvePlan (past_due, grace_days); planLine)* |
 | `granted` | Pro, "Offered by BandWith." (no end date). *(resolvePlan (grant, grant_until NULL); planLine)* |
 
 ## Events
