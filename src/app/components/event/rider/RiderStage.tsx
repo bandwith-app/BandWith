@@ -79,7 +79,7 @@ interface RiderStageProps {
    * One screen: each part folded to a row with what it holds, opened one at a
    * time, then the coming gigs and one button.
    */
-  template?: { terms: { text: string; onEdit: () => void }; /** The coming gigs and how they differ. */ gigs?: React.ReactNode; /** The page's button, once there is something to share. */ action?: React.ReactNode; /** How everyone plugs in, over the input list it makes. */ plugs?: React.ReactNode };
+  template?: { terms: { text: string; onEdit: () => void }; /** The coming gigs and how they differ. */ gigs?: React.ReactNode; /** The page's button, once there is something to share. */ action?: React.ReactNode; /** How everyone plugs in, over the input list it makes. */ plugs?: React.ReactNode; /** Instruments still on the app's guess. */ toCheck?: number; /** Counts up each time the page is asked to show how everyone plugs in. */ showList?: number };
 }
 
 /** Width of an element, kept up to date. */
@@ -180,6 +180,14 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const [editingMixes, setEditingMixes] = useState(false);
   /** The band rider: the part that is open. */
   const [part, setPart] = useState<string | null>(null);
+  const showList = template?.showList;
+  useEffect(() => {
+    if (!showList) return;
+    setPart('inputs');
+    // Once the part has opened and the sheet that asked has gone.
+    const timer = setTimeout(() => document.querySelector('[data-testid="plug-ins"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 350);
+    return () => clearTimeout(timer);
+  }, [showList]);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRebuild, setConfirmRebuild] = useState(false);
@@ -1075,7 +1083,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           {row(
             'inputs',
             t('Input list'),
-            [base.inputs.length > 0 && some(base.inputs.length, t('1 channel'), t('{count} channels', { count: base.inputs.length })), base.mixer].filter(Boolean).join(' · '),
+            [base.inputs.length > 0 && some(base.inputs.length, t('1 channel'), t('{count} channels', { count: base.inputs.length })), !!template.toCheck && t('{count} to check', { count: template.toCheck }), base.mixer].filter(Boolean).join(' · '),
             t('Edit the input list'),
             () => setEditingInputs(true),
             <>

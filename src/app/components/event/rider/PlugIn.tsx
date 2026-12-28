@@ -53,24 +53,29 @@ const Person: React.FC<{
   const now = p.options.filter((o) => p.picks.includes(o.id)).map((o) => t(o.label)).join(', ') || t('Not chosen yet');
   const inside = (
     <>
-      <span className="w-11 h-11 rounded-full bg-black text-white flex items-center justify-center shrink-0" aria-hidden>
-        <InstrumentIcon instrumentId={p.key} size={22} />
+      {/* Where the words don't fit beside the pill (large text), the pill goes under. */}
+      <span className="flex-[1_1_11em] min-w-0 flex items-center gap-3">
+        <span className="w-11 h-11 rounded-full bg-black text-white flex items-center justify-center shrink-0" aria-hidden>
+          <InstrumentIcon instrumentId={p.key} size={22} />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block bw-body-md font-medium [overflow-wrap:anywhere]">{`${me ? t('You') : p.who} · ${instrumentName(p.key, t)}`}</span>
+          <span className="block bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{[now, !me && p.by === 'self' ? t("{name}'s choice", { name: p.who }) : ''].filter(Boolean).join(' · ')}</span>
+        </span>
       </span>
-      <span className="flex-1 min-w-0">
-        <span className="block bw-body-md font-medium [overflow-wrap:anywhere]">{`${me ? t('You') : p.who} · ${instrumentName(p.key, t)}`}</span>
-        <span className="block bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{[now, !me && p.by === 'self' ? t("{name}'s choice", { name: p.who }) : ''].filter(Boolean).join(' · ')}</span>
+      <span className="ml-auto flex items-center gap-3">
+        {!p.sure && as !== 'other' ? (
+          <span className="h-7 px-2.5 rounded-full border-[1.5px] border-foreground inline-flex items-center bw-label-sm shrink-0">{me ? t('CHOOSE', { context: 'plug in' }) : t('CHECK', { context: 'plug in' })}</span>
+        ) : missing ? (
+          <span className="h-7 px-2.5 rounded-full border-[1.5px] border-foreground inline-flex items-center bw-label-sm shrink-0">{t('NOT ON THE LIST')}</span>
+        ) : (
+          <span className="bw-label-sm text-muted-foreground tabular-nums shrink-0">{t('{count} CH', { count })}</span>
+        )}
+        {as !== 'other' && <ChevronDown className={cn('w-5 h-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />}
       </span>
-      {!p.sure && as !== 'other' ? (
-        <span className="h-7 px-2.5 rounded-full border-[1.5px] border-foreground inline-flex items-center bw-label-sm shrink-0">{me ? t('CHOOSE', { context: 'plug in' }) : t('CHECK', { context: 'plug in' })}</span>
-      ) : missing ? (
-        <span className="h-7 px-2.5 rounded-full border-[1.5px] border-foreground inline-flex items-center bw-label-sm shrink-0">{t('NOT ON THE LIST')}</span>
-      ) : (
-        <span className="bw-label-sm text-muted-foreground tabular-nums shrink-0">{t('{count} CH', { count })}</span>
-      )}
-      {as !== 'other' && <ChevronDown className={cn('w-5 h-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />}
     </>
   );
-  const row = 'w-full min-h-[64px] py-2.5 flex items-center gap-3 text-left';
+  const row = 'w-full min-h-[64px] py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-left';
   return (
     <li className="border-t border-border first:border-t-0" data-plug={`${p.tag}:${p.key}`}>
       {as === 'other' ? (

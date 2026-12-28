@@ -1,5 +1,5 @@
 /**
- * How each member of a band plugs in (migration 349): read by the band, said
+ * How each member of a band plugs in (migration 361): read by the band, said
  * by each for themselves, or by an admin for who hasn't answered. A pick
  * brings the band rider's channels with it (src/lib/plugIn.ts).
  */
@@ -8,7 +8,7 @@ import { t, getLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
 import type { InputChannel, LineupPlayer, StageData } from '@/lib/stagePlot';
 import { playersOf } from '@/lib/stagePlot';
 import type { InputDetails } from '@/lib/inputDetails';
-import { afterPick, type Part, type PickedBy, type Plugs, wordsOf } from '@/lib/plugIn';
+import { afterPick, allChosen, type Part, type PickedBy, type Plugs, wordsOf } from '@/lib/plugIn';
 import { getBandStage } from './bandStage';
 
 export interface BandPlugs {
@@ -16,7 +16,7 @@ export interface BandPlugs {
   plugs: Map<string, Plugs>;
   /** Who was asked in the last day. */
   asked: Set<string>;
-  /** False: a database before 349, nothing is asked or shown. */
+  /** False: a database before 361, nothing is asked or shown. */
   available: boolean;
 }
 export const NO_PLUGS: BandPlugs = { plugs: new Map(), asked: new Set(), available: false };
@@ -59,7 +59,7 @@ export type PickResult = { result: 'ok'; /** The band rider with its new list, w
  */
 export async function savePick(bandId: string, lineup: LineupPlayer[], part: Part, picks: string[], own: boolean): Promise<PickResult> {
   if (!part.userId) return { result: 'failed' };
-  const base = { p_band_id: bandId, p_user_id: part.userId, p_instrument: part.key, p_picks: picks };
+  const base = { p_band_id: bandId, p_user_id: part.userId, p_instrument: part.key, p_picks: picks, p_done: allChosen(lineup, part, picks) };
   const send = async (list?: { seen: string; inputs: InputChannel[]; details: InputDetails }) => {
     const { data, error } = await supabase.rpc('bw_set_plug_in', { ...base, p_seen: list?.seen ?? null, p_inputs: list?.inputs ?? null, p_details: list?.details ?? null });
     if (error) console.warn('[plug in] save:', error);

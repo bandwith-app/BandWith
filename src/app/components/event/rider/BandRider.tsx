@@ -5,6 +5,7 @@
  * gigs whose copy differs; and "Share rider" (see it, its PDF, or a gig's link).
  * A rider already sent gets a new version, never an edit in place.
  */
+import { writtenByHand } from '@/lib/plugIn';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronRight, Eye, FileText, Link, Share2 } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -17,7 +18,7 @@ import { FormError, PillButton } from '@/app/components/bw/Form';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { useT } from '@/lib/i18n';
-import { changeDetail, changesLabel, sectionName, TERMS_MAX, type BandRider } from '@/lib/bandRider';
+import { changeDetail, differencesFromLabel, differencesLabel, sectionName, TERMS_MAX, type BandRider } from '@/lib/bandRider';
 import { applyBandRiderToGig, listGigsToUpdate, type GigToUpdate } from '@/lib/services/bandStage';
 import type { LineupPlayer, StageData } from '@/lib/stagePlot';
 import { stageSizeIn, type StageUnits } from '@/lib/stageUnits';
@@ -60,13 +61,23 @@ export const GigChangesSheet: React.FC<{
   /** Now the same as the band rider; the rider's new version, when the venue had one. */
   onDone: (gig: GigToUpdate, newVersion: number | null) => void;
   onClose: () => void;
-}> = ({ gig, band, units, onApply, onDone, onClose }) => {
+  /** Which of the gigs that differ: "2 of 3". */
+  at?: { n: number; of: number };
+}> = ({ gig, band, units, onApply, onDone, onClose, at }) => {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [gig]);
+  // The next gig comes under the same finger: a second tap of the last one must not change it too.
+  const [settled, setSettled] = useState<string | null>(null);
+  const next = !!at && at.n > 1 && !!gig && settled !== gig.eventId;
+  useEffect(() => {
+    if (!next) return;
+    const timer = setTimeout(() => setSettled(gig!.eventId), 600);
+    return () => clearTimeout(timer);
+  }, [next, gig]);
   const apply = async () => {
-    if (!gig || busy) return;
+    if (!gig || busy || next) return;
     setBusy(true);
     setFailed(false);
     const res = await onApply(gig).catch((error: Error) => ({ error, newVersion: null }));
@@ -79,7 +90,7 @@ export const GigChangesSheet: React.FC<{
     onDone(gig, res.newVersion);
   };
   return (
-    <BwSheet open={!!gig} onClose={onClose} closeLabel={t('Close')} zIndex={130} overline={gig ? changesLabel(gig.changes.length, t) : ''} title={gig?.title ?? ''}>
+    <BwSheet open={!!gig} onClose={onClose} closeLabel={t('Close')} zIndex={130} overline={gig ? [differencesFromLabel(gig.changes.length, t), at && at.of > 1 ? t('{n} of {total}', { n: at.n, total: at.of }) : ''].filter(Boolean).join(' · ') : ''} title={gig?.title ?? ''}>
       {gig && band && (
         <div className="flex flex-col gap-4">
           <FormCard>
@@ -96,7 +107,7 @@ export const GigChangesSheet: React.FC<{
           <PillButton variant="dark" disabled={busy} onClick={onClose}>
             {t('Keep its changes')}
           </PillButton>
-          <PillButton variant="outline" className="border-sheet-foreground text-sheet-foreground" loading={busy} onClick={apply}>
+          <PillButton variant="outline" className="border-sheet-foreground text-sheet-foreground" loading={busy} disabled={next} onClick={apply}>
             {t('Use the band rider')}
           </PillButton>
         </div>
@@ -110,7 +121,8 @@ const ComingGigs: React.FC<{ bandId: string; rider: BandRider; units: StageUnits
   const t = useT();
   const [found, setFound] = useState<{ data: GigToUpdate[]; same: number } | null>(null);
   const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState<GigToUpdate | null>(null);
+  /** The gigs that differed when one was opened, from that one on: the sheet goes through them. */
+  const [walk, setWalk] = useState<{ queue: GigToUpdate[]; i: number } | null>(null);
   /** Made the same just now: still said, with the version to send. */
   const [done, setDone] = useState<Record<string, { title: string; newVersion: number | null }>>({});
   const asked = useRef(0);
@@ -130,8 +142,8 @@ const ComingGigs: React.FC<{ bandId: string; rider: BandRider; units: StageUnits
     <section className="flex flex-col gap-3" aria-label={t('Coming gigs')} data-testid="band-rider-gigs">
       <HomeLabel>{t('Coming gigs')}</HomeLabel>
       <FormCard>
-        {found.data.map((g) => (
-          <Row key={g.eventId} title={g.title} line={changesLabel(g.changes.length, t)} onClick={() => setOpen(g)} />
+        {found.data.map((g, at) => (
+          <Row key={g.eventId} title={g.title} line={differencesLabel(g.changes.length, t)} onClick={() => setWalk({ queue: [...found.data.slice(at), ...found.data.slice(0, at)], i: 0 })} />
         ))}
         {again.map(([id, g]) => (
           <Row key={id} title={g.title} line={[t('Same as the band rider'), g.newVersion && t('v{version} to send', { version: g.newVersion })].filter(Boolean).join(' · ')} onClick={g.newVersion && onSend ? () => onSend(id) : undefined} />
@@ -148,14 +160,15 @@ const ComingGigs: React.FC<{ bandId: string; rider: BandRider; units: StageUnits
         )}
       </FormCard>
       <GigChangesSheet
-        gig={open}
+        gig={walk ? walk.queue[walk.i] : null}
+        at={walk ? { n: walk.i + 1, of: walk.queue.length } : undefined}
         band={rider.stage}
         units={units}
-        onClose={() => setOpen(null)}
+        onClose={() => setWalk(null)}
         onApply={(gig) => applyBandRiderToGig(bandId, gig, rider)}
         onDone={(gig, newVersion) => {
           setDone((d) => ({ ...d, [gig.eventId]: { title: gig.title, newVersion } }));
-          setOpen(null);
+          setWalk((w) => (w && w.i + 1 < w.queue.length ? { ...w, i: w.i + 1 } : null));
           void load();
         }}
       />
@@ -297,6 +310,9 @@ export const BandRiderScreen: React.FC<{
   const [making, setMaking] = useState(false);
   const [pdfFailed, setPdfFailed] = useState(false);
   const people = lineup.map((p) => p.name.trim().split(/\s+/)[0]).filter(Boolean);
+  // Instruments whose channels are still the app's guess. A list written by hand has none.
+  const toCheck = plug.available && stage && stage.inputs.length > 0 && !writtenByHand(stage.inputs) ? plug.parts.filter((p) => !p.sure && !!p.userId).length : 0;
+  const [showList, setShowList] = useState(0);
 
   const sendPdf = async () => {
     if (making) return;
@@ -332,6 +348,8 @@ export const BandRiderScreen: React.FC<{
               }}
             />
           ) : undefined,
+          toCheck,
+          showList,
           plugs: plug.available ? (
             <PlugInCard
               plug={plug}
@@ -359,6 +377,20 @@ export const BandRiderScreen: React.FC<{
             <Row icon={<FileText className="w-5 h-5 shrink-0" aria-hidden />} title={t('Send the PDF')} line={making ? t('Making…') : t('For a venue you’re still talking to')} busy={making} onClick={() => void sendPdf()} />
             {toSend && <Row icon={<Link className="w-5 h-5 shrink-0" aria-hidden />} title={t('Send it for a gig')} line={t('With a link the venue can answer')} onClick={() => setSheet('gig')} />}
           </FormCard>
+          {toCheck > 0 && (
+            // Said once, never in the way: the rider goes out either way.
+            <button
+              type="button"
+              className="min-h-11 self-center inline-flex items-center gap-1 bw-body-md text-sheet-foreground/80 underline underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-sheet-foreground"
+              onClick={() => {
+                setSheet(null);
+                setShowList((n) => n + 1);
+              }}
+            >
+              {t('{count} to check in the input list', { count: toCheck })}
+              <ChevronRight className="w-4 h-4 shrink-0" aria-hidden />
+            </button>
+          )}
           {pdfFailed && <FormError>{t('Couldn’t make the PDF. Try again.')}</FormError>}
         </div>
       </BwSheet>

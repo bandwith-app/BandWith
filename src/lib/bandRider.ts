@@ -168,6 +168,11 @@ export function withStageSize(stage: StageData, units: StageUnits): StageData {
 export const changesLabel = (count: number, t: Tr): string =>
   count === 1 ? t('1 change for this gig') : t('{count} changes for this gig', { count });
 
+/** "2 differences": a coming gig and the band rider. Either of the two may be the one that moved. */
+export const differencesLabel = (count: number, t: Tr): string => (count === 1 ? t('1 difference') : t('{count} differences', { count }));
+export const differencesFromLabel = (count: number, t: Tr): string =>
+  count === 1 ? t('1 difference from the band rider') : t('{count} differences from the band rider', { count });
+
 /**
  * What to write on a gig's rider document before its stage is updated: one
  * already sent (or seen) becomes the next version, back in draft, so the

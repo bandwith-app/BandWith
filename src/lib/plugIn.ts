@@ -162,6 +162,12 @@ export function partsOf(lineup: LineupPlayer[]): Part[] {
   });
 }
 
+/** With this pick, nothing of theirs is still to choose: their notice has its answer. */
+export function allChosen(lineup: LineupPlayer[], part: Part, picks: string[]): boolean {
+  const after = lineup.map((p) => (p.id === part.userId ? { ...p, plugs: { ...p.plugs, [part.key]: { picks, by: 'self' as const } } } : p));
+  return partsOf(after).filter((p) => p.userId === part.userId).every((p) => p.sure);
+}
+
 const ORDER: Record<string, number> = { drums: 0, percussion: 1, bass: 2, 'double-bass': 2, guitar: 4, keys: 5, sax: 6, trumpet: 7, trombone: 8, vocals: 90 };
 /** The desk's order: drums, percussion, bass, guitars, keys, the others, lead vocals, the other vocals. */
 const deskOrder = (p: Pick<Part, 'key' | 'picks'>) => (ORDER[p.key] ?? 50) + (p.key === 'vocals' && p.picks[0] === 'back' ? 1 : 0);

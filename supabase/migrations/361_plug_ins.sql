@@ -1,5 +1,5 @@
 -- ============================================================================
--- 349: how each musician plugs in
+-- 361: how each musician plugs in
 -- ----------------------------------------------------------------------------
 -- Review of 2.0, December 2026, point 12. The input list was guessed from the
 -- instruments' names and then corrected by hand. Now each member says how they
@@ -16,13 +16,21 @@
 --     band_stage itself stays writable by admins alone (208).
 --  3. bw_ask_plug_in: an admin asks a member who hasn't answered. One notice,
 --     in their language, once a day at most; pushed as an event_update (301).
+--     It says who asks and where to answer: a 2.0.2 phone only shows its words.
+--     It waits unread under "Your turn" until bw_set_plug_in has their answer
+--     (p_done: nothing of theirs is still to choose).
+--  4. Who leaves the band takes their answers with them, and their notice asks
+--     nothing more: they say what that person owns and plays through, and the
+--     band has no use for it. The band rider's channels stay the admins' to edit.
 --
--- Additive, idempotent. Needs 208, 250 (bw_series_lang).
+-- Additive, idempotent. Needs 208, 250 (bw_series_lang), 312 (bw_display_name).
 -- To take it off:
 -- @undo
 -- BEGIN;
 -- DROP FUNCTION IF EXISTS public.bw_ask_plug_in(uuid, uuid);
--- DROP FUNCTION IF EXISTS public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb);
+-- DROP TRIGGER IF EXISTS bw_band_member_zz_left_plug ON public.band_members;
+-- DROP FUNCTION IF EXISTS public.bw_trg_left_plug_ins();
+-- DROP FUNCTION IF EXISTS public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb, boolean);
 -- DROP TABLE IF EXISTS public.band_plug_asks;
 -- DROP TABLE IF EXISTS public.band_plug_ins;
 -- COMMIT;
@@ -39,7 +47,8 @@ CREATE TABLE IF NOT EXISTS public.band_plug_ins (
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   -- A key of src/lib/instruments.ts: 'guitar', 'vocals', …
   instrument text NOT NULL CHECK (length(instrument) BETWEEN 1 AND 40),
-  picks text[] NOT NULL CHECK (cardinality(picks) BETWEEN 1 AND 8),
+  -- Ids of src/lib/plugIn.ts ('amp', 'stereo'): short, and a few.
+  picks text[] NOT NULL CHECK (cardinality(picks) BETWEEN 1 AND 8 AND array_position(picks, NULL) IS NULL AND length(array_to_string(picks, '')) <= 160),
   set_by text NOT NULL CHECK (set_by IN ('self', 'admin')),
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (band_id, user_id, instrument)
@@ -66,7 +75,8 @@ GRANT SELECT ON public.band_plug_ins, public.band_plug_asks TO authenticated;
 -- ── 2. An answer, and the list with it ──────────────────────────────────────
 CREATE OR REPLACE FUNCTION public.bw_set_plug_in(
   p_band_id uuid, p_user_id uuid, p_instrument text, p_picks text[],
-  p_seen timestamptz DEFAULT NULL, p_inputs jsonb DEFAULT NULL, p_details jsonb DEFAULT NULL
+  p_seen timestamptz DEFAULT NULL, p_inputs jsonb DEFAULT NULL, p_details jsonb DEFAULT NULL,
+  p_done boolean DEFAULT true
 )
 RETURNS text
 LANGUAGE plpgsql
@@ -104,6 +114,8 @@ BEGIN
         IS DISTINCT FROM
       (SELECT coalesce(jsonb_object_agg(k, v), '{}') FROM jsonb_each(s.input_details) x(k, v) WHERE k NOT LIKE v_mine)
       OR (SELECT count(*) > 16 OR coalesce(sum(length(e::text)), 0) > 8000 FROM jsonb_array_elements(p_inputs) e WHERE coalesce(e->>'id', '') LIKE v_mine)
+      -- Their own channels' notes and stands, keyed by those channels: no bigger than the channels.
+      OR (SELECT count(*) > 16 OR coalesce(sum(length(k) + length(v::text)), 0) > 8000 FROM jsonb_each(p_details) x(k, v) WHERE k LIKE v_mine)
     ) THEN
       RAISE EXCEPTION 'Only your own channels' USING ERRCODE = '42501';
     END IF;
@@ -113,11 +125,15 @@ BEGIN
   INSERT INTO public.band_plug_ins (band_id, user_id, instrument, picks, set_by)
   VALUES (p_band_id, p_user_id, p_instrument, p_picks, CASE WHEN v_me = p_user_id THEN 'self' ELSE 'admin' END)
   ON CONFLICT (band_id, user_id, instrument) DO UPDATE SET picks = excluded.picks, set_by = excluded.set_by, updated_at = now();
+  IF coalesce(p_done, true) THEN
+    UPDATE public.notifications n SET read = true, read_at = coalesce(n.read_at, now())
+     WHERE n.user_id = p_user_id AND n.band_id = p_band_id AND n.data->>'kind' = 'plug_in' AND n.read IS NOT TRUE;
+  END IF;
   RETURN 'ok';
 END;
 $$;
-REVOKE ALL ON FUNCTION public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb, boolean) TO authenticated;
 
 -- ── 3. "Ask Sam" ────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION public.bw_ask_plug_in(p_band_id uuid, p_user_id uuid)
@@ -132,6 +148,7 @@ DECLARE
   v_band text;
   v_title text;
   v_body text;
+  v_who text;
 BEGIN
   IF v_me IS NULL OR v_me = p_user_id OR NOT public.bw_is_band_admin(p_band_id, v_me) OR NOT public.bw_is_band_member(p_band_id, p_user_id) THEN
     RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
@@ -143,6 +160,7 @@ BEGIN
 
   SELECT coalesce(nullif(btrim(b.name), ''), 'BandWith') INTO v_band FROM public.bands b WHERE b.id = p_band_id;
   v_lang := public.bw_series_lang(p_user_id);
+  v_who := coalesce(nullif(btrim(public.bw_display_name(v_me)), ''), v_band);
   v_title := CASE v_lang
     WHEN 'it' THEN 'Come ti colleghi?'
     WHEN 'es' THEN '¿Cómo te conectas?'
@@ -151,12 +169,12 @@ BEGIN
     WHEN 'pt' THEN 'Como você se conecta?'
     ELSE 'How do you plug in?' END;
   v_body := v_band || ' · ' || CASE v_lang
-    WHEN 'it' THEN 'Scegli una volta: la input list di ogni gig parte da qui.'
-    WHEN 'es' THEN 'Elige una vez: la lista de canales de cada concierto parte de aquí.'
-    WHEN 'fr' THEN 'Choisis une fois : le patch de chaque concert part de là.'
-    WHEN 'de' THEN 'Einmal wählen: Die Kanalliste jedes Gigs beginnt damit.'
-    WHEN 'pt' THEN 'Escolha uma vez: a lista de canais de cada show parte daqui.'
-    ELSE 'Choose once: every gig''s input list starts from it.' END;
+    WHEN 'it' THEN v_who || ' chiede come ti colleghi ai gig. Rispondi nella versione più nuova di BandWith.'
+    WHEN 'es' THEN v_who || ' pregunta cómo te conectas en los conciertos. Responde en la versión más nueva de BandWith.'
+    WHEN 'fr' THEN v_who || ' demande comment tu te branches aux concerts. Réponds dans la dernière version de BandWith.'
+    WHEN 'de' THEN v_who || ' fragt, wie du dich bei Gigs anschließt. Antworte in der neuesten Version von BandWith.'
+    WHEN 'pt' THEN v_who || ' pergunta como você se conecta nos shows. Responda na versão mais nova do BandWith.'
+    ELSE v_who || ' asks how you plug in at gigs. Answer in the newest version of BandWith.' END;
   INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
   VALUES (p_user_id, p_band_id, 'event_update', v_title, v_body, jsonb_build_object('kind', 'plug_in', 'band_id', p_band_id, 'band_name', v_band), false, p_band_id, 'band');
   RETURN 'ok';
@@ -164,6 +182,29 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_ask_plug_in(uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_ask_plug_in(uuid, uuid) TO authenticated;
+
+-- ── 4. Who leaves takes their answers ──────────────────────────────────────
+CREATE OR REPLACE FUNCTION public.bw_trg_left_plug_ins()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF OLD.user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.band_members m WHERE m.band_id = OLD.band_id AND m.user_id = OLD.user_id AND m.is_active IS NOT FALSE) THEN
+    DELETE FROM public.band_plug_ins x WHERE x.band_id = OLD.band_id AND x.user_id = OLD.user_id;
+    DELETE FROM public.band_plug_asks x WHERE x.band_id = OLD.band_id AND x.user_id = OLD.user_id;
+    UPDATE public.notifications n SET read = true
+     WHERE n.user_id = OLD.user_id AND n.band_id = OLD.band_id AND n.data->>'kind' = 'plug_in' AND n.read IS NOT TRUE;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_left_plug_ins() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_band_member_zz_left_plug ON public.band_members;
+CREATE TRIGGER bw_band_member_zz_left_plug
+  AFTER DELETE OR UPDATE OF is_active ON public.band_members
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_left_plug_ins();
 
 NOTIFY pgrst, 'reload schema';
 

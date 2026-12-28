@@ -1,4 +1,4 @@
-/** How each musician plugs in, in the demo (migration 349): bw_set_plug_in and bw_ask_plug_in with the database's rules. */
+/** How each musician plugs in, in the demo (migration 361): bw_set_plug_in and bw_ask_plug_in with the database's rules. */
 import type { Row } from './seed';
 
 export interface DemoPlugCtx {
@@ -32,7 +32,7 @@ export function demoPlugInsRpc(fn: string, a: Row, { table, persist, uuid, uid, 
     const band = table('bands').find((b) => b.id === a.p_band_id);
     table('notifications').push({
       id: uuid(), user_id: a.p_user_id, band_id: a.p_band_id, type: 'event_update', title: 'How do you plug in?',
-      body: `${band?.name ?? 'BandWith'} · Choose once: every gig's input list starts from it.`,
+      body: `${band?.name ?? 'BandWith'} · ${table('profiles').find((p) => p.id === uid)?.full_name ?? 'An admin'} asks how you plug in at gigs. Answer in the newest version of BandWith.`,
       data: { kind: 'plug_in', band_id: a.p_band_id, band_name: band?.name }, read: false, created_at: now,
     });
     persist();
@@ -55,6 +55,9 @@ export function demoPlugInsRpc(fn: string, a: Row, { table, persist, uuid, uid, 
   }
   if (row) Object.assign(row, { picks: a.p_picks, set_by: own ? 'self' : 'admin', updated_at: now });
   else rows.push({ band_id: a.p_band_id, user_id: a.p_user_id, instrument: a.p_instrument, picks: a.p_picks, set_by: own ? 'self' : 'admin', updated_at: now });
+  if (a.p_done !== false)
+    for (const n of table('notifications'))
+      if (n.user_id === a.p_user_id && n.band_id === a.p_band_id && (n.data as Row | undefined)?.kind === 'plug_in') Object.assign(n, { read: true, read_at: n.read_at ?? now });
   persist();
   return { data: 'ok' };
 }

@@ -71,7 +71,7 @@ describe('a coming gig that differs from the band rider', () => {
     const stage = { ...band, inputs: [], bandBrings: ['PA', 'Lights'] };
     const { onApply, onClose } = show(gig(0, { stage, changes: ['inputs', 'brings'] }));
     expect(screen.getByText('Brooklyn Bowl')).toBeTruthy();
-    expect(screen.getByText('2 changes for this gig')).toBeTruthy();
+    expect(screen.getByText('2 differences from the band rider')).toBeTruthy();
     expect(screen.getByText('0 here, 1 in the band rider')).toBeTruthy();
     expect(screen.getByText('Also Lights')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Keep its changes' }));

@@ -667,7 +667,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     const target = notificationTarget(notif.type, notif.data);
     // A residency is answered for its nights, and an event not on this phone has no page to open: both here.
     const here =
-      (state.kind === 'open' && !isPollNotif(notif)) ||
+      (state.kind === 'open' && !isPollNotif(notif) && notif.data?.kind !== 'plug_in') ||
       (state.kind === 'over' && (state.why === 'free' || state.why === 'gone')) ||
       (isResidencyInvite(notif.data) && notif.type === 'event_invite');
     if (!here && target && onNavigate) {
