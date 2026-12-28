@@ -119,3 +119,35 @@ test('the leader’s phone is gone: the other admin takes the lead from the song
   await expect(other.getByText(app.t('Leading'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await expect(big(other)).toHaveAttribute('data-state', /^(play|going)$/);
 });
+
+// The third walk, R1: "In sync with the leader" over Live with nobody there.
+test('the gig page says in sync only while somebody leads', async ({ app }) => {
+  await openLiveOn(app, SEED.gigToday);
+  const other = await member(app, SEED.gigToday);
+  await other.getByRole('button', { name: app.t('Exit Live'), exact: true }).filter({ visible: true }).first().click();
+  const said = (words: string) => other.getByText(words).filter({ visible: true }).first();
+  await expect(said(app.t('In sync with {name}', { name: '' }).trim())).toBeVisible();
+  await app.page.close();
+  await expect(said(app.t('Waiting for the leader'))).toBeVisible();
+  // …and Live, opened now, says the same.
+  await other.getByRole('button', { name: app.t('Open Live'), exact: true }).filter({ visible: true }).first().click();
+  await state(other, 'alone');
+  await expect(big(other)).toContainText(app.t('Waiting for the leader'), { ignoreCase: true });
+});
+
+// The third walk, R6: "VORSCHAU · 02/…". Whatever else the line says, the song's number is whole.
+test('a look at another song: its number is never cut', async ({ app }) => {
+  await openLiveOn(app, SEED.gigToday);
+  const other = await member(app, SEED.gigToday);
+  if ((other.viewportSize()?.width ?? 0) < 600) await other.setViewportSize({ width: 360, height: 780 });
+  await transport(other).getByRole('button', { name: app.t('Next song'), exact: true }).click();
+  await state(other, 'back');
+  const where = other.locator('[data-v2-where]').filter({ visible: true });
+  if (!(await where.count())) return; // a rail or a page of its own beside the song: the number is in the list
+  const cut = await where.evaluate((el) => {
+    const room = el.closest('[data-v2-status]')!.getBoundingClientRect();
+    return el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline' ? 'cut' : el.getBoundingClientRect().right > room.right + 0.5 ? 'out' : '';
+  });
+  expect(cut).toBe('');
+  await expect(where).toHaveText(/^02\/\d\d$/);
+});

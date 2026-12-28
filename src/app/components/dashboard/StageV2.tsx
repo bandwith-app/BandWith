@@ -120,9 +120,9 @@ export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean
   const wraps = whole || (!!room && start);
   const words = where ? (
     <>
-      <span data-v2-where className="bw-num shrink-0">{where}</span>
+      <span data-v2-where className="bw-num text-[15px] shrink-0">{where}</span>
       {/* One line high: words with no room beside the number go to the line under, unseen (R6: "VORSCHAU · 02/…"). */}
-      <span className={cn('min-w-0 flex-1 flex flex-wrap items-center gap-x-1.5 leading-[1.5]', !wraps && 'h-[1.5em] overflow-hidden')}>
+      <span className={cn('min-w-0 flex-1 flex flex-wrap items-center leading-[1.5]', !wraps && 'h-[1.5em] overflow-hidden')}>
         <span aria-hidden className="w-0 h-[1.5em]" />
         <span className={cn('inline-flex items-center gap-1.5', wraps ? 'text-balance' : 'whitespace-nowrap')}>
           <span aria-hidden>·</span>

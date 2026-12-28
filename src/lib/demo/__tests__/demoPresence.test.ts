@@ -48,4 +48,15 @@ describe('the demo: who is on a channel', () => {
     await soon();
     expect(member.heard[member.heard.length - 1]).toEqual({ what: 'leave', key: 'leader' });
   });
+
+  // R1 (Dec 28): the gig page says who leads without being seen in Live itself.
+  it('whoever only listens hears it too, and nobody hears them', async () => {
+    const leader = phone('leader', true);
+    await leader.track();
+    await soon();
+    const page = phone('page', false);
+    await soon();
+    expect(page.heard).toEqual([{ what: 'join', key: 'leader', lead: true }]);
+    expect(leader.heard).toEqual([]);
+  });
 });
