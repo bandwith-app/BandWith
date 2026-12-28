@@ -60,7 +60,8 @@ test.describe('admin', () => {
   test('@smoke a possible gig and a proposal of another band I run: rows, no pop-up, each opens its page', async ({ app }) => {
     await nightOwlsAdmin(app);
     await allOfThem(app);
-    const gig = turn(app).getByRole('listitem').filter({ hasText: 'Harbor Terrace Dinner' });
+    // Its own row: another band's row of that day names it too, under "Also that day" (walk C4).
+    const gig = turn(app).locator('li[data-turn="rsvp"]').filter({ hasText: 'Harbor Terrace Dinner' });
     const proposal = turn(app).getByRole('listitem').filter({ hasText: 'Run the new set' });
     await expect(gig).toContainText(`${app.t('Possible gig')} · Night Owls`);
     await expect(proposal).toContainText(`${app.t('Rehearsal proposal')} · Night Owls`);
