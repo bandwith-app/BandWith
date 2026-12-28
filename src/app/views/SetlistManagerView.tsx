@@ -66,7 +66,7 @@ import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor'
 import {
   getSong, getSongs, createSong, deleteSong, updateSong,
   getSetlists, getSetlist, createSetlist, deleteSetlist,
-  replaceSetlistSongs, bulkCreateSongs, deleteSongs, songsThere,
+  replaceSetlistSongs, duplicateSetlist, bulkCreateSongs, deleteSongs, songsThere,
   getSongUsage, getUpcomingGigsForSetlists, updateSetlist } from '@/lib/services/songs';
 import { deleteOp, stillGone, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
@@ -1899,6 +1899,28 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (data.band_id === bandIdRef.current) setSongs((prev) => (prev.some((x) => x.id === id) ? prev : [data, ...prev]));
     else if (data.band_id === editorBandRef.current.id) setEditorOwnSongs((prev) => [...prev, data]);
   };
+  /** A copy of the saved setlist, opened: next week's set starts from this one. */
+  const handleDuplicateSetlist = async () => {
+    const id = editingSetlistId;
+    if (!id) return;
+    setSetlistOptionsOpen(false);
+    if (navigator.onLine === false) {
+      setEditorError(t('You’re offline. Duplicating a setlist needs a connection.'));
+      return;
+    }
+    const name = t('{name} (copy)', { name: editingSetlistName.trim() });
+    const { data, error } = await duplicateSetlist(id, name);
+    if (error || !data) {
+      setEditorError(errorText(error, t('Could not duplicate the setlist')));
+      return;
+    }
+    setSetlists((prev) => [data, ...prev]);
+    closeSetlistEditor();
+    showAppToast(t('Setlist duplicated. You’re in the copy.'), 'success');
+    void openSetlistEditor(data.id, { name });
+    void fetchData();
+  };
+
   const openEditorPicker = (setUid: string | null) => {
     setEditorPickerSet(setUid);
     setEditorPickerOpen(true);
@@ -3014,6 +3036,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           // Not while the setlist is being changed: the rehearsal takes the saved one.
           ...(onNewRehearsal && canEditThis && !editMode && !own && editorBandRef.current.id && editorRows.length > 0
             ? [{ key: 'rehearsal', label: t('New rehearsal'), icon: <Calendar />, onSelect: () => onNewRehearsal(editorBandRef.current.id!, editorRows.map((r) => r.item.songId), firstKeys(editorRows.map((r) => ({ song_id: r.item.songId, key: r.item.key })))) }]
+            : []),
+          // Of the setlist as saved: not while it is being changed.
+          ...(canEditThis && !editMode && !editorLoadFailed
+            ? [{ key: 'duplicate', label: t('Duplicate setlist'), icon: <Copy />, onSelect: () => void handleDuplicateSetlist() }]
             : []),
           {
             key: 'export',
