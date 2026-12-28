@@ -101,8 +101,9 @@ test('@smoke across gigs: a row each, a late one says so, and one due after the 
   const list = await yourTurn(app);
   const row = (text: string) => list.getByRole('listitem').filter({ hasText: text });
   await expect(row('Send the invoice')).toContainText(app.t('Due {date}', { date: 'Nov 18' }));
-  // The late one first of them.
-  await expect(list.locator('[data-turn="todo"]').first()).toContainText('Print the charts');
+  // Today's gig's first (walk B), then the late one, ahead of those of dates still to come.
+  await expect(list.locator('[data-turn="todo"]').first()).toContainText('Send the invoice');
+  await expect(list.locator('[data-turn="todo"]').nth(1)).toContainText('Print the charts');
   await expect(row('Print the charts')).toContainText(app.t('Was due {date}', { date: 'Nov 14' }));
   await expect(row(app.t('{count} to-dos', { count: 2 }))).toContainText(SEED.wedding);
   await row('Print the charts').scrollIntoViewIfNeeded();
