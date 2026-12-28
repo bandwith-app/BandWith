@@ -443,7 +443,7 @@ const gigs: AreaText = {
             "**Titel, Datum & Zeiten** (**Optionen** › **Titel, Datum und Zeiten bearbeiten** oder eine Zeit-Kachel): Titel, Eventtyp, Datum, Beginn und Ende, Load-in und Soundcheck.",
             "**Location & Adresse** (der Stift neben der Location, oder die Location, wenn dort **Offen** steht): Name der Location, Adresse, Stadt und **Ort**.",
             "**Besetzung** (**ÄNDERN** neben **BESETZUNG**, oder **MUSIKER HINZUFÜGEN**): eine **Besetzungsvorlage** oder wer spielt, und die Gagen. Der Stift auf der Gagen-Karte (**Gage bearbeiten**): die Gagen, **Gage noch offen** und der Band-Zuschlag. Einen Musiker hinzuzufügen oder herauszunehmen lässt die Gage des Gigs, wie sie ist, und ändert nur den Anteil der Band; was der Kunde zahlt, änderst du mit **Gage bearbeiten**.",
-            "**Für die Band**: **ÄNDERN**, um Sets und ihre Dauer, Dresscode, Essen, Parken und Eingang, was schon vor Ort ist, Gäste und **Notizen für die Band** zu ändern. Das sieht die ganze Besetzung.",
+            "**Für die Band**: **ÄNDERN**, um Sets und ihre Dauer, Dresscode, Essen, Parken und Eingang, was schon vor Ort ist, Gäste und **Notizen für die Band** zu ändern. Das sieht die ganze Besetzung. Steht bei einem Gig noch nichts, tippe auf **Sets, Dresscode, Essen eintragen**.",
             "**Kunde**: **ÄNDERN**, um Kunde, Telefon und E-Mail zu ändern. Das sehen nur Admins. Die **AUFGABEN** haben kein **ÄNDERN**: Schreib sie direkt dort (siehe [[event-tasks]]).",
           ],
         },

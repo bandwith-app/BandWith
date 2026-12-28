@@ -443,7 +443,7 @@ const gigs: AreaText = {
             "**Titre, date et horaires** (**Options** › **Modifier le titre, la date et les horaires**, ou une tuile d’horaire) : titre, type d’événement, date, heure de début et de fin, arrivée et balance.",
             "**Salle & adresse** (le crayon à côté de la salle, ou la salle quand elle indique **À déf.**) : nom de la salle, adresse, ville et **Cadre**.",
             "**Formation** (**MODIFIER** à côté de **FORMATION**, ou **AJOUTER UN MUSICIEN**) : un **Formation type** ou qui joue, et leurs cachets. Le crayon de la carte du cachet (**Modifier le cachet**) : les cachets, **Cachet à définir** et le supplément du groupe. Ajouter ou retirer un musicien garde le cachet du concert et ne change que la part du groupe ; pour changer ce que paie le client, utilise **Modifier le cachet**.",
-            "**Pour le groupe** : **MODIFIER** pour changer les sets et leur durée, la tenue, le repas, le parking et l’entrée, ce qui est déjà sur place, les invités et les **Notes pour le groupe**. Toute la formation le voit.",
+            "**Pour le groupe** : **MODIFIER** pour changer les sets et leur durée, la tenue, le repas, le parking et l’entrée, ce qui est déjà sur place, les invités et les **Notes pour le groupe**. Toute la formation le voit. Sur un concert où il n’y a encore rien, touche **Ajouter sets, tenue, repas**.",
             "**Client** : **MODIFIER** pour changer le client, son téléphone et son email. Seuls les admins le voient. Les **TÂCHES** n’ont pas de **MODIFIER** : écris-les directement là (voir [[event-tasks]]).",
           ],
         },

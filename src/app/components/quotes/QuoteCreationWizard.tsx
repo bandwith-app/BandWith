@@ -2434,6 +2434,7 @@ const QuoteWizardForm: React.FC<
       clientCompany: clientCompany.trim() || undefined,
       eventName: finalEventName,
       eventType: eventType as QuoteEventType,
+      ...(initialData?.gigForBand ? { gigForBand: initialData.gigForBand } : {}),
       // 121: no day picked, none saved (no date on hold either).
       eventDate: eventDate || undefined,
       eventTimeStart: eventTimeStart || (isEditing ? '' : '20:00'),
@@ -4615,6 +4616,7 @@ const QuoteWizardForm: React.FC<
     discountType, discountValue: discountInput, validityDays, depositRequired, depositPercentage,
     paymentMethods, cancellationPolicy, clientNotes, internalNotes, specialRequests, quoteDescription,
     showBankDetailsOnPdf, includeProposalSummary, quoteOptions, musicianFeesTyped,
+    ...(initialData?.gigForBand ? { gigForBand: initialData.gigForBand } : {}),
   };
   // What a new quote also settles by itself: from the band's list, the roster, the venue's route.
   const NEW_SETTLED_BY_FORM = new Set([

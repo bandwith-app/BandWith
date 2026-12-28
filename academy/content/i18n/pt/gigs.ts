@@ -443,7 +443,7 @@ const gigs: AreaText = {
             "**Título, data e horários** (**Opções** › **Editar título, data e horários**, ou um quadro de horário): título, tipo de evento, data, horário de início e fim, montagem e passagem de som.",
             "**Local e endereço** (o lápis ao lado do local, ou o local quando aparece como **A def.**): nome do local, endereço, cidade e **Ambiente**.",
             "**Formação** (**EDITAR** ao lado de **FORMAÇÃO**, ou **ADICIONAR MÚSICO**): uma **Formação padrão** ou quem toca, e os cachês. O lápis no cartão do cachê (**Editar cachê**): os cachês, **Cachê a definir** e o extra da banda. Adicionar ou tirar um músico mantém o cachê do show e muda só a parte da banda; para mudar o que o cliente paga, use **Editar cachê**.",
-            "**Para a banda**: **EDITAR** para mudar os sets e a duração, o traje, a refeição, o estacionamento e a entrada, o que já está no local, os convidados e as **Notas para a banda**. Toda a formação vê isto.",
+            "**Para a banda**: **EDITAR** para mudar os sets e a duração, o traje, a refeição, o estacionamento e a entrada, o que já está no local, os convidados e as **Notas para a banda**. Toda a formação vê isto. Num show onde ainda não há nada, toque em **Adicionar sets, traje, refeição**.",
             "**Cliente**: **EDITAR** para mudar o cliente, o telefone e o email dele. Só os admins veem isto. As **TAREFAS** não têm **EDITAR**: escreva direto ali (veja [[event-tasks]]).",
           ],
         },

@@ -1524,7 +1524,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (draftsEnabled && isDirty && more) persistDraft();
     else deleteEventDraft(draftIdRef.current);
     doneRef.current = true;
+    const band = forBandNewRow(forBand);
     onPossibleDate({
+      ...(Object.values(band).some((x) => x != null) ? { gigForBand: band } : {}),
       eventDate: details.date || undefined,
       eventTimeStart: details.startTime || undefined,
       eventTimeEnd: details.endTime || undefined,
@@ -2328,6 +2330,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         initial={residencyValue}
         onChange={setResidencyValue}
         onSaving={setIsSaving}
+        forBand={forBand}
         needs={renderNeeds(riderAllowed, seriesNotNeeded, setSeriesPicked)}
         leftOut={renderLeftOut(riderAllowed, seriesNotNeeded)}
         notNeeded={riderAllowed && (seriesPicked || needsPicked || seriesNotNeeded.length > 0) ? seriesNotNeeded : null}

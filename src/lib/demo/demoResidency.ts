@@ -29,7 +29,7 @@ function addNights(ctx: DemoResidencyCtx, s: Row, dates: string[]): string[] {
       id, band_id: s.band_id, title: s.title, event_type: 'gig', status: 'confirmed', event_date: d, date: d,
       start_time: s.start_time, end_time: s.end_time, venue: s.venue_name, venue_name: s.venue_name,
       venue_address: s.venue_address, venue_city: s.venue_city, fee: s.night_fee ?? 0, price: 0,
-      currency: s.currency || 'USD', notes: s.notes ?? null, series_id: s.id, created_by: ctx.uid,
+      currency: s.currency || 'USD', notes: s.notes ?? null, ...((s.for_band as Row | null) ?? {}), series_id: s.id, created_by: ctx.uid,
       created_at: now, updated_at: now, payment_status: 'pending',
     });
     for (const m of ctx.table('gig_series_members').filter((r) => r.series_id === s.id)) {
@@ -121,7 +121,7 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
         id: ctx.uuid(), band_id: band, title: String(p.title || p.venue_name || 'Residency'), venue_name: p.venue_name ?? null,
         venue_address: p.venue_address ?? null, venue_city: p.venue_city ?? null, weekdays, start_time: p.start_time ?? null,
         end_time: p.end_time ?? null, start_date: dates[0], end_date: dates[dates.length - 1], night_fee: p.night_fee ?? null,
-        currency: p.currency ?? 'USD', notes: p.notes ?? null, status: 'active', created_by: ctx.uid, created_at: now, updated_at: now,
+        currency: p.currency ?? 'USD', notes: p.notes ?? null, for_band: p.for_band ?? null, status: 'active', created_by: ctx.uid, created_at: now, updated_at: now,
       };
       ctx.table('gig_series').push(s);
       lineup.forEach((l, i) => ctx.table('gig_series_members').push({ series_id: s.id, user_id: l.user_id, role: l.role ?? null, fee: l.fee ?? null, created_at: new Date(Date.now() + i).toISOString() }));

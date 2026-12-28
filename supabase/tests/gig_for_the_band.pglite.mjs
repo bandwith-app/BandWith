@@ -45,7 +45,35 @@ GRANT SELECT ON public.band_members TO authenticated;
 -- 081: by column, and the fee is not one of them.
 GRANT SELECT (id, band_id, title, notes, dress_code, estimated_guests, performance_minutes) ON public.events TO authenticated;
 GRANT INSERT, UPDATE ON public.events TO authenticated;
+-- A residency (250): what its two functions touch.
+ALTER TABLE public.events ALTER COLUMN id SET DEFAULT gen_random_uuid();
+ALTER TABLE public.events ADD event_type text, ADD status text, ADD event_date date, ADD start_time time, ADD end_time time,
+  ADD venue text, ADD venue_name text, ADD venue_address text, ADD venue_city text, ADD price numeric, ADD currency text,
+  ADD series_id uuid, ADD created_by uuid;
+CREATE TABLE public.event_members (event_id uuid, user_id uuid, status text, role text, fee numeric, responded_at timestamptz);
+CREATE TABLE public.gig_series (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, title text, venue_name text,
+  venue_address text, venue_city text, weekdays smallint[], start_time time, end_time time, start_date date, end_date date,
+  night_fee numeric, currency text, notes text, created_by uuid);
+CREATE TABLE public.gig_series_members (series_id uuid, user_id uuid, role text, fee numeric);
+CREATE TABLE public.gig_series_requests (request_id uuid PRIMARY KEY, user_id uuid, result jsonb);
+CREATE FUNCTION public.bw_is_band_admin(b uuid, u uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (SELECT 1 FROM public.band_members WHERE band_id = b AND user_id = u AND role = 'admin') $$;
+CREATE FUNCTION public.bw_is_band_member(b uuid, u uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (SELECT 1 FROM public.band_members WHERE band_id = b AND user_id = u) $$;
+CREATE FUNCTION public.bw_gig_series_request_done(r uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$
+  SELECT result FROM public.gig_series_requests WHERE request_id = r $$;
+CREATE FUNCTION public.bw_gig_series_dates(w smallint[], a date, b date, n int) RETURNS date[] LANGUAGE sql STABLE AS $$
+  SELECT ARRAY(SELECT a + 7 * i FROM generate_series(0, n - 1) i) $$;
+CREATE FUNCTION public.bw_series_lineup(b uuid, l jsonb) RETURNS TABLE (user_id uuid, role text, fee numeric) LANGUAGE sql STABLE AS $$
+  SELECT (x ->> 'user_id')::uuid, x ->> 'role', (x ->> 'fee')::numeric FROM jsonb_array_elements(l) x $$;
+CREATE FUNCTION public.bw_series_invite(s uuid, i uuid[], e boolean) RETURNS void LANGUAGE sql AS $$ SELECT $$;
 `);
+// 259's and 260's own functions, as they are written there.
+for (const [file, name] of [['259_band_today_former_members', 'bw_series_add_nights'], ['260_gig_series_requests', 'bw_create_gig_series']]) {
+  const s = readFileSync(`${REPO}/supabase/migrations/${file}.sql`, 'utf8');
+  const at = s.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
+  await db.exec(s.slice(at, s.indexOf('$f$;', at) + 4));
+}
 // 298's own function, as it is written there.
 const s298 = readFileSync(`${REPO}/supabase/migrations/298_every_change_told_once.sql`, 'utf8');
 const from = s298.indexOf('CREATE OR REPLACE FUNCTION public.bw_deputy_request_extras');
@@ -54,9 +82,11 @@ await db.exec(s298.slice(from, s298.indexOf('$$;', from) + 3));
 const mig = readFileSync(MIG, 'utf8');
 try {
   await db.exec(mig);
-  const once = (await db.query(`SELECT pg_get_functiondef('public.bw_deputy_request_extras(text)'::regprocedure) d`)).rows[0].d;
+  const defs = async () => (await db.query(`SELECT string_agg(pg_get_functiondef(oid), '' ORDER BY proname) d FROM pg_proc
+    WHERE proname IN ('bw_deputy_request_extras', 'bw_create_gig_series', 'bw_series_add_nights')`)).rows[0].d;
+  const once = await defs();
   await db.exec(mig);
-  const twice = (await db.query(`SELECT pg_get_functiondef('public.bw_deputy_request_extras(text)'::regprocedure) d`)).rows[0].d;
+  const twice = await defs();
   ok(once === twice, 'run twice: the same');
 } catch (e) {
   console.log('migration failed:', e.message);
@@ -94,6 +124,27 @@ ok(!('fee' in (yes.for_band ?? {})) && !('client_name' in (yes.for_band ?? {})),
 ok(!!(await extras('maybe')).for_band, 'so does a sub not sure yet');
 for (const t of ['asked', 'no', 'closed']) ok((await extras(t)).for_band === undefined, `not on a request that is "${t}"`);
 ok((await extras('bare')).for_band === null, 'a gig that says nothing: nothing');
+
+// A gig that repeats every week: what New gig said is on every night, the ones added later too.
+const series = async (forBand, request = null) => (await db.query(`SELECT set_config('request.jwt.claims', '{"sub":"${ADMIN}"}', false)`), (await db.query(
+  `SELECT public.bw_create_gig_series('${BAND}', $1, $2, $3) r`, [{ venue_name: 'Blue Note', weekdays: [5], start_date: '2099-01-02', count: 3,
+    notes: 'Ask for Nora.', ...(forBand === undefined ? {} : { for_band: forBand }) }, JSON.stringify([{ user_id: MEMBER }]), request])).rows[0].r);
+const nights = async (s) => (await db.query(`SELECT ${NEW}, performance_minutes, dress_code, notes FROM public.events WHERE series_id = '${s}' ORDER BY event_date`)).rows;
+const said = { set_count: 3, performance_minutes: 135, dress_code: 'All black', meal_included: true, meal_time: '19:15', meal_place: 'Green room',
+  arrival_notes: 'Stage door on 3rd St', on_site: ['pa', 'Smoke machine'] };
+const made = await series(said, id(90));
+const all = await nights(made.series_id);
+ok(all.length === 3 && all.every((n) => n.set_count === 3 && n.performance_minutes === 135 && n.dress_code === 'All black' && n.meal_included === true
+  && n.meal_time === '19:15:00' && n.meal_place === 'Green room' && n.arrival_notes === 'Stage door on 3rd St' && n.on_site.join() === 'pa,Smoke machine'
+  && n.notes === 'Ask for Nora.'), 'every night of a residency is made with what was said for the band');
+ok((await series(said, id(90))).series_id === made.series_id && (await nights(made.series_id)).length === 3, 'the same request again makes nothing');
+await db.query(`SELECT public.bw_series_add_nights('${made.series_id}', ARRAY['2099-02-06']::date[])`);
+ok((await nights(made.series_id)).every((n) => n.dress_code === 'All black' && n.set_count === 3), 'a night added later has it too');
+for (const nothing of [undefined, null, { on_site: null }]) {
+  const bare = await nights((await series(nothing)).series_id);
+  ok(bare.length === 3 && bare.every((n) => n.set_count === null && n.dress_code === null && n.meal_included === null && n.on_site === null),
+    `nothing said (${JSON.stringify(nothing)}): nights with none`);
+}
 
 // The undo in the header: the function as it was, the columns gone, and it goes back in.
 const undo = mig.slice(mig.indexOf('-- @undo') + 8, mig.indexOf('-- @end')).replace(/^-- ?/gm, '');

@@ -452,7 +452,7 @@ const gigs: AreaModule = {
             '**Title, date & times** (**Options** › **Edit title, date & times**, or a time tile): title, event type, date, start and end time, load-in and soundcheck.',
             '**Venue & location** (the pencil next to the venue, or the venue when it reads **TBD**): venue name, address, city and **Setting**.',
             '**Lineup** (**EDIT** next to **LINEUP**, or **ADD MUSICIAN**): a **Lineup preset** or who plays, and their fees. The pencil on the fee card (**Edit fee**): the fees, **Fee to be discussed (TBD)** and the extra band fee. Adding or taking off a musician keeps the gig’s fee and changes only the band’s share; to change what the client pays, use **Edit fee**.',
-            '**For the band**: **EDIT** to change the sets and their length, dress code, meal, parking and entrance, what is already there, guests and **Notes for the band**. The whole lineup sees it.',
+            '**For the band**: **EDIT** to change the sets and their length, dress code, meal, parking and entrance, what is already there, guests and **Notes for the band**. The whole lineup sees it. On a gig with nothing there yet, tap **Add sets, dress code, meal**.',
             '**Client**: **EDIT** to change the client, their phone and email. Only admins see it. The **TO-DOS** have no **EDIT**: write them right there (see [[event-tasks]]).',
           ],
         },

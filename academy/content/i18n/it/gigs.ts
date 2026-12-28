@@ -443,7 +443,7 @@ const gigs: AreaText = {
             "**Titolo, data e orari** (**Opzioni** › **Modifica titolo, data e orari**, o un riquadro degli orari): titolo, tipo di evento, data, orario di inizio e fine, carico e soundcheck.",
             "**Locale e indirizzo** (la matita accanto al locale, o il locale quando dice **Da def.**): nome del locale, indirizzo, città e **Ambiente**.",
             "**Formazione** (**MODIFICA** accanto a **FORMAZIONE**, o **AGGIUNGI MUSICISTA**): una **Formazione tipo** o chi suona, e i compensi. La matita sulla scheda del compenso (**Modifica compenso**): i compensi, **Compenso da definire** e l’extra band. Aggiungere o togliere un musicista lascia il compenso del gig com’è e cambia solo la quota della band; per cambiare quanto paga il cliente usa **Modifica compenso**.",
-            "**Per la band**: **MODIFICA** per cambiare i set e la loro durata, dress code, pasto, parcheggio e ingresso, cosa è già sul posto, ospiti e **Note per la band**. Lo vede tutta la formazione.",
+            "**Per la band**: **MODIFICA** per cambiare i set e la loro durata, dress code, pasto, parcheggio e ingresso, cosa è già sul posto, ospiti e **Note per la band**. Lo vede tutta la formazione. Su un gig dove non c’è ancora nulla, tocca **Aggiungi set, dress code, pasto**.",
             "**Cliente**: **MODIFICA** per cambiare il cliente, il suo telefono e la sua email. Lo vedono solo gli admin. Le **COSE DA FARE** non hanno **MODIFICA**: scrivile direttamente lì (vedi [[event-tasks]]).",
           ],
         },

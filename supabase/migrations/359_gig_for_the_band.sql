@@ -29,9 +29,17 @@
 -- a sub who said yes or "not sure yet", while the request is open. One key more
 -- (for_band) in the answer of bw_deputy_request_extras; older apps ignore it.
 --
+-- A gig that repeats every week (250): what New gig said for the band is kept on
+-- the series (gig_series.for_band, no client reads it) and every night is made
+-- with it, the ones added later too, as the times and the notes are. It goes in
+-- the series' own call (p_series -> 'for_band'), so it is saved with the nights
+-- or not at all.
+--
 -- It tells nobody anything: no notice is added, none changes.
--- Additive: no row changed. Idempotent. Needs 081, 247, 298.
--- Run 253 or 298 again (they write the whole function): run 330, 337 and 359 again.
+-- Additive: no row changed. Idempotent. Needs 081, 247, 260, 298 (and 259's
+-- bw_series_add_nights).
+-- Run 253 or 298 again (they write the whole function): run 330, 337 and 359
+-- again. Run 250, 259 or 260 again: run 359 again.
 --
 -- BEFORE the app that reads these columns: that app names them in every read of
 -- a gig.
@@ -56,6 +64,7 @@
 -- DROP FUNCTION IF EXISTS public.bw_359_lines();
 -- ALTER TABLE public.events DROP COLUMN IF EXISTS set_count, DROP COLUMN IF EXISTS meal_included, DROP COLUMN IF EXISTS meal_time,
 --   DROP COLUMN IF EXISTS meal_place, DROP COLUMN IF EXISTS arrival_notes, DROP COLUMN IF EXISTS on_site;
+-- ALTER TABLE public.gig_series DROP COLUMN IF EXISTS for_band;
 -- NOTIFY pgrst, 'reload schema';
 -- COMMIT;
 -- @end
@@ -69,6 +78,10 @@ DO $guard$
 BEGIN
   IF to_regprocedure('public.bw_deputy_request_extras(text)') IS NULL THEN
     RAISE EXCEPTION '359 needs 298 (bw_deputy_request_extras)';
+  END IF;
+  IF to_regprocedure('public.bw_create_gig_series(uuid, jsonb, jsonb, uuid)') IS NULL
+     OR to_regprocedure('public.bw_series_add_nights(uuid, date[])') IS NULL THEN
+    RAISE EXCEPTION '359 needs 260 (residencies)';
   END IF;
 END
 $guard$;
@@ -99,10 +112,15 @@ COMMENT ON COLUMN public.events.arrival_notes IS 'Parking and entrance, for who 
 COMMENT ON COLUMN public.events.on_site IS
   'What is already there (359): pa, drums, bass_amp, guitar_amp, keyboard, lights, or the band''s own words. NULL: not said.';
 
+-- A residency's (250): written by bw_create_gig_series, read by bw_series_add_nights.
+ALTER TABLE public.gig_series ADD COLUMN IF NOT EXISTS for_band jsonb;
+COMMENT ON COLUMN public.gig_series.for_band IS
+  'What New gig said for the band (359): every night of the series is made with it. NULL: nothing said.';
+
 -- 081: members read events by column.
 GRANT SELECT (set_count, meal_included, meal_time, meal_place, arrival_notes, on_site) ON public.events TO authenticated;
 
--- ── The sub's link and their Sub gigs ───────────────────────────────────────
+-- ── The sub's link and their Sub gigs; a residency's nights ─────────────────
 CREATE OR REPLACE FUNCTION public.bw_359_lines()
 RETURNS TABLE (fn text, was text, now text)
 LANGUAGE sql IMMUTABLE SET search_path TO 'public'
@@ -120,6 +138,30 @@ $a$,
                'meal_included', e.meal_included, 'meal_time', e.meal_time, 'meal_place', e.meal_place,
                'arrival_notes', e.arrival_notes, 'on_site', to_jsonb(e.on_site))), '{}'::jsonb)
         FROM public.events e WHERE e.id = v_row.event_id));
+$b$),
+    ('public.bw_create_gig_series(uuid,jsonb,jsonb,uuid)',
+     $a$  v_ids := public.bw_series_add_nights(v_id, v_dates);
+$a$,
+     $b$  -- 359: what New gig said for the band, for every night.
+  UPDATE gig_series SET for_band = nullif(p_series -> 'for_band', 'null'::jsonb) WHERE id = v_id;
+  v_ids := public.bw_series_add_nights(v_id, v_dates);
+$b$),
+    -- In the night's own insert: no change of a gig to tell anyone about.
+    ('public.bw_series_add_nights(uuid,date[])',
+     $a$                        venue_address, venue_city, fee, price, currency, notes, series_id, created_by)
+    SELECT s.band_id, s.title, 'gig', 'confirmed', d, s.start_time, s.end_time, s.venue_name, s.venue_name,
+           s.venue_address, s.venue_city, coalesce(s.night_fee, 0), 0, coalesce(s.currency, 'USD'), s.notes, s.id, auth.uid()
+$a$,
+     $b$                        venue_address, venue_city, fee, price, currency, notes, series_id, created_by,
+                        set_count, performance_minutes, dress_code, meal_included, meal_time, meal_place,
+                        arrival_notes, on_site)
+    SELECT s.band_id, s.title, 'gig', 'confirmed', d, s.start_time, s.end_time, s.venue_name, s.venue_name,
+           s.venue_address, s.venue_city, coalesce(s.night_fee, 0), 0, coalesce(s.currency, 'USD'), s.notes, s.id, auth.uid(),
+           (s.for_band ->> 'set_count')::smallint, (s.for_band ->> 'performance_minutes')::int, s.for_band ->> 'dress_code',
+           (s.for_band ->> 'meal_included')::boolean, (s.for_band ->> 'meal_time')::time, s.for_band ->> 'meal_place',
+           s.for_band ->> 'arrival_notes',
+           CASE WHEN jsonb_typeof(s.for_band -> 'on_site') = 'array'
+                THEN nullif(ARRAY(SELECT jsonb_array_elements_text(s.for_band -> 'on_site')), '{}') END
 $b$);
 $f$;
 REVOKE ALL ON FUNCTION public.bw_359_lines() FROM PUBLIC, anon, authenticated;

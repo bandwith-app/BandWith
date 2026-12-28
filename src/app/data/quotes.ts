@@ -288,6 +288,8 @@ export interface Quote {
 
   // Legacy fields for compatibility
   eventId?: string;
+  /** New gig's "For the band" (359, gig columns), when it went on as "Only a possible date?": for the held date. Not a column of the quote. */
+  gigForBand?: Record<string, unknown>;
   musicianCount?: number;
   lineItems?: QuoteLineItem[];
   discount?: number;
