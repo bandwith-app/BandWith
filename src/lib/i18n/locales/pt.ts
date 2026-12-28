@@ -6837,7 +6837,7 @@ const dict: Dictionary = {
   "The beat light, the count-in and Play stop for the whole band.": "A luz do tempo, a contagem e o Play param para a banda toda.",
   "Leave": "Sair",
   "Follow {name}": "Seguir {name}",
-  "Following {name}": "A seguir {name}",
+  "Following {name}": "Seguindo {name}",
   "{name} left Live": "{name} saiu do Live",
   "Take the lead": "Assumir a liderança",
   "Nobody is leading · Take the lead": "Ninguém conduz · Assumir a liderança",
