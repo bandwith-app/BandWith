@@ -8,10 +8,17 @@
 -- always counts 1 2 3 4. The column stays, for the apps already installed.
 --
 -- Additive, idempotent. Needs 080 and 171. Before the app: without it the choice isn't
--- saved and the app counts. Check: supabase/checks/363_who_counts_in.sql
+-- saved and the app counts. Check: supabase/checks/363_who_counts_in.sql.
+-- Test: supabase/tests/who_counts_in.pglite.mjs
 --
--- Undo:
+-- @undo
+-- BEGIN;
+-- SET LOCAL lock_timeout = '5s';
 -- ALTER TABLE public.bands DROP COLUMN IF EXISTS count_in_by;
+-- COMMENT ON COLUMN public.bands.count_in_style IS 'Count-in on stage: down (4 3 2 1) or up (1 2 3 4) (171).';
+-- NOTIFY pgrst, 'reload schema';
+-- COMMIT;
+-- @end
 
 BEGIN;
 
