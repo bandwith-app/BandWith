@@ -11,6 +11,8 @@ import { brokenWords, cutText, largeText } from '../support/largeText';
 const ME = '10000001-0000-4000-8000-000000000001';
 const MARTA = '10000002-0000-4000-8000-000000000002';
 
+/** Tech Summit Afterparty, weeks away. */
+const TECH = '1000025d-0000-4000-8000-000000000605';
 type Row = Record<string, unknown>;
 const todo = (n: number, title: string, more: Row = {}): Row => {
   const at = new Date(Date.now() - (60 - n) * 60_000).toISOString();
@@ -201,7 +203,8 @@ test.describe('a member', () => {
 
   test('@smoke an answer still to give stays above the to-dos', async ({ app }) => {
     await app.editDb((db) => {
-      db.rehearsal_tasks.push(todo(1, 'Bring the PA'));
+      // One to-do on a date weeks away, one on today's (walk B: what is within two days goes first).
+      db.rehearsal_tasks.push(todo(1, 'Bring the PA', { event_id: TECH }), todo(2, 'Charge the batteries'));
       for (const m of db.event_members) if (m.event_id === EVENT_IDS.wedding && m.user_id === ME) Object.assign(m, { status: 'pending', responded_at: null });
     });
     const list = await yourTurn(app);
@@ -209,8 +212,11 @@ test.describe('a member', () => {
     const rows = (await list.getByRole('listitem').allInnerTexts()).map((r) => r.toLowerCase());
     const answer = rows.findIndex((r) => r.includes(SEED.wedding.toLowerCase()));
     const mine = rows.findIndex((r) => r.includes('bring the pa'));
+    const today = rows.findIndex((r) => r.includes('charge the batteries'));
     expect(answer, rows.join(' | ')).toBeGreaterThanOrEqual(0);
     expect(mine, rows.join(' | ')).toBeGreaterThan(answer);
+    expect(today, rows.join(' | ')).toBeGreaterThanOrEqual(0);
+    expect(today, rows.join(' | ')).toBeLessThan(answer);
     await shot(app, 'todos-member');
   });
 });
