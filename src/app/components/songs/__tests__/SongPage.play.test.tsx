@@ -299,6 +299,19 @@ describe('with nothing to listen to', () => {
     for (const x of spoken) expect(x).not.toMatch(/My key\s*[+-]?0/);
   });
 
+  it('a phone on its side, playing: the row at the bottom draws (walk D4: nothing used before it is made)', () => {
+    const was = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(max-height: 479px)', media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      show();
+      press();
+      wait(COUNTED);
+      expect(state()).toBe('playing');
+    } finally {
+      window.matchMedia = was;
+    }
+  });
+
   it('Pause stays on the bar, says it, and counts in again from it; Stop goes back to the start', () => {
     show();
     press();

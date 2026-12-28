@@ -553,6 +553,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           : []),
       ];
 
+  /** A song with no tempo: stopped, and its tempo opened. */
+  const setTempo = isAdmin ? () => { play.stop(); p.onEdit('tempo'); } : undefined;
   // A phone on its side: one row at the bottom, the words keep the rest. What doesn't fit between the views and
   // Play is one tap away: the quick settings in My setup, the next song's name at the end of the page.
   const short = useMediaQuery('(max-height: 479px)') && !laptop;
@@ -601,8 +603,6 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const wordsFirst = empty && !p.canPlay && soon?.state !== 'nothing' && !read.tab;
   const footer = !empty || p.canPlay || !!set || wordsFirst;
   const button = usePlayButton(play);
-  /** A song with no tempo: stopped, and its tempo opened. */
-  const setTempo = isAdmin ? () => { play.stop(); p.onEdit('tempo'); } : undefined;
   const playButton = p.canPlay ? { ...button, onPress: play.press } : undefined;
   /** Its own player is on the page: YouTube's always in sight, over the music and never under anything. */
   const video = play.source === 'youtube' && !!play.outside.src;

@@ -26,7 +26,7 @@ describe('the count of a song with no tempo', () => {
   });
   it('and Live readiness does not estimate from a length the song has not', () => {
     const lines = (durationSeconds: number | null) =>
-      liveReadiness({ lyrics: 'Paper boats\nover the bay', durationSeconds } as never, null as never).checks.find((c) => c.key === 'lines')?.detail;
+      liveReadiness({ lyrics: 'Paper boats\nover the bay', durationSeconds } as never).checks.find((c) => c.key === 'lines')?.detail;
     expect(lines(null)).toBe('guessed');
     expect(lines(200)).toBe('estimated');
   });
