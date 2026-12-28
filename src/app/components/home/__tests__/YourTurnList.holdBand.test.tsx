@@ -133,3 +133,11 @@ describe('somebody can\'t make a gig (journeys, Dec 26)', () => {
     expect(screen.getByTestId('your-turn').textContent).toContain("You can't make it");
   });
 });
+
+describe('second walk H1: who can’t make it after leaving the band', () => {
+  it('is named, with why', () => {
+    const out: TurnItem = { kind: 'out', id: 'o1', event: { id: 'e1', title: 'Rooftop Session', date: '2027-01-15', type: 'gig' }, people: [{ userId: 'u-marta', name: 'Marta C.', me: false, left: true }], sortKey: 'a' };
+    render(<YourTurnList items={[out]} isAdmin handlers={handlers()} />);
+    expect(screen.getByTestId('your-turn').textContent).toContain('Marta is no longer in the band');
+  });
+});

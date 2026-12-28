@@ -123,7 +123,7 @@ const StepRow: React.FC<{
 export function stepCopy(s: GetStartedStep, t: ReturnType<typeof useT>): { title: string; hint: string; action: string } {
   const copy: Record<GetStartedStep['key'], { title: string; hint: string; action: string }> = {
     songs: { title: t('Add your songs'), hint: t('Import a list or add them one by one'), action: t('Add songs') },
-    band: { title: t('Invite the band'), hint: t('Send the band code or an email'), action: t('Invite') },
+    band: { title: t('Invite the band'), hint: t('Invite by email, or share a message'), action: t('Invite') },
     date: { title: t('Add your first date'), hint: t('A gig or a rehearsal'), action: t('Add date') },
   };
   // A-6: invites already out: say so, and "Invite more" is the quiet button.

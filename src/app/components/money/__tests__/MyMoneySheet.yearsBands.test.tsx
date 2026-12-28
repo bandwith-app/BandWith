@@ -51,6 +51,11 @@ describe('187: every year with gigs, and every band', () => {
     expect(await screen.findByText('Holiday show 2024')).toBeTruthy();
   });
 
+  it('second walk H7: a band left that still owes: it opens on every band', async () => {
+    render(<MyMoneySheet {...props} bands={[bands[0], { ...bands[1], former: true, owed: true }]} />);
+    expect(await screen.findByText('Night Owls at the Bell House')).toBeTruthy();
+  });
+
   it('All bands: the totals of every band, with a line per band', async () => {
     render(<MyMoneySheet {...props} bands={bands} />);
     const pick = within(screen.getByRole('group', { name: 'Band' }));

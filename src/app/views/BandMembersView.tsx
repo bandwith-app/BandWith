@@ -1,3 +1,4 @@
+import { FIND_SUB } from '@/app/components/event/EventSpots';
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
@@ -49,7 +50,7 @@ import { canPickContact, pickContactEmail } from '@/lib/pickContact';
 import { AlreadyInBandError, inviteToBand } from '@/lib/services/invitations';
 import type { BandMember } from '@/lib/services/bands';
 import { DotText } from '@/app/components/bw';
-import { spot, useSpotAsk, useSpotRead } from '@/lib/spotlight';
+import { askSpot, spot, useSpotAsk, useSpotRead } from '@/lib/spotlight';
 import { MemberDetail } from '@/app/components/band/MemberDetail';
 import { LIST_TITLE, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { HandOverSheet } from '@/app/components/band/HandOverSheet';
@@ -139,6 +140,8 @@ interface BandMembersViewProps {
   onCreateBand?: () => void;
   /** Case 192: "Find a sub" on a gig that lost a removed member opens it over Band members. */
   onOpenEvent?: (eventId: string) => void;
+  /** A gig's page is open over this one: the list of gigs to fill waits under it and comes back (second walk H5). */
+  covered?: boolean;
 }
 
 interface SearchUser {
@@ -158,7 +161,7 @@ type MemberTab = 'all' | 'band' | 'deputies' | 'admins';
  */
 const OVER_MEMBER = 108;
 
-export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCreateBand, onOpenEvent }) => {
+export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCreateBand, onOpenEvent, covered }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, refreshMembers, loading: bandsLoading } = useBand();
   // No real band (src/lib/bandFeatures.ts): there are no members to load, ever.
@@ -353,7 +356,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
 
   // Case 192: the gigs to come that count the member, read before Remove (never an
   // empty list when they can't be read); after it, each offers "Find a sub".
-  const [removed, setRemoved] = useState<{ name: string; gigs: MemberGig[] } | null>(null);
+  const [removed, setRemoved] = useState<{ name: string; userId: string; gigs: MemberGig[] } | null>(null);
   // useLoad (#739): read for the member whose sheet is open; a late answer
   // for another member is dropped (L8, review of #736).
   const removalUserId = pendingRemoval?.user_id ?? null;
@@ -409,7 +412,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     // their spots on the gigs to come and tells the other admins (292).
     setMembers((prev) => prev.filter((m) => m.id !== pendingRemoval.id));
     if (detailId === pendingRemoval.id) setDetailId(null);
-    if (removalGigs.gigs.length > 0) setRemoved({ name: personName(pendingRemoval.profile, t('This member')), gigs: removalGigs.gigs });
+    if (removalGigs.gigs.length > 0) setRemoved({ name: personName(pendingRemoval.profile, t('This member')), userId: String(pendingRemoval.user_id ?? ''), gigs: removalGigs.gigs });
     setPendingRemoval(null);
     // Off the lineup pickers too, without waiting for the band's notice.
     void refreshMembers?.();
@@ -1184,10 +1187,10 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       {/* Invite member */}
       <BwSheet
         tone="light"
-        open={!!pendingRemoval || !!removed}
+        open={!!pendingRemoval || (!!removed && !covered)}
         onClose={closeRemoval}
         overline={selectedBand?.name}
-        title={removed ? t('{name} removed', { name: removed.name }) : t('Remove from band?')}
+        title={removed ? t('{name} removed', { name: removed.name, context: 'member' }) : t('Remove from band?')}
         zIndex={OVER_MEMBER}
         footer={
           removed ? (
@@ -1227,9 +1230,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                       fullWidth={false}
                       className="shrink-0"
                       onClick={() => {
-                        // The gig opens over Band members (closing it comes back here); only this sheet closes.
-                        setRemoved(null);
+                        // The gig opens over Band members on its subs, as from Home; closing it comes back to this list.
                         onOpenEvent(g.eventId);
+                        askSpot({ kind: 'lineup', id: removed.userId, parts: [FIND_SUB] }, { scope: g.eventId });
                       }}
                     >
                       {t('Find a sub', { context: 'button' })}

@@ -119,4 +119,18 @@ describe('a band gone from the list', () => {
     await waitFor(() => expect(reread).toHaveBeenCalled());
     window.removeEventListener('bw:date-holds-changed', reread);
   });
+
+  it('second walk H2: says which bands went, so their chats go at once', async () => {
+    const told = vi.fn();
+    window.addEventListener('bw:chats-gone', told);
+    const one = { id: 'b1', name: 'Band', user_role: 'admin', members: [] };
+    h.getBands.mockResolvedValueOnce({ data: [one, { id: 'b2', name: 'Velvet Static', user_role: 'member', members: [] }], error: null });
+    h.getBands.mockResolvedValue({ data: [one], error: null });
+    render(<BandProvider><Roster /></BandProvider>);
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
+    await act(async () => h.resume?.());
+    await waitFor(() => expect(told).toHaveBeenCalled());
+    expect((told.mock.calls[0][0] as CustomEvent).detail).toEqual({ bandIds: ['b2'] });
+    window.removeEventListener('bw:chats-gone', told);
+  });
 });

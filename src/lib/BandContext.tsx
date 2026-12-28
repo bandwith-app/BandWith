@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo, useRef } from 'react';
 import { DATE_HOLDS_CHANGED } from './dateHolds';
+import { chatsGone } from './chatsGone';
 import { useAuth } from './AuthContext';
 import { getBands, getBand, BandWithMembers } from './services/bands';
 import { getOfflineItem, setOfflineItem, getCacheKey, syncCachedRoles } from './offline/storage';
@@ -250,7 +251,10 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
         return;
       }
       // C6: a band gone from the list (left, removed): what was asked about its dates is read again, at once.
-      if (bandsRef.current.some((b) => !fetchedBands.some((f) => f.id === b.id))) {
+      const left = bandsRef.current.filter((b) => !fetchedBands.some((f) => f.id === b.id)).map((b) => b.id);
+      if (left.length) {
+        // Second walk H2: its chats and their unread number go now, on this device.
+        chatsGone({ bandIds: left });
         window.setTimeout(() => window.dispatchEvent(new Event(DATE_HOLDS_CHANGED)), 0);
       }
       setBands(fetchedBands);

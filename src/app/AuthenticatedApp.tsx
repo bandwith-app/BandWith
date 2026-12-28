@@ -163,6 +163,8 @@ import { ResidencyScreen as ResidencyPage } from "@/app/components/residency/Res
 import { showAppToast } from "@/lib/appToast";
 import { requestInviteSheet } from "@/app/components/notifications/InviteNoticeActions";
 import { leftBandOf } from "@/lib/leftBandNotice";
+import { withLeftMembers } from "@/lib/lineupLeft";
+import { onChatsGone, isGone } from "@/lib/chatsGone";
 import { useLoad } from "@/lib/loadState";
 import { getFormerBandMoney, type FormerBand } from "@/lib/services/formerMoney";
 import { CREATE_BAND_EVENT } from "@/lib/createBandAsk";
@@ -1419,6 +1421,13 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     });
     return () => { void sub.then((h) => h.remove()); };
   }, [isNative, refetchChats, refetchNotifications]);
+  // A chat open on a band that went (left on another device, removed): it closes (second walk H2).
+  const realChatsRef = useRef(realChats);
+  realChatsRef.current = realChats;
+  const closeGoneChatRef = useRef<(chatIds: string[]) => void>(() => {});
+  useEffect(() => onChatsGone((g) => {
+    if (g.bandIds?.length) closeGoneChatRef.current(realChatsRef.current.filter((c) => isGone(c, g)).map((c) => c.id));
+  }), []);
   const onlineUserIds = useOnlinePresence(user?.id);
   // A band joined mid-session gets its presence channel now.
   const presenceBandsKey = [...allMyBandIds].sort().join(',');
@@ -3653,6 +3662,11 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a band switch
   }, [shownBandId]);
   const onProfileDirtyChange = useProfileBeside({ twoPane, identityOpen: isIdentityOpen, shown: showEditProfile, covered: !!nav.top.over, setShown: setShowEditProfile });
+
+  closeGoneChatRef.current = (chatIds) => {
+    if (!selectedChat?.uuid || !chatIds.includes(selectedChat.uuid)) return;
+    closeEveryCopy(nav, 'chat', (c) => (c as ChatItem).uuid === selectedChat.uuid);
+  };
 
   // The Inbox list and the notification it opened (NotificationDetailModal's close).
   const closeInbox = () => {
@@ -7009,8 +7023,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     const read = isAdmin || isSolo ? 'read' : lineupsOf();
     return read === 'read' ? undefined : read;
   })();
-  // A sub on a lineup is not in the band's list: their names, for the day.
-  const outsideNames = useOutsideNames(dayShown, eventMembersMap, realBand?.members);
+  // A sub on a lineup is not in the band's list, nor is somebody who left: their names, for Home and the day.
+  const rosterMembers = useMemo(() => (realBands?.length ? realBands.flatMap((b) => b.members ?? []) : realBand?.members), [realBands, realBand?.members]);
+  const outsideNames = useOutsideNames(!isSolo, eventMembersMap, rosterMembers);
+  const homeLineups = useMemo(() => withLeftMembers(eventMembersMap, masterEventsList, realBands, outsideNames), [eventMembersMap, masterEventsList, realBands, outsideNames]);
   const dayNameOf = useCallback((m: { userId?: string; name: string }) => (m.userId && outsideNames.get(m.userId)) || (m.name === 'Member' ? t('Member') : m.name), [outsideNames, t]);
   const dayChanges = useMemo(() => {
     const byId = new Map((masterEventsList || []).map((e) => [e.id, e]));
@@ -7360,7 +7376,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             userFeeMap={userFeeMap}
             onOpenAllAssets={isSolo ? undefined : openIdentity}
             assetCounts={isSolo || !realBand?.id || entityCounts.bandId !== realBand.id ? undefined : entityCounts}
-            eventMembersMap={eventMembersMap}
+            eventMembersMap={homeLineups}
             onAnswerEvent={answerOnRow}
             onAnswerHold={answerHoldOnRow}
             onAnswerNote={noteOnRow}
@@ -7590,7 +7606,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
 
       <React.Suspense fallback={null}>
         <AnimatePresence>
-          {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} />}
+          {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} covered={!!selectedEvent} />}
           {showSetlistManager && <RepertoirePlaces key="setlist-manager" askedMine={askedMine}><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} onNewRehearsal={handleNewRehearsalWith} soonSetlists={prefetchSetlistIds(events, () => true, localToday())} /></RepertoirePlaces>}
           {showSettings && (
             <SettingsView

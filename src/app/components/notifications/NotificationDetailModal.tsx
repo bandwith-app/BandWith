@@ -1,3 +1,4 @@
+import { goneNotice } from '@/lib/leftBandNotice';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
@@ -402,7 +403,11 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     }
     return cleanNotificationTitle(n.title);
   };
+  /** Second walk H3: a band I'm no longer in asks nothing and opens nothing; my own leaving or removal is still read. */
+  const gone = (n: NotificationData) => goneNotice(n, bandsForCurrency);
   const shownBody = (n: NotificationData) => {
+    const left = gone(n);
+    if (left && !left.own) return t("You're no longer in {band}.", { band: left.band });
     if (isLineupPaymentNotice(n.type, n.data)) return t('Your payout is still settled by the band admin.');
     // A residency invite's text keeps the fee it was sent with; the pay as it is now is shown from
     // the nights instead (Codex 12-18 F3: "€300 a night" above a fee lowered to €150).
@@ -659,6 +664,11 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   );
   /** Opens the real thing; its own page here only when there is nothing else to open. */
   const openRow = (notif: NotificationData, state: RowState) => {
+    const left = gone(notif);
+    if (left) {
+      if (left.own) return setViewingId(notif.id);
+      return onShowToast?.(t("You're no longer in {band}.", { band: left.band }), 'info');
+    }
     if (isPollNotif(notif) && onOpenPoll && !(state.kind === 'over' && state.why === 'gone')) return onOpenPoll(notif);
     // A gig I said no to is off my calendar, and one answered with no signal may be too: its page
     // would say "not on this device". The answer sheet has its day and place, and the answer to change.

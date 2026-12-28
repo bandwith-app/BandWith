@@ -8,6 +8,8 @@
 export interface ChatsGone {
   chatIds?: readonly string[];
   eventIds?: readonly string[];
+  /** Bands I'm no longer in (left, removed, deleted): their band and gig chats. A direct chat stays with the server's rule. */
+  bandIds?: readonly string[];
 }
 
 const NAME = 'bw:chats-gone';
@@ -22,5 +24,7 @@ export function onChatsGone(run: (gone: ChatsGone) => void): () => void {
   return () => window.removeEventListener(NAME, on);
 }
 
-export const isGone = (c: { id: string; event_id?: string | null }, gone: ChatsGone): boolean =>
-  !!gone.chatIds?.includes(c.id) || (!!c.event_id && !!gone.eventIds?.includes(c.event_id));
+export const isGone = (c: { id: string; event_id?: string | null; band_id?: string | null; type?: string | null }, gone: ChatsGone): boolean =>
+  !!gone.chatIds?.includes(c.id) ||
+  (!!c.event_id && !!gone.eventIds?.includes(c.event_id)) ||
+  (c.type !== 'direct' && !!c.band_id && !!gone.bandIds?.includes(c.band_id));
