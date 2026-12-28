@@ -5,7 +5,7 @@ import { installTextScale } from '@/lib/textScale';
 import { DotText } from '@/app/components/bw/DotText';
 import { BigDate } from '../BigDate';
 import { cardLeft, leaveCard } from '../CardGrow';
-import { MusicDisplay, type DisplaySong } from '../MusicDisplay';
+import { MusicDisplay, TimesRow, type DisplaySong } from '../MusicDisplay';
 import { Facts } from '../Facts';
 import { MusicDots } from '../MusicDots';
 import { NextStep } from '../NextStep';
@@ -227,5 +227,14 @@ describe('the names under a line of music', () => {
     drawn.mockRestore();
     const { container } = render(<MusicDots pieces={[{ size: 60, label: '1' }]} />);
     expect(container.querySelector('.absolute')!.parentElement!.className).toContain('[.bw-large-text_&]:h-[1.2em]');
+  });
+});
+
+// The walk, German at 320: three columns cut "Sperrstunde" short.
+describe('TimesRow with more than four times', () => {
+  it('is two by two on the narrowest phones', () => {
+    const times = ['loadIn', 'soundcheck', 'doors', 'show', 'curfew'].map((key) => ({ key, label: key, value: '8:00 PM' }));
+    const { container } = render(<TimesRow times={times} />);
+    expect(container.querySelector('[data-time-label]')!.parentElement!.parentElement!.className).toContain('max-[339px]:!grid-cols-2');
   });
 });
