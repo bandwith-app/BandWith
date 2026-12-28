@@ -47,6 +47,8 @@ import type { QuoteTemplateTask } from './newQuoteHost';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
 import { editedFieldsOf, editOnTop, onlyTyped, putEditBack, same, typedByPart, type QuoteEditCopy, type QuotePart } from './quoteEditCopy';
 import { askWhenOpen } from '@/lib/askAboutChange';
+import { AlsoThatDay } from '@/app/components/event/AlsoThatDay';
+import { useAlsoThatDay } from '@/app/components/event/useAlsoThatDay';
 import { QuoteChangeSheet, type ChangeOutcome } from '@/app/components/quotes/QuoteChange';
 import { prepareQuoteChange, type PreparedChange } from '@/lib/services/quoteChange';
 import { canAskClient, type AskClient } from '@/lib/services/acceptedVersion';
@@ -3447,8 +3449,10 @@ const QuoteWizardForm: React.FC<
   };
   // 121: said under the date. A day gone by can be saved (a record), never sent as an offer.
   const datePassed = !isEditing && !!eventDate && eventDate < todayLocal();
+  const alsoThatDay = useAlsoThatDay(selectedBand?.id ? String(selectedBand.id) : null, eventDate, initialData?.convertedToEventId);
   const dateNotes = (
     <>
+      <AlsoThatDay what={alsoThatDay} testId="quote-also-that-day" />
       {!isEditing && holdsDate && !eventDate && (
         <span className="bw-body-sm text-muted-foreground" data-testid="quote-date-hint">
           {t('The band is told only when you pick a date.')}
@@ -4911,6 +4915,7 @@ const QuoteWizardForm: React.FC<
       busy={busy}
       pending={travelBusy}
       travelCheck={travelNote === 'check'}
+      alsoThatDay={alsoThatDay}
       onSend={() => {
         setSendPreviewOpen(false);
         handleCreate(true, true);

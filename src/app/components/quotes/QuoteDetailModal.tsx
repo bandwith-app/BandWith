@@ -34,6 +34,8 @@ import { clientQuoteItems, type QuoteMessageKind } from '@/lib/services/quoteLin
 import { QuoteClientLink } from './QuoteClientLink';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { clockRange } from '@/lib/clock';
+import { AlsoThatDay } from '@/app/components/event/AlsoThatDay';
+import { useAlsoThatDay } from '@/app/components/event/useAlsoThatDay';
 import { quoteBandSize } from '@/lib/quoteFacts';
 import { cachedBandPricing, getBandPricing, type BandPricingSettings } from '@/lib/services/pricing';
 import { personName } from '@/lib/personName';
@@ -336,10 +338,15 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
     ...(onDelete ? [{ key: 'delete', label: t('Delete this quote'), icon: <Trash2 />, onSelect: () => onDelete(quote), danger: true }] : []),
   ];
 
+  // F3: said before Send and before the yes; answered, there is nothing left to decide here.
+  const open = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
+  const alsoThatDay = useAlsoThatDay(open ? selectedBand?.id : null, quote.eventDate, quote.convertedToEventId);
+
   /** An answer given by phone or in person: recorded by the band, never the page's main button. */
   const byPhone = onSetOutcome && ['SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status) ? (
     <section className="flex flex-col gap-2">
       <span className="bw-label-sm text-muted-foreground">{t('Client answered by phone or in person?')}</span>
+      <AlsoThatDay what={alsoThatDay} testId="quote-answer-also-that-day" />
       <div className="grid grid-cols-2 gap-2">
         <PillButton variant="outline" size="md" icon={<Check className="w-4 h-4" />} disabled={answering} onClick={() => onSetOutcome(quote, 'ACCEPTED')}>
           {t('Accepted')}
@@ -523,6 +530,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
 
             {/* Online deposit (Stripe / PayPal): nothing while ONLINE_DEPOSITS_ENABLED is off */}
             {dp > 0 && <OnlineDepositLinks amount={money(depositAmount)} />}
+
+            {/* Not sent yet: read before Send. Sent, it is beside Accepted. */}
+            {quote.status === 'DRAFT' && <AlsoThatDay what={alsoThatDay} testId="quote-send-also-that-day" />}
 
             {/* The client: where it stands, the conversation, what happened (099) */}
             {isUuid(quote.id) ? (

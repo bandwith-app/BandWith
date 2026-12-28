@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { AboveButton } from '@/app/components/bw/AboveButton';
+import { AlsoThatDay } from '@/app/components/event/AlsoThatDay';
 import { AlertCircle, Loader2, Send, Share2 } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -33,6 +34,8 @@ export interface QuoteSendPreviewProps {
   pending?: boolean;
   /** The place changed and nobody has checked the travel fee since: said before it goes. */
   travelCheck?: boolean;
+  /** The band is booked that day already ("Hudson Valley Wedding · 8:30 PM"). */
+  alsoThatDay?: string;
 }
 
 /**
@@ -53,6 +56,7 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
   busy,
   pending = false,
   travelCheck = false,
+  alsoThatDay,
 }) => {
   const t = useT();
   const alive = useAlive();
@@ -114,6 +118,7 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
           {travelCheck && (
             <p role="status" data-testid="quote-travel-changed" className="bw-body-sm font-bold text-foreground text-center">{t('Travel fee: check it, the place changed')}</p>
           )}
+          <AlsoThatDay what={alsoThatDay} className="justify-center" testId="quote-send-also-that-day" />
           <AboveButton>
           <p className="bw-body-sm text-muted-foreground text-center">
             {email
