@@ -14,6 +14,8 @@ export interface ChecklistRow {
   title: string;
   artist?: string | null;
   songKey?: string | null;
+  /** Not ticked when the sheet opens, whatever the others are (a line that may not be a song). */
+  off?: boolean;
 }
 
 /**
@@ -62,7 +64,7 @@ export const SongChecklistSheet: React.FC<{
   const [query, setQuery] = React.useState('');
   React.useEffect(() => {
     if (!open) return;
-    setChecked(new Set(initiallyChecked ? rows.map((r) => r.id) : []));
+    setChecked(new Set(initiallyChecked ? rows.filter((r) => !r.off).map((r) => r.id) : []));
     setQuery('');
     setEdit(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening

@@ -93,3 +93,11 @@ describe('a line of the preview, corrected before adding (walk 2-D3)', () => {
     expect(JSON.stringify(svc.bulkCreateSongs.mock.calls[0])).toContain('"artist":"The Tin Spoons"');
   });
 });
+
+describe('a greeting in a pasted message (walk 3-R2)', () => {
+  it('stays in the preview, unticked', async () => {
+    await openPaste('Hi all\nSalt and Static - The Tin Spoons\nCopper Stairs - Ivy Lane');
+    expect(await screen.findByRole('button', { name: 'Add 2 songs' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit Hi all' })).toBeTruthy();
+  });
+});

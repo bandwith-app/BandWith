@@ -10040,6 +10040,8 @@ const dict: Dictionary = {
   "Client payment": "Zahlung des Kunden",
   "Musicians’ pay": "Gagen der Musiker",
   "Received as of {date}: {amount}.": "Erhalten, Stand {date}: {amount}.",
+  "{count} song without a duration: tap it, then Edit, for an exact total.": "{count} Song ohne Dauer: Tipp ihn an, dann Ändern, für eine genaue Summe.",
+  "{count} songs without a duration: tap one, then Edit, for an exact total.": "{count} Songs ohne Dauer: Tipp einen an, dann Ändern, für eine genaue Summe.",
 };
 
 export default dict;

@@ -228,3 +228,21 @@ describe('Repertoire setlist editor: set blocks', () => {
     expect(await screen.findByText('1 song · 3 min')).toBeTruthy();
   });
 });
+
+describe('walk 3-R5: the song with no length can be opened while editing', () => {
+  it('says to tap it, and its row is there to tap (opening: songPage.test)', async () => {
+    const was = songs[1].duration_seconds;
+    songs[1].duration_seconds = 0;
+    try {
+      render(<SetlistManagerView onClose={() => {}} />);
+      fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
+      fireEvent.click(await screen.findByText('Rooftop Session'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+      await screen.findByDisplayValue('Rooftop Session');
+      expect(screen.getByText('1 song without a duration: tap it, then Edit, for an exact total.')).toBeTruthy();
+      expect(screen.getByRole('button', { name: /^\d+\s*Brooklyn Bridge/ })).toBeTruthy();
+    } finally {
+      songs[1].duration_seconds = was;
+    }
+  });
+});

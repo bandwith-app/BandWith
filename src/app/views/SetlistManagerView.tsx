@@ -2931,7 +2931,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         }}
         title={t('Import song list')}
         overline={importPreview ? importPreview.fileName || t('Pasted list') : undefined}
-        rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, artist: p.artist, songKey: p.key }))}
+        rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, artist: p.artist, songKey: p.key, off: p.doubt }))}
         initiallyChecked
         summary={
           importPreview && (
@@ -3318,7 +3318,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
-                      <SetlistSummary drawn={editorDrawn} strong={strongSet} rows={editorRows.length} total={editorTotals} said={songPages && !editMode && editorRows.length > 0} canEdit={canEditThis} />
+                      <SetlistSummary drawn={editorDrawn} strong={strongSet} rows={editorRows.length} total={editorTotals} said={songPages && !editMode && editorRows.length > 0} canEdit={canEditThis} opens={songPages} />
                       {editorItems.length === 0 && (
                         <EmptyState title={t('Setlist is empty')}>{editMode ? t('Tap Add songs to build your set.') : undefined}</EmptyState>
                       )}
@@ -3337,7 +3337,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         onNewSet={handleEditorNewSet}
                         onMoveSet={(uid, delta) => setEditorBlocks((prev) => moveSet(prev, uid, delta))}
                         onRemoveSet={removeEditorSet}
-                        // Reading it: a tap opens the song, with the setlist around it.
+                        // A tap opens the song, with the setlist around it; while editing too, as in a gig.
+                        openWhileEditing
                         onOpenSong={songPages ? (item) => {
                           const at = editorRows.findIndex((r) => r.item.uid === item.uid);
                           if (at >= 0) openSetAt(at);

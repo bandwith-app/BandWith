@@ -72,3 +72,62 @@ describe('a list as people write it', () => {
     expect(one('Title,Artist,Key\n*Stars*,Ivy Lane (C),Am')).toEqual({ title: 'Stars', artist: 'Ivy Lane (C)', key: 'Am' });
   });
 });
+
+describe('third walk, R2: the line that introduces the list', () => {
+  const songs = [{ title: 'Paper Moon' }, { title: 'Glass Orchard' }];
+  it.each(['Friday set, please learn:', 'Freitag, bitte lernen:', 'Setlist for Saturday :', '*New ones:*', 'Set 1:', 'Encore:'])('"%s" is skipped and listed', (first) => {
+    const r = analyzeSongList(`${first}\nPaper Moon\nGlass Orchard`);
+    expect(r.songs).toEqual(songs);
+    expect(r.skipped).toHaveLength(1);
+  });
+  it('one in the middle too', () => {
+    expect(analyzeSongList('Paper Moon\nSlower ones:\nGlass Orchard').songs).toEqual(songs);
+  });
+  it('the last line, or the only one, ending in ":" stays a song', () => {
+    expect(read('Paper Moon\nWait:').map((s) => s.title)).toEqual(['Paper Moon', 'Wait:']);
+  });
+  it('greetings around a message stay in the list, unticked', () => {
+    for (const hi of ['Hi all', 'Hey guys!', 'Ciao ragazzi', 'Hallo zusammen', 'Salut à tous', 'Thanks!', 'See you Friday!']) {
+      const out = read(`${hi}\nPaper Moon - The Tin Spoons\nGlass Orchard - Ivy Lane`);
+      expect(out.map((s) => !!s.doubt)).toEqual([true, false, false]);
+      expect(read(`Paper Moon - The Tin Spoons\nGlass Orchard - Ivy Lane\n${hi}`)[2].doubt).toBe(true);
+    }
+  });
+  it('songs that sound like greetings are ticked', () => {
+    for (const title of ['Hello', 'Ciao', 'Hey Jude', 'Hello, Goodbye', 'Hi Ho', 'Thank You', 'Ciao - Ivy Lane', 'See You Again']) {
+      expect(read(`${title}\nPaper Moon\nGlass Orchard`)[0].doubt).toBeUndefined();
+    }
+  });
+});
+
+describe('third walk, R3: the key, not part of the title or of the artist', () => {
+  it.each([
+    ['Lemon Harbor (key: Bb)', { title: 'Lemon Harbor', key: 'Bb' }],
+    ['Lemon Harbor (in Bb)', { title: 'Lemon Harbor', key: 'Bb' }],
+    ['Lemon Harbor [Key of Dm]', { title: 'Lemon Harbor', key: 'Dm' }],
+    ['Lemon Harbor (key: Bb, bpm: 90)', { title: 'Lemon Harbor', key: 'Bb', bpm: 90 }],
+    ['Lemon Harbor key of Dm', { title: 'Lemon Harbor', key: 'Dm' }],
+    ['Lemon Harbor - June Calloway, key: F#m', { title: 'Lemon Harbor', artist: 'June Calloway', key: 'F#m' }],
+    ['Midnight Ferry – June Calloway  Dm', { title: 'Midnight Ferry', artist: 'June Calloway', key: 'Dm' }],
+    ['Midnight Ferry – June Calloway\tDm', { title: 'Midnight Ferry', artist: 'June Calloway', key: 'Dm' }],
+    ['Midnight Ferry  Dm', { title: 'Midnight Ferry', key: 'Dm' }],
+    ['Midnight Ferry\tBb', { title: 'Midnight Ferry', key: 'Bb' }],
+    ['Midnight Ferry - June Calloway  A', { title: 'Midnight Ferry', artist: 'June Calloway', key: 'A' }],
+    ['(Something) About Her', { title: '(Something) About Her' }],
+    ['Lemon Harbor (In Dreams)', { title: 'Lemon Harbor (In Dreams)' }],
+    ['Midnight Ferry - A', { title: 'Midnight Ferry', artist: 'A' }],
+    ['Midnight Ferry  -  A', { title: 'Midnight Ferry', artist: 'A' }],
+    ['Plan  B', { title: 'Plan B' }],
+    ['The Key of A', { title: 'The Key of A' }],
+    ['Skeleton Key of Harbors', { title: 'Skeleton Key of Harbors' }],
+  ])('%j', (line, song) => expect(one(line)).toEqual(song));
+  it('a list in that shape: single letters are keys too', () => {
+    expect(read('Paper Moon  A\nGlass Orchard  C')).toEqual([{ title: 'Paper Moon', key: 'A' }, { title: 'Glass Orchard', key: 'C' }]);
+  });
+  it('tabs before the key on most lines, the artist after a dash', () => {
+    expect(read('Paper Moon - Tin Spoons\tDm\nGlass Orchard - Ivy Lane\tC')).toEqual([
+      { title: 'Paper Moon', artist: 'Tin Spoons', key: 'Dm' },
+      { title: 'Glass Orchard', artist: 'Ivy Lane', key: 'C' },
+    ]);
+  });
+});
