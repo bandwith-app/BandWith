@@ -144,7 +144,7 @@
 343 #814 integration/2.0 c9f3723f
 344 #814 integration/2.0 c593baa9
 # == first half: before the builds go to the stores (checklist, step 1)
-# What the new app asks for that is not there before this half (346, 347, 348, 350, 352, 353; the dry run
+# What the new app asks for that is not there before this half (346, 347, 348, 350, 352, 353, 355; the dry run
 # checks that nothing else is missing). The app stays up without them, but what they are for doesn't work: it goes out after.
 # In production already (Dec 28): everything above this line.
 # until then: col song_scores.anchor
@@ -153,14 +153,15 @@
 # until then: rpc bw_lineup_waiting, rpc bw_remind_unanswered
 # until then: col quote_links.change, rpc bw_contract_message, rpc bw_quote_change_ask, rpc bw_quote_change_respond, rpc bw_quote_change_settle, rpc bw_quote_replace
 # until then: rpc bw_my_former_band_money
+# until then: rpc bw_answer_night, col event_night_answers., col event_night_answers.answer, col event_night_answers.answered_at, col event_night_answers.event_id, col event_night_answers.night, col event_night_answers.start_time, col event_night_answers.user_id
 345 #820 feat/owner-bands-bandleader 0d7f5166
-346 #825 fix/people-walk 8fe4d45d
-347 #825 fix/people-walk 8fe4d45d
-348 #825 fix/people-walk 8fe4d45d
-350 #825 fix/people-walk 8fe4d45d
-351 #825 fix/people-walk 8fe4d45d
-352 #825 fix/people-walk 8fe4d45d
-353 #825 fix/people-walk 8fe4d45d
-354 #825 fix/people-walk 8fe4d45d
+346 #825 fix/people-walk 8be2c67e
+347 #825 fix/people-walk 8be2c67e
+348 #825 fix/people-walk 8be2c67e
+350 #825 fix/people-walk 8be2c67e
+351 #825 fix/people-walk 8be2c67e
+352 #825 fix/people-walk 8be2c67e
+353 #825 fix/people-walk 8be2c67e
+354 #825 fix/people-walk 8be2c67e
 355 #825 feat/one-night 5f4af66e
 # == second half: release day (checklist, step 5): nothing in this release
