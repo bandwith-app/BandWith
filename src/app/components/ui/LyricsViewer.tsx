@@ -42,6 +42,7 @@ import { inkStyle, SongOverLayer, useBandInks } from './SongOver';
 import { useKeepAwake, usePosture } from '@/lib/posture';
 import { useCollapsingHeader } from '@/lib/collapsingHeader';
 import { FollowArea } from '@/app/components/dashboard/StageFollow';
+import { useBePlaying } from '@/lib/onStage';
 import { PRACTICE_ACCENT, PracticeFollowSwitch, PracticeTempoButton, usePracticeFollow } from './PracticeFollow';
 import { NoteText } from '@/app/components/ui/Accidentals';
 
@@ -474,6 +475,7 @@ export const LyricsViewer: React.FC = () => {
   // A setlist practiced in order (case 52): where I am, the songs either side, the next one by itself.
   const queue = doc?.queue ?? null;
   const practice = usePracticeFollow(doc, song.lyrics, { form: digital?.form?.chart, big: tabletop, onEnded: queue ? () => practiceStep(1, { auto: true }) : undefined });
+  useBePlaying(!!doc && (practice.running || (isThisTrack && player.status === 'playing')));
   const queueControls = queue
     ? {
         onPrevious: queue.index > 0 ? () => practiceStep(-1) : undefined,

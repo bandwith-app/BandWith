@@ -25,6 +25,8 @@ export interface SeriesUpcomingDatesProps {
   /** Its nights moved to another day, each beside the series' own dates (that day can be one of them too). */
   moved?: MovedNight[];
   onOpenOwn?: (eventId: string) => void;
+  /** A night of its own that isn't mine to open reads as a plain line. */
+  mayOpenOwn?: (eventId: string) => boolean;
   /** The date this page is open on, marked in the list. */
   currentDate?: string;
   /** "7 PM–10 PM". */
@@ -43,6 +45,7 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
   own = {},
   moved = [],
   onOpenOwn,
+  mayOpenOwn,
   currentDate,
   timeLabel,
   canManage,
@@ -71,14 +74,20 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
           const here = !night?.from && day === currentDate;
           const time = night?.time ? clockLabel(night.time) : timeLabel;
           const from = night?.from ?? moved.find((m) => m.eventId === night?.eventId)?.from;
+          const plain = !!night && !!mayOpenOwn && !mayOpenOwn(night.eventId);
+          const Line = plain ? 'div' : 'button';
           return (
             <li key={night?.eventId ?? day} className="flex items-center gap-1 min-h-12">
-              <button
-                type="button"
-                className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left cursor-pointer"
-                aria-current={here ? 'date' : undefined}
-                aria-label={here ? t('{date}, open now', { date: label }) : t('Open {date}', { date: label })}
-                onClick={() => !here && (night ? onOpenOwn?.(night.eventId) : onOpenDate(day))}
+              <Line
+                className={cn('flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left', !plain && 'cursor-pointer')}
+                {...(plain
+                  ? {}
+                  : {
+                      type: 'button' as const,
+                      'aria-current': here ? ('date' as const) : undefined,
+                      'aria-label': here ? t('{date}, open now', { date: label }) : t('Open {date}', { date: label }),
+                      onClick: () => !here && (night ? onOpenOwn?.(night.eventId) : onOpenDate(day)),
+                    })}
               >
                 {/* The whole time, always: under the date when both don't fit. */}
                 <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3">
@@ -89,9 +98,9 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
                 {here ? (
                   <span className="shrink-0 bw-label-xs text-muted-foreground whitespace-nowrap">{t('OPEN NOW')}</span>
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                  !plain && <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
                 )}
-              </button>
+              </Line>
               {canManage && !night && (onMoveDate || onCancelDate) && (
                 <button
                   type="button"

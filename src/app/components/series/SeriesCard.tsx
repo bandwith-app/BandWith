@@ -129,7 +129,8 @@ export interface SeriesExceptionCardProps {
   fromDate?: string;
   timeLabel?: string;
   domId?: string;
-  onOpen: () => void;
+  /** None: plain information (a night moved to one I'm not on). */
+  onOpen?: () => void;
 }
 
 /** A date of a series that is not like the others: cancelled, or moved. */
@@ -143,11 +144,11 @@ export const SeriesExceptionCard: React.FC<SeriesExceptionCardProps> = ({ kind, 
     <div
       id={domId}
       data-testid={`series-${exception}`}
-      className="relative flex items-center gap-3 rounded-[20px] p-4 border-2 border-dashed cursor-pointer"
+      className={cn('relative flex items-center gap-3 rounded-[20px] p-4 border-2 border-dashed', onOpen && 'cursor-pointer')}
       style={{ borderColor: `var(--accent-${kind})` }}
       onClick={onOpen}
     >
-      <button type="button" className="absolute inset-0 rounded-[20px] cursor-pointer" aria-labelledby={domId} />
+      {onOpen && <button type="button" className="absolute inset-0 rounded-[20px] cursor-pointer" aria-labelledby={domId} />}
       <EventMark kind={kind} size={20} />
       <div className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className={cn('bw-label-xs', exception === 'cancelled' ? 'text-destructive' : 'text-muted-foreground')}>{head}</span>

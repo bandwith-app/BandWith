@@ -1,4 +1,5 @@
 import React from 'react';
+import { useBePlaying } from '@/lib/onStage';
 import { createPortal } from 'react-dom';
 import { useBandCountInStyle } from '@/app/components/dashboard/StageCountIn';
 import { StageClickFrame } from '@/app/components/dashboard/StageClick';
@@ -237,6 +238,8 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
                   : parked || player.rest > 0.05
                     ? 'paused'
                     : 'stopped';
+  // Playing in front: what can wait does (lib/onStage).
+  useBePlaying(phase === 'playing' || phase === 'counting');
 
   // ── The song as it is played ──
   const countFlag = useFlag('count_in');

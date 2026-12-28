@@ -126,3 +126,21 @@ test('over a sheet of an event too @smoke @ipad-portrait', async ({ app }) => {
   await c.getByRole('button', { name: app.t('Not now') }).click();
   await expect(sheet).toBeVisible();
 });
+
+// Fourth walk, review of the review: nothing is drawn over the stage; the card waits and comes when Live is left.
+test('an invite that comes while Live is open waits, and comes by itself after @smoke @ipad-portrait', async ({ app }) => {
+  await invite(app, { to: 'other@example.com' });
+  await openEvent(app, SEED.rehearsalTomorrow);
+  await app.button('Open Live', { exact: true }).first().click();
+  const stage = app.page.locator('.bw-stage');
+  await expect(stage).toBeVisible();
+  await app.settle();
+  await tap(app);
+  await app.page.waitForTimeout(1500);
+  const title = app.t('This invite is for {email}', { email: 'other@example.com' });
+  await expect(card(app, title)).toHaveCount(0);
+  await app.page.screenshot({ path: `e2e/.results/shots/invite-live-${test.info().project.name}.png` });
+  await systemBack(app);
+  await expect(stage).toBeHidden();
+  await comesInFront(app, title, 'after-live');
+});

@@ -87,6 +87,9 @@ export function movedFromDay(ev: Pick<SeriesSource, 'date' | 'parentEventId' | '
   return ev.parentEventId && from && from !== dayOf(ev.date) ? from : null;
 }
 
+/** A night I'm not on is plain information: nothing to open. No set: everything opens. */
+export const mayOpen = (mine: ReadonlySet<string> | undefined, eventId: string | undefined): boolean => !mine || (!!eventId && mine.has(eventId));
+
 export interface MovedNight { from: string; date: string; eventId: string; time?: string }
 
 /** The nights of a series moved to another day, and the date each one left (357). */

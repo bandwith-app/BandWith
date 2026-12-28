@@ -35,10 +35,16 @@ for (const mine of ['none', 'declined'] as const) {
     const line = app.page.getByText(new RegExp(app.t('Moved to {date}').replace('{date}', '.*Nov 18'), 'i')).filter({ visible: true }).first();
     await expect(line).toBeVisible();
     await expect(app.page.getByText(app.t('Date canceled'), { exact: false }).filter({ visible: true })).toHaveCount(0);
+    // Not on it: plain words, nothing to tap. Who said no opens it as before.
+    const quiet = app.page.getByTestId('series-moved').filter({ visible: true }).first();
+    await expect(quiet.getByRole('button')).toHaveCount(mine === 'none' ? 0 : 1);
     // The series' page opened on the date it left (the "rehearsal canceled" push).
     await app.page.evaluate((detail) => window.dispatchEvent(new CustomEvent('push-navigate', { detail })), { screen: 'event', eventId: series, date: day(1) });
     await expect(app.page.getByRole('heading', { name: new RegExp(app.t('Moved to {date}').replace('{date}', '.*Nov 18'), 'i') }).filter({ visible: true }).first()).toBeVisible();
     await expect(app.page.getByText(app.t('This date was canceled')).filter({ visible: true })).toHaveCount(0);
+    const open = app.page.getByRole('button', { name: /^Open .*Nov 18/i }).filter({ visible: true });
+    if (mine === 'none') await expect(open).toHaveCount(0);
+    else await expect(open.first()).toBeVisible();
     await app.page.screenshot({ path: `e2e/.results/shots/moved-${mine}-${test.info().project.name}.png` });
   });
 }
