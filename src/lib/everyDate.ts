@@ -3,13 +3,12 @@
  * before the answer and after it, on every road, and to the admins who are told (second walk C1).
  */
 import { t } from '@/lib/i18n';
-import type { RowAnswer } from '@/lib/rowAnswer';
 
 /** Under the two answers, and beside the one given. */
 export const everyDateLine = (): string => t('It repeats: your answer is for all its dates.');
 
 /** The toast at the tap, before its Undo is over. `told`: the band has another admin to tell. */
-export function answerGivenText(answer: RowAnswer, at: { repeats?: boolean; told?: boolean; offline?: boolean }): string {
+export function answerGivenText(answer: 'yes' | 'no', at: { repeats?: boolean; told?: boolean; offline?: boolean }): string {
   if (at.offline) {
     const kept = t("Saved on this device. Your answer will be sent when you're back online.");
     return at.repeats ? `${kept} ${everyDateLine()}` : kept;
