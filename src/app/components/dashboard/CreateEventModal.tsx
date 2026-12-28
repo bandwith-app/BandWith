@@ -2328,6 +2328,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         initial={residencyValue}
         onChange={setResidencyValue}
         onSaving={setIsSaving}
+        forBand={forBand}
         needs={renderNeeds(riderAllowed, seriesNotNeeded, setSeriesPicked)}
         leftOut={renderLeftOut(riderAllowed, seriesNotNeeded)}
         notNeeded={riderAllowed && (seriesPicked || needsPicked || seriesNotNeeded.length > 0) ? seriesNotNeeded : null}

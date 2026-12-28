@@ -28,6 +28,7 @@ vi.mock('@/app/components/ui/VenueAutocomplete', () => ({
 }));
 
 import { ResidencyForm } from '../ResidencyForm';
+import { NO_FOR_BAND, type ForBandValues } from '@/lib/forBand';
 
 const members = [
   { user_id: 'u-ada', name: 'Ada Admin', initials: 'AA', instrument: 'Vocals', role: 'admin' },
@@ -101,6 +102,28 @@ describe('ResidencyForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
     await waitFor(() => expect(createResidency).toHaveBeenCalledTimes(3));
     expect(createResidency.mock.calls[2][3]).not.toBe(first);
+  });
+
+  // 359: what New gig says for the band goes to every night.
+  it('sends what New gig said for the band with the series, its note too; nothing said sends nothing', async () => {
+    createResidency.mockResolvedValue({ data: { series_id: 's1', event_ids: [], nights: 29, first: '2026-12-19', last: '2027-03-27' }, error: null });
+    const make = async (forBand: ForBandValues) => {
+      createResidency.mockClear();
+      const onCreated = vi.fn();
+      const view = render(<ResidencyForm bandId="b1" members={members} currentUserId="u-ada" currency="USD" defaultMemberIds={['u-ada']} forBand={forBand} onCreated={onCreated} />);
+      fill();
+      fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+      await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+      view.unmount();
+      return createResidency.mock.calls[0][1];
+    };
+    const series = await make({ ...NO_FOR_BAND, sets: 3, minutes: '45', dress: 'All black', meal: 'yes', mealTime: '19:15', mealPlace: 'Green room', arrival: 'Stage door on 3rd St', onSite: ['pa'], onSiteOther: 'Smoke machine', notes: 'Ask for Nora.' });
+    expect(series.notes).toBe('Ask for Nora.');
+    expect(series.for_band).toMatchObject({ set_count: 3, performance_minutes: 135, dress_code: 'All black', meal_included: true, meal_time: '19:15', meal_place: 'Green room', arrival_notes: 'Stage door on 3rd St', on_site: ['pa', 'Smoke machine'] });
+    expect(series.for_band).not.toHaveProperty('estimated_guests');
+    const bare = await make(NO_FOR_BAND);
+    expect(bare).not.toHaveProperty('for_band');
+    expect(bare).not.toHaveProperty('notes');
   });
 
   it('tells the wizard what it will create, for the live preview', () => {

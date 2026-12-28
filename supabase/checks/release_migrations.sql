@@ -740,7 +740,10 @@ marker(m, f, txt) AS (VALUES
   ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END;'),
   ('358', 'bw_358_lines', '''Du hast die Regie: '' || v_title'),
   -- 359: For the band, on a sub's link and Sub gigs
-  ('359', 'bw_359_lines', 'v_out := v_out || jsonb_build_object(''for_band'', (')
+  ('359', 'bw_359_lines', 'v_out := v_out || jsonb_build_object(''for_band'', ('),
+  -- 359: a residency's nights are made with what New gig said for the band.
+  ('359', 'bw_359_lines', 'nullif(p_series -> ''for_band'', ''null''::jsonb)'),
+  ('359', 'bw_359_lines', 'THEN nullif(ARRAY(SELECT jsonb_array_elements_text(s.for_band -> ''on_site'')), ''{}'') END')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -1927,8 +1930,10 @@ FROM (VALUES
              AND c.column_name IN ('set_count', 'meal_included', 'meal_time', 'meal_place', 'arrival_notes', 'on_site'))
           AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'arrival_notes' AND g.grantee = 'authenticated' AND g.privilege_type = 'SELECT')
           AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'arrival_notes' AND g.grantee = 'anon' AND g.privilege_type = 'SELECT')
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_extras' AND strpos(src, 'jsonb_build_object(''for_band'', (') > 0),
-          'six columns on events, read by members; one key more for a sub who said yes'),
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_extras' AND strpos(src, 'jsonb_build_object(''for_band'', (') > 0)
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'gig_series' AND c.column_name = 'for_band')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_series_add_nights' AND strpos(src, 's.for_band ->> ''dress_code''') > 0),
+          'six columns on events, read by members; one key more for a sub who said yes; a residency keeps them and makes its nights with them'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
