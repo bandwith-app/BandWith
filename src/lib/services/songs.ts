@@ -189,7 +189,8 @@ export const getSongs = async (
         .from('songs')
         .select(cols)
         .eq('band_id', bandId)
-        .order('title', { ascending: true });
+        .order('title', { ascending: true })
+        .order('id', { ascending: true });
 
       if (options?.status) {
         if (Array.isArray(options.status)) {
@@ -221,7 +222,10 @@ export const getSongs = async (
       return query;
     };
 
-    const { data, error } = options?.columns === 'list' ? await build(SONG_LIST_COLUMNS) : await withFullColumns((cols) => build(cols));
+    // Every page (walk N3): past 1,000 songs the server says nothing about the rest.
+    const read = (cols: string): PromiseLike<{ data: unknown; error: unknown }> =>
+      options?.limit ? build(cols) : readAllPages<unknown>((from, to) => build(cols).range(from, to));
+    const { data, error } = options?.columns === 'list' ? await read(SONG_LIST_COLUMNS) : await withFullColumns((cols) => read(cols));
 
     if (error) throw error;
 

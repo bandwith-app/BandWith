@@ -222,7 +222,7 @@ describe('#155: one rule for the pipeline', () => {
     mockFrom.mockImplementation((table: string) =>
       table === 'bands'
         ? { select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { pricing_currency: bandCurrency }, error: null }) }) }) }
-        : { select: () => ({ eq: () => ({ neq: () => Promise.resolve({ data: rows, error: null }) }) }) },
+        : { select: () => ({ eq: () => ({ neq: () => ({ order: () => ({ range: () => Promise.resolve({ data: rows, error: null }) }) }) }) }) },
     );
 
   it('getQuoteStats counts and adds up by the same rule, never across currencies', async () => {
