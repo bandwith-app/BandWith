@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo, useRef } from 'react';
+import { DATE_HOLDS_CHANGED } from './dateHolds';
 import { useAuth } from './AuthContext';
 import { getBands, getBand, BandWithMembers } from './services/bands';
 import { getOfflineItem, setOfflineItem, getCacheKey, syncCachedRoles } from './offline/storage';
@@ -247,6 +248,10 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
         setResolvedFor(user.id);
         setLoading(false);
         return;
+      }
+      // C6: a band gone from the list (left, removed): what was asked about its dates is read again, at once.
+      if (bandsRef.current.some((b) => !fetchedBands.some((f) => f.id === b.id))) {
+        window.setTimeout(() => window.dispatchEvent(new Event(DATE_HOLDS_CHANGED)), 0);
       }
       setBands(fetchedBands);
       void rolesSynced.then(() => setOfflineItem(bandsCacheKey, fetchedBands).catch(() => {}));

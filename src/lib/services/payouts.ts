@@ -7,6 +7,7 @@
  * 207 yet the app keeps working as before (fees and the paid tick, no
  * method / date / note), like eventMemberMoney does for 071.
  */
+import { getFormerBandMoney } from './formerMoney';
 import { supabase } from '@/lib/supabase';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { PAYOUT_METHODS_207, asPayoutMethod, cleanPayoutNote, type PayoutDetails, type PayoutMethod, type StatementRow } from '@/lib/payouts';
@@ -205,6 +206,14 @@ export async function getMemberStatement(
     for (const e of (cur.data ?? []) as { id: string; currency: string | null; status?: string | null }[]) {
       if (isCancelledStatus(e?.status)) cancelled.add(e.id);
       if (e?.id && /^[A-Za-z]{3}$/.test(String(e.currency || ''))) currencyOf.set(e.id, String(e.currency).toUpperCase());
+    }
+    // 353: out of the band its events aren't readable any more: currency and "cancelled" come with their own past pay.
+    const read = new Set((cur.data ?? []).map((e: { id: string }) => e.id));
+    if (eventIds.some((id) => !read.has(id))) {
+      for (const g of (await getFormerBandMoney()).gigs) {
+        if (g.cancelled) cancelled.add(g.eventId);
+        if (/^[A-Za-z]{3}$/.test(g.currency)) currencyOf.set(g.eventId, g.currency.toUpperCase());
+      }
     }
   }
   const rows: StatementRow[] = (Array.isArray(data) ? data : []).map((r: any) => ({

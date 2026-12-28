@@ -31,7 +31,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
   onClose,
   onBandCreated
 }) => {
-  const { refreshBands } = useBand();
+  const { refreshBands, bands } = useBand();
   const { profile, refreshProfile } = useAuth();
   const tr = useT();
   const laptop = useLaptopPose();
@@ -46,6 +46,9 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
   const form = useBandForm({ plays: playsOf(profile?.instrument) });
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
+  // Walk H7: the same name twice can't be told apart. Said, still allowed.
+  const typed = form.name.trim().toLocaleLowerCase();
+  const twin = saving || success ? undefined : bands?.find((b) => b.name.trim().toLocaleLowerCase() === typed);
   const [error, setError] = useState<string | null>(null);
 
   // Dec 20 feedback 215: something typed asks before X or Back lose it
@@ -154,6 +157,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
         <div className="px-4 pt-4 pb-6 max-w-[608px] mx-auto w-full flex flex-col gap-6">
           {!laptop && next}
           <BandFormFields form={form} busy={saving} />
+          {twin && <p role="status" className="bw-body-md text-foreground">{tr('You already have a band called {name}.', { name: twin.name })}</p>}
         </div>
       </PeekingScrollContainer>
 

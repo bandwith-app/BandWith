@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { FormTitle } from '@/app/components/bw/FormTitle';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useNudge } from '@/app/components/bw/useNudge';
 import { MetaLine } from '@/app/components/ui/MetaLine';
@@ -2967,7 +2968,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           <div className="h-14 px-4 flex items-center gap-3 bw-status-clear">
             {/* One way back at a time: with the residency form open on the Deck, only its own arrow (to one night). */}
             {!residencyPreview && <NavBackButton pane onClick={requestClose} />}
-            <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New gig')}</h2>
+            <FormTitle title={t('New gig')} />
             {draft && <span className="shrink-0 bw-label-sm text-muted-foreground">{t('Draft')}</span>}
           </div>
           {/* Laptop pose: the gig as it will be saved fills the rest of the Display. */}

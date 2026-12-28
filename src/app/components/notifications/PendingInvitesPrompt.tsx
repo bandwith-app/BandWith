@@ -13,6 +13,8 @@ import {
 import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/AuthContext';
 import { useOptionalBand } from '@/lib/BandContext';
+import { useAutoTurn } from '@/lib/autoOpen';
+import { useSystemBack } from '@/lib/backStack';
 
 interface PendingInvitesPromptProps {
   userId: string | null | undefined;
@@ -89,6 +91,9 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
   const t = useT();
   const { refreshProfile } = useAuth();
   const [invites, setInvites] = useState<PendingInvitation[]>([]);
+  // The first read has answered; asked for from its notice, the card comes without waiting in line.
+  const [read, setRead] = useState(false);
+  const [asked, setAsked] = useState<string | null>(null);
   const [busy, setBusy] = useState<'join' | 'decline' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<NoticeProblem | null>(null);
@@ -113,6 +118,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
           if (cancelled) return;
           const dismissed = includeDismissed ? [] : readDismissed();
           const shown = list.filter((i) => !dismissed.includes(i.id));
+          setRead(true);
           if (!notice?.fromNotice) {
             setInvites(shown);
             return;
@@ -122,6 +128,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
           const mine = bandId ? shown.filter((i) => i.bandId === bandId) : shown;
           if (mine.length > 0) {
             setProblem(null);
+            setAsked(mine[0].id);
             setInvites([...mine, ...shown.filter((i) => !mine.includes(i))]);
             return;
           }
@@ -132,7 +139,9 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
         },
         () => {
           // A failed read is not "no invites": quiet on launch, said after a notice tap.
-          if (cancelled || !notice?.fromNotice) return;
+          if (cancelled) return;
+          setRead(true);
+          if (!notice?.fromNotice) return;
           setProblem({ kind: 'failed', bandId: notice.bandId ?? null });
         },
       );
@@ -153,6 +162,15 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
 
   const current = invites[0];
   const confirmDecline = !!current && confirmDeclineId === current.id;
+  // One thing at a time (lib/autoOpen): an invite comes before everything else that opens by itself.
+  const myTurn = useAutoTurn('invite', 'invite', !userId || hidden ? false : current ? true : read ? false : 'reading');
+  const up = !!current && !hidden && (myTurn || asked === current.id);
+  const problemUp = !!problem && !current && !hidden;
+  // Back and Escape: "Decide later", or closing the line that says why there is no invite.
+  useSystemBack(up || problemUp, () => {
+    if (problemUp) setProblem(null);
+    else if (!busy) handleLater();
+  }, { always: true });
   // An error belongs to the invite it happened on.
   useEffect(() => {
     setError(null);
@@ -233,7 +251,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
 
   return (
     <AnimatePresence>
-      {problem && !current && !hidden && (
+      {problem && problemUp && (
         <motion.section
           key="invite-notice-problem"
           role="dialog"
@@ -268,12 +286,13 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
           )}
         </motion.section>
       )}
-      {current && !hidden && (
+      {current && up && (
         <motion.section
           key={current.id}
           role="dialog"
           aria-modal="false"
           aria-labelledby="pending-invite-title"
+          data-bw-auto=""
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}

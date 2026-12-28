@@ -810,6 +810,17 @@ class DemoQuery implements PromiseLike<Result> {
               }
             }
           }
+          // 353: that band's notices close for them, saying which band it was.
+          for (const m of rows) {
+            const band = String(table('bands').find((b) => b.id === m.band_id)?.name ?? '');
+            for (const n of table('notifications')) {
+              const type = String(n.type ?? '');
+              if (n.user_id !== m.user_id || n.band_id !== m.band_id || /^(member_left|payment_|invite_|deputy)/.test(type)) continue;
+              n.read = true;
+              n.read_at = n.read_at ?? now.toISOString();
+              n.data = { ...((n.data as object) ?? {}), band_left: band };
+            }
+          }
         }
         // 270: a deleted sub's live requests for gigs still to come are cancelled
         // (their spots open again); a gig already played keeps its booking.
@@ -2518,7 +2529,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_member_statement': {
       const members = table('band_members').filter((r) => r.band_id === args.p_band_id);
       const meRow = members.find((r) => r.user_id === DEMO_USER.id && r.is_active !== false);
-      const allowed = meRow?.role === 'admin' || (!!meRow && args.p_user_id === DEMO_USER.id);
+      // 353: your own rows, also out of the band.
+      const allowed = meRow?.role === 'admin' || args.p_user_id === DEMO_USER.id;
       const from = String(args.p_from ?? '');
       const to = String(args.p_to ?? '');
       const lower = (v: unknown) => String(v ?? '').toLowerCase();
@@ -2535,6 +2547,22 @@ const rpcOnline = (fn: string, args: Row = {}) => {
               return [{ event_id: e.id, title: e.title, event_date: e.event_date, venue: e.venue_name || e.venue || null, fee: Number(em.fee) || 0, ...paid }];
             })
             .sort((x, y) => String(x.event_date).localeCompare(String(y.event_date)));
+      break;
+    }
+    // 353: your own pay in the bands you are no longer in.
+    case 'bw_my_former_band_money': {
+      const mine = new Set(table('band_members').filter((m) => m.user_id === demoUid() && m.is_active !== false).map((m) => m.band_id));
+      const lower = (v: unknown) => String(v ?? '').toLowerCase();
+      data = table('event_members')
+        .filter((r) => r.user_id === demoUid() && lower(r.status) === 'confirmed' && Number(r.fee) > 0)
+        .flatMap((r) => {
+          const e = table('events').find((x) => x.id === r.event_id);
+          if (!e?.band_id || mine.has(e.band_id) || lower(e.event_type) === 'rehearsal') return [];
+          if (!(['confirmed', 'completed'].includes(lower(e.status)) || (isCancelledStatus(e.status) && r.paid_at))) return [];
+          const band = table('bands').find((b) => b.id === e.band_id);
+          const { user_id: _user, ...paid } = payoutStamp(r);
+          return [{ band_id: e.band_id, band_name: String(band?.name ?? ''), currency: e.currency || band?.pricing_currency || 'USD', event_id: e.id, title: e.title, event_date: e.event_date, venue: e.venue_name || e.venue || null, fee: Number(r.fee), ...paid, cancelled: isCancelledStatus(e.status) }];
+        });
       break;
     }
     // "W-9 on file" per musician or deputy (213). Admins only.

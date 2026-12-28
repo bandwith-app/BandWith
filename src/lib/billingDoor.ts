@@ -28,7 +28,7 @@ export function boughtElsewhere(source: PaidSource | null | undefined): string |
   if (source === 'apple') return t('Bought in the App Store. Manage it there, where you bought it.');
   return Capacitor.getPlatform() === 'ios'
     ? t('Bought in another app store. Manage it there, where you bought it.')
-    : t('Bought on Google Play. Manage it there, where you bought it.');
+    : t('Bought in the app on a phone or tablet. Manage it in the store where you bought it.');
 }
 
 /**

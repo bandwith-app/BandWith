@@ -1,4 +1,5 @@
 import { keptRead } from '@/lib/offline/keptCopy';
+import { OwedToThemLine } from '@/app/components/band/OpenBeforeGoing';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React from 'react';
 import { AlertCircle, InstrumentIcon, Link, Loader2, Mail, Pencil, Phone, Plus, Trash2 } from '@/app/components/icons';
@@ -515,6 +516,7 @@ export const DeputiesSection: React.FC<{
             ) : (
               <p>{t("{name} is removed from the band's list. You can add them again later.", { name: deletingName })}</p>
             )}
+            {deleting?.user_id && <OwedToThemLine bandId={bandId} userId={deleting.user_id} name={deletingName} />}
             {error && <ActionError message={error} onRetry={() => void remove()} retrying={saving} />}
           </div>
         ) : confirm === 'unlink' ? (

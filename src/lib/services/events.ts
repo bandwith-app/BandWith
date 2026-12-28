@@ -1,4 +1,5 @@
 import { tellPriceSaved } from '@/lib/paidAmount';
+import { noteNotifyMoment } from '@/lib/notifyAsk';
 import { chatsGone } from '@/lib/chatsGone';
 import { supabase, getSafeUser } from '../supabase';
 import type { SeriesSeen } from '@/lib/inviteWhen';
@@ -412,6 +413,8 @@ export const createEvent = async (
       }
     }
 
+    // A first gig or rehearsal is a moment to ask about notifications (lib/notifyAsk).
+    noteNotifyMoment();
     // Return the event with member count
     return {
       data: {
@@ -578,6 +581,7 @@ export const createPersonalGig = async (
       throw errorFrom(memberError, `Failed to save earnings tracker record: ${memberError.message}`);
     }
 
+    noteNotifyMoment();
     return { data: { ...newEvent, ...privateFieldsOf(eventPayload as any) }, error: null };
   } catch (error: any) {
     return { data: null, error };

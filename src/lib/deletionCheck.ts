@@ -95,7 +95,7 @@ export function deletionPaidLine(p: DeletionCheck['paid'][number], ios: boolean)
     if (p.source === 'apple') return t('You pay for Bandleader through the App Store. Cancel it there first, or it keeps renewing. The bands it covers go back to Free.');
     return ios
       ? t('You pay for Bandleader through another app store. Cancel it there first, or it keeps renewing. The bands it covers go back to Free.')
-      : t('You pay for Bandleader through Google Play. Cancel it there first, or it keeps renewing. The bands it covers go back to Free.');
+      : t('You pay for Bandleader through the store on your phone or tablet. Cancel it there first, or it keeps renewing. The bands it covers go back to Free.');
   }
   if (p.source === 'paddle') return t('Your Pro plan for {band} is canceled with your account. {band} goes back to Free.', { band: p.name });
   if (p.source === 'apple') return t('You pay for Pro on {band} through the App Store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name });
