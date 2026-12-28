@@ -48,8 +48,6 @@ export function regiaHere(regia: StageRegia, song: { id?: string } | undefined, 
     playing: regia.status === 'playing' && loaded,
     synced: !cued && (sync?.songId ? sync.songId === song?.id : !!sync?.counting),
     paused: !cued && !!sync?.paused && sync.paused.songId === song?.id,
-    /** Something of the band's sounds or counts, whatever song is looked at. */
-    sounds: regia.status === 'playing' || regia.status === 'loading' || !!sync?.songId || !!sync?.counting,
   };
 }
 
