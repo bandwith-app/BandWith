@@ -86,7 +86,7 @@ const StepRow: React.FC<{
 }> = ({ step: s, index: i, lime, copy: c }) => {
   const card = useCardOpen(s.done ? undefined : s.onGo);
   return (
-    <li {...card} className="flex items-center gap-3 px-4 py-3 min-h-[72px]">
+    <li {...card} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 min-h-[72px]">
       <span
         aria-hidden
         className={cn(
@@ -96,7 +96,8 @@ const StepRow: React.FC<{
       >
         {s.done ? <Check className="w-5 h-5" /> : i + 1}
       </span>
-      <span className="flex-1 min-w-0 flex flex-col gap-1">
+      {/* As in Band tools: with long words the button goes under them, no word is split. */}
+      <span className="flex-1 basis-[8.5rem] min-w-0 flex flex-col gap-1">
         <span className={cn(ROW_TITLE, s.done && 'line-through opacity-60')}>{c.title}</span>
         <span className="bw-label-sm text-muted-foreground">{c.hint}</span>
       </span>
@@ -107,7 +108,7 @@ const StepRow: React.FC<{
           onClick={s.onGo}
           aria-label={`${c.action}: ${c.title}`}
           className={cn(
-            'shrink-0 min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap active:scale-[var(--press-scale,0.97)] transition-transform',
+            'ml-auto shrink-0 min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap active:scale-[var(--press-scale,0.97)] transition-transform',
             lime ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40',
           )}
         >
