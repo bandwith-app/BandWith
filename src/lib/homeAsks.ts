@@ -17,6 +17,8 @@ export interface HomeAsks {
 }
 
 let now: HomeAsks | null = null;
+/** What Home said last: still its rows after the person has gone to another page (walk L6). */
+let last: HomeAsks | null = null;
 const listeners = new Set<() => void>();
 
 const same = (a: HomeAsks | null, b: HomeAsks | null) =>
@@ -26,11 +28,16 @@ const same = (a: HomeAsks | null, b: HomeAsks | null) =>
 export function publishHomeAsks(next: HomeAsks | null): void {
   if (same(now, next)) return;
   now = next;
+  if (next) last = next;
   listeners.forEach((l) => l());
 }
 
 // The questions were theirs: the next account's Home says its own.
-onDeviceAccountLeaves(() => publishHomeAsks(null));
+export function forgetHomeAsks(): void {
+  publishHomeAsks(null);
+  last = null;
+}
+onDeviceAccountLeaves(forgetHomeAsks);
 
 export const homeAsks = (): HomeAsks | null => now;
 
@@ -88,9 +95,11 @@ const mayCome = (n: AskNotice, home: HomeAsks | null): boolean => !!home && (!ho
  */
 export function useLaunchAsk<N extends AskNotice>(ask: N | null, onHome: (n: N) => void, onPopUp: (n: N) => void): void {
   const home = useHomeAsks();
-  const here = isOnHome(ask ?? { id: '', type: '' }, home);
+  // Gone from Home: what it listed still counts; left before it had read, it is waited for.
+  const rows = home ?? last;
+  const here = isOnHome(ask ?? { id: '', type: '' }, rows);
   // Another band's question has its row too (2.0), with the band's name.
-  const waits = !!ask && !here && !!home && keysOfNotice(ask).length > 0;
+  const waits = !!ask && !here && !!rows && keysOfNotice(ask).length > 0 && !(rows.settled && !home);
   const settled = !!home?.settled;
   const go = useRef({ onHome, onPopUp });
   go.current = { onHome, onPopUp };
