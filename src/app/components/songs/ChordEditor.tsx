@@ -24,6 +24,7 @@ import { saveSongLyricsIfUnchanged, type Song } from '@/lib/services/songs';
 import { showAppToast } from '@/lib/appToast';
 import { deviceAccount } from '@/lib/deviceAccount';
 import { isKeepable } from '@/lib/offline/keptActions';
+import { readScoreShift } from '@/lib/score/useScoreShift';
 import { keptOnPhoneText, saveSongEditOrQueue } from '@/lib/offline/repertoireQueue';
 import { keptSongCopy, withWaitingEdit } from '@/lib/offline/songEditKept';
 import { asEdited, draftOf } from '@/lib/songDraft';
@@ -935,8 +936,10 @@ export const ChordEditor: React.FC = () => {
     // Kept here: the band is told when it is sent.
     if (waits) showAppToast(keptOnPhoneText(t, !!waits.timedOut), 'info');
     else void notifySongUpdated(song.id, ['chords']);
+    // With no key the database moves the score's number with the chords (346): the lists get it too.
+    const shift = waits || song.row.key || loaded.score_shift === undefined ? undefined : await readScoreShift(song.id);
     try {
-      window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: song.id, lyrics: text } }));
+      window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: song.id, lyrics: text, ...(shift === undefined ? {} : { patch: { score_shift: shift } }) } }));
     } catch {
       /* no window */
     }

@@ -424,8 +424,11 @@ export const LyricsViewer: React.FC = () => {
   const canEditChords = !!band?.isAdmin && !!doc?.songId && !!doc.lyrics?.trim();
   React.useEffect(() => {
     const onSaved = (e: Event) => {
-      const d = (e as CustomEvent<{ id: string; lyrics: string }>).detail;
-      if (d && doc?.songId === d.id) openLyrics({ ...doc, lyrics: d.lyrics });
+      const d = (e as CustomEvent<{ id: string; lyrics?: string; patch?: { score_shift?: number } }>).detail;
+      if (!d || doc?.songId !== d.id) return;
+      // A save of something else brings no words: the ones shown stay.
+      const shift = d.patch?.score_shift;
+      if (typeof d.lyrics === 'string' || shift !== undefined) openLyrics({ ...doc, ...(typeof d.lyrics === 'string' ? { lyrics: d.lyrics } : {}), ...(shift === undefined ? {} : { scoreShift: shift }) });
     };
     window.addEventListener(SONG_SAVED, onSaved);
     return () => window.removeEventListener(SONG_SAVED, onSaved);

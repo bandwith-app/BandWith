@@ -95,6 +95,14 @@ describe('two admins transposing a song with no key and no chart at once', () =>
   });
 });
 
+describe('a list row the chord editor patched, transposed with its old timestamp', () => {
+  it('the number the database wrote stays, and my move goes on top', () => {
+    const row = song({ lyrics: '[G]Night [D]ferry' });
+    const stored = song({ lyrics: '[G]Night [D]ferry', score_shift: 2, updated_at: 'b' });
+    expect(mergeWithTheirs(row, move(row, 2), stored).draft.scoreShift).toBe(4);
+  });
+});
+
 describe('the parts opened again on a file transposed before Save', () => {
   it('keeps what it was transposed', async () => {
     const file = { parts: [{ id: 'P1', name: 'Voice' }], form: { chart: { sections: [] }, measures: [] } };
