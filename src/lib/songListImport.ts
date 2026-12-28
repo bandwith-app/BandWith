@@ -18,7 +18,7 @@
  */
 import { songIdentity } from './songPayload';
 import { unchat, unchatLine } from './chatMarks';
-import { GREETING, isDecorated, isGermanAboutKeys, KEY_WORD, readKey, sectionKind, SET_APART_GREETING } from './songListWords';
+import { GREETING, isBareNote, isDecorated, isGermanAboutKeys, KEY_WORD, readKey, sectionKind, SET_APART_GREETING, writesLatinKeys } from './songListWords';
 
 export interface ParsedSong {
   title: string;
@@ -167,6 +167,8 @@ type Hints = Pick<ParsedSong, 'key' | 'bpm' | 'duration'>;
 const TIME = /^\d{1,2}:\d{2}(?::\d{2})?$/;
 /** Whether the list being read is German about its keys (set by analyzeSongList, which is synchronous). */
 let german = false;
+/** The same, for "(Si)": whether the list writes its keys with Do, Re, Mi. */
+let latinNotes = false;
 
 /** One cell that is a key, a tempo or a time; null: it is something else. */
 function hint(cell: string): Hints | null {
@@ -190,7 +192,9 @@ function bracketHints(line: string): { line: string; hints: Hints } {
     const said = (m[2] ?? m[3]).replace(/(\d)\s*bpm\b/gi, '$1bpm').replace(/\b(?:bpm|tempo)\s*:\s*/gi, '');
     const parts: string[] = [];
     const each = said.split(/[,;·|/]/).map((p) => p.trim()).filter(Boolean).flatMap((p) => {
-      const key = readKey(p.replace(new RegExp(`^(?:${KEY_WORD})(?![\\p{L}])\\s*:?\\s*`, 'iu'), ''), { german, latin: true });
+      const named = p.replace(new RegExp(`^(?:${KEY_WORD})(?![\\p{L}])\\s*:?\\s*`, 'iu'), '');
+      // "Dimmelo (Si)": a word of the title unless a key word or the list says otherwise.
+      const key = named === p && isBareNote(p) && !latinNotes ? null : readKey(named, { german, latin: true });
       const words = key ? [p] : p.split(/\s+/);
       parts.push(...words);
       return key ? [{ key } as Hints] : words.map(hint);
@@ -382,6 +386,7 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
     }
   }
   german = isGermanAboutKeys(said.text);
+  latinNotes = writesLatinKeys(raw);
   let lines = raw.map((l) => l.trim());
   const result: AnalyzedSongList = { songs: [], duplicates: [], skipped: [], oneWordPerLine: false, ...(said.found ? { chat: true } : {}) };
   if (lines.length === 0) return result;

@@ -211,6 +211,27 @@ Harbor Kite - Ada Brook`, [`Paper Lanterns / ${TS}`, 'Superstition', 'Harbor Kit
   ['a key on the line says it is a song', `Paper Lanterns - ${TS}
 Copper Sky - Ivy Lane
 Harbor Kite (Dm)`, [`Paper Lanterns / ${TS}`, 'Copper Sky / Ivy Lane', 'Harbor Kite [Dm]']],
+  ['IT glued words are songs, not sets', `Aquilone
+Parti
+Seti
+Partei
+Lanterne di Carta
+Set2
+Parte II
+Cielo di Rame`, ['Aquilone', 'Parti', 'Seti', 'Partei', 'Lanterne di Carta', 'Cielo di Rame']],
+  ['IT a note in brackets is part of the title', `Dimmelo (Si)
+Cantami (La)
+Aquilone
+Papierlaterne`, ['Dimmelo (Si)', 'Cantami (La)', 'Aquilone', 'Papierlaterne']],
+  ['IT one bracketed line alone', `Dimmelo (Do)`, ['Dimmelo (Do)']],
+  ['IT a clear key elsewhere: notes are keys', `Dimmelo (Si)
+Aquilone
+Cielo di Rame (Lam)`, ['Dimmelo [B]', 'Aquilone', 'Cielo di Rame [Am]']],
+  ['IT most lines with a note: keys', `Dimmelo (Si)
+Aquilone
+Cantami (La)
+Cielo di Rame (Do)`, ['Dimmelo [B]', 'Aquilone', 'Cantami [A]', 'Cielo di Rame [C]']],
+  ['IT after a key word a note is a key', `Dimmelo (tonalità: Si)`, ['Dimmelo [B]']],
 ];
 
 describe('whole messages', () => {

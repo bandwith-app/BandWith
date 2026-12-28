@@ -6,6 +6,8 @@
  * - peeking:   they stepped to another song (Prev / Next, swipe, a setlist
  *              row, a pedal). A countdown runs (8 s, restarted by every new
  *              touch); when it ends the screen goes back to the live song;
+ *              With no signal there is no live song to go back to: held, with no
+ *              countdown, until there is one again (then the 8 s, from the start);
  * - own:       "Stay here": sticky, until they tap Follow.
  *
  * Pure: the clock is passed in, so the hook and the tests share it.
@@ -15,7 +17,7 @@ export type FollowMode = 'following' | 'peeking' | 'own';
 
 export interface FollowPeek {
   mode: FollowMode;
-  /** Peeking: when the screen goes back to the live song (ms, the caller's clock). */
+  /** Peeking: when the screen goes back to the live song (ms, the caller's clock). Null: held, with no signal (`hold`). */
   until: number | null;
 }
 
@@ -39,9 +41,15 @@ export function peek(s: FollowPeek, now: number, ms: number = PEEK_MS): FollowPe
   return { mode: 'peeking', until: now + lengthOf(ms) };
 }
 
+const HELD: FollowPeek = Object.freeze({ mode: 'peeking', until: null }) as FollowPeek;
+export const isHeld = (s: FollowPeek) => s.mode === 'peeking' && s.until === null;
+
+/** A step, or a peek under way, with no signal: the song stays. On your own: as it is. */
+export const hold = (s: FollowPeek): FollowPeek => (s.mode === 'own' || isHeld(s) ? s : HELD);
+
 /** Any touch while peeking (scrolling, a tap): the countdown starts again. */
 export function touchPeek(s: FollowPeek, now: number, ms: number = PEEK_MS): FollowPeek {
-  return s.mode === 'peeking' ? { mode: 'peeking', until: now + lengthOf(ms) } : s;
+  return s.mode === 'peeking' && s.until !== null ? { mode: 'peeking', until: now + lengthOf(ms) } : s;
 }
 
 /** The countdown ended: back to following. Anything else is kept as it is. */
