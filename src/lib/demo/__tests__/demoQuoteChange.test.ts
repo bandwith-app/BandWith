@@ -64,6 +64,15 @@ describe('demo 352: a change of an accepted quote', () => {
     ['paid in full, another price', { payment_status: 'paid' }, 'BWQ35'],
     ['less than what came in', { deposit_amount: 4100 }, 'BWQ37'],
   ])('%s: not asked', (_n, gig, code) => expect(setup(gig).ask().error?.code).toBe(code));
+  it.each([
+    ['the gig has the quote’s name: it follows', 'Patel wedding', 'Patel & Ruiz wedding'],
+    ['a name the band gave it: it stays', 'Rooftop night', 'Rooftop night'],
+  ])('the quote’s new name, %s', (_n, title, want) => {
+    const { db, ask } = setup({ title });
+    db.quotes[0].event_name = 'Patel wedding';
+    ask({ p_patch: { event_name: 'Patel & Ruiz wedding' }, p_snapshot: { ...page, title: 'Patel & Ruiz wedding' }, p_said: true });
+    expect(db.events[0].title).toBe(want);
+  });
   it('read before someone else saved: not asked', () => expect(setup().ask({ p_read_at: '2026-11-16T14:00:00Z' }).error?.code).toBe('BWQ36'));
 
   it('a copy takes the first one’s place: one gig, its deposit, the first archived with its link off', () => {

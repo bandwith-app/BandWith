@@ -14,7 +14,8 @@
 //   9. "Write to the band" from the contract's page;
 //  10. twice, the check, the rights, the undo.
 // Failing first: with /dev/null as 352 the first lines fail. With the 352 of e829b85bf no quote at all could be deleted by
-// the app ("permission denied": its trigger read the gig's money as who deletes), and section 8 fails.
+// the app ("permission denied": its trigger read the gig's money as who deletes), and section 8 fails. With the
+// one of b81bf6fe3 who had said yes to the copy's hours is asked about them again, and two messages of one instant count as one.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node change_accepted_quote.pglite.mjs <repo>
 import { PGlite } from '@electric-sql/pglite';
@@ -138,6 +139,34 @@ await db.exec(readFileSync(MIG, 'utf8'));
   same((await q(`SELECT 1 FROM quote_musicians WHERE quote_id = $1`, [x.Q])).length, 1, 'asked: who plays is as accepted');
   await answer(x.token, 'accept', 2);
   same([(await q(`SELECT name, fee::float FROM quote_musicians WHERE quote_id = $1 ORDER BY name`, [x.Q])), (await gigOf(x.G)).venue], [[{ name: 'Leo Park', fee: 200 }, { name: 'Rosa Diaz', fee: 250 }], 'Pier 60'], 'yes: both in the quote, the gig at the new place');
+}
+// ── the name ───────────────────────────────────────────────────────────────
+// With the 352 of b81bf6fe3 the gig kept the old name. 2.0.2 wrote the quote's on it.
+{
+  const title = async (x) => (await one(`SELECT title FROM events WHERE id = $1`, [x.G])).title;
+  const named = { event_name: 'Carter & Bell wedding' };
+  const snap = page({ title: 'Carter & Bell wedding' });
+  for (const [how, go] of [
+    ['already agreed', (x) => ask(x, named, snap, { said: true })],
+    ['already agreed, no page', (x) => ask(x, named, snap, { said: true }), { link: false }],
+    ['the client’s yes', async (x) => { await ask(x, named, snap); same(await title(x), 'Carter wedding', 'asked: the gig has the name accepted'); await answer(x.token, 'accept', 2); }],
+  ].map(([a, b, c]) => [a, (o) => accepted({ ...c, ...o }).then(async (x) => { await b(x); return x; })])) {
+    same(await title(await go({})), 'Carter & Bell wedding', `${how}: the gig takes the quote’s new name`);
+  }
+  for (const said of [true, false]) {
+    const own = await accepted();
+    await quiet(`UPDATE events SET title = 'Emma and Jon, rooftop' WHERE id = '${own.G}'`);
+    await ask(own, { ...named, ...HOUR }, { ...NEWPAGE, title: named.event_name }, { said });
+    if (!said) await answer(own.token, 'accept', 2);
+    same([await title(own), (await gigOf(own.G)).fee], ['Emma and Jon, rooftop', 4000], 'a name the band gave the gig stays, the rest follows');
+  }
+  // A quote with no name: its gig is called after the client, as the app writes it.
+  for (const [called, want] of [['Emma Carter', named.event_name], ['Gig per Emma Carter', named.event_name], ['Rooftop', 'Rooftop']]) {
+    const x = await accepted();
+    await quiet(`UPDATE quotes SET event_name = NULL WHERE id = '${x.Q}'; UPDATE events SET title = '${called}' WHERE id = '${x.G}'`);
+    await ask(x, named, snap, { said: true });
+    same(await title(x), want, `no name before, the gig “${called}”: ${want}`);
+  }
 }
 // ── 3. no, or taken back ───────────────────────────────────────────────────
 for (const how of ['client', 'phone', 'back']) {
@@ -329,6 +358,40 @@ for (const how of ['client', 'phone', 'back']) {
   const w = await view(two.token);
   same([s.v ?? s, (await gigOf(two.G)).paid, (await gigOf(two.G)).deposit, (await gigOf(two.G)).state, w.deposit_paid, w.deposit_paid_amount], [{ done: true, event_id: two.G }, true, 1050, 'partial', true, 1050], 'the first one’s gig deleted: its $1,050 are on the gig there is, and on the client’s page');
 }
+// ── the copy has other hours ───────────────────────────────────────────────
+{
+  const [YES, NOYES, OLD] = [id(4), id(5), id(6)];
+  for (const [u, name] of [[YES, 'Ida Moss'], [NOYES, 'Ned Cole'], [OLD, 'Ola Finch']]) {
+    await q(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [u, `${u}@example.com`]);
+    await q(`INSERT INTO profiles (id, full_name, email, preferred_language) VALUES ($1, $2, $3, 'en') ON CONFLICT (id) DO UPDATE SET full_name = excluded.full_name`, [u, name, `${u}@example.com`]);
+    await quiet(`INSERT INTO band_members (band_id, user_id, role) VALUES ('${BAND}', '${u}', 'member') ON CONFLICT DO NOTHING`);
+  }
+  // The second time the first one's gig is a possible date again, and the copy confirms it.
+  for (const possible of [false, true]) {
+  await quiet(`DELETE FROM deputy_requests; DELETE FROM band_deputies`);
+  const [first, copy] = [await accepted({ day: d1 }), await accepted({ day: d1, paid: false })];
+  if (possible) await as('authenticated', ANNA, `UPDATE events SET status = 'tentative' WHERE id = $1`, [first.G]);
+  await quiet(`UPDATE quotes SET event_time_start = '17:00', event_time_end = '21:00' WHERE id = '${copy.Q}'; UPDATE events SET start_time = '17:00', end_time = '21:00' WHERE id = '${copy.G}';
+    INSERT INTO band_deputies (id, band_id, name, email) VALUES ('${id(701)}', '${BAND}', 'Rosa Diaz', 'sub701@example.com'), ('${id(702)}', '${BAND}', 'Leo Park', 'sub702@example.com');
+    INSERT INTO event_members (event_id, user_id, status, responded_at) VALUES
+      ('${first.G}', '${YES}', 'confirmed', now() - interval '3 days'), ('${copy.G}', '${YES}', 'confirmed', now() - interval '1 day'),
+      ('${first.G}', '${NOYES}', 'declined', now() - interval '3 days'), ('${copy.G}', '${NOYES}', 'confirmed', now() - interval '1 day'),
+      ('${first.G}', '${OLD}', 'confirmed', now() - interval '3 days');
+    INSERT INTO deputy_requests (id, band_id, event_id, deputy_id, deputy_name, status, responded_at, created_by, token, updated_at, answer_snapshot)
+    SELECT x.id::uuid, '${BAND}', x.gig::uuid, x.dep::uuid, x.name, 'available', x.at, '${ANNA}', x.token, x.at, bw_deputy_event_snapshot(x.gig::uuid) FROM (VALUES
+      ('${id(711)}', '${first.G}', '${id(701)}', 'Rosa Diaz', '${'4'.repeat(64)}', now() - interval '3 days'),
+      ('${id(712)}', '${copy.G}', '${id(701)}', 'Rosa Diaz', '${'5'.repeat(64)}', now() - interval '1 day'),
+      ('${id(713)}', '${first.G}', '${id(702)}', 'Leo Park', '${'6'.repeat(64)}', now() - interval '3 days')) x(id, gig, dep, name, token, at);
+    DELETE FROM notifications; DELETE FROM net.calls; DELETE FROM sub_email_outbox`);
+  const r = (await as('authenticated', ANNA, `SELECT bw_quote_replace($1, $2) AS v`, [copy.Q, first.Q]))[0];
+  same([r.v ?? r, (await gigOf(first.G)).start], [{ done: true, event_id: first.G }, '17:00:00'], 'the copy at 5 PM takes the place of the first one, at 7 PM');
+  same((await q(`SELECT user_id, status::text FROM event_members WHERE event_id = $1 ORDER BY user_id`, [first.G])).map((m) => m.status), ['confirmed', 'confirmed', 'pending'], 'who said yes to 5 PM plays, who said yes only to 7 PM is asked');
+  const toldTo = async (u) => (await q(`SELECT type, title FROM notifications WHERE user_id = $1`, [u])).map((n) => n.type);
+  same([await toldTo(YES), await toldTo(NOYES), await toldTo(OLD)], [[], [], ['event_invite']], 'and nobody asks again, nor tells, who had said yes to 5 PM');
+  same(await q(`SELECT id, status FROM deputy_requests WHERE event_id = $1 AND status <> 'cancelled' ORDER BY id`, [first.G]), [{ id: id(712), status: 'available' }, { id: id(713), status: 'pending' }], 'the subs too');
+  same((await q(`SELECT request_id FROM sub_email_outbox`)).map((m) => m.request_id), [id(713)], 'one email, to the one who has to answer');
+  }
+}
 // ── 7. also that day ───────────────────────────────────────────────────────
 {
   await quiet(`DELETE FROM events; DELETE FROM quote_links; DELETE FROM quotes; DELETE FROM notifications`);
@@ -387,9 +450,12 @@ for (const how of ['client', 'phone', 'back']) {
   const long = 'à'.repeat(1999);
   same((await write(alone, long)).v, { sent: true }, 'a message of 2,000 letters');
   same([(await q(`SELECT DISTINCT body FROM notifications`)).map((r) => r.body), (await q(`SELECT max(length(body ->> 'body')) <= 2000 AS fits, count(*)::int AS n FROM net.calls`))[0]], [[`"${long}"`], { fits: true, n: 2 }], 'is kept whole in the notice, and both phones ring');
-  let last;
-  for (let i = 0; i < 10; i++) last = await write(alone, `n ${i}`);
-  same(last.code, '54000', 'ten an hour, no more');
+  const sent = [];
+  for (let i = 0; i < 9; i++) sent.push((await write(alone, `n ${i}`)).v?.sent);
+  same(sent, Array(9).fill(true), 'ten in an hour go');
+  // Two sent in the same instant are two (this database's clock has milliseconds).
+  await quiet(`UPDATE notifications SET created_at = now() WHERE data ->> 'kind' = 'contract_message'`);
+  same([(await write(alone, 'one more')).code, (await q(`SELECT DISTINCT body FROM notifications WHERE data ->> 'kind' = 'contract_message'`)).length], ['54000', 10], 'the eleventh doesn’t, however close they came');
 }
 // ── 10. twice, the check, the rights, the undo ─────────────────────────────
 const mine = await schemaOf(db);
