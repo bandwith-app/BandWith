@@ -95,6 +95,22 @@
   padding-right: 0;
 }
 
+/* ── The count in Live's bar (StageV2, CountCell) ────────────────────────
+   As tall as the bar and no taller, at every text size: the phone's larger
+   text would push the bar up over the words. */
+.bw-count-number {
+  font-size: calc(60px / var(--bw-text-scale, 1));
+}
+.bw-count-title {
+  font-size: calc(88px / var(--bw-text-scale, 1));
+}
+/* Larger text in a narrow bar: the number alone, the chord is on the lit line. */
+@container (max-width: 560px) {
+  .bw-large-text [data-count-aside] {
+    display: none;
+  }
+}
+
 /* ── Count-in (StageCountIn) ─────────────────────────────────────────────
    The count is in the bar at the bottom of Live. Where that bar isn't on
    screen it is this strip on top, as low as it can be: one row, the number

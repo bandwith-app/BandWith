@@ -540,40 +540,52 @@ const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; pause?: bool
 };
 
 /**
- * The count, in the main button's place: 1, 2, 3, 4 and, small under it, what comes first. Nothing else moves for it, and
- * on the one it is gone. `beside`: whoever follows keeps their button, the number stands at its edge.
+ * The count, in the main button's place, as tall as the bar: 1, 2, 3, 4, read from a stand a step or two away. Beside it,
+ * what comes first (in a wider bar the first chord is large next to the song already). Nothing moves for it, and on the
+ * one it is gone. Whoever follows has it in their button, `over` its words, which come back on the one. `edge`: a button
+ * that says how to come back to the band keeps its words, the number at its edge.
  */
-const CountCell: React.FC<{ beside?: boolean }> = ({ beside }) => {
+const CountCell: React.FC<{ over?: boolean; edge?: boolean }> = ({ over, edge }) => {
   const t = useT();
   const beat = useCountBeat();
-  if (beside)
+  if (edge)
     return beat?.label ? (
       <span aria-hidden data-testid="countin-number" data-at={beat.at} className="bw-num absolute left-4 @max-[380px]:left-3 top-1/2 -translate-y-1/2 text-[28px] font-semibold leading-none tabular-nums">
         {beat.label}
       </span>
     ) : null;
-  if (!beat?.label) return <span className="bw-button-sm @min-[440px]:text-[16px] whitespace-normal" style={MONO}>{t('Count-in')}</span>;
+  if (!beat?.label) return over ? null : <span className="bw-button-sm @min-[440px]:text-[16px] whitespace-normal" style={MONO}>{t('Count-in')}</span>;
   return (
     <>
-      <span className="sr-only">{t('Count-in')}</span>
-      <span aria-hidden className="flex flex-col items-center min-w-0">
-        <span data-testid="countin-number" data-at={beat.at} className="bw-num text-[32px] font-semibold leading-none tabular-nums">
+      {!over && <span className="sr-only">{t('Count-in')}</span>}
+      {/* The number in the middle whatever is beside it: it never moves sideways. */}
+      <span aria-hidden className={cn('grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2', over ? 'absolute inset-0 px-3 text-white' : 'w-full')}>
+        <span data-testid="countin-number" data-at={beat.at} className="bw-count-number bw-num col-start-2 font-semibold leading-none tabular-nums">
           {beat.label}
         </span>
         {(beat.first || beat.note) && (
-          <span data-countin-first={beat.first ? '' : undefined} className="bw-label-xs opacity-70 truncate max-w-full" style={MONO}>
-            {beat.first ? (
-              <>
-                {t('First chord')} <AccText text={beat.first} />
-              </>
-            ) : (
-              beat.note
+          <span data-countin-first={beat.first ? '' : undefined} data-count-aside className={cn('bw-label-xs min-w-0 text-left whitespace-normal text-balance @max-[300px]:hidden', beat.first && '@min-[440px]:hidden')} style={MONO}>
+            <span className="opacity-70">{beat.first ? t('First chord') : beat.note}</span>
+            {beat.first && (
+              <span className="block truncate normal-case text-[16px] leading-tight">
+                <AccText text={beat.first} />
+              </span>
             )}
           </span>
         )}
       </span>
     </>
   );
+};
+
+/** The count where the song is read and the bar isn't (the Duo folded like a laptop: the bar lies flat). */
+export const CountOnTitle: React.FC = () => {
+  const beat = useCountBeat();
+  return beat?.label ? (
+    <span aria-hidden data-count-title className="bw-count-title bw-num absolute right-0 top-1/2 -translate-y-1/2 w-20 text-center font-semibold leading-none tabular-nums text-white">
+      {beat.label}
+    </span>
+  ) : null;
 };
 
 /** What the bar only says has no edge: in a narrow one its words have all the room. */
@@ -628,13 +640,14 @@ const StateButton: React.FC<{
   );
   // Following, Follow and Back share one place, and Back turns into Following by itself: the second tap of a double one, or
   // one a moment late, never puts anyone on their own. (Play and Stop have their own rule, StageMode: at a gig Stop always answers.)
-  const noStray = useNoStrayTaps(['following', 'alone'].includes(state.kind) ? state.kind : 'leads');
+  const noStray = useNoStrayTaps(['following', 'follow', 'back', 'alone'].includes(state.kind) ? state.kind : 'leads');
   const press = (fn: () => void) => (e: React.MouseEvent) => {
     noStray(e);
     if (e.defaultPrevented) return;
     haptic.tap();
     fn();
   };
+  const counts = !!useCountBeat()?.label;
   const start = { className: 'text-black', style: { backgroundColor: accent } };
   switch (state.kind) {
     case 'loading':
@@ -723,17 +736,19 @@ const StateButton: React.FC<{
           className={cn(base, 'border-2 text-white')}
           style={{ borderColor: `${accent}99` }}
         >
-          <CountCell beside />
-          <Toggle on accent={accent} className="@max-[560px]:hidden" />
-          {words(t('Following'), hint ?? (leaderName ? t('{name} leads', { name: leaderName }) : t('The leader leads')), accent)}
+          <CountCell over />
+          <span className={cn('contents', counts && 'invisible')}>
+            <Toggle on accent={accent} className="@max-[560px]:hidden" />
+            {words(t('Following'), hint ?? (leaderName ? t('{name} leads', { name: leaderName }) : t('The leader leads')), accent)}
+          </span>
         </button>
       );
     case 'alone':
       // No leader on the channel or linked: nothing is followed, Prev / Next move this phone. A fact: no outline, it isn't a button.
       return (
         <div data-state="alone" role="status" className={cn(base, 'text-white')}>
-          <CountCell beside />
-          {words(t('Waiting for leader'), t('On your own'), undefined, true)}
+          <CountCell over />
+          <span className={cn('contents', counts && 'invisible')}>{words(t('Waiting for leader'), t('On your own'), undefined, true)}</span>
         </div>
       );
     case 'back':
@@ -751,7 +766,7 @@ const StateButton: React.FC<{
           style={{ backgroundColor: accent }}
         >
           <Toggle on={false} accent={accent} className="@max-[560px]:hidden" />
-          <CountCell beside />
+          <CountCell edge />
           {words(t('Follow'), t('Back to the band'))}
         </button>
       );
@@ -773,7 +788,7 @@ const BackNow: React.FC<{ until: number; onFollow: (e: React.MouseEvent) => void
       className="relative min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 px-3 border-2 text-white"
       style={{ borderColor: `${accent}99` }}
     >
-      <CountCell beside />
+      <CountCell edge />
       <span className="shrink-0 flex @max-[300px]:hidden">
         <PeekRing until={until} accent={accent} size={36} />
       </span>
