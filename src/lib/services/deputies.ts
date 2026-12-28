@@ -552,6 +552,8 @@ export interface DeputyGig {
   closed: boolean;
   /** 253: another sub took the spot first ("Already covered"). */
   covered?: boolean;
+  /** On this device only: an answer given with no signal, not sent yet (walk 2-L1). */
+  waiting?: DeputyAnswer;
   /** 253: the gig's setlist, for the booked sub only. */
   setlist?: DeputySetlistSong[];
   /** 191: for a rehearsal, the gig it prepares (bw_deputy_request_rehearsal). */

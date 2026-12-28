@@ -2636,6 +2636,8 @@ const dict: Dictionary = {
   "Switch {name}": "Sposta {name}",
   "Enable {name}": "Attiva {name}",
   "Not now": "Non ora",
+  "{title} was already given to another sub, so your yes didn’t book you.": "{title} è già andata a un altro sostituto, quindi il tuo sì non ti ha confermato.",
+  "Your answer to {title} wasn’t sent: the request is closed.": "La tua risposta a {title} non è stata inviata: la richiesta è chiusa.",
   "Turn on notifications?": "Attivare le notifiche?",
   "So you hear when you’re called for a gig.": "Così lo sai quando ti chiamano per un gig.",
   "Enter a valid email address.": "Inserisci un indirizzo email valido.",

@@ -307,6 +307,7 @@ import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { giveAnswer, givenAnswers as givenNow, sendAnswerNow, undoAnswer, useGivenAnswers, type RowAnswer } from "@/lib/rowAnswer";
 import { useLaunchAsk, useOffHome } from "@/lib/homeAsks";
+import { subDroppedMessage } from "@/lib/offline/subAnswers";
 import { spendAutoTurn, useAutoBlock, useAutoTurn } from "@/lib/autoOpen";
 import { otherBandEvents, otherBandPolls, otherBandPossible, type OtherBands } from "@/lib/otherBands";
 import { useInboxPolls } from "@/app/hooks/useInboxPolls";
@@ -992,6 +993,13 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       });
       setMembersRefreshKey((k) => k + 1);
       refetchEvents();
+      return;
+    }
+    // A sub's own answer: the spot went, the date moved or the request closed (walk 2-L1).
+    const subSaid = subDroppedMessage(dropped);
+    if (subSaid) {
+      setSaveToast({ message: subSaid, type: 'error', duration: 10000 });
+      window.dispatchEvent(new Event('bw:refresh-deputy-gigs'));
       return;
     }
     // Votes on rehearsal dates: the admin closed the vote, or deleted it, before they could be sent.
