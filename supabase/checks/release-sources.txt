@@ -134,6 +134,7 @@
 # until then: col song_personal_marks., col song_personal_marks.created_at, col song_personal_marks.id, col song_personal_marks.mark, col song_personal_marks.song_id, col song_personal_marks.user_id
 # until then: col songs.other_audio_timing, col songs.other_audio_url
 # until then: rpc bw_my_kept_nights, rpc bw_quote_save_current, rpc bw_save_song_pages, rpc bw_song_pages_unused, col song_pages., col song_pages.band_id, col song_pages.chart_ref, col song_pages.files, col song_pages.pages, col song_pages.song_id, col song_pages.starts, col song_pages.updated_at
+# until then: rpc bw_ask_plug_in, rpc bw_set_plug_in, col band_plug_asks., col band_plug_asks.asked_at, col band_plug_asks.band_id, col band_plug_asks.user_id, col band_plug_ins., col band_plug_ins.band_id, col band_plug_ins.instrument, col band_plug_ins.picks, col band_plug_ins.set_by, col band_plug_ins.user_id
 323 #814 integration/2.0 e4448b02
 325 #814 integration/2.0 bd7ce21e
 326 #814 integration/2.0 bd7ce21e
@@ -154,4 +155,5 @@
 343 #814 integration/2.0 c9f3723f
 344 #814 integration/2.0 c593baa9
 345 #820 feat/owner-bands-bandleader 0d7f5166
+361 #825 feat/input-words 0f10d096
 # == second half: release day (checklist, step 5): nothing in this release
