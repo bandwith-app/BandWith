@@ -627,8 +627,10 @@ $b$),
     -- A sub without an account asked again is still who answered from that address: what is about them goes on reaching it.
     ('public.bw_sub_email_gate(uuid, text, text, date, timestamptz, jsonb, jsonb)', $a$q.closed_reason, q.responded_at, q.answered_email INTO v_q$a$,
      $b$q.closed_reason, coalesce(q.responded_at, (q.yes_before ->> 'at')::timestamptz) AS responded_at, q.answered_email INTO v_q$b$),
-    ('public.bw_sub_email_moot(sub_email_outbox)', $a$OR (v.kind = 'rehearsal' AND q.status = 'maybe')))))$a$,
-     $b$OR (v.kind = 'rehearsal' AND (q.status = 'maybe' OR (q.status = 'pending' AND q.yes_before IS NOT NULL))))))) -- 350$b$),
+    ('public.bw_sub_email_moot(sub_email_outbox)', $a$OR (v.kind IN ('reminder', 'rehearsal') AND NOT EXISTS ($a$,
+     $b$OR (v.kind IN ('reminder', 'rehearsal') AND NOT (v.kind = 'rehearsal' AND EXISTS ( -- 350
+            SELECT 1 FROM public.deputy_requests q
+             WHERE q.id = v.request_id AND q.closed_reason IS NULL AND q.status = 'pending' AND q.yes_before IS NOT NULL)) AND NOT EXISTS ($b$),
     ('public.bw_sub_rehearsal_notify(uuid, text, text[], jsonb)', $a$AND r.deputy_id = v_req.deputy_id AND r.status = 'available'
 $a$, $b$AND r.deputy_id = v_req.deputy_id
      AND (r.status = 'available' OR (r.status = 'pending' AND r.yes_before ->> 'status' = 'available')) -- 350

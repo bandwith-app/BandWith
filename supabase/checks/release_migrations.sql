@@ -686,6 +686,7 @@ marker(m, f, txt) AS (VALUES
   ('350', 'bw_quote_tell_date_confirmed', 'AND public.bw_hold_hears_confirmed(v_gig, u) -- 350'),
   ('350', 'bw_deputy_reask', 'yes_before = jsonb_build_object(''status'', r.status,'),
   ('350', 'bw_350_lines', 'OR (r.status = ''pending'' AND r.yes_before ->> ''status'' = ''available'')) -- 350'),
+  ('350', 'bw_350_lines', 'AND NOT (v.kind = ''rehearsal'' AND EXISTS ( -- 350'),
   -- 351: notices that reach, one way to write a day and a time (the changed lines: redefined_functions.sql)
   ('351', 'bw_notice_clock', 'WHERE m[1] IS NOT NULL OR m[2] IS NOT NULL),'),
   ('351', 'bw_confirmed_push_wanted', '-- now() is the transaction''s: what this same save wrote.'),
