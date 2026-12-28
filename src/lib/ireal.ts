@@ -541,6 +541,9 @@ export const keyLabel = (key?: string): string | undefined => {
   return /^[A-G][b#]?$/.test(root) ? `${root}${minor ? 'm' : ''}` : key;
 };
 
+/** The key a song is in: its own, else its chart's. Header, score and Live all say this one. */
+export const songKeyOf = (key: string | null | undefined, chart: { key?: string } | null | undefined): string | null => key || keyLabel(chart?.key) || null;
+
 /** Note names with real accidentals, for show: "Ebm" → "E♭m", "F#" → "F♯". */
 export const accidentals = (text: string): string => text.replace(/([A-G])b/g, '$1♭').replace(/([A-G])#/g, '$1♯');
 

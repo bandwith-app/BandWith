@@ -168,6 +168,9 @@ describe('a take from a file', () => {
   it('moves a transposing part to the chart’s key', () => {
     expect(takeFrom(file({ ...want, fifths: 2, tr: -2 }), 'P1', 0, 1, want)).toMatchObject({ name: 'Trumpet', up: 0, time: null, silent: false });
     expect(takeFrom(file({ ...want, fifths: 2 }), 'P1', 0, 1, want)!.up).toBe(-2);
+    // The song's own score: as far as the band plays it, whatever the two keys say.
+    expect(takeFrom(file({ ...want, fifths: 2 }), 'P1', 0, 1, want, 0)!.up).toBe(0);
+    expect(takeFrom(file({ ...want, fifths: 2 }), 'P1', 0, 1, want, 3)!.up).toBe(3);
   });
   it('says when the bars are in another time', () => {
     expect(takeFrom(file({ ...want, beats: 3 }), 'P1', 0, 1, want)!.time).toBe('3/4');

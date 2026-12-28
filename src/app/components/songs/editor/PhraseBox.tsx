@@ -28,6 +28,8 @@ export interface PhraseBoxProps {
   at: [number, number];
   /** The song's digital score, to take bars from. */
   score?: () => Promise<string>;
+  /** How far the band plays the song from that score's file (lib/score/move.ts). */
+  scoreShift?: number;
   /** The measure of the score this bar is. */
   measure?: number;
   bpm?: number;
@@ -44,7 +46,7 @@ export interface PhraseBoxProps {
 /** Where the next note goes: the first empty place, or the end. */
 const nextFree = (notes: Note[], staff: Staff) => { for (let b = 0; b < staff.bars; b++) { const x = free(notes, staff, b); if (x != null) return x; } return total(staff); };
 
-export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure, bpm, wide, onChange, player, onPlayer, lineAt }) => {
+export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, scoreShift, measure, bpm, wide, onChange, player, onPlayer, lineAt }) => {
   const t = useT();
   const bars = chart.sections[at[0]].bars, ph = bars[at[1]].phrase, room = Math.max(1, Math.min(MAX_BARS, roomAt(bars, at[1])));
   const [n0, setN0] = React.useState(() => Math.min(2, room));
@@ -270,7 +272,7 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure,
           {PLAYERS.map(([x]) => <button key={x} type="button" aria-pressed={x === name} onClick={() => setPlayer(x)} className={cn('h-11 px-4 rounded-full border-[1.5px] border-foreground bw-label-md normal-case', x === name && 'bg-foreground text-background')}>{playerName(x, t)}</button>)}
         </div>
       </BwSheet>
-      {take && <TakeSheet from={take} chart={chart} at={at} room={room} count={count} measure={take.name ? undefined : measure} onClose={() => setTake(null)} onTake={(p) => { setTake(null); setPlain(false); const r = readPhrase(p.xml); if (put(p) && r) { setCur(nextFree(r.notes, r.staff)); setSel(null); setLast(null); } }} />}
+      {take && <TakeSheet from={take} chart={chart} at={at} room={room} count={count} measure={take.name ? undefined : measure} moved={take.name ? undefined : scoreShift} onClose={() => setTake(null)} onTake={(p) => { setTake(null); setPlain(false); const r = readPhrase(p.xml); if (put(p) && r) { setCur(nextFree(r.notes, r.staff)); setSel(null); setLast(null); } }} />}
     </div>
   );
 };

@@ -14,7 +14,7 @@ import { sharesInstrument } from './instruments';
 import { isChordToken } from './lyrics';
 import type { PlayheadPosition, Timeline } from './playhead';
 import { setShift } from './songPage/setKeys';
-import { foldSemitones, prefersFlats, transposeChord } from './transpose';
+import { foldSemitones, prefersFlats, transposeChord, type Spelling } from './transpose';
 
 // ── the start cue ─────────────────────────────────────────────────────────
 
@@ -92,7 +92,7 @@ export function resolveStartCue(song: unknown, override: unknown): StartCue | nu
 }
 
 /** The chords in a few words moved, whatever stands between them ("E, G", "E,G", "E-G", "(E)", "E | G"); the words stay. */
-function moveChords(text: string, by: number, flats: boolean): string {
+function moveChords(text: string, by: number, flats: Spelling): string {
   const plain = (x: string) => x.replace(/♭/g, 'b').replace(/♯/g, '#');
   const isChord = (x: string) => isChordToken(plain(x));
   const moved = (x: string) => (isChord(x) ? transposeChord(plain(x), by, flats) : x);
