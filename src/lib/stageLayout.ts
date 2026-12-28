@@ -181,7 +181,19 @@ export function wedgesOf(plot: StagePlot, p: PlotItem): Set<string> {
   );
 }
 
-/** Musicians to their usual places, each with their monitor; the rest stays. */
+/** A riser somebody stands on goes where they go. */
+function withRisers(was: PlotItem[], items: PlotItem[], W: number, D: number): PlotItem[] {
+  return items.map((r) => {
+    if (r.kind !== 'riser') return r;
+    const [w, d] = [r.widthM ?? 2, r.depthM ?? 2];
+    const far = (p: PlotItem) => Math.hypot((p.x - r.x) * W, (p.y - r.y) * D);
+    const on = was.filter((p) => p.kind === 'player' && Math.abs(p.x - r.x) * W <= w / 2 && Math.abs(p.y - r.y) * D <= d / 2).sort((a, b) => far(a) - far(b))[0];
+    const now = on && items.find((i) => i.id === on.id);
+    return now ? { ...r, x: r3(Math.min(1, Math.max(0, r.x + now.x - on.x))), y: r3(Math.min(1, Math.max(0, r.y + now.y - on.y))) } : r;
+  });
+}
+
+/** Musicians to their usual places, each with their monitor and riser; the rest stays. */
 export function arrange(plot: StagePlot): StagePlot {
   const [W, D] = stageOf(plot);
   const players = plot.items.filter((i) => i.kind === 'player');
@@ -199,7 +211,7 @@ export function arrange(plot: StagePlot): StagePlot {
     const s = to.get(own.id)!;
     return { ...i, of: own.id, x: s.x, y: wedgeY(s.y) };
   });
-  return { ...plot, items };
+  return { ...plot, items: withRisers(plot.items, items, W, D) };
 }
 
 export const sameSpots = (a: StagePlot, b: StagePlot): boolean =>
@@ -231,7 +243,8 @@ const everyoneFits = (plot: StagePlot, W: number, D: number) => {
 export function roomier(plot: StagePlot, units: 'metric' | 'imperial'): [number, number] | null {
   const [W, D] = stageOf(plot);
   if (plot.items.filter((i) => i.kind === 'player').length < 2 || everyoneFits(plot, W, D)) return null;
-  const size = SIZES[units].find(([w, d]) => w > W + 0.1 && everyoneFits(plot, w, d));
+  // Never smaller either way, and more one way at least: a shallow stage may only need depth.
+  const size = SIZES[units].find(([w, d]) => w > W - 0.1 && d > D - 0.1 && (w > W + 0.1 || d > D + 0.1) && everyoneFits(plot, w, d));
   return size ? [size[0], size[1]] : null;
 }
 
@@ -299,8 +312,9 @@ export function followEdit(
           ? { ...i, of: moved.id, x: within(i.x + x - old.x, roomOf(i)[0] / 2 / W), y: within(i.y + y - old.y, roomOf(i)[1] / 2 / D) }
           : i,
     );
-    return { plot: { ...next, items }, auto: o.auto && !takesRoom(moved) };
+    return { plot: { ...next, items: moved.kind === 'player' ? withRisers(prev.items, items, W, D) : items }, auto: o.auto && !takesRoom(moved) };
   }
   const resized = prev.widthM !== next.widthM || prev.depthM !== next.depthM;
-  return { plot: resized && o.auto && (next.widthM ?? 0) > 2 && (next.depthM ?? 0) > 1.5 ? arrange(next) : next, auto: o.auto };
+  // A size half typed ("2" of "24") is left alone; one taken away places as with none.
+  return { plot: resized && o.auto && (next.widthM ?? 6) > 2 && (next.depthM ?? 4) > 1.5 ? arrange(next) : next, auto: o.auto };
 }

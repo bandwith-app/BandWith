@@ -1258,6 +1258,8 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
           textAt(cap, tx, ty - 2.3, 6.5, true, 0.35);
         } else if (it.kind === 'player') {
           ops.push(`${it.lead ? LIME : '0 g'} ${circle(cx, cy, 12.5)} f`);
+          // The edge says who leads on a black and white print too.
+          if (it.lead) ops.push(`0 G 1.5 w ${circle(cx, cy, 12)} S`);
           ops.push(glyphOps(INSTRUMENT_GLYPHS[instrumentIconKey(it.instrument)], cx, cy, 16, it.lead ? 0 : 1));
           const name = it.label || (it.instrument ? '' : it.code);
           if (name) centred(name, cx, cy - 20.5, 7.5, false, 0.4);

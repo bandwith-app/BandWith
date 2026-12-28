@@ -409,7 +409,7 @@ export const StagePlotView: React.FC<{
         <span ref={heldLetters} aria-hidden data-held-size style={HELD} className="absolute invisible pointer-events-none whitespace-pre font-mono text-[12px] leading-[1.2]">
           {RULER}
         </span>
-        <Rooms plot={plot} size={size} />
+        <Rooms plot={plot} size={size} warn={editable} />
         {/* Risers first: they sit under the musicians on them. */}
         {byKind(plot.items).map((item) => (
           <PlotMark
@@ -671,10 +671,13 @@ const realSize = (item: PlotItem, plot: StagePlot, size: 'md' | 'sm' | 'xs', sta
   return [Math.max(LEAST[0], (w / plot.widthM) * stage.width), Math.max(LEAST[1], (d / plot.depthM) * stage.height)];
 };
 
-/** The room each musician takes, gear included, to the stage's scale; red, monitors and PA too, when it is not all theirs. */
-const Rooms: React.FC<{ plot: StagePlot; size: 'md' | 'sm' | 'xs' }> = ({ plot, size }) => {
+/**
+ * The room each musician takes, gear included, to the stage's scale. `warn` (the editor, where words say why): red,
+ * monitors and PA too, when it is not all theirs.
+ */
+const Rooms: React.FC<{ plot: StagePlot; size: 'md' | 'sm' | 'xs'; warn: boolean }> = ({ plot, size, warn }) => {
   if (size === 'xs' || !plot.widthM || !plot.depthM) return null;
-  const tight = cramped(plot.items, plot.widthM, plot.depthM);
+  const tight = warn ? cramped(plot.items, plot.widthM, plot.depthM) : new Set<string>();
   return (
     <>
       {plot.items

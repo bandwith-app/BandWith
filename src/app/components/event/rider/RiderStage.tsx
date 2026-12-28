@@ -1148,9 +1148,11 @@ const PlotEditor: React.FC<{
     onChange(done.plot);
   };
   const people = playersOf(plot);
-  const roomy = roomier(sung, units);
+  // Said only when the drawing shows it: not without a size, not over a hand-made plot where everyone fits.
+  const over = plot.widthM && plot.depthM ? cramped(plot.items, plot.widthM, plot.depthM) : null;
+  const roomy = over?.size ? roomier(sung, units) : null;
   // Who has no room, when the stage itself is big enough.
-  const tight = !roomy && plot.widthM && plot.depthM ? cramped(plot.items, plot.widthM, plot.depthM) : null;
+  const tight = roomy ? null : over;
   const close = tight ? [...new Set(plot.items.filter((i) => tight.has(i.id)).map((i) => (i.kind === 'wedge' ? t('Wedge') : i.kind === 'speaker' ? 'PA' : i.label || t('Other musician'))))] : [];
   return (
     <div className="flex flex-col gap-3">
@@ -1182,7 +1184,11 @@ const PlotEditor: React.FC<{
       <div className="flex flex-col gap-1">
         <div className="min-h-11 flex items-center gap-3" role="status">
           <span className="flex-1 min-w-0 bw-body-sm text-muted-foreground">
-            {close.length > 0 ? (
+            {roomy ? (
+              <>
+                <b className="text-foreground">{t('Tight for {count} people.', { count: people.length })}</b> {t('{size} gives everyone room.', { size: stageSizeIn({ widthM: roomy[0], depthM: roomy[1] }, units) })}
+              </>
+            ) : close.length > 0 ? (
               <>
                 <b className="text-foreground">{t('Not enough room:')}</b> {close.join(', ')}
               </>
@@ -1206,11 +1212,6 @@ const PlotEditor: React.FC<{
             )
           )}
         </div>
-        {roomy && (
-          <p className="bw-body-sm">
-            <b>{t('Tight for {count} people.', { count: people.length })}</b> {t('{size} gives everyone room.', { size: stageSizeIn({ widthM: roomy[0], depthM: roomy[1] }, units) })}
-          </p>
-        )}
       </div>
       <StagePlotView plot={plot} editable onChange={change} units={units} inputs={inputs} mixes={mixes} />
       <div className="flex flex-wrap items-center gap-2">
