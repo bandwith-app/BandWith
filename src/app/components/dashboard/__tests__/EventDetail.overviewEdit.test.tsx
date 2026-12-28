@@ -240,7 +240,7 @@ describe('EventDetail: one overview to edit the event', () => {
 
   it('members keep the read-only overview', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} isAdmin={false} userResponse="accepted" currentUserId="u-2" />);
-    await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getByTestId('row-lineup').textContent).toMatch(/\d of \d going/));
     expect(editActions()).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'Edit title, date & times' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit venue' })).toBeNull();

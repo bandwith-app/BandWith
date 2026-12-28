@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, liveOptions, SEED } from '../support/flows';
+import { openEvent, eventDetail, eventOption, liveOptions, SEED } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 
 /**
@@ -23,8 +23,11 @@ const row = (app: App) => eventDetail(app).getByRole('group', { name: app.t('Pla
 const liveDialog = (app: App, title: string) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
 const turnOn = (app: App) => app.page.getByRole('button', { name: app.t('Playback: run the tracks from here') }).filter({ visible: true });
 
+/** For a member the button is there from half an hour before the soundcheck: until then Live is in the page's Options. */
 async function openLive(app: App, title: string) {
-  await app.button('Open Live', { exact: true }).first().click();
+  const button = app.button('Open Live', { exact: true }).first();
+  if (await button.isVisible().catch(() => false)) await button.click();
+  else await eventOption(app, 'Live');
   await expect(liveDialog(app, title)).toBeAttached();
   await app.settle();
 }

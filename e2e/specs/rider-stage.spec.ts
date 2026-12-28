@@ -16,7 +16,10 @@ async function openRiderStage(app: App) {
     await app.page.getByRole('tab', { name: app.t('RIDER & STAGE') }).click();
     await expect(app.page.getByRole('tab', { name: app.t('RIDER & STAGE') })).toHaveAttribute('aria-selected', 'true');
   } else {
-    await eventDetail(app).getByRole('button', { name: `${app.t('OPEN')}: ${app.t('RIDER & STAGE')}` }).click();
+    // An admin's tile, or the row in the member's list of the band.
+    const tile = eventDetail(app).getByRole('button', { name: `${app.t('OPEN')}: ${app.t('RIDER & STAGE')}` });
+    const row = eventDetail(app).getByRole('button', { name: new RegExp(`^${app.t('Rider & stage')}`) });
+    await tile.or(row).first().click();
     await expect(riderScreen(app)).toBeVisible();
   }
   await app.settle();

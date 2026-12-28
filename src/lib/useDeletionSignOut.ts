@@ -1,3 +1,4 @@
+import { forgetGigsSeen } from '@/lib/gigSeen';
 import { setTravelStart } from './travel';
 import { useEffect, useRef } from 'react';
 import { supabase } from './supabase';
@@ -34,6 +35,7 @@ export const clearThisDevice = (gone: string | null): Promise<void> =>
       await clearOfflineCache('bw:', { keepPendingWrites: true, discardPendingWritesOf: gone });
       await discardAccountWrites(gone);
       setTravelStart(null, gone);
+      forgetGigsSeen(gone);
     },
     clearStageCache: () => {
       void markLeaving(); // the setlists' files: removed at the reload's start (leftDevice)

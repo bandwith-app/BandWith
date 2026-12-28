@@ -55,6 +55,9 @@ export interface GigRehearsal {
   time: string | null;
   /** One night of a series moved here: the date it left (357). */
   movedFrom?: string;
+  end?: string | null;
+  venue?: string | null;
+  city?: string | null;
   /** Names of the subs asked to it (admins only). */
   subs: string[];
 }
@@ -142,7 +145,7 @@ export async function listGigRehearsals(gigId: string, withSubs = true): Promise
   const { data, error } = await withMovedFrom((moved) =>
     supabase
       .from('events')
-      .select(`id, title, status, date, time, parent_event_id, ${NIGHT_COLUMNS}${moved ? ', moved_from' : ''}`)
+      .select(`id, title, status, date, time, parent_event_id, venue_name, venue_city, ${NIGHT_COLUMNS}${moved ? ', moved_from' : ''}`)
       .eq('for_event_id', gigId)
       .eq('event_type', 'rehearsal')
       .order('event_date', { ascending: true }),
@@ -156,6 +159,9 @@ export async function listGigRehearsals(gigId: string, withSubs = true): Promise
     time?: string | null;
     parent_event_id?: string | null;
     moved_from?: string | null;
+    end_time?: string | null;
+    venue_name?: string | null;
+    venue_city?: string | null;
   };
   const rows = ((data ?? []) as unknown as Row[])
     .filter((r) => !['cancelled', 'draft'].includes(String(r.status || '').toLowerCase()))
@@ -183,6 +189,9 @@ export async function listGigRehearsals(gigId: string, withSubs = true): Promise
         title: r.title || '',
         date: r.night,
         time: String(r.start_time || r.time || '').slice(0, 5) || null,
+        end: String(r.end_time || '').slice(0, 5) || null,
+        venue: r.venue_name || null,
+        city: r.venue_city || null,
         ...(movedFrom ? { movedFrom } : {}),
         subs: asked.get(r.id) ?? [],
       };

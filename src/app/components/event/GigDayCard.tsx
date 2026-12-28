@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, Check, Clock, Pencil } from '@/app/components/icons';
+import { ArrowUpRight, Check, ChevronRight, Clock, Pencil } from '@/app/components/icons';
 import { FitText } from '@/app/components/bw/FitText';
 import { StepHead } from '@/app/components/strong/NextStep';
 import { PillButton } from '@/app/components/bw/Form';
@@ -31,7 +31,11 @@ export const GigDayCard: React.FC<{
   onEditVenue?: () => void;
   /** Inside a card already (a sub's gig): no card of its own. */
   bare?: boolean;
-}> = ({ date, times, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare }) => {
+  /** Who plays it, with a start of theirs: until this time it is the large one. */
+  leave?: { at: Date; how: string; onOpen: () => void } | null;
+  /** The way there is the page's button at the bottom. */
+  noDirections?: boolean;
+}> = ({ date, times, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare, leave, noDirections }) => {
   const t = useT();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -56,7 +60,11 @@ export const GigDayCard: React.FC<{
   const big = (time: string) => formatTime(time).replace(/ /g, '\u00a0');
   const inTime = (minutes: number) => t('in {time}', { time: durationLabel(minutes, t) });
   /** Large: what the time is, the time, and beside them in how long. The same head as on Home (strong/NextStep). */
-  const head = !moment
+  const toLeave = leave ? Math.floor((leave.at.getTime() - now.getTime()) / 60_000) : -1;
+  const leaving = !!leave && toLeave >= 0;
+  const head = leaving
+    ? { says: t('Leave by'), time: `${String(leave.at.getHours()).padStart(2, '0')}:${String(leave.at.getMinutes()).padStart(2, '0')}`, aside: toLeave > 0 ? inTime(toLeave) : t('Now') }
+    : !moment
     ? null
     : moment.kind === 'next'
       ? { says: label[moment.step.key], time: moment.step.time, aside: inTime(moment.minutes) }
@@ -66,12 +74,12 @@ export const GigDayCard: React.FC<{
   /** The same in one line of words, for who hears the page. */
   const title = !head
     ? t('No times yet')
-    : moment?.kind === 'on' && moment.until
+    : !leaving && moment?.kind === 'on' && moment.until
       ? `${head.says}, ${t('Until {time}', { time: big(moment.until.time) })}`
       : `${head.says} ${big(head.time)}${head.aside ? `, ${head.aside}` : ''}`;
   // A long name or address gets the whole line, with the way there under it.
   const long = !!venue && (venue.name.length > 26 || (venue.address?.length ?? 0) > 44);
-  const nextKey = moment?.kind === 'next' ? moment.step.key : null;
+  const nextKey = !leaving && moment?.kind === 'next' ? moment.step.key : null;
 
   return (
     <section
@@ -105,6 +113,12 @@ export const GigDayCard: React.FC<{
           <PillButton size="sm" fullWidth={false} variant="outline" className="self-start" icon={<Clock className="w-3.5 h-3.5" />} onClick={onEditTimes} data-testid="ed-set-time">
             {t('Set the time')}
           </PillButton>
+        )}
+        {leaving && (
+          <button type="button" onClick={leave.onOpen} data-testid="leave-how" aria-label={`${leave.how}. ${t('Change how you get there')}`} className="-my-2.5 min-h-11 flex items-center gap-3 text-left cursor-pointer active:opacity-70">
+            <span className="flex-1 min-w-0 bw-body-md">{leave.how}</span>
+            <ChevronRight className="w-4 h-4 shrink-0" aria-hidden />
+          </button>
         )}
         {steps.length > 1 && (
           // The same width each, except a word that needs more ("SOUNDCHECK" on a 360 phone); what doesn't fit whole goes on the next line.
@@ -149,7 +163,7 @@ export const GigDayCard: React.FC<{
             <Pencil className="w-4 h-4" aria-hidden />
           </button>
         )}
-        {venue ? (
+        {venue && noDirections ? null : venue ? (
           <PillButton size="md" fullWidth={false} variant="dark" className={cn('grow shrink-0 min-h-11', long && 'basis-full')} onClick={onDirections}>
             {t('Directions')}
             <ArrowUpRight className="w-4 h-4" aria-hidden />

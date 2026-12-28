@@ -57,6 +57,9 @@ check (`app.check`) on each screen it reaches.
 | Member → admin on the same device: the client shows and a new contract is filled in (slow cache) | `member-readonly` | all |
 | RSVP: only I'm in / I can't, the answer sticks (rehearsal and gig) | `rsvp` | full |
 | How far a gig is, beside the answer, on Home and on its page; the start stays on the device | `travel-time` | full |
+| The gig of who plays it, days before: their tiles, when to leave, the band in one list, no large button; Live in Options | `member-gig` | all |
+| A time that changed is said on top until it is closed | `member-gig` | full |
+| On the day: Leave by, Directions and how to get in; Live from half an hour before the soundcheck | `member-gig` | all |
 | RSVP: an old "maybe" asks to choose (rehearsal and gig) | `rsvp` | full |
 | RSVP: after answering a gig invitation, the next event opened stays open | `rsvp` | full |
 | Rehearsal proposals: member proposes; admin sees "Open until", declines with a reason | `rehearsal-proposals` | full |

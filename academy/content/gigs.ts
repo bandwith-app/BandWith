@@ -602,9 +602,20 @@ const gigs: AreaModule = {
           items: [
             'Still to answer? A bar fixed at the bottom asks **Are you in?** with **I\'m in** and **I can\'t** ([[answer-a-gig-invitation]]).',
             'Before the gig, admins: **See what\'s open** lists what is still missing, each with its way there ([[show-readiness]]). When nothing is open there is no button.',
-            'Before the gig, members: the to-dos given to you, or **See songs**.',
-            'On the day: **Live**. The page starts with the time that comes next, **Directions**, and in one row what is still open.',
+            "Before the gig, members have no button there: the page is theirs to read, with their own to-dos close to the top.",
+            "On the day, admins: **Live**. Members: **Directions** until the load-in, then **Live** from half an hour before the soundcheck. The page starts with the time that comes next.",
             'After it, for admins: **Mark as sent** while musicians are still owed, once the client has paid. Before that the button says **Money**, with **The client** · **Not paid yet** ([[fee-and-payouts-on-a-gig]]).',
+          ],
+        },
+        {
+          type: "list",
+          title: "If you play the gig and don’t run the band",
+          items: [
+            "The page has what concerns you, in this order: the times, the rehearsals for it, then **You play**, **Your fee**, **Getting there**, **Dress code**, **You bring** and **Meal**. What nobody wrote isn’t there.",
+            "**Getting there** says when to leave. Type where you start from once and pick your **Time to spare**: only you see it, on this device. The time is by car, without traffic.",
+            "If a time, the day or the venue changed since you last opened it on this device, the top of the page says so, with what it was before. **Close** takes it away.",
+            "**The band** has the lineup, the rider, the chat and **Your answer**, where you can drop out.",
+            "On the day it starts with **Leave by**, then the next time, and says how to get in and who to call. **Live** is always at the top of the page, at any time.",
           ],
         },
         {
@@ -664,7 +675,7 @@ const gigs: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Tapping a line opens its place: the lineup, the setlist (also from the lyrics line), the rider or **Contracts & docs**. **No contract yet** opens a new contract already filled in for this gig: title, event, client, email and date. Read it and tap **Send**. Back returns to the gig.' },
-            { role: 'member', text: 'Doesn’t see this list: what is open there is the admins’ to fix. The button at the bottom of the gig shows the member’s own to-dos, or **See songs**.' },
+            { role: "member", text: "Doesn’t see this list: what is open there is the admins’ to fix. Their own to-dos are on the gig’s page." },
           ],
         },
         { type: 'p', text: 'Readiness appears once the lineup and the setlist have loaded, so it never flashes a wrong "no setlist".' },

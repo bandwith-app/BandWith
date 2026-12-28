@@ -593,9 +593,20 @@ const gigs: AreaText = {
           items: [
             "Pas encore répondu ? Une barre fixe en bas demande **Tu viens ?** avec **Je viens** et **Je ne peux pas** ([[answer-a-gig-invitation]]).",
             "Avant le concert, les admins : **Voir ce qui manque** liste ce qui manque encore, chaque chose avec son chemin ([[show-readiness]]). S’il ne manque rien, il n’y a pas de bouton.",
-            "Avant le concert, les membres : les tâches qu’on t’a confiées, ou **Voir les morceaux**.",
-            "Le jour même : **Live**. La page commence par le prochain horaire, **Itinéraire** et, sur une ligne, ce qui manque encore.",
+            "Avant le concert, les membres n’ont pas de bouton ici : la page est à lire, avec tes tâches près du début.",
+            "Le jour même, les admins : **Live**. Les membres : **Itinéraire** jusqu’à l’arrivée, puis **Live** à partir d’une demi-heure avant la balance. La page commence par le prochain horaire.",
             "Après, pour les admins : **Marquer comme envoyé** tant qu’il reste des musiciens à payer, une fois que le client a payé. Avant, le bouton dit **Argent**, avec **Le client** · **Pas encore payé** ([[fee-and-payouts-on-a-gig]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "Si tu joues au concert sans gérer le groupe",
+          items: [
+            "La page contient ce qui te concerne, dans cet ordre : les horaires, les répétitions pour ce concert, puis **Tu joues**, **Ton cachet**, **S’y rendre**, **Tenue**, **Tu apportes** et **Repas**. Ce que personne n’a écrit n’y est pas.",
+            "**S’y rendre** dit quand partir. Écris une fois d’où tu pars et choisis ta **Marge** : toi seul le vois, sur cet appareil. Le temps est en voiture, sans trafic.",
+            "Si un horaire, le jour ou le lieu a changé depuis la dernière ouverture du concert sur cet appareil, le haut de la page le dit, avec ce que c’était avant. **Fermer** l’enlève.",
+            "**Le groupe** contient la formation, la fiche technique, le chat et **Ta réponse**, d’où tu peux te retirer.",
+            "Le jour même, elle commence par **Pars avant**, puis le prochain horaire, et dit comment entrer et qui appeler. **Live** est toujours en haut de la page, à tout moment.",
           ],
         },
         {
@@ -655,7 +666,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Toucher une ligne ouvre son endroit : la formation, la setlist (aussi depuis la ligne des paroles), la fiche technique ou **Contrats & docs**. **Pas encore de contrat** ouvre un nouveau contrat déjà rempli pour ce concert : titre, événement, client, e-mail et date. Lis-le et touche **Envoyer**. Retour ramène au concert." },
-            { role: "member", text: "Ne voit pas cette liste : ce qui y manque revient aux admins. Le bouton en bas du concert montre les tâches du membre, ou **Voir les morceaux**." },
+            { role: "member", text: "Ne voit pas cette liste : ce qui y manque revient aux admins. Ses propres tâches sont sur la page du concert." },
           ],
         },
         { type: "p", text: "La préparation s’affiche une fois la formation et la setlist chargées : elle n’affiche donc jamais un faux « pas de setlist »." },

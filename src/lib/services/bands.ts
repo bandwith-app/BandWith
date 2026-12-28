@@ -149,6 +149,7 @@ export const getBands = async (): Promise<{ data: BandWithMembers[] | null; erro
           email,
           full_name,
           avatar_url,
+          phone,
           instrument,
           sub_tier
         )

@@ -133,12 +133,12 @@ describe('EventDetail: the setlist in the overview is a preview', () => {
     expect(within(box).getByRole('button', { name: '+ 2 more songs' })).toBeTruthy();
   });
 
-  it('members: the same preview, no EDIT, and "+ 2 more songs" still opens the whole list', async () => {
+  it('who plays it: the songs in one drawing, no EDIT, and a tap opens the whole list', async () => {
     rows.current = oneSet();
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin={false} currentUserId="u-2" />);
-    await waitFor(() => expect(within(overview()).getByText('Empire State')).toBeTruthy());
+    const all = await screen.findByTestId('tile-setlist');
     expect(screen.queryByRole('button', { name: 'EDIT: SETLIST' })).toBeNull();
-    fireEvent.click(within(overview()).getByRole('button', { name: '+ 2 more songs' }));
+    fireEvent.click(all);
     expect(within(sheet()).getByText('Bronx Bounce')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
   });

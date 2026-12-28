@@ -588,9 +588,20 @@ const gigs: AreaText = {
           items: [
             "¿Falta tu respuesta? Una barra fija abajo pregunta **¿Te apuntas?** con **Me apunto** y **No puedo** ([[answer-a-gig-invitation]]).",
             "Antes del concierto, los admins: **Ver qué falta** enumera lo que falta, cada cosa con su camino ([[show-readiness]]). Si no falta nada, no hay botón.",
-            "Antes del concierto, los miembros: las tareas que te dieron, o **Ver canciones**.",
-            "El día del concierto: **Live**. La página empieza con la próxima hora, **Cómo llegar** y, en una línea, lo que falta.",
+            "Antes del concierto, los miembros no tienen botón ahí: la página es para leerla, con tus tareas cerca del principio.",
+            "El día del concierto, los admins: **Live**. Los miembros: **Cómo llegar** hasta el montaje, y **Live** desde media hora antes de la prueba de sonido. La página empieza con la próxima hora.",
             "Después, para los admins: **Marcar como enviado** mientras quede algún músico por pagar, cuando el cliente ha pagado. Antes, el botón dice **Dinero**, con **El cliente** · **Aún sin pagar** ([[fee-and-payouts-on-a-gig]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "Si tocas en el concierto y no llevas la banda",
+          items: [
+            "La página tiene lo que te toca a ti, en este orden: los horarios, los ensayos para el concierto, y luego **Tocas**, **Tu caché**, **El viaje**, **Vestimenta**, **Tú llevas** y **Comida**. Lo que nadie ha escrito no aparece.",
+            "**El viaje** dice cuándo salir. Escribe una vez desde dónde sales y elige tu **Margen**: solo lo ves tú, en este dispositivo. El tiempo es en coche, sin tráfico.",
+            "Si un horario, el día o el local han cambiado desde la última vez que abriste el concierto en este dispositivo, la página lo dice al principio, con lo que había antes. **Cerrar** lo quita.",
+            "**La banda** tiene la formación, el rider, el chat y **Tu respuesta**, desde donde puedes darte de baja.",
+            "El día del concierto empieza con **Sal antes de las**, luego la próxima hora, y dice cómo entrar y a quién llamar. **Live** está siempre arriba en la página, a cualquier hora.",
           ],
         },
         {
@@ -650,7 +661,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Al tocar una línea se abre su sitio: la formación, la setlist (también desde la línea de las letras), el rider o **Contratos y docs**. **Aún no hay contrato** abre un contrato nuevo ya relleno para este concierto: título, evento, cliente, correo y fecha. Léelo y toca **Enviar**. Atrás vuelve al concierto." },
-            { role: "member", text: "No ve esta lista: lo que falta ahí les toca a los admins. El botón al final del concierto muestra las tareas del miembro, o **Ver canciones**." },
+            { role: "member", text: "No ve esta lista: lo que falta ahí les toca a los admins. Sus tareas están en la página del concierto." },
           ],
         },
         { type: "p", text: "La preparación aparece cuando ya se han cargado la formación y la setlist, así que nunca muestra por error un «sin setlist»." },

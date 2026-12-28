@@ -30,6 +30,7 @@ export interface Travel {
 // `bw:` keys: a sign-out and an account deletion take them with the rest of the offline cache (clearOfflineCache).
 const START = 'bw:travel_start:';
 const ROUTES = 'bw:travel_routes:';
+const SPARE = 'bw:travel_spare:';
 const CHANGED = 'bw:travel-start';
 const KEEP = 40;
 const FRESH_MS = 30 * 86_400_000;
@@ -59,9 +60,24 @@ export function setTravelStart(start: TravelStart | null, userId: string | null 
   if (!userId) return;
   write(START + userId, start);
   write(ROUTES + userId, null);
+  if (!start) write(SPARE + userId, null);
   asked.clear();
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(CHANGED));
 }
+
+/** Minutes to be there early, as this person likes it. */
+export const SPARE_MINUTES = [0, 15, 30] as const;
+const SPARE_USUAL = 15;
+export function travelSpare(userId: string | null | undefined = deviceAccount()): number {
+  const v = userId ? read<number>(SPARE + userId) : null;
+  return SPARE_MINUTES.some((m) => m === v) ? (v as number) : SPARE_USUAL;
+}
+export function setTravelSpare(minutes: number, userId: string | null | undefined = deviceAccount()): void {
+  if (!userId) return;
+  write(SPARE + userId, minutes);
+  window.dispatchEvent(new Event(CHANGED));
+}
+export const useTravelSpare = (): number => useSyncExternalStore(subscribe, () => travelSpare(), () => SPARE_USUAL);
 
 type Kept = Record<string, Travel & { at: number }>;
 /** One request per place, however many rows ask for it. */
@@ -139,22 +155,28 @@ export function useTravelStart(): { start: TravelStart | null; signedIn: boolean
   return useMemo(() => ({ start: raw.startsWith('[') ? (JSON.parse(raw) as [string, TravelStart])[1] : null, signedIn: !!raw }), [raw]);
 }
 
-/** The travel to a place in words; '' until it is known, or when it can't be. */
-export function useTravel(to: string | null | undefined): string {
-  const t = useT();
-  const unit = useDistanceUnit();
+/** The travel to a place: undefined while it is asked (or there is nothing to ask), null when it can't be known. */
+export function useTravelTo(to: string | null | undefined): Travel | null | undefined {
   const { start } = useTravelStart();
-  const [found, setFound] = useState<{ to: string; from: string; travel: Travel } | null>(null);
+  const [found, setFound] = useState<{ to: string; from: string; travel: Travel | null } | null>(null);
   const from = start?.label ?? '';
   useEffect(() => {
     if (!to || !from) return;
     let alive = true;
     void travelTo(to).then((travel) => {
-      if (alive && travel) setFound({ to, from, travel });
+      if (alive) setFound({ to, from, travel });
     });
     return () => {
       alive = false;
     };
   }, [to, from]);
-  return found && found.to === to && found.from === from ? travelWords(found.travel, unit, t) : '';
+  return found && found.to === to && found.from === from ? found.travel : undefined;
+}
+
+/** The same in words; '' until it is known, or when it can't be. */
+export function useTravel(to: string | null | undefined): string {
+  const t = useT();
+  const unit = useDistanceUnit();
+  const travel = useTravelTo(to);
+  return travel ? travelWords(travel, unit, t) : '';
 }

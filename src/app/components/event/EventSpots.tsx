@@ -24,6 +24,8 @@ export interface EventSpotState {
   confirmPayout: boolean;
   /** The lineup is one line on the page (a rehearsal, the day of the gig): names only for who is missing. */
   lineupInLine?: boolean;
+  /** The lineup is one row that says how many (who plays the gig): the names are in its sheet. */
+  lineupInRow?: boolean;
 }
 
 /** What to open before the spot can be seen. */
@@ -56,6 +58,7 @@ export function eventSpotPlace(ask: Pick<SpotAsk, 'kind' | 'id' | 'parts'>, s: E
       if (!s.members) return null;
       const at = s.members.findIndex((m) => m.userId === ask.id);
       if (ask.parts?.includes(FIND_SUB) && s.canFindSub && s.members[at]?.status === 'declined') return { ...overview, findSub: ask.id };
+      if (s.lineupInRow) return { ...overview, sheet: 'lineup' };
       if (s.lineupInLine) {
         const row = s.members.filter((m) => m.status !== 'confirmed').findIndex((m) => m.userId === ask.id);
         if (row < 0 || row >= LINEUP_ON_PAGE) return { ...overview, sheet: 'lineup' };

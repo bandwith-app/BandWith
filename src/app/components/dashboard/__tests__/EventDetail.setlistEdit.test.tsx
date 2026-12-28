@@ -105,6 +105,7 @@ const openEditor = async () => {
 describe('EventDetail setlist editing (EDIT opens the setlist sheet)', () => {
   it('members see the list without reorder controls or Add songs', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin={false} currentUserId="u-2" />);
+    fireEvent.click(await screen.findByTestId('tile-setlist'));
     await waitFor(() => expect(screen.queryAllByText('O sole mio').length).toBeGreaterThan(0));
     expect(screen.queryAllByRole('button', { name: /^Reorder / })).toHaveLength(0);
     expect(screen.queryByRole('button', { name: /Add songs/i })).toBeNull();

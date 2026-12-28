@@ -593,9 +593,20 @@ const gigs: AreaText = {
           items: [
             "Noch nicht geantwortet? Eine feste Leiste unten fragt **Bist du dabei?** mit **Bin dabei** und **Ich kann nicht** ([[answer-a-gig-invitation]]).",
             "Vor dem Gig, Admins: **Offene Punkte ansehen** listet, was noch fehlt, jeweils mit dem Weg dorthin ([[show-readiness]]). Fehlt nichts, gibt es keinen Button.",
-            "Vor dem Gig, Mitglieder: die Aufgaben, die du bekommen hast, oder **Songs ansehen**.",
-            "Am Tag selbst: **Live**. Die Seite beginnt mit der nächsten Zeit, **Route** und, in einer Zeile, was noch offen ist.",
+            "Vor dem Gig haben Mitglieder dort keinen Button: Die Seite ist zum Lesen da, mit deinen Aufgaben weit oben.",
+            "Am Tag selbst, Admins: **Live**. Mitglieder: **Route** bis zum Load-in, dann **Live** ab einer halben Stunde vor dem Soundcheck. Die Seite beginnt mit der nächsten Zeit.",
             "Danach, für Admins: **Als gesendet markieren**, solange Musiker noch Geld bekommen und sobald der Kunde bezahlt hat. Vorher steht auf dem Button **Geld**, mit **Der Kunde** · **Noch nicht bezahlt** ([[fee-and-payouts-on-a-gig]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "Wenn du beim Gig spielst und die Band nicht leitest",
+          items: [
+            "Die Seite zeigt, was dich betrifft, in dieser Reihenfolge: die Zeiten, die Proben dafür, dann **Du spielst**, **Deine Gage**, **Anfahrt**, **Dresscode**, **Du bringst mit** und **Essen**. Was niemand eingetragen hat, steht nicht da.",
+            "**Anfahrt** sagt, wann du losmusst. Gib einmal deinen Startpunkt ein und wähle deinen **Puffer**: Das siehst nur du, auf diesem Gerät. Die Zeit gilt mit dem Auto, ohne Verkehr.",
+            "Hat sich eine Zeit, der Tag oder der Ort geändert, seit du den Gig zuletzt auf diesem Gerät geöffnet hast, steht es oben auf der Seite, mit dem alten Wert. **Schließen** nimmt es weg.",
+            "**Die Band** hat die Besetzung, den Rider, den Chat und **Deine Antwort**, wo du absagen kannst.",
+            "Am Tag selbst beginnt sie mit **Losfahren bis**, dann der nächsten Zeit, und sagt, wie du reinkommst und wen du anrufst. **Live** steht jederzeit oben auf der Seite.",
           ],
         },
         {
@@ -655,7 +666,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Ein Tipp auf eine Zeile öffnet den passenden Ort: die Besetzung, die Setlist (auch von der Textzeile aus), den Rider oder **Verträge & Docs**. **Noch kein Vertrag** öffnet einen neuen, für diesen Gig schon ausgefüllten Vertrag: Titel, Event, Kunde, E-Mail und Datum. Lies ihn und tippe auf **Senden**. Zurück führt zum Gig." },
-            { role: "member", text: "Sieht diese Liste nicht: Was dort offen ist, klären die Admins. Der Button unten beim Gig zeigt die eigenen Aufgaben des Mitglieds oder **Songs ansehen**." },
+            { role: "member", text: "Sieht diese Liste nicht: Was dort offen ist, klären die Admins. Die eigenen Aufgaben stehen auf der Seite des Gigs." },
           ],
         },
         { type: "p", text: "Die Bereitschaft erscheint erst, wenn Besetzung und Setlist geladen sind, damit nie kurz fälschlich „keine Setlist“ aufblitzt." },

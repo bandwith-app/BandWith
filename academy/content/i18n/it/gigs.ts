@@ -593,9 +593,20 @@ const gigs: AreaText = {
           items: [
             "Devi ancora rispondere? Una barra fissa in basso chiede **Ci sei?** con **Ci sono** e **Non posso** ([[answer-a-gig-invitation]]).",
             "Prima del gig, gli admin: **Vedi cosa manca** elenca cosa manca ancora, ogni cosa con la sua strada ([[show-readiness]]). Se non manca niente, il pulsante non c’è.",
-            "Prima del gig, i membri: le cose da fare assegnate a te, oppure **Vedi i brani**.",
-            "Il giorno stesso: **Live**. La pagina comincia con il prossimo orario, **Indicazioni** e, in una riga, cosa manca ancora.",
+            "Prima del gig, i membri lì non hanno un pulsante: la pagina è da leggere, con le tue cose da fare vicino all’inizio.",
+            "Il giorno stesso, gli admin: **Live**. I membri: **Indicazioni** fino al carico, poi **Live** da mezz’ora prima del soundcheck. La pagina comincia con il prossimo orario.",
             "Dopo, per gli admin: **Segna come inviato** finché ci sono musicisti da pagare, quando il cliente ha pagato. Prima, il pulsante dice **Soldi**, con **Il cliente** · **Non ancora pagato** ([[fee-and-payouts-on-a-gig]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "Se suoni al gig e non gestisci la band",
+          items: [
+            "La pagina ha quello che ti riguarda, in quest’ordine: gli orari, le prove per il gig, poi **Suoni**, **Il tuo compenso**, **Come arrivare**, **Dress code**, **Tu porti** e **Pasto**. Quello che nessuno ha scritto non c’è.",
+            "**Come arrivare** dice quando partire. Scrivi una volta da dove parti e scegli il tuo **Margine**: lo vedi solo tu, su questo dispositivo. Il tempo è in auto, senza traffico.",
+            "Se un orario, il giorno o il locale sono cambiati dall’ultima volta che hai aperto il gig su questo dispositivo, l’inizio della pagina lo dice, con com’era prima. **Chiudi** lo toglie.",
+            "**La band** ha la formazione, il rider, la chat e **La tua risposta**, da cui puoi ritirarti.",
+            "Il giorno stesso comincia con **Parti entro le**, poi il prossimo orario, e dice come si entra e chi chiamare. **Live** è sempre in cima alla pagina, a qualsiasi ora.",
           ],
         },
         {
@@ -655,7 +666,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Toccando una riga si apre il suo posto: la formazione, la scaletta (anche dalla riga dei testi), il rider o **Contratti & doc**. **Ancora nessun contratto** apre un nuovo contratto già compilato per questo gig: titolo, evento, cliente, email e data. Leggilo e tocca **Invia**. Indietro riporta al gig." },
-            { role: "member", text: "Non vede questo elenco: quello che manca lì tocca agli admin. Il pulsante in fondo al gig mostra le cose da fare del membro, oppure **Vedi i brani**." },
+            { role: "member", text: "Non vede questo elenco: quello che manca lì tocca agli admin. Le sue cose da fare sono nella pagina del gig." },
           ],
         },
         { type: "p", text: "La preparazione compare solo dopo che formazione e scaletta sono state caricate, così non mostra mai per errore “nessuna scaletta”." },

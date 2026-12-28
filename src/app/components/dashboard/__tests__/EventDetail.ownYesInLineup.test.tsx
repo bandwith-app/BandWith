@@ -55,7 +55,12 @@ const people = (mine: string) => [
 ];
 // A done row that opens says so to screen readers too (307): ". Done".
 // (A member's page has no list of what is still open, 2.0: the lineup's own title counts.)
-const count = () => screen.getByRole('heading', { name: /^LINEUP · / }).textContent;
+// Once they said yes the page is who plays it's, where the lineup is a row that counts.
+const count = () => {
+  const row = screen.queryByTestId('row-lineup');
+  if (row) return `LINEUP · ${/(\d) of (\d)/.exec(row.textContent ?? '')?.slice(1).join('/')}`;
+  return screen.getByRole('heading', { name: /^LINEUP · / }).textContent;
+};
 type Props = Partial<React.ComponentProps<typeof EventDetail>>;
 const page = (over: Props) => <EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" onDecline={vi.fn(async () => {})} event={ev} {...over} />;
 

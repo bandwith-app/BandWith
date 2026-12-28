@@ -77,7 +77,7 @@ afterEach(() => {
 
 describe('EventDetail · the primary button follows the date (U2.2)', () => {
   it('gig day: the Stage entry is the bottom primary, not a bare header icon', async () => {
-    render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig(today)} />);
+    render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={{ ...gig(today), loadInTime: '00:00', soundcheckTime: '00:01' }} />);
     await waitFor(() => expect(bar()).not.toBeNull());
     // Named exactly as the header icon was, so every way to it still finds it.
     const live = within(bar()!).getByRole('button', { name: 'Open Live' });

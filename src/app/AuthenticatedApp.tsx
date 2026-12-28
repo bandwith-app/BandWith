@@ -8367,6 +8367,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined}
             // In front of this one: Back from a gig's rehearsal is the gig again (third walk Q6).
             onOpenEvent={(eventId) => { void navigateToEvent(eventId, null, undefined, { again: false, ask: (go) => { go(); } }); }}
+            onOpenRehearsal={(eventId) => { void navigateToEvent(eventId, null, undefined, { again: false, ask: (go) => { go(); } }); }}
             // The gig stays beneath: Back from the quote is this gig again.
             onOpenQuote={isAdminOfBand(selectedEvent.band_id) ? (quoteId: string) => inItemBand(selectedEvent.band_id, "open it", () => {
               window.dispatchEvent(new Event('bw:close-event-search'));

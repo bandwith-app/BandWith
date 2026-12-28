@@ -105,7 +105,8 @@ describe('190: rehearsals for this gig', () => {
 
   it('a member sees them too, without the subs asked or Add a rehearsal', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin={false} currentUserId="u-2" onAddRehearsal={vi.fn()} />);
-    expect((await screen.findAllByText('Rehearsals for this gig')).length).toBeGreaterThan(0);
+    // Who plays it: the rehearsal with the rest that concerns them.
+    expect((await screen.findAllByTestId('gig-rehearsal')).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Nina invited/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add a rehearsal' })).toBeNull();
   });

@@ -221,6 +221,9 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
         e.preventDefault();
         if (highlightedIndex >= 0 && highlightedIndex < suggestions.length) {
           handleSelectPlace(suggestions[highlightedIndex]);
+        } else {
+          // What was typed is kept as it is: the list leaves, so what it covers (Save) can be reached.
+          setIsOpen(false);
         }
         break;
       case 'Escape':

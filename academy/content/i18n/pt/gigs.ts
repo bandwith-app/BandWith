@@ -593,9 +593,20 @@ const gigs: AreaText = {
           items: [
             "Falta responder? Uma barra fixa embaixo pergunta **Você topa?** com **Estou dentro** e **Não posso** ([[answer-a-gig-invitation]]).",
             "Antes do show, os admins: **Ver o que falta** lista o que ainda falta, cada coisa com o seu caminho ([[show-readiness]]). Se não falta nada, não há botão.",
-            "Antes do show, os membros: as tarefas que deram a você, ou **Ver as músicas**.",
-            "No dia: **Live**. A página começa com o próximo horário, **Como chegar** e, em uma linha, o que ainda falta.",
+            "Antes do show, os membros não têm botão ali: a página é para ler, com as suas tarefas perto do início.",
+            "No dia, os admins: **Live**. Os membros: **Como chegar** até a montagem, depois **Live** a partir de meia hora antes da passagem de som. A página começa com o próximo horário.",
             "Depois, para os admins: **Marcar como enviado** enquanto houver músicos a pagar, depois que o cliente pagou. Antes disso, o botão diz **Dinheiro**, com **O cliente** · **Ainda não pago** ([[fee-and-payouts-on-a-gig]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "Se você toca no show e não cuida da banda",
+          items: [
+            "A página tem o que interessa a você, nesta ordem: os horários, os ensaios para o show, depois **Você toca**, **Seu cachê**, **A viagem**, **Traje**, **Você leva** e **Refeição**. O que ninguém escreveu não aparece.",
+            "**A viagem** diz quando sair. Escreva uma vez de onde você sai e escolha a sua **Folga**: só você vê, neste dispositivo. O tempo é de carro, sem trânsito.",
+            "Se um horário, o dia ou o local mudou desde a última vez que você abriu o show neste dispositivo, o início da página avisa, com o que era antes. **Fechar** tira o aviso.",
+            "**A banda** tem a formação, o rider, o chat e **Sua resposta**, por onde você pode sair do show.",
+            "No dia, ela começa com **Saia até**, depois o próximo horário, e diz como entrar e para quem ligar. **Live** está sempre no alto da página, a qualquer hora.",
           ],
         },
         {
@@ -655,7 +666,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Tocar em uma linha abre o lugar dela: a formação, a setlist (também pela linha das letras), o rider ou **Contratos e docs**. **Ainda não há contrato** abre um contrato novo já preenchido para este show: título, evento, cliente, e-mail e data. Leia e toque em **Enviar**. Voltar leva ao show." },
-            { role: "member", text: "Não vê esta lista: o que falta ali é com os admins. O botão no fim do show mostra as tarefas do membro, ou **Ver as músicas**." },
+            { role: "member", text: "Não vê esta lista: o que falta ali é com os admins. As próprias tarefas estão na página do show." },
           ],
         },
         { type: "p", text: "A preparação só aparece depois que a formação e a setlist carregam, para nunca mostrar por engano “sem setlist”." },

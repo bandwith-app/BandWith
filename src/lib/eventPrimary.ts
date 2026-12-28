@@ -18,6 +18,8 @@ export type EventPhase = 'before' | 'day' | 'after';
 export type EventPrimary =
   | { kind: 'complete'; missing: ReadinessKey[]; more: number; open: ReadinessKey }
   | { kind: 'live' }
+  /** Who plays it, on the day and still to arrive (lib/leaveBy dayButton): the way there. */
+  | { kind: 'directions' }
   | { kind: 'pay'; amount: number; count: number }
   /** Played, nobody owed: the client has not paid yet. It is marked in Fee & payouts. */
   | { kind: 'clientPay' }

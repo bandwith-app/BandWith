@@ -122,7 +122,8 @@ describe('Gig page: naming the stage manager', () => {
   const page = async (props: { isAdmin: boolean; currentUserId: string }, event: EventData) => {
     const onEventUpdated = vi.fn();
     render(<EventDetail onClose={vi.fn()} onEventUpdated={onEventUpdated} {...props} event={event} />);
-    await waitFor(() => expect(screen.queryAllByText('Empire State of Mind').length).toBeGreaterThan(0));
+    // The songs' titles are on an admin's page; who plays it has them as one drawing.
+    await waitFor(() => expect(props.isAdmin ? screen.queryAllByText('Empire State of Mind').length : screen.queryAllByText(/\d songs?/).length).toBeGreaterThan(0));
     return { onEventUpdated };
   };
 

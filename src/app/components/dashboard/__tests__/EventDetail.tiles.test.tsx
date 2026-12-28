@@ -110,14 +110,15 @@ describe('Open Live says who follows whom, on the day', () => {
     // R1 (the walk of Dec 28): "In sync with the leader" with nobody leading, before and after the gig.
     [false, 'In Live you follow the leader'],
   ])('with songs (admin: %s)', async (isAdmin, words) => {
-    page({ isAdmin, event: { ...gig, date: today, time: '23:59' } as EventData });
+    // Who plays it: Live is the button from half an hour before the soundcheck.
+    page({ isAdmin, event: { ...gig, date: today, loadInTime: '00:00', soundcheckTime: '00:01', time: '23:59' } as EventData });
     await waitFor(() => expect(sub()).toBe(words));
   });
   it.each([
     [true, "Offline · the band can't follow you"],
     [false, "Offline · you can't follow the leader"],
   ])('the signal goes: the line stops promising it, and it is back with the signal (admin: %s)', async (isAdmin, words) => {
-    page({ isAdmin, event: { ...gig, date: today, time: '23:59' } as EventData });
+    page({ isAdmin, event: { ...gig, date: today, loadInTime: '00:00', soundcheckTime: '00:01', time: '23:59' } as EventData });
     await waitFor(() => expect(sub()).toBeTruthy());
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     try {
@@ -152,7 +153,7 @@ describe('Open Live says who follows whom, on the day', () => {
   });
   it('with none, a member: Open Live, and No songs yet', async () => {
     songs.list = [];
-    page({ isAdmin: false, event: { ...gig, date: today, time: '23:59' } as EventData });
+    page({ isAdmin: false, event: { ...gig, date: today, loadInTime: '00:00', soundcheckTime: '00:01', time: '23:59' } as EventData });
     await waitFor(() => expect(sub()).toBe('No songs yet'));
   });
 });
