@@ -40,6 +40,8 @@ const PRODUCTION_COLUMNS = [
   'series_id',
   // 307: the checks a gig goes without; every member reads it.
   'not_needed',
+  // 359: For the band; every member reads it.
+  'set_count', 'meal_included', 'meal_time', 'meal_place', 'arrival_notes', 'on_site',
   // 338: what the client paid and when, and what is kept of a gig that is off; managers only.
   'paid_amount', 'paid_on', 'paid_later_amount', 'paid_later_on', 'kept_amount',
 ];

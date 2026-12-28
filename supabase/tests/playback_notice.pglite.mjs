@@ -1,5 +1,5 @@
-// Migration 358: the notice to who is named says "playback" in English; the
-// other languages, the data and who is told stay as they were.
+// Migration 358: the notice to who is named says "playback", in the six
+// languages; the body, the data and who is told stay as they were.
 //
 // PGlite with stand-ins (as stage_manager_notify), then 257, 259 and 358.
 // Failing first: with /dev/null as the 358 file the English check FAILs.
@@ -66,7 +66,13 @@ ok(m?.title === 'You run playback for Rooftop Session', 'in English it says play
 ok(/In Live you play the audio and move everyone's screen\./.test(m?.body ?? ''), 'the body is as it was');
 ok(m?.data?.event_id === GIG && m?.data?.kind === 'stage_manager', 'it opens the gig by the same kind');
 await name(LUCA);
-ok((await titles(LUCA)).at(-1)?.title === 'Sei lo stage manager di Rooftop Session', 'the other languages are as they were');
+ok((await titles(LUCA)).at(-1)?.title === 'La regia è tua: Rooftop Session', 'in Italian too');
+for (const [lang, head] of [['es', 'Llevas la cabina: '], ['fr', 'Tu as la régie : '], ['de', 'Du hast die Regie: '], ['pt', 'A cabine é sua: ']]) {
+  await db.exec(`UPDATE public.profiles SET preferred_language = '${lang}' WHERE id = '${LUCA}'`);
+  await name(MAYA);
+  await name(LUCA);
+  ok((await titles(LUCA)).at(-1)?.title === `${head}Rooftop Session`, `and in ${lang}`);
+}
 const grants = (await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_358_lines()', 'EXECUTE') a,
   has_function_privilege('anon', 'public.bw_358_lines()', 'EXECUTE') b`)).rows[0];
 ok(grants && !grants.a && !grants.b, 'no app can call its lines');

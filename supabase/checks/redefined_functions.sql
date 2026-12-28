@@ -105,6 +105,7 @@ FROM (VALUES
   ('bw_member_calendar_event', '354', '182, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
   -- 358: the playback notice. False: run 358 again (341's line in this function is checked below).
   ('bw_trg_stage_manager_notify', '358', '257, 259', 'ELSE ''You run playback for '' || v_title END; -- 358'),
+  ('bw_trg_stage_manager_notify', '358', '257, 259', '''La regia è tua: '' || v_title'),
   -- 357: a moved night knows the date it took the place of. One of these false: run 357 again. 356's lines stay in the first
   -- (release_migrations.sql has them).
   ('bw_move_rehearsal_date', '357', '195, 356', 'jsonb_build_object(''moved_from'', p_date); -- 357'),

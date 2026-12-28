@@ -5,6 +5,7 @@ import { dateName } from '@/lib/i18n';
 import { readSeriesEnd } from '@/lib/seriesEnds';
 import { recurrenceOf, type EditableEvent } from '@/lib/eventOverviewEdit';
 import type { EventRow, RowClash } from '@/lib/eventRowChange';
+import { dressWords, mealWords, onSiteWords, setsWords } from '@/lib/forBand';
 import { notNeededWords } from '@/lib/readiness';
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
@@ -20,8 +21,11 @@ const LABELS: Record<string, string> = {
   indoor_outdoor: 'Setting',
   notes: 'Notes',
   estimated_guests: 'Estimated guests',
-  performance_minutes: 'Performance duration',
+  play: 'You play',
   dress_code: 'Dress code',
+  meal: 'Meal',
+  arrival_notes: 'Parking and entrance',
+  on_site: 'Already there',
   client_name: 'Client name',
   client_phone: 'Client phone',
   client_email: 'Client email',
@@ -79,8 +83,14 @@ export function unitText(unit: string, row: EventRow, t: T): string {
         return row[unit] === 'indoor' ? t('Indoor') : row[unit] === 'outdoor' ? t('Outdoor') : plain(row[unit]);
       case 'event_type':
         return TYPES[plain(row[unit]).toLowerCase()] ? t(TYPES[plain(row[unit]).toLowerCase()]) : plain(row[unit]);
-      case 'performance_minutes':
-        return plain(row[unit]) ? `${plain(row[unit])} min` : '';
+      case 'play':
+        return setsWords(row.set_count as number | null, row.performance_minutes as number | null, t) || (row.performance_minutes === 0 ? `0 ${t('min')}` : '');
+      case 'dress_code':
+        return dressWords(plain(row[unit]), t);
+      case 'meal':
+        return mealWords(row.meal_included as boolean | null, plain(row.meal_time), plain(row.meal_place), t);
+      case 'on_site':
+        return onSiteWords(Array.isArray(row.on_site) ? row.on_site.map(String) : null, t);
       case 'not_needed':
         return notNeededWords(row[unit], t);
       default:

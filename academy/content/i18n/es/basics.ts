@@ -820,6 +820,7 @@ const basics: AreaText = {
             ["**Sin conexión y en vivo**", "**Descarga automática**, **Solo con Wi-Fi**, **Espacio usado** para las setlists guardadas para cuando no hay señal ([[offline-and-live-settings]])", "Depende: **Descarga automática** sigue a tu cuenta, el resto es de este dispositivo"],
             ["**Apariencia**", "Tema: **Claro**, **Oscuro**, **Sistema**", "Este dispositivo"],
             ["**Unidades**", "**Kilómetros** o **Millas**", "Este dispositivo"],
+            ["**Desde dónde sales**", "La dirección desde la que la app calcula el viaje a un concierto", "Este dispositivo"],
             ["**Privacidad y cuenta**", "**Bloqueo de la app**, **Estadísticas de uso anónimas**, **Enviar informes de errores**, ocultar los detalles de los conciertos personales, **Exportar mis datos**, Términos, Política de privacidad, **Eliminar cuenta**", "Depende (consulta [[privacy-and-account-settings]])"],
             ["**iPhone Duo**", "**Postura portátil**. Solo en móviles de doble pantalla", "Este dispositivo"],
             ["**Idioma**", "**Automático** o uno de los seis idiomas", "Este dispositivo, además de tus push y tus emails"],

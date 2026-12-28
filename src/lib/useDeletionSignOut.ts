@@ -1,3 +1,4 @@
+import { setTravelStart } from './travel';
 import { useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 import { clearDeviceSession, deletionSignOutStep, onAccountBeingDeleted } from './deletionSignOut';
@@ -32,6 +33,7 @@ export const clearThisDevice = (gone: string | null): Promise<void> =>
     clearOfflineCache: async () => {
       await clearOfflineCache('bw:', { keepPendingWrites: true, discardPendingWritesOf: gone });
       await discardAccountWrites(gone);
+      setTravelStart(null, gone);
     },
     clearStageCache: () => {
       void markLeaving(); // the setlists' files: removed at the reload's start (leftDevice)

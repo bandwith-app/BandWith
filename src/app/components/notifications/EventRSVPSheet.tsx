@@ -1,3 +1,5 @@
+import { TravelLine } from '@/app/components/travel/Travel';
+import { placeToReach } from '@/lib/placeToReach';
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion } from 'motion/react';
 import {
@@ -141,7 +143,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   // An invite whose gig isn't in this member's calendar yet: read it from the event itself,
   // public columns only (no fee or client), instead of "TBD", and for the day and time as they
   // are now, not the notification's copy (H12).
-  type Fetched = { date?: string; time?: string | null; venue?: string; address?: string; is_recurring?: boolean; recurrence_rule?: unknown };
+  type Fetched = { date?: string; time?: string | null; venue?: string; address?: string; city?: string; is_recurring?: boolean; recurrence_rule?: unknown };
   const [fetched, setFetched] = useState<Fetched | null>(null);
   const needsFetch = !!eventId && !matchedEvent;
   /** The event as it is now (null: not readable, or no signal). */
@@ -161,6 +163,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         time: r.start_time || r.time || null,
         venue: r.venue_name || r.venue || r.venue_city || undefined,
         address: r.venue_address || r.address || undefined,
+        city: r.venue_city || undefined,
         is_recurring: !!r.is_recurring,
         recurrence_rule: r.recurrence_rule ?? undefined,
       };
@@ -564,6 +567,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
                 {venueAddress && venueAddress !== venue && (
                   <span className="block bw-body-sm normal-case text-muted-foreground">{venueAddress}</span>
                 )}
+                {eventType !== 'rehearsal' && <TravelLine to={placeToReach({ venue, address: venueAddress, city: matchedEvent?.venueCity ?? fetched?.city })} className="self-end normal-case" />}
               </span>
             }
           />

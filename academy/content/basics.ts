@@ -832,6 +832,7 @@ const basics: AreaModule = {
             ["**Offline & live**", "**Automatic download**, **Wi-Fi only**, **Space used** for the setlists kept for no signal ([[offline-and-live-settings]])", "Mixed: **Automatic download** follows your account, the rest is this device"],
             ["**Appearance**", "Theme: **Light**, **Dark**, **System**", "This device"],
             ["**Units**", "**Kilometres** or **Miles**", "This device"],
+            ["**Where you start from**", "The address the app works out the way to a gig from", "This device"],
             ["**Privacy & account**", "**App lock**, **Anonymous usage statistics**, **Send crash reports**, hide personal gig details, **Export my data**, Terms, Privacy Policy, **Delete account**", "Mixed (see [[privacy-and-account-settings]])"],
             ["**iPhone Duo**", "**Laptop pose**. Only on dual-screen phones", "This device"],
             ["**Language**", "**Automatic** or one of six languages", "This device, plus your pushes and emails"],

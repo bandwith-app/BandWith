@@ -1,3 +1,4 @@
+import { setTravelStart } from './travel';
 import React, {
   createContext,
   useContext,
@@ -563,6 +564,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (before === accountEpoch()) setDeviceAccount(null);
       leftAt = deviceAccount() ? -1 : accountEpoch();
       forgetSiteSetlistTyped(user?.id);
+      // Where they start from is an address: not left on a device they signed out of.
+      if (!keepDeviceSession) setTravelStart(null, user?.id);
       // The band's private recordings downloaded for Stage go too, downloads on their way included
       // (audit 06 #2). Awaited: the app navigates as soon as this returns (#296 B4); 3 s at most.
       await Promise.race([

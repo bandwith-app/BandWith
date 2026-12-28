@@ -16,6 +16,8 @@ import { APP_URL as WEB_APP_URL } from './lib/appUrl';
 import { instrumentKeys } from './lib/instruments';
 import './styles/geist-mono.css';
 import { iconNode, type GlyphName } from './app/components/icons/glyphs';
+import { bandWords } from './deputy/forBandWords';
+import { subForBandRows, type SubForBand } from './lib/forBand';
 import { playedKey } from './deputy/playedKey';
 import { DEPUTY_STRINGS, closedCopy, fill, pickDeputyLang, repeatsText, roleLabel, type DeputyStrings, type Repeats } from './deputy/strings';
 import { pageLargeText } from './lib/pageLargeText';
@@ -69,6 +71,8 @@ interface View {
   new_time?: boolean;
   /** 298 (b8 12-20 #280): the band's notes for the gig, to a sub who said yes or maybe. */
   notes?: string | null;
+  /** 359: sets, dress code, meal, parking, what is there: to the same people. */
+  for_band?: SubForBand | null;
 }
 
 /** 285 (bw_deputy_polls): a poll for the gig's rehearsal, answered by a booked sub. */
@@ -432,9 +436,11 @@ function setlistCard(songs: SetlistSong[], title: string) {
   return h('section', { class: 'card' }, h('h2', {}, title), list);
 }
 
-/** The band's notes for the gig (b8 12-20 #280): what to wear, where to park. */
-function notesCard(notes: string) {
-  return h('section', { class: 'card' }, h('h2', {}, S.notesTitle), h('p', { class: 'notes' }, ...accidentalNodes(notes)));
+/** What the band wrote for who plays (359), then its notes for the gig (b8 12-20 #280). */
+function notesCard(rows: { label: string; value: string }[], notes: string) {
+  const dl = h('dl');
+  for (const r of rows) dl.append(h('dt', {}, r.label), h('dd', {}, r.value));
+  return h('section', { class: 'card' }, h('h2', {}, S.notesTitle), rows.length > 0 ? dl : null, notes ? h('p', { class: rows.length > 0 ? 'notes after' : 'notes' }, ...accidentalNodes(notes)) : null);
 }
 
 /** The band changed the gig and waits for the answer: that is the page's main action. */
@@ -510,7 +516,11 @@ function render() {
   }
   if (changing(v)) app.append(changesCard(v));
   app.append(gigCard(v), answerCard(v));
-  if ((v.status === 'available' || v.status === 'maybe') && v.notes?.trim()) app.append(notesCard(v.notes.trim()));
+  if (v.status === 'available' || v.status === 'maybe') {
+    const rows = subForBandRows(v.for_band, bandWords(lang), hhmm);
+    const notes = v.notes?.trim() ?? '';
+    if (rows.length > 0 || notes) app.append(notesCard(rows, notes));
+  }
   if (rehearsal ? !!v.setlist?.length : v.status === 'available' && !!v.setlist?.length) app.append(setlistCard(v.setlist!, rehearsal ? S.songsTitle : S.setlistTitle));
   if (!rehearsal && v.status === 'available') for (const p of polls) app.append(pollCard(p));
   if (v.status === 'available' && v.event_date) app.append(calendarCard(v));
@@ -606,7 +616,8 @@ function demoSeries(): View {
 function demoBooked(): View {
   return {
     ...demoSeries(), status: 'available', fee: 180, event_title: 'Rooftop Session', event_type: 'gig', end_time: '23:00:00', load_in_time: '17:00:00', soundcheck_time: '18:00:00',
-    venue_name: 'Harbor Hall', venue_city: 'Brooklyn', for_title: null, repeats: undefined, new_date: false, notes: 'All black. The opener is in E♭ tonight.',
+    venue_name: 'Harbor Hall', venue_city: 'Brooklyn', for_title: null, repeats: undefined, new_date: false, notes: 'The opener is in E♭ tonight.',
+    for_band: { set_count: 2, performance_minutes: 90, dress_code: 'All black', meal_included: true, meal_time: '18:30:00', arrival_notes: 'Lot behind, side door', on_site: ['pa', 'drums'] },
     setlist: [
       { title: 'Paper Boats', artist: 'June Calloway', key: 'Eb', bpm: 96, set: 1 },
       { title: 'Harbor Lights', artist: 'Nora Whitfield', key: 'F#m', bpm: 88, set: 1 },

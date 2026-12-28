@@ -825,6 +825,7 @@ const basics: AreaText = {
             ["**Offline e live**", "**Download automatico**, **Solo con Wi-Fi**, **Spazio occupato** per le scalette salvate per quando non c’è campo ([[offline-and-live-settings]])", "Dipende: **Download automatico** segue il tuo account, il resto vale per questo dispositivo"],
             ["**Aspetto**", "Tema: **Chiaro**, **Scuro**, **Sistema**", "Questo dispositivo"],
             ["**Unità di misura**", "**Chilometri** o **Miglia**", "Questo dispositivo"],
+            ["**Da dove parti**", "L’indirizzo da cui l’app calcola il viaggio verso un gig", "Questo dispositivo"],
             ["**Privacy e account**", "**Blocco app**, **Statistiche d’uso anonime**, **Invia segnalazioni di errore**, nascondere i dettagli dei gig personali, **Esporta i miei dati**, Termini, Informativa sulla privacy, **Elimina account**", "Dipende (vedi [[privacy-and-account-settings]])"],
             ["**iPhone Duo**", "**Posizione laptop**. Solo sui telefoni a doppio schermo", "Questo dispositivo"],
             ["**Lingua**", "**Automatica** o una delle sei lingue", "Questo dispositivo, più le tue push ed email"],

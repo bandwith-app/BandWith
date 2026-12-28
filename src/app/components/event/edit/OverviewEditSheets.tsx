@@ -52,7 +52,9 @@ import { defaultSeriesEnd } from '@/lib/seriesEnds';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { differsFromAgreed, extraToMatch, feeNoteOf, withFeeNote, type AgreedAmount } from '@/lib/gigAmount';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
-import { durationLabel, windowMinutes } from '@/lib/gigDuration';
+import { windowMinutes } from '@/lib/gigDuration';
+import { forBandRow, forBandValues } from '@/lib/forBand';
+import { AREA, ForBandFields, PICKER_FIELD } from '@/app/components/event/ForBand';
 
 /**
  * The editors behind the overview's EDIT actions (one sheet per card), so a
@@ -62,11 +64,6 @@ import { durationLabel, windowMinutes } from '@/lib/gigDuration';
  * it opens; closing it (✕, the scrim, a swipe, system Back) with
  * edits asks first: save them, discard them or keep editing.
  */
-
-const PICKER_FIELD =
-  'h-[52px] px-4 pb-0 gap-3 rounded-full bg-field border border-border text-foreground text-lg font-medium hover:border-foreground focus:border-2 focus:border-foreground';
-const AREA =
-  'w-full rounded-[24px] bg-field border border-border p-4 bw-body-md text-foreground placeholder:text-muted-foreground/60 resize-none focus:outline-none focus:border-2 focus:border-foreground';
 
 const Label: React.FC<{ children: React.ReactNode; htmlFor?: string; trailing?: React.ReactNode }> = ({ children, htmlFor, trailing }) => (
   <div className="flex items-center justify-between gap-2">
@@ -1370,20 +1367,16 @@ const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, eve
   );
 };
 
-/* ─────────────── Client & notes ─────────────── */
+/* ─────────────── Client (gig), Notes (rehearsal) ─────────────── */
 
 const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scope }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
-  // Case 81: the gig's guests, length, dress code and client contact, shown on its page, are corrected here.
   const loaded = () => ({
     clientName: event.clientName || '',
-    notes: event.notes || '',
-    guests: event.guests ? String(event.guests) : '',
-    minutes: event.performanceMinutes != null ? String(event.performanceMinutes) : '',
-    dressCode: event.dressCode || '',
     clientPhone: event.clientPhone || '',
     clientEmail: event.clientEmail || '',
+    notes: event.notes || '',
   });
   const [v, setV] = useState(loaded);
   const set = (k: keyof ReturnType<typeof loaded>) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -1397,19 +1390,13 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scop
   const opened = useOpened(open, event);
   const dates = useWhichDates({ open, onClose, event, opened, kind, api, scope });
   // Only the columns touched are written: a stale page never puts back old values in the others.
-  const wanted = notesCardPatch(kind, kind === 'gig' ? v : { clientName: v.clientName, notes: v.notes });
-  // A stored 0 guests shows empty and stays 0 until the field is filled in.
-  if (kind === 'gig' && opened.guests === 0 && v.guests === '') delete wanted.estimated_guests;
-  const patch = changedInCard(opened, {}, wanted);
-  // Left empty, the length follows the start and end times (247), as on the gig page.
-  const timesLength = windowMinutes(event.timeSet === false ? null : event.time, event.endTime);
-  const minutes = parseInt(v.minutes, 10);
+  const patch = changedInCard(opened, {}, notesCardPatch(kind, v));
   return (
     <EditSheet
       open={open}
       onClose={onClose}
       overline={event.title}
-      title={kind === 'gig' ? t('Client & notes') : t('Notes')}
+      title={kind === 'gig' ? t('Client') : t('Notes')}
       dirty={!!patch}
       canSave={!dates.waits}
       saveHint={dates.waits ? dates.hint : null}
@@ -1418,43 +1405,61 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scop
       ask={<WhichDates dates={dates} changed={!!patch} />}
       onSave={() => run(() => dates.save(patch))}
     >
-      {kind === 'gig' && (
+      {kind === 'gig' ? (
         <>
           <PillField label={t('Client / promoter')} value={v.clientName} onChange={set('clientName')} placeholder={t('e.g. Miller / Red Bull')} />
-          <PillField label={t('Guests')} type="number" inputMode="numeric" min={0} value={v.guests} onChange={set('guests')} placeholder={t('Not set')} />
-          <PillField
-            label={t('Length')}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            step={5}
-            value={v.minutes}
-            onChange={set('minutes')}
-            placeholder={timesLength != null ? durationLabel(timesLength, t) : t('Not set')}
-            trailing={
-              Number.isFinite(minutes) && minutes >= 0 ? (
-                <span className="bw-label-sm text-muted-foreground">{t('min')} · {durationLabel(minutes, t)}</span>
-              ) : (
-                <span className="bw-label-sm text-muted-foreground">{t('min')}</span>
-              )
-            }
-          />
-          <PillField label={t('Dress code')} value={v.dressCode} onChange={set('dressCode')} />
           <PillField label={t('Client phone')} type="tel" inputMode="tel" autoComplete="off" value={v.clientPhone} onChange={set('clientPhone')} />
           <PillField label={t('Client email')} type="email" inputMode="email" autoComplete="off" value={v.clientEmail} onChange={set('clientEmail')} />
+          <p className="bw-body-sm text-muted-foreground">{t('Only admins see this.')}</p>
         </>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="ovw-notes">{t('Notes for the band')}</Label>
+          <textarea
+            id="ovw-notes"
+            value={v.notes}
+            onChange={set('notes')}
+            placeholder={t('Any details or notes for the band...')}
+            rows={5}
+            className={AREA}
+          />
+        </div>
       )}
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="ovw-notes">{t('Notes for the band')}</Label>
-        <textarea
-          id="ovw-notes"
-          value={v.notes}
-          onChange={set('notes')}
-          placeholder={t('Any details or notes for the band...')}
-          rows={5}
-          className={AREA}
-        />
-      </div>
+    </EditSheet>
+  );
+};
+
+/* ─────────────── For the band ─────────────── */
+
+const ForBandSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ open, onClose, event, api, allEvents }) => {
+  const t = useT();
+  const { saving, error, setError, run } = useSaving(onClose);
+  const [v, setV] = useState(() => forBandValues(event));
+  const [initial, setInitial] = useState(v);
+  useEffect(() => {
+    if (!open) return;
+    const now = forBandValues(event);
+    setV(now);
+    setInitial(now);
+    setError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const opened = useOpened(open, event);
+  // Only what changed from the form as it opened: a length that doesn't divide by the sets, or 0 guests, stays as it is stored.
+  const patch = changedInCard(opened, forBandRow(initial), forBandRow(v));
+  const gigs = useMemo(() => (allEvents ?? []).filter((e) => e.band_id === event.band_id), [allEvents, event.band_id]);
+  return (
+    <EditSheet
+      open={open}
+      onClose={onClose}
+      overline={event.title}
+      title={t('For the band')}
+      dirty={!!patch}
+      saving={saving}
+      error={error}
+      onSave={() => run(() => api.saveFields(patch, opened))}
+    >
+      <ForBandFields value={v} onChange={setV} saved={initial} gigs={gigs} withGuests window={windowMinutes(event.timeSet === false ? null : event.time, event.endTime)} />
     </EditSheet>
   );
 };
@@ -1497,6 +1502,7 @@ export const OverviewEditSheets: React.FC<{
       <LineupSheet {...base} open={card === 'lineup'} lineup={lineup} currentUserId={currentUserId} onFindSub={kind === 'gig' ? onFindSub : undefined} onInvite={onInvite} onAddSub={kind === 'gig' ? onAddSub : undefined} />
       {kind === 'gig' && <FeeSheet {...base} open={card === 'fee'} lineup={lineup} agreed={agreed} />}
       {kind === 'rehearsal' && <CostSheet {...base} open={card === 'cost'} going={going || lineup.length} />}
+      {kind === 'gig' && <ForBandSheet {...base} open={card === 'band'} allEvents={allEvents} />}
       <NotesSheet {...base} open={card === 'notes'} />
     </SwitchRequest.Provider>
   );

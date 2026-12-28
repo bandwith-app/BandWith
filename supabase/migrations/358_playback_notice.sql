@@ -1,15 +1,16 @@
 -- ============================================================================
 -- 358: the notice says "playback", as the app does (2.0)
 -- ----------------------------------------------------------------------------
--- In English the app now calls the job "playback" (who runs the tracks and moves everyone's screen in Live). The one
--- notice the database writes about it still said "You're the stage manager for Rooftop Session", and every version of the
--- app shows the server's words as they are. It now says "You run playback for Rooftop Session".
+-- The app now calls the job "playback" (Regia, Cabina, Régie, Regie, Cabine in the other languages): who runs the tracks
+-- and moves everyone's screen in Live. The one notice the database writes about it still said "stage manager", and every
+-- version of the app shows the server's words as they are. It now says, in English, "You run playback for Rooftop
+-- Session", and the same in the app's other five languages.
 --
--- The English head of bw_trg_stage_manager_notify (257, 259; 341 patched other lines) and nothing else: the other five
--- languages, the body, the data ('kind' stays 'stage_manager': apps open the gig by it) and who is told are as they were.
--- Notices already written keep the words they had; no app translates or compares them.
+-- The six titles of bw_trg_stage_manager_notify (257, 259; 341 patched other lines) and nothing else: the body, the data
+-- ('kind' stays 'stage_manager': apps open the gig by it) and who is told are as they were. Notices already written keep
+-- the words they had; no app translates or compares them.
 --
--- Additive: one line in one live body. No row changed. Idempotent. Needs 259 (and runs after 341). Run 259 again: run 341
+-- Additive: six lines in one live body. No row changed. Idempotent. Needs 259 (and runs after 341). Run 259 again: run 341
 -- and 358 again.
 --
 -- To take it off:
@@ -53,6 +54,11 @@ RETURNS TABLE (fn text, was text, now text)
 LANGUAGE sql IMMUTABLE SET search_path TO 'public'
 AS $f$
   VALUES
+    ('public.bw_trg_stage_manager_notify()', $a$'Sei lo stage manager di ' || v_title$a$, $b$'La regia è tua: ' || v_title$b$),
+    ('public.bw_trg_stage_manager_notify()', $a$'Eres el stage manager de ' || v_title$a$, $b$'Llevas la cabina: ' || v_title$b$),
+    ('public.bw_trg_stage_manager_notify()', $a$'Tu es le régisseur de ' || v_title$a$, $b$'Tu as la régie : ' || v_title$b$),
+    ('public.bw_trg_stage_manager_notify()', $a$'Du bist Stage Manager für ' || v_title$a$, $b$'Du hast die Regie: ' || v_title$b$),
+    ('public.bw_trg_stage_manager_notify()', $a$'Você é o stage manager de ' || v_title$a$, $b$'A cabine é sua: ' || v_title$b$),
     ('public.bw_trg_stage_manager_notify()', $a$    ELSE 'You''re the stage manager for ' || v_title END;
 $a$, $b$    ELSE 'You run playback for ' || v_title END; -- 358
 $b$);

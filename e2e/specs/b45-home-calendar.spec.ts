@@ -113,23 +113,23 @@ test.describe('E4 home and calendar (admin)', () => {
     await shot(app, '86-confirmed-gig');
   });
 
-  // 81: guests, length, dress code and the client's phone are corrected in Client & notes.
-  test('@smoke 81: Client & notes edits guests, length, dress code and client phone', async ({ app }) => {
+  // 81: guests, length and dress code are corrected in For the band, the client's phone in Client.
+  test('@smoke 81: For the band edits guests, length and dress code', async ({ app }) => {
     await app.editDb((db) => {
       const gig = db.events.find((e: Row) => e.title === SEED.gigToday)!;
-      Object.assign(gig, { estimated_guests: 150, performance_minutes: 150, client_phone: '917 555 0134' });
+      Object.assign(gig, { estimated_guests: 150, set_count: 2, performance_minutes: 150, client_phone: '917 555 0134' });
     });
     await openEvent(app, SEED.gigToday);
-    const sheet = await openEditor(app, sectionEdit(app, 'CLIENT & NOTES'), 'Client & notes');
+    const sheet = await openEditor(app, sectionEdit(app, 'For the band'), 'For the band');
     await expect(sheet.getByLabel(app.t('Guests'), { exact: true })).toHaveValue('150');
-    await expect(sheet.getByLabel(app.t('Length'), { exact: true })).toHaveValue('150');
-    await expect(sheet.getByLabel(app.t('Dress code'), { exact: true })).toHaveValue('All black');
-    await expect(sheet.getByLabel(app.t('Client phone'), { exact: true })).toHaveValue('917 555 0134');
+    await expect(sheet.getByLabel(app.t('Minutes for each set'), { exact: true })).toHaveValue('75');
+    await expect(sheet.getByRole('button', { name: app.t('All black'), exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(sheet.getByLabel(app.t('Client phone'), { exact: true })).toHaveCount(0);
     await sheet.getByLabel(app.t('Guests'), { exact: true }).fill('180');
-    await sheet.getByLabel(app.t('Dress code'), { exact: true }).fill('Black tie');
+    await sheet.getByLabel(app.t('Dress code, in your words'), { exact: true }).fill('Black tie');
     await shot(app, '81-client-notes-sheet');
     await saveSheet(app, sheet);
-    await expect(eventDetail(app).getByText(app.t('{count} PAX', { count: 180 }))).toBeVisible();
+    await expect(eventDetail(app).getByTestId('gig-for-band').getByText('180', { exact: true })).toBeVisible();
     await expect(eventDetail(app).getByText('Black tie')).toBeVisible();
     const db = await app.readDb();
     expect(db.events.find((e: Row) => e.title === SEED.gigToday)).toMatchObject({ estimated_guests: 180, dress_code: 'Black tie' });

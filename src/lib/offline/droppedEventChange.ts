@@ -88,8 +88,11 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
   }
   // The fields with no word of their own above, as the choice between two versions names them.
   if (m.type === 'update_event') {
-    for (const key of ['client_name', 'indoor_outdoor', 'estimated_guests', 'performance_minutes', 'not_needed', 'dress_code', 'client_phone', 'client_email', 'recurrence_rule']) {
-      if (key in data) say(unitLabel(key === 'recurrence_rule' ? 'repeat' : key, t), unitText(key === 'recurrence_rule' ? 'repeat' : key, data, t));
+    for (const [unit, ...keys] of [
+      ['client_name'], ['indoor_outdoor'], ['estimated_guests'], ['play', 'set_count', 'performance_minutes'], ['not_needed'], ['dress_code'],
+      ['meal', 'meal_included', 'meal_time', 'meal_place'], ['arrival_notes'], ['on_site'], ['client_phone'], ['client_email'], ['repeat', 'recurrence_rule'],
+    ]) {
+      if ((keys.length ? keys : [unit]).some((k) => k in data)) say(unitLabel(unit, t), unitText(unit, data, t));
     }
   }
   // Everything typed in the fee and lineup sheets, whole: it is there to be typed again.

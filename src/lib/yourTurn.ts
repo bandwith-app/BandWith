@@ -12,6 +12,7 @@
  * fill Home: the list in Quotes keeps them, and their money the clients' row.
  * Pure: no React, no fetching, no strings (the row formats them).
  */
+import { placeToReach } from '@/lib/placeToReach';
 import { isQuoteExpired } from './quoteExpiry';
 import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
@@ -51,6 +52,8 @@ export interface TurnEvent {
   place?: string;
   /** One answer for all its dates. */
   repeats?: boolean;
+  /** A gig's place as a route is asked for (lib/travel placeToReach). */
+  goTo?: string;
 }
 
 export type TurnItem =
@@ -62,7 +65,7 @@ export type TurnItem =
   | { kind: 'confirmed'; id: string; quoteId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
   // possible: a gig not confirmed yet, an admin asked if they're free (members have a hold).
   | { kind: 'rsvp'; id: string; event: TurnEvent; possible?: boolean; /** The band asking, when it isn't the one on screen. */ bandName?: string; sortKey: string }
-  | { kind: 'hold'; id: string; eventId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
+  | { kind: 'hold'; id: string; eventId: string; date: string; place: string; goTo?: string; time: string; bandName: string; sortKey: string }
   // currency: the gig's own (final total audit #4); absent: the band's.
   | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; locked?: boolean; sortKey: string; currency?: string }
   // M1: a payout sent to me, to confirm ("Received"); `reminder` once it has waited 3 days.
@@ -140,6 +143,8 @@ export interface YourTurnInput {
     venueName?: string | null;
     venue_city?: string | null;
     venueCity?: string | null;
+    venue_address?: string | null;
+    venueAddress?: string | null;
     start_time?: string | null;
     end_time?: string | null;
   }>;
@@ -148,7 +153,7 @@ export interface YourTurnInput {
   lineups?: Record<string, { name: string; userId?: string; status?: string }[]>;
   /** Gigs not confirmed yet, which `events` leaves out: only the person's own answer is taken from them. */
   possible?: YourTurnInput['events'];
-  holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; time?: string }>;
+  holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; goTo?: string; time?: string }>;
   payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[]; locked?: boolean; currency?: string }>;
   /** Payouts sent and not confirmed (payoutsAwaiting): a member's own; for an admin, the musicians'. */
   awaiting?: Array<{ eventId: string; title?: string | null; date?: string | null; userId: string; fee: number; paidAt: string; overdue: boolean; currency?: string; flaggedAt?: string; name?: string }>;
@@ -210,9 +215,12 @@ const addDays = (iso: string, n: number) => {
 };
 const seriesOf = (e: YourTurnInput['events'][number]): string | undefined => e.series_id || e.seriesId || undefined;
 /** What an answer is given for: the start, the end and the place on the row. */
-const whenWhere = (e: YourTurnInput['events'][number]): Pick<TurnEvent, 'start' | 'end' | 'place'> => {
+const whenWhere = (e: YourTurnInput['events'][number]): Pick<TurnEvent, 'start' | 'end' | 'place' | 'goTo'> => {
   const known = (v?: string | null) => (v && v.trim().toUpperCase() !== 'TBD' ? v.trim() : '');
-  return { start: e.start_time ?? null, end: e.end_time ?? null, place: known(e.venue_name || e.venueName) || known(e.venue_city || e.venueCity) };
+  const venue = known(e.venue_name || e.venueName);
+  const city = known(e.venue_city || e.venueCity);
+  const goTo = typeOf(e) === 'gig' ? placeToReach({ venue, address: e.venue_address || e.venueAddress, city }) : '';
+  return { start: e.start_time ?? null, end: e.end_time ?? null, place: venue || city, ...(goTo ? { goTo } : {}) };
 };
 const OVER = new Set(['declined', 'rejected', 'expired', 'archived', 'cancelled']);
 /**
@@ -420,6 +428,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       eventId: h.eventId,
       date: h.date,
       place: h.place ?? '',
+      ...(h.goTo ? { goTo: h.goTo } : {}),
       time: h.time ?? '',
       bandName: h.bandName ?? '',
       sortKey: day(h.date) || '9999',

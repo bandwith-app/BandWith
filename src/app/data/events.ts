@@ -48,6 +48,13 @@ bookedUserIds?: string[];
   performanceMinutes?: number;
   /** events.not_needed (307): checks this gig goes without. */
   notNeeded?: string[];
+  /** 359, "For the band" (lib/forBand.ts). */
+  setCount?: number;
+  mealIncluded?: boolean;
+  mealTime?: string;
+  mealPlace?: string;
+  arrivalNotes?: string;
+  onSite?: string[];
   /** events.created_at. */
   createdAt?: string;
   eventType?: string;

@@ -72,10 +72,10 @@ const EDITORS: Editor[] = [
     },
   },
   {
-    name: 'client & notes',
+    name: 'for the band',
     event: SEED.gigToday,
-    open: (app) => sectionEdit(app, 'CLIENT & NOTES'),
-    title: 'Client & notes',
+    open: (app) => sectionEdit(app, 'For the band'),
+    title: 'For the band',
     change: async (app, sheet) => {
       const field = sheet.getByLabel(app.t('Notes for the band'));
       await field.fill('Lift to the roof is behind the bar.');

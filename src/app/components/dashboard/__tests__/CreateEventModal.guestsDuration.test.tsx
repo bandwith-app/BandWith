@@ -69,44 +69,54 @@ const review = (details: Record<string, unknown> = {}) => ({
   },
 });
 const openLogistics = () => fireEvent.click(screen.getByRole('button', { name: /^Kind of gig/ }));
-const duration = () => screen.getByLabelText('Performance duration') as HTMLInputElement;
+const openForBand = () => fireEvent.click(screen.getByRole('button', { name: /^For the band/ }));
+const minutes = () => screen.getByTestId('set-minutes') as HTMLInputElement;
 const guests = () => screen.getByLabelText('Estimated guests') as HTMLInputElement;
+const savedAll = (onCreate: ReturnType<typeof vi.fn>) => (onCreate.mock.calls[0] as unknown[])[0] as any;
 const saved = (onCreate: ReturnType<typeof vi.fn>) => ((onCreate.mock.calls[0] as unknown[])[0] as any).details;
 
 afterEach(() => cleanup());
 
-describe('performance duration', () => {
-  it('starts from the start and end times (8 PM to 11:30 PM = 3 h 30 min)', () => {
-    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={review() as any} currentUserId="me" bandMembers={roster} />);
-    openLogistics();
-    expect(duration().value).toBe('210');
-    // Beside the times and beside the minutes, written the same.
-    expect(screen.getAllByText(/3 h 30 min$/).length).toBeGreaterThan(0);
-  });
-
-  it('follows the times until set by hand: nothing saved then', async () => {
+describe('how long the band plays, in New gig', () => {
+  const start = (details?: Record<string, unknown>, state: Record<string, unknown> = {}) => {
+    const d = review(details);
     const onCreate = vi.fn(async () => true);
-    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={review({ endTime: '23:00' }) as any} currentUserId="me" bandMembers={roster} />);
-    openLogistics();
-    expect(duration().value).toBe('180');
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={{ ...d, state: { ...d.state, ...state } } as any} currentUserId="me" bandMembers={roster} />);
+    return onCreate;
+  };
+  it('nobody wrote it: nothing is saved, and the evening is not taken for it', async () => {
+    const onCreate = start();
+    openForBand();
+    expect(minutes().value).toBe('');
     fireEvent.click(screen.getByText('Create gig'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
-    expect(saved(onCreate).duration).toBeNull();
+    expect(savedAll(onCreate).forBand).toMatchObject({ sets: 0, minutes: '', dress: '', meal: '' });
   });
 
-  it('set by hand, it is saved with the guests, and a longer one gets a hint', async () => {
-    const onCreate = vi.fn(async () => true);
-    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={review() as any} currentUserId="me" bandMembers={roster} />);
+  it('sets and minutes of each are saved with the guests, and too much gets a hint', async () => {
+    const onCreate = start();
     openLogistics();
     fireEvent.change(guests(), { target: { value: '120' } });
-    fireEvent.change(duration(), { target: { value: '240' } });
+    openForBand();
+    fireEvent.click(screen.getByRole('button', { name: '2 sets' }));
+    fireEvent.change(minutes(), { target: { value: '120' } });
     expect(screen.getByText('Longer than the time from start to end (3 h 30 min).')).toBeTruthy();
-    fireEvent.change(duration(), { target: { value: '90' } });
+    fireEvent.change(minutes(), { target: { value: '45' } });
     expect(screen.queryByText(/Longer than the time/)).toBeNull();
+    expect(screen.getByText('1 h 30 min in all')).toBeTruthy();
+    // Folded, the row says it.
+    expect(screen.getByRole('button', { name: /^For the band/ }).textContent).toContain('2 sets · 45 min each');
     fireEvent.click(screen.getByText('Create gig'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(saved(onCreate).guests).toBe(120);
-    expect(saved(onCreate).duration).toBe(90);
+    expect(savedAll(onCreate).forBand).toMatchObject({ sets: 2, minutes: '45' });
+  });
+
+  it('a draft from before keeps its length and its notes', () => {
+    start({ duration: 90 }, { durationManual: true, notes: 'Side door' });
+    openForBand();
+    expect(minutes().value).toBe('90');
+    expect((screen.getByLabelText('Notes for the band') as HTMLTextAreaElement).value).toBe('Side door');
   });
 });
 

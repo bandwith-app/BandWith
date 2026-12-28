@@ -10,6 +10,7 @@ import { t } from '@/lib/i18n';
 import { sameUnit, type EventRow } from '@/lib/eventRowChange';
 import { money } from '@/lib/currency';
 import { mapEventStatus } from '@/lib/eventStatus';
+import { FOR_BAND_COLUMNS } from '@/lib/forBand';
 import { eventStartTime } from '@/lib/inviteWhen';
 import { deleteBandEvent, EventNotDeleted } from '@/lib/services/eventDelete';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
@@ -144,7 +145,7 @@ let tellLate: ((ctx: never, deleted: boolean) => void) | null = null;
 export const setGigOffTeller = (fn: TellSubs | null, late: typeof tellLate = null): void => { tellSubs = fn; tellLate = late; };
 
 const WHEN_AND_WHERE = ['event_date', 'start_time', 'venue_name', 'venue_address'];
-const ROW = 'id, status, event_type, quote_id, setlist_id, title, event_date, date, start_time, time, end_time, load_in_time, soundcheck_time, venue_name, venue_address, venue_city, notes, indoor_outdoor, estimated_guests, performance_minutes, not_needed, dress_code';
+const ROW = 'id, status, event_type, quote_id, setlist_id, title, event_date, date, start_time, time, end_time, load_in_time, soundcheck_time, venue_name, venue_address, venue_city, notes, indoor_outdoor, estimated_guests, performance_minutes, not_needed, dress_code, set_count, meal_included, meal_time, meal_place, arrival_notes, on_site';
 
 /** Where the gig stands on the server; null: it can't be asked. */
 export async function gigStanding(eventId: string): Promise<'on' | 'cancelled' | 'gone' | null> {
@@ -220,7 +221,7 @@ async function withSubsTold(ctx: unknown, off: () => Promise<void>): Promise<voi
 
 export async function replayDelete(p: KeptDelete): Promise<KeptOutcome> {
   // Gone already (an earlier send, or another admin): done.
-  const row = await gigNow(p, ['title', ...WHEN_AND_WHERE, 'venue_city', 'end_time', 'load_in_time', 'soundcheck_time', 'notes', 'indoor_outdoor', 'estimated_guests', 'performance_minutes', 'not_needed', 'dress_code']);
+  const row = await gigNow(p, ['title', ...WHEN_AND_WHERE, 'venue_city', 'end_time', 'load_in_time', 'soundcheck_time', 'notes', 'indoor_outdoor', 'estimated_guests', 'performance_minutes', 'not_needed', 'dress_code', ...FOR_BAND_COLUMNS]);
   if (!row) {
     await surelyGone(p);
     if (p.sent && p.subs) tellLate?.(p.subs as never, true);

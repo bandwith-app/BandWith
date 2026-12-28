@@ -1,3 +1,4 @@
+import { placeToReach } from '@/lib/placeToReach';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
@@ -825,6 +826,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           myAnswer: h.myAnswer,
           bandName: h.bandName,
           place: holdPlace(h),
+          goTo: placeToReach({ venue: h.venueName, city: h.venueCity }),
           time: holdTime(h),
         })),
         payouts: payoutGigs,

@@ -1,3 +1,4 @@
+import type { SubForBand } from '@/lib/forBand';
 import { keptRead } from '../offline/keptCopy';
 import { supabase } from '@/lib/supabase';
 import { getLocale, t } from '@/lib/i18n';
@@ -583,6 +584,9 @@ export interface DeputyGig {
   setlist?: DeputySetlistSong[];
   /** 191: for a rehearsal, the gig it prepares (bw_deputy_request_rehearsal). */
   for_title?: string | null;
+  /** 298, 359: the band's notes and what who plays needs to know, after a yes or "not sure yet". */
+  notes?: string | null;
+  for_band?: SubForBand | null;
 }
 
 export interface DeputySetlistSong {

@@ -477,6 +477,12 @@ const eventToEventItem = (event: Event): EventItem => {
     guests: event.estimated_guests ?? undefined,
     performanceMinutes: event.performance_minutes ?? undefined,
     notNeeded: event.not_needed ?? undefined,
+    setCount: event.set_count ?? undefined,
+    mealIncluded: event.meal_included ?? undefined,
+    mealTime: event.meal_time || undefined,
+    mealPlace: event.meal_place || undefined,
+    arrivalNotes: event.arrival_notes || undefined,
+    onSite: event.on_site ?? undefined,
     createdAt: event.created_at ?? undefined,
     _isPendingSync: event._isPendingSync,
   };

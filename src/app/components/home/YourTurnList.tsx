@@ -1,3 +1,5 @@
+import { TravelLine } from '@/app/components/travel/Travel';
+import { useTravel } from '@/lib/travel';
 import React from 'react';
 import { askSpot, spot, useSpotAsk, type SpotFocus } from '@/lib/spotlight';
 import { AlertTriangle, Calendar, ChevronRight, FileText, ListChecks, ListMusic, Lock, MessageCircle, Music, Poll, Repeat, Send, Users, Wallet } from '@/app/components/icons';
@@ -499,6 +501,9 @@ const withoutDay = (meta: string, lead: Lead): string => (lead ? meta.split(' ·
 
 const FIRST_DAY = 56;
 
+/** Where a row that asks for an answer would take them; '' for the others. */
+const goToOf = (item: TurnItem): string => (item.kind === 'rsvp' || item.kind === 'sub' ? item.event.goTo : item.kind === 'hold' ? item.goTo : '') ?? '';
+
 /** The first thing that waits, large: its day in dots, or the money. */
 const FirstHead: React.FC<{ item: TurnItem; row: RowView; lead: Lead }> = ({ item, row, lead }) => {
   const amount = amountOf(item);
@@ -555,7 +560,7 @@ const nightOf = (item: TurnItem): React.ComponentProps<typeof AlsoOn> | null =>
         ? { eventId: `sub-${item.requestId}`, date: item.event.date, bandName: item.bandName }
         : null;
 
-const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers; calm?: boolean; /** The to-do a notification is about: its row is lit. */ lit?: string }> = ({ item, first, isAdmin, handlers, calm, lit }) => {
+const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers; calm?: boolean; /** The one row that asks where they start from. */ askStart?: boolean; /** The to-do a notification is about: its row is lit. */ lit?: string }> = ({ item, first, isAdmin, handlers, calm, askStart, lit }) => {
   const row = useRow(item, isAdmin, handlers);
   const given = useGivenAnswers();
   const night = nightOf(item);
@@ -568,8 +573,11 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   // So do a quote's longer one ("Check the date") and the clients' ("Request balance"), or the state and the name go in pieces.
   const longStep = item.kind === 'owing' || (item.kind === 'payout' && isAdmin) || (item.kind === 'quote' && ['match', 'balance'].includes(item.turn.step ?? ''));
   const under = !large && longStep;
-  const meta = withoutDay(row.meta, lead);
-  const head = large ? <FirstHead item={item} row={row} lead={lead} /> : <RowHead row={{ ...row, meta: under ? '' : meta }} lead={lead} />;
+  // How far, where they are asked if they can play: with the facts, beside the place.
+  const goTo = goToOf(item);
+  const travel = useTravel(goTo);
+  const meta = [withoutDay(row.meta, lead), travel].filter(Boolean).join(' · ');
+  const head = large ? <FirstHead item={item} row={{ ...row, meta }} lead={lead} /> : <RowHead row={{ ...row, meta: under ? '' : meta }} lead={lead} />;
   if (row.ask || row.body) {
     return (
       <li {...card} className={cn('flex flex-col @min-[560px]:flex-row @min-[560px]:items-center', large ? 'p-5 gap-4' : 'px-5 pt-3 gap-3 pb-4')} data-turn={item.kind} data-state={item.kind === 'quote' ? item.turn.state : undefined}>
@@ -583,6 +591,8 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
           {!large && <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />}
         </button>
         <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0 flex flex-col gap-2.5">
+          {/* Asked once: every other row has it as soon as there is a start. */}
+          {askStart && <TravelLine askOnly to={goTo} className="text-muted-foreground -mb-1" />}
           {night && row.ask && given[row.ask.eventId]?.answer !== 'no' && <AlsoOn {...night} />}
           {row.ask ? (
             <AnswerPair
@@ -671,6 +681,8 @@ export const YourTurnList: React.FC<{
   }, [asked, items, limit]);
   const shown = all || !limit ? items : items.slice(0, limit);
   const hidden = items.length - shown.length;
+  // Answered on the row (a sub's gig and a residency are answered on their page, which asks it there).
+  const asksStart = handlers.onAnswer ? shown.findIndex((i) => i.kind !== 'sub' && !!goToOf(i) && !(i.kind === 'rsvp' && i.event.seriesId)) : -1;
   const couldNotCheck = unread && <LoadFailed compact message={t('Couldn’t check what’s waiting for you.')} noSignal={t('No signal. Anything else waiting for you shows when it’s back.')} onRetry={onRetry} />;
   if (!items.length && unread) {
     return (
@@ -701,7 +713,7 @@ export const YourTurnList: React.FC<{
       </HomeLabel>
       <ul className="@container rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
         {shown.map((item, i) => (
-          <TurnRow key={item.id} item={item} first={i === 0} isAdmin={isAdmin} handlers={handlers} calm={calm} lit={asked ? askedTodo(item, asked) : undefined} />
+          <TurnRow key={item.id} item={item} first={i === 0} isAdmin={isAdmin} handlers={handlers} calm={calm} askStart={i === asksStart} lit={asked ? askedTodo(item, asked) : undefined} />
         ))}
       </ul>
       {hidden > 0 && (

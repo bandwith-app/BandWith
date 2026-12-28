@@ -1,3 +1,6 @@
+import { TravelLine } from '@/app/components/travel/Travel';
+import { placeToReach } from '@/lib/placeToReach';
+import { useTravel } from '@/lib/travel';
 import React from 'react';
 import { Check, Loader2, X } from '@/app/components/icons';
 import { BandDot, BwSheet, PillButton } from '@/app/components/bw';
@@ -43,6 +46,8 @@ export const DateHoldCard: React.FC<{
   const time = holdTime(hold) || t('Time not set yet');
   const place = holdPlace(hold) || t('Place not set yet');
   const row = as === 'row';
+  const goTo = placeToReach({ venue: hold.venueName, city: hold.venueCity });
+  const travel = useTravel(goTo);
 
   const band = showBand && hold.bandName && (
     <span className="flex items-center gap-1.5 min-w-0 bw-label-sm">
@@ -117,7 +122,7 @@ export const DateHoldCard: React.FC<{
           <DayColumn date={hold.date} />
           <div id={`${domId}-name`} className="flex-1 min-w-0 flex flex-col gap-1.5">
             <h3 className={ROW_TITLE}>{t('Possible gig')}</h3>
-            <DotLine parts={[time, place]} className="text-muted-foreground" />
+            <DotLine parts={[time, place, ...(travel ? travel.split(' · ') : [])]} className="text-muted-foreground" />
             {band}
           </div>
         </div>
@@ -142,6 +147,7 @@ export const DateHoldCard: React.FC<{
       <div className="flex flex-col gap-1.5 min-w-0">
         <DotLine parts={[time, place]} />
         {band}
+        <TravelLine to={goTo} className="text-muted-foreground" />
       </div>
 
       {also}

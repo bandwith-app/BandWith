@@ -825,6 +825,7 @@ const basics: AreaText = {
             ["**Offline & live**", "**Automatischer Download**, **Nur über WLAN**, **Belegter Speicher** für die Setlists, die für Orte ohne Empfang gespeichert sind ([[offline-and-live-settings]])", "Gemischt: **Automatischer Download** folgt deinem Konto, der Rest gilt für dieses Gerät"],
             ["**Darstellung**", "Design: **Hell**, **Dunkel**, **System**", "Dieses Gerät"],
             ["**Einheiten**", "**Kilometer** oder **Meilen**", "Dieses Gerät"],
+            ["**Dein Startpunkt**", "Die Adresse, ab der die App die Fahrt zu einem Gig berechnet", "Dieses Gerät"],
             ["**Datenschutz & Konto**", "**App-Sperre**, **Anonyme Nutzungsstatistiken**, **Absturzberichte senden**, Details privater Gigs verbergen, **Meine Daten exportieren**, Nutzungsbedingungen, Datenschutzerklärung, **Konto löschen**", "Gemischt (siehe [[privacy-and-account-settings]])"],
             ["**iPhone Duo**", "**Laptop-Haltung**. Nur auf Dual-Screen-Handys", "Dieses Gerät"],
             ["**Sprache**", "**Automatisch** oder eine von sechs Sprachen", "Dieses Gerät sowie deine Push-Mitteilungen und E-Mails"],

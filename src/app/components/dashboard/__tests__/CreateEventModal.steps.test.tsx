@@ -166,7 +166,7 @@ describe('the phone’s new gig: one page (2.0)', () => {
 
   it('everything else is there, closed, saying what it holds', () => {
     open(draftAt(0, 4));
-    for (const [name, holds] of [[/^Client/, 'None'], [/^Kind of gig/, 'Club'], [/^Load-in and soundcheck/, 'Not set'], [/^Setlist/, 'None'], [/^To-dos & band notes/, 'None']] as const) {
+    for (const [name, holds] of [[/^For the band/, 'Sets, dress code, meal, parking'], [/^Client/, 'None'], [/^Kind of gig/, 'Club'], [/^Load-in and soundcheck/, 'Not set'], [/^Setlist/, 'None'], [/^To-dos/, 'None']] as const) {
       const row = within(screen.getByTestId('gig-extras')).getByRole('button', { name });
       expect(row.getAttribute('aria-expanded')).toBe('false');
       expect(row.textContent).toContain(holds);
@@ -259,8 +259,8 @@ describe('only a possible date', () => {
     drafts.del.mockClear();
     drafts.save.mockClear();
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} onPossibleDate={vi.fn()} currentUserId="me" bandMembers={roster} />);
-    fireEvent.click(screen.getByRole('button', { name: /^To-dos & band notes/ }));
-    fireEvent.change(screen.getByPlaceholderText('Any details, directions, or notes for the band...'), { target: { value: 'Bring the small PA' } });
+    fireEvent.click(screen.getByRole('button', { name: /^For the band/ }));
+    fireEvent.change(screen.getByLabelText('Notes for the band'), { target: { value: 'Bring the small PA' } });
     fireEvent.click(screen.getByTestId('gig-possible-date'));
     expect(drafts.save).toHaveBeenCalled();
     expect(drafts.del).not.toHaveBeenCalled();

@@ -11,6 +11,7 @@ import { readAllPages } from './allPages';
 import { todayLocal, toLocalDateString } from '../dates';
 import { byNextNight, nextNight, NIGHT_COLUMNS, toCome } from '../nextNight';
 import { t } from '@/lib/i18n';
+import { FOR_BAND_COLUMNS } from '@/lib/forBand';
 import { errorFrom, isOfflineError, isServerUnreachable } from '@/lib/offline/networkErrors';
 import { mergeRecurrenceRule, sameCadence, sameEnd } from '../recurrenceSkips';
 
@@ -45,6 +46,13 @@ export interface Event {
   performance_minutes?: number | null;
   /** Checks this gig goes without (307); null: nobody chose. */
   not_needed?: string[] | null;
+  /** 359, "For the band": how many sets (performance_minutes is all of them), the meal, parking and entrance, what is already there. */
+  set_count?: number | null;
+  meal_included?: boolean | null;
+  meal_time?: string | null;
+  meal_place?: string | null;
+  arrival_notes?: string | null;
+  on_site?: string[] | null;
   
   // Financials
   fee?: number;
@@ -361,6 +369,8 @@ export const createEvent = async (
       performance_minutes: eventData.performance_minutes ?? null,
       // What the gig form said it doesn't need (307). Not said: nobody chose, everything is asked.
       ...(Array.isArray(eventData.not_needed) ? { not_needed: eventData.not_needed } : {}),
+      // "For the band" (359): only what was written.
+      ...Object.fromEntries(['dress_code', ...FOR_BAND_COLUMNS].filter((c) => (eventData as any)[c] != null).map((c) => [c, (eventData as any)[c]])),
       is_recurring: eventData.is_recurring || false,
       recurrence_rule: eventData.recurrence_rule || null,
       // "Only this date" without 195 (rehearsalSkip): the copy names its series.

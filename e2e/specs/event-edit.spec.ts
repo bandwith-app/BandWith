@@ -247,14 +247,27 @@ test.describe('admin edits a gig from its overview', () => {
     await expect(todoRow(app, 'Print the setlist')).toBeVisible();
   });
 
-  test('client & notes: new client and notes show at once', async ({ app }) => {
-    const sheet = await openEditor(app, sectionEdit(app, 'CLIENT & NOTES'), 'Client & notes');
-    await app.check('client & notes sheet');
+  test('client: the new name shows at once', async ({ app }) => {
+    const sheet = await openEditor(app, sectionEdit(app, 'Client'), 'Client');
+    await app.check('client sheet');
     await sheet.getByLabel(app.t('Client / promoter')).fill('Aurora Group');
-    await sheet.getByLabel(app.t('Notes for the band')).fill('Lift to the roof is behind the bar.');
     await saveSheet(app, sheet);
     await expect(eventDetail(app).getByText(/Aurora Group/i)).toBeVisible();
-    await expect(eventDetail(app).getByText('Lift to the roof is behind the bar.')).toBeVisible();
+  });
+
+  test('for the band: sets, meal and notes show at once', async ({ app }) => {
+    const sheet = await openEditor(app, sectionEdit(app, 'For the band'), 'For the band');
+    await app.check('for the band sheet');
+    await sheet.getByRole('button', { name: app.t('{count} sets', { count: 3 }), exact: true }).click();
+    await sheet.getByLabel(app.t('Minutes for each set')).fill('40');
+    await sheet.getByRole('button', { name: app.t('Included', { context: 'meal' }), exact: true }).click();
+    await sheet.getByLabel(app.t('Where'), { exact: true }).fill('Staff room');
+    await sheet.getByLabel(app.t('Notes for the band')).fill('Lift to the roof is behind the bar.');
+    await saveSheet(app, sheet);
+    const card = eventDetail(app).getByTestId('gig-for-band');
+    await expect(card.getByText(app.t('{count} sets', { count: 3 }), { exact: false })).toBeVisible();
+    await expect(card.getByText('Staff room')).toBeVisible();
+    await expect(card.getByText('Lift to the roof is behind the bar.')).toBeVisible();
   });
 });
 

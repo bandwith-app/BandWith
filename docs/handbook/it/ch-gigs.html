@@ -120,10 +120,11 @@
   <figure class="shot" data-shot="gig-wizard-step1" data-device="phone"><figcaption>Nuovo gig: data, orari, luogo, nome e chi suona, in una pagina.</figcaption></figure>
   <p class="steps-title">Solo se serve (Add only if you need it)</p>
   <ul>
-    <li><b class="ui">Client</b>, e <b class="ui">Kind of gig</b> con <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b> e <b class="ui">Performance duration</b>. Un gig non ha un tipo finché non lo si sceglie.</li>
+    <li><b class="ui">Client</b>, e <b class="ui">Kind of gig</b> con <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>) e <b class="ui">Estimated guests</b>. Un gig non ha un tipo finché non lo si sceglie.</li>
     <li><b class="ui">Load-in and soundcheck</b> per gli orari di convocazione.</li>
     <li><b class="ui">Setlist</b>: una scaletta salvata con <b class="ui">Start from a saved setlist</b>, brani dalla libreria con <b class="ui">Add songs</b>, altri set con <b class="ui">New set</b> (<a data-ref="build-a-setlist">creare una scaletta</a>).</li>
-    <li><b class="ui">To-dos &amp; band notes</b>: cose da fare scritte in <b class="ui">Add a to-do</b> e aggiunte con <b class="ui">+</b>, ognuna con chi la fa e quando, oppure una lista da <b class="ui">Or use a list</b> (vedi <a data-ref="event-tasks">Scrivere e spuntare le cose da fare</a>); <b class="ui">Band notes</b> con indicazioni.</li>
+    <li><b class="ui">For the band</b>: <b class="ui">Sets</b> e i minuti di ciascuno, <b class="ui">Dress code</b> (quattro scelte, quelle che la band usa di più, o parole proprie), <b class="ui">Meal</b>, <b class="ui">Parking and entrance</b>, cosa c’è già (<b class="ui">Already there</b>) e note. Lo vede tutta la formazione; compare solo quello che è scritto.</li>
+    <li><b class="ui">To-dos</b>: cose da fare scritte in <b class="ui">Add a to-do</b> e aggiunte con <b class="ui">+</b>, ognuna con chi la fa e quando, oppure una lista da <b class="ui">Or use a list</b> (vedi <a data-ref="event-tasks">Scrivere e spuntare le cose da fare</a>).</li>
     <li><b class="ui">What this gig needs</b>: si spegne <b class="ui">Rider &amp; stage</b> o <b class="ui">Contract</b> se per questo gig non servono. Il gig dopo parte allo stesso modo.</li>
     <li><b class="ui">Repeats every week</b> prenota lo stesso locale ogni settimana in un colpo solo (<a data-ref="gig-residency">residenza</a>).</li>
     <li>Solo una data possibile? <b class="ui">Start a quote: the band keeps the day free and says who can.</b></li>
@@ -172,12 +173,12 @@
     <li>Locale vuoto o <b class="ui">TBD</b> se non è noto: la scheda avvisa <b class="ui">Missing venue</b>.</li>
     <li>Per un gig nei prossimi sette giorni con città, il nuovo gig mostra <b class="ui">Forecast: {temp}° {sky}</b> e l'ora del tramonto; l'intestazione del gig mostra il meteo fino a quando il giorno è passato.</li>
     <li><b class="ui">Setting</b>: <b class="ui">Indoor</b> o <b class="ui">Outdoor</b>; in modifica resta il valore salvato (anche <b class="ui">HYBRID</b>, dai preventivi) se non lo si cambia.</li>
-    <li><b class="ui">Estimated guests</b>: digitare un numero o toccare 50, 100, 150, 200 o 300. Ogni musicista lo vede sul gig, sotto <b class="ui">NOTES</b>. <b class="ui">Performance duration</b>, in minuti: parte dal tempo tra inizio e fine e segue gli orari finché non la si cambia. Se è più lunga, una riga sotto lo segnala.</li>
+    <li><b class="ui">Estimated guests</b>: digitare un numero o toccare 50, 100, 150, 200 o 300. Ogni musicista lo vede sul gig, sotto <b class="ui">For the band</b>. La durata è in <b class="ui">For the band</b>: set e minuti di ciascuno.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Imposta e modifica tutti i campi.</div>
-    <div data-role="member">Vede orari, locale, indirizzo, setting, ospiti, dress code e note della band; riceve una notifica se cambiano data, orari, convocazioni o locale.</div>
-    <div data-role="deputy">Vede data, load-in, soundcheck, orari, locale, città e indirizzo del gig per cui è contattato.</div>
+    <div data-role="member">Vede orari, locale, indirizzo, setting, ospiti e tutto quello che c’è in <b class="ui">For the band</b>; riceve una notifica se cambiano data, orari, convocazioni o locale.</div>
+    <div data-role="deputy">Vede data, load-in, soundcheck, orari, locale, città e indirizzo del gig per cui è contattato. Dopo un sì o un non so ancora, anche <b class="ui">For the band</b>.</div>
   </div>
 
   <h3 id="art-create-a-gig-on-ipad" data-roles="admin">Creare un gig su iPad</h3>
@@ -189,7 +190,7 @@
     <li><b class="ui">Place</b>: cercarlo, o toccare uno dei posti dove la band ha suonato di recente. <b class="ui">TBD</b> se non si conosce ancora.</li>
     <li><b class="ui">Name</b> può restare vuoto: l’app lo scrive da sola con il cliente, il tipo di gig o il posto.</li>
     <li>Toccare <b class="ui">Who plays</b> per cambiare la formazione e controllare i compensi (<a data-ref="gig-lineup-and-fees">formazione e compensi</a>).</li>
-    <li>Sotto <b class="ui">Add only if you need it</b>, toccare quello che serve a questo gig: <b class="ui">Client</b>, <b class="ui">Kind of gig</b>, <b class="ui">Load-in and soundcheck</b>, <b class="ui">Setlist</b>, <b class="ui">Rider &amp; stage</b>, <b class="ui">To-dos &amp; band notes</b> o <b class="ui">What this gig needs</b>. <b class="ui">Rider &amp; stage</b> apre un pannello che si chiude con <b class="ui">Done</b>.</li>
+    <li>Sotto <b class="ui">Add only if you need it</b>, toccare quello che serve a questo gig: <b class="ui">For the band</b>, <b class="ui">Client</b>, <b class="ui">Kind of gig</b>, <b class="ui">Load-in and soundcheck</b>, <b class="ui">Setlist</b>, <b class="ui">Rider &amp; stage</b>, <b class="ui">To-dos</b> o <b class="ui">What this gig needs</b>. <b class="ui">Rider &amp; stage</b> apre un pannello che si chiude con <b class="ui">Done</b>.</li>
     <li>Controllare la <b class="ui">Live preview</b> (<b class="ui">As the band sees it</b>) e la riga sotto, che dice cosa manca ancora.</li>
     <li><b class="ui">Create gig</b>, oppure <b class="ui">Save draft</b> per finire dopo.</li>
   </ol>
@@ -243,7 +244,8 @@
     <li><b class="ui">Title, date &amp; times</b> (<b class="ui">Options</b> → <b class="ui">Edit title, date &amp; times</b> o un riquadro orario): titolo, tipo di evento, data, inizio e fine, load-in e soundcheck.</li>
     <li><b class="ui">Venue &amp; location</b> (la matita accanto al locale, o il locale quando è <b class="ui">TBD</b>): nome del locale, indirizzo, città e <b class="ui">Setting</b>.</li>
     <li><b class="ui">Lineup</b> (<b class="ui">EDIT</b> accanto a <b class="ui">LINEUP</b>, o <b class="ui">ADD MUSICIAN</b>): un <b class="ui">Lineup preset</b> o chi suona, con i compensi. La matita sulla scheda del compenso (<b class="ui">Edit fee</b>): i compensi, <b class="ui">Fee to be discussed (TBD)</b> e l'extra della band. Aggiungendo o togliendo un musicista il compenso del gig resta uguale e cambia solo la quota della band; per cambiare quanto paga il cliente, usare <b class="ui">Edit fee</b>.</li>
-    <li><b class="ui">CLIENT &amp; NOTES</b>: <b class="ui">EDIT</b> per cambiare cliente, ospiti, durata, dress code, telefono ed email del cliente e le <b class="ui">Notes for the band</b>. Le <b class="ui">TO-DOS</b> non hanno <b class="ui">EDIT</b>: si scrivono direttamente lì (vedi <a data-ref="event-tasks">Scrivere e spuntare le cose da fare</a>).</li>
+    <li><b class="ui">For the band</b>: <b class="ui">EDIT</b> per cambiare i set e la loro durata, dress code, pasto, parcheggio e ingresso, cosa è già sul posto, ospiti e <b class="ui">Notes for the band</b>. Lo vede tutta la formazione.</li>
+    <li><b class="ui">Client</b>: <b class="ui">EDIT</b> per cambiare il cliente, il suo telefono e la sua email. Lo vedono solo gli admin. Le <b class="ui">TO-DOS</b> non hanno <b class="ui">EDIT</b>: si scrivono direttamente lì (vedi <a data-ref="event-tasks">Scrivere e spuntare le cose da fare</a>).</li>
   </ul>
   <p class="steps-title">Cosa sa la band</p>
   <ul>
@@ -321,7 +323,7 @@
   <ul>
     <li><b class="ui">TO-DOS</b>: chi fa cosa, ed entro quando (<a data-ref="event-tasks">scrivere e spuntare le cose da fare</a>).</li>
     <li><b class="ui">LINEUP</b>: chi suona e le risposte. Gli admin toccano <b class="ui">EDIT</b> o <b class="ui">ADD MUSICIAN</b>.</li>
-    <li><b class="ui">CLIENT &amp; NOTES</b> (per un membro, <b class="ui">NOTES</b>): dress code, ospiti e le note per la band.</li>
+    <li><b class="ui">For the band</b>: set, dress code, pasto, parcheggio, cosa è già sul posto, ospiti e le note. Per un admin, sotto c’è <b class="ui">Client</b>.</li>
     <li><b class="ui">Rehearsals for this gig</b>, poi <b class="ui">SETLIST</b> (<a data-ref="gig-setlist">la scaletta nel gig</a>), e una riga che dice se i brani sono pronti per Live e senza segnale.</li>
     <li><b class="ui">RIDER &amp; STAGE</b> (<a data-ref="rider-and-stage">rider e pianta palco</a>), poi <b class="ui">MONEY</b> per gli admin, <b class="ui">DETAILS</b> per i membri.</li>
     <li><b class="ui">EVENT CHAT</b>, per gli admin e per chi ha detto sì (<a data-ref="event-and-rehearsal-chats">chat di evento e di prova</a>).</li>
@@ -654,6 +656,7 @@
   <ul>
     <li>Con un tocco: nella Home o nella inbox (la campanella), in <b class="ui">Your turn</b>, toccare <b class="ui">I'm in</b> o <b class="ui">I can't</b> sulla riga del gig. La risposta compare lì, con <b class="ui">Undo</b> e <b class="ui">Add a note</b> per gli admin.</li>
     <li>Guardandolo prima: un tocco sulla riga apre il gig, con <b class="ui">Your fee</b>, chi altro suona e la scaletta; poi si risponde nella barra in basso, <b class="ui">Are you in?</b>, con <b class="ui">I'm in</b> o <b class="ui">I can't</b>. Se quel giorno c'è già un altro impegno, la barra lo dice.</li>
+    <li>Sopra la risposta, <b class="ui">How far is it?</b> chiede una volta sola da dove si parte. Da quel momento ogni gig a cui rispondere mostra tempo e distanza, in auto e senza traffico. L'indirizzo resta sul dispositivo: la band non lo vede mai. Si cambia in <b class="ui">App settings</b>, <b class="ui">Where you start from</b>.</li>
     <li>Senza connessione, la risposta e la nota restano sul dispositivo e partono al ritorno online.</li>
   </ul>
   <ul>
@@ -708,7 +711,7 @@
     <thead><tr><th>In un gig di band</th><th>Admin</th><th>Membro</th></tr></thead>
     <tbody>
       <tr><td>Titolo, data, orari, convocazioni, locale, indirizzo</td><td>Sì</td><td>Sì</td></tr>
-      <tr><td>Note della band, dress code, setting, ospiti</td><td>Sì</td><td>Sì</td></tr>
+      <tr><td>For the band (set, dress code, pasto, parcheggio, note), setting, ospiti</td><td>Sì</td><td>Sì</td></tr>
       <tr><td>Nome, telefono, email, azienda del cliente</td><td>Sì</td><td>No</td></tr>
       <tr><td>Compenso della band, extra, fondo, acconto, stato pagamenti</td><td>Sì</td><td>No</td></tr>
       <tr><td>Compenso e stato di pagamento dei musicisti</td><td>Di tutti</td><td>Solo il proprio</td></tr>

@@ -211,7 +211,7 @@ describe('Member privacy and RSVP on a gig', () => {
     expect(screen.queryByText('Aurora Events')).toBeNull();
     expect(screen.queryByText('+39 02 555')).toBeNull();
     expect(screen.queryByText('hi@aurora.test')).toBeNull();
-    expect(screen.queryByText('CLIENT & NOTES')).toBeNull();
+    expect(screen.queryByTestId('gig-client-card')).toBeNull();
     // Logistics stay visible.
     expect(screen.getAllByText('All black').length).toBeGreaterThan(0);
   });

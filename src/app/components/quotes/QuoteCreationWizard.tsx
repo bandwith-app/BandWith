@@ -81,6 +81,8 @@ import {
   calculateDepositAmount,
   formatQuoteMoney,
   roundPercent,
+  DEFAULT_SETS,
+  DEFAULT_SET_MINUTES,
 } from '@/lib/services/quoteMath';
 import { glueLabelToNumber } from '@/lib/glueLabelToNumber';
 import { samePlace } from '@/lib/samePlace';

@@ -112,15 +112,15 @@ const CARD: Record<Card, CardDef> = {
     },
     other: { open: venueBtn, title: 'Venue & location' },
   },
-  'client & notes': {
+  'for the band': {
     event: SEED.gigToday,
-    open: (app) => sectionEdit(app, 'CLIENT & NOTES'),
-    title: 'Client & notes',
+    open: (app) => sectionEdit(app, 'For the band'),
+    title: 'For the band',
     change: (app, s) => s.getByLabel(app.t('Notes for the band')).fill(NOTE),
     changed: (app, s) => expect(s.getByLabel(app.t('Notes for the band'))).toHaveValue(NOTE),
     saved: (app) => expect(detail(app).getByText(NOTE)).toBeVisible(),
     unchanged: async (app) => {
-      await expect(detail(app).getByText(/Parking in the back courtyard/).first()).toBeVisible();
+      await expect(detail(app).getByText(/Ask for the venue manager at the door/).first()).toBeVisible();
       await expect(detail(app).getByText(NOTE)).toHaveCount(0);
     },
     other: { open: venueBtn, title: 'Venue & location' },

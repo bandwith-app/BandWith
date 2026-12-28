@@ -1,4 +1,4 @@
-import { calculateQuoteTotals as calculateSharedQuoteTotals, roundCents } from '@/lib/services/quoteMath';
+import { calculateQuoteTotals as calculateSharedQuoteTotals, DEFAULT_SET_MINUTES, DEFAULT_SETS, roundCents } from '@/lib/services/quoteMath';
 import { toLocalDateString, todayLocal } from '@/lib/dates';
 import { dateName } from '@/lib/i18n';
 
@@ -477,8 +477,8 @@ export const createQuote = (
     venueCity: '',
     venueCountry: 'IT',
     performanceType: 'full_band',
-    setDuration: 120,
-    numberOfSets: 2,
+    setDuration: DEFAULT_SET_MINUTES,
+    numberOfSets: DEFAULT_SETS,
     musicians: [],
     genres: [],
     billingCountry: 'IT',
@@ -596,8 +596,8 @@ export const getDefaultQuote = (): Partial<Quote> => ({
   cancellationPolicy: 'moderate',
   billingCountry: 'IT',
   baseFee: 0,
-  numberOfSets: 2,
-  setDuration: 120,
+  numberOfSets: DEFAULT_SETS,
+  setDuration: DEFAULT_SET_MINUTES,
   breakDuration: 20,
   musicians: [],
   genres: [],
@@ -624,8 +624,8 @@ export const QUOTES_DATA: Quote[] = [
     venueCountry: 'IT',
     indoorOutdoor: 'indoor',
     performanceType: 'full_band',
-    setDuration: 120,
-    numberOfSets: 2,
+    setDuration: 45,
+    numberOfSets: 3,
     breakDuration: 20,
     musicians: BAND_MEMBERS.slice(0, 4),
     genres: ['Pop', 'Rock', 'Soul', 'Disco'],

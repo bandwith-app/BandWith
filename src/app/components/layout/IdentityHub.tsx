@@ -923,6 +923,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           { id: 'appearance', words: w.appearance, title: t('Appearance'), inside: [t('Theme'), t('Light'), t('Dark')], open: () => openSettings('appearance') },
           { id: 'language', words: w.language, title: t('Language'), open: () => openSettings('language') },
           { id: 'units', words: w.units, title: t('Units'), inside: [t('Kilometres'), t('Miles')], open: () => openSettings('units') },
+          { id: 'start', title: t('Where you start from'), inside: [t('Address')], open: () => openSettings('start') },
           { id: 'offline', words: w.offline, title: t('Offline & live'), open: () => openSettings('offline') },
           { id: 'duo', title: t('Laptop pose'), open: () => openSettings('duo') },
           { id: 'help', words: w.help, title: t('Help & support'), inside: [t('BandWith Academy'), t('Show the tour again'), t('Contact & FAQ')], open: () => openSettings('help') },

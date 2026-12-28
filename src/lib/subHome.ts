@@ -2,6 +2,7 @@
  * What another band asks somebody who plays as a sub, for their own Home: the first to say yes gets
  * the gig, so it is said there and not only under Sub gigs. The answers are given in Sub gigs.
  */
+import { placeToReach } from '@/lib/placeToReach';
 import type { DeputyGig } from './services/deputies';
 import { bandColorHex, defaultBandColor, type BandMark } from './bandColor';
 import type { TurnEvent } from './yourTurn';
@@ -76,6 +77,11 @@ export interface SubAsk {
   changed: boolean;
 }
 
+const subGoTo = (g: DeputyGig) => {
+  const goTo = g.event_type === 'rehearsal' ? '' : placeToReach({ venue: g.venue_name, address: g.venue_address, city: g.venue_city });
+  return goTo ? { goTo } : {};
+};
+
 /** What waits for their word, for "Your turn". */
 export const subAsks = (gigs: readonly DeputyGig[] | undefined): SubAsk[] =>
   (gigs ?? []).flatMap((g) => {
@@ -83,7 +89,7 @@ export const subAsks = (gigs: readonly DeputyGig[] | undefined): SubAsk[] =>
     if (!waits) return [];
     return [{
       requestId: g.id,
-      event: { id: g.id, title: g.event_title || '', date: day(g) || null, type: g.event_type === 'rehearsal' ? ('rehearsal' as const) : ('gig' as const), start: g.start_time, end: g.end_time, place: g.venue_name || g.venue_city || '' },
+      event: { id: g.id, title: g.event_title || '', date: day(g) || null, type: g.event_type === 'rehearsal' ? ('rehearsal' as const) : ('gig' as const), start: g.start_time, end: g.end_time, place: g.venue_name || g.venue_city || '', ...subGoTo(g) },
       bandName: g.band_name,
       changed: waits === 'confirm',
     }];

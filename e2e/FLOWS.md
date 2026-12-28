@@ -34,7 +34,7 @@ check (`app.check`) on each screen it reaches.
 | Lineup: untick yourself; an empty lineup never invites everyone; presets; musician fee → payouts | `event-edit` | full |
 | Setlist: load a template, remove a song | `event-edit` | full |
 | To-dos: load a list, add, rename, delete | `event-edit` | full |
-| Client & notes | `event-edit` | full |
+| For the band; Client (admins only) | `event-edit` | full |
 | Rehearsal: roster, studio cost (paid / free), focus songs, notes | `event-edit` | full |
 | Personal gig keeps its Edit button; gigs/rehearsals have none | `event-edit` | full |
 | Leaving an editor with unsaved changes asks (Cancel, ✕, Escape) | `unsaved-changes` | full |
@@ -56,6 +56,7 @@ check (`app.check`) on each screen it reaches.
 | Admin → member on the same device: cached client and price are gone (also with a slow cache) | `member-readonly` | all |
 | Member → admin on the same device: the client shows and a new contract is filled in (slow cache) | `member-readonly` | all |
 | RSVP: only I'm in / I can't, the answer sticks (rehearsal and gig) | `rsvp` | full |
+| How far a gig is, beside the answer, on Home and on its page; the start stays on the device | `travel-time` | full |
 | RSVP: an old "maybe" asks to choose (rehearsal and gig) | `rsvp` | full |
 | RSVP: after answering a gig invitation, the next event opened stays open | `rsvp` | full |
 | Rehearsal proposals: member proposes; admin sees "Open until", declines with a reason | `rehearsal-proposals` | full |

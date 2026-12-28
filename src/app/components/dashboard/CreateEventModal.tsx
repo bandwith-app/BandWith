@@ -100,6 +100,8 @@ import { defaultGigLineup, lastGigLineup, rememberGigLineup } from '@/lib/gigDef
 import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
 import { durationLabel, longerThanWindow, performanceMinutes, windowMinutes } from '@/lib/gigDuration';
+import { ForBandFields } from '@/app/components/event/ForBand';
+import { NO_FOR_BAND, forBandNewRow, forBandSummary, type ForBandValues } from '@/lib/forBand';
 import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
 import { asksLineupAgain, reaskNote as reaskWords } from '@/lib/dateReask';
 import { newRowKey } from '@/lib/uuid';
@@ -968,6 +970,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     };
   }, [isEditing, editingEventId]);
   const [notes, setNotes] = useState<string>(() => editingEvent?.notes || ds?.notes || '');
+  // A new gig's "For the band". A draft from before it: its notes and the length set by hand.
+  const [forBand, setForBand] = useState<ForBandValues>(() => ({
+    ...NO_FOR_BAND,
+    notes: ds?.notes || '',
+    minutes: ds?.durationManual && Number(ds?.details?.duration) > 0 ? String(ds!.details!.duration) : '',
+    ...(ds?.forBand ?? {}),
+  }));
+  const bandGigs = useMemo(() => (existingEvents ?? []).filter((e) => e.band_id === selectedBand?.id), [existingEvents, selectedBand?.id]);
   // The extra band fee isn't stored on its own: the event fee is members +
   // extra, so when editing it is what the saved fee has beyond the members.
   // "Fee TBD": confirm the date before the money is agreed (events.payment_status = 'tbd').
@@ -1254,7 +1264,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       details: {
         ...details,
         // Saved only when set by hand (247); otherwise the times say it.
-        duration: durationManual ? details.duration : null,
+        duration: isEditing && durationManual ? details.duration : null,
         title: fallbackTitle,
         time: details.startTime,
         // Final total audit #2: the money left alone keeps the saved fee (a
@@ -1296,7 +1306,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         ? [...tasks, { uid: newRowKey('t'), title: newTaskText.trim(), completed: false }]
         : tasks,
       _originalTaskIds: originalTaskIds,
-      notes,
+      notes: isEditing ? notes : forBand.notes,
+      ...(isEditing ? {} : { forBand }),
       feeTbd: modalCategory === 'gig' ? feeTbd : false,
       _wasFeeTbd: wasFeeTbd,
       status: modalCategory === 'quote' ? 'tentative' : 'confirmed',
@@ -1359,13 +1370,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     setting,
     details,
     titleManuallyEdited,
-    durationManual,
+    durationManual: isEditing && durationManual,
     selectedMembers,
     memberFees,
     setlist,
     tasks,
     newTaskText,
-    notes,
+    // An older app opens the draft with these two.
+    notes: isEditing ? notes : forBand.notes,
+    ...(isEditing ? {} : { forBand }),
     extraBandFee,
     feeTbd,
     // Dec 20 feedback 97, 98: the rider & stage and the residency being typed.
@@ -1386,6 +1399,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     tasks: tasks.map((t: any) => [t.title, t.assignedTo ?? [], t.dueOffset ?? null, t.dueDate ?? null, !!t.required]),
     newTaskText: newTaskText.trim(),
     notes: notes.trim(),
+    forBand,
     extraBandFee,
     feeTbd,
     stage: editedStage,
@@ -1506,7 +1520,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (!onPossibleDate) return;
     const venue = details.venue === builtinText('TBD') ? '' : details.venue;
     const more =
-      lineupTouchedRef.current || setlist.length > 0 || tasks.length > 0 || notes.trim() || newTaskText.trim() || details.loadInTime || details.soundcheckTime || (extraBandFee && String(extraBandFee) !== '0');
+      lineupTouchedRef.current || setlist.length > 0 || tasks.length > 0 || notes.trim() || Object.values(forBandNewRow(forBand)).some((x) => x != null) || newTaskText.trim() || details.loadInTime || details.soundcheckTime || (extraBandFee && String(extraBandFee) !== '0');
     if (draftsEnabled && isDirty && more) persistDraft();
     else deleteEventDraft(draftIdRef.current);
     doneRef.current = true;
@@ -2357,8 +2371,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const renderTasksEditor = () => (
     <>
       {renderTodos()}
-
-      {renderNotesField(t('Band notes'), t('Any details, directions, or notes for the band...'))}
+      {/* A new gig's are in "For the band". */}
+      {isEditing && renderNotesField(t('Band notes'), t('Any details, directions, or notes for the band...'))}
     </>
   );
 
@@ -2515,6 +2529,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       <section className="flex flex-col gap-3">
         <HomeLabel>{t('Add only if you need it')}</HomeLabel>
         <FormCard testId="gig-extras">
+          <FoldCard bare testId="gig-for-band" title={t('For the band')} summary={forBandSummary(forBand, t)}>
+            <ForBandFields value={forBand} onChange={setForBand} gigs={bandGigs} window={windowMinutes(details.startTime, details.endTime)} />
+          </FoldCard>
           <FoldCard bare testId="gig-client" title={t('Client')} summary={details.clientName.trim() || t('None')}>
             {renderClientField()}
           </FoldCard>
@@ -2531,7 +2548,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             {renderEventTypeGrid()}
             {renderSettingField()}
             {renderGuestsField(t('Estimated guests'))}
-            {renderDurationField(t('Performance duration'))}
           </FoldCard>
           <FoldCard
             bare
@@ -2573,8 +2589,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           <FoldCard
             bare
             testId="gig-todos"
-            title={t('To-dos & band notes')}
-            summary={[tasks.length > 0 ? tasksText(tasks.length) : null, notes.trim() || null].filter(Boolean).join(' · ') || t('None', { context: 'to-dos' })}
+            title={t('To-dos')}
+            summary={tasks.length > 0 ? tasksText(tasks.length) : t('None', { context: 'to-dos' })}
           >
             {renderTasksEditor()}
           </FoldCard>

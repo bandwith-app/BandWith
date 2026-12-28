@@ -1,10 +1,10 @@
 -- Is 358 live, whole? Read only, changes nothing. Every row must be ok = true.
 --   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/358_playback_notice.sql
-SELECT 'the notice says playback in English' AS what,
-       (SELECT count(*) = 1 AND bool_and(strpos(pg_get_functiondef(l.fn::regprocedure), l.now) > 0) FROM public.bw_358_lines() l) AS ok
+SELECT 'the notice says playback in the six languages' AS what,
+       (SELECT count(*) = 6 AND bool_and(strpos(pg_get_functiondef(l.fn::regprocedure), l.now) > 0) FROM public.bw_358_lines() l) AS ok
 UNION ALL
-SELECT 'the other languages and the night it says are still there',
-       strpos(pg_get_functiondef('public.bw_trg_stage_manager_notify()'::regprocedure), 'Sei lo stage manager di ') > 0
+SELECT 'the old words are gone and the night it says is still there',
+       strpos(pg_get_functiondef('public.bw_trg_stage_manager_notify()'::regprocedure), 'stage manager di ') = 0
        AND strpos(pg_get_functiondef('public.bw_trg_stage_manager_notify()'::regprocedure), 'public.bw_event_notice_day(') > 0
 UNION ALL
 SELECT 'no app can call its two functions',

@@ -736,8 +736,9 @@ marker(m, f, txt) AS (VALUES
   ('357', 'bw_357_lines', 'AND moved_from = p_date; -- 357'),
   ('357', 'bw_357_lines', 'IF v_shift <> 0 OR v_monthly THEN -- 357'),
   ('357', 'bw_trg_event_moved_from_kept', 'THEN OLD.moved_from END'),
-  -- 358: the playback notice says so in English
-  ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END;')
+  -- 358: the playback notice says so, in the six languages
+  ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END;'),
+  ('358', 'bw_358_lines', '''Du hast die Regie: '' || v_title')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -1914,9 +1915,10 @@ FROM (VALUES
           AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'moved_from' AND g.grantee = 'anon' AND g.privilege_type = 'SELECT')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_moved_from_kept' AND tg.tgrelid = to_regclass('public.events') AND tg.tgenabled = 'O'),
           'events.moved_from, read by members and held by a trigger; lines in three live bodies'),
-  -- 358: the notice to who runs playback says so in English.
-  ('358', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_stage_manager_notify' AND strpos(src, 'ELSE ''You run playback for '' || v_title END; -- 358') > 0),
-          'the English head of one notice'),
+  -- 358: the notice to who runs playback says so.
+  ('358', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_stage_manager_notify' AND strpos(src, 'ELSE ''You run playback for '' || v_title END; -- 358') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_stage_manager_notify' AND strpos(src, '''La regia è tua: '' || v_title') > 0),
+          'the title of one notice, in six languages'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

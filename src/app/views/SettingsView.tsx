@@ -1,3 +1,5 @@
+import { TravelStartForm } from '@/app/components/travel/Travel';
+import { useTravelStart } from '@/lib/travel';
 import { useSystemBack } from '@/lib/backStack';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { readLocalPref, loadNotificationPrefs, saveNotificationPref } from '@/lib/services/notificationPrefs';
@@ -26,6 +28,7 @@ import {
   Download,
   Smartphone,
   FileText,
+  MapPin,
   Navigation,
   Check,
   BookOpen,
@@ -85,7 +88,7 @@ import { BlockedPeople } from '@/app/components/settings/BlockedPeople';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { saveErrorText } from '@/lib/offline/saveErrorText';
 
-type SettingsSection = 'notifications' | 'calendar' | 'offline' | 'plan' | 'appearance' | 'units' | 'privacy' | 'duo' | 'help' | 'about' | 'language';
+type SettingsSection = 'notifications' | 'calendar' | 'offline' | 'plan' | 'appearance' | 'units' | 'start' | 'privacy' | 'duo' | 'help' | 'about' | 'language';
 
 interface SettingsViewProps {
   onClose: () => void;
@@ -145,6 +148,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const { foldable: postureDetected } = usePosture();
   const laptopPoseEnabled = useLaptopPoseEnabled();
   const distanceUnit = useDistanceUnit();
+  const { start: travelStart } = useTravelStart();
   const appLockAvailable = appLockSupported();
   const analyticsConsent = useAnalyticsConsent();
   // Storage full: the answer holds for this run only (a no stays a no), and the row says so.
@@ -180,6 +184,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     ...(planBand ? [{ id: 'plan' as const, label: t('Plan'), hint: t('Your band’s plan'), value: planName(plan), icon: Crown }] : []),
     { id: 'appearance', label: t('Appearance'), hint: t('Light, dark or system'), value: themeLabel, icon: Sun, group: 'phone' },
     { id: 'units', label: t('Units'), hint: t('Distances in km or miles'), value: distanceUnit === 'mi' ? t('Miles') : t('Kilometres'), icon: Navigation, group: 'phone' },
+    { id: 'start', label: t('Where you start from'), hint: t('For the travel time to a gig'), value: travelStart ? undefined : t('Not set'), icon: MapPin, group: 'phone' },
     { id: 'privacy', label: t('Privacy & account'), hint: appLockAvailable ? t('App lock, gig privacy, export, delete account') : t('Gig privacy, export, delete account'), icon: Lock, group: 'account' },
     ...(postureDetected
       ? [{ id: 'duo' as const, label: t('iPhone Duo'), hint: t('Laptop pose'), value: laptopPoseEnabled ? t('On') : t('Off'), icon: Smartphone, group: 'phone' as const }]
@@ -465,6 +470,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       case 'plan': return t('Plan');
       case 'appearance': return t('Appearance');
       case 'units': return t('Units');
+      case 'start': return t('Where you start from');
       case 'privacy': return t('Privacy & account');
       case 'duo': return t('iPhone Duo');
       case 'help': return t('Help & support');
@@ -968,6 +974,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {section === 'plan' && <PlanSection />}
       {section === 'appearance' && renderAppearanceSection()}
       {section === 'units' && renderUnitsSection()}
+      {section === 'start' && <div className={cn(CARD, 'p-4')}><TravelStartForm /></div>}
       {section === 'privacy' && renderPrivacySection()}
       {section === 'duo' && renderDuoSection()}
       {section === 'help' && renderHelpSection()}
