@@ -810,8 +810,7 @@ source(m, pr) AS (VALUES
   ('343', '#814'),
   ('344', '#814'),
   ('345', '#820'),
-  -- PENDING: 346's PR number (#0) until its PR is open (release-sources.txt).
-  ('346', '#0')
+  ('346', '#824')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
