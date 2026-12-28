@@ -169,6 +169,18 @@ describe('days before', () => {
     expect(screen.queryByTestId('gig-changed')).toBeNull();
   });
 
+  // Walk 7, F3.
+  it('what is for the band that changed is said too', async () => {
+    const { rerender } = render(page({ dressCode: 'All black' }));
+    await flush();
+    rerender(page({ dressCode: 'suits', setCount: 2 }));
+    const card = await screen.findByTestId('gig-changed');
+    expect(card.textContent).toContain('Dress code · Suits');
+    expect(card.textContent).toContain('Changed from All black');
+    expect(card.textContent).toContain('Sets · 2 sets');
+    expect(card.textContent).toContain('Changed from 3 sets · 45 min each');
+  });
+
   it('the band in one list, my answer with the way to take it back', async () => {
     render(page());
     await flush();

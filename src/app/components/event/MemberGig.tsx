@@ -12,6 +12,7 @@ import { KeyValueRow } from '@/app/components/event/parts';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { TravelStartForm } from '@/app/components/travel/Travel';
 import { cn } from '@/app/components/ui/utils';
+import { forBandSeenWords } from '@/lib/forBand';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { addDaysLocal } from '@/lib/assetStatus';
 import { parseLocalDate } from '@/lib/dates';
@@ -42,16 +43,19 @@ const stepName = (key: DayStep['key'] | SeenPart, t: T): string =>
 export const GigChangedCard: React.FC<{ changes: GigChange[]; onGotIt: () => void }> = ({ changes, onGotIt }) => {
   const t = useT();
   if (changes.length === 0) return null;
-  const say = (key: SeenPart, v: string) => (!v ? '' : key === 'date' ? shortDay(parseLocalDate(v)) : key === 'place' ? v : clockLabel(v) || v);
+  // 359: what is for the band is said with its name, "Dress code · Suits".
+  const forBand = { sets: t('Sets'), dress: t('Dress code'), meal: t('Meal'), arrival: t('Parking and entrance'), there: t('Already there') };
+  const isForBand = (key: SeenPart): key is keyof typeof forBand => key in forBand;
+  const say = (key: SeenPart, v: string) => (!v ? '' : isForBand(key) ? forBandSeenWords(key, v, t) : key === 'date' ? shortDay(parseLocalDate(v)) : key === 'place' ? v : clockLabel(v) || v);
   return (
     <section aria-label={t('Something changed')} data-testid="gig-changed" className={cn(CARD, 'pl-3.5 pr-2.5 py-2 flex items-center gap-2.5')}>
       <AlertCircle className="w-[18px] h-[18px] shrink-0" aria-hidden />
       <ul className="flex-1 min-w-0 flex flex-col gap-2">
         {changes.map((c) => {
-          const name = c.key === 'date' ? '' : c.key === 'place' ? (c.now ? '' : t('Venue')) : stepName(c.key, t);
+          const name = c.key === 'date' ? '' : c.key === 'place' ? (c.now ? '' : t('Venue')) : isForBand(c.key) ? forBand[c.key] : stepName(c.key, t);
           return (
             <li key={c.key} className="flex flex-col gap-0.5">
-              <span className="bw-body-md font-semibold [overflow-wrap:anywhere]">{[name, say(c.key, c.now) || t('Not set')].filter(Boolean).join(' ')}</span>
+              <span className="bw-body-md font-semibold [overflow-wrap:anywhere]">{[name, say(c.key, c.now) || t('Not set')].filter(Boolean).join(isForBand(c.key) ? ' · ' : ' ')}</span>
               <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{c.before ? t('Changed from {what}', { what: say(c.key, c.before) }) : t('Not set before')}</span>
             </li>
           );

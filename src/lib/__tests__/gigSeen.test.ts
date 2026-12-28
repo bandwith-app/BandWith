@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { forgetGigsSeen, gigChanges, rememberGig, useGigChanges, type GigFacts } from '@/lib/gigSeen';
 import { setDeviceAccount } from '@/lib/deviceAccount';
 
-const facts = (over: Partial<GigFacts> = {}): GigFacts => ({ date: '2026-11-21', loadIn: '16:00', soundcheck: '16:30', show: '20:30', end: '', place: 'Glenwood Manor', ...over });
+const facts = (over: Partial<GigFacts> = {}): GigFacts => ({ date: '2026-11-21', loadIn: '16:00', soundcheck: '16:30', show: '20:30', end: '', place: 'Glenwood Manor', sets: '', dress: 'Suits', meal: '', arrival: '', there: '', ...over });
 
 beforeEach(() => {
   localStorage.clear();
@@ -37,6 +37,15 @@ describe('what changed since this phone last showed the gig', () => {
     expect(gigChanges('g1', facts({ show: '21:00' }), 'marta')).toBeNull();
     forgetGigsSeen('leo');
     expect(gigChanges('g1', facts({ show: '21:00' }), 'leo')).toBeNull();
+  });
+  // Walk 7, F3: a phone that kept only the times learns the rest without calling it new.
+  it('what an older version never kept is not a change; the next one is', () => {
+    const { sets: _s, dress: _d, meal: _m, arrival: _a, there: _t, ...old } = facts();
+    localStorage.setItem('bw-gig-seen:leo', JSON.stringify({ g1: { ...old, at: 1 } }));
+    const { result, rerender } = renderHook(({ f }) => useGigChanges('g1', f), { initialProps: { f: facts() } });
+    expect(result.current.changes).toEqual([]);
+    rerender({ f: facts({ dress: 'All black' }) });
+    expect(result.current.changes).toEqual([{ key: 'dress', before: 'Suits', now: 'All black' }]);
   });
   it('keeps the last 60', () => {
     for (let i = 0; i < 70; i++) rememberGig(`g${i}`, facts(), 'leo');

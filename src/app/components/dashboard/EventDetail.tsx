@@ -242,7 +242,7 @@ import { RemindWaiting } from '@/app/components/event/RemindWaiting';
 import { useRemind } from '@/app/hooks/useRemind';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { durationLabel, windowMinutes } from '@/lib/gigDuration';
-import { dressWords, forBandRows, mealWords, onSiteWords, setsWords } from '@/lib/forBand';
+import { dressWords, forBandRows, forBandSeen, mealWords, onSiteWords, setsWords } from '@/lib/forBand';
 import { daySteps } from '@/lib/gigDaySteps';
 import { useGigChanges } from '@/lib/gigSeen';
 import { dayButton, rehearsingNow, atTheVenue, stillToArrive, stillToGetIn } from '@/lib/leaveBy';
@@ -1957,6 +1957,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           show: hour(gigTimes.start),
           end: hour(gigTimes.end),
           place: (event.venueName || event.location?.split(',')[0] || '').trim().replace(/^(tbd|tba)$/i, ''),
+          ...forBandSeen(event),
         }
       : null,
   );
