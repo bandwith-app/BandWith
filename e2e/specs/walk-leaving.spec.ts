@@ -9,7 +9,7 @@ import { openHub, openHubPage } from '../support/hub';
  */
 test.use({ lang: (process.env.BW_LANG || 'en') as 'en' });
 
-test('walk: ask before making an admin; leaving keeps your own pay', async ({ app }) => {
+test('@smoke walk: ask before making an admin; leaving keeps your own pay', async ({ app }) => {
   const { page } = app;
   await openHubPage(app, 'Members');
   await page.getByRole('button', { name: app.t('Actions for {name}', { name: 'Marta C.' }) }).click();
