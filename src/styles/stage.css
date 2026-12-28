@@ -410,3 +410,9 @@
     display: none;
   }
 }
+/* A wider bar in large text, short of room: the words beside it are not left cut in the middle, only their sign is. */
+@container (min-width: 440px) and (max-width: 799.98px) {
+  .bw-large-text [data-with-stop]:has([data-told]) [data-main-room] > [data-state] > [data-bar-words] {
+    visibility: hidden;
+  }
+}

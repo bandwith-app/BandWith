@@ -13,7 +13,7 @@ import { Pause, Square } from '@/app/components/icons';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { HoldButton, useJustBack } from './StageRegia';
 import { useNoStrayTaps } from './useNoStrayTaps';
-import { BAR_SIDE, StageV2Transport } from './StageV2';
+import { BAR_SHAPE, BAR_SIDE, StageV2Transport } from './StageV2';
 import type { StageSong } from './StageMode';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
@@ -84,7 +84,7 @@ export const StopButton: React.FC<{ counting: boolean; off: boolean; onStop: () 
       hint={counting ? undefined : t('Hold to stop')}
       tap={counting}
       tells={!counting}
-      still={main ? '[body:not(.bw-large-text)_&]:bg-white' : '[body:not(.bw-large-text)_&]:bg-[#1a1a1a]'}
+      still={cn(BAR_SHAPE, main ? 'bg-white' : 'bg-[#1a1a1a]')}
       data-count-stop={counting ? '' : undefined}
       disabled={off}
       onHold={onStop}
