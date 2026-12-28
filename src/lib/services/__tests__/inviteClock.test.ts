@@ -29,6 +29,16 @@ import { conflictNoticeBody, englishClockInText } from '@/lib/noticeText';
 
 beforeEach(() => { inserted.rows = []; });
 
+describe('notices already written stay readable', () => {
+  // The database wrote "at 9:00 PM" (before 351): read as a 24-hour time it came out "at 9 AM PM".
+  it('a time that already says AM or PM is left as it is', () => {
+    for (const s of ['Moved to Sat, Jan 2 at 9:00 PM.', 'at 8:30 AM', 'at 12:00:00 PM', 'at 9 PM', 'Sat, Jan 2 · 9 PM', '· 09:00 PM']) {
+      expect(englishClockInText(s)).toBe(s);
+    }
+    expect(englishClockInText('Moved to Sat, Jan 2 at 21:00.')).toBe('Moved to Sat, Jan 2 at 9 PM.');
+  });
+});
+
 describe('309: one time format in invites', () => {
   it('a rehearsal at 20:00 is announced "at 8 PM"; the data keeps 20:00 for the other languages', async () => {
     await notifyEventMembersCreated('b1', 'e1', 'Weekly rehearsal', '2026-12-13', '20:00', 'rehearsal', 'admin', 'Leo M.', ['m1']);
