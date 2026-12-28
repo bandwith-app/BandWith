@@ -445,9 +445,9 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     if (!trackRef) return;
     const its = trackPlan?.file === trackRef ? trackPlan : null;
     const meter = meterFor({ timeSignature: heard.time_signature, chart: heard.chord_chart });
-    if (setPlaying(trackRef, its || split ? { plan: its, shift: its ? shiftFor(its.key, trackKey) : 0, meter, split } : null)) stopPlayer();
+    if (setPlaying(trackRef, its || split ? { plan: its, shift: its && heard.backing_track ? shiftFor(its.key, trackKey) : 0, meter, split } : null)) stopPlayer();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- what is heard of the song
-  }, [trackRef, trackPlan, trackKey, split]);
+  }, [trackRef, trackPlan, trackKey, split, heard.backing_track]);
   const { mine: semitones, setMine: setSemitones, semitones: written } = useKeyInSet(song.id, setKeyMoved ?? ownKey, ownKey);
   const songKey = setKeyMoved ?? ownKey;
   // Live-ready songs (§4): with the new Live (bar 1, the lit chord and the tempo map are its own).

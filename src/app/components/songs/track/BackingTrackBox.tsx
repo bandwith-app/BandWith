@@ -134,13 +134,13 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
     if (listening) return t('Listening for the beat, {n}%', { n: Math.round(part * 100) });
     if (file && sound === null && (there || plan)) return t('This device can’t read the file');
     if (asked) return t('Reading the file…');
-    if (state === 'new') return t('To set up');
+    if (state === 'new') return file ? t('3 short checks, by ear') : t('Optional. Needs no file.');
     if (state === 'otherFile') return t('Another file: check the tempo');
     if (state === 'otherLyrics') return t('The lyrics changed: check them');
     if (state === 'toCheck') return t('Still to check: {what}', { what: left.map((x) => names[x]).join(', ') });
     const facts = [tempoLabel(plan!.bpm, meterFor(draft)), t('{n} bars', { n: barsOf(plan!.sections) })];
     if (shift) facts.push(Math.abs(shift) === 1 ? t('{n} semitone', { n: `${shift > 0 ? '+' : '−'}1` }) : t('{n} semitones', { n: `${shift > 0 ? '+' : '−'}${Math.abs(shift)}` }));
-    return t('Ready. {facts}', { facts: facts.join(', ') });
+    return t('Ready: the words follow. {facts}', { facts: facts.join(', ') });
   })();
 
   const inTrack = draft.backingTrack && draft.countInBars === 0;
@@ -181,7 +181,7 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
         <div data-editor-step="start">
           <div data-editor-step="changes">
             <div data-editor-step="parts" className="flex flex-col gap-2">
-              <OpenRow icon={<ListMusic />} label={t('Tempo, sections, lyrics')} hint={hint} onClick={() => void enter()} />
+              <OpenRow icon={<ListMusic />} label={file ? t('Make the words follow') : t('Count the song in bars')} hint={hint} onClick={() => void enter()} />
               {(listening || (asked && sound === undefined)) && (
                 <PillButton size="md" variant="ghost" fullWidth={false} className="self-start" onClick={leave}>
                   {t('Cancel')}

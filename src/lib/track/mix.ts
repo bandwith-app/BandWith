@@ -119,6 +119,12 @@ export async function mixOf(sound: TrackSound, how: Playing): Promise<Blob> {
   const rate = sound.buffer.sampleRate;
   const music = await pitched(sound.buffer, how.shift, musicSide(sound));
   const level = how.plan?.track ?? 1;
+  // A file with its own click keeps it, side and pitch: only the music changes key.
+  if (!how.split && sound.click) {
+    const its = sound.buffer.getChannelData(sound.click.side === 'left' ? 0 : 1);
+    const both: Float32Array[] = sound.click.side === 'left' ? [its, music[0]] : [music[0], its];
+    return wavOf(both, sound.click.side === 'left' ? [1, level] : [level, 1], rate);
+  }
   if (!how.split) return wavOf(music, level === 1 ? undefined : [level, level], rate);
   const left = music[1] ? music[0].map((v, i) => (v + music[1][i]) / 2) : music[0];
   const right = clicksIn(how) ? clickTrack(how.plan!, how.meter, sound.ms, rate) : new Float32Array(left.length);

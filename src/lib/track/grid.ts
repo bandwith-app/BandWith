@@ -184,13 +184,29 @@ export const heardOf = (file: string): Heard | null => heardIn.get(file) ?? null
 export const sameTempo = (a: number, b: number) => Math.abs(a - b) <= Math.max(2, 0.018 * Math.max(a, b));
 
 /** Its own click, read beat by beat. */
-function fromClick(s: TrackSound, songBpm: number | null): FoundGrid | null {
+/** Whole bars clicked before the music comes in: the count-in, at most two bars. */
+function countedIn(s: TrackSound, clicks: number[], from: number, perBar: number): number {
+  const x = monoOf(s);
+  const rate = s.buffer.sampleRate;
+  let peak = 0;
+  for (let i = 0; i < x.length; i += 7) peak = Math.max(peak, Math.abs(x[i]));
+  let first = 0;
+  while (first < x.length && Math.abs(x[first]) < peak * 0.1) first++;
+  const ms = (first / rate) * 1000;
+  const start = clicks.findIndex((at) => at >= from - 1);
+  const n = clicks.filter((at, i) => i >= start && at < ms - 60).length;
+  return n === perBar || n === perBar * 2 ? n : 0;
+}
+
+function fromClick(s: TrackSound, songBpm: number | null, m: Meter): (FoundGrid & { countIn: number }) | null {
   const c = s.click;
   if (!c) return null;
   const segments = clickSegments(c.at.map((at) => ({ at, level: 1 })), songBpm ?? undefined);
   if (!segments.length) return null;
   const bar1 = guessDownbeat(c.levels.map((level, i) => ({ at: c.at[i], level }))) ?? c.at[0];
-  return { bpm: Math.round(segments[0].bpm), segments, bar1, from: 'click' };
+  const countIn = countedIn(s, c.at, bar1, Math.round(m.num / ticksPerBeat(m)));
+  const one = countIn ? c.at[c.at.findIndex((at) => at >= bar1 - 1) + countIn] : bar1;
+  return { bpm: Math.round(segments[0].bpm), segments, bar1: one, from: 'click', countIn };
 }
 
 export interface FindGridOpts {
@@ -203,10 +219,11 @@ export interface FindGridOpts {
 /** The file's tempo and bar 1. Never nothing: with no clear beat, the song's own BPM, or 120 to start from. Throws when stopped. */
 export async function findGrid(s: TrackSound, file: string, songBpm: number | null, m: Meter, { as, onPart, signal }: FindGridOpts = {}): Promise<FoundGrid> {
   if (!as) {
-    const click = fromClick(s, songBpm);
+    const click = fromClick(s, songBpm, m);
     if (click) {
-      heardIn.set(file, { sure: true, tempos: [], countIn: 0 });
-      return click;
+      const { countIn, ...grid } = click;
+      heardIn.set(file, { sure: true, tempos: [], countIn });
+      return grid;
     }
   }
   // A song with no time signature of its own counts every written note: the file is heard in beats (useFindTempo).

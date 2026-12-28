@@ -21,6 +21,10 @@ export interface Ear {
   k: number;
   /** Bars, or ticks from the section's start. */
   at: number[];
+  /** Sections: the part named at each tap. */
+  names?: string[];
+  /** Lyrics: every section one after the other. */
+  all?: boolean;
 }
 
 const UNDO = 50;

@@ -85,6 +85,7 @@ import type { WithScore } from '@/lib/score/stage';
 import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangementFor } from '@/lib/arrangement';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { planPlayed } from '@/lib/track/timeline';
+import { useTrackPart } from '@/app/components/songs/track/useTrackPart';
 import { buildTimeline, stopPlayhead } from '@/lib/playhead';
 import { countStartBar, pausedFileMs } from '@/lib/playSequence';
 import { saveArrangement } from '@/lib/services/arrangements';
@@ -892,6 +893,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   };
   // Live v2: the key on my screen (mine if I moved it, and it says so) and the tempo; who leads, how Play starts it.
   const { facts: v2Facts, shownKey: v2Key, printedKey } = useSongFacts(lyricsSong, keyHere, myShift, live?.v2 && countUi.available ? countHint(Math.max(0, current)) : undefined);
+  const trackPart = useTrackPart(lyricsSong?.trackPlan, follow.ctx?.timeline, live?.playhead?.state, live?.playhead?.offset ?? 0);
+  const songFacts = trackPart ? { shown: trackPart, said: trackPart } : v2Facts;
   // Live v2: the first chord on the count-in's last beat (the start cue's, else the song's; transposed for me).
   const countSong = live?.countIn?.state?.on ? songs.find((s) => !!s.id && s.id === live.countIn!.state!.songId) : undefined;
   // Resume (rehearsals): the chord of the bar it comes back on.
@@ -1570,7 +1573,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             onSelect={(i) => live?.select(i)}
             accent={accentColor}
             chordSource={chordSource}
-            offline={v2Offline} removed={!!live?.removed} facts={v2Facts}
+            offline={v2Offline} removed={!!live?.removed} facts={songFacts}
             onSetlist={() => setView('setlist')}
             className="bw-status-clear-shift"
           />
@@ -1578,7 +1581,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         ) : v2Layout === 'rail' ? (
           <>
             <div style={{ gridColumn: 2, gridRow: 1 }} className="bw-status-clear-shift">
-              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live?.skipped} />
+              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={songFacts} onSetlist={() => setView('setlist')} skipped={live?.skipped} />
             </div>
             <div style={{ gridColumn: 1, gridRow: '1 / span 3' }} className="min-h-0 flex flex-col">
               <TransposeProvider semitones={semitones} songKey={lyricsKey}>
@@ -1614,7 +1617,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             accent={accentColor}
             offline={v2Offline}
             removed={!!live?.removed}
-            facts={v2Facts}
+            facts={songFacts}
             leader={!!live?.isLeader}
             leaderName={live?.leaderName}
             className="bw-status-clear-shift"
@@ -2122,7 +2125,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   display={
                     <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
                       {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
-                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
+                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={songFacts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
                       {mine && <MyNotesBar className="shrink-0" parts="content" />}
                       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                         <FollowArea follow={follow} accent={accentColor}>

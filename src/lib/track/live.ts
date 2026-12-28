@@ -6,6 +6,7 @@ import { asItIs, type Playing } from './playing';
 export interface LiveTrackSong {
   audio?: string | null;
   trackPlan?: unknown;
+  backingTrack?: boolean;
   key?: string;
   timeSignature?: string | null;
   chart?: SongChart | null;
@@ -16,7 +17,7 @@ export function playsInLive(song: LiveTrackSong, split: boolean): Playing | null
   const plan = planOf({ track_plan: song.trackPlan });
   const its = plan && plan.file === song.audio ? plan : null;
   if (!song.audio || (!its && !split)) return null;
-  const how: Playing = { plan: its, shift: its ? shiftFor(its.key, song.key ?? keyLabel(song.chart?.key)) : 0, meter: meterFor(song), split };
+  const how: Playing = { plan: its, shift: its && song.backingTrack !== false ? shiftFor(its.key, song.key ?? keyLabel(song.chart?.key)) : 0, meter: meterFor(song), split };
   return asItIs(how) ? null : how;
 }
 

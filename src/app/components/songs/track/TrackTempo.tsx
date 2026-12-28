@@ -409,7 +409,14 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
           <PillButton variant="outline" onClick={() => confirm(false)}>{t('Song tempo')}</PillButton>
         </div>
       ) : (
-        !plan.ok.grid && !ways.length && <PillButton variant={track.playing || track.now ? 'primary' : 'outline'} onClick={yes}>{t('In time')}</PillButton>
+        !plan.ok.grid && !ways.length && (
+          <div className="flex flex-col gap-2">
+            <Small>{t('Press Play. The high click should fall on the first beat of each bar.')}</Small>
+            <PillButton variant={track.playing || track.now ? 'primary' : 'outline'} onClick={yes}>{t('In time')}</PillButton>
+            <PillButton size="md" variant="ghost" onClick={() => setOpen(0)}>{t('Not in time')}</PillButton>
+            {draft.timeSignature ? null : <Small>{t('Counting 3 or 6 to the bar? Change Time below.')}</Small>}
+          </div>
+        )
       )}
 
       <div className={cn(CARD, 'px-4')} data-pickup>

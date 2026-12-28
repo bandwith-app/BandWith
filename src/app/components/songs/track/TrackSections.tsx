@@ -20,6 +20,21 @@ export function sectionsMarked(sections: PlanSection[], at: number[]): PlanSecti
   return at[0] > lead ? [{ name: 'Intro', bars: at[0], lines: [] }, ...out] : out;
 }
 
+/** The parts as they were heard and named, repeats and all. The words stay on the first time each part is sung. */
+export function sectionsNamed(sections: PlanSection[], at: number[], names: string[], end: number, num: number): { sections: PlanSection[]; skip: number[] } {
+  if (!at.length) return { sections, skip: [] };
+  const plain = (x: string) => x.toLowerCase().replace(/[^\p{L}]/gu, '');
+  const left = sections.filter((s) => s.lines.length);
+  const out: PlanSection[] = at[0] > 0 ? [{ name: 'Intro', bars: at[0], lines: [] }] : [];
+  at.forEach((bar, i) => {
+    const bars = Math.max(1, (at[i + 1] ?? Math.max(end, bar + 1)) - bar);
+    const k = left.findIndex((s) => plain(s.name) === plain(names[i]));
+    const its = k < 0 ? null : left.splice(k, 1)[0];
+    out.push({ name: its?.name ?? names[i], bars, lines: (its?.lines ?? []).map((l) => ({ ...l, t: Math.round((l.t / num / its!.bars) * bars) * num })) });
+  });
+  return { sections: out, skip: left.flatMap((s) => s.lines.map((l) => l.i)).sort((a, b) => a - b) };
+}
+
 /** A section cut at a bar: its lines go with the half they are in. */
 export function splitAt(sections: PlanSection[], k: number, bars: number, num: number, name: string): PlanSection[] {
   const s = sections[k];
@@ -70,11 +85,11 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
           fullWidth={false}
           onClick={() => {
             track.setLoop(false);
-            track.setEar({ kind: 'sections', k: 0, at: [] });
+            track.setEar({ kind: 'sections', k: 0, at: [], names: [] });
             track.go(0);
           }}
         >
-          {t('Mark by ear')}
+          {t('Tap them while it plays')}
         </PillButton>
         <PillButton size="md" variant="outline" fullWidth={false} icon={<Plus className="w-4 h-4" />} disabled={!canSplit} onClick={split}>
           {t('Section at bar {n}', { n: Math.max(0, Math.min(bar, bar >= total ? total : bar)) + 1 })}
