@@ -151,6 +151,12 @@ interface SearchUser {
 
 type MemberTab = 'all' | 'band' | 'deputies' | 'admins';
 
+/**
+ * A question opened from a member's page. On a tablet held upright that page is a
+ * panel at z 105 (tablet.css): a sheet under it can't be read or pressed.
+ */
+const OVER_MEMBER = 108;
+
 export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCreateBand, onOpenEvent }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, refreshMembers, loading: bandsLoading } = useBand();
@@ -1062,7 +1068,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           bandName={selectedBand.name}
           candidates={handOver?.candidates ?? []}
           lead={handOver?.lead}
-          zIndex={103}
+          zIndex={OVER_MEMBER}
           onClose={() => setHandOver(null)}
           onDone={handOverDone}
         />
@@ -1074,7 +1080,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         onClose={() => !leaving && setLeaveOpen(false)}
         overline={selectedBand?.name}
         title={t('Leave {band}?', { band: selectedBand?.name || t('the band') })}
-        zIndex={102}
+        zIndex={OVER_MEMBER}
         footer={
           <div className="grid grid-cols-2 gap-2">
             <PillButton variant="outline" onClick={() => setLeaveOpen(false)} disabled={leaving}>
@@ -1101,7 +1107,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         title={pendingRole?.role === 'admin'
           ? t('Make {name} a member?', { name: pendingRole ? memberLabel(pendingRole) : '' })
           : t('Make {name} an admin?', { name: pendingRole ? memberLabel(pendingRole) : '' })}
-        zIndex={103}
+        zIndex={OVER_MEMBER}
         footer={
           <div className="grid grid-cols-2 gap-2">
             <PillButton variant="outline" onClick={() => setPendingRole(null)}>
@@ -1127,7 +1133,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         onClose={closeDelete}
         overline={selectedBand?.name}
         title={t('Delete {band}?', { band: selectedBand?.name || t('the band') })}
-        zIndex={102}
+        zIndex={OVER_MEMBER}
         footer={
           paidPlan ? (
             <PillButton variant="outline" onClick={closeDelete}>{t('Close')}</PillButton>
@@ -1178,7 +1184,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         onClose={closeRemoval}
         overline={selectedBand?.name}
         title={removed ? t('{name} removed', { name: removed.name }) : t('Remove from band?')}
-        zIndex={102}
+        zIndex={OVER_MEMBER}
         footer={
           removed ? (
             <PillButton variant="outline" onClick={closeRemoval}>
