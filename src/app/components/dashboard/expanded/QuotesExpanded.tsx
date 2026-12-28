@@ -1653,7 +1653,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 onOpenBandSettings={onOpenBandSettings ? () => onOpenBandSettings() : undefined}
                 onSent={(id, status) => {
                   const sentAt = new Date().toISOString();
-                  setQuotes(prev => prev.map(q => (q.id === id ? { ...q, status, sentAt } : q)));
+                  // F5: the open quote too, which stays beneath after "Save & share": it went on saying "Not sent yet".
+                  setQuoteStatus(id, { status, sentAt });
                   setSharingQuote(prev => (prev && prev.id === id ? { ...prev, status, sentAt } : prev));
                   onQuotesChanged?.();
                 }}
