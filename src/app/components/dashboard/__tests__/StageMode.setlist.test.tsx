@@ -102,12 +102,21 @@ const stage = (l: StageLiveControls, me = 'u-me') => {
 };
 
 describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
-  it('the thin line: where we are and what comes next; struck songs are skipped', () => {
+  it('the thin line: where we are and what comes next; struck songs are skipped and keep their number', () => {
     stage(live(null, true));
     expect(screen.getByRole('button', { name: '01/03 Canal Street. Next: Superstition. Open the setlist' })).toBeTruthy();
     cleanup();
     stage(live(null, true, new Set(['r2'])));
-    expect(screen.getByRole('button', { name: '01/02 Canal Street. Next: Valerie. Open the setlist' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '01/03 Canal Street. Next: Valerie. Open the setlist' })).toBeTruthy();
+    // The leader's tablet and the member's phone, after a skipped song: one number.
+    const at = (w: number, h: number) => {
+      cleanup();
+      size(w, h);
+      stage({ ...live(null, true, new Set(['r2'])), index: 2 });
+      return screen.getAllByRole('button', { name: /Open the setlist$/ })[0].getAttribute('aria-label');
+    };
+    expect(at(390, 844)).toMatch(/^03\/03 Valerie/);
+    expect(at(1024, 768)).toMatch(/^03\/03 Valerie/);
   });
 
   it('a tap on the line opens the setlist (following goes on)', () => {
