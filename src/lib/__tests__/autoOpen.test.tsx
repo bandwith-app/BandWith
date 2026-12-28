@@ -82,6 +82,53 @@ describe('one thing that is not a question in a session', () => {
   });
 });
 
+describe('one after the other (second walk, 2-A8, 2-A10)', () => {
+  it('what was asked for before the tour no longer follows it; what the person does after it does', async () => {
+    const both = (tour: boolean, notify: boolean) => <><One id="tour" kind="tour" wants={tour} /><One id="notify" kind="permission" free wants={notify} /></>;
+    const view = render(both(true, true));
+    await wait();
+    expect(up()).toEqual(['tour']);
+    view.rerender(both(false, true));
+    await wait(5000);
+    expect(up()).toEqual([]);
+    view.rerender(both(false, false));
+    view.rerender(both(false, true));
+    await wait();
+    expect(up()).toEqual(['notify']);
+  });
+
+  it('a question already asked on the second day counts anew once the person did something', async () => {
+    const both = (tour: boolean, free: boolean) => <><One id="tour" kind="tour" wants={tour} /><One id="notify" kind="permission" free={free} /></>;
+    const view = render(both(true, false));
+    await wait();
+    view.rerender(both(false, false));
+    await wait(5000);
+    expect(up()).toEqual([]);
+    view.rerender(both(false, true));
+    await wait();
+    expect(up()).toEqual(['notify']);
+  });
+
+  it('waits for the message on the screen to go; an error, which stays until closed, holds nothing', async () => {
+    const said = document.createElement('div');
+    said.innerHTML = '<div role="status" data-bw-toast-live="status"><p>Invite declined</p></div><div role="alert" data-bw-toast-live="alert"></div>';
+    document.body.appendChild(said);
+    render(<One id="tour" kind="tour" />);
+    await wait(3000);
+    expect(up()).toEqual([]);
+    said.querySelector('p')!.remove();
+    await wait();
+    await wait();
+    expect(up()).toEqual(['tour']);
+    cleanup();
+    __resetAutoOpen(800);
+    said.querySelector('[role="alert"]')!.innerHTML = '<p>Not saved</p>';
+    render(<One id="tour" kind="tour" />);
+    await wait();
+    expect(up()).toEqual(['tour']);
+  });
+});
+
 describe('nothing while the person is busy', () => {
   const busy = async (html: string, focus?: string) => {
     const el = document.createElement('div');
