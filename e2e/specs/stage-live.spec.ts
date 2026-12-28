@@ -43,6 +43,9 @@ async function openWithFocusSongs(app: App) {
 /** Duo Laptop pose: the song on the upright half, the controls on the flat one, over the live screen. */
 const isLaptop = () => test.info().project.name === 'duo-laptop';
 
+/** The songs of Live's setlist view (not the names of its sets). */
+const setlistRows = (app: App, stage: Locator) => stage.getByRole('list', { name: app.t('Setlist') }).first().locator('li:not([data-set-head])');
+
 /** The live screen's header label without its date ("Live · "). */
 const headPrefix = (app: App, source: string) => app.t(source, { date: '§' }).split('§')[0];
 
@@ -417,7 +420,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await expect(stage.getByRole('button', { name: app.t('Stage manager full screen') })).toBeVisible();
     await openSetlistView(app);
     // At least two songs of the setlist fully on screen.
-    const rows = stage.getByRole('list', { name: app.t('Setlist') }).first().getByRole('listitem');
+    const rows = setlistRows(app, stage);
     await expect(rows.nth(0)).toBeInViewport({ ratio: 1 });
     await expect(rows.nth(1)).toBeInViewport({ ratio: 1 });
     // A phone held upright (any height): the run of show gives its room to the setlist
@@ -516,7 +519,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await expect(stage.getByRole('region', { name: app.t('Stage manager') })).toBeVisible();
     await openSetlistView(app);
     await expect(stage.getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab', { name: app.t('Song'), exact: true })).toBeVisible();
-    const rows = stage.getByRole('list', { name: app.t('Setlist') }).first().getByRole('listitem');
+    const rows = setlistRows(app, stage);
     for (const i of [0, 1, 2]) await expect(rows.nth(i)).toBeInViewport({ ratio: 1 });
   });
 
@@ -553,7 +556,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     // The first song's dead link is found while the set downloads: the bar says so on its own.
     await readWarnings(app, bar);
     await openSetlistView(app);
-    const rows = stage.getByRole('list', { name: app.t('Setlist') }).first().getByRole('listitem');
+    const rows = setlistRows(app, stage);
     for (const i of [0, 1, 2]) await expect(rows.nth(i)).toBeInViewport({ ratio: 1 });
     // Clear of the bar under them: the card kept its whole height and the rows lay over it.
     const third = (await rows.nth(2).boundingBox())!;
@@ -1174,7 +1177,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await regiaBackToLive(app, true);
     await openSetlistView(app);
     // Right after the first song: second in the list.
-    const rows = stage.getByRole('list', { name: app.t('Setlist') }).first().getByRole('listitem');
+    const rows = setlistRows(app, stage);
     await expect(rows.nth(1)).toContainText('Rehab', { timeout: 15_000 });
   });
 });

@@ -1,12 +1,15 @@
 /** The digital score in the song's editor, before it is saved: Save sends it, after the song. */
 import type { SongDraft } from '@/lib/songDraft';
 import { assignParts, removeScore, saveScore, type ScoreFile, type ScorePlayers, type ScoreProblem } from '@/lib/services/songScores';
+import type { Anchor } from './move';
 import { heldScore, loadScores } from './store';
 
 export interface DigitalDraft {
   /** Read here, not sent yet. null: the score the song has, with other players. */
   file: ScoreFile | null;
   players: ScorePlayers;
+  /** The song in the editor when the file was picked: kept with the score as its anchor (346). */
+  anchor?: Anchor;
   /** Taken away. */
   gone?: true;
   /** The file of the score it was made on (null: the song had none). */
@@ -50,7 +53,7 @@ export async function saveDigital(userId: string | null | undefined, song: { id:
   const now = heldScore(userId, song.id);
   if (d.gone && !now) return null;
   if ((now?.path ?? null) !== d.on) return 'changed';
-  if (d.file) return (await saveScore(userId, song.band_id, song.id, d.file, { source: 'file', players: d.players })).problem;
+  if (d.file) return (await saveScore(userId, song.band_id, song.id, d.file, { source: 'file', players: d.players, anchor: d.anchor })).problem;
   if (!now) return 'changed';
   return d.gone ? removeScore(userId, now) : (await assignParts(userId, now, d.players)).problem;
 }

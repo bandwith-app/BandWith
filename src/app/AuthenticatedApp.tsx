@@ -153,13 +153,13 @@ import { PendingInvitesPrompt, openInviteNotice } from "@/app/components/notific
 import { JoinRequestsPrompt } from "@/app/components/notifications/JoinRequestsPrompt";
 import { SwitchBandPopup } from "@/app/components/layout/SwitchBandPopup";
 
-import { HomeView } from "@/app/views/HomeView";
-import { ChatView } from "@/app/views/ChatView";
+import { HomeView as HomePage } from "@/app/views/HomeView";
+import { ChatView as ChatsPage } from "@/app/views/ChatView";
 import { FirstChat } from "@/app/components/chat/FirstChat";
-import { EventsView } from "@/app/views/EventsView";
+import { EventsView as EventsPage } from "@/app/views/EventsView";
 import { EmptyPane } from "@/app/components/bw/EmptyPane";
-import { PastEventsView } from "@/app/views/PastEventsView";
-import { ResidencyScreen } from "@/app/components/residency/ResidencyScreen";
+import { PastEventsView as PastEventsPage } from "@/app/views/PastEventsView";
+import { ResidencyScreen as ResidencyPage } from "@/app/components/residency/ResidencyScreen";
 import { showAppToast } from "@/lib/appToast";
 import { requestInviteSheet } from "@/app/components/notifications/InviteNoticeActions";
 import { leftBandOf } from "@/lib/leftBandNotice";
@@ -219,20 +219,31 @@ import { keepCopy, readCopy } from '@/lib/offline/keptCopy';
 import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, mergeAssetCounts, type AssetCounts } from '@/lib/assetStatus';
 
 import { lazyLayer } from '@/app/components/ui/lazyLayer';
-const BandMembersView = lazyLayer(() => import("@/app/views/BandMembersView").then(m => ({ default: m.BandMembersView })));
-const SetlistManagerView = lazyLayer(() => import("@/app/views/SetlistManagerView").then(m => ({ default: m.SetlistManagerView })));
-const SettingsView = lazyLayer(() => import("@/app/views/SettingsView").then(m => ({ default: m.SettingsView })));
-const AnalyticsView = lazyLayer(() => import("@/app/views/AnalyticsView").then(m => ({ default: m.AnalyticsView })));
-const InventoryView = lazyLayer(() => import("@/app/views/InventoryView").then(m => ({ default: m.InventoryView })));
+import { guardLayer } from '@/app/components/ui/LayerBoundary';
+const BandMembersView = lazyLayer(() => import("@/app/views/BandMembersView").then(m => ({ default: m.BandMembersView })), 'hub');
+const SetlistManagerView = lazyLayer(() => import("@/app/views/SetlistManagerView").then(m => ({ default: m.SetlistManagerView })), 'hub');
+const SettingsView = lazyLayer(() => import("@/app/views/SettingsView").then(m => ({ default: m.SettingsView })), 'hub');
+const AnalyticsView = lazyLayer(() => import("@/app/views/AnalyticsView").then(m => ({ default: m.AnalyticsView })), 'hub');
+const InventoryView = lazyLayer(() => import("@/app/views/InventoryView").then(m => ({ default: m.InventoryView })), 'hub');
+// Each large page in its own boundary: one that breaks leaves the others and the tab bar (N2).
+const EventDetail = guardLayer(EventPage);
+const ChatDetailModal = guardLayer(ChatPage, 'detail', (p) => p.chat.id);
+const ResidencyScreen = guardLayer(ResidencyPage, 'hub');
+const PastEventsView = guardLayer(PastEventsPage, 'hub');
+const FinanceExpanded = guardLayer(FinancePage, 'hub');
+const QuotesExpanded = guardLayer(QuotesPage, 'hub');
+const HomeView = guardLayer(HomePage, null);
+const ChatView = guardLayer(ChatsPage, null);
+const EventsView = guardLayer(EventsPage, null);
 /** One empty list for the inbox filter (same array every render). */
 const NO_NOTIFICATIONS: never[] = [];
 const NO_TARGETS: never[] = [];
 const NO_FORMER_BANDS: FormerBand[] = [];
-const ContractsView = lazyLayer(() => import("@/app/views/ContractsView").then(m => ({ default: m.ContractsView })));
+const ContractsView = lazyLayer(() => import("@/app/views/ContractsView").then(m => ({ default: m.ContractsView })), 'hub');
 import type { ContractPrefill } from "@/app/views/ContractsView";
-const BandTodosView = lazyLayer(() => import("@/app/views/BandTodosView").then(m => ({ default: m.BandTodosView })));
-const RidersView = lazyLayer(() => import("@/app/views/RidersView").then(m => ({ default: m.RidersView })));
-const TaskTemplatesView = lazyLayer(() => import("@/app/views/TaskTemplatesView").then(m => ({ default: m.TaskTemplatesView })));
+const BandTodosView = lazyLayer(() => import("@/app/views/BandTodosView").then(m => ({ default: m.BandTodosView })), 'hub');
+const RidersView = lazyLayer(() => import("@/app/views/RidersView").then(m => ({ default: m.RidersView })), 'hub');
+const TaskTemplatesView = lazyLayer(() => import("@/app/views/TaskTemplatesView").then(m => ({ default: m.TaskTemplatesView })), 'hub');
 const CreateEventModal = lazyLayer(() => import("@/app/components/dashboard/CreateEventModal").then(m => ({ default: m.CreateEventModal })));
 const QuoteCreationWizard = lazyLayer(() => import("@/app/components/quotes/QuoteCreationWizard").then(m => ({ default: m.QuoteCreationWizard })));
 type NewQuoteCreate = import("@/app/components/quotes/QuoteCreationWizard").QuoteCreationWizardProps['onCreate'];
@@ -245,11 +256,11 @@ const QUOTE_NEEDS_CONNECTION = "quote:needs-connection";
 import type { PricingModalTabType } from "@/app/components/quotes/BandPricingModal";
 
 import { EventData } from "@/app/components/dashboard/EventCard";
-import { EventDetail } from "@/app/components/dashboard/EventDetail";
+import { EventDetail as EventPage } from "@/app/components/dashboard/EventDetail";
 
 import {
-  FinanceExpanded,
-  QuotesExpanded,
+  FinanceExpanded as FinancePage,
+  QuotesExpanded as QuotesPage,
 } from "@/app/components/dashboard/expanded";
 
 import { GuidedTour } from "@/app/components/onboarding/GuidedTour";
@@ -285,7 +296,7 @@ import { DATE_HOLDS_CHANGED, fetchMyDateHolds, holdPlace, isDateHoldType, isQuot
 import { possibleGigs } from "@/lib/yourTurn";
 import { useQuotesOf } from "@/app/hooks/useQuotesOf";
 
-import { ChatDetailModal, NewChatModal } from "@/app/components/chat";
+import { ChatDetailModal as ChatPage, NewChatModal } from "@/app/components/chat";
 import { EditProfileModal, CreateBandModal } from "@/app/components/profile";
 import { freeBandLimitHit } from "@/lib/newBandRoom";
 import { showPlanLimit } from "@/lib/planLimit";

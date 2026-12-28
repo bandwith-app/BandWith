@@ -64,12 +64,14 @@ export const UnsavedChangesSheet: React.FC<{
   /** The primary button: "Save" (default) or "Save draft". */
   saveLabel?: string;
   onDiscard: () => void;
+  /** What goes on without saving and keeps the changes here ("Open without them"), instead of Discard. The X keeps editing. */
+  goOnLabel?: string;
   onKeepEditing: () => void;
   saving?: boolean;
   error?: string | null;
   /** Above the layer it guards (default 170). */
   zIndex?: number;
-}> = ({ open, title, body, onSave, saveLabel, onDiscard, onKeepEditing, saving, error, zIndex = 170 }) => {
+}> = ({ open, title, body, onSave, saveLabel, onDiscard, goOnLabel, onKeepEditing, saving, error, zIndex = 170 }) => {
   const t = useT();
   return (
     <BwSheet
@@ -91,11 +93,13 @@ export const UnsavedChangesSheet: React.FC<{
               {error ? t('Try again') : saveLabel ?? t('Save')}
             </PillButton>
           )}
-          <PillButton variant={onSave ? 'outline' : undefined} onClick={onKeepEditing} disabled={saving}>
-            {t('Keep editing')}
-          </PillButton>
-          <PillButton variant={onSave ? 'ghost' : 'outline'} onClick={onDiscard} disabled={saving}>
-            {t('Discard')}
+          {!goOnLabel && (
+            <PillButton variant={onSave ? 'outline' : undefined} onClick={onKeepEditing} disabled={saving}>
+              {t('Keep editing')}
+            </PillButton>
+          )}
+          <PillButton variant={onSave && !goOnLabel ? 'ghost' : 'outline'} onClick={onDiscard} disabled={saving}>
+            {goOnLabel ?? t('Discard')}
           </PillButton>
         </div>
       }

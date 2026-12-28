@@ -41,9 +41,11 @@ export const StageSongOnly: React.FC<{
   clickFrame?: React.ReactNode;
   onShowAll: () => void;
   accent: string;
+  /** "Moved the band to X · Undo", over the controls. */
+  undo?: React.ReactNode;
   /** Follow the tempo (StageFollow): the one line above the song and the lit bar / line. */
   follow?: FollowTempo;
-}> = ({ title, index, count, song, view, size, semitones, songKey, canPrev, canNext, onStep, click, clickFrame, onShowAll, accent, follow }) => {
+}> = ({ title, index, count, song, view, size, semitones, songKey, canPrev, canNext, onStep, click, clickFrame, onShowAll, accent, follow, undo }) => {
   const t = useT();
   const bodyRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -144,6 +146,7 @@ export const StageSongOnly: React.FC<{
             </FollowSlot>
           </TransposeProvider>
         </div>
+        {undo}
         <div className={cn('grid gap-3 shrink-0 px-4', click ? 'grid-cols-[auto_1fr_auto_1fr]' : 'grid-cols-[auto_1fr_1fr]')}>
           <button
             type="button"

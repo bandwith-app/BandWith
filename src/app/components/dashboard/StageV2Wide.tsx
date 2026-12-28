@@ -25,7 +25,7 @@ export type ChordSource = 'chart' | 'lyric' | null;
 import { sectionLabel } from '@/lib/songFormat';
 import { transposeChord } from '@/lib/transpose';
 import { useTranspose } from '@/app/components/ui/Transpose';
-import { setlistLine } from '@/lib/setlistAware';
+import { liveSets, setlistLine } from '@/lib/setlistAware';
 import { liveLayout, type LiveLayout } from '@/lib/liveLayout';
 import { placeText, useFollowFrame, statusText, type FollowTempo } from './StageFollow';
 import { LiveStatus, type StripStatus, type V2Facts } from './StageV2';
@@ -47,6 +47,7 @@ export interface WideSong {
   bpm?: number;
   startCue?: Record<string, unknown>;
   setlistStartCue?: Record<string, unknown>;
+  setNumber?: number;
 }
 
 /**
@@ -216,10 +217,13 @@ export const NextSongCue: React.FC<{
   const cue = useStartCue(next, me, crew);
   if (!line?.next || !next) return null;
   const num = String(line.next.index + 1).padStart(2, '0');
+  // The break is here: said before what comes after it.
+  const ends = line.ends ? `${t('Last of set {n}', { n: line.ends })} · ` : '';
   if (cue?.mine) {
     return (
       <div data-v2-cue data-cue-mine role="status" className={cn('rounded-[20px] px-5 py-3 text-black', className)} style={{ backgroundColor: accent }}>
         <p className="bw-label-xs" style={MONO}>
+          {ends}
           {t('Up next · {n} {title}', { n: num, title: next.title })}
         </p>
         <p className="text-xl font-semibold"><AccText text={cue.text} /></p>
@@ -229,7 +233,7 @@ export const NextSongCue: React.FC<{
   if (large) {
     return (
       <div data-v2-cue role="status" className={cn('flex flex-col gap-1 min-w-0', className)}>
-        <p className="bw-label-xs text-white/60" style={MONO}>{t('Next song')}</p>
+        <p className="bw-label-xs text-white/60" style={MONO}>{ends}{t('Next song')}</p>
         <p className="bw-h2 break-words">{`${num} ${next.title}`}</p>
         {cue && <p className="bw-label-xs normal-case text-white/70" style={MONO}><AccText text={cue.text} /></p>}
       </div>
@@ -237,6 +241,7 @@ export const NextSongCue: React.FC<{
   }
   return (
     <p data-v2-cue role="status" className={cn('bw-label-xs text-white/70', className)} style={MONO}>
+      {ends}
       {t('Next song {n} {title}', { n: num, title: next.title })}
       {cue ? <span className="normal-case"> · <AccText text={cue.text} /></span> : ''}
     </p>
@@ -272,7 +277,8 @@ export const StageV2TitleRow: React.FC<{
   const song = songs[index];
   if (!song) return null;
   const lit = leader || mode === 'following' || !mode;
-  const next = setlistLine(songs, index, skipped)?.next;
+  const line = setlistLine(songs, index, skipped);
+  const next = line?.next;
   return (
     // The title has priority: number + title take their whole width, on more lines past the
     // row's own (a name is never cut); key · BPM and who leads (or "Offline") wrap to a second line
@@ -296,7 +302,7 @@ export const StageV2TitleRow: React.FC<{
             aria-label={t('{where} {title}. {next}. Open the setlist', {
               where: `${String(index + 1).padStart(2, '0')}/${String(songs.length).padStart(2, '0')}`,
               title: facts?.setKey ? `${song.title}, ${facts.setKey}` : song.title,
-              next: next ? t('Next: {title}', { title: next.title }) : t('Last song'),
+              next: [line?.ends && t('Last of set {n}', { n: line.ends }), next ? t('Next: {title}', { title: next.title }) : t('Last song')].filter(Boolean).join('. '),
             })}
             className="shrink-0 before:absolute before:inset-0 before:content-['']"
           >
@@ -357,6 +363,12 @@ export interface SetlistRowsProps {
   className?: string;
 }
 
+/** Where a set starts, in Live's lists. */
+export const SetHead: React.FC<{ n: number; className?: string }> = ({ n, className }) => {
+  const t = useT();
+  return <li data-set-head={n} className={cn('bw-label-sm text-white/70', className)}>{t('Set {n}', { n })}</li>;
+};
+
 /**
  * The setlist's rows, one look for everyone on stage (Dec 27: Live's rail and the stage manager's list were two):
  * the song on is filled in lime, the next outlined; title, artist, then the key; a name is never cut.
@@ -375,6 +387,7 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
     if (by.top < at.top) box.scrollTop -= at.top - by.top + 4;
     else if (by.bottom + by.height > at.bottom) box.scrollTop += by.bottom + by.height - at.bottom + 4;
   }, [index]);
+  const sets = liveSets(songs);
   return (
     <ol ref={list} onClickCapture={guard} aria-label={t('Setlist')} className={cn('@container flex flex-col gap-1', className)}>
       {songs.map((s, i) => {
@@ -384,7 +397,7 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
         const said = says?.(s, i);
         const long = length?.(s);
         const facts = [said, s.artist].filter(Boolean).join(' · ');
-        return (
+        const row = (
           <li key={s.id ?? i} data-setlist-row={current ? 'now' : after ? 'next' : ''}>
             <div data-one-row className="flex items-center gap-1">
               <button
@@ -441,6 +454,7 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
             )}
           </li>
         );
+        return sets && sets[i] !== sets[i - 1] ? [<SetHead key={`set-${sets[i]}`} n={sets[i]} className="px-3 pt-2" />, row] : row;
       })}
       {last && <li>{last}</li>}
     </ol>
@@ -519,8 +533,10 @@ export const StageV2TopDeck: React.FC<{
   removed?: boolean;
   facts?: V2Facts | null;
   onSetlist?: () => void;
+  /** As in SetlistRows. */
+  guard?: SetlistRowsProps['guard'];
   className?: string;
-}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, removed, facts, onSetlist, className }) => {
+}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, removed, facts, onSetlist, guard, className }) => {
   const t = useT();
   const where = useWhere(follow, t);
   const line = setlistLine(songs, index, skipped);
@@ -532,7 +548,7 @@ export const StageV2TopDeck: React.FC<{
           {place}
         </p>
       )}
-      <ol aria-label={t('Setlist')} className="flex items-center gap-1 overflow-x-auto -mx-1 px-1">
+      <ol onClickCapture={guard} aria-label={t('Setlist')} className="flex items-center gap-1 overflow-x-auto -mx-1 px-1">
         {songs.map((s, i) => {
           const current = i === index;
           const next = i === nextIndex;

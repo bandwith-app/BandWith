@@ -35,6 +35,7 @@ interface LineSong {
   bpm?: number;
   startCue?: Record<string, unknown>;
   setlistStartCue?: Record<string, unknown>;
+  setNumber?: number;
 }
 
 const howText = (how: CueHow, t: T): string =>
@@ -113,6 +114,7 @@ export const StageUpNext: React.FC<{
       style={cue?.mine ? { backgroundColor: accent } : undefined}
     >
       <p className={cn('bw-label-xs', cue?.mine ? 'text-black/70' : 'text-white/60')}>
+        {line?.ends ? `${t('Last of set {n}', { n: line.ends })} · ` : ''}
         {t('Up next')}
         {/* Keys keep their case: "Key E♭m", not "KEY EBM". */}
         {inKey && <span className="normal-case"> · {inKey[0]}<KeyTag own={next.ownKey ?? next.key!} inSet={next.key} />{inKey[1]}</span>}

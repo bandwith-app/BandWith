@@ -39,6 +39,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 interface StripSong {
   id?: string;
   title: string;
+  setNumber?: number;
 }
 
 /** The words of LiveStatus when it isn't who leads. `elsewhere`: the song shown isn't the one played, so where the band is in it isn't drawn. */
@@ -226,7 +227,7 @@ export const StageV2Strip: React.FC<{
           aria-label={t('{where} {title}. {next}. Open the setlist', {
             where,
             title: facts?.setKey ? `${line.title}, ${facts.setKey}` : line.title,
-            next: line.next ? t('Next: {title}', { title: line.next.title }) : t('Last song'),
+            next: [line.ends && t('Last of set {n}', { n: line.ends }), line.next ? t('Next: {title}', { title: line.next.title }) : t('Last song')].filter(Boolean).join('. '),
           })}
           aria-description={facts?.said}
           className="flex-1 min-w-0 min-h-14 flex items-center gap-3 text-left"
@@ -268,7 +269,7 @@ export const StageV2Strip: React.FC<{
                   </span>
                 )}
                 <span data-v2-strip-next className="flex items-center gap-1 min-w-0 max-w-full">
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{line.next ? `${t('Next', { context: 'song' })} · ${line.next.title}` : t('Last song')}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{line.ends ? `${t('Last of set {n}', { n: line.ends })} · ` : ''}{line.next ? `${t('Next', { context: 'song' })} · ${line.next.title}` : t('Last song')}</span>
                   <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
                 </span>
               </span>
@@ -392,6 +393,8 @@ export const StageV2Transport: React.FC<{
   place?: string;
   onFollow: () => void;
   onStayOwn: () => void;
+  /** Nobody leads and this phone may. */
+  onTake?: () => void;
   /** Under Play, when it starts another song than the one on screen: which. */
   playHint?: string;
   /** Play in one line: "Play", the stage manager's "Play in sync", and all it says out loud. */
@@ -408,7 +411,7 @@ export const StageV2Transport: React.FC<{
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onPause, onResume, place, onFollow, onStayOwn, playHint, play, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
+}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
   const t = useT();
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
   // 560 px Prev / Next are icons only (their names stay in aria-label) and the main button
@@ -475,7 +478,7 @@ export const StageV2Transport: React.FC<{
         </span>
       </button>}
       <MainCell beside={beside} play={play?.label} pause={!!onPause}>
-      <StateButton state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} />
+      <StateButton state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} onTake={onTake} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} />
       </MainCell>
       <button
         type="button"
@@ -556,6 +559,7 @@ const StateButton: React.FC<{
   place?: string;
   onFollow: () => void;
   onStayOwn: () => void;
+  onTake?: () => void;
   playHint?: string;
   play?: { label: string; spoken: string };
   hint?: React.ReactNode;
@@ -563,7 +567,7 @@ const StateButton: React.FC<{
   accent: string;
   /** The second line wraps: its place is only as wide as its neighbours. */
   wrapSub?: boolean;
-}> = ({ state, onPlay, onPause, onResume, place, onFollow, onStayOwn, playHint, play, hint, leaderName, accent, wrapSub = false }) => {
+}> = ({ state, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, hint, leaderName, accent, wrapSub = false }) => {
   const t = useT();
   const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-2 px-3 @max-[300px]:px-2 text-left';
   // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
@@ -584,7 +588,7 @@ const StateButton: React.FC<{
   );
   // Following, Follow and Back share one place, and Back turns into Following by itself: the second tap of a double one, or
   // one a moment late, never puts anyone on their own. (Play and Stop have their own rule, StageMode: at a gig Stop always answers.)
-  const noStray = useNoStrayTaps(['following', 'follow', 'back', 'alone'].includes(state.kind) ? state.kind : 'leads');
+  const noStray = useNoStrayTaps(['following', 'follow', 'back', 'alone', 'take'].includes(state.kind) ? state.kind : 'leads');
   const press = (fn: () => void) => (e: React.MouseEvent) => {
     noStray(e);
     if (e.defaultPrevented) return;
@@ -681,6 +685,12 @@ const StateButton: React.FC<{
         >
           <Toggle on accent={accent} className="@max-[560px]:hidden" />
           {words(t('Following'), hint ?? (leaderName ? t('{name} leads', { name: leaderName }) : t('The leader leads')), accent)}
+        </button>
+      );
+    case 'take':
+      return (
+        <button type="button" data-state="take" onClick={press(() => onTake?.())} className={cn(base, start.className)} style={start.style}>
+          {words(t('Take the lead'), t('Nobody is leading'), undefined, true)}
         </button>
       );
     case 'alone':

@@ -665,6 +665,8 @@ marker(m, f, txt) AS (VALUES
   -- 345 (2.0.1): the owners' own bands
   ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
   ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
+  -- 346 (2.0.x): a digital score keeps what its song was when its file arrived
+  ('346', 'bw_trg_score_anchor', 'NEW.anchor := coalesce(CASE WHEN jsonb_typeof(NEW.form -> ''anchor'')'),
   -- 347: plans and payments
   ('347', 'bw_347_lines', 'COALESCE(public.bw_checkout_hold(p_band_id, v_uid, p_plan), v_reason)'),
   ('347', 'bw_checkout_hold', 'THEN ''payment_failed_other'''),
@@ -836,6 +838,7 @@ source(m, pr) AS (VALUES
   ('343', '#814'),
   ('344', '#814'),
   ('345', '#820'),
+  ('346', '#825'),
   ('347', '#825'),
   ('348', '#825'),
   ('350', '#825'),
@@ -1768,6 +1771,12 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
           'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),
+  -- 346: song_scores.anchor, written by one trigger.
+  ('346', EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.song_scores') AND a.attname = 'anchor' AND NOT a.attisdropped)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.song_scores') AND tg.tgname = 'bw_score_anchor' AND tg.tgenabled <> 'D')
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_score_anchor(uuid)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_score_anchor(uuid)'), 'EXECUTE'), true),
+          'song_scores.anchor, the trigger that writes it and two functions no app can call'),
   -- 347: the payer's own subscription, no second one by accident, and an email about what went wrong.
   ('347', EXISTS (SELECT 1 FROM body WHERE n = 'bw_band_entitlements' AND strpos(src, '''billing'', public.bw_payer_billing(p_band_id, auth.uid())') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_checkout_offer' AND strpos(src, 'public.bw_checkout_hold(p_band_id, v_uid, p_plan)') > 0)

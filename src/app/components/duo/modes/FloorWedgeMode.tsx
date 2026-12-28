@@ -14,7 +14,7 @@ import { SongBody, SongViewTabs, useSongViewPreference } from '@/app/components/
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
 import { hasSomethingToRead, normalizeLyrics, resolveView } from '@/lib/songFormat';
-import { keyLabel, type SongChart } from '@/lib/ireal';
+import { type SongChart, songKeyOf } from '@/lib/ireal';
 import type { BandMarks } from '@/lib/songPage/bandMarks';
 import type { WithScore } from '@/lib/score/stage';
 import { useBeOnStage } from '@/lib/onStage';
@@ -287,7 +287,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   const readSize = useReadSize(content, shownView, lyricsSize);
   const { semitones, songKey, mine: myShift, setMine: setMyShift, key: keyHere } = useKeyInSet(
     song?.songId,
-    song?.key || keyLabel(song?.chart?.key) || null,
+    songKeyOf(song?.key, song?.chart),
     song?.ownKey,
   );
   const hasChords = showLyrics && shownView !== 'lyrics' && (!!song?.chart || /\[[A-G][^\]\s]{0,15}\]/.test(song?.lyrics || ''));

@@ -1,10 +1,9 @@
 import React from 'react';
-import { ErrorBoundary } from '@/app/components/ui/ErrorBoundary';
-import { ErrorState } from '@/app/components/ui/ErrorState';
 import { Loader2 } from '@/app/components/icons';
 import { runBack } from '@/lib/backStack';
 import { t } from '@/lib/i18n';
 import { loadOrWaitForReload } from '@/lib/staleBuildReload';
+import { guardLayer } from './LayerBoundary';
 
 /**
  * React.lazy for the app's screens: the only way to load one (eslint refuses
@@ -24,35 +23,24 @@ const Loading = () => (
   </div>
 );
 
-/** The page's file never came: its own screen, with a way back; the app stays as it is (walk L8). */
-const NotHere: React.FC<{ onBack: () => void }> = ({ onBack }) => (
-  <div
-    className="bw-fold-message fixed inset-0 z-[160] flex flex-col items-center justify-center overflow-y-auto bg-background text-foreground"
-    style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
-  >
-    <ErrorState retryLabel={t('Reload')} onRetry={() => window.location.reload()} onBack={onBack} className="my-auto" />
-  </div>
-);
-
 /**
  * A lazy screen that waits for its own code, not the whole layer list: when
  * one page opens for the first time while another closes, a shared Suspense
  * hid the list mid-change and the closing page's exit never finished, so it
  * stayed on screen (the Duo hub showed two pages, Back lost).
+ * In its own boundary (LayerBoundary): a page that breaks leaves the rest of the app. `pane`: where it stands.
  */
-export function lazyLayer<T extends React.ComponentType<any>>(load: () => Promise<{ default: T }>): React.FC<React.ComponentProps<T>> {
+export function lazyLayer<T extends React.ComponentType<any>>(load: () => Promise<{ default: T }>, pane?: 'hub' | 'detail'): React.FC<React.ComponentProps<T>> {
   const Lazy = lazyScreen(load);
   const Layer: React.FC<React.ComponentProps<T>> = (props) => {
-    const { onClose, onBack, isOpen, open } = props as { onClose?: () => void; onBack?: () => void; isOpen?: boolean; open?: boolean };
+    const { isOpen, open } = props as { isOpen?: boolean; open?: boolean };
     // Mounted closed: nothing to show for it, loading or not.
-    const shut = isOpen === false || open === false;
     return (
-      <ErrorBoundary fallback={shut ? null : <NotHere onBack={onClose ?? onBack ?? (() => void runBack('web'))} />}>
-        <React.Suspense fallback={shut ? null : <Loading />}>
-          <Lazy {...props} />
-        </React.Suspense>
-      </ErrorBoundary>
+      <React.Suspense fallback={isOpen === false || open === false ? null : <Loading />}>
+        <Lazy {...props} />
+      </React.Suspense>
     );
   };
-  return Layer;
+  // Its file may never come (walk L8): there is always a way back.
+  return guardLayer(Layer, pane, undefined, () => void runBack('web'));
 }

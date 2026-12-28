@@ -34,6 +34,9 @@ describe('live v2 transport: the state button (plan part D)', () => {
     expect(transportState({ ...base, leaderHere: false })).toEqual({ kind: 'alone' });
     // Still on their own by choice, or peeking when the leader went: as before.
     expect(transportState({ ...base, leaderHere: false, followMode: 'own', following: false })).toEqual({ kind: 'follow' });
+    // Nobody leads, and this phone can: that is the thing to do, on their own too (E7).
+    expect(transportState({ ...base, leaderHere: false, leadOpen: true })).toEqual({ kind: 'take' });
+    expect(transportState({ ...base, leaderHere: false, leadOpen: true, followMode: 'own', following: false })).toEqual({ kind: 'take' });
     expect(transportState({ ...base, leaderHere: false, followMode: 'peeking', peekUntil: 9_000, following: false })).toEqual({ kind: 'back', until: 9_000 });
     // Not known (older callers): Following, as before.
     expect(transportState(base)).toEqual({ kind: 'following' });

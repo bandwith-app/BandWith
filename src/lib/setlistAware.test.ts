@@ -119,14 +119,14 @@ describe('setlist line (plan L5)', () => {
   ];
 
   it('"2/4 Valerie · Next: Uptown Funk"', () => {
-    expect(setlistLine(songs, 1)).toEqual({ position: 2, total: 4, title: 'Valerie', next: { index: 2, title: 'Uptown Funk' }, struck: false });
+    expect(setlistLine(songs, 1)).toEqual({ position: 2, total: 4, title: 'Valerie', next: { index: 2, title: 'Uptown Funk' }, struck: false, ends: null });
     expect(setlistLine(songs, 3)?.next).toBeNull();
     expect(setlistLine(songs, 9)).toBeNull();
   });
 
   it('struck songs are skipped and not counted', () => {
     const struck = new Set(['c']);
-    expect(setlistLine(songs, 1, struck)).toEqual({ position: 2, total: 3, title: 'Valerie', next: { index: 3, title: 'September' }, struck: false });
+    expect(setlistLine(songs, 1, struck)).toEqual({ position: 2, total: 3, title: 'Valerie', next: { index: 3, title: 'September' }, struck: false, ends: null });
     expect(setlistLine(songs, 3, struck)?.position).toBe(3);
     expect(setlistLine(songs, 2, struck)?.struck).toBe(true);
   });

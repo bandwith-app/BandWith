@@ -12,12 +12,14 @@ export const BETWEEN_MS = 3000;
 export const NOTHING_MS = 10_000;
 
 export interface SetlistStart {
-  /** `soon`: it starts in a moment. `nothing`: there is nothing to start, the next one comes in a moment. */
-  state: 'soon' | 'nothing' | null;
+  /** `soon`: it starts in a moment. `nothing`: there is nothing to start, the next one comes in a moment. `tap`: opened from an event, it waits for `go`. */
+  state: 'soon' | 'nothing' | 'tap' | null;
   /** When (Date.now), so the wait can be counted down. */
   until: number;
   /** Everything stays where it is until Play is pressed. */
   stop: () => void;
+  /** Start it now. */
+  go: () => void;
 }
 
 /**
@@ -33,21 +35,21 @@ export function useSetlistStart(set: SongInSetlist | null | undefined, play: Son
   const [begun, setBegun] = React.useState(0);
   const [until, setUntil] = React.useState(0);
   const due = !!start && stopped !== n && begun !== n;
-  const state = !due ? null : canPlay ? (start.wait ? 'soon' : null) : nothing ? 'nothing' : null;
+  const state = !due ? null : start.tap && (canPlay || nothing) ? 'tap' : canPlay ? (start.wait ? 'soon' : null) : nothing ? 'nothing' : null;
   /** Nobody chose this song's Play: nobody is asked about it either. */
   const alone = React.useRef(false);
   const live = React.useRef({ play, set });
   live.current = { play, set };
 
+  const go = () => {
+    setBegun(n);
+    const now = live.current;
+    if (!canPlay) return now.set?.go(1, true);
+    alone.current = !!start?.wait || !!now.set?.goesOn;
+    now.play.playBar(0);
+  };
   React.useEffect(() => {
-    if (!due || (!canPlay && !nothing)) return;
-    const go = () => {
-      setBegun(n);
-      const now = live.current;
-      if (!canPlay) return now.set?.go(1, true);
-      alone.current = !!start?.wait || !!now.set?.goesOn;
-      now.play.playBar(0);
-    };
+    if (!due || start?.tap || (!canPlay && !nothing)) return;
     if (canPlay && !start?.wait) {
       go();
       return;
@@ -95,5 +97,5 @@ export function useSetlistStart(set: SongInSetlist | null | undefined, play: Son
     live.current.play.playWith('none');
   }, [cannot]);
 
-  return { state, until, stop: () => setStopped(n) };
+  return { state, until, stop: () => setStopped(n), go };
 }

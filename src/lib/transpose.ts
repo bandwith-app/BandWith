@@ -41,17 +41,24 @@ export function parseKey(key: string | null | undefined): { pc: number; minor: b
 }
 
 /** Flats or sharps for a key moved by `semitones` (no key: flats for the common pop keys). */
-export function prefersFlats(key: string | null | undefined, semitones: number): boolean {
+export function prefersFlats(key: string | null | undefined, semitones: number): Spelling {
   const k = parseKey(key);
   if (!k) return true;
   const pc = mod12(k.pc + semitones);
-  return k.minor ? FLAT_MINORS.has(pc) : FLAT_MAJORS.has(pc) || pc === 0;
+  if (k.minor) return pc === 9 ? 'am' : FLAT_MINORS.has(pc);
+  return FLAT_MAJORS.has(pc) || pc === 0;
 }
 
-const noteName = (pc: number, flats: boolean) => (flats ? FLATS : SHARPS)[mod12(pc)];
+/** A minor and the chords around it: Bb and Eb, but G#, C# and F#. */
+const MIXED = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+
+/** How accidentals are written: all flats, all sharps, or A minor's own mix. */
+export type Spelling = boolean | 'am';
+
+const noteName = (pc: number, flats: Spelling) => (flats === 'am' ? MIXED : flats ? FLATS : SHARPS)[mod12(pc)];
 
 /** One note name moved: "Bb" +2 → "C". Unknown text comes back as is. */
-const moveNote = (note: string, semitones: number, flats: boolean) => {
+const moveNote = (note: string, semitones: number, flats: Spelling) => {
   const pc = pitchClass(note);
   return pc == null ? note : noteName(pc + semitones, flats);
 };
@@ -60,7 +67,7 @@ const moveNote = (note: string, semitones: number, flats: boolean) => {
  * One chord moved by `semitones`: root and bass note, the quality untouched.
  * Works for iReal tokens ("Eb^7", "Bh7/F", "W/C") and plain chords ("F#m7b5", "Bb/D").
  */
-export function transposeChord(chord: string, semitones: number, flats = true): string {
+export function transposeChord(chord: string, semitones: number, flats: Spelling = true): string {
   if (!semitones || chordTokenSymbol(chord)) return chord;
   const m = chord.match(/^([A-G][b#♭♯]?|W)(.*?)(?:\/([A-G][b#♭♯]?))?$/);
   if (!m) return chord;
@@ -77,7 +84,7 @@ export function transposeKey(key: string, semitones: number): string {
 }
 
 /** Inline chords of lyrics ("[Am]words") moved; other bracketed text stays. */
-export function transposeLyrics(lyrics: string, semitones: number, flats = true): string {
+export function transposeLyrics(lyrics: string, semitones: number, flats: Spelling = true): string {
   if (!semitones) return lyrics;
   return lyrics.replace(/\[([^\]\s]{1,16})\]/g, (all, c: string) => (isChordToken(c) ? `[${transposeChord(c, semitones, flats)}]` : all));
 }

@@ -24,13 +24,15 @@ import { musicXmlText } from '@/lib/musicxml';
 import { playableChart } from '@/lib/practiceFollow';
 import { noteRoomMade } from '@/lib/deviceRoom';
 import { onReadChange, readAWhile, readNow } from '@/lib/readNow';
+import { asAnchor } from './move';
 import type { ScoreForm, ScorePart, SongScore } from './parts';
 
 export type { SongScore };
 
 export const SCORE_BUCKET = 'song-scores';
 
-const COLUMNS = 'song_id, band_id, path, file_name, parts, form, source, updated_at, song_score_players(user_id, part_id)';
+/** All of them: `anchor` comes with 346, and naming it would fail on a database without it. */
+const COLUMNS = '*, song_score_players(user_id, part_id)';
 
 /** A stored form Live can play out (as playableChart: anything else is not followed). */
 const asForm = (v: unknown): ScoreForm | null =>
@@ -45,6 +47,7 @@ export function scoreFromRow(row: Record<string, unknown>): SongScore {
     fileName: (row.file_name as string | null) ?? null,
     parts: Array.isArray(row.parts) ? (row.parts as ScorePart[]) : [],
     form: asForm(row.form),
+    ...(asAnchor(row.anchor) ? { anchor: asAnchor(row.anchor)! } : {}),
     source: row.source === 'photo' ? 'photo' : 'file',
     updatedAt: String(row.updated_at ?? ''),
     players: Object.fromEntries(players.map((p) => [p.user_id, p.part_id])),

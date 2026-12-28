@@ -6,6 +6,8 @@
  * "Night Ferry" first in tonight's setlist: six parts, no chords, no words
  * (e2e/assets/scores, written for BandWith). One part has no player.
  */
+import { asSongChart } from '@/lib/ireal';
+import { anchorOf, asAnchor } from '@/lib/score/move';
 import type { DemoDB } from '../seed';
 
 export const SCORES_FIXTURE = 'scores';
@@ -57,13 +59,15 @@ export function demoScoreRpc(fn: string, args: Row, table: (name: string) => Row
     setPlayers(args.p_players ?? {});
     return { data: null, error: null };
   }
+  // 346: a new file's anchor is what the app sent with it, else the song as it is.
+  const anchor = had?.path === args.p_path ? had?.anchor : (asAnchor((args.p_form as Row | null)?.anchor) ?? anchorOf({ key: song.key as string | null, chart: asSongChart(song.chord_chart), lyrics: song.lyrics as string | null }));
   if (had) scores.splice(scores.indexOf(had), 1);
   if (fn === 'bw_remove_score') {
     setPlayers({});
     return { data: { unused: had ? [had.path] : [] }, error: null };
   }
   scores.push({
-    song_id: song.id, band_id: song.band_id, path: args.p_path, file_name: args.p_file_name ?? null, parts: args.p_parts, form: args.p_form ?? null,
+    song_id: song.id, band_id: song.band_id, path: args.p_path, file_name: args.p_file_name ?? null, parts: args.p_parts, form: args.p_form ?? null, anchor,
     source: args.p_source ?? 'file', updated_by: uid, updated_at: new Date().toISOString(),
   });
   if (args.p_players) setPlayers(args.p_players);
@@ -102,7 +106,7 @@ export function addDemoScores(db: DemoDB, now = new Date().toISOString()): boole
       part('P1', 'Voice', 0), part('P2', 'Trumpet in Bb', 1, { transpose: -2 }), part('P3', 'Electric Guitar', 2),
       part('P4', 'Piano', 3, { staves: 2 }), part('P5', 'Bass Guitar', 4), part('P6', 'Drumset', 5),
     ],
-    form: NIGHT_FERRY_FORM, updated_by: setlist.created_by, updated_at: now,
+    form: NIGHT_FERRY_FORM, anchor: { key: 'F', chart: [], lyrics: [] }, updated_by: setlist.created_by, updated_at: now,
   });
   const players: [string, string][] = [['P1', 'Vocals'], ['P3', 'Guitar'], ['P4', 'Keys'], ['P5', 'Bass'], ['P6', 'Drums']];
   (db.song_score_players ??= []).push(...players.flatMap(([p, who]) => (member(who) ? [{ song_id: NIGHT_FERRY_ID, user_id: member(who), part_id: p }] : [])));
