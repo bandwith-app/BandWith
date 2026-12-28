@@ -1,0 +1,39 @@
+/**
+ * Walk H2 / C1: the bands the signed-in user has left, with their own pay there
+ * (353, bw_my_former_band_money: own rows only). A database without it: none.
+ */
+import { supabase } from '@/lib/supabase';
+
+export interface FormerBandGig {
+  bandId: string;
+  eventId: string;
+  currency: string;
+  cancelled: boolean;
+}
+
+export interface FormerBand {
+  id: string;
+  name: string;
+  currency: string;
+  former: true;
+}
+
+export async function getFormerBandMoney(): Promise<{ bands: FormerBand[]; gigs: FormerBandGig[]; error: Error | null }> {
+  try {
+    const { data, error } = await supabase.rpc('bw_my_former_band_money');
+    if (error) return { bands: [], gigs: [], error: new Error(error.message) };
+    const rows = Array.isArray(data) ? (data as Record<string, unknown>[]) : [];
+    const bands = new Map<string, FormerBand>();
+    for (const r of rows) {
+      const id = String(r.band_id);
+      if (!bands.has(id)) bands.set(id, { id, name: String(r.band_name ?? ''), currency: String(r.currency ?? ''), former: true });
+    }
+    return {
+      bands: [...bands.values()],
+      gigs: rows.map((r) => ({ bandId: String(r.band_id), eventId: String(r.event_id), currency: String(r.currency ?? ''), cancelled: !!r.cancelled })),
+      error: null,
+    };
+  } catch (e) {
+    return { bands: [], gigs: [], error: e instanceof Error ? e : new Error(String(e)) };
+  }
+}

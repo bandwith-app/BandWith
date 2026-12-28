@@ -29,6 +29,8 @@ import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
  * their own fee, paid (how and when) or due, the year total, and their own
  * statement PDF.
  *
+ * A band left (353) stays among them: its gigs played, with what is still owed.
+ *
  * Privacy: the only thing it asks the server is bw_member_statement for the
  * member themselves (207: a member gets only their own rows). No gig fee, no
  * band fund, no expenses, no other musician's line is ever requested.
@@ -62,7 +64,7 @@ export const MyMoneySheet: React.FC<{
   focusDate?: string | null;
   zIndex?: number;
   /** The member's bands (187): with more than one, a band chooser with "All bands". `currency`: the band's. */
-  bands?: { id: string; name: string; currency?: string | null }[];
+  bands?: { id: string; name: string; currency?: string | null; former?: boolean }[];
 }> = ({ open, onClose, bandId, bandName, userId, name, today, formatMoney, focusEventId, focusDate, zIndex = 110, bands }) => {
   const t = useT();
   const laptop = useLaptopPose();
@@ -372,6 +374,7 @@ export const MyMoneySheet: React.FC<{
                             notes={notes ?? undefined}
                             onFlag={notes ? (id) => void flag(id) : undefined}
                             flagging={flagging}
+                            noFlag={(id) => !!bands?.find((b) => b.id === bandOf[id])?.former}
                             focusEventId={focusEventId}
                             bandOf={scope === ALL_BANDS ? (id) => bandList.find((b) => b.id === bandOf[id])?.name : undefined}
                           />

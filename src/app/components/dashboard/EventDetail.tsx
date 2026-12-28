@@ -235,6 +235,10 @@ interface EventDetailProps {
   onOpenQuote?: (quoteId: string) => void;
   /** This night is part of a residency (250): open the residency's page. */
   onOpenResidency?: (seriesId: string) => void;
+  /** Walk H3: Band members over this gig, with the invite (admins of the band on screen). */
+  onInviteMember?: () => void;
+  onManageMembers?: () => void;
+  membersOpen?: boolean;
   onClose: () => void;
   /** Goes up when a notice about a sub comes (a yes, a no): who plays for whom is read again. */
   subNews?: number;
@@ -558,6 +562,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   currentUserId,
   onOpenQuote,
   onOpenResidency,
+  onInviteMember,
+  onManageMembers,
+  membersOpen,
 }) => {
   const t = useT();
   // A card edit shows at once; the next copy from the events list takes over.
@@ -608,6 +615,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }, [activeSheet]);
   /** Member who declined, being replaced by a deputy ("Find a sub"). */
   const [deputyFor, setDeputyFor] = useState<ResolvedMember | null>(null);
+  // Walk H3: a sub for nobody in particular; and what to open again, back from Members.
+  const [addingSub, setAddingSub] = useState(false);
+  const backFromMembers = useRef<'lineup' | 'sub' | null>(null);
   /** Deputies asked for this gig and their answers (084, admins only). */
   const [deputyRequests, setDeputyRequests] = useState<DeputyRequest[]>([]);
   /** Members: who plays for whom, names and parts only (the requests, with the fees, are the admins'). */
@@ -909,6 +919,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Lineup and fee edits start from the saved lineup: only once it has loaded.
   const lineupReady = !!dbMembers && !membersError && !membersStale;
   const [editCard, setEditCard] = useState<EditCard | null>(null);
+  useEffect(() => {
+    if (membersOpen || !backFromMembers.current) return;
+    if (backFromMembers.current === 'lineup') setEditCard('lineup');
+    else setAddingSub(true);
+    backFromMembers.current = null;
+  }, [membersOpen]);
   // What the event was before a sheet opened. Cancelled by someone else while it is open: the sheet
   // stays, with what was typed, and its save is refused.
   const nowAs = editedAs(event);
@@ -5259,8 +5275,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
       {canFindDeputy && (
         <AskDeputySheet
-          open={!!deputyFor}
-          onClose={() => setDeputyFor(null)}
+          open={!!deputyFor || addingSub}
+          onClose={() => { setDeputyFor(null); setAddingSub(false); }}
+          onManage={onManageMembers && (() => { backFromMembers.current = 'sub'; setDeputyFor(null); setAddingSub(false); onManageMembers(); })}
           onRequestsChange={() => void loadDeputyRequests()}
           member={
             deputyFor && {
@@ -5621,6 +5638,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           agreed={agreed}
           // Case 80: opened over the lineup sheet, which stays beneath (b2-nav: never close the page beneath).
           onFindSub={canFindDeputy ? setDeputyFor : undefined}
+          onInvite={onInviteMember && (() => { backFromMembers.current = 'lineup'; setEditCard(null); onInviteMember(); })}
+          onAddSub={canFindDeputy ? () => setAddingSub(true) : undefined}
         />
       )}
       {!isPersonalGig && !isQuote && !!event.band_id && (

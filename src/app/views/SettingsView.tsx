@@ -55,6 +55,7 @@ import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndr
 import { asFinishedDeletion, deleteMyAccount } from '@/lib/services/account';
 import { confirmDeletionWithApple, hasNativeAppleSignIn, tellMaybeInAppleAccount, usesAppleSignIn } from '@/lib/appleSignIn';
 import { deletionCheck, type DeletionCheck } from '@/lib/deletionCheck';
+import { AccountOpenLines } from '@/app/components/band/OpenBeforeGoing';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { openStoreManage } from '@/lib/storeManage';
 import { personName } from '@/lib/personName';
@@ -1060,6 +1061,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <p id="delete-account-desc" className="bw-body-md text-muted-foreground">
             {t("This can't be undone. Your profile, personal gigs and direct messages will be deleted. Your messages in band, gig and group chats stay, shown as from a former member.")}
           </p>
+          {showDeleteConfirm && !blocked && user?.id && <AccountOpenLines bands={bandsRef.current} userId={user.id} />}
           {blocked ? (
             <div className="flex flex-col gap-3" role="group" aria-label={t('Hand over first')}>
               {deleteCheck!.blockers.map((b) => (

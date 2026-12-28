@@ -906,7 +906,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           ...(onSwitchBand ? [{ id: 'switch', words: w.switchBand, title: t('Switch band'), inside: [t('New band'), t('Join a band')], open: onSwitchBand }] : []),
         ]),
     { id: 'profile', words: w.profile, title: t('Your profile'), inside: [t('Your name'), t('Photo'), t('Instrument'), t('Phone')], open: () => onEditProfile?.() },
-    ...(!isSolo && onOpenMyMoney ? [{ id: 'money', words: w.money, title: t('My money'), open: onOpenMyMoney }] : []),
+    ...(onOpenMyMoney ? [{ id: 'money', words: w.money, title: t('My money'), open: onOpenMyMoney }] : []),
     ...(onOpenMySongs ? [{ id: 'mysongs', title: t('My songs'), open: onOpenMySongs }] : []),
     ...(deputyBandCount > 0 && onOpenDeputyGigs ? [{ id: 'subs', title: t('Sub gigs'), open: onOpenDeputyGigs }] : []),
     ...(onOpenSettings
@@ -1058,7 +1058,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       {/* The musician's own songs, in a band or not: its place, for the build that has them. */}
       {onOpenMySongs && <HubRow icon={<Music />} title={t('My songs')} line={mySongsLine ?? t('Private, in every band you play in')} ariaLabel={t('My songs')} onClick={onOpenMySongs} />}
       {/* My money (D-1): your own pay in this band, one tap from the menu. */}
-      {!isSolo && onOpenMyMoney && <HubRow icon={<Wallet />} title={t('My money')} line={t('Your pay, gig by gig')} open={openBeside === 'money'} onClick={onOpenMyMoney} />}
+      {onOpenMyMoney && <HubRow icon={<Wallet />} title={t('My money')} line={t('Your pay, gig by gig')} open={openBeside === 'money'} onClick={onOpenMyMoney} />}
       {/* Deputy for other bands (086): their requests, answered in the app */}
       {deputyBandCount > 0 && onOpenDeputyGigs && (
         <HubRow
