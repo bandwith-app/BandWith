@@ -9956,6 +9956,7 @@ const dict: Dictionary = {
   "Change asked, no answer yet": "Mudança pedida, ainda sem resposta",
   "Client payment": "Pagamento do cliente",
   "Musicians’ pay": "Cachês dos músicos",
+  "Received as of {date}: {amount}.": "Recebido até {date}: {amount}.",
 };
 
 export default dict;
