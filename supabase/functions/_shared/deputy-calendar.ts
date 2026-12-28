@@ -36,18 +36,20 @@ export interface GigLabels {
   gig?: string;
   /** Rehearsal times, and the title of one without a name. */
   rehearsal?: string;
+  /** Before the title of a date the person hasn't answered (the member's feed). */
+  answer?: string;
   /** English: times read "5 PM", as everywhere in the app; otherwise 24-hour. */
   h12?: boolean;
 }
 
 /** For the feed, which has no app translations at hand. */
 export const GIG_LABELS: Record<string, GigLabels> = {
-  en: { loadIn: 'Load-in', soundcheck: 'Soundcheck', show: 'Show', role: 'Role', gig: 'Gig', rehearsal: 'Rehearsal', h12: true },
-  it: { loadIn: 'Carico', soundcheck: 'Soundcheck', show: 'Show', role: 'Ruolo', gig: 'Gig', rehearsal: 'Prova' },
-  es: { loadIn: 'Montaje', soundcheck: 'Prueba de sonido', show: 'Show', role: 'Rol', gig: 'Concierto', rehearsal: 'Ensayo' },
-  fr: { loadIn: 'Installation', soundcheck: 'Balances', show: 'Concert', role: 'Rôle', gig: 'Concert', rehearsal: 'Répétition' },
-  de: { loadIn: 'Aufbau', soundcheck: 'Soundcheck', show: 'Show', role: 'Rolle', gig: 'Gig', rehearsal: 'Probe' },
-  pt: { loadIn: 'Montagem', soundcheck: 'Passagem de som', show: 'Show', role: 'Função', gig: 'Show', rehearsal: 'Ensaio' },
+  en: { loadIn: 'Load-in', soundcheck: 'Soundcheck', show: 'Show', role: 'Role', gig: 'Gig', rehearsal: 'Rehearsal', answer: 'Answer needed: ', h12: true },
+  it: { loadIn: 'Carico', soundcheck: 'Soundcheck', show: 'Show', role: 'Ruolo', gig: 'Gig', rehearsal: 'Prova', answer: 'Serve una risposta: ' },
+  es: { loadIn: 'Montaje', soundcheck: 'Prueba de sonido', show: 'Show', role: 'Rol', gig: 'Concierto', rehearsal: 'Ensayo', answer: 'Falta tu respuesta: ' },
+  fr: { loadIn: 'Installation', soundcheck: 'Balances', show: 'Concert', role: 'Rôle', gig: 'Concert', rehearsal: 'Répétition', answer: 'Réponse attendue : ' },
+  de: { loadIn: 'Aufbau', soundcheck: 'Soundcheck', show: 'Show', role: 'Rolle', gig: 'Gig', rehearsal: 'Probe', answer: 'Antwort nötig: ' },
+  pt: { loadIn: 'Montagem', soundcheck: 'Passagem de som', show: 'Show', role: 'Função', gig: 'Show', rehearsal: 'Ensaio', answer: 'Falta sua resposta: ' },
 };
 
 const hm = (v?: string | null): [number, number] | null => {
@@ -147,7 +149,7 @@ export function gigEvent(
   g: DeputyGig,
   labels: GigLabels,
   uid: string,
-  opts: { now?: Date; updatedAt?: string | null; cancelled?: boolean; rrule?: string | null; exdates?: string[] } = {},
+  opts: { now?: Date; updatedAt?: string | null; cancelled?: boolean; /** Not said yes to. */ tentative?: boolean; rrule?: string | null; exdates?: string[] } = {},
 ): string[] {
   const w = gigWindow(g);
   const when = w.allDay
@@ -178,7 +180,7 @@ export function gigEvent(
     location(g) ? `LOCATION:${icsText(location(g))}` : '',
     `DESCRIPTION:${icsText(details(g, labels))}`,
     g.url ? `URL:${g.url.replace(/[\r\n]/g, '')}` : '',
-    `STATUS:${opts.cancelled ? 'CANCELLED' : 'CONFIRMED'}`,
+    `STATUS:${opts.cancelled ? 'CANCELLED' : opts.tentative ? 'TENTATIVE' : 'CONFIRMED'}`,
     'END:VEVENT',
   ].filter(Boolean);
 }
@@ -349,6 +351,8 @@ export interface MemberFeedEvent {
   role: string | null;
   recurrence: unknown;
   updated_at: string | null;
+  /** On the lineup and not answered yet (354). A server of before doesn't say. */
+  answer_needed?: boolean | null;
 }
 
 const ymdStr = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
@@ -436,12 +440,15 @@ export function memberFeedCalendar(
       // an occurrence already resolved to the event's date, rule removed.)
       occ = null;
     }
+    const date = occ ?? (e.event_date as string);
+    // C5: a date nobody said yes to doesn't read as booked. Once it is over (12 hours for the time zones) there is nothing left to answer.
+    const ask = !!e.answer_needed && (!!(rrule && !occ) || date >= ymdStr(new Date((opts.now ?? new Date()).getTime() - 12 * 3600 * 1000)));
     events.push(gigEvent(
       {
-        title: e.title || (e.type === "rehearsal" ? labels.rehearsal : labels.gig) || "Gig",
+        title: `${(ask && labels.answer) || ""}${e.title || (e.type === "rehearsal" ? labels.rehearsal : labels.gig) || "Gig"}`,
         bandName: e.band_name ?? "",
         kind: e.type === "rehearsal" ? "rehearsal" : "gig",
-        date: occ ?? (e.event_date as string),
+        date,
         loadIn: e.load_in_time,
         soundcheck: e.soundcheck_time,
         start: e.start_time,
@@ -454,7 +461,7 @@ export function memberFeedCalendar(
       },
       labels,
       occ ? `event-${e.id}-${occ.replace(/-/g, "")}` : `event-${e.id}`,
-      { updatedAt: e.updated_at, rrule: occ ? null : rrule, exdates: occ ? [] : skipDates(e.recurrence), now: opts.now },
+      { updatedAt: e.updated_at, tentative: !!e.answer_needed, rrule: occ ? null : rrule, exdates: occ ? [] : skipDates(e.recurrence), now: opts.now },
     ));
   }
   return calendarFile(events, one ? undefined : "BandWith", "Member");
