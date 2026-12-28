@@ -69,6 +69,16 @@ describe('demo 352: a change of an accepted quote', () => {
     expect(db.event_members.map((m) => [m.event_id, m.user_id, m.status])).toEqual([['e1', 'sam', 'confirmed'], ['e1', 'leo', 'pending']]);
     expect(db.deputy_requests[0].event_id).toBe('e1');
   });
+  it('F4: "(copy)" is left nowhere: the quote, its gig, the client’s page; the PDF drawn with it goes', () => {
+    const { db, call } = setup({ title: 'Patel Anniversary' });
+    db.quotes[0].event_name = 'Patel Anniversary';
+    db.quotes.push({ id: 'q2', band_id: 'b1', status: 'accepted', total: 3500, currency: 'USD', event_date: '2027-01-16', converted_to_event_id: null, client_name: 'Nora Patel', event_name: 'Patel Anniversary (copia)' });
+    db.quote_links.push({ id: 'l2', quote_id: 'q2', status: 'accepted', version: 1, snapshot: { ...page, title: 'Patel Anniversary (copia)' }, accepted_snapshot: { ...page, title: 'Patel Anniversary (copia)' }, pdf_url: 'x' });
+    expect(call('bw_quote_replace', { p_quote_id: 'q2', p_first_id: 'q1' }).data).toMatchObject({ done: true });
+    expect(db.events[0].title).toBe('Patel Anniversary');
+    expect(JSON.stringify([db.quotes, db.quote_links, db.events])).not.toContain('(copia)');
+    expect(db.quote_links[1].pdf_url).toBeNull();
+  });
   it.each([
     ['money only on the copy’s gig', { deposit_paid: false, payment_status: 'pending' }, {}, { deposit_paid: true }, {}, 'money_on_copy'],
     ['another day', {}, { event_date: '2027-01-17' }, {}, {}, 'not_same'],

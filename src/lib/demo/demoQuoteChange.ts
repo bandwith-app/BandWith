@@ -3,6 +3,7 @@
  * client or by phone, taken back), a second quote that takes the first one's place, a quote with money recorded that
  * isn't deleted.
  */
+import { withoutCopy } from '@/lib/quoteCopyTitle';
 import type { Row } from './seed';
 
 export interface DemoQuoteChangeCtx {
@@ -160,6 +161,16 @@ function replace(ctx: DemoQuoteChangeCtx, args: Row): Result {
   const rooms = new Set(own ? ctx.table('chats').filter((c) => c.event_id === own.id).map((c) => c.id) : []);
   if (gig && ctx.table('messages').some((m) => rooms.has(m.chat_id) && m.sender_id && !m.deleted)) return no('chat_on_copy');
   const now = new Date().toISOString();
+  // The copy's title: the first one's (352's bw_352_title).
+  const was = String(next.event_name ?? '');
+  const title = withoutCopy(was) === was ? null : withoutCopy(String(first.event_name ?? '')) || withoutCopy(was);
+  if (title) {
+    next.event_name = title;
+    for (const s of [link?.snapshot, link?.accepted_snapshot]) if (s?.title) s.title = title;
+    if (link) Object.assign(link, { pdf_url: null, pdf_version: null, accepted_pdf_url: null });
+    for (const c of ctx.table('contracts')) if (own && c.event_id === own.id && c.status !== 'signed') Object.assign(c, { title: String(c.title ?? '').replace(was, title), event_name: c.event_name === was ? title : c.event_name });
+    if (!gig && own && own.title === was) own.title = title;
+  }
   Object.assign(first, { status: 'archived', converted_to_event_id: null, event_id: null, updated_at: now });
   if (firstLink) firstLink.revoked_at ??= now;
   log(ctx, first, 'link_revoked', firstLink?.version ?? 1, null, ctx.uid);
@@ -168,7 +179,7 @@ function replace(ctx: DemoQuoteChangeCtx, args: Row): Result {
     Object.assign(next, { converted_to_event_id: gig.id, updated_at: now });
     Object.assign(gig, {
       quote_id: next.id, status: ['tentative', 'quoted', 'quote'].includes(low(gig.status)) ? 'confirmed' : gig.status, fee: next.total ?? gig.fee, currency: next.currency ?? gig.currency,
-      deposit_amount: gig.deposit_paid ? gig.deposit_amount : next.deposit_amount, title: gig.title === first.event_name ? next.event_name ?? gig.title : gig.title,
+      deposit_amount: gig.deposit_paid ? gig.deposit_amount : next.deposit_amount, title: withoutCopy(String((gig.title === first.event_name ? next.event_name : null) ?? gig.title ?? '')),
       event_date: next.event_date ?? gig.event_date, start_time: next.event_time_start ?? gig.start_time, end_time: next.event_time_end ?? gig.end_time, updated_at: now,
       ...(next.venue_name ? { venue_name: next.venue_name, venue_address: next.venue_address ?? null, venue_city: next.venue_city ?? null } : {}),
     });
