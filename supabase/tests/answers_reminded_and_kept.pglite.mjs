@@ -1,6 +1,7 @@
 // Migration 350: who hasn't answered is reminded, and what each one said about a possible date isn't lost. On the whole
 // real schema. Failing first: with /dev/null as 350 nobody can be reminded, who said "I can't" is told "Gig confirmed", and
-// "only this date" on the same day says "new date".
+// "only this date" on the same day says "new date". With the 350 of e829b85bf (before the review of Dec 28) the roads
+// through a quote tell "Date confirmed" to who said "I can't", and the ones after it fail.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node answers_reminded_and_kept.pglite.mjs <repo>
 //   node answers_reminded_and_kept.pglite.mjs <repo> /dev/null    # before: FAILs expected
@@ -27,7 +28,8 @@ const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [ANA, SAM, LEO, MIA, JO, KIM, GONE, OUT, BAND] = [1, 2, 3, 4, 5, 6, 7, 8, 90].map(id);
 
 const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '345' });
-await db.exec(`GRANT USAGE ON SCHEMA auth, public TO authenticated, anon; GRANT SELECT, INSERT, UPDATE, DELETE ON events, event_members TO authenticated`);
+// Production's rights, no more: an app reads the columns 071 and 081 give, never the whole table, and writes the rows its rules let it.
+await db.exec(`GRANT USAGE ON SCHEMA auth, public TO authenticated, anon; GRANT INSERT, UPDATE, DELETE ON events, event_members TO authenticated`);
 const before = await schemaOf(db);
 await db.exec(readFileSync(MIG, 'utf8'));
 const applied = await schemaOf(db);
@@ -168,6 +170,122 @@ await say(LEO, POSS2, 'busy');
 await q(`UPDATE event_members SET status = 'confirmed', responded_at = now() + interval '1 minute' WHERE event_id = $1 AND user_id = $2`, [POSS2, LEO]);
 await as(ANA, `UPDATE events SET status = 'confirmed' WHERE id = $1`, [POSS2]);
 same((await status(POSS2))[LEO], 'confirmed', 'a later answer on the lineup stays');
+
+// ── Every road to "confirmed" ───────────────────────────────────────────────
+// Mia said "I can't", Leo "I'm free", Kim nothing; Jo isn't on the lineup and said "I can't". One notice each, the true one.
+let k = 200;
+const possible = async (quote, over = {}) => {
+  const [e, qid] = [id(++k), id(++k)];
+  const token = qid.replace(/-/g, '').padEnd(64, 'a');
+  await hold(e, { [LEO]: 'pending', [MIA]: 'pending', [KIM]: 'pending' });
+  if (quote) {
+    const page = JSON.stringify({ title: 'Secret client', ref: 'Q-7', date: '2027-01-09', start: '20:00', end: '23:00', total: 3500, totalLabel: '$3,500.00', currency: 'USD', deposit: { required: over.deposit !== false, amount: 1050 } });
+    await db.exec(`SET session_replication_role = replica;
+      INSERT INTO quotes (id, band_id, client_name, client_email, event_name, status, event_date, event_time_start, event_time_end, total, subtotal, base_fee, net_amount, deposit_required, deposit_percentage, deposit_amount, vat_exempt, currency, converted_to_event_id, created_by, quote_number, venue_name)
+        VALUES ('${qid}', '${BAND}', 'Emma Carter', 'emma@example.com', 'Secret client', 'sent', '2027-01-09', '20:00', '23:00', 3500, 3500, 3500, 3500, ${over.deposit !== false}, 30, 1050, true, 'USD', '${e}', '${ANA}', 'Q-${k}', 'The Loft');
+      UPDATE events SET quote_id = '${qid}', currency = 'USD', fee = 3500 WHERE id = '${e}';
+      INSERT INTO quote_links (quote_id, band_id, token, status, version, sent_at, snapshot) VALUES ('${qid}', '${BAND}', '${token}', 'sent', 1, now(), '${page}');
+      SET session_replication_role = origin`);
+  }
+  for (const [u, a] of [[MIA, 'busy'], [LEO, 'free'], [JO, 'busy']]) await say(u, e, a);
+  await clear();
+  return { e, qid, token };
+};
+const client = async (x) => {
+  await db.exec(`BEGIN; SET LOCAL ROLE anon; SET LOCAL request.jwt.claims = '{"role":"anon"}'`);
+  const r = await db.query(`SELECT bw_quote_link_respond($1, 'accept', 'Emma Carter', NULL, 1, NULL) AS v`, [x.token]);
+  await db.exec('COMMIT');
+  return r.rows[0].v;
+};
+const page = (x, s) => as(ANA, `UPDATE events SET status = $2 WHERE id = $1`, [x.e, s]);
+const byPhone = (x) => as(ANA, `SELECT bw_quote_mark_outcome($1, 'accepted') AS r`, [x.qid]);
+const roads = [
+  ['the deposit', true, async (x) => { await client(x); await as(ANA, `SELECT bw_quote_deposit_received($1, 'cash', 1050, true)`, [x.qid]); }],
+  ['the client\'s yes, no deposit asked, then the gig\'s page', true, async (x) => { await client(x); await page(x, 'confirmed'); }, { deposit: false }],
+  ['a yes by phone', true, byPhone],
+  ['the gig\'s page, its quote still out', true, (x) => page(x, 'confirmed')],
+  ['the gig\'s page, and the client\'s yes after it', true, async (x) => { await page(x, 'confirmed'); await client(x); }],
+  ['the gig\'s page, and a yes by phone after it', true, async (x) => { await page(x, 'confirmed'); await byPhone(x); }],
+  ['the gig\'s page, no quote', false, (x) => page(x, 'confirmed')],
+  ['by way of a draft, with a quote', true, async (x) => { await page(x, 'draft'); await clear(); await page(x, 'confirmed'); }],
+  ['by way of a draft', false, async (x) => { await page(x, 'draft'); await clear(); await page(x, 'confirmed'); }],
+];
+for (const [name, quote, go, over] of roads) {
+  const x = await possible(quote, over);
+  await go(x);
+  same((await q(`SELECT status::text AS s FROM events WHERE id = $1`, [x.e]))[0].s, 'confirmed', `${name}: confirmed`);
+  const t = await told();
+  const types = (u) => t.filter((n) => n.user_id === u).map((n) => n.type);
+  same([types(MIA), types(LEO), types(JO)], [[], ['event_invite'], []], `${name}: who can't, nothing; who is free, asked once; who can't and isn't on the lineup, nothing`);
+  ok(types(KIM).length <= 1 && !types(KIM).includes('date_hold_changed'), `${name}: who said nothing, never two (${types(KIM)})`);
+  same((await pushed()).filter((p) => p.startsWith(MIA) || p.startsWith(LEO) || p.startsWith(JO)), [`${LEO} event_invite`], `${name}: one push, to who is asked`);
+  same((await q(`SELECT user_id FROM quote_date_reminders WHERE quote_id = $1 AND user_id = ANY ($2)`, [x.qid, [MIA, LEO, JO]])).length, 0, `${name}: no "keep the date" card on their Home`);
+  same([(await status(x.e))[MIA], (await status(x.e))[LEO]], ['declined', 'pending'], `${name}: the lineup says so`);
+}
+// The yes by phone taken back: the question it asked goes too.
+{
+  const x = await possible(true);
+  const undo = (await byPhone(x))[0]?.r?.undo;
+  const r = (await as(ANA, `SELECT bw_quote_outcome_undo($1, $2) AS r`, [x.qid, JSON.stringify(undo)]))[0];
+  ok(r?.r?.undone === true, `a yes by phone taken back (${r?.error ?? r?.r?.reason ?? ''})`);
+  same([await told(), (await status(x.e))[MIA]], [[], 'pending'], 'nobody keeps "The gig is on", and the no goes back to the date');
+}
+// Another day in the same save: what they said was for the old one.
+{
+  const x = await possible(false);
+  await as(ANA, `UPDATE events SET status = 'confirmed', event_date = '2027-01-10', date = '2027-01-10' WHERE id = $1`, [x.e]);
+  same([(await status(x.e))[MIA], (await waiting(ANA, 'event', x.e)).some(([, , f]) => f)], ['pending', false], 'confirmed on another day: nobody has said anything about that one');
+}
+
+// ── Canceled, and put straight back to confirmed ────────────────────────────
+for (const quote of [false, true]) {
+  const what = quote ? 'canceled with its quote, back on' : 'canceled, back on';
+  const x = await possible(quote);
+  await page(x, 'cancelled');
+  await clear();
+  await page(x, 'confirmed');
+  same((await status(x.e))[MIA], 'declined', `${what}: "I can't" still stands`);
+  same((await of(MIA)).filter((n) => n.type === 'event_invite').length, 0, `${what}: who can't isn't asked`);
+  same((await remind(ANA, 'event', x.e)).sent, [LEO, KIM], `${what}: Remind doesn't reach who can't`);
+  // Off again and back: a gig by now, its answers are the lineup's.
+  await as(MIA, `UPDATE event_members SET status = 'confirmed', responded_at = now() WHERE event_id = $1 AND user_id = $2`, [x.e, MIA]);
+  await page(x, 'cancelled');
+  await page(x, 'confirmed');
+  same((await status(x.e))[MIA], 'confirmed', `${what}, off and on again: a yes given since stays`);
+}
+{
+  const x = await possible(true);
+  await page(x, 'confirmed');
+  await page(x, 'cancelled');
+  same((await status(x.e))[MIA], 'declined', 'a confirmed gig with a quote called off: the no stays a no');
+  const y = await possible(true);
+  await page(y, 'cancelled');
+  await as(ANA, `UPDATE events SET event_date = '2027-01-10', date = '2027-01-10' WHERE id = $1`, [y.e]);
+  await page(y, 'confirmed');
+  same((await status(y.e))[MIA], 'pending', 'moved while it was off: the no was for the old day');
+}
+
+// ── Remind, on the night itself ─────────────────────────────────────────────
+{
+  clock('2026-12-30T02:00:00Z'); // Tuesday 9 PM in New York: the rehearsal, 8 to 11 PM, is on
+  await db.exec('DELETE FROM answer_reminders');
+  await clear();
+  await remind(ANA, 'event', REH);
+  same((await of(LEO))[0]?.body, 'Ana needs to know if you’re in: Tue, Dec 29 · 8 PM.', 'while it is on: tonight');
+  clock('2026-12-30T04:30:00Z'); // 11:30 PM
+  await db.exec('DELETE FROM answer_reminders');
+  await clear();
+  await remind(ANA, 'event', REH);
+  same((await of(LEO))[0]?.body, 'Ana needs to know if you’re in: Tue, Jan 5 · 8 PM.', 'half an hour after it ended: next Tuesday');
+  same((await of(LEO))[0]?.data.event_date, '2027-01-05', 'and the page it opens says so too');
+  await q(`UPDATE events SET recurrence_rule = '{"freq":"weekly","interval":1,"until":"2026-12-29"}' WHERE id = $1`, [REH]);
+  await db.exec('DELETE FROM answer_reminders');
+  same(await remind(ANA, 'event', REH), { sent: [], waiting: [] }, 'the last one is over: nobody');
+  await make(id(150), { event_date: '2026-12-29', date: '2026-12-29' }, { [MIA]: 'pending' });
+  same(await remind(ANA, 'event', id(150)), { sent: [], waiting: [] }, 'a gig that ended half an hour ago: nobody');
+  await make(id(151), { event_date: '2026-12-29', date: '2026-12-29', start_time: '22:00', end_time: '01:00' }, { [MIA]: 'pending' });
+  same((await remind(ANA, 'event', id(151))).sent, [MIA], 'one that ends after midnight is still on');
+}
 
 // ── "Only this date", the same day ──────────────────────────────────────────
 const SERIES = id(140);

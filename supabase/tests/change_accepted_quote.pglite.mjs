@@ -13,7 +13,8 @@
 //   8. a deposit with a zero too many is refused, a tip isn't; a quote with money recorded isn't deleted;
 //   9. "Write to the band" from the contract's page;
 //  10. twice, the check, the rights, the undo.
-// Failing first: with /dev/null as 352 the first lines fail.
+// Failing first: with /dev/null as 352 the first lines fail. With the 352 of e829b85bf no quote at all could be deleted by
+// the app ("permission denied": its trigger read the gig's money as who deletes), and section 8 fails.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node change_accepted_quote.pglite.mjs <repo>
 import { PGlite } from '@electric-sql/pglite';
@@ -354,6 +355,11 @@ for (const how of ['client', 'phone', 'back']) {
   same((await write(alone, 'Signed!')).v, { sent: true }, 'someone else’s contract for the same gig');
   same([(await q(`SELECT 1 FROM quote_activity WHERE kind = 'client_message'`)).length, (await q(`SELECT title FROM notifications WHERE data ->> 'kind' = 'contract_message' AND type = 'quote_message' ORDER BY user_id`)).map((r) => r.title)], [1, ['Emma Carter wrote about the contract', 'Emma Carter ha scritto sul contratto']], 'not in the client’s conversation: the admins are told');
   same([(await write('c'.repeat(64), 'x')).v, (await write(alone, '  ')).code], [null, '22023'], 'a wrong link, an empty message: nothing');
+  await db.exec('DELETE FROM notifications; DELETE FROM net.calls');
+  await q(`INSERT INTO vault.secrets (name, secret) VALUES ('bw_project_url', 'https://example.test'), ('bw_push_dispatch_secret', 'x') ON CONFLICT (name) DO NOTHING`);
+  const long = 'à'.repeat(1999);
+  same((await write(alone, long)).v, { sent: true }, 'a message of 2,000 letters');
+  same([(await q(`SELECT DISTINCT body FROM notifications`)).map((r) => r.body), (await q(`SELECT max(length(body ->> 'body')) <= 2000 AS fits, count(*)::int AS n FROM net.calls`))[0]], [[`"${long}"`], { fits: true, n: 2 }], 'is kept whole in the notice, and both phones ring');
   let last;
   for (let i = 0; i < 10; i++) last = await write(alone, `n ${i}`);
   same(last.code, '54000', 'ten an hour, no more');

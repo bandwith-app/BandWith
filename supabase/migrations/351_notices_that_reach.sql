@@ -15,6 +15,9 @@
 --   The apps already out open it on the gig (any 'event_…' push does).
 --   One way, the app's: "Sat, Jan 2 · 9 PM" in English ("… at 9 PM" inside a sentence); the other languages keep
 --   their day (bw_i18n_short_date) and the 24-hour clock. Notices already written stay as they are.
+--   A long notice rings too. send-push refuses more than 2,000 letters, and a phone's push has less room than that: a
+--   client's message of 2,000 on the contract, in its quotes, reached the bell and no phone. The push takes the first
+--   300; the notice keeps the whole message.
 --
 -- Lines change in the live bodies of eight functions (whatever wrote them last); the rest stays as it is, with its
 -- rights. Additive: no row changed, no grant given. Idempotent.
@@ -124,6 +127,13 @@ AS $f$
     -- 351: "Gig confirmed", at the end of the save, to who wasn't told another way in it.
     OR (NEW.type = 'event_confirmed' AND TG_NAME = 'bw_notifications_confirmed_push'
         AND public.bw_confirmed_push_wanted(NEW.id, NEW.user_id, NEW.data))$b$),
+    -- A long message: its first lines on the phone, all of it in the notice.
+    ('public.bw_trg_dispatch_push()', $a$      'title', NEW.title,
+$a$, $b$      'title', left(NEW.title, 180), -- 351: send-push refuses more than 200
+$b$),
+    ('public.bw_trg_dispatch_push()', $a$      'body', coalesce(nullif(NEW.body, ''), NEW.title),
+$a$, $b$      'body', CASE WHEN length(NEW.body) > 300 THEN rtrim(left(NEW.body, 299)) || '…' ELSE coalesce(nullif(NEW.body, ''), left(NEW.title, 180)) END, -- 351
+$b$),
     -- I7: a residency's change ({time}, and the night's time in its list of dates).
     ('public.bw_series_notify(uuid, uuid, text, text, text, jsonb, jsonb, uuid, boolean)', $a$  IF v_args ? 'date_list' THEN$a$,
      $b$  IF v_args ? 'time' THEN v_args := v_args || jsonb_build_object('time', public.bw_notice_clock(v_args ->> 'time', v_lang)); END IF; -- 351
