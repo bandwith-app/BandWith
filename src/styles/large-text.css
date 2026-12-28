@@ -987,6 +987,16 @@
       background: #000;
     }
   }
+  /* The closed Duo on its side, what a member is told between the two arrows ("WAITING FOR THE LEADER"): its longest word has the room. */
+  @container (max-width: 300px) {
+    .bw-large-text [data-v2-transport]:not([data-with-stop]) [data-bar-words] > .bw-button-sm {
+      font-size: calc(12px * min(1, 1.2 / var(--bw-text-scale)));
+      line-height: 1.2;
+    }
+    .bw-large-text [data-v2-transport]:not([data-with-stop]) [data-state] {
+      padding-inline: 2px;
+    }
+  }
   /* On the smallest phones the triangle leaves its room to them ("SYNCHR / ON"). */
   @media (max-width: 359px) {
     .bw-large-text button > svg:has(+ span > [data-play-words]) {

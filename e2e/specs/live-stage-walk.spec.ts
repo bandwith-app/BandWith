@@ -213,6 +213,26 @@ test('@smoke Exit is always under the thumb in large text: the song, the setlist
   await reach('the setlist, second song');
 });
 
+// The fifth walk: "WAITING FOR THE LEADER" touched Next on the closed Duo on its side.
+for (const lang of ['en', 'pt'] as const) {
+  test.describe(`waiting for the leader in ${lang}`, () => {
+    test.use({ role: 'member', lang });
+    test('@smoke at 200% the words stay in their place', async ({ app }) => {
+      await openEvent(app, SEED.gigToday);
+      await app.button('Open Live', { exact: true }).first().click();
+      await state(app.page, 'alone');
+      await largeText(app);
+      const lack = () => big(app.page).evaluate((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const at = el.getBoundingClientRect();
+        return Math.max(0, ...Array.from(r.getClientRects()).map((b) => Math.round(Math.max(at.left - b.left, b.right - at.right))));
+      });
+      expect(await lack()).toBe(0);
+    });
+  });
+}
+
 // The fourth walk: the top of the big "3" was cut away at 200%.
 test('@smoke the count-in in large text: the number is whole', async ({ app }) => {
   if ((app.page.viewportSize()?.width ?? 0) < 420) await app.page.setViewportSize({ width: 360, height: 780 });
