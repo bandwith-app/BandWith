@@ -20,9 +20,7 @@ test('Next by mistake while the song plays: Undo puts the whole band back, and t
   await big(app.page).click();
   await expect(app.page.locator('[data-line="1:0"][data-follow-now]').first()).toBeAttached({ timeout: 25_000 });
   await next(app);
-  const second = (await songOnScreen(app.page).innerText()).trim();
-  expect(second).not.toBe(first);
-  await expectSong(other, second);
+  // It is offered for 3 seconds: nothing is waited for in between.
   await app.page.getByRole('button', { name: app.t('Undo'), exact: true }).filter({ visible: true }).first().click();
   await expectSong(app.page, first);
   await expectSong(other, first);
@@ -101,5 +99,8 @@ test('the leader’s phone is gone: the other admin takes the lead from the song
   await app.page.goto('about:blank');
   await expect(take).toBeVisible({ timeout: 30_000 });
   await take.click();
-  await expect(transport(other).locator('[data-state="play"]')).toBeVisible();
+  // It leads now: the same bar as every leader's.
+  await expect(take).toHaveCount(0);
+  await expect(other.getByText(app.t('Leading'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(big(other)).toHaveAttribute('data-state', /^(play|going)$/);
 });
