@@ -42,7 +42,12 @@ export interface SongNow {
 /** A song is read this far. */
 const MOST = 400;
 
-const chartChords = (chart: SongChart | null | undefined): string[] => chart?.sections.flatMap((s) => s.bars.flatMap((b) => b.chords)) ?? [];
+/** A chart as it was stored: an old one may lack a section's bars or a bar's chords. */
+const chartChords = (chart: SongChart | null | undefined): string[] =>
+  (Array.isArray(chart?.sections) ? chart.sections : [])
+    .flatMap((s) => (Array.isArray(s?.bars) ? s.bars : []))
+    .flatMap((b) => (Array.isArray(b?.chords) ? b.chords : []))
+    .filter((c) => typeof c === 'string');
 const wordChords = (lyrics: string | null | undefined): string[] => [...(lyrics ?? '').matchAll(/\[([^\]\s]{1,16})\]/g)].map((m) => m[1]).filter(isChordToken);
 
 export const anchorOf = (song: SongNow): Anchor => ({ key: song.key || null, chart: chartChords(song.chart).slice(0, MOST), lyrics: wordChords(song.lyrics).slice(0, MOST) });

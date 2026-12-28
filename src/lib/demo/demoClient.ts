@@ -380,6 +380,12 @@ let dbBus: BroadcastChannel | null = null;
 const rowKey = (t: string) => (t === 'rehearsal_note_assignees' ? ['note_id', 'user_id'] : ['id']);
 const sameRow = (t: string, a: Row, b: Row) => rowKey(t).every((k) => a[k] === b[k]);
 
+// The e2e suite's "a row arrives while the app is open" (dev builds only; e2e/support/launchAsk.ts).
+if (import.meta.env.DEV) {
+  (globalThis as { __bwDemoArrives?: (table: string, row: Row) => void }).__bwDemoArrives = (name, row) =>
+    dbListeners.forEach((l) => l({ table: name, eventType: 'INSERT', new: row, old: null }));
+}
+
 /** Another tab wrote: the same change here (memory only; that tab saved it). */
 const applyRemote = (c: DbChange) => {
   const rows = table(c.table);

@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { howToStart } from '../support/arrival';
-import { escapeRe } from '../support/flows';
+import { systemBack, escapeRe } from '../support/flows';
 
 /**
  * Dec 20 feedback, block 5 H3, the invitee's side and the first steps: 202, 205 and 220.
@@ -174,7 +174,7 @@ const go = async (app: App, detail: Record<string, string>) => {
   await app.settle();
 };
 
-test('206: on two panes the join request card lies over the open gig, and under an open chat @smoke', async ({ app }) => {
+test('206: on two panes the join request card lies over the open gig, and steps aside for an open chat @smoke', async ({ app }) => {
   test.skip(!(await twoPane(app)), 'two panes only: on one pane an open gig hides the card');
   await app.editDb((db) => {
     const band = db.bands[0];
@@ -198,8 +198,14 @@ test('206: on two panes the join request card lies over the open gig, and under 
   const chat = db.chats.find((c) => c.band_id === db.bands[0].id)!;
   await go(app, { screen: 'chat', chatId: String(chat.id) });
   await expect(app.page.locator('.bw-chat-detail')).toBeVisible();
-  await expect.poll(async () => (await layer(request)).z).not.toBe('91');
-  await shot(app, '206-card-under-chat');
+  // Walk L1: hidden beside a chat (not half under it), and back once the chat is closed.
+  await expect(request).toBeHidden();
+  await shot(app, '206-card-beside-chat');
+  // The chat closed and the gig too (nothing new comes up over an open page): it was only waiting.
+  await systemBack(app);
+  await expect(app.page.locator('.bw-chat-detail')).toHaveCount(0);
+  await systemBack(app);
+  await expect(request).toBeVisible();
 });
 
 test('203: on two panes the "This invite expired" card can be pressed @smoke', async ({ app }) => {

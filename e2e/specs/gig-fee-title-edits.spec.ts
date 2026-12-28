@@ -281,6 +281,54 @@ test('73: a quote edited while another admin confirmed its gig: the gig keeps it
   await app.editDb((db) => {
     db.events.find((e) => e.id === W)!.status = 'tentative';
     const q = db.quotes.find((x) => x.converted_to_event_id === W)!;
+    // Not yet accepted: an accepted one is changed only with the client's yes (the test below).
+    q.status = 'sent';
+    // No client link: nothing is republished (that has its own message).
+    db.quote_links = db.quote_links.filter((l) => l.quote_id !== q.id);
+  });
+  const before = (await app.readDb()).events.find((e) => e.id === W)!;
+  const next = new Date(`${before.event_date}T12:00:00`);
+  next.setDate(next.getDate() + 1);
+  const movedTo = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+
+  await openEvent(app, SEED.wedding);
+  await eventOption(app, 'Edit quote');
+  const save = app.page.getByRole('button', { name: app.t('Save'), exact: true }).filter({ visible: true }).last();
+  await expect(save).toBeVisible();
+  await app.settle();
+  // A new title is typed.
+  const TITLE = 'Hudson Valley Wedding (Parker)';
+  const details = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Kind of event and details'))}`) }).filter({ visible: true }).first();
+  if ((await details.getAttribute('aria-expanded')) !== 'true') await details.click();
+  await app.settle();
+  await app.page.getByLabel(app.t('Event title')).filter({ visible: true }).first().fill(TITLE);
+  // Meanwhile another admin confirms the gig and moves it a day later
+  // (the demo's own data, changed without a reload).
+  await app.page.evaluate(
+    ({ id, day }) => {
+      const db = (globalThis as unknown as { __bwDemoDb: () => { events: Record<string, unknown>[] } }).__bwDemoDb();
+      const e = db.events.find((x) => x.id === id)!;
+      e.status = 'confirmed';
+      e.event_date = day;
+    },
+    { id: W, day: movedTo },
+  );
+  await save.click();
+  await expect(app.page.getByText(app.t('The gig was confirmed meanwhile: its day and time stay.'))).toBeVisible();
+  await shot(app, '73-quote-edit-confirmed-meanwhile');
+
+  const after = (await app.readDb()).events.find((e) => e.id === W)!;
+  expect(after.title).toBe(TITLE);
+  expect(after.status).toBe('confirmed');
+  expect(after.event_date).toBe(movedTo);
+  expect(after.start_time).toBe(before.start_time);
+  expect(after.end_time).toBe(before.end_time);
+});
+test('73: an accepted quote edited while its gig was confirmed and moved: the client is asked, and the gig keeps that day', async ({ app }) => {
+  const W = EVENT_IDS.wedding;
+  await app.editDb((db) => {
+    db.events.find((e) => e.id === W)!.status = 'tentative';
+    const q = db.quotes.find((x) => x.converted_to_event_id === W)!;
     // No client link: nothing is republished (that has its own message).
     db.quote_links = db.quote_links.filter((l) => l.quote_id !== q.id);
   });
@@ -312,13 +360,15 @@ test('73: a quote edited while another admin confirmed its gig: the gig keeps it
     { id: W, day: movedTo },
   );
   await save.click();
-  await expect(app.page.getByText(app.t('The gig was confirmed meanwhile: its day and time stay.'))).toBeVisible();
-  await shot(app, '73-quote-edit-confirmed-meanwhile');
-
-  const after = (await app.readDb()).events.find((e) => e.id === W)!;
-  expect(after.title).toBe(TITLE);
-  expect(after.status).toBe('confirmed');
-  expect(after.event_date).toBe(movedTo);
-  expect(after.start_time).toBe(before.start_time);
-  expect(after.end_time).toBe(before.end_time);
+  // F1: over the client's yes nothing is saved by itself.
+  const ask = app.page.getByRole('dialog', { name: app.t('Ask the client about the change?'), exact: true });
+  await expect(ask).toBeVisible();
+  const kept = async () => {
+    const e = (await app.readDb()).events.find((x) => x.id === W)!;
+    return [e.status, e.event_date, e.start_time, e.end_time];
+  };
+  await ask.getByRole('button', { name: app.t('Already agreed'), exact: true }).click();
+  await expect(app.page.getByText(app.t('The quote and the gig say the change now.'))).toBeVisible();
+  expect(await kept()).toEqual(['confirmed', movedTo, before.start_time, before.end_time]);
 });
+

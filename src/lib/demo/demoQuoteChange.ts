@@ -61,6 +61,8 @@ function apply(ctx: DemoQuoteChangeCtx, q: Row, patch: Row, lineup: Row[] | null
   move('venue_name', 'venue_name');
   move('venue_address', 'venue_address');
   move('venue_city', 'venue_city');
+  // The name too, unless the band gave the gig its own.
+  if (!same(q.event_name, was.event_name) && String(g.title ?? '').trim() === String(was.event_name || was.client_name || '').trim()) g.title = q.event_name || q.client_name || g.title;
   g.updated_at = new Date().toISOString();
   ctx.paid(g, gWas);
 }

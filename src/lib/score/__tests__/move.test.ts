@@ -333,3 +333,15 @@ describe('no chords in the song when the file arrived', () => {
     expect(scoreMove(chart('', 'F'), anchorOf(song(F, 'F')), song('', 'G'))).toBe(0);
   });
 });
+
+describe('a chart stored with holes, as old ones are', () => {
+  it.each([
+    ['no sections', { title: 't' }, []],
+    ['a section with no bars', { title: 't', sections: [{ label: 'A' }, null] }, []],
+    ['a bar with no chords', { title: 't', sections: [{ bars: [{}, null, { chords: ['G', null, 'C'] }] }] }, ['G', 'C']],
+  ])('%s: what is there is read, nothing breaks', (_, c, chords) => {
+    const now = { key: 'G', chart: c as unknown as SongChart, lyrics: '' };
+    expect(anchorOf(now).chart).toEqual(chords);
+    expect(() => scoreMove(chart('G C D G', 'G'), anchorOf(song('G C D G', 'G')), now)).not.toThrow();
+  });
+});

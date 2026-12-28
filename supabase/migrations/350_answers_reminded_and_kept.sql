@@ -33,19 +33,27 @@
 --    that the time changed (new_time). Put back within two minutes (Undo): their yes comes back, as the lineup's (298).
 --    The same for a gig put back on another day, and for one date of a repeating rehearsal moved. Another place or end: a
 --    change to look at, as before.
+-- 5. A confirmed gig turned into a possible date again (or a draft), moved to another day, and confirmed again, each in its
+--    own save: nobody is asked while it isn't a gig (258), and on confirming it the day didn't change, so every yes, of the
+--    lineup and of the subs, went on for a day nobody had seen. Now the day and start the answers were for are kept from
+--    when it stops being a gig (event_answers_for): confirmed on another, who had said yes is asked again and who had said
+--    no hears the new day, one notice each and no "Gig confirmed" on top; the same day and start, every yes stays. What
+--    each one said about the possible date counts (2), and so does a yes given since it moved: an admin's, or a sub's on
+--    their page. A sub asked since then hears nothing of the move. Called off meanwhile: 290 asks, from that same day.
 --
--- Additive: one table no app reads, two columns on event_date_holds (server only), one on deputy_requests, ten functions,
--- two triggers, and lines in eight live bodies: bw_trg_events_skip_notice (195, 323), bw_quote_tell_date_confirmed (294),
--- bw_trg_deputy_gig_changed (298), bw_trg_rehearsal_subs_changed (291), bw_deputy_request_view (291), and bw_sub_email_gate (292, 342), bw_sub_email_moot (292)
--- and bw_sub_rehearsal_notify (291), so a sub asked again is still somebody our emails reach. No row changed, no
--- grant on a table. Old apps: they read "asked", as for any request waiting.
--- Idempotent. Needs 178, 182, 195, 258, 290, 291, 292, 294, 298 and 323. Run 195, 291, 292, 294, 298 or 323 again: run 350 again.
+-- Additive: two tables no app reads, two columns on event_date_holds (server only), one on deputy_requests, fifteen
+-- functions, three triggers, and lines in eleven live bodies: bw_trg_events_skip_notice (195, 323), bw_quote_tell_date_confirmed (294),
+-- bw_trg_deputy_gig_changed (298), bw_trg_rehearsal_subs_changed (291), bw_deputy_request_view (291), bw_sub_email_gate (292, 342), bw_sub_email_moot (292)
+-- and bw_sub_rehearsal_notify (291), so a sub asked again is still somebody our emails reach, bw_trg_event_reask (259),
+-- bw_reask_lineup and bw_trg_notification_reask_quiet (258). No row changed, no grant on a table. Old apps: they read "asked", as for any request waiting.
+-- Idempotent. Needs 178, 182, 195, 258, 290, 291, 292, 294, 298 and 323. Run 195, 258, 259, 291, 292, 294, 298 or 323 again: run 350 again.
 --
--- To take it off:
+-- To take it off (352's copy that takes the place of the first quote calls bw_answers_mark_set: undo 352 first, then 350):
 -- @undo
 -- BEGIN;
 -- SET LOCAL lock_timeout = '5s';
 -- DROP TRIGGER IF EXISTS bw_event_00_a_hold_said ON public.events;
+-- DROP TRIGGER IF EXISTS bw_event_00_a_answers_for ON public.events;
 -- DROP TRIGGER IF EXISTS bw_notifications_0_said_free ON public.notifications;
 -- DO $u$
 -- DECLARE
@@ -54,6 +62,7 @@
 --   v_was text;
 --   v_def text;
 -- BEGIN
+--   IF to_regprocedure('public.bw_352_lines()') IS NOT NULL THEN RAISE EXCEPTION 'undo 350: take 352 off first'; END IF;
 --   IF to_regprocedure('public.bw_350_lines()') IS NULL THEN RETURN; END IF;
 --   FOR f IN SELECT DISTINCT l.fn FROM public.bw_350_lines() l LOOP
 --     v_was := pg_get_functiondef(f.fn::regprocedure);
@@ -69,9 +78,11 @@
 -- $u$;
 -- DROP FUNCTION IF EXISTS public.bw_350_lines(), public.bw_trg_event_hold_said(), public.bw_trg_notice_said_free(),
 --   public.bw_remind_unanswered(text, uuid), public.bw_lineup_waiting(text, uuid), public.bw_unanswered(text, uuid), public.bw_remind_text(text, text, jsonb),
---   public.bw_remind_day(uuid), public.bw_hold_said_no(uuid, uuid), public.bw_hold_hears_confirmed(uuid, uuid), public.bw_deputy_reask(uuid, date, time);
+--   public.bw_remind_day(uuid), public.bw_hold_said_no(uuid, uuid), public.bw_hold_hears_confirmed(uuid, uuid), public.bw_deputy_reask(uuid, date, time),
+--   public.bw_trg_event_answers_for(), public.bw_answers_mark(uuid), public.bw_answers_mark_set(uuid, jsonb), public.bw_answer_kept(uuid, uuid),
+--   public.bw_deputy_answered_for(jsonb, date, time);
 -- ALTER TABLE public.deputy_requests DROP COLUMN IF EXISTS yes_before;
--- DROP TABLE IF EXISTS public.answer_reminders;
+-- DROP TABLE IF EXISTS public.answer_reminders, public.event_answers_for;
 -- ALTER TABLE public.event_date_holds DROP COLUMN IF EXISTS said_free, DROP COLUMN IF EXISTS said_busy;
 -- COMMIT;
 -- @end
@@ -94,7 +105,8 @@ BEGIN
     'public.bw_reask_text(text, text, jsonb)', 'public.bw_series_lang(uuid)', 'public.bw_series_date(date, text)',
     'public.bw_event_over(uuid, date, time, time)', 'public.bw_b8_time(time, text)', 'public.bw_poll_vote_deadline(uuid)',
     'public.bw_sub_email_gate(uuid, text, text, date, timestamptz, jsonb, jsonb)', 'public.bw_sub_email_moot(sub_email_outbox)',
-    'public.bw_sub_rehearsal_notify(uuid, text, text[], jsonb)']) x
+    'public.bw_sub_rehearsal_notify(uuid, text, text[], jsonb)', 'public.bw_event_when_where(events)', 'public.bw_event_status_cancelled(text)',
+    'public.bw_trg_event_reask()', 'public.bw_trg_notification_reask_quiet()']) x
    WHERE to_regprocedure(x) IS NULL;
   IF v_missing IS NOT NULL THEN
     RAISE EXCEPTION '350 needs 178, 182, 195, 216, 258, 290, 291, 292, 294 and 298: % is missing', v_missing;
@@ -490,7 +502,10 @@ BEGIN
   SELECT ev.title, lower(coalesce(ev.status::text, '')) AS status, coalesce(ev.event_date, ev.date) AS day, coalesce(ev.start_time, ev."time") AS start
     INTO e FROM events ev WHERE ev.id = NEW.reference_id;
   IF e.status IN ('confirmed', 'completed') AND public.bw_hold_said_no(NEW.reference_id, NEW.user_id) THEN RETURN NULL; END IF;
-  IF NEW.type = 'date_hold_released' THEN RETURN NEW; END IF;
+  -- Confirmed on another day than the one they had answered for (5): that notice, in this same save, says both.
+  IF NEW.type = 'event_confirmed' AND EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = NEW.user_id AND n.reference_id = NEW.reference_id AND n.created_at = now()
+                                               AND n.data ->> 'kind' IN ('date_changed', 'date_changed_declined')) THEN RETURN NULL; END IF;
+  IF NEW.type IN ('date_hold_released', 'event_update') THEN RETURN NEW; END IF;
   SELECT h.said_free INTO v_free FROM event_date_holds h WHERE h.event_id = NEW.reference_id;
   IF NOT NEW.user_id = ANY (coalesce(v_free, '{}'::uuid[])) THEN RETURN NEW; END IF;
   v_lang := public.bw_series_lang(NEW.user_id);
@@ -513,13 +528,26 @@ REVOKE ALL ON FUNCTION public.bw_trg_notice_said_free() FROM PUBLIC, anon, authe
 DROP TRIGGER IF EXISTS bw_notifications_0_said_free ON public.notifications;
 CREATE TRIGGER bw_notifications_0_said_free BEFORE INSERT ON public.notifications
   FOR EACH ROW
-  WHEN (NEW.reference_id IS NOT NULL AND NEW.data ->> 'server' = 'true'
-        AND (NEW.type = 'date_hold_released' OR (NEW.type = 'event_confirmed' AND NEW.data ->> 'gig_confirmed' = 'true')))
+  WHEN (NEW.reference_id IS NOT NULL
+        AND ((NEW.data ->> 'server' = 'true' AND (NEW.type = 'date_hold_released' OR (NEW.type = 'event_confirmed' AND NEW.data ->> 'gig_confirmed' = 'true')))
+             -- "You had said you can't: does the new day work?" (258) is not for who can't on this one either.
+             OR (NEW.type = 'event_update' AND NEW.data ->> 'kind' = 'date_changed_declined')))
   EXECUTE FUNCTION public.bw_trg_notice_said_free();
 
 -- ── 4. A gig that moves asks its subs again ─────────────────────────────────
 -- What a sub had said, and for which day and start: given back if the move is undone at once.
 ALTER TABLE public.deputy_requests ADD COLUMN IF NOT EXISTS yes_before jsonb;
+
+-- Is this answer (its bw_deputy_event_snapshot) for this day and start?
+CREATE OR REPLACE FUNCTION public.bw_deputy_answered_for(p_snapshot jsonb, p_day date, p_start time)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+SET search_path TO 'public'
+AS $f$
+  SELECT p_snapshot IS NOT NULL AND (p_snapshot ->> 'date')::date IS NOT DISTINCT FROM p_day AND (p_snapshot ->> 'start')::time IS NOT DISTINCT FROM p_start;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_deputy_answered_for(jsonb, date, time) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.bw_deputy_reask(p_event uuid, p_day_was date, p_start_was time)
 RETURNS void
@@ -552,20 +580,158 @@ BEGIN
    WHERE r.event_id = p_event AND r.status = 'pending' AND r.new_date AND r.responded_at IS NULL
      AND r.updated_at > now() - interval '2 minutes'
      AND (r.yes_before ->> 'day')::date IS NOT DISTINCT FROM e.day AND (r.yes_before ->> 'start')::time IS NOT DISTINCT FROM e.start;
-  -- One given back just now is for this very day: it stays.
+  -- A yes to this very day and start stays: given back just now, or said on their page while it was a draft (5).
   UPDATE deputy_requests r
      SET status = 'pending', new_date = true, reply_note = NULL, answer_snapshot = NULL, responded_at = NULL, updated_at = now(),
          yes_before = jsonb_build_object('status', r.status, 'note', r.reply_note, 'snapshot', r.answer_snapshot, 'at', r.responded_at,
                                          'day', p_day_was, 'start', p_start_was)
-   WHERE r.event_id = p_event AND r.deputy_id IS NOT NULL AND r.status IN ('available', 'maybe')
-     AND NOT (r.updated_at > now() - interval '2 minutes' AND r.answer_snapshot IS NOT NULL
-              AND (r.answer_snapshot ->> 'date')::date IS NOT DISTINCT FROM e.day AND (r.answer_snapshot ->> 'start')::time IS NOT DISTINCT FROM e.start);
+   WHERE r.event_id = p_event AND r.deputy_id IS NOT NULL AND r.status IN ('available', 'maybe') AND NOT public.bw_answer_kept(p_event, r.id)
+     AND NOT public.bw_deputy_answered_for(r.answer_snapshot, e.day, e.start);
   PERFORM set_config('bw.deputy_reply', v_flag, true);
 END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_deputy_reask(uuid, date, time) FROM PUBLIC, anon, authenticated;
 
--- ── 3. "Only this date", the same day; "Date confirmed" (2); the subs (4) ───
+-- ── 5. Confirmed again, on another day ──────────────────────────────────────
+-- A gig that is a possible date again, or a draft: the day and start the answers given until then were for, and when it
+-- moved last. Called off instead: 290 keeps them (event_off_dates).
+CREATE TABLE IF NOT EXISTS public.event_answers_for (
+  event_id uuid PRIMARY KEY REFERENCES public.events(id) ON DELETE CASCADE,
+  day date,
+  start time,
+  moved_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+ALTER TABLE public.event_answers_for ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.event_answers_for FROM PUBLIC, anon, authenticated;
+COMMENT ON TABLE public.event_answers_for IS 'The day and start the answers of a gig that is not one for now were given for (350). Server only.';
+
+-- Within one save: {"<event>": {"was": {"day", "start"}, "kept": [ids], "day", "start"}}. "was": what the answers were for.
+-- "kept": the members and the requests whose answer is already for the event's day and start; "subs": the requests among them
+-- that still hear what else that save changes.
+CREATE OR REPLACE FUNCTION public.bw_answers_mark(p_event uuid)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SET search_path TO 'public'
+AS $f$
+  SELECT nullif(current_setting('bw.answers_for', true), '')::jsonb -> p_event::text;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_answers_mark(uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_answers_mark_set(p_event uuid, p_mark jsonb)
+RETURNS void
+LANGUAGE sql
+SET search_path TO 'public'
+AS $f$
+  SELECT set_config('bw.answers_for', ((coalesce(nullif(current_setting('bw.answers_for', true), ''), '{}')::jsonb - p_event::text)
+                                       || CASE WHEN p_mark IS NULL THEN '{}'::jsonb ELSE jsonb_build_object(p_event::text, p_mark) END)::text, true);
+$f$;
+REVOKE ALL ON FUNCTION public.bw_answers_mark_set(uuid, jsonb) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_answer_kept(p_event uuid, p_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+  SELECT EXISTS (SELECT 1 FROM public.bw_answers_mark(p_event) m, events e
+                  WHERE m -> 'kept' ? p_id::text AND e.id = p_event
+                    AND (m ->> 'day')::date IS NOT DISTINCT FROM coalesce(e.event_date, e.date)
+                    AND (m ->> 'start')::time IS NOT DISTINCT FROM coalesce(e.start_time, e."time"));
+$f$;
+REVOKE ALL ON FUNCTION public.bw_answer_kept(uuid, uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_trg_event_answers_for()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+DECLARE
+  v_was boolean := public.bw_reask_skips(OLD.band_id, OLD.status::text, OLD.event_type::text, OLD.quote_id);
+  v_is boolean := public.bw_reask_skips(NEW.band_id, NEW.status::text, NEW.event_type::text, NEW.quote_id);
+  v_old_day date := coalesce(OLD.event_date, OLD.date);
+  v_old_start time := coalesce(OLD.start_time, OLD."time");
+  v_day date := coalesce(NEW.event_date, NEW.date);
+  v_start time := coalesce(NEW.start_time, NEW."time");
+  v_moved boolean := v_day IS DISTINCT FROM v_old_day OR v_start IS DISTINCT FROM v_old_start;
+  v_today date;
+  v_when date := v_day;
+  v_mark jsonb := public.bw_answers_mark(NEW.id);
+  v_kept jsonb := '[]'::jsonb;
+  v_subs jsonb;
+  r record;
+BEGIN
+  IF v_is THEN
+    IF NOT v_was AND NOT public.bw_event_status_cancelled(NEW.status::text) THEN
+      INSERT INTO event_answers_for (event_id, day, start) VALUES (NEW.id, v_old_day, v_old_start) ON CONFLICT (event_id) DO NOTHING;
+    ELSIF v_moved THEN
+      UPDATE event_answers_for SET moved_at = clock_timestamp() WHERE event_id = NEW.id;
+    END IF;
+    IF public.bw_event_status_cancelled(NEW.status::text) THEN
+      -- Called off now: 290 asks if it is back on.
+      DELETE FROM event_answers_for WHERE event_id = NEW.id RETURNING day, start INTO r;
+      IF FOUND THEN
+        INSERT INTO event_off_dates (event_id, was)
+        VALUES (NEW.id, public.bw_event_when_where(OLD) || jsonb_build_object('day', r.day, 'start', to_char(r.start, 'HH24:MI'), 'rule', OLD.recurrence_rule))
+        ON CONFLICT (event_id) DO NOTHING;
+      END IF;
+    END IF;
+    RETURN NULL;
+  END IF;
+  IF NOT v_was THEN RETURN NULL; END IF;
+
+  -- A gig again.
+  IF v_mark ? 'was' THEN PERFORM public.bw_answers_mark_set(NEW.id, NULL); END IF; -- an earlier save of this transaction
+  DELETE FROM event_answers_for WHERE event_id = NEW.id RETURNING day, start, moved_at INTO r;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  -- An admin sees a possible gig, and may have said yes since it moved: to this very day.
+  IF NOT v_moved THEN
+    SELECT coalesce(jsonb_agg(em.user_id), '[]'::jsonb) INTO v_kept FROM event_members em WHERE em.event_id = NEW.id AND em.responded_at > r.moved_at;
+  END IF;
+  -- Those who confirms it knows of (352, bw_quote_replace).
+  SELECT v_kept || coalesce(jsonb_agg(k), '[]'::jsonb) INTO v_kept
+    FROM jsonb_array_elements_text(coalesce(v_mark -> 'kept', '[]'::jsonb)) k WHERE NOT v_mark ? 'was' AND public.bw_answer_kept(NEW.id, k::uuid);
+  -- A draft's sub reads it on their page: a yes to this very day and start, or anything asked or answered since it moved.
+  SELECT coalesce(jsonb_agg(q.id), '[]'::jsonb) INTO v_subs FROM deputy_requests q
+   WHERE q.event_id = NEW.id AND NOT v_kept ? q.id::text
+     AND ((q.status IN ('available', 'maybe') AND public.bw_deputy_answered_for(q.answer_snapshot, v_day, v_start))
+          OR (NOT v_moved AND q.status IN ('pending', 'available', 'maybe') AND greatest(q.created_at, q.responded_at) > r.moved_at));
+  -- 258 and the subs' notice (298) go from the day the answers were for, not from the one of a moment ago.
+  PERFORM public.bw_answers_mark_set(NEW.id, jsonb_build_object('was', jsonb_build_object('day', r.day, 'start', r.start), 'kept', v_kept || v_subs, 'subs', v_subs,
+                                                                'day', v_day, 'start', v_start));
+  -- The same day and start: every yes stays.
+  IF r.day IS NOT DISTINCT FROM v_day AND r.start IS NOT DISTINCT FROM v_start THEN RETURN NULL; END IF;
+  -- As 258: not once it is over, nor for a whole residency.
+  v_today := (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date;
+  IF coalesce(NEW.is_recurring, false) AND jsonb_typeof(NEW.recurrence_rule) = 'object' THEN
+    v_when := public.bw_calendar_next_occurrence(NEW.recurrence_rule, v_day, v_today);
+    IF v_when IS NULL THEN RETURN NULL; END IF;
+  ELSIF v_day < v_today THEN
+    RETURN NULL;
+  END IF;
+  IF NEW.series_id IS NOT NULL AND EXISTS (SELECT 1 FROM gig_series_bulk_marks m WHERE m.txid = txid_current() AND m.series_id = NEW.series_id) THEN RETURN NULL; END IF;
+  -- Who spoke about this possible date: bw_trg_event_hold_said, next, asks the free and takes the busy out.
+  IF NOT v_moved THEN
+    UPDATE event_members em SET status = 'pending', responded_at = NULL
+      FROM event_hold_answers a
+     WHERE em.event_id = NEW.id AND a.event_id = NEW.id AND a.user_id = em.user_id AND em.user_id IS DISTINCT FROM auth.uid()
+       AND NOT public.bw_answer_kept(NEW.id, em.user_id) AND public.bw_is_band_member(NEW.band_id, em.user_id)
+       AND (lower(btrim(coalesce(em.status::text, ''))) IN ('confirmed', 'accepted', 'available', 'maybe', 'tentative')
+            OR (a.answer = 'free' AND lower(btrim(coalesce(em.status::text, ''))) = 'declined' AND a.answered_at > coalesce(em.responded_at, '-infinity')));
+  END IF;
+  PERFORM public.bw_reask_lineup(NEW.id, NEW.band_id, NEW.title, NEW.event_type::text, v_when, v_start, r.day, r.start);
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_answers_for() FROM PUBLIC, anon, authenticated;
+-- "00_a_answers": before bw_event_00_a_hold_said (2), and before 290's and 258's.
+DROP TRIGGER IF EXISTS bw_event_00_a_answers_for ON public.events;
+CREATE TRIGGER bw_event_00_a_answers_for
+  AFTER UPDATE OF status, event_type, quote_id, event_date, date, start_time, "time" ON public.events
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_answers_for();
+
+-- ── 3. "Only this date", the same day; "Date confirmed" (2); the subs (4); the day they said yes to (5) ───
 -- What changes in the live functions. Kept, so the undo and the check read the same lines.
 CREATE OR REPLACE FUNCTION public.bw_350_lines()
 RETURNS TABLE (fn text, was text, now text)
@@ -634,6 +800,47 @@ $b$),
     ('public.bw_sub_rehearsal_notify(uuid, text, text[], jsonb)', $a$AND r.deputy_id = v_req.deputy_id AND r.status = 'available'
 $a$, $b$AND r.deputy_id = v_req.deputy_id
      AND (r.status = 'available' OR (r.status = 'pending' AND r.yes_before ->> 'status' = 'available')) -- 350
+$b$),
+    ('public.bw_trg_event_reask()', $a$  IF public.bw_reask_skips(NEW.band_id, NEW.status::text, NEW.event_type::text, NEW.quote_id) THEN RETURN NULL; END IF;
+$a$, $b$  IF public.bw_reask_skips(NEW.band_id, NEW.status::text, NEW.event_type::text, NEW.quote_id) THEN RETURN NULL; END IF;
+  -- 350: confirmed again and moved in one save: asked already, from the day they had said yes to (bw_trg_event_answers_for).
+  IF public.bw_answers_mark(NEW.id) ? 'was' AND public.bw_reask_skips(OLD.band_id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN RETURN NULL; END IF;
+$b$),
+    ('public.bw_reask_lineup(uuid, uuid, text, text, date, time without time zone, date, time without time zone)', $a$       AND em.user_id IS DISTINCT FROM v_actor
+       AND EXISTS ($a$, $b$       AND em.user_id IS DISTINCT FROM v_actor AND NOT public.bw_answer_kept(p_event, em.user_id) -- 350
+       AND EXISTS ($b$),
+    ('public.bw_reask_lineup(uuid, uuid, text, text, date, time without time zone, date, time without time zone)', $a$     AND em.user_id IS DISTINCT FROM v_actor
+     AND EXISTS ($a$, $b$     AND em.user_id IS DISTINCT FROM v_actor AND NOT public.bw_answer_kept(p_event, em.user_id)
+     AND EXISTS ($b$),
+    ('public.bw_trg_deputy_gig_changed()', $a$  IF coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date) THEN
+    v_changes := array_append(v_changes, 'date'::text);
+$a$, $b$  -- 350: a gig again, after a while as a possible one or a draft: what changed since the day they said yes to.
+  IF public.bw_answers_mark(NEW.id) ? 'was' AND public.bw_reask_skips(OLD.band_id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN
+    OLD.event_date := (public.bw_answers_mark(NEW.id) #>> '{was,day}')::date;
+    OLD.date := OLD.event_date;
+    OLD.start_time := (public.bw_answers_mark(NEW.id) #>> '{was,start}')::time;
+    OLD.time := OLD.start_time;
+  END IF;
+  IF coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date) THEN
+    v_changes := array_append(v_changes, 'date'::text);
+$b$),
+    -- Whose answer is for this very day and start: neither asked nor told (352 puts two gigs of one night together).
+    ('public.bw_trg_deputy_gig_changed()', $a$    IF r.user_id IS NULL THEN
+      -- 278, 279$a$, $b$    IF public.bw_answer_kept(NEW.id, r.id) THEN -- 350
+      -- Another place, or another end, in the save that confirms it: that is news.
+      CONTINUE WHEN NOT coalesce(public.bw_answers_mark(NEW.id) -> 'subs' ? r.id::text, false);
+      v_details := array_remove(CASE WHEN NEW.end_time IS DISTINCT FROM OLD.end_time THEN v_changes ELSE array_remove(v_changes, 'time') END, 'date');
+      IF v_address AND r.status = 'available' AND NOT ('venue' = ANY (v_details)) THEN v_details := array_append(v_details, 'address'::text); END IF;
+      CONTINUE WHEN cardinality(v_details) = 0;
+      IF r.user_id IS NULL THEN PERFORM public.bw_sub_email_enqueue(r.id, 'changed', v_details);
+      ELSE PERFORM public.bw_deputy_notify(r.id, 'changed', v_details); END IF;
+      CONTINUE;
+    END IF;
+    IF r.user_id IS NULL THEN
+      -- 278, 279$b$),
+    ('public.bw_trg_notification_reask_quiet()', $a$  IF v_mark = '' OR v_event = '' OR NEW.user_id IS NULL THEN RETURN NEW; END IF;
+$a$, $b$  IF NEW.reference_id IS NOT NULL AND v_event = NEW.reference_id::text AND public.bw_answer_kept(NEW.reference_id, NEW.user_id) THEN RETURN NULL; END IF; -- 350
+  IF v_mark = '' OR v_event = '' OR NEW.user_id IS NULL THEN RETURN NEW; END IF;
 $b$);
 $f$;
 REVOKE ALL ON FUNCTION public.bw_350_lines() FROM PUBLIC, anon, authenticated;

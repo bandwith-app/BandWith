@@ -3,6 +3,7 @@
  * Google Sheets "Download → CSV", or a plain list typed in Notes).
  *
  * Supported shapes:
+ *   - Columns separated by semicolons (Excel in Europe) or tabs, with or without a header row
  *   - Header row with any of: title/song/name, artist/band, key, bpm/tempo,
  *     duration/length/time (m:ss or seconds), genre
  *   - No header: "Title - Artist", "Title – Artist", "Title, Artist", or just "Title"
@@ -31,13 +32,16 @@ export const SONG_LIST_ACCEPT = '.csv,.tsv,.txt,text/csv,text/plain,text/tab-sep
 export const SONG_LIST_MAX_ROWS = 2000;
 
 const HEADER_ALIASES: Record<keyof ParsedSong, string[]> = {
-  title: ['title', 'song', 'song title', 'name', 'track', 'titolo', 'brano'],
-  artist: ['artist', 'band', 'original artist', 'performer', 'artista'],
-  key: ['key', 'tonality', 'tonalità', 'tonalita'],
+  title: ['title', 'song', 'song title', 'name', 'track', 'titolo', 'brano', 'título', 'titulo', 'canción', 'cancion', 'titre', 'chanson', 'titel', 'lied', 'música', 'musica'],
+  artist: ['artist', 'band', 'original artist', 'performer', 'artista', 'interprete', 'intérprete', 'artiste', 'interprète', 'interpret', 'künstler'],
+  key: ['key', 'tonality', 'tonalità', 'tonalita', 'tono', 'tonalidad', 'tonalité', 'tonart', 'tom', 'tonalidade'],
   bpm: ['bpm', 'tempo'],
-  duration: ['duration', 'length', 'time', 'durata'],
-  genre: ['genre', 'style', 'genere'],
+  duration: ['duration', 'length', 'time', 'durata', 'duración', 'duracion', 'durée', 'duree', 'dauer', 'länge', 'duração', 'duracao'],
+  genre: ['genre', 'style', 'genere', 'género', 'genero', 'genre musical', 'stil', 'gênero'],
 };
+
+/** What may stand before the quote that opens a cell: spaces, or the line's number. */
+const BEFORE_QUOTE = /^\s*(?:\d{1,4}[.)]\s*|[•*\-]\s+)?$/;
 
 /** Split one delimited line, honouring double quotes ("a, b" stays one cell). */
 const splitLine = (line: string, delim: string): string[] => {
@@ -55,7 +59,8 @@ const splitLine = (line: string, delim: string): string[] => {
       } else {
         cur += ch;
       }
-    } else if (ch === '"') {
+    } else if (ch === '"' && (delim === ',' || BEFORE_QUOTE.test(cur))) {
+      // In columns a quote inside a cell is the cell's own (The 12" Mix).
       quoted = true;
     } else if (ch === delim) {
       out.push(cur);
@@ -78,17 +83,23 @@ const isAnyAlias = (value?: string) =>
 const looksLikeHeader = (cells: string[]): boolean =>
   cells.some((c) => isAlias('title', c));
 
+/**
+ * The separator of a list in columns: a header row's, else tabs or semicolons
+ * on half the lines or more. Commas without a header are the line's own
+ * business (parseFreeLine): titles have them.
+ */
 const detectDelimiter = (lines: string[]): string | null => {
-  const sample = lines.slice(0, 10);
   // A header row ("Title,Artist") fixes the delimiter even when some rows
   // have fewer cells (e.g. a song with no artist).
   for (const d of ['\t', ';', ',']) {
     const head = splitLine(lines[0], d);
     if (head.length > 1 && looksLikeHeader(head)) return d;
   }
-  for (const d of ['\t', ';', ',']) {
-    const counts = sample.map((l) => splitLine(l, d).length);
-    if (counts.length && counts.every((c) => c > 1) && counts.every((c) => c === counts[0])) return d;
+  for (const d of ['\t', ';']) {
+    // "(Am; 120)" after a title is not a column.
+    const rows = lines.map((l) => splitLine(bracketHints(l).line, d));
+    // "Wait;" alone is a title: some line needs two cells with something in them.
+    if (rows.filter((c) => c.length > 1).length * 2 >= lines.length && rows.some((c) => c.filter(Boolean).length > 1)) return d;
   }
   return null;
 };
@@ -107,7 +118,8 @@ export const parseDuration = (raw?: string): number | undefined => {
 };
 
 const parseBpm = (raw?: string): number | undefined => {
-  const n = parseInt((raw || '').replace(/[^\d]/g, ''), 10);
+  // "110", "110 BPM", "109,6" (a European spreadsheet's decimal).
+  const n = Math.round(parseFloat((raw || '').replace(',', '.').replace(/[^\d.]/g, '')));
   return Number.isFinite(n) && n >= 30 && n <= 300 ? n : undefined;
 };
 
@@ -149,15 +161,16 @@ const DASH_SPLIT = /\s+[-–—]\s+/;
 type Hints = Pick<ParsedSong, 'key' | 'bpm' | 'duration'>;
 
 const KEY = /^[A-G][#b♯♭]?(?:m|min|maj| minor| major)?$/;
-const TIME = /^\d{1,2}:\d{2}$/;
+const TIME = /^\d{1,2}:\d{2}(?::\d{2})?$/;
 
 /** One cell that is a key, a tempo or a time; null: it is something else. */
 function hint(cell: string): Hints | null {
   const c = cell.trim().replace(/^(?:key|bpm|tempo)\s*:\s*/i, '');
   if (KEY.test(c)) return { key: c.replace('♯', '#').replace('♭', 'b').replace(/ ?(?:minor|min)$/, 'm').replace(/ ?(?:major|maj)$/, '') };
   if (TIME.test(c)) return { duration: parseDuration(c) };
-  const bpm = c.match(/^(\d{2,3})\s*(?:bpm)?$/i);
-  return bpm && Number(bpm[1]) >= 40 && Number(bpm[1]) <= 250 ? { bpm: Number(bpm[1]) } : null;
+  const bpm = c.match(/^(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:bpm)?$/i);
+  const n = bpm ? Math.round(Number(bpm[1].replace(',', '.'))) : 0;
+  return n >= 40 && n <= 250 ? { bpm: n } : null;
 }
 
 /** "(Am)", "[A]", "(Am, 120)", "(3:45)" at the end of a line: taken off only when all of it says that. */
@@ -205,6 +218,22 @@ function commaHints(cells: string[]): { cells: string[]; hints: Hints } {
   // One letter or one number alone after a comma may be the title's own ("Plan, B").
   const sure = tail.length > 1 || tail.some((c) => TIME.test(c) || /bpm/i.test(c) || (KEY.test(c) && c.length > 1));
   return sure ? { cells: cells.slice(0, at), hints: sortCells(tail).hints } : { cells, hints: {} };
+}
+
+/** Which column is what, in columns with no header row (-1: none). */
+function columnRoles(rows: string[][]): { numbers: number; title: number; artist: number } {
+  const width = Math.max(...rows.map((r) => r.length));
+  const values = (i: number) => rows.map((r) => r[i] ?? '').filter(Boolean);
+  // A first column counting 1, 2, 3… is the list's numbering.
+  const numbers = rows.length > 1 && rows.every((r, n) => (r[0] ?? '').replace(/[.)]$/, '') === String(n + 1)) ? 0 : -1;
+  const used = [...Array(width).keys()].filter((i) => i !== numbers && values(i).length > 0);
+  const names = used.filter((i) => !values(i).every((v) => hint(v)));
+  // Keys or tempos in front are skipped only when a title and an artist follow ("99;Toto" is a title).
+  const title = names.length >= 2 ? names[0] : (used[0] ?? 0);
+  // The artist is the next column that doesn't hold keys and tempos; left empty, it stays nobody's.
+  let artist = -1;
+  for (let i = title + 1; i < width && artist < 0; i++) if (!values(i).length || !values(i).every((v) => hint(v))) artist = i;
+  return { numbers, title, artist };
 }
 
 /** What the list itself says about its shape. */
@@ -296,10 +325,12 @@ export const listIdentity = (title: string, artist?: string | null) =>
 /** Read a list for the import preview; `existing`: the band's library. */
 export const analyzeSongList = (input: string, existing: Known[] = []): AnalyzedSongList => {
   const said = unchat(input.replace(/^\uFEFF/, ''));
-  const lines = said.text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0);
+  // A tab at either end is an empty column, not space.
+  const raw = said.text
+    .split(/\r\n?|\n/)
+    .map((l) => l.replace(/^[^\S\t]+|[^\S\t]+$/g, ''))
+    .filter((l) => l.trim().length > 0);
+  let lines = raw.map((l) => l.trim());
   const result: AnalyzedSongList = { songs: [], duplicates: [], skipped: [], oneWordPerLine: false, ...(said.found ? { chat: true } : {}) };
   if (lines.length === 0) return result;
 
@@ -330,9 +361,9 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
     out.push({ ...song, title });
   };
 
-  // With a header row, or tabs: columns. Otherwise a list of commas is read line by line, with its brackets.
-  const found = detectDelimiter(lines);
-  const delim = found && (found === '\t' || looksLikeHeader(splitLine(lines[0], found))) ? found : null;
+  // Columns: a header row, tabs or semicolons. Otherwise read line by line.
+  const delim = detectDelimiter(raw);
+  if (delim) lines = raw;
   if (lines.some((l) => /(^|[\s|,–—-])([*_~])(?![\s*_~])[^*_~]*[^\s*_~]\2(?=$|[\s|,(\[])/.test(stripNumber(l)))) result.chat = true;
   if (delim) {
     const header = splitLine(lines[0], delim).map((h) => h.toLowerCase());
@@ -343,6 +374,7 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
     });
     const hasHeader = col.title !== undefined;
     const rows = hasHeader ? lines.slice(1) : lines;
+    const roles = hasHeader ? null : columnRoles(rows.map((l) => splitLine(l, delim)));
     for (const line of rows) {
       if (out.length >= SONG_LIST_MAX_ROWS) break;
       const cells = splitLine(line, delim);
@@ -360,9 +392,11 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
           line,
         );
       } else {
-        // No header: first column title, second artist, then what says key, tempo or time.
-        const sorted = sortCells(cells.slice(1));
-        push({ title: named(stripNumber(cells[0] || '')), artist: clean(named(sorted.names[0] ?? '')), ...sorted.hints }, line);
+        // No header: title and artist by their columns, key, tempo and time from any other.
+        const { numbers, title, artist } = roles!;
+        const name = cells[artist] ?? '';
+        const sorted = sortCells(cells.filter((c, i) => i !== title && i !== numbers && (i !== artist || !!hint(c))));
+        push({ title: unmark(stripNumber(cells[title] || '')), artist: hint(name) ? undefined : clean(named(name)), ...sorted.hints }, line);
       }
     }
     return result;

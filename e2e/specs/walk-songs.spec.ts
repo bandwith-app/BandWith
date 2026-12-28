@@ -23,7 +23,10 @@ test.describe('walk: bringing songs in', () => {
 
   test('@smoke a setlist is duplicated, and the copy is the one open', async ({ app }) => {
     const panel = await openSetlist(app, 'Rooftop set');
-    await panel.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
+    // The open setlist's own "…": on the Duo it is in the rail, outside the page.
+    const rail = app.page.getByRole('toolbar', { name: app.t('Screen actions, search and profile') }).getByRole('button', { name: app.t('Options'), exact: true });
+    const own = panel.getByRole('button', { name: app.t('Options'), exact: true });
+    await own.or(rail).filter({ visible: true }).first().click();
     await app.page.getByRole('button', { name: app.t('Duplicate setlist') }).click();
     await expect(app.page.getByText(app.t('{name} (copy)', { name: 'Rooftop set' })).filter({ visible: true }).first()).toBeVisible();
     await app.check('Duplicate setlist: the copy');
@@ -38,7 +41,7 @@ test.describe('walk: bringing songs in', () => {
     await add.getByRole('textbox', { name: app.t('Title'), exact: true }).fill('Lantern Pier');
     await add.locator('[data-editor-tabs] [data-tab="words"]').filter({ visible: true }).click();
     await add.getByRole('button', { name: new RegExp(`^${app.t('Paste lyrics')}`) }).filter({ visible: true }).click();
-    const sheet = app.page.getByRole('dialog').filter({ visible: true }).last();
+    const sheet = app.page.getByRole('dialog', { name: app.t('Paste lyrics') }).filter({ visible: true }).last();
     await sheet.getByRole('textbox').first().fill('Am    F\nPaper lanterns drifting low\nC     G\nOver the sleepy harbour');
     await sheet.getByRole('button', { name: app.t('Preview') }).click();
     await sheet.getByRole('button', { name: app.t('Use these lyrics') }).click();
@@ -82,7 +85,8 @@ test.describe('walk: the paste sheet in German on a small phone', () => {
   test.use({ role: 'admin', lang: 'de' });
 
   test('@smoke Liste einfügen', async ({ app }) => {
-    await app.page.setViewportSize({ width: 360, height: 740 });
+    // A Duo keeps its own panes at any window size the test gives it, so there it runs at its own size.
+    if (!test.info().project.name.startsWith('duo-')) await app.page.setViewportSize({ width: 360, height: 740 });
     await openRepertoire(app);
     await app.page.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).first().click();
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Paste a list')}`) }).click();
