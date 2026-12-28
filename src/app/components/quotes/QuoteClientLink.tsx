@@ -52,6 +52,8 @@ import { balanceToAskAgain } from '@/lib/quoteBalance';
 import { PendingChange, ReplaceFirst } from '@/app/components/quotes/QuoteChange';
 import { samePlace } from '@/lib/services/acceptedQuote';
 import { updateEvent } from '@/lib/services/events';
+import { eventContractState } from '@/lib/services/contracts';
+import { contractStateText } from '@/lib/contractForm';
 import { useAlive } from '@/lib/useAlive';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
@@ -93,7 +95,7 @@ export interface QuoteClientLinkProps {
   gigRetryAbove?: boolean;
   /** Unused since 148: the gig itself is read (confirmed or not). */
   hasGig?: boolean;
-  onPrepareContract?: () => void;
+  onPrepareContract?: (gigId: string | null) => void;
   /** Opens the final balance (saldo, migration 168). */
   onBalance?: () => void;
   /** Opens "Deposit received" (migration 168). */
@@ -359,6 +361,17 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     { enabled: wantsSteps },
   );
   const reloadGig = gigLoad.reload;
+  // The gig's own contract: said as it stands, and opened. No second one from here.
+  const contractGig = gigLoad.data?.id ?? quote.convertedToEventId ?? null;
+  const contractLoad = useLoad(
+    async () => {
+      const res = await eventContractState(String(contractGig));
+      if (res.error) throw res.error;
+      return res.data?.state ?? null;
+    },
+    [contractGig, refreshKey],
+    { enabled: quote.status === 'ACCEPTED' && !!onPrepareContract && !!contractGig },
+  );
   // L-2: a read that shows the gig confirmed or played ends an old failure.
   const gigReadStatus = gigLoad.data ? gigLoad.data.status : undefined;
   const onGigStatusRef = useRef(onGigStatus);
@@ -505,8 +518,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     const line = 'border-border';
     const muted = 'text-muted-foreground';
     const contract = onPrepareContract ? (
-      <PillButton variant="outline" size="md" icon={<FileSignature className="w-4 h-4" />} onClick={onPrepareContract}>
-        {t('Prepare contract')}
+      <PillButton variant="outline" size="md" icon={<FileSignature className="w-4 h-4" />} onClick={() => onPrepareContract(contractGig)}>
+        {!contractGig || contractLoad.data === null ? t('Prepare contract') : contractLoad.data ? contractStateText(contractLoad.data, t) : t('Contract')}
       </PillButton>
     ) : null;
     if (!wantsSteps) return { body: contract, act: null };

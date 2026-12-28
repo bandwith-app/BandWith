@@ -4,6 +4,7 @@ import { cn } from '@/app/components/ui/utils';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { contractStateText, type GigContractState } from '@/lib/contractForm';
 import { canSkip, leftOutCount, readinessName, type Readiness, type ReadinessItem, type ReadinessKey } from '@/lib/readiness';
 import { spot, useSpotAsk } from '@/lib/spotlight';
 import { getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
@@ -58,7 +59,7 @@ export function readinessItemLabel(item: ReadinessItem, t: T): string {
           ? t('Rider v{version} · not sent yet', { version: item.version ?? 1 })
           : t('No rider yet');
     case 'contract':
-      return item.state === 'signed' ? t('Contract signed') : item.state === 'unsigned' ? t('Contract not signed yet') : t('No contract yet');
+      return contractStateText(!item.state || item.state === 'none' ? null : (item.state as GigContractState), t);
   }
 }
 

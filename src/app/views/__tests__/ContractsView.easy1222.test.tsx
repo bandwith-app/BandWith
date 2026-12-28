@@ -45,7 +45,7 @@ globalThis.ResizeObserver = class {
 vi.setConfig({ testTimeout: 20000 });
 
 import { ContractsView } from '../ContractsView';
-import { ContractChangedError, standardTerms } from '@/lib/services/contracts';
+import { ContractChangedError, listContracts, standardTerms } from '@/lib/services/contracts';
 import { writeFormDraft } from '@/lib/formDraft';
 
 const gig = (id: string, title: string, over: Record<string, unknown> = {}) => ({ id, title, event_date: '2027-01-16', client_name: 'Emma Parker', client_email: 'emma@example.com', venue_name: null, ...over });
@@ -179,12 +179,42 @@ describe('A new contract starts from its gig', () => {
     expect(screen.getByRole('button', { name: 'Use standard terms' })).toBeTruthy();
   });
 
-  it('a quote’s "Prepare contract" on a gig that has one says so, and opens it', async () => {
+  // The third walk, S1: Send there made a second one, even next to a signed one.
+  it.each(['signed', 'sent', 'draft'])('a quote’s "Prepare contract" on a gig that has one (%s) opens it: no form, nothing to send twice', async (status) => {
+    h.rows = [doc({ status })];
     show({ prefill: { eventId: 'g-has', eventName: 'Year-end Gala', clientName: 'Emma Parker', clientEmail: '', eventDate: '2027-02-20', fromQuote: TERMS } });
-    const note = await screen.findByTestId('already-has-contract');
-    fireEvent.click(within(note).getByRole('button', { name: 'Open it' }));
     expect(await screen.findByTestId('doc-actions')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByTestId('contract-form')).toBeNull(), { timeout: 4000 });
+    expect(screen.queryByTestId('contract-form')).toBeNull();
+    expect(h.create).not.toHaveBeenCalled();
+  });
+
+  it('from the gig too; and Back while the documents load opens nothing', async () => {
+    const prefill = { eventId: 'g-has', eventName: 'Year-end Gala', clientName: 'Emma Parker', clientEmail: '', eventDate: '2027-02-20' };
+    show({ prefill });
+    expect(await screen.findByTestId('doc-actions')).toBeTruthy();
+    cleanup();
+    let rows: (v: unknown) => void = () => {};
+    vi.mocked(listContracts).mockReturnValueOnce(new Promise((r) => { rows = r as never; }) as never);
+    show({ prefill: { ...prefill, eventId: 'g-quoted', fromQuote: TERMS } });
+    expect(screen.queryByTestId('contract-form')).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' }).slice(-1)[0]);
+    await act(async () => rows({ data: [], error: null }));
+    expect(screen.queryByTestId('contract-form')).toBeNull();
+  });
+
+  it('a gig that has one, picked inside a form: that one is the main button; another only as a choice of its own', async () => {
+    writeFormDraft('contract:me:b-1:nogig', { type: 'contract', title: 'Gala agreement', eventName: 'Year-end Gala', clientName: 'Emma Parker', clientEmail: '', eventDate: '2027-02-20', validUntil: '', notes: 'Our own text.', eventId: 'g-has', base: { type: 'contract', title: 'Gala agreement', eventName: 'Year-end Gala', clientName: 'Emma Parker', clientEmail: '', eventDate: '2027-02-20', validUntil: '', notes: '', eventId: 'g-has' } });
+    show();
+    await openPicker();
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Not finished' })).getByRole('button', { name: /Gala agreement/ }));
+    const form = await screen.findByTestId('contract-form');
+    expect(within(form).queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(within(form).getByTestId('already-has-contract').textContent).toContain('Contract sent, waiting');
+    fireEvent.click(within(form).getByRole('button', { name: 'Make another contract' }));
+    expect(await within(form).findByTestId('another-contract')).toBeTruthy();
+    expect(within(form).getByTestId('contract-paper').textContent).toContain('Our own text.');
+    fireEvent.click(within(form).getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(h.create).toHaveBeenCalledTimes(1));
   });
 
   it('the text is edited in place: Edit the text puts the cursor in it, Done shows the document again', async () => {

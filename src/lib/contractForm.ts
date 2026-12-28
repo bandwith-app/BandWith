@@ -13,7 +13,7 @@ import { occursOn } from '@/lib/recurrenceSkips';
 import { currencySymbol } from '@/lib/currency';
 import { calculateDepositAmount, formatQuoteMoney, quoteDepositPercent, totalsForQuote } from '@/lib/services/quoteMath';
 import type { Quote } from '@/app/data/quotes';
-import { isRider, type Contract } from '@/lib/services/contracts';
+import { effectiveStatus, isRider, type Contract } from '@/lib/services/contracts';
 
 // ───────────────────────────── #162 the gig's fields ─────────────────────────────
 
@@ -232,6 +232,18 @@ export const contractOfGig = <C extends Pick<Contract, 'id' | 'event_id' | 'type
   if (!own.length) return null;
   return own.find((c) => c.status === 'signed') ?? [...own].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0];
 };
+
+/** Where the gig's contract stands. `unsigned`: it went out and ran out with no signature. */
+export type GigContractState = 'draft' | 'sent' | 'unsigned' | 'signed';
+export const contractStateOf = (list: Pick<Contract, 'id' | 'event_id' | 'type' | 'status' | 'created_at' | 'expires_at' | 'event_date'>[]): GigContractState | null => {
+  const c = list.length ? contractOfGig(list, String(list[0].event_id)) : null;
+  if (!c) return null;
+  if (c.status === 'signed' || c.status === 'draft') return c.status;
+  return effectiveStatus(c) === 'expired' ? 'unsigned' : 'sent';
+};
+/** The same words on the quote, on the gig and on Home; the button that opens it says them too. */
+export const contractStateText = (state: GigContractState | null, t: (s: string) => string): string =>
+  state === 'signed' ? t('Contract signed') : state === 'sent' ? t('Contract sent, waiting') : state === 'draft' ? t('Finish the contract') : state === 'unsigned' ? t('Contract not signed yet') : t('No contract yet');
 
 /** The gig's newest rider: a second one is a new version of it, not another document. */
 export const riderOfGig = <C extends Pick<Contract, 'event_id' | 'type' | 'created_at'>>(list: C[], eventId: string): C | null =>

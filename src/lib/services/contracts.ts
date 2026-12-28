@@ -2,7 +2,7 @@ import { changeCopy } from '@/lib/offline/keptCopy';
 import { splitPlace } from '@/lib/contractPlace';
 import { supabase } from '../supabase';
 import { byNextNight, nextNight, NIGHT_COLUMNS, toCome, type NightRow } from '../nextNight';
-import type { GigDate } from '../contractForm';
+import { contractStateOf, type GigContractState, type GigDate } from '../contractForm';
 import { attachEventPrivate } from './eventPrivate';
 import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
 import { t, translate, dateName, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
@@ -192,14 +192,13 @@ export async function createContract(input: NewContractInput & { id?: string }):
 /** Updates one row and returns it; 0 rows (RLS) is an error. */
 /**
  * Admins (contracts are admin-only): the gig's contract for Show readiness.
- * Null when there is none; signed when any contract linked to it is.
+ * Null when there is none; signed when any contract linked to it is, else where the newest stands.
  */
-export async function eventContractState(eventId: string): Promise<Result<{ signed: boolean } | null>> {
-  const { data, error } = await supabase.from('contracts').select('type, status').eq('event_id', eventId);
+export async function eventContractState(eventId: string): Promise<Result<{ signed: boolean; state: GigContractState } | null>> {
+  const { data, error } = await supabase.from('contracts').select('id, event_id, type, status, created_at, expires_at, event_date').eq('event_id', eventId);
   if (error) return { data: null, error: asError(error, t('Could not load documents.')) };
-  const docs = ((data || []) as { type: string; status: string }[]).filter((c) => c.type !== 'rider');
-  if (docs.length === 0) return { data: null, error: null };
-  return { data: { signed: docs.some((c) => c.status === 'signed') }, error: null };
+  const state = contractStateOf((data || []) as Contract[]);
+  return { data: state && { signed: state === 'signed', state }, error: null };
 }
 
 /**

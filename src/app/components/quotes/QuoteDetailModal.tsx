@@ -69,7 +69,7 @@ interface QuoteDetailModalProps {
   onOpenGig?: (quote: Quote, eventId?: string) => void;
   creatingGig?: boolean;
   /** After acceptance: a contract prefilled from the quote. */
-  onPrepareContract?: (quote: Quote) => void;
+  onPrepareContract?: (quote: Quote, gigId: string | null) => void;
   /** Feedback from the client link section. */
   notify?: (text: string, tone?: 'ok' | 'error') => void;
   /** 168: the deposit was recorded (the quote may have a gig now). */
@@ -552,7 +552,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 // The card above already offers Try again: one button for one step.
                 gigRetryAbove={!!onRetryGig && !!gigStep && !gigStep.confirmed && !gigStep.reason}
                 hasGig={!!quote.convertedToEventId}
-                onPrepareContract={onPrepareContract ? () => onPrepareContract(quote) : undefined}
+                onPrepareContract={onPrepareContract ? (gigId) => onPrepareContract(quote, gigId) : undefined}
                 onBalance={quote.status === 'ACCEPTED' && selectedBand?.id ? () => setIsBalanceOpen(true) : undefined}
                 onDeposit={quote.status === 'ACCEPTED' && selectedBand?.id ? () => setIsDepositOpen(true) : undefined}
                 notify={notify}
