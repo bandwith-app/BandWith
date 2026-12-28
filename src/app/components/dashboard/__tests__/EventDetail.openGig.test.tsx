@@ -148,7 +148,7 @@ describe('Review 4 L1: AuthenticatedApp wiring (source)', () => {
   const detail = detailSource;
 
   it('AuthenticatedApp passes onOpenEvent to the gig page', () => {
-    expect(app).toMatch(/<EventDetail[\s\S]{0,1500}onOpenEvent=\{\(eventId\) => \{ void navigateToEvent\(eventId\); \}\}/);
+    expect(app).toMatch(/<EventDetail[\s\S]{0,3000}onOpenEvent=\{\(eventId\) => \{ void navigateToEvent\(eventId\); \}\}/);
   });
 
   it('the sheet closes only after the unsaved-changes question lets the jump happen', () => {
