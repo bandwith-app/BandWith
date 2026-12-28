@@ -5,7 +5,7 @@
  * Copied, never linked (decision D2): a gig keeps its own copy in
  * event_stage, so a rider already sent to a venue does not change when the
  * band rider does. These helpers make the copy in both directions, say how a
- * gig's copy differs ("2 changes for this gig") and what a sent rider needs
+ * gig's copy differs ("2 differences from the band rider") and what a sent rider needs
  * before its gig is updated (a new version).
  */
 import { asStageData, playersOf, toStageRow, type StageData, type StageRow } from './stagePlot';
@@ -104,7 +104,7 @@ const parts = (stage: StageData): Record<RiderSection, string> => {
   };
 };
 
-/** The sections of a gig's stage that differ from the band rider ("2 changes for this gig"). */
+/** The sections of a gig's stage that differ from the band rider ("2 differences from the band rider"). */
 export function riderChanges(band: StageData, gig: StageData): RiderSection[] {
   const a = parts(band);
   const b = parts(gig);
@@ -163,10 +163,6 @@ export function withStageSize(stage: StageData, units: StageUnits): StageData {
   if (!size || !stage.venueProvides.some((x) => STAGE_LINE.test(x))) return stage;
   return { ...stage, venueProvides: stage.venueProvides.map((x) => x.replace(STAGE_LINE, (_line, word: string) => `${word}${size}`)) };
 }
-
-/** "2 changes for this gig" */
-export const changesLabel = (count: number, t: Tr): string =>
-  count === 1 ? t('1 change for this gig') : t('{count} changes for this gig', { count });
 
 /** "2 differences": a coming gig and the band rider. Either of the two may be the one that moved. */
 export const differencesLabel = (count: number, t: Tr): string => (count === 1 ? t('1 difference') : t('{count} differences', { count }));

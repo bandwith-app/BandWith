@@ -177,7 +177,7 @@ BEGIN
     WHEN 'pt' THEN v_who || ' (' || v_band || ') quer saber. Responda no app BandWith atualizado.'
     ELSE v_who || ' (' || v_band || ') asks. Answer in the updated BandWith app.' END;
   INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
-  VALUES (p_user_id, p_band_id, 'event_update', v_title, v_body, jsonb_build_object('kind', 'plug_in', 'band_id', p_band_id, 'band_name', v_band), false, p_band_id, 'band');
+  VALUES (p_user_id, p_band_id, 'event_update', v_title, v_body, jsonb_build_object('kind', 'plug_in', 'band_id', p_band_id, 'band_name', v_band, 'by_name', v_who), false, p_band_id, 'band');
   RETURN 'ok';
 END;
 $$;

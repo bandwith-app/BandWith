@@ -75,7 +75,7 @@ export interface GigBandRider {
   available: boolean;
   /** The band has a rider with something in it. */
   exists: boolean;
-  /** What this gig's saved stage changes ("2 changes for this gig"). */
+  /** What this gig's saved stage changes ("2 differences from the band rider"). */
   changes: RiderSection[];
   /** "Save this gig's rider as the band rider". */
   saveFromGig: () => Promise<boolean>;

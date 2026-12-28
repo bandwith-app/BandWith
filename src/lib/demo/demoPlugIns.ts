@@ -30,10 +30,11 @@ export function demoPlugInsRpc(fn: string, a: Row, { table, persist, uuid, uid, 
     if (was) was.asked_at = now;
     else asks.push({ band_id: a.p_band_id, user_id: a.p_user_id, asked_at: now });
     const band = table('bands').find((b) => b.id === a.p_band_id);
+    const by = table('profiles').find((p) => p.id === uid)?.full_name ?? 'An admin';
     table('notifications').push({
       id: uuid(), user_id: a.p_user_id, band_id: a.p_band_id, type: 'event_update', title: 'How do you plug in?',
-      body: `${table('profiles').find((p) => p.id === uid)?.full_name ?? 'An admin'} (${band?.name ?? 'BandWith'}) asks. Answer in the updated BandWith app.`,
-      data: { kind: 'plug_in', band_id: a.p_band_id, band_name: band?.name }, read: false, created_at: now,
+      body: `${by} (${band?.name ?? 'BandWith'}) asks. Answer in the updated BandWith app.`,
+      data: { kind: 'plug_in', band_id: a.p_band_id, band_name: band?.name, by_name: by }, read: false, created_at: now,
     });
     persist();
     return { data: 'ok' };

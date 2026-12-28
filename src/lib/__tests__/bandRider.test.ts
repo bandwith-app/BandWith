@@ -67,7 +67,7 @@ describe('band rider → a new gig (copy on create)', () => {
   });
 });
 
-describe('"N changes for this gig"', () => {
+describe('"N differences from the band rider"', () => {
   it('counts the sections that differ from the band rider', () => {
     const gig = gigFromBandRider(band());
     gig.inputs = [...gig.inputs, { id: 'ch-9', source: 'Sax', mic: 'SM57', kind: 'mic', who: 'Guest' }];

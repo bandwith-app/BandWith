@@ -552,7 +552,7 @@ export const buildSeed = (): DemoDB => {
     },
   ];
   // Plan R6: the band rider (208), the template new gigs start from. The
-  // wedding added a Trio layout and lights ("2 changes for this gig"); the
+  // wedding added a Trio layout and lights ("2 differences from the band rider"); the
   // afterparty still has the band rider as copied.
   const weddingStage = event_stage[0];
   const band_stage: Row[] = [

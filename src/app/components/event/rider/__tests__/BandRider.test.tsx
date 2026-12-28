@@ -16,15 +16,15 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 describe('gig page: the band rider note (plan R6)', () => {
-  it('says how many changes this gig has, and which', () => {
+  it('says how this gig differs from the band rider, and which', () => {
     render(<BandRiderNote exists changes={['plot', 'brings']} onSave={vi.fn()} />);
-    expect(screen.getByText('2 changes for this gig')).toBeTruthy();
+    expect(screen.getByText('2 differences from the band rider')).toBeTruthy();
     expect(screen.getByText('Stage plot · Band brings')).toBeTruthy();
   });
 
   it('one change reads in the singular; none offers nothing to save', () => {
     const { rerender } = render(<BandRiderNote exists changes={['inputs']} onSave={vi.fn()} />);
-    expect(screen.getByText('1 change for this gig')).toBeTruthy();
+    expect(screen.getByText('1 difference from the band rider')).toBeTruthy();
     rerender(<BandRiderNote exists changes={[]} onSave={vi.fn()} />);
     expect(screen.getByText('Same as the band rider')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'SAVE AS BAND RIDER' })).toBeNull();

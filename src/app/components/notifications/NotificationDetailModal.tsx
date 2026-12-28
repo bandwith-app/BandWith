@@ -51,6 +51,8 @@ import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { haptic } from '@/lib/haptics';
 import { inviteWhen, isResidencyInvite, movedSinceNotice, type InviteWhen } from '@/lib/inviteWhen';
 import { asksAnswer, isNew } from '@/lib/inboxClear';
+import { isPlugNotice, plugWords } from '@/lib/plugNotice';
+import { usePlugByHand } from '@/app/hooks/usePlugByHand';
 import { useSeenRows } from '@/app/hooks/useSeenRows';
 import { useSystemBack } from '@/lib/backStack';
 import { dateName, t, useT, intlLocale, getLocale } from '@/lib/i18n';
@@ -401,6 +403,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     return cleanNotificationTitle(n.title);
   };
   const shownBody = (n: NotificationData) => {
+    // 361: the stored words send to "the updated app", and this is it.
+    if (isPlugNotice(n)) return plugWords(n.data, plugByHand[String(n.data?.band_id ?? '')] ?? null, t, n.body ?? '');
     if (isLineupPaymentNotice(n.type, n.data)) return t('Your payout is still settled by the band admin.');
     // A residency invite's text keeps the fee it was sent with; the pay as it is now is shown from
     // the nights instead (Codex 12-18 F3: "€300 a night" above a fee lowered to €150).
@@ -452,6 +456,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const { user: authUser } = useAuth();
   const isPollNotif = (n: NotificationData) => n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal';
   const given = useGivenAnswers();
+  const plugByHand = usePlugByHand(isOpen ? allNotifications.filter(isPlugNotice).map((n) => String(n.data?.band_id ?? '')).filter(Boolean) : []);
   const untold = useUntoldAnswers(authUser?.id);
   const { polls, reading: readingPoll, reload: reloadPoll } = useInboxPolls(allNotifications.filter((n) => isOpen || !n.read).map(pollIdOf).filter((id): id is string => !!id), authUser?.id, isOpen);
   const now = new Date();
