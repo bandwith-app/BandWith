@@ -80,8 +80,8 @@ export type TurnItem =
   /** Admins: a repeating rehearsal whose last date is within two weeks (owner request Dec 15). */
   | { kind: 'seriesEnds'; id: string; eventId: string; title: string; lastDate: string; sortKey: string }
   | { kind: 'lineup'; id: string; event: TurnEvent; pending: string[]; sortKey: string }
-  /** Admins: who can't make a gig, with no sub yet for their place, however far off it is. */
-  | { kind: 'out'; id: string; event: TurnEvent; people: { userId: string; name: string; me: boolean }[]; sortKey: string }
+  /** Admins: who can't make a gig, with no sub yet for their place, however far off it is. `asked`: the subs still to answer; `unasked`: places nobody was asked for. */
+  | { kind: 'out'; id: string; event: TurnEvent; people: { userId: string; name: string; me: boolean }[]; asked?: AskedSub[]; unasked?: number; sortKey: string }
   // 250, admins: a residency's last night is two weeks away or less: extend?
   | { kind: 'residency_end'; id: string; seriesId: string; title: string; last: string; days: number; sortKey: string }
   // Admins: a quote whose turn is the band's, or whose client is worth a reminder, as the Quotes list says it.
@@ -93,6 +93,12 @@ export type TurnItem =
   // Admins: the client whose money has waited longest (as in Money), and how many more owe. One row: the rest is in Money.
   | { kind: 'owing'; id: string; client: OwingClient; /** The rest of them, each with what is due. */ others: OwingClient[]; /** Prices to settle without a row of their own. */ unsettled?: number; sortKey: string }
   | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
+
+/** A sub asked for a place, with no yes or no yet (`maybe`: they said they will confirm). */
+export interface AskedSub {
+  name: string;
+  maybe: boolean;
+}
 
 /** A member's place on a gig. */
 export const coveredKey = (eventId: string, userId: string) => `${eventId}:${userId}`;
@@ -185,6 +191,8 @@ export interface YourTurnInput {
   confirmedEventIds?: ReadonlySet<string>;
   /** The places a sub has said yes to (coveredKey). Undefined: not read yet, so nobody is said to be missing. */
   covered?: ReadonlySet<string>;
+  /** The subs asked for a place and still to answer, by coveredKey. */
+  asked?: ReadonlyMap<string, readonly AskedSub[]>;
   /** Line-ups count as waiting when the event is within this many days (admins). */
   lineupWindowDays?: number;
 }
@@ -538,7 +546,8 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       if (sid && inSeries.has(sid)) continue;
       if (sid) inSeries.add(sid);
       const d = eventDay(e);
-      items.push({ kind: 'out', id: `out-${id}`, event: { id, title: e.title || '', date: d || null, type, ...(sid ? { seriesId: sid } : {}), ...whenWhere(e) }, people, sortKey: d || '9999' });
+      const waiting = people.map((p) => input.asked?.get(coveredKey(id, p.userId)) ?? []);
+      items.push({ kind: 'out', id: `out-${id}`, event: { id, title: e.title || '', date: d || null, type, ...(sid ? { seriesId: sid } : {}), ...whenWhere(e) }, people, asked: waiting.flat(), unasked: waiting.filter((w) => w.length === 0).length, sortKey: d || '9999' });
     }
   }
 

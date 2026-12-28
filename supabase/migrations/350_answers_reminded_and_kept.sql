@@ -27,11 +27,18 @@
 --    they said was for the old one.
 -- 3. "Only this date" of a repeating rehearsal, same day, another time or place: the notice said "new date, time". It says
 --    what changed; only another name or other notes, nothing (as for a one-off).
+-- 4. A gig moves to another day, or starts at another time: the lineup is asked again (258), a sub who had said yes was
+--    not: "Confirmed" for a day they never saw. Now they are asked again too, by the notice or the email that already
+--    tells them the change: nobody covers until they say yes to the new date, and their page says it is one (new_date), or
+--    that the time changed (new_time). Put back within two minutes (Undo): their yes comes back, as the lineup's (298).
+--    The same for a gig put back on another day, and for one date of a repeating rehearsal moved. Another place or end: a
+--    change to look at, as before.
 --
--- Additive: one table no app reads, two columns on event_date_holds (server only), nine functions, two triggers, and
--- lines in two live bodies, bw_trg_events_skip_notice (195, 323) and bw_quote_tell_date_confirmed (294). No row changed,
--- no grant on a table. Old apps: nothing to do.
--- Idempotent. Needs 178, 182, 195, 258, 290, 292, 294, 298 and 323. Run 195, 294 or 323 again: run 350 again.
+-- Additive: one table no app reads, two columns on event_date_holds (server only), one on deputy_requests, ten functions,
+-- two triggers, and lines in five live bodies: bw_trg_events_skip_notice (195, 323), bw_quote_tell_date_confirmed (294),
+-- bw_trg_deputy_gig_changed (298), bw_trg_rehearsal_subs_changed (291) and bw_deputy_request_view (291). No row changed, no
+-- grant on a table. Old apps: they read "asked", as for any request waiting.
+-- Idempotent. Needs 178, 182, 195, 258, 290, 291, 292, 294, 298 and 323. Run 195, 291, 294, 298 or 323 again: run 350 again.
 --
 -- To take it off:
 -- @undo
@@ -61,7 +68,8 @@
 -- $u$;
 -- DROP FUNCTION IF EXISTS public.bw_350_lines(), public.bw_trg_event_hold_said(), public.bw_trg_notice_said_free(),
 --   public.bw_remind_unanswered(text, uuid), public.bw_lineup_waiting(text, uuid), public.bw_unanswered(text, uuid), public.bw_remind_text(text, text, jsonb),
---   public.bw_remind_day(uuid), public.bw_hold_said_no(uuid, uuid), public.bw_hold_hears_confirmed(uuid, uuid);
+--   public.bw_remind_day(uuid), public.bw_hold_said_no(uuid, uuid), public.bw_hold_hears_confirmed(uuid, uuid), public.bw_deputy_reask(uuid, date, time);
+-- ALTER TABLE public.deputy_requests DROP COLUMN IF EXISTS yes_before;
 -- DROP TABLE IF EXISTS public.answer_reminders;
 -- ALTER TABLE public.event_date_holds DROP COLUMN IF EXISTS said_free, DROP COLUMN IF EXISTS said_busy;
 -- COMMIT;
@@ -80,12 +88,13 @@ BEGIN
     'public.bw_date_hold_live(uuid)', 'public.bw_date_hold_people(uuid)', 'public.bw_event_is_quote(text, text, uuid)',
     'public.bw_date_hold_notify(text, uuid, uuid, uuid[], date, time, time, text, text)',
     'public.bw_calendar_next_occurrence(jsonb, date, date)', 'public.bw_sub_email_today(uuid)', 'public.bw_trg_events_skip_notice()',
-    'public.bw_quote_tell_date_confirmed(uuid, uuid)', 'public.bw_band_time_zone(uuid)',
+    'public.bw_quote_tell_date_confirmed(uuid, uuid)', 'public.bw_band_time_zone(uuid)', 'public.bw_trg_deputy_gig_changed()',
+    'public.bw_trg_rehearsal_subs_changed()', 'public.bw_deputy_request_view(text)', 'public.bw_reask_skips(uuid, text, text, uuid)',
     'public.bw_reask_text(text, text, jsonb)', 'public.bw_series_lang(uuid)', 'public.bw_series_date(date, text)',
     'public.bw_event_over(uuid, date, time, time)', 'public.bw_b8_time(time, text)', 'public.bw_poll_vote_deadline(uuid)']) x
    WHERE to_regprocedure(x) IS NULL;
   IF v_missing IS NOT NULL THEN
-    RAISE EXCEPTION '350 needs 178, 182, 195, 216, 258, 290, 292, 294 and 298: % is missing', v_missing;
+    RAISE EXCEPTION '350 needs 178, 182, 195, 216, 258, 290, 291, 292, 294 and 298: % is missing', v_missing;
   END IF;
 END
 $guard$;
@@ -505,7 +514,55 @@ CREATE TRIGGER bw_notifications_0_said_free BEFORE INSERT ON public.notification
         AND (NEW.type = 'date_hold_released' OR (NEW.type = 'event_confirmed' AND NEW.data ->> 'gig_confirmed' = 'true')))
   EXECUTE FUNCTION public.bw_trg_notice_said_free();
 
--- ── 3. "Only this date", the same day; "Date confirmed" (2) ─────────────────
+-- ── 4. A gig that moves asks its subs again ─────────────────────────────────
+-- What a sub had said, and for which day and start: given back if the move is undone at once.
+ALTER TABLE public.deputy_requests ADD COLUMN IF NOT EXISTS yes_before jsonb;
+
+CREATE OR REPLACE FUNCTION public.bw_deputy_reask(p_event uuid, p_day_was date, p_start_was time)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+DECLARE
+  e record;
+  v_today date;
+  v_flag text := coalesce(current_setting('bw.deputy_reply', true), '');
+BEGIN
+  SELECT ev.band_id, ev.status::text AS status, ev.event_type::text AS event_type, ev.quote_id, coalesce(ev.is_recurring, false) AS repeats, ev.recurrence_rule AS rule,
+         coalesce(ev.event_date, ev.date) AS day, coalesce(ev.start_time, ev."time") AS start
+    INTO e FROM events ev WHERE ev.id = p_event;
+  IF NOT FOUND OR (e.day IS NOT DISTINCT FROM p_day_was AND e.start IS NOT DISTINCT FROM p_start_was)
+     OR public.bw_reask_skips(e.band_id, e.status, e.event_type, e.quote_id) THEN RETURN; END IF;
+  -- As 258 for the lineup: not once it is over.
+  v_today := (now() AT TIME ZONE public.bw_band_time_zone(e.band_id))::date;
+  IF e.repeats AND jsonb_typeof(e.rule) = 'object' THEN
+    IF public.bw_calendar_next_occurrence(e.rule, e.day, v_today) IS NULL THEN RETURN; END IF;
+  ELSIF e.day < v_today THEN
+    RETURN;
+  END IF;
+  -- 292's guard: an answer is written by its sub, or carried by the server ('move').
+  PERFORM set_config('bw.deputy_reply', 'move', true);
+  UPDATE deputy_requests r
+     SET status = r.yes_before ->> 'status', new_date = false, yes_before = NULL, reply_note = r.yes_before ->> 'note',
+         answer_snapshot = nullif(r.yes_before -> 'snapshot', 'null'::jsonb), responded_at = (r.yes_before ->> 'at')::timestamptz
+   WHERE r.event_id = p_event AND r.status = 'pending' AND r.new_date AND r.responded_at IS NULL
+     AND r.updated_at > now() - interval '2 minutes'
+     AND (r.yes_before ->> 'day')::date IS NOT DISTINCT FROM e.day AND (r.yes_before ->> 'start')::time IS NOT DISTINCT FROM e.start;
+  -- One given back just now is for this very day: it stays.
+  UPDATE deputy_requests r
+     SET status = 'pending', new_date = true, reply_note = NULL, answer_snapshot = NULL, responded_at = NULL, updated_at = now(),
+         yes_before = jsonb_build_object('status', r.status, 'note', r.reply_note, 'snapshot', r.answer_snapshot, 'at', r.responded_at,
+                                         'day', p_day_was, 'start', p_start_was)
+   WHERE r.event_id = p_event AND r.deputy_id IS NOT NULL AND r.status IN ('available', 'maybe')
+     AND NOT (r.updated_at > now() - interval '2 minutes' AND r.answer_snapshot IS NOT NULL
+              AND (r.answer_snapshot ->> 'date')::date IS NOT DISTINCT FROM e.day AND (r.answer_snapshot ->> 'start')::time IS NOT DISTINCT FROM e.start);
+  PERFORM set_config('bw.deputy_reply', v_flag, true);
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_deputy_reask(uuid, date, time) FROM PUBLIC, anon, authenticated;
+
+-- ── 3. "Only this date", the same day; "Date confirmed" (2); the subs (4) ───
 -- What changes in the live functions. Kept, so the undo and the check read the same lines.
 CREATE OR REPLACE FUNCTION public.bw_350_lines()
 RETURNS TABLE (fn text, was text, now text)
@@ -522,6 +579,47 @@ $b$),
     ('public.bw_quote_tell_date_confirmed(uuid, uuid)', $a$   WHERE (p_actor IS NULL OR u <> p_actor)
 $a$, $b$   WHERE (p_actor IS NULL OR u <> p_actor)
      AND public.bw_hold_hears_confirmed(v_gig, u) -- 350
+$b$),
+    ('public.bw_trg_deputy_gig_changed()', $a$  -- With an account: who said yes or maybe (as 086), and now who hasn't
+$a$, $b$  -- 350: another day or start: their yes was for the old one. The notice below asks.
+  PERFORM public.bw_deputy_reask(NEW.id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time));
+  -- With an account: who said yes or maybe (as 086), and now who hasn't
+$b$),
+    ('public.bw_trg_deputy_gig_changed()', $a$THEN 'recap' ELSE 'request' END);
+        END IF;
+      END IF;
+    END LOOP;
+$a$, $b$THEN 'recap' ELSE 'request' END);
+        END IF;
+      END IF;
+    END LOOP;
+    -- 350: back on another day or start than the one they said yes to.
+    IF (v_on ->> 'moved')::boolean THEN
+      PERFORM public.bw_deputy_reask(NEW.id, CASE WHEN (v_on ->> 'same_day')::boolean THEN coalesce(NEW.event_date, NEW.date) ELSE (v_on ->> 'old_day')::date END,
+                                     (v_on ->> 'old_start')::time);
+    ELSIF v_on IS NULL THEN
+      PERFORM public.bw_deputy_reask(NEW.id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time));
+    END IF;
+$b$),
+    ('public.bw_trg_rehearsal_subs_changed()', $a$       AND NOT EXISTS (SELECT 1 FROM public.deputy_requests x WHERE x.event_id = e.id AND x.deputy_id = q.deputy_id)
+     ORDER BY q.id;
+$a$, $b$       AND NOT EXISTS (SELECT 1 FROM public.deputy_requests x WHERE x.event_id = e.id AND x.deputy_id = q.deputy_id)
+     ORDER BY q.id;
+    -- 350: on another day or start than its night, their yes was not for it.
+    PERFORM public.bw_deputy_reask(v_moved::uuid, (
+      SELECT min(x)::date FROM jsonb_array_elements_text(NEW.recurrence_rule -> 'skip_dates') x
+       WHERE x ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND NOT coalesce(OLD.recurrence_rule -> 'skip_dates' ? x, false)), coalesce(NEW.start_time, NEW.time));
+$b$),
+    ('public.bw_deputy_request_view(text)', $a$  IF v IS NOT NULL AND v_new_date THEN v := v || jsonb_build_object('new_date', true); END IF;
+$a$, $b$  IF v IS NOT NULL AND v_new_date THEN
+    -- 350: the same day at another time is not a new date.
+    v := v || CASE WHEN EXISTS (SELECT 1 FROM public.deputy_requests r JOIN public.events e ON e.id = r.event_id
+                                 WHERE r.token = p_token AND r.responded_at IS NULL AND (r.yes_before ->> 'day')::date = coalesce(e.event_date, e.date))
+                   THEN jsonb_build_object('new_time', true) ELSE jsonb_build_object('new_date', true) END;
+  END IF;
+$b$),
+    ('public.bw_deputy_request_view(text)', $a$    v := v - 'repeats' - 'new_date';
+$a$, $b$    v := v - 'repeats' - 'new_date' - 'new_time'; -- 350
 $b$);
 $f$;
 REVOKE ALL ON FUNCTION public.bw_350_lines() FROM PUBLIC, anon, authenticated;

@@ -684,6 +684,7 @@ marker(m, f, txt) AS (VALUES
   ('350', 'bw_lineup_waiting', 'SELECT u, coalesce(btrim(p.full_name), ''''), r.sent_at,'),
   ('350', 'bw_trg_events_skip_notice', 'CONTINUE WHEN cardinality(v_changes) = 0; -- 350'),
   ('350', 'bw_quote_tell_date_confirmed', 'AND public.bw_hold_hears_confirmed(v_gig, u) -- 350'),
+  ('350', 'bw_deputy_reask', 'yes_before = jsonb_build_object(''status'', r.status,'),
   -- 351: notices that reach, one way to write a day and a time (the changed lines: redefined_functions.sql)
   ('351', 'bw_notice_clock', 'WHERE m[1] IS NOT NULL OR m[2] IS NOT NULL),'),
   ('351', 'bw_confirmed_push_wanted', '-- now() is the transaction''s: what this same save wrote.'),
@@ -1813,11 +1814,12 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgname = 'bw_notifications_0_said_free' AND tg.tgenabled <> 'D')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'event_date_holds' AND c = 'said_free')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'event_date_holds' AND c = 'said_busy')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'deputy_requests' AND c = 'yes_before')
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.answer_reminders'), 'SELECT, INSERT, UPDATE, DELETE'), true)
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_remind_unanswered(text, uuid)'), 'EXECUTE'), false)
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_lineup_waiting(text, uuid)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_unanswered(text, uuid)'), 'EXECUTE'), true),
-          'a table no app can read, two columns on event_date_holds, two triggers, two functions for admins'),
+          'a table no app can read, two columns on event_date_holds, one on deputy_requests, two triggers, two functions for admins'),
   -- 351 (walk, journey I): "Gig confirmed" is pushed; days and hours in notices written one way.
   ('351', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_notifications_confirmed_push')
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_confirmed_push_wanted(uuid, uuid, jsonb)'), 'EXECUTE'), true)

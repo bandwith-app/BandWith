@@ -111,11 +111,32 @@ describe('2.0: another band asks on this Home', () => {
 describe('somebody can\'t make a gig (journeys, Dec 26)', () => {
   const event = { id: 'e1', title: 'Harborview Dinner', date: '2027-01-23', type: 'gig' as const };
   const gian = { userId: 'u2', name: 'Gian Ferro', me: false };
-  const show = (people: { userId: string; name: string; me: boolean }[]) => {
+  const show = (people: { userId: string; name: string; me: boolean }[], asked?: { name: string; maybe: boolean }[], unasked?: number) => {
     const h = handlers();
-    render(<YourTurnList items={[{ kind: 'out', id: 'out-e1', event, people, sortKey: 'a' }]} isAdmin handlers={h} />);
+    render(<YourTurnList items={[{ kind: 'out', id: 'out-e1', event, people, asked, unasked, sortKey: 'a' }]} isAdmin handlers={h} />);
     return h;
   };
+
+  it('a sub was asked: who is waited for, and nothing says to find one again (walk B6)', () => {
+    const h = show([gian], [{ name: 'Luca T.', maybe: false }], 0);
+    const text = () => screen.getByTestId('your-turn').textContent;
+    expect(text()).toContain("Gian can't make it");
+    expect(text()).toContain('Asked Luca, no answer yet');
+    expect(screen.queryByRole('button', { name: /^Find a sub/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Open: Harborview Dinner/ }));
+    expect(askSpot).toHaveBeenLastCalledWith({ kind: 'lineup', id: 'u2', parts: ['find-sub'] }, { scope: 'e1' });
+    cleanup();
+    show([gian], [{ name: 'Luca T.', maybe: true }], 0);
+    expect(text()).toContain('Luca will confirm later');
+    cleanup();
+    show([gian], [{ name: 'Luca T.', maybe: false }, { name: 'Noa B.', maybe: true }], 0);
+    expect(text()).toContain('2 subs asked, no yes yet');
+    cleanup();
+    // Another place with nobody asked: still to find.
+    show([gian, { userId: 'u3', name: 'Marta Cole', me: false }], [{ name: 'Luca T.', maybe: false }], 1);
+    expect(text()).toContain('Asked Luca, no answer yet');
+    expect(screen.getByRole('button', { name: /^Find a sub/ })).toBeTruthy();
+  });
 
   it('says who, and Find a sub opens the lineup on their place', () => {
     const h = show([gian]);

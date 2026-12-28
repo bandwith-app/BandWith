@@ -45,6 +45,15 @@ describe('a repeating rehearsal in the sub’s list', () => {
     expect(screen.getByText('This is a new date. Can you make this one?')).toBeTruthy();
   });
 
+  it('a gig moved after their yes asks again, and says why (walk B2)', () => {
+    show(gig({ event_type: 'gig', new_date: true }));
+    expect(screen.getByText('This is a new date. Can you make this one?')).toBeTruthy();
+    show(gig({ id: 'r2', event_type: 'gig', new_time: true }));
+    expect(screen.getByText('The time changed. Can you still make it?')).toBeTruthy();
+    show(gig({ id: 'r3', event_type: 'gig', new_date: true, status: 'available' }));
+    expect(screen.getAllByText('This is a new date. Can you make this one?')).toHaveLength(1);
+  });
+
   it('offers no one-date Google Calendar entry for a series, and keeps the file', () => {
     show(gig({ status: 'available', repeats: { freq: 'weekly', every: 1, until: null }, gig_calendar_token: 'a'.repeat(64) }));
     expect(screen.queryByRole('button', { name: 'Google Calendar' })).toBeNull();

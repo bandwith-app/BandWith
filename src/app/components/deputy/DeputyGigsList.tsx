@@ -315,7 +315,9 @@ export const DeputyGigCard: React.FC<{
         <div className="contents">
           <p className="bw-label-md">{t('Can you make it?')}</p>
           <AlsoOn eventId={`sub-${gig.id}`} date={gig.event_date} bandName={gig.band_name} among={mine} />
-          {gig.new_date && <p className="bw-body-sm">{t('This is a new date. Can you make this one?')}</p>}
+          {(gig.new_date || gig.new_time) && !answered && (
+            <p className="bw-body-sm">{gig.new_date ? t('This is a new date. Can you make this one?') : t('The time changed. Can you still make it?')}</p>
+          )}
           {/* 253: several subs may be asked; the first yes is booked (audit 12-15 D-13). */}
           {!answered && !rehearsal && <p className="bw-body-sm text-muted-foreground">{t('The first sub to say yes gets the gig.')}</p>}
           <label htmlFor={noteId} className="flex flex-col gap-1.5">

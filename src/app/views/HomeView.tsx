@@ -60,7 +60,7 @@ import { requestInviteSheet } from '@/app/components/notifications/InviteNoticeA
 import { useInviteStepAway } from '@/lib/inviteStep';
 import { feeCurrency } from '@/lib/homeMoney';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
-import { useCoveredPlaces, useSuggestionsToReview } from '@/app/components/home/useAdminAsks';
+import { useSubPlaces, useSuggestionsToReview } from '@/app/components/home/useAdminAsks';
 import { useQuoteSignals } from '@/app/components/quotes/useQuoteSignals';
 import { dbQuoteToAppQuote } from '@/lib/services/quotes';
 import { openSongSuggestions } from '@/lib/services/songSuggestions';
@@ -774,7 +774,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     () => (dashboardData?.upcomingEvents ?? []).map((e) => String(e.eventId || e.id || '')).filter((id) => eventMembersMap?.[id]?.some((m) => String(m.status || '').toLowerCase() === 'declined')),
     [dashboardData?.upcomingEvents, eventMembersMap],
   );
-  const covered = useCoveredPlaces(asksOf, shortGigs, `${!!isHidden}:${newsKey ?? ''}`);
+  const subPlaces = useSubPlaces(asksOf, shortGigs, `${!!isHidden}:${newsKey ?? ''}`);
   const owing = money?.owing;
   const lastNews = useRef(newsKey);
   useEffect(() => {
@@ -813,7 +813,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
         ...shows,
         possible: dashboardData?.possibleEvents,
         lineups: eventMembersMap,
-        covered,
+        covered: subPlaces?.covered,
+        asked: subPlaces?.asked,
         holds: (dateHolds || []).map((h) => ({
           eventId: h.eventId,
           date: h.date,
@@ -842,7 +843,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, now, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.lastNight, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, quoteSignals, suggestions, owing, elsewhere, subGigs, covered],
+    [dueReminders, confirmedIds, now, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.lastNight, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, quoteSignals, suggestions, owing, elsewhere, subGigs, subPlaces],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(

@@ -41,6 +41,9 @@ describe('yourTurn', () => {
     const covered = new Set<string>();
     expect(yourTurn(base({ events, lineups, covered }))).toMatchObject([{ kind: 'out', event: { id: 'far', date: '2027-03-23' }, people: [{ userId: 'u2', name: 'Gian Ferro', me: false }] }]);
     expect(yourTurn(base({ events, lineups, covered: new Set([coveredKey('far', 'u2')]) }))).toEqual([]);
+    // A sub asked and still to answer is on the row, by name (walk B6).
+    const asked = new Map([[coveredKey('far', 'u2'), [{ name: 'Luca T.', maybe: false }]]]);
+    expect(yourTurn(base({ events, lineups, covered, asked }))).toMatchObject([{ kind: 'out', asked: [{ name: 'Luca T.', maybe: false }], unasked: 0 }]);
     // Not read yet whether there is a sub, or not an admin: nobody is said to be missing.
     expect(yourTurn(base({ events, lineups }))).toEqual([]);
     expect(yourTurn(base({ events, lineups, covered, isAdmin: false }))).toEqual([]);
