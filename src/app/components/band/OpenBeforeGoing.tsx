@@ -62,7 +62,8 @@ export const LeavingFacts: React.FC<{ load: ReturnType<typeof useLeaving>; bandN
           </ul>
         </>
       )}
-      <p>{t('The band is told.')}</p>
+      {/* Not "The band is told.", what a toast says once it was. */}
+      <p>{t('The band will be told.')}</p>
     </>
   );
 };

@@ -80,6 +80,7 @@ import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { instrumentText } from '@/lib/instruments';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
+import { showAppToast } from '@/lib/appToast';
 import { useAlive } from '@/lib/useAlive';
 import { listMemberGigsToCome, type MemberGig } from '@/lib/services/lineupSpots';
 import { must, useLoad } from '@/lib/loadState';
@@ -491,6 +492,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     }
     setDeleteOpen(false);
     onClose();
+    showAppToast(t('{band} was deleted.', { band: selectedBand.name }), 'success');
     await refreshBands();
   };
 
@@ -511,6 +513,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     setLeaveOpen(false);
     setDetailId(null);
     onClose();
+    // Said wherever I land: another band, or the start with none (second walk C3).
+    showAppToast(selectedBand?.name ? t('You left {band}.', { band: selectedBand.name }) : t('You left the band.'), 'success');
     await refreshBands();
   };
 

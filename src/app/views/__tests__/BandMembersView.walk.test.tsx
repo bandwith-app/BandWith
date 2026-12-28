@@ -56,6 +56,7 @@ vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton
 
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
 
+import { APP_TOAST_EVENT } from '@/lib/appToast';
 import { BandMembersView } from '../BandMembersView';
 
 beforeEach(() => {
@@ -80,7 +81,22 @@ describe('walk: Band members', () => {
     const dates = screen.getByRole('list', { name: 'Dates you said yes to' });
     expect(within(dates).getByText('Club night')).toBeTruthy();
     expect(within(dates).queryByText('Rooftop Session')).toBeNull();
-    expect(screen.getByText('The band is told.')).toBeTruthy();
+    // Second walk C2: what WILL happen. "The band is told." is what a toast says after it did.
+    expect(screen.getByText('The band will be told.')).toBeTruthy();
+  });
+
+  it('second walk C3: after leaving, one line says it happened, with the band’s name', async () => {
+    const said: string[] = [];
+    const hear = (e: Event) => said.push((e as CustomEvent<{ message: string }>).detail.message);
+    window.addEventListener(APP_TOAST_EVENT, hear);
+    const onClose = vi.fn();
+    render(<BandMembersView onClose={onClose} />);
+    await openMine();
+    await screen.findByRole('list', { name: 'Dates you said yes to' });
+    await act(async () => { fireEvent.click((await screen.findAllByRole('button', { name: 'Leave band' })).slice(-1)[0]); });
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(said).toEqual(['You left The Hudson Line.']);
+    window.removeEventListener(APP_TOAST_EVENT, hear);
   });
 
   it('H8: making an admin asks once, saying what it opens; unmaking too', async () => {
