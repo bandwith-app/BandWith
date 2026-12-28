@@ -71,7 +71,7 @@ const names = (rows: readonly SaidYes[]) =>
 export function markedText(days: readonly string[], rows: readonly SaidYes[], dropped: ReadonlySet<string>, isTold: (row: SaidYes) => boolean = () => true): string {
   const sorted = [...days].sort();
   const head = sorted.length > 1 ? t('You’re away from {from} to {to}.', { from: holdDay(sorted[0]), to: holdDay(sorted[sorted.length - 1]) }) : t('Marked busy.');
-  if (!rows.length) return `${head} ${t('No one is notified: your bands see it in Who’s free.')}`;
+  if (!rows.length) return `${head} ${t('No one is notified: your bands see it in “Check who’s free”.')}`;
   const out = rows.filter((r) => dropped.has(r.id));
   const told = out.filter(isTold);
   const alone = out.filter((r) => !isTold(r));

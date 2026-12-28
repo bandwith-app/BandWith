@@ -688,7 +688,7 @@ const dict: Dictionary = {
   "you're busy": "sei occupato",
   "I can't make this day": "Questo giorno non ci sono",
   "I'm free after all": "Alla fine ci sono",
-  "No one is notified: your bands see it in Who’s free.": "Nessuno riceve notifiche: le tue band lo vedono in Chi è libero.",
+  "No one is notified: your bands see it in “Check who’s free”.": "Nessuno riceve notifiche: le tue band lo vedono in “Vedi chi è libero”.",
   "Marked busy.": "Segnato: quel giorno non ci sei.",
   "You’re away from {from} to {to}.": "Non ci sei da {from} a {to}.",
   "{count} dates": "{count} date",

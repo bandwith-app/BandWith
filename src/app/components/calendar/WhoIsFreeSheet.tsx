@@ -172,7 +172,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
           <>
             {/* What the page is for: the days are also what an admin plans from. */}
             <p className="bw-body-sm text-sheet-foreground/85">
-              {onCreate ? t('Tap a day to plan a rehearsal or a gig.') : t('See when everyone is free.')}
+              {onCreate && days[6] >= today ? t('Tap a day to plan a rehearsal or a gig.') : t('See when everyone is free.')}
             </p>
             <div className="overflow-x-auto -mx-1 px-1">
               <table className="w-full border-separate border-spacing-0 table-fixed min-w-[272px]">

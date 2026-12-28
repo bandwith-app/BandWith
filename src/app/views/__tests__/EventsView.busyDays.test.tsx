@@ -212,7 +212,7 @@ describe("Calendar: a day you can't make", () => {
     renderCalendar({ onShowToast });
     fireEvent.click(cell());
     fireEvent.click(await screen.findByRole('button', { name: "I can't make this day" }));
-    await waitFor(() => expect(onShowToast).toHaveBeenCalledWith('Marked busy. No one is notified: your bands see it in Who’s free.', 'success'));
+    await waitFor(() => expect(onShowToast).toHaveBeenCalledWith('Marked busy. No one is notified: your bands see it in “Check who’s free”.', 'success'));
     cleanup();
     store.rows = [];
     onShowToast.mockClear();

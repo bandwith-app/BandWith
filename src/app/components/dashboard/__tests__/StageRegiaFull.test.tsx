@@ -330,7 +330,7 @@ describe('Playback, full screen (StageRegiaFull)', () => {
     expect(within(layer()).getByRole('button', { name: /^Stop/ })).toBeEnabled();
     fireEvent.click(within(layer()).getByRole('button', { name: 'Back to Live' }));
     expect(screen.queryByRole('dialog', { name: 'Back to Live?' })).toBeNull();
-    expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Playback' })).toBeNull();
   });
 
   it.each([['an admin', {}], ['a member named for the event', { canEdit: false, canReorder: false }]])('while a song plays, %s is asked first, then Live has the way back', (_, who) => {

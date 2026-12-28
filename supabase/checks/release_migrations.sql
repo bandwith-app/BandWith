@@ -737,7 +737,7 @@ marker(m, f, txt) AS (VALUES
   ('357', 'bw_357_lines', 'IF v_shift <> 0 OR v_monthly THEN -- 357'),
   ('357', 'bw_trg_event_moved_from_kept', 'THEN OLD.moved_from END'),
   -- 358: the playback notice says so in English
-  ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END; -- 358')
+  ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END;')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
