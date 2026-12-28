@@ -171,7 +171,7 @@ $a$, $b$  PERFORM set_config('bw.skip_moved_to', '', true);
 $b$),
     ('public.bw_trg_events_skip_notice()', $a$        INTO v_new_ev FROM public.events WHERE id = v_moved::uuid;
 $a$, $b$        INTO v_new_ev FROM public.events WHERE id = v_moved::uuid;
-      CONTINUE WHEN v_new_ev.event_date < least(v_today, public.bw_sub_email_today(NEW.band_id)); -- 356: gone by
+      CONTINUE WHEN v_new_ev.event_date < public.bw_sub_email_today(NEW.band_id); -- 356: gone by
 $b$),
     -- The same day, start and place: nothing a sub hears about.
     ('public.bw_trg_rehearsal_subs_changed()', $a$                  ORDER BY x LOOP

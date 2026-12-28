@@ -207,7 +207,7 @@ FROM (VALUES
   ('bw_trg_band_member_changed', '323', '180', 'SELECT nullif(btrim(bi.invitee_name), '''') FROM public.band_invitations bi'),
   ('bw_trg_event_changed', '323', '178, 290', '''FMHH12:MI AM''), '':00 '', '' '')'),
   -- 350's lines stay in it (release_migrations.sql has them).
-  ('bw_trg_events_skip_notice', '356', '195, 323, 350', 'CONTINUE WHEN v_new_ev.event_date < least(v_today, public.bw_sub_email_today(NEW.band_id)); -- 356'),
+  ('bw_trg_events_skip_notice', '356', '195, 323, 350', 'CONTINUE WHEN v_new_ev.event_date < public.bw_sub_email_today(NEW.band_id); -- 356'),
   ('bw_quote_tell_date_confirmed', '350', '294', 'AND public.bw_hold_hears_confirmed(v_gig, u) -- 350'),
   -- 253 re-creates 233's sub reply: the first yes takes the spot, the others are covered
   -- (233 → 253, soft: 233's lock-then-read lines stay). 270 re-creates 253's: only a sub who
