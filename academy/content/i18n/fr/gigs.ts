@@ -1203,7 +1203,7 @@ const gigs: AreaText = {
           items: [
             "Ouvre le concert et touche **ARGENT** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
             "La feuille, marquée **Admins seulement**, montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant encore à verser, et **CACHETS · {sent} ENVOYÉS · {paid} SUR {total} REÇUS** : « envoyés » attendent le **Reçu** du musicien, « reçus » l’ont déjà.",
-            "Juste sous le cachet, **Le client** indique **Payé** ou **Pas encore payé**. Quand l’argent arrive, ouvre **SOLDE FINAL** si le concert vient d’un devis accepté ([[final-balance]]), ou touche **Marquer comme payé** s’il n’a pas de devis (**Annuler** revient en arrière).",
+            "Juste sous le cachet, **Le client** indique **Payé** ou **Pas encore payé**. Quand l’argent arrive, ouvre **SOLDE FINAL** si le concert vient d’un devis accepté ([[final-balance]]), ou touche **Marquer comme payé** s’il n’a pas de devis (**Annuler** revient en arrière). Seule une partie est arrivée ? **Noter un paiement** prend le montant, et la feuille dit ce qu’il reste à encaisser.",
             "Les musiciens sont payés après le client. Avant le concert, le panneau indique **PARTS BLOQUÉES** tant que le client n’a pas tout payé. Après, il dit « Le client n’a pas encore payé. Note le paiement, puis paie le groupe. »",
             "Touche **Marquer comme envoyé** à côté d’un musicien encore à payer : le bouton apparaît une fois que le client a payé. Le panneau demande comment et quand ([[how-a-musician-was-paid]]).",
             "La ligne indique alors, par exemple, Envoyé · Zelle · 6 déc., avec **Pas encore reçu** en dessous. Elle passe à Reçu quand le musicien touche **Reçu**.",

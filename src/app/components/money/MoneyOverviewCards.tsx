@@ -390,14 +390,14 @@ export const musicianAmount = (m: MusicianYear): string => {
   return onlyOther(m) ? other : overviewMoney(m.total);
 };
 const otherAmounts = (m: MusicianYear) => (Object.keys(m.other ?? {}).length > 0 ? sumsByCurrency(Object.entries(m.other).map(([currency, amount]) => ({ amount, currency }))) : '');
-const onlyOther = (m: MusicianYear) => !!otherAmounts(m) && m.total === 0 && m.paid === 0;
+const onlyOther = (m: MusicianYear) => !!otherAmounts(m) && m.total === 0 && m.paid === 0 && m.due === 0 && m.sent === 0;
 
 /** One total per currency (180): the fees on gigs in other currencies apart. */
 export const musiciansTotal = (musicians: MusicianYear[]): string =>
   sumsByCurrency(musicians.flatMap((m) => [{ amount: m.total, currency: null }, ...Object.entries(m.other ?? {}).map(([currency, amount]) => ({ amount, currency }))]));
 
 /** Under the name: received, sent and not confirmed, still owed; what an admin closed and the other currencies apart. */
-export const MusicianMoneyLines: React.FC<{ m: MusicianYear }> = ({ m }) => {
+export const MusicianMoneyLines: React.FC<{ m: MusicianYear; year: number }> = ({ m, year }) => {
   const t = useT();
   const other = otherAmounts(m);
   const only = onlyOther(m);
@@ -408,6 +408,13 @@ export const MusicianMoneyLines: React.FC<{ m: MusicianYear }> = ({ m }) => {
           {m.sent > 0
             ? t('Received {paid} · sent {sent} · still owed {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
             : t('Received {paid} · still owed {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
+          {/* The gigs still ahead aren't owed yet (F14). */}
+          {m.comingUp > 0 && ` · ${t('{amount} coming up', { amount: overviewMoney(m.comingUp) })}`}
+        </p>
+      )}
+      {m.dueBefore > 0 && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-before">
+          {t('{amount} of what is owed is from before {year}', { amount: overviewMoney(m.dueBefore), year })}
         </p>
       )}
       {m.closed > 0 && (

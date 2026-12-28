@@ -88,14 +88,13 @@ describe('My money opened on a gig', () => {
   it('opens on the year of the gig it was opened for', async () => {
     render(<MyMoneySheet {...props} today="2027-01-05" focusEventId="a" focusDate="2026-12-20" />);
     await waitFor(() => expect(getMemberStatement).toHaveBeenCalled());
-    expect(getMemberStatement.mock.calls[0]).toEqual(['b1', 'me', '2026-01-01', '2026-12-31']);
     expect(screen.getByRole('button', { name: '2026' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('a gig of this year, or none: this year', async () => {
     render(<MyMoneySheet {...props} today="2027-01-05" />);
     await waitFor(() => expect(getMemberStatement).toHaveBeenCalled());
-    expect(getMemberStatement.mock.calls[0]).toEqual(['b1', 'me', '2027-01-01', '2027-12-31']);
+    expect(screen.getByRole('button', { name: '2027' }).getAttribute('aria-pressed')).toBe('true');
   });
 });
 
@@ -138,10 +137,40 @@ describe('My money in two currencies', () => {
   });
 });
 
+// F2, F7 (the walk, Dec 27): on January 10 "Owed to you" said this year's $300 and forgot December's $600;
+// in December the page said "Coming up $300" under a tile of $900.
+describe('My money over New Year', () => {
+  const gigs = [
+    { eventId: 'x', title: 'Old debt', date: '2024-05-04', venue: null, fee: 100, paidAt: null, method: null, paidOn: null, note: null },
+    { eventId: 'y', title: 'Uptown Fest', date: '2026-12-22', venue: null, fee: 300, paidAt: null, method: null, paidOn: null, note: null },
+    { eventId: 'w', title: 'Loft party', date: '2026-12-10', venue: null, fee: 150, paidAt: 'T', receivedAt: null, method: 'zelle', paidOn: '2026-12-11', note: null },
+    { eventId: 'z', title: 'Hudson Valley Wedding', date: '2027-01-02', venue: null, fee: 300, paidAt: null, method: null, paidOn: null, note: null },
+    { eventId: 'q', title: 'Summer wedding', date: '2027-06-12', venue: null, fee: 600, paidAt: null, method: null, paidOn: null, note: null },
+  ];
+  const amount = () => screen.getByTestId('my-money-total').querySelector('[aria-label]')!.getAttribute('aria-label');
+  const coming = () => screen.getByTestId('my-money-upcoming').textContent;
+  it.each([
+    ['2026-12-31', '$400.00', '$900.00'],
+    ['2027-01-01', '$400.00', '$900.00'],
+    ['2027-01-10', '$700.00', '$600.00'],
+  ])('on %s everything owed and everything coming, whatever year is chosen', async (today, due, ahead) => {
+    getMemberStatement.mockResolvedValue({ data: gigs, error: null });
+    render(<MyMoneySheet {...props} today={today} />);
+    await screen.findByText('Uptown Fest');
+    for (const year of ['2026', '2027', '2024']) {
+      fireEvent.click(screen.getByRole('button', { name: year }));
+      expect(amount()).toBe(due);
+      expect(coming()).toContain(ahead);
+      expect(screen.getByTestId('my-money-sent').textContent).toContain('$150.00');
+      expect(screen.getByText('Uptown Fest')).toBeTruthy();
+    }
+  });
+});
+
 describe('My money', () => {
   it('this year: the year total, paid, due and what is coming up', async () => {
     render(<MyMoneySheet {...props} />);
-    await waitFor(() => expect(getMemberStatement).toHaveBeenCalledWith('b1', 'me', '2026-01-01', '2026-12-31'));
+    await waitFor(() => expect(getMemberStatement).toHaveBeenCalledWith('b1', 'me', '1900-01-01', '2999-12-31'));
     await screen.findByText('Summer Fest Opening');
     // 2.0: what is still owed, first and big; then what the gigs played are worth (paid + due).
     expect(screen.getByTestId('my-money-total').textContent).toContain('Owed to you');
@@ -153,10 +182,12 @@ describe('My money', () => {
 
   it('each gig: own fee, paid with method and date, due, or coming up', async () => {
     render(<MyMoneySheet {...props} />);
-    const list = within(await screen.findByRole('list', { name: 'Gigs' }));
-    const items = list.getAllByRole('listitem');
+    const items = [
+      ...within(await screen.findByRole('list', { name: 'Gigs' })).getAllByRole('listitem'),
+      ...within(screen.getByRole('list', { name: 'Received' })).getAllByRole('listitem'),
+    ];
     expect(items).toHaveLength(3);
-    // 2.0: still owed first, then coming up, then what is paid.
+    // 2.0: still owed first, then coming up; what is paid is in the year's history.
     expect(items[0].textContent).toContain('Owed'); // D-7: one word for played, not sent yet
     expect(items[1].textContent).toContain('Coming up');
     expect(items[2].textContent).toContain('Private party in Montauk');
@@ -169,13 +200,16 @@ describe('My money', () => {
     render(<MyMoneySheet {...props} />);
     await screen.findByText('Summer Fest Opening');
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
-    await waitFor(() => expect(getMemberStatement).toHaveBeenLastCalledWith('b1', 'me', '2025-01-01', '2025-12-31'));
+    expect(await screen.findByText('No gigs in this period.')).toBeTruthy();
+    // The year is the history's: what is open stays (F2).
+    expect(screen.getByText('Summer Fest Opening')).toBeTruthy();
+    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$250.50')).toBeTruthy();
   });
 
   it('downloads their own statement for the year shown', async () => {
     render(<MyMoneySheet {...props} />);
     await screen.findByText('Summer Fest Opening');
-    fireEvent.click(screen.getByRole('button', { name: 'Download PDF: Download statement' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download PDF · 2026: Download statement' }));
     await waitFor(() => expect(shareFile).toHaveBeenCalled());
     expect(buildStatementPdfReady).toHaveBeenCalledWith(expect.objectContaining({ bandName: 'Velvet Static', musician: 'Marta C.', from: '2026-01-01', to: '2026-12-31', rows, today: '2026-12-01' }));
     expect(shareFile.mock.calls[0][1]).toBe('Statement_Marta_C_2026.pdf');
@@ -185,11 +219,9 @@ describe('My money', () => {
     render(<MyMoneySheet {...props} />);
     await screen.findByText('Summer Fest Opening');
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
-    await waitFor(() => expect(getMemberStatement).toHaveBeenCalledTimes(2));
     for (const call of getMemberStatement.mock.calls) expect(call.slice(0, 2)).toEqual(['b1', 'me']);
-    // No gig fee, band fund, expenses or lineup: no other request at all. The one rpc is the
-    // years with gigs (187): the member's own statement, dates only.
-    for (const call of rpc.mock.calls) expect(call).toEqual(['bw_member_statement', expect.objectContaining({ p_band_id: 'b1', p_user_id: 'me' })]);
+    // No gig fee, band fund, expenses or lineup: no other request at all.
+    expect(rpc).not.toHaveBeenCalled();
     expect(from).not.toHaveBeenCalled();
     expect(screen.queryByText(/band fund|band fee|expenses/i)).toBeNull();
     // One musician: no picker to look at someone else.
@@ -204,7 +236,7 @@ describe('My money', () => {
     getMemberStatement.mockResolvedValueOnce({ data: [], error: new Error('offline') });
     render(<MyMoneySheet {...props} />);
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Download PDF: Download statement' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Download PDF · 2026: Download statement' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -221,7 +253,7 @@ describe('My money: "Received" and how I get paid', () => {
   it('what an admin closed is not "Received": a quiet line says so, and it is not owed', async () => {
     getMemberStatement.mockResolvedValue({ data: [sentRows[0], { ...sentRows[1], receivedAt: '2026-12-28T10:00:00Z', closedByAdmin: true }], error: null });
     render(<MyMoneySheet {...props} />);
-    await screen.findByRole('list', { name: 'Gigs' });
+    await screen.findByRole('list', { name: 'Received' });
     expect(screen.getByTestId('my-money-paid').textContent).toContain('$250.00');
     expect(screen.getByTestId('my-money-closed').textContent).toBe('$300.00 closed by the admin');
     expect(screen.getByTestId('my-money-played').textContent).toContain('$550.00');
@@ -245,7 +277,7 @@ describe('My money: "Received" and how I get paid', () => {
     await waitFor(() => expect(confirmPayoutReceived).toHaveBeenCalledWith('b'));
     await waitFor(() => expect(screen.getByTestId('my-money-paid').textContent).toContain('$550.00'));
     expect(screen.queryByTestId('my-money-sent')).toBeNull();
-    expect(list.getAllByRole('listitem')[0].textContent).toContain('Received · Venmo · Nov 27');
+    expect(within(screen.getByRole('list', { name: 'Received' })).getAllByRole('listitem')[0].textContent).toContain('Received · Venmo · Nov 27');
   });
 
   // 12-20 #176: a "Received" tapped by mistake is undone from the toast.
@@ -405,7 +437,7 @@ describe('My money: one lime button', () => {
     getMemberStatement.mockResolvedValue({ data: [{ ...sent('a', 'Pier 17 Loft'), receivedAt: '2026-10-06T10:00:00Z' }], error: null });
     render(<MyMoneySheet {...props} />);
     await screen.findByText('Pier 17 Loft');
-    expect(lime()).toEqual(['Download PDF']);
+    expect(lime()).toEqual(['Download PDF · 2026']);
   });
 
   it('still owed, nothing to confirm: the reminder to the admins, until it is sent', async () => {

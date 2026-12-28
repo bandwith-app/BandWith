@@ -1,0 +1,770 @@
+-- ============================================================================
+-- 352: an accepted quote can be changed, and its money can't be lost or misread (2.0.x)
+-- ----------------------------------------------------------------------------
+-- The walk of December 27 (F1, F3, F4, F8, F9, F11). A client who has accepted and paid the deposit asks for an extra
+-- hour: the only way was a copy, a second accepted quote with a gig of its own, so the night was booked twice, the
+-- deposit was asked again, and the first page stayed on.
+--
+--   1. quote_links.change               the change the client is asked about, beside the yes they gave. The quote, its
+--      gig, its money and accepted_snapshot stay as they are until somebody answers. One at a time: asking again
+--      replaces it. bw_quote_change_ask (admins) tries it first, in the same transaction: a change the page doesn't
+--      say to the cent is refused before the client sees it. bw_quote_change_respond is the client's answer, by token,
+--      bw_quote_change_settle the band's record of one given by phone, or the change taken back.
+--      Yes: the quote takes the change, its gig the price, day, hours and place that changed, the page the new version;
+--      what was paid stays paid (the deposit, the 338 columns). No, or taken back: nothing was ever changed.
+--   2. bw_quote_replace                 the copy already made and accepted for the same client and day takes the place
+--      of the first: it goes on with the first one's gig (its money, lineup and set list), the gig of its own goes,
+--      the first quote is archived and its page turned off.
+--   3. Also that day                    the admins' "accepted" notice names another gig of the same day.
+--   4. accepted_by_band                 in what the client's page reads: who in the band recorded the yes, when it was
+--      the band. The yes the client gave: null.
+--   5. A deposit far over the quote     refused: over twice the total, and over the total by more than 500. Tips and
+--      extra hours fit; a zero too many doesn't.
+--   6. A quote with money recorded      isn't deleted by a signed-in user; a band or an account going takes its quotes
+--      along as before (the cascade runs as the owner).
+--   7. bw_contract_message              "Write to the band" on the contract's page: in the conversation of its quote when
+--      the contract is that client's, else a notice to the admins.
+--
+-- Apps from before: they don't read the new keys. A change waiting is not seen by them, and the quote says what was
+-- accepted, which is true. A page still open from before shows the version accepted, true too.
+--
+-- Additive: one column, one check with one kind more, new functions, lines put into live bodies. No row changed, no
+-- grant taken. Idempotent. Needs 183, 294, 297, 302, 338, 342 and 344. Run 168's check, 099, 105, 168, 187, 246, 294,
+-- 297 or 302 again: run 352 again.
+--
+-- To take it off (a change waiting for an answer is lost, the quotes stay as they are; the history rows of a change
+-- refused stay too, so the old check comes back NOT VALID):
+-- @undo
+-- BEGIN;
+-- SET LOCAL lock_timeout = '5s';
+-- DO $u$
+-- DECLARE
+--   r record;
+--   v_def text;
+-- BEGIN
+--   IF to_regprocedure('public.bw_352_lines()') IS NULL THEN RETURN; END IF;
+--   FOR r IN SELECT * FROM public.bw_352_lines() LOOP
+--     v_def := pg_get_functiondef(r.fn::regprocedure);
+--     CONTINUE WHEN strpos(v_def, r.now) = 0 AND strpos(v_def, r.was) > 0;
+--     IF strpos(v_def, r.now) = 0 THEN RAISE EXCEPTION 'undo 352: % is not as 352 left it', r.fn; END IF;
+--     EXECUTE replace(v_def, r.now, r.was);
+--   END LOOP;
+-- END
+-- $u$;
+-- DROP TRIGGER IF EXISTS bw_quote_money_kept ON public.quotes;
+-- DROP FUNCTION IF EXISTS public.bw_trg_quote_money_kept();
+-- DROP FUNCTION IF EXISTS public.bw_quote_has_money_text();
+-- DROP FUNCTION IF EXISTS public.bw_contract_message(text, text);
+-- DROP FUNCTION IF EXISTS public.bw_quote_replace(uuid, uuid);
+-- DROP FUNCTION IF EXISTS public.bw_quote_change_respond(text, text, text, integer, text);
+-- DROP FUNCTION IF EXISTS public.bw_quote_change_settle(uuid, text, integer);
+-- DROP FUNCTION IF EXISTS public.bw_quote_change_ask(uuid, jsonb, jsonb, jsonb, text, jsonb, boolean, timestamptz);
+-- DROP FUNCTION IF EXISTS public.bw_quote_change_close(uuid, text, text, text, uuid);
+-- DROP FUNCTION IF EXISTS public.bw_quote_change_apply(uuid, jsonb, jsonb, jsonb, jsonb);
+-- DROP FUNCTION IF EXISTS public.bw_quote_terms_of(jsonb);
+-- DROP FUNCTION IF EXISTS public.bw_quote_change_shown(public.quote_links);
+-- DROP FUNCTION IF EXISTS public.bw_quote_accepted_by_band(uuid);
+-- DROP FUNCTION IF EXISTS public.bw_also_that_day(uuid, text);
+-- DROP FUNCTION IF EXISTS public.bw_352_text(text, text, jsonb);
+-- DROP FUNCTION IF EXISTS public.bw_352_lines();
+-- ALTER TABLE public.quote_activity DROP CONSTRAINT IF EXISTS quote_activity_kind_check;
+-- ALTER TABLE public.quote_activity ADD CONSTRAINT quote_activity_kind_check CHECK (kind IN (
+--   'sent', 'resent', 'reminded', 'viewed', 'updated', 'client_message', 'band_reply',
+--   'accepted', 'declined', 'link_rotated', 'link_revoked',
+--   'balance_requested', 'balance_updated', 'balance_reminded', 'balance_paid', 'balance_reopened',
+--   'deposit_received', 'deposit_reopened'
+-- )) NOT VALID;
+-- ALTER TABLE public.quote_links DROP COLUMN IF EXISTS change;
+-- NOTIFY pgrst, 'reload schema';
+-- COMMIT;
+-- @end
+-- ============================================================================
+
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+
+ALTER TABLE public.quote_links ADD COLUMN IF NOT EXISTS change jsonb;
+COMMENT ON COLUMN public.quote_links.change IS
+  '352: the change of an accepted quote the client is asked about, or the last one answered: status (asked, accepted, declined, withdrawn), version, snapshot, patch, was, lineup.';
+
+ALTER TABLE public.quote_activity DROP CONSTRAINT IF EXISTS quote_activity_kind_check;
+ALTER TABLE public.quote_activity ADD CONSTRAINT quote_activity_kind_check CHECK (kind IN (
+  'sent', 'resent', 'reminded', 'viewed', 'updated', 'client_message', 'band_reply',
+  'accepted', 'declined', 'link_rotated', 'link_revoked',
+  'balance_requested', 'balance_updated', 'balance_reminded', 'balance_paid', 'balance_reopened',
+  'deposit_received', 'deposit_reopened',
+  'change_declined', 'change_withdrawn'
+));
+
+-- --------------------------------------------------------------------
+-- Words, in the reader's language
+-- --------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bw_352_text(p_key text, p_lang text, p_vars jsonb DEFAULT '{}'::jsonb)
+RETURNS text
+LANGUAGE plpgsql
+IMMUTABLE
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v text;
+  k text;
+  j jsonb;
+BEGIN
+  j := (CASE p_key
+    WHEN 'also' THEN '{"en":"Also that day: {what}","it":"Quel giorno hai anche: {what}","es":"Ese día también: {what}","fr":"Ce jour-là aussi : {what}","de":"An dem Tag auch: {what}","pt":"Nesse dia também: {what}"}'
+    WHEN 'event' THEN '{"en":"Event","it":"Evento","es":"Evento","fr":"Événement","de":"Termin","pt":"Evento"}'
+    WHEN 'change_accepted' THEN '{"en":"{name} accepted the change","it":"{name} ha accettato la modifica","es":"{name} ha aceptado el cambio","fr":"{name} a accepté la modification","de":"{name} hat die Änderung angenommen","pt":"{name} aceitou a mudança"}'
+    WHEN 'change_declined' THEN '{"en":"{name} said no to the change","it":"{name} ha detto no alla modifica","es":"{name} ha dicho que no al cambio","fr":"{name} a refusé la modification","de":"{name} hat die Änderung abgelehnt","pt":"{name} disse não à mudança"}'
+    WHEN 'contract_message' THEN '{"en":"{name} wrote about the contract","it":"{name} ha scritto sul contratto","es":"{name} ha escrito sobre el contrato","fr":"{name} a écrit à propos du contrat","de":"{name} hat zum Vertrag geschrieben","pt":"{name} escreveu sobre o contrato"}'
+    WHEN 'too_much' THEN '{"en":"That’s far more than the quote’s total. Check the amount.","it":"È molto più del totale del preventivo. Controlla l’importo.","es":"Es mucho más que el total del presupuesto. Revisa el importe.","fr":"C’est bien plus que le total du devis. Vérifie le montant.","de":"Das ist weit mehr als die Summe des Angebots. Prüf den Betrag.","pt":"É muito mais do que o total do orçamento. Confira o valor."}'
+    WHEN 'has_money' THEN '{"en":"This quote has money recorded, so it can’t be deleted. Take back the payment first, or cancel the gig.","it":"Questo preventivo ha dei soldi registrati, quindi non si può eliminare. Prima annulla il pagamento, oppure annulla il gig.","es":"Este presupuesto tiene dinero registrado, así que no se puede eliminar. Deshaz antes el pago o cancela el concierto.","fr":"De l’argent est enregistré sur ce devis : impossible de le supprimer. Annule d’abord le paiement, ou annule le concert.","de":"Für dieses Angebot ist Geld erfasst, deshalb lässt es sich nicht löschen. Nimm zuerst die Zahlung zurück oder sag den Gig ab.","pt":"Este orçamento tem dinheiro registrado, por isso não pode ser excluído. Desfaça antes o pagamento ou cancele o show."}'
+  END)::jsonb;
+  IF j IS NULL THEN RETURN NULL; END IF;
+  v := coalesce(j ->> lower(coalesce(p_lang, 'en')), j ->> 'en');
+  FOR k IN SELECT jsonb_object_keys(coalesce(p_vars, '{}'::jsonb)) LOOP
+    v := replace(v, '{' || k || '}', coalesce(p_vars ->> k, ''));
+  END LOOP;
+  RETURN v;
+END;
+$function$;
+
+-- --------------------------------------------------------------------
+-- 3. Another gig the band has on the quote's day ("Also that day: Hudson Valley Wedding · 8:30 PM"); null when none
+-- --------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bw_also_that_day(p_quote_id uuid, p_lang text)
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+  SELECT public.bw_352_text('also', p_lang, jsonb_build_object('what', concat_ws(' · ', coalesce(nullif(btrim(e.title), ''), public.bw_352_text('event', p_lang)),
+           CASE WHEN coalesce(p_lang, 'en') = 'en' THEN replace(to_char(coalesce(e.start_time, e."time"), 'FMHH12:MI AM'), ':00 ', ' ')
+                ELSE to_char(coalesce(e.start_time, e."time"), 'HH24:MI') END)))
+    FROM public.quotes q
+    LEFT JOIN public.events g ON g.id = public.bw_quote_gig_id(q.id)
+    JOIN public.events e ON e.band_id = q.band_id
+                        AND coalesce(e.event_date, e.date) = coalesce(g.event_date, g.date, q.event_date)
+                        AND e.id IS DISTINCT FROM g.id
+                        AND lower(coalesce(e.event_type::text, '')) <> 'rehearsal'
+                        AND lower(coalesce(e.status::text, '')) IN ('confirmed', 'completed')
+   WHERE q.id = p_quote_id
+   ORDER BY coalesce(e.start_time, e."time") NULLS LAST, e.created_at
+   LIMIT 1;
+$function$;
+
+-- --------------------------------------------------------------------
+-- 4. Who in the band recorded the yes; null when the client gave it
+-- --------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bw_quote_accepted_by_band(p_quote_id uuid)
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+  SELECT nullif(btrim(coalesce(p.full_name, '')), '')
+    FROM (SELECT a.actor_id FROM public.quote_activity a
+           WHERE a.quote_id = p_quote_id AND a.kind = 'accepted'
+           ORDER BY a.created_at DESC, a.version DESC NULLS LAST LIMIT 1) y
+    JOIN public.profiles p ON p.id = y.actor_id;
+$function$;
+
+-- --------------------------------------------------------------------
+-- 1. The change of an accepted quote
+-- --------------------------------------------------------------------
+
+-- What the client's page reads of it: never the columns, only the page's own version. Internal.
+CREATE OR REPLACE FUNCTION public.bw_quote_change_shown(p_link public.quote_links)
+RETURNS jsonb
+LANGUAGE sql
+IMMUTABLE
+SET search_path TO 'public'
+AS $function$
+  SELECT CASE
+    WHEN p_link.status = 'accepted' AND p_link.change ->> 'status' = 'asked' THEN jsonb_build_object(
+      'status', 'asked', 'version', (p_link.change ->> 'version')::int, 'at', p_link.change ->> 'at',
+      'quote', (p_link.change -> 'snapshot') - 'pay')
+    WHEN p_link.status = 'accepted' AND p_link.change ->> 'status' = 'declined' AND p_link.change ->> 'by' = 'client' THEN jsonb_build_object(
+      'status', 'declined', 'version', (p_link.change ->> 'version')::int, 'at', p_link.change ->> 'answered_at')
+  END;
+$function$;
+
+-- What a quote's presentation says, without the marks of an earlier yes (acceptedAs). Internal.
+CREATE OR REPLACE FUNCTION public.bw_quote_terms_of(p jsonb)
+RETURNS jsonb
+LANGUAGE sql
+IMMUTABLE
+SET search_path TO 'public'
+AS $function$
+  SELECT CASE WHEN jsonb_typeof(p) = 'object' THEN nullif(p - 'acceptedAs', '{}'::jsonb) END;
+$function$;
+
+-- The change written: the quote's columns, who plays, the gig. BWQ09: the quote isn't what the change was made on, or
+-- wouldn't be what the page says; the caller's block takes everything back. Internal; the caller holds the locks.
+CREATE OR REPLACE FUNCTION public.bw_quote_change_apply(p_quote_id uuid, p_patch jsonb, p_was jsonb, p_lineup jsonb, p_snapshot jsonb)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_old public.quotes;
+  v_new public.quotes;
+  v_cols text;
+  v_vals text;
+  v_gig uuid := public.bw_quote_gig_id(p_quote_id);
+BEGIN
+  SELECT * INTO v_old FROM public.quotes q WHERE q.id = p_quote_id;
+  IF EXISTS (SELECT 1 FROM jsonb_each(p_was) AS w(k, v) WHERE CASE WHEN w.k = 'presentation' THEN public.bw_quote_terms_of(to_jsonb(v_old) -> w.k) IS DISTINCT FROM public.bw_quote_terms_of(w.v)
+                         ELSE (to_jsonb(v_old) -> w.k) IS DISTINCT FROM w.v END) THEN
+    RAISE EXCEPTION 'The quote changed since' USING ERRCODE = 'BWQ09';
+  END IF;
+  SELECT string_agg(format('%I', k), ', ' ORDER BY k), string_agg(format('r.%I', k), ', ' ORDER BY k)
+    INTO v_cols, v_vals FROM jsonb_object_keys(p_patch) k WHERE k <> 'presentation';
+  -- The marks of the yes go with the yes: what the quote says now is what is accepted.
+  UPDATE public.quotes q
+     SET presentation = public.bw_quote_terms_of(CASE WHEN p_patch ? 'presentation' THEN p_patch -> 'presentation' ELSE q.presentation END)
+   WHERE q.id = p_quote_id;
+  IF v_cols IS NOT NULL THEN
+    EXECUTE format('UPDATE public.quotes q SET (%s) = (SELECT %s FROM jsonb_populate_record(NULL::public.quotes, $1) r) WHERE q.id = $2', v_cols, v_vals)
+      USING p_patch, p_quote_id;
+  END IF;
+  SELECT * INTO v_new FROM public.quotes q WHERE q.id = p_quote_id;
+  IF round(coalesce(v_new.total, 0), 2) IS DISTINCT FROM round(public.bw_quote_num(p_snapshot ->> 'total'), 2)
+     OR (p_snapshot ? 'subtotal' AND round(coalesce(v_new.subtotal, 0), 2) <> round(public.bw_quote_num(p_snapshot ->> 'subtotal'), 2))
+     OR (p_snapshot ? 'discount' AND round(coalesce(v_new.discount_amount, 0), 2) <> round(public.bw_quote_num(p_snapshot ->> 'discount'), 2))
+     OR (p_snapshot ? 'net' AND round(coalesce(v_new.net_amount, 0), 2) <> round(public.bw_quote_num(p_snapshot ->> 'net'), 2))
+     OR (p_snapshot ? 'vat' AND round(coalesce(v_new.vat_amount, 0), 2) <> round(public.bw_quote_num(p_snapshot ->> 'vat'), 2))
+     OR (CASE WHEN NOT coalesce(v_new.deposit_required, true) THEN 0 ELSE round(coalesce(v_new.deposit_amount, 0), 2) END)
+        <> round(public.bw_quote_num(p_snapshot #>> '{deposit,amount}'), 2)
+     OR upper(coalesce(nullif(trim(v_new.currency), ''), 'EUR')) <> upper(coalesce(nullif(trim(p_snapshot ->> 'currency'), ''), nullif(trim(v_new.currency), ''), 'EUR'))
+     OR nullif(btrim(p_snapshot ->> 'date'), '') IS DISTINCT FROM to_char(v_new.event_date, 'YYYY-MM-DD')
+     OR left(nullif(btrim(p_snapshot ->> 'start'), ''), 5) IS DISTINCT FROM to_char(v_new.event_time_start, 'HH24:MI')
+     OR left(nullif(btrim(p_snapshot ->> 'end'), ''), 5) IS DISTINCT FROM to_char(v_new.event_time_end, 'HH24:MI') THEN
+    RAISE EXCEPTION 'The page doesn''t say what the quote would' USING ERRCODE = 'BWQ09',
+      DETAIL = jsonb_build_object('total', v_new.total, 'deposit', v_new.deposit_amount, 'date', v_new.event_date, 'start', v_new.event_time_start, 'end', v_new.event_time_end)::text;
+  END IF;
+
+  IF v_new.total IS DISTINCT FROM v_old.total
+     AND EXISTS (SELECT 1 FROM public.events e WHERE e.id = v_gig AND lower(coalesce(e.payment_status::text, '')) = 'paid') THEN
+    RAISE EXCEPTION 'The gig is paid in full' USING ERRCODE = 'BWQ09';
+  END IF;
+
+  IF jsonb_typeof(p_lineup) = 'array' THEN
+    DELETE FROM public.quote_musicians qm WHERE qm.quote_id = p_quote_id;
+    INSERT INTO public.quote_musicians (quote_id, user_id, name, instrument, fee, is_external, is_available)
+    SELECT p_quote_id,
+           CASE WHEN (m ->> 'user_id') ~ '^[0-9a-fA-F-]{36}$'
+                 AND EXISTS (SELECT 1 FROM public.band_members bm WHERE bm.band_id = v_old.band_id AND bm.user_id = (m ->> 'user_id')::uuid)
+                THEN (m ->> 'user_id')::uuid END,
+           left(btrim(m ->> 'name'), 255), nullif(left(btrim(coalesce(m ->> 'instrument', '')), 100), ''),
+           coalesce((m ->> 'fee')::numeric, 0), coalesce((m ->> 'is_external')::boolean, false), coalesce((m ->> 'is_available')::boolean, true)
+      FROM jsonb_array_elements(p_lineup) WITH ORDINALITY AS t(m, ord)
+     ORDER BY t.ord;
+  END IF;
+
+  -- The same gig, only where the quote changed; who plays it and what was paid stay as they are (338 keeps the sums).
+  UPDATE public.events e
+     SET fee = CASE WHEN v_new.total IS DISTINCT FROM v_old.total THEN v_new.total ELSE e.fee END,
+         currency = CASE WHEN v_new.currency IS DISTINCT FROM v_old.currency AND v_new.currency ~ '^[A-Za-z]{3}$' THEN upper(v_new.currency) ELSE e.currency END,
+         deposit_amount = CASE WHEN v_new.deposit_amount IS DISTINCT FROM v_old.deposit_amount AND NOT coalesce(e.deposit_paid, false)
+                               THEN v_new.deposit_amount ELSE e.deposit_amount END,
+         event_date = CASE WHEN v_new.event_date IS DISTINCT FROM v_old.event_date AND v_new.event_date IS NOT NULL THEN v_new.event_date ELSE e.event_date END,
+         start_time = CASE WHEN v_new.event_time_start IS DISTINCT FROM v_old.event_time_start THEN v_new.event_time_start ELSE e.start_time END,
+         end_time = CASE WHEN v_new.event_time_end IS DISTINCT FROM v_old.event_time_end THEN v_new.event_time_end ELSE e.end_time END,
+         venue_name = CASE WHEN v_new.venue_name IS DISTINCT FROM v_old.venue_name THEN v_new.venue_name ELSE e.venue_name END,
+         venue_address = CASE WHEN v_new.venue_address IS DISTINCT FROM v_old.venue_address THEN v_new.venue_address ELSE e.venue_address END,
+         venue_city = CASE WHEN v_new.venue_city IS DISTINCT FROM v_old.venue_city THEN v_new.venue_city ELSE e.venue_city END
+   WHERE e.id = v_gig
+     AND (v_new.total, v_new.currency, v_new.deposit_amount, v_new.event_date, v_new.event_time_start, v_new.event_time_end, v_new.venue_name, v_new.venue_address, v_new.venue_city)
+         IS DISTINCT FROM
+         (v_old.total, v_old.currency, v_old.deposit_amount, v_old.event_date, v_old.event_time_start, v_old.event_time_end, v_old.venue_name, v_old.venue_address, v_old.venue_city);
+END;
+$function$;
+
+-- The answer to the change, whoever gives it. Returns false when the change no longer fits the quote (nothing written).
+-- Internal; the caller has checked who asks and holds the quote and the link.
+CREATE OR REPLACE FUNCTION public.bw_quote_change_close(p_quote_id uuid, p_action text, p_name text, p_reason text, p_actor uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_link public.quote_links;
+  c jsonb;
+  v_version int;
+  v_client text;
+  v_title text;
+  v_price boolean;
+BEGIN
+  SELECT * INTO v_link FROM public.quote_links l WHERE l.quote_id = p_quote_id;
+  c := v_link.change;
+  v_version := (c ->> 'version')::int;
+  c := c || jsonb_build_object('answered_at', now(), 'by', CASE WHEN p_actor IS NULL THEN 'client' ELSE p_actor::text END);
+  v_title := c -> 'snapshot' ->> 'title';
+  SELECT nullif(btrim(q.client_name), '') INTO v_client FROM public.quotes q WHERE q.id = p_quote_id;
+
+  IF p_action <> 'accept' THEN
+    UPDATE public.quote_links l
+       SET change = (c - 'patch' - 'was' - 'lineup') || jsonb_build_object('status', CASE p_action WHEN 'decline' THEN 'declined' ELSE 'withdrawn' END, 'reason', p_reason),
+           -- What goes out from now on (an email, a reminder) is what they accepted.
+           snapshot = l.accepted_snapshot, pdf_url = l.accepted_pdf_url,
+           pdf_version = CASE WHEN l.accepted_pdf_url IS NOT NULL THEN l.version END, updated_at = now()
+     WHERE l.id = v_link.id;
+    INSERT INTO public.quote_activity (quote_id, band_id, kind, body, version, actor_id, link_id)
+    VALUES (p_quote_id, v_link.band_id, CASE p_action WHEN 'decline' THEN 'change_declined' ELSE 'change_withdrawn' END, p_reason, v_version, p_actor, v_link.id);
+  ELSE
+    BEGIN
+      PERFORM public.bw_quote_change_apply(p_quote_id, c -> 'patch', c -> 'was', c -> 'lineup', c -> 'snapshot');
+    EXCEPTION WHEN SQLSTATE 'BWQ09' THEN
+      RETURN false;
+    END;
+    UPDATE public.quotes q SET accepted_at = now(), responded_at = now(), updated_at = now() WHERE q.id = p_quote_id;
+    v_price := public.bw_quote_num(c -> 'snapshot' ->> 'total') IS DISTINCT FROM public.bw_quote_num(v_link.accepted_snapshot ->> 'total');
+    UPDATE public.quote_links l
+       SET accepted_snapshot = c -> 'snapshot', accepted_version = v_version, snapshot = c -> 'snapshot',
+           accepted_pdf_url = CASE WHEN l.pdf_version = v_version THEN l.pdf_url END,
+           accepted_name = coalesce(p_name, l.accepted_name), responded_at = now(),
+           -- A balance asked at the old price is asked again at the new one: never two totals on one page.
+           balance_sent = CASE WHEN v_price THEN NULL ELSE l.balance_sent END,
+           change = (c - 'patch' - 'lineup' - 'snapshot') || jsonb_build_object('status', 'accepted'), updated_at = now()
+     WHERE l.id = v_link.id;
+    INSERT INTO public.quote_activity (quote_id, band_id, kind, body, version, actor_id, link_id)
+    VALUES (p_quote_id, v_link.band_id, 'accepted', coalesce(p_name, v_client), v_version, p_actor, v_link.id);
+  END IF;
+
+  IF p_actor IS NULL THEN
+    PERFORM public.bw_quote_notify(p_quote_id, CASE p_action WHEN 'accept' THEN 'quote_accepted' ELSE 'quote_declined' END,
+      public.bw_352_text(CASE p_action WHEN 'accept' THEN 'change_accepted' ELSE 'change_declined' END, 'en', jsonb_build_object('name', coalesce(v_client, 'The client'))),
+      coalesce(v_title, 'Quote') || CASE p_action WHEN 'accept' THEN coalesce(' · ' || (c -> 'snapshot' ->> 'totalLabel'), '') ELSE coalesce(' · "' || left(p_reason, 140) || '"', '') END,
+      jsonb_build_object('kind', CASE p_action WHEN 'accept' THEN 'change_accepted' ELSE 'change_declined' END, 'eventTitle', v_title,
+                         'ref', c -> 'snapshot' ->> 'ref', 'total', c -> 'snapshot' ->> 'totalLabel', 'reason', left(p_reason, 140)));
+  END IF;
+  RETURN true;
+END;
+$function$;
+
+-- An admin asks. p_patch: the quote's columns that change, as the app saves them; p_lineup: who plays, when that
+-- changes; p_snapshot: the page with the change; p_current: the page as accepted, for a yes given with no page;
+-- p_said: the client said yes already, by phone: asked and answered at once; p_read_at: when the screen read the quote.
+CREATE OR REPLACE FUNCTION public.bw_quote_change_ask(p_quote_id uuid, p_patch jsonb, p_lineup jsonb, p_snapshot jsonb, p_lang text DEFAULT NULL, p_current jsonb DEFAULT NULL, p_said boolean DEFAULT false, p_read_at timestamptz DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_band uuid := public.bw_quote_admin_band(p_quote_id);
+  v_q public.quotes;
+  v_link public.quote_links;
+  v_was jsonb;
+  v_bad text;
+  v_pub record;
+  -- Not a term of the agreement: who it is for is put right on the quote itself, the rest is the server's.
+  c_never constant text[] := ARRAY['id', 'band_id', 'quote_number', 'status', 'client_name', 'client_email', 'client_phone', 'sent_at', 'viewed_at',
+    'responded_at', 'response_type', 'rejection_reason', 'converted_to_event_id', 'event_id', 'created_by', 'created_at', 'updated_at', 'edit_base_at',
+    'gig_retired_at', 'subtotal', 'discount_amount', 'net_amount', 'vat_amount', 'total', 'deposit_amount', 'deposit_paid', 'pdf_url', 'accepted_at',
+    'iva_percentage', 'iva_amount'];
+BEGIN
+  IF jsonb_typeof(p_patch) IS DISTINCT FROM 'object' OR jsonb_typeof(p_snapshot) IS DISTINCT FROM 'object'
+     OR (p_lineup IS NOT NULL AND jsonb_typeof(p_lineup) NOT IN ('array', 'null')) OR octet_length(p_patch::text) > 48000 OR octet_length(coalesce(p_lineup, 'null')::text) > 48000 THEN
+    RAISE EXCEPTION 'Invalid change' USING ERRCODE = '22023';
+  END IF;
+  SELECT k INTO v_bad FROM jsonb_object_keys(p_patch) k
+   WHERE k = ANY (c_never) OR NOT EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = 'public.quotes'::regclass AND a.attname = k AND a.attnum > 0 AND NOT a.attisdropped)
+   LIMIT 1;
+  IF v_bad IS NOT NULL THEN RAISE EXCEPTION 'A change can''t have %', v_bad USING ERRCODE = '22023'; END IF;
+  IF jsonb_typeof(p_lineup) = 'array' AND (jsonb_array_length(p_lineup) > 100 OR EXISTS (
+       SELECT 1 FROM jsonb_array_elements(p_lineup) m
+        WHERE nullif(btrim(coalesce(m ->> 'name', '')), '') IS NULL OR ((m ->> 'fee') IS NOT NULL AND (m ->> 'fee') !~ '^\d{1,8}(\.\d{1,2})?$'))) THEN
+    RAISE EXCEPTION 'Every musician needs a name and a valid fee' USING ERRCODE = '22023';
+  END IF;
+  -- One offer: what the client is asked is a yes or a no.
+  IF public.bw_quote_snapshot_choosable(p_snapshot) THEN RAISE EXCEPTION 'A change is one offer' USING ERRCODE = '22023'; END IF;
+
+  -- 187's order: the quote, its page, then its date.
+  SELECT * INTO v_q FROM public.quotes q WHERE q.id = p_quote_id FOR UPDATE;
+  SELECT * INTO v_link FROM public.quote_links l WHERE l.quote_id = p_quote_id FOR UPDATE;
+  PERFORM 1 FROM public.events e WHERE e.id = public.bw_quote_gig_id(p_quote_id) FOR NO KEY UPDATE;
+  IF lower(coalesce(v_q.status::text, '')) <> 'accepted' THEN
+    RAISE EXCEPTION 'The quote is not accepted' USING ERRCODE = 'BWQ31';
+  END IF;
+  IF p_read_at IS NOT NULL AND v_q.updated_at IS DISTINCT FROM p_read_at THEN
+    RAISE EXCEPTION 'The quote was changed meanwhile' USING ERRCODE = 'BWQ36';
+  END IF;
+  IF v_link.revoked_at IS NOT NULL AND NOT coalesce(p_said, false) THEN RAISE EXCEPTION 'The link is turned off' USING ERRCODE = 'BWQ33'; END IF;
+  IF EXISTS (SELECT 1 FROM public.events e WHERE e.id = public.bw_quote_gig_id(p_quote_id) AND lower(coalesce(e.status::text, '')) IN ('cancelled', 'canceled')) THEN
+    RAISE EXCEPTION 'The gig is cancelled' USING ERRCODE = 'BWQ32';
+  END IF;
+  -- Paid in full at a price: another price would make "paid" say a sum nobody gave.
+  IF round(public.bw_quote_num(p_snapshot ->> 'total'), 2) IS DISTINCT FROM round(v_q.total, 2)
+     AND EXISTS (SELECT 1 FROM public.events e WHERE e.id = public.bw_quote_gig_id(p_quote_id) AND lower(coalesce(e.payment_status::text, '')) = 'paid') THEN
+    RAISE EXCEPTION 'The gig is paid in full' USING ERRCODE = 'BWQ35';
+  END IF;
+
+  SELECT coalesce(jsonb_object_agg(k, to_jsonb(v_q) -> k), '{}'::jsonb) INTO v_was FROM jsonb_object_keys(p_patch) k;
+  -- Tried first and taken back: the client is never shown a change that couldn't go in.
+  BEGIN
+    PERFORM public.bw_quote_change_apply(p_quote_id, p_patch, v_was, p_lineup, p_snapshot);
+    RAISE EXCEPTION 'tried' USING ERRCODE = 'BWQ30';
+  EXCEPTION WHEN SQLSTATE 'BWQ30' THEN NULL;
+  END;
+
+  -- Both by phone, with no page: the quote and its gig take the change, and who recorded it is kept.
+  IF p_said AND (v_link.id IS NULL OR v_link.status <> 'accepted') THEN
+    PERFORM public.bw_quote_change_apply(p_quote_id, p_patch, v_was, p_lineup, p_snapshot);
+    UPDATE public.quotes q SET accepted_at = now(), responded_at = now(), updated_at = now() WHERE q.id = p_quote_id;
+    INSERT INTO public.quote_activity (quote_id, band_id, kind, body, version, actor_id, link_id)
+    VALUES (p_quote_id, v_band, 'accepted', nullif(btrim(v_q.client_name), ''), coalesce(v_link.version, 1), auth.uid(), v_link.id);
+    RETURN jsonb_build_object('done', true);
+  END IF;
+
+  -- Accepted by phone, on no page yet: the page is what was accepted first, then the change.
+  IF v_link.id IS NULL OR v_link.status <> 'accepted' OR v_link.accepted_snapshot IS NULL THEN
+    IF jsonb_typeof(p_current) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'The accepted page is needed' USING ERRCODE = '22023'; END IF;
+    IF NOT public.bw_client_engagement_sent(v_band, public.bw_client_engagement_of_quote(p_quote_id)) THEN
+      PERFORM public.bw_client_send_lock(v_band);
+      PERFORM public.bw_plan_guard(v_band, 'client_events_month', 1);
+    END IF;
+    PERFORM public.bw_quote_link_publish(p_quote_id, p_current, p_lang, NULL);
+    UPDATE public.quote_links l
+       SET status = 'accepted', sent_at = coalesce(l.sent_at, now()), responded_at = coalesce(v_q.responded_at, now()), accepted_name = nullif(btrim(v_q.client_name), ''),
+           accepted_version = l.version, accepted_snapshot = l.snapshot, decline_reason = NULL, updated_at = now()
+     WHERE l.quote_id = p_quote_id;
+  END IF;
+
+  -- What the client reads is the same: nothing to ask them (the app saves it as it is).
+  IF (SELECT l.accepted_snapshot = p_snapshot - 'client' OR l.accepted_snapshot ->> 'contentKey' = p_snapshot ->> 'contentKey'
+        FROM public.quote_links l WHERE l.quote_id = p_quote_id) THEN
+    RAISE EXCEPTION 'Nothing the client sees changes' USING ERRCODE = 'BWQ34';
+  END IF;
+  SELECT * INTO v_pub FROM public.bw_quote_link_publish(p_quote_id, p_snapshot, p_lang, NULL);
+  UPDATE public.quote_links l
+     SET change = jsonb_build_object('status', 'asked', 'version', l.version, 'snapshot', l.snapshot, 'patch', p_patch, 'was', v_was,
+                                     'lineup', CASE WHEN jsonb_typeof(p_lineup) = 'array' THEN p_lineup END, 'at', now(), 'asked_by', auth.uid()),
+         updated_at = now()
+   WHERE l.quote_id = p_quote_id;
+  IF p_said THEN PERFORM public.bw_quote_change_close(p_quote_id, 'accept', NULL, NULL, auth.uid()); END IF;
+  RETURN jsonb_build_object('token', v_pub.token, 'version', v_pub.version, 'done', coalesce(p_said, false));
+END;
+$function$;
+
+-- The band: the client said yes or no by phone, or the change is taken back.
+CREATE OR REPLACE FUNCTION public.bw_quote_change_settle(p_quote_id uuid, p_action text, p_version integer)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_band uuid := public.bw_quote_admin_band(p_quote_id);
+  v_link public.quote_links;
+  v_done boolean;
+BEGIN
+  IF p_action NOT IN ('accept', 'decline', 'withdraw') THEN RAISE EXCEPTION 'Action must be accept, decline or withdraw' USING ERRCODE = '22023'; END IF;
+  PERFORM 1 FROM public.quotes q WHERE q.id = p_quote_id FOR UPDATE;
+  SELECT * INTO v_link FROM public.quote_links l WHERE l.quote_id = p_quote_id FOR UPDATE;
+  PERFORM 1 FROM public.events e WHERE e.id = public.bw_quote_gig_id(p_quote_id) FOR NO KEY UPDATE;
+  -- Answered, or asked again, meanwhile.
+  IF v_link.change ->> 'status' IS DISTINCT FROM 'asked' OR (v_link.change ->> 'version')::int IS DISTINCT FROM p_version THEN
+    RETURN jsonb_build_object('done', false, 'reason', 'changed');
+  END IF;
+  v_done := public.bw_quote_change_close(p_quote_id, p_action, NULL, NULL, auth.uid());
+  RETURN jsonb_build_object('done', v_done, 'reason', CASE WHEN NOT v_done THEN 'stale' END);
+END;
+$function$;
+
+-- The client, on their page.
+CREATE OR REPLACE FUNCTION public.bw_quote_change_respond(p_token text, p_action text, p_name text, p_version integer, p_reason text DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_link public.quote_links;
+  v_name text := nullif(left(regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g'), 120), '');
+  v_reason text := nullif(left(btrim(coalesce(p_reason, '')), 1000), '');
+BEGIN
+  IF p_action NOT IN ('accept', 'decline') THEN RAISE EXCEPTION 'Action must be accept or decline' USING ERRCODE = '22023'; END IF;
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN RETURN NULL; END IF;
+  PERFORM public.bw_quote_lock_for_token(p_token);
+  SELECT * INTO v_link FROM public.quote_links l WHERE l.token = p_token FOR UPDATE;
+  IF v_link.id IS NULL OR v_link.revoked_at IS NOT NULL OR public.bw_quote_link_view(p_token) IS NULL THEN RETURN NULL; END IF;
+  -- Answered already (a second tap), taken back, or another change since: the page as it is now.
+  IF v_link.status <> 'accepted' OR v_link.change ->> 'status' IS DISTINCT FROM 'asked' OR (v_link.change ->> 'version')::int IS DISTINCT FROM p_version THEN
+    RETURN public.bw_quote_link_view(p_token) || CASE WHEN (v_link.change ->> 'version')::int IS DISTINCT FROM p_version THEN '{"stale": true}'::jsonb ELSE '{}'::jsonb END;
+  END IF;
+  IF p_action = 'accept' AND (v_name IS NULL OR length(v_name) < 2) THEN RAISE EXCEPTION 'Type your name to accept' USING ERRCODE = '22023'; END IF;
+  PERFORM 1 FROM public.events e WHERE e.id = public.bw_quote_gig_id(v_link.quote_id) FOR NO KEY UPDATE;
+  IF EXISTS (SELECT 1 FROM public.events e WHERE e.id = public.bw_quote_gig_id(v_link.quote_id) AND lower(coalesce(e.status::text, '')) IN ('cancelled', 'canceled')) THEN
+    RETURN public.bw_quote_link_view(p_token);
+  END IF;
+  IF NOT public.bw_quote_change_close(v_link.quote_id, p_action, v_name, v_reason, NULL) THEN
+    RETURN public.bw_quote_link_view(p_token) || '{"stale": true}'::jsonb;
+  END IF;
+  RETURN public.bw_quote_link_view(p_token);
+END;
+$function$;
+
+-- --------------------------------------------------------------------
+-- 2. A second quote accepted for the same client and day takes the first one's place
+-- --------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bw_quote_replace(p_quote_id uuid, p_first_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_band uuid := public.bw_quote_admin_band(p_quote_id);
+  v_new public.quotes;
+  v_first public.quotes;
+  v_link public.quote_links;
+  v_gig uuid;
+  v_own uuid;
+  v_g public.events;
+BEGIN
+  IF p_quote_id = p_first_id THEN RAISE EXCEPTION 'Two quotes are needed' USING ERRCODE = '22023'; END IF;
+  PERFORM 1 FROM public.quotes q WHERE q.id IN (p_quote_id, p_first_id) AND q.band_id = v_band ORDER BY q.id FOR UPDATE;
+  PERFORM 1 FROM public.quote_links l WHERE l.quote_id IN (p_quote_id, p_first_id) ORDER BY l.quote_id FOR UPDATE;
+  SELECT * INTO v_new FROM public.quotes q WHERE q.id = p_quote_id AND q.band_id = v_band;
+  SELECT * INTO v_first FROM public.quotes q WHERE q.id = p_first_id AND q.band_id = v_band;
+  IF v_first.id IS NULL OR lower(v_new.status::text) <> 'accepted' OR lower(v_first.status::text) <> 'accepted' THEN
+    RETURN jsonb_build_object('done', false, 'reason', 'changed');
+  END IF;
+  v_own := public.bw_quote_gig_id(p_quote_id);
+  v_gig := public.bw_quote_gig_id(p_first_id);
+  PERFORM 1 FROM public.events e WHERE e.id IN (v_own, v_gig) ORDER BY e.id FOR UPDATE;
+  SELECT * INTO v_g FROM public.events e WHERE e.id = v_gig;
+  IF lower(coalesce(v_g.status::text, '')) IN ('cancelled', 'canceled') THEN RETURN jsonb_build_object('done', false, 'reason', 'changed'); END IF;
+  -- Money on both: two payments for two gigs are never put together by a guess.
+  IF v_gig IS NOT NULL AND v_own IS NOT NULL AND v_own <> v_gig AND EXISTS (
+       SELECT 1 FROM public.events e WHERE e.id = v_own AND (coalesce(e.deposit_paid, false) OR lower(coalesce(e.payment_status::text, '')) IN ('paid', 'partial') OR e.paid_amount > 0)) THEN
+    RETURN jsonb_build_object('done', false, 'reason', 'money_on_both');
+  END IF;
+
+  IF v_gig IS NOT NULL AND lower(coalesce(v_g.payment_status::text, '')) = 'paid' AND v_new.total IS DISTINCT FROM v_first.total THEN
+    RETURN jsonb_build_object('done', false, 'reason', 'paid_in_full');
+  END IF;
+
+  SELECT * INTO v_link FROM public.quote_links l WHERE l.quote_id = p_first_id;
+  -- The first one lets go: archived, its page off.
+  UPDATE public.quotes q SET status = 'archived', converted_to_event_id = NULL, event_id = NULL, updated_at = now() WHERE q.id = p_first_id;
+  UPDATE public.quote_links l SET revoked_at = coalesce(l.revoked_at, now()), updated_at = now() WHERE l.quote_id = p_first_id;
+  INSERT INTO public.quote_activity (quote_id, band_id, kind, version, actor_id)
+  VALUES (p_first_id, v_band, 'link_revoked', coalesce(v_link.version, 1), auth.uid());
+
+  IF v_gig IS NOT NULL THEN
+    UPDATE public.quotes q SET converted_to_event_id = v_gig, updated_at = now() WHERE q.id = p_quote_id;
+    UPDATE public.events e
+       SET quote_id = p_quote_id, status = CASE WHEN lower(coalesce(e.status::text, '')) IN ('tentative', 'quoted', 'quote') THEN 'confirmed' ELSE e.status END,
+           fee = coalesce(v_new.total, e.fee), currency = CASE WHEN v_new.currency ~ '^[A-Za-z]{3}$' THEN upper(v_new.currency) ELSE e.currency END,
+           deposit_amount = CASE WHEN coalesce(e.deposit_paid, false) THEN e.deposit_amount ELSE v_new.deposit_amount END,
+           title = CASE WHEN e.title IS NOT DISTINCT FROM v_first.event_name THEN coalesce(v_new.event_name, e.title) ELSE e.title END,
+           event_date = coalesce(v_new.event_date, e.event_date), start_time = coalesce(v_new.event_time_start, e.start_time), end_time = coalesce(v_new.event_time_end, e.end_time),
+           venue_name = coalesce(nullif(btrim(v_new.venue_name), ''), e.venue_name),
+           venue_address = CASE WHEN nullif(btrim(v_new.venue_name), '') IS NULL THEN e.venue_address ELSE v_new.venue_address END,
+           venue_city = CASE WHEN nullif(btrim(v_new.venue_name), '') IS NULL THEN e.venue_city ELSE v_new.venue_city END
+     WHERE e.id = v_gig;
+    IF v_own IS NOT NULL AND v_own <> v_gig THEN
+      UPDATE public.contracts c SET event_id = v_gig WHERE c.event_id = v_own;
+      DELETE FROM public.events e WHERE e.id = v_own AND e.band_id = v_band;
+    END IF;
+    -- What the client's receipt says of the deposit goes with the gig it was paid on.
+    UPDATE public.quote_links l
+       SET deposit_received_amount = v_link.deposit_received_amount, deposit_received_currency = v_link.deposit_received_currency, updated_at = now()
+     WHERE l.quote_id = p_quote_id AND v_link.deposit_received_amount > 0;
+    IF coalesce(v_g.deposit_paid, false) THEN
+      INSERT INTO public.quote_activity (quote_id, band_id, kind, body, version, actor_id)
+      SELECT p_quote_id, v_band, 'deposit_received',
+             (SELECT a.body FROM public.quote_activity a WHERE a.quote_id = p_first_id AND a.kind = 'deposit_received' ORDER BY a.created_at DESC LIMIT 1),
+             coalesce((SELECT l.version FROM public.quote_links l WHERE l.quote_id = p_quote_id), 1), auth.uid();
+    END IF;
+  END IF;
+  RETURN jsonb_build_object('done', true, 'event_id', coalesce(v_gig, v_own));
+END;
+$function$;
+
+-- --------------------------------------------------------------------
+-- 6. A quote with money recorded isn't deleted
+-- --------------------------------------------------------------------
+-- The trigger runs as who deletes, who doesn't read profiles: the words, in their language, are read for them.
+CREATE OR REPLACE FUNCTION public.bw_quote_has_money_text()
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+  SELECT public.bw_352_text('has_money', public.bw_invite_role_lang(auth.uid()));
+$function$;
+
+CREATE OR REPLACE FUNCTION public.bw_trg_quote_money_kept()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $function$
+BEGIN
+  -- SECURITY INVOKER, as 343: 'authenticated' is the app deleting the row itself; a band or an account that goes isn't.
+  IF current_user = 'authenticated' AND (
+       EXISTS (SELECT 1 FROM public.quote_links l WHERE l.quote_id = OLD.id AND (l.deposit_received_amount > 0 OR l.balance_paid_at IS NOT NULL))
+       OR EXISTS (SELECT 1 FROM public.events e
+                   WHERE e.band_id = OLD.band_id AND (e.id = OLD.converted_to_event_id OR e.quote_id = OLD.id)
+                     AND coalesce(e.kept_amount, 1) > 0
+                     AND (coalesce(e.deposit_paid, false) OR lower(coalesce(e.payment_status::text, '')) = 'paid'))) THEN
+    RAISE EXCEPTION '%', public.bw_quote_has_money_text()
+      USING ERRCODE = 'P0001', HINT = 'BW_QUOTE_HAS_MONEY';
+  END IF;
+  RETURN OLD;
+END;
+$function$;
+CREATE OR REPLACE TRIGGER bw_quote_money_kept BEFORE DELETE ON public.quotes FOR EACH ROW EXECUTE FUNCTION public.bw_trg_quote_money_kept();
+
+-- --------------------------------------------------------------------
+-- 7. "Write to the band" on the contract's page
+-- --------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bw_contract_message(p_token text, p_body text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_c public.contracts;
+  v_body text := nullif(left(btrim(coalesce(p_body, '')), 2000), '');
+  v_token text;
+BEGIN
+  IF v_body IS NULL THEN RAISE EXCEPTION 'Empty message' USING ERRCODE = '22023'; END IF;
+  -- The same door as the contract itself (297): the link, still for the address it was sent to.
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN RETURN NULL; END IF;
+  SELECT * INTO v_c FROM public.contracts c WHERE c.view_token = p_token AND c.type <> 'rider' FOR UPDATE;
+  IF v_c.id IS NULL OR v_c.view_token_email <> lower(btrim(coalesce(v_c.client_email, ''))) THEN RETURN NULL; END IF;
+
+  -- Its quote's conversation, when that quote is on and is this client's: the band answers there, by email too.
+  SELECT l.token INTO v_token
+    FROM public.quote_links l JOIN public.quotes q ON q.id = l.quote_id
+   WHERE q.band_id = v_c.band_id AND l.revoked_at IS NULL AND l.snapshot IS NOT NULL AND l.status <> 'draft'
+     AND v_c.event_id IS NOT NULL AND public.bw_quote_gig_id(q.id) = v_c.event_id
+     AND nullif(lower(btrim(coalesce(v_c.client_email, ''))), '') = lower(btrim(coalesce(q.client_email, '')))
+   ORDER BY (q.status::text = 'accepted') DESC, q.created_at DESC
+   LIMIT 1;
+  IF v_token IS NOT NULL THEN
+    IF public.bw_quote_link_message(v_token, v_body) IS NOT NULL THEN RETURN jsonb_build_object('sent', true); END IF;
+  END IF;
+
+  IF (SELECT count(DISTINCT n.created_at) FROM public.notifications n
+       WHERE n.band_id = v_c.band_id AND n.type::text = 'quote_message' AND n.data ->> 'contract_id' = v_c.id::text AND n.created_at > now() - interval '1 hour') >= 10 THEN
+    RAISE EXCEPTION 'Too many messages, try again later' USING ERRCODE = '54000';
+  END IF;
+  INSERT INTO public.notifications (user_id, band_id, type, title, body, data)
+  SELECT m.user_id, v_c.band_id, 'quote_message', -- the type every app knows, and pushes
+         left(public.bw_352_text('contract_message', m.lang, jsonb_build_object('name', coalesce(nullif(btrim(v_c.client_name), ''), nullif(btrim(v_c.client_email), ''), public.bw_quote_apart_text('client', m.lang)))), 255),
+         '"' || v_body || '"',
+         jsonb_strip_nulls(jsonb_build_object('kind', 'contract_message', 'contract_id', v_c.id, 'event_id', v_c.event_id, 'client_email', v_c.client_email, 'source', 'contract_link'))
+    FROM (SELECT DISTINCT bm.user_id, public.bw_invite_role_lang(bm.user_id) AS lang
+            FROM public.band_members bm
+           WHERE bm.band_id = v_c.band_id AND bm.role::text = 'admin' AND coalesce(bm.is_active, true) AND bm.user_id IS NOT NULL) m;
+  RETURN jsonb_build_object('sent', true);
+END;
+$function$;
+
+-- --------------------------------------------------------------------
+-- The lines that go into live bodies, once: the block below puts them in, the undo above takes them out
+-- --------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bw_352_lines()
+RETURNS TABLE (fn text, was text, now text)
+LANGUAGE sql
+IMMUTABLE
+SET search_path TO 'public'
+AS $l$
+VALUES
+  -- 1, 4: what the client's page reads
+  ('public.bw_quote_link_view(text)',
+   $w$    'called_off', coalesce(v_gig_status = 'cancelled', false) -- 344: read only for an accepted link
+$w$,
+   $n$    'change', CASE WHEN coalesce(v_gig_status, '') <> 'cancelled' THEN public.bw_quote_change_shown(v_link) END, -- 352
+    'accepted_by_band', CASE WHEN v_link.status = 'accepted' THEN public.bw_quote_accepted_by_band(v_link.quote_id) END, -- 352
+    'called_off', coalesce(v_gig_status = 'cancelled', false) -- 344: read only for an accepted link
+$n$),
+  -- 3: the client's yes, told to the admins
+  ('public.bw_quote_notify(uuid,text,text,text,jsonb)',
+   $w$  SELECT bm.user_id, v_band, p_type, left(p_title, 255), p_body,
+         coalesce(p_data, '{}'::jsonb) || jsonb_build_object('quote_id', p_quote_id, 'source', 'quote_link')$w$,
+   $n$  SELECT bm.user_id, v_band, p_type, left(p_title, 255), concat_ws(' · ', p_body, CASE WHEN p_type = 'quote_accepted' THEN public.bw_also_that_day(p_quote_id, 'en') END), -- 352
+         coalesce(p_data, '{}'::jsonb) || jsonb_build_object('quote_id', p_quote_id, 'source', 'quote_link')$n$),
+  ('public.bw_trg_quote_notification_text()',
+   $w$    WHEN 'message' THEN v_title || ': "' || coalesce(d ->> 'excerpt', '') || '"'
+  END;
+$w$,
+   $n$    WHEN 'message' THEN v_title || ': "' || coalesce(d ->> 'excerpt', '') || '"'
+    WHEN 'change_accepted' THEN v_title || coalesce(' · ' || nullif(d ->> 'total', ''), '') -- 352
+    WHEN 'change_declined' THEN v_title || coalesce(' · "' || nullif(d ->> 'reason', '') || '"', '')
+  END;
+  IF v_kind LIKE 'change\_%' THEN v_head := public.bw_352_text(v_kind, v_lang, jsonb_build_object('name', v_name)); END IF;
+  IF v_kind IN ('accepted', 'change_accepted') THEN
+    v_body := concat_ws(' · ', v_body, public.bw_also_that_day(nullif(d ->> 'quote_id', '')::uuid, v_lang));
+  END IF;
+$n$),
+  -- 3: the yes recorded by an admin, told to the others
+  ('public.bw_trg_quote_accepted_notify()',
+   $w$                                 nullif(public.bw_date_hold_details(v_date, v_start, v_end, v_venue, v_city, l.lang), '')) AS details) d;$w$,
+   $n$                                 nullif(public.bw_date_hold_details(v_date, v_start, v_end, v_venue, v_city, l.lang), ''),
+                                 public.bw_also_that_day(NEW.id, l.lang)) AS details) d; -- 352$n$),
+  -- 5: a zero too many
+  ('public.bw_quote_deposit_received(uuid,text,numeric,boolean)',
+   $w$  v_gig := public.bw_quote_gig_id(p_quote_id);
+  IF v_gig IS NULL THEN
+    IF NOT v_received THEN$w$,
+   $n$  -- 352: twice the total covers a tip and extra hours; a zero too many doesn't fit.
+  IF v_received AND EXISTS (SELECT 1 FROM public.quotes q WHERE q.id = p_quote_id AND q.total > 0 AND v_amount > greatest(q.total * 2, q.total + 500)) THEN
+    RAISE EXCEPTION '%', public.bw_352_text('too_much', public.bw_invite_role_lang(auth.uid())) USING ERRCODE = 'P0001', HINT = 'BW_PAYMENT_TOO_HIGH';
+  END IF;
+  v_gig := public.bw_quote_gig_id(p_quote_id);
+  IF v_gig IS NULL THEN
+    IF NOT v_received THEN$n$)
+$l$;
+
+DO $do$
+DECLARE
+  r record;
+  v_def text;
+BEGIN
+  FOR r IN SELECT * FROM public.bw_352_lines() LOOP
+    IF to_regprocedure(r.fn) IS NULL THEN RAISE EXCEPTION '352 needs 183, 294, 302 and 344 first: no %', r.fn; END IF;
+    v_def := pg_get_functiondef(r.fn::regprocedure);
+    CONTINUE WHEN strpos(v_def, r.now) > 0;
+    IF (length(v_def) - length(replace(v_def, r.was, ''))) / length(r.was) <> 1 THEN
+      RAISE EXCEPTION '352: % is not as 183, 294, 302 or 344 left it', r.fn;
+    END IF;
+    EXECUTE replace(v_def, r.was, r.now);
+  END LOOP;
+END
+$do$;
+
+REVOKE ALL ON FUNCTION public.bw_352_lines() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_also_that_day(uuid, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_accepted_by_band(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_change_shown(public.quote_links) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_terms_of(jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_change_apply(uuid, jsonb, jsonb, jsonb, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_change_close(uuid, text, text, text, uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_change_ask(uuid, jsonb, jsonb, jsonb, text, jsonb, boolean, timestamptz) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_quote_change_ask(uuid, jsonb, jsonb, jsonb, text, jsonb, boolean, timestamptz) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_change_settle(uuid, text, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_quote_change_settle(uuid, text, integer) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_change_respond(text, text, text, integer, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.bw_quote_change_respond(text, text, text, integer, text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_replace(uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_quote_replace(uuid, uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_trg_quote_money_kept() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_contract_message(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.bw_contract_message(text, text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_352_text(text, text, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_has_money_text() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_quote_has_money_text() TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
+COMMIT;

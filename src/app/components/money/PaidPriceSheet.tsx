@@ -5,6 +5,7 @@ import { useT } from '@/lib/i18n';
 import { onAppResume } from '@/lib/appResume';
 import { inLiveMode } from '@/lib/liveMode';
 import { answeredGap, paidGap, PRICE_SAVED, type PaidGap } from '@/lib/paidAmount';
+import { mostPaid } from '@/lib/paymentLimit';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { clientMoneyOf, noteStillToCollect, settleOwed } from '@/lib/services/gigPayment';
@@ -97,7 +98,8 @@ const HowMuchSheet: React.FC<AskProps> = ({ eventId, gap, title, open, onClose, 
       { label: gap.answered ? t('The answer you have now') : t('What was marked as paid'), value: gap.paid },
     ],
     // Only a deposit came in: more than that is no answer.
-    ...(gap.onlyDeposit ? { max: gap.most ?? gap.paid, tooMuch: t('The client had paid {amount}.', { amount: money(gap.most ?? gap.paid) }) } : {}),
+    ...(gap.onlyDeposit ? { max: gap.most ?? gap.paid, tooMuch: t('The client had paid {amount}.', { amount: money(gap.most ?? gap.paid) }) }
+      : gap.price > 0 ? { max: Math.max(mostPaid(gap.price)!, gap.paid), tooMuch: t('That’s far more than the price. Check the amount.') } : {}),
   });
   return (
     <BwSheet

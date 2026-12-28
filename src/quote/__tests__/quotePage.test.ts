@@ -251,6 +251,10 @@ describe('quote page: the deposit receipt says what was received (#11)', () => {
     expect(step('balance')).toContain('€3,800');
     // What did come in is said by its own name.
     expect(totals()).toContain('Already paid−€200');
+    // F13: paid, the last payment is a line too, so the lines reach the $0.
+    answers.bw_quote_link_seen = () => accepted({ deposit_paid: false, balance, balance_at: '2026-12-21T15:00:00Z', balance_paid: true, balance_paid_at: '2026-12-22T15:00:00Z' });
+    await openPage();
+    expect(totals()).toContain(`€4,000Already paid−€200${S.balanceReceived}−€3,800${S.balanceRow}€0`);
     // The deposit in too: its step is done.
     answers.bw_quote_link_seen = () => accepted({ deposit_paid: true, deposit_paid_amount: 500, deposit_paid_currency: 'EUR', balance: { ...balance, received: [{ label: 'Deposit received', amount: 500 }, ...balance.received], amount: 3300 }, balance_at: '2026-12-21T15:00:00Z', balance_paid: false });
     await openPage();

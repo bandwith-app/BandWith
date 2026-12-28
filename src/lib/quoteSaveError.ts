@@ -16,6 +16,9 @@ export const quoteErrorText = (
   if (e?.hint === 'BW_QUOTE_CURRENCY_LOCKED') {
     return t('This quote has payments recorded in {currency}, so its currency can’t be changed.', { currency: e.details || '' });
   }
+  // 352: money on it, or a figure with a zero too many.
+  if (e?.hint === 'BW_QUOTE_HAS_MONEY') return t('This quote has money recorded, so it can’t be deleted. Take back the payment first, or cancel the gig.');
+  if (e?.hint === 'BW_PAYMENT_TOO_HIGH') return t('That’s far more than the quote’s total. Check the amount.');
   if (e?.code === '40001' && e.message) return e.message;
   return `${fallback}. ${t('Check your connection and try again.')}`;
 };

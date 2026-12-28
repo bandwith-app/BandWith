@@ -201,14 +201,16 @@ export async function getMemberStatement(
   // 338: a fee paid on a gig cancelled later is on it too, and the row says so.
   const cancelled = new Set<string>();
   if (eventIds.length > 0) {
-    const cur = await supabase.from('events').select('id, currency, status').in('id', eventIds);
-    if (cur.error) return { data: [], error: new Error(cur.error.message) };
-    for (const e of (cur.data ?? []) as { id: string; currency: string | null; status?: string | null }[]) {
+    // A hundred at a time: their ids are in the address, and years of gigs would not fit in one.
+    const parts = await Promise.all(Array.from({ length: Math.ceil(eventIds.length / 100) }, (_, i) => supabase.from('events').select('id, currency, status').in('id', eventIds.slice(i * 100, i * 100 + 100))));
+    const wrong = parts.find((p) => p.error);
+    if (wrong?.error) return { data: [], error: new Error(wrong.error.message) };
+    for (const e of parts.flatMap((p) => p.data ?? []) as { id: string; currency: string | null; status?: string | null }[]) {
       if (isCancelledStatus(e?.status)) cancelled.add(e.id);
       if (e?.id && /^[A-Za-z]{3}$/.test(String(e.currency || ''))) currencyOf.set(e.id, String(e.currency).toUpperCase());
     }
     // 353: out of the band its events aren't readable any more: currency and "cancelled" come with their own past pay.
-    const read = new Set((cur.data ?? []).map((e: { id: string }) => e.id));
+    const read = new Set(parts.flatMap((p) => p.data ?? []).map((e: { id: string }) => e.id));
     if (eventIds.some((id) => !read.has(id))) {
       for (const g of (await getFormerBandMoney()).gigs) {
         if (g.cancelled) cancelled.add(g.eventId);

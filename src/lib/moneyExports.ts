@@ -364,7 +364,7 @@ export interface YearEndPayee {
   gigs: number;
   /** Members: received (confirmed by them) in the year, by payment date, in the band's currency. */
   paid: number;
-  /** Members: fees on the year's gigs not paid yet (not sent), in the band's currency. */
+  /** Members: fees on the year's gigs already played, not paid yet (not sent), in the band's currency. */
   due: number;
   /** Members: sent in the year, not confirmed by them yet, in the band's currency. Not counted as paid (M1). */
   unconfirmed: number;
@@ -399,13 +399,15 @@ const noMoney = (): Money => ({ gigs: 0, paid: 0, due: 0, unconfirmed: 0, closed
  * Totals per musician and deputy for `year`. `w9`: payeeKey of everyone whose W-9 is on file.
  * `currency`: the band's (else the gigs'); money on a gig in another currency is kept apart, per
  * currency, and never counts toward the 1099-NEC threshold (a threshold in dollars).
+ * `today`: a gig from today on isn't owed yet (F14).
  */
-export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolean; w9?: ReadonlySet<string>; currency?: string | null }): YearEndPack {
+export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolean; w9?: ReadonlySet<string>; currency?: string | null; today?: string }): YearEndPack {
   const { year, us } = opts;
   const threshold = us ? nec1099Threshold(year) : null;
   const band = bandCode(rows, opts.currency);
   const curOf = gigCurrencies(rows, band);
   const yearGigs = new Set(rows.gigs.filter((g) => isBookedGig(g) && inYear(g.date, year)).map((g) => g.id));
+  const ahead = new Set(opts.today ? rows.gigs.filter((g) => g.date >= opts.today!).map((g) => g.id) : []);
 
   // Per payee: the band's currency, and each other one apart (in cents).
   type Row = { name: string | null; money: Map<string, Money> };
@@ -426,7 +428,7 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
     if (!yearGigs.has(p.eventId) || !countsAsMusician(p)) continue;
     const m = at(member(p.userId, p.name), p.eventId);
     m.gigs += 1;
-    if (!p.paidAt) m.due += toCents(p.fee);
+    if (!p.paidAt && p.status === 'confirmed' && !ahead.has(p.eventId)) m.due += toCents(p.fee);
   }
   // Paid in the year, by payment date: also for a gig of another year.
   for (const p of paidPayouts(rows)) if (inYear(p.day, year)) at(member(p.userId, p.name), p.eventId)[p.closed ? 'closed' : 'paid'] += toCents(p.fee);

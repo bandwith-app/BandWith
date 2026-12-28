@@ -213,6 +213,8 @@ interface SingleQuotePageParams {
   optionOverride?: QuotePackageOption;
   /** 245: the option the client chose: its lineup and instruments (the quote's totals are already its). */
   chosen?: QuotePackageOption;
+  /** Who in the band recorded the client's yes: said as theirs, never as the client's (F9). */
+  markedBy?: string | null;
   lang: Locale;
 }
 
@@ -244,7 +246,7 @@ const lines = (...rows: (DetailLine | null | false | undefined)[]): DetailLine[]
   rows.filter((r): r is DetailLine => !!r && !!r.text && !!r.text.trim());
 
 const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
-  const { quote, bandName, settings, logoImg, signatureImg, optionOverride, lang, chosen } = params;
+  const { quote, bandName, settings, logoImg, signatureImg, optionOverride, lang, chosen, markedBy } = params;
   const tr = trIn(lang);
   const formatMoney = moneyIn(lang);
   const sym = currencySymbol(quote.currency || settings.currency);
@@ -603,7 +605,9 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   y += 24;
   put(ctx!, tr('Payment plan'), M, y, fnt(800, 28), BW_INK);
   y += 46;
-  const plan: [string, string][] = [[tr('Accept'), tr('By {date}', { date: docDate(validUntil, lang) })]];
+  const plan: [string, string][] = [
+    markedBy ? [tr('Accepted'), tr('Marked as accepted by {name}', { name: markedBy })] : [tr('Accept'), tr('By {date}', { date: docDate(validUntil, lang) })],
+  ];
   if (hasDeposit) {
     plan.push([tr('Deposit {amount}', { amount: money(depositAmount) }), tr('{percent}% · to confirm the date', { percent: depositPct })]);
     plan.push([tr('Balance {amount}', { amount: money(Math.max(0, total - depositAmount)) }), tr('Closer to the date')]);
@@ -1154,7 +1158,7 @@ export async function generateQuotePdf(
   /** Language the client reads (default English, as before). */
   lang: Locale = 'en',
   /** Paid plans §4.3: the "Made with BandWith" mark (madeWithMark(plan)). */
-  opts: { madeWith?: boolean } = {},
+  opts: { madeWith?: boolean; markedBy?: string | null } = {},
 ): Promise<QuotePdfGenerationResult> {
   // Only the app language is loaded at startup; the client's may not be.
   await loadLocale(lang);
@@ -1181,7 +1185,7 @@ export async function generateQuotePdf(
   } else {
     // 245: the option the client chose names the lineup (the quote's money is already that option's).
     const chosen = chosenOption(quote);
-    sheets.push(...renderQuoteSheets({ quote, bandName, settings, logoImg, signatureImg, lang, chosen }));
+    sheets.push(...renderQuoteSheets({ quote, bandName, settings, logoImg, signatureImg, lang, chosen, markedBy: opts.markedBy }));
   }
   drawFooters(sheets, bandName, settings, lang, mark);
   const pages: RenderedPage[] = sheets.map((s) => ({ dataUrl: s.canvas.toDataURL('image/jpeg', 0.94), text: s.text }));

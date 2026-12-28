@@ -72,6 +72,17 @@ describe('QuoteDetailModal: an answered quote (12-20 #142 #144)', () => {
     expect(more().getByTestId('quote-edit-off').textContent).toBe('The client answered. To change it, make a copy.');
   });
 
+  it('F1: an accepted quote is changed itself; the copy is for another event', () => {
+    const onEdit = vi.fn();
+    const accepted = { ...quote, id: '33333333-3333-4333-8333-333333333333', status: 'ACCEPTED' } as Quote;
+    render(<QuoteDetailModal quote={accepted} onClose={vi.fn()} onEdit={onEdit} onDuplicate={vi.fn()} />);
+    const menu = more();
+    expect(menu.queryByTestId('quote-edit-off')).toBeNull();
+    expect(menu.getByText('For another event or another client.')).toBeTruthy();
+    fireEvent.click(menu.getByRole('button', { name: /^Change this quote/ }));
+    expect(onEdit).toHaveBeenCalledWith(accepted);
+  });
+
   it('#142: Accepted, gig not confirmed: both steps with their results, and Try again', () => {
     const onRetryGig = vi.fn();
     const accepted = { ...quote, status: 'ACCEPTED' } as Quote;

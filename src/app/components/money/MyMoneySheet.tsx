@@ -11,10 +11,9 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
-import { moneyByCurrency, moneyIn, playedTotal, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
+import { EVERY_DAY, moneyByCurrency, moneyIn, openTotals, playedTotal, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
 import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, undoOutcome, undoPayoutReceived, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
 import { showAppToast } from '@/lib/appToast';
-import { getMemberStatementYears } from '@/lib/services/memberStatementYears';
 import { Capacitor } from '@capacitor/core';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { cleanHandle } from '@/lib/payLinks';
@@ -43,6 +42,9 @@ import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
  * this year and last), and a member of several bands picks one band or "All
  * bands" (a line per band, each total per currency). Still only their own rows:
  * one bw_member_statement per band, for themselves.
+ *
+ * F2, F7: every gig is read at once. What is owed, sent or coming up is of any year and always on
+ * top; the year chooses only the history under it (and the statement).
  */
 const ALL_BANDS = 'all';
 
@@ -84,7 +86,6 @@ export const MyMoneySheet: React.FC<{
   const [scope, setScope] = useState<string>(bandId);
   const scopeIds = useMemo(() => (scope === ALL_BANDS ? bandList.map((b) => b.id) : [scope]), [scope, bandList]);
   const scopeKey = scopeIds.join(',');
-  const [dataYears, setDataYears] = useState<number[]>([]);
   const [rows, setRows] = useState<StatementRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -115,21 +116,10 @@ export const MyMoneySheet: React.FC<{
     setFlagDone(null);
   }, [open, openYear, bandId]);
 
-  // 187: the years with gigs in the bands shown; a failed read keeps this year and last.
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    setDataYears([]);
-    void Promise.all(scopeKey.split(',').map((id) => getMemberStatementYears(id, userId))).then((res) => {
-      if (!cancelled) setDataYears([...new Set(res.flatMap((r) => r.years))]);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, scopeKey, userId]);
+  // 187: every year with gigs in the bands shown.
   const yearOptions = useMemo(
-    () => [...new Set([thisYear, thisYear - 1, year, ...dataYears])].sort((a, b) => b - a),
-    [thisYear, year, dataYears],
+    () => [...new Set([thisYear, thisYear - 1, year, ...(rows ?? []).map((r) => Number(r.date.slice(0, 4)))])].filter((y) => y > 1900).sort((a, b) => b - a),
+    [thisYear, year, rows],
   );
 
   useEffect(() => {
@@ -195,7 +185,7 @@ export const MyMoneySheet: React.FC<{
     setLoadError(null);
     setFailed(false);
     const ids = scopeKey.split(',');
-    void Promise.all(ids.map((id) => getMemberStatement(id, userId, range.from, range.to))).then((all) => {
+    void Promise.all(ids.map((id) => getMemberStatement(id, userId, ...EVERY_DAY))).then((all) => {
       if (cancelled) return;
       if (all.some((res) => res.error)) setFailed(true);
       else if (all.every((res) => res.unavailable)) setLoadError(t('Statements arrive with the next update.'));
@@ -216,12 +206,12 @@ export const MyMoneySheet: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [open, scopeKey, bandList, userId, range, again, t]);
+  }, [open, scopeKey, bandList, userId, again, t]);
 
   useEffect(() => {
     if (!open || !rows) return;
     let cancelled = false;
-    void getPayoutNotes(rows.filter((r) => r.date < today || r.paidAt).map((r) => r.eventId)).then((res) => {
+    void getPayoutNotes(rows.filter((r) => ['sent', 'due'].includes(statementStatus(r, today))).map((r) => r.eventId)).then((res) => {
       if (cancelled) return;
       setNotes(res.supported && !res.error ? Object.fromEntries(res.data.filter((n) => n.userId === userId).map((n) => [n.eventId, n])) : null);
     });
@@ -246,33 +236,38 @@ export const MyMoneySheet: React.FC<{
     setFlagDone(eventId);
   };
 
-  const totals = useMemo(() => (rows ? statementTotals(rows, today) : null), [rows, today]);
+  // The history: the gigs of the year chosen.
+  const yearRows = useMemo(() => (rows ? rows.filter((r) => r.date >= range.from && r.date <= range.to) : null), [rows, range]);
+  const totals = useMemo(() => (yearRows ? statementTotals(yearRows, today) : null), [yearRows, today]);
   // What the gigs already played are worth: paid, sent and not confirmed yet, still due.
   // Final total audit #4: per currency, so €300 and $200 are never "$500".
-  const byCurrency = useMemo(() => (rows ? statementTotalsByCurrency(rows, today) : []), [rows, today]);
+  const byCurrency = useMemo(() => (yearRows ? statementTotalsByCurrency(yearRows, today) : []), [yearRows, today]);
+  // Of every year: owed, sent, coming up.
+  const openSums = useMemo(() => openTotals(rows ?? [], today), [rows, today]);
   // 2.0: the first thing a musician looks for is what they are still owed.
-  const owed = byCurrency.filter((g) => g.totals.due !== 0);
-  const [mainTotal, ...otherTotals] = (owed.length ? owed : byCurrency.slice(0, 1)).map((g) => moneyIn(formatMoney, g.currency)(g.totals.due));
-  // All bands (187): what each band's gigs played are worth, per currency.
+  const owed = openSums.filter((g) => g.totals.due !== 0);
+  const [mainTotal, ...otherTotals] = (owed.length ? owed : openSums.slice(0, 1)).map((g) => moneyIn(formatMoney, g.currency)(g.totals.due));
+  const any = (pick: 'sent' | 'due' | 'upcoming') => openSums.some((g) => g.totals[pick] > 0);
+  // All bands (187): what each band's gigs played in the year are worth, per currency.
   const bandLines = useMemo(
     () =>
-      scope === ALL_BANDS && rows
+      scope === ALL_BANDS && yearRows
         ? bandList
-            .map((b) => ({ band: b, rows: rows.filter((r) => bandOf[r.eventId] === b.id) }))
+            .map((b) => ({ band: b, rows: yearRows.filter((r) => bandOf[r.eventId] === b.id) }))
             .filter((x) => x.rows.length > 0)
             .map((x) => ({ id: x.band.id, name: x.band.name, total: moneyByCurrency(statementTotalsByCurrency(x.rows, today), playedTotal, formatMoney) }))
         : [],
-    [scope, rows, bandList, bandOf, today, formatMoney],
+    [scope, yearRows, bandList, bandOf, today, formatMoney],
   );
   const shownBand = scope === ALL_BANDS ? null : bandList.find((b) => b.id === scope) ?? null;
   const shownBandName = scope === ALL_BANDS ? bandList.map((b) => b.name).join(' · ') : shownBand?.name ?? bandName;
 
   const download = async () => {
-    if (!rows || making) return;
+    if (!yearRows || making) return;
     setMaking(true);
     setMakeError(null);
     try {
-      const blob = await buildStatementPdfReady({ bandName: shownBandName, musician: name, from: range.from, to: range.to, rows, today, formatMoney });
+      const blob = await buildStatementPdfReady({ bandName: shownBandName, musician: name, from: range.from, to: range.to, rows: yearRows, today, formatMoney });
       const { shareFile } = await import('@/lib/nativeFiles');
       await shareFile(blob, statementFileName(name, range.from, range.to), { title: t('Payout statement') });
     } catch {
@@ -286,17 +281,19 @@ export const MyMoneySheet: React.FC<{
     onClose();
     return true;
   });
-  // What asks something of the reader first: money to confirm, then still owed, coming up, paid (the latest first).
+  // What asks something of the reader first: money to confirm, then still owed, then coming up.
   const listed = useMemo(() => {
     const place = { sent: 0, due: 1, upcoming: 2, paid: 3 };
-    return [...(rows ?? [])].sort((a, b) => {
-      const [x, y] = [statementStatus(a, today), statementStatus(b, today)];
-      return place[x] - place[y] || (x === 'paid' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
-    });
+    return (rows ?? [])
+      .filter((r) => statementStatus(r, today) !== 'paid')
+      .sort((a, b) => place[statementStatus(a, today)] - place[statementStatus(b, today)] || a.date.localeCompare(b.date));
   }, [rows, today]);
+  // The year's gigs already paid, the latest first.
+  const paidRows = useMemo(() => (yearRows ?? []).filter((r) => statementStatus(r, today) === 'paid').sort((a, b) => b.date.localeCompare(a.date)), [yearRows, today]);
   /** Something to do in the list: its lime button is the page's one. */
   const asks = listed.some((r) => statementStatus(r, today) === 'sent' || (!!notes && statementStatus(r, today) === 'due' && !notes[r.eventId]?.flaggedAt));
 
+  const bandNameOf = scope === ALL_BANDS ? (id: string) => bandList.find((b) => b.id === bandOf[id])?.name : undefined;
   const fact = 'flex items-baseline justify-between gap-3 px-4 py-3 min-w-0';
   const factName = 'bw-body-md text-muted-foreground min-w-0';
   const factValue = 'bw-label-md tabular-nums text-right break-words min-w-0';
@@ -330,7 +327,7 @@ export const MyMoneySheet: React.FC<{
                 {/* Elsewhere one column with the rows: Back stays in reach all the way down. */}
                 <FoldColumn split={laptop}>
                 <div className={laptop ? 'max-w-2xl mx-auto w-full bg-background' : 'contents'}>
-                  <ScreenHeader pane onBack={onClose} overline={[scope === ALL_BANDS ? t('All bands') : shownBandName, year].filter(Boolean).join(' · ')} title={t('My money')} collapseTitle={laptop ? undefined : t('My money')} />
+                  <ScreenHeader pane onBack={onClose} overline={(scope === ALL_BANDS ? t('All bands') : shownBandName) || undefined} title={t('My money')} collapseTitle={laptop ? undefined : t('My money')} />
                   {laptop && owedTotal && <div className="px-4 pt-6">{owedTotal}</div>}
                 </div>
                 <div className="max-w-2xl mx-auto w-full">
@@ -352,19 +349,23 @@ export const MyMoneySheet: React.FC<{
                     {rows && totals && (
                       <>
                         {!laptop && owedTotal}
-                        {bandLines.length > 0 && (
-                          <ul className="rounded-[24px] bg-card text-card-foreground divide-y divide-border" aria-label={t('Bands')}>
-                            {bandLines.map((l) => (
-                              <li key={l.id} className={fact} data-testid="my-money-band-row">
-                                <span className="bw-body-md min-w-0 [overflow-wrap:anywhere]">{l.name}</span>
-                                <span className={factValue}>{l.total}</span>
-                              </li>
-                            ))}
-                          </ul>
+                        {(any('sent') || any('upcoming')) && (
+                          <div className="rounded-[24px] bg-card text-card-foreground divide-y divide-border">
+                            {any('sent') && (
+                              <div className={fact} data-testid="my-money-sent">
+                                <span className={factName}>{t('Sent, not received yet')}</span>
+                                <span className={factValue}>{moneyByCurrency(openSums, (x) => x.sent, formatMoney)}</span>
+                              </div>
+                            )}
+                            {any('upcoming') && (
+                              <div className={fact} data-testid="my-money-upcoming">
+                                <span className={factName}>{t('Coming up')}</span>
+                                <span className={factValue}>{moneyByCurrency(openSums, (x) => x.upcoming, formatMoney)}</span>
+                              </div>
+                            )}
+                          </div>
                         )}
-                        {rows.length === 0 ? (
-                          <EmptyState>{t('No gigs in this period.')}</EmptyState>
-                        ) : (
+                        {listed.length > 0 && (
                           <StatementGigList
                             rows={listed}
                             today={today}
@@ -376,7 +377,7 @@ export const MyMoneySheet: React.FC<{
                             flagging={flagging}
                             noFlag={(id) => !!bands?.find((b) => b.id === bandOf[id])?.former}
                             focusEventId={focusEventId}
-                            bandOf={scope === ALL_BANDS ? (id) => bandList.find((b) => b.id === bandOf[id])?.name : undefined}
+                            bandOf={bandNameOf}
                           />
                         )}
                         {flagDone && (
@@ -384,46 +385,16 @@ export const MyMoneySheet: React.FC<{
                             {t('Done. The band’s admins were told.')}
                           </p>
                         )}
-                        {!online && rows.some((r) => !r.receivedAt) && !confirmError && (
+                        {!online && listed.length > 0 && !confirmError && (
                           <p className="bw-body-sm text-muted-foreground" data-testid="my-money-offline">{t('Needs internet: you’re offline. Received works again when you’re back online.')}</p>
                         )}
                         {confirmError && <FormError>{confirmError}</FormError>}
-                        {(totals.due > 0 || totals.upcoming > 0) && (
+                        {(any('due') || any('upcoming')) && (
                           // D-9: who pays and when, without a word about the client.
                           <p className="bw-body-sm text-muted-foreground" data-testid="my-money-who-pays">
                             {t('The band’s admins pay you after the gig. You get a notification when your payout is sent.')}
                           </p>
                         )}
-                        <section className="flex flex-col gap-3" aria-label={String(year)}>
-                          <HomeLabel>{year}</HomeLabel>
-                          <div className="rounded-[24px] bg-card text-card-foreground divide-y divide-border">
-                            <div className={fact} data-testid="my-money-played">
-                              <span className={factName}>{t('From gigs played')}</span>
-                              <span className={factValue}>{moneyByCurrency(byCurrency, playedTotal, formatMoney)}</span>
-                            </div>
-                            <div className="flex flex-col gap-1 px-4 py-3 min-w-0">
-                              <div className="flex items-baseline justify-between gap-3 min-w-0" data-testid="my-money-paid">
-                                <span className={factName}>{t('Received')}</span>
-                                <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
-                              </div>
-                              {totals.closed > 0 && (
-                                <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="my-money-closed">
-                                  {t('{amount} closed by the admin', { amount: moneyByCurrency(byCurrency, (x) => x.closed, formatMoney) })}
-                                </p>
-                              )}
-                            </div>
-                            {totals.sent > 0 && (
-                              <div className={fact} data-testid="my-money-sent">
-                                <span className={factName}>{t('Sent, not received yet')}</span>
-                                <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.sent, formatMoney)}</span>
-                              </div>
-                            )}
-                            <div className={fact} data-testid="my-money-upcoming">
-                              <span className={factName}>{t('Coming up')}</span>
-                              <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.upcoming, formatMoney)}</span>
-                            </div>
-                          </div>
-                        </section>
                       </>
                     )}
 
@@ -447,6 +418,40 @@ export const MyMoneySheet: React.FC<{
                           {t('For another period, pick one band.')}
                         </p>
                       )}
+                      {yearRows && totals && (yearRows.length === 0 ? (
+                        <EmptyState>{t('No gigs in this period.')}</EmptyState>
+                      ) : (
+                        <>
+                          <div className="rounded-[24px] bg-card text-card-foreground divide-y divide-border">
+                            <div className={fact} data-testid="my-money-played">
+                              <span className={factName}>{t('From gigs played')}</span>
+                              <span className={factValue}>{moneyByCurrency(byCurrency, playedTotal, formatMoney)}</span>
+                            </div>
+                            <div className="flex flex-col gap-1 px-4 py-3 min-w-0">
+                              <div className="flex items-baseline justify-between gap-3 min-w-0" data-testid="my-money-paid">
+                                <span className={factName}>{t('Received')}</span>
+                                <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
+                              </div>
+                              {totals.closed > 0 && (
+                                <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="my-money-closed">
+                                  {t('{amount} closed by the admin', { amount: moneyByCurrency(byCurrency, (x) => x.closed, formatMoney) })}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          {bandLines.length > 0 && (
+                            <ul className="rounded-[24px] bg-card text-card-foreground divide-y divide-border" aria-label={t('Bands')}>
+                              {bandLines.map((l) => (
+                                <li key={l.id} className={fact} data-testid="my-money-band-row">
+                                  <span className="bw-body-md min-w-0 [overflow-wrap:anywhere]">{l.name}</span>
+                                  <span className={factValue}>{l.total}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {paidRows.length > 0 && <StatementGigList label={t('Received')} rows={paidRows} today={today} formatMoney={formatMoney} focusEventId={focusEventId} bandOf={bandNameOf} />}
+                        </>
+                      ))}
                     </section>
 
                     {pref !== undefined && (
@@ -471,9 +476,9 @@ export const MyMoneySheet: React.FC<{
                 <div className="px-4 max-w-2xl mx-auto w-full flex flex-col gap-3">
                   {makeError && <FormError>{makeError}</FormError>}
                   {/* One lime button: the money to confirm or still owed, when there is some. */}
-                  <PillButton spoken={Capacitor.isNativePlatform() ? t('Share statement') : t('Download statement')} variant={asks ? 'outline' : 'primary'} onClick={download} disabled={!rows} loading={making} icon={<Download className="w-[18px] h-[18px]" />}>
+                  <PillButton spoken={Capacitor.isNativePlatform() ? t('Share statement') : t('Download statement')} variant={asks ? 'outline' : 'primary'} onClick={download} disabled={!yearRows} loading={making} icon={<Download className="w-[18px] h-[18px]" />}>
                     {/* Phones open the share sheet (D-12). */}
-                    {Capacitor.isNativePlatform() ? t('Share PDF') : t('Download PDF')}
+                    {`${Capacitor.isNativePlatform() ? t('Share PDF') : t('Download PDF')} · ${year}`}
                   </PillButton>
                 </div>
               </div>

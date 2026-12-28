@@ -6,11 +6,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 
-const stats = vi.hoisted(() => ({ sent: 0, statement: { data: [] as object[], error: null as Error | null } }));
+const stats = vi.hoisted(() => ({ sent: 0, before: [] as object[], statement: { data: [] as object[], error: null as Error | null } }));
 vi.mock('@/lib/services/payouts', async (orig) => ({ ...(await orig<object>()), getMemberStatement: async () => stats.statement }));
 vi.mock('@/lib/services/memberStats', () => ({
-  getMemberStats: async () => ({
-    data: [
+  getMemberStats: async (_b: string, from: string) => ({
+    data: from < '2001' ? stats.before : [
       { user_id: 'me', is_active: true, gigs_played: 2, gigs_upcoming: 3, rehearsals: 0, declined: 0, pending: 0, earned: 500, paid: 250, sent: stats.sent },
       { user_id: 'u2', is_active: true, gigs_played: 2, gigs_upcoming: 3, rehearsals: 0, declined: 0, pending: 0, earned: 500, paid: 250, sent: stats.sent },
     ],
@@ -64,10 +64,20 @@ describe('member page: My money', () => {
 describe('member page: the "Paid" tile counts only confirmed payouts', () => {
   beforeEach(() => {
     stats.sent = 0;
+    stats.before = [];
     stats.statement = { data: [], error: null };
   });
   const shut = { eventId: 'a', title: 'Loft party', date: '2020-01-10', venue: null, fee: 100, paidAt: '2020-01-11T10:00:00Z', receivedAt: '2020-02-12T10:00:00Z', closedByAdmin: true, method: null, paidOn: null, note: null };
   const tile = async () => (await screen.findByText(/Received · \d{4}/)).closest('section') as HTMLElement;
+
+  it('what the years before left open is in it (F2)', async () => {
+    stats.before = [{ user_id: 'me', earned: 400, paid: 0, sent: 100 }];
+    render(<MemberDetail {...base} member={member('me', 'Marta C.')} viewerId="me" viewerIsAdmin={false} />);
+    const t = await tile();
+    // 500 earned - 250 paid this year, and 400 - 100 sent of the years before.
+    expect(within(t).getByText(/^[€$]550(\.00)? owed$/)).toBeTruthy();
+    expect(within(t).getByText(/^[€$]100(\.00)? not received yet$/)).toBeTruthy();
+  });
 
   it('money sent and not confirmed is shown apart, and is not owed twice', async () => {
     stats.sent = 150;

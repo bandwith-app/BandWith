@@ -232,6 +232,10 @@ export interface QuoteLinkView {
    * than what an admin said. Absent before 344.
    */
   called_off?: boolean;
+  /** 352: who in the band recorded the client's yes (by phone, in person); null or absent: the client's own, or not known. */
+  accepted_by_band?: string | null;
+  /** 352: a change of the accepted quote the client is asked about, or said no to. Absent: none. */
+  change?: { status: 'asked'; version: number; at: string; quote: ClientQuoteSnapshot } | { status: 'declined'; version: number; at: string } | null;
   /** respond: the quote changed since the client loaded it; nothing was recorded. */
   stale?: boolean;
   /** 187 round 10: the quote's event was cancelled or deleted: no accept (absent before 187). */

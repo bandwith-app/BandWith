@@ -155,6 +155,18 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     expect(screen.queryByText(/Couldn’t check/)).toBeNull();
   });
 
+  // F13 (the walk, Dec 27): "Paid $0", agreed $3,500, deposit −$500, and no line for the rest.
+  it('paid: the lines add up to the total, the last payment too', async () => {
+    accepted.gig = { payment_status: 'paid', fee: 3630, paid_amount: 3630, deposit_paid: true, deposit_amount: 500 };
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const line = (await screen.findByText('Balance received')).closest('div')!;
+    const lines = line.closest('dl')!;
+    const amounts = [...lines.querySelectorAll('dd')].map((d) => Number(d.textContent!.replace(/[^\d.−-]/g, '').replace('−', '-')));
+    expect(amounts[0]).toBeGreaterThan(0);
+    expect(amounts.reduce((a, b) => a + b, 0)).toBe(0);
+    expect(amounts).toHaveLength(3);
+  });
+
   it('price raised after it was paid: the rest, and the way to mark it', async () => {
     accepted.gig = { payment_status: 'paid', fee: 700, paid_amount: 600, paid_later_amount: null, kept_amount: null };
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);

@@ -58,7 +58,7 @@ import {
 } from '@/lib/services/quoteLinks';
 import { useAlive } from '@/lib/useAlive';
 import { useLoad } from '@/lib/loadState';
-import { depositToCount, paidGigOf, receiptMoney, unsaidUnder } from '@/lib/paidAmount';
+import { depositToCount, paidCents, paidGigOf, receiptMoney, unsaidUnder } from '@/lib/paidAmount';
 import { clientPaidOf, isSettled, paidWords } from '@/app/components/money/clientPaid';
 import { PaidPriceSheet } from '@/app/components/money/PaidPriceSheet';
 import { useMarkPaid } from '@/app/components/money/useMarkPaid';
@@ -688,6 +688,9 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const sameCurrency = !gig?.currency || !prev || gig.currency.toUpperCase() === prev.currency.toUpperCase();
   const receipt = isPaid && prev && clientMoney ? receiptMoney(prev.total, clientMoney, sameCurrency) : null;
   const noReceipt = receipt && 'none' in receipt ? receipt.none : null;
+  /** What came in on top of the deposit and the other payments (F13): the lines above "Paid" add up to what was paid. */
+  const cameInAll = !isPaid || noReceipt ? null : receipt && 'paid' in receipt ? receipt.paid : ((clientMoney && paidCents(clientMoney)) ?? 0) / 100 || total;
+  const balanceIn = cameInAll === null ? 0 : roundCents(cameInAll - (gig?.deposit_paid ? deposit : 0) - otherNum);
   // Marked paid at a price under the balance asked, and never said how much came in: asked before a receipt leaves.
   const askWhatCame = isPaid && prev && clientMoney && sameCurrency ? unsaidUnder(prev.total, clientMoney) : null;
   const noReceiptWhy =
@@ -986,7 +989,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                 </span>
                 <dl className="flex flex-col gap-2 bw-body-sm">
                   <Row label={basis === 'gig' ? t('Gig fee') : t('Agreed total')} value={money(total)} />
-                  {deposit > 0 && (
+                  {deposit > 0 && (gig?.deposit_paid || plan.mode !== 'paid') && (
                     <Row
                       label={gig?.deposit_paid ? t('Deposit received') : t('Deposit not received yet')}
                       value={gig?.deposit_paid ? `−${money(deposit)}` : money(deposit)}
@@ -994,6 +997,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                     />
                   )}
                   {otherNum > 0 && <Row label={t('Other payments received')} value={`−${money(otherNum)}`} />}
+                  {balanceIn > 0 && <Row label={t('Balance received')} value={`−${money(balanceIn)}`} />}
                 </dl>
                 {plan.mode !== 'paid' && plan.mode !== 'blocked' && (
                   <PillField

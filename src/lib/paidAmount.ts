@@ -253,6 +253,32 @@ export function saidPaid(g: PaidGig, amount: number): { paid_amount?: number; pa
   };
 }
 
+/** What has come in so far, whatever the price says now: the deposit while the gig isn't marked paid. */
+export function cameInSoFar(g: PaidGig): number {
+  const paid = paidCents(g);
+  if (paid === null) return depositCameIn(g);
+  return (g.keptAmount == null ? paid : Math.min(paid, cents(g.keptAmount))) / 100;
+}
+
+/**
+ * The columns once a part of the money comes in on a gig with no quote (F10). Under the price it is what a deposit is:
+ * received, the rest still to collect (a second part adds to it, on the day of the first). The price reached, the gig is
+ * paid today and the deposit keeps its day. Already marked paid with a rest to collect: it came later.
+ */
+export function paymentIn(g: PaidGig, amount: number): Record<string, unknown> {
+  const price = cents(g.fee);
+  const had = cents(cameInSoFar(g));
+  const total = had + cents(amount);
+  const over = total > price ? total / 100 : null;
+  if (isPaid(g)) return { paid_amount: total / 100, paid_later_amount: (cents(g.paidLaterAmount) + cents(amount)) / 100, kept_amount: over };
+  if (total < price) return { deposit_amount: total / 100, deposit_paid: true, payment_status: 'partial', kept_amount: null };
+  return {
+    payment_status: 'paid', paid_amount: total / 100, kept_amount: over,
+    // Less than the deposit on record had come in: what comes now isn't part of it.
+    ...(had > 0 && had < cents(g.deposit) ? { paid_later_amount: cents(amount) / 100 } : {}),
+  };
+}
+
 /** An amount as the database gives it: a number, null (nothing on record), or undefined (before 338). */
 export const readAmount = (v: unknown): number | null | undefined => {
   if (v === undefined || v === null) return v;

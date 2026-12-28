@@ -184,6 +184,8 @@ function notificationScreen(
     return pollId ? { screen: 'poll', pollId } : { screen: 'event' };
   }
   if (kind.startsWith('quote_')) {
+    // 352: the client wrote from the contract's page, and no quote carries the talk: the gig, where the contract is.
+    if (d.kind === 'contract_message' && str(d.event_id)) return { screen: 'event', eventId: str(d.event_id), gig: true };
     const quoteId = str(d.quote_id) || str(d.quoteId);
     return quoteId ? { screen: 'quotes', quoteId } : { screen: 'quotes' };
   }

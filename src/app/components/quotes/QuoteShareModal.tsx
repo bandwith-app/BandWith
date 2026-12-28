@@ -83,6 +83,7 @@ import {
   type QuoteLinkStatus,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
+import { quoteMarkedBy } from '@/lib/services/quoteMarkedBy';
 import { acceptedView } from '@/lib/services/acceptedVersion';
 import { apartText, type QuoteDifference } from '@/lib/services/quoteVersion';
 import { ChangedCard } from '@/app/components/contracts/ContractGets';
@@ -110,6 +111,8 @@ export interface QuoteShareModalProps {
    * first send, a reminder, or "the quote was updated".
    */
   kind?: QuoteMessageKind;
+  /** The band's people: who recorded a yes given by phone is named on the PDF. */
+  members?: readonly { user_id: string; profile?: unknown }[];
   /** "Ask the client about the change", on an accepted quote whose price changed since: opens it with the question ready. */
   onAskClient?: (quoteId: string) => void;
   /** The client's link changed (sent, reminded, new link). */
@@ -151,6 +154,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   kind = 'sent',
   onLinkChanged,
   onAskClient,
+  members,
   autoSendEmail = false,
 }) => {
   const t = useT();
@@ -227,6 +231,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   // The client's confirmation link: only for a saved quote of a real band.
   const canLink = canUpload && isUuid(quote.id);
   const travelCheck = useTravelCheck(quote.id);
+  const membersRef = useRef(members);
+  membersRef.current = members;
   const [link, setLink] = useState<{ id?: string; token: string; status: QuoteLinkStatus; revoked: boolean; version?: number } | null>(null);
   const [linkError, setLinkError] = useState(false);
   /** "Try again" after the link could not be read: read again. */
@@ -361,7 +367,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       setSettingsReady(true);
       // Paid plans §4.3: the mark when the band's plan has no branding.
       const plan = bandId ? await fetchBandPlan(bandId).catch(() => null) : null;
-      const generated = await generateQuotePdf(quoteRef.current, bandName, loadedSettings, docLang, { madeWith: madeWithMark(plan) });
+      const generated = await generateQuotePdf(quoteRef.current, bandName, loadedSettings, docLang, {
+        madeWith: madeWithMark(plan),
+        markedBy: accepted ? await quoteMarkedBy(String(base.id || ''), membersRef.current ?? []) : null,
+      });
       if (!current()) return;
       setPdfResult(generated);
       setActivePageIndex(0);

@@ -78,7 +78,7 @@ import { dateName, useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { useBeneath, usePageInFront, type PageInFrontRef } from '@/app/nav/useBeneath';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteErrorText } from '@/lib/quoteSaveError';
-import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { DeleteQuoteSheet } from '@/app/components/quotes/DeleteQuoteSheet';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { isPipelineQuote, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
@@ -1200,6 +1200,17 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     });
   };
 
+  /** The quote as it is now; `gigToo`: its gig took the change. */
+  const rereadQuote = async (id: string, gigToo: boolean) => {
+    const { data } = await getQuote(id);
+    if (data) {
+      const now = dbQuoteToAppQuote(data, services) as MockQuote;
+      replaceQuote(id, () => now);
+      if (gigToo && now.convertedToEventId) onGigChanged?.(now.convertedToEventId);
+    }
+    onQuotesChanged?.();
+  };
+
   const handleEditQuote = (quote: Quote) => {
     // Review #2: another quote's Edit while one is in the editor asks first.
     if (isCreating && editingQuote?.id !== quote.id) {
@@ -1544,6 +1555,14 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 templateTasks={newQuoteTasks}
                 onDraftTasks={setNewQuoteTasks}
                 onForgetStart={() => setNewQuoteTasks(undefined)}
+                // 352: the client is asked about the change (or had said yes already): the quote shows it.
+                onChangeAsked={(id, saved) => {
+                  const back = quotes.find((q) => q.id === id) ?? editingQuote;
+                  setIsCreating(false);
+                  setEditingQuote(null);
+                  if (back) setSelectedQuote(back as MockQuote);
+                  void rereadQuote(id, saved);
+                }}
                 // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.
                 onReloaded={(fresh) => {
                   setEditingQuote(fresh as Quote);
@@ -1629,11 +1648,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   onOpenEvent?.(id);
                 }}
                 onGigMoved={(eventId) => onGigChanged?.(eventId)}
-                onQuoteChanged={(q) => {
-                  void getQuote(q.id).then(({ data }) => {
-                    if (data) replaceQuote(q.id, () => dbQuoteToAppQuote(data, services) as MockQuote);
-                    onQuotesChanged?.();
-                  });
+                onQuoteChanged={(q) => void rereadQuote(q.id, true)}
+                onReplaced={(q, eventId) => {
+                  void rereadQuote(q.id, true);
+                  if (eventId) onGigChanged?.(eventId);
                 }}
                 onDepositChanged={(q, eventId, confirmed) => {
                   dropUndo(q.id);
@@ -1659,6 +1677,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           <AnimatePresence>
             {sharingQuote && (
               <QuoteShareModal
+                members={selectedBand?.members}
                 isOpen={!!sharingQuote}
                 onClose={() => {
                   setSharingQuote(null);
@@ -1680,7 +1699,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 onOpenBandSettings={onOpenBandSettings ? () => onOpenBandSettings() : undefined}
                 onSent={(id, status) => {
                   const sentAt = new Date().toISOString();
-                  setQuotes(prev => prev.map(q => (q.id === id ? { ...q, status, sentAt } : q)));
+                  // F5: the open quote too, which stays beneath after "Save & share": it went on saying "Not sent yet".
+                  setQuoteStatus(id, { status, sentAt });
                   setSharingQuote(prev => (prev && prev.id === id ? { ...prev, status, sentAt } : prev));
                   onQuotesChanged?.();
                 }}
@@ -1688,14 +1708,16 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             )}
           </AnimatePresence>
 
-          <DeleteChatSheet
-            open={!!confirmDelete}
-            title={t('Delete {label}?', { label: confirmDelete ? confirmDelete.quoteNumber || confirmDelete.eventTitle || confirmDelete.clientName || t('this quote') : '' })}
-            body={t('The quote and its tentative date in the calendar are deleted. A gig already confirmed from it stays. This can’t be undone.')}
-            confirmLabel={t('Delete quote')}
+          <DeleteQuoteSheet
+            quote={confirmDelete}
             deleting={deletingQuote}
             onCancel={() => !deletingQuote && setConfirmDelete(null)}
             onConfirm={() => void deleteConfirmed()}
+            onOpenGig={onOpenEvent ? (eventId) => {
+              setConfirmDelete(null);
+              setSelectedQuote(null);
+              onOpenEvent(eventId);
+            } : undefined}
           />
         </>,
         document.body,

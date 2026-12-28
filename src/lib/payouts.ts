@@ -247,6 +247,16 @@ export function statementTotalsByCurrency(rows: StatementRow[], today: string): 
     .sort((a, b) => b.totals.gigs - a.totals.gigs || String(a.currency ?? '').localeCompare(String(b.currency ?? '')));
 }
 
+/** Every day there can be a gig: what is owed or coming is never cut by a year (F2, F7). */
+export const EVERY_DAY: [string, string] = ['1900-01-01', '2999-12-31'];
+
+/** What is still open of a member's gigs, whatever the year: `due`, `sent` and `upcoming`, per currency. */
+export const openTotals = (rows: StatementRow[], today: string): CurrencyTotals[] => {
+  const still = rows.filter((r) => statementStatus(r, today) !== 'paid');
+  // Nothing open: a zero in the currency of the gigs there are.
+  return still.length > 0 || rows.length === 0 ? statementTotalsByCurrency(still, today) : statementTotalsByCurrency(rows, today).map((g) => ({ ...g, totals: { ...g.totals, due: 0, sent: 0, upcoming: 0 } }));
+};
+
 /** An amount in its own currency; none known: the caller's format (the band's). */
 export const moneyIn =
   (formatMoney: (n: number) => string, currency?: string | null, locale?: string) =>

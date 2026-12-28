@@ -1203,7 +1203,7 @@ const gigs: AreaText = {
           items: [
             "Apri il gig e tocca **SOLDI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
             "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora da pagare e **COMPENSI · {sent} INVIATI · {paid} SU {total} RICEVUTI**: “inviati” aspettano il **Ricevuto** del musicista, “ricevuti” l’hanno già.",
-            "Subito sotto il compenso, **Il cliente** dice **Pagato** o **Non ancora pagato**. Quando arrivano i soldi, apri **SALDO FINALE** se il gig nasce da un preventivo accettato ([[final-balance]]), oppure tocca **Segna come pagato** se non ha un preventivo (**Annulla** annulla).",
+            "Subito sotto il compenso, **Il cliente** dice **Pagato** o **Non ancora pagato**. Quando arrivano i soldi, apri **SALDO FINALE** se il gig nasce da un preventivo accettato ([[final-balance]]), oppure tocca **Segna come pagato** se non ha un preventivo (**Annulla** annulla). Ne è arrivata solo una parte? **Registra un pagamento** prende l’importo, e il foglio dice quanto resta da incassare.",
             "I musicisti si pagano dopo il cliente. Prima del gig il pannello dice **QUOTE BLOCCATE** finché il cliente non ha pagato tutto. Dopo dice “Il cliente non ha ancora pagato. Segna il pagamento, poi paga la band.”",
             "Tocca **Segna come inviato** accanto a un musicista ancora da pagare: il pulsante compare quando il cliente ha pagato. Il pannello chiede come e quando ([[how-a-musician-was-paid]]).",
             "La riga poi dice, per esempio, Inviato · Zelle · 6 dic, con **Non ancora ricevuto** sotto. Diventa Ricevuto quando il musicista tocca **Ricevuto**.",

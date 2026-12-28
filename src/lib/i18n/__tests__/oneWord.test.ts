@@ -141,8 +141,8 @@ describe('one word per thing (locales/WORDS.md)', () => {
 describe('who pays whom', () => {
   type Way = 'pays' | 'gets' | 'client';
   const WAY: Record<string, Way> = {
-    'Still owed': 'pays', 'Owed|toPay': 'pays', 'OWED|toPay': 'pays', '{amount} owed|toPay': 'pays',
-    'Received {paid} · still owed {due}': 'pays', 'Received in {year} · still owed {due}': 'pays', 'Received {paid} · sent {sent} · still owed {due}': 'pays',
+    'Still owed for {year}': 'pays', 'Owed|toPay': 'pays', 'OWED|toPay': 'pays', '{amount} owed|toPay': 'pays',
+    'Received {paid} · still owed {due}': 'pays', 'Received in {year} · {due} still owed for {year}': 'pays', '{amount} of what is owed is from before {year}': 'pays', 'Received {paid} · sent {sent} · still owed {due}': 'pays',
     'Received {year}: {amount}, {owed} owed|toPay': 'pays', 'Received {year}: {amount}, {sent} not received yet, {owed} owed|toPay': 'pays',
     'Gigs played, earned and still owed|toPay': 'pays',
     'Payouts due': 'pays', 'Payouts due · {title}': 'pays', 'Payouts due · {count} · {amount}': 'pays', 'PAYOUTS DUE · {count}': 'pays', 'COMING UP|payouts': 'pays',
@@ -151,7 +151,7 @@ describe('who pays whom', () => {
     'Received {year}: {amount}, {owed} owed': 'gets', 'Received {year}: {amount}, {sent} not received yet, {owed} owed': 'gets',
     'Gigs played, earned and still owed': 'gets', "You're owed {amount}": 'gets', 'Owed to you': 'gets',
     'To collect': 'gets', 'Still to collect': 'gets', 'Yes, still to collect': 'gets', '{paid} paid, {rest} still to collect': 'gets',
-    '{paid} was paid. Is the other {rest} still to collect?': 'gets', 'Still to collect in other currencies: {amounts}.': 'gets', 'Balance due|toCollect': 'gets',
+    'Then {rest} is still to collect.': 'gets', '{paid} was paid. Is the other {rest} still to collect?': 'gets', 'Still to collect in other currencies: {amounts}.': 'gets', 'Balance due|toCollect': 'gets',
     'Balance due': 'client', 'Total due: {amount}': 'client', 'DUE': 'client',
   };
   /** The verbs of each way. A word that says no direction ("offen", "pendiente") is fine except where the band pays. */

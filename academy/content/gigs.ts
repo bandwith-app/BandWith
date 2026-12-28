@@ -1212,7 +1212,7 @@ const gigs: AreaModule = {
           items: [
             'Open the gig and tap **MONEY** on the fee card. (On a tablet, open the **MONEY** tab.)',
             'The sheet, marked **Admin only**, shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount still owed, and **MUSICIANS · {sent} SENT · {paid} RECEIVED OF {total}**: sent waits for the musician’s **Received**, received has it.',
-            'Right under the fee, **The client** says **Paid** or **Not paid yet**. When the money arrives, open **FINAL BALANCE** if the gig comes from an accepted quote ([[final-balance]]), or tap **Mark as paid** if it has no quote (**Undo** takes it back).',
+            'Right under the fee, **The client** says **Paid** or **Not paid yet**. When the money arrives, open **FINAL BALANCE** if the gig comes from an accepted quote ([[final-balance]]), or tap **Mark as paid** if it has no quote (**Undo** takes it back). Only a part came in? **Record a payment** takes the amount, and the sheet says what is still to collect.',
             'The musicians are paid after the client. Before the gig the sheet says **SHARES LOCKED** until the client has paid in full. After it, it says “The client hasn’t paid yet. Mark the payment, then pay the band.”',
             'Tap **Mark as sent** next to a musician who is still owed: the button is there once the client has paid. The sheet asks how and when ([[how-a-musician-was-paid]]).',
             'The row then reads, for example, Sent · Zelle · Dec 6, with **Not received yet** under it. It turns to Received when the musician taps **Received**.',

@@ -72,6 +72,9 @@ describe('notificationTarget', () => {
   it('routes quotes, payments, invites and members', () => {
     expect(notificationTarget('quote_accepted', {})).toEqual({ screen: 'quotes' });
     expect(notificationTarget('quote_message', { quote_id: 'q-1' })).toEqual({ screen: 'quotes', quoteId: 'q-1', focus: { kind: 'quote', id: 'message' } });
+    // 352: written from the contract's page, on a gig with no quote to answer from: the gig.
+    expect(notificationTarget('quote_message', { kind: 'contract_message', contract_id: 'c-1', event_id: 'e-1' })).toEqual({ screen: 'event', eventId: 'e-1', gig: true });
+    expect(notificationTarget('quote_message', { kind: 'contract_message', contract_id: 'c-1' })).toEqual({ screen: 'quotes' });
     expect(notificationTarget('payment_received', {})).toEqual({ screen: 'finance' });
     expect(notificationTarget('invite_received', {})).toEqual({ screen: 'invites' });
     expect(notificationTarget('member_joined', {})).toEqual({ screen: 'bandMembers' });

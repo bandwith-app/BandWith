@@ -153,7 +153,8 @@ import { askWhenOpen } from '@/lib/askAboutChange';
 import { KeptMoney, useDepositOnQuote } from '@/app/components/money/KeptMoney';
 import { clientPaidOf } from '@/app/components/money/clientPaid';
 import { PaidPriceSheet } from '@/app/components/money/PaidPriceSheet';
-import { cameInOf, depositCameIn, keptOverPrice, paidGap } from '@/lib/paidAmount';
+import { RecordPaymentSheet } from '@/app/components/money/RecordPaymentSheet';
+import { cameInOf, cameInSoFar, depositCameIn, keptOverPrice, paidGap } from '@/lib/paidAmount';
 import { settleOwed } from '@/lib/services/gigPayment';
 import { useGigTodos } from '@/lib/services/gigTodos';
 import { GigTodos } from '@/app/components/tasks/GigTodos';
@@ -731,6 +732,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   };
   const clientGap = event.paidAmount === undefined ? null : paidGap(clientMoney);
   const [howMuchOpen, setHowMuchOpen] = useState(false);
+  // A part of the price came in (a deposit): said with what is left, never "Not paid yet".
+  const clientCame = isAdmin && (clientPaid || event.depositPaid) ? cameInSoFar(clientMoney) : 0;
+  const clientPart = !clientPaid && !gigCancelled && clientCame > 0 && clientCame < feeAmount ? { paid: clientCame, rest: Math.round((feeAmount - clientCame) * 100) / 100 } : null;
+  const canRecordPart = canMarkPaid && !gigCancelled && feeAmount > 0 && (clientPaid ? !!clientGap?.owed : !clientGap);
+  const [recordOpen, setRecordOpen] = useState(false);
   // What this device still has to say of the client's money goes before its figures are read.
   const moneyOpen = activeSheet === 'fee' && isAdmin ? event.eventId : undefined;
   useEffect(() => {
@@ -2679,6 +2685,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   ? { onBalance: () => setIsBalanceOpen(true) }
                   : { onMarkPaid: () => void payment.mark(event.eventId!, true), onUndo: () => void payment.mark(event.eventId!, false) }),
                 gap: clientGap,
+                part: clientPart,
+                onRecord: canRecordPart ? () => setRecordOpen(true) : undefined,
                 kept: clientPaidOf(clientMoney)?.kept ?? null,
                 onRest: () => void payment.rest(event.eventId!),
                 onHowMuch: () => setHowMuchOpen(true),
@@ -5441,6 +5449,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       )}
 
       <QuoteShareModal
+        members={selectedBand?.members}
         isOpen={isShareQuoteOpen}
         quote={linkedQuote || {
           quoteNumber: `EVT-${String(event.id).slice(0, 6).toUpperCase()}`,
@@ -5493,6 +5502,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           title={event.title}
           open={howMuchOpen}
           onClose={() => setHowMuchOpen(false)}
+          money={formatMoneyCents}
+          onChanged={onEventUpdated}
+        />
+      )}
+
+      {canRecordPart && !!event.eventId && (
+        <RecordPaymentSheet
+          eventId={event.eventId}
+          title={event.title}
+          open={recordOpen}
+          onClose={() => setRecordOpen(false)}
+          price={feeAmount}
+          came={clientCame}
+          markedPaid={clientPaid}
+          currency={event.currency}
           money={formatMoneyCents}
           onChanged={onEventUpdated}
         />

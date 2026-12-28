@@ -82,6 +82,10 @@ export const FeePayoutsContent: React.FC<{
     gap?: PaidGap | null;
     /** Called off: how much of it was kept, as an admin said; null: not answered. */
     kept?: number | null;
+    /** Not marked paid, and a part of it came in (a deposit). */
+    part?: { paid: number; rest: number } | null;
+    /** A part of the money, with its amount: only where no quote records it. */
+    onRecord?: () => void;
     /** The rest came in. */
     onRest?: () => void;
     /** More than the price is on record: opens "How much did the client pay?". */
@@ -263,7 +267,7 @@ export const FeePayoutsContent: React.FC<{
               <span className="bw-label-xs text-muted-foreground">{t('The client')}</span>
               <span className="flex items-center gap-2 bw-label-md">
                 <StatusDot tone={!paid ? 'wait' : isSettled(paid) ? 'yes' : paid.kept === 0 ? 'off' : 'wait'} />
-                {paid ? paidWords(paid, formatMoney, t) : t('Not paid yet')}
+                {paid ? paidWords(paid, formatMoney, t) : client.part ? t('{paid} paid, {rest} still to collect', { paid: formatMoney(client.part.paid), rest: formatMoney(client.part.rest) }) : t('Not paid yet')}
               </span>
               {!!client.gap && !client.gap.owed && (
                 <span className="bw-body-sm text-muted-foreground">{t('{paid} was marked as paid, the price is now {price}.', { paid: formatMoney(client.gap.paid), price: formatMoney(client.gap.price) })}</span>
@@ -292,6 +296,12 @@ export const FeePayoutsContent: React.FC<{
           {(client.gap?.owed || client.gap?.unsettled) && (
             <PillButton variant={gigAhead ? 'outline' : 'primary'} size="md" fullWidth={false} disabled={client.offline} loading={client.busy} onClick={client.gap.owed ? client.onRest : client.onHowMuch}>
               {client.gap.owed ? t('Mark the rest as paid') : t('Say how much was paid')}
+            </PillButton>
+          )}
+          {/* No quote to record it on: a part of the money, with its amount (F10). */}
+          {client.onRecord && (
+            <PillButton variant="outline" size="md" fullWidth={false} disabled={client.offline || client.busy} onClick={client.onRecord}>
+              {t('Record a payment')}
             </PillButton>
           )}
           {client.offline && (!client.onBalance || client.gap) ? (

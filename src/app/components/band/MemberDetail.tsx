@@ -140,6 +140,8 @@ export const MemberDetail: React.FC<{
 
   const [stats, setStats] = useState<MemberStats | null | undefined>(undefined);
   const [closed, setClosed] = useState(0);
+  // Owed and sent for the gigs of the years before: never cut by a year (F2).
+  const [before, setBefore] = useState({ owed: 0, sent: 0 });
   const [next, setNext] = useState<MemberNextItem[] | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [myMoneyOpen, setMyMoneyOpen] = useState(false);
@@ -150,8 +152,12 @@ export const MemberDetail: React.FC<{
     if (!canSeeMoney) return;
     const today = toLocalDateString(new Date());
     void (async () => {
-      const { data, error } = await getMemberStats(bandId, `${year}-01-01`, `${year}-12-31`, today);
-      const mine = error ? null : data.find((s) => s.user_id === member.user_id) ?? null;
+      const [{ data, error }, past] = await Promise.all([
+        getMemberStats(bandId, `${year}-01-01`, `${year}-12-31`, today),
+        getMemberStats(bandId, '2000-01-01', `${year - 1}-12-31`, today),
+      ]);
+      const mine = error || past.error ? null : data.find((s) => s.user_id === member.user_id) ?? null;
+      const old = past.data.find((s) => s.user_id === member.user_id);
       // The stats count what an admin closed as paid; their statement says which. "Received" is never said without it.
       let shut = 0;
       if (!cancelled && mine && mine.paid > 0) {
@@ -164,6 +170,7 @@ export const MemberDetail: React.FC<{
       }
       if (cancelled) return;
       setClosed(shut);
+      setBefore({ owed: old ? stillOwed(old) : 0, sent: old?.sent ?? 0 });
       setStats(mine);
     })().catch(() => !cancelled && setStats(null));
     return () => {
@@ -214,8 +221,8 @@ export const MemberDetail: React.FC<{
   const gigs = stats ? stats.gigs_played + stats.gigs_upcoming : 0;
   // 223: `paid` is only payouts that are closed; money sent and not confirmed, and what an admin closed, have their own line.
   const paid = Math.max(0, Math.round(((stats?.paid ?? 0) - closed) * 100) / 100);
-  const sent = stats?.sent ?? 0;
-  const owed = stats ? stillOwed(stats) : 0;
+  const sent = (stats?.sent ?? 0) + before.sent;
+  const owed = (stats ? stillOwed(stats) : 0) + before.owed;
   const dayLabel = (day: string) =>
     dateName(new Date(`${day}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'short' });
   const kindVar = (type: string, status: string) =>

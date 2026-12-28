@@ -7997,6 +7997,17 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                 }}
                 onCreate={handleLinkedQuoteSave}
                 discardRef={linkedQuoteDiscardRef}
+                // 352: asked about the change: the quote, where the answer shows. Said yes already: the gig, changed.
+                onChangeAsked={(id, saved) => {
+                  const back = editingLinkedQuote.eventId;
+                  linkedQuoteAskedRef.current = editingLinkedQuote;
+                  setEditingLinkedQuote(null);
+                  refetchEvents().catch(() => {});
+                  if (saved) return returnToEvent(back);
+                  closeLayersFor('card');
+                  setQuoteFocus(id);
+                  setExpandedCard('quotes');
+                }}
                 // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.
                 onReloaded={(fresh) => setEditingLinkedQuote((cur) => (cur && cur.quote.id === fresh.id ? { ...cur, quote: fresh as AppQuote } : cur))}
               />
