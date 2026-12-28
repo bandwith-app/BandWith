@@ -152,6 +152,12 @@ export const deputyRequestsUnavailable = (e: { code?: string; message?: string }
     (/deputy_request/.test(e.message || '') && /exist|schema cache|function/i.test(e.message || '')));
 
 /** Creates the request (or reuses the open one for this deputy and gig). */
+/** A sub was asked, moved or called off on this device: cards that say who was asked read again (third walk Q5). */
+export const SUBS_CHANGED = 'bw:subs-changed';
+const subsChanged = (error: unknown) => {
+  if (!error && typeof window !== 'undefined') window.dispatchEvent(new Event(SUBS_CHANGED));
+};
+
 export async function openDeputyRequest(o: {
   eventId: string;
   deputyId: string;
@@ -167,6 +173,7 @@ export async function openDeputyRequest(o: {
     p_fee: o.fee ?? null,
   });
   const row = (Array.isArray(data) ? data[0] : data) as { id: string; token: string; status: DeputyRequestStatus } | null;
+  subsChanged(error);
   return { data: row, error };
 }
 
@@ -317,6 +324,7 @@ export async function moveDeputyRequest(o: { requestId: string; replacesUserId: 
     p_fee: o.fee ?? null,
   });
   const row = (Array.isArray(data) ? data[0] : data) as { id: string; token: string; status: DeputyRequestStatus } | null;
+  subsChanged(error);
   return { data: row, error };
 }
 
@@ -385,6 +393,7 @@ export async function cancelDeputyRequest(id: string) {
     .select('id');
   // A refusal the database answers with no row is not "cancelled" (rule: updates are read back).
   if (!error && Array.isArray(data) && data.length === 0) return { error: { message: 'Request not canceled', code: 'not_written' } };
+  subsChanged(error);
   return { error };
 }
 
