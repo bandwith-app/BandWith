@@ -165,7 +165,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden, away }
   const current = invites[0];
   const confirmDecline = !!current && confirmDeclineId === current.id;
   // One thing at a time (lib/autoOpen): an invite comes before everything else that opens by itself.
-  const myTurn = useAutoTurn('invite', 'invite', !userId || hidden || away ? false : current ? true : read ? false : 'reading');
+  const myTurn = useAutoTurn('invite', 'invite', !userId || hidden ? false : current ? true : read ? false : 'reading', { gate: !away });
   const up = !!current && !hidden && (myTurn || asked === current.id);
   const problemUp = !!problem && !current && !hidden;
   // Back and Escape: "Decide later", or closing the line that says why there is no invite.

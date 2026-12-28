@@ -1363,7 +1363,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const urgentTurn = useAutoTurn(
     'urgent',
     'question',
-    urgentNotification && !rsvpNotification && !pollNotification && (onHomeNow || !popUpsForHome.current.has(urgentNotification.id)) ? true : launchAsk && onHomeNow ? 'reading' : false,
+    urgentNotification && !rsvpNotification && !pollNotification ? true : launchAsk ? 'reading' : false,
+    { gate: onHomeNow || (!!urgentNotification && !popUpsForHome.current.has(urgentNotification.id)) },
   );
   const urgentUp = urgentTurn && !!urgentNotification;
 
@@ -2994,7 +2995,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const tourReady = !!realBand?.id || isSolo;
   // Asked for in Settings: opened by the person. By itself it waits its turn (lib/autoOpen).
   const [tourAsked, setTourAsked] = useState(false);
-  const tourTurn = useAutoTurn('tour', 'tour', showAdminTour && !tourAsked && activeTab === 'Home');
+  const tourTurn = useAutoTurn('tour', 'tour', showAdminTour && !tourAsked, { gate: activeTab === 'Home' && onHomeNow });
   const tourUp = showAdminTour && (tourAsked || tourTurn);
   // From Home only: not over the place somebody went to first, or a notification opened.
   const tourFromHome = tourReady && activeTab === 'Home';
@@ -3035,13 +3036,13 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // other layer or the tour on screen. A new account gets the tour instead.
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   // Never in the session that showed the tour, or put it off (L2): one thing that isn't a question.
-  const whatsNewTurn = useAutoTurn('whatsnew', 'whatsnew', whatsNewOpen && !showAdminTour && onHomeNow);
+  const whatsNewTurn = useAutoTurn('whatsnew', 'whatsnew', whatsNewOpen && !showAdminTour, { gate: onHomeNow });
   const whatsNewUp = whatsNewOpen && !showAdminTour && whatsNewTurn;
   // The money card waits for the urgent pop-up, the RSVP and poll sheets, the
   // tour, What's new, any other layer and typing: one layer at a time.
-  const moneyTurn = useAutoTurn('money', 'question', onHomeNow && financePending.length > 0);
+  const moneyTurn = useAutoTurn('money', 'question', financePending.length > 0, { gate: onHomeNow });
   const showFinanceAttention =
-    moneyTurn && onHomeNow && financePending.length > 0 && !urgentUp && !rsvpNotification && !pollNotification && !tourUp && !whatsNewUp && !layerOpen && !typing;
+    moneyTurn && financePending.length > 0 && !urgentUp && !rsvpNotification && !pollNotification && !tourUp && !whatsNewUp && !layerOpen && !typing;
   // Cards of flagged features (the new Live) only where the band has the flag.
   const whatsNewLiveV2 = useLiveV2(realBand?.id);
   const whatsNewScores = useBandFlag(realBand?.id, 'digital_scores');
@@ -3071,11 +3072,11 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // over them, nor over an open sheet, modal or Stage mode (one layer at a time).
   // Closed without an answer, it is not asked again in this run (useAnalyticsAsk).
   const askBlocked = analyticsAskBlocked({ tour: tourUp, urgent: urgentUp || showFinanceAttention, rsvp: !!rsvpNotification, poll: !!pollNotification, layer: layerOpen });
-  const analyticsTurn = useAutoTurn('analytics', 'permission', analyticsAsk.due && onHomeNow);
+  const analyticsTurn = useAutoTurn('analytics', 'permission', analyticsAsk.due, { gate: onHomeNow });
   const askAnalyticsOpen = useAnalyticsAskOpen(analyticsAsk, askBlocked || !analyticsTurn);
   // E-12: the app lock question comes after the analytics one, never with it.
   const appLockAsk = useAppLockAsk();
-  const appLockTurn = useAutoTurn('app-lock', 'permission', appLockAsk.due && onHomeNow);
+  const appLockTurn = useAutoTurn('app-lock', 'permission', appLockAsk.due, { gate: onHomeNow });
   const askAppLockOpen = useAppLockAskOpen(appLockAsk, askBlocked || !appLockTurn);
 
   // The invite and join cards: not over a page. Beside Home's next gig they still show (297), never beside a chat.
@@ -8556,7 +8557,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       </AnimatePresence>
 
       {/* First-run guided tour: portals to <body>, waits while another layer is open. */}
-      {tourUp && <GuidedTour key={`tour-${tourShown ?? tourRole}`} role={tourShown ?? tourRole} onClose={() => { setShowAdminTour(false); setTourAsked(false); }} onAction={runTourAction} />}
+      {tourUp && <GuidedTour key={`tour-${tourShown ?? tourRole}`} role={tourShown ?? tourRole} onClose={() => { setShowAdminTour(false); setTourAsked(false); }} onAction={runTourAction} away={cardsHidden} />}
       {whatsNewUp && <WhatsNewCards items={whatsNewItems(WHATS_NEW, whatsNewCtx)} onClose={closeWhatsNew} />}
 
       <AnimatePresence>

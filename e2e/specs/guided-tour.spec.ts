@@ -138,6 +138,33 @@ for (const role of ['admin', 'member', 'deputy', 'solo'] as const) {
   });
 }
 
+// The card asks for its ringed control to be tapped: doing so goes on, it never takes the tour away
+// (the tour that waits for Home lost its turn on the Calendar step, and the session had no second one).
+for (const role of ['admin', 'member'] as const) {
+  test(`@smoke the ${role} tour goes on when each ringed control is tapped`, async ({ app }) => {
+    const { page } = app;
+    await startTour(app, role);
+    const card = () => page.waitForFunction(() => !!document.querySelector('[data-guided-tour] [role="dialog"] h2'), null, { timeout: 8000 });
+    for (let i = 0; ; i++) {
+      await card();
+      await app.settle();
+      const s = await readStep(app);
+      expect(s.counter, `${role} step ${i + 1}`).toContain(`${i + 1}`);
+      if (i === Number(s.counter.match(/(\d+)\D+(\d+)/)?.[2]) - 1) break;
+      await page.mouse.click(s.anchor!.x + s.anchor!.w / 2, s.anchor!.y + s.anchor!.h / 2);
+      // What the tap opened hides the card while it is there (the create menu; the band's page on a wide
+      // screen): closed, or left for Home, the card is back at the next step.
+      await page.waitForTimeout(1200);
+      const shown = () => page.evaluate(() => !!document.querySelector('[data-guided-tour] [role="dialog"]'));
+      if (!(await shown())) await page.keyboard.press('Escape');
+      await page.waitForTimeout(800);
+      if (!(await shown())) await page.evaluate((home) => [...document.querySelectorAll<HTMLElement>('button')].filter((b) => b.getClientRects().length).find((b) => b.getAttribute('aria-label') === home || b.textContent?.trim() === home)!.click(), app.t('Home'));
+    }
+    await press(app, 'Close tour');
+    await page.waitForFunction(() => !document.querySelector('[data-guided-tour]'));
+  });
+}
+
 test('@smoke Back steps the tour back, then closes it; it comes back at the next launch', async ({ app }) => {
   await startTour(app, 'admin');
   await press(app, 'Next');
@@ -228,3 +255,40 @@ test('no beginners’ tour for somebody who was in a band', async ({ app }) => {
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => !!document.querySelector('[data-guided-tour]'))).toBe(false);
 });
+
+/** Walk 3-S3: the tour opened over Plan, Notifications and Privacy, on their buttons. */
+for (const when of ['before it came', 'once it is up'] as const) {
+  test(`@smoke a page opened ${when} is never covered by the tour, which comes back on Home`, async ({ app }) => {
+    const { page } = app;
+    const tap = (selector: string) =>
+      page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((el) => el.getClientRects().length).pop()!.click(), selector);
+    const card = () => page.evaluate(() => document.querySelector('[data-guided-tour] [role="dialog"] h2')?.previousElementSibling?.textContent ?? null);
+    await startTour(app, 'admin');
+    if (when === 'once it is up') await press(app, 'Next');
+    else {
+      await page.evaluate(() => localStorage.removeItem('bw-guided-tour:admin'));
+      await page.reload();
+      await page.waitForFunction(() => !!document.querySelector('[data-tour="settings"]'));
+    }
+    const step = await card();
+    await tap('[data-tour="settings"]');
+    await page.waitForFunction(() => !!document.querySelector('[data-testid="plan-card"]'));
+    await tap('[data-testid="plan-card"]');
+    await page.waitForTimeout(6000);
+    expect(await card(), 'over the page').toBeNull();
+    // The way home: the Home tab, after Back where the rail has only that on a page (Duo).
+    const home = () => page.evaluate(() => {
+      const el = [...document.querySelectorAll<HTMLElement>('[data-tour="home"]')].find((x) => x.getClientRects().length);
+      el?.click();
+      return !!el;
+    });
+    for (let i = 0; i < 3 && !(await home()); i++) {
+      await tap(`button[aria-label="${app.t('Back')}"], button[aria-label="${app.t('Go back')}"]`);
+      await page.waitForTimeout(1000);
+      if (await card()) break;
+    }
+    await page.waitForFunction(() => !!document.querySelector('[data-guided-tour] [role="dialog"] h2'), null, { timeout: 15_000 });
+    if (when === 'once it is up') expect(await card()).toBe(step);
+    else expect(await card()).toContain('1');
+  });
+}

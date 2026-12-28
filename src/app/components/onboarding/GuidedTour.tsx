@@ -128,7 +128,9 @@ export const GuidedTour: React.FC<{
   onClose: () => void;
   /** The last step's button (create the first gig, open my gigs…). */
   onAction?: (kind: TourActionKind) => void;
-}> = ({ role, onClose, onAction }) => {
+  /** A page they opened is over the tab: the card waits, and is back at the same step (walk 3-S3). */
+  away?: boolean;
+}> = ({ role, onClose, onAction, away }) => {
   const t = useT();
   const reduce = useReducedMotion();
   const steps = tourSteps(role, t);
@@ -141,7 +143,7 @@ export const GuidedTour: React.FC<{
   const cardRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [cardH, setCardH] = useState(220);
-  const visible = !geo.paused && academy === undefined;
+  const visible = !away && !geo.paused && academy === undefined;
 
   // Furthest step seen: once the last one was on screen, closing ends the tour.
   const seen = useRef(current);

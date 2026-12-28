@@ -222,3 +222,35 @@ describe('a new date that has something already (B3)', () => {
     expect(screen.queryByText(/has a gig/)).toBeNull();
   });
 });
+
+/** Review: "This date" on a date gone by was offered and refused ("The new date is in the past"). */
+describe('a date of a series that is past', () => {
+  const past = { ...event, id: 'ev-occ-2020-12-08', date: '2020-12-08', seriesDate: '2020-12-01' };
+  const open = (card: 'venue' | 'event') => {
+    cleanup();
+    const api = { saveFields: vi.fn(async () => null), saveLineup: vi.fn(), saveTasks: vi.fn(), moveDateOnly: vi.fn(async () => null) };
+    render(<OverviewEditSheets card={card} onClose={() => {}} event={past} kind="rehearsal" api={api as any} lineup={[]} />);
+    return api;
+  };
+
+  it('the place: "This date" is not offered, and it says why', () => {
+    const api = open('venue');
+    fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Room 2' } });
+    const ask = screen.getByRole('radiogroup', { name: 'Change which dates?' });
+    expect(within(ask).queryByRole('radio', { name: 'This date' })).toBeNull();
+    expect(screen.getByRole('note').textContent).toBe('This date is past, so it can’t be changed on its own.');
+    expect((save() as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(ask).getByRole('radio', { name: 'All dates' }));
+    fireEvent.click(save());
+    expect(api.saveFields).toHaveBeenCalled();
+    expect(api.moveDateOnly).not.toHaveBeenCalled();
+  });
+
+  it('given a day still to come, it can move on its own', () => {
+    const api = open('event');
+    fireEvent.change(screen.getByTestId('ovw-date'), { target: { value: '2099-12-10' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'This date' }));
+    fireEvent.click(save());
+    expect(api.moveDateOnly).toHaveBeenCalledWith(expect.objectContaining({ date: '2099-12-10' }));
+  });
+});

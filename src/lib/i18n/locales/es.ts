@@ -2650,6 +2650,7 @@ const dict: Dictionary = {
   "Not now": "Ahora no",
   "{title} was already given to another sub, so your yes didn’t book you.": "{title} ya se la dieron a otro sustituto, así que tu sí no te ha confirmado.",
   "Your answer to {title} wasn’t sent: the request is closed.": "Tu respuesta a {title} no se ha enviado: la solicitud está cerrada.",
+  "This date is past, so it can’t be changed on its own.": "Esta fecha ya pasó, así que no se puede cambiar sola.",
   "This is taking a while": "Está tardando",
   "The signal may be weak. Wait, or go back.": "Puede que la señal sea débil. Espera o vuelve atrás.",
   "Turn on notifications?": "¿Activar las notificaciones?",
