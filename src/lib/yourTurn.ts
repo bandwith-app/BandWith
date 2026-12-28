@@ -11,6 +11,8 @@
  * What is about today, a day to come or an answer someone waits for is above
  * anything about a day gone by; among those the newest first. Old quotes don't
  * fill Home: the list in Quotes keeps them, and their money the clients' row.
+ * Before all of it, what is about a date two days away or less (48 hours, counted
+ * in days as people do), the nearest first, whatever kind it is.
  * Pure: no React, no fetching, no strings (the row formats them).
  */
 import { isQuoteExpired } from './quoteExpiry';
@@ -266,6 +268,30 @@ function stageOf(i: TurnItem, today: string): 0 | 1 | 2 {
       return i.over ? 1 : 0;
     default:
       return 0;
+  }
+}
+
+/** Today, tomorrow and the day after. */
+export const SOON_DAYS = 2;
+/** The date an item is about, when it is that near: it goes first. (A payout, a balance or a song to practise is about what was played.) */
+function soonDay(i: TurnItem, today: string): string | null {
+  const last = addDays(today, SOON_DAYS);
+  const near = (d: string | null | undefined) => (d && day(d) >= today && day(d) <= last ? day(d) : null);
+  switch (i.kind) {
+    case 'sub':
+    case 'rsvp':
+    case 'lineup':
+    case 'out':
+      return near(i.event.date);
+    case 'todo':
+      return [near(i.first.due), near(i.event.date)].filter((d): d is string => !!d).sort()[0] ?? null;
+    case 'untold':
+    case 'confirmed':
+    case 'hold':
+    case 'quote':
+      return near(i.date);
+    default:
+      return null;
   }
 }
 
@@ -630,17 +656,20 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
 
   const rank = (i: TurnItem) => TURN_ORDER.indexOf(slotOf(i));
   const newest = (i: TurnItem) => i.sortKey.slice(0, 10);
+  const soon = new Map(items.map((i) => [i, soonDay(i, today)]));
+  const stage = (i: TurnItem) => (soon.get(i) ? -1 : stageOf(i, today));
   items.sort((a, b) => {
-    const [x, y] = [stageOf(a, today), stageOf(b, today)];
+    const [x, y] = [stage(a), stage(b)];
     if (x !== y) return x - y;
+    if (x === -1) return soon.get(a)!.localeCompare(soon.get(b)!) || rank(a) - rank(b) || a.sortKey.localeCompare(b.sortKey);
     return (x === 1 ? newest(b).localeCompare(newest(a)) : 0) || rank(a) - rank(b) || a.sortKey.localeCompare(b.sortKey);
   });
   // The clients' row, which holds the older money, is never lost below it: after the balances; first of what is past with none, or when somebody is late.
   const at = items.findIndex((i) => i.kind === 'owing');
   if (at < 0) return items;
   const [owing] = items.splice(at, 1);
-  const lastBalance = items.reduce((n, i, k) => (i.kind === 'quote' && i.turn.step === 'balance' && stageOf(i, today) === 1 ? k : n), -1);
-  const firstPast = items.findIndex((i) => stageOf(i, today) > 0);
+  const lastBalance = items.reduce((n, i, k) => (i.kind === 'quote' && i.turn.step === 'balance' && stage(i) === 1 ? k : n), -1);
+  const firstPast = items.findIndex((i) => stage(i) > 0);
   const late = [longest, ...others].some((c) => c.late);
   items.splice(lastBalance >= 0 && !late ? lastBalance + 1 : firstPast < 0 ? items.length : firstPast, 0, owing);
   return items;

@@ -120,6 +120,18 @@ describe('yourTurn', () => {
     expect(items.find((i) => i.kind === 'quote')).toMatchObject({ turn: { step: 'remind' }, client: 'Sarah & Ben' });
   });
 
+  it('what is about a date two days away or less is first, the nearest on top, whatever kind it is (walk B)', () => {
+    const me = (status: string) => [{ name: 'Me', userId: ME, status }, { name: 'Marcus', userId: 'u2', status: 'pending' }];
+    const items = yourTurn(base({
+      events: [gig('far', '2026-12-05'), gig('tomorrow', '2026-11-29', { event_type: 'rehearsal' }), gig('today', '2026-11-28'), gig('two', '2026-11-30')],
+      lineups: { far: me('pending'), tomorrow: me('confirmed'), today: me('confirmed'), two: me('pending') },
+      holds: [{ eventId: 'h1', date: '2026-12-01', myAnswer: null }],
+      todos: [{ id: 't1', event_id: 'far', title: 'Rent the van', due_date: '2026-11-29', event: { title: 'Gig far', date: '2026-12-05', type: 'gig', status: 'confirmed' } }],
+    }));
+    // Today's and tomorrow's line-up and to-do before an answer about next week. Three days away: as the kinds go.
+    expect(items.map((i) => i.id)).toEqual(['lineup-today', 'todo-far', 'lineup-tomorrow', 'rsvp-two', 'lineup-two', 'rsvp-far', 'hold-h1', 'lineup-far']);
+  });
+
   it('songs members suggested are one row, for admins only', () => {
     expect(yourTurn(base({ suggestions: 3 }))).toMatchObject([{ kind: 'suggestions', count: 3 }]);
     expect(yourTurn(base({ suggestions: 0 }))).toEqual([]);
@@ -443,7 +455,8 @@ expect(rows().map((i) => i.turn.state)).toEqual(['no_gig', 'gig_waiting', 'quest
           payouts: [{ eventId: 'pay', title: 'Fall Fest', date: ago(7), total: 400, payouts: [1] }],
           owing: [due('someone', ago(400), 50)],
         }));
-        expect(got.map((i) => i.id)).toEqual(['quote-ahead', 'rsvp-today', 'vote-v', 'quote-new', 'payout-pay', 'quote-played', 'owing-client', 'quote-old', 'quote-quiet']);
+        // Today's first (walk B, Dec 27), then as the kinds go.
+        expect(got.map((i) => i.id)).toEqual(['rsvp-today', 'quote-ahead', 'vote-v', 'quote-new', 'payout-pay', 'quote-played', 'owing-client', 'quote-old', 'quote-quiet']);
       });
     });
 
