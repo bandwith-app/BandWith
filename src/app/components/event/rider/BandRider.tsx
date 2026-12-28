@@ -90,7 +90,7 @@ export const GigChangesSheet: React.FC<{
     onDone(gig, res.newVersion);
   };
   return (
-    <BwSheet open={!!gig} onClose={onClose} closeLabel={t('Close')} zIndex={130} overline={gig ? [differencesFromLabel(gig.changes.length, t), at && at.of > 1 ? t('{n} of {total}', { n: at.n, total: at.of }) : ''].filter(Boolean).join(' · ') : ''} title={gig?.title ?? ''}>
+    <BwSheet open={!!gig} onClose={onClose} closeLabel={t('Close')} zIndex={130} overline={gig ? [differencesFromLabel(gig.changes.length, t), at && at.of > 1 ? t('{n} of {total}', { n: at.n, total: at.of }).replace(/ /g, '\u00a0') : ''].filter(Boolean).join(' · ') : ''} title={gig?.title ?? ''}>
       {gig && band && (
         <div className="flex flex-col gap-4">
           <FormCard>

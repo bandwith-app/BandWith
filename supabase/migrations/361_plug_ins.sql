@@ -160,7 +160,7 @@ BEGIN
 
   SELECT coalesce(nullif(btrim(b.name), ''), 'BandWith') INTO v_band FROM public.bands b WHERE b.id = p_band_id;
   v_lang := public.bw_series_lang(p_user_id);
-  v_who := coalesce(nullif(btrim(public.bw_display_name(v_me)), ''), v_band);
+  v_who := coalesce(nullif(btrim(public.bw_display_name(v_me)), ''), 'BandWith');
   v_title := CASE v_lang
     WHEN 'it' THEN 'Come ti colleghi?'
     WHEN 'es' THEN '¿Cómo te conectas?'
@@ -168,13 +168,14 @@ BEGIN
     WHEN 'de' THEN 'Wie schließt du dich an?'
     WHEN 'pt' THEN 'Como você se conecta?'
     ELSE 'How do you plug in?' END;
-  v_body := v_band || ' · ' || CASE v_lang
-    WHEN 'it' THEN v_who || ' chiede come ti colleghi ai gig. Rispondi nella versione più nuova di BandWith.'
-    WHEN 'es' THEN v_who || ' pregunta cómo te conectas en los conciertos. Responde en la versión más nueva de BandWith.'
-    WHEN 'fr' THEN v_who || ' demande comment tu te branches aux concerts. Réponds dans la dernière version de BandWith.'
-    WHEN 'de' THEN v_who || ' fragt, wie du dich bei Gigs anschließt. Antworte in der neuesten Version von BandWith.'
-    WHEN 'pt' THEN v_who || ' pergunta como você se conecta nos shows. Responda na versão mais nova do BandWith.'
-    ELSE v_who || ' asks how you plug in at gigs. Answer in the newest version of BandWith.' END;
+  -- Short: a notice row shows two lines.
+  v_body := CASE v_lang
+    WHEN 'it' THEN 'Lo chiede ' || v_who || ' (' || v_band || '). Rispondi nell''app BandWith aggiornata.'
+    WHEN 'es' THEN 'Lo pregunta ' || v_who || ' (' || v_band || '). Responde en la app BandWith actualizada.'
+    WHEN 'fr' THEN v_who || ' (' || v_band || ') te le demande. Réponds dans l''app BandWith à jour.'
+    WHEN 'de' THEN v_who || ' (' || v_band || ') fragt. Antworte in der aktuellen BandWith-App.'
+    WHEN 'pt' THEN v_who || ' (' || v_band || ') quer saber. Responda no app BandWith atualizado.'
+    ELSE v_who || ' (' || v_band || ') asks. Answer in the updated BandWith app.' END;
   INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
   VALUES (p_user_id, p_band_id, 'event_update', v_title, v_body, jsonb_build_object('kind', 'plug_in', 'band_id', p_band_id, 'band_name', v_band), false, p_band_id, 'band');
   RETURN 'ok';

@@ -50,6 +50,10 @@ export async function listWords(inputs: InputChannel[]): Promise<typeof t> {
   return wordsOf(inputs, t, others.map((l): typeof t => (source, vars) => translate(l, source, vars)));
 }
 
+/** A pick was saved: the server may have closed its notice, so the inbox is read again (realtime can be asleep). */
+export const PLUGS_CHANGED = 'bw:plugs-changed';
+const changed = () => typeof window !== 'undefined' && window.dispatchEvent(new Event(PLUGS_CHANGED));
+
 export type PickResult = { result: 'ok'; /** The band rider with its new list, when it changed. */ stage?: StageData } | { result: 'theirs' | 'failed' };
 
 /**
@@ -72,10 +76,17 @@ export async function savePick(bandId: string, lineup: LineupPlayer[], part: Par
     const next = stage && stage.inputs.length > 0 ? afterPick({ inputs: stage.inputs, inputDetails: stage.inputDetails, players: playersOf(stage.plots[0]) }, lineup, part, picks, await listWords(stage.inputs), own) : null;
     // No band rider yet, or a list written by hand: the answer alone.
     const { said, refused } = await send(next && now.updatedAt ? { seen: now.updatedAt, ...next } : undefined);
-    if (said === 'ok') return { result: 'ok', ...(next ? { stage: { ...stage!, inputs: next.inputs, inputDetails: next.details } } : {}) };
+    if (said === 'ok') {
+      changed();
+      return { result: 'ok', ...(next ? { stage: { ...stage!, inputs: next.inputs, inputDetails: next.details } } : {}) };
+    }
     if (said === 'theirs') return { result: 'theirs' };
     // Their channels can't go in by themselves: the answer still counts, and an admin sees it.
-    if (refused && next && own) return (await send()).said === 'ok' ? { result: 'ok' } : { result: 'failed' };
+    if (refused && next && own) {
+      if ((await send()).said !== 'ok') return { result: 'failed' };
+      changed();
+      return { result: 'ok' };
+    }
     if (said !== 'stale') return { result: 'failed' };
   }
   return { result: 'failed' };

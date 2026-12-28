@@ -82,7 +82,7 @@ ok((await as(SAM, `UPDATE band_stage SET inputs='[]'`)).length === 0 && (await s
 ok((await ask(SAM, MARTA)) === '42501' && (await ask(LEO, STRANGER)) === '42501' && (await ask(LEO, LEO)) === '42501', 'only an admin asks, and a member');
 ok((await ask(LEO, SAM)) === 'ok' && (await ask(LEO, SAM)) === 'recent', 'once a day');
 const told = (await db.query('SELECT * FROM notifications')).rows;
-ok(told.length === 1 && told[0].user_id === SAM && told[0].title === 'Come ti colleghi?' && told[0].body === 'Velvet Static · Leo M. chiede come ti colleghi ai gig. Rispondi nella versione più nuova di BandWith.' && told[0].data.kind === 'plug_in', 'one notice, in their language: what, who asks, where to answer');
+ok(told.length === 1 && told[0].user_id === SAM && told[0].title === 'Come ti colleghi?' && told[0].body === "Lo chiede Leo M. (Velvet Static). Rispondi nell'app BandWith aggiornata." && told[0].data.kind === 'plug_in', 'one notice, in their language: what, who asks, where to answer');
 const unread = async (who) => (await db.query('SELECT count(*)::int n FROM notifications WHERE user_id=$1 AND read IS NOT TRUE', [who])).rows[0].n;
 await set(SAM, SAM, 'keys', ['stereo'], null, null, null, false);
 ok((await unread(SAM)) === 1, 'it waits while something of theirs is still to choose');

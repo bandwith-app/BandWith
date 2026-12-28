@@ -667,7 +667,7 @@ marker(m, f, txt) AS (VALUES
   ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
   -- 361: how everyone plugs in; the notice goes with the answer
   ('361', 'bw_set_plug_in', 'IF coalesce(p_done, true) THEN'),
-  ('361', 'bw_ask_plug_in', 'Answer in the newest version of BandWith.')
+  ('361', 'bw_ask_plug_in', 'Answer in the updated BandWith app.')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
