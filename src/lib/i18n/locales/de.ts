@@ -337,6 +337,7 @@ const dict: Dictionary = {
   "The rider tells the venue what you need on stage. Your next gig of this kind starts the same way.": "Der Rider sagt dem Veranstalter, was ihr auf der Bühne braucht. Euer nächster Gig dieser Art beginnt genauso.",
   "Your next gigs of this kind will ask for it too.": "Eure nächsten Gigs dieser Art fragen auch danach.",
   "No rider, no contract": "Ohne Rider und Vertrag",
+  "If it has them:": "Falls vorhanden:",
   // Rider & stage: positions, room, plugging in
   // 2.0: short main buttons, what they are about in the line above (band, settings and sign-up)
   "Send link": "Link senden",

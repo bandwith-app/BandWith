@@ -140,7 +140,10 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   const keptRef = useRef<KeptStage | null>(null);
   keptRef.current = kept;
   const stage = kept ? kept.next : readStage;
-  const saved = savedThere || !!kept;
+  // Only the doors, the curfew or who to call: the gig has no stage of its own yet, and the suggestion stays.
+  // No plot at all: never laid out (the doors or the curfew made the row, even if taken off again).
+  const onlyDay = !!stage && (stage.plots?.length === 0 || Object.keys(stage.showInfo ?? {}).length > 0) && isStageEmpty(stage) && !stage.venueAgreed && !stage.monitorMixes?.length;
+  const saved = (savedThere || !!kept) && !onlyDay;
   // The server's "changed after the venue agreed" mark (300).
   const [agreedResetAt, setAgreedResetAt] = useState<string | null>(null);
   const [conflict, setConflict] = useState<(StageConflict & { revision: number | null; from: StageData | null; firstSave: boolean; agreedResetAt: string | null; refused?: string }) | null>(null);
@@ -249,12 +252,12 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     if (!isAdmin || saved) return null;
     const start = stageStart(band.rider, withPlugs(lineup, band.plugs), t, units);
     if (!start.stage) return null;
-    return { ...start.stage, ...(hasMixes && !start.stage.monitorMixes ? { monitorMixes: [] } : {}) };
+    return { ...start.stage, ...(hasMixes && !start.stage.monitorMixes ? { monitorMixes: [] } : {}), ...(onlyDay && stage?.showInfo ? { showInfo: stage.showInfo } : {}) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin, saved, lineupKey, units, t, band.rider, band.plugs, hasMixes]);
+  }, [isAdmin, saved, lineupKey, units, t, band.rider, band.plugs, hasMixes, onlyDay, stage?.showInfo]);
   // The band rider's copy is made with the gig (208), so it has the gig's own time; a stage made or
   // changed for this gig was saved later (its revision starts at 0 too, 300).
-  const edited = saved && (touched.changed || !touched.at || !eventCreatedAt || Date.parse(touched.at) !== Date.parse(eventCreatedAt));
+  const changedHere = saved && (touched.changed || !touched.at || !eventCreatedAt || Date.parse(touched.at) !== Date.parse(eventCreatedAt));
   const shown: StageData | null = saved ? stage : stage && !isStageEmpty(stage) ? stage : suggestion ?? stage;
   const isSuggestion = !saved && !!suggestion && shown === suggestion;
   // A first save starts from what the screen showed (the suggestion): only
@@ -267,6 +270,10 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     () => (saved && stage && hasBandRider(band.rider) ? riderChanges(band.rider.stage, stage) : []),
     [saved, stage, band.rider],
   );
+  // The doors and the curfew alone don't make the copy this gig's own.
+  const day = stage?.showInfo;
+  const onlyTimes = !!stage && !!(day?.doors || day?.curfew) && !day.contactName && !day.contactPhone && hasBandRider(band.rider) && changes.length === 0;
+  const edited = changedHere && !onlyTimes;
   const setBandRider = band.set;
   const bandTerms = band.terms;
   const saveFromGig = useCallback(async (): Promise<boolean> => {
@@ -445,6 +452,28 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     const start = from !== undefined ? from : k.saved ? k.base : shownRef.current;
     return write(next, expected !== undefined ? expected : k.saved ? k.revision : null, start ?? null);
   }, [write]);
+  /**
+   * The doors and the curfew, from the gig's own times (not from the Rider & stage page): only
+   * those two are written, over the stage as it is now. A suggestion is not saved with them.
+   */
+  const saveVenueTimes = useCallback(async (times: { doors?: string; curfew?: string }): Promise<boolean> => {
+    if (!eventId) return false;
+    if (!keptRef.current) {
+      const now = await getEventStage(eventId).catch(() => null);
+      if (now && !now.error && now.data) known.current = { saved: now.data.saved, revision: now.data.revision ?? null, base: now.data.data };
+    }
+    const k = known.current;
+    const from = keptRef.current?.next ?? k.base ?? readStage;
+    if (!from) return false;
+    // Only the times named here: the other one may have been written by somebody else since.
+    const showInfo = { ...from.showInfo };
+    for (const key of ['doors', 'curfew'] as const) {
+      const time = times[key];
+      if (time) showInfo[key] = time;
+      else if (time !== undefined) delete showInfo[key];
+    }
+    return write({ ...from, showInfo }, k.saved ? k.revision : null, from);
+  }, [eventId, readStage, write]);
   /** The revision last stored (an editor remembers it when it opens). */
   const storedRevision = useCallback(() => (known.current.saved ? known.current.revision : null), []);
 
@@ -662,6 +691,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     closeConflict,
     stored,
     storedRevision,
+    saveVenueTimes,
   };
 }
 
@@ -710,6 +740,8 @@ export interface EventStageShape {
   /** The stage as last stored by the server, current between two saves of one tap. */
   stored?: () => StageData | null;
   storedRevision?: () => number | null;
+  /** The gig's times pencil: the doors and the curfew alone. */
+  saveVenueTimes?: (times: { doors?: string; curfew?: string }) => Promise<boolean>;
 }
 
 export type EventStageState = EventStageShape;
