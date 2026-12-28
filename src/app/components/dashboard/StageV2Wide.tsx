@@ -519,8 +519,10 @@ export const StageV2TopDeck: React.FC<{
   removed?: boolean;
   facts?: V2Facts | null;
   onSetlist?: () => void;
+  /** As in SetlistRows. */
+  guard?: SetlistRowsProps['guard'];
   className?: string;
-}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, removed, facts, onSetlist, className }) => {
+}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, removed, facts, onSetlist, guard, className }) => {
   const t = useT();
   const where = useWhere(follow, t);
   const line = setlistLine(songs, index, skipped);
@@ -532,7 +534,7 @@ export const StageV2TopDeck: React.FC<{
           {place}
         </p>
       )}
-      <ol aria-label={t('Setlist')} className="flex items-center gap-1 overflow-x-auto -mx-1 px-1">
+      <ol onClickCapture={guard} aria-label={t('Setlist')} className="flex items-center gap-1 overflow-x-auto -mx-1 px-1">
         {songs.map((s, i) => {
           const current = i === index;
           const next = i === nextIndex;
