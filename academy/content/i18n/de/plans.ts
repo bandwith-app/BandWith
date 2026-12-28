@@ -13,7 +13,7 @@ export const plansTexts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Der Tarif gehört der Band, nicht einer Person. Jede Band startet mit **Free**, und Free behält jedes Werkzeug. **Pro** gibt einer Band mehr Platz für ihre Arbeit mit Kunden. **Bandleader** gibt Pro mehreren Bands, die dieselbe Person leitet, mit einer einzigen Zahlung. Die Preise und die genauen Zahlen stehen auf bandwith.fun/pricing.",
+        text: "Der Tarif gehört der Band, nicht einer Person. Jede Band startet mit **Free**, und Free behält jedes Werkzeug. **Pro** gibt einer Band mehr Platz für ihre Arbeit mit Kunden. **Bandleader** gibt Pro mehreren Bands, die dieselbe Person leitet, mit einer einzigen Zahlung. Wenn ein Tarif gewählt werden kann, sieht ein Admin die Preise und die genauen Zahlen unter **Tarif**.",
       },
       {
         type: "table",

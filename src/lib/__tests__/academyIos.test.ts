@@ -188,5 +188,5 @@ it('the website keeps the full guide', () => {
   expect(web.some((a) => a.id === 'android-app')).toBe(true);
   expect(JSON.stringify(web)).toMatch(/Google Play/);
   expect(JSON.stringify(web)).toMatch(/a Pro paid on the web is canceled with the account/);
-  expect(JSON.stringify(applySwitches(ALL_AREAS, SWITCHED, ALL_ON))).toMatch(/bandwith\.fun\/pricing/);
+  expect(JSON.stringify(applySwitches(ALL_AREAS, SWITCHED, ALL_ON))).toMatch(/The payment is a secure checkout in the browser/);
 });

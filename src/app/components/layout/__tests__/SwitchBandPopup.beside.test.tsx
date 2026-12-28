@@ -3,8 +3,19 @@
  * opened under the page beside the list (Edit profile, z 100; Prices & quotes, z 130).
  */
 import React from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ refreshBands: vi.fn() }) }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ refreshProfile: vi.fn() }) }));
+vi.mock('@/lib/services/bands', () => ({ createBand: vi.fn() }));
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { CreateBandModal } from '@/app/components/profile/CreateBandModal';
 import { SwitchBandPopup } from '../SwitchBandPopup';
 
 const root = document.documentElement;
@@ -14,7 +25,7 @@ const Page = () => {
   const [open, setOpen] = React.useState(true);
   return <SwitchBandPopup isOpen={open} onClose={() => setOpen(false)} bands={[band]} selectedBand={band} onSelectBand={() => {}} onAddNewBand={() => {}} />;
 };
-const sheet = () => screen.queryByRole('dialog', { name: 'Your bands' });
+const sheet = () => screen.queryByRole('dialog', { name: 'Your bands', hidden: true });
 const layer = () => Number(sheet()!.style.zIndex);
 
 afterEach(() => {
@@ -28,12 +39,19 @@ describe('Switch band with a page open beside', () => {
     expect(layer()).toBeGreaterThan(130);
   });
 
-  it('on the open Duo the list moves to the leading page, under the new band’s page (z 115)', () => {
+  it('the new band’s page is in front of the bands and of Prices & quotes, also when the Duo folds half way', async () => {
     as('data-bw-two-pane', 'data-bw-rail');
-    render(<Page />);
-    fireEvent.click(screen.getByRole('button', { name: 'New band' }));
+    render(<><Page /><CreateBandModal isOpen onClose={() => {}} /></>);
+    fireEvent.click(screen.getByRole('button', { name: 'New band', hidden: true }));
     expect(sheet()!.className).toContain('bw-leading-sheet');
-    expect(layer()).toBeLessThan(115);
+    const form = Number(/ z-\[(\d+)\] /.exec(document.querySelector('.bw-fold-form')!.className)![1]);
+    expect(form).toBeGreaterThan(130);
+    expect(form).toBeGreaterThan(layer());
+    await act(async () => {
+      root.removeAttribute('data-bw-two-pane');
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(form).toBeGreaterThan(layer());
   });
 
   it('on a tablet or a computer it is one card for the whole window: it closes', async () => {

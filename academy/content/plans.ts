@@ -6,8 +6,8 @@ import type { Article } from './types';
  * basics area after its own articles. Link to these articles only from each
  * other: an article that is always shown must not link here.
  *
- * No price and no limit value is written here: the numbers are on
- * bandwith.fun/pricing and in the app (docs/plans/paid-plans.md §0.8).
+ * No price and no limit value is written here, nor where to read them on the web: this
+ * guide is inside the store apps too. The app shows them in Plan (docs/plans/paid-plans.md §0.8).
  */
 export const plansArticles: Article[] = [
   {
@@ -21,7 +21,7 @@ export const plansArticles: Article[] = [
     body: [
       {
         type: "p",
-        text: "The plan belongs to the band, not to a person. Every band starts on **Free**, and Free keeps every tool. **Pro** gives one band more room for its work with clients. **Bandleader** gives Pro to several bands run by the same person, with one payment. The prices and the exact numbers are on bandwith.fun/pricing.",
+        text: "The plan belongs to the band, not to a person. Every band starts on **Free**, and Free keeps every tool. **Pro** gives one band more room for its work with clients. **Bandleader** gives Pro to several bands run by the same person, with one payment. When a plan can be chosen, an admin sees the prices and the exact numbers in **Plan**.",
       },
       {
         type: "table",

@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { ALL_AREAS, SOURCE, SWITCHED } from '../../academy/content/source';
-import { applySwitches, DOCS_SWITCHES, withTexts } from '../../academy/content/switches';
+import { applySwitches, DOCS_SWITCHES, PLANS_DAY, switchesAt, withTexts } from '../../academy/content/switches';
+import WRITTEN from '../../academy/content/switches.json';
 import type { AreaText, Block } from '../../academy/content/types';
 import { plansTexts as it_ } from '../../academy/content/i18n/it/plans';
 import { plansTexts as es } from '../../academy/content/i18n/es/plans';
@@ -12,7 +13,7 @@ import { plansTexts as pt } from '../../academy/content/i18n/pt/plans';
 // Paid plans L8: the plans are written ahead of their launch, behind the docs
 // switch `plans` (academy/content/switches.json). Off, they are in no guide
 // page and no handbook chapter; on, they are in both, in every language. The
-// launch (docs/plans/paid-plans.md §0.7) flips the switch.
+// launch (docs/plans/paid-plans.md §0.7) flips the switch; the guide's articles come on that day by themselves.
 
 type ExecFileSync = (file: string, args: string[], opts: { cwd: string; encoding: 'utf8' }) => string;
 const NODE_CHILD_PROCESS = 'node:child_process';
@@ -42,8 +43,17 @@ describe('docs switch plans', () => {
     expect(ids(ALL_AREAS).filter((id) => PLAN_IDS.includes(id))).toEqual([]);
   });
 
-  it('is off until the launch (the launch PR flips it, docs/release-checklist.md)', () => {
-    expect(DOCS_SWITCHES.plans).toBe(false);
+  // Dec 27: the app holds its own copy of the guide and no new app goes out on the launch day.
+  it('comes on by itself at midnight in New York on January 1, 2027, in the copy inside the app too', () => {
+    const off = { ...WRITTEN, plans: false };
+    expect(new Date(PLANS_DAY).toISOString()).toBe('2027-01-01T05:00:00.000Z');
+    expect(switchesAt(PLANS_DAY - 1, off).plans).toBe(false);
+    expect(switchesAt(PLANS_DAY, off)).toEqual({ ...off, plans: true });
+    expect(switchesAt(PLANS_DAY - 1, { ...off, plans: true }).plans).toBe(true);
+  });
+
+  it.each([['en', PLANS.articles], ...Object.entries(TEXTS)] as const)('%s: sends nobody to prices on the web (the store apps hold this guide)', (_lang, arts) => {
+    expect(JSON.stringify(arts)).not.toMatch(/bandwith\.fun|pricing\b(?!")/);
   });
 
   it('off: the guide leaves the plans out; on: they follow the basics articles', () => {

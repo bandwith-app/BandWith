@@ -161,14 +161,6 @@ export const PLAN_EDITS: Record<string, Record<Lang, Edit>> = {
     de: ['ein im Web bezahltes Pro wird mit dem Konto gekündigt', 'jedes andere Pro, das du bezahlst, wird mit dem Konto gekündigt'],
     pt: ['um Pro pago na web é cancelado junto com a conta', 'qualquer outro Pro que você paga é cancelado junto com a conta'],
   },
-  'plans-overview/0': {
-    en: ['The prices and the exact numbers are on bandwith.fun/pricing.', 'When a plan can be chosen, an admin sees the prices and the exact numbers in **Plan**.'],
-    it: ['I prezzi e i numeri esatti sono su bandwith.fun/pricing.', 'Quando si può scegliere un piano, un admin vede i prezzi e i numeri esatti in **Piano**.'],
-    es: ['Los precios y los números exactos están en bandwith.fun/pricing.', 'Cuando se puede elegir un plan, un admin ve los precios y los números exactos en **Plan**.'],
-    fr: ['Les prix et les chiffres exacts sont sur bandwith.fun/pricing.', 'Quand une formule peut être choisie, un admin voit les prix et les chiffres exacts dans **Formule**.'],
-    de: ['Die Preise und die genauen Zahlen stehen auf bandwith.fun/pricing.', 'Wenn ein Tarif gewählt werden kann, sieht ein Admin die Preise und die genauen Zahlen unter **Tarif**.'],
-    pt: ['Os preços e os números exatos estão em bandwith.fun/pricing.', 'Quando um plano pode ser escolhido, um admin vê os preços e os números exatos em **Plano**.'],
-  },
   'plan-screen/2.6': {
     en: ['For the admin who pays: **Manage billing** or **Manage subscription**.', 'For the admin who pays in the App Store: **Manage subscription**.'],
     it: ['Per l’admin che paga: **Gestisci pagamento** o **Gestisci abbonamento**.', 'Per l’admin che paga nell’App Store: **Gestisci abbonamento**.'],

@@ -13,7 +13,7 @@ export const plansTexts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "El plan es de la banda, no de una persona. Todas las bandas empiezan en **Free**, y Free tiene todas las herramientas. **Pro** da a una banda más espacio para su trabajo con clientes. **Bandleader** da Pro a varias bandas que lleva la misma persona, con un solo pago. Los precios y los números exactos están en bandwith.fun/pricing.",
+        text: "El plan es de la banda, no de una persona. Todas las bandas empiezan en **Free**, y Free tiene todas las herramientas. **Pro** da a una banda más espacio para su trabajo con clientes. **Bandleader** da Pro a varias bandas que lleva la misma persona, con un solo pago. Cuando se puede elegir un plan, un admin ve los precios y los números exactos en **Plan**.",
       },
       {
         type: "table",

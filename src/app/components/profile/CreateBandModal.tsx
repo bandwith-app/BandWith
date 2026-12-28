@@ -128,7 +128,8 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
       aria-labelledby={titleId}
       // Laptop pose: the title and the name as it is typed on the Display; the fields and Create band on the Deck
       // (`.bw-fold-form`), in every pose the same ones: the hinge moved while typing leaves the keyboard up.
-      className="bw-pane-detail bw-fold-form fixed inset-0 z-[115] flex flex-col overflow-hidden bg-background text-foreground outline-none"
+      // In front of whatever Band has beside it (Prices & quotes, z 130) and of the bands' sheet (z 135) it opens from.
+      className="bw-pane-detail bw-fold-form fixed inset-0 z-[140] flex flex-col overflow-hidden bg-background text-foreground outline-none"
     >
       {/* The same head as New gig and New rehearsal: the arrow, then the name in small. */}
       <div className={cn('shrink-0 flex flex-col', laptop && 'max-h-[var(--bw-display-h)]')}>

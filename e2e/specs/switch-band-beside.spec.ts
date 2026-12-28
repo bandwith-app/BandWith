@@ -19,8 +19,8 @@ const switchBand = async (app: App) => {
   const sheet = app.page.getByRole('dialog', { name: app.t('Your bands'), exact: true });
   await expect(sheet).toBeVisible();
   await app.settle();
-  for (const name of [app.t('New band'), app.t('Join a band')]) expect(await onTop(sheet.getByRole('button', { name })), `${name} can be tapped`).toBe(true);
-  expect(await onTop(sheet.getByRole('listitem').getByRole('button').first()), 'a band can be tapped').toBe(true);
+  for (const name of [app.t('New band'), app.t('Join a band')]) await expect.poll(() => onTop(sheet.getByRole('button', { name })), { message: `${name} can be tapped` }).toBe(true);
+  await expect.poll(() => onTop(sheet.getByRole('listitem').getByRole('button').first()), { message: 'a band can be tapped' }).toBe(true);
   return sheet;
 };
 
@@ -37,13 +37,20 @@ test('@smoke @desktop Switch band on the Band page shows the bands, whatever is 
   await switchBand(app);
 });
 
-test('@smoke @desktop New band from there opens in front of the bands', async ({ app }) => {
-  await openHub(app);
-  await app.settle();
-  const sheet = await switchBand(app);
-  await sheet.getByRole('button', { name: app.t('New band') }).click();
-  await app.settle();
-  const name = app.page.locator('.bw-pane-detail input[type="text"]').filter({ visible: true }).first();
-  await expect(name).toBeVisible();
-  expect(await onTop(name), 'the new band’s name can be tapped').toBe(true);
-});
+for (const beside of ['Edit profile', 'Prices & quotes'] as const) {
+  test(`@smoke @desktop New band from there opens in front, with ${beside} beside`, async ({ app }) => {
+    await openHub(app);
+    await app.settle();
+    const twoPane = await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'));
+    test.skip(!twoPane && beside === 'Prices & quotes', 'one column: the page covers Band');
+    if (beside === 'Prices & quotes') {
+      await hubRow(app, 'Prices & quotes').click();
+      await app.settle();
+    }
+    const sheet = await switchBand(app);
+    await sheet.getByRole('button', { name: app.t('New band') }).click();
+    const form = app.page.getByRole('dialog', { name: app.t('New band'), exact: true });
+    await expect(form).toBeVisible();
+    await expect.poll(() => onTop(form.getByRole('textbox').first()), { message: 'the new band’s name can be tapped' }).toBe(true);
+  });
+}

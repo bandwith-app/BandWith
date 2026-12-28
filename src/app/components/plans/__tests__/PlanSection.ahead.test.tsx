@@ -430,6 +430,19 @@ describe('Plan once the plans are on', () => {
     expect(screen.queryByTestId('plan-choose-from')).toBeNull();
   });
 
+  // Dec 27: the owners' own bands have Bandleader for good (a grant with no end): there is nothing in the store to manage.
+  it.each(['pro', 'bandleader'])('a band with %s for good: its plan, and nothing to press', async (plan) => {
+    h.store = 'apple';
+    h.ent = { ...OFF, enforced: true, checkout: true, startsOn: null, plan, source: 'grant', status: 'active', grantUntil: null };
+    h.rpc['bw_checkout_offer:pro'] = offer('pro', { reason: 'granted' });
+    h.rpc.bw_founder_status = status({ partner: true });
+    render(<PlanSection />);
+    await screen.findByText('Offered by BandWith.');
+    await new Promise((r) => setTimeout(r, 300));
+    expect(screen.queryByRole('button', { name: 'Manage subscription' })).toBeNull();
+    expect(screen.queryByTestId('plan-checkout')).toBeNull();
+  });
+
   it('the free months over, in a build that sells nothing: Manage subscription is there again', async () => {
     h.store = 'apple';
     h.rpc['bw_checkout_offer:pro'] = offer('pro');

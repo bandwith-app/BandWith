@@ -13,7 +13,7 @@ export const plansTexts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "La formule appartient au groupe, pas à une personne. Chaque groupe commence en **Free**, et Free garde tous les outils. **Pro** donne à un groupe plus de place pour son travail avec les clients. **Bandleader** donne Pro à plusieurs groupes gérés par la même personne, en un seul paiement. Les prix et les chiffres exacts sont sur bandwith.fun/pricing.",
+        text: "La formule appartient au groupe, pas à une personne. Chaque groupe commence en **Free**, et Free garde tous les outils. **Pro** donne à un groupe plus de place pour son travail avec les clients. **Bandleader** donne Pro à plusieurs groupes gérés par la même personne, en un seul paiement. Quand une formule peut être choisie, un admin voit les prix et les chiffres exacts dans **Formule**.",
       },
       {
         type: "table",

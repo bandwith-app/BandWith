@@ -63,10 +63,10 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
   // Rendered at the top level: the home scroller it is declared in keeps
   // fixed layers on the leading page in iOS WebKit. Above whatever is open on
   // the trailing page, which it covers like the Figma frame: Band opens beside
-  // Edit profile (z 100), or Prices & quotes (z 130). Docked, it stays under
-  // the new band's page (z 115).
+  // Edit profile (z 100), or Prices & quotes (z 130). The new band's page
+  // (z 140) is above it, docked or not: a Duo folded half way keeps the form in front.
   const sheet = (
-    <BwSheet tone="light" open={isOpen} onClose={onClose} zIndex={docked ? 95 : 135} overline={t('Select band')} title={t('Your bands')} leading={docked}>
+    <BwSheet tone="light" open={isOpen} onClose={onClose} zIndex={135} overline={t('Select band')} title={t('Your bands')} leading={docked}>
       <div className="flex flex-col gap-3 pb-2">
         <ul className="flex flex-col gap-3 max-h-[50vh] overflow-y-auto">
           {bands.map((band) => {
