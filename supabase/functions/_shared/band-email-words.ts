@@ -19,6 +19,42 @@ export function emailLang(lang: unknown): EmailLang {
 type Other = Exclude<EmailLang, "en">;
 
 export const BAND_EMAIL_WORDS: Record<string, Record<Other, string>> = {
+  // The two stores, small, after the main button (walk A5).
+  "Get the app": {
+    it: "Scarica l’app",
+    es: "Descarga la app",
+    fr: "Télécharge l’app",
+    de: "Hol dir die App",
+    pt: "Baixe o app",
+  },
+  "iPhone and iPad": {
+    it: "iPhone e iPad",
+    es: "iPhone y iPad",
+    fr: "iPhone et iPad",
+    de: "iPhone und iPad",
+    pt: "iPhone e iPad",
+  },
+  "Android": {
+    it: "Android",
+    es: "Android",
+    fr: "Android",
+    de: "Android",
+    pt: "Android",
+  },
+  "Use {{To}} there and the invite is waiting.": {
+    it: "Entra con {{To}} e trovi l’invito.",
+    es: "Entra con {{To}} y verás la invitación.",
+    fr: "Connecte-toi avec {{To}} et l’invitation t’attend.",
+    de: "Melde dich dort mit {{To}} an, die Einladung wartet.",
+    pt: "Entre com {{To}} e o convite estará lá.",
+  },
+  "Use {{To}} there: it&rsquo;s the same account.": {
+    it: "Entra con {{To}}: è lo stesso account.",
+    es: "Entra con {{To}}: es la misma cuenta.",
+    fr: "Connecte-toi avec {{To}}&nbsp;: c’est le même compte.",
+    de: "Melde dich dort mit {{To}} an: Es ist dasselbe Konto.",
+    pt: "Entre com {{To}}: é a mesma conta.",
+  },
   "Join {{BandName}} on BandWith": {
     it: "Entra in {{BandName}} su BandWith",
     es: "Únete a {{BandName}} en BandWith",
