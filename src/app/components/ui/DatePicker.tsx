@@ -764,7 +764,7 @@ export const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       <div className="flex items-center gap-2">
-        <span className="bw-body-lg font-semibold text-foreground flex-1 min-w-0 truncate capitalize" aria-live="polite">
+        <span className="bw-body-lg font-semibold text-foreground flex-1 min-w-0 truncate first-letter:uppercase" aria-live="polite">
           {monthName}
         </span>
         <button
