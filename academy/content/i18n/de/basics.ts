@@ -558,7 +558,7 @@ const basics: AreaText = {
           type: "list",
           title: "So funktioniert Du bist dran",
           items: [
-            "Die Überschrift lautet **Du bist dran · {count}**. Zuerst kommt, was eine Band dich als Vertretung fragt, denn wer zuerst zusagt, bekommt den Gig. Dann Antworten, auf die andere warten, dann Geld, dann der Rest. Nach einer Antwort bleibt **Rückgängig** 10 Sekunden lang dort.",
+            "Die Überschrift lautet **Du bist dran · {count}**. Zuerst kommt, was heute, morgen oder übermorgen betrifft. Dann, was eine Band dich als Vertretung fragt, denn wer zuerst zusagt, bekommt den Gig, dann Antworten, auf die andere warten, deine Aufgaben (die von heute stehen oben), Geld und der Rest. Nach einer Antwort bleibt **Rückgängig** 10 Sekunden lang dort.",
             "Ein Handy zeigt die ersten 5 Zeilen; tippe auf **{count} weitere**, um den Rest zu sehen.",
             "Wenn nichts wartet, zeigt Start **Du bist auf dem neuesten Stand** und **Gerade wartet nichts auf dich**.",
             "**Zum Üben · Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** ([[stage-mode]]).",

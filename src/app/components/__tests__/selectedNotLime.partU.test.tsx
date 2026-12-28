@@ -93,6 +93,16 @@ describe('poll pads', () => {
     expect(b.querySelector('svg')).toBeTruthy();
   });
 
+  it('StepPad: two 12-hour times go on two lines inside the pad, never over its edge (walk B4)', () => {
+    render(<StepPad day="SAT" date={6} time="6:30 PM–9:30 PM" selected onClick={() => {}} />);
+    const time = screen.getByLabelText('6:30 PM–9:30 PM');
+    expect(time.className).toContain('flex-wrap');
+    expect(time.className).not.toContain('whitespace-nowrap');
+    // Each time stays in one piece, the dash with the first.
+    expect([...time.children].map((c) => c.textContent)).toEqual(['6:30 PM–', '9:30 PM']);
+    for (const part of time.children) expect(part.className).toContain('whitespace-nowrap');
+  });
+
   it('StepPad and the tick box take the colors of the page they are on, never white of their own', () => {
     // Dec 26: made for the black sheets, they were white on the light ones.
     const { container } = render(

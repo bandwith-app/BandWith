@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StepPad } from '@/app/components/bw';
+import { STEP_PADS, StepPad } from '@/app/components/bw';
 import { Check, Lock } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
@@ -123,11 +123,13 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
     return map;
   }, [options, currentUserId]);
 
-  const voters = useMemo(() => {
+  // Votes as tapped here, and who said "None of these dates": the same count as in the Calendar and on Home.
+  const answered = useMemo(() => {
     const all = new Set<string>();
     votedBy.forEach((s) => s.forEach((id) => all.add(id)));
+    poll?.unavailable?.forEach((u) => all.add(u.user_id));
     return all.size;
-  }, [votedBy]);
+  }, [votedBy, poll?.unavailable]);
   const total = poll?.total_members_count || rows.length;
   const best = bestOption(options);
   const isOpen = !!poll && !['proposed', 'confirmed', 'cancelled', 'expired'].includes(poll.status);
@@ -152,7 +154,7 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
           {repeats && <p className="bw-body-sm text-muted-foreground">{repeats}</p>}
         </div>
         <p className="bw-label-md shrink-0" aria-live="polite">
-          {t('{voted} of {total} voted', { voted: voters, total })}
+          {t('{answered} of {total} answered', { answered, total })}
         </p>
       </div>
       {options.length === 0 ? (
@@ -222,7 +224,7 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
       {!poll || options.length === 0 ? (
         <ModeEmpty title={loading ? t('Loading…') : t('Nothing to vote on')} className="py-2" />
       ) : (
-        <div className="grid grid-cols-3 gap-2">
+        <div className={STEP_PADS}>
           {options.map((o) => (
             <StepPad
               key={o.id}

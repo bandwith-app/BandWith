@@ -613,7 +613,8 @@ export const AskDeputySheet: React.FC<{
                   )}
                   {ready && !otherSpot && d.user_id && !noLinks && (
                     <div className="flex flex-col gap-1.5">
-                      <PillButton size="sm" variant="primary" fullWidth={false} className="self-start" disabled={!!busy} icon={<Bell className="w-4 h-4" />} onClick={() => void askInApp(d)}>
+                      {/* Asked already: the answer is theirs to give, asking once more is not what to do. */}
+                      <PillButton size="sm" variant={active && mode === 'request' ? 'outline' : 'primary'} fullWidth={false} className="self-start" disabled={!!busy} icon={<Bell className="w-4 h-4" />} onClick={() => void askInApp(d)}>
                         {inAppLabel[mode]}
                       </PillButton>
                       {sentInApp[d.id] && (

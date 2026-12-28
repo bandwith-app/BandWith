@@ -60,6 +60,16 @@ describe('Find a sub: the fee is the admin\'s choice (D-14)', () => {
     expect(open.mock.calls[0][0].fee).toBe(175);
   });
 
+  it('asked already: its button is no longer the one to press (walk B6)', async () => {
+    const { rerender } = render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={member} />);
+    expect((await screen.findByRole('button', { name: /Ask in the app/ })).className).toContain('bg-accent');
+    rerender(<div />);
+    listRequests.mockResolvedValue({ data: [{ id: 'r1', event_id: 'e1', deputy_id: 'd1', deputy_name: 'Alex Rivera', replaces_user_id: 'm1', role: 'Bass', fee_offered: 120, token: 't', status: 'pending', reply_note: null, responded_at: null, closed_reason: null, changes: [], created_at: '2027-01-01T10:00:00Z' }], error: null });
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={member} />);
+    await screen.findByText(/Asked · no answer yet/);
+    expect(screen.getByRole('button', { name: /Ask in the app/ }).className).not.toContain('bg-accent');
+  });
+
   it('the sheet says the first yes is booked', async () => {
     render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={member} />);
     await screen.findByLabelText('Fee offered');

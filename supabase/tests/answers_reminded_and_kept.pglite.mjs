@@ -1,7 +1,8 @@
 // Migration 350: who hasn't answered is reminded, and what each one said about a possible date isn't lost. On the whole
 // real schema. Failing first: with /dev/null as 350 nobody can be reminded, who said "I can't" is told "Gig confirmed", and
 // "only this date" on the same day says "new date". With the 350 of e829b85bf (before the review of Dec 28) the roads
-// through a quote tell "Date confirmed" to who said "I can't", and the ones after it fail.
+// through a quote tell "Date confirmed" to who said "I can't", and the ones after it fail. With the 350 of a6d0a436d a gig
+// that moves keeps its sub's yes for a day they never said yes to.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node answers_reminded_and_kept.pglite.mjs <repo>
 //   node answers_reminded_and_kept.pglite.mjs <repo> /dev/null    # before: FAILs expected
@@ -285,6 +286,82 @@ for (const quote of [false, true]) {
   same(await remind(ANA, 'event', id(150)), { sent: [], waiting: [] }, 'a gig that ended half an hour ago: nobody');
   await make(id(151), { event_date: '2026-12-29', date: '2026-12-29', start_time: '22:00', end_time: '01:00' }, { [MIA]: 'pending' });
   same((await remind(ANA, 'event', id(151))).sent, [MIA], 'one that ends after midnight is still on');
+}
+
+// ── A gig moves to another day: its subs are asked again, as the lineup ─────
+{
+  clock('2026-12-30T17:00:00Z');
+  const NO_ACCOUNT = id(171);
+  await q(`INSERT INTO band_deputies (id, band_id, name, instrument, user_id, email) VALUES ($1, $2, 'Luca', 'Drums', $3, 'luca@example.com'), ($4, $2, 'Rosa', 'Bass', NULL, 'rosa@example.com')`, [id(170), BAND, OUT, NO_ACCOUNT]);
+  await q(`UPDATE profiles SET preferred_language = 'it' WHERE id = $1`, [OUT]);
+  let g = 180;
+  const booked = async (over = {}) => {
+    const e = id(++g);
+    await make(e, over, { [KIM]: 'declined', [MIA]: 'declined', [LEO]: 'confirmed' });
+    const out = { e };
+    for (const [k2, d, u] of [['luca', id(170), KIM], ['rosa', NO_ACCOUNT, MIA]]) {
+      const r = (await as(ANA, 'SELECT id, token FROM bw_deputy_request_open($1, $2, $3, $4, 180)', [e, d, u, 'Drums']))[0];
+      const said = (await q(`SELECT bw_deputy_request_reply($1, 'available', 'My own amp') AS v`, [r.token]))[0].v;
+      ok(said.status === 'available', `${k2} said yes`);
+      out[k2] = r;
+    }
+    await db.exec(`UPDATE sub_email_outbox SET sent_at = now() WHERE sent_at IS NULL`).catch(() => {});
+    await clear();
+    return out;
+  };
+  const view = async (r) => (await q(`SELECT bw_deputy_request_view($1) AS v`, [r.token]))[0].v;
+  const covers = async (e) => (await as(LEO, 'SELECT deputy_name FROM bw_event_booked_subs($1)', [e])).map((r) => r.deputy_name).sort();
+  const move = (e, day, start = '20:00') => as(ANA, `UPDATE events SET event_date = $2, date = $2, start_time = $3 WHERE id = $1`, [e, day, start]);
+  const mails = async (r) => (await q(`SELECT kind, payload FROM sub_email_outbox WHERE request_id = $1 AND sent_at IS NULL AND replaced_at IS NULL AND reason IS NULL`, [r.id]).catch(() => []));
+
+  const x = await booked();
+  same(await covers(x.e), ['Luca', 'Rosa'], 'booked: both play');
+  await move(x.e, '2027-01-16');
+  same([(await status(x.e))[LEO], (await view(x.luca)).status, (await view(x.rosa)).status], ['pending', 'pending', 'pending'], 'moved a week: the lineup is asked again, and so are the subs');
+  same(await covers(x.e), [], 'nobody covers until they say yes again');
+  same([(await view(x.luca)).new_date, (await view(x.luca)).reply_note, (await view(x.luca)).event_date], [true, null, '2027-01-16'], 'their page: a new date, no old note');
+  {
+    const n = await of(OUT);
+    ok(n.length === 1 && n[0].data.deputy_request_id === x.luca.id && /sab 16 gen/.test(n[0].body), `Luca: one notice, with the new date (${JSON.stringify(n.map((y) => [y.title, y.body]))})`);
+    same((await pushed()).filter((y) => y.startsWith(OUT)).length, 1, 'and one push');
+    const m = await mails(x.rosa);
+    ok(m.length === 1 && JSON.stringify(m[0].payload).includes('Jan 16'), `Rosa, no account: one email, with the new date (${m.length})`);
+  }
+  await move(x.e, '2027-01-17');
+  same([(await of(OUT)).length, /dom 17 gen/.test((await of(OUT))[0]?.body)], [1, true], 'moved again a moment later: still one notice, with the last date');
+  await q(`SELECT bw_deputy_request_reply($1, 'available', NULL)`, [x.luca.token]);
+  same([await covers(x.e), (await view(x.luca)).new_date ?? null], [['Luca'], null], 'yes to the new date: plays again');
+
+  const y = await booked();
+  await move(y.e, '2027-01-16');
+  await move(y.e, '2027-01-09');
+  same([(await status(y.e))[LEO], (await view(y.luca)).status, (await view(y.luca)).reply_note, (await view(y.luca)).changes, await covers(y.e)], ['confirmed', 'available', 'My own amp', [], ['Luca', 'Rosa']], 'put back a moment later (Undo): their yes too');
+  await move(y.e, '2027-01-16');
+  await q(`UPDATE deputy_requests SET updated_at = now() - interval '1 day' WHERE event_id = $1`, [y.e]);
+  await move(y.e, '2027-01-09');
+  same((await view(y.luca)).status, 'pending', 'put back the day after: they answer');
+
+  const z = await booked();
+  await move(z.e, '2027-01-09', '18:00');
+  same([(await view(z.luca)).status, (await view(z.luca)).new_date ?? null, (await view(z.luca)).new_time], ['pending', null, true], 'another start, same day: asked again as the lineup, and the page says the time');
+  const w = await booked();
+  await as(ANA, `UPDATE events SET venue_name = 'Pier 9', end_time = '23:30' WHERE id = $1`, [w.e]);
+  same([(await view(w.luca)).status, (await status(w.e))[LEO]], ['available', 'confirmed'], 'another place or end: the yes stays, theirs and the lineup\'s');
+  await as(ANA, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [w.e]);
+  await move(w.e, '2027-01-23');
+  same((await view(w.luca)).status, 'available', 'moved while it is off: nobody is asked yet');
+  await clear();
+  await as(ANA, `UPDATE events SET status = 'confirmed' WHERE id = $1`, [w.e]);
+  same([(await status(w.e))[LEO], (await view(w.luca)).status, (await view(w.luca)).new_date, (await of(OUT)).length], ['pending', 'pending', true, 1], 'back on, on that day: asked, once');
+
+  // "Only this date" of a repeating rehearsal, on another day.
+  const s2 = id(195);
+  await make(s2, { title: 'Room 2', event_type: 'rehearsal', event_date: '2027-01-06', date: '2027-01-06', is_recurring: true, recurrence_rule: JSON.stringify({ freq: 'weekly', interval: 1 }) }, { [LEO]: 'confirmed' });
+  await q(`INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, role, status, answer_snapshot) VALUES ($1, $2, $3, 'Luca', 'Drums', 'available', bw_deputy_event_snapshot($2))`, [BAND, s2, id(170)]);
+  const one = async (from, to) => (await as(ANA, 'SELECT bw_move_rehearsal_date($1, $2, $3, $4) AS r', [s2, from, to, '{}']))[0];
+  const m1 = await one('2027-01-13', '2027-01-14');
+  const copy = async (day) => (await q(`SELECT r.status, r.new_date FROM deputy_requests r JOIN events e ON e.id = r.event_id WHERE e.parent_event_id = $1 AND coalesce(e.event_date, e.date) = $2`, [s2, day]))[0];
+  same([m1.error ?? null, await copy('2027-01-14'), (await q(`SELECT status FROM deputy_requests WHERE event_id = $1`, [s2]))[0].status], [null, { status: 'pending', new_date: true }, 'available'], 'one night moved: asked for that one, booked for the others');
 }
 
 // ── "Only this date", the same day ──────────────────────────────────────────

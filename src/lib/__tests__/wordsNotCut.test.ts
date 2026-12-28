@@ -9,7 +9,7 @@ import payouts from '@/app/components/event/FeePayoutsContent.tsx?raw';
 import turn from '@/app/components/home/YourTurnList.tsx?raw';
 import nextUp from '@/app/components/home/NextUpCard.tsx?raw';
 import parts from '@/app/components/event/parts.tsx?raw';
-import pads from '@/app/components/answers/PollPads.tsx?raw';
+import pads from '@/app/components/bw/Blocks.tsx?raw';
 import header from '@/app/components/layout/Header.tsx?raw';
 import live from '@/app/components/dashboard/StageV2.tsx?raw';
 import thread from '@/app/components/chat/ChatDetailModal.tsx?raw';

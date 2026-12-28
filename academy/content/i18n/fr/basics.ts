@@ -558,7 +558,7 @@ const basics: AreaText = {
           type: "list",
           title: "Comment marche À toi",
           items: [
-            "L’étiquette indique **À toi · {count}**. D’abord ce qu’un groupe te demande comme remplaçant, car le premier qui dit oui a le concert. Ensuite les réponses que les autres attendent, puis l’argent, puis le reste. Après une réponse, **Annuler** reste là 10 secondes.",
+            "L’étiquette indique **À toi · {count}**. D’abord ce qui concerne aujourd’hui, demain ou après-demain. Ensuite ce qu’un groupe te demande comme remplaçant, car le premier qui dit oui a le concert, puis les réponses que les autres attendent, tes tâches (celles d’aujourd’hui sont en haut), l’argent et le reste. Après une réponse, **Annuler** reste là 10 secondes.",
             "Un téléphone affiche les 5 premières lignes ; touche **{count} de plus** pour voir le reste.",
             "Quand rien n’attend, l’accueil indique **Tu es à jour** et **Rien ne t’attend pour l’instant**.",
             "**À travailler · Tout voir** sous la liste ouvre la page **À travailler** ([[stage-mode]]).",
