@@ -121,6 +121,8 @@ import { clockRange } from '@/lib/clock';
 import { useDeckActionsHeight } from '@/app/hooks/useDeckActionsHeight';
 import { clientInstrument, lineupName } from '@/lib/clientText';
 import { quoteBandSize } from '@/lib/quoteFacts';
+import { windowMinutes } from '@/lib/gigDuration';
+import { getUsualSets, SET_MINUTES, setsFit, shorterSets, startingSets, type Sets } from '@/lib/usualSets';
 import { withThisTry } from '@/lib/quoteSaveAgain';
 
 /** The last look before sending: every page of the client's PDF (it brings the PDF code, so it loads on demand). */
@@ -140,7 +142,7 @@ export interface QuoteBandMember {
 // The band's price list, opened on Travel & sound from the venue's "Change" (band HQ).
 const BandPricingModal = lazyLayer(() => import('./BandPricingModal').then(m => ({ default: m.BandPricingModal })));
 
-export const MOMENT_DURATION_OPTIONS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 180, 240];
+export const MOMENT_DURATION_OPTIONS = SET_MINUTES;
 
 /** Likely values the number pickers offer (owner, Dec 15); any other value can still be typed. */
 export const QUOTE_PICK = {
@@ -992,8 +994,28 @@ const QuoteWizardForm: React.FC<
     initialData?.performanceType || 'full_band'
   );
   const [selectedPackageId, setSelectedPackageId] = useState<string>(restored?.packageId ?? '');
-  const [setDuration, setSetDuration] = useState(initialData?.setDuration || 120);
-  const [numberOfSets, setNumberOfSets] = useState(initialData?.numberOfSets || 2);
+  // F6: until someone picks them, the sets are the band's usual ones, or fit the hours. Picked, they stay, and
+  // get shorter only with a night made shorter: the client never reads more music than the night lasts.
+  const [usualSets, setUsualSets] = useState<Sets | null>(null);
+  useEffect(() => {
+    let live = true;
+    setUsualSets(null);
+    getUsualSets(currentBandId).then(s => live && setUsualSets(s)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [currentBandId]);
+  const [pickedSets, setPickedSets] = useState<Sets | null>(() =>
+    initialData?.numberOfSets && initialData.setDuration ? { count: initialData.numberOfSets, minutes: initialData.setDuration } : null
+  );
+  const nightMinutes = windowMinutes(eventTimeStart, eventTimeEnd);
+  const [openedNight] = useState(nightMinutes);
+  const { count: numberOfSets, minutes: setDuration } = !pickedSets
+    ? startingSets(usualSets, nightMinutes)
+    : nightMinutes === openedNight ? pickedSets : shorterSets(pickedSets, nightMinutes);
+  const setNumberOfSets = (count: number) => setPickedSets(shorterSets({ count, minutes: setDuration }, nightMinutes));
+  const setSetDuration = (minutes: number) => setPickedSets({ count: numberOfSets, minutes });
+  const setLengths = MOMENT_DURATION_OPTIONS.filter(minutes => setsFit({ count: numberOfSets, minutes }, nightMinutes));
   const [breakDuration] = useState(initialData?.breakDuration || 15);
 
   // 12-20 #294: a saved lineup with someone twice opens with them once.
@@ -3361,7 +3383,6 @@ const QuoteWizardForm: React.FC<
           ? t('Off-peak rate')
           : t('Standard season')
       : null;
-  const setDurationIdx = MOMENT_DURATION_OPTIONS.indexOf(setDuration);
 
   const isTbdVenue = !venueName.trim() || venueName.trim() === builtinText('TBD') || venueName.trim().toUpperCase() === 'TBD';
   const pickTbdVenue = () => {
@@ -3467,13 +3488,18 @@ const QuoteWizardForm: React.FC<
             if (prev != null) setSetDuration(prev);
           }}
           onInc={() => {
-            const next = MOMENT_DURATION_OPTIONS.find(m => m > setDuration);
+            const next = setLengths.find(m => m > setDuration);
             if (next != null) setSetDuration(next);
           }}
           decDisabled={setDuration <= MOMENT_DURATION_OPTIONS[0]}
-          incDisabled={setDurationIdx === MOMENT_DURATION_OPTIONS.length - 1 || setDuration >= MOMENT_DURATION_OPTIONS[MOMENT_DURATION_OPTIONS.length - 1]}
-          pick={{ options: MOMENT_DURATION_OPTIONS, onPick: setSetDuration, format: m => t('{minutes} min', { minutes: m }) }}
+          incDisabled={!setLengths.some(m => m > setDuration)}
+          pick={{ options: setLengths, onPick: setSetDuration, format: m => t('{minutes} min', { minutes: m }) }}
         />
+        {!setsFit({ count: numberOfSets, minutes: setDuration }, nightMinutes) && (
+          <p className="col-span-full bw-body-sm text-muted-foreground" data-testid="quote-sets-too-long">
+            {t('That’s more music than the gig is long: shorten the sets, or move the end.')}
+          </p>
+        )}
       </div>
   );
   const guestsField = (
@@ -4548,7 +4574,7 @@ const QuoteWizardForm: React.FC<
   const NEW_SETTLED_BY_FORM = new Set([
     'baseFee', 'musicians', 'performanceType', 'travelIncluded', 'travelFee', 'travelDistanceKm', 'travelMode',
     'soundIncluded', 'soundFee', 'productionTier', 'customItems', 'quoteOptions', 'includeProposalSummary',
-    'depositRequired', 'depositPercentage', 'validityDays',
+    'depositRequired', 'depositPercentage', 'validityDays', 'numberOfSets', 'setDuration',
   ]);
   const newBaselineRef = useRef<Record<string, string> | null>(null);
   const newLastRef = useRef<Record<string, string> | null>(null);

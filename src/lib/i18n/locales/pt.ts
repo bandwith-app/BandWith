@@ -9671,6 +9671,7 @@ const dict: Dictionary = {
   "Still owed for {year}": "Ainda a pagar de {year}",
   "{amount} coming up": "{amount} por vir",
   "{amount} of what is owed is from before {year}": "{amount} do que falta pagar é de antes de {year}",
+  "That’s more music than the gig is long: shorten the sets, or move the end.": "É mais música do que a duração do show: encurte os sets ou mude o fim.",
 };
 
 export default dict;
