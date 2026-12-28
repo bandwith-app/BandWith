@@ -140,7 +140,7 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
     if (state === 'toCheck') return t('Still to check: {what}', { what: left.map((x) => names[x]).join(', ') });
     const facts = [tempoLabel(plan!.bpm, meterFor(draft)), t('{n} bars', { n: barsOf(plan!.sections) })];
     if (shift) facts.push(Math.abs(shift) === 1 ? t('{n} semitone', { n: `${shift > 0 ? '+' : '−'}1` }) : t('{n} semitones', { n: `${shift > 0 ? '+' : '−'}${Math.abs(shift)}` }));
-    return t('Ready: the words follow. {facts}', { facts: facts.join(', ') });
+    return draft.lyrics.trim() ? t('Ready: the words follow. {facts}', { facts: facts.join(', ') }) : t('Ready. {facts}', { facts: facts.join(', ') });
   })();
 
   const inTrack = draft.backingTrack && draft.countInBars === 0;
