@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useFocusTrap } from '@/lib/focusTrap';
@@ -18,6 +18,8 @@ interface InviteCardProps {
   /** Back and Escape, on a card in front; `alwaysBack` on one that isn't, too. */
   onBack: () => void;
   alwaysBack?: boolean;
+  /** Another notification tapped while it is in front: it gives way, what was tapped is what's in front. */
+  onElsewhere: () => void;
   /** One that may have come by itself (lib/autoOpen reads the mark). */
   auto?: boolean;
   /** Another invite's card is another card. */
@@ -28,7 +30,7 @@ interface InviteCardProps {
 const BOX = 'bg-sheet text-sheet-foreground p-5 flex flex-col gap-4 outline-none';
 
 /** The card of a band invite, for both kinds of answer (InviteLinkNotice, PendingInvitesPrompt). */
-export function InviteCard({ open: wanted, front, labelledBy, onBack, alwaysBack, auto, cardKey, children }: InviteCardProps) {
+export function InviteCard({ open: wanted, front, labelledBy, onBack, alwaysBack, onElsewhere, auto, cardKey, children }: InviteCardProps) {
   // On stage it waits, and comes by itself on the way out: not drawn, no focus moved, Back left alone.
   const busy = useStageBusy();
   const open = wanted && !busy;
@@ -36,6 +38,17 @@ export function InviteCard({ open: wanted, front, labelledBy, onBack, alwaysBack
   useFocusTrap(ref, open && front);
   // `always`: it is drawn over every page, so it is asked first whatever is open beneath.
   useSystemBack(open && (front || !!alwaysBack), onBack, { always: true });
+  const elsewhere = useRef(onElsewhere);
+  elsewhere.current = onElsewhere;
+  useEffect(() => {
+    if (!open || !front) return;
+    const give = (e: Event) => {
+      const screen = (e as CustomEvent<{ screen?: string } | null>).detail?.screen;
+      if (screen && screen !== 'invites') elsewhere.current();
+    };
+    window.addEventListener('push-navigate', give);
+    return () => window.removeEventListener('push-navigate', give);
+  }, [open, front]);
 
   const card = (
     <AnimatePresence>

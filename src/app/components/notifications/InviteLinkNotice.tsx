@@ -5,7 +5,7 @@ import { acceptInvitation, askedToJoin, InviteError, inviteErrorMessage, invitat
 import { keptInvite } from '@/lib/pendingInvite';
 import { openInviteNotice } from './PendingInvitesPrompt';
 import { InviteCard } from './InviteCard';
-import { useStageBusy } from '@/lib/onStage';
+import { useOptionalBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
 
 interface InviteLinkNoticeProps {
@@ -16,7 +16,7 @@ interface InviteLinkNoticeProps {
   onDone: () => void;
   /** "Not now", or asked to join: kept, but not shown again to this account by itself. */
   onLater?: () => void;
-  /** Already in the band of this invite: open it. */
+  /** Already in the band of this invite: its button to open it. */
   onOpenBand?: (bandId: string) => void;
   /** Accepted before signing in: joined now, with this account. */
   onJoined?: (bandId: string) => void;
@@ -28,7 +28,7 @@ type State =
   | { kind: 'loading' }
   | { kind: 'other-account'; email: string; band: string }
   /** Dec 20 feedback 205: asked to join with this account; an admin decides. */
-  | { kind: 'asked'; band: string; member: boolean; /** Asked before, and still waiting. */ before?: boolean }
+  | { kind: 'asked'; band: string; member: boolean; /** Asked before, and still waiting. */ before?: boolean; /** Where "Open {band}" goes. */ bandId?: string }
   /** They said no to it, and it can still be opened again (348). */
   | { kind: 'declined'; band: string }
   | { kind: 'error'; message: string };
@@ -52,15 +52,8 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
   /** Taken back: the same link is read again. */
   const [round, setRound] = useState(0);
   const myEmail = (user?.email || '').toLowerCase();
-  // "You're already in": the band opens, but never under somebody on stage.
-  const busy = useStageBusy();
-  const [bandToOpen, setBandToOpen] = useState<string | null>(null);
-  useEffect(() => {
-    if (!bandToOpen || busy) return;
-    setBandToOpen(null);
-    openBandRef.current?.(bandToOpen);
-  }, [bandToOpen, busy]);
-
+  // An old link to a band they're in: nothing changes under them, the card offers it.
+  const currentBandId = useOptionalBand()?.selectedBand?.id;
   useEffect(() => {
     let alive = true;
     setState({ kind: 'loading' });
@@ -102,10 +95,7 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
           onDoneRef.current();
           return;
         }
-        if (was?.state === 'member' && was.bandId) {
-          setBandToOpen(was.bandId);
-          setState({ kind: 'asked', band: was.bandName ?? '', member: true });
-        } else if (was?.state === 'declined' && was.canUndo) setState({ kind: 'declined', band: was.bandName ?? '' });
+        if (was?.state === 'member' && was.bandId) setState({ kind: 'asked', band: was.bandName ?? '', member: true, bandId: was.bandId }); else if (was?.state === 'declined' && was.canUndo) setState({ kind: 'declined', band: was.bandName ?? '' });
         else if (was?.state === 'accepted') setState({ kind: 'error', message: t('It was already used. Ask your band admin for a new one.') });
         else if (was?.state === 'expired') setState({ kind: 'error', message: inviteErrorMessage('invite_expired') });
         else setState({ kind: 'error', message: e instanceof InviteError ? e.message : inviteErrorMessage('network') });
@@ -151,10 +141,11 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
     }
   };
 
+  const toOpen = state.kind === 'asked' && state.member && state.bandId && state.bandId !== currentBandId ? state.bandId : null;
   const close = state.kind === 'asked' && !state.member ? onLater ?? onDone : state.kind === 'other-account' ? onLater ?? onDone : onDone;
   return (
     // Tapped now: in front of the open page. Found from before: a card that takes nothing away.
-    <InviteCard open={open} front={opened} cardKey="invite-link-notice" labelledBy="invite-link-title" onBack={() => { if (!asking) close(); }}>
+    <InviteCard open={open} front={opened} cardKey="invite-link-notice" labelledBy="invite-link-title" onBack={() => { if (!asking) close(); }} onElsewhere={() => { if (!asking) close(); }}>
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1 flex flex-col gap-1">
               <p className="bw-label-xs text-sheet-foreground/70">{t('Band invite')}</p>
@@ -214,6 +205,15 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
               </PillButton>
               <PillButton size="md" onClick={() => void takeBack()} loading={asking} className="flex-1">
                 {t('Open it again')}
+              </PillButton>
+            </div>
+          ) : toOpen && state.kind === 'asked' ? (
+            <div className="flex flex-col gap-2">
+              <PillButton size="md" onClick={() => { openBandRef.current?.(toOpen); onDone(); }}>
+                {t('Open {band}', { band: state.band })}
+              </PillButton>
+              <PillButton variant="outline" size="md" onClick={onDone} className="border-sheet-foreground text-sheet-foreground">
+                {t('Close')}
               </PillButton>
             </div>
           ) : (
