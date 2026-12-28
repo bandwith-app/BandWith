@@ -131,7 +131,7 @@ async function changePdf(c: PreparedChange, at: ChangeResult): Promise<void> {
       import('@/lib/services/quotePdf'), import('@/lib/usePlan'), import('@/lib/planText'),
     ]);
     const plan = await fetchBandPlan(c.bandId).catch(() => null);
-    const pdf = await generateQuotePdf(c.next as Quote, c.bandName, await getBandPricing(c.bandId), c.lang, { madeWith: madeWithMark(plan) });
+    const pdf = await generateQuotePdf(c.next as Quote, c.bandName, await getBandPricing(c.bandId), c.lang, { madeWith: madeWithMark(plan), asking: true });
     const url = await uploadQuotePdfForSharing(c.bandId, c.base.quoteNumber || 'DRAFT', pdf.pdfBlob, pdf.fileName);
     if (url) await publishQuoteLink(String(c.base.id), c.snapshot, c.lang, url, at.token, at.version);
   } catch (e) {

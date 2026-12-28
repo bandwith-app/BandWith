@@ -446,10 +446,51 @@ export interface QuoteEmailInput {
   reply?: string;
   /** The deposit asked to confirm the date, already formatted ("€1,171"); "" when none. */
   deposit?: string;
+  /** What the client already paid (F1): the email then says it and what is left, and asks for no deposit. */
+  moneyIn?: QuoteEmailMoneyIn | null;
   /** 245: the option the client chose ("final"). */
   option?: string;
   /** The band's colour and logo from the client summary (snapshot.brand). */
   brand?: QuoteEmailBrand | null;
+}
+
+export interface QuoteEmailMoneyIn {
+  paid: number;
+  left: number;
+  total: number;
+  currency: string;
+  /** YYYY-MM-DD */
+  dueDate: string | null;
+}
+
+/**
+ * What came in on an accepted quote, from what its client's page reads (bw_quote_link_view), with the page's rule
+ * (src/quote/moneyNow.ts). null: nothing came in. "unsaid": something did, or could have, and the amounts don't say
+ * what is left: the email then names no sum to pay.
+ */
+export function quoteEmailMoneyIn(view: unknown): QuoteEmailMoneyIn | "unsaid" | null {
+  const v = view as Record<string, any> | null;
+  if (!v || typeof v !== "object") return "unsaid";
+  if (v.status !== "accepted") return null;
+  if (v.called_off === true) return "unsaid";
+  const cents = (n: number) => Math.round(n * 100) / 100;
+  const b = v.balance && Number(v.balance.amount) > 0 ? v.balance : null;
+  const currency = String(b?.currency || v.quote?.currency || "EUR").toUpperCase();
+  const total = Number(b?.total ?? v.quote?.total) || 0;
+  const say = (paid: number): QuoteEmailMoneyIn => ({ paid: cents(paid), left: cents(Math.max(0, total - paid)), total, currency, dueDate: typeof b?.dueDate === "string" ? b.dueDate : null });
+  if (!(total > 0)) return "unsaid";
+  if (v.balance_paid === true || v.gig_paid === "full") return say(total);
+  if (v.gig_paid) return "unsaid";
+  const same = String(v.deposit_paid_currency || currency).toUpperCase() === currency;
+  const deposit = v.deposit_paid === true ? Number(v.deposit_paid_amount ?? NaN) : 0;
+  if (!Number.isFinite(deposit) || (deposit > 0 && !same)) return "unsaid";
+  let paid = deposit;
+  if (b) {
+    const counted = (Array.isArray(b.received) ? b.received : []).reduce((sum: number, r: { amount?: unknown }) => sum + (Number(r?.amount) || 0), 0);
+    // The deposit it was sent with, or the one recorded since.
+    paid = typeof b.other === "number" && counted - b.other <= 0.005 ? deposit + counted : Math.max(counted, deposit);
+  }
+  return paid > 0 ? say(Math.min(paid, total)) : null;
 }
 
 export interface QuoteEmailBrand {
@@ -485,6 +526,10 @@ export function quoteEmailVars(i: QuoteEmailInput): Record<string, string> {
   const final = i.kind === "final";
   const greet = i.clientName ? fill(s.greet, { name: i.clientName }) : s.greetNoName;
   const reply = i.kind === "reply";
+  const m = reply ? null : i.moneyIn ?? null;
+  const b = QUOTE_BALANCE_STRINGS[i.lang];
+  const sum = (n: number) => quoteEmailMoney(n, m!.currency, s.locale);
+  const due = m ? quoteEmailDate(m.dueDate, i.lang) : "";
   return {
     Subject: fill(s.subject[i.kind], v),
     Preheader: fill(s.preheader[i.kind], v),
@@ -500,12 +545,12 @@ export function quoteEmailVars(i: QuoteEmailInput): Record<string, string> {
     TotalLabel: s.total,
     Total: i.total || "—",
     PdfTitle: s.pdfTitle,
-    PdfText: i.pdfAttached ? s.pdfAttached : final ? s.pdfFinal : s.pdfOnPage,
+    PdfText: i.pdfAttached ? s.pdfAttached : final || m ? s.pdfFinal : s.pdfOnPage,
     NoteTitle: s.noteTitle,
     // Before the answer, the client knows a deposit confirms the date and where to pay it (deposit tweaks).
     NoteText: final
       ? i.deposit ? `${fill(s.depositNoteFinal, { ...v, deposit: i.deposit })}\n${fill(s.noteFinal, v)}` : fill(s.noteFinal, v)
-      : i.deposit && !reply ? `${fill(s.depositNote, { ...v, deposit: i.deposit })}\n${fill(s.noteText, v)}` : fill(s.noteText, v),
+      : i.deposit && !reply && !m ? `${fill(s.depositNote, { ...v, deposit: i.deposit })}\n${fill(s.noteText, v)}` : fill(s.noteText, v),
     FallbackTitle: s.fallbackTitle,
     FallbackText: s.fallbackText,
     FooterReason: fill(s.footer, v),
@@ -523,6 +568,18 @@ export function quoteEmailVars(i: QuoteEmailInput): Record<string, string> {
     StepLast: i.deposit ? s.stepBalance : s.stepPayment,
     StepLastNo: i.deposit ? "03" : "02",
     StepLastNote: fill(s.stepLater, v),
+    ...(m
+      ? {
+          DepositLabel: b.received,
+          Deposit: sum(m.paid),
+          StepAccept: b.received,
+          StepAcceptNote: fill(b.paidOf, { paid: sum(m.paid), total: sum(m.total) }),
+          StepDeposit: "",
+          StepLast: `${s.stepBalance} ${sum(m.left)}`,
+          StepLastNo: "02",
+          StepLastNote: !(m.left > 0) ? "" : due ? fill(b.dueBy, { date: due }) : fill(s.stepLater, v),
+        }
+      : {}),
   };
 }
 
