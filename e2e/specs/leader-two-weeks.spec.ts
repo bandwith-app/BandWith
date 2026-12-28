@@ -19,9 +19,9 @@ test.describe('a leader changes one night, reminds the band, confirms a possible
     const sheet = app.page.getByRole('dialog', { name: app.t('Title, date & times') });
     // It was opened for one date: nothing to choose, and it says so.
     await expect(sheet.getByText(app.t('Only this date leaves the series as a one-off; the other dates stay as they are.'))).toBeVisible();
-    await sheet.getByRole('button', { name: /7 PM/ }).first().click();
+    await sheet.getByRole('button', { name: app.t('Starts'), exact: true }).click();
     const picker = app.page.getByRole('dialog').last();
-    await picker.getByRole('button', { name: '8 PM', exact: true }).click();
+    await picker.getByRole('button', { name: /^8:30\sPM$/ }).click();
     await picker.getByRole('button', { name: /^Select/i }).click();
     await app.check('one date, another time');
     await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
@@ -31,7 +31,7 @@ test.describe('a leader changes one night, reminds the band, confirms a possible
     const series = events.find((e) => e.title === SEED.rehearsalTomorrow && e.is_recurring)!;
     const one = events.find((e) => e.parent_event_id === series.id)!;
     expect(String(series.start_time).slice(0, 5)).toBe('19:00');
-    expect(String(one.start_time).slice(0, 5)).toBe('20:00');
+    expect(String(one.start_time).slice(0, 5)).toBe('20:30');
     expect(series.recurrence_rule.skip_dates).toHaveLength(1);
   });
 
