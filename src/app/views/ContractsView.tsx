@@ -1,4 +1,5 @@
 import { keptRead } from '@/lib/offline/keptCopy';
+import { useFormBandName } from '@/app/components/bw/FormTitle';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -282,6 +283,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ prefill, openForEv
 
 const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, openForEvent, stageUnits = 'metric', onAskClient }) => {
   const t = useT();
+  const formBand = useFormBandName();
   const docStatusLabel = useStatusLabel();
   const riderStatusLabel = useStatusLabel(true);
   const statusLabel = (status: ContractStatus, c?: Contract | null) =>
@@ -2252,7 +2254,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           )}
           {preparing && (
             <div className="bw-pane-detail bw-fold-form fixed inset-0 z-[100] flex flex-col bg-background text-foreground" data-bw-composer="">
-              <ScreenHeader pane onBack={() => stopPreparing.current()} overline={t('New document')} title={t('New contract')} titleSize="h1" />
+              <ScreenHeader pane onBack={() => stopPreparing.current()} overline={formBand ?? t('New document')} title={t('New contract')} titleSize="h1" />
               <SkeletonRows label={t('Loading documents')} className="m-4 w-auto" />
             </div>
           )}
@@ -2285,7 +2287,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               <ScreenHeader
                 pane
                 onBack={() => formGuard.leave(closeForm)}
-                overline={editingId ? t('Edit document') : formType === 'rider' ? t('New rider') : draftSlot === 'other' ? t('New document') : t('New contract')}
+                overline={[formBand, editingId ? t('Edit document') : formType === 'rider' ? t('New rider') : draftSlot === 'other' ? t('New document') : t('New contract')].filter(Boolean).join(' · ')}
                 title={formHeading}
                 titleSize="h1"
               />

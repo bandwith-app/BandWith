@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useFormBandName } from '@/app/components/bw/FormTitle';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useNudge } from '@/app/components/bw/useNudge';
 import { MetaLine } from '@/app/components/ui/MetaLine';
@@ -550,6 +551,7 @@ const QuoteWizardForm: React.FC<
   // opens a new editor (keyed by the quote's id). A saved quote opens with the
   // charges it bills as stored (#295).
   const { selectedBand, refreshMembers } = useBand();
+  const formBand = useFormBandName();
   // 124: a new quote keeps what was typed on this device (reload, the app
   // closed by the phone, a screen that took over): it opens again as it was
   // left, until it is saved or discarded. Per user and band.
@@ -5219,6 +5221,7 @@ const QuoteWizardForm: React.FC<
           <div ref={titleBar.row} className={cn('flex items-center gap-3 min-h-11', titleBar.below && 'flex-wrap justify-between')}>
             <NavBackButton pane onClick={requestClose} />
             <h1 data-testid="quote-wizard-title" className={cn('min-w-0 bw-h2', titleBar.below ? 'order-last basis-full' : 'flex-1 truncate')}>
+              {formBand && <span className="block bw-label-sm text-muted-foreground truncate" data-testid="form-band">{formBand}</span>}
               <span ref={titleBar.text} className="whitespace-nowrap">{t('New quote')}</span>
             </h1>
             {/* 157: Save draft on every step and screen, as on the tablet and computer. */}

@@ -4,6 +4,7 @@
  * the wizard (portaled to body, so it covers every Duo posture). One tap there
  * creates every night; the wizard closes after.
  */
+import { FormTitle } from '@/app/components/bw/FormTitle';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -105,7 +106,7 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
                 <header className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
                   <div className="h-14 flex items-center gap-3">
                     <NavBackButton pane label={t('Back')} onClick={leave} />
-                    <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New residency')}</h2>
+                    <FormTitle title={t('New residency')} />
                   </div>
                 </header>
                 <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-2" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 24px)' }}>
