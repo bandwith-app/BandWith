@@ -715,7 +715,15 @@ marker(m, f, txt) AS (VALUES
   ('353', 'bw_trg_member_left_notices', '''left_self'''),
   ('353', 'bw_trg_member_left_owed', '''left_owed'''),
   -- 354: a date not answered yet says so in the phone's calendar
-  ('354', 'bw_354_lines', '''answer_needed'', (e.band_id IS NOT NULL AND em.id IS NOT NULL')
+  ('354', 'bw_354_lines', '''answer_needed'', (e.band_id IS NOT NULL AND em.id IS NOT NULL'),
+  -- 356: one past night of a repeating rehearsal, changed on its own
+  ('356', 'bw_356_lines', 'IF p_new_date < v_today AND p_new_date <> p_date THEN -- 356'),
+  ('356', 'bw_356_lines', 'IF p_new_date = p_date THEN PERFORM public.bw_night_goes(p_event_id, v_id, p_date); END IF; -- 356'),
+  ('356', 'bw_356_lines', 'CONTINUE WHEN v_new_ev.event_date < least(v_today, public.bw_sub_email_today(NEW.band_id)); -- 356'),
+  ('356', 'bw_356_lines', 'CONTINUE WHEN NOT v_restoring AND v_to ->> ''day'' = v_day AND NOT (v_to ? ''place'')'),
+  ('356', 'bw_356_lines', 'IF to_char(v_to_day, ''YYYY-MM-DD'') = ALL (v_days)'),
+  ('356', 'bw_night_lineup', 'WHERE k.event_id = p_series AND p_night = ANY (k.nights)'),
+  ('356', 'bw_night_goes', 'AND t.is_completed AND t.due_date <= p_night')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -865,7 +873,8 @@ source(m, pr) AS (VALUES
   ('351', '#825'),
   ('352', '#825'),
   ('353', '#825'),
-  ('354', '#825')
+  ('354', '#825'),
+  ('356', '#825')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1826,6 +1835,7 @@ FROM (VALUES
           'two functions the invite''s link can call; the table of the invites still closed to the apps'),
   -- 350: Remind, and what each one said about a possible date.
   ('350', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.events') AND tg.tgname = 'bw_event_00_a_hold_said' AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_rehearsal_subs_changed' AND strpos(src, 'PERFORM public.bw_deputy_reask(v_moved::uuid, (') > 0)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgname = 'bw_notifications_0_said_free' AND tg.tgenabled <> 'D')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'event_date_holds' AND c = 'said_free')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'event_date_holds' AND c = 'said_busy')
@@ -1867,6 +1877,16 @@ FROM (VALUES
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_member_calendar_feed(text)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_member_calendar_event(uuid, uuid)'), 'EXECUTE'), true),
           'one line in the two live bodies behind Calendar sync'),
+  -- 356 (walk): a past night leaves its series on its own day, and what was of it goes with it (the proof is its lines, markers above).
+  ('356', (SELECT count(*) = 2 FROM body WHERE n IN ('bw_night_lineup', 'bw_night_goes'))
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_move_rehearsal_date' AND strpos(src, 'AND p_new_date <> p_date THEN -- 356') > 0 AND strpos(src, 'bw_night_lineup(') > 0 AND strpos(src, 'bw_night_goes(') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_events_skip_notice' AND strpos(src, 'CONTINUE WHEN v_new_ev.event_date < least(v_today') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_rehearsal_subs_changed' AND strpos(src, 'AND NOT (v_to ? ''place'')') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_dates_sub_email' AND strpos(src, 'IF to_char(v_to_day, ''YYYY-MM-DD'') = ALL (v_days)') > 0)
+          AND (SELECT count(*) = 2 FROM body WHERE n IN ('bw_trg_rehearsal_session_guard', 'bw_trg_rehearsal_note_guard') AND strpos(src, 'current_setting(''bw.night_goes_to'', true)') > 0)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_night_goes(uuid, uuid, date)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_night_lineup(uuid, uuid, date)'), 'EXECUTE'), true),
+          'two functions no app can call, and their lines in six live bodies'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

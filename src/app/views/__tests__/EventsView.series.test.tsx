@@ -125,6 +125,24 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     expect(screen.getByTestId('series-moved').textContent).toMatch(/MOVED TO /);
     expect(screen.getByTestId('series-moved').textContent).not.toMatch(/instead of/);
   });
+
+  it.each([-20, -13])('356: a past night (%i days) changed on its own is there once: not canceled, not moved, the series on its next date', (back) => {
+    localStorage.setItem('bw-calendar-month-open', '1');
+    const night = daysFromNow(back);
+    const s = series({ recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: [night] } });
+    const own = { ...series({ id: 12, eventId: 'one-off', title: 'That night', date: night, price: '80', is_recurring: false, recurrence_rule: undefined }), parentEventId: 'series-1' } as EventData;
+    renderCalendar([s, own]);
+    expect(screen.queryByTestId('series-cancelled')).toBeNull();
+    expect(screen.queryByTestId('series-moved')).toBeNull();
+    expect(screen.getAllByTestId('series-card')).toHaveLength(1);
+    expect(screen.getAllByText('Weekly run-through')).toHaveLength(1);
+    // Its day in the month: one thing on it, that night.
+    const day = new Date(`${night}T12:00:00`);
+    if (day.getMonth() !== new Date().getMonth()) fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
+    const name = day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    fireEvent.click(screen.getByRole('button', { name: `${name}, 1 event` }));
+    expect(screen.getAllByText('That night')).toHaveLength(1);
+  });
 });
 
 describe('Calendar grid: a series keeps every date, repeats drawn outlined', () => {
