@@ -49,8 +49,9 @@ test.describe('a member who can’t make one Tuesday', () => {
     await (await drop()).getByRole('button', { name: /17/ }).click();
     await expect.poll(() => nights(app), { timeout: 20_000 }).toEqual([[NIGHT, 'declined']]);
     // Still in for all the others.
-    const lineup = ((await app.readDb()).event_members as Row[]).find((m) => m.user_id === ME && m.event_id === '1000025b-0000-4000-8000-000000000603') ;
-    expect(lineup?.status ?? 'confirmed').toBe('confirmed');
+    const db = await app.readDb() as Record<string, Row[]>;
+    const rehearsal = db.events.find((e) => e.title === SEED.rehearsalTomorrow)!;
+    expect(db.event_members.find((m) => m.user_id === ME && m.event_id === rehearsal.id)?.status).toBe('confirmed');
 
     await app.page.reload();
     await app.settle();
