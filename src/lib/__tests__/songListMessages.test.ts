@@ -232,6 +232,29 @@ Aquilone
 Cantami (La)
 Cielo di Rame (Do)`, ['Dimmelo [B]', 'Aquilone', 'Cantami [A]', 'Cielo di Rame [C]']],
   ['IT after a key word a note is a key', `Dimmelo (tonalità: Si)`, ['Dimmelo [B]']],
+  ['Z2 numbers with a space before the mark', `1 - Paper Comet
+2 – Slow Orchard
+03 - Midnight Ferry (G)
+4 - Low Tide Letter`, ['Paper Comet', 'Slow Orchard', 'Midnight Ferry [G]', 'Low Tide Letter']],
+  ['Z2 titles that start with a number stay', `99 - ${TS}
+1979 - Ivy Lane
+50 Ways Home - Ada Brook`, [`99 / ${TS}`, '1979 / Ivy Lane', '50 Ways Home / Ada Brook']],
+  ['Z3 sets in Spanish and Portuguese', `Primer pase
+Paper Comet
+Segundo pase
+Slow Orchard
+Segunda entrada
+Midnight Ferry
+Primeira entrada
+Salzwind`, ['Paper Comet', 'Slow Orchard', 'Midnight Ferry', 'Salzwind']],
+  ['Z4 key, length and tempo', `Leiser Hafen (fis-Moll) 4:05
+Low Tide Letter (Dm) 3:40
+Salzwind - Die Laternen, 96 bpm`, ['Leiser Hafen [F#m] 245s', 'Low Tide Letter [Dm] 220s', 'Salzwind / Die Laternen 96bpm']],
+  ['Z a chat of titles ends with a remark', `[12/28/26, 9:14 PM] Mike: Paper Comet
+[12/28/26, 9:14 PM] Mike: Slow Orchard
+[12/28/26, 9:15 PM] Mike: Midnight Ferry
+[12/28/26, 9:15 PM] Ada: ok final order
+[12/28/26, 9:16 PM] Ada: love it`, ['Paper Comet', 'Slow Orchard', 'Midnight Ferry', '~ok final order', '~love it']],
 ];
 
 describe('whole messages', () => {

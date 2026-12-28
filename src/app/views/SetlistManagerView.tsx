@@ -1207,13 +1207,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** Nothing here with what was typed, or with the status chosen (found in the other place, that is shown instead). A list that didn't load says so. */
   const noMatch = viewMode === 'songs' ? (!!query || (!!statusFilter && shownSongs.length > 0)) && filteredSongs.length === 0 && elsewhere.length === 0 : !!query && filteredSetlists.length === 0;
 
+  // Counted as the tabs count, with what waits on this phone: one number, not two (walk 5).
   const stats = useMemo(() => {
-    const totalSongs = songs.length;
-    const totalDurationSeconds = songs.reduce((acc, song) => acc + (song.duration_seconds || 0), 0);
+    const totalSongs = shownSongs.length;
+    const totalDurationSeconds = shownSongs.reduce((acc, song) => acc + (song.duration_seconds || 0), 0);
     
-    const readySongs = songs.filter(s => s.status === 'ready').length;
-    const learningSongs = songs.filter(s => s.status === 'learning').length;
-    const suggestedSongs = songs.filter(s => (s as any).status === 'suggested').length;
+    const readySongs = shownSongs.filter(s => s.status === 'ready').length;
+    const learningSongs = shownSongs.filter(s => s.status === 'learning').length;
+    const suggestedSongs = shownSongs.filter(s => (s as any).status === 'suggested').length;
     
     return {
       totalSongs,
@@ -1221,9 +1222,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       ready: readySongs,
       learning: learningSongs,
       suggested: suggestedSongs,
-      totalSetlists: setlists.length
+      totalSetlists: shownSetlists.length
     };
-  }, [songs, setlists]);
+  }, [shownSongs, shownSetlists]);
 
   // ── Setlist Editor Logic ──
 
@@ -3137,7 +3138,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           bandId={selectedBand.id}
           isAdmin={isAdmin}
           waiting={waitingSong}
-          onSaved={() => setWaitingSong(null)}
+          // Sent while it was open: saved in the library, read again.
+          onSaved={() => {
+            setWaitingSong(null);
+            void fetchData();
+          }}
           onKept={(_song, how) => {
             if (!how?.late) setWaitingSong(null);
           }}

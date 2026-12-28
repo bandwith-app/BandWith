@@ -6,9 +6,9 @@
 
 // ── Set names ──
 
-const UNIT = 'set|part|parte|partie|teil|block|blocco|bloque|bloco';
+const UNIT = 'set|part|parte|partie|teil|block|blocco|bloc|bloque|bloco|pase|entrada|tanda|passage|durchgang|runde';
 const HALF = 'half|tempo|hälfte|halbzeit|mi-temps|tiempo';
-const ORD = 'first|second|third|fourth|last|1st|2nd|3rd|4th|primo|secondo|terzo|prima|seconda|terza|ultimo|primer|primero|segundo|tercer|tercero|primera|segunda|premier|première|deuxième|seconde|troisième|1er|1re|2e|2ème|erstes|erster|erste|zweites|zweiter|zweite|drittes|dritter|dritte|letztes|primeiro|primeira|terceiro|[1-4][°º.ª]';
+const ORD = 'first|second|third|fourth|last|quarto|quarta|cuarto|cuarta|quatrième|quatrieme|viertes|vierter|vierte|1st|2nd|3rd|4th|primo|secondo|terzo|prima|seconda|terza|ultimo|primer|primero|segundo|tercer|tercero|primera|segunda|premier|première|deuxième|seconde|troisième|1er|1re|2e|2ème|erstes|erster|erste|zweites|zweiter|zweite|drittes|dritter|dritte|letztes|primeiro|primeira|terceiro|[1-4][°º.ª]';
 const NUM = '\\d{1,2}|one|two|three|four|uno|due|tre|quattro|dos|tres|cuatro|un|deux|trois|eins|zwei|drei|vier|um|dois|três|iii|ii|iv|i';
 const DAY = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica|lunes|martes|miércoles|jueves|viernes|sábado|domingo|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|segunda-feira|terça|quarta|quinta|sexta';
 
@@ -27,8 +27,8 @@ export function sectionKind(line: string): 'set' | 'break' | null {
   let text = line.replace(/\(\s*\d+\s*min[^()]*\)\s*$/i, '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
   const numbered = /^\d{1,3}\s*[.)\-:]\s*(?=\S)/.test(text);
   text = text.replace(/^\d{1,3}\s*[.)\-:]\s*/, '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').toLowerCase();
-  // "1. Set": the number was the set's.
-  if (SET_NAME.some((r) => r.test(text)) || (numbered && text === 'set')) return 'set';
+  // "1. Set", "1. Block": the number was the set's.
+  if (SET_NAME.some((r) => r.test(text)) || (numbered && /^(?:set|block|teil|durchgang|pase)$/.test(text))) return 'set';
   return BREAK.test(text) ? 'break' : null;
 }
 

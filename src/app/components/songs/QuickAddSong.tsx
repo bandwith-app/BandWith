@@ -120,6 +120,8 @@ function keptSong(form: string | null, from: string): { key: string; value: Kept
 const LYRICS_FILE = /\.(musicxml|mxl|xml|cho|chordpro|chopro|pro|crd|txt|lrc)$/i;
 type Step = 'choose' | 'write' | 'ireal';
 
+const showLine = (el: HTMLDivElement | null) => el?.scrollIntoView?.({ block: 'nearest' });
+
 export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany, initialTitle = '', zIndex = 120, active = false, only }: QuickAddOptions) {
   const t = useT();
   const { user } = useAuth();
@@ -135,6 +137,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   const [opened, setOpened] = React.useState(0);
   /** 317: a song waiting to be sent, opened to change it. */
   const [waitingId, setWaitingId] = React.useState<string | null>(null);
+  const waitingSong = React.useRef<Song | null>(null);
   const [title, setTitle] = React.useState(initialTitle);
   const startTitle = React.useRef(initialTitle);
   const [artist, setArtist] = React.useState('');
@@ -461,7 +464,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       link,
       catalog: picked ? { title: picked.title, artist: picked.artist } : null,
       allowDuplicate: duplicateOf !== null,
-      ...(waitingId ? { waitingId } : {}),
+      ...(waitingId ? { waitingId, waiting: waitingSong.current } : {}),
     });
     const late = openingRef.current !== opening;
     if (savedKey) savingDrafts.delete(savedKey);
@@ -529,6 +532,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     setSaving(false);
     startTitle.current = waiting ? waiting.title : from;
     setWaitingId(waiting?.id ?? null);
+    waitingSong.current = waiting ?? null;
     // A waiting song opens on its form, with its values (317).
     importedRef.current = [];
     uncheckedRef.current = false;
@@ -602,7 +606,12 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       data-quick-add-file
     />
   );
-  const errorLine = error && <FormError>{error}</FormError>;
+  // At the foot of a long form: brought next to Save, where it is read (walk 5-Z1).
+  const errorLine = error && (
+    <div ref={showLine}>
+      <FormError>{error}</FormError>
+    </div>
+  );
   const backToChoose = (
     <button
       type="button"
@@ -1001,7 +1010,7 @@ export const AddSongSheet: React.FC<{
   const guard = useLeaveGuard({
     dirty: open && form.dirty && !form.saving && !form.importing,
     title: form.waitingId ? t('Discard your changes?') : t('Discard this song?'),
-    body: form.waitingId ? t('The song stays as it was, waiting to be sent.') : t('It isn’t added yet: what you typed and attached here goes away.'),
+    body: form.waitingId ? t('The song stays as it was.') : t('It isn’t added yet: what you typed and attached here goes away.'),
     onLeave: onClose,
     onDiscard: () => {
       if (!form.waitingId) form.clearKept();
