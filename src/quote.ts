@@ -536,6 +536,9 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
     // The balance: the agreed total, what was received, what is left.
     line(b.total !== q.total ? S.agreedTotal : S.total, money(b.total), 'grand');
     for (const r of b.received) line(r.label, `−${money(r.amount)}`);
+    // F13: paid, the payment that closed it is a line too: the lines reach the $0 under them.
+    const last = v.balance_paid ? Math.round((b.total - b.received.reduce((sum, r) => sum + r.amount, 0)) * 100) / 100 : 0;
+    if (last > 0) line(S.balanceReceived, `−${money(last)}`);
     line(S.balanceRow, money(v.balance_paid ? 0 : b.amount), v.balance_paid ? 'grand' : 'grand due');
   } else {
     line(S.total, money(q.total), 'grand');
