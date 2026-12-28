@@ -255,6 +255,33 @@ Salzwind - Die Laternen, 96 bpm`, ['Leiser Hafen [F#m] 245s', 'Low Tide Letter [
 [12/28/26, 9:15 PM] Mike: Midnight Ferry
 [12/28/26, 9:15 PM] Ada: ok final order
 [12/28/26, 9:16 PM] Ada: love it`, ['Paper Comet', 'Slow Orchard', 'Midnight Ferry', '~ok final order', '~love it']],
+  ['6-F2 lengths and tempos', `Frutteto lento (Lam) 3'40
+Traghetto di mezzanotte (bpm 120)
+Ferry de minuit ♩=120
+Abendfähre [D] 3'30"`, ['Frutteto lento [Am] 220s', 'Traghetto di mezzanotte 120bpm', 'Ferry de minuit 120bpm', 'Abendfähre [D] 210s']],
+  ['6-F3 minutes in words', `Le verger lent (La mineur) – 3 min 40`, ['Le verger lent [Am] 220s']],
+  ['6-F4 a key said with a word', `Cometa de Papel - tom: G
+Copper Spoons - key of D - 3:20`, ['Cometa de Papel [G]', 'Copper Spoons [D] 200s']],
+  ['6-F5 several brackets', `Paper Comet [G] [4:05] [110]`, ['Paper Comet [G] 110bpm 245s']],
+  ['6-F6 emoji around a title', `🎵 Paper Comet
+Slow Orchard 🔥
+🔥🔥
+I ❤ the Harbor`, ['Paper Comet', 'Slow Orchard', '🔥🔥', 'I ❤ the Harbor']],
+  ['6-F7 other list numbers', `#1 Paper Comet
+#2 Slow Orchard
+6️⃣ Violet Kettle
+(7) Last Lantern`, ['Paper Comet', 'Slow Orchard', 'Violet Kettle', 'Last Lantern']],
+  ['6 real titles keep their numbers and notes', `99 Luftballons
+7 Rings
+1979
+22
+Symphony No. 5
+Sol
+La Vie en Rose
+(I Can't Get No) Satisfaction
+#1 Crush
+Route (66)
+Summer of '69`, ['99 Luftballons', '7 Rings', '1979', '22', 'Symphony No. 5', 'Sol', 'La Vie en Rose', "(I Can't Get No) Satisfaction", '#1 Crush', 'Route (66)', "Summer of '69"]],
 ];
 
 describe('whole messages', () => {

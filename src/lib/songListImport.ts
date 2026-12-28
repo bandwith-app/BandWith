@@ -18,7 +18,7 @@
  */
 import { songIdentity } from './songPayload';
 import { unchat, unchatLine } from './chatMarks';
-import { GREETING, isBareNote, isDecorated, isGermanAboutKeys, KEY_WORD, readKey, sectionKind, SET_APART_GREETING, writesLatinKeys } from './songListWords';
+import { GREETING, isBareNote, isDecorated, isGermanAboutKeys, KEY_WORD, readKey, onlyPictures, sectionKind, SET_APART_GREETING, undecorated, usualNumbers, writesLatinKeys } from './songListWords';
 
 export interface ParsedSong {
   title: string;
@@ -137,22 +137,29 @@ const clean = (v?: string) => {
 const BULLET = /^\s*(?:[•·▪▫◦●○■□►▶➤→✓✔☐☑]\s*|[*+>\-–—]\s+)/;
 const stripNumber = (line: string) => unchatLine(line.replace(BULLET, '').replace(/^\s*\d{1,4}[.)\-:]\s+/, '').replace(BULLET, '').trim()).line.trim();
 
-/** "1 - Title", "02 – Title": a number with a space before its mark. */
-const SPACED_NUMBER = /^([^\S\t]*)(\d{1,3})[^\S\t]*[-–—.):][^\S\t]+(?=\S)/;
+/** Two spaces say "a column"; a run of thousands says no more, and is slow to search. */
+const shortGaps = (text: string) => text.replace(/[^\S\t\n\r\u2028\u2029]{3,}/g, '  ');
+
+/** A list number written another way: "1 - ", "02 – ", "#1 ", "(7) ". */
+const OTHER_NUMBER = /^[^\S\t]*(?:(\d{1,3})[^\S\t]*[-–—.):]|#(\d{1,3})[^\S\t]*[-–—.):]?|[([](\d{1,3})[)\]])[^\S\t]+(?=\S)/;
+/** A keycap digit is nothing but a list's number. */
+const KEYCAPS = /^([^\S\t]*)((?:[0-9]\uFE0F?\u20E3)+|\u{1F51F})[^\S\t]*/u;
 
 /**
- * Those become "1. Title" when the lines around count up: a song that starts
- * with a number ("99 - Toto") has no neighbor one more or one less.
+ * Those become "1. Title" when the lines around count up, or the list is
+ * numbered anyway: alone, "99 - Toto" and "#1 Crush" are songs.
  */
-function spacedNumbers(lines: string[]): string[] {
-  const found = lines.flatMap((l, at) => {
+function otherNumbers(lines: string[]): string[] {
+  const out = lines.map((l) => l.replace(KEYCAPS, (_, space: string, keys: string) => `${space}${keys === '\u{1F51F}' ? 10 : keys.replace(/\D/g, '')}. `));
+  const found = out.flatMap((l, at) => {
+    const text = unchatLine(l).line;
     // "1. Block" between songs 4 and 5 is a set's name, not part of the count.
-    const m = sectionKind(l) ? null : unchatLine(l).line.match(SPACED_NUMBER);
-    return m ? [{ at, mark: m[0], n: Number(m[2]) }] : [];
+    const m = sectionKind(l) ? null : text.match(OTHER_NUMBER);
+    return m ? [{ at, text, mark: m[0], n: Number(m[1] ?? m[2] ?? m[3]), bare: m[1] === undefined }] : [];
   });
-  const out = [...lines];
   found.forEach((x, i) => {
-    if (found[i - 1]?.n === x.n - 1 || found[i + 1]?.n === x.n + 1) out[x.at] = `${x.n}. ${unchatLine(lines[x.at]).line.slice(x.mark.length)}`;
+    const counts = found[i - 1]?.n === x.n - 1 || found[i + 1]?.n === x.n + 1;
+    if (counts || (x.bare && found.length > 2)) out[x.at] = `${x.n}. ${x.text.slice(x.mark.length)}`;
   });
   return out;
 }
@@ -170,7 +177,7 @@ const LONE_NUMBER = /^#?\s*\d{1,3}\s*[.:)\-]?$/;
  */
 const isJunkTitle = (title: string, numbered = false) => {
   const alnum = title.replace(/[^\p{L}\p{N}]/gu, '');
-  if (alnum.length < 2) return true;
+  if (alnum.length < 2) return !onlyPictures(title);
   return numbered && LONE_NUMBER.test(title.trim());
 };
 
@@ -190,9 +197,15 @@ let german = false;
 /** The same, for "(Si)": whether the list writes its keys with Do, Re, Mi. */
 let latinNotes = false;
 
+/** "tom: G", "key of D", "Tonart d-Moll": the key, said with its word. */
+const SAID_CELL = /^(?:key(?:\s+of|\s*[:=])|(?:tom|tono|ton)\s*[:=]|(?:tonalità|tonalita|tonalidad|tonalité|tonalidade|tonart)(?![\p{L}])\s*[:=]?)\s*(\S.{0,20})$/iu;
+
 /** One cell that is a key, a tempo or a time; null: it is something else. */
 function hint(cell: string): Hints | null {
-  const c = cell.trim().replace(/^(?:key|bpm|tempo)\s*:\s*/i, '');
+  const said = cell.trim().match(SAID_CELL);
+  const saidKey = said && readKey(said[1], { german, latin: true });
+  if (saidKey) return { key: saidKey };
+  const c = cell.trim().replace(/^(?:key|bpm|tempo)\s*[:=]\s*/i, '').replace(/^(?:bpm|tempo)\s+(?=\d)/i, '');
   const key = readKey(c, { german, latin: false });
   if (key) return { key };
   if (TIME.test(c)) return { duration: parseDuration(c) };
@@ -209,7 +222,10 @@ function bracketHints(line: string): { line: string; hints: Hints } {
     const m = out.match(/^(.*?\S)\s*(?:\(([^()]*)\)|\[([^[\]]*)\])$/);
     if (!m) break;
     // "(key: Bb)", "(in Sib)", "(Tonart: d-Moll)", "(C major, bpm: 90)".
-    const said = (m[2] ?? m[3]).replace(/(\d)\s*bpm\b/gi, '$1bpm').replace(/\b(?:bpm|tempo)\s*:\s*/gi, '');
+    const said = (m[2] ?? m[3]).replace(/(\d)\s*bpm\b/gi, '$1bpm').replace(/\b(?:bpm|tempo)\s*[:=]?\s*(\d{2,3}(?:[.,]\d{1,2})?)(?:bpm)?/gi, '$1bpm');
+    // "[110]", and "(110)" beside the key or the length, is a tempo; "Route (66)" is a title.
+    const number = /^\s*\d{2,3}\s*$/.test(said) ? Number(said) : 0;
+    const alone = number >= 60 && number <= 220 && (m[3] !== undefined || /[\])]$/.test(m[1]));
     const parts: string[] = [];
     const each = said.split(/[,;·|/]/).map((p) => p.trim()).filter(Boolean).flatMap((p) => {
       const named = p.replace(new RegExp(`^(?:${KEY_WORD})(?![\\p{L}])\\s*:?\\s*`, 'iu'), '');
@@ -220,7 +236,7 @@ function bracketHints(line: string): { line: string; hints: Hints } {
       return key ? [{ key } as Hints] : words.map(hint);
     });
     // A bare number in brackets is no tempo ("Route (66)").
-    if (!each.length || each.some((h) => !h) || (parts.length === 1 && /^\d+$/.test(parts[0]))) break;
+    if (!each.length || each.some((h) => !h) || (parts.length === 1 && /^\d+$/.test(parts[0]) && !alone)) break;
     hints = Object.assign({}, ...(each as Hints[]), hints);
     out = m[1];
   }
@@ -229,7 +245,7 @@ function bracketHints(line: string): { line: string; hints: Hints } {
 
 const ONE_KEY = '([A-G][#b♯♭]?(?:m|min|maj| minor| major)?|[A-Ha-h](?:is|es|s)?-(?:[Dd]ur|[Mm]oll)|Hm?)';
 /** "… key of Dm", "…, tonalità Re minore", "…, Tonart: d-Moll" at the end. */
-const SAID_KEY = /^(.*?[^\s,;|–—-])[\s,;|–—-]+(?:key\s*(?::|of\s)|(?:tonalità|tonalita|tonalidad|tonalité|tonalidade|tonart)(?![\p{L}])\s*:?)\s*(\S.{0,20})$/iu;
+const SAID_KEY = /^(.*?[^\s,;|–—-])[\s,;|–—-]+(?:key\s*(?::|of\s)|(?:tom|tono|ton)\s*:|(?:tonalità|tonalita|tonalidad|tonalité|tonalidade|tonart)(?![\p{L}])\s*:?)\s*(\S.{0,20})$/iu;
 /** A key set apart by two spaces or a tab, after the title or the artist (not after a dash: that is the artist). */
 const APART_KEY = new RegExp(`^(.*[^\\s,;|–—-])(?:[^\\S\\n]{2,}|\\t)\\s*${ONE_KEY}$`);
 
@@ -258,11 +274,16 @@ function endNumbers(line: string): { line: string; hints: Hints } {
   for (;;) {
     // Looked at only when the end can be one: a very long line is not searched for nothing.
     const bpm = /bpm/i.test(out.slice(-14)) ? out.match(END_BPM) : null;
-    const time = !bpm && /\d:\d\d$/.test(out) ? out.match(END_TIME) : null;
+    let time = !bpm && /\d:\d\d$/.test(out) ? out.match(END_TIME) : null;
+    // …or after a key said with its word ("- tom: G 4:12").
+    if (!bpm && !time) {
+      const after = out.match(/^(.*\S)\s+(\d{1,2}:\d{2})$/);
+      if (after && SAID_KEY.test(after[1])) time = after;
+    }
     if (bpm) hints.bpm ??= parseBpm(bpm[2] ?? bpm[3]);
     else if (time) hints.duration ??= parseDuration(time[2]);
     else return { line: out, hints };
-    out = (bpm ?? time)![1];
+    out = (bpm ?? time)![1].replace(/\s+[-–—]$|\s*[,;|]$/, '');
   }
 }
 
@@ -350,11 +371,14 @@ const parseFreeLine = (line: string, shape: Shape): ParsedSong | null => {
   // Two spaces typed inside a name are one.
   const song = (title: string, artist?: string): ParsedSong => ({ title: named(title).replace(/\s+/g, ' '), ...(artist && clean(named(artist)) ? { artist: clean(named(artist)) } : {}), ...hints });
   const separated = DASH_SPLIT.test(text) || text.includes('|') || text.includes(',');
-  const time = text.match(/^(.*\S\S)\s+(\d{1,2}:\d{2})$/);
+  const time = text.match(/^(.*\S)\s+(\d{1,2}:\d{2})$/);
   // Minutes under ten are a song's length, unless the words say it is the clock ("Meet Me at 4:00").
-  if (time && (separated || shape.times || (/^[1-9]:/.test(time[2]) && !CLOCK.test(time[1])))) {
+  if (time && time[1].length > 1 && (separated || shape.times || (/^[1-9]:/.test(time[2]) && !CLOCK.test(time[1])))) {
     text = time[1].replace(/\s*[,|–—-]$/, '');
-    hints = { duration: parseDuration(time[2]), ...hints };
+    // "… - tom: G 4:12": with the length gone, the key is at the end.
+    const before = endHints(text, shape.keyColumn);
+    text = before.line;
+    hints = { ...before.hints, duration: parseDuration(time[2]), ...hints };
   }
   if (text.includes('|')) {
     const [title, ...rest] = text.split('|').map((c) => c.trim()).filter(Boolean);
@@ -420,13 +444,13 @@ export const listIdentity = (title: string, artist?: string | null) =>
 
 /** Read a list for the import preview; `existing`: the band's library. */
 export const analyzeSongList = (input: string, existing: Known[] = []): AnalyzedSongList => {
-  const said = unchat(input.replace(/^\uFEFF/, ''));
+  const said = unchat(shortGaps(input.replace(/^\uFEFF/, '')));
   // A tab at either end is an empty column, not space.
   const raw: string[] = [];
   /** The line has a blank one before it. */
   const gap: boolean[] = [];
   let blank = false;
-  for (const l of spacedNumbers(said.text.split(/\r\n|\r|\n/)).map((x) => x.replace(/^[^\S\t]+|[^\S\t]+$/g, ''))) {
+  for (const l of otherNumbers(said.text.split(/\r\n|\r|\n/)).map(undecorated).map(usualNumbers).map((x) => x.replace(/^[^\S\t]+|[^\S\t]+$/g, ''))) {
     if (!l.trim()) blank = raw.length > 0;
     else {
       raw.push(l);
@@ -562,8 +586,8 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
         // No header: title and artist by their columns, key, tempo and time from any other.
         const { numbers, title, artist } = roles!;
         const name = cells[artist] ?? '';
-        const sorted = sortCells(cells.filter((c, i) => i !== title && i !== numbers && !latinColumns.has(i) && (i !== artist || !!hint(c))));
-        for (const i of latinColumns) if (cells[i]) sorted.hints.key = readKey(cells[i], { german, latin: true })!;
+        const sorted = sortCells(cells.filter((c, i) => i !== title && i !== numbers && (!latinColumns.has(i) || !!hint(c)) && (i !== artist || !!hint(c))));
+        for (const i of latinColumns) if (cells[i] && !hint(cells[i])) sorted.hints.key = readKey(cells[i], { german, latin: true })!;
         const own = stripNumber(cells[title] || '');
         // No column for the artist: the title's cell may say it itself ("Title - Artist<tab>Dm").
         const read = artist < 0 ? parseFreeLine(own, { comma: false, by: false, times: false, keyColumn: false, artists: new Set() }) : null;
@@ -587,7 +611,7 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
     keyColumn,
     comma: most(commas.length),
     by: most(plain.filter((l) => BY.test(l)).length) && plain.filter((l) => BY.test(l)).length > 1,
-    times: most(bare.filter((l) => /\S\S\s+\d{1,2}:\d{2}$/.test(l)).length),
+    times: most(bare.filter((l) => /\S\s+\d{1,2}:\d{2}$/.test(l)).length),
     artists: new Set(existing.map((s) => (s.artist || '').trim().toLowerCase()).filter(Boolean)),
   };
   // Artists named where there is no doubt help with the lines where there is.

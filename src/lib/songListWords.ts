@@ -24,6 +24,8 @@ const BREAK = /^(?:break|pause|pausa|intermission|interval|intervallo|intervalo|
 
 /** "--- Set 3 ---", "2) First Set", "ENCORE!" name a set; "break": also a song's possible name. */
 export function sectionKind(line: string): 'set' | 'break' | null {
+  // A set's name is short; a very long line is not searched for one.
+  if (line.length > 80) return null;
   let text = line.replace(/\(\s*\d+\s*min[^()]*\)\s*$/i, '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
   const numbered = /^\d{1,3}\s*[.)\-:]\s*(?=\S)/.test(text);
   text = text.replace(/^\d{1,3}\s*[.)\-:]\s*/, '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').toLowerCase();
@@ -110,3 +112,35 @@ export function writesLatinKeys(lines: string[]): boolean {
 
 /** The words that say "what follows is the key". */
 export const KEY_WORD = 'key(?:\\s+of)?|tonalità|tonalita|tonalidad|tonalité|tonalidade|tonart|tono|tom|ton|in|en';
+
+// ── Lengths, tempos and decoration (sixth walk) ──
+
+/** What may follow a length: the end, a bracket, a separator, a tempo. Never more of a title's words. */
+const AFTER = String.raw`(?=\s*(?:$|[\])(\[,|;·/♩♪\t]|\s[-–—]\s|\d{2,3}\s*bpm|bpm))`;
+/** 3'40", 3′40″, 3'40. */
+const PRIMES = new RegExp(String.raw`(^|[^\p{L}\p{N}'’.,:])(\d{1,2})['’′](?:\s?)([0-5]\d)(?:["”″]|''|’’)?${AFTER}`, 'gu');
+/** "3 min 40", "3 Min. 40 s", "3 minuti e 40". */
+const MINUTES = new RegExp(String.raw`(^|[^\p{L}\p{N}.,:])(\d{1,2})\s*(?:min(?:ute[ns]?|uti|utos)?\.?)\s*(?:and\s+|und\s+|et\s+|e\s+|y\s+)?([0-5]\d)(?:\s*(?:s|sec|sek|seg)(?![\p{L}])\.?)?${AFTER}`, 'giu');
+/** "♩=120", "♩ 120". */
+const NOTE_TEMPO = /[♩♪]\s*=?\s*(\d{2,3})(?!\d)/g;
+
+/** Lengths and tempos written the other ways, as the readers know them: "3:40", "120 bpm". */
+export function usualNumbers(line: string): string {
+  return line.replace(PRIMES, '$1$2:$3').replace(MINUTES, '$1$2:$3').replace(NOTE_TEMPO, '$1 bpm');
+}
+
+// A heart or a star is a picture too; ©, ® and ™ are part of a name.
+const PICTURE = String.raw`(?:(?![©®™‼⁉])\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])[\u{FE0F}\u{1F3FB}-\u{1F3FF}]*(?:\u200D\p{Extended_Pictographic}[\u{FE0F}\u{1F3FB}-\u{1F3FF}]*)*`;
+const LEADING = new RegExp(String.raw`^(\s*(?:\d{1,4}[.)]\s*|[-•*]\s+)?)(?:${PICTURE}\s*)+`, 'u');
+const LAST = new RegExp(String.raw`${PICTURE}\s*$`, 'u');
+
+const ONLY_PICTURES = new RegExp(String.raw`^(?:\s*${PICTURE})+\s*$`, 'u');
+export const onlyPictures = (title: string) => ONLY_PICTURES.test(title);
+
+/** Pictures around a line are decoration; a title made of them stays. */
+export function undecorated(line: string): string {
+  let bare = line.replace(LEADING, '$1');
+  // One at a time from the end: a search for the whole run is slow on a very long line.
+  for (let m = bare.slice(-24).match(LAST); m; m = bare.slice(-24).match(LAST)) bare = bare.slice(0, -m[0].length).trimEnd();
+  return /[\p{L}\p{N}]/u.test(bare.replace(/^\s*\d{1,4}[.)]\s*/, '')) ? bare : line;
+}
