@@ -183,7 +183,8 @@ test('the demo gig as it ships: a song with no words and no chart is information
   }
   const line = detail.getByTestId('setlist-live-readiness').filter({ visible: true }).first();
   await expect(line).toBeVisible();
-  await expect(line).toHaveText(app.t('All songs are ready for Live'));
+  // Never "All songs are ready": it says what is ready and what isn't there yet (the walk of Dec 28).
+  await expect(line).toHaveText(app.t('Sound is ready. {count} songs have no words or chords yet', { count: 10 }));
 });
 
 test.describe('as a member', () => {
