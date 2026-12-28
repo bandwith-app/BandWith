@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deletionBands, deletionCheck } from '@/lib/deletionCheck';
+import { deletionBands, deletionCheck, deletionPaidLine } from '@/lib/deletionCheck';
 import type { MySubscription } from '@/lib/mySubscriptions';
 import type { Entitlements } from '@/lib/plans';
 
@@ -62,6 +62,21 @@ describe('deletion check before the dialog (E-2)', () => {
       { id: 'b9', name: 'The Old Band', plan: 'pro', source: 'google' },
       { id: 'b1', name: 'Velvet Static and Hudson Horns', plan: 'bandleader', source: 'paddle' },
     ]);
+  });
+
+  // Second walk 12-28, G1: "goes back to Free" while another admin pays for the band.
+  it('says what really happens to the band: another admin pays it, or nobody', async () => {
+    const line = async (over: Partial<MySubscription>, ios = false) => {
+      const r = await deletionCheck(bands, ME, nameOf, async () => null, async () => [{ plan: 'pro', source: 'paddle', state: 'active', until: null, renewsAt: null, holds: true, bands: [{ id: 'b2', name: 'Hudson Horns', member: true }], ...over }]);
+      return deletionPaidLine(r.paid[0], ios);
+    };
+    expect(await line({})).toBe('Your Pro plan for Hudson Horns is canceled with your account. Hudson Horns goes back to Free.');
+    expect(await line({ holds: false, otherPays: true })).toBe('Your Pro plan for Hudson Horns is canceled with your account. Hudson Horns stays on its plan: another admin pays for it.');
+    expect(await line({ otherWaits: true })).toBe('Your Pro plan for Hudson Horns is canceled with your account. Hudson Horns stays on its plan: another admin pays for it.');
+    expect(await line({ source: 'apple', holds: false, otherPays: true }, true)).toBe('You pay for Pro on Hudson Horns through the App Store. Cancel it there first, or it keeps renewing. Hudson Horns stays on its plan: another admin pays for it.');
+    // Another admin's is in use and ending: nothing is promised.
+    expect(await line({ source: 'google', holds: false })).toBe('You pay for Pro on Hudson Horns through Google Play. Cancel it there first, or it keeps renewing.');
+    expect(await line({ source: 'google' }, true)).toBe('You pay for Pro on Hudson Horns through another app store. Cancel it there first, or it keeps renewing. Hudson Horns goes back to Free.');
   });
 
   it('a payer whose store the server doesn’t say (before 347): the general line, never silence', async () => {

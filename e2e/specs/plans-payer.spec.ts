@@ -50,7 +50,7 @@ test('@smoke a refused card: on Home with the last day, "Update the card" in Pla
   await app.check('Home: refused card');
   await openPlan(app);
   await expect(planSection(app)).toContainText(line);
-  await expect(planSection(app).getByTestId('plan-card-refused').getByRole('button', { name: app.t('Update the card') })).toBeVisible();
+  await expect(planSection(app).getByTestId('plan-card-refused').getByRole('button', { name: app.t('Update card') })).toBeVisible();
   await expect(buy(app)).toHaveCount(0);
   await app.check('Plan: refused card');
   await app.editDb((db, ids) => paid()(db as Db, ids));
@@ -61,7 +61,7 @@ test('the payer is no longer an admin: still told, on Home', async ({ app }) => 
   await app.editDb((db, ids) => refused(db as Db, ids));
   await app.setRole('member');
   await expect(homeCard(app)).toContainText(longDay(7));
-  await expect(homeCard(app).getByRole('button', { name: app.t('Update the card') })).toBeVisible();
+  await expect(homeCard(app).getByRole('button', { name: app.t('Update card') })).toBeVisible();
   await app.check('Home: refused card, member');
 });
 
@@ -121,7 +121,7 @@ test('another admin pays for the band now, and my own card is refused: cancel mi
   await openPlan(app);
   await expect(planSection(app)).toContainText(line);
   await expect(planSection(app).getByTestId('plan-card-refused').getByRole('button', { name: app.t('Cancel yours') })).toBeVisible();
-  await expect(planSection(app).getByRole('button', { name: app.t('Update the card') })).toHaveCount(0);
+  await expect(planSection(app).getByRole('button', { name: app.t('Update card') })).toHaveCount(0);
   await expect(buy(app)).toHaveCount(0);
   await app.check('Plan: my own card refused, another admin pays');
 });

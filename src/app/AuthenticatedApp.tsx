@@ -2636,6 +2636,10 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         // The page is drawn over a tab: a gig, a chat or a hub on screen would cover it.
         nav.openTab(topOf(nav.now()).tab, { again: !!reopen, carries: 'bandFiles' });
         openBandFiles(d.bandId ? String(d.bandId) : null);
+      } else if (d.screen === "plan") {
+        // The plan's page of that band, or of the one on screen for whoever left it: what they pay is listed there.
+        closeLayersFor("view");
+        openSettingsRef.current("plan");
       } else if (d.screen === "home") {
         openHome();
         // A date on hold (178): that hold's sheet, over Home (on the Duo

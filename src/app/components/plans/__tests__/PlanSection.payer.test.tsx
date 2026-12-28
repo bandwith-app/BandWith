@@ -127,7 +127,7 @@ describe('Plan: who pays', () => {
     h.offers = {};
     await show();
     expect(screen.getByText('The last payment didn’t go through. Update the card by January 8, 2027 to keep Pro.')).toBeTruthy();
-    fireEvent.click(within(screen.getByTestId('plan-card-refused')).getByRole('button', { name: 'Update the card' }));
+    fireEvent.click(within(screen.getByTestId('plan-card-refused')).getByRole('button', { name: 'Update card' }));
     await waitFor(() => expect(h.openExternal).toHaveBeenCalledWith('https://portal.example/session'));
     expect(screen.queryByTestId('plan-checkout')).toBeNull();
   });
@@ -137,7 +137,7 @@ describe('Plan: who pays', () => {
     h.offers = {};
     await show();
     expect(screen.getByText('The last payment didn’t go through, so Pro is off. Update the card to turn it back on.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Update the card' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Update card' })).toBeTruthy();
     await act(async () => {});
     expect(screen.queryByTestId('plan-checkout')).toBeNull();
   });
@@ -238,11 +238,99 @@ describe('Plan: who pays', () => {
     expect(screen.queryByTestId('plan-checkout')).toBeNull();
     cleanup();
     render(<CardRefusedCard bandId="b1" />);
-    if (state === 'paused') return;
+    if (state === 'paused') {
+      // Second walk 12-28, G4: a paused one that would charge again said nothing on Home.
+      expect((await screen.findByTestId('plan-card-refused-home')).textContent).toContain('when it starts again, you both pay.');
+      return;
+    }
     const home = await screen.findByTestId('plan-card-refused-home');
     expect(home.textContent).toContain('Cancel yours: if your card works again, you both pay.');
     expect(home.textContent).not.toContain('Update');
     expect(within(home).getByRole('button', { name: 'Cancel yours' })).toBeTruthy();
+  });
+
+  // Second walk 12-28.
+  it('G2: two admins pay: the one that isn’t needed is canceled from here, and from Home', async () => {
+    paid({ holds: false, other_pays: true }, { is_payer: false });
+    h.founder = { founder: true, partner: false, window_until: null, bandleader_founder: false };
+    await show();
+    const page = screen.getByTestId('plan-section');
+    expect(page.textContent).toContain('The band needs only one, and the other admin’s is in use. Cancel yours, or it renews on January 30, 2027.');
+    expect(page.textContent).toContain('The band keeps its plan when you cancel yours.');
+    expect(screen.queryByTestId('plan-founding')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel yours' }));
+    await waitFor(() => expect(h.openExternal).toHaveBeenCalledWith('https://portal.example/session'));
+    cleanup();
+    render(<CardRefusedCard bandId="b1" />);
+    const home = await screen.findByTestId('plan-card-refused-home');
+    expect(within(home).getByRole('button', { name: 'Cancel yours' })).toBeTruthy();
+    fireEvent.click(within(home).getByRole('button', { name: 'Dismiss plan reminder' }));
+    expect(screen.queryByTestId('plan-card-refused-home')).toBeNull();
+    // The one in use: told, with nothing to put right on Home.
+    cleanup();
+    __resetPlanCache();
+    paid({ other_waits: true });
+    await show();
+    expect(screen.getByTestId('plan-section').textContent).toContain('Yours is in use and theirs isn’t needed: ask them to cancel it, in Plan.');
+    expect(screen.queryByTestId('plan-card-refused')).toBeNull();
+    cleanup();
+    render(<CardRefusedCard bandId="b1" />);
+    await act(async () => {});
+    expect(screen.queryByTestId('plan-card-refused-home')).toBeNull();
+  });
+
+  it('G3: another admin’s card is refused: still on, until when; "comes back" only once it is off', async () => {
+    h.ent = { enforced: true, plan: 'pro', source: 'paddle', status: 'past_due', is_payer: false, is_admin: true, checkout: true, limits: {}, usage: {}, refused_until: '2027-01-10T12:00:00Z' };
+    h.offers = { pro: 'payment_failed_other' };
+    await show();
+    const note = async () => (await screen.findByTestId('plan-stopped')).textContent;
+    expect(await note()).toBe('The band stays on Pro until January 10, 2027. If their card doesn’t work by then, it goes to Free. You can choose a plan here if they cancel theirs, or 60 days after it failed.');
+    cleanup();
+    __resetPlanCache();
+    h.ent = { ...h.ent, refused_until: null };
+    await show();
+    expect(await note()).toBe('The band stays on Pro for now. If their card doesn’t work, it goes to Free. You can choose a plan here if they cancel theirs, or 60 days after it failed.');
+    cleanup();
+    __resetPlanCache();
+    h.ent = { ...h.ent, plan: 'free' };
+    await show();
+    expect(await note()).toContain('The plan comes back when their card works.');
+    cleanup();
+    __resetPlanCache();
+    h.ent = { ...h.ent, plan: 'pro', status: 'active' };
+    await show();
+    await act(async () => {});
+    expect(screen.queryByTestId('plan-stopped')).toBeNull();
+  });
+
+  it('G4: refunded and still running: "Cancel plan", on Home and in Plan', async () => {
+    paid({ state: 'refunded' }, { plan: 'free', status: 'ended' });
+    h.offers = { pro: 'refund_running' };
+    await show();
+    fireEvent.click(within(screen.getByTestId('plan-card-refused')).getByRole('button', { name: 'Cancel plan' }));
+    await waitFor(() => expect(h.openExternal).toHaveBeenCalledWith('https://portal.example/session'));
+    expect(screen.getByTestId('plan-section').textContent).not.toMatch(/Update|nothing to buy again/);
+    cleanup();
+    render(<CardRefusedCard bandId="b1" />);
+    const home = await screen.findByTestId('plan-card-refused-home');
+    expect(home.textContent).toContain('Cancel it so you aren’t charged again.');
+    expect(within(home).getByRole('button', { name: 'Cancel plan' })).toBeTruthy();
+    expect(within(home).queryByRole('button', { name: 'Dismiss plan reminder' })).toBeNull();
+  });
+
+  it('G5, G8: a founding band’s refused card: the price is at stake, and the button says what it updates', async () => {
+    paid({ state: 'card_refused', until: '2027-02-07T12:00:00Z', renews_at: null, founding_ends: true }, { status: 'past_due' });
+    await show();
+    expect(screen.getByTestId('plan-section').textContent).toContain('Update the card by February 7, 2027 to keep Pro and your founding price.');
+    expect(within(screen.getByTestId('plan-card-refused')).getByRole('button', { name: 'Update card' }).textContent).toBe('Update card');
+    cleanup();
+    __resetPlanCache();
+    paid({ state: 'cancelled', until: '2027-04-07T12:00:00Z', renews_at: null, founding_ends: true });
+    h.founder = { founder: true, partner: false, window_until: null, bandleader_founder: false };
+    await show();
+    await act(async () => {});
+    expect(screen.getByTestId('plan-section').textContent).toContain('The founding price ends that day too.');
+    expect(screen.queryByTestId('plan-founding')).toBeNull();
   });
 
   it('before buying: another admin’s plan is still there, and what happens to it (M4, 6)', async () => {

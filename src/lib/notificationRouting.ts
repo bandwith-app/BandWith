@@ -32,7 +32,9 @@ type NotificationScreen =
   // To-dos given on several events at once (308): all of them are on Home.
   | { screen: 'home'; holdEventId?: string; todos?: true }
   // New band files (b8 12-20 #292): the band's files page, for that band.
-  | { screen: 'bandFiles' };
+  | { screen: 'bandFiles' }
+  // A note about the plan: it ends (164), or two admins pay for it (347).
+  | { screen: 'plan' };
 
 /**
  * Whether a target shows one band's own screen, so it needs that band to be one
@@ -147,6 +149,7 @@ function notificationScreen(
   // b8 12-20: new band files open the band's files; a poll cancelled has nothing to open.
   if (kind === 'band_files_added') return { screen: 'bandFiles' };
   if (kind === 'rehearsal_poll_cancelled') return null;
+  if (d.kind === 'two_payers' || d.kind === 'plan_ending') return { screen: 'plan' };
   // Pushes to a deputy: not their band, so they open their deputy gigs.
   if (kind === 'deputy_request' || kind === 'deputy_gig_changed') {
     const requestId = str(d.deputy_request_id) || str(d.deputyRequestId);
@@ -249,6 +252,8 @@ export function notificationTargetLabel(target: NotificationTarget): string {
       return target.todos ? t('Go to Home') : t('Answer on Home');
     case 'bandFiles':
       return t('Open band files');
+    case 'plan':
+      return t('See your plan');
   }
 }
 

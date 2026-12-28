@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { AlertTriangle, X } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { billingDoor, openBilling } from '@/lib/billingDoor';
-import { cardRefused } from '@/lib/plans';
+import { cardRefused, oneTooMany } from '@/lib/plans';
 import { ownPlanLine, planLine } from '@/lib/planText';
 import { usePlan } from '@/lib/usePlan';
 import { useT } from '@/lib/i18n';
@@ -20,7 +20,8 @@ const isDismissed = (key: string) => {
 /**
  * The payer's card was refused (walk 12-28, G5): at the top of Home, for whoever pays, admin or not, with the last day
  * and the way to the card. It stays while the plan can still be kept; after that day it can be put away. With another admin
- * paying for the band now (347), theirs is one too many: to cancel, never to update.
+ * paying for the band now (347), theirs is one too many: to cancel, never to update. The same for one that was refunded
+ * and still runs: it charges again.
  */
 export const CardRefusedCard: React.FC<{ bandId: string; onOpenPlan?: () => void }> = ({ bandId, onOpenPlan }) => {
   const t = useT();
@@ -29,9 +30,12 @@ export const CardRefusedCard: React.FC<{ bandId: string; onOpenPlan?: () => void
   const [opening, setOpening] = useState(false);
   const card = useCardOpen(onOpenPlan);
   const billing = ent?.enforced ? ent.billing : null;
-  if (!billing || !cardRefused(billing)) return null;
-  const over = billing.state === 'unpaid';
-  const key = dismissKey(bandId, billing.until);
+  const refunded = billing?.state === 'refunded';
+  const tooMany = oneTooMany(billing);
+  if (!billing || !(cardRefused(billing) || refunded || tooMany)) return null;
+  // Somebody can want to keep both: said again when it is charged again.
+  const over = billing.state === 'unpaid' || (tooMany && (billing.state === 'active' || billing.state === 'paused'));
+  const key = dismissKey(bandId, billing.until ?? billing.renewsAt);
   if (over && (hidden || isDismissed(key))) return null;
 
   // Where the card can't be changed from this device, the plan's page says where it was bought.
@@ -58,7 +62,7 @@ export const CardRefusedCard: React.FC<{ bandId: string; onOpenPlan?: () => void
       <div className="flex flex-col items-start gap-3 min-w-0 flex-1">
         <span className="bw-body-md">{ownPlanLine(ent) ?? planLine(ent, new Date())}</span>
         <PillButton size="sm" variant="outline" fullWidth={false} data-card-primary onClick={() => (door ? void update() : onOpenPlan?.())} loading={opening}>
-          {!door ? t('See your plan') : billing.otherPays ? t('Cancel yours') : t('Update the card')}
+          {!door ? t('See your plan') : tooMany ? t('Cancel yours') : refunded ? t('Cancel plan') : t('Update card')}
         </PillButton>
       </div>
       {over && (

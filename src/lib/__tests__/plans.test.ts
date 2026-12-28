@@ -148,6 +148,9 @@ describe('plans: what the server sends (bw_band_entitlements)', () => {
     const b = { plan: 'bandleader', source: 'google', state: 'card_refused', until: '2027-01-08T12:00:00Z', renews_at: null, holds: true };
     const behind = parseEntitlements({ plan: 'pro', billing: { ...b, other_pays: true } })!;
     expect(behind.billing?.otherPays).toBe(true);
+    const more = parseEntitlements({ plan: 'pro', refused_until: '2027-01-08T12:00:00Z', billing: { ...b, other_waits: true, founding_ends: true } })!;
+    expect([more.billing?.otherWaits, more.billing?.foundingEnds, more.refusedUntil]).toEqual([true, true, '2027-01-08T12:00:00Z']);
+    expect(parseEntitlements(entitlementsRow(more))).toEqual(more);
     expect(parseEntitlements(entitlementsRow(behind))?.billing).toEqual(behind.billing); // the device's own copy
     expect(parseEntitlements({ plan: 'pro', billing: b })?.billing).toEqual({ plan: 'bandleader', source: 'google', state: 'card_refused', until: '2027-01-08T12:00:00Z', renewsAt: null, holds: true });
     expect(parseEntitlements({ plan: 'pro', billing: { ...b, state: 'new_one' } })?.billing).toBeNull();

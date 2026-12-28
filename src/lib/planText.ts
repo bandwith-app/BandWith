@@ -5,7 +5,7 @@
  */
 import { APP_URL } from '@/lib/appUrl';
 import { dateName, getLocale, intlLocale, t, type Locale } from '@/lib/i18n';
-import { cardRefused, limitFor, PUBLIC_LIMITS as LIMITS, type Entitlements, type LimitKey, type PayerBilling } from '@/lib/plans';
+import { cardRefused, isPaidSource, limitFor, oneTooMany, PUBLIC_LIMITS as LIMITS, type Entitlements, type LimitKey, type PayerBilling } from '@/lib/plans';
 
 /** The web page with the plans and the checkout (P6). Never linked from iOS. */
 export const PLAN_SITE_URL = `${APP_URL}/plans`;
@@ -77,7 +77,7 @@ export function chooseFrom(ent: Entitlements | null | undefined, founder: boolea
 export function planLine(ent: Entitlements | null | undefined, now: Date): string {
   if (!ent) return t('Checking your band’s plan…');
   // 347: who pays reads their own subscription, admin or not: until when, when it renews, what a refused card costs.
-  const own = ent.enforced && ent.billing?.holds ? payerLine(ent.billing) : null;
+  const own = ent.enforced && ent.billing?.holds ? (tooManyLine(ent.billing) ?? payerLine(ent.billing)) : null;
   if (own) return own;
   // UX audit 12-15 E-3: who pays is told so even if no longer an admin (they manage it, see PlanSection).
   if (!ent.isAdmin && ent.isPayer && ent.plan !== 'free') {
@@ -107,8 +107,15 @@ function payerLine(b: PayerBilling): string | null {
   const plan = paidName(b.plan);
   switch (b.state) {
     case 'cancelled':
-      return b.until ? t('Canceled. {plan} until {date}, then Free: nothing is deleted.', { plan, date: longDate(b.until) }) : null;
+      if (!b.until) return null;
+      if (b.otherWaits) return t('Canceled. {plan} until {date}, then another admin’s Pro goes on for this band.', { plan, date: longDate(b.until) });
+      return [t('Canceled. {plan} until {date}, then Free: nothing is deleted.', { plan, date: longDate(b.until) }), b.foundingEnds && t('The founding price ends that day too.')].filter(Boolean).join(' ');
     case 'card_refused':
+      if (b.foundingEnds) {
+        return b.until
+          ? t('The last payment didn’t go through. Update the card by {date} to keep {plan} and your founding price.', { plan, date: longDate(b.until) })
+          : t('The last payment didn’t go through. Update the card to keep {plan} and your founding price.', { plan });
+      }
       return b.until
         ? t('The last payment didn’t go through. Update the card by {date} to keep {plan}.', { plan, date: longDate(b.until) })
         : t('The last payment didn’t go through. Update the card to keep {plan}.', { plan });
@@ -128,29 +135,37 @@ function payerLine(b: PayerBilling): string | null {
   }
 }
 
-/** Another admin's plan is on the band: the reader's own, stopped, is one too many. Never "update the card" (347). */
-function oneTooMany(b: PayerBilling): string | null {
-  if (!b.otherPays) return null;
+/** Another admin's plan is there for the band: the reader's own is one too many. Never "update the card" (347). */
+function tooManyLine(b: PayerBilling): string | null {
+  if (!oneTooMany(b)) return null;
   const plan = paidName(b.plan);
   if (cardRefused(b)) return t('Another admin pays for this band now, and the last payment for your own {plan} didn’t go through. Cancel yours: if your card works again, you both pay.', { plan });
   if (b.state === 'paused') return t('Another admin pays for this band now, and your own {plan} is paused. Cancel yours: when it starts again, you both pay.', { plan });
-  return null;
+  if (b.state !== 'active') return null;
+  return b.renewsAt
+    ? t('The band needs only one, and the other admin’s is in use. Cancel yours, or it renews on {date}.', { date: longDate(b.renewsAt) })
+    : t('The band needs only one, and the other admin’s is in use. Cancel yours.');
 }
 
 /** One subscription of the reader, away from its band's page. */
 export const subscriptionLine = (b: PayerBilling): string =>
-  oneTooMany(b) ?? (b.state === 'active' && b.renewsAt ? t('Renews on {date}.', { date: longDate(b.renewsAt) }) : (payerLine(b) ?? t('Paid by you.')));
+  tooManyLine(b) ?? (b.state === 'active' && b.renewsAt ? t('Renews on {date}.', { date: longDate(b.renewsAt) }) : (payerLine(b) ?? t('Paid by you.')));
 
-/** The reader pays a plan of their own while the band is on another one (244): said, or it renews unseen. */
+/** The reader pays a plan of their own while the band is on another one (244), or another admin does behind theirs: said, or it renews unseen. */
 export function ownPlanLine(ent: Entitlements | null | undefined): string | null {
   const b = ent?.enforced ? ent.billing : null;
+  if (b?.holds && b.state === 'active' && b.otherWaits) return t('Another admin also pays for Pro on this band. Yours is in use and theirs isn’t needed: ask them to cancel it, in Plan.');
   if (!b || b.holds) return null;
   const plan = paidName(b.plan);
   if (b.state === 'cancelled') return b.until ? t('Your own {plan} is canceled. It ends on {date}.', { plan, date: longDate(b.until) }) : null;
   if (b.state === 'active') {
-    return b.renewsAt ? t('You also pay for {plan} yourself. It renews on {date}.', { plan, date: longDate(b.renewsAt) }) : t('You also pay for {plan} yourself.', { plan });
+    const extra = tooManyLine(b);
+    if (extra) return `${t('You also pay for {plan} yourself.', { plan })} ${extra}`;
+    const also = b.renewsAt ? t('You also pay for {plan} yourself. It renews on {date}.', { plan, date: longDate(b.renewsAt) }) : t('You also pay for {plan} yourself.', { plan });
+    // Another admin's holds the band and is canceled, or its card was refused.
+    return ent && ent.plan !== 'free' && isPaidSource(ent.source) && !ent.isPayer ? `${also} ${t('It takes over when the other admin’s plan ends.')}` : also;
   }
-  const extra = oneTooMany(b);
+  const extra = tooManyLine(b);
   if (extra) return extra;
   // The band has its plan all the same (its free months, another plan): nothing is off, only theirs doesn't go on.
   if (ent && ent.plan !== 'free') {

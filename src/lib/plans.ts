@@ -61,8 +61,12 @@ export interface PayerBilling {
   renewsAt: string | null;
   /** False: the band has another plan now, and this one is paid all the same (244). */
   holds: boolean;
-  /** Another admin pays the plan the band has: this one is one too many, to cancel and not to put right (347). */
+  /** Another admin pays the plan the band has, and it goes on: this one is one too many, to cancel and not to put right (347). */
   otherPays?: boolean;
+  /** The band is on this one, and another admin's Pro is paid behind it: theirs takes the band when this one ends (347). */
+  otherWaits?: boolean;
+  /** Bought at the founding price, which can't be had again after this subscription (347). */
+  foundingEnds?: boolean;
 }
 
 export interface Entitlements {
@@ -91,6 +95,8 @@ export interface Entitlements {
   billing?: PayerBilling | null;
   /** When the server stopped waiting for a payment the reader said they made for this band (347): it arrived, or it was put right by hand. */
   paymentSettledAt?: string | null;
+  /** Admins, while the last payment for the band's plan has failed: the last day it stays on (347); null when nobody can say. */
+  refusedUntil?: string | null;
 }
 
 const isPlan = (v: unknown): v is PlanId => typeof v === 'string' && (PLAN_IDS as readonly string[]).includes(v);
@@ -185,7 +191,8 @@ export const entitlementsRow = (e: Entitlements) => ({
   notice: e.notice,
   starts_on: e.startsOn ?? null,
   payment_settled_at: e.paymentSettledAt ?? null,
-  billing: e.billing ? { id: e.billing.id ?? null, plan: e.billing.plan, source: e.billing.source, state: e.billing.state, until: e.billing.until, renews_at: e.billing.renewsAt, holds: e.billing.holds, other_pays: e.billing.otherPays === true } : null,
+  billing: e.billing ? { id: e.billing.id ?? null, plan: e.billing.plan, source: e.billing.source, state: e.billing.state, until: e.billing.until, renews_at: e.billing.renewsAt, holds: e.billing.holds, other_pays: e.billing.otherPays === true, other_waits: e.billing.otherWaits === true, founding_ends: e.billing.foundingEnds === true } : null,
+  refused_until: e.refusedUntil ?? null,
 });
 
 const PAID: readonly string[] = ['paddle', 'apple', 'google'];
@@ -197,11 +204,15 @@ export const isPaidSource = (v: unknown): v is PaidSource => typeof v === 'strin
 export function parseBilling(v: unknown): PayerBilling | null {
   if (!isObj(v) || (v.plan !== 'pro' && v.plan !== 'bandleader') || !isPaidSource(v.source)) return null;
   if (typeof v.state !== 'string' || !BILLING_STATES.includes(v.state)) return null;
-  return { ...(str(v.id) ? { id: str(v.id) } : {}), plan: v.plan, source: v.source, state: v.state as BillingState, until: str(v.until), renewsAt: str(v.renews_at), holds: v.holds !== false, ...(v.other_pays === true ? { otherPays: true } : {}) };
+  return { ...(str(v.id) ? { id: str(v.id) } : {}), plan: v.plan, source: v.source, state: v.state as BillingState, until: str(v.until), renewsAt: str(v.renews_at), holds: v.holds !== false, ...(v.other_pays === true ? { otherPays: true } : {}), ...(v.other_waits === true ? { otherWaits: true } : {}), ...(v.founding_ends === true ? { foundingEnds: true } : {}) };
 }
 
 /** The card was refused, in its days of grace or after them: the card is what to change, never a second purchase. */
 export const cardRefused = (b: PayerBilling | null | undefined): boolean => b?.state === 'card_refused' || b?.state === 'unpaid';
+
+/** One too many: another admin's goes on without it. Theirs holds the band, or waits behind this one that has stopped. */
+export const oneTooMany = (b: PayerBilling | null | undefined): boolean =>
+  !!b && b.state !== 'cancelled' && (!!b.otherPays || (!!b.otherWaits && b.plan === 'pro' && (cardRefused(b) || b.state === 'paused')));
 
 /** What `bw_band_entitlements` returns, or null if unreadable. */
 export function parseEntitlements(v: unknown): Entitlements | null {
@@ -231,6 +242,7 @@ export function parseEntitlements(v: unknown): Entitlements | null {
     notice: isObj(v.notice) ? v.notice : null,
     startsOn: str(v.starts_on),
     billing: parseBilling(v.billing),
+    ...(str(v.refused_until) ? { refusedUntil: str(v.refused_until) } : {}),
     ...(str(v.payment_settled_at) ? { paymentSettledAt: str(v.payment_settled_at) } : {}),
   };
 }

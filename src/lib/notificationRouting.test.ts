@@ -282,11 +282,19 @@ describe('the spot a notification lights', () => {
 // Walk I5: a push from a band the reader has left opened that screen on the current band.
 describe('screens that show one band', () => {
   it('need the notice\'s band to be one of mine', () => {
+    // Whoever left a band and still pays its plan reads it, and cancels it, on the plan's page of any band.
+    expect(opensInItsBand({ screen: 'plan' })).toBe(false);
     for (const screen of ['quotes', 'finance', 'bandMembers', 'repertoire', 'songSuggestions', 'bandFiles']) expect(opensInItsBand({ screen }), screen).toBe(true);
     expect(opensInItsBand({ screen: 'home', todos: true })).toBe(true);
   });
 
   it('what a sub or somebody invited can open does not', () => {
     for (const screen of ['event', 'chat', 'poll', 'invites', 'deputyGigs', 'notice', 'home']) expect(opensInItsBand({ screen }), screen).toBe(false);
+  });
+
+  // Second walk 12-28, G2: "cancel it in Plan" with no way there; the note before the free months end had none either.
+  it('notes about the plan open the plan', () => {
+    for (const kind of ['two_payers', 'plan_ending']) expect(notificationTarget('system', { kind }), kind).toEqual({ screen: 'plan' });
+    expect(notificationTargetLabel({ screen: 'plan' })).toBe('See your plan');
   });
 });
