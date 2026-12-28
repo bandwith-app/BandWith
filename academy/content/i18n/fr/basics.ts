@@ -233,7 +233,7 @@ const basics: AreaText = {
           title: "La suite, sur l’accueil",
           items: [
             "**Ajoute tes morceaux** : importe une liste, ou commence avec quelques morceaux ([[import-a-song-list]]).",
-            "**Invite le groupe** : envoie une invitation à l’e-mail de chacun ([[invite-members]]).",
+            "**Invite le groupe** : partage un seul lien avec tout le monde ([[invite-members]]).",
             "**Ajoute ta première date** : un concert ou une répétition ([[create-a-gig]]).",
           ],
         },
@@ -1124,7 +1124,7 @@ const basics: AreaText = {
             "Touche **Commencer** sur l’écran d’accueil et crée ton compte ([[create-an-account]]).",
             "Dans **Comment commencer ?**, touche **Créer un groupe**.",
             "Saisis le **Nom du groupe**, touche ce que tu joues, puis **Créer un groupe** ([[create-your-band]]).",
-            "Sur l’accueil, touche **Invite le groupe** et envoie une invitation à l’e-mail de chacun ([[invite-members]]).",
+            "Sur l’accueil, touche **Invite le groupe** et partage le lien dans la discussion du groupe ([[invite-members]]).",
             "Touche **Ajoute tes morceaux** pour importer ta liste de morceaux ou commencer avec quelques-uns ([[import-a-song-list]]).",
             "La première fois, la visite guidée s’ouvre : parcours-la avec **Suivant**. Avant d’envoyer un devis, règle les cachets des musiciens et les tarifs clients dans la page **Groupe**, sous **Tarifs et devis** ([[pricing-sheet]]).",
           ],

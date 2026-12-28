@@ -240,7 +240,7 @@ const basics: AreaModule = {
           title: "What comes next, on Home",
           items: [
             "**Add your songs**: import a list, or start with a few ([[import-a-song-list]]).",
-            "**Invite the band**: send an invite to each one's email ([[invite-members]]).",
+            "**Invite the band**: share one link with everyone ([[invite-members]]).",
             "**Add your first date**: a gig or a rehearsal ([[create-a-gig]]).",
           ],
         },
@@ -1131,7 +1131,7 @@ const basics: AreaModule = {
             "Tap **Get started** on the welcome screen and create your account ([[create-an-account]]).",
             "On **How do you start?**, tap **Create a band**.",
             "Type the **Band name**, tap what you play and tap **Create band** ([[create-your-band]]).",
-            "On Home, tap **Invite the band** and send an invite to each bandmate's email ([[invite-members]]).",
+            "On Home, tap **Invite the band** and share the link in the band’s chat ([[invite-members]]).",
             "Tap **Add your songs** to import your song list or start with a few ([[import-a-song-list]]).",
             "The guided tour opens the first time: go through it with **Next**. Before you send a quote, set your musician fees and client rates on the **Band** page, in **Prices & quotes** ([[pricing-sheet]]).",
           ],
