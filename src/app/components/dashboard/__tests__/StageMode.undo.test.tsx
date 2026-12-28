@@ -61,6 +61,7 @@ vi.mock('@/lib/supabase', () => ({
     removeChannel: async (ch: { __phone: Phone }) => {
       const i = (net.phones as Phone[]).indexOf(ch.__phone);
       if (i >= 0) net.phones.splice(i, 1);
+      if (ch.__phone.handlers.some((h) => h.type === 'presence')) for (const p of net.phones as Phone[]) p.handlers.filter((h) => h.type === 'presence' && h.event === 'leave').forEach((h) => h.cb({ key: ch.__phone.key }));
     },
   },
 }));
@@ -76,6 +77,7 @@ import { buildTimeline, pausePlayhead, playheadAt, startPlayhead } from '@/lib/p
 import { nowMs } from '@/lib/stageClick';
 import { startCountIn } from '@/lib/countIn';
 import { meterOf } from '@/lib/meter';
+import { hasUnsavedChanges } from '@/lib/unsavedGuard';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -110,9 +112,9 @@ const line = buildTimeline({ bpm: 120, lyrics, chart })!;
 
 const useStage = (isLeader: boolean) => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs, open: true, isLeader, v2: true });
 let leader: ReturnType<typeof useStage>;
-const Leader: React.FC<{ kind?: 'gig' | 'rehearsal' }> = ({ kind }) => {
+const Leader: React.FC<{ kind?: 'gig' | 'rehearsal'; onClose?: () => void }> = ({ kind, onClose = vi.fn() }) => {
   leader = useStage(true);
-  return <StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" kind={kind} steps={[]} songs={leader.songs as StageSong[]} bandId="b1" live={leader as unknown as StageLiveControls} onClose={vi.fn()} />;
+  return <StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" kind={kind} steps={[]} songs={leader.songs as StageSong[]} bandId="b1" live={leader as unknown as StageLiveControls} onClose={onClose} />;
 };
 const start = (kind?: 'gig' | 'rehearsal') => {
   render(<Leader kind={kind} />);
@@ -259,5 +261,68 @@ describe('the setlist beside the song (a tablet, a computer)', () => {
     fireEvent.click(within(top).getByRole('button', { name: /Valerie/ }));
     expect(member.current.currentId).toBe('r3');
     expect(undo()).toHaveAccessibleName('Moved the band to Valerie · Undo');
+  });
+});
+
+/** The night is over: Exit Live on the end's card asked "Leave Live?" about a song that had already ended. */
+describe('the last song has ended', () => {
+  /** On the last song, played for `ms`; the member's phone beside it. */
+  const last = (ms: number, w = 390, h = 844) => {
+    setSize(w, h);
+    const onClose = vi.fn();
+    const view = render(<Leader onClose={() => { onClose(); view.unmount(); }} />);
+    const member = renderHook(() => useStage(false)).result;
+    act(() => leader.select(2));
+    act(() => leader.playhead.set(startPlayhead({ from: 'x', songId: 'r3', bpm: 120, startAt: nowMs() })));
+    wait(ms);
+    return { onClose, member };
+  };
+  const exit = () => fireEvent.click(within(document.querySelector('[data-v2-set-end]') as HTMLElement).getByRole('button', { name: 'Exit Live' }));
+
+  it.each([['a phone', 390, 844], ['a tablet', 1024, 768], ['a tablet held upright', 820, 1180]])('%s: nothing runs, so Exit Live leaves at once, and the band is told as ever', (_, w, h) => {
+    const { onClose, member } = last(50_000, w, h);
+    expect(member.current.playhead.state).toMatchObject({ on: true, songId: 'r3' });
+    expect(member.current.leaderHere).toBe(true);
+    expect(hasUnsavedChanges()).toBe(false);
+    exit();
+    expect(screen.queryByText('Leave Live?')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    wait(1_000);
+    // Nobody keeps a song on that is over, nor a leader who is gone.
+    expect(member.current.playhead.state?.on ?? false).toBe(false);
+    expect(member.current.leaderHere).toBe(false);
+    expect(member.current.currentId).toBe('r3');
+    cleanup();
+    // What the member reads then.
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} bandId="b1" live={member.current as unknown as StageLiveControls} onClose={vi.fn()} />);
+    expect(document.querySelector('[data-v2-transport]')).toHaveTextContent('Waiting for leader');
+    expect(screen.queryByText(/^Following|leads$/)).toBeNull();
+  });
+
+  it('still in the song: it asks, as before', () => {
+    const { onClose } = last(20_000);
+    expect(hasUnsavedChanges()).toBe(true);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Exit Live' })[0]);
+    expect(screen.getByText('Leave Live?')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, () => void]>([
+    ['the click', () => leader.click.setOn(true)],
+    ['a count-in', () => leader.countIn.set(startCountIn({ from: 'x', songId: 'r3', bpm: 120, meter: meterOf('4/4'), now: nowMs() }))],
+  ])('ended, but %s still runs: it asks', (_, run) => {
+    const { onClose } = last(50_000);
+    act(run);
+    expect(hasUnsavedChanges()).toBe(true);
+    exit();
+    expect(screen.getByText('Leave Live?')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('a song in the middle of the setlist has ended: it asks, as before', () => {
+    start();
+    play();
+    wait(50_000);
+    expect(hasUnsavedChanges()).toBe(true);
   });
 });
