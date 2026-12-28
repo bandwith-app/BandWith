@@ -922,6 +922,9 @@
     .bw-large-text [data-with-stop] [data-told].bw-label-xs {
       font-size: calc(12px / var(--bw-text-scale));
     }
+    .bw-large-text [data-with-stop]:has([data-told]) [data-state='pause'] > svg {
+      display: none;
+    }
     .bw-large-text [data-with-stop] :is([data-state='going'], [data-play-room]) {
       hyphens: auto;
     }

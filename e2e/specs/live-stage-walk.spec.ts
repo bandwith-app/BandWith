@@ -2,7 +2,8 @@ import { test, expect, type App } from '../fixtures';
 import { eventDetail, isWide, openEvent, SEED } from '../support/flows';
 import { savedSetlistButton, showGigSetlist } from '../support/event';
 import { big, member, openLiveOn, state, transport } from '../support/liveBand';
-import { expectSong, liveDialog, openSetlistView, songName, songOnScreen } from '../support/live';
+import { exitLive, expectSong, liveDialog, openSetlistView, songName, songOnScreen } from '../support/live';
+import { settle } from '../support/settle';
 
 /**
  * What went wrong on stage in the walk of Dec 27: a song touched by mistake moved the whole band with no way
@@ -124,7 +125,7 @@ test('the leader’s phone is gone: the other admin takes the lead from the song
 test('the gig page says in sync only while somebody leads', async ({ app }) => {
   await openLiveOn(app, SEED.gigToday);
   const other = await member(app, SEED.gigToday);
-  await other.getByRole('button', { name: app.t('Exit Live'), exact: true }).filter({ visible: true }).first().click();
+  await exitLive({ ...app, page: other, settle: () => settle(other), button: (n: string, o: { exact?: boolean } = {}) => other.getByRole('button', { name: app.t(n), exact: o.exact ?? false }).filter({ visible: true }) } as unknown as App);
   const said = (words: string) => other.getByText(words).filter({ visible: true }).first();
   await expect(said(app.t('In sync with {name}', { name: '' }).trim())).toBeVisible();
   await app.page.close();
