@@ -67,7 +67,7 @@ import { StatementSheet } from '@/app/components/event/StatementSheet';
 import { payoutState, sharesLocked, type PayoutDetails } from '@/lib/payouts';
 import { distanceUnitFor, gigBandFund, moneyWithCents } from '@/lib/gigExpenses';
 import { onceOnGig } from '@/lib/moneyFlow';
-import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
+import { AddToCalendar, OptionsWithCalendar, type CalendarEventInfo } from '@/app/components/calendar/AddToCalendar';
 import { ShareGigSheet } from '@/app/components/event/ShareGigSheet';
 import { usePublicGig } from '@/app/components/event/usePublicGig';
 import { canShareGig, isShareableGig, publicGigSource } from '@/lib/publicGig';
@@ -625,6 +625,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [isShareQuoteOpen, setIsShareQuoteOpen] = useState(false);
   // The page's one Options sheet (U2.2 part 2), what it asks before acting, and Add to calendar.
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [optionsSeen, setOptionsSeen] = useState(false);
   const [ask, setAsk] = useState<null | 'delete' | 'revert' | 'drop'>(null);
   // Delete first reads the gig's subs (N4): reading, or the read failed.
   const [deleteCheck, setDeleteCheck] = useState<'idle' | 'loading' | 'failed'>('idle');
@@ -2033,6 +2034,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const openOptions = () => {
     haptic.tap();
     setOptionsOpen(true);
+    setOptionsSeen(true);
   };
   // iPhone Duo: Options joins the rail's Side Actions like every other
   // header action, instead of sitting by the camera.
@@ -2262,6 +2264,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     event.venueCity ||
     '';
   const hasValidLocation = venueName !== 'TBD' && venueName !== '';
+  const calendarInfo: CalendarEventInfo | null = calendarDate
+    ? {
+        eventId: event.eventId as string,
+        title: event.title,
+        bandName: isPersonalGig ? null : event.band_name,
+        rehearsal: isRehearsal,
+        date: calendarDate,
+        loadIn: event.loadInTime,
+        soundcheck: event.soundcheckTime,
+        start: event.timeSet === false ? null : event.time,
+        end: event.endTime,
+        venue: hasValidLocation ? venueName : null,
+        city: event.venueCity,
+        address: venueAddress,
+      }
+    : null;
   // The city goes last even when a street address is set: the forecast and
   // the maps link need it to find the place.
   const venueCityPart = event.venueCity && !venueAddress.toLowerCase().includes(event.venueCity.toLowerCase()) ? event.venueCity : '';
@@ -5114,7 +5132,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         </BwSheet>
 
         {/* ═══ OPTIONS ("…"): every role's secondary actions (U2.2 part 2) ═══ */}
-        <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} overline={event.title} zIndex={110} actions={optionActions} />
+        {/* The calendar's two choices are rows of it: with one, it is there from its first opening. */}
+        {!calendarInfo ? (
+          <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} overline={event.title} zIndex={110} actions={optionActions} />
+        ) : (
+          optionsSeen && <OptionsWithCalendar event={calendarInfo} open={optionsOpen} onClose={() => setOptionsOpen(false)} overline={event.title} zIndex={110} actions={optionActions} />
+        )}
 
         {/* Share this gig: the card for Instagram, Facebook and the rest, and its public page (226). */}
         {canShare && event.eventId && (
@@ -5130,9 +5153,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           />
         )}
 
-        {/* Add to calendar: the .ics file and Google Calendar (not for quotes, past or declined events). */}
+        {/* Add to calendar, while an old link is still to check (OptionsWithCalendar has the two choices otherwise). */}
         <BwSheet
-          open={calendarOpen && !!calendarDate}
+          open={calendarOpen && !!calendarInfo}
           onClose={() => setCalendarOpen(false)}
           closeLabel={t('Close')}
           tone="light"
@@ -5140,24 +5163,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           overline={event.title}
           title={t('Add to calendar')}
         >
-          {calendarDate && (
-            <AddToCalendar
-              event={{
-                eventId: event.eventId as string,
-                title: event.title,
-                bandName: isPersonalGig ? null : event.band_name,
-                rehearsal: isRehearsal,
-                date: calendarDate,
-                loadIn: event.loadInTime,
-                soundcheck: event.soundcheckTime,
-                start: event.timeSet === false ? null : event.time,
-                end: event.endTime,
-                venue: hasValidLocation ? venueName : null,
-                city: event.venueCity,
-                address: venueAddress,
-              }}
-            />
-          )}
+          {calendarInfo && <AddToCalendar named event={calendarInfo} />}
         </BwSheet>
 
         {/* Back to a quote: the gig leaves the lineup's calendars, so it asks. */}
