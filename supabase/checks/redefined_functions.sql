@@ -122,7 +122,8 @@ FROM (VALUES
   ('bw_trg_deputy_notification_text', '351', '088, 341', 'THEN ''reply.booked'''),
   ('bw_trg_app_notification_text', '351', '288, 341', 'NOT IN (''schedule_conflict'', ''answer_note'')'),
   ('bw_trg_app_notification_text', '351', '288, 341', 'v_body := v_body || E''\n“'' || btrim(d ->> ''note'') || ''”'';'),
-  ('bw_sub_rehearsal_notify', '351', '291', '''lang'', public.bw_mail_lang(v_req.created_by)'),
+  ('bw_sub_rehearsal_notify', '351', '291, 350', '''lang'', public.bw_mail_lang(v_req.created_by)'),
+  ('bw_sub_rehearsal_notify', '350', '291', 'OR (r.status = ''pending'' AND r.yes_before ->> ''status'' = ''available'')) -- 350'),
   ('bw_sub_email_withdrawn', '351', '292, 342', '''lang'', public.bw_mail_lang(v_req.created_by)'),
   -- 341: a repeating rehearsal's next night. One of these false: run 341 again.
   ('bw_sub_email_gate', '342', '292', 'public.bw_event_notice_day('),
@@ -147,6 +148,8 @@ FROM (VALUES
   ('bw_plan_ending_notices', '347', '216, 313', 'THEN ''founding'' ELSE r.kind END'),
   ('bw_plan_ending_text', '347', '164', 'WHEN ''body.founding'' THEN'),
   ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),
+  ('bw_sub_email_gate', '350', '292, 342', 'coalesce(q.responded_at, (q.yes_before ->> ''at'')::timestamptz) AS responded_at, q.answered_email INTO v_q'),
+  ('bw_sub_email_moot', '350', '292', 'OR (q.status = ''pending'' AND q.yes_before IS NOT NULL))))))) -- 350'),
   ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'PERFORM public.bw_deputy_reask(NEW.id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time));'),
   ('bw_trg_rehearsal_subs_changed', '350', '291', 'PERFORM public.bw_deputy_reask(v_moved::uuid, ('),
   ('bw_deputy_request_view', '350', '178, 182, 291', 'v := v - ''repeats'' - ''new_date'' - ''new_time''; -- 350'),

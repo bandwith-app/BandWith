@@ -21,4 +21,4 @@ SELECT 'what each one said is kept before the lineup is asked or told',
        AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = 'public.notifications'::regclass AND tg.tgname = 'bw_notifications_0_said_free' AND tg.tgenabled <> 'D')
 UNION ALL
 SELECT '"only this date" says what changed; "Date confirmed" not to who can''t or is asked; a sub is asked again for a new date',
-       (SELECT count(*) = 8 AND bool_and(strpos(pg_get_functiondef(l.fn::regprocedure), l.now) > 0) FROM public.bw_350_lines() l);
+       (SELECT count(*) = 11 AND bool_and(strpos(pg_get_functiondef(l.fn::regprocedure), l.now) > 0) FROM public.bw_350_lines() l);

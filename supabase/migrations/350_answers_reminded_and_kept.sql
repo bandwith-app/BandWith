@@ -35,10 +35,11 @@
 --    change to look at, as before.
 --
 -- Additive: one table no app reads, two columns on event_date_holds (server only), one on deputy_requests, ten functions,
--- two triggers, and lines in five live bodies: bw_trg_events_skip_notice (195, 323), bw_quote_tell_date_confirmed (294),
--- bw_trg_deputy_gig_changed (298), bw_trg_rehearsal_subs_changed (291) and bw_deputy_request_view (291). No row changed, no
+-- two triggers, and lines in eight live bodies: bw_trg_events_skip_notice (195, 323), bw_quote_tell_date_confirmed (294),
+-- bw_trg_deputy_gig_changed (298), bw_trg_rehearsal_subs_changed (291), bw_deputy_request_view (291), and bw_sub_email_gate (292, 342), bw_sub_email_moot (292)
+-- and bw_sub_rehearsal_notify (291), so a sub asked again is still somebody our emails reach. No row changed, no
 -- grant on a table. Old apps: they read "asked", as for any request waiting.
--- Idempotent. Needs 178, 182, 195, 258, 290, 291, 292, 294, 298 and 323. Run 195, 291, 294, 298 or 323 again: run 350 again.
+-- Idempotent. Needs 178, 182, 195, 258, 290, 291, 292, 294, 298 and 323. Run 195, 291, 292, 294, 298 or 323 again: run 350 again.
 --
 -- To take it off:
 -- @undo
@@ -91,7 +92,9 @@ BEGIN
     'public.bw_quote_tell_date_confirmed(uuid, uuid)', 'public.bw_band_time_zone(uuid)', 'public.bw_trg_deputy_gig_changed()',
     'public.bw_trg_rehearsal_subs_changed()', 'public.bw_deputy_request_view(text)', 'public.bw_reask_skips(uuid, text, text, uuid)',
     'public.bw_reask_text(text, text, jsonb)', 'public.bw_series_lang(uuid)', 'public.bw_series_date(date, text)',
-    'public.bw_event_over(uuid, date, time, time)', 'public.bw_b8_time(time, text)', 'public.bw_poll_vote_deadline(uuid)']) x
+    'public.bw_event_over(uuid, date, time, time)', 'public.bw_b8_time(time, text)', 'public.bw_poll_vote_deadline(uuid)',
+    'public.bw_sub_email_gate(uuid, text, text, date, timestamptz, jsonb, jsonb)', 'public.bw_sub_email_moot(sub_email_outbox)',
+    'public.bw_sub_rehearsal_notify(uuid, text, text[], jsonb)']) x
    WHERE to_regprocedure(x) IS NULL;
   IF v_missing IS NOT NULL THEN
     RAISE EXCEPTION '350 needs 178, 182, 195, 216, 258, 290, 291, 292, 294 and 298: % is missing', v_missing;
@@ -620,6 +623,15 @@ $a$, $b$  IF v IS NOT NULL AND v_new_date THEN
 $b$),
     ('public.bw_deputy_request_view(text)', $a$    v := v - 'repeats' - 'new_date';
 $a$, $b$    v := v - 'repeats' - 'new_date' - 'new_time'; -- 350
+$b$),
+    -- A sub without an account asked again is still who answered from that address: what is about them goes on reaching it.
+    ('public.bw_sub_email_gate(uuid, text, text, date, timestamptz, jsonb, jsonb)', $a$q.closed_reason, q.responded_at, q.answered_email INTO v_q$a$,
+     $b$q.closed_reason, coalesce(q.responded_at, (q.yes_before ->> 'at')::timestamptz) AS responded_at, q.answered_email INTO v_q$b$),
+    ('public.bw_sub_email_moot(sub_email_outbox)', $a$OR (v.kind = 'rehearsal' AND q.status = 'maybe')))))$a$,
+     $b$OR (v.kind = 'rehearsal' AND (q.status = 'maybe' OR (q.status = 'pending' AND q.yes_before IS NOT NULL))))))) -- 350$b$),
+    ('public.bw_sub_rehearsal_notify(uuid, text, text[], jsonb)', $a$AND r.deputy_id = v_req.deputy_id AND r.status = 'available'
+$a$, $b$AND r.deputy_id = v_req.deputy_id
+     AND (r.status = 'available' OR (r.status = 'pending' AND r.yes_before ->> 'status' = 'available')) -- 350
 $b$);
 $f$;
 REVOKE ALL ON FUNCTION public.bw_350_lines() FROM PUBLIC, anon, authenticated;
