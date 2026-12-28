@@ -968,8 +968,10 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     });
     return () => setGigOffTeller(null);
   }, []);
+  // Said by the signal's own bar (or over the page where it isn't drawn), never by both.
+  const [queueSent, setQueueSent] = useState<{ words: string; at: number } | null>(null);
   const { isOnline, wasOffline, pendingSyncCount, retryLaterCount, triggerSync } = useNetworkStatus((msg) => {
-    setSaveToast({ message: msg, type: 'success' });
+    setQueueSent({ words: msg, at: Date.now() });
     refetchEvents();
     if (refetchDashboard) refetchDashboard();
   }, (dropped) => {
@@ -7329,6 +7331,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         onSyncNow={triggerSync}
         page={barPage}
         onSay={sayOverPage}
+        sent={queueSent}
       />
       <div className="fixed inset-0 z-0 bg-background" />
       {/* iPhone Duo, open: the trailing pane shows details; this fills it until
