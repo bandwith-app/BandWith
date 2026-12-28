@@ -51,8 +51,8 @@ import { FormTodos, useFormUndo } from '@/app/components/tasks/FormTodos';
 import { type FormTodo } from '@/lib/todos';
 import { stageUnitsFor } from '@/lib/stageUnits';
 import { showAppToast } from '@/lib/appToast';
-import { FORM_NEEDS, knownNotNeeded, lastNotNeeded, rememberNotNeeded } from '@/lib/gigNeeds';
-import { notNeededOf, notNeededWords, readinessName, type ReadinessKey } from '@/lib/readiness';
+import { FORM_NEEDS, knownNotNeeded, rememberNotNeeded, syncGigNeeds } from '@/lib/gigNeeds';
+import { notNeededOf, readinessName, type ReadinessKey } from '@/lib/readiness';
 import { CREATE_WIZARD_LAYOUT } from '@/lib/createWizardSteps';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { FormCard, FormRow, ROW_FIELD, ROW_LEAD, RowInput } from '@/app/components/bw/FormRow';
@@ -124,6 +124,15 @@ export interface BandMember {
 // 'pub' splits the legacy "Club / pub" chip (Figma). events.event_type is a
 // VARCHAR (see supabase/FIX_add_missing_event_columns.sql), so both values
 // persist as-is and existing 'club' events keep selecting the "Club" chip.
+/** The checks tapped in the form: needed or not. The others follow the kind of gig. */
+type NeedsPicked = Partial<Record<ReadinessKey, boolean>>;
+/** From a draft: the taps, or an older app's whole list. */
+const pickedFrom = (tapped: unknown, list: unknown): NeedsPicked =>
+  tapped && typeof tapped === 'object'
+    ? Object.fromEntries(FORM_NEEDS.flatMap((k) => { const v = (tapped as NeedsPicked)[k]; return typeof v === 'boolean' ? [[k, v]] : []; }))
+    : Array.isArray(list)
+      ? Object.fromEntries(FORM_NEEDS.map((k) => [k, !notNeededOf(list).includes(k)]))
+      : {};
 type EventType = 'gig' | 'wedding' | 'corporate' | 'private' | 'festival' | 'club' | 'pub' | 'other' | 'rehearsal';
 type PerformanceType = 'full_band' | 'duo' | 'trio' | 'solo' | 'dj_set' | 'acoustic' | 'karaoke';
 type SettingType = 'indoor' | 'outdoor';
@@ -1188,32 +1197,30 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // Dec 20 feedback 97: a draft brings its rider & stage back.
     initial: ds ? { stage: (ds.riderStage as StageData | null | undefined) ?? null, riderWanted: !!ds.riderWanted } : null,
   });
-  // 307: what this gig needs. Starts as the band's last gig had it; from the first tap it is this gig's own.
-  const [needsPicked, setNeedsPicked] = useState<ReadinessKey[] | null>(() => (Array.isArray(ds?.notNeeded) ? notNeededOf(ds.notNeeded) : null));
+  // 307: what this gig needs. Starts from its kind (lib/gigNeeds); a tap is this gig's own, whatever kind is picked after.
+  const [needsPicked, setNeedsPicked] = useState<NeedsPicked>(() => pickedFrom(ds?.needsTapped, ds?.notNeeded));
   // A residency's own answer, for its nights only.
-  const [seriesPicked, setSeriesPicked] = useState<ReadinessKey[] | null>(() => (Array.isArray(ds?.seriesNotNeeded) ? notNeededOf(ds.seriesNotNeeded) : null));
-  const [needsLast, setNeedsLast] = useState<ReadinessKey[]>(() => knownNotNeeded(selectedBand?.id));
+  const [seriesPicked, setSeriesPicked] = useState<NeedsPicked>(() => pickedFrom(ds?.seriesNeedsTapped, ds?.seriesNotNeeded));
   const needsBandId = riderAllowed ? selectedBand?.id : undefined;
+  const [, needsRead] = useState(0);
   useEffect(() => {
     if (!needsBandId) return;
     let live = true;
-    setNeedsLast(knownNotNeeded(needsBandId));
-    void lastNotNeeded(needsBandId)
-      .catch(() => null)
-      .then((keys) => live && keys && setNeedsLast(keys));
+    void syncGigNeeds(needsBandId).then((ok) => live && ok && needsRead((n) => n + 1));
     return () => {
       live = false;
     };
   }, [needsBandId]);
-  // A rider being typed here is needed, whatever the last gig did: only a tap leaves it out.
+  const needsStart = knownNotNeeded(needsBandId, eventType);
+  const leftOutWith = (picked: NeedsPicked) => FORM_NEEDS.filter((k) => !(picked[k] ?? !needsStart.includes(k)));
+  // A rider being typed here is needed, whatever its kind: only a tap leaves it out.
   const riderTyped = draftStage.edited || draftStage.riderWanted;
-  const needsStart = seriesPicked ?? needsLast;
-  const notNeeded = needsPicked ?? (riderTyped ? needsStart.filter((k) => k !== 'rider') : needsStart);
+  const notNeeded = leftOutWith({ ...(riderTyped ? { rider: true } : {}), ...needsPicked });
   // A residency asks the same in its own form (over this one), for every night: a rider typed here isn't theirs.
-  const seriesNotNeeded = seriesPicked ?? needsPicked ?? needsLast;
+  const seriesNotNeeded = leftOutWith({ ...needsPicked, ...seriesPicked });
   const needsShown = riderAllowed && !residencyPreview;
   const riderOff = needsShown && notNeeded.includes('rider');
-  const renderNeeds = (shown = needsShown, out = notNeeded, pick: (keys: ReadinessKey[]) => void = setNeedsPicked) =>
+  const renderNeeds = (shown = needsShown, out = notNeeded, pick: React.Dispatch<React.SetStateAction<NeedsPicked>> = setNeedsPicked) =>
     shown && (
       <div className="flex flex-col gap-2" data-testid="gig-needs">
         <FieldLabel>{t('What does this gig need?')}</FieldLabel>
@@ -1221,21 +1228,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           {FORM_NEEDS.map((k) => {
             const on = !out.includes(k);
             return (
-              <Selector key={k} size="md" selected={on} onClick={() => pick(on ? [...out, k] : out.filter((x) => x !== k))}>
+              <Selector key={k} size="md" selected={on} onClick={() => pick((p) => ({ ...p, [k]: !on }))}>
                 {readinessName(k, t)}
               </Selector>
             );
           })}
         </div>
-        <p className="bw-body-sm text-muted-foreground">{t('Turn off what you don’t use. You can add it later.')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('The rider tells the venue what you need on stage. Your next gig of this kind starts the same way.')}</p>
       </div>
-    );
-  /** Right above Create: what was left out, in one line. */
-  const renderLeftOut = (shown = needsShown, out = notNeeded) =>
-    shown && out.length > 0 && (
-      <p className="bw-body-sm text-muted-foreground" data-testid="gig-left-out">
-        {t('Not needed: {items}', { items: notNeededWords(out, t) })}
-      </p>
     );
   // The rider & stage as edited here (not the suggestion shown before any edit).
   const editedStage = draftStage.edited ? draftStage.state.stage : null;
@@ -1357,7 +1357,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     }
     doneRef.current = true;
     deleteEventDraft(draftIdRef.current);
-    if (needsShown) rememberNotNeeded(selectedBand?.id, notNeeded);
+    if (needsShown) rememberNotNeeded(selectedBand?.id, eventType, notNeeded);
     // The next gig starts from this lineup.
     if (!isEditing && modalCategory === 'gig' && selectedMembers.length > 0) rememberGigLineup(selectedBand?.id, selectedMembers);
     return true;
@@ -1388,8 +1388,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // Dec 20 feedback 97, 98: the rider & stage and the residency being typed.
     riderStage: editedStage,
     riderWanted: draftStage.riderWanted,
-    ...(needsPicked ? { notNeeded: needsPicked } : {}),
-    ...(seriesPicked ? { seriesNotNeeded: seriesPicked } : {}),
+    // The whole list too, for an older app.
+    ...(Object.keys(needsPicked).length ? { notNeeded, needsTapped: needsPicked } : {}),
+    ...(Object.keys(seriesPicked).length ? { seriesNotNeeded, seriesNeedsTapped: seriesPicked } : {}),
     residency: residencyValue,
   };
   const typedSnapshot = JSON.stringify({
@@ -2350,15 +2351,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         onSaving={setIsSaving}
         forBand={forBand}
         needs={renderNeeds(riderAllowed, seriesNotNeeded, setSeriesPicked)}
-        leftOut={renderLeftOut(riderAllowed, seriesNotNeeded)}
-        notNeeded={riderAllowed && (seriesPicked || needsPicked || seriesNotNeeded.length > 0) ? seriesNotNeeded : null}
+        notNeeded={riderAllowed ? seriesNotNeeded : null}
         onCreated={(c, lineup, needsNotSaved) => {
           // Like a one-night gig: the next one starts from this lineup (member ids).
           rememberGigLineup(
             selectedBand.id,
             lineup.map((u) => MEMBERS.find((m) => m.user_id === u)?.id).filter((id): id is string => !!id),
           );
-          if (riderAllowed) rememberNotNeeded(selectedBand.id, seriesNotNeeded);
+          if (riderAllowed) rememberNotNeeded(selectedBand.id, eventType, seriesNotNeeded);
           onResidencyCreated?.(c);
           if (needsNotSaved) showAppToast(t('The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.'), 'error');
           // Review: created, so its autosaved draft goes (no "Draft" left on Home).
@@ -2596,7 +2596,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           >
             {renderSetlistEditor()}
           </FoldCard>
-          {composerOn && riderAllowed && !riderOff && (
+          {composerOn && riderAllowed && needsPicked.rider !== false && (
             // Its stage plot needs the room: a sheet over the page, not a fold in a column.
             <div>
             <button
@@ -2624,7 +2624,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             <FoldCard
               bare
               title={t('What this gig needs')}
-              summary={notNeeded.length > 0 ? <span data-testid="gig-left-out">{t('Not needed: {items}', { items: notNeededWords(notNeeded, t) })}</span> : t('Everything the band usually prepares')}
+              summary={<span data-testid="gig-needs-row">{notNeeded.length < FORM_NEEDS.length ? FORM_NEEDS.filter((k) => !notNeeded.includes(k)).map((k) => readinessName(k, t)).join(', ') : t('No rider, no contract')}</span>}
             >
               {renderNeeds()}
             </FoldCard>

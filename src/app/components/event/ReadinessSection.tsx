@@ -101,7 +101,9 @@ export const ReadinessSection: React.FC<{
   openAsked?: number;
   /** That list is on the page now. */
   onAskedShown?: (el: HTMLElement | null) => void;
-}> = ({ readiness, onOpen, onNeeded, onFindSub, residencyNight, folded: oneRow, itemName, quiet, openAsked = 0, onAskedShown }) => {
+  /** What a gig of this kind starts without: left out by the app, it is added, not brought back. */
+  startsWithout?: readonly ReadinessKey[];
+}> = ({ readiness, onOpen, onNeeded, onFindSub, residencyNight, folded: oneRow, itemName, quiet, openAsked = 0, onAskedShown, startsWithout }) => {
   const t = useT();
   const [unfolded, setUnfolded] = useState(false);
   const [showSkipped, setShowSkipped] = useState(false);
@@ -138,6 +140,7 @@ export const ReadinessSection: React.FC<{
   }, [unfolded, openAsked, onAskedShown]);
   const listShown = !oneRow || unfolded;
 
+  const backWord = (key: ReadinessKey) => (startsWithout?.includes(key) ? t('Add') : t('Bring back'));
   const tapNeeded = (item: ReadinessItem, need: boolean) => {
     // Undo takes back what the tap before did, on the same nights.
     if (need && justSkipped.includes(item.key)) needed(item, true, onNights[item.key] ? 'undo' : 'this');
@@ -294,8 +297,8 @@ export const ReadinessSection: React.FC<{
                   <li key={item.key} {...spot('readiness', item.key)} data-spot-around data-readiness={item.key} data-state="not-needed" className="flex items-center gap-3 min-h-11">
                     <span className="flex-1 min-w-0 bw-body-md text-muted-foreground [overflow-wrap:anywhere]">{readinessName(item.key, t)}</span>
                     {onNeeded && (
-                      <button type="button" onClick={() => tapNeeded(item, true)} className={READINESS_ROW_ACTION} aria-label={`${t('Bring back')}: ${readinessName(item.key, t)}`}>
-                        {t('Bring back')}
+                      <button type="button" onClick={() => tapNeeded(item, true)} className={READINESS_ROW_ACTION} aria-label={`${backWord(item.key)}: ${readinessName(item.key, t)}`}>
+                        {backWord(item.key)}
                       </button>
                     )}
                   </li>
@@ -310,7 +313,7 @@ export const ReadinessSection: React.FC<{
           open={!!asking}
           onClose={() => setAsking(null)}
           tone="light"
-          title={asking ? `${asking.need ? t('Bring back') : t('Skip')}: ${readinessName(asking.item.key, t)}` : ''}
+          title={asking ? `${asking.need ? backWord(asking.item.key) : t('Skip')}: ${readinessName(asking.item.key, t)}` : ''}
           actions={
             asking
               ? [

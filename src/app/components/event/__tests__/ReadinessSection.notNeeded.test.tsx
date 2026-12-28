@@ -72,6 +72,14 @@ describe('Skip on a check', () => {
     expect(title()).toMatch(/3\/4 · 1 not needed$/);
   });
 
+  // The walk: on a club gig they were never there, so nothing is "brought back".
+  it('left out by the app for this kind: Add; left out by somebody: Bring back', async () => {
+    render(<ReadinessSection readiness={computeReadiness({ ...bar, notNeeded: ['rider', 'contract'] })} startsWithout={['rider']} onNeeded={async () => true} />);
+    await tap('Not needed for this gig · 2');
+    expect(screen.getByRole('button', { name: 'Add: Rider & stage' }).textContent).toBe('Add');
+    expect(screen.getByRole('button', { name: 'Bring back: Contract' })).toBeTruthy();
+  });
+
   it('members read the same words and get no action', async () => {
     render(<Gig start={['rider']} admin={false} />);
     await tap('Not needed for this gig · 1');

@@ -322,6 +322,10 @@ const dict: Dictionary = {
   "Bar 1. The arrow keys move it": "Battuta 1. Le frecce la spostano",
   "Bar {n}, beat {beat}": "Battuta {n}, movimento {beat}",
   "Accepted, but the line times couldn’t be saved. Tap them again in Track.": "Accettata, ma i tempi delle righe non sono stati salvati. Rifalli in Traccia.",
+  "The rider tells the venue what you need on stage. Your next gig of this kind starts the same way.": "Il rider dice al locale cosa vi serve sul palco. Il prossimo gig di questo tipo parte così.",
+  "Your next gigs of this kind will ask for it too.": "Anche i prossimi gig di questo tipo lo chiederanno.",
+  "No rider, no contract": "Senza rider né contratto",
+  // Rider & stage: positions, room, plugging in
   // 2.0: short main buttons, what they are about in the line above (band, settings and sign-up)
   "Send link": "Invia link",
   "Choose gig": "Scegli gig",

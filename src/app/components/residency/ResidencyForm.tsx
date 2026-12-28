@@ -55,8 +55,6 @@ export interface ResidencyFormProps {
   isAdmin?: boolean;
   /** "What does this gig need?" (307), as the gig wizard asks it: the same answer for every night. */
   needs?: React.ReactNode;
-  /** What was left out, in one line right above Create. */
-  leftOut?: React.ReactNode;
   /** The answer, saved on every night; null when nobody chose. */
   notNeeded?: readonly ReadinessKey[] | null;
   /** "For the band" as typed in New gig (359): every night is made with it, its note too. */
@@ -144,7 +142,6 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   onChange,
   onSaving,
   needs,
-  leftOut,
   notNeeded,
   forBand,
 }) => {
@@ -445,7 +442,6 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
             {error}
           </p>
         )}
-        {leftOut}
         <PillButton spoken={nights > 0 && !pattern.error ? t('Create {n} nights', { n: nights }) : t('Create residency')} variant="primary" disabled={!ready} loading={saving} onClick={create}>
           {t('Create')}
         </PillButton>

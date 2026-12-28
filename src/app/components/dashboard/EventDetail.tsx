@@ -178,6 +178,7 @@ import { isGigOver, runsLate, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
 import { hasSomethingToRead } from '@/lib/songFormat';
 import { computeReadiness, notNeededOf, riderReadinessInput } from '@/lib/readiness';
+import { knownNotNeeded } from '@/lib/gigNeeds';
 import { eventContractState } from '@/lib/services/contracts';
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
@@ -3475,6 +3476,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             openAsked={openListAsked}
             onAskedShown={openListShown}
             itemName={(k) => primaryItemName(k, t)}
+            startsWithout={knownNotNeeded(event.band_id, event.eventType)}
           />
         )}
         {/* Tablets (gig workspace tabs): offline readiness sits in the overview too. */}

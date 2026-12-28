@@ -909,7 +909,8 @@ source(m, pr) AS (VALUES
   ('359', '#825'),
   ('360', '#825'),
   ('361', '#825'),
-  ('362', '#825')
+  ('362', '#825'),
+  ('364', '#825')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1969,6 +1970,11 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_rider_view' AND strpos(src, 'public.bw_stage_units_of(b.id) /* 362 */') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_contract_view' AND strpos(src, 'public.bw_stage_units_of(b.id) /* 362 */') > 0),
           'bw_my_stage_units for signed-in users; a line in bw_rider_view and bw_contract_view'),
+  -- 364: what a new gig needs, by kind of gig, kept for the band.
+  ('364', EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'SELECT')
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'anon'),
+          'bands.gig_not_needed, read and written by signed-in users (the admins, by RLS)'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

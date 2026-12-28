@@ -14,6 +14,8 @@ vi.mock('@/lib/appToast', () => ({ showAppToast: (...a: unknown[]) => appToast(.
 vi.mock('@/lib/services/rehearsalSkip', () => ({ moveRehearsalDateOnly: vi.fn() }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => null }));
 vi.mock('@/lib/haptics', () => ({ haptic: { confirm: vi.fn(), tap: vi.fn() } }));
+const sync = vi.fn(async (_b: string) => true);
+vi.mock('@/lib/gigNeeds', async (real) => ({ ...(await real<typeof import('@/lib/gigNeeds')>()), syncGigNeeds: (b: string) => sync(b) }));
 
 import { useOverviewEdit } from '../useOverviewEdit';
 
@@ -34,6 +36,27 @@ beforeEach(() => {
   nights.mockReset().mockImplementation(async (ids: string[]) => ({ changed: ids, failed: [] }));
   onToast.mockReset();
   save.mockReset().mockImplementation(async (_id: string, e: { updates: { not_needed: string[] } }) => ({ error: null, row: { not_needed: e.updates.not_needed } }));
+});
+
+// The walk: adding it counts for the next gigs of the kind too, and that is said where it happens.
+describe('what is added here is for the next ones too', () => {
+  const said = 'Your next gigs of this kind will ask for it too.';
+  beforeEach(() => localStorage.clear());
+
+  it('the band’s choices are read when the page opens', () => {
+    setup();
+    expect(sync).toHaveBeenCalledWith('b1');
+  });
+
+  it('added: it says so, once; skipped or taken back: it doesn’t', async () => {
+    const { result } = setup(['rider', 'contract']);
+    await act(async () => void (await result.current.api.saveNeeded('rider', true)));
+    expect(onToast).toHaveBeenCalledWith(said, 'info');
+    onToast.mockReset();
+    await act(async () => void (await result.current.api.saveNeeded('rider', false)));
+    await act(async () => void (await result.current.api.saveNeeded('rider', true)));
+    expect(onToast).not.toHaveBeenCalled();
+  });
 });
 
 describe('leaving a check out', () => {
