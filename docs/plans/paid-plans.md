@@ -284,7 +284,7 @@ Nothing is ever deleted or hidden because of a plan.
 - Over a limit after a downgrade (Pro ended, trial ended, grant ended): existing rows stay readable and editable; only **adding** more is refused.
 - Admins over the limit: during the grace period (`plan_settings.grace_days`) nothing changes; after it, only the payer (or the band creator if there is no payer) keeps admin rights and the others become members. The app warns the band before. (Decided 2026-11-18, §13.)
 - Storage over the limit: files stay; new uploads are refused.
-- `past_due` from Paddle: Pro continues until Paddle's dunning ends (`subscription.canceled` or `past_due` beyond grace), then Free.
+- `past_due` from Paddle: Pro continues until Paddle's dunning ends (`subscription.canceled` or `past_due` beyond grace), then Free. The days count from the first refusal, once. In the App Store and on Google Play the last day is the store's own grace (347).
 
 ### 4.3 What is UI-only, and why
 
@@ -510,7 +510,7 @@ Built in P4, with these choices:
   - `subscription.created / activated / updated / resumed` → `billing_accounts` + `band_plans` (plan from the price ID, status, period end);
   - `subscription.past_due / paused / canceled` → status, grace;
   - `transaction.completed / payment_failed` → recorded for the payer's history;
-  - `adjustment.created` (refund, chargeback) → recorded; a full refund ends the plan.
+  - `adjustment.created` (refund, chargeback) → recorded; a full refund ends the plan. Paddle keeps the subscription running unless it is canceled too: until then it is known as refunded (347), the payer can't buy a second one, and the owner's evening email keeps it.
   Out-of-order events are resolved by `occurred_at`; the newest wins.
 - **Customer portal**: `paddle-portal` returns a Paddle customer-portal session URL for the payer (cancel, change card, invoices). No billing UI of our own.
 - **Test mode**: Paddle sandbox (separate API key and webhook secret in Supabase secrets with a `_SANDBOX` suffix; `Paddle.Environment.set('sandbox')` when the build or the switch says so). Sandbox test cards and Paddle's webhook simulator. Recorded, scrubbed events in `supabase/functions/paddle-webhook/fixtures/` and a `scripts/paddle-replay.sh` that posts them signed with a test secret to `supabase functions serve`.

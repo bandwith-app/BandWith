@@ -114,6 +114,13 @@ FROM (VALUES
   -- 347: plans and payments. One of these false: run 347 again.
   ('bw_band_entitlements', '347', '311, 313', '''billing'', public.bw_payer_billing(p_band_id, auth.uid())'),
   ('bw_checkout_offer', '347', '311, 325', 'COALESCE(public.bw_checkout_hold(p_band_id, v_uid, p_plan), v_reason)'),
+  ('bw_checkout_offer', '347', '311, 325', 'NOT public.bw_band_plan_gives_way(p_band_id, v_uid)'),
+  ('bw_billing_apply', '347', '244, 280, 311, 315', 'PERFORM public.bw_billing_note_account(v_acct, v_status, v_at, v_keep, p_event)'),
+  ('bw_billing_apply', '347', '244, 280, 311, 315', 'v_status := public.bw_refunded_status(a.id, v_status, p_event)'),
+  ('bw_billing_attach_waiting', '347', '244, 280', 'COALESCE(public.bw_refused_until(a.id), ''infinity'') > now()'),
+  ('bw_billing_reconcile', '347', '241, 244, 280', 'GREATEST(a.current_period_end, a.grace_until)'),
+  ('bw_bandleader_sync', '347', '241, 280, 311', 'COALESCE(bp.past_due_since, a.past_due_since, now())'),
+  ('bw_band_effective_plan', '347', '241', 'WHEN bp.status = ''past_due'' AND a.grace_until IS NOT NULL AND a.cancel_at IS NULL'),
   ('bw_plan_ending_notices', '347', '216, 313', 'THEN ''founding'' ELSE r.kind END'),
   ('bw_plan_ending_text', '347', '164', 'WHEN ''body.founding'' THEN'),
   ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),

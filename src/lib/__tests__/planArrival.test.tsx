@@ -6,7 +6,8 @@ import { act, renderHook } from '@testing-library/react';
  * that took longer left the band on Free with the buy buttons still there: a second subscription, one tap away.
  */
 const rpc = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc }, isDemoMode: false }));
+const invoke = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc, functions: { invoke } }, isDemoMode: false }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/appToast', () => ({ showAppToast: toast }));
 
@@ -31,6 +32,7 @@ beforeEach(() => {
   mine = [];
   offer = null;
   toast.mockReset();
+  invoke.mockReset().mockResolvedValue({ data: { proved: true }, error: null });
   rpc.mockReset().mockImplementation(async (fn: string) => {
     if (fn === 'bw_band_entitlements') return { data: plan, error: null };
     if (fn === 'bw_my_subscriptions') return { data: mine, error: null };
@@ -66,6 +68,32 @@ describe('planArrival: from the payment to the plan', () => {
     act(() => paymentMade('b1', 'pro'));
     await wait(5_000);
     expect(calls('bw_payment_sent').map((c) => c[1])).toEqual([{ p_band_id: 'b1', p_plan: 'pro' }, { p_band_id: 'b1', p_plan: 'pro' }]);
+  });
+
+  it('put right by hand (refunded, or nothing was paid): it stops saying it is on its way, and says nothing is on', async () => {
+    act(() => paymentMade('b1', 'pro'));
+    const h = hook();
+    await wait(20_000);
+    expect(h.result.current.payment).not.toBeNull();
+    // One settled long before this payment is another one's.
+    plan = { ...FREE, payment_settled_at: new Date(Date.now() - 3_600_000).toISOString() };
+    await wait(30_000);
+    expect(h.result.current.payment).not.toBeNull();
+    plan = { ...FREE, payment_settled_at: new Date().toISOString() };
+    await wait(120_000);
+    expect(h.result.current.payment).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('Paddle is asked to confirm it, after the server heard; a store purchase is not', async () => {
+    invoke.mockResolvedValueOnce({ data: { proved: false }, error: null });
+    act(() => paymentMade('b1', 'pro', 'txn_1'));
+    await wait(10_000);
+    expect(invoke.mock.calls).toEqual([1, 2].map(() => ['paddle-checkout', { body: { band_id: 'b1', transaction_id: 'txn_1' } }]));
+    invoke.mockClear();
+    act(() => paymentMade('b2', 'pro'));
+    await wait(10_000);
+    expect(invoke).not.toHaveBeenCalled();
   });
 
   it('the app closed and opened again still waits, and looks again', async () => {

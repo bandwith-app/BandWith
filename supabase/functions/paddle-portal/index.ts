@@ -35,7 +35,10 @@ serve(async (req) => {
   const { data: own } = await admin.from("billing_accounts").select(cols)
     .eq("payer_user_id", caller.userId).eq("provider", "paddle").in("status", ["active", "trialing", "past_due", "paused"])
     .order("created_at", { ascending: false });
-  const acct = portalAccount(bandAcct ?? null, Array.isArray(own) ? own : [], caller.userId, bandId);
+  // 347: one refunded and still running is there to cancel. Asked apart: before 347 the column isn't there.
+  const { data: refunded } = await admin.from("billing_accounts").select(cols)
+    .eq("payer_user_id", caller.userId).eq("provider", "paddle").eq("status", "ended").not("refunded_until", "is", null);
+  const acct = portalAccount(bandAcct ?? null, [...(Array.isArray(own) ? own : []), ...(Array.isArray(refunded) ? refunded : [])], caller.userId, bandId);
   if (!acct?.provider_customer_id) {
     return reply({ error: "not_found" }, 404);
   }

@@ -46,11 +46,14 @@ export interface BandPlanRow {
 
 /**
  * Where the reader's own subscription stands (347): `active` renews, `cancelled` runs to `until`, `card_refused` keeps
- * the plan to `until`, `unpaid` is past that day while the web or the store may still charge the card, `paused` at the store.
+ * the plan to `until`, `unpaid` is past that day while the web or the store may still charge the card, `paused` at the store,
+ * `refunded` was given back and still runs on the web: it charges again on `renewsAt` unless it is canceled.
  */
-export type BillingState = 'active' | 'cancelled' | 'card_refused' | 'unpaid' | 'paused';
+export type BillingState = 'active' | 'cancelled' | 'card_refused' | 'unpaid' | 'paused' | 'refunded';
 export type PaidSource = 'paddle' | 'apple' | 'google';
 export interface PayerBilling {
+  /** The subscription, to tell two of them apart. */
+  id?: string | null;
   plan: 'pro' | 'bandleader';
   source: PaidSource;
   state: BillingState;
@@ -84,6 +87,8 @@ export interface Entitlements {
   startsOn?: string | null;
   /** The reader's own subscription for this band, admin or not (347); null for everybody else. */
   billing?: PayerBilling | null;
+  /** When the server stopped waiting for a payment the reader said they made for this band (347): it arrived, or it was put right by hand. */
+  paymentSettledAt?: string | null;
 }
 
 const isPlan = (v: unknown): v is PlanId => typeof v === 'string' && (PLAN_IDS as readonly string[]).includes(v);
@@ -177,11 +182,12 @@ export const entitlementsRow = (e: Entitlements) => ({
   checkout: e.checkout,
   notice: e.notice,
   starts_on: e.startsOn ?? null,
-  billing: e.billing ? { plan: e.billing.plan, source: e.billing.source, state: e.billing.state, until: e.billing.until, renews_at: e.billing.renewsAt, holds: e.billing.holds } : null,
+  payment_settled_at: e.paymentSettledAt ?? null,
+  billing: e.billing ? { id: e.billing.id ?? null, plan: e.billing.plan, source: e.billing.source, state: e.billing.state, until: e.billing.until, renews_at: e.billing.renewsAt, holds: e.billing.holds } : null,
 });
 
 const PAID: readonly string[] = ['paddle', 'apple', 'google'];
-const BILLING_STATES: readonly string[] = ['active', 'cancelled', 'card_refused', 'unpaid', 'paused'];
+const BILLING_STATES: readonly string[] = ['active', 'cancelled', 'card_refused', 'unpaid', 'paused', 'refunded'];
 /** Bought with a card or in a store: not a trial, not offered. */
 export const isPaidSource = (v: unknown): v is PaidSource => typeof v === 'string' && PAID.includes(v);
 
@@ -189,7 +195,7 @@ export const isPaidSource = (v: unknown): v is PaidSource => typeof v === 'strin
 export function parseBilling(v: unknown): PayerBilling | null {
   if (!isObj(v) || (v.plan !== 'pro' && v.plan !== 'bandleader') || !isPaidSource(v.source)) return null;
   if (typeof v.state !== 'string' || !BILLING_STATES.includes(v.state)) return null;
-  return { plan: v.plan, source: v.source, state: v.state as BillingState, until: str(v.until), renewsAt: str(v.renews_at), holds: v.holds !== false };
+  return { ...(str(v.id) ? { id: str(v.id) } : {}), plan: v.plan, source: v.source, state: v.state as BillingState, until: str(v.until), renewsAt: str(v.renews_at), holds: v.holds !== false };
 }
 
 /** The card was refused, in its days of grace or after them: the card is what to change, never a second purchase. */
@@ -223,6 +229,7 @@ export function parseEntitlements(v: unknown): Entitlements | null {
     notice: isObj(v.notice) ? v.notice : null,
     startsOn: str(v.starts_on),
     billing: parseBilling(v.billing),
+    ...(str(v.payment_settled_at) ? { paymentSettledAt: str(v.payment_settled_at) } : {}),
   };
 }
 

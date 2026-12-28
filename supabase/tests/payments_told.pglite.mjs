@@ -7,8 +7,10 @@
 //   node payments_told.pglite.mjs <repo> /dev/null    # before: FAILs expected
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const REPO = process.argv[2];
+const { revenueCatEvent } = await import(pathToFileURL(`${REPO}/supabase/functions/_shared/billing.ts`).href);
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/347_payments_told.sql`;
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
 let fails = 0;
@@ -18,6 +20,7 @@ const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString();
 const near = (v, d) => v != null && Math.abs(new Date(v).getTime() - (Date.now() + d * 86400e3)) < 3600e3;
 const [A, B] = [1, 2].map(id);
 const [PAT, SAM, KIM] = [10, 11, 12].map(id);
+const ANDROID = 'Mozilla/5.0 (Linux; Android 16; Pixel 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36';
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 
 async function fresh() {
@@ -66,7 +69,7 @@ async function fresh() {
   h.q = async (sql) => { try { return (await db.query(sql)).rows; } catch (e) { return [{ error: e.message }]; } };
   h.q1 = async (sql) => (await h.q(sql))[0] ?? {};
   h.as = async (u, sql, ua = '') => {
-    await db.exec(`SET request.jwt.claims = '${JSON.stringify({ sub: u })}'; SET request.headers = '${JSON.stringify({ 'user-agent': ua })}'`);
+    await db.exec(`SET request.jwt.claims = '${JSON.stringify({ sub: u })}'; SET request.headers = '${JSON.stringify({ 'user-agent': ua, ...(ua === ANDROID ? { origin: 'https://localhost' } : {}) })}'`);
     const r = await h.q1(sql);
     await db.exec("SET request.jwt.claims = ''; SET request.headers = ''");
     return r;
@@ -79,6 +82,23 @@ async function fresh() {
       price_id: 'pri_pro', status: 'active', period_end: iso(30), cancel_at: null, ...e };
     if (provider !== 'paddle') ev.sku ??= 'pro_m';
     return (await h.q1(`SELECT public.bw_billing_apply('${provider}', '${JSON.stringify(ev)}'::jsonb, ${sandbox}) AS r`)).r;
+  };
+  // A webhook as RevenueCat really sends it, through the function's own code.
+  h.rc = async (e, store = 'APP_STORE') => {
+    const ev = revenueCatEvent({ event: { id: `r${++h.n}`, event_timestamp_ms: Date.now() + h.n * 1000, app_user_id: PAT, original_app_user_id: PAT, original_transaction_id: `t-${store}`,
+      product_id: 'pro_m', store, environment: 'PRODUCTION', expiration_at_ms: Date.now() + 30 * 86400e3, subscriber_attributes: { band_id: { value: A } }, ...e } });
+    return (await h.q1(`SELECT public.bw_billing_apply('${store === 'APP_STORE' ? 'apple' : 'google'}', '${JSON.stringify(ev.event ?? ev)}'::jsonb, false) AS r`)).r;
+  };
+  h.errors = async () => (await h.q('SELECT error FROM public.billing_events WHERE error IS NOT NULL ORDER BY received_at, occurred_at')).map((e) => e.error);
+  h.nightly = async () => { await h.db.exec(`DELETE FROM public.billing_alerts WHERE kind = 'nightly'`); await h.q('SELECT public.bw_billing_alerts_nightly()'); return (await h.q1(`SELECT items FROM public.billing_alerts WHERE kind = 'nightly'`)).items ?? []; };
+  h.proved = (b, p, u = PAT) => h.q(`SELECT public.bw_payment_proved('${u}', '${b}', '${p}')`);
+  // The clock: every date a day back.
+  h.day = async (n = 1) => {
+    await h.q(`UPDATE public.billing_accounts SET past_due_since = past_due_since - interval '${n} days', grace_until = grace_until - interval '${n} days', refunded_until = refunded_until - interval '${n} days'`);
+    await h.db.exec(`UPDATE public.billing_accounts SET last_event_at = last_event_at - interval '${n} days', updated_at = updated_at - interval '${n} days',
+        created_at = created_at - interval '${n} days', current_period_end = current_period_end - interval '${n} days', cancel_at = cancel_at - interval '${n} days';
+      UPDATE public.band_plans SET past_due_since = past_due_since - interval '${n} days';
+      UPDATE public.billing_events SET occurred_at = occurred_at - interval '${n} days', received_at = received_at - interval '${n} days';`);
   };
   h.sent = (b, p, u = PAT) => h.as(u, `SELECT public.bw_payment_sent('${b}', '${p}')`);
   h.alerts = () => h.q1('SELECT public.bw_billing_alerts() AS n');
@@ -153,14 +173,23 @@ const start = async () => (await fresh()).migrate();
   await g.apply({ type: 'EXPIRATION', status: 'ended', end_reason: 'UNSUBSCRIBE', occurred_at: iso(0.01) }, 'apple');
   ok((await g.ent(PAT)).billing == null && (await g.offer(PAT)).ok === true, 'one the payer ended is over');
   const p = await start();
-  await p.apply({ type: 'INITIAL_PURCHASE' }, 'google');
-  await p.apply({ type: 'EXPIRATION', status: 'paused', occurred_at: iso(0.01) }, 'google');
-  ok((await p.offer(PAT)).reason === 'paused', 'paused at the store: it comes back, no second one');
+  await p.rc({ type: 'INITIAL_PURCHASE' }, 'PLAY_STORE');
+  await p.rc({ type: 'SUBSCRIPTION_PAUSED', auto_resume_at_ms: Date.now() + 60 * 86400e3 }, 'PLAY_STORE');
+  ok((await p.ent(PAT)).plan === 'pro', 'a pause put on the calendar: Pro until the period ends');
+  await p.rc({ type: 'EXPIRATION', expiration_reason: 'SUBSCRIPTION_PAUSED', expiration_at_ms: Date.now() }, 'PLAY_STORE');
+  ok((await p.q1('SELECT status FROM public.billing_accounts')).status === 'ended' && (await p.ent(PAT)).billing?.state === 'paused' && (await p.offer(PAT)).reason === 'paused', 'paused at Google Play: it comes back, no second one');
+  ok((await p.mine(PAT))[0]?.state === 'paused', 'and it is in the payer’s list');
+  await p.day(90);
+  ok((await p.offer(PAT)).reason === 'paused', 'a three month pause: still theirs');
+  await p.day(6);
+  ok((await p.offer(PAT)).ok === true, 'after 95 days it is over');
 }
 {
   const h = await start();
   await h.sent(A, 'pro');
-  ok((await h.offer(PAT)).reason === 'payment_arriving' && (await h.offer(SAM)).reason === 'payment_arriving', 'just paid: no buying again, for any admin of the band');
+  ok((await h.offer(PAT)).reason === 'payment_arriving' && (await h.offer(SAM)).ok === true, 'just paid: no buying again for who says it; a word alone stops nobody else');
+  await h.proved(A, 'pro');
+  ok((await h.offer(SAM)).reason === 'payment_arriving', 'Paddle confirms it: nor for the other admins');
   ok((await h.offer(PAT, 'pro', B)).ok === true, 'another band is another matter');
   ok((await h.offer(PAT, 'bandleader')).reason === 'payment_arriving', 'a Bandleader waits too');
   ok(/42501|Only band admins/.test((await h.sent(A, 'pro', KIM)).error ?? ''), 'a member can’t say it');
@@ -182,6 +211,170 @@ const start = async () => (await fresh()).migrate();
   ok((await g.offer(PAT)).ok === true, 'a day later it doesn’t hold any more');
 }
 {
+  // H1: one failed payment, one first day, with the daily job running.
+  for (const [name, period] of [['monthly', 30], ['yearly', 365]]) {
+    const h = await start();
+    await h.apply({ occurred_at: iso(-period), period_end: iso(0) });
+    await h.apply({ status: 'past_due', period_end: iso(period) });
+    let pro = 0; let days = 0; const until = new Set();
+    const first = Date.parse((await h.ent(PAT)).billing?.until);
+    for (let d = 1; d <= 29; d++) {
+      await h.day();
+      await h.q('SELECT public.bw_billing_reconcile()');
+      if (d % 5 === 0) await h.apply({ type: 'subscription.past_due', status: 'past_due', occurred_at: iso(0), period_end: iso(period - d) });
+      const e = await h.ent(PAT); days++;
+      if (e.plan === 'pro') { pro++; until.add(Math.round((Date.parse(e.billing.until) + d * 86400e3 - first) / 3600e3)); }
+    }
+    ok(pro === 6 && days === 29 && [...until].join() === '0', `${name}: Pro for the week of grace and no more, the day never moves (${pro} days of ${days}, ${[...until]})`);
+    ok((await h.offer(PAT)).reason === 'payment_failed' && (await h.offer(SAM)).reason === 'payment_failed_other', `${name}: still the one to put right`);
+    await h.apply({ status: 'active', occurred_at: iso(0.01), period_end: iso(period) });
+    await h.apply({ status: 'past_due', occurred_at: iso(0.02), period_end: iso(period) });
+    ok((await h.ent(PAT)).plan === 'pro' && near((await h.ent(PAT)).billing.until, 7.02), `${name}: a later failure has its own week`);
+  }
+}
+{
+  // H2: Paddle gives the money back and keeps the subscription.
+  const h = await start();
+  await h.apply({});
+  await h.apply({ type: 'adjustment.created', kind: 'refund', full: true, status: undefined, occurred_at: iso(0.01) });
+  const b = (await h.ent(PAT)).billing;
+  ok((await h.ent(PAT)).plan === 'free' && b?.state === 'refunded' && near(b.renews_at, 30), `refunded, still running at Paddle: known, with the day it charges again (${JSON.stringify(b)})`);
+  ok((await h.offer(PAT)).reason === 'refund_running' && (await h.mine(PAT)).length === 1 && (await h.offer(SAM)).ok === true, 'no second one for the payer; the other admin can choose');
+  ok((await h.errors()).join() === 'refunded_running', 'and it is told as one to cancel');
+  await h.apply({ occurred_at: iso(0.02) });
+  ok((await h.ent(PAT)).plan === 'free' && (await h.ent(PAT)).billing?.state === 'refunded', 'a word of Paddle on the same period doesn’t bring Pro back');
+  await h.alerts();
+  ok((await h.nightly()).map((i) => i.error).join() === 'refunded_running', 'the evening list has it');
+  await h.q(`SELECT public.bw_billing_settle('paddle', event_id, 'seen') FROM public.billing_events WHERE error = 'refunded_running'`);
+  ok((await h.nightly()).length === 1, 'put away or not, until it is over');
+  await h.apply({ occurred_at: iso(0.03), cancel_at: iso(30) });
+  ok((await h.nightly()).length === 0 && (await h.offer(PAT)).ok === true && (await h.ent(PAT)).billing == null, 'canceled at Paddle: over');
+  const g = await start();
+  await g.apply({});
+  await g.apply({ type: 'adjustment.created', kind: 'refund', full: true, status: undefined, occurred_at: iso(0.01) });
+  await g.day(30);
+  await g.apply({ occurred_at: iso(0.01), period_end: iso(30) });
+  ok((await g.ent(PAT)).plan === 'pro' && (await g.ent(PAT)).billing?.state === 'active', 'nobody canceled it and a new month was paid: they have what they pay');
+  const c = await start();
+  await c.apply({ cancel_at: iso(30) });
+  await c.apply({ type: 'adjustment.created', kind: 'refund', full: true, status: undefined, occurred_at: iso(0.01) });
+  ok((await c.offer(PAT)).ok === true && (await c.errors()).join() === 'refunded', 'refunded and canceled: free to buy again');
+  // Refund and buy again at once: the old one's events don't end the new one's wait.
+  const w = await start();
+  await w.apply({ cancel_at: iso(30) });
+  await w.apply({ type: 'adjustment.created', kind: 'refund', full: true, status: undefined, occurred_at: iso(0.001) });
+  await w.sent(A, 'pro');
+  await w.apply({ status: 'canceled', cancel_at: iso(0), occurred_at: iso(0.002) });
+  ok((await w.offer(PAT)).reason === 'payment_arriving', 'bought again at once: the old one’s last word doesn’t end the wait');
+}
+{
+  // M2: the store's own grace.
+  const h = await start();
+  await h.rc({ type: 'INITIAL_PURCHASE' });
+  await h.rc({ type: 'BILLING_ISSUE', grace_period_expiration_at_ms: Date.now() + 16 * 86400e3, expiration_at_ms: Date.now() });
+  await h.rc({ type: 'CANCELLATION', cancel_reason: 'BILLING_ERROR', expiration_at_ms: Date.now() });
+  const b = (await h.ent(PAT)).billing;
+  ok(b?.state === 'card_refused' && near(b.until, 16), `App Store grace: its own last day (${JSON.stringify(b)})`);
+  for (let d = 0; d < 10; d++) { await h.day(); await h.q('SELECT public.bw_billing_reconcile()'); }
+  ok((await h.ent(PAT)).plan === 'pro' && near((await h.ent(PAT)).billing.until, 6), 'and Pro stays on to that day');
+  await h.day(7);
+  ok((await h.ent(PAT)).plan === 'free' && (await h.ent(PAT)).billing?.state === 'unpaid', 'then off');
+  const n = await start();
+  await n.rc({ type: 'INITIAL_PURCHASE' });
+  await n.rc({ type: 'BILLING_ISSUE', grace_period_expiration_at_ms: null });
+  ok((await n.ent(PAT)).billing?.state === 'card_refused' && (await n.ent(PAT)).billing.until === null, 'no grace at the store: no day promised');
+  await n.rc({ type: 'EXPIRATION', expiration_reason: 'BILLING_ERROR', expiration_at_ms: Date.now() });
+  await n.rc({ type: 'CANCELLATION', cancel_reason: 'BILLING_ERROR', expiration_at_ms: Date.now() });
+  ok((await n.ent(PAT)).billing?.state === 'unpaid' && (await n.offer(PAT)).reason === 'payment_failed', 'the notice of the refused card, late: still the card to fix');
+  // M3: one subscription per store account.
+  ok((await n.offer(PAT, 'pro', B, IOS)).reason === 'payment_failed', 'in the iPhone app, another band: the same store subscription would start again');
+  ok((await n.offer(PAT, 'pro', B)).ok === true && (await n.offer(PAT, 'pro', B, ANDROID)).ok === true, 'on the web and on Google Play another band is free to buy');
+  const g = await start();
+  await g.rc({ type: 'INITIAL_PURCHASE' }, 'PLAY_STORE');
+  await g.rc({ type: 'BILLING_ISSUE' }, 'PLAY_STORE');
+  ok((await g.offer(PAT, 'pro', B, ANDROID)).reason === 'payment_failed' && (await g.offer(PAT, 'pro', B)).ok === true, 'the same in the Android app');
+}
+{
+  // M1: two on one band.
+  const h = await start();
+  await h.apply({});
+  await h.apply({ type: 'INITIAL_PURCHASE', subscription_id: 't9', occurred_at: iso(0.01) }, 'google');
+  const mine = await h.mine(PAT); const b = (await h.ent(PAT)).billing;
+  ok(mine.length === 2 && mine.every((s) => s.id && s.bands[0].id === A && s.test === false) && mine.some((s) => s.id === b.id && s.source === 'paddle'), 'paid twice: both in the list, told apart from the one on the page');
+}
+{
+  // M4: a founding band in its free months.
+  const h = await start();
+  const end = iso(80);
+  await h.db.exec(`INSERT INTO public.plan_settings (key, value) VALUES ('founding_rules', '{"launch_date": "${iso(-10).slice(0, 10)}", "window_months": 3, "free_months": "all"}');
+    INSERT INTO public.plan_founders (band_id, reason, window_until) VALUES ('${A}', 'founding', '${end}');
+    INSERT INTO public.band_plans (band_id, plan, source, status, grant_reason, grant_until) VALUES ('${A}', 'pro', 'grant', 'active', 'founding', '${end}')`);
+  await h.apply({ occurred_at: iso(-1) });
+  await h.apply({ status: 'past_due' });
+  ok((await h.offer(PAT)).reason === 'payment_failed' && (await h.offer(SAM)).ok === true && (await h.offer(SAM)).offering === 'founder', `another admin's card is refused: the founding price is still there to choose (${JSON.stringify(await h.offer(SAM))})`);
+  await h.apply({ subscription_id: 's2', payer_user_id: SAM, occurred_at: iso(0.01) });
+  const p = await h.q1(`SELECT a.payer_user_id AS u FROM public.band_plans b JOIN public.billing_accounts a ON a.id = b.billing_account_id WHERE b.band_id = '${A}'`);
+  ok(p.u === SAM && (await h.errors()).every((e) => !e.includes('band_paid_by_other')), 'and the payment that works has the band');
+  ok((await h.offer(SAM)).reason === 'already_paid', 'one that works is not taken by anybody');
+}
+{
+  // M6: one line per problem.
+  const h = await start();
+  const month = iso(30);
+  await h.apply({});
+  await h.apply({ subscription_id: 's2', payer_user_id: SAM, period_end: month });
+  await h.alerts();
+  for (let i = 1; i < 5; i++) { await h.apply({ subscription_id: 's2', payer_user_id: SAM, occurred_at: iso(i / 1000), period_end: month }); await h.alerts(); }
+  ok((await h.q(`SELECT 1 FROM public.billing_alerts WHERE kind <> 'nightly'`)).length === 1 && (await h.nightly()).length === 1, 'five events of one problem: one email, one evening line');
+  await h.q(`SELECT public.bw_billing_settle('paddle', (SELECT event_id FROM public.billing_events WHERE error IS NOT NULL ORDER BY occurred_at LIMIT 1), 'refunded and canceled')`);
+  ok((await h.nightly()).length === 0, 'settled together');
+  await h.apply({ subscription_id: 's2', payer_user_id: SAM, occurred_at: iso(0.1), period_end: month }); await h.alerts();
+  ok((await h.q(`SELECT 1 FROM public.billing_alerts WHERE kind <> 'nightly'`)).length === 1 && (await h.nightly()).length === 0, 'said again of the same period: dealt with already');
+  await h.apply({ subscription_id: 's2', payer_user_id: SAM, occurred_at: iso(0.2), period_end: iso(60) }); await h.alerts();
+  ok((await h.q(`SELECT 1 FROM public.billing_alerts WHERE kind <> 'nightly'`)).length === 1 + 1, 'it charged another month: told again');
+}
+{
+  // M7: test ones and real ones.
+  const h = await start();
+  await h.apply({ status: 'past_due' }, 'paddle', true);
+  ok((await h.offer(PAT)).ok === true && (await h.offer(SAM)).ok === true, 'a test one that failed stops no real purchase');
+  const g = await start();
+  await g.db.exec(`UPDATE public.plan_settings SET value = '["${A}"]' WHERE key = 'billing_sandbox_bands'; INSERT INTO public.plan_settings (key, value) SELECT 'billing_sandbox_bands', '["${A}"]' WHERE NOT EXISTS (SELECT 1 FROM public.plan_settings WHERE key = 'billing_sandbox_bands')`);
+  await g.apply({ subscription_id: 'test' }, 'paddle', true);
+  await g.apply({ subscription_id: 'live', payer_user_id: SAM, occurred_at: iso(0.01) });
+  const held = async () => (await g.q1(`SELECT a.sandbox, a.provider_subscription_id AS s FROM public.band_plans b JOIN public.billing_accounts a ON a.id = b.billing_account_id WHERE b.band_id = '${A}'`));
+  ok((await held()).s === 'live', 'a real payment takes the band from a test one');
+  await g.apply({ subscription_id: 'test', occurred_at: iso(0.02) }, 'paddle', true);
+  await g.apply({ subscription_id: 'tlead', price_id: 'pri_lead', payer_user_id: PAT, band_id: null, occurred_at: iso(0.03) }, 'paddle', true);
+  ok((await held()).s === 'live', 'and no test one takes it back');
+}
+{
+  // A wait: whose word it is, and what ends it.
+  const h = await start();
+  for (const [b, p, u] of [[A, 'pro', PAT], [A, 'bandleader', PAT], [B, 'pro', PAT]]) await h.sent(b, p, u);
+  ok((await h.offer(SAM)).ok === true, 'three words nobody confirmed stop no co-admin');
+  await h.db.exec(`UPDATE public.payment_waits SET created_at = now() - interval '20 minutes'`);
+  await h.alerts();
+  ok((await h.q('SELECT items FROM public.billing_alerts'))[0]?.items.every((i) => i.proved === false), 'the email knows nobody confirmed them');
+  await h.db.exec(`UPDATE public.payment_waits SET created_at = now() - interval '25 hours'`);
+  ok((await h.nightly()).length === 0, 'and they leave by themselves');
+  const g = await start();
+  await g.proved(A, 'bandleader');
+  ok((await g.offer(SAM)).reason === 'payment_arriving' && (await g.offer(SAM, 'pro')).ok === false, 'a co-admin’s Bandleader Paddle confirmed: no Pro on top');
+  ok((await g.ent(PAT)).payment_settled_at == null, 'still waited for');
+  await g.db.exec('UPDATE public.payment_waits SET settled_at = now()');
+  ok((await g.ent(PAT)).payment_settled_at != null && (await g.offer(SAM)).ok === true && (await g.ent(SAM)).payment_settled_at == null, 'put right by hand: the payer’s own app is told');
+  const no = await g.as(PAT, `SELECT has_function_privilege('authenticated', 'public.bw_payment_proved(uuid,uuid,text)', 'EXECUTE') AS x`);
+  ok(no.x === false, 'no app can confirm a payment');
+  // A flood, and the environment left on test.
+  for (let i = 0; i < 130; i++) await g.q(`SELECT public.bw_billing_trouble('paddle-webhook 401')`);
+  ok((await g.q1('SELECT n FROM public.billing_troubles')).n === 100, 'a flood stops writing');
+  await g.db.exec('DELETE FROM public.billing_troubles; DELETE FROM public.billing_alerts');
+  await g.q(`SELECT public.bw_billing_trouble('PADDLE_ENV is sandbox, the plans are on sale')`);
+  await g.alerts();
+  ok((await g.q('SELECT items FROM public.billing_alerts'))[0]?.items[0].what === 'trouble', 'PADDLE_ENV forgotten: told at the first one');
+}
+{
   const h = await start();
   await h.apply({ type: 'INITIAL_PURCHASE' }, 'apple');
   ok((await h.offer(PAT, 'bandleader')).reason === 'pro_running', 'an App Store Pro and Bandleader on the web: it would be a second subscription');
@@ -200,7 +393,7 @@ const start = async () => (await fresh()).migrate();
   await h.apply({ subscription_id: 's5', occurred_at: iso(-2) }); // stale
   await h.alerts();
   const a = await h.q('SELECT * FROM public.billing_alerts');
-  ok(a.length === 1 && a[0].items.length === 3 && a[0].items.map((i) => i.error).join() === 'no_band,unknown_price,no_band' && a[0].items[2].sandbox === true, `one email with the three problems, the stale one left out (got ${JSON.stringify(a.map((x) => x.items))})`);
+  ok(a.length === 1 && a[0].items.length === 3 && a[0].items.map((i) => `${i.error}${i.sandbox ? ' test' : ''}`).sort().join() === 'no_band,no_band test,unknown_price', `one email with the three problems, the stale one left out (got ${JSON.stringify(a.map((x) => x.items))})`);
   const s = await h.q('SELECT * FROM public.sent');
   ok(s.length === 1 && s[0].type === 'billing_alert' && s[0].data.alertId === a[0]?.id, 'it goes the way the emails go');
   await h.alerts();
@@ -263,13 +456,13 @@ const start = async () => (await fresh()).migrate();
 }
 if (MIG !== '/dev/null') {
   const h = await fresh();
-  const FNS = ['bw_band_entitlements(uuid)', 'bw_checkout_offer(uuid,text)', 'bw_plan_ending_notices()', 'bw_plan_ending_text(text,text,text,date)'];
+  const FNS = ['bw_billing_apply(text,jsonb,boolean)', 'bw_billing_attach_waiting(uuid)', 'bw_billing_reconcile()', 'bw_bandleader_sync(uuid)', 'bw_band_effective_plan(uuid,timestamp with time zone)', 'bw_band_entitlements(uuid)', 'bw_checkout_offer(uuid,text)', 'bw_plan_ending_notices()', 'bw_plan_ending_text(text,text,text,date)'];
   const defs = async () => JSON.stringify(await h.q(`SELECT pg_get_functiondef(f::regprocedure) AS d FROM unnest(ARRAY[${FNS.map((f) => `'public.${f}'`).join(',')}]) f`));
   const was = await defs();
   await h.migrate();
   const undo = readFileSync(MIG, 'utf8').split('-- @undo\n')[1].split('-- @end')[0].replace(/^-- ?/gm, '');
   await h.db.exec(undo); await h.db.exec(undo);
-  ok((await defs()) === was && (await h.q("SELECT 1 FROM pg_proc WHERE proname LIKE 'bw_billing_alert%' OR proname = 'bw_payment_sent'")).length === 0, 'the undo leaves the functions as they were, also twice');
+  ok((await defs()) === was && (await h.q("SELECT 1 FROM pg_proc WHERE proname LIKE 'bw_billing_alert%' OR proname IN ('bw_payment_sent', 'bw_payment_proved', 'bw_refused_until', 'bw_billing_here', 'bw_billing_problem', 'bw_app_store_request', 'bw_refunded_status', 'bw_billing_note_account', 'bw_band_plan_gives_way', 'bw_billing_gives_way')")).length === 0, 'the undo leaves the functions as they were, also twice');
   await h.migrate();
   ok(h.applied && (await h.ent(PAT)).plan === 'free', 'and it goes on again');
 }

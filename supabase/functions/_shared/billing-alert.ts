@@ -20,6 +20,8 @@ export interface BillingAlertItem {
   payer_id?: string | null;
   subscription_id?: string | null;
   sandbox?: boolean | null;
+  /** not_arrived: Paddle confirmed the payment; false = only the app's word (a store purchase, or nobody paid). */
+  proved?: boolean | null;
   n?: number | null;
 }
 
@@ -34,6 +36,7 @@ export interface BillingAlertRow {
 export const BILLING_ALERT_COLUMNS = "id, kind, created_at, items, emailed_at";
 
 /** What each note of bw_billing_apply means. `money`: somebody may have paid and not have the plan, or paid twice. */
+const TWICE = "Refund it AND cancel its subscription in Paddle (a refund alone leaves it running, and it charges again)";
 const NOTES: Record<string, { says: string; money?: true }> = {
   no_subscription: { says: "The event names no subscription: nothing was changed.", money: true },
   status: { says: "A status the server doesn't know: nothing was changed.", money: true },
@@ -42,8 +45,8 @@ const NOTES: Record<string, { says: string; money?: true }> = {
   no_payer: { says: "Nobody here has the payer's id: somebody paid and has no plan.", money: true },
   no_band: { says: "The payment names no band of ours: somebody paid and has no plan.", money: true },
   payer_not_admin: { says: "Who paid isn't an admin of the band: they paid and have no plan.", money: true },
-  band_paid_by_other: { says: "The band already had a plan paid by somebody else: this one is paid twice. Refund it, or it takes the band when the other ends.", money: true },
-  band_granted: { says: "The band has a plan offered by BandWith: this payment waits behind it. Refund it.", money: true },
+  band_paid_by_other: { says: "The band already had a plan paid by somebody else: this one is paid twice. " + TWICE + ". A store's own is canceled by who bought it. Left alone, it takes the band when the other ends.", money: true },
+  band_granted: { says: "The band has a plan offered by BandWith: this payment waits behind it. " + TWICE + ".", money: true },
   payer_not_admin_of_band: { says: "Who pays doesn't run the band any more: the plan stayed where it was.", money: true },
   payer_deleted: { says: "Who paid deleted their account: check that the subscription is cancelled.", money: true },
   customer_of_other_payer: { says: "The web customer belongs to another payer: the plan is on, but this person can't open the page to manage it.", money: true },
@@ -53,7 +56,9 @@ const NOTES: Record<string, { says: string; money?: true }> = {
   sku_mismatch: { says: "What the checkout said and what was paid are not the same plan: what was paid counts." },
   sandbox_not_listed: { says: "A test purchase for a band that is not a test band: nothing was changed." },
   period_end_backstop: { says: "We ended a subscription by its date: the event that ends it never came." },
-  refunded: { says: "A full refund: the plan ended." },
+  refunded: { says: "A full refund: the plan ended, and the subscription is canceled already." },
+  refunded_running: { says: "A full refund: the plan ended, but the subscription still runs in Paddle and charges again at its renewal. Cancel it there: Customers, the subscription, Cancel. This line stays until it is canceled.", money: true },
+  refund_no_account: { says: "A refund for a subscription we don't have here: no plan was ended. Look it up in Paddle by its id: if it still runs, cancel it there.", money: true },
   transfer_matched: { says: "The purchase was restored on another account: done." },
   band_moved: { says: "The purchase moved to another band: done." },
 };
@@ -71,7 +76,7 @@ const notesOf = (i: BillingAlertItem) => (i.error ?? "").split(",").filter(Boole
 
 /** Somebody's money is in it: first in the email, and in its subject. */
 export const isMoney = (i: BillingAlertItem): boolean =>
-  !i.sandbox && (i.what === "not_arrived" || (i.what === "event" && notesOf(i).some((n) => NOTES[n]?.money ?? !NOTES[n])));
+  !i.sandbox && ((i.what === "not_arrived" && i.proved !== false) || (i.what === "event" && notesOf(i).some((n) => NOTES[n]?.money ?? !NOTES[n])));
 
 function lines(i: BillingAlertItem): string[] {
   const ids = [
@@ -80,12 +85,22 @@ function lines(i: BillingAlertItem): string[] {
     i.subscription_id ? `subscription ${i.subscription_id}` : null,
     i.event_id ? `event ${i.event_id}` : null,
   ].filter((l): l is string => !!l);
+  if (i.what === "trouble" && i.error?.startsWith("PADDLE_ENV")) {
+    return [`${i.error} (since ${when(i.at)}).`, "Web payments don't work until it is right: in Supabase, Edge Functions, Secrets, set PADDLE_ENV to production, with the three live secrets there."];
+  }
   if (i.what === "trouble") {
     return [`${i.error}: ${i.n ?? 3} times today, since ${when(i.at)}.`, "A payment function keeps answering with an error. Payments may not be arriving: look at its log and its secrets."];
   }
+  if (i.what === "not_arrived" && i.proved === false) {
+    return [
+      `The app said on ${when(i.at)} that ${i.plan === "bandleader" ? "Bandleader" : "Pro"} was paid, and nothing came. Nobody confirmed it: it can be a store purchase that is late, or no payment at all.`,
+      "Look in RevenueCat and Paddle for this payer before you write to anybody. If there is nothing, leave it: it goes away in a day.",
+      ...ids,
+    ];
+  }
   if (i.what === "not_arrived") {
     return [
-      `Paid on ${when(i.at)}, and the ${i.plan === "bandleader" ? "Bandleader" : "Pro"} plan never came.`,
+      `Paid on ${when(i.at)}, and the ${i.plan === "bandleader" ? "Bandleader" : "Pro"} plan never came.${i.proved ? " Paddle confirmed the payment." : ""}`,
       "Look for the payment in Paddle or RevenueCat, and send its event again from there.",
       ...ids,
     ];

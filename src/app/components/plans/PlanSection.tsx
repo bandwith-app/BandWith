@@ -90,7 +90,7 @@ export const PlanSection: React.FC = () => {
   const own: PaidSource | null = billing?.source ?? (ent?.isPayer && isPaidSource(ent.source) ? ent.source : null);
   // Its card was refused, or it is paused: that one is what to put right, never a second one.
   const refused = cardRefused(billing) || (!billing && !!own && ent?.status === 'past_due');
-  const held = !!payment || refused || billing?.state === 'paused';
+  const held = !!payment || refused || billing?.state === 'paused' || billing?.state === 'refunded';
   // Asked again when the plan, who pays it or how it is held changes: a founding band buying
   // Pro in its free months stays on Pro (a grant becomes a paid plan), and the offer must go.
   const offerKey = `${ent?.plan ?? ''}:${ent?.source ?? ''}:${ent?.isPayer ? 1 : 0}:${billing?.state ?? ''}:${payment ? 1 : 0}`;
@@ -103,7 +103,9 @@ export const PlanSection: React.FC = () => {
   }, [arriving, arrivingOn]);
   const buyPlans = held || arriving ? [] : ([proOffer, leaderOffer] as const).filter((o) => checkoutOpen(o)).map((o) => o!);
   // Closed for a payment that failed elsewhere: another admin's, or the reader's for other bands.
-  const stopped = held || arriving ? null : ([proOffer?.reason, leaderOffer?.reason].find((why) => why === 'payment_failed' || why === 'payment_failed_other' || why === 'paused') ?? null);
+  // Not next to the reader's own plan that is running: the one to put right is in the list below, by its name.
+  const running = billing?.state === 'active' || billing?.state === 'cancelled';
+  const stopped = held || arriving || running ? null : ([proOffer?.reason, leaderOffer?.reason].find((why) => why === 'payment_failed' || why === 'payment_failed_other' || why === 'paused' || why === 'refund_running') ?? null);
   const storeAsk = useStorePrices(store, buyPlans);
   const storePrices = storeAsk.prices;
   // With the plans on, an offer the server could not give is said, never passed off as a plan not sold yet.
@@ -172,7 +174,7 @@ export const PlanSection: React.FC = () => {
       if (store === 'apple' && res.status === 'error' && res.manage) await changeInAppStore(bandId, res.error);
       else shown(res);
     } else {
-      const res = await openCheckout(bandId, o.plan, period, () => paymentMade(bandId, o.plan));
+      const res = await openCheckout(bandId, o.plan, period, (transactionId) => paymentMade(bandId, o.plan, transactionId));
       if (res.error) setBuyError(res.error);
     }
     setBuying(null);
@@ -370,7 +372,8 @@ export const PlanSection: React.FC = () => {
         </p>
       )}
 
-      {founding && (
+      {/* "Choose a plan to keep the founding price" is not for who chose one: theirs is what to put right. */}
+      {founding && !held && (
         <div role="note" className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-1" data-testid="plan-founding">
           <span className="bw-label-md">{founding.title}</span>
           <span className="bw-body-sm">{founding.body}</span>
@@ -508,7 +511,7 @@ export const PlanSection: React.FC = () => {
         />
       )}
 
-      <OtherSubscriptions bandId={String(band.id)} />
+      <OtherSubscriptions bandId={String(band.id)} standing={`${billing?.id ?? ''}:${billing?.state ?? ''}`} />
 
       {rows.length > 0 && (
         <ul className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-4" aria-label={t('What your band uses')}>

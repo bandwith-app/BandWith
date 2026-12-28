@@ -141,7 +141,7 @@ export const COMPARE: [string, string, string, string][] = [
   ['Money charts', `Last ${F.free.chartDays} days`, 'Full history', 'Full history'],
   ['Bands', `${F.free.bandsAsAdmin} Free bands as admin`, '1', `Up to ${F.bandleader.bands}`],
   ['Support', 'Email', 'Priority email', 'Priority email'],
-  ['Free trial', '—', `${F.trialDays} days, no card`, `${F.trialDays} days, no card`],
+  ['Free trial', '—', `${F.trialDays} days, no card`, '—'],
 ];
 
 /** Founding bands (§0.4): right after the cards, on the same Monthly / Yearly switch. */

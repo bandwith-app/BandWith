@@ -43,6 +43,7 @@ vi.mock('@/lib/nativeFiles', () => ({ openExternal: h.openExternal }));
 vi.mock('@/lib/storeManage', () => ({ openStoreManage: h.openStoreManage }));
 vi.mock('@/app/components/legal/LegalSheet', () => ({ LegalSheet: () => null }));
 
+import { CardRefusedCard } from '../CardRefusedCard';
 import { PlanSection } from '../PlanSection';
 import { __forgetPaymentsInMemory, paymentMade } from '@/lib/planArrival';
 import { __resetPlanCache, invalidatePlan, setPlanUser } from '@/lib/usePlan';
@@ -143,7 +144,7 @@ describe('Plan: who pays', () => {
     h.ent = { enforced: true, plan: 'free', is_admin: true, checkout: true, limits: {}, usage: {} };
     h.offers = { pro: 'payment_failed_other' };
     await show();
-    expect((await screen.findByTestId('plan-stopped')).textContent).toContain('ask them before you buy one');
+    expect((await screen.findByTestId('plan-stopped')).textContent).toContain('You can choose one here if they cancel theirs, or 60 days after it failed.');
   });
 
   it('a payment just made: received, on its way, and nothing to buy until the plan is here (N1)', async () => {
@@ -178,6 +179,64 @@ describe('Plan: who pays', () => {
       'Cancel Pro where you manage it. It stays on until the end of the period you paid.',
       'Then choose Bandleader here, before Pro ends: your founding price stays.',
     ]);
+  });
+
+  it('two subscriptions on this band: both, each with its way out, and that they pay twice (M1)', async () => {
+    paid({ id: 's1' });
+    const here = [{ id: 'b1', name: 'Velvet Static', member: true }];
+    h.subs = [{ ...billing({ id: 's1' }), bands: here }, { ...billing({ id: 's2', source: 'google' }), bands: here }];
+    await show();
+    const two = await screen.findByTestId('plan-two-subscriptions');
+    expect(two.textContent).toContain('You pay twice for this band');
+    expect(within(two).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(two).getByRole('button', { name: 'Manage billing' })).toBeTruthy();
+    fireEvent.click(within(two).getByRole('button', { name: 'Manage subscription' }));
+    await waitFor(() => expect(h.openExternal).toHaveBeenCalledWith('https://play.google.com/store/account/subscriptions'));
+    cleanup();
+    // One of them canceled: it ends by itself, nobody pays twice from then on.
+    h.subs = [{ ...billing({ id: 's1' }), bands: here }, { ...billing({ id: 's2', source: 'google', state: 'cancelled', until: '2027-02-02T12:00:00Z' }), bands: here }];
+    await show();
+    expect((await screen.findByTestId('plan-two-subscriptions')).textContent).toContain('Your subscriptions for this band');
+    expect(screen.queryByText('You pay twice for this band')).toBeNull();
+    cleanup();
+    // A test purchase is nobody's money.
+    h.subs = [{ ...billing({ id: 's1' }), bands: here }, { ...billing({ id: 's2', source: 'google' }), test: true, bands: here }];
+    await show();
+    await act(async () => {});
+    expect(screen.queryByTestId('plan-two-subscriptions')).toBeNull();
+  });
+
+  it('a founding band whose payer’s card is refused: one story, not "Pro is off" next to Pro (M5)', async () => {
+    h.ent = { enforced: true, plan: 'pro', source: 'grant', status: 'active', grant_until: '2027-03-31T16:00:00Z', is_payer: false, is_admin: true, checkout: true, limits: {}, usage: {}, billing: billing({ state: 'unpaid', until: '2027-02-02T12:00:00Z', renews_at: null, holds: false }) };
+    h.founder = { founder: true, partner: false, window_until: '2027-03-31T16:00:00Z', bandleader_founder: false };
+    h.offers = { pro: 'payment_failed' };
+    await show();
+    const page = screen.getByTestId('plan-section').textContent!;
+    expect(page).toContain('Offered by BandWith until March 31, 2027.');
+    expect(page).toContain('The last payment for your own Pro didn’t go through. Update the card and it goes on by itself.');
+    expect(page).not.toContain('so Pro is off');
+    expect(screen.queryByTestId('plan-founding')).toBeNull();
+    cleanup();
+    render(<CardRefusedCard bandId="b1" />);
+    expect((await screen.findByTestId('plan-card-refused-home')).textContent).toContain('The last payment for your own Pro didn’t go through.');
+  });
+
+  it('refunded and still running on the web: said, with the page to cancel it, and nothing to buy (H2)', async () => {
+    paid({ state: 'refunded' }, { plan: 'free', source: null, status: 'ended' });
+    h.offers = { pro: 'refund_running' };
+    await show();
+    expect(screen.getByText('Your Pro payment was refunded, but the subscription still runs and renews on January 30, 2027. Cancel it so you aren’t charged again.')).toBeTruthy();
+    expect(manage()).toBeTruthy();
+    await act(async () => {});
+    expect(screen.queryByTestId('plan-checkout')).toBeNull();
+  });
+
+  it('another admin’s card is refused in the days of grace: theirs, not a card for this reader to update', async () => {
+    h.ent = { enforced: true, plan: 'pro', source: 'paddle', status: 'past_due', is_payer: false, is_admin: true, checkout: true, limits: {}, usage: {}, billing: null };
+    h.offers = { pro: 'payment_failed_other' };
+    await show();
+    expect(screen.getByText('Paid by another admin of the band. Their last payment didn’t go through.')).toBeTruthy();
+    expect(screen.queryByText(/Update the card/)).toBeNull();
   });
 
   it('a plan still paid for a band the reader left is listed, with its way out', async () => {

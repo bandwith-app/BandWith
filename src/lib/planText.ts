@@ -39,7 +39,7 @@ export function planUpgradeShown(ent: Entitlements | null | undefined): boolean 
 
 /** Their own subscription is there, refused or paused: it goes on again, a second one is never the way (walk 12-28, G5). */
 export function mustNotBuy(ent: Entitlements | null | undefined): boolean {
-  return cardRefused(ent?.billing) || ent?.billing?.state === 'paused';
+  return cardRefused(ent?.billing) || ent?.billing?.state === 'paused' || ent?.billing?.state === 'refunded';
 }
 
 const DAY_MS = 86_400_000;
@@ -94,6 +94,7 @@ export function planLine(ent: Entitlements | null | undefined, now: Date): strin
   if (ent.source === 'grant') {
     return ent.grantUntil ? t('Offered by BandWith until {date}.', { date: offerDate(ent.grantUntil) }) : t('Offered by BandWith.');
   }
+  if (ent.status === 'past_due' && !ent.isPayer) return t('Paid by another admin of the band. Their last payment didn’t go through.');
   if (ent.status === 'past_due') return t('The last payment didn’t go through. Update the card to keep {plan}.', { plan: planName(ent) });
   if (ent.plan === 'bandleader') return ent.isPayer ? t('Covered by your Bandleader plan.') : t('Covered by another admin’s Bandleader plan.');
   return ent.isPayer ? t('Paid by you.') : t('Paid by another admin of the band.');
@@ -115,6 +116,10 @@ function payerLine(b: PayerBilling): string | null {
       return t('The last payment didn’t go through, so {plan} is off. Update the card to turn it back on.', { plan });
     case 'paused':
       return t('Your subscription is paused. Resume it to turn {plan} back on.', { plan });
+    case 'refunded':
+      return b.renewsAt
+        ? t('Your {plan} payment was refunded, but the subscription still runs and renews on {date}. Cancel it so you aren’t charged again.', { plan, date: longDate(b.renewsAt) })
+        : t('Your {plan} payment was refunded, but the subscription still runs. Cancel it so you aren’t charged again.', { plan });
     case 'active':
       if (!b.renewsAt) return null;
       return b.plan === 'bandleader'
@@ -135,6 +140,11 @@ export function ownPlanLine(ent: Entitlements | null | undefined): string | null
   if (b.state === 'cancelled') return b.until ? t('Your own {plan} is canceled. It ends on {date}.', { plan, date: longDate(b.until) }) : null;
   if (b.state === 'active') {
     return b.renewsAt ? t('You also pay for {plan} yourself. It renews on {date}.', { plan, date: longDate(b.renewsAt) }) : t('You also pay for {plan} yourself.', { plan });
+  }
+  // The band has its plan all the same (its free months, another plan): nothing is off, only theirs doesn't go on.
+  if (ent && ent.plan !== 'free') {
+    if (cardRefused(b)) return t('The last payment for your own {plan} didn’t go through. Update the card and it goes on by itself.', { plan });
+    if (b.state === 'paused') return t('Your own {plan} subscription is paused.', { plan });
   }
   return payerLine(b);
 }

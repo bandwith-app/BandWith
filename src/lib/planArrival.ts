@@ -23,6 +23,8 @@ export const LOOKS_MS: readonly number[] = [0, 3_000, 5_000, 7_000, 15_000, ...A
 const LATE_MS = 10 * 60_000;
 /** Late, with the plan screen open: still a look now and then. */
 const LATE_LOOK_MS = 120_000;
+/** This device's clock and the server's are never quite the same. */
+const CLOCKS_MS = 2 * 60_000;
 
 export interface PaymentNote {
   plan: PaidPlan;
@@ -94,8 +96,8 @@ function write(key: string, note: PaymentOnItsWay | null) {
   tell();
 }
 
-/** The plan of this payment is on the band, or (Bandleader) on the reader's account. */
-async function isHere(bandId: string, note: PaymentNote): Promise<boolean> {
+/** The plan of this payment is on the band, or (Bandleader) on the reader's account; 'over': the server waits for it no more (347). */
+async function isHere(bandId: string, note: PaymentNote): Promise<boolean | 'over'> {
   const ent = await invalidatePlan(bandId);
   if (!note.mine) {
     if (ent && isPaidSource(ent.source) && ent.plan !== 'free' && (note.plan === 'pro' || ent.plan === 'bandleader')) return true;
@@ -105,13 +107,16 @@ async function isHere(bandId: string, note: PaymentNote): Promise<boolean> {
   if (paidByMe(ent, note.plan)) return true;
   // It can be on the account and not on this band: another plan has it.
   const { data, error } = await supabase.rpc('bw_my_subscriptions');
-  if (error || !Array.isArray(data)) return false;
-  return data.some((s) => {
+  const onAccount = !error && Array.isArray(data) && data.some((s) => {
     const b = parseBilling(s);
     if (b?.plan !== note.plan || (b.state !== 'active' && b.state !== 'cancelled')) return false;
     const bands = (s as { bands?: unknown }).bands;
     return b.plan === 'bandleader' || (Array.isArray(bands) && bands.some((x) => (x as { id?: unknown } | null)?.id === bandId));
   });
+  if (onAccount) return true;
+  // Put right by hand (refunded, never paid): the person is told nothing false for the rest of the day.
+  const settled = Date.parse(ent?.paymentSettledAt ?? '');
+  return settled >= note.at - CLOCKS_MS ? 'over' : false;
 }
 
 function paidByMe(ent: Entitlements | null, plan: PaidPlan): boolean {
@@ -140,7 +145,7 @@ async function lookFor(key: string, bandId: string, pauses: readonly number[]) {
       running.delete(key);
       write(key, null);
       // The person may be anywhere in the app by now (never over Live: appToast).
-      if (note.mine) showAppToast(note.plan === 'pro' ? t('Pro is on') : t('Bandleader is on'), 'success');
+      if (note.mine && here !== 'over') showAppToast(note.plan === 'pro' ? t('Pro is on') : t('Bandleader is on'), 'success');
       return;
     }
   }
@@ -150,8 +155,8 @@ async function lookFor(key: string, bandId: string, pauses: readonly number[]) {
 }
 
 /** The web or the store said this payment is done. */
-export function paymentMade(bandId: string, plan: PaidPlan): void {
-  void sayToServer(bandId, plan);
+export function paymentMade(bandId: string, plan: PaidPlan, transactionId?: string): void {
+  void sayToServer(bandId, plan).then(() => (transactionId ? proveIt(bandId, transactionId) : undefined));
   const key = keyOf(bandId);
   if (!key) {
     void invalidatePlan(bandId);
@@ -169,6 +174,19 @@ async function sayToServer(bandId: string, plan: PaidPlan) {
       if (!error) return;
     } catch {
       /* offline for a moment: said again below */
+    }
+  }
+}
+
+/** Paddle confirms it to the server (paddle-checkout), so the band's other admins don't pay too. Without it only this person's word holds, for them alone. */
+async function proveIt(bandId: string, transactionId: string) {
+  for (const ms of [0, 5_000, 20_000]) {
+    if (ms) await new Promise((r) => setTimeout(r, ms));
+    try {
+      const { data } = await supabase.functions.invoke('paddle-checkout', { body: { band_id: bandId, transaction_id: transactionId } });
+      if ((data as { proved?: unknown } | null)?.proved === true) return;
+    } catch {
+      /* said again below */
     }
   }
 }

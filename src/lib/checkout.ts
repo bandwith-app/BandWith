@@ -71,7 +71,9 @@ export function checkoutRefusal(reason: string | null | undefined): string {
     case 'payment_failed':
       return t('Your last payment didn’t go through. Update the card instead of buying again.');
     case 'payment_failed_other':
-      return t('Another admin pays for this band and their last payment didn’t go through. The plan comes back when their card works: ask them before you buy one.');
+      return t('Another admin’s last payment for this band didn’t go through. The plan comes back when their card works. You can choose one here if they cancel theirs, or 60 days after it failed.');
+    case 'refund_running':
+      return t('The subscription you were refunded for is still running. Cancel it before you buy again.');
     case 'paused':
       return t('Your subscription is paused. Resume it instead of buying again.');
     case 'nothing_to_cover':
@@ -119,7 +121,7 @@ interface PaddlePreviewLine {
 }
 interface PaddleJs {
   Environment: { set: (env: string) => void };
-  Initialize: (o: { token: string; eventCallback?: (e: { name?: string }) => void }) => void;
+  Initialize: (o: { token: string; eventCallback?: (e: { name?: string; data?: { transaction_id?: unknown } }) => void }) => void;
   Checkout: { open: (o: Record<string, unknown>) => void };
   PricePreview?: (o: { items: { priceId: string; quantity: number }[] }) => Promise<{ data?: { details?: { lineItems?: PaddlePreviewLine[] } } }>;
 }
@@ -150,7 +152,7 @@ let initializedWith: string | null = null;
  * so it reads this instead of the first checkout's `onDone`: a second band
  * paid in the same session is the one refreshed (Codex review F18, 12-13).
  */
-let openOnDone: (() => void) | null = null;
+let openOnDone: ((transactionId?: string) => void) | null = null;
 
 /** One Initialize per token; its callback reads `openOnDone`, whoever initialized first (checkout or price preview). */
 function initPaddle(paddle: PaddleJs, token: string, environment: unknown) {
@@ -159,7 +161,7 @@ function initPaddle(paddle: PaddleJs, token: string, environment: unknown) {
   paddle.Initialize({
     token,
     eventCallback: (e) => {
-      if (e?.name === 'checkout.completed') openOnDone?.();
+      if (e?.name === 'checkout.completed') openOnDone?.(typeof e.data?.transaction_id === 'string' ? e.data.transaction_id : undefined);
     },
   });
   initializedWith = token;
@@ -240,10 +242,10 @@ export function useWebPrices(bandId: string | null | undefined, offers: readonly
 
 /**
  * Opens Paddle's checkout for this band and plan. `onDone` runs when Paddle
- * says the payment went through; the plan itself arrives from the webhook.
+ * says the payment went through, with its transaction; the plan itself arrives from the webhook.
  * In the demo, the plan is written locally at once (no Paddle).
  */
-export async function openCheckout(bandId: string, plan: PaidPlan, period: Period, onDone: () => void): Promise<{ error: string | null }> {
+export async function openCheckout(bandId: string, plan: PaidPlan, period: Period, onDone: (transactionId?: string) => void): Promise<{ error: string | null }> {
   try {
     if (isDemoMode) {
       const { error } = await supabase.rpc('bw_demo_checkout', { p_band_id: bandId, p_plan: plan, p_period: period });
