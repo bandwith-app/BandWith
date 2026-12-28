@@ -4570,6 +4570,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         // The fee is in the quote's currency (the gig defaults to EUR).
         ...(/^[A-Za-z]{3}$/.test(String(q.currency || '')) ? { currency: String(q.currency).toUpperCase() } : {}),
         client_name: q.clientName || null,
+        ...q.gigForBand,
       };
       const memberRows = Array.isArray(q.musicians)
         ? q.musicians
