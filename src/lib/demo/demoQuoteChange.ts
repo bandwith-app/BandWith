@@ -101,12 +101,13 @@ function ask(ctx: DemoQuoteChangeCtx, args: Row): Result {
     ctx.persist();
     return { handled: true, data: { done: true } };
   }
-  if (l?.status !== 'accepted' || !l.accepted_snapshot) {
-    const theirs = args.p_current;
-    ctx.publish({ p_quote_id: q.id, p_snapshot: theirs, p_lang: args.p_lang });
+  if (l?.status !== 'accepted') {
+    ctx.publish({ p_quote_id: q.id, p_snapshot: args.p_current, p_lang: args.p_lang });
     l = ctx.table('quote_links').find((x) => x.quote_id === q.id)!;
-    Object.assign(l, { status: 'accepted', sent_at: l.sent_at ?? new Date().toISOString(), responded_at: q.responded_at ?? new Date().toISOString(), accepted_name: q.client_name ?? null, accepted_version: l.version, accepted_snapshot: theirs });
+    Object.assign(l, { status: 'accepted', sent_at: l.sent_at ?? new Date().toISOString(), responded_at: q.responded_at ?? new Date().toISOString(), accepted_name: q.client_name ?? null, accepted_version: l.version, accepted_snapshot: args.p_current });
   }
+  // The seed's accepted link keeps a title for a page: what the client accepted is the quote as it stands, same version.
+  l.accepted_snapshot ??= args.p_current;
   if (same(l.accepted_snapshot, args.p_snapshot)) return fail('BWQ34', 'Nothing the client sees changes');
   ctx.publish({ p_quote_id: q.id, p_snapshot: args.p_snapshot, p_lang: args.p_lang });
   l.change = {

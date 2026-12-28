@@ -9,17 +9,13 @@ import { openMoneyPage } from '../support/money';
  */
 const MONTAUK = 'Private party — Montauk';
 
-/** The musician of the demo (Leo) hasn't been paid for Montauk either. */
-async function notPaidYet(app: App): Promise<number> {
-  await app.editDb((db, { me }) => {
+/** The musician of the demo (Leo) hasn't been paid for Montauk either: $300 more, beside the $300 of Uptown Fest. */
+const notPaidYet = (app: App) =>
+  app.editDb((db, { me }) => {
     const gig = db.events.find((e) => e.title === MONTAUK)!;
     const mine = db.event_members.find((m) => m.event_id === gig.id && m.user_id === me)!;
     Object.assign(mine, { paid_at: null, paid_on: null, paid_method: null, paid_note: null, received_at: null });
   });
-  const db = await app.readDb();
-  const gig = db.events.find((e) => e.title === MONTAUK)!;
-  return Number(db.event_members.find((m) => m.event_id === gig.id && m.user_id === '10000001-0000-4000-8000-000000000001')!.fee);
-}
 
 for (const [day, clock] of [
   ['Dec 31', '2026-12-31T12:00:00-05:00'],
@@ -36,14 +32,14 @@ for (const [day, clock] of [
     });
 
     test(`F2: on ${day} My money still has what the band owes me`, async ({ app }) => {
-      const fee = await notPaidYet(app);
+      await notPaidYet(app);
       await openHub(app);
       await hubRow(app, 'My money').click();
       await app.settle();
       const sheet = app.page.getByTestId('my-money').filter({ visible: true }).last();
       await expect(sheet.getByText(MONTAUK).filter({ visible: true }).first()).toBeVisible();
-      const total = Number((await sheet.getByTestId('my-money-total').first().innerText()).replace(/[^\d.]/g, ''));
-      expect(total, 'owed to me').toBeGreaterThanOrEqual(fee);
+      // Drawn in dots: the sum is the picture's name.
+      await expect(sheet.getByTestId('my-money-total').filter({ visible: true }).first().getByRole('img', { name: '$600', exact: true })).toBeVisible();
       await app.check(`My money on ${day}`);
     });
   });

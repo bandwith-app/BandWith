@@ -39,7 +39,7 @@ describe('demo 352: a change of an accepted quote', () => {
     const { db, ask } = setup();
     Object.assign(db.quote_links[0], { snapshot: { title: 'Hudson Valley Wedding' }, accepted_snapshot: undefined });
     ask();
-    expect(db.quote_links[0].accepted_snapshot).toBe(page);
+    expect(db.quote_links[0]).toMatchObject({ accepted_snapshot: page, accepted_version: 1, change: { version: 2 } });
   });
   it('no: nothing moved, and an answer already given changes nothing', () => {
     const { db, call, ask } = setup();
