@@ -145,6 +145,8 @@ export interface StageRow {
 }
 
 export const LIMITS = { plots: 6, items: 40, inputs: 96, lines: 40, text: 80, mixes: 24 } as const;
+/** What is kept of a plot. `LIMITS.items` is where the editor stops adding; the wedges that come by themselves go on top of it. */
+const KEPT = LIMITS.items * 2;
 
 export const EMPTY_STAGE: StageData = {
   plots: [],
@@ -231,7 +233,7 @@ const asExtra = (v: unknown): PlotItem | null => {
 const asPlot = (v: unknown): StagePlot | null => {
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
-  const items = Array.isArray(o.items) ? o.items.map(asItem).filter((i): i is PlotItem => !!i).slice(0, LIMITS.items) : [];
+  const items = Array.isArray(o.items) ? o.items.map(asItem).filter((i): i is PlotItem => !!i).slice(0, KEPT) : [];
   return {
     id: str(o.id, 40) || newId(),
     name: str(o.name, 30) || 'Full band',
@@ -265,7 +267,7 @@ export function asStageData(row: Partial<StageRow> | null | undefined): StageDat
   const extras = extrasLoaded ? (row.plot_extras as Record<string, unknown>) : {};
   const plots = (Array.isArray(row.plots) ? row.plots.map(asPlot).filter((p): p is StagePlot => !!p).slice(0, LIMITS.plots) : []).map((p) => {
     const more = Array.isArray(extras[p.id]) ? (extras[p.id] as unknown[]).map(asExtra).filter((i): i is PlotItem => !!i) : [];
-    return more.length ? { ...p, items: [...p.items, ...more].slice(0, LIMITS.items) } : p;
+    return more.length ? { ...p, items: [...p.items, ...more].slice(0, KEPT) } : p;
   });
   const showInfo = row.show_info !== undefined && row.show_info !== null ? asShowInfo(row.show_info) : undefined;
   const monitorMixes = row.monitor_mixes !== undefined && row.monitor_mixes !== null ? asMonitorMixes(row.monitor_mixes) : undefined;
@@ -465,7 +467,7 @@ const asStageDataExtras = (d: StageData, extras: Record<string, Record<string, u
   const out: Record<string, Record<string, unknown>[]> = {};
   for (const [id, list] of Object.entries(extras)) {
     if (!ids.has(id)) continue;
-    const clean = list.map(asExtra).filter((i): i is PlotItem => !!i).map(extraRow).slice(0, LIMITS.items);
+    const clean = list.map(asExtra).filter((i): i is PlotItem => !!i).map(extraRow).slice(0, KEPT);
     if (clean.length) out[id] = clean;
   }
   return out;
