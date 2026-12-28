@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { savedAudioUrl, standInAudio } from './regiaAudio';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from './previousRecording';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
+import { mayBeOggOpus, needsRewrap, playableSound } from './oggOpus';
 import { t } from '@/lib/i18n';
 import { holdKeepAwake } from './keepAwake';
 import { downloadWhole } from './nativeDownload';
@@ -391,6 +392,16 @@ export function retryPlayer(): void {
 }
 
 async function start(a: HTMLAudioElement, url: string, token: number, at: number): Promise<void> {
+  const ref = state.ref ?? '';
+  // A voice note on a device that can't play Ogg: the same sound, rewrapped here.
+  if (mayBeOggOpus(ref) && needsRewrap()) {
+    const sound = await playableSound(url, ref);
+    if (token !== loadToken) {
+      if (sound !== url) URL.revokeObjectURL(sound);
+      return;
+    }
+    if (sound !== url) url = blobUrl = sound;
+  }
   a.src = url;
   if (at > 0) {
     // Before its length is known this is where it starts; a browser that ignores it moves there once it is.

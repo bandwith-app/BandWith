@@ -10,6 +10,7 @@ import { decodeWithin } from '../audioLength';
 import { savedAudioUrl } from '../regiaAudio';
 import { tempoLines } from '../songClock';
 import { isStoredSongFile, resolveSongFileUrl } from '../services/songFiles';
+import { playableSound } from '../oggOpus';
 import { finding, type FoundTempo, type Known } from './find';
 import { LISTEN_RATE } from './hear';
 
@@ -79,7 +80,12 @@ async function linkBytes(ref: string): Promise<ArrayBuffer> {
 
 /** An address to play it from: the copy on this device first, so it plays with no internet too; a cut one if there is no link. */
 export async function playableUrl(source: File | string): Promise<string | null> {
-  if (typeof source !== 'string') return URL.createObjectURL(source);
+  if (typeof source !== 'string') return playableSound(URL.createObjectURL(source), source.name);
+  const url = await storedUrl(source);
+  return url ? playableSound(url, source) : null;
+}
+
+async function storedUrl(source: string): Promise<string | null> {
   return (
     (await savedAudioUrl(source).catch(() => null)) ??
     (await resolveSongFileUrl(source).catch(() => null)) ??
