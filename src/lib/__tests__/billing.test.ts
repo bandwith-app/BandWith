@@ -13,6 +13,8 @@ import {
   portalCustomerIsCaller,
   revenueCatAuthorized,
   revenueCatEvent,
+  transactionPaid,
+  transactionPlan,
   verifyPaddleSignature,
   type CheckoutOffer,
 } from '../../../supabase/functions/_shared/billing';
@@ -122,6 +124,10 @@ describe('RevenueCat events', () => {
     expect(st({ type: 'CANCELLATION', cancel_reason: 'BILLING_ERROR' })).toMatchObject({ cancel_at: null, keep_status: true });
     expect(st({ type: 'CANCELLATION', cancel_reason: 'CUSTOMER_SUPPORT' })?.status).toBe('ended');
     expect(st({ type: 'BILLING_ISSUE' })?.status).toBe('past_due');
+    // 347 (M2): the store's own last day, when it gives a grace; nothing when it gives none.
+    expect(st({ type: 'BILLING_ISSUE', grace_period_expiration_at_ms: Date.UTC(2026, 11, 22, 12) })?.grace_until).toBe('2026-12-22T12:00:00.000Z');
+    expect(st({ type: 'BILLING_ISSUE', grace_period_expiration_at_ms: null })).not.toHaveProperty('grace_until');
+    expect(st({ grace_period_expiration_at_ms: Date.UTC(2026, 11, 22, 12) })).not.toHaveProperty('grace_until');
     expect(st({ type: 'EXPIRATION' })?.status).toBe('ended');
     expect(st({ type: 'TEST' })?.kind).toBe('record');
     expect(st({})).not.toHaveProperty('keep_status');
@@ -211,6 +217,25 @@ describe('checkout: the server decides the plan and the offering', () => {
   it('sandbox secrets carry _SANDBOX', () => {
     expect(paddleSecretName('PADDLE_API_KEY', 'sandbox')).toBe('PADDLE_API_KEY_SANDBOX');
     expect(paddleSecretName('PADDLE_WEBHOOK_SECRET', 'production')).toBe('PADDLE_WEBHOOK_SECRET');
+  });
+});
+
+describe('paddle-checkout: Paddle confirms a payment (347)', () => {
+  const txn = (over: Record<string, unknown> = {}) => ({ data: { status: 'completed', custom_data: { payer_user_id: USER, band_id: BAND }, items: [{ price: { id: 'pri_x' } }], ...over } });
+  it('paid, by this person, for this band; anything else confirms nothing', () => {
+    const ids = { bandId: BAND, userId: USER };
+    expect(transactionPaid(txn(), ids)).toBe(true);
+    expect(transactionPaid(txn({ status: 'paid' }), ids)).toBe(true);
+    for (const status of ['ready', 'billed', 'canceled', 'past_due']) expect(transactionPaid(txn({ status }), ids), status).toBe(false);
+    expect(transactionPaid(txn(), { ...ids, userId: BAND })).toBe(false);
+    expect(transactionPaid(txn(), { ...ids, bandId: USER })).toBe(false);
+    expect(transactionPaid(txn({ custom_data: null }), ids)).toBe(false);
+    expect(transactionPaid(null, ids)).toBe(false);
+  });
+  it('the plan is the price that was paid', () => {
+    const products = parseProducts({ lead: { plan: 'bandleader', period: 'month', paddle_price_id: 'pri_x' } });
+    expect(transactionPlan(txn(), products)).toBe('bandleader');
+    expect(transactionPlan(txn({ items: [{ price: { id: 'pri_other' } }] }), products)).toBeNull();
   });
 });
 

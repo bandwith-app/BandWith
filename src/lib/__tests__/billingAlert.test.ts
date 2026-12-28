@@ -31,6 +31,22 @@ describe('the email about a payment that went wrong', () => {
     expect(billingAlertEmail(row([event, event], 'nightly')).subject).toBe('Payments: 2 things still open tonight');
   });
 
+  it('a refund alone doesn’t stop a Paddle subscription: every text that asks for one says to cancel too (H2)', () => {
+    const said = (error: string) => billingAlertEmail(row([{ ...event, error }])).text;
+    for (const n of ['band_paid_by_other', 'band_granted']) expect(said(n), n).toContain('Refund it AND cancel its subscription in Paddle');
+    expect(said('refunded_running')).toContain('still runs in Paddle and charges again');
+    expect(isMoney({ ...event, error: 'refunded_running' })).toBe(true);
+    expect(said('refund_no_account')).toContain('A refund for a subscription we don\'t have here');
+  });
+
+  it('a payment only the app speaks of is told as that, never as money gone wrong; PADDLE_ENV says what to set', () => {
+    const word = billingAlertEmail(row([{ what: 'not_arrived', at: event.at, plan: 'pro', band_id: BAND, payer_id: '2', proved: false }]));
+    expect(word.subject).not.toContain('look now');
+    expect(word.text).toContain('Nobody confirmed it');
+    expect(billingAlertEmail(row([{ what: 'not_arrived', at: event.at, plan: 'pro', band_id: BAND, payer_id: '2', proved: true }])).text).toContain('Paddle confirmed the payment.');
+    expect(billingAlertEmail(row([{ what: 'trouble', at: event.at, error: 'PADDLE_ENV is sandbox, the plans are on sale', n: 1 }])).text).toContain('set PADDLE_ENV to production');
+  });
+
   it('knows every note the writer can leave; one it doesn’t know counts as money', () => {
     const notes = new Set([...apply.matchAll(/array_append\(v_flags, '(\w+)'\)/g), ...apply.matchAll(/THEN '(\w+)'$/gm), ...apply.matchAll(/v_note := '(\w+)'/g)].map((m) => m[1]));
     expect(notes.size).toBeGreaterThan(14);

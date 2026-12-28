@@ -9,6 +9,8 @@ import { parseBilling, type PayerBilling } from '@/lib/plans';
 export interface MySubscription extends PayerBilling {
   /** The bands it is for. `member`: the reader is still in it. */
   bands: { id: string; name: string; member: boolean }[];
+  /** A test purchase: nobody pays it. */
+  test?: boolean;
 }
 
 /** Null when the server could not say (offline, or older than 347): nothing is known, which is not "none". */
@@ -23,6 +25,7 @@ export async function fetchMySubscriptions(): Promise<MySubscription[] | null> {
       return [
         {
           ...b,
+          ...((v as { test?: unknown }).test === true ? { test: true } : {}),
           bands: (Array.isArray(bands) ? bands : []).flatMap((x: { id?: unknown; name?: unknown; member?: unknown } | null) =>
             typeof x?.id === 'string' ? [{ id: x.id, name: typeof x.name === 'string' ? x.name : '', member: x.member === true }] : [],
           ),

@@ -3,7 +3,7 @@ import { AlertTriangle, X } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { billingDoor, openBilling } from '@/lib/billingDoor';
 import { cardRefused } from '@/lib/plans';
-import { planLine } from '@/lib/planText';
+import { ownPlanLine, planLine } from '@/lib/planText';
 import { usePlan } from '@/lib/usePlan';
 import { useT } from '@/lib/i18n';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
@@ -55,7 +55,7 @@ export const CardRefusedCard: React.FC<{ bandId: string; onOpenPlan?: () => void
     <div {...card} role="note" className="bg-card text-card-foreground rounded-[24px] p-4 flex items-start gap-3" data-testid="plan-card-refused-home">
       <AlertTriangle aria-hidden className="w-[22px] h-[22px] shrink-0 mt-0.5" />
       <div className="flex flex-col items-start gap-3 min-w-0 flex-1">
-        <span className="bw-body-md">{planLine(ent, new Date())}</span>
+        <span className="bw-body-md">{ownPlanLine(ent) ?? planLine(ent, new Date())}</span>
         <PillButton size="sm" variant="outline" fullWidth={false} data-card-primary onClick={() => (door ? void update() : onOpenPlan?.())} loading={opening}>
           {door ? t('Update the card') : t('See your plan')}
         </PillButton>
