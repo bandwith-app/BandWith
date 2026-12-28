@@ -281,7 +281,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         kind: [t('Rehearsal poll'), item.bandName].filter(Boolean).join(' · '),
         title: item.title || t('Pick a rehearsal date'),
         meta: [
-          item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : '',
+          item.invited ? t('{answered} of {total} answered', { answered: item.voted, total: item.invited }) : '',
           item.closesAt ? t('Closes {day}', { day: weekday(item.closesAt) }) : '',
         ]
           .filter(Boolean)
@@ -297,7 +297,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         icon: <Poll />,
         kind: t('Lock in a rehearsal date'),
         title: item.title || t('Rehearsal poll'),
-        meta: item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : '',
+        meta: item.invited ? t('{answered} of {total} answered', { answered: item.voted, total: item.invited }) : '',
         tone: 'rehearsal',
         action: t('Lock in'),
         onAction: () => h.onVote(item.pollId),

@@ -84,7 +84,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
           text: said(state.answer, state.possible),
         }
       : state.kind === 'voted'
-        ? { icon: <Check className="w-4 h-4 shrink-0" aria-hidden />, text: t('You voted') }
+        ? { icon: <Check className="w-4 h-4 shrink-0" aria-hidden />, text: t('You answered') }
         : state.kind === 'over'
           ? { icon: null, text: over[state.why] }
           : null;

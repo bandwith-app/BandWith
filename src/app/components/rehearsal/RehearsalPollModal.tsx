@@ -1215,7 +1215,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
             date: `${dayLabel(voteBy, { weekday: 'short', day: 'numeric', month: 'short' })}${voteByTime ? `, ${voteByTime}` : ''}`,
           })
         : null,
-      memberTotal ? t('{voted} of {total} voted', { voted: 0, total: memberTotal }) : null,
+      memberTotal ? t('{answered} of {total} answered', { answered: 0, total: memberTotal }) : null,
     ]
       .filter(Boolean)
       .join(' · ');
