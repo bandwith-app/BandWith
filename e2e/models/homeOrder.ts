@@ -28,6 +28,7 @@ const KIND: Record<TurnSlot, string> = {
   todo: 'To-dos given to you, one row per event',
   quoteBalance: 'The balance of a quote whose show was played',
   owing: 'Clients who still owe',
+  plugIn: 'How do you plug in? (asked by an admin)',
   suggestions: 'Songs and corrections members suggested',
   seriesEnds: 'A repeating rehearsal about to end',
   lineup: 'Musicians who haven\'t answered',

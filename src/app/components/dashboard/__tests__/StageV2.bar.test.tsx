@@ -117,7 +117,7 @@ describe('Following, Follow and Back in one place', () => {
     const at = (state: TransportState) => <StageV2Transport state={state} canPrev canNext onPrev={off} onNext={off} onPlay={off} onFollow={onFollow} onStayOwn={off} accent="#D5FB46" />;
     const { rerender } = render(at({ kind: 'follow' } as TransportState));
     rerender(at({ kind: 'back', until: Date.now() + 10_000 } as TransportState));
-    fireEvent.click(screen.getByRole('button', { name: /Back to live now/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Back to the band now/ }));
     expect(onFollow).not.toHaveBeenCalled();
   });
 });

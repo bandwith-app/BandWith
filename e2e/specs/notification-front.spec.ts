@@ -49,6 +49,8 @@ const DESTINATIONS: Record<NotificationTarget['screen'] | 'notice' | 'newGig', D
   bandFiles: [{ detail: () => ({}), page: bandFiles }],
   plan: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub, .bw-pane-detail, .fixed.inset-0').filter({ has: app.page.getByTestId('plan-section') })).last() }],
   home: [{ detail: () => ({}), page: home }],
+  // How they plug in: the band's input list over Riders & stage.
+  plugIn: [{ detail: () => ({}), page: (app) => vis(app.page.getByTestId('plug-ins')).last() }],
   notice: [{ detail: (i) => ({ noticeId: i.notice }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: NOTICE }).last(), backs: 2 }],
   // Not a notification: "Add a gig" in the quiet band email, same handler.
   newGig: [{ detail: () => ({}), page: (app) => vis(app.page.locator('[data-wizard-type="gig"]')).last() }],

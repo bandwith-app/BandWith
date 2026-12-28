@@ -14,7 +14,6 @@ import { beatOfTick, songMeter, tickMs, type Meter } from '@/lib/meter';
 import { msOfTicks, tapLines, ticksOfMs, timingFromTaps, type TapClock } from '@/lib/syncLines';
 import { scaledTime, tempoLines } from '@/lib/songClock';
 import { foldSemitones, parseKey } from '@/lib/transpose';
-import type { Song } from '@/lib/services/songs';
 import type { TranslateVars } from '@/lib/i18n';
 
 type T = (key: string, vars?: TranslateVars) => string;
@@ -82,6 +81,13 @@ export interface TimesHeld {
   tempoMap?: unknown;
   firstDownbeatMs?: number | null;
   lineTiming?: unknown;
+}
+/** What planColumns reads of a song. Its own shape: services/songs would bring the whole app into the tools' types. */
+export interface PlanSong extends TimesHeld {
+  audio_url?: string | null;
+  time_signature?: string | null;
+  chord_chart?: unknown;
+  lyrics?: string | null;
 }
 export interface Made {
   bar1: number | null;
@@ -291,8 +297,8 @@ export function shiftFor(trackKey: string, songKey: string | null | undefined): 
  * the tempo map, bar 1 and the lines an app from before follows. Only what somebody confirmed is written: nothing before
  * the tempo, no lines before the lyrics, and nothing over times set elsewhere since (planStale).
  */
-export function planColumns(base: Song, changes: object, plan: TrackPlan): Record<string, unknown> {
-  const next = { ...base, ...changes } as Song;
+export function planColumns(base: PlanSong, changes: object, plan: TrackPlan): Record<string, unknown> {
+  const next = { ...base, ...changes } as PlanSong;
   if (planStale(plan, base as TimesHeld)) return { track_plan: plan };
   // Made on a file that isn't the one in front (or not the song's any more): kept, and said on the Track page.
   if (plan.file && plan.file !== next.audio_url) return { track_plan: plan };
