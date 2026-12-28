@@ -15,6 +15,7 @@ vi.mock('@/lib/supabase', () => {
 
 import * as links from '../quoteLinks';
 import * as quotes from '../quotes';
+import * as change from '../quoteChange';
 import { QUOTE_CHANGED } from '@/lib/quoteChanged';
 
 const Q = '22222222-2222-4222-8222-222222222222';
@@ -41,6 +42,9 @@ const writes: [string, () => Promise<unknown>][] = [
   ['the gig confirmed from its page', () => quotes.confirmQuoteEventAsGig({ eventId: E })],
   ['its Undo on the gig', () => quotes.unconfirmQuoteEvent({ eventId: E })],
   ['back to a quote', () => quotes.revertEventToQuote({ eventId: E })],
+  ['asked about a change', () => change.askQuoteChange({ base: { id: Q }, own: {}, patch: {}, lineup: null, snapshot: {}, lang: 'en', current: {} } as never, true)],
+  ['the change answered, or taken back', () => change.settleQuoteChange(Q, 'withdraw', 2)],
+  ['a copy in the first one’s place', () => change.replaceFirstQuote(Q, E)],
   ['the deposit', () => quotes.recordQuoteDeposit(Q, { method: 'cash' })],
 ];
 

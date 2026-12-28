@@ -144,7 +144,7 @@ describe('the question to the client', () => {
     expect(askAboutChange(await acceptedDifferences(now, version()), 'en')).toBe(
       'Something changed after you accepted the quote.\nYou accepted: Old Mill. It would be: Harbor Hall.\nThe notes changed.\nIs that OK for you?',
     );
-    expect(askAboutChange(await acceptedDifferences(now, version('it')), 'it')).toContain('Ha accettato: Old Mill. Sarebbe: Harbor Hall.');
+    expect(askAboutChange(await acceptedDifferences(now, version('it')), 'it')).toContain('Hai accettato: Old Mill. Sarebbe: Harbor Hall.');
   });
 });
 

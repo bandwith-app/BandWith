@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { demoQuoteChangeRpc, demoQuoteHasMoney } from '../demoQuoteChange';
 import type { Row } from '../seed';
+import { createDemoClient } from '../demoClient';
 
 const page = { total: 3500, subtotal: 3500, net: 3500, vat: 0, discount: 0, deposit: { amount: 1050 } };
 const more = { ...page, total: 4000, subtotal: 4000, net: 4000, deposit: { amount: 1200 } };
@@ -21,6 +22,15 @@ const setup = (gig: Row = {}) => {
   const ask = (extra: Row = {}) => call('bw_quote_change_ask', { p_quote_id: 'q1', p_patch: { base_fee: 4000, event_time_end: '23:59' }, p_lineup: null, p_snapshot: more, p_lang: 'en', p_current: page, p_said: false, p_read_at: null, ...extra });
   return { db, call, ask };
 };
+
+// The list read `change->>status`, which the demo gave back empty: the row went on saying "Deposit received".
+it('F5: a key of a JSON column is read as PostgREST reads it', async () => {
+  const c = createDemoClient() as any;
+  const { data } = await c.from('quote_links').select('id, title:snapshot->>title, snapshot');
+  expect(data.length).toBeGreaterThan(0);
+  for (const row of data) expect(row.title).toBe(row.snapshot?.title ?? null);
+  expect(data.some((r: Row) => r.title)).toBe(true);
+});
 
 describe('demo 352: a change of an accepted quote', () => {
   it('asked: the quote, its gig and the money stay; yes: same quote, same gig, the deposit counted', () => {
