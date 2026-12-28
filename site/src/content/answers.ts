@@ -214,8 +214,8 @@ export const ANSWERS: Record<string, QA[]> = {
       a: 'Yes. Say yes once and the BandWith phone apps keep the setlists of your next 7 days on the phone, with lyrics, chords and your notes. With no signal, the leader’s phone keeps the band on the same song, the same count-in and the same beat light over Bluetooth, with no pairing. The web app has no Bluetooth and no automatic download: a browser keeps a gig you opened readable, and the band’s sync needs the internet.',
     },
     {
-      q: 'What does the stage manager screen do?',
-      a: 'The stage manager is the one device, an admin’s or a named member’s, that plays the songs’ audio into the mixer. In BandWith it shows the setlist, the song that’s playing and the next one, with Prev, Play, Stop and Next. Open another song to check it while the band plays: the band’s phones stay where they are.',
+      q: 'What does the Playback screen do?',
+      a: 'Playback is for one device, an admin’s or a named member’s, the one that plays the songs’ audio into the mixer. In BandWith it shows the setlist, the song that’s playing and the next one, with Prev, Play, Stop and Next. Open another song to check it while the band plays: the band’s phones stay where they are.',
     },
     {
       q: 'Does Live have a metronome?',

@@ -299,8 +299,8 @@ describe('findings 11 to 19 and 21 to 30: the small claims', () => {
     expect(people).toMatch(/valid for seven days and renewed once for seven more/);
   });
 
-  it('the stage manager can be a member an admin names', () => {
-    expect(stage).toMatch(/As stage manager/);
+  it('the member an admin names can run Playback', () => {
+    expect(stage).toMatch(/On Playback/);
     expect(stage).toMatch(/When an admin names them/);
     expect(stage).toMatch(/Admin or named member/);
   });

@@ -19,14 +19,14 @@ const gigs: AreaText = {
       related: ["filter-the-calendar", "search-events", "add-from-a-free-day", "past-events", "calendar-on-tablet-and-duo"],
       body: [
         { type: "p", text: "Toca **Calendario** en la barra inferior. Se abre en todo el mes, con tus próximas fechas justo debajo." },
-        { type: "shot", id: "calendar-month", device: "phone", caption: "La pestaña Calendario: el mes, Ver quién está libre, y las próximas fechas." },
+        { type: "shot", id: "calendar-month", device: "phone", caption: "La pestaña Calendario: el mes, Quién está libre, y las próximas fechas." },
         {
           type: "list",
           title: "Qué encuentras en la pantalla",
           items: [
             "Los días: las flechas (o deslizar hacia los lados) cambian de mes. **Hoy** te devuelve a hoy. Con el teléfono en horizontal ves una semana, y **Mes completo** abre el resto.",
             "Un día con algo toma el color de su evento, y un número pequeño indica que hay varios. Toca un día para verlo o para añadir algo. Consulta [[add-from-a-free-day]].",
-            "**Ver quién está libre**: quién puede tocar cada día, en bandas de dos o más personas.",
+            "**Quién está libre**: quién puede tocar cada día, en bandas de dos o más personas.",
             "Las encuestas de ensayo abiertas, una línea cada una: cuántos han respondido, y **Votar**. Aquí los miembros también ven sus propias propuestas. En el móvil van justo después de tu próxima fecha. Consulta [[rehearsal-polls-explained]].",
             "**Próximos**: una línea por fecha, la más próxima primero, con un filtro arriba. Consulta [[filter-the-calendar]].",
             "Abajo del todo, **{count} eventos pasados** y **Archivo de eventos pasados**.",
@@ -146,7 +146,7 @@ const gigs: AreaText = {
             "¿Ese día no puedes tocar? Toca **Este día no puedo**. Se te tacha, y la banda te ve ocupado en los recuentos de quién está libre, al elegir fechas y en las encuestas. **Al final sí puedo** lo deshace.",
             "¿Ese día habías dicho que sí a algo? **¿Te retiras también?** lo pregunta fecha por fecha, también de tus otras bandas: marcar el día no te quita de una fecha.",
             "¿Fuera varios días? Toca **Fuera varios días** en un día, o **Fuera** bajo **+**, y elige el primero y el último. La misma hoja muestra los **Días que has marcado**: **Quitar** los libera.",
-            "**Ver quién está libre** abre una semana de miembros y días: un punto cuando están libres, un círculo tachado en los días que marcaron ocupados, y las fechas de la banda. Toca un día para ver cuántos están libres; ahí los admins tienen **Nuevo ensayo** y **Nuevo concierto**.",
+            "**Quién está libre** abre una semana de miembros y días: un punto cuando están libres, un círculo tachado en los días que marcaron ocupados, y las fechas de la banda. Toca un día para ver cuántos están libres; ahí los admins tienen **Nuevo ensayo** y **Nuevo concierto**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Los otros calendarios nunca se ven por persona: solo cuentan en el total. La banda ve que estás ocupado, nunca por qué." },
@@ -1742,7 +1742,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "El calendario y el evento abierto quedan lado a lado; el evento abierto aparece resaltado en la lista. Los conciertos tienen las pestañas **RESUMEN / SETLIST / RIDER Y ESCENARIO / DINERO**. **Nuevo concierto** abre el editor." },
-            { devices: ["duoLaptop"], text: "El calendario se convierte en el planificador. Mitad de arriba: el mes con un punto por tipo de evento y los totales **Conciertos**, **Ensayos**, **Cachés** (solo admins) y **Findes libres**. Mitad de abajo: los filtros, la **Agenda** del día elegido con **Día anterior** y **Día siguiente**, y **+ Concierto** / **+ Ensayo** para los admins, **Concierto personal** y **Proponer ensayo** para los miembros, y además **Este día no puedo** y **Ver quién está libre**. Los días sin nada dicen **Nada este día.**" },
+            { devices: ["duoLaptop"], text: "El calendario se convierte en el planificador. Mitad de arriba: el mes con un punto por tipo de evento y los totales **Conciertos**, **Ensayos**, **Cachés** (solo admins) y **Findes libres**. Mitad de abajo: los filtros, la **Agenda** del día elegido con **Día anterior** y **Día siguiente**, y **+ Concierto** / **+ Ensayo** para los admins, **Concierto personal** y **Proponer ensayo** para los miembros, y además **Este día no puedo** y **Quién está libre**. Los días sin nada dicen **Nada este día.**" },
             { devices: ["duoBook", "duoLand"], text: "El calendario está en la página izquierda y el evento que abres, en la derecha. La búsqueda mantiene sus resultados a la izquierda. En un concierto nuevo, la página izquierda muestra una vista previa en directo." },
             { devices: ["duoClosed"], text: "Atrás, **Buscar**, **Abrir Live** y **Opciones** están en la barra lateral en lugar de en cada pantalla." },
           ],

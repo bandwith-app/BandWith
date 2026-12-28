@@ -473,12 +473,17 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const stacked = !beside;
   // A short screen wide enough for it (the Duo closed, upright): who's free goes on the month's line.
   const snug = useMediaQuery('(max-height: 700px) and (min-width: 440px)') && stacked;
+  // A screen with no line to spare under the month: the next date's name keeps to two lines, to one
+  // under a month's name (the whole name is on its page). Never at the phone's larger text.
+  const largeText = useLargeText();
+  const tight = useMediaQuery('(max-height: 750px)') && stacked && !largeText;
   // A folded Duo on its side: the buttons go on the month's line, and the next date is in view.
-  const short = useMediaQuery('(orientation: landscape) and (max-height: 520px)') && !beside;
+  const low = useMediaQuery('(orientation: landscape) and (max-height: 520px)');
+  const short = low && !beside;
   const monthOpen = !short || monthKept;
   // At the phone's larger text a day has room for a name only when it is as much wider; else the dots, and the names in the list.
   const scale = useTextScale();
-  const namesFrom = useLargeText() ? NAMES_FROM * scale : NAMES_FROM;
+  const namesFrom = largeText ? NAMES_FROM * scale : NAMES_FROM;
   const namesInDays = useWidth(monthPane?.host ?? null) >= namesFrom;
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedEmptyDate, setSelectedEmptyDate] = useState<string | null>(null);
@@ -1777,8 +1782,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
           {monthOpen ? t('One week') : t('Full month')}
         </PillButton>}
         {whoBand && whoMembers.length >= 2 && (
-          <PillButton variant="outline" size="sm" fullWidth={false} icon={snug ? undefined : <Users className="w-4 h-4 max-[340px]:hidden" />} onClick={() => openWho(pickedDay && pickedDay >= todayStr ? pickedDay : todayStr)} data-testid="open-who-is-free">
-            {t("Check who's free")}
+          <PillButton variant="outline" size="sm" fullWidth={false} icon={<Users className="w-4 h-4 max-[340px]:hidden" />} onClick={() => openWho(pickedDay && pickedDay >= todayStr ? pickedDay : todayStr)} data-testid="open-who-is-free">
+            {t("Who's free")}
           </PillButton>
         )}
     </div>
@@ -1788,12 +1793,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const monthBlock = (
           <div className="flex flex-col gap-2">
             {/* Which week or month, and back to today */}
-            <div data-month-row className={cn('flex items-center justify-between gap-3', (short || snug) && 'flex-wrap')}>
+            <div data-month-row className={cn('flex items-center justify-between gap-3', (short || (snug && offsetNow !== 0)) && 'flex-wrap')}>
               <div className="flex items-center gap-2 min-w-0">
                 <IconButton label={monthOpen ? t('Previous month') : `${t('Previous week')}, ${weekDates(offsetNow - 1)}`} size="sm" icon={<ArrowLeft />} onClick={() => turnTo(offsetNow - 1)} />
                 <IconButton label={monthOpen ? t('Next month') : `${t('Next week')}, ${weekDates(offsetNow + 1)}`} size="sm" icon={<ArrowRight />} onClick={() => turnTo(offsetNow + 1)} />
-                {/* Sharing its line with the button, month and year go one over the other. */}
-                <h2 data-month-name className={cn('bw-h3', snug ? 'w-min !leading-none' : 'truncate')} aria-live="polite">
+                {/* Sharing its line with the button: with no room for both, month and year go one over the other. */}
+                <h2 data-month-name className={cn('bw-h3', snug ? '!leading-none' : 'truncate')} aria-live="polite">
                   {periodName}
                 </h2>
               </div>
@@ -1932,7 +1937,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
   const polls = !(laptopPose && !searchOpen) && pollRows;
   // With no date coming there is nothing to put first: they stay over "Upcoming".
-  const pollsAfterNext = stacked && !!polls && listedUpcoming.length > 0 && !(loading && nothingRead);
+  // A phone on its side has two columns and no height: the poll would push the next date under the bar.
+  const dateFirst = stacked || low;
+  const pollsAfterNext = dateFirst && !!polls && listedUpcoming.length > 0 && !(loading && nothingRead);
 
   return (
     <motion.div
@@ -1942,7 +1949,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.25, ease: "easeInOut" }}
       ref={setPage}
-      className={cn('flex flex-col gap-4 relative z-10 min-h-[50vh]', short && '-mt-3')}
+      className={cn('flex flex-col gap-4 relative z-10 min-h-[50vh]', short && '-mt-3', snug && 'gap-2')}
     >
       {/* Dec 20 feedback 87: nothing read at all, said first, in view (not under the month). */}
       {loadFailed && nothingRead && !loading && (
@@ -1967,7 +1974,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {filters}
           </div>
 
-          <div data-testid="upcoming-list" className="flex flex-col gap-2 -mt-2">
+          <div data-testid="upcoming-list" className={cn('flex flex-col gap-2', snug ? '-mt-3' : '-mt-2')}>
             {/* A failed read with a copy on screen says how old it is (303). */}
             {loadFailed && !nothingRead && <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} />}
             {loading && nothingRead ? (
@@ -1984,11 +1991,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 return (
                   <React.Fragment key={event.id}>
                     {named && (
-                      <h3 className={cn('bw-label-md text-muted-foreground pb-1', !(stacked && i === 0) && 'pt-3')}>
+                      <h3 className={cn('bw-label-md text-muted-foreground', !(dateFirst && i === 0) && 'pt-3 pb-1', snug && i === 0 && '-mb-1')}>
                         {key ? parseLocalDate(`${key}-01`).toLocaleDateString(intlLocale(), showsYear(parseLocalDate(`${key}-01`)) ? { month: 'long', year: 'numeric' } : { month: 'long' }) : t('No date yet')}
                       </h3>
                     )}
-                    {renderUpcoming(event)}
+                    {tight && i === 0 ? <div className={named ? '[&_h3]:truncate' : '[&_h3]:line-clamp-2'}>{renderUpcoming(event)}</div> : renderUpcoming(event)}
                     {pollsAfterNext && i === 0 && <div className="py-2">{polls}</div>}
                   </React.Fragment>
                 );

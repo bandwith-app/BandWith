@@ -29,7 +29,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['the pages of a score, in order, following the song’s words or chart', 'songs', [/up to 40 pages/, /song’s words or chart are in BandWith too.*the pages follow/]],
   ['the pages and the big chords in Live', 'stage', [/A PDF or your photos.*move with the song’s words or chart/, /Big chords/]],
   ['whose turn a quote is, and a change after the yes', 'quotes-contracts', [/quotes that wait for you/, /what differs from what the client accepted/]],
-  ['the calendar opens on the week, the gig on its next step', 'calendar-gigs', [/opens on this week/, /One next step/]],
+  ['the calendar opens on the month, the gig on its next step', 'calendar-gigs', [/opens on the whole month/, /One next step/]],
   ['what a sub gets after a yes', 'privacy', [/that gig’s setlist/]],
   ['rehearsal timer and summary (#207)', 'rehearsals-polls', [/Start rehearsal/, /Pause/, /Rehearsal summary/]],
   ['rehearsal notes, mark now, write later (#209)', 'rehearsals-polls', [/\bMark\b/, /To write/]],
@@ -38,7 +38,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['a note on a lyric line (#225)', 'songs', [/Note for me/, /Note for the band/]],
   ['From rehearsals on the song page (#211)', 'songs', [/From rehearsals/, /Set on the song/]],
   ['music symbols in charts (#228)', 'songs', [/What each sign in a chord chart means/, /coda/i]],
-  ['stage manager (#223, #243)', 'stage', [/stage manager plays the songs/i, /Audio ready/, /Now playing/]],
+  ['Playback (#223, #243)', 'stage', [/Playback plays the songs/, /Audio ready/, /Now playing/]],
   ['full screen (#228)', 'stage', [/Full screen/]],
   ['pedals (#236)', 'stage', [/page-turner pedal/i]],
   // The new Live (live_v2, on in production): Full screen keeps the strip and the big buttons; there is no Song only.
@@ -115,9 +115,9 @@ describe('the site covers the app', () => {
   }
 
   // The old home's "one night" told these two; the new site keeps them on their feature pages.
-  it('the rehearsal notes and the stage manager are on their pages', () => {
+  it('the rehearsal notes and Playback are on their pages', () => {
     expect(text('rehearsals-polls')).toMatch(/To practice/);
-    expect(text('stage')).toMatch(/Stage manager/);
+    expect(text('stage')).toMatch(/"title":"Playback"/);
   });
 
   it('get: the data question says the app statistics are opt-in', () => {

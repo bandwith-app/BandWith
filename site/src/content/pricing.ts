@@ -75,7 +75,7 @@ export const PLANS: Plan[] = [
     unit: 'Every tool in the app',
     facts: [
       'Songs, lyrics, chords, setlists and rehearsals, no limit',
-      'Live, the stage manager and offline packs, complete',
+      'Live, Playback and offline packs, complete',
       'Members and subs, no limit',
       'Fees, money overview, exports and the year-end pack, complete',
       `${F.free.clientEvents} new client event a month, from quote to receipt`,
@@ -121,7 +121,7 @@ export const PLANS: Plan[] = [
 /** What no plan ever limits. */
 export const NEVER_PAID: { name: string; line: string }[] = [
   { name: 'Music', line: 'Songs, lyrics, chords, imports, setlists and rehearsals.' },
-  { name: 'The stage', line: 'Live, the stage manager, the beat light, offline packs. No plan message ever shows on stage or in a rehearsal.' },
+  { name: 'The stage', line: 'Live, Playback, the beat light, offline packs. No plan message ever shows on stage or in a rehearsal.' },
   { name: 'People', line: 'Members and subs. The fourth sub is there the day someone is sick.' },
   { name: 'Money', line: 'Fees, who owes what, exports, the year-end pack and the W-9s. Nobody pays to see their own money.' },
   { name: 'The calendar', line: 'Gigs, availability, conflicts, polls, chat, riders and stage plots.' },

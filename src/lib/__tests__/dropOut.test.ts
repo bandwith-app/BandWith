@@ -28,7 +28,7 @@ describe('what I said yes to on the days I mark', () => {
 
 describe('what is said after', () => {
   const rows = saidYesOn([D], { events: [gig('a', { title: 'Hudson Valley Wedding' }), gig('b', { title: 'Winter Ball', time: '22:00', band_name: 'Copper Line' })] });
-  it('with nothing accepted: no one is notified', () => expect(markedText([D], [], new Set())).toBe('Marked busy. No one is notified: your bands see it in “Check who’s free”.'));
+  it('with nothing accepted: no one is notified', () => expect(markedText([D], [], new Set())).toBe('Marked busy. No one is notified: your bands see it in “Who’s free”.'));
   it('dropped out of one: whose admins hear what, and what I’m still on for', () => {
     expect(markedText([D], rows, new Set(['a']))).toBe('Marked busy. The admins of Velvet Static will be told you can’t make Hudson Valley Wedding. You’re still on for Winter Ball.');
   });

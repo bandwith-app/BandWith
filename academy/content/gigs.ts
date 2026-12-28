@@ -29,14 +29,14 @@ const gigs: AreaModule = {
       related: ['filter-the-calendar', 'search-events', 'add-from-a-free-day', 'past-events', 'calendar-on-tablet-and-duo'],
       body: [
         { type: 'p', text: 'Tap **Calendar** in the bottom bar. It opens on the whole month, with your next dates right under it.' },
-        { type: 'shot', id: 'calendar-month', device: 'phone', caption: 'The Calendar tab: the month, Check who’s free, and the dates coming up.' },
+        { type: 'shot', id: 'calendar-month', device: 'phone', caption: 'The Calendar tab: the month, Who’s free, and the dates coming up.' },
         {
           type: 'list',
           title: 'What you find on the screen',
           items: [
             'The days: the arrows (or a sideways swipe) move by month. **Today** brings you back. On a phone on its side you see one week, and **Full month** opens the rest.',
             'A day with something on takes the color of its event, and a small number means several. Tap a day to see it, or to add something. See [[add-from-a-free-day]].',
-            '**Check who\'s free**: who can play on which day, in bands of two or more.',
+            '**Who\'s free**: who can play on which day, in bands of two or more.',
             'Open rehearsal polls, one line each: how many answered, and **Vote**. Members also see their own proposals here. On a phone they come right after your next date. See [[rehearsal-polls-explained]].',
             '**Upcoming**: one row per date, soonest first, with a filter at the top. See [[filter-the-calendar]].',
             'At the bottom, **{count} past events** and the **Past events archive**.',
@@ -156,7 +156,7 @@ const gigs: AreaModule = {
             'Can’t play that day? Tap **I can\'t make this day**. It is crossed out for you, and the band sees you as busy in the free counts, the date pickers and the polls. **I\'m free after all** takes it back.',
             'Said yes to something that day? **Drop out too?** asks date by date, your other bands’ too: marking the day alone doesn’t take you off a date.',
             'Away for several days? Tap **Away for longer** on a day, or **Away** under **+**, and pick the first and the last. The same sheet lists the **Days you marked**: **Remove** frees them again.',
-            '**Check who\'s free** opens one week of members and days: a dot when they are free, a crossed circle on a day they marked busy, and the band’s own dates. Tap a day to see how many are free; admins get **New rehearsal** and **New gig** on it.',
+            '**Who\'s free** opens one week of members and days: a dot when they are free, a crossed circle on a day they marked busy, and the band’s own dates. Tap a day to see how many are free; admins get **New rehearsal** and **New gig** on it.',
           ],
         },
         { type: 'note', tone: 'privacy', text: 'Other calendars are never shown per person: they only count toward the total. The band sees that you are busy, never why.' },
@@ -1759,7 +1759,7 @@ const gigs: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['tablet'], text: 'The calendar and the open event sit side by side; the open event is outlined in the list. Gigs get the **OVERVIEW / SETLIST / RIDER & STAGE / MONEY** tabs. **New gig** opens the composer.' },
-            { devices: ['duoLaptop'], text: 'The calendar turns into the Planner. Top half: the month with a dot per kind of event and the counts **Gigs**, **Rehearsals**, **Fees** (admins only) and **Free weekends**. Bottom half: the filters, the selected day’s **Agenda** with **Previous day** and **Next day**, and **+ Gig** / **+ Rehearsal** for admins, **Personal gig** and **Propose rehearsal** for members, then **I can’t make this day** and **Check who’s free**. Days with nothing read **Nothing on this day.**' },
+            { devices: ['duoLaptop'], text: 'The calendar turns into the Planner. Top half: the month with a dot per kind of event and the counts **Gigs**, **Rehearsals**, **Fees** (admins only) and **Free weekends**. Bottom half: the filters, the selected day’s **Agenda** with **Previous day** and **Next day**, and **+ Gig** / **+ Rehearsal** for admins, **Personal gig** and **Propose rehearsal** for members, then **I can’t make this day** and **Who’s free**. Days with nothing read **Nothing on this day.**' },
             { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. For a new gig the left page shows a live preview.' },
             { devices: ['duoClosed'], text: 'Back, **Search**, **Open Live** and **Options** live in the side rail instead of each screen.' },
           ],

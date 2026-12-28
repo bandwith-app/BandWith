@@ -21,7 +21,7 @@ export const page: ChannelPage = {
     steps: [
       { title: 'Schedule it, or ask first', body: 'Tap Create, then New rehearsal. If you know the date, it’s one page: the day, the times, the room and who comes. If you don’t, tap Not sure of the day? and ask the band instead.', shot: 'shot-rehearsal-wizard', region: [0.1, 0.42], badge: 'One page' },
       { title: 'Offer a few dates', body: 'Pick the days: each one shows how many members are free. Leave out anyone who isn’t needed under Who votes. Add the room, its cost and the songs to work on, set a vote-by time and tap Publish poll.', shot: 'shot-poll-builder', region: [0.42, 0.86], badge: '5 of 5 vote' },
-      { title: 'The band votes', body: 'Everyone asked gets a push. The poll sits on Home and at the top of the Calendar. Tap each date you can make, tap it again to take it back, or None of these dates if nothing fits. Votes update live.', shot: 'calendar-month', region: [0.19, 0.56], badge: '3 of 5 answered' },
+      { title: 'The band votes', body: 'Everyone asked gets a push. The poll sits on Home and on the Calendar. Tap each date you can make, tap it again to take it back, or None of these dates if nothing fits. Votes update live.', shot: 'calendar-month', region: [0.19, 0.56], badge: '3 of 5 answered' },
       { title: 'Lock it in', body: 'In the Calendar, tap Lock in next to the poll: every date with who can make it, and the Top pick. Choose one, check the place, then tap Confirm rehearsal. The rehearsal is created and the poll closes.', shot: 'shot-poll-card', region: [0.52, 0.86], badge: 'Top pick' },
     ],
   },

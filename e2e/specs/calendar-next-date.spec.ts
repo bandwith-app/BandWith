@@ -8,10 +8,19 @@ import { openWith } from '../support/rehearsal';
 
 test.use({ autoOpen: false });
 
+/** The hardest next date: a long name, in a later month (which adds the month's line over it). */
+const laterAndLong = (db: Record<string, Record<string, unknown>[]>) => {
+  db.events = db.events.filter((e) => e.title === 'Tech Summit Afterparty');
+  db.events[0].title = 'Brooklyn Rooftop Closing Session and Afterparty';
+  db.demo_deputy_gigs = [];
+};
+
 const PHONES = [
   [360, 740],
   [390, 844],
   [466, 678], // the Duo, closed
+  [844, 390], // on their side: two columns, and the poll must give way there too
+  [740, 360],
 ] as const;
 
 /** Where the next date's title and time end, and where the tab bar starts. */
@@ -25,9 +34,15 @@ async function nextDate(app: App) {
   return { bottom: line!.y + line!.height, limit: bar!.y };
 }
 
-for (const polls of [true, false]) {
-  test(`@phone-portrait-only the next date is in view under the whole month, ${polls ? 'with' : 'without'} an open poll`, async ({ app, page }) => {
-    await openWith(app, polls ? () => {} : (db) => { db.rehearsal_polls = []; });
+const DATES = [
+  ['with an open poll', () => {}],
+  ['without an open poll', (db: Record<string, Record<string, unknown>[]>) => { db.rehearsal_polls = []; }],
+  ['a long name in a later month', laterAndLong],
+] as const;
+
+for (const [name, data] of DATES) {
+  test(`@phone-portrait-only the next date is in view under the whole month, ${name}`, async ({ app, page }) => {
+    await openWith(app, data);
     for (const [width, height] of PHONES) {
       await page.setViewportSize({ width, height });
       await app.tab('Calendar');

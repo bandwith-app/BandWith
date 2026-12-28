@@ -20,14 +20,14 @@ const gigs: AreaText = {
       related: ["filter-the-calendar", "search-events", "add-from-a-free-day", "past-events", "calendar-on-tablet-and-duo"],
       body: [
         { type: "p", text: "Tippe unten in der Leiste auf **Kalender**. Er zeigt den ganzen Monat, direkt darunter deine nächsten Termine." },
-        { type: "shot", id: "calendar-month", device: "phone", caption: "Der Kalender: der Monat, Sehen, wer Zeit hat, und die nächsten Termine." },
+        { type: "shot", id: "calendar-month", device: "phone", caption: "Der Kalender: der Monat, Wer Zeit hat, und die nächsten Termine." },
         {
           type: "list",
           title: "Was du auf dem Bildschirm findest",
           items: [
             "Die Tage: Mit den Pfeilen (oder seitlichem Wischen) wechselst du den Monat. **Heute** bringt dich zurück. Mit dem Handy im Querformat siehst du eine Woche, und **Ganzer Monat** öffnet den Rest.",
             "Ein Tag mit Termin hat die Farbe seines Termins, eine kleine Zahl heißt mehrere. Tippe auf einen Tag, um ihn zu sehen oder etwas hinzuzufügen. Siehe [[add-from-a-free-day]].",
-            "**Sehen, wer Zeit hat**: wer an welchem Tag spielen kann, in Bands ab zwei Personen.",
+            "**Wer Zeit hat**: wer an welchem Tag spielen kann, in Bands ab zwei Personen.",
             "Offene Umfragen für Proben, je eine Zeile: wie viele geantwortet haben, und **Abstimmen**. Mitglieder sehen hier auch ihre eigenen Vorschläge. Auf dem Handy stehen sie direkt nach dem nächsten Termin. Siehe [[rehearsal-polls-explained]].",
             "**Demnächst**: eine Zeile pro Termin, der nächste zuerst, mit einem Filter oben. Siehe [[filter-the-calendar]].",
             "Ganz unten **{count} vergangene Termine** und das **Archiv vergangener Termine**.",
@@ -147,7 +147,7 @@ const gigs: AreaText = {
             "Kannst du an dem Tag nicht? Tippe auf **An dem Tag kann ich nicht**. Er ist für dich durchgestrichen, und die Band sieht dich als belegt: in der Zahl der Freien, bei der Datumswahl und in Umfragen. **Ich kann doch** nimmt es zurück.",
             "Hattest du an dem Tag schon zugesagt? **Auch aussteigen?** fragt Termin für Termin, auch bei deinen anderen Bands: Den Tag zu markieren nimmt dich aus keinem Termin heraus.",
             "Mehrere Tage weg? Tippe an einem Tag auf **Länger abwesend** oder unter **+** auf **Abwesend** und wähle den ersten und den letzten. Dort stehen auch **Von dir markierte Tage**: **Entfernen** gibt sie wieder frei.",
-            "**Sehen, wer Zeit hat** öffnet eine Woche mit Mitgliedern und Tagen: ein Punkt, wenn sie Zeit haben, ein durchgestrichener Kreis an Tagen, die sie als belegt markiert haben, und die Termine der Band. Tippe auf einen Tag, um zu sehen, wie viele frei sind; Admins finden dort **Neue Probe** und **Neuer Gig**.",
+            "**Wer Zeit hat** öffnet eine Woche mit Mitgliedern und Tagen: ein Punkt, wenn sie Zeit haben, ein durchgestrichener Kreis an Tagen, die sie als belegt markiert haben, und die Termine der Band. Tippe auf einen Tag, um zu sehen, wie viele frei sind; Admins finden dort **Neue Probe** und **Neuer Gig**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Andere Kalender siehst du nie pro Person: Sie zählen nur in der Summe. Die Band sieht, dass du belegt bist, nie warum." },
@@ -1745,7 +1745,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Kalender und geöffneter Termin stehen nebeneinander; der geöffnete Termin ist in der Liste umrandet. Gigs bekommen die Tabs **ÜBERSICHT / SETLIST / RIDER & BÜHNE / GELD**. **Neuer Gig** öffnet den Editor." },
-            { devices: ["duoLaptop"], text: "Der Kalender wird zum Planer. Obere Hälfte: der Monat mit einem Punkt pro Terminart und den Zahlen **Gigs**, **Proben**, **Gagen** (nur Admins) und **Freie Wochenenden**. Untere Hälfte: die Filter, die **Agenda** des gewählten Tages mit **Vorheriger Tag** und **Nächster Tag**, **+ Gig** / **+ Probe** für Admins, **Privater Gig** und **Probe vorschlagen** für Mitglieder, dazu **An dem Tag kann ich nicht** und **Sehen, wer Zeit hat**. Tage ohne Termine zeigen **An diesem Tag nichts.**" },
+            { devices: ["duoLaptop"], text: "Der Kalender wird zum Planer. Obere Hälfte: der Monat mit einem Punkt pro Terminart und den Zahlen **Gigs**, **Proben**, **Gagen** (nur Admins) und **Freie Wochenenden**. Untere Hälfte: die Filter, die **Agenda** des gewählten Tages mit **Vorheriger Tag** und **Nächster Tag**, **+ Gig** / **+ Probe** für Admins, **Privater Gig** und **Probe vorschlagen** für Mitglieder, dazu **An dem Tag kann ich nicht** und **Wer Zeit hat**. Tage ohne Termine zeigen **An diesem Tag nichts.**" },
             { devices: ["duoBook", "duoLand"], text: "Der Kalender steht auf der linken Seite, der geöffnete Termin auf der rechten. Die Suche behält ihre Ergebnisse links. Bei einem neuen Gig zeigt die linke Seite eine Live-Vorschau." },
             { devices: ["duoClosed"], text: "Zurück, **Suchen**, **Live öffnen** und **Optionen** sitzen in der seitlichen Leiste statt auf jedem Bildschirm." },
           ],

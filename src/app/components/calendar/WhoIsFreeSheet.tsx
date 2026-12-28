@@ -149,7 +149,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
   };
 
   return (
-    <BwSheet open={open} onClose={onClose} overline={bandName} title={t("Check who's free")}>
+    <BwSheet open={open} onClose={onClose} overline={bandName} title={t("Who's free")}>
       <div className="flex flex-col gap-4" data-testid="who-is-free">
         <div className="flex items-center gap-2">
           <IconButton label={t('Previous week')} size="sm" variant="sheet" icon={<ArrowLeft />} onClick={() => { setPicked(null); setAnchor((a) => shiftWeek(a, -1)); }} />
@@ -176,7 +176,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
             </p>
             <div className="overflow-x-auto -mx-1 px-1">
               <table className="w-full border-separate border-spacing-0 table-fixed min-w-[272px] [body:not(.bw-large-text)_&]:min-w-[292px]">
-                <caption className="sr-only">{t("Check who's free")} · {range}</caption>
+                <caption className="sr-only">{t("Who's free")} · {range}</caption>
                 <colgroup>
                   {/* Room for a first name whole: two cut alike ("Alexa…") name nobody.
                       In large text the seven days keep the room. */}
