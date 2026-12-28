@@ -64,6 +64,8 @@ vi.mock('@/app/components/band/DeputiesSection', async (orig) => {
   return { ...real, DeputiesSection: (p: React.ComponentProps<typeof real.DeputiesSection>) => (subs.off ? null : <real.DeputiesSection {...p} />) };
 });
 vi.mock('@/lib/services/deputies', async (orig) => ({ ...(await orig<object>()), listDeputies: (...a: unknown[]) => subs.list(...a) }));
+// Stands for the sections under the list, each with its own read.
+vi.mock('@/app/components/band/JoinRequestsSection', () => ({ JoinRequestsSection: () => <div data-testid="join-requests" /> }));
 vi.mock('@/app/components/band/PendingInvitesSection', () => ({ PendingInvitesSection: () => null }));
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
 
@@ -495,9 +497,12 @@ describe('the tabs of a list that was never read', () => {
       const names = () => screen.getAllByRole('tab').map((x) => x.textContent);
       await waitFor(() => expect(screen.queryByText(/Couldn’t load your band|No signal/)).toBeTruthy());
       expect(names().join(' ')).not.toMatch(/\d/);
+      // The page says it once: the sections under the list wait for it (walk 4-W: "No signal" three times).
+      expect(screen.queryByTestId('join-requests')).toBeNull();
       fireEvent.click(within(alert!).getByRole('button', { name: 'Try again' }));
       await screen.findByRole('button', { name: 'Open Marta Diaz' });
       expect(names().join(' ')).toMatch(/Band\D*2/);
+      expect(screen.getByTestId('join-requests')).toBeTruthy();
     } finally {
       shell.now = null;
     }
