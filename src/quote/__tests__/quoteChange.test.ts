@@ -148,6 +148,11 @@ describe('money paid besides the deposit', () => {
     await open('en', view({ quote: proposed, version: 2, deposit_paid: false, deposit_paid_amount: null }));
     expect(text()).not.toContain(QUOTE_STRINGS.en.pdfPending);
     expect(text()).toContain(QUOTE_STRINGS.en.savePdf);
+    // The package they had picked is still on the version with the change.
+    await open('en', view({ quote: { ...proposed, chosenOption: { id: 'o2', label: 'Six-piece', of: 2 } }, version: 2, deposit_paid: false, deposit_paid_amount: null }));
+    expect(text()).toContain('Six-piece');
+    expect(text()).not.toContain(QUOTE_STRINGS.en.pdfPending);
+    expect(text()).toContain(QUOTE_STRINGS.en.savePdf);
   });
 });
 

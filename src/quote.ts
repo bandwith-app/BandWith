@@ -636,14 +636,12 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   card.append(
     pdf
       ? h('div', { class: 'stack' }, h('a', { class: 'btn light', href: pdf, target: '_blank', rel: 'noopener' }, ico('download'), S.pdf))
-      : // The PDF of this version is on its way (a chosen option clears the
-        // accepted one, 245): the page itself can be saved as a PDF meanwhile,
-        // as the final email says (Codex audit 12-17 01 #13).
+      : // Not answered yet: the PDF of this version can still be on its way. Accepted, no other is made, not after a
+        // chosen option (245) nor after a change (352): the page itself is saved as a PDF, as the final email says.
         h(
           'div',
           { class: 'stack' },
-          // Accepted, only a chosen option has one coming: after a change none is made (352).
-          old || (v.status === 'accepted' && !q.chosenOption) ? null : h('p', { class: 'mute small' }, S.pdfPending),
+          old || v.status === 'accepted' ? null : h('p', { class: 'mute small' }, S.pdfPending),
           h('button', { class: 'btn light no-print', type: 'button', onclick: () => window.print() }, ico('download'), S.savePdf),
         ),
   );
