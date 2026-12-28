@@ -16,6 +16,7 @@ import { presetName, type InputChannel, type StageData } from '@/lib/stagePlot';
 import { channelsOf, EXTRAS, extrasIn, leftBehind, notOnList, partPrefix, rewriteList, toggleExtra, writtenByHand, type MadeList, type Part } from '@/lib/plugIn';
 import { playersOf } from '@/lib/stagePlot';
 import type { PlugIns } from './usePlugIns';
+import { listWords } from '@/lib/services/plugIns';
 
 type T = ReturnType<typeof useT>;
 const instrumentName = (key: string, t: T) => {
@@ -186,6 +187,7 @@ export const PlugInCard: React.FC<{
   });
   const [said, setSaid] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [replacing, setReplacing] = useState(false);
   const toChoose = plug.parts.filter((p) => !p.sure && as(p) !== 'other' && (isAdmin || mine(p))).length;
   const byHand = writtenByHand(inputs);
   const was = { inputs, inputDetails: stage?.inputDetails, players: playersOf(stage?.plots[0]) };
@@ -213,7 +215,9 @@ export const PlugInCard: React.FC<{
       : t('All chosen. Every new gig starts from here.')
     : !plug.parts.some(mine)
       ? null
-      : toChoose
+      : byHand
+        ? t('The band’s list was made before these choices. An admin can write it again from them.')
+        : toChoose
         ? t('Choose once: every new gig starts from here.')
         : t('You’re all set. Change it here whenever your setup changes.');
   return (
@@ -243,10 +247,23 @@ export const PlugInCard: React.FC<{
       </section>
       {isAdmin && onList && byHand && (
         <section className="rounded-[24px] bg-card text-card-foreground p-4 flex items-center gap-3 flex-wrap" data-testid="list-by-hand">
-          <p className="flex-1 min-w-[180px] bw-body-sm text-muted-foreground">{t('This list was written by hand: the choices above don’t change it.')}</p>
-          <PillButton size="sm" variant="dark" fullWidth={false} loading={busy === 'again'} onClick={() => void write('again', rewriteList(was, plug.lineup, t))}>
-            {t('Write it again')}
-          </PillButton>
+          <p role="status" className="flex-1 min-w-[180px] bw-body-sm text-muted-foreground">
+            {replacing ? t('Replace it with a new list? What you wrote on it is lost.') : t('This list was made before these choices, so they don’t change it.')}
+          </p>
+          {replacing ? (
+            <div className="flex gap-2 flex-wrap">
+              <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => setReplacing(false)}>
+                {t('Keep it')}
+              </PillButton>
+              <PillButton size="sm" variant="dark" fullWidth={false} loading={busy === 'again'} onClick={() => void write('again', rewriteList(was, plug.lineup, t))}>
+                {t('Replace the list')}
+              </PillButton>
+            </div>
+          ) : (
+            <PillButton size="sm" variant="dark" fullWidth={false} onClick={() => setReplacing(true)}>
+              {t('Write it again')}
+            </PillButton>
+          )}
         </section>
       )}
       {left.length > 0 && (
@@ -269,7 +286,7 @@ export const PlugInCard: React.FC<{
                 disabled={!!busy}
                 onClick={() => {
                   haptic.tap();
-                  void write(x.id, toggleExtra(was, x.id, t));
+                  void listWords(inputs).then((words) => write(x.id, toggleExtra(was, x.id, words)));
                 }}
                 className={cn('min-h-11 px-4 rounded-full bw-label-sm uppercase inline-flex items-center gap-2 cursor-pointer border-[1.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground', on ? 'bg-foreground text-background border-foreground' : 'border-foreground/30', busy === x.id && 'opacity-60')}
               >

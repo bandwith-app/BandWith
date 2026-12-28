@@ -4,11 +4,11 @@
  * brings the band rider's channels with it (src/lib/plugIn.ts).
  */
 import { supabase } from '@/lib/supabase';
-import { t } from '@/lib/i18n';
+import { t, getLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
 import type { InputChannel, LineupPlayer, StageData } from '@/lib/stagePlot';
 import { playersOf } from '@/lib/stagePlot';
 import type { InputDetails } from '@/lib/inputDetails';
-import { afterPick, type Part, type PickedBy, type Plugs } from '@/lib/plugIn';
+import { afterPick, type Part, type PickedBy, type Plugs, wordsOf } from '@/lib/plugIn';
 import { getBandStage } from './bandStage';
 
 export interface BandPlugs {
@@ -42,6 +42,14 @@ export async function getBandPlugs(bandId: string): Promise<{ data: BandPlugs; e
 
 export const withPlugs = (lineup: LineupPlayer[], plugs: Map<string, Plugs>): LineupPlayer[] => (plugs.size ? lineup.map((p) => (p.id && plugs.has(p.id) ? { ...p, plugs: plugs.get(p.id) } : p)) : lineup);
 
+/** The translator for a list already written: its own language, read when it isn't this phone's. */
+export async function listWords(inputs: InputChannel[]): Promise<typeof t> {
+  const others = (['en', 'it', 'es', 'fr', 'de', 'pt'] as Locale[]).filter((l) => l !== getLocale());
+  if (!inputs.some((c) => /^(m|x)\./.test(c.id))) return t;
+  await Promise.all(others.map((l) => loadLocale(l).catch(() => {})));
+  return wordsOf(inputs, t, others.map((l): typeof t => (source, vars) => translate(l, source, vars)));
+}
+
 export type PickResult = { result: 'ok'; /** The band rider with its new list, when it changed. */ stage?: StageData } | { result: 'theirs' | 'failed' };
 
 /**
@@ -61,7 +69,7 @@ export async function savePick(bandId: string, lineup: LineupPlayer[], part: Par
     const now = await getBandStage(bandId);
     if (now.error) return { result: 'failed' };
     const stage = now.data?.stage;
-    const next = stage && stage.inputs.length > 0 ? afterPick({ inputs: stage.inputs, inputDetails: stage.inputDetails, players: playersOf(stage.plots[0]) }, lineup, part, picks, t, own) : null;
+    const next = stage && stage.inputs.length > 0 ? afterPick({ inputs: stage.inputs, inputDetails: stage.inputDetails, players: playersOf(stage.plots[0]) }, lineup, part, picks, await listWords(stage.inputs), own) : null;
     // No band rider yet, or a list written by hand: the answer alone.
     const { said, refused } = await send(next && now.updatedAt ? { seen: now.updatedAt, ...next } : undefined);
     if (said === 'ok') return { result: 'ok', ...(next ? { stage: { ...stage!, inputs: next.inputs, inputDetails: next.details } } : {}) };

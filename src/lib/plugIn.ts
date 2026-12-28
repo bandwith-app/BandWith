@@ -139,6 +139,12 @@ export function partsOf(lineup: LineupPlayer[]): Part[] {
   // Someone who only sings leads. With nobody like that, whoever sings may lead, unless they wrote "backing".
   const singer = people.some((p) => p.keys[0] === 'vocals' && !BACKING.test(p.instrument ?? ''));
   const seen = new Map<string, number>();
+  // Two "Sam"s say which one: "Sam L.", "Sam R.".
+  const firsts = people.map((p) => firstName(p.name).toLowerCase());
+  const whoIs = (name: string) => {
+    const [first, ...rest] = name.trim().split(/\s+/);
+    return rest.length && firsts.indexOf(first.toLowerCase()) !== firsts.lastIndexOf(first.toLowerCase()) ? `${first} ${rest[rest.length - 1].charAt(0).toUpperCase()}.` : firstName(name);
+  };
   return people.flatMap((p, at) => {
     const same = personTag(p);
     const n = seen.get(same) ?? 0;
@@ -148,7 +154,7 @@ export function partsOf(lineup: LineupPlayer[]): Part[] {
       const options = optionsOf(key);
       const kept = p.plugs?.[key];
       const picks = (kept?.picks ?? []).filter((id) => options.some((o) => o.id === id));
-      const base = { at, tag, userId: p.id, who: firstName(p.name), key, many: key === 'percussion', options };
+      const base = { at, tag, userId: p.id, who: whoIs(p.name), key, many: key === 'percussion', options };
       if (kept && picks.length) return { ...base, picks, sure: true, by: kept.by };
       if (key === 'vocals') return { ...base, picks: [BACKING.test(p.instrument ?? '') || (singer && p.keys[0] !== 'vocals') ? 'back' : 'lead'], sure: true };
       return { ...base, ...guess(key, p.instrument ?? '') };
@@ -213,6 +219,30 @@ export function listOf(parts: Part[], extras: string[] = [], item: (p: Part) => 
 
 /** The list was written before (or without) this page: nothing in it is anybody's setup. */
 export const writtenByHand = (inputs: InputChannel[]): boolean => inputs.length > 0 && !inputs.some((c) => isMade(c.id));
+
+/** The English name a made channel started from; null: not one of ours. */
+function englishOf(id: string): string | null {
+  if (id.startsWith('x.')) return EXTRAS.flatMap((x) => x.channels).find(([c]) => `x.${slug(c)}` === id)?.[0] ?? null;
+  const [, , key, name] = id.split('.');
+  if (!isMade(id)) return null;
+  const full = [...Object.keys(OPTIONS), ...BOWED, ...HORNS].find((k) => k.slice(0, 10) === key);
+  return full ? (optionsOf(full).flatMap((o) => o.channels).find(([c]) => slug(c) === name)?.[0] ?? null) : null;
+}
+
+/**
+ * The words the list is already written in, so a pick from a phone in another
+ * language doesn't mix two on the venue's page. `mine` unless another fits better.
+ */
+export function wordsOf(inputs: InputChannel[], mine: Tr, others: Tr[]): Tr {
+  const made = inputs.flatMap((c) => {
+    const english = englishOf(c.id);
+    return english ? [{ source: c.source, english }] : [];
+  });
+  const fits = (t: Tr) => made.filter((c) => c.source.startsWith(t(c.english)) || (c.english === 'Vocals' && c.source.startsWith(t('Lead vocal')))).length;
+  let best = mine;
+  for (const t of others) if (fits(t) > fits(best)) best = t;
+  return best;
+}
 
 /** The person's circle on the plot: where their channels already point, else a circle with their instrument nobody's channels point to. */
 export function circlesFor(parts: Part[], inputs: InputChannel[], players: { id: string; instrument?: string }[]): (p: Part) => string | undefined {

@@ -3,6 +3,7 @@ import { useT } from '@/lib/i18n';
 import { personTag } from '@/lib/plugIn';
 import { starterStage, type LineupPlayer, type StageData } from '@/lib/stagePlot';
 import { bandRiderFromGig, hasBandRider, type BandRider } from '@/lib/bandRider';
+import { asKept, mergeMine, sameSection, STAGE_FIELDS } from '@/lib/stageMerge';
 import { getBandStage, getBandTerms, saveBandStage, saveBandTerms } from '@/lib/services/bandStage';
 import { defaultStageSize, type StageUnits } from '@/lib/stageUnits';
 import type { EventStageState } from './useEventStage';
@@ -61,13 +62,30 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
   }, [bandId, attempt]);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
+  const saved = loaded && !!rider;
+  const lineupKey = lineup.map((p) => `${personTag(p)}:${p.name}:${p.instrument ?? ''}:${JSON.stringify(p.plugs ?? {})}`).join('|');
+  const suggestion = useMemo(
+    () => (!saved && loaded && lineup.length > 0 ? { ...starterStage(lineup, t, defaultStageSize(units)), ...(mixes ? { monitorMixes: [] } : {}) } : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [saved, loaded, lineupKey, units, t, mixes],
+  );
   const write = useCallback(
     async (next: BandRider): Promise<boolean> => {
       if (!bandId || !loaded) return false;
       setError(null);
       const prev = rider;
       setRider(next);
-      const { error: err } = await saveBandStage(bandId, next);
+      // A musician's pick (349) or another admin may have written since this screen read it:
+      // then only what was changed here goes over theirs.
+      let send = next;
+      const now = await getBandStage(bandId).catch(() => null);
+      const theirs = now?.data?.stage;
+      if (theirs && (!prev || STAGE_FIELDS.some((f) => !sameSection(f, asKept(theirs)[f], asKept(prev.stage)[f])))) {
+        const from = prev?.stage ?? suggestion;
+        send = { ...next, stage: mergeMine(from, next.stage, theirs, !prev) };
+        setRider(send);
+      }
+      const { error: err } = await saveBandStage(bandId, send);
       if (err) {
         setRider(prev);
         console.warn('[band rider] save:', err);
@@ -76,16 +94,9 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
       }
       return true;
     },
-    [bandId, loaded, rider, t],
+    [bandId, loaded, rider, suggestion, t],
   );
 
-  const saved = loaded && !!rider;
-  const lineupKey = lineup.map((p) => `${personTag(p)}:${p.name}:${p.instrument ?? ''}:${JSON.stringify(p.plugs ?? {})}`).join('|');
-  const suggestion = useMemo(
-    () => (!saved && loaded && lineup.length > 0 ? { ...starterStage(lineup, t, defaultStageSize(units)), ...(mixes ? { monitorMixes: [] } : {}) } : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [saved, loaded, lineupKey, units, t, mixes],
-  );
   const stage: StageData | null = saved ? rider!.stage : suggestion;
 
   const state: EventStageState = {

@@ -151,9 +151,9 @@ BEGIN
     WHEN 'pt' THEN 'Como você se conecta?'
     ELSE 'How do you plug in?' END;
   v_body := v_band || ' · ' || CASE v_lang
-    WHEN 'it' THEN 'Scegli una volta: la input list di ogni concerto parte da qui.'
+    WHEN 'it' THEN 'Scegli una volta: la input list di ogni gig parte da qui.'
     WHEN 'es' THEN 'Elige una vez: la lista de canales de cada concierto parte de aquí.'
-    WHEN 'fr' THEN 'Choisis une fois : la liste des entrées de chaque concert part de là.'
+    WHEN 'fr' THEN 'Choisis une fois : le patch de chaque concert part de là.'
     WHEN 'de' THEN 'Einmal wählen: Die Kanalliste jedes Gigs beginnt damit.'
     WHEN 'pt' THEN 'Escolha uma vez: a lista de canais de cada show parte daqui.'
     ELSE 'Choose once: every gig''s input list starts from it.' END;
