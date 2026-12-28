@@ -9,9 +9,12 @@ import type { Quote } from '@/app/data/quotes';
 import { dateName, intlLocale, loadLocale, useT } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/currency';
 import { openExternal } from '@/lib/nativeFiles';
+import { parseLocalDate } from '@/lib/dates';
+import { quoteMoneyIn } from '@/lib/quoteMoneyIn';
 import { useAlive } from '@/lib/useAlive';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
+import { readQuoteMoneyRows } from '@/lib/services/quoteMoneyRows';
 import { clientLinkMessage, markQuoteLinkSent, quoteLinkUrl, sendQuoteEmail, type QuoteChannel, type QuoteLinkRow } from '@/lib/services/quoteLinks';
 import { askQuoteChange, changeRow, findFirstQuote, refusalText, replaceFirstQuote, replaceRefusalText, settleQuoteChange, type FirstQuote, type PreparedChange } from '@/lib/services/quoteChange';
 import { pageChanges, type PageChange } from '@/quote/changes';
@@ -146,9 +149,24 @@ export const PendingChange: React.FC<{
 
   const words = async () => {
     await loadLocale(link.lang).catch(() => undefined);
+    const [was, next] = [link.accepted_snapshot, change.snapshot];
+    const currency = next.currency || quote.currency || 'USD';
+    // As the change's PDF, page and email say it. Not read: no sum is named.
+    const m = await readQuoteMoneyRows(quote).then((r) => quoteMoneyIn(next.total, currency, next.deposit?.amount ?? 0, r.gig, r.link, true)).catch(() => null);
+    const sum = (n: number) => formatQuoteMoney(n, currencySymbol(currency), intlLocale(link.lang));
+    const came = m && (m.state === 'part' || m.state === 'paid') ? m : null;
+    const day = next.date && next.date !== was?.date ? next.date : null;
     return clientLinkMessage(
-      { ...quote, eventDate: change.snapshot.date ?? quote.eventDate },
-      { bandName, url: quoteLinkUrl(link.token), lang: link.lang, kind: 'updated', total: change.snapshot.totalLabel, signer },
+      { ...quote, eventDate: was?.date ?? quote.eventDate },
+      {
+        bandName, url: quoteLinkUrl(link.token), lang: link.lang, kind: 'updated', total: next.totalLabel, signer,
+        change: {
+          samePrice: !!was && was.total === next.total,
+          paid: came ? sum(came.deposit + came.other) : null,
+          left: came && came.left > 0 ? sum(came.left) : null,
+          day: day ? dateName(parseLocalDate(day), { day: 'numeric', month: 'long', year: 'numeric' }, link.lang) : null,
+        },
+      },
     );
   };
   const send = async (channel: QuoteChannel) => {

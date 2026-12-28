@@ -42,4 +42,4 @@ export function withMoneyNow(v: QuoteLinkView, label: string): QuoteLinkView {
 }
 
 /** Something the client paid is recorded: a PDF drawn before it still asks for it. */
-export const moneyCameIn = (v: QuoteLinkView): boolean => v.status === 'accepted' && !v.called_off && (!!v.balance_paid || !!v.gig_paid || (!!v.deposit_paid && v.deposit_paid_amount !== 0));
+export const moneyCameIn = (v: QuoteLinkView): boolean => v.status === 'accepted' && !v.called_off && (!!v.balance_paid || !!v.gig_paid || !!v.other_paid || (!!v.deposit_paid && v.deposit_paid_amount !== 0));

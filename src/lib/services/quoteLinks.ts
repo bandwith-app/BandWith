@@ -48,6 +48,8 @@ import { QUOTE_EMAIL_INTERVAL_MS, quoteEmailWaitMs } from '../../../supabase/fun
 export type { ClientQuoteSnapshot, QuoteLinkStatus } from '@/quote/types';
 
 export type QuoteMessageKind = 'sent' | 'reminder' | 'updated';
+/** 352: a change of what they accepted: its total and, once something came in, what they paid and what is left of it. */
+export interface ChangeMessage { samePrice: boolean; paid: string | null; left: string | null; day: string | null }
 export type QuoteChannel = 'whatsapp' | 'sms' | 'email' | 'copy' | 'share';
 
 export interface QuoteLinkRow {
@@ -487,7 +489,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
 /** The text that goes with the link (WhatsApp, SMS, copy), in the client's language. */
 export function clientLinkMessage(
   quote: Partial<Quote>,
-  opts: { bandName: string; url: string; lang: Locale; kind: QuoteMessageKind; total: string; signer?: string | null },
+  opts: { bandName: string; url: string; lang: Locale; kind: QuoteMessageKind; total: string; signer?: string | null; change?: ChangeMessage },
 ): string {
   const tr = (s: string, vars?: TranslateVars) => translate(opts.lang, s, vars);
   const event = quoteOccasion(quote, opts.lang);
@@ -496,8 +498,21 @@ export function clientLinkMessage(
     : null;
   const what = event.isDate ? event.text : date ? `"${event.text}" · ${date}` : `"${event.text}"`;
   const first = (quote.clientName || '').trim().split(/\s+/)[0];
+  const c = opts.change;
+  // Accepted already: never offered to be accepted again.
+  const accepted = !c && String(quote.status || '').toUpperCase() === 'ACCEPTED';
   const lead =
-    opts.kind === 'reminder'
+    c
+      ? [
+          c.samePrice
+            ? tr('{band} asks to change the quote you accepted for {event}. The total stays {total}.', { band: opts.bandName, event: what, total: opts.total })
+            : tr('{band} asks to change the quote you accepted for {event}. With the change the total is {total}.', { band: opts.bandName, event: what, total: opts.total }),
+          c.day ? tr('The new date would be {date}.', { date: c.day }) : null,
+          c.paid && c.left ? tr('You already paid {paid}. With the change, {left} is left to pay.', { paid: c.paid, left: c.left }) : c.paid ? tr('You already paid {paid}. With the change, nothing is left to pay.', { paid: c.paid }) : null,
+        ].filter(Boolean).join(' ')
+      : accepted
+      ? tr('Here is the quote you accepted for {event}: {total}.', { event: what, total: opts.total })
+      : opts.kind === 'reminder'
       ? tr('Just a reminder: your quote from {band} for {event} is waiting for your answer.', { band: opts.bandName, event: what })
       : opts.kind === 'updated'
         ? tr('{band} updated your quote for {event}. New total: {total}.', { band: opts.bandName, event: what, total: opts.total })
@@ -506,7 +521,7 @@ export function clientLinkMessage(
     first ? tr('Hi {name},', { name: first }) : tr('Hi there,'),
     '',
     lead,
-    tr('Open it here to accept it, decline it or ask a question:'),
+    c ? tr('Until you say yes, the quote stays as you accepted it. Say yes or no here:') : accepted ? tr('You find it here:') : tr('Open it here to accept it, decline it or ask a question:'),
     opts.url,
     '',
     tr('Best regards,'),

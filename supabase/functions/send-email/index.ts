@@ -25,7 +25,7 @@ import { signQuotePdf } from "../_shared/quote-pdf-path.ts";
 import {
   pickQuoteEmailLang,
   quoteEmailDate,
-  quoteEmailMoneyIn,
+  quoteEmailAbout,
   quoteEmailVars,
   type QuoteEmailKind,
   quoteBalanceEmailVars,
@@ -734,15 +734,17 @@ async function sendQuoteClientEmailInner(
 
   const { data: band } = await admin.from("bands").select("name").eq("id", link.band_id).maybeSingle();
   const lang = pickQuoteEmailLang(link.lang);
-  const snap = link.snapshot ?? {};
-  const ref = clean(snap.ref ?? quote.quote_number, "");
   // F1: accepted, and something came in: no deposit asked again, and not the PDF drawn before it (the page has the right
   // one). While a change waits for the client, the PDF is that change's own, made knowing it.
   const { data: view } = link.status === "accepted" && kind !== "reply"
     ? await admin.rpc("bw_quote_link_view", { p_token: link.token })
     : { data: null };
-  const came = link.status === "accepted" && kind !== "reply" ? quoteEmailMoneyIn(view) : null;
-  const changing = (view as { change?: { status?: string } } | null)?.change?.status === "asked";
+  // 352: one set of numbers: of the change they are asked about, or of what they accepted.
+  const about = quoteEmailAbout(kind, link.status === "accepted", link.snapshot ?? {}, view);
+  const snap = about.snapshot;
+  const ref = clean(snap.ref ?? quote.quote_number, "");
+  const came = about.moneyIn;
+  const changing = about.kind === "change";
   const signed = kind === "reply" || link.pdf_version !== link.version || (came && !changing)
     ? { url: null, failed: false }
     : await signedQuotePdf(admin, link.pdf_url, link.band_id);
@@ -752,7 +754,8 @@ async function sendQuoteClientEmailInner(
   const pdf = signed.url;
   const vars = {
     ...quoteEmailVars({
-      kind,
+      kind: about.kind,
+      agreed: about.agreed,
       lang,
       band: clean(band?.name, "BandWith"),
       ref,
