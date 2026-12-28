@@ -9,9 +9,11 @@
 // Deploy with --no-verify-jwt.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { paddleApiBase, paddleEnv, paddleSecretName, portalAccount, portalCustomerIsCaller } from "../_shared/billing.ts";
-import { adminClient, callerClient, cors, reply } from "../_shared/billing-deno.ts";
+import { adminClient, callerClient, cors, reply as answer, trouble } from "../_shared/billing-deno.ts";
 
 serve(async (req) => {
+  // 347: the owner hears of a portal that keeps failing.
+  const reply = (body: unknown, status = 200) => (status >= 500 ? trouble(adminClient(), `paddle-portal ${status}`).then(() => answer(body, status)) : answer(body, status));
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "method" }, 405);
   const admin = adminClient();

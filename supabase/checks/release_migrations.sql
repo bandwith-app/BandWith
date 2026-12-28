@@ -664,7 +664,11 @@ marker(m, f, txt) AS (VALUES
   ('344', 'bw_344_lines', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
   -- 345 (2.0.1): the owners' own bands
   ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
-  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')')
+  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
+  -- 347: plans and payments
+  ('347', 'bw_347_lines', 'COALESCE(public.bw_checkout_hold(p_band_id, v_uid, p_plan), v_reason)'),
+  ('347', 'bw_checkout_hold', 'THEN ''payment_failed_other'''),
+  ('347', 'bw_billing_alerts', 'created_at < now() - interval ''15 minutes''')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -806,7 +810,8 @@ source(m, pr) AS (VALUES
   ('342', '#814'),
   ('343', '#814'),
   ('344', '#814'),
-  ('345', '#820')
+  ('345', '#820'),
+  ('347', '#000')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1732,6 +1737,20 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
           'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),
+  -- 347: the payer's own subscription, no second one by accident, and an email about what went wrong.
+  ('347', EXISTS (SELECT 1 FROM body WHERE n = 'bw_band_entitlements' AND strpos(src, '''billing'', public.bw_payer_billing(p_band_id, auth.uid())') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_checkout_offer' AND strpos(src, 'public.bw_checkout_hold(p_band_id, v_uid, p_plan)') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_plan_ending_notices' AND strpos(src, 'THEN ''founding'' ELSE r.kind END') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_plan_ending_text' AND strpos(src, '''body.founding''') > 0)
+          AND to_regclass('public.payment_waits') IS NOT NULL AND to_regclass('public.billing_alerts') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_events' AND c = 'alerted_at')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_events' AND c = 'settled_at')
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.payment_waits'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.billing_alerts'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_subscriptions()'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_payment_sent(uuid, text)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_billing_states(uuid, uuid)'), 'EXECUTE'), true),
+          'three tables no app can read, two columns on billing_events, lines in four functions (above); two functions for the app'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
