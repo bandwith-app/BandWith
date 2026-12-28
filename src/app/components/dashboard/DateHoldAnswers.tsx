@@ -1,15 +1,18 @@
 import React from 'react';
 import { useT } from '@/lib/i18n';
 import { groupAnswers, type DateHoldAnswerRow } from '@/lib/dateHolds';
+import { RemindWaiting } from '@/app/components/event/RemindWaiting';
+import { useRemind, type Remind } from '@/app/hooks/useRemind';
 import { useDateHoldAnswers } from '@/app/hooks/useDateHolds';
 
 /**
  * Admin, on a quote event (178): the members were asked to keep the date
  * free. Who is free, who can't, who hasn't answered. Members never see this.
  */
-export const DateHoldAnswers: React.FC<{ eventId: string | null | undefined; className?: string }> = ({ eventId, className }) => {
+export const DateHoldAnswers: React.FC<{ eventId: string | null | undefined; className?: string; /** Read by the page already. */ remind?: Remind }> = ({ eventId, className, remind }) => {
   const t = useT();
   const rows = useDateHoldAnswers(eventId);
+  const own = useRemind('event', eventId, !remind && !!rows?.some((r) => !r.answer), rows?.map((r) => r.answer ?? '').join());
   if (!eventId || rows === null) return null;
   if (rows.length === 0) {
     return (
@@ -50,6 +53,7 @@ export const DateHoldAnswers: React.FC<{ eventId: string | null | undefined; cla
         {group(t('Free ({count})', { count: free.length }), free, 'hold-free')}
         {group(t("Can't ({count})", { count: busy.length }), busy, 'hold-busy')}
         {group(t('No answer yet ({count})', { count: none.length }), none, 'hold-none')}
+        <RemindWaiting remind={remind ?? own} />
       </div>
     </section>
   );

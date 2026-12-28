@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, eventOption, leaveForm, openCreate, openEvent, openPollBuilder, openRow, SEED } from '../support/flows';
+import { cancelThisDate, escapeRe, eventDetail, eventOption, leaveForm, openCreate, openEvent, openPollBuilder, openRow, SEED } from '../support/flows';
 import { songsEdit } from '../support/event';
 import { openPoll } from '../models/poll.steps.ts';
 import { openHubPage } from '../support/hub';
@@ -139,8 +139,7 @@ async function deleteDateWithNoa(app: App, asked = true) {
     if (asked)     rows.deputy_requests.push({ ...rows.deputy_requests[0], id: '100005dc-0000-4000-8000-000000002299', event_id: ev.id, deputy_id: noa.id, deputy_name: 'Noa B.', role: 'Drums', token: '9'.repeat(64), status: 'available' });
   });
   await openEvent(app, SEED.rehearsalTomorrow);
-  await eventOption(app, 'Delete this rehearsal');
-  await app.page.getByRole('dialog', { name: app.t('Delete which dates?') }).getByRole('button', { name: app.t('Delete this date') }).click();
+  await cancelThisDate(app);
 }
 const tellSheet = (app: App, said: string) => app.page.getByRole('dialog').filter({ hasText: app.t(said, { name: 'Noa B.' }) });
 const OFF = '{name} was not emailed. Tell them the date is off.';
@@ -153,7 +152,7 @@ test('284: a date taken off, a sub we could not email is listed at once, with th
   // Well before the 8 s of the Undo notice: closing the app loses nothing.
   await expect(sheet).toBeVisible({ timeout: 5_000 });
   await expect(undoButton(app)).toHaveCount(0);
-  await expect(app.page.getByText(app.t('Rehearsal date deleted'))).toHaveCount(0);
+  await expect(app.page.getByText(app.t('Rehearsal date canceled'))).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: 'WhatsApp' })).toBeVisible();
   await app.check('skipped date: who to tell');
   await shot(app, '284-tell');

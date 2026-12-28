@@ -474,7 +474,7 @@ const gigs: AreaText = {
           title: "Cancela un concierto (se queda, con su dinero y sus notas)",
           items: [
             "Abre el concierto.",
-            "Toca **Opciones** (el botón … de arriba) y luego **Cancelar concierto**. La fila dice a cuántas personas se avisa.",
+            "Toca **Opciones** (el botón … de arriba) y luego **Cancelar concierto**. BandWith pregunta antes, con la fecha y a quién se avisa: toca otra vez **Cancelar concierto**, o **Mantener concierto**.",
             "Ves **Concierto cancelado** con **Deshacer**. El concierto se queda en el calendario marcado como **CANCELADO**, con su formación, cachés, pagos y notas.",
             "¿Cambias de idea más tarde? Ábrelo y toca **Recuperar el concierto**: se avisa a la formación de que vuelve a estar en pie, y a sus sustitutos se les vuelve a preguntar por los ensayos que aún quedan antes de él.",
             "¿Se aplaza? Cambia la fecha mientras el concierto está cancelado: todavía no se avisa a nadie. Luego toca **Recuperar el concierto**: se vuelve a preguntar a todos por la nueva fecha, con la antigua al lado.",
@@ -1488,7 +1488,7 @@ const gigs: AreaText = {
             "**Cancelar solicitud** retira una petición (con un sustituto que dijo que sí o que confirmará después, BandWith pregunta antes). Si cambias la fecha, los horarios o el lugar, BandWith escribe por email a los sustitutos sin cuenta y te lo dice. Para quien no recibe el email, prepara un mensaje para que lo envíes tú (**Avisar a …**). Al guardar te dice a cuántas personas se avisó en la app. Antes de eliminar un concierto con sustitutos confirmados sin cuenta ni email, BandWith te pide que les avises.",
           ],
         },
-        { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda, cuando están confirmados. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros, en Sustitutos.** Consulta [[deputies]]." },
+        { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda, cuando están confirmados. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añade a los músicos de confianza para cada instrumento.** y ofrece **Añadir un sustituto**. Consulta [[deputies]]." },
       ],
     },
     {
@@ -1758,7 +1758,7 @@ const gigs: AreaText = {
     { q: "Mi show acaba a las 2:00. ¿Aparecerá como pasado a medianoche?", a: "No. Un concierto cuya hora de fin es anterior a la de inicio pasa de medianoche y sigue entre los próximos en Inicio, en la lista del Calendario y en su propia página hasta que termina el show. Solo el archivo de eventos pasados se guía por la fecha." },
     { q: "¿Cómo confirmo la fecha antes de acordar el caché?", a: "En un concierto nuevo, toca **Quién toca** y activa **Caché por definir**. El concierto queda confirmado y las invitaciones dicen que el caché está por hablar. Pon los cachés después con el lápiz de la tarjeta del caché (**Editar caché**).", roles: ["admin"] },
     { q: "¿Puedo duplicar un concierto?", a: "De momento no. Crea un concierto nuevo y carga la misma setlist desde **Empezar con una setlist guardada** y las mismas tareas desde una lista, en **O usa una lista**. Para conservar las tareas del primer concierto como lista, toca **Guardar como lista** en su página.", roles: ["admin"] },
-    { q: "¿Cómo cancelo un concierto?", a: "Abre el concierto, toca **Opciones** y luego **Cancelar concierto**. Se avisa a la formación y el concierto conserva su dinero y sus notas; **Deshacer** o **Recuperar el concierto** lo vuelve a poner en pie. Si vuelve con otra fecha, se pregunta de nuevo a todos. **Eliminar este concierto**, en cambio, lo quita con todo. Si vuelve a estar en negociación, usa **Volver a presupuesto** (también en **Opciones**).", roles: ["admin"] },
+    { q: "¿Cómo cancelo un concierto?", a: "Abre el concierto, toca **Opciones**, luego **Cancelar concierto**, y confirma. Se avisa a la formación y el concierto conserva su dinero y sus notas; **Deshacer** o **Recuperar el concierto** lo vuelve a poner en pie. Si vuelve con otra fecha, se pregunta de nuevo a todos. **Eliminar este concierto**, en cambio, lo quita con todo. Si vuelve a estar en negociación, usa **Volver a presupuesto** (también en **Opciones**).", roles: ["admin"] },
     { q: "¿Mi banda ve mis conciertos personales?", a: "No. Solo ven que estás ocupado ese día en los números de disponibilidad." },
     { q: "¿Quién ve mis borradores de concierto?", a: "Solo tú. Los borradores te siguen a tus otros dispositivos, pero nadie más los recibe hasta que creas el concierto.", roles: ["admin"] },
     { q: "Un músico ha dicho que no. ¿Cómo lo sustituyo?", a: "Abre **FORMACIÓN**, toca **Buscar sustituto** junto a él y pregunta a uno de los sustitutos de la banda.", roles: ["admin"] },

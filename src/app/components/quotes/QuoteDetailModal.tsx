@@ -516,6 +516,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
               <QuoteClientLink
                 key={quote.id}
                 quote={quote}
+                bandName={selectedBand?.name}
                 bar={bar}
                 top={laptop ? top : null}
                 startReply={start === 'reply'}

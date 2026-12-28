@@ -4,6 +4,7 @@
 // supabase/email-templates/_source/build.py (the approved designs). Edit the
 // designs there, never the HTML here.
 
+import { BILLING_ALERT_COLUMNS, billingAlertEmail, type BillingAlertRow } from "../_shared/billing-alert.ts";
 import { CONTENT_REPORT_COLUMNS, contentReportEmail, reportInbox, type ContentReportRow } from "../_shared/content-report.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import {
@@ -1206,6 +1207,27 @@ async function sendContentReport(admin: ReturnType<typeof adminClient>, data: { 
   return new Response(JSON.stringify({ success: true, id: result.id }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
 
+/** 347: a payment that went wrong, to the owner: the address is the secret OWNER_ALERT_EMAIL, else the reply inbox. One email per alert. */
+async function sendBillingAlert(admin: ReturnType<typeof adminClient>, data: { alertId?: unknown }): Promise<Response> {
+  const id = data?.alertId;
+  if (!isOutboxId(id)) throw new HttpError(400, "Missing alert");
+  if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
+  const { data: row, error } = await admin.from("billing_alerts").select(BILLING_ALERT_COLUMNS).eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!row) throw new HttpError(404, "Alert not found");
+  const alert = row as unknown as BillingAlertRow;
+  if (alert.emailed_at) {
+    return new Response(JSON.stringify({ success: true, skipped: "already sent" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  }
+  const { subject, text } = billingAlertEmail(alert);
+  const to = reportInbox(Deno.env.get("OWNER_ALERT_EMAIL") || REPLY_TO);
+  const result = await resend("/emails", { from: FROM_EMAIL, to: [to], ...REPLY, subject, text }, `billing-alert-${id}`);
+  const { error: stampError } = await admin.from("billing_alerts").update({ emailed_at: new Date().toISOString() }).eq("id", id);
+  // Sent: the next try meets the same key and stamps it.
+  if (stampError) console.error("billing_alerts.emailed_at not saved:", stampError.message);
+  return new Response(JSON.stringify({ success: true, id: result.id }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -1262,6 +1284,10 @@ serve(async (req) => {
     if ((type as string) === "content_report") {
       if (!dispatchSecret) throw new HttpError(403, "Reports are sent by the server only");
       return await sendContentReport(admin, requestData as never);
+    }
+    if ((type as string) === "billing_alert") {
+      if (!dispatchSecret) throw new HttpError(403, "Payment alerts are sent by the server only");
+      return await sendBillingAlert(admin, requestData as never);
     }
     const template = TEMPLATE_FOR[type];
     if (!template) throw new HttpError(400, "Unsupported email type");

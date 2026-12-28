@@ -116,7 +116,7 @@ describe('Event detail: deleting a repeating rehearsal (audit 05 #4)', () => {
     const onDelete = show(rehearsal);
     await openOption('Delete this rehearsal');
     expect(screen.queryByRole('button', { name: 'Confirm delete' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete this date' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Cancel this date/ }));
     expect(onDelete).toHaveBeenCalledWith('date');
   });
 
@@ -131,7 +131,7 @@ describe('Event detail: deleting a repeating rehearsal (audit 05 #4)', () => {
   it('a one-off rehearsal keeps the single confirm', async () => {
     const onDelete = show({ ...rehearsal, is_recurring: false, recurrence_rule: undefined } as EventData);
     await openOption('Delete this rehearsal');
-    expect(screen.queryByRole('button', { name: 'Delete this date' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Cancel this date/ })).toBeNull();
     // The subs asked are read first (#743).
     await act(async () => {});
     fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
@@ -168,7 +168,7 @@ describe('Claude #297 r5: deleted dates (minors 2, 5, 6)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Restore this date/ }));
     expect(onRestoreDate).toHaveBeenCalledWith('2099-12-19');
     await openOption('Delete this rehearsal');
-    expect(screen.queryByRole('button', { name: 'Delete this date' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Cancel this date/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Delete the whole series' })).toBeTruthy();
   });
 

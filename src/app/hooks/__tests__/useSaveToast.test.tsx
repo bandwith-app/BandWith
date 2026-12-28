@@ -4,6 +4,7 @@ import { renderHook, act } from '@testing-library/react';
 vi.mock('@/lib/haptics', () => ({ haptic: { confirm: vi.fn(), delete: vi.fn() } }));
 
 import { useSaveToast } from '../useSaveToast';
+import { useSheetUp } from '@/lib/sheetsUp';
 
 /**
  * A toast set just as the last one's time runs out stays on screen. The last
@@ -56,5 +57,58 @@ describe('useSaveToast', () => {
     act(() => result.current[1]({ message: 'Offline', type: 'error', duration: 6000 }));
     act(() => vi.advanceTimersByTime(6000));
     expect(result.current[0]).toBeNull();
+  });
+
+  // B7 (walk of Dec 27): "Rehearsal created · Open" lay over a row of Options.
+  describe('a sheet opens over the page', () => {
+    const page = () => renderHook(({ sheet }: { sheet: boolean }) => { useSheetUp(sheet); return useSaveToast(); }, { initialProps: { sheet: false } });
+
+    it('the message leaves, and is not back when the sheet closes', () => {
+      const { result, rerender } = page();
+      act(() => result.current[1]({ message: 'Saved', type: 'success' }));
+      act(() => vi.advanceTimersByTime(1000));
+      rerender({ sheet: true });
+      expect(result.current[0]).toBeNull();
+      rerender({ sheet: false });
+      expect(result.current[0]).toBeNull();
+    });
+
+    it('one with Undo is back for the time it had left, and closed by its id it is not', () => {
+      const { result, rerender } = page();
+      const undo = { id: 't1', message: 'Gig canceled', type: 'success' as const, action: { label: 'Undo', onClick: vi.fn() } };
+      act(() => result.current[1](undo));
+      act(() => vi.advanceTimersByTime(3000));
+      rerender({ sheet: true });
+      expect(result.current[0]).toBeNull();
+      act(() => vi.advanceTimersByTime(2000));
+      rerender({ sheet: false });
+      expect(result.current[0]?.message).toBe('Gig canceled');
+      act(() => vi.advanceTimersByTime(2999));
+      expect(result.current[0]).not.toBeNull();
+      act(() => vi.advanceTimersByTime(2));
+      expect(result.current[0]).toBeNull();
+
+      act(() => result.current[1]({ ...undo, id: 't2' }));
+      act(() => vi.advanceTimersByTime(1000));
+      rerender({ sheet: true });
+      act(() => result.current[1]((cur) => (cur?.id === 't2' ? null : cur)));
+      rerender({ sheet: false });
+      expect(result.current[0]).toBeNull();
+    });
+
+    it('an error waits under the sheet; what comes with the sheet, or while it is up, shows', () => {
+      const { result, rerender } = page();
+      act(() => result.current[1]({ message: 'Not saved.', type: 'error' }));
+      act(() => vi.advanceTimersByTime(1000));
+      rerender({ sheet: true });
+      expect(result.current[0]).toBeNull();
+      act(() => vi.advanceTimersByTime(60_000));
+      rerender({ sheet: false });
+      expect(result.current[0]?.message).toBe('Not saved.');
+      act(() => result.current[1](null));
+      rerender({ sheet: true });
+      act(() => result.current[1]({ message: 'Copied', type: 'success' }));
+      expect(result.current[0]?.message).toBe('Copied');
+    });
   });
 });

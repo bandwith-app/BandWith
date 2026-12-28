@@ -27,7 +27,7 @@ const mocks = vi.hoisted(() => ({
   shareFile: vi.fn(),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
-vi.mock('@/lib/usePlan', () => ({ fetchBandPlan: vi.fn(async () => null) }));
+vi.mock('@/lib/usePlan', () => ({ usePlan: () => null, fetchBandPlan: vi.fn(async () => null) }));
 vi.mock('@/lib/planNudge', () => ({ notePlanUse: vi.fn(async () => {}) }));
 vi.mock('@/lib/nativeFiles', () => ({ shareFile: mocks.shareFile, openFile: vi.fn(), openExternal: vi.fn(async () => {}) }));
 vi.mock('@/lib/services/pricing', async (orig) => ({

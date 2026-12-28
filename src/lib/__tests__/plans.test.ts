@@ -4,6 +4,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import planCases from '../__fixtures__/planCases.json';
 import {
+  billingOf,
   LIMIT_KEYS,
   canUse,
   computeEntitlements,
@@ -138,7 +139,15 @@ describe('plans: what the server sends (bw_band_entitlements)', () => {
       checkout: false,
       notice: { date: '2027-01-01' },
       startsOn: '2027-01-01',
+      billing: null,
     });
+  });
+
+  it('the reader’s own subscription (347), and nothing when it can’t be read', () => {
+    const b = { plan: 'bandleader', source: 'google', state: 'card_refused', until: '2027-01-08T12:00:00Z', renews_at: null, holds: true };
+    expect(parseEntitlements({ plan: 'pro', billing: b })?.billing).toEqual({ plan: 'bandleader', source: 'google', state: 'card_refused', until: '2027-01-08T12:00:00Z', renewsAt: null, holds: true });
+    expect(parseEntitlements({ plan: 'pro', billing: { ...b, state: 'new_one' } })?.billing).toBeNull();
+    expect(parseEntitlements({ plan: 'pro', billing: { ...b, source: 'grant' } })?.billing).toBeNull();
   });
 
   it('an unknown plan reads as Free; missing switches read as off', () => {
@@ -204,6 +213,28 @@ describe('plans: computed locally (demo), same shape as the server', () => {
     expect(e.grantUntil).toBeNull();
     expect(e.isPayer).toBe(false);
     expect(e.notice).toBeNull();
+  });
+
+  // Walk 12-28, G1 and G2: a payer made a member saw no source, so no way to manage, cancel or be warned.
+  it('who pays and is a member now sees how it is paid too', () => {
+    const e = computeEntitlements({ ...base, isAdmin: false, bandPlan: { plan: 'pro', source: 'apple', status: 'active' }, payerUserId: 'u1' })!;
+    expect(e.source).toBe('apple');
+    expect(e.status).toBe('active');
+    expect(e.checkout).toBe(false);
+  });
+
+  it('where a subscription stands, as 347 tells it', () => {
+    const acct = { plan: 'pro', provider: 'paddle', status: 'active', current_period_end: '2027-01-30T00:00:00Z' };
+    const at = (d: string) => new Date(d);
+    expect(billingOf(acct, true, at('2027-01-03T00:00:00Z'), 7)).toMatchObject({ state: 'active', renewsAt: '2027-01-30T00:00:00Z', until: null });
+    expect(billingOf({ ...acct, cancel_at: '2027-01-20T00:00:00Z' }, true, at('2027-01-03T00:00:00Z'), 7)).toMatchObject({ state: 'cancelled', until: '2027-01-20T00:00:00Z', renewsAt: null });
+    const refused = { ...acct, status: 'past_due', past_due_since: '2027-01-01T00:00:00Z' };
+    expect(billingOf(refused, true, at('2027-01-03T00:00:00Z'), 7)).toMatchObject({ state: 'card_refused', until: '2027-01-08T00:00:00.000Z' });
+    expect(billingOf(refused, true, at('2027-01-12T00:00:00Z'), 7)).toMatchObject({ state: 'unpaid' });
+    expect(billingOf(refused, true, at('2027-03-12T00:00:00Z'), 7)).toBeNull();
+    expect(billingOf({ ...acct, status: 'paused' }, true, at('2027-01-03T00:00:00Z'), 7)).toMatchObject({ state: 'paused' });
+    expect(billingOf({ ...acct, status: 'ended' }, true, at('2027-01-03T00:00:00Z'), 7)).toBeNull();
+    expect(billingOf({ ...acct, provider: 'grant' }, true, at('2027-01-03T00:00:00Z'), 7)).toBeNull();
   });
 
   it('admins get the launch notice while the plans are off', () => {

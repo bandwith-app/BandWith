@@ -210,7 +210,7 @@ describe('Only this date, Claude #297 r5', () => {
 
   it.each([
     ['bw:not_a_date', /no longer part of the series/],
-    ['bw:date_deleted', /already deleted/],
+    ['bw:date_deleted', /already canceled/],
     ['bw:date_past', /in the past/],
   ])('minor 4: the refusal %s says why', async (hint, text) => {
     db.moveRpc = { data: null, error: { code: '22023', message: 'refused', hint } };

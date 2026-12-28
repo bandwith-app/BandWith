@@ -53,11 +53,11 @@ const WORDS: { en: RegExp; word: Record<L, RegExp>; /** Said without the word on
 
 /** The words the list replaced, each with the thing it stood for. */
 const LEFT_BEHIND: Record<L, { word: RegExp; fine?: RegExp }> = {
-  it: { word: /\bsetlist\b|capobanda|\bbatterista\/|\bvostr[aoie]\b/i, fine: /quote from/ },
+  it: { word: /\bsetlist\b|capobanda|\bbatterista\/|\bvostr[aoie]\b/i, fine: /quote from|^We answered your message about/ },
   de: { word: /aushilfe|\bline-?up\b|\bsubs\b|benachrichtigung/i, fine: /High-output PA/ },
   es: { word: /\bbolos?\b|\bgigs?\b|suplente|^Repertorio, tareas|\bvuestr[oa]s?\b/i },
   // "vous" is for the client's texts, and for two people at once.
-  fr: { word: /tu en es\b|j['’]y suis|\bgigs?\b|\brider\b|\bline-?up\b|\b(vous|votre|vos)\b|\b(?!(chez|assez|rendez)\b)\w+ez\b/i, fine: /both|quote|only you and the admins|^(Read it and download the PDF|Is that OK for you|Scan to pay|Please |Open it here to accept it|Save the date$|You accepted: )/ },
+  fr: { word: /tu en es\b|j['’]y suis|\bgigs?\b|\brider\b|\bline-?up\b|\b(vous|votre|vos)\b|\b(?!(chez|assez|rendez)\b)\w+ez\b/i, fine: /both|quote|only you and the admins|^(We answered your message about|Read it and download the PDF|Is that OK for you|Scan to pay|Please |Open it here to accept it|Save the date$|You accepted: )/ },
   pt: { word: /\bgigs?\b|\b(teus?|tuas?|tens|estás|ficheiros?|morada|registad[oa]s?|partilh\w+|secç\w+)\b/i },
 };
 

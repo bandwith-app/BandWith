@@ -43,6 +43,7 @@
 -- 086 → 341, 088 → 341, 182 → 341, 195 → 341, 253 → 341, 259 → 341, 288 → 341, 290 → 341, 292 → 341, 298 → 341, 323 → 341,
 -- 185 → 342, 187 → 342, 264 → 342, 266 → 342, 292 → 342, 338 → 342, 293 → 342, 339 → 342, 341 → 342,
 -- 187 → 344, 209 → 344, 297 → 344.
+-- 178 → 350, 182 → 350, 195 → 350, 258 → 350, 290 → 350, 292 → 350, 298 → 350, 323 → 350.
 -- 178 → 351, 250 → 351, 258 → 351, 264 → 351, 265 → 351, 291 → 351, 292 → 351, 298 → 351, 308 → 351, 323 → 351.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
@@ -110,6 +111,11 @@ FROM (VALUES
   ('bw_quote_link_view', '344', '187', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
   ('bw_rider_view', '344', '209', '''called_off'', lower(coalesce(e.status::text, '''')) IN (''cancelled'', ''canceled'')'),
   ('bw_contract_view', '344', '297', '''called_off'', EXISTS (SELECT 1 FROM public.events e WHERE e.id = v_c.event_id'),
+  -- 347: plans and payments. One of these false: run 347 again.
+  ('bw_band_entitlements', '347', '311, 313', '''billing'', public.bw_payer_billing(p_band_id, auth.uid())'),
+  ('bw_checkout_offer', '347', '311, 325', 'COALESCE(public.bw_checkout_hold(p_band_id, v_uid, p_plan), v_reason)'),
+  ('bw_plan_ending_notices', '347', '216, 313', 'THEN ''founding'' ELSE r.kind END'),
+  ('bw_plan_ending_text', '347', '164', 'WHEN ''body.founding'' THEN'),
   ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),
   ('bw_trg_band_member_left_spots', '342', '292', '(f.day IS NOT NULL OR f.first IS NULL)'),
   ('bw_trg_event_changed', '341', '178, 290, 323', 'v_day := public.bw_event_notice_day(ev.event_date, ev.is_recurring, ev.recurrence_rule, ev.band_id);'),
@@ -145,7 +151,7 @@ FROM (VALUES
   ('bw_trg_app_notification_text', '323', '273, 288', 'nullif(rtrim(d ->> ''venue'', '' .''), '''') || ''.'''),
   ('bw_trg_band_member_changed', '323', '180', 'SELECT nullif(btrim(bi.invitee_name), '''') FROM public.band_invitations bi'),
   ('bw_trg_event_changed', '323', '178, 290', '''FMHH12:MI AM''), '':00 '', '' '')'),
-  ('bw_trg_events_skip_notice', '323', '195', 'replace(to_char(NEW.start_time, ''FMHH12:MI AM''), '':00 '', '' '')'),
+  ('bw_trg_events_skip_notice', '350', '195, 323', 'CONTINUE WHEN cardinality(v_changes) = 0; -- 350'),
   -- 253 re-creates 233's sub reply: the first yes takes the spot, the others are covered
   -- (233 → 253, soft: 233's lock-then-read lines stay). 270 re-creates 253's: only a sub who
   -- still exists holds a spot (253 → 270, hard: its guard raises without 253); 253's lines stay,

@@ -13,6 +13,10 @@ export const bandOf = (db: Db, me: string) => String(db.band_members.find((m) =>
 const DAY = 86_400_000;
 export const daysFromNow = (days: number) => new Date(FIXED_NOW.getTime() + days * DAY).toISOString();
 
+/** The day `days` from now as the plan's texts write it in English (planText longDate: "January 30, 2027", New York's day). */
+export const longDay = (days: number) =>
+  new Date(daysFromNow(days)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+
 /** Plans switched on, with test limits (the real values live only in the database). */
 export function switchPlansOn(db: Db) {
   db.platform_switches = [...(db.platform_switches ?? []).filter((r) => r.key !== 'plans_enforced'), { key: 'plans_enforced', enabled: true }];

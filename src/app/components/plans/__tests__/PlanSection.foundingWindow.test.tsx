@@ -20,7 +20,7 @@ vi.mock('@capacitor/core', async (orig) => ({
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'b1', name: 'Velvet Static' } }) }));
-vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent, invalidatePlan: vi.fn(async () => {}) }));
+vi.mock('@/lib/usePlan', () => ({ planAccount: () => null, usePlan: () => h.ent, invalidatePlan: vi.fn(async () => {}) }));
 vi.mock('@/lib/trial', () => ({ useTrialOffer: () => null, startTrial: vi.fn() }));
 vi.mock('@/lib/bandleader', () => ({ bandleaderTakesOver: () => false, useBandleaderOffer: () => ({ eligible: false, cap: 5 }), bandleaderAdvice: () => null }));
 vi.mock('@/lib/founding', async (orig) => ({
@@ -58,6 +58,7 @@ vi.mock('@/lib/androidStore', () => ({ isPlayBuild: () => false }));
 vi.mock('@/lib/storeManage', () => ({ openStoreManage: vi.fn() }));
 vi.mock('@/app/components/legal/LegalSheet', () => ({ LegalSheet: () => null }));
 vi.mock('../BandleaderCard', () => ({ BandleaderCard: () => null }));
+vi.mock('../OtherSubscriptions', () => ({ OtherSubscriptions: () => null }));
 
 import { PlanSection } from '../PlanSection';
 

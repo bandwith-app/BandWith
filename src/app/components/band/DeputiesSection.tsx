@@ -25,8 +25,8 @@ import {
 import { subRehearsalsOfGigs } from '@/lib/services/rehearsalSubs';
 import { dateName, useT } from '@/lib/i18n';
 import { TellSubButtons } from './TellSubButtons';
+import { EMPTY_SUB, readSubForm, SubFields } from './NewSubSheet';
 import { deputyCoverage, type CoverageMember, instrumentText } from '@/lib/instruments';
-import { amountField } from '@/lib/amount';
 import { isRefusal } from '@/lib/saveAction';
 import { must, useLoad } from '@/lib/loadState';
 import { cn } from '@/app/components/ui/utils';
@@ -35,7 +35,7 @@ import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { PaneHead } from '@/app/components/bw/PaneHead';
 import { BesidePane } from '@/app/components/bw/BesidePane';
 
-const EMPTY = { name: '', instrument: '', phone: '', email: '', fee: '', notes: '' };
+const EMPTY = EMPTY_SUB;
 
 /**
  * Band members → Deputies (admins only): the session musicians the band calls
@@ -131,12 +131,7 @@ export const DeputiesSection: React.FC<{
   };
   const close = () => !saving && setEditing(null);
 
-  // The fee as the user writes it ("1.250,50" in German): src/lib/amount.ts.
-  const feeField = amountField(form.fee);
-  const fee = feeField.value;
-  const feeInvalid = feeField.invalid;
-  const emailInvalid = !!form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim());
-  const formValid = !!form.name.trim() && !feeInvalid && !emailInvalid;
+  const { fee, valid: formValid } = readSubForm(form);
   const canSave = formValid && !saving;
   // Dec 20 feedback 215 / 23: something typed asks before X, a tap outside or Back lose it.
   const dirty = !!editing && !refused && (Object.keys(EMPTY) as (keyof typeof EMPTY)[]).some((k) => form[k] !== loaded[k]);
@@ -294,8 +289,6 @@ export const DeputiesSection: React.FC<{
     setConfirm(null);
     setNotice(t('Links revoked. The next request you send carries a new one.'));
   };
-
-  const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const hasCoverage = !loading && !unavailable && !(notRead && deputies.length === 0) && coverage.rows.length > 0;
   React.useEffect(() => onCoverage?.(hasCoverage), [onCoverage, hasCoverage]);
@@ -584,38 +577,7 @@ export const DeputiesSection: React.FC<{
               </p>
             )}
             <fieldset disabled={refused} className="contents">
-            <PillField label={t('Name')} value={form.name} onChange={set('name')} maxLength={120} autoComplete="off" required />
-            <PillField label={t('Instrument')} value={form.instrument} onChange={set('instrument')} maxLength={60} placeholder={t('Bass, drums…')} />
-            <PillField
-              label={t('Phone (WhatsApp)')}
-              icon={<Phone className="w-5 h-5" />}
-              value={form.phone}
-              onChange={set('phone')}
-              maxLength={40}
-              type="tel"
-              inputMode="tel"
-              placeholder={t('(201) 555-0142')}
-            />
-            <PillField
-              label={t('Email')}
-              icon={<Mail className="w-5 h-5" />}
-              value={form.email}
-              onChange={set('email')}
-              maxLength={200}
-              type="email"
-              inputMode="email"
-              autoCapitalize="none"
-              error={emailInvalid ? t('Check the email address.') : null}
-            />
-            <PillField
-              label={t('Usual fee')}
-              value={form.fee}
-              onChange={set('fee')}
-              inputMode="decimal"
-              placeholder={t('Optional')}
-              error={feeInvalid ? t('Use a number, like 150.') : null}
-            />
-            <PillField label={t('Notes')} value={form.notes} onChange={set('notes')} maxLength={1000} placeholder={t('Reads charts, has own gear…')} />
+            <SubFields form={form} onChange={(key, value) => setForm((f) => ({ ...f, [key]: value }))} />
             </fieldset>
             {/* 198, 219: next to the fields, with the way forward (Try again, or Ask an admin). */}
             {error && <ActionError message={error} refused={refused} onRetry={() => void save()} retrying={saving} />}

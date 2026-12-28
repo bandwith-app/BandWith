@@ -665,9 +665,18 @@ marker(m, f, txt) AS (VALUES
   -- 345 (2.0.1): the owners' own bands
   ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
   ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
+  -- 347: plans and payments
+  ('347', 'bw_347_lines', 'COALESCE(public.bw_checkout_hold(p_band_id, v_uid, p_plan), v_reason)'),
+  ('347', 'bw_checkout_hold', 'THEN ''payment_failed_other'''),
+  ('347', 'bw_billing_alerts', 'created_at < now() - interval ''15 minutes'''),
   -- 348: what became of an invite, and a no taken back
   ('348', 'bw_invitation_state', 'AND NOT v_over AND v_inv.declines_undone < 3'),
   ('348', 'bw_undecline_invitation', 'declines_undone = bi.declines_undone + 1'),
+  -- 350: who hasn't answered is reminded, and what each one said about a possible date is kept
+  ('350', 'bw_remind_unanswered', 'WHERE r.sent_at <= now() - interval ''24 hours'''),
+  ('350', 'bw_trg_event_hold_said', 'said_free = v_free, said_busy = v_busy'),
+  ('350', 'bw_lineup_waiting', 'SELECT u, coalesce(btrim(p.full_name), ''''), r.sent_at,'),
+  ('350', 'bw_trg_events_skip_notice', 'CONTINUE WHEN cardinality(v_changes) = 0; -- 350'),
   -- 351: notices that reach, one way to write a day and a time (the changed lines: redefined_functions.sql)
   ('351', 'bw_notice_clock', 'WHERE m[1] IS NOT NULL OR m[2] IS NOT NULL),'),
   ('351', 'bw_confirmed_push_wanted', '-- now() is the transaction''s: what this same save wrote.')
@@ -813,7 +822,9 @@ source(m, pr) AS (VALUES
   ('343', '#814'),
   ('344', '#814'),
   ('345', '#820'),
-  ('348', '#822'),
+  ('347', '#825'),
+  ('348', '#825'),
+  ('350', '#825'),
   ('351', '#825')
 ),
 marked(m, ok, fns) AS (
@@ -1740,11 +1751,36 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
           'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),
+  -- 347: the payer's own subscription, no second one by accident, and an email about what went wrong.
+  ('347', EXISTS (SELECT 1 FROM body WHERE n = 'bw_band_entitlements' AND strpos(src, '''billing'', public.bw_payer_billing(p_band_id, auth.uid())') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_checkout_offer' AND strpos(src, 'public.bw_checkout_hold(p_band_id, v_uid, p_plan)') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_plan_ending_notices' AND strpos(src, 'THEN ''founding'' ELSE r.kind END') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_plan_ending_text' AND strpos(src, '''body.founding''') > 0)
+          AND to_regclass('public.payment_waits') IS NOT NULL AND to_regclass('public.billing_alerts') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_events' AND c = 'alerted_at')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_events' AND c = 'settled_at')
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.payment_waits'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.billing_alerts'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_subscriptions()'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_payment_sent(uuid, text)'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_send_counts(uuid, uuid, uuid)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_billing_states(uuid, uuid)'), 'EXECUTE'), true),
+          'three tables no app can read, two columns on billing_events, lines in four functions (above); three functions for the app'),
   -- 348: what became of an invite, and a no taken back.
   ('348', coalesce(has_function_privilege('anon', to_regprocedure('public.bw_invitation_state(uuid)'), 'EXECUTE'), false)
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_undecline_invitation(uuid)'), 'EXECUTE'), false)
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.band_invitations'), 'SELECT'), true),
           'two functions the invite''s link can call; the table of the invites still closed to the apps'),
+  -- 350: Remind, and what each one said about a possible date.
+  ('350', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.events') AND tg.tgname = 'bw_event_00_hold_said' AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgname = 'bw_notifications_0_said_free' AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'event_date_holds' AND c = 'said_free')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'event_date_holds' AND c = 'said_busy')
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.answer_reminders'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_remind_unanswered(text, uuid)'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_lineup_waiting(text, uuid)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_unanswered(text, uuid)'), 'EXECUTE'), true),
+          'a table no app can read, two columns on event_date_holds, two triggers, two functions for admins'),
   -- 351 (walk, journey I): "Gig confirmed" is pushed; days and hours in notices written one way.
   ('351', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_notifications_confirmed_push')
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_confirmed_push_wanted(uuid, uuid, jsonb)'), 'EXECUTE'), true)

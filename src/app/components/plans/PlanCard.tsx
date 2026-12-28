@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowUpRight, ChevronRight, Crown } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { usePlan } from '@/lib/usePlan';
+import { usePaymentOnItsWay } from '@/lib/planArrival';
 import { planLine, planName, planUpgradeShown } from '@/lib/planText';
 import { useT } from '@/lib/i18n';
 
@@ -27,7 +28,9 @@ interface PlanCardProps {
 export const PlanCard: React.FC<PlanCardProps> = ({ bandId, bandName, onOpen, selected = false, className }) => {
   const t = useT();
   const ent = usePlan(bandId);
-  const upgrade = planUpgradeShown(ent);
+  // Just paid: the plan is on its way, so nothing here sells one (walk 12-28, G3).
+  const { payment } = usePaymentOnItsWay(ent?.isAdmin ? bandId : null);
+  const upgrade = planUpgradeShown(ent) && !payment;
   return (
     <button
       type="button"
@@ -50,7 +53,7 @@ export const PlanCard: React.FC<PlanCardProps> = ({ bandId, bandName, onOpen, se
         <span className="bw-h3 flex-1 min-w-0 [overflow-wrap:anywhere]">{planName(ent)}</span>
         {!upgrade && <ChevronRight aria-hidden className="w-[18px] h-[18px] shrink-0" />}
       </span>
-      <span className="bw-body-sm text-muted-foreground">{planLine(ent, new Date())}</span>
+      <span className="bw-body-sm text-muted-foreground">{payment ? (payment.mine ? t('Payment received, turning your plan on') : t('A payment for this plan was just made')) : planLine(ent, new Date())}</span>
       {/* Owner 12-13: the call under the text, so the card reads top to bottom. */}
       {upgrade && (
         <span

@@ -9,6 +9,7 @@ import path from 'path';
 import { JSDOM } from 'jsdom';
 import { FIGURES, PLANS, PLAN_ANSWERS, COMPARE, perMonth, yearlySaving } from '../src/content/pricing';
 import { pricingPage } from '../src/content/pricingRender';
+import { PLANS_HOME } from '../src/content/homeData';
 import { faqPage } from '../src/content/answersRender';
 import { PAGES, englishPage } from '../tools/pages';
 import { oldCss } from '../tools/oldCss';
@@ -221,6 +222,18 @@ describe('nothing reads through the nav or around the stuck switch', () => {
     expect(narrow).toMatch(/\.prswitch\.is-stuck::before \{[^}]*width:\s*100vw/);
     const seg = narrow.match(/\.prswitch__seg \{([^}]*)\}/)?.[1] ?? '';
     expect(seg).not.toMatch(/box-shadow:[^;]*-12px/);
+  });
+});
+
+describe('what the page promises is what the app does (walk 12-28)', () => {
+  it('logo, signature and colors are on every plan; Pro takes “Made with BandWith” off (G8)', () => {
+    expect(PLANS.find((p) => p.id === 'pro')!.facts.filter((f) => /logo|signature|colors/i.test(f))).toEqual([]);
+    expect(COMPARE.find(([row]) => /logo, signature/i.test(row))!.slice(1).every((v) => v.startsWith('Included'))).toBe(true);
+    expect(COMPARE.find(([row]) => /Made with BandWith/.test(row))!.slice(1)).toEqual(['Yes', 'No', 'No']);
+    expect(PLANS_HOME.map((p) => p[5]).join(' ')).not.toMatch(/logo/i);
+  });
+  it('no reminder before a renewal is promised: nothing of ours sends one (G9)', () => {
+    expect(SRC).not.toMatch(/reminder 7 days|reminder comes/i);
   });
 });
 

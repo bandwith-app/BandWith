@@ -49,6 +49,35 @@ describe('usePlan: fetching the band plan', () => {
     expect(rpc).toHaveBeenCalledTimes(2);
   });
 
+  /**
+   * Walk 12-28, N1: the forced read right after a payment joined the one already running, asked before the
+   * payment: the band stayed on Free with the buy buttons for ten minutes.
+   */
+  it('asked again after a payment while an older question is still out: the newer answer counts, whichever comes last', async () => {
+    const answers: ((plan: string) => void)[] = [];
+    rpc.mockImplementation(() => new Promise((r) => answers.push((plan) => r({ data: { enforced: true, plan, limits: {} }, error: null }))));
+    const before = fetchBandPlan('b1');
+    const after = invalidatePlan('b1');
+    expect(rpc).toHaveBeenCalledTimes(2);
+    answers[1]('pro');
+    expect((await after)?.plan).toBe('pro');
+    answers[0]('free');
+    expect((await before)?.plan).toBe('pro');
+    expect(knownPlan('b1')?.plan).toBe('pro');
+    // Both are over: the next question starts from the answer that counts.
+    expect((await fetchBandPlan('b1'))?.plan).toBe('pro');
+    expect(rpc).toHaveBeenCalledTimes(2);
+  });
+
+  it('who pays and where their subscription stands is kept on the device too (347)', async () => {
+    const billing = { plan: 'pro', source: 'paddle', state: 'cancelled', until: '2027-01-20T12:00:00Z', renews_at: null, holds: true };
+    rpc.mockResolvedValue({ data: { enforced: true, plan: 'pro', is_payer: true, limits: {}, billing }, error: null });
+    const fresh = await fetchBandPlan('b1');
+    expect(fresh?.billing).toEqual({ plan: 'pro', source: 'paddle', state: 'cancelled', until: '2027-01-20T12:00:00Z', renewsAt: null, holds: true });
+    __resetPlanCache();
+    expect(knownPlan('b1')).toEqual(fresh);
+  });
+
   it('not a member (NULL): nothing known', async () => {
     rpc.mockResolvedValue({ data: null, error: null });
     expect(await fetchBandPlan('b2')).toBeNull();

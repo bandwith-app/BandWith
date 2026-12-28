@@ -17,15 +17,17 @@
 // RevenueCat's v2 id is the latest transaction, not the original the webhooks
 // key by). Errors go to the logs, with
 // the setting to check, and answer 500 so RevenueCat resends (idempotent).
+// Three refused calls or errors in a day reach the owner (347).
 // Deploy with --no-verify-jwt.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { needsProducts, parseProducts, revenueCatAuthorized, revenueCatEvent, revenueCatTransfer, transferEvents } from "../_shared/billing.ts";
 import { revenueCatApi } from "../_shared/revenuecat-deno.ts";
-import { adminClient, reply, setting } from "../_shared/billing-deno.ts";
+import { adminClient, reply, setting, trouble } from "../_shared/billing-deno.ts";
 
 serve(async (req) => {
   if (req.method !== "POST") return reply({ error: "method" }, 405);
   if (!revenueCatAuthorized(req.headers.get("Authorization"), Deno.env.get("REVENUECAT_WEBHOOK_AUTH"))) {
+    await trouble(adminClient(), "revenuecat-webhook 401");
     return reply({ error: "unauthorized" }, 401);
   }
   let body: unknown;
@@ -61,6 +63,7 @@ serve(async (req) => {
   const rc = revenueCatEvent(body, products);
   if (!rc) return reply({ ignored: true });
   const { data, error } = await admin.rpc("bw_billing_apply", { p_provider: rc.provider, p_event: rc.event, p_sandbox: rc.sandbox });
+  if (error || problems.length) await trouble(admin, "revenuecat-webhook 500");
   if (error) return reply({ error: "apply" }, 500);
   if (transfer) return reply({ ...(data as Record<string, unknown>), transfer: moved, errors: problems }, problems.length ? 500 : 200);
   return reply(data);

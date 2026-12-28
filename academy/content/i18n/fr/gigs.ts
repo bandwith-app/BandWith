@@ -477,7 +477,7 @@ const gigs: AreaText = {
           title: "Annuler un concert (il reste, avec son argent et ses notes)",
           items: [
             "Ouvre le concert.",
-            "Touche **Options** (le bouton … en haut), puis **Annuler le concert**. La ligne indique combien de personnes sont prévenues.",
+            "Touche **Options** (le bouton … en haut), puis **Annuler le concert**. BandWith demande d’abord, avec la date et qui est prévenu : touche à nouveau **Annuler le concert**, ou **Garder le concert**.",
             "Tu vois **Concert annulé** avec **Annuler**. Le concert reste dans le calendrier, marqué **ANNULÉ**, avec sa formation, ses cachets, ses paiements et ses notes.",
             "Tu changes d’avis plus tard ? Ouvre-le et touche **Rétablir le concert** : la formation est prévenue qu’il a de nouveau lieu, et on redemande à ses remplaçants pour les répétitions encore à venir avant le concert.",
             "C’est reporté ? Change la date pendant que le concert est annulé : personne n’est encore prévenu. Puis touche **Rétablir le concert** : tout le monde est de nouveau sollicité pour la nouvelle date, avec l’ancienne à côté.",
@@ -1496,7 +1496,7 @@ const gigs: AreaText = {
             "**Annuler la demande** retire une demande (pour un remplaçant qui a dit oui ou confirmera plus tard, BandWith demande d’abord). Si tu changes la date, les horaires ou le lieu, BandWith écrit par e-mail aux remplaçants sans compte et te le dit. Pour ceux que l’e-mail n’atteint pas, il prépare un message à envoyer toi-même (**Prévenir …**). L’enregistrement indique combien de personnes ont été prévenues dans l’app. Avant de supprimer un concert avec des remplaçants réservés sans compte ni e-mail, BandWith te demande de les prévenir.",
           ],
         },
-        { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir, une fois confirmés. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres, sous Remplaçants.** Voir [[deputies]]." },
+        { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir, une fois confirmés. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute les musiciens de confiance pour chaque instrument.** et propose **Ajouter un remplaçant**. Voir [[deputies]]." },
       ],
     },
     {
@@ -1766,7 +1766,7 @@ const gigs: AreaText = {
     { q: "Mon concert finit à 2 h. Va-t-il passer dans les concerts passés à minuit ?", a: "Non. Un concert dont l’heure de fin est plus tôt que le début dépasse minuit et reste à venir sur l’accueil, dans la liste du calendrier et sur sa propre page jusqu’à la fin du concert. Seules les archives des événements suivent la date." },
     { q: "Comment confirmer la date avant d’avoir fixé le cachet ?", a: "Dans un nouveau concert, touche **Qui joue** et active **Cachet à définir**. Le concert est confirmé et les invitations disent que le cachet est à discuter. Fixe les cachets plus tard avec le crayon de la carte du cachet (**Modifier le cachet**).", roles: ["admin"] },
     { q: "Puis-je dupliquer un concert ?", a: "Pas pour l’instant. Crée un nouveau concert et charge la même setlist depuis **Partir d'une setlist enregistrée** et les mêmes tâches depuis une liste, sous **Ou utilise une liste**. Pour garder les tâches du premier concert comme liste, touche **Enregistrer comme liste** sur sa page.", roles: ["admin"] },
-    { q: "Comment annuler un concert ?", a: "Ouvre le concert, touche **Options**, puis **Annuler le concert**. La formation est prévenue, et le concert garde son argent et ses notes ; **Annuler** ou **Rétablir le concert** le remet au programme. Rétabli à une nouvelle date, tout le monde est de nouveau sollicité. **Supprimer ce concert**, au contraire, le retire avec tout. S’il repart en négociation, utilise **Repasser en devis** (aussi dans **Options**).", roles: ["admin"] },
+    { q: "Comment annuler un concert ?", a: "Ouvre le concert, touche **Options**, puis **Annuler le concert**, et confirme. La formation est prévenue, et le concert garde son argent et ses notes ; **Annuler** ou **Rétablir le concert** le remet au programme. Rétabli à une nouvelle date, tout le monde est de nouveau sollicité. **Supprimer ce concert**, au contraire, le retire avec tout. S’il repart en négociation, utilise **Repasser en devis** (aussi dans **Options**).", roles: ["admin"] },
     { q: "Mon groupe voit-il mes concerts perso ?", a: "Non. Il voit seulement que tu es occupé ce jour-là, dans les décomptes de disponibilité." },
     { q: "Qui voit mes brouillons de concert ?", a: "Toi seul. Les brouillons te suivent sur tes autres appareils, mais personne d’autre ne les reçoit tant que tu n’as pas créé le concert.", roles: ["admin"] },
     { q: "Un musicien a dit non. Comment le remplacer ?", a: "Ouvre **FORMATION**, touche **Trouver un remplaçant** à côté de lui et sollicite l’un des remplaçants du groupe.", roles: ["admin"] },

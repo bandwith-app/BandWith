@@ -55,9 +55,10 @@ import { useAppVersion } from '@/lib/appVersion';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { asFinishedDeletion, deleteMyAccount } from '@/lib/services/account';
 import { confirmDeletionWithApple, hasNativeAppleSignIn, tellMaybeInAppleAccount, usesAppleSignIn } from '@/lib/appleSignIn';
-import { deletionCheck, type DeletionCheck } from '@/lib/deletionCheck';
+import { deletionPaidLine, deletionCheck, type DeletionCheck } from '@/lib/deletionCheck';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { openStoreManage } from '@/lib/storeManage';
+import { fetchMySubscriptions } from '@/lib/mySubscriptions';
 import { personName } from '@/lib/personName';
 import { HandOverSheet } from '@/app/components/band/HandOverSheet';
 import { useAuth } from '@/lib/AuthContext';
@@ -396,6 +397,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       user.id,
       (m) => m.stage_name || personName(m.profile, t('Unknown')),
       (id) => fetchBandPlan(id, true),
+      fetchMySubscriptions,
     );
     setDeleteCheck(c);
     return c;
@@ -1114,17 +1116,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             deleteCheck && (deleteCheck.paid.length > 0 || deleteCheck.alone.length > 0 || deleteCheck.planUnknown) && (
               <div className="flex flex-col gap-2">
                 {deleteCheck.paid.map((p) => (
-                  <div key={p.id} className="flex flex-col gap-2 rounded-2xl bg-field p-3">
-                    <p className="bw-body-md text-foreground">
-                      {p.source === 'paddle'
-                        ? t('Your Pro plan for {band} is canceled with your account. {band} goes back to Free.', { band: p.name })
-                        : p.source === 'apple'
-                          ? t('You pay for Pro on {band} through the App Store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
-                          : Capacitor.getPlatform() === 'ios'
-                            ? // An iOS app names no other platform's store (App Review 2.3.10).
-                              t('You pay for Pro on {band} through another app store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
-                            : t('You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })}
-                    </p>
+                  <div key={`${p.id}:${p.plan}:${p.source}`} className="flex flex-col gap-2 rounded-2xl bg-field p-3">
+                    <p className="bw-body-md text-foreground">{deletionPaidLine(p, Capacitor.getPlatform() === 'ios')}</p>
                     {p.source !== 'paddle' && (
                       <PillButton variant="outline" size="sm" onClick={() => void openStoreManage(p.source as 'apple' | 'google')}>
                         {t('Manage subscription')}
@@ -1132,7 +1125,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     )}
                   </div>
                 ))}
-                {deleteCheck.planUnknown && deleteCheck.paid.length === 0 && (
+                {deleteCheck.planUnknown && (
                   <p className="bw-body-sm text-muted-foreground">
                     {t('If you pay for Pro in an app store, cancel it there too: deleting your account doesn’t stop it.')}
                   </p>

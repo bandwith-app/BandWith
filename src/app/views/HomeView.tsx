@@ -36,6 +36,7 @@ import { useAskClient } from '@/app/components/money/useAskClient';
 import { money } from '@/lib/currency';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
 import { LaunchNoticeCard } from '@/app/components/plans/LaunchNoticeCard';
+import { CardRefusedCard } from '@/app/components/plans/CardRefusedCard';
 import { PlanEndingCard } from '@/app/components/plans/PlanEndingCard';
 import { DateHoldSheet } from '@/app/components/dashboard/DateHoldCard';
 import { useMyDateHolds, useMyQuoteReminders } from '@/app/hooks/useDateHolds';
@@ -80,7 +81,7 @@ import { clockLabel } from '@/lib/clock';
 import { subAsks, subEvents, subRequestOf } from '@/lib/subHome';
 import type { DeputyGig } from '@/lib/services/deputies';
 import { dayBefore, nextNight } from '@/lib/nextNight';
-import { endsAfterMidnightNow, onePerEvent, stillOn } from '@/lib/upcomingList';
+import { byFirstCall, endsAfterMidnightNow, firstCall, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { collapseResidencyNights } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
 import { homeFirst, myOtherDates, type OtherBands } from '@/lib/otherBands';
@@ -603,19 +604,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     // 3. Generated dates never twice with a row already there (same series, same date).
     const finalEvents: any[] = onePerEvent(expandedList);
 
-    // 4. Sort chronologically: soonest date first; if same day, confirmed gig before rehearsal
-    finalEvents.sort((a: any, b: any) => {
-      const dateA = (a.event_date || a.date || '').replace(/T.*$/, '') || '9999-99-99';
-      const dateB = (b.event_date || b.date || '').replace(/T.*$/, '') || '9999-99-99';
-      if (dateA !== dateB) return dateA.localeCompare(dateB);
-      const isGigA = a.event_type !== 'rehearsal' && a.eventType !== 'rehearsal';
-      const isGigB = b.event_type !== 'rehearsal' && b.eventType !== 'rehearsal';
-      if (isGigA && !isGigB) return -1;
-      if (!isGigA && isGigB) return 1;
-      const timeA = a.start_time || a.time || '';
-      const timeB = b.start_time || b.time || '';
-      return timeA.localeCompare(timeB);
-    });
+    // 4. What the band has to be at first comes first (B4), rehearsals too.
+    finalEvents.sort(byFirstCall(now));
 
     // A repeating rehearsal once, on its next date (owner request Dec 15: a
     // weekly series with no end filled Next up and all of Coming up). Its
@@ -712,10 +702,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         // 85: a show past midnight is still the next one until it ends.
         return !!d && (d >= todayStr || stillOn(e, now)) && (e.status || '').toLowerCase() !== 'cancelled' && !saidNo(e);
       })
-      .sort((a: any, b: any) =>
-        String(a.event_date || a.date).slice(0, 10).localeCompare(String(b.event_date || b.date).slice(0, 10)) ||
-        String(a.start_time || a.time || '').localeCompare(String(b.start_time || b.time || '')),
-      );
+      .sort(byFirstCall(now));
     // A rehearsal by its type or, on calendar items, its status.
     const isRehearsal = (e: any) => eventKindOf(e) === 'rehearsal';
     // The date in Next up: half folded or open, Home shows the same one. (Before the lists are there: the
@@ -1181,6 +1168,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
       )}
     </div>
   );
+  // On the same day as Next up, its time is said: "Load-in 5 PM" (B4).
+  const sameDayCall = (event: any): string => {
+    const call = String(event.event_date || event.date || '').slice(0, 10) === nextDate ? firstCall(event) : null;
+    if (!call) return '';
+    const time = clockLabel(call.time);
+    return call.at === 'loadIn' ? t('Load-in {time}', { time }) : call.at === 'soundcheck' ? t('Soundcheck {time}', { time }) : upcomingValue(event) === upcomingTime(event) ? '' : time; // at the end of the row already
+  };
   const comingUp: ComingUpItem[] = upcomingGigsAndRehearsals.slice(1).map((event: any, index: number) => {
     const eventId: string | undefined = event.eventId || event.id;
     const rawDate = event.event_date || event.date;
@@ -1191,7 +1185,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       band: event.sub ? undefined : bandMarkOf(event),
       nameBand: !!event.other,
       title: event.title || t('Untitled Event'),
-      meta: seriesOfRow(event) ? [t('Residency'), upcomingMeta(event)].filter(Boolean).join(' · ') : upcomingMeta(event),
+      meta: [sameDayCall(event), seriesOfRow(event) && t('Residency'), upcomingMeta(event)].filter(Boolean).join(' · ') || undefined,
       repeat: !!seriesOfRow(event),
       value: upcomingValue(event),
       date: rawDate ? String(rawDate).slice(0, 10) : undefined,
@@ -1472,6 +1466,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
       )}
       {...coveredProps}
     >
+      {/* Whoever pays, admin or not: a refused card (walk 12-28, G5). */}
+      {contextBand?.id && (
+        <motion.div variants={dashboardItemVariants} className="empty:hidden">
+          <CardRefusedCard bandId={contextBand.id} onOpenPlan={onOpenPlan} />
+        </motion.div>
+      )}
       {/* Paid plans: the launch notice for admins, while the plans are off (§5.3). */}
       {isAdmin && !isSolo && contextBand?.id && (
         // empty:hidden: with no notice to show, no extra gap above Your turn.

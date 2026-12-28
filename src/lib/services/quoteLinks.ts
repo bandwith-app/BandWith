@@ -498,6 +498,20 @@ export function clientLinkMessage(
   ].join('\n');
 }
 
+/** B10: tells the client there is an answer on their page, in their language. */
+export function replyNoticeMessage(quote: Partial<Quote>, opts: { bandName?: string | null; url: string; lang: Locale; to?: string | null }): string {
+  const tr = (s: string, vars?: TranslateVars) => translate(opts.lang, s, vars);
+  const event = quoteOccasion(quote, opts.lang).text;
+  const first = (opts.to || '').trim().split(/\s+/)[0];
+  return [
+    first ? tr('Hi {name},', { name: first }) : tr('Hi there,'),
+    '',
+    tr('We answered your message about {event}. You can read it and write back here:', { event }),
+    opts.url,
+    ...(opts.bandName ? ['', tr('Best regards,'), opts.bandName] : []),
+  ].join('\n');
+}
+
 // ------------------------------------------------------------------ RPCs
 
 /**

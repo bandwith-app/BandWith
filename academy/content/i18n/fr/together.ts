@@ -156,13 +156,13 @@ const together: AreaText = {
           items: [
             "Ouvre la répétition.",
             "Touche **Options** (le bouton … en haut), puis **Supprimer cette répétition**.",
-            "Touche **Oui, supprimer**, ou **Annuler** pour la garder. Une répétition qui se répète demande à la place quelles dates : **Supprimer cette date** retire seulement la date que tu as ouverte, **Supprimer toute la série** retire toutes les dates avec leurs notes. Les remplaçants sans compte invités à cette date qui ne reçoivent pas d’e-mail à ce sujet sont listés tout de suite, avec le message prêt à envoyer.",
+            "Touche **Oui, supprimer**, ou **Annuler** pour la garder. Une répétition qui se répète demande à la place quelles dates : **Annuler cette date** retire seulement la date que tu as ouverte et dit qui est prévenu, **Supprimer toute la série** retire toutes les dates avec leurs notes. Les remplaçants sans compte invités à cette date qui ne reçoivent pas d’e-mail à ce sujet sont listés tout de suite, avec le message prêt à envoyer.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "La suppression d’une répétition ou de toute une série est irréversible. Une seule date supprimée peut revenir : un admin ouvre la série et touche **RÉTABLIR** à côté d’elle, sous **Dates supprimées**. Les remplaçants qui la savaient annulée sont alors prévenus qu’elle est de nouveau prévue, ou sont listés avec le message prêt.",
+          text: "La suppression d’une répétition ou de toute une série est irréversible. Une seule date annulée peut revenir : un admin ouvre la série et touche **RÉTABLIR** à côté d’elle, sous **Dates annulées**. Les remplaçants qui la savaient annulée sont alors prévenus qu’elle est de nouveau prévue, ou sont listés avec le message prêt.",
         },
         {
           type: "p",
@@ -229,7 +229,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Toutes les dates d’une série partagent la même répétition : un seul effectif, une seule réponse par membre, une seule setlist. La modifier change toutes les dates. Deux choses peuvent se faire sur une seule date : la supprimer (**Supprimer cette date**, voir [[delete-a-rehearsal]]) et la déplacer : quand tu changes la date, **Quelles dates déplacer ?** propose **Seulement cette date** ou **Toute la série**.",
+          text: "Toutes les dates d’une série partagent la même répétition : un seul effectif, une seule réponse par membre, une seule setlist. Deux choses peuvent se faire sur une seule date : l’annuler (**Annuler cette date**, voir [[delete-a-rehearsal]]) et la modifier : quand tu changes le titre, la date, un horaire, le lieu, les notes ou le coût, **Quelles dates modifier ?** propose **Cette date** ou **Toutes les dates**. Une date modifiée seule devient une répétition à part. La formation et les morceaux valent pour toutes les dates.",
         },
       ],
     },

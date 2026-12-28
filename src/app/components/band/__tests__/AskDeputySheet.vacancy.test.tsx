@@ -13,6 +13,7 @@ const open = vi.fn();
 const ping = vi.fn();
 const cancelReq = vi.fn();
 const moveReq = vi.fn();
+const saveSub = vi.fn();
 vi.mock('@/lib/services/deputies', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/deputies')>()),
   listDeputies: (...a: unknown[]) => list(...a),
@@ -21,6 +22,7 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   pingDeputyRequest: (...a: unknown[]) => ping(...a),
   cancelDeputyRequest: (...a: unknown[]) => cancelReq(...a),
   moveDeputyRequest: (...a: unknown[]) => moveReq(...a),
+  saveDeputy: (...a: unknown[]) => saveSub(...a),
   deputiesUnavailable: () => false,
   deputyRequestsUnavailable: () => false,
   getEventCurrency: async () => ({ data: 'USD', error: null }),
@@ -134,5 +136,35 @@ describe('Find a sub for a second spot (final total audit #10)', () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(cancelReq).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+/** B6 (walk of Dec 27): the guitarist said no; the sheet listed a bassist, a drummer and a keys player, with no way to add a guitarist. */
+describe('Find a sub: the right instrument, or a way to add one', () => {
+  const bass = { ...pat, id: 'd2', name: 'Bo Lind', instrument: 'Bass', user_id: null };
+  const names = () => screen.getAllByRole('listitem').map((li) => (/Pat Moreno|Bo Lind/.exec(li.textContent || '') ?? [''])[0]);
+
+  it('who plays the part is first', async () => {
+    list.mockResolvedValue({ data: [bass, pat], error: null });
+    listRequests.mockResolvedValue({ data: [], error: null });
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={second} />);
+    await screen.findByText('Pat Moreno');
+    expect(names()).toEqual(['Pat Moreno', 'Bo Lind']);
+    expect(screen.queryByText('No sub for Guitar yet.')).toBeNull();
+  });
+
+  it('nobody does: said, and "Add a sub" adds one for that part, back in the list', async () => {
+    list.mockResolvedValue({ data: [bass], error: null });
+    listRequests.mockResolvedValue({ data: [], error: null });
+    saveSub.mockResolvedValue({ error: null });
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={second} />);
+    expect(await screen.findByText('No sub for Guitar yet.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a sub' }));
+    expect((await screen.findByLabelText('Instrument') as HTMLInputElement).value).toBe('Guitar');
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Pat Moreno' } });
+    list.mockResolvedValue({ data: [bass, pat], error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Add sub' }));
+    await waitFor(() => expect(saveSub).toHaveBeenCalledWith('b1', expect.objectContaining({ name: 'Pat Moreno', instrument: 'Guitar' })));
+    await waitFor(() => expect(names()).toEqual(['Pat Moreno', 'Bo Lind']));
   });
 });

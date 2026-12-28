@@ -163,13 +163,13 @@ const together: AreaModule = {
           items: [
             'Open the rehearsal.',
             'Tap **Options** (the … button at the top), then **Delete this rehearsal**.',
-            'Tap **Confirm delete**, or **Cancel** to keep it. A rehearsal that repeats asks which dates instead: **Delete this date** removes only the date you opened, **Delete the whole series** removes every date with its notes. Subs with no account who were asked to that date and get no email about it are listed at once, with the message ready to send.',
+            'Tap **Confirm delete**, or **Cancel** to keep it. A rehearsal that repeats asks which dates instead: **Cancel this date** takes out only the date you opened and says who is told, **Delete the whole series** removes every date with its notes. Subs with no account who were asked to that date and get no email about it are listed at once, with the message ready to send.',
           ],
         },
         {
           type: 'note',
           tone: 'warning',
-          text: 'Deleting a rehearsal or a whole series cannot be undone. One deleted date can come back: an admin opens the series and taps **RESTORE** next to it under **Deleted dates**. Subs who knew it was off are then told it is on again, or listed with the message ready.',
+          text: 'Deleting a rehearsal or a whole series cannot be undone. One canceled date can come back: an admin opens the series and taps **RESTORE** next to it under **Canceled dates**. Subs who knew it was off are then told it is on again, or listed with the message ready.',
         },
         {
           type: 'p',
@@ -236,7 +236,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'warning',
-          text: 'All dates of a series share the same rehearsal: one roster, one answer per member, one setlist. Editing it changes every date. Two things can be done to one date alone: deleting it (**Delete this date**, see [[delete-a-rehearsal]]) and moving it: when you change the date, **Move which dates?** offers **Only this date** or **The whole series**.',
+          text: 'All dates of a series share the same rehearsal: one roster, one answer per member, one setlist. Two things can be done to one date alone: canceling it (**Cancel this date**, see [[delete-a-rehearsal]]) and changing it: when you change the title, the date, a time, the place, the notes or the cost, **Change which dates?** offers **This date** or **All dates**. A date changed on its own becomes a rehearsal of its own. Lineup and songs are for all dates.',
         },
       ],
     },

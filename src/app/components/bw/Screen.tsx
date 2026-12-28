@@ -17,6 +17,7 @@ import { presets } from '@/styles/motion';
 import { useLeaveGuard, type LeaveGuardOptions } from '@/app/components/bw/LeaveGuard';
 import { useSheetTone } from '@/lib/onStage';
 import { watchSize } from '@/lib/watchSize';
+import { useSheetUp } from '@/lib/sheetsUp';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Screen building blocks, 1:1 with the Figma components:
@@ -730,6 +731,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   // returns to what opened it when it closes.
   const sheetRef = React.useRef<HTMLDivElement | null>(null);
   useFocusTrap(sheetRef, open);
+  useSheetUp(open);
 
   const sheet = (
     <AnimatePresence initial={appear}>

@@ -701,7 +701,7 @@ const business: AreaModule = {
             ['**Expired**', 'Past its validity date.', 'The client page stops offering accept after the validity date; the quote shows "Expired" where it shows days left.'],
           ],
         },
-        { type: 'p', text: "Until it is confirmed, the quote's date is a **Possible gig** in the calendar and on its page, with where its quote stands after it: **Quote not sent yet**, **Quote sent**, **Quote opened** or **Quote accepted**, for example. Its page also has a line that tells you the next step, such as \"The client said yes: Confirm as gig to put it on everyone's calendar.\"" },
+        { type: 'p', text: "Until it is confirmed, the quote's date is a **Possible gig** in the calendar and on its page, with where its quote stands after it: **Quote not sent yet**, **Quote sent**, **Quote opened** or **Quote accepted**, for example. Its page also has a line that tells you the next step, such as \"The client said yes: Confirm gig to put it on everyone's calendar.\"" },
       ],
     },
 

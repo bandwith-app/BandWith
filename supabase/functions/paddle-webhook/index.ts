@@ -9,10 +9,11 @@
 // event carries the item's price id and the database maps it (240); the
 // checkout's custom_data sku is only compared. In the sandbox only the listed
 // test bands are touched (plan_settings.billing_sandbox).
+// Three wrong signatures or database errors in a day reach the owner (347).
 // Deploy with --no-verify-jwt (Paddle sends no JWT).
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { paddleEnv, paddleEvent, paddleSecretName, verifyPaddleSignature } from "../_shared/billing.ts";
-import { adminClient, reply } from "../_shared/billing-deno.ts";
+import { adminClient, reply, trouble } from "../_shared/billing-deno.ts";
 
 serve(async (req) => {
   if (req.method !== "POST") return reply({ error: "method" }, 405);
@@ -20,6 +21,7 @@ serve(async (req) => {
   const secret = Deno.env.get(paddleSecretName("PADDLE_WEBHOOK_SECRET", env)) ?? "";
   const raw = await req.text();
   if (!(await verifyPaddleSignature(req.headers.get("Paddle-Signature"), raw, secret, Math.floor(Date.now() / 1000)))) {
+    await trouble(adminClient(), "paddle-webhook 401");
     return reply({ error: "signature" }, 401);
   }
   let body: unknown;
@@ -30,8 +32,12 @@ serve(async (req) => {
   }
   const event = paddleEvent(body);
   if (!event) return reply({ ignored: true });
-  const { data, error } = await adminClient().rpc("bw_billing_apply", { p_provider: "paddle", p_event: event, p_sandbox: env === "sandbox" });
+  const admin = adminClient();
+  const { data, error } = await admin.rpc("bw_billing_apply", { p_provider: "paddle", p_event: event, p_sandbox: env === "sandbox" });
   // A database error is retried by Paddle; a refusal is stored and answered 200.
-  if (error) return reply({ error: "apply" }, 500);
+  if (error) {
+    await trouble(admin, "paddle-webhook 500");
+    return reply({ error: "apply" }, 500);
+  }
   return reply(data);
 });

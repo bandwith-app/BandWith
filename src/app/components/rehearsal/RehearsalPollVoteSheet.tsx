@@ -10,6 +10,8 @@ import {
   AlertCircle,
 } from '@/app/components/icons';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { RemindWaiting } from '@/app/components/event/RemindWaiting';
+import { useRemind } from '@/app/hooks/useRemind';
 import { IconButton, PillButton, PillField, StepPad, Tag } from '@/app/components/bw';
 import { SheetTitle } from '@/app/components/bw/SheetTitle';
 import { cn } from '@/app/components/ui/utils';
@@ -368,6 +370,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   );
 
   const totalMembers = poll?.total_members_count || 1;
+  // Who hasn't voted is asked again from here (350).
+  const remind = useRemind('poll', poll?.id, isAdmin && poll?.status === 'polling' && !votingClosed, String(answeredCount));
   /** The first day most people can: said when another one is about to be locked in. */
   const better = maxVotes > 0 ? poll?.options?.find((o) => (o.vote_count || 0) === maxVotes) : undefined;
   const dayName = (iso: string) => dateName(new Date(`${iso}T12:00:00`), { weekday: 'short', month: 'short', day: 'numeric' });
@@ -657,6 +661,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                   <h3 className="bw-label-sm text-muted-foreground">
                     {isAdmin ? t('Responses · Lock in a date') : t('Responses')}
                   </h3>
+                  <RemindWaiting remind={remind} className="pb-2" />
                   {isAdmin && noneWorkNames.length > 0 && (
                     <p className="bw-body-sm text-muted-foreground">
                       {t('No date works for {names}', { names: formatList(noneWorkNames) })}

@@ -202,6 +202,13 @@ export async function eventOption(app: App, row: string) {
   await expect(sheet).toBeHidden();
 }
 
+/** A repeating rehearsal → Options → Delete → "Cancel this date" (its row names the date and who is told). */
+export async function cancelThisDate(app: App) {
+  await eventOption(app, 'Delete this rehearsal');
+  await datesQuestion(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Cancel this date'))}`) }).click();
+}
+export const datesQuestion = (app: App) => app.page.getByRole('dialog', { name: app.t('This date or all of them?') });
+
 /**
  * App 2.0: on a phone the Calendar opens on one week. Opens the whole month
  * (a no-op where the month is always there: wide screens, the Laptop's Planner).

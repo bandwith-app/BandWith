@@ -6,6 +6,7 @@
  * RPCs. Data comes from ./seed.ts and is kept in localStorage so changes
  * survive a reload; signing out wipes it.
  */
+import { Capacitor } from '@capacitor/core';
 import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
 import { demoInvoke } from './demoFunctions';
 import { demoInvitationRpc } from './demoInvitations';
@@ -15,7 +16,7 @@ import { memberStatsFromRows } from '@/lib/memberStats';
 import { daysOf, nextDayOf } from '@/lib/recurrenceSkips';
 import { demoKeepNights, demoKeptNights } from './demoNights';
 import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
-import { computeEntitlements, entitlementsRow, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
+import { billingOf, computeEntitlements, entitlementsRow, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
 import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { isCancelledStatus } from '@/lib/eventStatus';
@@ -25,6 +26,7 @@ import { demoPageFiles, demoPagesRpc } from './demoPages';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
 import { demoStageRpc, demoStageVersion } from './demoStage';
+import { demoHoldSaid, demoRemindRpc } from './demoRemind';
 import { demoModerationRpc, isDemoBlocked, demoWordsRefusal } from './demoModeration';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 import { demoCopySong } from './demoCopySong';
@@ -774,6 +776,7 @@ class DemoQuery implements PromiseLike<Result> {
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
           // 258's trigger: a new day or start time asks the lineup again (290: a gig that was off, once it is back).
           if (this.name === 'events') {
+            demoHoldSaid(before, r, table, (was, now) => emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(now), old: was }));
             if (isCancelledStatus(before.status) || isCancelledStatus(r.status) || (before.status !== r.status && wasOff(r))) reaskBackOn(before, r);
             else reaskLineup(before, r);
             reaskMovedDate(before, r);
@@ -1526,12 +1529,60 @@ function demoSongFiles(fn: string, args: Row): { data: any; error: any } {
 
 // ------------------------------------------------------------ plans --
 
+const demoGraceDays = (): number | null => {
+  const v = table('plan_settings').find((r) => r.key === 'grace_days')?.value;
+  return typeof v === 'number' ? v : null;
+};
+
+/** 347: one of the demo user's accounts and where it stands (the day its card was refused is on the band's row). */
+const demoBillingOf = (a: Row, holds: boolean) =>
+  billingOf({ ...a, past_due_since: a.past_due_since ?? table('band_plans').find((r) => r.billing_account_id === a.id)?.past_due_since }, holds, new Date(), demoGraceDays());
+
+/** 347 bw_payer_billing: the reader's own for this band, the one it runs on first. */
+function demoOwnAccount(band: string, bandPlan: Row | null): Row | null {
+  const mine = table('billing_accounts').filter((a) => a.payer_user_id === DEMO_USER.id && (a.id === bandPlan?.billing_account_id || a.band_id === band) && demoBillingOf(a, true));
+  return mine.find((a) => a.id === bandPlan?.billing_account_id) ?? mine[mine.length - 1] ?? null;
+}
+
+/** 347 bw_my_subscriptions, for the demo user. */
+function demoMySubscriptions() {
+  return table('billing_accounts')
+    .filter((a) => a.payer_user_id === DEMO_USER.id)
+    .flatMap((a) => {
+      const b = demoBillingOf(a, true);
+      if (!b) return [];
+      const ids = [...new Set([a.band_id, ...table('band_plans').filter((r) => r.billing_account_id === a.id && !r.covered_until).map((r) => r.band_id)])];
+      const bands = table('bands').filter((x) => ids.includes(x.id)).map((x) => ({
+        id: x.id, name: x.name,
+        member: table('band_members').some((m) => m.band_id === x.id && m.user_id === DEMO_USER.id && m.is_active !== false),
+      }));
+      return [{ plan: b.plan, source: b.source, state: b.state, until: b.until, renews_at: b.renewsAt, bands }];
+    });
+}
+
+/** 347 bw_checkout_hold: the demo's payments arrive at once, so only a refused or paused one stops a purchase. */
+function demoCheckoutHold(band: string, plan: string): string | null {
+  const states = table('billing_accounts').flatMap((a) => {
+    const b = demoBillingOf(a, true);
+    const here = a.band_id === band || table('band_plans').some((r) => r.band_id === band && r.billing_account_id === a.id);
+    return b ? [{ a, state: b.state, mine: a.payer_user_id === DEMO_USER.id, here }] : [];
+  });
+  const about = states.filter((s) => s.mine && (s.here || s.a.plan === 'bandleader' || plan === 'bandleader'));
+  const refused = (s: { state: string }) => s.state === 'card_refused' || s.state === 'unpaid';
+  if (about.some(refused)) return 'payment_failed';
+  if (about.some((s) => s.state === 'paused')) return 'paused';
+  const admin = (uid: unknown) => table('band_members').some((m) => m.band_id === band && m.user_id === uid && m.role === 'admin' && m.is_active !== false);
+  return plan === 'pro' && states.some((s) => !s.mine && s.here && refused(s) && admin(s.a.payer_user_id)) ? 'payment_failed_other' : null;
+}
+
 /** bw_band_entitlements (160) from the demo's own rows, usage counted like bw_plan_count (161). */
 function demoEntitlements(band: string): Entitlements | null {
   const me = table('band_members').find((r) => r.band_id === band && r.user_id === DEMO_USER.id && r.is_active !== false);
   const bandPlan = table('band_plans').find((r) => r.band_id === band) ?? null;
   const account = bandPlan?.billing_account_id ? table('billing_accounts').find((r) => r.id === bandPlan.billing_account_id) : null;
+  const own = demoOwnAccount(band, bandPlan);
   const e = computeEntitlements({
+    billing: own && demoBillingOf(own, own.id === bandPlan?.billing_account_id),
     switches: table('platform_switches') as { key: string; enabled: boolean }[],
     planLimits: table('plan_limits') as { plan: string; key: string; value: number | null }[],
     settings: table('plan_settings') as { key: string; value: unknown }[],
@@ -1651,7 +1702,14 @@ function demoCheckoutOffer(band: string, plan: string) {
     reason = 'needs_two_bands';
   } else if (table('billing_accounts').some((a) => a.payer_user_id === DEMO_USER.id && a.plan === 'bandleader' && live.includes(String(a.status)))) {
     reason = 'already_paid';
+  } else if (
+    // 244 (F5), 347: Pro runs first, unless it is the App Store's own upgrade.
+    table('billing_accounts').some((a) => a.payer_user_id === DEMO_USER.id && a.plan === 'pro' && live.includes(String(a.status)) && !a.cancel_at &&
+      ['paddle', 'google', ...(Capacitor.getPlatform() === 'ios' ? [] : ['apple'])].includes(String(a.provider)))
+  ) {
+    reason = 'pro_running';
   }
+  reason = demoCheckoutHold(band, plan) ?? reason;
   const on = table('platform_switches').some((r) => r.key === 'plans_checkout' && r.enabled === true);
   if (!reason && !on) reason = 'off';
   const founder = plan === 'pro' ? status?.founder === true : status?.bandleader_founder === true;
@@ -1925,6 +1983,9 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     if (!paged.error) persist();
     return chainable(Promise.resolve({ ...paged, count: null, status: paged.error ? 400 : 200, statusText: paged.error ? 'Bad Request' : 'OK' }));
   }
+  // Remind (350).
+  const remind = demoRemindRpc(fn, args, { table, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) });
+  if (remind) return chainable(Promise.resolve({ ...remind, count: null, status: remind.error ? 400 : 200, statusText: remind.error ? 'Bad Request' : 'OK' }));
   // Digital scores (320).
   const scored = demoScoreRpc(fn, args, table, demoUid());
   if (scored) {
@@ -2251,6 +2312,13 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = demoBandleaderOffer();
       break;
     }
+    // Who pays (347).
+    case 'bw_my_subscriptions': {
+      data = demoMySubscriptions();
+      break;
+    }
+    case 'bw_payment_sent':
+      break;
     // Checkout (224): the offer, and the demo's stand-in for Paddle.
     case 'bw_checkout_offer': {
       data = demoCheckoutOffer(String(args.p_band_id), String(args.p_plan));
@@ -3332,6 +3400,14 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = [{ token: l.token, status: l.status, version: l.version, revoked: !!l.revoked_at }];
       break;
     }
+    // 347: would this send be a new client event of the month?
+    case 'bw_send_counts': {
+      const k = args.p_contract_id ? table('contracts').find((x) => x.id === args.p_contract_id) : null;
+      const row = k ?? table(args.p_quote_id ? 'quotes' : 'events').find((x) => x.id === (args.p_quote_id ?? args.p_event_id));
+      const engagement = k ? (k.event_id ? String(k.event_id) : `contract:${String(k.id)}`) : args.p_quote_id ? demoEngagementOfQuote(args.p_quote_id) : String(args.p_event_id);
+      data = !row || k?.type === 'rider' || !isDemoAdmin(String(row.band_id)) ? null : !demoEngagementSent(String(row.band_id), engagement);
+      break;
+    }
     case 'bw_contract_send_check': {
       // 242 (F11): may this contract's first send go out? Records nothing.
       const k = table('contracts').find((x) => x.id === args.p_contract_id);
@@ -3638,8 +3714,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const now = new Date().toISOString();
       const before = table('quotes').filter((q) => own(q) && String(q.status || '').toLowerCase() !== 'accepted')
         .map((q) => ({ id: q.id, status: q.status ?? null, responded_at: q.responded_at ?? null, response_type: q.response_type ?? null }));
+      const possible = { ...g };
       g.status = 'confirmed';
       g.event_type = type;
+      demoHoldSaid(possible, g, table, (was, now) => emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(now), old: was }));
       g.updated_at = now;
       if (!accepted) {
         for (const q of table('quotes').filter(own)) {
@@ -3679,6 +3757,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const own = (q: Row) => q.band_id === g.band_id && (q.converted_to_event_id === g.id || q.id === g.id);
       const linkAccepted = (q: Row) => table('quote_links').some((l) => l.quote_id === q.id && l.status === 'accepted');
       const isAccepted = (q: Row) => String(q.status || '').toLowerCase() === 'accepted';
+      const gig = { ...g };
       g.updated_at = new Date().toISOString();
       if (u) {
         g.status = ['quoted', 'quote'].includes(u.event_status) ? u.event_status : 'tentative';
@@ -3698,6 +3777,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           q.response_type = null;
         }
       }
+      demoHoldSaid(gig, g, table, (was, now) => emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(now), old: was }));
       persist();
       data = { event_id: g.id, undone: true };
       break;
@@ -3739,7 +3819,11 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const gigId = q.converted_to_event_id || table('events').find((e) => e.quote_id === q.id)?.id || null;
       const g = gigId ? table('events').find((e) => e.id === gigId && e.band_id === q.band_id) : null;
       const confirm = () => {
-        if (g && String(g.status || '').toLowerCase() === 'tentative') g.status = 'confirmed';
+        if (g && String(g.status || '').toLowerCase() === 'tentative') {
+          const possible = { ...g };
+          g.status = 'confirmed';
+          demoHoldSaid(possible, g, table, (was, now) => emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(now), old: was }));
+        }
         return !!g && String(g.status || '').toLowerCase() === 'confirmed';
       };
       if (fn === 'bw_quote_confirm_gig') {
