@@ -1513,6 +1513,21 @@ export const StageMode: React.FC<StageModeProps> = ({
     '[@media(max-height:520px)_and_(min-width:600px)]:col-start-2 [@media(max-height:520px)_and_(min-width:600px)]:row-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-span-3 [@media(max-height:520px)_and_(min-width:600px)]:self-end [@media(max-height:520px)_and_(min-width:600px)]:justify-self-center [@media(max-height:520px)_and_(min-width:600px)]:z-10 [@media(max-height:520px)_and_(min-width:600px)]:bg-black',
     v2Layout === 'rail' ? 'col-start-2 row-start-2 self-end justify-self-center z-10 bg-black' : split && 'col-start-2 row-start-1 row-span-3 self-end justify-self-center z-10 bg-black',
   );
+  /** The last song is over: over its words, or in Laptop pose on the flat half, whole over the transport. */
+  const setEnd = (className?: string) =>
+    live?.v2 && (
+      <StageSetEnd
+        follow={follow}
+        songs={songs}
+        index={Math.max(0, current)}
+        skipped={live.skipped}
+        playedOut={playedOut}
+        onExit={handleClose}
+        accent={accentColor}
+        sounding={sounding}
+        className={className}
+      />
+    );
   /** "Moved the band to X · Undo", wherever the move was made from; and, when the music couldn't come back with the song, that. */
   const undoBar = (className?: string) => {
     if (undoShown && !skipUndo) {
@@ -1890,7 +1905,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               accent={accentColor}
             />
           )}
-          {live && <QuietLiveRow over={regiaFull || (smallCard && !!regia?.on && !!regiaBar)} className="pb-2" regia={regia} started={showOn} />}
+          {live && <QuietLiveRow over={regiaFull || (smallCard && !!regia?.on && !!regiaBar)} overList={deckList} className="pb-2" regia={regia} started={showOn} />}
           {regiaBar && !regiaInOptions && !regiaInDeck && regiaBar}
           {/* (Live v2, a song open: in the transport instead, so the track's start moves no word.) */}
           {regia?.nowPlaying && live && !v2Song && (
@@ -2082,19 +2097,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               )}
               {/* Sticky: where the whole column scrolls (a phone on its side), following the line keeps it in view. */}
               <FollowStrip follow={follow} accent={accentColor} className="pb-2 sticky top-0 z-[1] bg-black" noStart={!!live?.v2 && countUi.forceable} compact={v2Song} noStatus={v2Wide} />
-              {live?.v2 && (
-                <StageSetEnd
-                  follow={follow}
-                  songs={songs}
-                  index={Math.max(0, current)}
-                  skipped={live.skipped}
-                  playedOut={playedOut}
-                  onExit={handleClose}
-                  accent={accentColor}
-                  sounding={sounding}
-                  className="shrink-0 mb-3 sticky top-0 z-[2]"
-                />
-              )}
+              {!laptopSong && setEnd('shrink-0 mb-3 sticky top-0 z-[2]')}
               {live?.v2 && !v2Wide && (
                 <StageUpNext
                   follow={follow}
@@ -2222,6 +2225,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                     <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                     <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null} bar={
                         <div className="flex flex-col gap-2">
+                          {setEnd()}
                           {undoBar()}
                           {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}
                         </div>

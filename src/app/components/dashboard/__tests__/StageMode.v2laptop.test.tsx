@@ -189,6 +189,27 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(deck()!).not.toHaveTextContent(/Bar \d|Song ends in/);
   });
 
+  it('the last song over: "End of the setlist" with Exit Live on the flat half, whole over the transport, once', () => {
+    tabletop();
+    const onClose = vi.fn();
+    const ui = (ms: number, over: Partial<StageLiveControls> = {}) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={{ ...controls(playing(ms)), skipped: new Set([songs[1].id!]), ...over }} onClose={onClose} />;
+    const { rerender } = render(ui(2_500));
+    expect(document.querySelector('[data-v2-set-end]')).toBeNull();
+    rerender(ui(30_000));
+    // Not one more on the page under the two halves.
+    expect(document.querySelectorAll('[data-v2-set-end]')).toHaveLength(1);
+    const end = deck()!.querySelector('[data-v2-set-end]') as HTMLElement;
+    expect(end).toHaveTextContent('End of the setlist');
+    // Beside the transport, outside what scrolls.
+    expect(end.closest('[class*="overflow-y-auto"]')).toBeNull();
+    expect(end.compareDocumentPosition(deck()!.querySelector('[data-v2-transport]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(within(end).getByRole('button', { name: 'Exit Live' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    // Another song still to come: no card.
+    rerender(ui(30_000, { skipped: new Set() }));
+    expect(document.querySelector('[data-v2-set-end]')).toBeNull();
+  });
+
   it('Options opens from the deck', () => {
     tabletop();
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(2_500))} onClose={vi.fn()} />);
