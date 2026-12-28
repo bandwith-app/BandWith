@@ -192,12 +192,20 @@ describe('a copy accepted while the first is still on', () => {
     await waitFor(() => expect(onReplaced).toHaveBeenCalledWith('e1'));
     expect(m.replace).toHaveBeenCalledWith(quote.id, 'q0');
   });
-  it('money on both: said, nothing put together', async () => {
+  it.each([
+    ['money_on_both', 'Money is recorded on both gigs'],
+    ['money_on_copy', 'The payment is recorded on this quote’s gig'],
+    ['fee_paid_on_copy', 'A musician’s fee is marked as paid on this quote’s gig'],
+    ['chat_on_copy', 'has messages, and they would be lost'],
+    ['other_currency', 'in another currency'],
+    ['not_same', 'aren’t for the same client and day'],
+    ['a new one', 'Not replaced. Try again.'],
+  ])('%s: said, nothing put together', async (reason, text) => {
     m.first.mockResolvedValue(first);
-    m.replace.mockResolvedValue({ done: false, reason: 'money_on_both' });
+    m.replace.mockResolvedValue({ done: false, reason });
     render(<ReplaceFirst quote={quote} onReplaced={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Replace the first' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Money is recorded on both gigs');
+    expect((await screen.findByRole('alert')).textContent).toContain(text);
   });
   it('Keep both: not asked again', async () => {
     m.first.mockResolvedValue(first);

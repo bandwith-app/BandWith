@@ -6,7 +6,7 @@ SELECT 'the change of an accepted quote has its place, and its two answers in th
                       AND strpos(pg_get_constraintdef(c.oid), 'change_withdrawn') > 0) AS ok
 UNION ALL
 SELECT 'every line of it is in the live functions',
-       (SELECT count(*) = 5 AND bool_and(strpos(pg_get_functiondef(l.fn::regprocedure), l.now) > 0) FROM public.bw_352_lines() l)
+       (SELECT count(*) = 8 AND bool_and(strpos(pg_get_functiondef(l.fn::regprocedure), l.now) > 0) FROM public.bw_352_lines() l)
 UNION ALL
 SELECT 'the client answers with the link; asking, settling and replacing are for who is signed in',
        (SELECT count(*) = 5 AND bool_and(p.prosecdef AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
@@ -15,15 +15,21 @@ SELECT 'the client answers with the link; asking, settling and replacing are for
            AND p.proname IN ('bw_quote_change_ask', 'bw_quote_change_settle', 'bw_quote_replace', 'bw_quote_change_respond', 'bw_contract_message'))
 UNION ALL
 SELECT 'what they are made of can''t be called by an app',
-       (SELECT count(*) = 8 AND NOT bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))
+       (SELECT count(*) = 13 AND NOT bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))
           FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
-           AND p.proname IN ('bw_quote_change_apply', 'bw_quote_change_close', 'bw_quote_change_shown', 'bw_quote_accepted_by_band', 'bw_also_that_day', 'bw_352_lines', 'bw_352_text', 'bw_quote_terms_of'))
+           AND p.proname IN ('bw_quote_change_apply', 'bw_quote_change_close', 'bw_quote_change_shown', 'bw_quote_accepted_by_band', 'bw_also_that_day', 'bw_352_lines', 'bw_352_text', 'bw_quote_terms_of',
+                             'bw_quote_change_told', 'bw_352_client_moves', 'bw_quote_gig_carry', 'bw_quote_money_in', 'bw_trg_quote_money_kept'))
 UNION ALL
-SELECT 'a quote with money recorded isn''t deleted',
-       EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = 'public.quotes'::regclass AND t.tgname = 'bw_quote_money_kept' AND t.tgenabled = 'O')
-       -- Who deletes doesn't read the gig's money: it is read for them.
-       AND (SELECT count(*) = 2 AND bool_and(p.prosecdef AND has_function_privilege('authenticated', p.oid, 'EXECUTE') AND NOT has_function_privilege('anon', p.oid, 'EXECUTE'))
-              FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_quote_has_money', 'bw_quote_has_money_text'))
+-- Apps can't read a gig's money (081, 338): the trigger's function reads it as an owner who can, and only the app's own
+-- deletes are asked. Otherwise every delete of a quote fails with 42501, or a band can't be deleted.
+SELECT 'a quote with money recorded isn''t deleted by the app, any other is',
+       EXISTS (SELECT 1 FROM pg_trigger t JOIN pg_proc p ON p.oid = t.tgfoid
+                WHERE t.tgrelid = 'public.quotes'::regclass AND t.tgname = 'bw_quote_money_kept' AND t.tgenabled = 'O'
+                  AND pg_get_triggerdef(t.oid) ~* 'WHEN .*current_user.*authenticated'
+                  AND p.prosecdef AND p.proconfig @> ARRAY['search_path=public']
+                  AND has_column_privilege(p.proowner, 'public.events', 'kept_amount', 'SELECT') AND has_column_privilege(p.proowner, 'public.events', 'deposit_paid', 'SELECT')
+                  AND has_column_privilege(p.proowner, 'public.events', 'payment_status', 'SELECT') AND has_table_privilege(p.proowner, 'public.quote_links', 'SELECT'))
+       AND has_table_privilege('authenticated', 'public.quotes', 'DELETE')
 UNION ALL
 SELECT 'who may open the client''s page is as before: anyone with the link',
        has_function_privilege('anon', 'public.bw_quote_link_view(text)', 'EXECUTE') AND has_function_privilege('authenticated', 'public.bw_quote_link_view(text)', 'EXECUTE');

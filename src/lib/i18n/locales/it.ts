@@ -9931,6 +9931,12 @@ const dict: Dictionary = {
   "The band goes on. If you leave, the music stops for everyone.": "La band va avanti. Se esci, la musica si ferma per tutti.",
   "The band goes on. Reopen it to be back on the song.": "La band va avanti. Riaprilo per tornare sul brano.",
   "Reopen Live": "Riapri Live",
+  "The client has already paid more than this price. Give back the difference and correct the payment first, then change it.": "Il cliente ha già pagato più di questo prezzo. Prima restituisci la differenza e correggi il pagamento, poi modificalo.",
+  "The payment is recorded on this quote’s gig, and the first gig is the one that stays. Undo it here, record it on the first gig, then replace it.": "Il pagamento è registrato sul gig di questo preventivo, ma quello che resta è il primo. Annullalo qui, registralo sul primo gig, poi sostituiscilo.",
+  "A musician’s fee is marked as paid on this quote’s gig. Mark it as not paid here, replace the first, then mark it as paid on the gig that stays.": "Sul gig di questo preventivo il compenso di un musicista è segnato come pagato. Segnalo come non pagato qui, sostituisci il primo, poi segnalo come pagato sul gig che resta.",
+  "The chat of this quote’s gig has messages, and they would be lost. Write what matters in the first gig’s chat, delete them here, then replace it.": "La chat del gig di questo preventivo ha dei messaggi che andrebbero persi. Scrivi quello che conta nella chat del primo gig, eliminali qui, poi sostituiscilo.",
+  "The first quote was paid in another currency, so they can’t be put together. Undo that payment first, then replace it.": "Il primo preventivo è stato pagato in un’altra valuta, quindi non si possono unire. Prima annulla quel pagamento, poi sostituiscilo.",
+  "The two quotes aren’t for the same client and day any more, so both stay.": "I due preventivi non sono più per lo stesso cliente e lo stesso giorno, quindi restano tutti e due.",
 };
 
 export default dict;
