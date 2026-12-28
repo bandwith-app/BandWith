@@ -105,7 +105,13 @@ same(await from(moved.event_id), '2026-12-29', 'the moved night knows the date i
 if ((await from(moved.event_id)) === 'none') { console.log(`\n${fails} FAILED (nothing else can be tried)`); process.exit(1); }
 same(await from(S), null, 'the series has none');
 same(await from(old.event_id), null, 'one moved before 357 has none: it keeps today\'s words');
-same(await from((await move(S, '2027-01-19', '2027-01-19', { start_time: '20:00' })).event_id), null, 'a night changed where it is: not moved');
+// Changed where it is first (a time, a cost), then moved by an ordinary edit.
+{
+  const r = await move(S, '2027-01-19', '2027-01-19', { start_time: '20:00' });
+  same(await from(r.event_id), '2027-01-19', 'a night changed where it is keeps its own date');
+  await as(ANA, `UPDATE events SET event_date = '2027-01-21', date = '2027-01-21' WHERE id = $1`, [r.event_id]);
+  same(await from(r.event_id), '2027-01-19', 'and knows it when an ordinary edit moves it later');
+}
 {
   const c = id(400);
   await move(S, '2027-01-26', '2027-01-28', {}, c);
@@ -116,7 +122,7 @@ same(await from((await move(S, '2027-01-19', '2027-01-19', { start_time: '20:00'
   const r = await move(S, '2027-02-02', '2027-02-04', { moved_from: '2020-01-01', notes: 'Bring the snare' });
   same(await from(r.event_id), '2027-02-02', 'sent among the changes: the server\'s own counts');
   const alone = await move(S, '2027-02-09', '2027-02-09', { moved_from: '2020-01-01' });
-  same(await from(alone.event_id), null, 'nor on a night that stays on its day');
+  same(await from(alone.event_id), '2027-02-09', 'also on a night that stays on its day');
 }
 
 // ── Moved again, by an ordinary edit ────────────────────────────────────────
@@ -131,7 +137,7 @@ same(await from((await move(S, '2027-01-19', '2027-01-19', { start_time: '20:00'
   await as(ANA, `UPDATE events SET is_recurring = true, recurrence_rule = $2 WHERE id = $1`, [r.event_id, JSON.stringify({ freq: 'weekly', interval: 1, until: '2027-06-01' })]);
   const again = await move(r.event_id, '2027-02-24', '2027-02-24', { start_time: '18:00' });
   ok(!again.error, `a night of a series that was a moved night${again.error ? `: ${again.error}` : ''}`);
-  same(await from(again.event_id), null, 'nothing of the older one goes on it');
+  same(await from(again.event_id), '2027-02-24', 'its own date goes on it, nothing of the older one');
 }
 
 // ── Who reads it, who writes it ─────────────────────────────────────────────
@@ -153,7 +159,7 @@ ok(/permission denied/.test((await by('anon', null, `SELECT moved_from FROM even
 }
 // What a client, a sub or a calendar gets is written out column by column: none of them names it.
 if (MIG !== '/dev/null') {
-  same((await naming()).filter((f) => !named.includes(f)), ['bw_357_lines', 'bw_move_rehearsal_date', 'bw_restore_rehearsal_date', 'bw_trg_event_moved_from_kept'], 'no other function names it');
+  same((await naming()).filter((f) => !named.includes(f)), ['bw_357_lines', 'bw_move_rehearsal_date', 'bw_restore_rehearsal_date', 'bw_trg_event_moved_from_kept', 'bw_trg_events_keep_skip_dates'], 'no other function names it');
   same((await q(`SELECT DISTINCT view_name AS v FROM information_schema.view_column_usage WHERE view_schema = 'public' AND table_name = 'events' AND column_name = 'moved_from'`)), [], 'no view shows it');
 }
 
@@ -172,6 +178,41 @@ if (MIG !== '/dev/null') {
   await clear();
   await db.exec(`UPDATE events SET moved_from = moved_from`);
   same(await heard(), [], `writing it alone tells nobody (the date put back told ${told.length})`);
+}
+
+// ── The whole series on another day: 195 shifts its deleted dates, and the nights that left them follow ──
+{
+  const skips = async (e) => (await q(`SELECT recurrence_rule -> 'skip_dates' AS s FROM events WHERE id = $1`, [e]))[0].s;
+  const start = (e, d) => as(ANA, `UPDATE events SET event_date = $2, date = $2 WHERE id = $1`, [e, d]);
+  const W = await weekly('Rehearsal W');
+  const away = await move(W, '2027-01-05', '2027-01-08');
+  const here = await move(W, '2027-01-12', '2027-01-12', { start_time: '20:00' });
+  const over = await move(W, '2026-12-08', '2026-12-08', { fee: 60 });
+  const lone = await move(S, '2027-03-23', '2027-03-24');
+  await clear();
+  const r = await start(W, '2026-12-02'); // Tuesdays to Wednesdays
+  ok(!r[0]?.error, `the series goes to Wednesdays${r[0]?.error ? `: ${r[0].error}` : ''}`);
+  same(await skips(W), ['2026-12-09', '2027-01-06', '2027-01-13'], 'its deleted dates go with it (195)');
+  same([await from(away.event_id), await from(here.event_id)], ['2027-01-06', '2027-01-13'], 'so do the dates its nights left');
+  same(await from(over.event_id), '2026-12-08', 'a night gone by, on a date gone by: as it was');
+  same(await from(lone.event_id), '2027-03-23', 'a night of another series: untouched');
+  same((await q(`SELECT to_char(event_date, 'YYYY-MM-DD') AS d FROM events WHERE id = ANY ($1) ORDER BY 1`, [[away.event_id, here.event_id]])).map((x) => x.d), ['2027-01-08', '2027-01-12'], 'the nights themselves stay where they are');
+  same((await heard()).filter((x) => x.startsWith('event_cancelled')), [], 'no night is said to be off');
+  await start(W, '2026-12-16'); // along its own Wednesdays
+  same([await skips(W), await from(away.event_id)], [['2026-12-09', '2027-01-06', '2027-01-13'], '2027-01-06'], 'a later start on the same weekday moves none of them');
+  ok(!(await restore(W, '2027-01-06')).error, 'the date is put back after that');
+  same([await from(away.event_id), await from(here.event_id)], [null, '2027-01-13'], 'and the night that had left it isn\'t "moved" any more');
+
+  // By the month: each keeps its month, and the last day of a shorter one.
+  const M = id(n++);
+  await q(`INSERT INTO events (id, band_id, title, event_type, status, created_by, event_date, date, start_time, is_recurring, recurrence_rule) VALUES ($1, $2, 'Monthly', 'rehearsal', 'confirmed', $3, '2027-01-15', '2027-01-15', '19:00', true, $4)`, [M, BAND, ANA, JSON.stringify({ freq: 'monthly', interval: 1, until: '2027-12-31' })]);
+  const feb = await move(M, '2027-02-15', '2027-02-16');
+  await start(M, '2027-01-31');
+  same([await skips(M), await from(feb.event_id)], [['2027-02-28'], '2027-02-28'], 'a monthly one from the 15th to the 31st: Feb 28');
+
+  // Who can't touch the series moves nothing.
+  await as(LEO, `UPDATE events SET event_date = '2026-12-18' WHERE id = $1`, [W]);
+  same(await from(here.event_id), '2027-01-13', 'a member changes neither');
 }
 
 // ── Twice, off, and with 195, 355 and 356 ───────────────────────────────────
