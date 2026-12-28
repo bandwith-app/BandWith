@@ -9,7 +9,7 @@ vi.mock('@/lib/supabase', async () => {
 });
 
 import { supabase } from '@/lib/supabase';
-import { decideJoinRequest } from '@/lib/services/invitations';
+import { askedToJoin, decideJoinRequest } from '@/lib/services/invitations';
 
 const db = supabase as any;
 
@@ -52,5 +52,18 @@ describe('demo: deciding a join request', () => {
     await request('jr-gone', { invitation: 'accepted' });
     await expect(decideJoinRequest('jr-gone', true)).rejects.toMatchObject({ code: 'invite_not_found' });
     expect(await status('jr-gone')).toBe('cancelled');
+  });
+});
+
+// Third walk P3: the same link again after "Request sent" reads one's own request, and nobody else's.
+describe('my own request on an invite', () => {
+  it('waits, until it is decided or over', async () => {
+    await request('jr-mine');
+    expect(await askedToJoin('inv-jr-mine', 'requester-1')).toBe(true);
+    expect(await askedToJoin('inv-jr-mine', 'somebody-else')).toBe(false);
+    await decideJoinRequest('jr-mine', false);
+    expect(await askedToJoin('inv-jr-mine', 'requester-1')).toBe(false);
+    await request('jr-late', { expires_at: '2020-01-01T00:00:00Z' });
+    expect(await askedToJoin('inv-jr-late', 'requester-1')).toBe(false);
   });
 });

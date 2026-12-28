@@ -238,6 +238,21 @@ export async function joinRequestStatus(requestId: string): Promise<JoinRequestS
   return row.status;
 }
 
+/**
+ * Whether this account's own request on an invite still waits (third walk P3). Whoever asked may read their own row
+ * (256), nobody else's: a request of another person is never said. Not read: false, and the invite asks as before.
+ */
+export async function askedToJoin(invitationId: string, userId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('band_join_requests')
+    .select('status, expires_at')
+    .eq('invitation_id', invitationId)
+    .eq('user_id', userId)
+    .eq('status', 'pending');
+  if (error) return false;
+  return ((data ?? []) as { expires_at: string | null }[]).some((r) => !r.expires_at || new Date(r.expires_at).getTime() > Date.now());
+}
+
 /** An admin approves or declines (checked on the server). Throws InviteError. */
 export async function decideJoinRequest(requestId: string, approve: boolean): Promise<JoinRequestStatus> {
   const { data, error } = await supabase.rpc('bw_decide_join_request', { p_request_id: requestId, p_approve: approve });
