@@ -335,7 +335,7 @@ const basics: AreaText = {
           items: [
             "Abre el enlace de invitación del email que te envió tu admin. O bien, en la pantalla de bienvenida, toca **Únete a una banda**, pégalo en **Código o enlace de invitación** y toca **Unirme**.",
             "Espera a que termine **Comprobando el código…**. La invitación muestra **Estás invitado**, la banda, sus miembros y sus conciertos de este año, y quién te invita y con qué rol.",
-            "Toca **Aceptar**. Para rechazarla, toca **Rechazar invitación**.",
+            "Toca **Aceptar**. Para rechazarla, toca **Rechazar invitación** y confirma; la página siguiente puede volver a abrirla.",
             "En **Únete a una banda**, regístrate con Google, con Apple o con tu email y una contraseña. Si la dirección ya tiene cuenta, escribe su contraseña: la app te hace entrar.",
             "En **Cuéntanos de ti**, revisa tu nombre (toca **Cambiar** para editarlo), elige tus instrumentos y toca **Continuar**.",
             "En **Te unes a**, toca **Unirme** seguido del nombre de la banda. La app se abre en la banda.",
@@ -575,7 +575,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Los miembros nunca ven en Inicio los cachés de los demás, los totales de los presupuestos ni los ingresos de la banda. Sus tarjetas de dinero solo cuentan sus propios cachés." },
         { type: "p", text: "¿No hay fechas a la vista? Debajo de **Siguiente**, los admins ven **No hay fechas próximas** con **Nuevo concierto** y **Nuevo presupuesto** (a los miembros se les pide que dejen libre la fecha mientras esperas al cliente); los miembros ven **Aún no hay fechas nuevas**." },
-        { type: "p", text: "Una banda nueva sin nada previsto muestra a su admin **Empezar** con tres pasos: **Añade tus canciones**, **Invita a la banda** y **Añade tu primera fecha**; toca un paso para hacerlo. Los pasos desaparecen cuando la banda tiene canciones y un segundo miembro, o una primera fecha." },
+        { type: "p", text: "Una banda nueva sin nada previsto muestra a su admin **Empezar** con tres pasos: **Añade tus canciones**, **Invita a la banda** y **Añade tu primera fecha**; toca un paso para hacerlo. Los pasos desaparecen cuando la banda tiene canciones y un segundo miembro, o una primera fecha. **Invita a la banda** sigue en Inicio hasta que entra una segunda persona; **Ahora no** lo guarda, y vuelve una sola vez, una semana después." },
         {
           type: "devices",
           rows: [
