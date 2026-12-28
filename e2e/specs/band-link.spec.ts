@@ -93,7 +93,7 @@ test('349: an admin shares one link, makes a new one, turns it off, and lets in 
 
 test('349: whoever taps it signs up with any email, says who they are, waits, and is in once an admin says yes @smoke', async ({ app }) => {
   await newcomer(app);
-  await app.page.goto(`/?invite=${TOKEN}`);
+  await app.page.goto(`/invite?invite=${TOKEN}`);
   await expect(app.page.getByRole('heading', { name: BAND })).toBeVisible({ timeout: 30_000 });
   await app.check('the link, opened');
   await button(app, 'Join').click();
@@ -130,7 +130,7 @@ test('349: turned down it says so and never asks again; a link turned off says w
   await expect(button(app, 'Join')).toBeHidden();
 
   await newcomer(app);
-  await app.page.goto(`/?invite=${TOKEN}`);
+  await app.page.goto(`/invite?invite=${TOKEN}`);
   await button(app, 'Join').click({ timeout: 30_000 });
   await app.page.getByPlaceholder('you@email.com').fill('ana.ruiz@example.com');
   await app.page.getByPlaceholder(app.t('Password'), { exact: true }).fill('correct horse battery');
@@ -140,7 +140,7 @@ test('349: turned down it says so and never asks again; a link turned off says w
   await app.page.getByRole('button', { name: `${app.t('Send')}: ${app.t('Your request to {band}', { band: BAND })}` }).click();
   await expect(words(app, 'Waiting for an admin')).toBeVisible();
   await answer(app, 'declined');
-  await app.page.goto(`/?invite=${TOKEN}`);
+  await app.page.goto(`/invite?invite=${TOKEN}`);
   await expect(app.page.getByRole('heading', { name: app.t('Not this time') })).toBeVisible({ timeout: 30_000 });
   await expect(button(app, 'Join')).toBeHidden();
 });
