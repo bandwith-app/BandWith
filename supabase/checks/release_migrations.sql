@@ -901,7 +901,8 @@ source(m, pr) AS (VALUES
   ('356', '#825'),
   ('357', '#825'),
   ('358', '#825'),
-  ('359', '#825')
+  ('359', '#825'),
+  ('364', '#825')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1940,6 +1941,11 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_details_notice' AND tg.tgrelid = to_regclass('public.events')
                         AND tg.tgfoid = to_regprocedure('public.bw_trg_event_band_notice()')),
           'six columns on events, read by members; one key more for a sub who said yes; a residency keeps them and makes its nights with them; a change is one quiet inbox line'),
+  -- 364: what a new gig needs, by kind of gig, kept for the band.
+  ('364', EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'SELECT')
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'anon'),
+          'bands.gig_not_needed, read and written by signed-in users (the admins, by RLS)'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
