@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { PillButton } from '@/app/components/bw/Form';
 import { useAuth } from '@/lib/AuthContext';
 import { acceptInvitation, askedToJoin, InviteError, inviteErrorMessage, invitationState, previewInvitation, requestJoinWithInvite, undeclineInvitation } from '@/lib/services/invitations';
 import { keptInvite } from '@/lib/pendingInvite';
 import { openInviteNotice } from './PendingInvitesPrompt';
+import { InviteCard } from './InviteCard';
 import { useT } from '@/lib/i18n';
 
 interface InviteLinkNoticeProps {
@@ -142,21 +142,10 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
     }
   };
 
+  const close = state.kind === 'asked' && !state.member ? onLater ?? onDone : state.kind === 'other-account' ? onLater ?? onDone : onDone;
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.section
-          key="invite-link-notice"
-          role="dialog"
-          aria-modal="false"
-          aria-labelledby="invite-link-title"
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 24 }}
-          transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-          className="bw-pane-float bw-tab-float fixed left-4 right-4 bw-status-clear-inset z-[66] mx-auto max-w-md rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4"
-          style={{ bottom: 'calc(var(--safe-bottom) + 96px)' }}
-        >
+    // Tapped now: in front of the open page. Found from before: a card that takes nothing away.
+    <InviteCard open={open} front={opened} cardKey="invite-link-notice" labelledBy="invite-link-title" onBack={() => { if (!asking) close(); }}>
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1 flex flex-col gap-1">
               <p className="bw-label-xs text-sheet-foreground/70">{t('Band invite')}</p>
@@ -223,8 +212,6 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
               {t('Close')}
             </PillButton>
           )}
-        </motion.section>
-      )}
-    </AnimatePresence>
+    </InviteCard>
   );
 }

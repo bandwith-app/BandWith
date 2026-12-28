@@ -16,7 +16,7 @@ vi.mock('@/lib/AuthContext', () => ({
     user: { id: 'A', email: 'x@example.test' }, signOut: async () => ({ error: null }), refreshProfile: async () => {},
   }),
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ bands: h.bands, loading: h.bandsLoading, refreshBands: async () => {}, error: h.bandsError }) }));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ bands: h.bands, loading: h.bandsLoading, refreshBands: async () => {}, error: h.bandsError }), useOptionalBand: () => null }));
 vi.mock('@/lib/OnboardingContext', () => {
   const nothing = () => {};
   return { useOnboarding: () => ({ startOnboarding: nothing, goToStep: nothing, resetOnboarding: nothing, resumeOnboarding: nothing, path: null, joinedEarly: false }) };

@@ -39,6 +39,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/layout/ApkFarewell.tsx': 'dialog',
   '/src/app/components/layout/SwitchBandPopup.tsx': 'dialog',
   '/src/app/components/chat/DeleteChatSheet.tsx': 'dialog',
+  // A band invite asked for now: over whatever is open.
+  '/src/app/components/notifications/InviteCard.tsx': 'dialog',
   '/src/app/components/quotes/BandPricingModal.tsx': 'dialog',
   '/src/app/components/quotes/QuoteShareModal.tsx': 'dialog',
   // My money on its own page, over Money (or in its pane).
@@ -154,9 +156,7 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/notifications/NotificationDetailModal.tsx': 'modal',
   '/src/app/components/gear/KitDetail.tsx': { pane: 'kit page: covers the gear hub on one page, beside the kit list on two' },
   '/src/app/components/notifications/UrgentNotificationPopup.tsx': 'modal',
-  '/src/app/components/notifications/PendingInvitesPrompt.tsx': { nonModal: 'band invite card: can arrive while a sheet is open' },
   '/src/app/components/notifications/JoinRequestsPrompt.tsx': { nonModal: 'join request card for admins: can arrive while a sheet is open' },
-  '/src/app/components/notifications/InviteLinkNotice.tsx': { nonModal: 'invite link card: can arrive while a sheet is open' },
   '/src/app/components/rehearsal/ProposalDeclinePanel.tsx': { inline: 'decline confirm inside the proposal' },
 };
 
@@ -181,7 +181,7 @@ const POPOVERS: Record<string, { inline: string; controls?: true }> = {
  */
 const LAYER_NAME = /(?:Modal|Sheet|Dialog|Popup|Prompt|Notice|Overlay|Drawer)\.tsx$/;
 const SAYS_WHAT_IT_IS =
-  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ConfirmSheet|ComposerShell)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
+  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ConfirmSheet|ComposerShell|InviteCard)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
 const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/components/ui/lazyLayer.tsx': 'the spinner while a page downloads (touches go through) and, instead of a page whose file never came, its error screen',
   '/src/app/AuthenticatedApp.tsx': 'the app background, and the demo-chat notice opened from the chat list page',
