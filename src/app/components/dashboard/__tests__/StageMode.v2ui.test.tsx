@@ -167,7 +167,9 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     // A tap is answered: how Stop works, in the button itself.
     fireEvent.pointerDown(stop());
     fireEvent.pointerUp(stop());
-    expect(stop()).toHaveTextContent(/^Hold to stop$/);
+    // ("Stop" stays under it, unseen: it keeps the button's width.)
+    expect(stop().querySelector('[data-told]')).toHaveTextContent(/^Hold to stop$/);
+    expect(stop().querySelector('.invisible')).toHaveTextContent(/^Stop$/);
   });
 
   it('leader: Options has a Stop to tap, only while the song plays; a member has none', () => {

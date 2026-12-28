@@ -1239,6 +1239,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   const deckList = !!live?.v2 && laptop && !v2Song && !regiaFull;
   /** The setlist open in one pane: what large text lays out again (large-text.css). */
   const setlistPage = !showLyrics && !split && !deckList;
+  /** On two pages (the Duo as a book), the head with Play on the first. */
+  const setlistBeside = !showLyrics && !!split && !deckList;
   /** The stage manager's card on the page, unless it is in Options or on the laptop's deck. */
   const regiaCard = regiaBar && !regiaInOptions && !regiaInDeck ? regiaBar : null;
   const regiaUp = deckList && !!regiaCard;
@@ -1592,7 +1594,7 @@ export const StageMode: React.FC<StageModeProps> = ({
       <div
         ref={contentRef}
         data-live-song-grid={v2Song && !split ? '' : undefined}
-        data-live-list-grid={setlistPage ? '' : undefined}
+        data-live-list-grid={setlistPage ? '' : setlistBeside ? 'beside' : undefined}
         aria-hidden={songOnly && !laptop ? true : undefined}
         className={cn(
           'flex flex-col flex-1 min-h-0 w-full max-w-[640px] mx-auto px-4',
@@ -1628,7 +1630,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         <div data-setlist-scroll={setlistPage ? '' : undefined} className="contents">
         <div
           data-stage-display={deckList ? '' : undefined}
-          data-setlist-head={setlistPage ? '' : undefined}
+          data-setlist-head={setlistPage || setlistBeside ? '' : undefined}
           className={deckList ? 'shrink-0 flex flex-col justify-between gap-3 overflow-y-auto overscroll-contain pb-3' : 'contents'}
           style={
             deckList

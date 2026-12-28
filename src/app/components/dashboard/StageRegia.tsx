@@ -86,6 +86,8 @@ export const HoldButton: React.FC<{
   tells?: boolean;
   /** The room those words take (default: two lines, on one where the bar is wide). */
   toldClassName?: string;
+  /** In a wide bar the words have the button as it is: nothing beside it moves. (Large text: the button takes what they need.) */
+  still?: boolean;
   'data-count-stop'?: string;
   disabled?: boolean;
   children: React.ReactNode;
@@ -103,6 +105,7 @@ export const HoldButton: React.FC<{
   tap,
   tells,
   toldClassName = '-mx-1.5 w-[8.9em] @min-[440px]:mx-0 @min-[440px]:w-auto',
+  still,
   'data-count-stop': countStop,
 }) => {
   const timer = useRef<number | undefined>(undefined);
@@ -198,10 +201,13 @@ export const HoldButton: React.FC<{
         className={cn('absolute inset-y-0 left-0', fillClassName ?? 'bg-white/25')}
         style={{ width: holding ? '100%' : '0%', transition: holding ? `width ${HOLD_MS}ms linear` : 'none' }}
       />
-      <span className="relative flex items-center justify-center gap-2">
+      <span className={cn('relative flex items-center justify-center gap-2', still && told && '@min-[440px]:static')}>
         {told ? (
           // Two lines in every language; a wide bar has the room, a narrow one gives it for the moment.
-          <span data-told className={cn('bw-label-xs text-center text-balance', toldClassName)} style={MONO}>{hint}</span>
+          <>
+            {still && <span aria-hidden className="hidden @min-[440px]:flex items-center gap-2 invisible @min-[440px]:[.bw-large-text_&]:hidden">{children}</span>}
+            <span data-told className={cn('bw-label-xs text-center text-balance', toldClassName, still && '@min-[440px]:absolute @min-[440px]:inset-x-1.5 @min-[440px]:[.bw-large-text_&]:static')} style={MONO}>{hint}</span>
+          </>
         ) : (
           children
         )}

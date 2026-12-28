@@ -196,11 +196,18 @@ test('@smoke the count-in in large text: the number is whole', async ({ app }) =
   if ((app.page.viewportSize()?.width ?? 0) < 420) await app.page.setViewportSize({ width: 360, height: 780 });
   await openLiveOn(app, SEED.gigToday);
   await largeText(app);
+  // Read in one go while it is up: on a slow machine the count was over between finding it and measuring it.
+  // A digit is as tall as 0.73 of its size, in the middle of its box, and the box is on the screen.
+  const seen = app.page.waitForFunction(() => {
+    const el = document.querySelector('.bw-countin [data-testid="countin-number"]');
+    const r = el?.getBoundingClientRect();
+    if (!el || !r?.height || !/\d/.test(el.textContent ?? '')) return null;
+    const tall = parseFloat(getComputedStyle(el).fontSize) * 0.73;
+    return { over: Math.round(tall - r.height), top: Math.round((r.top + r.bottom - tall) / 2) };
+  }, undefined, { timeout: 30_000 });
   await big(app.page).click();
-  const number = app.page.getByTestId('countin-number');
-  await expect(number).toHaveText(/\d/);
-  // A digit is as tall as 0.73 of its size, in the middle of its box.
-  const over = await number.evaluate((el) => { const r = el.getBoundingClientRect(); return parseFloat(getComputedStyle(el).fontSize) * 0.73 - r.height; });
+  const { over, top } = (await (await seen).jsonValue())!;
+  expect(top).toBeGreaterThanOrEqual(0);
   expect(over).toBeLessThanOrEqual(1);
 });
 
@@ -221,6 +228,28 @@ for (const lang of ['fr', 'es'] as const) {
       expect(await wrong()).toEqual({ past: 0, over: 0 });
       await largeText(app);
       expect(await wrong()).toEqual({ past: 0, over: 0 });
+    });
+
+    // One pixel, on GitHub (Dec 28): the place in the song under Pause was wider than Play's words, and pushed Stop.
+    test('@smoke nothing in it moves: stopped, count-in, playing and "Hold to stop"', async ({ app }) => {
+      test.slow();
+      await openLiveOn(app, 'Weekly rehearsal');
+      await (await liveControl(app, liveDialog(app, 'Weekly rehearsal'), 'Stage manager: play audio here')).click();
+      await app.settle();
+      const { page } = app;
+      /** Where each button starts and ends, to the tenth of a pixel. */
+      const places = () => transport(page).evaluate((bar) => Array.from(bar.querySelectorAll('button:not([data-from-top])')).map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.bottom].map((n) => Math.round(n * 10) / 10); }));
+      const stopped = await places();
+      await big(page).click();
+      await state(page, 'going');
+      // What only says "Count-in" is no button: the others.
+      expect(await places(), 'count-in').toEqual(stopped.filter((_, i) => i !== 1));
+      await state(page, 'pause');
+      await page.waitForTimeout(2_500);
+      expect(await places(), 'playing').toEqual(stopped);
+      await transport(page).locator('[data-main-room] + button').click();
+      await expect(transport(page).locator('[data-told]')).toBeVisible();
+      expect(await places(), 'Hold to stop').toEqual(stopped);
     });
   });
 }

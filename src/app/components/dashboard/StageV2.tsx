@@ -397,6 +397,8 @@ function useNow(ms: number) {
 const PLAY_WRAPS = {
   bar: '@min-[440px]:@max-[800px]:grid-cols-[minmax(min-content,1fr)_minmax(min-content,max-content)_minmax(min-content,1fr)_minmax(min-content,1fr)_auto]',
   words: '@min-[800px]:whitespace-nowrap',
+  /** Only the unseen words make the room: what the button says now (Pause and the bar it is at, Resume) never moves Stop. */
+  main: '@min-[440px]:[&>:first-child]:[contain:inline-size]',
   prev: '@max-[640px]:hidden @max-[800px]:[.bw-large-text_&]:hidden',
 };
 /** The bar's calm buttons (Prev, Next, the stage manager's Stop). */
@@ -422,6 +424,8 @@ export const StageV2Transport: React.FC<{
   playHint?: string;
   /** Play in one line: "Play", the stage manager's "Play in sync", and all it says out loud. */
   play?: { label: string; spoken: string };
+  /** The longest thing Play says in this bar ("Play in sync"): its room whatever it says now, on two lines where the bar is not wide (PLAY_WRAPS). */
+  playRoom?: string;
   /** Beside the main button: Stop, to hold, for who leads and the stage manager. On a wide bar the four fill it, as wide as each other (the main one never less than its words); whatever it says, what is around it stays where it is. */
   beside?: React.ReactNode;
   /** In the place of the song before (the stage manager without sound: Pause stays in reach). */
@@ -434,8 +438,9 @@ export const StageV2Transport: React.FC<{
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
+}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, playRoom, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
   const t = useT();
+  const playWraps = !!(beside && onOptions && playRoom);
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
   // 560 px Prev / Next are icons only (their names stay in aria-label) and the main button
   // gets the room; its hint wraps instead of being cut.
@@ -479,7 +484,7 @@ export const StageV2Transport: React.FC<{
           // touch target) so the state's words fit: "AGUARDANDO" needed 74 px of 59 (Codex on #585).
           // With Options in the bar, from 380 px (the book pose: "FORTSETZEN" at 200% text).
           beside
-            ? cn('grid-cols-[repeat(4,minmax(min-content,1fr))] @min-[440px]:gap-1.5 @max-[440px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem]', onOptions && 'grid-cols-[repeat(4,minmax(min-content,1fr))_auto] @max-[440px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem_auto]', onOptions && play && PLAY_WRAPS.bar, state.kind === 'paused' && '@min-[440px]:items-end')
+            ? cn('grid-cols-[repeat(4,minmax(min-content,1fr))] @min-[440px]:gap-1.5 @max-[440px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem]', onOptions && 'grid-cols-[repeat(4,minmax(min-content,1fr))_auto] @max-[440px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem_auto]', playWraps && PLAY_WRAPS.bar, state.kind === 'paused' && '@min-[440px]:items-end')
             : onOptions
             ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem_auto]'
             : 'grid-cols-[1fr_minmax(0,2fr)_1fr] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[300px]:grid-cols-[3rem_minmax(0,1fr)_3rem]',
@@ -496,12 +501,12 @@ export const StageV2Transport: React.FC<{
         className={BAR_SIDE}
       >
         <ChevronLeft className="w-6 h-6 shrink-0" />
-        <span className={cn('@max-[560px]:hidden', beside && onOptions && play && PLAY_WRAPS.prev)} style={MONO}>
+        <span className={cn('@max-[560px]:hidden', playWraps && PLAY_WRAPS.prev)} style={MONO}>
           {t('Prev')}
         </span>
       </button>}
-      <MainCell beside={beside} play={play?.label} pause={!!onPause} wraps={!!onOptions}>
-      <StateButton state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} onTake={onTake} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} wrapPlay={!!onOptions} />
+      <MainCell beside={beside} play={playWraps ? playRoom : play?.label} pause={!!onPause} wraps={playWraps}>
+      <StateButton state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} onTake={onTake} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} wrapPlay={playWraps} />
       </MainCell>
       <button
         type="button"
@@ -536,7 +541,7 @@ const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; pause?: bool
   const words = 'bw-button-sm @min-[440px]:text-[16px]';
   return (
     <div data-one-row className="min-w-0 flex @max-[300px]:flex-wrap-reverse items-stretch gap-2 @min-[440px]:contents">
-      <div data-main-room className="flex-[999_1_0%] min-w-0 @max-[300px]:min-w-min max-w-full grid items-stretch grid-cols-[minmax(min-content,1fr)] @max-[440px]:grid-cols-[minmax(0,1fr)] @max-[300px]:grid-cols-[minmax(min-content,1fr)] [&>*]:[grid-area:1/1]">
+      <div data-main-room className={cn('flex-[999_1_0%] min-w-0 @max-[300px]:min-w-min max-w-full grid items-stretch grid-cols-[minmax(min-content,1fr)] @max-[440px]:grid-cols-[minmax(0,1fr)] @max-[300px]:grid-cols-[minmax(min-content,1fr)] [&>*]:[grid-area:1/1]', wraps && PLAY_WRAPS.main)}>
         {children}
         {play && (
           <span aria-hidden data-play-room className="invisible min-w-0 flex items-center gap-2 px-3 @max-[300px]:px-2">
@@ -590,7 +595,7 @@ const StateButton: React.FC<{
   accent: string;
   /** The second line wraps: its place is only as wide as its neighbours. */
   wrapSub?: boolean;
-  /** Options is in the bar too: Play may take two lines (PLAY_WRAPS). */
+  /** Play may take two lines (PLAY_WRAPS). */
   wrapPlay?: boolean;
 }> = ({ state, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, hint, leaderName, accent, wrapSub = false, wrapPlay = false }) => {
   const t = useT();
