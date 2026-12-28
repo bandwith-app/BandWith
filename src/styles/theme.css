@@ -470,3 +470,10 @@ html.is-native:not(.is-android)[data-keyboard="open"][data-keyboard-covers] {
                 border-color var(--duration-normal) var(--ease-smooth);
   }
 }
+
+/* A full page drawn over the "Get the app" banner (z 97) covers it: no room is kept for it there (walk L7). */
+:is(.bw-pane-detail, .bw-pane-hub, [data-modal-open='true']):is([class*='z-[1'], [class*='z-[2']) {
+  --store-banner-h: 0px;
+  --safe-top: calc(var(--safe-top-inset) + var(--offline-h, 0px) + var(--store-banner-h, 0px));
+  --wizard-header-pt: calc(var(--safe-top) + 16px);
+}

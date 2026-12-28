@@ -118,6 +118,13 @@ describe('StoreBanner (web app)', () => {
     for (const r of rules) expect(r).toContain('var(--store-banner-h, 0px)');
   });
 
+  // Walk L7: a full page over the banner still kept the banner's room above its title.
+  it('theme.css keeps no room for it on a full page drawn over it', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync: (p: string, e: 'utf8') => string };
+    const css = readFileSync(`${(globalThis as unknown as { process: { cwd(): string } }).process.cwd()}/src/styles/theme.css`, 'utf8');
+    expect(css.match(/:is\(\.bw-pane-detail[^{]*\{([^}]*)\}/)?.[1]).toContain('--store-banner-h: 0px');
+  });
+
   it('the X hides it and keeps it closed for 30 days', async () => {
     const { unmount } = render(<StoreBanner />);
     await waitFor(() => expect(banner()).not.toBeNull());

@@ -1,7 +1,7 @@
 /** The launch pop-up and Home's rows ask the same question once (2.0). */
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HOME_ROW_MS, askKeysOf, publishHomeAsks, useLaunchAsk, useOffHome, type HomeAsks } from '../homeAsks';
+import { HOME_ROW_MS, askKeysOf, forgetHomeAsks, publishHomeAsks, useLaunchAsk, useOffHome, type HomeAsks } from '../homeAsks';
 import type { TurnItem } from '../yourTurn';
 
 const invite = { id: 'n1', type: 'event_invite', band_id: 'b1', data: { event_id: 'e1', band_id: 'b1' } };
@@ -14,7 +14,7 @@ const run = (n: typeof invite | null) => {
 };
 
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => { act(() => publishHomeAsks(null)); vi.useRealTimers(); });
+afterEach(() => { act(() => forgetHomeAsks()); vi.useRealTimers(); });
 
 describe('the question found at launch', () => {
   it('already on a row of Home: no pop-up', () => {
@@ -36,6 +36,26 @@ describe('the question found at launch', () => {
   it('another page is open: the pop-up asks', () => {
     const r = run(invite);
     expect(r.onPopUp).toHaveBeenCalledWith(invite);
+  });
+
+  // Walk L6: Home had not said its rows yet when the person went to Chat.
+  it('Home left before its dates were read: waited for, no pop-up over the next page', () => {
+    act(() => publishHomeAsks(home([], { settled: false })));
+    act(() => publishHomeAsks(null));
+    const r = run(invite);
+    act(() => void vi.advanceTimersByTime(HOME_ROW_MS * 2));
+    expect(r.onPopUp).not.toHaveBeenCalled();
+    act(() => publishHomeAsks(home(['event:e1'])));
+    expect(r.onHome).toHaveBeenCalledWith(invite);
+    expect(r.onPopUp).not.toHaveBeenCalled();
+  });
+
+  it('Home left with the question listed: no pop-up', () => {
+    act(() => publishHomeAsks(home(['event:e1'])));
+    act(() => publishHomeAsks(null));
+    const r = run(invite);
+    expect(r.onPopUp).not.toHaveBeenCalled();
+    expect(r.onHome).toHaveBeenCalledWith(invite);
   });
   it('another band’s question has its row here too, a moment later: no pop-up (2.0)', () => {
     publishHomeAsks(home(['event:e9'], { bandId: 'b2' }));

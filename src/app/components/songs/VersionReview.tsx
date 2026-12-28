@@ -143,6 +143,7 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
       <BwSheet
         open={declining}
         onClose={() => !busy && setDeclining(false)}
+        leaveGuard={{ dirty: declining && !!reason.trim(), busy: !!busy }}
         overline={s.song_title}
         title={t('Not this time')}
         tone="light"

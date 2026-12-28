@@ -2607,6 +2607,8 @@ const dict: Dictionary = {
   "Switch {name}": "Cambiar {name}",
   "Enable {name}": "Activar {name}",
   "Not now": "Ahora no",
+  "Turn on notifications?": "¿Activar las notificaciones?",
+  "So you hear when you’re called for a gig.": "Así te enteras cuando te llaman para un concierto.",
   "Enter a valid email address.": "Introduce un email válido.",
   "Enter your name.": "Escribe tu nombre.",
   "We sent a link to {email}. Follow it to create a new password. The link expires in 1 hour.": "Hemos enviado un enlace a {email}. Ábrelo para crear una contraseña nueva. El enlace caduca en 1 hora.",

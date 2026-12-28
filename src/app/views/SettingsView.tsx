@@ -64,7 +64,7 @@ import { HandOverSheet } from '@/app/components/band/HandOverSheet';
 import { useAuth } from '@/lib/AuthContext';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
-import { checkPushPermissions, openNotificationSettings, subscribeToPush } from '@/lib/services/pushNotifications';
+import { askNotificationPermission, checkPushPermissions, openNotificationSettings } from '@/lib/services/pushNotifications';
 import { useTheme } from '@/lib/ThemeContext';
 import { cn } from '@/app/components/ui/utils';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -354,7 +354,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const devicePushOff = pushEnabled && (devicePush === 'denied' || devicePush === 'prompt');
   const fixDevicePush = () => {
     if (devicePush === 'prompt' && user?.id) {
-      void subscribeToPush(user.id).then(() => checkPushPermissions()).then(setDevicePush);
+      void askNotificationPermission(user.id).then(() => checkPushPermissions()).then(setDevicePush);
     } else {
       void openNotificationSettings().catch(() => {});
     }

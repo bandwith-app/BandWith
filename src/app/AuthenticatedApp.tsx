@@ -295,6 +295,7 @@ import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { giveAnswer, givenAnswers as givenNow, sendAnswerNow, undoAnswer, useGivenAnswers, type RowAnswer } from "@/lib/rowAnswer";
 import { useLaunchAsk, useOffHome } from "@/lib/homeAsks";
+import { spendAutoTurn, useAutoBlock, useAutoTurn } from "@/lib/autoOpen";
 import { otherBandEvents, otherBandPolls, otherBandPossible, type OtherBands } from "@/lib/otherBands";
 import { useInboxPolls } from "@/app/hooks/useInboxPolls";
 import { toLocalDateString } from "@/lib/dates";
@@ -358,6 +359,7 @@ import { analyticsAskBlocked, screenNameFor, trackScreen, type ScreenOverlay } f
 import { useAnalyticsAsk, useAnalyticsAskOpen } from "@/app/hooks/useAnalyticsAsk";
 import { AnalyticsConsentSheet } from "@/app/components/settings/AnalyticsConsentSheet";
 import { AppLockAskSheet } from "@/app/components/settings/AppLockAskSheet";
+import { NotifyAsk } from "@/app/components/notifications/NotifyAsk";
 import { useAppLockAsk, useAppLockAskOpen } from "@/app/hooks/useAppLockAsk";
 import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
 import { localToday, prefetchSetlistIds } from "@/lib/audioPrefetch";
@@ -878,12 +880,18 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // Android test builds come from GitHub releases: offer a newer one
   // (src/lib/androidUpdate.ts), at most once a day per version.
   const androidUpdate = useAndroidUpdate();
+  // Said once, then its turn is over.
+  const [updateSaid, setUpdateSaid] = useState<string | null>(null);
+  const updateTurn = useAutoTurn('update', 'notice', !!androidUpdate && updateSaid !== androidUpdate.version);
   useEffect(() => {
-    if (!androidUpdate) return;
+    if (!androidUpdate || !updateTurn) return;
     const key = 'bw.androidUpdate.notified';
     try {
       const last = JSON.parse(localStorage.getItem(key) || 'null');
-      if (last?.version === androidUpdate.version && Date.now() - Number(last.at) < 24 * 60 * 60 * 1000) return;
+      if (last?.version === androidUpdate.version && Date.now() - Number(last.at) < 24 * 60 * 60 * 1000) {
+        setUpdateSaid(androidUpdate.version);
+        return;
+      }
       localStorage.setItem(key, JSON.stringify({ version: androidUpdate.version, at: Date.now() }));
     } catch {
       /* storage unavailable: show it this time */
@@ -896,9 +904,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         action: { label: t('Update'), onClick: () => openAndroidUpdate(androidUpdate, 'toast') },
         duration: 12000,
       });
+      setUpdateSaid(androidUpdate.version);
     }, 3000);
     return () => clearTimeout(timer);
-  }, [androidUpdate]);
+  }, [androidUpdate, updateTurn]);
   // An update started from that toast reports its progress in the toast
   // (Settings › About shows its own).
   const { state: androidInstall, source: androidInstallSource } = useAndroidInstallState();
@@ -1220,6 +1229,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // A page just opened from a notification counts as one: nothing comes up by itself over what was tapped.
   const { inFront: noticeInFront, mark: markNoticeInFront, clear: clearNoticeInFront } = useNoticeInFront(nav);
   const layerOpen = anyLayer || noticeInFront;
+  useAutoBlock('notice-in-front', noticeInFront);
 
   // Check for initial unread event invite or rehearsal poll on mount (small non-intrusive pop up, prompt once per session)
   const hasPromptedInitialNotifs = useRef(false);
@@ -1310,6 +1320,14 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     },
   );
 
+
+  // The question's pop-up waits its turn with everything else that opens by itself.
+  const urgentTurn = useAutoTurn(
+    'urgent',
+    'question',
+    urgentNotification && !rsvpNotification && !pollNotification ? true : launchAsk ? 'reading' : false,
+  );
+  const urgentUp = urgentTurn && !!urgentNotification;
 
   // One that arrives while the app is open: on Home its row comes with the fresh dates, elsewhere the pop-up says it.
   useEffect(() => {
@@ -2813,9 +2831,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   };
   // A quote notification opens that quote in Quotes, beneath a gig opened since (`at`: the last page key when asked).
   // `turn`: from a row of Home, whose button does what the same one does in Quotes.
-  const [quoteFocus, setQuoteAsk] = useState<{ id: string; at: number; turn?: QuoteTurn } | null>(null);
+  const [quoteFocus, setQuoteAsk] = useState<{ id: string; at: number; turn?: QuoteTurn; home?: boolean } | null>(null);
   const navNow = nav.now;
-  const setQuoteFocus = useCallback((id: string | null, turn?: QuoteTurn) => setQuoteAsk(id ? { id, at: navNow().seq, turn } : null), [navNow]);
+  // `home`: asked from a row of Home: closing it goes back to Home, not to the list (walk L4).
+  const setQuoteFocus = useCallback((id: string | null, turn?: QuoteTurn, home?: boolean) => setQuoteAsk(id ? { id, at: navNow().seq, turn, home } : null), [navNow]);
   // Dec 20 feedback #114: the quote left in Quotes after its date was deleted.
   const [quoteLeft, setQuoteLeft] = useState<string | null>(null);
   const [showTaskTemplates, setShowTaskTemplates] = useLayerFlag(nav, 'templates');
@@ -2913,6 +2932,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // deputy with no band gets the deputy tour, over Deputy gigs).
   const [tourShown, setTourShown] = useState<TourRole | null>(null);
   const tourReady = !!realBand?.id || isSolo;
+  // Asked for in Settings: opened by the person. By itself it waits its turn (lib/autoOpen).
+  const [tourAsked, setTourAsked] = useState(false);
+  const tourTurn = useAutoTurn('tour', 'tour', showAdminTour && !tourAsked);
+  const tourUp = showAdminTour && (tourAsked || tourTurn);
   // From Home only: not over the place somebody went to first, or a notification opened.
   const tourFromHome = tourReady && activeTab === 'Home';
   const justLeft = !!left;
@@ -2929,6 +2952,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       const role = (e as CustomEvent<StartTourDetail>).detail?.role ?? tourRole;
       resumeTour(role);
       setTourShown(role);
+      setTourAsked(true);
+      spendAutoTurn();
       // The tab beneath, with Settings and everything else closed.
       setActiveTab(activeTabRef.current);
       // The deputy tour points at Deputy gigs: open it under the tour.
@@ -2949,10 +2974,14 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // release gets a few cards once, after the band has loaded and with no
   // other layer or the tour on screen. A new account gets the tour instead.
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  // Never in the session that showed the tour, or put it off (L2): one thing that isn't a question.
+  const whatsNewTurn = useAutoTurn('whatsnew', 'whatsnew', whatsNewOpen && !showAdminTour);
+  const whatsNewUp = whatsNewOpen && !showAdminTour && whatsNewTurn;
   // The money card waits for the urgent pop-up, the RSVP and poll sheets, the
   // tour, What's new, any other layer and typing: one layer at a time.
+  const moneyTurn = useAutoTurn('money', 'question', financePending.length > 0);
   const showFinanceAttention =
-    financePending.length > 0 && !urgentNotification && !rsvpNotification && !pollNotification && !showAdminTour && !whatsNewOpen && !layerOpen && !typing;
+    moneyTurn && financePending.length > 0 && !urgentUp && !rsvpNotification && !pollNotification && !tourUp && !whatsNewUp && !layerOpen && !typing;
   // Cards of flagged features (the new Live) only where the band has the flag.
   const whatsNewLiveV2 = useLiveV2(realBand?.id);
   const whatsNewScores = useBandFlag(realBand?.id, 'digital_scores');
@@ -2981,11 +3010,16 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // once, after the first-run tour and the popups that need an answer, never
   // over them, nor over an open sheet, modal or Stage mode (one layer at a time).
   // Closed without an answer, it is not asked again in this run (useAnalyticsAsk).
-  const askBlocked = analyticsAskBlocked({ tour: showAdminTour, urgent: !!urgentNotification || showFinanceAttention, rsvp: !!rsvpNotification, poll: !!pollNotification, layer: layerOpen });
-  const askAnalyticsOpen = useAnalyticsAskOpen(analyticsAsk, askBlocked);
+  const askBlocked = analyticsAskBlocked({ tour: tourUp, urgent: urgentUp || showFinanceAttention, rsvp: !!rsvpNotification, poll: !!pollNotification, layer: layerOpen });
+  const analyticsTurn = useAutoTurn('analytics', 'permission', analyticsAsk.due);
+  const askAnalyticsOpen = useAnalyticsAskOpen(analyticsAsk, askBlocked || !analyticsTurn);
   // E-12: the app lock question comes after the analytics one, never with it.
   const appLockAsk = useAppLockAsk();
-  const askAppLockOpen = useAppLockAskOpen(appLockAsk, askBlocked || analyticsAsk.due || askAnalyticsOpen);
+  const appLockTurn = useAutoTurn('app-lock', 'permission', appLockAsk.due);
+  const askAppLockOpen = useAppLockAskOpen(appLockAsk, askBlocked || !appLockTurn);
+
+  // The invite and join cards: not over a page. Beside Home's next gig they still show (297), never beside a chat.
+  const cardsHidden = !!nav.top.hub || (!!nav.top.detail && (!twoPane || nav.top.detail.id === 'chat')) || isCreateEventOpen;
 
   // The screen in view, by name only (no ids or names), for usage analytics.
   const analyticsOverlay: ScreenOverlay | null = showSettings ? 'settings'
@@ -3735,7 +3769,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       setPricingModalInitialTab('rates');
       setShowPricingModal(true);
     });
-    if (item === "AdminTour") { resumeTour(tourRole); setTourShown(tourRole); setShowAdminTour(true); }
+    if (item === "AdminTour") { resumeTour(tourRole); setTourShown(tourRole); setTourAsked(true); spendAutoTurn(); setShowAdminTour(true); }
     if (item === "Quote" && isAdmin) { setEditingEventData(null); setCreateEventType("quote"); setIsCreateEventOpen(true); }
     if (item === "InviteMember") withBand(() => setShowBandMembers(true));
   };
@@ -3972,6 +4006,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const lastBackPressRef = useRef<number>(0);
   const backNavStateRef = useRef({
     urgentNotification,
+    urgentUp,
     layerOpen,
     rsvpNotification,
     pollNotification,
@@ -3991,7 +4026,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     showEditProfile,
     showCreateBand,
     showPricingModal,
-    showAdminTour,
+    tourUp,
     isPlusMenuOpen,
     isDayPickerOpen,
     isBandSwitcherOpen,
@@ -4060,6 +4095,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // Keep ref synchronized with latest state on every render
   backNavStateRef.current = {
     urgentNotification,
+    urgentUp,
     layerOpen,
     rsvpNotification,
     pollNotification,
@@ -4079,7 +4115,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     showEditProfile,
     showCreateBand,
     showPricingModal,
-    showAdminTour,
+    tourUp,
     isPlusMenuOpen,
     isDayPickerOpen,
     isBandSwitcherOpen,
@@ -4149,7 +4185,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       // waits while another sheet or Stage is open (#271) or the person is
       // typing (#298): Back then closes that layer (further down), and the
       // waiting pop-up comes back after.
-      if (s.urgentNotification && !s.rsvpNotification && !s.pollNotification && !s.showAdminTour && !s.layerOpen && !s.typing) {
+      if (s.urgentNotification && s.urgentUp && !s.tourUp && !s.layerOpen && !s.typing) {
         setUrgentNotification(null);
         return true;
       }
@@ -7246,7 +7282,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         {!isMenuOpen && (activeTab === "Home" || activeTab === "More") && aboveHome}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} pageOpen={hubOpen || isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId, turn) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId, turn); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} pageOpen={hubOpen || isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId, turn) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId, turn, true); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -7404,7 +7440,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
 
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} flow={financeData.flow} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
-          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} newsKey={quoteNews} onQuotesChanged={readQuotesAgain} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus?.id ?? null} focusAskedAt={quoteFocus?.at} focusTurn={quoteFocus?.turn} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
+          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} newsKey={quoteNews} onQuotesChanged={readQuotesAgain} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus?.id ?? null} focusAskedAt={quoteFocus?.at} focusTurn={quoteFocus?.turn} focusFromHome={quoteFocus?.home} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
         </AnimatePresence>
       </div>
       {/* Home on two panes: HomeView draws the band's day here. */}
@@ -7688,7 +7724,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             // Over the tab's own list: a page in the list column hides it, a
             // detail only where it covers the list (one pane). On wide screens
             // Home's next gig sits beside it, so the invite still shows (297).
-            hidden={!!nav.top.hub || (!twoPane && !!nav.top.detail) || isCreateEventOpen}
+            hidden={cardsHidden}
             onToast={(message, type) => setSaveToast({ message, type })}
             onJoined={(bandId) => {
               refreshBands()
@@ -7703,11 +7739,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             // Over the tab's own list: a page in the list column hides it, a
             // detail only where it covers the list (one pane). On wide screens
             // Home's next gig sits beside it, so the invite still shows (297).
-            hidden={!!nav.top.hub || (!twoPane && !!nav.top.detail) || isCreateEventOpen}
+            hidden={cardsHidden}
             onToast={(message, type) => setSaveToast({ message, type })}
             onDecided={(approved) => { if (approved) void refreshBands().catch(() => {}); }}
             isAdminOfBand={isAdminOfNoticeBand}
           />
+          <NotifyAsk key="notify-ask" />
           <ChangedMeanwhileSheet key="changed-meanwhile" />
           {showPersonalGigModal && user?.id && (
             <PersonalGigModal key="personal-gig-modal"
@@ -8388,12 +8425,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       </AnimatePresence>
 
       {/* First-run guided tour: portals to <body>, waits while another layer is open. */}
-      {showAdminTour && <GuidedTour key={`tour-${tourShown ?? tourRole}`} role={tourShown ?? tourRole} onClose={() => setShowAdminTour(false)} onAction={runTourAction} />}
-      {whatsNewOpen && !showAdminTour && <WhatsNewCards items={whatsNewItems(WHATS_NEW, whatsNewCtx)} onClose={closeWhatsNew} />}
+      {tourUp && <GuidedTour key={`tour-${tourShown ?? tourRole}`} role={tourShown ?? tourRole} onClose={() => { setShowAdminTour(false); setTourAsked(false); }} onAction={runTourAction} />}
+      {whatsNewUp && <WhatsNewCards items={whatsNewItems(WHATS_NEW, whatsNewCtx)} onClose={closeWhatsNew} />}
 
       <AnimatePresence>
         {/* Waits for the welcome tour: one layer at a time on first launch. */}
-        {urgentNotification && !rsvpNotification && !pollNotification && !showAdminTour && !layerOpen && !typing && (
+        {urgentNotification && urgentUp && !tourUp && !layerOpen && !typing && (
           <UrgentNotificationPopup
             key={urgentNotification.id}
             notification={urgentNotification}
