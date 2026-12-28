@@ -477,7 +477,7 @@ const eventToEventItem = (event: Event): EventItem => {
   };
 };
 
-export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
+export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?: LeftBand | null; joined?: string | null; onJoinedSaid?: () => void }) {
   const { isAuthenticated, user, profile } = useAuth();
   // Chat list labels below are built with t(); rebuild them when the language changes.
   const locale = useLocale();
@@ -889,6 +889,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       window.removeEventListener(APP_TOAST_DISMISS_EVENT, onDismiss);
     };
   }, []);
+  // An invite accepted before signing in: its band is open (2-A1).
+  useEffect(() => {
+    if (!joined) return;
+    setSaveToast({ message: t('You joined {band}', { band: joined }), type: 'success' });
+    onJoinedSaid?.();
+  }, [joined]);
   useSignOutFailedNotice(); // after the listener above: a sign-out whose wipe threw left this account signed in
 
   // Android test builds come from GitHub releases: offer a newer one

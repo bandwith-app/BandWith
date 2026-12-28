@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { PillButton } from '@/app/components/bw/Form';
 import { useAuth } from '@/lib/AuthContext';
-import { InviteError, inviteErrorMessage, invitationState, previewInvitation, requestJoinWithInvite, undeclineInvitation } from '@/lib/services/invitations';
+import { acceptInvitation, InviteError, inviteErrorMessage, invitationState, previewInvitation, requestJoinWithInvite, undeclineInvitation } from '@/lib/services/invitations';
+import { keptInvite } from '@/lib/pendingInvite';
 import { useT } from '@/lib/i18n';
 
 interface InviteLinkNoticeProps {
@@ -15,6 +16,8 @@ interface InviteLinkNoticeProps {
   onLater?: () => void;
   /** Already in the band of this invite: open it. */
   onOpenBand?: (bandId: string) => void;
+  /** Accepted before signing in: joined now, with this account. */
+  onJoined?: (bandId: string) => void;
   /** Sign out keeping the token, so the invite opens for the right account. */
   onSignOut: () => void;
 }
@@ -34,7 +37,7 @@ type State =
  * Sent to another address, or no longer valid: say so here, instead of
  * opening the app with nothing happening.
  */
-export default function InviteLinkNotice({ token, opened = true, onDone, onLater, onOpenBand, onSignOut }: InviteLinkNoticeProps) {
+export default function InviteLinkNotice({ token, opened = true, onDone, onLater, onOpenBand, onJoined, onSignOut }: InviteLinkNoticeProps) {
   const t = useT();
   const { user } = useAuth();
   const [state, setState] = useState<State>({ kind: 'loading' });
@@ -42,6 +45,8 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
   onDoneRef.current = onDone;
   const openBandRef = useRef(onOpenBand);
   openBandRef.current = onOpenBand;
+  const joinedRef = useRef(onJoined);
+  joinedRef.current = onJoined;
   /** Taken back: the same link is read again. */
   const [round, setRound] = useState(0);
   const myEmail = (user?.email || '').toLowerCase();
@@ -50,9 +55,20 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
     let alive = true;
     setState({ kind: 'loading' });
     previewInvitation(token)
-      .then((invite) => {
+      .then(async (invite) => {
         if (!alive) return;
         if ((invite.email || '').toLowerCase() === myEmail) {
+          const kept = keptInvite();
+          // They said yes before signing in (Google and Apple load the page again): not asked twice (2-A1).
+          if (kept?.token === token && kept.accepted) {
+            const bandId = await acceptInvitation({ token }).catch(() => null);
+            if (bandId) {
+              onDoneRef.current();
+              joinedRef.current?.(bandId);
+              return;
+            }
+            if (!alive) return;
+          }
           window.dispatchEvent(new Event('bw:refresh-invites'));
           onDoneRef.current();
           return;
