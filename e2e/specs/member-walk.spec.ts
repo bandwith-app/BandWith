@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { test, expect, type App } from '../fixtures';
-import { SEED, eventDetail, openMonth, systemBack } from '../support/flows';
+import { SEED, eventDetail, openEventOptions, openMonth, systemBack } from '../support/flows';
 
 /** Whole weeks of a band member (walk C, Dec 27): what they tripped over, start to end. */
 type Row = Record<string, any>;
@@ -107,9 +107,9 @@ test.describe('a member with two bands', () => {
   test('a gig goes straight to the calendar of choice (C11)', async ({ app }) => {
     const next = app.page.getByTestId('next-up').filter({ visible: true }).first();
     await next.getByRole('button', { name: app.t('Open'), exact: true }).click();
-    await eventDetail(app).getByRole('button', { name: app.t('Options'), exact: true }).first().click();
-    await expect(app.page.getByRole('button', { name: app.t("Add to this device's calendar"), exact: true })).toBeVisible();
-    await expect(app.page.getByRole('button', { name: app.t('Add to Google Calendar'), exact: true })).toBeVisible();
+    const options = await openEventOptions(app);
+    await expect(options.getByRole('button', { name: app.t("Add to this device's calendar"), exact: true })).toBeVisible();
+    await expect(options.getByRole('button', { name: app.t('Add to Google Calendar'), exact: true })).toBeVisible();
     await shot(app, 'c11-options');
   });
 });
