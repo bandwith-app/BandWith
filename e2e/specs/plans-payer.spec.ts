@@ -89,3 +89,17 @@ test('Free: the send that uses this month’s client event says so before it goe
   await expect(app.page.getByTestId('client-event-note')).toContainText('Uses this month’s client event. The next one opens on');
   await app.check('Contract: what this send uses');
 });
+
+test('two subscriptions on one band: both, with a way out each, and that they are paid twice', async ({ app }) => {
+  await app.editDb((db, ids) => {
+    paid()(db as Db, ids);
+    const accounts = (db as Db).billing_accounts;
+    accounts.push({ ...accounts.find((a) => a.id === 'e2e-account')!, id: 'e2e-second', provider: 'google' });
+  });
+  await openPlan(app);
+  const two = planSection(app).getByTestId('plan-two-subscriptions');
+  await expect(two).toContainText(app.t('You pay twice for this band'));
+  await expect(two.getByRole('listitem')).toHaveCount(2);
+  await two.scrollIntoViewIfNeeded();
+  await app.check('Plan: two subscriptions');
+});
