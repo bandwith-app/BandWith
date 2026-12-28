@@ -303,6 +303,7 @@ const together: AreaText = {
             "In **Ti ritiri?**, tocca **Conferma**. Gli admin della band vengono avvisati.",
           ],
         },
+        { type: "p", text: "Se la prova si ripete, **Non posso** e **Ritirati da questa prova** chiedono **A quali date non puoi?** Tocca **Solo …** per quella data soltanto: per le altre ci sei, la band vede **Non può …** accanto al tuo nome, e **Posso esserci** su quella data annulla il no. **Tutte le date** ti toglie da tutte." },
         { type: "note", tone: "tip", text: "Dopo **Non posso** o un ritiro, la data resta nel tuo Calendario, in grigio, con **Non ci sei**. Se alla fine puoi venire, tocca lì **Posso esserci**: gli admin della band vengono avvisati." },
         {
           type: "devices",

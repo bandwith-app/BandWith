@@ -120,6 +120,8 @@ import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, nextDayOf, skippedDates } from '@/lib/recurrenceSkips';
 import { seriesSeen } from '@/lib/inviteWhen';
 import { seriesUpcomingDates } from '@/lib/series';
+import { cantNightText, cantOn, cantThatNight, nightAsked, shortNight, type Nightly } from '@/lib/oneNight';
+import { waitingNights } from '@/lib/services/nightAnswers';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
 import { prefetchStageKey, stageBleReady } from '@/lib/stageBleNative';
@@ -262,6 +264,11 @@ interface EventDetailProps {
   canRespond?: boolean;
   /** The viewer's answer given with no signal, still waiting on this phone (C-14). */
   rsvpWaiting?: 'confirmed' | 'declined' | null;
+  /** The lineup's nights somebody can't make, of a rehearsal that repeats (355). */
+  lineupNights?: readonly (Nightly & { userId: string })[];
+  /** This date is one I can't make, in for the others; and the way back. */
+  nightOut?: boolean;
+  onNightIn?: () => void;
   onEdit?: () => void;
   /** Start a rehearsal for this gig, filled in with its band, subs and songs (190). */
   onAddRehearsal?: () => void;
@@ -536,6 +543,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   userResponse = 'accepted',
   onAccept,
   rsvpWaiting,
+  lineupNights,
+  nightOut = false,
+  onNightIn,
   onDecline,
   onRespond,
   canRespond,
@@ -1471,12 +1481,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const isBandGig = !isRehearsal && !isPersonalGig && !!event.band_id;
   // D-15: the booked subs count in the band fund after the gig too, when the payouts happen.
   const canSeeSubs = isAdmin && isBandGig;
+  const nightShown = occurrenceDate(event.date);
+  const cantThen = (lineupNights ?? []).filter((m) => cantOn(m, nightShown)).map((m) => m.userId).join();
   const resolvedMembers: ResolvedMember[] = useMemo(
-    () => withCovers(
+    () => cantThatNight(cantThen ? cantThen.split(',') : [], nightShown, withCovers(
       myYesCounts ? (dbMembers || []).map((m) => (m.userId === currentUserId ? { ...m, status: 'confirmed' as const } : m)) : dbMembers || [],
       canSeeSubs ? coveredByDeputies(deputyRequests) : bandCovers,
-    ),
-    [dbMembers, myYesCounts, currentUserId, canSeeSubs, deputyRequests, bandCovers],
+    )),
+    [cantThen, nightShown, dbMembers, myYesCounts, currentUserId, canSeeSubs, deputyRequests, bandCovers],
   );
   // A possible gig (admins): one list, each person's word is their answer about the date.
   const dateAnswers = useDateHoldAnswersRead(event.eventId, isQuote && isAdmin);
@@ -1961,6 +1973,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const canDropOut =
     !isAdmin && !isPersonalGig && !isPast && !gigCancelled && !!onDecline && userResponse !== 'declined' && canRespond !== false &&
     (isRehearsal || !(isPending && !!onAccept));
+  // One that repeats asks which dates, and that is the question.
+  const askDrop = () => (!nightOut && nightAsked(event, event.date, todayLocal()) && isRehearsal ? void handleDecline() : setAsk('drop'));
   const deleteRowLabel = isPast
     ? t('Remove from archive')
     : isPersonalGig || eventType === 'gig'
@@ -2003,7 +2017,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       label: isRehearsal ? t('Drop out of this rehearsal') : t('Drop out of this gig'),
       icon: <LogOut />,
       danger: true,
-      onSelect: () => setAsk('drop'),
+      onSelect: askDrop,
     });
   }
   const insideNow = (): GigInside => ({
@@ -2898,9 +2912,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     (!!onRespond || (!!onAccept && !!onDecline));
   // An answer still to give sits in a bar fixed to the bottom of the event
   // (P3, 28 Nov): on a phone the card under the hero needed a scroll.
-  const rehearsalPending = showRehearsalRsvp && (userResponse === 'pending' || userResponse === 'maybe');
+  const rehearsalPending = showRehearsalRsvp && !nightOut && (userResponse === 'pending' || userResponse === 'maybe');
   // An answer still waiting on this phone is said as sending, never as saved.
-  const sendingAnswer = rsvpWaiting
+  const sendingAnswer = nightOut
+    ? !online && waitingNights(currentUserId).some((r) => r.event_id === event.eventId && r.night === nightShown) ? t('{answer} · sends when you’re online', { answer: cantNightText(nightShown!) }) : null
+    : rsvpWaiting
     ? t('{answer} · sends when you’re online', { answer: rsvpWaiting === 'confirmed' ? t("I'm in") : t("I can't") })
     : null;
   // Case 77: a band gig I said yes to shows my answer (the page stays open on it), admins who
@@ -4175,18 +4191,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const heroAnswer = answerBesideHours && (
     <span {...spot('answer')} className="inline-flex flex-wrap items-center gap-x-3 gap-y-2">
       <span id={`ed-answer-${event.id}`} data-testid="rsvp-answer" className="bw-label-sm inline-flex items-center gap-1">
-        {userResponse === 'accepted' && <Check className="w-3 h-3 shrink-0" aria-hidden />}
-        {userResponse === 'accepted' ? t("You're in") : t("You can't make it")}
+        {!nightOut && userResponse === 'accepted' && <Check className="w-3 h-3 shrink-0" aria-hidden />}
+        {nightOut ? t("You can't make {date}", { date: shortNight(event.date) }) : userResponse === 'accepted' ? t("You're in") : t("You can't make it")}
       </span>
       <button
         type="button"
         ref={changeAnswerRef}
-        aria-expanded={changingAnswer}
+        aria-expanded={nightOut ? undefined : changingAnswer}
         aria-describedby={`ed-answer-${event.id}`}
-        onClick={() => setChangingAnswer((v) => !v)}
+        onClick={() => (nightOut ? onNightIn?.() : setChangingAnswer((v) => !v))}
         className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
       >
-        {t('Change')}
+        {nightOut ? t('I can make it') : t('Change')}
       </button>
     </span>
   );
@@ -4742,7 +4758,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
               {/* ─── RSVP (rehearsal, once answered: one line with Change) ─── */}
-              {showRehearsalRsvp && !rehearsalPending && (!answerBesideHours || changingAnswer) && (
+              {showRehearsalRsvp && !rehearsalPending && (!answerBesideHours || (changingAnswer && !nightOut)) && (
                 <div role="group" aria-label={t('Are you coming?')} {...(answerBesideHours ? {} : spot('answer'))}>
                   <RsvpChoiceCard
                     key={String(answerBesideHours)}
@@ -4753,6 +4769,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     onChoose={handleRespond}
                     caption={rsvpCaption}
                     repeats={answersSeries}
+                    nightOut={nightOut ? { text: cantNightText(event.date), onIn: onNightIn } : undefined}
                   />
                 </div>
               )}

@@ -7,7 +7,7 @@ The riskiest multi-step lifecycles of BandWith, written as XState state machines
 | Model | Role | States | Transitions | Paths | Tests | Known bugs |
 | --- | --- | --- | --- | --- | --- | --- |
 | [RSVP (gig)](rsvp-gig.md) | member | 9/9 | 13/13 | 7 | 7 | 0 |
-| [RSVP (rehearsal)](rsvp-rehearsal.md) | member | 9/9 | 12/12 | 6 | 8 | 0 |
+| [RSVP (rehearsal)](rsvp-rehearsal.md) | member | 12/12 | 17/17 | 8 | 10 | 0 |
 | [Rehearsal proposal](proposal.md) | member | 15/15 | 17/17 | 9 | 9 | 0 |
 | [Availability poll](poll.md) | admin | 14/14 | 15/15 | 7 | 9 | 0 |
 | [Overview card edit](card-edit.md) | admin | 10/10 | 16/16 | 11 | 13 | 0 |
@@ -18,7 +18,7 @@ The riskiest multi-step lifecycles of BandWith, written as XState state machines
 | [Rehearsal session (Live)](rehearsal-live.md) | admin | 8/8 | 12/12 | 6 | 6 | 0 |
 | [Rehearsal note (mark, write, done)](rehearsal-note.md) | admin | 9/9 | 11/11 | 3 | 3 | 0 |
 | [Band plan (trial, paid, past due, grant)](band-plan.md) | admin | 6/6 | 9/9 | 4 | 4 | 0 |
-| **Total** | | 130/130 | 163/163 | 80 | 90 | 0 |
+| **Total** | | 133/133 | 168/168 | 82 | 92 | 0 |
 
 ## Where things live
 

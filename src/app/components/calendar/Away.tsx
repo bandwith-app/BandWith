@@ -16,6 +16,7 @@ import { todayLocal } from '@/lib/dates';
 import { markedText, type SaidYes } from '@/lib/dropOut';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { shortNight } from '@/lib/oneNight';
 import { useGivenAnswers } from '@/lib/rowAnswer';
 import { AWAY_MAX_DAYS, daysBetween, listBusyDays, setMyBusyDays, stretches, useMyBusyDays } from '@/lib/services/busyDays';
 
@@ -58,17 +59,18 @@ export const DropOutSheet: React.FC<{
               <div className="flex flex-col gap-1 min-w-0">
                 <span className="bw-label-md [overflow-wrap:anywhere]">{r.title}</span>
                 <span className="bw-body-sm [overflow-wrap:anywhere]">{[r.bandName, holdDay(r.date), clockRange(r.time, r.endTime)].filter(Boolean).join(' · ')}</span>
+                {r.night && <span className="bw-body-sm">{t('Only this date: you’re in for the others.')}</span>}
                 {r.repeats && <span className="bw-body-sm">{t('It repeats: dropping out is for all its dates.')}</span>}
               </div>
               {given[r.id] && given[r.id].state !== 'sent' ? (
                 <AnswerPair ask={r.kind === 'possible' ? 'possible' : 'booked'} subject={r.title} given={given[r.id]} onAnswer={() => {}} onUndo={() => onUndo(r.id)} onNote={() => onNote(r)} />
               ) : sent.current.has(r.id) ? (
                 <div className="flex items-center justify-between gap-3">
-                  <p role="status" className="flex items-center gap-2 bw-label-sm min-w-0"><X className="w-4 h-4 shrink-0" aria-hidden /><span className="min-w-0">{t("You said you can't")}</span></p>
+                  <p role="status" className="flex items-center gap-2 bw-label-sm min-w-0"><X className="w-4 h-4 shrink-0" aria-hidden /><span className="min-w-0">{r.night ? t("You can't make {date}", { date: shortNight(r.date) }) : t("You said you can't")}</span></p>
                   <PillButton size="md" variant="outline" fullWidth={false} onClick={() => onNote(r)}>{t('Add a note')}</PillButton>
                 </div>
               ) : (
-                <PillButton size="md" variant="outline" aria-label={`${t('Drop out')}: ${r.title}`} onClick={() => { haptic.selection(); onNo(r); }}>{t('Drop out')}</PillButton>
+                <PillButton size="md" variant="outline" aria-label={r.night ? `${t('Skip the rehearsal on {date}', { date: shortNight(r.date) })}: ${r.title}` : `${t('Drop out')}: ${r.title}`} onClick={() => { haptic.selection(); onNo(r); }}>{r.night ? t('Skip the rehearsal on {date}', { date: shortNight(r.date) }) : t('Drop out')}</PillButton>
               )}
             </li>
           ))}

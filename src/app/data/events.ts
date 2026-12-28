@@ -1,4 +1,5 @@
 import { Play, Truck, Volume2, LogOut } from '@/app/components/icons';
+import type { OnNight } from '@/lib/oneNight';
 
 // Event types
 export type EventStatus = 'CONFIRMED' | 'TENTATIVE' | 'DRAFT' | 'QUOTE' | 'REHEARSAL';
@@ -22,6 +23,8 @@ export interface EventItem {
   memberUserIds?: string[];
   /** How many of them said yes. */
   goingCount?: number;
+  /** A repeating rehearsal's nights somebody can't make (355): what is different on each (lib/oneNight). */
+  onNight?: Record<string, OnNight>;
   /** The viewer's own answer, when they are on its lineup. */
   myAnswer?: 'in' | 'out' | 'ask';
 /** The lineup without those who declined: who the date books in "Who's free" (final audit #15). */

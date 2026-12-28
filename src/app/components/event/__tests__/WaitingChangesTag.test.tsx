@@ -54,7 +54,7 @@ describe('a change that was not saved', () => {
     marks: async () => ({ error: null }), setKey: async () => ({ error: null }),
     order: async () => ({ error: null }),
     delete: async () => ({ error: null }),
-    date: async () => ({ error: null }),
+    date: async () => ({ error: null }), night: async () => ({ error: null }),
   };
 
   it('is shown, its words can be copied, and it goes when removed', async () => {

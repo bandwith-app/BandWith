@@ -267,6 +267,7 @@ const together: AreaText = {
             "En **¿Te retiras?**, toca **Confirmar**. Los admins de la banda reciben un aviso.",
           ],
         },
+        { type: "p", text: "En un ensayo que se repite, **No puedo** y **Retirarme de este ensayo** preguntan **¿Qué fechas no puedes?** Toca **Solo el …** para esa fecha nada más: en las demás sigues dentro, la banda ve **No puede el …** junto a tu nombre, y **Puedo ir** en esa fecha lo deshace. **Todas las fechas** te quita de todas." },
         { type: "note", tone: "tip", text: "Después de **No puedo** o de salirte, la fecha sigue en tu Calendario, en gris, con **No puedes ir**. Si al final puedes ir, toca ahí **Puedo ir**: se avisa a los admins de la banda." },
         {
           type: "devices",

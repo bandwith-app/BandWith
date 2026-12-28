@@ -306,7 +306,7 @@ import { NoBandRehearsalModal } from "@/app/components/modals/NoBandRehearsalMod
 import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
-import { giveAnswer, givenAnswers as givenNow, sendAnswerNow, undoAnswer, useGivenAnswers, type RowAnswer } from "@/lib/rowAnswer";
+import { giveAnswer, givenAnswers as givenNow, givenId, sendAnswerNow, undoAnswer, useGivenAnswers, type RowAnswer } from "@/lib/rowAnswer";
 import { useLaunchAsk, useOffHome } from "@/lib/homeAsks";
 import { spendAutoTurn, useAutoBlock, useAutoTurn } from "@/lib/autoOpen";
 import { otherBandEvents, otherBandPolls, otherBandPossible, type OtherBands } from "@/lib/otherBands";
@@ -315,6 +315,10 @@ import { toLocalDateString } from "@/lib/dates";
 import { usePageLayers } from "@/lib/pageLayers";
 import { eventTypeOf, rowInviteOf } from "@/lib/rowInvite";
 import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
+import { WhichDatesSheet, type AskedDates, type WhichDates } from "@/app/components/answers/WhichDatesSheet";
+import { useNights } from "@/app/hooks/useNights";
+import { cantOn, nightAsked, nightGivenText, nightKey, nightsOf, ofNightKey, withNights } from "@/lib/oneNight";
+import { dropNights, nightAnswer, nightOp, refusedNightText, sendNight, type NightAnswer } from "@/lib/services/nightAnswers";
 import { AwayHost, type AwayAsk } from "@/app/components/calendar/Away";
 import { saidYesOn, type SaidYes } from "@/lib/dropOut";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
@@ -1425,7 +1429,14 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   useEffect(() => { refreshPresenceBands(); }, [presenceBandsKey]);
 
   // paidAt: the payout stamp when known (null = not paid yet; undefined = unknown).
-  const [eventMembersMap, setEventMembersMap] = useState<Record<string, { name: string; userId: string; fee?: number; status?: string; paidAt?: string | null; memberId?: string; respondedAt?: string | null; coveredBy?: CoveredBy | null }[]>>({});
+  const [lineupRows, setEventMembersMap] = useState<Record<string, { name: string; userId: string; fee?: number; status?: string; paidAt?: string | null; memberId?: string; respondedAt?: string | null; coveredBy?: CoveredBy | null; cantNights?: readonly string[] }[]>>({});
+  const [membersRefreshKey, setMembersRefreshKey] = useState(0);
+  // Beside their answer for all of it, the nights of a repeating rehearsal somebody can't make (355).
+  const nightRows = useNights(user?.id, masterEventsList, membersRefreshKey);
+  const eventMembersMap = useMemo(() => {
+    const starts = new Map((masterEventsList ?? []).filter((e) => e.is_recurring).map((e) => [String(e.id), eventStartTime(e)]));
+    return withNights(lineupRows, nightRows, (id) => starts.get(id));
+  }, [lineupRows, nightRows, masterEventsList]);
   /** The events whose lineup was read, and whether the last read failed (Home's right side: an event not in it is not "nobody"). */
   const [lineupsRead, setLineupsRead] = useState<{ ids: ReadonlySet<string>; failed: boolean }>({ ids: new Set(), failed: false });
   const eventMembersMapRef = useRef(eventMembersMap);
@@ -1441,7 +1452,6 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       if (lineupAnswerChanged(before[id], eventMembersMap[id], user.id)) lineupNewsRef.current.add(id);
     }
   }, [eventMembersMap, user?.id, pageAnswers.known]);
-  const [membersRefreshKey, setMembersRefreshKey] = useState(0);
   const membersMapCacheKey = getCacheKey(user?.id, 'global', 'event_members_map');
 
   // Seed eventMembersMap from offline cache on mount
@@ -1615,6 +1625,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           item.bookedUserIds = bookedUserIds(members);
           item.goingCount = goingCount(members);
           item.myAnswer = myAnswerOf(members, user?.id);
+          item.onNight = nightsOf(members, user?.id, myAnswerOf);
         }
         item.band_id = e.band_id || undefined;
         item.band_name = e.band_id && bandLookup[e.band_id] ? bandLookup[e.band_id] : (!e.band_id ? 'Personal' : realBand?.name || undefined);
@@ -5663,7 +5674,66 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // Sent 10 s after the tap: by the app as it is then, not as it was.
   const sendRowAnswerRef = useRef(sendRowAnswer);
   sendRowAnswerRef.current = sendRowAnswer;
+  // ── "I can't" on a rehearsal that repeats: only that date, or all of them (355) ──
+  const [askedDates, setAskedDates] = useState<(AskedDates & { pick: (which: WhichDates | null) => void }) | null>(null);
+  /** The night a no is asked about; null: it doesn't repeat, or one date is left (one answer says it all). */
+  const nightToAsk = (eventId: string, date?: string | null): string | null => {
+    const ev = inviteEventsRef.current.find((e) => e.eventId === eventId);
+    if (!ev || eventTypeOf(ev) !== 'rehearsal') return null;
+    const night = nightAsked(ev, date, todayLocal());
+    return night && cantOn((eventMembersMap[eventId] || []).find((m) => m.userId === user?.id), night) ? null : night;
+  };
+  const askWhichDates = (eventId: string, night: string) => new Promise<WhichDates | null>((resolve) =>
+    setAskedDates({ title: inviteEventsRef.current.find((e) => e.eventId === eventId)?.title || t('Rehearsal'), night, pick: (which) => { setAskedDates(null); resolve(which); } }));
+  /** One night, with its Undo; `quiet`: its row says it. */
+  const answerNight = (eventId: string, night: string, answer: RowAnswer, quiet = false) => {
+    const id = nightKey(eventId, night);
+    const ev = inviteEventsRef.current.find((e) => e.eventId === eventId);
+    if (!ev || !user?.id) return;
+    // Its opposite, still to be sent: taken back.
+    if (givenNow()[id]?.state === 'waiting' && givenNow()[id].answer !== answer) return void undoGiven(id);
+    const owner = user.id;
+    const said = nightAnswer({ eventId, night, start: ev.timeSet === false ? null : ev.time || null, answer: answer === 'no' ? 'declined' : 'confirmed', series: seriesSeen(ev) });
+    giveAnswer(id, answer, () => sendNightRef.current(said, owner), nightOp(said));
+    if (quiet) return;
+    const offline = !isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false);
+    sayAnswerGiven(id, nightGivenText(answer, night, { offline, told: isTold(ev.band_id) }), answer === 'no' && !offline ? () => noteOnNight(id) : undefined);
+  };
+  /** Once its Undo is over. Rejects, having said why, when it wasn't saved. */
+  const sendNightRef = useRef(async (_said: NightAnswer, _owner: string): Promise<void> => {});
+  sendNightRef.current = async (said, owner) => {
+    const res = await sendNight(said, owner);
+    if (res.unsent) throw Object.assign(new Error('not sent'), { later: true });
+    const why = res.error ? t("Couldn't save your answer. Try again.") : refusedNightText(res.result);
+    if (why) {
+      setSaveToast({ message: why, type: 'error', action: { label: t('Open', { context: 'verb' }), onClick: () => void navigateToEvent(said.eventId, said.night) } });
+      refetchEvents();
+      throw new Error('not saved');
+    }
+    // It answered the invitation too: in for the others.
+    settleInviteNotifications(said.eventId);
+    setMembersRefreshKey((k) => k + 1);
+  };
+  /** Why, to the admins: the answer goes first. */
+  const noteOnNight = (id: string) => {
+    const at = ofNightKey(id);
+    const ev = at && inviteEventsRef.current.find((e) => e.eventId === at.eventId);
+    if (!at || !ev) return;
+    const ask = () => setHoldNote({ hold: { eventId: at.eventId, bandId: ev.band_id || '', date: at.night } as DateHold, answer: 'no', what: ev.title });
+    if (!givenNow()[id]) return ask();
+    void sendAnswerNow(id).then(() => givenNow()[id]?.state === 'sent' && ask());
+  };
   const answerOnRow = (eventId: string, answer: RowAnswer, date?: string | null) => {
+    const night = answer === 'no' ? nightToAsk(eventId, date) : null;
+    if (!night) return answerSeries(eventId, answer, date);
+    void askWhichDates(eventId, night).then((which) => {
+      if (which === 'night') answerNight(eventId, night, 'no', true);
+      else if (which === 'all') answerSeries(eventId, 'no', date);
+    });
+  };
+  /** The one answer of an event: for all its dates when it repeats. */
+  const answerSeries = (eventId: string, answer: RowAnswer, date?: string | null) => {
+    if (user?.id) dropNights(eventId);
     const shown = rowWhen(eventId, date);
     const n = rowInvite(eventId);
     const status = answer === 'yes' ? 'confirmed' : 'declined';
@@ -5685,6 +5755,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   };
   /** "Add a note": the answer is sent first, so a sheet closed with nothing written loses nothing; then the sheet, on that answer. */
   const noteOnRow = (eventId: string, answer: RowAnswer, via: 'invite' | 'hold' = 'invite') => {
+    if (ofNightKey(givenId(eventId))) return noteOnNight(givenId(eventId));
     if (via === 'hold') {
       const hold = myDateHolds?.find((h) => h.eventId === eventId);
       if (!hold) return;
@@ -5708,17 +5779,20 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       else if (told > 0) setSaveToast({ message: t('Done. The band’s admins were told.'), type: 'success' });
     });
   };
-  const [holdNote, setHoldNote] = useState<{ hold: DateHold; answer: RowAnswer } | null>(null);
+  const [holdNote, setHoldNote] = useState<{ hold: DateHold; answer: RowAnswer; what?: string } | null>(null);
   /** A note on a possible date, to the band's admins. The gig has no name for a member: its day. Rejects when it wasn't sent. */
-  const sendHoldNote = async (hold: DateHold, answer: RowAnswer, note: string) => {
+  const sendHoldNote = async (hold: DateHold, answer: RowAnswer, note: string, what?: string) => {
     if (!user?.id) throw new Error('signed out');
     const name = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, 'Member');
-    const { error } = await notifyMemberNote(hold.bandId, hold.eventId, '', hold.date, name, user.id, answer === 'yes' ? 'free' : 'busy', note, { answerRequest: newAnswerRequestId() });
+    const { error } = await notifyMemberNote(hold.bandId, hold.eventId, what ?? '', hold.date, name, user.id, what ? 'declined' : answer === 'yes' ? 'free' : 'busy', note, { answerRequest: newAnswerRequestId() });
     if (error) throw error;
     setSaveToast({ message: t('Note sent to the admins'), type: 'success' });
   };
   const rowInviteRef = useRef(rowInvite);
   rowInviteRef.current = rowInvite;
+  /** The open page's lineup, with the nights they can't make. */
+  const openNights = selectedEvent?.eventId ? eventMembersMap[selectedEvent.eventId] : undefined;
+  const myOpenRow = openNights?.find((m) => m.userId === user?.id);
   // ── Changing a no to a yes (App 2.0, Calendar) ──
   /** "…will be told" only when the band has another admin to tell. */
   const isTold = (bandId?: string | null) =>
@@ -5739,7 +5813,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   };
   /** Dropped out of on a day I can't make: as an answer on its row, each kind its own way (walk C2). */
   const dropOutOf = (r: SaidYes) => {
-    if (r.kind === 'event') return answerOnRow(r.id, 'no', r.date);
+    if (r.night) return answerNight(ofNightKey(r.id)!.eventId, r.date, 'no', true);
+    if (r.kind === 'event') return answerSeries(r.id, 'no', r.date);
     if (r.kind === 'possible') return answerHoldOnRow(r.id, 'no');
     giveAnswer(r.id, 'no', () => sayNoAsSub(r.id));
   };
@@ -5755,6 +5830,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   };
   const [subNote, setSubNote] = useState<SaidYes | null>(null);
   const noteOnDropOut = (r: SaidYes) => {
+    if (r.night) return noteOnNight(r.id);
     if (r.kind !== 'sub') return noteOnRow(r.id, 'no', r.kind === 'possible' ? 'hold' : 'invite');
     // Saved already, or sent now: not saved, it has said why.
     if (!givenNow()[r.id]) return setSubNote(r);
@@ -5777,7 +5853,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   };
   /** What an answer given with Undo puts back on screen (a no from the event's page). */
   const beforeAnswer = useRef(new Map<string, () => void>());
-  const undoGiven = (id: string) => {
+  const undoGiven = (asked: string) => {
+    const id = givenId(asked);
     const back = beforeAnswer.current.get(id);
     if (undoAnswer(id)) {
       beforeAnswer.current.delete(id);
@@ -5787,7 +5864,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       return;
     }
     // Sent already (its page or the inbox opened it meanwhile): the way back is the date's own page or sheet.
-    void navigateToEvent(id);
+    const at = ofNightKey(id);
+    void navigateToEvent(at?.eventId ?? id, at?.night);
   };
   /** Taken off a date by a no, I can write to someone who runs the band. */
   const messageAnAdmin = async (bandId?: string | null) => {
@@ -5928,6 +6006,13 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const handleEventDecline = async (): Promise<boolean> => {
     if (!selectedEvent || !user?.id) return false;
     if (!selectedEventMembership?.id) { rsvpNotLoaded(); return false; }
+    // One that repeats: only this date (its page stays, still in for the others), or all of them.
+    const night = selectedEvent.eventId ? nightToAsk(selectedEvent.eventId, selectedEvent.date) : null;
+    if (night) {
+      const which = await askWhichDates(selectedEvent.eventId!, night);
+      if (which === 'night') { haptic.delete(); answerNight(selectedEvent.eventId!, night, 'no'); }
+      if (which !== 'all') return false;
+    }
     // The account that answers, held for the whole answer (Codex rev4 of #703 #2).
     const owner = user.id;
     // Dec 20 feedback 271: one answer at a time; the gig closes (and its card
@@ -5964,6 +6049,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     };
     closeAnswered();
     beforeAnswer.current.set(id, putBack);
+    dropNights(id);
     giveAnswer(id, 'no', () => sendDeclineRef.current({ owner, ev, membership, putBack }).finally(() => beforeAnswer.current.delete(id)), ev.eventId ? answerOp(membership.id, 'declined', declineMeta(ev, membership)) : undefined);
     const offline = !isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false);
     sayAnswerGiven(id, answerGivenText('no', { offline, told: isTold(ev.band_id || realBand?.id), repeats: seriesSeen(ev)?.repeats }),
@@ -7961,6 +8047,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             isTold={(r) => isTold(r.bandId)}
             say={setSaveToast}
           />
+          <WhichDatesSheet key="which-dates-sheet" asked={askedDates} onPick={(which) => askedDates?.pick(which)} />
           <HoldNoteSheet key="sub-note-sheet"
             asked={subNote ? { hold: { eventId: subNote.id, date: subNote.date } as DateHold, answer: 'no', what: subNote.title } : null}
             onSend={async (_hold, _answer, note) => {
@@ -7969,7 +8056,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             }}
             onClose={() => setSubNote(null)}
           />
-          <HoldNoteSheet key="hold-note-sheet" asked={holdNote} onSend={sendHoldNote} onClose={() => setHoldNote(null)} />
+          <HoldNoteSheet key="hold-note-sheet" asked={holdNote} onSend={(hold, answer, note) => sendHoldNote(hold, answer, note, holdNote?.what)} onClose={() => setHoldNote(null)} />
           <DraftPreviewSheet key="draft-preview-sheet"
             draft={previewDraft}
             onClose={() => setPreviewDraftId(null)}
@@ -8153,6 +8240,16 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                   const eventTitle = notif?.data?.event_title as string || "Event";
                   const eventType = notif?.data?.event_type as string || "gig";
                   if (eventId && user?.id) {
+                    const night = action === "decline_event" ? nightToAsk(eventId, notif?.data?.event_date as string | undefined) : null;
+                    if (night) {
+                      const which = await askWhichDates(eventId, night);
+                      if (!which) return;
+                      if (which === 'night') {
+                        answerNight(eventId, night, 'no');
+                        closeNotification();
+                        return;
+                      }
+                    }
                     const status = action === "accept_event" ? "confirmed" : "declined";
                     const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
 
@@ -8325,6 +8422,9 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                 : undefined
             }
             rsvpWaiting={rsvpWaiting}
+            lineupNights={openNights}
+            nightOut={!!myOpenRow && cantOn(myOpenRow, selectedEvent.date)}
+            onNightIn={selectedEvent.eventId && selectedEvent.date ? () => answerNight(selectedEvent.eventId!, selectedEvent.date!.slice(0, 10), 'yes') : undefined}
             userResponse={selectedEventMembership?.status === "confirmed" ? "accepted" : selectedEventMembership?.status === "declined" ? "declined" : selectedEventMembership?.status === "maybe" ? "maybe" : selectedEventMembership?.status === "pending" ? "pending" : "accepted"}
             onAccept={handleEventAccept}
             onDecline={handleEventDecline}
@@ -8441,6 +8541,24 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               if (!quoteCheck && openSeries) setTimeout(() => setOpenResidency({ seriesId: openSeries.seriesId, bandId: seriesBand }), 300);
             }}
             onDecline={async (note, shown, keep) => {
+              const asksOf = rsvpNotification.data?.event_id as string | undefined;
+              const night = asksOf ? nightToAsk(asksOf, shown?.date) : null;
+              const which = night && !keep ? await askWhichDates(asksOf!, night) : 'all';
+              if (!which) return;
+              if (which === 'night') {
+                setRsvpNotification(null);
+                setRsvpPreset(undefined);
+                answerNight(asksOf!, night!, 'no');
+                // Its words go with it, once it is sent.
+                const id = nightKey(asksOf!, night!);
+                const bandId = rsvpNotification.band_id || '';
+                if (note) void (async () => {
+                  await sendAnswerNow(id);
+                  if (givenNow()[id]?.state !== 'sent') return;
+                  await sendHoldNote({ eventId: asksOf!, bandId, date: night! } as DateHold, 'no', note, inviteEventsRef.current.find((e) => e.eventId === asksOf)?.title);
+                })().catch(() => setSaveToast({ message: t("Couldn’t save the note. Try again."), type: 'error' }));
+                return;
+              }
               const { kind, noticeFailed } = await answerInvite(rsvpNotification, 'declined', note, shown, keep);
               if (kind === 'kept') return;
               if (kind === 'overtaken') return setRsvpNotification(null);

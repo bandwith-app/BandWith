@@ -15,6 +15,7 @@ import { toLocalDateString, todayLocal } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
 import { daysOf, nextDayOf } from '@/lib/recurrenceSkips';
 import { demoKeepNights, demoKeptNights } from './demoNights';
+import { demoAnswerNight, demoCantNights, demoNightsFollow } from './demoOneNight';
 import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
 import { billingOf, computeEntitlements, entitlementsRow, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
 import { reportPlanLimit } from '@/lib/planLimit';
@@ -84,6 +85,7 @@ const getDB = (): DemoDB => {
 const persist = () => {
   if (!db) return;
   demoKeepNights(db);
+  demoNightsFollow(db);
   writeLS(DB_KEY, JSON.stringify(db));
 };
 const table = (name: string): Row[] => {
@@ -2074,6 +2076,14 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       error = r.error;
       break;
     }
+    // 355: a no to one night, or taken back; its simulated faults are event_members' too.
+    case 'bw_answer_night': {
+      const fault = demoWriteFault('event_members', 'update');
+      if (fault === 'zero') data = { result: 'not_on_event' };
+      else if (fault) error = { code: '500', message: 'Simulated server error' };
+      else ({ data, error } = demoAnswerNight(args, { table, persist, uid: demoUid(), changed: (name, now, was) => emitChange({ table: name, eventType: was ? 'UPDATE' : 'INSERT', new: clone(now), old: was ?? {} }) }));
+      break;
+    }
     // 339: the person's own kept nights, for "Export my data".
     case 'bw_my_kept_nights':
       data = table('event_member_nights').filter((k) => k.user_id === demoUid()).map((k) => ({ event_id: k.event_id, nights: k.nights, counts_from: k.since === 'infinity' ? null : k.since }));
@@ -2446,7 +2456,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           return {
             user_id: String(em.user_id), event_id: String(e.id), event_date: String(e.event_date),
             start_time: e.start_time ?? null, end_time: e.end_time ?? null, event_status: e.status, answer: em.status ?? '',
-            skip_dates: Array.isArray(e.recurrence_rule?.skip_dates) ? e.recurrence_rule.skip_dates : null,
+            // The nights they can't make too (355).
+            skip_dates: [...(Array.isArray(e.recurrence_rule?.skip_dates) ? e.recurrence_rule.skip_dates : []), ...demoCantNights(table, e, em.user_id)],
           };
         }),
         ...table('events').filter((e) => !e.band_id && e.created_by).map((e) => ({
@@ -2514,7 +2525,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             user_id: String(em.user_id), answer: em.status, fee: em.fee, paid_at: em.paid_at,
             // 223: paid only once the payout has a receipt (221).
             closed: receiptOf(em) != null,
-            event_date: String(e.event_date), event_type: e.event_type, event_status: e.status, nights: e.nights,
+            event_date: String(e.event_date), event_type: e.event_type, event_status: e.status,
+            nights: e.nights && e.nights.filter((n: string) => !demoCantNights(table, e, em.user_id).includes(n)),
             since: sinceOf(em.event_id, em.user_id),
           };
         });

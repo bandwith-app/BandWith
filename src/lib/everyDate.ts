@@ -5,7 +5,9 @@
 import { t } from '@/lib/i18n';
 import type { RowAnswer } from '@/lib/rowAnswer';
 
-/** Under the two answers, and beside the one given. */
+/** Under the two answers, and beside the one given: a no is asked for one date or all (355). */
+export const oneDateLine = (): string => t('It repeats: you can say no to one date at a time.');
+/** Where the answer is one for all of it: a yes after a no. */
 export const everyDateLine = (): string => t('It repeats: your answer is for all its dates.');
 
 /** The toast at the tap, before its Undo is over. `told`: the band has another admin to tell. */

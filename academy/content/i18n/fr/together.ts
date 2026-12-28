@@ -303,6 +303,7 @@ const together: AreaText = {
             "À **Tu te retires ?**, touche **Confirmer**. Les admins du groupe sont prévenus.",
           ],
         },
+        { type: "p", text: "Pour une répétition qui se répète, **Je ne peux pas** et **Me retirer de cette répétition** demandent **À quelles dates tu ne peux pas ?** Touche **Seulement le …** pour cette date seule : tu viens aux autres, le groupe voit **Pas là le …** à côté de ton nom, et **Je peux venir** à cette date l’annule. **Toutes les dates** te retire de toutes." },
         { type: "note", tone: "tip", text: "Après **Je ne peux pas** ou un retrait, la date reste dans ton Calendrier, en gris, avec **Tu ne viens pas**. Si tu peux finalement venir, touche **Je peux venir** : les admins du groupe sont prévenus." },
         {
           type: "devices",

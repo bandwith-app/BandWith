@@ -6,6 +6,7 @@
  */
 import { addDaysLocal } from '@/lib/assetStatus';
 import { occurrenceOn } from '@/lib/recurrenceSkips';
+import { cantOn } from '@/lib/oneNight';
 import { isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { notificationBandId } from '@/lib/notificationRouting';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
@@ -39,7 +40,7 @@ export function otherBandEvents<E extends BandEvent>(events: readonly E[], bandI
     const rehearsal = (e.event_type || '').toLowerCase() === 'rehearsal' || status === 'rehearsal';
     if (status === 'cancelled' || (!rehearsal && status !== 'confirmed' && status !== 'completed')) continue;
     const next = e.is_recurring ? occurrenceOn({ date: e.event_date ?? '', is_recurring: true, recurrence_rule: e.recurrence_rule }, null, today)?.date : null;
-    out.push({ ...e, ...(next ? { event_date: next } : {}), bandName: names[e.band_id] });
+    out.push({ ...e, ...(next ? { event_date: next, first_date: e.event_date } : {}), bandName: names[e.band_id] });
   }
   return out;
 }
@@ -63,15 +64,21 @@ export type OtherDate = Partial<Record<(typeof SHOWN)[number], any>> & { /** Who
  * My own dates among them (walk C3): the ones I said yes to, for Home's two lists. Home is one band's, so tonight's
  * gig in the other band was nowhere on it from the moment it was accepted. What repeats is on its next date only.
  */
-export function myOtherDates(events: OtherBandsAsk<Record<string, any> & BandEvent, unknown>['events'], lineups: Record<string, readonly { userId?: string; status?: string | null }[]> | undefined, userId: string | null | undefined, today: string): OtherDate[] {
+export function myOtherDates(events: OtherBandsAsk<Record<string, any> & BandEvent, unknown>['events'], lineups: Record<string, readonly { userId?: string; status?: string | null; cantNights?: readonly string[] }[]> | undefined, userId: string | null | undefined, today: string): OtherDate[] {
   if (!userId) return [];
   // Last night's too: a show past midnight is on until it ends, which the lists know (upcomingList).
   const from = addDaysLocal(today, -1);
   return events.flatMap((e) => {
     if (String(e.event_date ?? '').slice(0, 10) < from) return [];
     if (String(lineups?.[e.id]?.find((m) => m.userId === userId)?.status ?? '').toLowerCase() !== 'confirmed') return [];
+    // The first of its nights I can make (355).
+    const mine = lineups?.[e.id]?.find((m) => m.userId === userId);
+    const series = { date: e.first_date ?? e.event_date, is_recurring: true, recurrence_rule: e.recurrence_rule };
+    let day: string | undefined = String(e.event_date ?? '').slice(0, 10);
+    while (e.is_recurring && day && cantOn(mine, day)) day = occurrenceOn(series, null, addDaysLocal(day, 1))?.date;
+    if (e.is_recurring && !day) return [];
     const row = Object.fromEntries(SHOWN.filter((k) => e[k] != null).map((k) => [k, e[k]]));
-    return [{ ...row, other: e.bandName, is_recurring: false as const, ...(e.is_recurring ? { occurrence_of: e.id } : {}) }];
+    return [{ ...row, ...(e.is_recurring ? { event_date: day } : {}), other: e.bandName, is_recurring: false as const, ...(e.is_recurring ? { occurrence_of: e.id } : {}) }];
   });
 }
 

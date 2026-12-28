@@ -10,6 +10,7 @@ import { subEvents } from '@/lib/subHome';
 import { isCancelledGig } from '@/lib/eventStatus';
 import { occursOn } from '@/lib/recurrenceSkips';
 import { holdDay } from '@/lib/dateHolds';
+import { nightAsked, nightKey, type OnNight } from '@/lib/oneNight';
 import type { MyAnswer } from '@/app/components/calendar/DateRow';
 
 export interface SaidYes {
@@ -25,6 +26,8 @@ export interface SaidYes {
   endTime?: string | null;
   /** One answer for all its dates: dropping out is leaving every one of them. */
   repeats?: boolean;
+  /** Only that night of one that repeats (its id is the night's): still in for the others. */
+  night?: boolean;
 }
 
 interface Item {
@@ -39,7 +42,10 @@ interface Item {
   myAnswer?: MyAnswer;
   is_recurring?: boolean | null;
   recurrence_rule?: unknown;
+  onNight?: Record<string, OnNight>;
 }
+/** More nights than these in a time away: dropping out of all its dates is one tap, skipping each would be many. */
+const NIGHTS_ASKED = 6;
 
 /** The dates I said yes to on these days, in every band and as a sub, first to last. */
 export function saidYesOn(
@@ -50,7 +56,12 @@ export function saidYesOn(
   const marked = new Set(sorted);
   const events = (mine.events ?? []).flatMap((e): SaidYes[] => {
     if (!e.eventId || !e.band_id || e.myAnswer !== 'in' || isCancelledGig(e) || /^quoted?$/i.test(e.status || '')) return [];
-    const on = e.is_recurring ? sorted.find((d) => occursOn(e, d)) : marked.has(String(e.date).slice(0, 10)) ? String(e.date).slice(0, 10) : undefined;
+    // One that repeats: each night it has in these days, on its own; a long time away, all of it at once.
+    const nights = e.is_recurring ? sorted.filter((d) => occursOn(e, d) && e.onNight?.[d]?.myAnswer !== 'out') : [];
+    if (nights.length && nights.length <= NIGHTS_ASKED && nightAsked(e, nights[0], nights[0])) {
+      return nights.map((d) => ({ id: nightKey(e.eventId!, d), kind: 'event', date: d, title: e.title || t('Untitled Event'), bandId: e.band_id!, bandName: e.band_name || '', time: e.timeSet === false ? null : e.time, night: true }));
+    }
+    const on = e.is_recurring ? nights[0] ?? undefined : marked.has(String(e.date).slice(0, 10)) ? String(e.date).slice(0, 10) : undefined;
     if (!on) return [];
     return [{ id: e.eventId, kind: 'event', date: on, title: e.title || t('Untitled Event'), bandId: e.band_id, bandName: e.band_name || '', time: e.timeSet === false ? null : e.time, repeats: !!e.is_recurring }];
   });
@@ -65,7 +76,7 @@ export function saidYesOn(
 }
 
 const names = (rows: readonly SaidYes[]) =>
-  rows.length > 3 ? t('{count} dates', { count: rows.length }) : listWords(rows.map((r) => (r.kind === 'possible' ? t('the possible gig on {day}', { day: holdDay(r.date) }) : r.title)));
+  rows.length > 3 ? t('{count} dates', { count: rows.length }) : listWords(rows.map((r) => (r.kind === 'possible' ? t('the possible gig on {day}', { day: holdDay(r.date) }) : r.night ? t('{title} on {day}', { title: r.title, day: holdDay(r.date) }) : r.title)));
 
 /** What was done and who hears of it: never "the band was told" when it wasn't. */
 export function markedText(days: readonly string[], rows: readonly SaidYes[], dropped: ReadonlySet<string>, isTold: (row: SaidYes) => boolean = () => true): string {

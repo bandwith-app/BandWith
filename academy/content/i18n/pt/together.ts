@@ -303,6 +303,7 @@ const together: AreaText = {
             "Em **Desistir?**, toque em **Confirmar**. Os admins da banda são avisados.",
           ],
         },
+        { type: "p", text: "Num ensaio que se repete, **Não posso** e **Desistir deste ensaio** perguntam **Quais datas você não pode?** Toque em **Só …** para aquela data apenas: nas outras você continua dentro, a banda vê **Não pode em …** ao lado do seu nome, e **Posso ir** naquela data desfaz. **Todas as datas** tira você de todas." },
         { type: "note", tone: "tip", text: "Depois de **Não posso** ou de sair, a data continua no seu Calendário, em cinza, com **Você não pode ir**. Se der para ir, toque ali em **Posso ir**: os admins da banda são avisados." },
         {
           type: "devices",

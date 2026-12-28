@@ -98,7 +98,7 @@ export const rsvpRehearsal = defineLifecycle({
   states: {
     start: {
       see: 'Nothing open yet: the first event seeds the demo data and opens the app.',
-      on: { INVITED: 'invited', OLD_MAYBE: 'maybePrompt', PAST_REHEARSAL: 'past' },
+      on: { INVITED: 'invited', OLD_MAYBE: 'maybePrompt', EVERY_WEEK: 'inEveryWeek', PAST_REHEARSAL: 'past' },
     },
     invited: {
       see: '"Your RSVP · Are you coming?" with I\'m in and I can\'t (neither chosen), the "Answer by" line, no Maybe.',
@@ -134,6 +134,21 @@ export const rsvpRehearsal = defineLifecycle({
       see: 'The row says "You\'re in" with Undo, then takes its color back; the answer is saved as confirmed.',
       source: 'AuthenticatedApp.tsx changeMind; EventsView.tsx renderDeclined',
     },
+    inEveryWeek: {
+      see: 'A rehearsal that repeats, on its next date: "You\'re in" with Change.',
+      source: 'EventDetail.tsx heroAnswer',
+      on: { CANT_ASKED: 'whichDates' },
+    },
+    whichDates: {
+      see: '"Which dates can\'t you make?" with "Only {date}" first and "All dates".',
+      source: 'WhichDatesSheet.tsx; AuthenticatedApp.tsx nightToAsk',
+      on: { ONLY_THIS_DATE: 'outOneNight', ALL_DATES: 'out' },
+    },
+    outOneNight: {
+      see: 'The page stays open with "You can\'t make {date}" and "I can make it"; ten seconds later that date is saved as declined (355) and the admins are told once. The answer for the other dates is still confirmed.',
+      source: 'AuthenticatedApp.tsx answerNight; lib/oneNight.ts; migration 355 bw_answer_night',
+      on: { CAN_AFTER_ALL: 'inEveryWeek' },
+    },
     past: {
       see: 'A past rehearsal with an unanswered invite: no I\'m in / I can\'t.',
       source: 'EventDetail.tsx showRehearsalRsvp needs !isPast',
@@ -142,6 +157,11 @@ export const rsvpRehearsal = defineLifecycle({
   events: {
     INVITED: { do: 'The member\'s answer to "Weekly rehearsal" is pending; open it from the calendar.' },
     OLD_MAYBE: { do: 'The member\'s answer to "Weekly rehearsal" is a legacy "maybe"; open it.' },
+    EVERY_WEEK: { do: '"Weekly rehearsal" repeats every week and the member is in; open it from the calendar.' },
+    CANT_ASKED: { do: 'Options → Drop out of this rehearsal (or Change → I can\'t).' },
+    ONLY_THIS_DATE: { do: 'Tap "Only {date}".' },
+    ALL_DATES: { do: 'Tap "All dates".' },
+    CAN_AFTER_ALL: { do: 'Tap "I can make it" on the page.' },
     PAST_REHEARSAL: { do: '"Weekly rehearsal" was two days ago and the member never answered; open it.' },
     GOING: { do: 'Tap I\'m in.' },
     CANT: { do: 'Tap I can\'t.' },

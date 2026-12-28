@@ -62,6 +62,16 @@ it('a marked day with two dates I said yes to: each is asked, with Undo and a no
   expect(h.say.mock.calls[0][0].action).toBeUndefined();
 });
 
+it('a repeating rehearsal inside a time away: each date is skipped on its own, the others stay mine', async () => {
+  const night = (d: string) => row(`e@${d}`, 'Weekly rehearsal', { date: d, time: '19:00', night: true });
+  const h = setup({ marked: ['2027-01-05', '2027-01-12'] }, [night('2027-01-05'), night('2027-01-12')]);
+  expect(await screen.findAllByText('Only this date: you’re in for the others.')).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Skip the rehearsal on Jan 5: Weekly rehearsal' }));
+  expect(within(document.querySelector<HTMLElement>('[data-drop-out="e@2027-01-05"]')!).getByText("You can't make Jan 5")).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  expect(h.say.mock.calls[0][0].message).toBe('You’re away from Tue, Jan 5 to Tue, Jan 12. The admins of Velvet Static will be told you can’t make Weekly rehearsal on Tue, Jan 5. You’re still on for Weekly rehearsal on Tue, Jan 12.');
+});
+
 it('a marked day with nothing accepted asks nothing, and can be undone', async () => {
   store.days = ['2027-01-02'];
   const h = setup({ marked: ['2027-01-02'] });

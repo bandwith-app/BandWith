@@ -310,6 +310,7 @@ const together: AreaModule = {
             'At **Drop out?**, tap **Confirm drop**. The band’s admins are notified.',
           ],
         },
+        { type: 'p', text: 'On a rehearsal that repeats, **I can\'t** and **Drop out of this rehearsal** ask **Which dates can’t you make?** Tap **Only …** for that date alone: you stay in for the others, the band sees **Can\'t on …** next to your name, and **I can make it** on that date takes it back. **All dates** takes you off every one.' },
         { type: 'note', tone: 'tip', text: 'After **I can\'t** or dropping out, the date stays in your Calendar, in gray, with **You can\'t make it**. If you can come after all, tap **I can make it** there: the band\'s admins are told.' },
         {
           type: 'devices',

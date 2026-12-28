@@ -95,11 +95,11 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
     out.push({ key: ticks[0].id, group: 'event', text: title ? `${text}: ${title}` : text });
   }
   live.forEach((op, i) => {
-    if (op.kind === 'delete' || op.kind === 'date' || op.kind === 'tap') {
+    if (op.kind === 'delete' || op.kind === 'date' || op.kind === 'night' || op.kind === 'tap') {
       out.push({
         key: `live-${i}`,
         group: op.kind === 'delete' && op.what !== 'notices' && op.what !== 'rehearsalNote' ? 'repertoire' : 'event',
-        text: op.kind === 'delete' ? t('Deleted: {title}', { title: op.title }) : answered(op.kind === 'date' ? op.hold.eventId : null),
+        text: op.kind === 'delete' ? t('Deleted: {title}', { title: op.title }) : answered(op.kind === 'date' ? op.hold.eventId : op.kind === 'night' ? op.night.eventId : null),
       });
       return;
     }

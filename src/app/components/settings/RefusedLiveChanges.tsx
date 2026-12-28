@@ -1,3 +1,4 @@
+import { nightGivenText } from '@/lib/oneNight';
 import React, { useEffect, useRef, useState } from 'react';
 import { eventChangeText } from '@/lib/offline/droppedEventChange';
 import { unitText } from '@/lib/eventRowWords';
@@ -122,6 +123,8 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
       return actionText(op, t);
     case 'delete':
       return t('Deleting {title}', { title: op.title });
+    case 'night':
+      return nightGivenText(op.night.answer === 'declined' ? 'no' : 'yes', op.night.night, {});
     case 'date':
     case 'tap':
       return t('Your answer to an invite');
