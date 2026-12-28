@@ -719,7 +719,7 @@ export const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
     const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
     while (cells.length % 7) cells.push(null);
     return (
-      <div className={cn('grid grid-cols-7', heat ? 'gap-x-1 gap-y-2' : 'gap-y-1')} data-bw-heatmap={heat ? '' : undefined}>
+      <div data-month-grid className={cn('grid grid-cols-7', heat ? 'gap-x-1 gap-y-2' : 'gap-y-1')} data-bw-heatmap={heat ? '' : undefined}>
         {cells.map((day, i) => {
           if (day == null) return <span key={i} aria-hidden />;
           const key = ymd(year, month, day);

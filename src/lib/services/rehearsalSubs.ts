@@ -1,3 +1,4 @@
+import { isOfflineEventId } from '@/lib/offline/syncQueue';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
 import { byNextNight, nextNight, NIGHT_COLUMNS, toCome, type NightRow } from '../nextNight';
@@ -180,7 +181,10 @@ export function useGigRehearsals(gigId: string | null | undefined, enabled = tru
   const freshFor = useRef<string | null>(null);
   useBackOnline(reload, savedAt !== null || error);
   useEffect(() => {
-    if (!gigId || !enabled) {
+    // A gig only on this phone (made with no signal) has none yet: nothing to ask, nothing failed (walk 3-T).
+    if (!gigId || !enabled || isOfflineEventId(gigId)) {
+      setError(false);
+      setRehearsals([]);
       setLoading(false);
       return;
     }
