@@ -51,7 +51,7 @@ const chords = (s: SongScore) => s.form!.chart.sections.flatMap((x) => x.bars.fl
 
 describe('the score as the band plays it', () => {
   it('the file as it is, the same object, when the chords are its own', () => {
-    expect(bandScore(score, { key: 'G', chart: chart('F', 'Bb', 'C7') })).toBe(score);
+    expect(bandScore(score, { key: 'F', chart: chart('F', 'Bb', 'C7') })).toBe(score);
     expect(bandScore(score, {})).toBe(score);
   });
 
@@ -61,6 +61,18 @@ describe('the score as the band plays it', () => {
     expect(moved.shift).toBe(2);
     expect(chords(moved)).toEqual(['G', 'C', 'D7/F#']);
     expect(bandScore(score, { ...now })).toBe(moved);
+  });
+
+  it('says which key the notes are in, only when it isn’t the song’s', () => {
+    expect(bandScore(score, { key: 'F', chart: chart('F', 'Bb', 'C7') }).notesIn).toBeUndefined();
+    // The relative minor is the same signature.
+    expect(bandScore(score, { key: 'Dm' }).notesIn).toBeUndefined();
+    expect(bandScore(score, { key: 'G', chart: chart('G', 'C', 'D7') }).notesIn).toBeUndefined();
+    // Chords in A over notes left in F: the chart is another part of the song.
+    expect(bandScore(score, { key: 'A', chart: chart('A', 'E') }).notesIn).toBe('F');
+    expect(bandScore(score, { chart: chart('A', 'E') }).notesIn).toBeUndefined();
+    const bare = { ...score, form: { measures: [], chart: chart() } } as SongScore;
+    expect(bandScore(bare, { key: 'A' }).notesIn).toBeUndefined();
   });
 
   it('in Live, from the song’s own key and chords: a gig’s key is the reader’s move', () => {

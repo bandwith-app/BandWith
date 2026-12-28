@@ -161,6 +161,8 @@ export interface SongScore {
   anchor?: Anchor;
   /** Semitones the band plays it from the file, as measured (bandScore, stage.ts). */
   shift?: number;
+  /** The key the notes are in, when it isn't the song's (move.ts); not kept. */
+  notesIn?: string;
   source: 'file' | 'photo';
   updatedAt: string;
   /** Member → the part they play. */

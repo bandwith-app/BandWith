@@ -1,6 +1,6 @@
 import type { SongChart } from '../ireal';
 import { transposeChart } from '../transpose';
-import { anchorOf, scoreMove, type SongNow } from './move';
+import { anchorOf, notesKey, scoreMove, type SongNow } from './move';
 import { scoreBarIndex, type ScoreForm, type SongScore } from './parts';
 
 /** What a song in Live or in Practice has when it has a digital score. */
@@ -10,7 +10,7 @@ export interface WithScore {
   form?: SongChart;
 }
 
-const moved = new WeakMap<SongScore, Map<number, SongScore>>();
+const moved = new WeakMap<SongScore, Map<string, SongScore>>();
 /** What was measured for a score and a song as it stood: measuring reads both through. */
 const measured = new WeakMap<SongScore, Map<string, number>>();
 
@@ -25,15 +25,22 @@ function moveOf(score: SongScore, song: SongNow): number {
 
 /**
  * The score as the band plays the song now: `shift`, measured from the song (move.ts), goes with it to whoever
- * draws its notes, and its form's chords are in the band's key, like the song's own. The same object for the same two.
+ * draws its notes, and its form's chords are in the band's key, like the song's own; `notesIn` when the notes are
+ * still not in the song's key, for whoever draws them to say. The same object for the same two.
  */
 export function bandScore<S extends SongScore | null | undefined>(score: S, song: SongNow): S {
-  const by = score ? moveOf(score, song) : 0;
-  if (!score || !by) return score;
-  const made = moved.get(score) ?? new Map<number, SongScore>();
+  if (!score) return score;
+  const by = moveOf(score, song);
+  const notesIn = notesKey(score.form?.chart.key, by, song.key);
+  if (!by && !notesIn) return score;
+  const made = moved.get(score) ?? new Map<string, SongScore>();
   moved.set(score, made);
-  let out = made.get(by);
-  if (!out) made.set(by, (out = { ...score, shift: by, form: score.form && { ...score.form, chart: transposeChart(score.form.chart, by) } }));
+  const as = `${by} ${notesIn ?? ''}`;
+  let out = made.get(as);
+  if (!out) {
+    const form = by && score.form ? { ...score.form, chart: transposeChart(score.form.chart, by) } : score.form;
+    made.set(as, (out = { ...score, ...(by ? { shift: by, form } : {}), ...(notesIn ? { notesIn } : {}) }));
+  }
   return out as S;
 }
 

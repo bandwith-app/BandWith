@@ -8481,6 +8481,8 @@ const dict: Dictionary = {
   "{key}, {n} semitones down from {own}": "{key}, {n} semitoni sotto {own}",
   "The recording stays in {key}.": "La registrazione resta in {key}.",
   "The backing track stays in {key}.": "La base resta in {key}.",
+  "Notes in {key}": "Note in {key}",
+  "Notes in {key}, as in the file": "Note in {key}, come nel file",
   "Pages in {key}": "Pagine in {key}",
   "The pages stay in {key}.": "Le pagine restano in {key}.",
   "For the whole band, only in {setlist}. The song stays in {key}.": "Per tutta la band, solo in {setlist}. Il brano resta in {key}.",

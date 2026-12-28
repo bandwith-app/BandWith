@@ -60,6 +60,29 @@ describe('the digital score in the band’s key', () => {
     expect(own.sections.map((s) => s.bars.map((b) => b.chords))).toEqual(tide.own!.sections.map((s) => s.bars.map((b) => b.chords)));
   });
 
+  it('says it beside the part when the notes aren’t in the song’s key, and nothing when they are', async () => {
+    const show = async (key: string, chords: string, mine = 0) => {
+      localStorage.setItem('bw-score-part:s1', '*full');
+      const file = { ...(score as object), form: { measures: [0], chart: { key: 'F', sections: [{ name: 'A', bars: [{ chords: ['F'] }, { chords: ['Bb'] }] }] } }, anchor: { key: 'F', chart: ['F', 'Bb'], lyrics: [] } } as never;
+      const now = { key, chart: { sections: [{ name: 'A', bars: chords.split(' ').map((c) => ({ chords: [c] })) }] } as never, lyrics: '' };
+      render(
+        <TransposeProvider semitones={mine}>
+          <ScorePane song={{ ...now, score: null, digital: bandScore(file, now)! }} size={24} muted="" />
+        </TransposeProvider>,
+      );
+      await screen.findByRole('img');
+      const said = document.querySelector('[data-notes-key]')?.textContent ?? null;
+      cleanup();
+      return said;
+    };
+    expect(await show('F', 'F Bb')).toBeNull();
+    expect(await show('G', 'G C')).toBeNull();
+    expect(await show('G', 'G C', 2)).toBeNull();
+    expect(await show('A', 'A E')).toBe('Notes in F, as in the file');
+    // My key moves the notes and the chords alike: the name is that of what is on screen.
+    expect(await show('A', 'A E', 2)).toBe('Notes in G');
+  });
+
   it('chords over the words go back to the file in its own spelling: sharps in a sharp key', async () => {
     localStorage.setItem('bw-score-part:s1', '*full');
     // The file is in D; the band plays it in F.

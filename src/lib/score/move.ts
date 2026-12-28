@@ -17,10 +17,10 @@
  * to compare, the label alone moves a file that has none, or a song of words whose label the file's key agreed with.
  * Anything else: that step is 0, the notes stay as written. Pure.
  */
-import type { SongChart } from '../ireal';
+import { keyLabel, type SongChart } from '../ireal';
 import { isChordToken } from '../lyrics';
 import { chordTokenSymbol } from '../musicSymbols';
-import { foldSemitones, parseKey, pitchClass } from '../transpose';
+import { foldSemitones, parseKey, pitchClass, transposeKey } from '../transpose';
 
 /** The song as it was when its score's file arrived. */
 export interface Anchor {
@@ -132,6 +132,15 @@ function signature(label: string | null | undefined): number | null {
 function keys(from: string | null | undefined, to: string | null | undefined): number | null {
   const [a, b] = [signature(from), signature(to)];
   return a === null || b === null ? null : foldSemitones(b - a);
+}
+
+/**
+ * The key the notes are in, moved `by` from the file, when that isn't the song's (as key signatures, in concert
+ * pitch: a transposing instrument's part is in the song's key too); null when it is, or a side has no key.
+ */
+export function notesKey(file: string | null | undefined, by: number, song: string | null | undefined): string | null {
+  const apart = keys(file, song);
+  return apart === null || mod12(apart - by) === 0 ? null : transposeKey(keyLabel(file!)!, by);
 }
 
 type Pair = [ref: number[], now: number[]];

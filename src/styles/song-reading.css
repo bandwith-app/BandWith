@@ -86,7 +86,7 @@
 .bw-song-reading [data-swipeable] {
   touch-action: pan-y;
 }
-.bw-song-reading[data-side] :is([data-slide], [data-song-head]) {
+.bw-song-reading[data-side] :is([data-slide], [data-song-head], [data-score-room]) {
   transform: translateX(var(--dx));
   opacity: calc(1 - var(--dim));
 }
@@ -94,7 +94,7 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.bw-song-reading[data-settle] :is([data-slide], [data-song-head], [data-swipe]) {
+.bw-song-reading[data-settle] :is([data-slide], [data-song-head], [data-score-room], [data-swipe]) {
   transition: transform var(--duration-moderate) var(--ease-out), opacity var(--duration-moderate) var(--ease-out);
 }
 .bw-song-reading [data-swipe] {
@@ -206,7 +206,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bw-song-reading[data-side] :is([data-slide], [data-song-head]) {
+  .bw-song-reading[data-side] :is([data-slide], [data-song-head], [data-score-room]) {
     transform: none;
   }
   .bw-song-reading [data-swipe] {
