@@ -118,7 +118,8 @@ describe('RevenueCat events', () => {
     expect(st({ period_type: 'TRIAL' })?.status).toBe('trialing');
     // 243 (F9): a cancellation never changes the account's status (keep_status): it only sets the end.
     expect(st({ type: 'CANCELLATION' })).toMatchObject({ status: 'active', cancel_at: '2027-01-06T12:00:00.000Z', keep_status: true });
-    expect(st({ type: 'CANCELLATION', cancel_reason: 'BILLING_ERROR' })).toMatchObject({ cancel_at: '2027-01-06T12:00:00.000Z', keep_status: true });
+    // 347: a refused card is no cancellation: with an end date the band lost Pro after a day, not after the days of grace.
+    expect(st({ type: 'CANCELLATION', cancel_reason: 'BILLING_ERROR' })).toMatchObject({ cancel_at: null, keep_status: true });
     expect(st({ type: 'CANCELLATION', cancel_reason: 'CUSTOMER_SUPPORT' })?.status).toBe('ended');
     expect(st({ type: 'BILLING_ISSUE' })?.status).toBe('past_due');
     expect(st({ type: 'EXPIRATION' })?.status).toBe('ended');

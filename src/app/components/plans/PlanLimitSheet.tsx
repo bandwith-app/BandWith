@@ -5,8 +5,9 @@ import { announceTrialStarted, confirmStorageLimit, inLiveMode, onOpenPlanScreen
 import { showAppToast } from '@/lib/appToast';
 import { invalidatePlan } from '@/lib/usePlan';
 import { startTrial, useTrialOffer } from '@/lib/trial';
-import { limitFor, type Entitlements, type LimitKey } from '@/lib/plans';
-import { firstOfMonthLabel, planName, storageAmounts } from '@/lib/planText';
+import { PUBLIC_LIMITS, limitFor, type Entitlements, type LimitKey } from '@/lib/plans';
+import { firstOfMonthLabel, mustNotBuy, planName, storageAmounts } from '@/lib/planText';
+import { usePaymentOnItsWay } from '@/lib/planArrival';
 import { getLocale, useT } from '@/lib/i18n';
 
 interface Shown {
@@ -87,9 +88,12 @@ export const PlanLimitSheet: React.FC<{
         : bodyFor(t, key, used, limit, ent ? planName(ent) : null);
   const canOpenPlan = isAdmin && !!shown?.bandId && key !== 'bands_as_admin';
   // Checkout on (`plans_checkout`, admins only): the way to the plan is the upgrade.
-  const upgrade = canOpenPlan && !!ent?.checkout;
+  // Just paid, or a subscription of theirs to fix first: the plan's page says it, and nothing here sells another (walk 12-28).
+  const { payment } = usePaymentOnItsWay(canOpenPlan ? shown?.bandId ?? null : null);
+  const held = !!payment || mustNotBuy(ent);
+  const upgrade = canOpenPlan && !!ent?.checkout && !held;
   // P5: the first limit an admin meets can start the Pro trial (164 decides).
-  const trialOffer = useTrialOffer(shown?.bandId ?? null, canOpenPlan && !near && !!shown);
+  const trialOffer = useTrialOffer(shown?.bandId ?? null, canOpenPlan && !near && !!shown && !held);
   const offer = near ? null : trialOffer;
   const [starting, setStarting] = useState(false);
   const [trialError, setTrialError] = useState<string | null>(null);
@@ -209,11 +213,21 @@ function bodyFor(t: T, key: LimitKey, used: number | null, limit: number | null,
         : limit !== null
           ? t('Your account already runs {limit} Free bands as admin. To run another, make one of your bands Pro, or let someone else create it and invite you.', { limit: n(limit)! })
           : t('Your account already runs its Free bands as admin. To run another, make one of your bands Pro, or let someone else create it and invite you.');
+    // Walk 12-28, G13: "room for 1, and 1 are already there" told nobody what Pro would change.
+    case 'admins':
+      if (limit === 1 && (plan === null || plan === 'Free')) {
+        return t('Free includes one admin. Pro has room for {count}. Everything already there stays.', { count: PUBLIC_LIMITS.pro.admins });
+      }
+      return wordsForMost(t, used, limit);
     default:
-      return used !== null && limit !== null
-        ? t('Your band’s plan has room for {limit}, and {used} are already there. Everything already there stays.', { used: n(used)!, limit: n(limit)! })
-        : t('Your band’s plan has no room for this. Everything already there stays.');
+      return wordsForMost(t, used, limit);
   }
+}
+
+function wordsForMost(t: T, used: number | null, limit: number | null): string {
+  return used !== null && limit !== null
+    ? t('Your band’s plan has room for {limit}, and {used} are already there. Everything already there stays.', { used: String(used), limit: String(limit) })
+    : t('Your band’s plan has no room for this. Everything already there stays.');
 }
 
 /** The heads-up near a limit (planNudge): only client events and storage have one. */

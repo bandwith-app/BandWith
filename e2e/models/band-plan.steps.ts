@@ -1,5 +1,5 @@
 import { expect } from '../fixtures';
-import { daysFromNow, openPlan, planSection, setBandPlan, switchPlansOn, type Db } from '../support/plans';
+import { daysFromNow, longDay, openPlan, planSection, setBandPlan, switchPlansOn, type Db } from '../support/plans';
 import { bandPlan } from './band-plan.model.ts';
 import { stepsFor, type Ctx } from './steps.ts';
 
@@ -27,7 +27,8 @@ export const bandPlanSteps = stepsFor(bandPlan, {
     },
     trial: (c) => shows(c, 'Pro', c.app.t('Trial: {count} days left.', { count: 9 }), 'Plan: trial'),
     pro: (c) => shows(c, 'Pro', c.app.t('Paid by you.'), 'Plan: Pro paid'),
-    pastDue: (c) => shows(c, 'Pro', c.app.t('The last payment didn’t go through. Update the card to keep {plan}.', { plan: 'Pro' }), 'Plan: past due'),
+    // To the payer with the last day of grace, 14 days on (347).
+    pastDue: (c) => shows(c, 'Pro', c.app.t('The last payment didn’t go through. Update the card by {date} to keep {plan}.', { plan: 'Pro', date: longDay(14) }), 'Plan: past due'),
     granted: (c) => shows(c, 'Pro', c.app.t('Offered by BandWith.'), 'Plan: offered by BandWith'),
   },
   events: {

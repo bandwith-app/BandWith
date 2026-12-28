@@ -32,9 +32,10 @@ const DETAIL_RE = /BW_PLAN_LIMIT:([a-z_]+) used=(\d+) limit=(\d+)/;
 /** The key, and the numbers from the DETAIL when the server sent them. */
 export function planLimitHit(error: unknown): PlanLimitHit | null {
   if (!error || typeof error !== 'object') return null;
-  const e = error as { message?: string | null; details?: string | null; hint?: string | null };
+  const e = error as { message?: string | null; details?: string | null; hint?: string | null; cause?: unknown };
   const key = planLimitKey(e);
-  if (!key) return null;
+  // An error already written for people (planRefusal) carries what the server said.
+  if (!key) return e.cause && e.cause !== error ? planLimitHit(e.cause) : null;
   const m = typeof e.details === 'string' ? DETAIL_RE.exec(e.details) : null;
   return m && m[1] === key ? { key, used: Number(m[2]), limit: Number(m[3]) } : { key };
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Crown, X } from '@/app/components/icons';
 import { usePlan } from '@/lib/usePlan';
+import { useFounderStatus } from '@/lib/founding';
 import { planEnding } from '@/lib/trial';
 import { longDate, offerDate } from '@/lib/planText';
 import { useT } from '@/lib/i18n';
@@ -24,6 +25,8 @@ const isDismissed = (bandId: string, date: string) => {
 export const PlanEndingCard: React.FC<{ bandId: string; onOpenPlan?: () => void }> = ({ bandId, onOpenPlan }) => {
   const t = useT();
   const ending = planEnding(usePlan(bandId), new Date());
+  // Walk 12-28, G7: a founding band loses its price too that day, so the card says what to do by then.
+  const founder = useFounderStatus(bandId, ending?.kind === 'grant')?.founder === true;
   const [hidden, setHidden] = useState(false);
   // A tap anywhere on the card opens the plan; the X keeps its own action.
   const card = useCardOpen(onOpenPlan);
@@ -44,9 +47,15 @@ export const PlanEndingCard: React.FC<{ bandId: string; onOpenPlan?: () => void 
       <Crown aria-hidden className="w-[22px] h-[22px] shrink-0 mt-0.5" />
       <button type="button" data-card-primary onClick={onOpenPlan} className="flex flex-col gap-1 min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]">
         <span className="bw-label-md">
-          {ending.kind === 'trial' ? t('Your Pro trial ends on {date}', { date }) : t('Pro offered by BandWith ends on {date}', { date })}
+          {founder
+            ? t('Choose a plan by {date} to keep the founding price', { date })
+            : ending.kind === 'trial'
+              ? t('Your Pro trial ends on {date}', { date })
+              : t('Pro offered by BandWith ends on {date}', { date })}
         </span>
-        <span className="bw-body-sm">{t('Then the band is on Free: nothing is deleted.')}</span>
+        <span className="bw-body-sm">
+          {founder ? t('Pro is free until then. After that the band is on Free: nothing is deleted.') : t('Then the band is on Free: nothing is deleted.')}
+        </span>
       </button>
       <button
         type="button"

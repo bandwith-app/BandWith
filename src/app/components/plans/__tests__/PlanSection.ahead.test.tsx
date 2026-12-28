@@ -44,7 +44,7 @@ vi.mock('@/lib/supabase', () => ({
   },
 }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: h.band, name: 'Velvet Static' }, bands: [{ id: 'b1', name: 'Velvet Static' }, { id: 'b2', name: 'Brooklyn Brass' }] }) }));
-vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent, invalidatePlan: vi.fn(async () => {}) }));
+vi.mock('@/lib/usePlan', () => ({ planAccount: () => null, usePlan: () => h.ent, invalidatePlan: vi.fn(async () => {}) }));
 vi.mock('@/lib/restorePlan', () => ({ restoredOn: async (...a: unknown[]) => (h.askedOn(...a), await h.onWait, h.on) }));
 vi.mock('@/lib/trial', () => ({ useTrialOffer: () => null, startTrial: vi.fn() }));
 vi.mock('@/lib/storePurchase', async (orig) => ({

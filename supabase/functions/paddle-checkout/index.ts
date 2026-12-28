@@ -10,7 +10,7 @@
 // Secrets: PADDLE_ENV, PADDLE_CLIENT_TOKEN[_SANDBOX]. Deploy with --no-verify-jwt.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { checkoutChoice, paddleEnv, paddleSecretName, parseProducts, type CheckoutOffer } from "../_shared/billing.ts";
-import { adminClient, callerClient, cors, reply, setting } from "../_shared/billing-deno.ts";
+import { adminClient, callerClient, cors, reply, setting, trouble } from "../_shared/billing-deno.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -32,8 +32,15 @@ serve(async (req) => {
     bandId,
     userId: caller.userId,
   });
-  if (!choice.ok) return reply({ error: choice.reason }, 409);
+  if (!choice.ok) {
+    // 347: a plan on sale with no price behind it stops everybody.
+    if (choice.reason === "no_product") await trouble(admin, "paddle-checkout no_product");
+    return reply({ error: choice.reason }, 409);
+  }
   const clientToken = Deno.env.get(paddleSecretName("PADDLE_CLIENT_TOKEN", env));
-  if (!clientToken) return reply({ error: "not_configured" }, 503);
+  if (!clientToken) {
+    await trouble(admin, "paddle-checkout 503");
+    return reply({ error: "not_configured" }, 503);
+  }
   return reply({ environment: env, clientToken, priceId: choice.priceId, customData: choice.customData, email: caller.email });
 });

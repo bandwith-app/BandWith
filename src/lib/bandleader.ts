@@ -118,6 +118,17 @@ export function bandleaderAdvice(offer: BandleaderOffer | null | undefined): Ban
   };
 }
 
+/**
+ * From Pro on one band to Bandleader (`pro_running`): Pro is canceled first, and Bandleader can be chosen from that
+ * moment (311 reads the cancel, not the end). `founder`: the reader's founding price, which goes when that Pro ends.
+ */
+export const bandleaderSteps = (founder: boolean): string[] => [
+  t('Cancel Pro where you manage it. It stays on until the end of the period you paid.'),
+  founder
+    ? t('Then choose Bandleader here, before Pro ends: your founding price stays.')
+    : t('Then choose Bandleader here. It covers this band when Pro ends.'),
+];
+
 /** One line under a band's name. */
 export function bandleaderBandLine(b: BandleaderBand, _now: Date): string {
   if (b.coveredUntil) return t('Covered until {date}: you’re no longer its admin.', { date: longDate(b.coveredUntil) });

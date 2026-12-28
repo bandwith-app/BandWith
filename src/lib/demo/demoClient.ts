@@ -6,6 +6,7 @@
  * RPCs. Data comes from ./seed.ts and is kept in localStorage so changes
  * survive a reload; signing out wipes it.
  */
+import { Capacitor } from '@capacitor/core';
 import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
 import { demoInvoke } from './demoFunctions';
 import { demoInvitationRpc } from './demoInvitations';
@@ -15,7 +16,7 @@ import { memberStatsFromRows } from '@/lib/memberStats';
 import { daysOf, nextDayOf } from '@/lib/recurrenceSkips';
 import { demoKeepNights, demoKeptNights } from './demoNights';
 import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
-import { computeEntitlements, entitlementsRow, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
+import { billingOf, computeEntitlements, entitlementsRow, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
 import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { isCancelledStatus } from '@/lib/eventStatus';
@@ -1526,12 +1527,60 @@ function demoSongFiles(fn: string, args: Row): { data: any; error: any } {
 
 // ------------------------------------------------------------ plans --
 
+const demoGraceDays = (): number | null => {
+  const v = table('plan_settings').find((r) => r.key === 'grace_days')?.value;
+  return typeof v === 'number' ? v : null;
+};
+
+/** 347: one of the demo user's accounts and where it stands (the day its card was refused is on the band's row). */
+const demoBillingOf = (a: Row, holds: boolean) =>
+  billingOf({ ...a, past_due_since: a.past_due_since ?? table('band_plans').find((r) => r.billing_account_id === a.id)?.past_due_since }, holds, new Date(), demoGraceDays());
+
+/** 347 bw_payer_billing: the reader's own for this band, the one it runs on first. */
+function demoOwnAccount(band: string, bandPlan: Row | null): Row | null {
+  const mine = table('billing_accounts').filter((a) => a.payer_user_id === DEMO_USER.id && (a.id === bandPlan?.billing_account_id || a.band_id === band) && demoBillingOf(a, true));
+  return mine.find((a) => a.id === bandPlan?.billing_account_id) ?? mine[mine.length - 1] ?? null;
+}
+
+/** 347 bw_my_subscriptions, for the demo user. */
+function demoMySubscriptions() {
+  return table('billing_accounts')
+    .filter((a) => a.payer_user_id === DEMO_USER.id)
+    .flatMap((a) => {
+      const b = demoBillingOf(a, true);
+      if (!b) return [];
+      const ids = [...new Set([a.band_id, ...table('band_plans').filter((r) => r.billing_account_id === a.id && !r.covered_until).map((r) => r.band_id)])];
+      const bands = table('bands').filter((x) => ids.includes(x.id)).map((x) => ({
+        id: x.id, name: x.name,
+        member: table('band_members').some((m) => m.band_id === x.id && m.user_id === DEMO_USER.id && m.is_active !== false),
+      }));
+      return [{ plan: b.plan, source: b.source, state: b.state, until: b.until, renews_at: b.renewsAt, bands }];
+    });
+}
+
+/** 347 bw_checkout_hold: the demo's payments arrive at once, so only a refused or paused one stops a purchase. */
+function demoCheckoutHold(band: string, plan: string): string | null {
+  const states = table('billing_accounts').flatMap((a) => {
+    const b = demoBillingOf(a, true);
+    const here = a.band_id === band || table('band_plans').some((r) => r.band_id === band && r.billing_account_id === a.id);
+    return b ? [{ a, state: b.state, mine: a.payer_user_id === DEMO_USER.id, here }] : [];
+  });
+  const about = states.filter((s) => s.mine && (s.here || s.a.plan === 'bandleader' || plan === 'bandleader'));
+  const refused = (s: { state: string }) => s.state === 'card_refused' || s.state === 'unpaid';
+  if (about.some(refused)) return 'payment_failed';
+  if (about.some((s) => s.state === 'paused')) return 'paused';
+  const admin = (uid: unknown) => table('band_members').some((m) => m.band_id === band && m.user_id === uid && m.role === 'admin' && m.is_active !== false);
+  return plan === 'pro' && states.some((s) => !s.mine && s.here && refused(s) && admin(s.a.payer_user_id)) ? 'payment_failed_other' : null;
+}
+
 /** bw_band_entitlements (160) from the demo's own rows, usage counted like bw_plan_count (161). */
 function demoEntitlements(band: string): Entitlements | null {
   const me = table('band_members').find((r) => r.band_id === band && r.user_id === DEMO_USER.id && r.is_active !== false);
   const bandPlan = table('band_plans').find((r) => r.band_id === band) ?? null;
   const account = bandPlan?.billing_account_id ? table('billing_accounts').find((r) => r.id === bandPlan.billing_account_id) : null;
+  const own = demoOwnAccount(band, bandPlan);
   const e = computeEntitlements({
+    billing: own && demoBillingOf(own, own.id === bandPlan?.billing_account_id),
     switches: table('platform_switches') as { key: string; enabled: boolean }[],
     planLimits: table('plan_limits') as { plan: string; key: string; value: number | null }[],
     settings: table('plan_settings') as { key: string; value: unknown }[],
@@ -1651,7 +1700,14 @@ function demoCheckoutOffer(band: string, plan: string) {
     reason = 'needs_two_bands';
   } else if (table('billing_accounts').some((a) => a.payer_user_id === DEMO_USER.id && a.plan === 'bandleader' && live.includes(String(a.status)))) {
     reason = 'already_paid';
+  } else if (
+    // 244 (F5), 347: Pro runs first, unless it is the App Store's own upgrade.
+    table('billing_accounts').some((a) => a.payer_user_id === DEMO_USER.id && a.plan === 'pro' && live.includes(String(a.status)) && !a.cancel_at &&
+      ['paddle', 'google', ...(Capacitor.getPlatform() === 'ios' ? [] : ['apple'])].includes(String(a.provider)))
+  ) {
+    reason = 'pro_running';
   }
+  reason = demoCheckoutHold(band, plan) ?? reason;
   const on = table('platform_switches').some((r) => r.key === 'plans_checkout' && r.enabled === true);
   if (!reason && !on) reason = 'off';
   const founder = plan === 'pro' ? status?.founder === true : status?.bandleader_founder === true;
@@ -2251,6 +2307,13 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = demoBandleaderOffer();
       break;
     }
+    // Who pays (347).
+    case 'bw_my_subscriptions': {
+      data = demoMySubscriptions();
+      break;
+    }
+    case 'bw_payment_sent':
+      break;
     // Checkout (224): the offer, and the demo's stand-in for Paddle.
     case 'bw_checkout_offer': {
       data = demoCheckoutOffer(String(args.p_band_id), String(args.p_plan));
@@ -3330,6 +3393,14 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       l.updated_at = now;
       persist();
       data = [{ token: l.token, status: l.status, version: l.version, revoked: !!l.revoked_at }];
+      break;
+    }
+    // 347: would this send be a new client event of the month?
+    case 'bw_send_counts': {
+      const k = args.p_contract_id ? table('contracts').find((x) => x.id === args.p_contract_id) : null;
+      const row = k ?? table(args.p_quote_id ? 'quotes' : 'events').find((x) => x.id === (args.p_quote_id ?? args.p_event_id));
+      const engagement = k ? (k.event_id ? String(k.event_id) : `contract:${String(k.id)}`) : args.p_quote_id ? demoEngagementOfQuote(args.p_quote_id) : String(args.p_event_id);
+      data = !row || k?.type === 'rider' || !isDemoAdmin(String(row.band_id)) ? null : !demoEngagementSent(String(row.band_id), engagement);
       break;
     }
     case 'bw_contract_send_check': {

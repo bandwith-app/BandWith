@@ -12,7 +12,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const mocks = vi.hoisted(() => ({ generate: vi.fn(), shareFile: vi.fn(), openExternal: vi.fn() }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(async () => ({ data: null, error: null })), from: vi.fn(), functions: { invoke: vi.fn() } } }));
-vi.mock('@/lib/usePlan', () => ({ fetchBandPlan: vi.fn(async () => null) }));
+vi.mock('@/lib/usePlan', () => ({ usePlan: () => null, fetchBandPlan: vi.fn(async () => null) }));
 vi.mock('@/lib/services/pricing', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/pricing')>()),
   getBandPricing: vi.fn(async () => ({ currency: 'USD' })),

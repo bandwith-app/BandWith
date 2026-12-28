@@ -10,6 +10,7 @@ import {
   type PlanLimitHit,
 } from '../planLimit';
 import type { Entitlements } from '../plans';
+import { planRefusal } from '../userError';
 
 const BAND = '0c6f1c7e-2d4b-4f8a-9a51-3c1f0e2b7d10';
 const REST = 'https://x.supabase.co/rest/v1/band_members';
@@ -122,5 +123,15 @@ describe('confirmStorageLimit', () => {
     expect(confirmStorageLimit(ent({ enforced: false }))).toBe(false);
     expect(confirmStorageLimit(ent({ limits: {} }))).toBe(false);
     expect(confirmStorageLimit(null)).toBe(false);
+  });
+});
+
+// Walk 12-28, G4: every service words the refusal for people first, and the screens then no longer knew it was the plan.
+describe('planLimitHit on an error a service already put in words', () => {
+  it('reads the limit behind the words', () => {
+    const worded = planRefusal(refusal);
+    expect(worded?.message).toBe('Your band’s plan has no room for this.');
+    expect(planLimitHit(worded)).toEqual({ key: 'admins', used: 7, limit: 7 });
+    expect(planLimitHit(Object.assign(new Error('other'), { cause: new Error('nothing to do with it') }))).toBeNull();
   });
 });

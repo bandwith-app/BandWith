@@ -38,7 +38,7 @@ vi.mock('@capacitor/core', async (orig) => ({
   Capacitor: { getPlatform: () => h.platform ?? (h.store === 'google' ? 'android' : 'ios'), isNativePlatform: () => true },
 }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: h.band, name: 'App Review Band' } }) }));
-vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent, invalidatePlan: h.invalidatePlan }));
+vi.mock('@/lib/usePlan', () => ({ planAccount: () => null, usePlan: () => h.ent, invalidatePlan: h.invalidatePlan }));
 vi.mock('@/lib/trial', () => ({ useTrialOffer: () => null, startTrial: vi.fn() }));
 vi.mock('@/lib/bandleader', () => ({ bandleaderTakesOver: () => false, useBandleaderOffer: () => ({ eligible: true, cap: 5 }), bandleaderAdvice: () => null }));
 vi.mock('@/lib/founding', () => ({ useFounderStatus: () => null, founderLines: () => null, founderCheckoutNote: () => 'The price and any taxes show before you pay.' }));
@@ -47,6 +47,7 @@ vi.mock('@/lib/planText', () => ({
   PLAN_SITE_URL: 'https://bandwith.fun/pricing',
   noticeDate: () => '',
   planLine: () => 'Free',
+  ownPlanLine: () => null,
   planName: () => 'Free',
   planStart: () => null,
   planUsageRows: () => [],
@@ -55,6 +56,7 @@ vi.mock('@/lib/planText', () => ({
 vi.mock('@/lib/checkout', () => ({
   checkoutHere: () => h.web,
   useWebPrices: (_band: unknown, _offers: unknown, on: boolean) => (on ? h.webPrices : {}),
+  checkoutRefusal: () => '',
   checkoutOpen: (o: { ok?: boolean } | null) => !!o?.ok,
   openCheckout: vi.fn(),
   portalUrl: h.portalUrl,
@@ -86,6 +88,7 @@ vi.mock('@/lib/androidStore', () => ({ isPlayBuild: () => h.playBuild }));
 vi.mock('@/lib/storeManage', () => ({ openStoreManage: h.openStoreManage }));
 vi.mock('@/app/components/legal/LegalSheet', () => ({ LegalSheet: () => null }));
 vi.mock('../BandleaderCard', () => ({ BandleaderCard: () => null }));
+vi.mock('../OtherSubscriptions', () => ({ OtherSubscriptions: () => null }));
 
 import { PlanSection } from '../PlanSection';
 

@@ -216,8 +216,10 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
         end_reason = "CUSTOMER_SUPPORT";
       }
       else {
+        // 347: RevenueCat sends one also when the card is refused (BILLING_ERROR), next to its
+        // BILLING_ISSUE and in either order. Nobody cancelled: no end date, so the days of grace hold.
         status = live;
-        cancel_at = expires;
+        cancel_at = e.cancel_reason === "BILLING_ERROR" ? null : expires;
         keep = true;
       }
       break;

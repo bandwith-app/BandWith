@@ -65,6 +65,15 @@ export function checkoutRefusal(reason: string | null | undefined): string {
       return t('BandWith already offers this band a plan.');
     case 'pro_running':
       return t('You already pay for Pro. Cancel it first, then choose Bandleader.');
+    // 347: never two by accident.
+    case 'payment_arriving':
+      return t('Payment received, turning your plan on.');
+    case 'payment_failed':
+      return t('Your last payment didn’t go through. Update the card instead of buying again.');
+    case 'payment_failed_other':
+      return t('Another admin pays for this band and their last payment didn’t go through. The plan comes back when their card works: ask them before you buy one.');
+    case 'paused':
+      return t('Your subscription is paused. Resume it instead of buying again.');
     case 'nothing_to_cover':
       return t('None of your bands needs Bandleader right now.');
     case 'off':
