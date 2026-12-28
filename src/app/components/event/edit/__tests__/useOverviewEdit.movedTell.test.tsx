@@ -7,7 +7,10 @@ import { renderHook, act } from '@testing-library/react';
 
 const tell = vi.hoisted(() => vi.fn());
 const move = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/services/eventEdits', () => ({ saveEventFields: vi.fn(), saveLineupEdit: vi.fn(), saveTasksEdit: vi.fn() }));
+const saveFields = vi.hoisted(() => vi.fn());
+const online = vi.hoisted(() => vi.fn(() => true));
+vi.mock('@/lib/offline/networkState', async (orig) => ({ ...(await orig<typeof import('@/lib/offline/networkState')>()), getIsNetworkOnline: online }));
+vi.mock('@/lib/services/eventEdits', () => ({ saveEventFields: saveFields, saveLineupEdit: vi.fn(), saveTasksEdit: vi.fn() }));
 vi.mock('@/lib/services/rehearsalSkip', () => ({ moveRehearsalDateOnly: move }));
 vi.mock('@/lib/services/eventRowSave', () => ({ rowClashes: async () => [], saveEventRow: vi.fn() }));
 vi.mock('@/lib/rehearsalTell', () => ({ tellSubsNotEmailed: tell, rehearsalWhen: (d: string) => d }));
@@ -38,5 +41,33 @@ describe('284: "only this date" moved on the event page', () => {
     move.mockResolvedValue({ error: new Error('nope') });
     await run();
     expect(tell).not.toHaveBeenCalled();
+  });
+});
+
+describe('B1: one date changed on its own', () => {
+  const hook = (onDateAlone = vi.fn()) => {
+    const { result } = renderHook(() =>
+      useOverviewEdit({ event, kind: 'rehearsal' as any, openedAs: null, onPatched: vi.fn(), onToast: vi.fn(), reloadMembers: vi.fn(), onDateAlone }),
+    );
+    return { result, onDateAlone };
+  };
+
+  it('is an event of its own now: the page goes there', async () => {
+    move.mockResolvedValue({ error: null, eventId: 'alone-1' });
+    const { result, onDateAlone } = hook();
+    await act(async () => { await result.current.moveDateOnly!({ date: '2027-01-12', patch: { start_time: '19:30' }, opened: event }); });
+    expect(onDateAlone).toHaveBeenCalledWith('alone-1');
+  });
+
+  it('with no signal: refused and said, never kept to be sent later as an edit of the series', async () => {
+    move.mockClear();
+    online.mockReturnValue(false);
+    const { result } = hook();
+    let said: string | null = null;
+    await act(async () => { said = await result.current.moveDateOnly!({ date: '2027-01-12', patch: { start_time: '19:30' }, opened: event }); });
+    expect(said).toMatch(/needs a connection/);
+    expect(move).not.toHaveBeenCalled();
+    expect(saveFields).not.toHaveBeenCalled();
+    online.mockReturnValue(true);
   });
 });

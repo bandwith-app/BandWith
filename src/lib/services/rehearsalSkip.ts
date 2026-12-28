@@ -291,7 +291,7 @@ export async function moveRehearsalDateOnly(
       start_time: eventStartTime(row),
       end_time: row.end_time ?? null,
       ...edited,
-      title: values.title?.trim() || row.title,
+      title: String(edited.title ?? '').trim() || row.title,
       parent_event_id: event.eventId,
       is_recurring: false,
       recurrence_rule: null,

@@ -162,6 +162,25 @@ describe('Event detail: a repeating rehearsal lists its upcoming dates', () => {
     expect(await screen.findByLabelText('Rehearsal date')).toBeTruthy();
   });
 
+  // B1: the sheet said "Only this date" and rewrote every week.
+  it('Move this date, on the date open now: that date alone, with no repeat to change', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: /^Options for .*Jan 6/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move this date' }));
+    expect(await screen.findByText(/the other dates stay as they are/)).toBeTruthy();
+    expect(screen.queryByRole('radiogroup', { name: 'Repeats' })).toBeNull();
+  });
+
+  it('Move this date, on a later one: the same once that date is open', async () => {
+    const props = { onClose: vi.fn(), onToast: vi.fn(), currentUserId: 'u-1', isAdmin: true, onOpenSeriesDate: vi.fn(), onCancelSeriesDate: vi.fn() };
+    const { rerender } = render(<EventDetail event={series} {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Options for .*Jan 13/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move this date' }));
+    rerender(<EventDetail event={{ ...series, date: '2099-01-13', seriesDate: '2099-01-06' } as EventData} {...props} />);
+    expect(await screen.findByText(/the other dates stay as they are/)).toBeTruthy();
+    expect(screen.queryByRole('radiogroup', { name: 'Repeats' })).toBeNull();
+  });
+
   it('a member sees the dates, without the admin choices', () => {
     show({ isAdmin: false });
     expect(rows()).toHaveLength(8);

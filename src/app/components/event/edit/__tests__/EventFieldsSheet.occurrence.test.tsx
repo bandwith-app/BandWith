@@ -1,14 +1,19 @@
 /**
  * Claude #297 round 3: a new date for one later date of a repeating
- * rehearsal asks "Only this date" or "The whole series" before it saves.
+ * rehearsal asks "This date" or "All dates" before it saves.
  */
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 
 vi.mock('@/app/components/ui/DatePicker', async (orig) => ({
   ...(await orig<typeof import('@/app/components/ui/DatePicker')>()),
   DatePicker: ({ id, value, onChange }: { id?: string; value?: string; onChange: (d: string) => void }) => (
+    <input id={id} data-testid={id} value={value || ''} onChange={(e) => onChange(e.target.value)} />
+  ),
+}));
+vi.mock('@/app/components/ui/TimePicker', () => ({
+  TimePicker: ({ id, value, onChange }: { id?: string; value?: string; onChange: (d: string) => void }) => (
     <input id={id} data-testid={id} value={value || ''} onChange={(e) => onChange(e.target.value)} />
   ),
 }));
@@ -33,15 +38,15 @@ const save = () => screen.getAllByRole('button', { name: 'Save' }).slice(-1)[0]!
 describe('a new date for one date of a series', () => {
   it('asks which dates move; Save waits for the answer', () => {
     setup();
-    const ask = screen.getByRole('radiogroup', { name: 'Move which dates?' });
-    expect(within(ask).getByRole('radio', { name: 'Only this date' })).toBeTruthy();
-    expect(within(ask).getByRole('radio', { name: 'The whole series' })).toBeTruthy();
+    const ask = screen.getByRole('radiogroup', { name: 'Change which dates?' });
+    expect(within(ask).getByRole('radio', { name: 'This date' })).toBeTruthy();
+    expect(within(ask).getByRole('radio', { name: 'All dates' })).toBeTruthy();
     expect((save() as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('Only this date: moves that date alone', () => {
     const api = setup();
-    fireEvent.click(screen.getByRole('radio', { name: 'Only this date' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'This date' }));
     fireEvent.click(save());
     expect(api.moveDateOnly).toHaveBeenCalledWith(expect.objectContaining({ date: '2099-12-10' }));
     expect(api.saveFields).not.toHaveBeenCalled();
@@ -49,7 +54,7 @@ describe('a new date for one date of a series', () => {
 
   it('The whole series: its start moves by the same days', () => {
     const api = setup();
-    fireEvent.click(screen.getByRole('radio', { name: 'The whole series' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'All dates' }));
     fireEvent.click(save());
     expect(api.saveFields).toHaveBeenCalledWith({ event_date: '2099-12-03' }, expect.anything());
   });
@@ -66,8 +71,8 @@ describe('the same question on the first date, and why Save waits (Claude #297 r
 
   it('the series\' first date asks too; Only this date moves that date alone', () => {
     const api = setupFirst();
-    const ask = screen.getAllByRole('radiogroup', { name: 'Move which dates?' }).slice(-1)[0];
-    fireEvent.click(within(ask).getByRole('radio', { name: 'Only this date' }));
+    const ask = screen.getAllByRole('radiogroup', { name: 'Change which dates?' }).slice(-1)[0];
+    fireEvent.click(within(ask).getByRole('radio', { name: 'This date' }));
     fireEvent.click(save());
     expect(api.moveDateOnly).toHaveBeenCalledWith(expect.objectContaining({ date: '2099-12-03' }));
     expect(api.saveFields).not.toHaveBeenCalled();
@@ -75,17 +80,122 @@ describe('the same question on the first date, and why Save waits (Claude #297 r
 
   it('while no answer is chosen, Save says why (visible, aria-describedby)', () => {
     setupFirst();
-    const hint = screen.getAllByText('Choose which dates to move to save.').slice(-1)[0];
+    const hint = screen.getAllByText('Choose which dates change to save.').slice(-1)[0];
     expect(save().getAttribute('aria-describedby')).toBe(hint.id);
   });
 
   it('a retry of Only this date sends the same request id', () => {
     const api = setup();
-    fireEvent.click(screen.getAllByRole('radio', { name: 'Only this date' }).slice(-1)[0]);
+    fireEvent.click(screen.getAllByRole('radio', { name: 'This date' }).slice(-1)[0]);
     fireEvent.click(save());
     fireEvent.click(save());
     const ids = (api.moveDateOnly.mock.calls as unknown as [{ clientId?: string }][]).map((c) => c[0].clientId);
     expect(ids[0]).toBeTruthy();
     expect(new Set(ids).size).toBe(1);
+  });
+});
+
+/**
+ * B1 of the people walk (Dec 28): "Only this date", a new time, Save: all 13 weeks were rewritten and
+ * everyone asked again. Any change asks, from every door; from "Only this date" the series is never written.
+ */
+describe('a change on a repeating rehearsal never goes to every week by itself (B1)', () => {
+  const show = (card: 'event' | 'venue' | 'notes' | 'cost' | 'lineup', scope?: 'date' | 'series', ev = event) => {
+    const api = { saveFields: vi.fn(async (..._a: unknown[]) => null), saveLineup: vi.fn(), saveTasks: vi.fn(), moveDateOnly: vi.fn(async (..._a: unknown[]) => null) };
+    render(<OverviewEditSheets card={card} scope={scope} onClose={() => {}} event={ev} kind="rehearsal" api={api as any} lineup={[]} />);
+    return api;
+  };
+  const ask = () => screen.queryByRole('radiogroup', { name: 'Change which dates?' });
+  const time = (v: string) => fireEvent.change(screen.getByTestId('ovw-start'), { target: { value: v } });
+
+  it('the pencil: a new time asks, and Save waits', () => {
+    const api = show('event');
+    expect(ask()).toBeNull();
+    time('19:30');
+    expect(ask()).toBeTruthy();
+    expect((save() as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'This date' }));
+    fireEvent.click(save());
+    expect(api.moveDateOnly).toHaveBeenCalledWith(expect.objectContaining({ date: '2099-12-08', patch: { start_time: '19:30' } }));
+    expect(api.saveFields).not.toHaveBeenCalled();
+  });
+
+  it('All dates: the series takes the new time, its start stays', () => {
+    const api = show('event');
+    time('19:30');
+    fireEvent.click(screen.getByRole('radio', { name: 'All dates' }));
+    fireEvent.click(save());
+    expect(api.saveFields).toHaveBeenCalledWith({ start_time: '19:30' }, expect.anything());
+  });
+
+  it.each([['a later date', event], ['the first date', { ...event, id: 'ev', date: '2099-12-01', seriesDate: undefined }]])(
+    'from "Only this date" (%s): no question, no repeat to touch, and only that date is written', (_n, ev) => {
+      const api = show('event', 'date', ev);
+      expect(screen.queryByRole('radiogroup', { name: 'Repeats' })).toBeNull();
+      expect(screen.getByText(/the other dates stay as they are/)).toBeTruthy();
+      expect((save() as HTMLButtonElement).disabled).toBe(true);
+      time('19:30');
+      expect(ask()).toBeNull();
+      fireEvent.change(screen.getByLabelText('Session title'), { target: { value: 'Full run' } });
+      fireEvent.click(save());
+      expect(api.moveDateOnly).toHaveBeenCalledWith(expect.objectContaining({ date: ev.date, patch: { start_time: '19:30', title: 'Full run' } }));
+      expect(api.saveFields).not.toHaveBeenCalled();
+    });
+
+  it('This date after changing the repeat: the repeat goes back and is not written', () => {
+    const api = show('event');
+    fireEvent.click(screen.getByRole('radio', { name: 'Monthly' }));
+    expect(ask()).toBeNull();
+    time('19:30');
+    fireEvent.click(screen.getByRole('radio', { name: 'This date' }));
+    fireEvent.click(save());
+    expect(api.moveDateOnly).toHaveBeenCalledWith(expect.objectContaining({ patch: { start_time: '19:30' } }));
+  });
+
+  it('"Edit the whole series": already answered', () => {
+    const api = show('event', 'series');
+    time('19:30');
+    fireEvent.click(save());
+    expect(api.saveFields).toHaveBeenCalled();
+    expect(api.moveDateOnly).not.toHaveBeenCalled();
+  });
+
+  it('the place asks too', () => {
+    const api = show('venue');
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: '9 Pier St' } });
+    expect((save() as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'This date' }));
+    fireEvent.click(save());
+    expect(api.moveDateOnly).toHaveBeenCalledWith(expect.objectContaining({ date: '2099-12-08', patch: { venue_address: '9 Pier St' } }));
+    expect(api.saveFields).not.toHaveBeenCalled();
+  });
+
+  it('the notes and the studio cost ask too', () => {
+    const notes = show('notes');
+    fireEvent.change(screen.getByLabelText('Notes for the band'), { target: { value: 'Bring in-ears' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'This date' }));
+    fireEvent.click(save());
+    expect(notes.moveDateOnly).toHaveBeenCalledWith(expect.objectContaining({ patch: { notes: 'Bring in-ears' } }));
+    cleanup();
+    const cost = show('cost');
+    fireEvent.click(screen.getByRole('radio', { name: 'Paid' }));
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '80' } });
+    expect((save() as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'All dates' }));
+    fireEvent.click(save());
+    expect(cost.saveFields).toHaveBeenCalledWith({ fee: 80 }, expect.anything());
+  });
+
+  it('the lineup is one for the whole series: said', () => {
+    show('lineup');
+    expect(screen.getByText('For all dates of this rehearsal.')).toBeTruthy();
+  });
+
+  it('a one-time rehearsal is never asked', () => {
+    const api = show('event', undefined, { ...event, seriesDate: undefined, is_recurring: false, recurrence_rule: undefined });
+    time('19:30');
+    expect(ask()).toBeNull();
+    fireEvent.click(save());
+    expect(api.saveFields).toHaveBeenCalled();
   });
 });

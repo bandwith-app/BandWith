@@ -76,12 +76,17 @@ const Label: React.FC<{ children: React.ReactNode; htmlFor?: string; trailing?: 
   </div>
 );
 
+/** What a change on a repeating rehearsal is for. */
+export type EditScope = 'date' | 'series';
+
 interface SheetBase {
   open: boolean;
   onClose: () => void;
   event: EventData;
   kind: EditKind;
   api: OverviewEditApi;
+  /** Already chosen where the sheet was opened from: "Only this date" (nothing else can change then) or "Edit the whole series". */
+  scope?: EditScope | null;
 }
 
 /** Another card's pencil was tapped while this editor is open (iPhone Duo rail). */
@@ -282,41 +287,108 @@ const changedInCard = (opened: EventData, before: Record<string, unknown>, after
   return Object.keys(patch).length > 0 ? patch : null;
 };
 
+/**
+ * A change on a repeating rehearsal is for this date or for all of them, and nobody can tell which by
+ * looking: asked before it saves (B1: a new time from "Only this date" went to every week). Opened from
+ * "Only this date", the answer is given and can't become the series.
+ */
+function useWhichDates({ open, event, opened, kind, api, scope }: SheetBase & { opened: EventData }) {
+  const t = useT();
+  const [picked, setPicked] = useState<EditScope | null>(scope ?? null);
+  // One request id per opening: a retry of "This date" creates nothing more.
+  const request = useRef('');
+  useEffect(() => {
+    if (!open) return;
+    setPicked(scope ?? null);
+    request.current = newUuid(); // a real uuid on every browser (Codex #297 r7 M3)
+  }, [open, scope]);
+  const repeats = kind === 'rehearsal' && !!event.is_recurring && !!event.recurrence_rule;
+  const only = repeats && picked === 'date';
+  return {
+    repeats,
+    /** Only this date changes: the series is never written. */
+    only,
+    picked: repeats ? picked : null,
+    pick: setPicked,
+    /** Opened for this date alone. */
+    locked: repeats && scope === 'date',
+    /** Save waits for the answer. */
+    waits: repeats && !picked,
+    hint: t('Choose which dates change to save.'),
+    save: (patch: Record<string, unknown> | null, date: string = opened.date) =>
+      !only
+        ? api.saveFields(patch, opened)
+        : api.moveDateOnly
+          ? api.moveDateOnly({ date, patch: patch ?? {}, opened, clientId: request.current })
+          : Promise.resolve(t('Could not save the event. Please try again.')),
+  };
+}
+
+const WhichDates: React.FC<{ dates: ReturnType<typeof useWhichDates>; /** Something is changed. */ changed: boolean; onPick?: (s: EditScope) => void }> = ({ dates, changed, onPick }) => {
+  const t = useT();
+  if (!dates.repeats || (!changed && !dates.locked)) return null;
+  return (
+    <div className="flex flex-col gap-2" data-testid="which-dates">
+      {!dates.locked && (
+        <>
+          <Label>{t('Change which dates?')}</Label>
+          <Segmented<EditScope | ''>
+            label={t('Change which dates?')}
+            value={dates.picked ?? ''}
+            options={[
+              { value: 'date', label: t('This date') },
+              { value: 'series', label: t('All dates') },
+            ]}
+            onChange={(s) => {
+              if (!s) return;
+              dates.pick(s);
+              onPick?.(s);
+            }}
+          />
+        </>
+      )}
+      {dates.only && (
+        <p className="bw-body-sm text-muted-foreground" role="note">
+          {t('Only this date leaves the series as a one-off; the other dates stay as they are.')}
+        </p>
+      )}
+    </div>
+  );
+};
+
 /* ─────────────── Title, type / repeat, date and times ─────────────── */
 
 const GIG_TYPES = ['wedding', 'corporate', 'private', 'festival', 'club', 'pub', 'other'] as const;
 
-const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ open, onClose, event, kind, api, allEvents }) => {
+const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ open, onClose, event, kind, api, allEvents, scope }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
   const [v, setV] = useState<EventCardValues>(() => eventCardValues(event));
   const [initial, setInitial] = useState(v);
   const opened = useOpened(open, event);
-  // A new date for one date of a series (the first one too): that date only,
-  // or the whole series (Claude #297 round 3). Asked before Save.
-  const [moveScope, setMoveScope] = useState<'date' | 'series' | null>(null);
-  // One request id per opening: a retry of "Only this date" creates nothing more.
-  const moveRequest = React.useRef('');
+  const dates = useWhichDates({ open, onClose, event, opened, kind, api, scope });
   useEffect(() => {
     if (!open) return;
     const now = eventCardValues(event);
     setV(now);
     setInitial(now);
-    setMoveScope(null);
-    moveRequest.current = newUuid(); // a real uuid on every browser (Codex #297 r7 M3)
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const set = (p: Partial<EventCardValues>) => setV((prev) => ({ ...prev, ...p }));
   // Only the fields the admin changed are written (urgent 12-20 #73: a title
   // edit on a gig with no start time saved 20:00 and asked the lineup again).
-  const askMove = kind === 'rehearsal' && initial.recurrence !== 'once' && v.recurrence !== 'once' && !!v.date && v.date !== initial.date;
-  const patch = JSON.stringify(v) !== JSON.stringify(initial)
-    ? changedInCard(opened, eventCardPatch(kind, initial, opened), eventCardPatch(kind, v, opened, askMove ? moveScope ?? undefined : undefined))
+  // What belongs to one date: its title, day and times. The repeat and its end belong to all of them.
+  const ofDate = v.title !== initial.title || v.date !== initial.date || v.startTime !== initial.startTime || v.endTime !== initial.endTime;
+  // Switched to "One time", the whole rehearsal is the one on screen: nothing to ask.
+  const asks = dates.repeats && v.recurrence !== 'once' && (ofDate || dates.locked);
+  const only = asks && dates.only;
+  const form: EventCardValues = only ? { ...v, recurrence: initial.recurrence, seriesEnd: initial.seriesEnd } : v;
+  const patch = JSON.stringify(form) !== JSON.stringify(initial)
+    ? changedInCard(opened, eventCardPatch(kind, initial, opened), eventCardPatch(kind, form, opened, asks ? dates.picked ?? undefined : undefined))
     : null;
-  const moveOnly = askMove && moveScope === 'date';
   // 258: a new day or start time asks the lineup's yes again (server-side): said before Save.
-  // "Only this date" too: the copy for that date asks its lineup again.
+  // "This date" too: the copy for that date asks its lineup again.
   const reask = asksLineupAgain(event, initial, v, localToday());
   const accent = kind === 'rehearsal' ? 'var(--accent-rehearsal)' : 'var(--accent-gig)';
   const overline = timeOverlineOf(t, kind, v.date);
@@ -342,29 +414,21 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
       onClose={onClose}
       overline={event.title}
       title={t('Title, date & times')}
-      dirty={!!patch || askMove}
-      canSave={!!v.title.trim() && !!v.date && (!askMove || !!moveScope)}
+      dirty={!!patch || (asks && ofDate)}
+      canSave={!!v.title.trim() && !!v.date && !(asks && dates.waits)}
       // Dec 20 feedback 93: Save off says why.
       saveHint={
         !v.title.trim()
           ? t('Add a title to save.')
           : !v.date
             ? t('Pick a date to save.')
-            : askMove && !moveScope
-              ? t('Choose which dates to move to save.')
+            : asks && dates.waits
+              ? dates.hint
               : null
       }
       saving={saving}
       error={error}
-      onSave={() =>
-        run(() =>
-          moveOnly
-            ? api.moveDateOnly
-              ? api.moveDateOnly({ date: v.date, patch: patch ?? {}, opened, clientId: moveRequest.current })
-              : Promise.resolve(t('Could not save the event. Please try again.'))
-            : api.saveFields(patch, opened),
-        )
-      }
+      onSave={() => run(() => (only ? dates.save(patch, v.date) : api.saveFields(patch, opened)))}
     >
       <PillField
         label={kind === 'rehearsal' ? t('Session title') : t('Event title')}
@@ -383,7 +447,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
           </div>
         </div>
       )}
-      {kind === 'rehearsal' && (
+      {kind === 'rehearsal' && !only && !dates.locked && (
         <div className="flex flex-col gap-2">
           <Label>{t('Repeats')}</Label>
           <Segmented
@@ -428,21 +492,6 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
           availability={{ bandId: event.band_id, start: v.startTime, end: v.endTime, excludeEventId: event.eventId }}
         />
       </div>
-      {askMove && (
-        <div className="flex flex-col gap-2">
-          <Label>{t('Move which dates?')}</Label>
-          <Segmented<'date' | 'series' | ''>
-            label={t('Move which dates?')}
-            value={moveScope ?? ''}
-            options={[
-              { value: 'date', label: t('Only this date') },
-              { value: 'series', label: t('The whole series') },
-            ]}
-            onChange={(s) => setMoveScope(s === '' ? null : s)}
-            size="sm"
-          />
-        </div>
-      )}
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-2 min-w-0">
           <Label htmlFor="ovw-start">{t('Starts')}</Label>
@@ -454,6 +503,12 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
           <TimePicker id="ovw-end" value={v.endTime} onChange={(x) => set({ endTime: x })} accentColor={accent} align="end" textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
         </div>
       </div>
+      <WhichDates
+        dates={dates}
+        changed={asks}
+        // One date has no repeat of its own: what was changed there goes back, in sight.
+        onPick={(s) => s === 'date' && set({ recurrence: initial.recurrence, seriesEnd: initial.seriesEnd })}
+      />
       {reask && (
         <p className="bw-body-sm text-muted-foreground" role="note">
           {reaskNote(t, reask)}
@@ -477,7 +532,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
 
 /* ─────────────── Venue ─────────────── */
 
-const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) => {
+const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scope }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
   const [v, setV] = useState<VenueCardValues>(() => venueCardValues(kind, event));
@@ -491,6 +546,7 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  const dates = useWhichDates({ open, onClose, event, opened, kind, api, scope });
   // Only what the admin changed (an address saved in another shape stays as it is).
   const patch = JSON.stringify(v) !== JSON.stringify(initial) ? changedInCard(opened, venueCardPatch(kind, initial), venueCardPatch(kind, v)) : null;
   return (
@@ -500,9 +556,11 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
       overline={event.title}
       title={t('Venue & location')}
       dirty={!!patch}
+      canSave={!dates.waits}
+      saveHint={dates.waits ? dates.hint : null}
       saving={saving}
       error={error}
-      onSave={() => run(() => api.saveFields(patch, opened))}
+      onSave={() => run(() => dates.save(patch))}
     >
       <div className="flex flex-col gap-2">
         <Label htmlFor="ovw-venue">{kind === 'rehearsal' ? t('Location / studio') : t('Venue / location')}</Label>
@@ -555,6 +613,7 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
           </div>
         </>
       )}
+      <WhichDates dates={dates} changed={!!patch} />
     </EditSheet>
   );
 };
@@ -868,6 +927,12 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
             ))}
           </div>
         </div>
+      )}
+      {/* One lineup and one answer each for the whole series (339): said, never taken for this date's. */}
+      {kind === 'rehearsal' && !!event.is_recurring && !!event.recurrence_rule && (
+        <p className="bw-body-sm text-muted-foreground" role="note">
+          {t('For all dates of this rehearsal.')}
+        </p>
       )}
       {kind === 'rehearsal' && people.length > 1 && (
         <div className="flex gap-2">
@@ -1202,7 +1267,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
 
 /* ─────────────── Rehearsal studio cost ─────────────── */
 
-const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, event, api, going }) => {
+const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, event, kind, api, going, scope }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
   const opened = useOpened(open, event);
@@ -1216,6 +1281,7 @@ const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, eve
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  const dates = useWhichDates({ open, onClose, event, opened, kind, api, scope });
   const patch = changedInCard(opened, { fee: amountOf(opened.price) }, costCardPatch({ paid, amount }));
   const cost = paid ? amountOf(amount) : 0;
   const perPerson = cost / Math.max(going, 1);
@@ -1226,9 +1292,11 @@ const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, eve
       overline={event.title}
       title={t('Studio cost')}
       dirty={!!patch}
+      canSave={!dates.waits}
+      saveHint={dates.waits ? dates.hint : null}
       saving={saving}
       error={error}
-      onSave={() => run(() => api.saveFields(patch, opened))}
+      onSave={() => run(() => dates.save(patch))}
     >
       <Segmented
         label={t('Studio cost')}
@@ -1262,13 +1330,14 @@ const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, eve
           </div>
         </div>
       )}
+      <WhichDates dates={dates} changed={!!patch} />
     </EditSheet>
   );
 };
 
 /* ─────────────── Client & notes ─────────────── */
 
-const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) => {
+const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scope }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
   // Case 81: the gig's guests, length, dress code and client contact, shown on its page, are corrected here.
@@ -1291,6 +1360,7 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const opened = useOpened(open, event);
+  const dates = useWhichDates({ open, onClose, event, opened, kind, api, scope });
   // Only the columns touched are written: a stale page never puts back old values in the others.
   const wanted = notesCardPatch(kind, kind === 'gig' ? v : { clientName: v.clientName, notes: v.notes });
   // A stored 0 guests shows empty and stays 0 until the field is filled in.
@@ -1306,9 +1376,11 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
       overline={event.title}
       title={kind === 'gig' ? t('Client & notes') : t('Notes')}
       dirty={!!patch}
+      canSave={!dates.waits}
+      saveHint={dates.waits ? dates.hint : null}
       saving={saving}
       error={error}
-      onSave={() => run(() => api.saveFields(patch, opened))}
+      onSave={() => run(() => dates.save(patch))}
     >
       {kind === 'gig' && (
         <>
@@ -1347,6 +1419,7 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
           className={AREA}
         />
       </div>
+      <WhichDates dates={dates} changed={!!patch} />
     </EditSheet>
   );
 };
@@ -1370,8 +1443,10 @@ export const OverviewEditSheets: React.FC<{
   agreed?: AgreedAmount | null;
   /** Case 80: Find a sub for someone on the lineup who can't make it (admins, upcoming gigs). */
   onFindSub?: (m: ResolvedMember) => void;
-}> = ({ card, onClose, event, kind, api, lineup, allEvents, currentUserId, switchTo, onSwitch, agreed, onFindSub }) => {
-  const base = { onClose, event, kind, api };
+  /** A repeating rehearsal's sheet opened for this date alone, or for the whole series. */
+  scope?: EditScope | null;
+}> = ({ card, onClose, event, kind, api, lineup, allEvents, currentUserId, switchTo, onSwitch, agreed, onFindSub, scope }) => {
+  const base = { onClose, event, kind, api, scope };
   const going = lineup.filter((m) => m.status === 'confirmed').length;
   const switchRequest = useMemo(
     () => ({ pending: !!switchTo, resolve: (go: boolean) => onSwitch?.(go) }),

@@ -16,6 +16,7 @@ import { settleFirst } from '@/lib/changedMeanwhile';
 import type { EditedAs } from '@/lib/services/cancelledMeanwhile';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { moveRehearsalDateOnly } from '@/lib/services/rehearsalSkip';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { rehearsalWhen, tellSubsNotEmailed } from '@/lib/rehearsalTell';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
 import type { FeeSheetSave } from '@/lib/services/eventFees';
@@ -66,7 +67,7 @@ export interface OverviewEditApi {
    * were not saved.
    */
   saveNeeded: (key: ReadinessKey, needed: boolean, on?: NeededOn) => Promise<NeededSaved>;
-  /** One later date of a series to a new date, that date only (Claude #297 round 3). */
+  /** A change to one date of a series, that date only (Claude #297 round 3): a new day, or the same one with other times, place, notes. */
   moveDateOnly?: (values: { date: string; patch: Record<string, unknown>; opened: EventData; clientId?: string }) => Promise<string | null>;
 }
 
@@ -91,8 +92,10 @@ export function useOverviewEdit(opts: {
   onFieldsSaved?: (patch: Record<string, unknown>) => boolean | void;
   onToast?: OverviewToast;
   reloadMembers: () => void;
+  /** One date left its series: it is an event of its own now, and the page goes there. */
+  onDateAlone?: (eventId: string) => void;
 }): OverviewEditApi {
-  const { event, kind, currentUserId, openedAs, onPatched, onSaved, onFieldsSaved, onToast, reloadMembers } = opts;
+  const { event, kind, currentUserId, openedAs, onPatched, onSaved, onFieldsSaved, onToast, reloadMembers, onDateAlone } = opts;
   const t = useT();
   const auth = useOptionalAuth();
 
@@ -339,23 +342,26 @@ export function useOverviewEdit(opts: {
 
   const moveDateOnly = useCallback<NonNullable<OverviewEditApi['moveDateOnly']>>(
     async (values) => {
+      // Never kept for later: replayed, it could only be an edit of the series.
+      if (!getIsNetworkOnline()) return t('Changing one date needs a connection. Try again when you are online.');
       try {
         // The copy has the series' own fields as they are now, with only what was changed here.
         const { event_date: _d, is_recurring: _r, recurrence_rule: _u, ...updates } = values.patch;
         const edit = await settleFirst(event.eventId || '', event.title, { updates, opened: openedRow(values.opened) }, { movedTo: values.date });
         if (!edit) return t('Not saved');
-        const { error } = await moveRehearsalDateOnly(event, { date: values.date, clientId: values.clientId, fields: edit.updates });
+        const { error, eventId: alone } = await moveRehearsalDateOnly(event, { date: values.date, clientId: values.clientId, fields: edit.updates });
         if (error) return userMessage(error, t('Could not save the event. Please try again.'));
         // 284: the subs not emailed that the date moved (291).
         const { eventId, band_id, date } = event;
         if (eventId && band_id && date) void tellSubsNotEmailed({ what: 'skipped', bandId: band_id, eventId, date, whenLabel: rehearsalWhen(date) });
         done();
+        if (alone) onDateAlone?.(alone);
         return null;
       } catch (err) {
         return userMessage(err, t('Could not save the event. Please try again.'));
       }
     },
-    [event, done, t],
+    [event, done, onDateAlone, t],
   );
 
   return { saveFields, saveNeeded, saveFees, saveLineup, moveDateOnly };

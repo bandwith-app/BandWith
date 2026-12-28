@@ -211,7 +211,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
-import { OverviewEditSheets } from '@/app/components/event/edit/OverviewEditSheets';
+import { OverviewEditSheets, type EditScope } from '@/app/components/event/edit/OverviewEditSheets';
 import { useWaitingFees } from '@/app/hooks/useWaitingFees';
 import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
@@ -282,6 +282,8 @@ interface EventDetailProps {
    */
   onOpenSeriesDate?: (date: string) => void;
   onCancelSeriesDate?: (date: string) => Promise<void> | void;
+  /** One date changed on its own (B1) is an event of its own now: its page takes the place of the one on `from`. */
+  onDateAlone?: (eventId: string, from: string) => void;
   onChat?: () => void | Promise<void>;
   onConfirmQuote?: (event: EventData) => Promise<void> | void;
   onRevertQuote?: (event: EventData) => Promise<void> | void;
@@ -534,6 +536,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onRestoreDate,
   onOpenSeriesDate,
   onCancelSeriesDate,
+  onDateAlone,
   onChat,
   onConfirmQuote,
   onRevertQuote,
@@ -909,6 +912,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Lineup and fee edits start from the saved lineup: only once it has loaded.
   const lineupReady = !!dbMembers && !membersError && !membersStale;
   const [editCard, setEditCard] = useState<EditCard | null>(null);
+  const [editScope, setEditScope] = useState<EditScope | null>(null);
   // What the event was before a sheet opened. Cancelled by someone else while it is open: the sheet
   // stays, with what was typed, and its save is refused.
   const nowAs = editedAs(event);
@@ -952,6 +956,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     },
     onToast,
     reloadMembers,
+    onDateAlone: onDateAlone ? (id) => onDateAlone(id, event.date) : undefined,
   });
   // The fee and lineup sheets start from this person's own fees still waiting to be sent (282).
   const feesWaiting = useWaitingFees(canEditOverview ? event.eventId : null, reloadMembers);
@@ -967,9 +972,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         : event,
     [event, feesWaiting],
   );
-  const openEdit = (card: EditCard) => {
+  /** `scope`: a repeating rehearsal's sheet opened for one date alone or for all of them; else it asks (B1). */
+  const openEdit = (card: EditCard, scope: EditScope | null = null) => {
     haptic.tap();
     setActiveSheet(null);
+    setEditScope(scope);
     // To-dos have no sheet: they are written on the page.
     if (card === 'tasks') return setAskTodo((n) => n + 1);
     if (editCard && editCard !== card) setSwitchTo(card);
@@ -2049,7 +2056,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   useEffect(() => {
     if (moveDatePending && occurrenceDate(event.date) === moveDatePending) {
       setMoveDatePending(null);
-      openEdit('event');
+      openEdit('event', 'date');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moveDatePending, event.date]);
@@ -3912,12 +3919,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             canManage={canEditOverview}
             onOpenDate={onOpenSeriesDate}
             onMoveDate={(day) => {
-              if (day === occurrenceDate(event.date)) return void openEdit('event');
+              if (day === occurrenceDate(event.date)) return void openEdit('event', 'date');
               setMoveDatePending(day);
               onOpenSeriesDate(day);
             }}
             onCancelDate={onCancelSeriesDate}
-            onEditSeries={() => openEdit('event')}
+            onEditSeries={() => openEdit('event', 'series')}
           />
         )}
       </>
@@ -4923,6 +4930,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             )}
 
+            {/* The title names one day, the songs are the whole series' (B1): said where they are changed. */}
+            {activeSheet === 'setlist' && setlistEditorShown && repeatingRehearsal && <p role="note" className="bw-body-sm text-muted-foreground">{t('For all dates of this rehearsal.')}</p>}
             {activeSheet === 'setlist' && setlistEditorShown && <GigSetlistEditor draft={setlistDraft} layerZ={120} templatesBandId={event.band_id} ownSetlistId={event.setlistId} onOpenSong={openSongPage} onTakeOff={takeOffSetlist} />}
             {activeSheet === 'setlist' && !setlistEditorShown && (
               <>
@@ -5611,6 +5620,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             setSwitchTo(null);
           }}
           switchTo={switchTo}
+          scope={editScope}
           onSwitch={onEditSwitch}
           event={sheetEvent}
           kind={sheetKind}

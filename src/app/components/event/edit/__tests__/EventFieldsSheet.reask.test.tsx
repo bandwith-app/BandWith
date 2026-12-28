@@ -83,7 +83,7 @@ describe('a new date or start time: the sheet says the lineup is asked again', (
   it('a repeating rehearsal, only this date moved: asked again for that date', () => {
     open(weekly, 'rehearsal');
     fireEvent.change(screen.getByTestId('ovw-date'), { target: { value: '2099-06-17' } });
-    fireEvent.click(screen.getByRole('radio', { name: 'Only this date' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'This date' }));
     expect(note()?.textContent).toBe('Everyone who said yes will be asked again for the new date.');
   });
 });

@@ -4693,7 +4693,16 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const handleOpenSeriesDate = (date: string) => {
     if (!selectedEvent?.eventId) return;
     // One id per date, as the Calendar's and Home's dates (uuidToNumericId).
-    void openEventCard({ ...selectedEvent, id: uuidToNumericId(`${selectedEvent.eventId}-occ-${date}`), date, seriesDate: undefined });
+    // Where the series starts goes along: without it an edit of this date would read as the first one's.
+    const start = selectedEvent.seriesDate ?? selectedEvent.date;
+    void openEventCard({ ...selectedEvent, id: uuidToNumericId(`${selectedEvent.eventId}-occ-${date}`), date, seriesDate: start === date ? undefined : start });
+  };
+  // One date changed on its own: the page on it would now say "This date was canceled" (it left the
+  // series). It closes, and the new single rehearsal opens in its place.
+  const handleDateAlone = (id: string, from: string) => {
+    const seriesId = selectedEvent?.eventId;
+    closeEveryCopy(nav, 'event', (e) => !!seriesId && (e as EventData).eventId === seriesId && (e as EventData).date === from);
+    void navigateToEvent(id);
   };
   // …and cancel one date alone: the page stays on the series, Undo in the toast.
   const handleCancelSeriesDate = async (date: string) => {
@@ -8181,6 +8190,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             onRestoreDate={(day) => inItemBand(selectedEvent.band_id, "restore this date", () => handleRestoreDate(day))}
             onOpenSeriesDate={handleOpenSeriesDate}
             onCancelSeriesDate={(day) => inItemBand(selectedEvent.band_id, "cancel this date", () => handleCancelSeriesDate(day))}
+            onDateAlone={handleDateAlone}
             onChat={handleEventChat}
             onConfirmQuote={(ev) => inItemBand(ev.band_id, "confirm this quote", () => handleConfirmQuote(ev))}
             onRevertQuote={(ev) => inItemBand(ev.band_id, "change this quote", () => handleRevertQuote(ev))}
