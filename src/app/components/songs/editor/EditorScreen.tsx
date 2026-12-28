@@ -1,4 +1,6 @@
 import React from 'react';
+import { KeyQuestion, useKeyQuestion } from './KeyQuestion';
+import { foldSemitones } from '@/lib/transpose';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import '@/styles/song-editing.css';
 import { Check, ChevronLeft, Eye, Pencil, RotateCcw, X } from '@/app/components/icons';
@@ -381,6 +383,14 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const paste = (song: ImportedSong) => take({ song });
 
   const steady = useSteadyTaps();
+  const keyQ = useKeyQuestion(loaded, draft);
+  /** Leaving or saving with the question open shows it first. */
+  const keyShown = React.useRef(false);
+  const showKeyQuestion = () => {
+    keyShown.current = true;
+    go('details');
+    window.setTimeout(() => body.current?.querySelector('[data-key-question]')?.scrollIntoView?.({ block: 'center' }), 30);
+  };
   // Messages sit over the tabs or the chord picker, never on what is about to be tapped (walk D8).
   const toastClear = useToastClear();
   const canSave = !!draft.title.trim() && (dirty || persist.state.status === 'error');
@@ -394,6 +404,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
       window.setTimeout(() => body.current?.querySelector<HTMLElement>('[data-editor-title]')?.focus(), 30);
       return;
     }
+    if (keyQ.move && !suggest) return showKeyQuestion();
     if (canSave) void persist.run();
   };
 
@@ -605,6 +616,20 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 isNew={isNew}
                 scoreParts={scoreParts?.row}
                 onWords={() => go('words')}
+                keyQuestion={
+                  keyQ.move && (
+                    <KeyQuestion
+                      from={keyQ.move.from}
+                      to={draft.key}
+                      onMove={() => {
+                        const by = keyQ.move!.words || keyQ.move!.chart;
+                        steps.change(keyQ.patch());
+                        edit.setMoved((n) => foldSemitones(n + by));
+                      }}
+                      onKeep={keyQ.keep}
+                    />
+                  )
+                }
               />
             )}
             {shaping && (
