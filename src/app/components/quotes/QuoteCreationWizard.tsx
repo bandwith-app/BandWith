@@ -4251,7 +4251,7 @@ const QuoteWizardForm: React.FC<
         </div>
         <FormRow label={t('Place')} testId="quote-row-place" cue="type">
           <div onBlur={settleTypedPlace}>
-            <VenueAutocomplete value={venueName} onChange={val => setVenueName(val)} onSelect={selectPlace} placeholder={t('Venue or address')} className={ROW_FIELD} />
+            <VenueAutocomplete value={venueName} onChange={val => setVenueName(val)} onSelect={selectPlace} placeholder={t('Venue or address')} className={ROW_FIELD} below={<KeepAddress offer={keepable ? keepable.address.split(',')[0].trim() || keepable.city : null} onKeep={keepAddress} />} />
           </div>
           {isTbdVenue ? (
             // The band's own recent venues (gigs and quotes, latest first), or "not known yet".
@@ -4270,9 +4270,6 @@ const QuoteWizardForm: React.FC<
               <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{[venueAddress, venueCity].filter(Boolean).join(', ')}</p>
             )
           )}
-          <div className="flex flex-col pb-1 empty:hidden">
-            <KeepAddress offer={keepable ? keepable.address.split(',')[0].trim() || keepable.city : null} onKeep={keepAddress} />
-          </div>
         </FormRow>
         {renderTravelRow()}
         <FoldCard

@@ -2,14 +2,18 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 
+import type React from 'react';
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ bands: [], selectedBand: { id: 'b1', members: [] }, isAdmin: true }) }));
 vi.mock('@/lib/services/pricing', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/pricing')>()),
   getBandPricing: vi.fn(async () => ({ data: null, error: null })),
 }));
 vi.mock('@/app/components/ui/VenueAutocomplete', () => ({
-  VenueAutocomplete: ({ inputId, value, onChange }: { inputId?: string; value: string; onChange: (v: string) => void }) => (
-    <input id={inputId} data-testid="venue" value={value} onChange={(e) => onChange(e.target.value)} />
+  VenueAutocomplete: ({ inputId, value, onChange, below }: { inputId?: string; value: string; onChange: (v: string) => void; below?: React.ReactNode }) => (
+    <>
+      <input id={inputId} data-testid="venue" value={value} onChange={(e) => onChange(e.target.value)} />
+      {below}
+    </>
   ),
 }));
 

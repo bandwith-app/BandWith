@@ -1,6 +1,6 @@
 /** Messages sit above the bar at the bottom of the page on screen (Dec 20 feedback 115, 298). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { useToastClear } from '../useToastClear';
 
 /** A bar `h` high, `under` px above the bottom of the screen (a tab bar under it). */
@@ -54,5 +54,15 @@ describe('useToastClear', () => {
     cleanup();
     render(<Sheet top={200} bottom={end - 200} />);
     expect(clear()).toBe('0px');
+  });
+
+  // A song's menu slides in: measured while still off the screen it counted nothing, and a delete's Undo lay over Play.
+  it('measured again when its slide ends, however late that is', () => {
+    const page = render(<Bar h={0} />);
+    expect(clear()).toBe('0px');
+    const bar = page.container.firstElementChild as HTMLElement;
+    bar.dataset.h = '61';
+    fireEvent(bar, new Event('transitionend', { bubbles: true }));
+    expect(clear()).toBe('61px');
   });
 });

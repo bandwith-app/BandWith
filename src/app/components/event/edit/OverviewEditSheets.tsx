@@ -592,6 +592,15 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scop
           <MapPin className="w-5 h-5 absolute left-4 top-4 z-[1] pointer-events-none text-foreground" />
           <VenueAutocomplete
             inputId="ovw-venue"
+            below={
+              <KeepAddress
+                offer={place.offer}
+                onKeep={() => {
+                  const kept = place.keep();
+                  setV((prev) => ({ ...prev, ...kept }));
+                }}
+              />
+            }
             value={v.venue}
             onChange={(val) => setV((prev) => ({ ...prev, ...place.retype(prev, val) }))}
             onSelect={(picked) => {
@@ -619,13 +628,6 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scop
         value={v.address}
         onChange={(e) => setV((prev) => ({ ...prev, address: e.target.value }))}
         placeholder={t('Street, city, ZIP, country')}
-      />
-      <KeepAddress
-        offer={place.offer}
-        onKeep={() => {
-          const kept = place.keep();
-          setV((prev) => ({ ...prev, ...kept }));
-        }}
       />
       {kind === 'gig' && (
         <>

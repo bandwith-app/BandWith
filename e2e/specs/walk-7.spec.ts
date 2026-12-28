@@ -1,6 +1,7 @@
 import { test, expect } from '../fixtures';
 import { eventDetail, openCreate, openEvent, openResidency, SEED } from '../support/flows';
 import { editSheet, openEditor } from '../support/event';
+import { isLaptop } from '../support/live';
 
 /** The seventh walk of 2.0 (Dec 2026): five things on the gig's page, Home, Calendar and New gig. */
 
@@ -15,7 +16,9 @@ test.describe('a gig that runs past its written end', () => {
     await app.tab('Home');
     const next = app.page.getByTestId('next-up').filter({ visible: true }).first();
     await expect(next).toContainText(SEED.gigToday, { ignoreCase: true });
-    await expect(next.getByRole('button', { name: app.t('Live'), exact: true })).toBeVisible();
+    // Laptop pose: the card is on the upper half, Live on the Band desk under the hinge, as on any gig day.
+    const by = isLaptop() ? app.page.getByRole('region', { name: app.t('Band desk') }) : next;
+    await expect(by.getByRole('button', { name: app.t('Live'), exact: true })).toBeVisible();
     await app.check('Home while the night runs late');
     await app.tab('Calendar');
     await expect(app.page.getByText(SEED.gigToday).filter({ visible: true }).first()).toBeVisible();
@@ -23,6 +26,12 @@ test.describe('a gig that runs past its written end', () => {
 });
 
 test('another venue typed over keeps no old address, and one tap puts it back', async ({ app }) => {
+  // Places found, always the same: the list is open when "Keep" is tapped, as on a phone with no Escape.
+  await app.page.route(/photon\.komoot\.io/, (route) =>
+    route.fulfill({
+      json: { features: ['212', '214', '216'].map((n) => ({ properties: { name: 'Riverstone Hall', street: 'Water St', housenumber: n, city: 'Brooklyn', country: 'United States' } })) },
+    }),
+  );
   await openEvent(app, SEED.gigToday);
   await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Edit venue') }), 'Venue & location');
   const sheet = editSheet(app, 'Venue & location');
@@ -33,7 +42,10 @@ test('another venue typed over keeps no old address, and one tap puts it back', 
   await sheet.locator('#ovw-venue').fill('Riverstone Hall');
   await expect(sheet.getByLabel(app.t('Address'), { exact: true })).toHaveValue('');
   const keep = sheet.getByRole('button', { name: app.t('Keep {address}', { address: '14 Orchard Rd' }), exact: true });
+  await expect(sheet.getByRole('listbox')).toBeVisible();
   await keep.click();
+  // The places found go with it: nothing left over the fields under it.
+  await expect(sheet.getByRole('listbox')).toHaveCount(0);
   await expect(sheet.getByLabel(app.t('Address'), { exact: true })).toHaveValue('14 Orchard Rd');
 });
 

@@ -296,6 +296,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
         <Section label={t('Venue')} htmlFor="residency-venue">
           <VenueAutocomplete
             inputId="residency-venue"
+            below={<KeepAddress offer={venuePlace.offer} onKeep={() => setPlace(venuePlace.keep())} />}
             value={venue}
             onChange={(v) => {
               setVenue(v);
@@ -310,7 +311,6 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
             }}
             placeholder={t('e.g. Blue Note')}
           />
-          <KeepAddress offer={venuePlace.offer} onKeep={() => setPlace(venuePlace.keep())} />
         </Section>
         <Section label={t('Days of the week')}>
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('Days of the week')}>

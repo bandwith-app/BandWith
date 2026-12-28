@@ -63,10 +63,14 @@ export function useToastClear(whole?: boolean): (el: HTMLElement | null) => void
     // The page around it growing moves the bar down to the edge.
     const unwatch = watchSize([el, el.parentElement, ...(whole ? [el.closest<HTMLElement>('[role="dialog"]')] : [])], measure);
     window.addEventListener('resize', onResize);
+    // A bar that slides in (a song's menu) is still off the screen when first read, and on a slow phone at the second
+    // look too: a delete's Undo then lay over Play for as long as it was there.
+    el.addEventListener('transitionend', measure);
     stop.current = () => {
       unwatch();
       window.clearTimeout(late);
       window.removeEventListener('resize', onResize);
+      el.removeEventListener('transitionend', measure);
       bars.splice(bars.indexOf(bar), 1);
       publish();
     };

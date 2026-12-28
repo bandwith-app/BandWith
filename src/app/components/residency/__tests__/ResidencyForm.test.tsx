@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const createResidency = vi.fn();
+import type React from 'react';
 vi.mock('@/lib/services/residency', () => ({ createResidency: (...a: unknown[]) => createResidency(...a) }));
 const setNightsNeeds = vi.fn();
 vi.mock('@/lib/services/nightsNeeds', () => ({ setNightsNeeds: (...a: unknown[]) => setNightsNeeds(...a) }));
@@ -22,8 +23,11 @@ vi.mock('@/app/components/ui/TimePicker', () => ({
   ),
 }));
 vi.mock('@/app/components/ui/VenueAutocomplete', () => ({
-  VenueAutocomplete: ({ inputId, value, onChange }: { inputId?: string; value: string; onChange: (v: string) => void }) => (
-    <input data-testid={inputId} value={value} onChange={(e) => onChange(e.target.value)} />
+  VenueAutocomplete: ({ inputId, value, onChange, below }: { inputId?: string; value: string; onChange: (v: string) => void; below?: React.ReactNode }) => (
+    <>
+      <input data-testid={inputId} value={value} onChange={(e) => onChange(e.target.value)} />
+      {below}
+    </>
   ),
 }));
 
