@@ -274,6 +274,8 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
     onOpen?.(song, key);
   };
   const { notReady, unwritten } = React.useMemo(() => setlistReadiness(songs), [songs]);
+  // A song with something to fix is listed once, above.
+  const alsoUnwritten = unwritten.filter((song) => !notReady.some((x) => x.song === song));
   if (!songs.length) return null;
   if (!notReady.length && !unwritten.length) {
     return (
@@ -332,11 +334,11 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
               );
             })}
           </ul>
-          {unwritten.length > 0 && (
+          {alsoUnwritten.length > 0 && (
             <section className="flex flex-col gap-3" aria-label={t('No words or chords yet')}>
               <h3 className="bw-label-sm">{t('No words or chords yet')}</h3>
               <ul className="flex flex-col gap-3">
-                {unwritten.map((song, i) => (
+                {alsoUnwritten.map((song, i) => (
                   <li key={i} className="flex items-center gap-3">
                     <SongWords title={song.title} artist={song.artist} songKey={song.key} own={song.ownKey} />
                     {onOpen && (
