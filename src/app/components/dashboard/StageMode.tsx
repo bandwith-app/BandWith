@@ -730,8 +730,14 @@ export const StageMode: React.FC<StageModeProps> = ({
     setTakeAsk(false);
     regia?.cancelLeadAsk();
   };
+  const playheadHere = !!live?.playhead?.state?.on && live.playhead.state.songId === currentSong?.id;
+  const songEnded = useSyncExternalStore(follow.store.subscribe, () => follow.store.get()?.status.kind === 'end', () => false);
+  // The last song is over and nothing of it still sounds: nothing to stop, only Live to leave.
+  const sounding = !!regia?.nowPlaying?.state.playing && regia.nowPlaying.state.songId === currentSong?.id;
+  const setFinished = songEnded && !sounding && !setlistLine(songs, Math.max(0, current), live?.skipped)?.next;
+  // (The last song has ended: its playhead is still on, and nothing runs. Leaving puts it off on every phone, as ever.)
   const runsForBand =
-    !!live?.isLeader && ((clickRunning && !!click?.mine) || (countUi.counting && countUi.mine) || (!!live.playhead?.mine && !!live.playhead.state?.on));
+    !!live?.isLeader && ((clickRunning && !!click?.mine) || (countUi.counting && countUi.mine) || (!!live.playhead?.mine && !!live.playhead.state?.on && !setFinished));
   // This device plays the band's audio to the mixer (the stage manager, 12-20 feedback case 241):
   // leaving Live stops it mid-song. Exit, Back, Android Back and the tab bar (Home, Calendar,
   // Chat on an open Duo or a tablet, case 243) ask first, and the same way when only the
@@ -954,10 +960,8 @@ export const StageMode: React.FC<StageModeProps> = ({
     if (songOpen === undefined) setOwnView('song');
     else songOpenChange.current?.(true);
   }, [opensSong, countState, view, songOpen]);
-  const playheadHere = !!live?.playhead?.state?.on && live.playhead.state.songId === currentSong?.id;
   // Rehearsals (owner, 12-22): Pause, then Resume from the start of that bar. A gig only stops.
   const canPause = rehearsal && !!live?.v2 && live.isLeader && countUi.available && follow.available && !!follow.ctx;
-  const songEnded = useSyncExternalStore(follow.store.subscribe, () => follow.store.get()?.status.kind === 'end', () => false);
   // The songs whose playhead this phone followed to the end: what it can say was played (2-E E3). Right after a change of
   // song `songEnded` is still the last one's, the store is not.
   const [playedOut, setPlayedOut] = useState<ReadonlySet<string>>(new Set());
@@ -965,9 +969,6 @@ export const StageMode: React.FC<StageModeProps> = ({
   useEffect(() => {
     if (endedId && follow.store.get()?.status.kind === 'end') setPlayedOut((was) => (was.has(endedId) ? was : new Set(was).add(endedId)));
   }, [endedId, follow.store]);
-  // The last song is over and nothing of it still sounds: nothing to stop, only Live to leave.
-  const sounding = !!regia?.nowPlaying?.state.playing && regia.nowPlaying.state.songId === currentSong?.id;
-  const setFinished = songEnded && !sounding && !setlistLine(songs, Math.max(0, current), live?.skipped)?.next;
   const pausedAt = follow.paused && follow.ctx && live?.playhead?.state ? placeText(follow.ctx.timeline, live.playhead.state.bar, t) : undefined;
   const pausedHead = follow.paused ? live?.playhead?.state : null;
   // Paused: the stage manager's time stays where the file comes back in, wherever it is shown, whoever leads.
