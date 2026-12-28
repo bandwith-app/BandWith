@@ -16,7 +16,8 @@
 --   bw_band_member_zz_left_notices  their notices of that band are closed: read,
 --       and data.band_left = the band's name (the app then says "You're no longer
 --       in <band>" instead of opening or asking). Kept: leaving or removal itself,
---       money, invitations, sub requests (a sub is not a member).
+--       money, invitations, sub requests (a sub is not a member). Who leaves
+--       by their own hand also gets a read line "You left <band>" (data.left_self).
 --   bw_band_member_zz_left_owed     with a fee still unpaid on a gig already
 --       played, the other admins are told (payment_due, data.kind left_owed).
 --       No amount in the notice: it stays in Money.
@@ -136,6 +137,23 @@ BEGIN
    WHERE n.user_id = OLD.user_id AND n.band_id = OLD.band_id
      AND n.type::text NOT IN ('member_left', 'payment_received', 'payment_due', 'invite_received', 'invite_sent', 'invite_accepted', 'invite_declined')
      AND n.type::text NOT LIKE 'deputy%';
+  -- Second walk H2: who leaves by their own hand has a line saying so (read, no push). It is how their
+  -- other devices hear it at once (a member_left notice reads the bands again) and drop the band's chats.
+  IF auth.uid() = OLD.user_id AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = OLD.user_id)
+     AND NOT EXISTS (SELECT 1 FROM public.account_deletions_pending d WHERE d.user_id = OLD.user_id AND d.committed_at IS NOT NULL) THEN
+    INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, read_at)
+    SELECT OLD.user_id, OLD.band_id, 'member_left', left(replace(t.title, '{band}', v_band), 255), replace(t.body, '{band}', v_band),
+           jsonb_build_object('left_self', true, 'skip_push', true, 'band_id', OLD.band_id), true, now()
+      FROM (SELECT public.bw_payout_note_lang(OLD.user_id) AS lang) l
+      JOIN (VALUES
+        ('en', 'You left {band}', 'You’re no longer in {band}.'),
+        ('it', 'Hai lasciato {band}', 'Non sei più in {band}.'),
+        ('es', 'Has salido de {band}', 'Ya no estás en {band}.'),
+        ('fr', 'Tu as quitté {band}', 'Tu n’es plus dans {band}.'),
+        ('de', 'Du hast {band} verlassen', 'Du bist nicht mehr bei {band}.'),
+        ('pt', 'Você saiu de {band}', 'Você não está mais em {band}.')
+      ) AS t(lang, title, body) ON t.lang = CASE WHEN l.lang IN ('it', 'es', 'fr', 'de', 'pt') THEN l.lang ELSE 'en' END;
+  END IF;
   RETURN NULL;
 EXCEPTION WHEN others THEN
   -- Never stop somebody leaving over a notice.

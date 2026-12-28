@@ -72,8 +72,8 @@ const mine = await money(MARTA);
 ok(mine.length === 2 && mine.every((r) => r.band_name === 'Velvet Static' && r.currency === 'USD'), `her two played gigs stay readable (got ${JSON.stringify(mine)})`);
 ok(mine.length === 2 && mine.map((r) => r.title).join() === 'Wedding,Club night' && Number(mine[1].fee) === 250 && !mine[1].paid_at, 'what was paid and what is owed');
 const statement = async (by, of) => as(by, `SELECT * FROM public.bw_member_statement('${BAND}', '${of}', '${day(-400)}', '${day(400)}')`);
-const own = await statement(MARTA, MARTA);
-ok(own.length === 2 && own.map((r) => r.title).join() === 'Wedding,Club night', `her own statement answers, out of the band (got ${JSON.stringify(own)})`);
+const mineNow = await statement(MARTA, MARTA);
+ok(mineNow.length === 2 && mineNow.map((r) => r.title).join() === 'Wedding,Club night', `her own statement answers, out of the band (got ${JSON.stringify(mineNow)})`);
 ok((await statement(MARTA, SAM)).length === 0, 'never somebody else’s');
 ok((await money(SAM)).length === 0 && (await money(ADMIN)).length === 0, 'nobody else reads anything');
 ok(!!(await as(ADMIN, `SET ROLE anon; SELECT * FROM public.bw_my_former_band_money()`)).error, 'not without signing in');
@@ -81,6 +81,8 @@ ok(!!(await as(ADMIN, `SET ROLE anon; SELECT * FROM public.bw_my_former_band_mon
 const inbox = await sql(`SELECT type::text AS type, band_id, read, data FROM public.notifications WHERE user_id = '${MARTA}'`);
 const of = (type, band) => inbox.find((n) => n.type === type && n.band_id === band);
 ok(of('rehearsal_poll', BAND)?.read === true && of('rehearsal_poll', BAND)?.data.band_left === 'Velvet Static' && of('date_hold', BAND)?.read === true, 'the band’s open questions are closed for her');
+const own = (await sql(`SELECT title, body, read, data FROM public.notifications WHERE user_id = '${MARTA}' AND data ->> 'left_self' = 'true'`));
+ok(own.length === 1 && own[0].title === 'You left Velvet Static' && own[0].read === true && !own[0].data.server, `who leaves has a read line saying so, the signal to their other devices (got ${JSON.stringify(own)})`);
 ok(of('payment_received', BAND)?.read === false && !of('payment_received', BAND)?.data.band_left, 'money is not closed');
 ok(of('rehearsal_poll', OTHER)?.read === false, 'another band’s question stays');
 ok((await sql(`SELECT read FROM public.notifications WHERE user_id = '${SAM}' AND type = 'rehearsal_poll'`))[0]?.read === false, 'a bandmate’s question stays');
@@ -93,6 +95,37 @@ ok(told.map((n) => n.user_id).join() === [ADMIN, ADMIN2].join() && told[0].title
 await db.exec(`DELETE FROM public.notifications`);
 await as(ADMIN, `DELETE FROM public.band_members WHERE band_id = '${BAND}' AND user_id = '${SAM}'`);
 ok((await sql(`SELECT 1 FROM public.notifications WHERE data ->> 'kind' = 'left_owed'`)).length === 0, 'nothing owed: no money notice');
+
+
+// Second walk H2: a former member reads nothing new, on the server's own read rules. The grants are the ones
+// production has on these tables; Jonah (still in) is the control that they are there.
+// Rolled back after: the grants are not the migration's.
+await db.exec('BEGIN');
+await db.exec(`GRANT SELECT ON public.chats, public.messages, public.chat_participants, public.rehearsal_polls, public.rehearsal_poll_options,
+  public.rehearsal_poll_votes, public.notifications, public.events, public.event_members TO authenticated`);
+const chat = (await sql(`SELECT id FROM public.chats WHERE band_id = '${BAND}' AND type = 'band'`))[0]?.id ?? id(40);
+await db.exec(`INSERT INTO public.chats (id, band_id, type, name, created_by) VALUES ('${chat}', '${BAND}', 'band', 'Velvet Static', '${ADMIN}') ON CONFLICT DO NOTHING;
+  INSERT INTO public.chat_participants (chat_id, user_id) VALUES ('${chat}', '${ADMIN}'), ('${chat}', '${ADMIN2}'), ('${chat}', '${MARTA}') ON CONFLICT DO NOTHING`);
+await as(ADMIN, `DELETE FROM public.band_members WHERE band_id = '${BAND}' AND user_id = '${MARTA}'`);
+await db.exec(`DELETE FROM public.notifications`);
+await db.exec(`INSERT INTO public.messages (chat_id, band_id, sender_id, content) VALUES ('${chat}', '${BAND}', '${ADMIN}', 'after she left');
+  INSERT INTO public.rehearsal_polls (id, band_id, title, status, created_by, creator_role) VALUES ('${id(50)}', '${BAND}', 'New dates', 'polling', '${ADMIN}', 'admin')`);
+const reads = async (u) => {
+  const out = {};
+  for (const [k, q] of [['chats', `SELECT 1 FROM public.chats WHERE band_id = '${BAND}'`], ['messages', `SELECT 1 FROM public.messages WHERE chat_id = '${chat}'`],
+    ['participants', `SELECT 1 FROM public.chat_participants WHERE chat_id = '${chat}' AND user_id <> '${MARTA}'`], ['polls', `SELECT 1 FROM public.rehearsal_polls WHERE band_id = '${BAND}'`],
+    ['events', `SELECT 1 FROM public.events WHERE band_id = '${BAND}'`]]) {
+    const r = await as(u, q);
+    out[k] = Array.isArray(r) ? r.length : r.error;
+  }
+  return out;
+};
+const still = await reads(ADMIN2);
+ok(['chats', 'messages', 'participants', 'polls', 'events'].every((k) => still[k] > 0), `a member still in reads them all (${JSON.stringify(still)})`);
+const gone = await reads(MARTA);
+ok(['chats', 'messages', 'participants', 'polls'].every((k) => gone[k] === 0), `somebody out reads no chat, message, roster or poll (${JSON.stringify(gone)})`);
+ok((await sql(`SELECT 1 FROM public.notifications WHERE user_id = '${MARTA}'`)).length === 0, 'and no new notice is written for them');
+await db.exec('ROLLBACK');
 
 // Back in the band: the statement again, not this list.
 await db.exec(`INSERT INTO public.band_members (band_id, user_id, role) VALUES ('${BAND}', '${MARTA}', 'member')`);
