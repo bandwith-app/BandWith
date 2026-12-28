@@ -57,3 +57,13 @@ describe('red', () => {
     expect(container.querySelector('[data-room="tight"]')).toBeTruthy();
   });
 });
+
+describe('how to move things, in the editor', () => {
+  it('one short line and the "?"; the keyboard help is still read out', () => {
+    const { container, getByRole, getByText, queryByText } = render(<StagePlotView plot={five(8, 6)} editable />);
+    expect(getByText('Hold and drag to move. Tap to edit.')).toBeTruthy();
+    expect(getByRole('button', { name: 'Help for this screen' }).getAttribute('data-academy')).toBe('rider-and-stage');
+    expect(container.querySelector('.sr-only')?.textContent).toBe('With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it.');
+    expect(queryByText(/Saving adds the channels/)).toBeNull();
+  });
+});

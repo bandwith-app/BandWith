@@ -4,6 +4,7 @@ import { Plus, Trash2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import {
   LIMITS,
   PLOT_PRESETS,
@@ -573,11 +574,12 @@ export const StagePlotView: React.FC<{
               </button>
             </div>
           ) : (
-            <p className="bw-body-sm text-muted-foreground">
-              {t('Hold an item, then drag it to move it. Tap it to rename or remove it. Hold an empty spot to add one there.')}{' '}
-              {t('With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it.')}{' '}
-              {t('Saving adds the channels of new instruments and DI boxes to the input list, and removes those of deleted ones.')}
-            </p>
+            // One line: the rest (empty spots, channels at Save) is in the guide behind the "?".
+            <div className="flex items-center justify-between gap-2">
+              <p className="bw-body-sm text-muted-foreground min-w-0">{t('Hold and drag to move. Tap to edit.')}</p>
+              <p className="sr-only">{t('With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it.')}</p>
+              <AcademyHelpButton article="rider-and-stage" variant="ghost" className="shrink-0" />
+            </div>
           )}
           {canAdd && (
             <div className="flex flex-wrap gap-2" role="group" aria-label={t('Add a musician')}>
