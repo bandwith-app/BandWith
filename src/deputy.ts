@@ -453,7 +453,7 @@ function calendarCard(v: View) {
       { class: 'stack' },
       file ? h('a', { class: 'btn light', href: file }, ico('calendar'), S.calApple) : null,
       // A one-date Google entry would miss the other dates: the subscription has them.
-      v.repeats ? null : h('a', { class: 'btn light', href: googleCalendarUrl(gig, { loadIn: S.loadIn, soundcheck: S.soundcheck, show: timeLabel(v), role: S.role }), target: '_blank', rel: 'noopener' }, ico('calendar'), S.calGoogle),
+      v.repeats ? null : h('a', { class: 'btn light', href: googleCalendarUrl(gig, { loadIn: S.loadIn, soundcheck: S.soundcheck, show: timeLabel(v), role: S.role, h12: lang === 'en' }), target: '_blank', rel: 'noopener' }, ico('calendar'), S.calGoogle),
       webcal ? h('a', { class: `btn ${changing(v) ? 'light' : 'lime'}`, href: webcal }, ico('calendar'), S.calSubscribe) : null,
     ),
     webcal
