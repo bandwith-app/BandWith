@@ -721,7 +721,7 @@ marker(m, f, txt) AS (VALUES
   -- 356: one past night of a repeating rehearsal, changed on its own
   ('356', 'bw_356_lines', 'IF p_new_date < v_today AND p_new_date <> p_date THEN -- 356'),
   ('356', 'bw_356_lines', 'IF p_new_date = p_date THEN PERFORM public.bw_night_goes(p_event_id, v_id, p_date); END IF; -- 356'),
-  ('356', 'bw_356_lines', 'CONTINUE WHEN v_new_ev.event_date < least(v_today, public.bw_sub_email_today(NEW.band_id)); -- 356'),
+  ('356', 'bw_356_lines', 'CONTINUE WHEN v_new_ev.event_date < public.bw_sub_email_today(NEW.band_id); -- 356'),
   ('356', 'bw_356_lines', 'CONTINUE WHEN NOT v_restoring AND v_to ->> ''day'' = v_day AND NOT (v_to ? ''place'')'),
   ('356', 'bw_356_lines', 'IF to_char(v_to_day, ''YYYY-MM-DD'') = ALL (v_days)'),
   ('356', 'bw_night_lineup', 'WHERE k.event_id = p_series AND p_night = ANY (k.nights)'),
@@ -1882,7 +1882,7 @@ FROM (VALUES
   -- 356 (walk): a past night leaves its series on its own day, and what was of it goes with it (the proof is its lines, markers above).
   ('356', (SELECT count(*) = 2 FROM body WHERE n IN ('bw_night_lineup', 'bw_night_goes'))
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_move_rehearsal_date' AND strpos(src, 'AND p_new_date <> p_date THEN -- 356') > 0 AND strpos(src, 'bw_night_lineup(') > 0 AND strpos(src, 'bw_night_goes(') > 0)
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_events_skip_notice' AND strpos(src, 'CONTINUE WHEN v_new_ev.event_date < least(v_today') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_events_skip_notice' AND strpos(src, 'CONTINUE WHEN v_new_ev.event_date < public.bw_sub_email_today(NEW.band_id); -- 356') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_rehearsal_subs_changed' AND strpos(src, 'AND NOT (v_to ? ''place'')') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_dates_sub_email' AND strpos(src, 'IF to_char(v_to_day, ''YYYY-MM-DD'') = ALL (v_days)') > 0)
           AND (SELECT count(*) = 2 FROM body WHERE n IN ('bw_trg_rehearsal_session_guard', 'bw_trg_rehearsal_note_guard') AND strpos(src, 'current_setting(''bw.night_goes_to'', true)') > 0)

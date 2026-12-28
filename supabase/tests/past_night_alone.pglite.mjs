@@ -180,6 +180,19 @@ await clear();
   same(await status(r.event_id), await status(S), 'its lineup is the series\' own');
   same(await subs(r.event_id), await subs(S), 'with every sub of the series');
 }
+// A band in Rome, its admin in New York: at 7 PM there the night in Rome is over. The band's day decides.
+{
+  await q(`UPDATE bands SET time_zone = 'Europe/Rome' WHERE id = $1`, [BAND]);
+  clock('2026-12-30T00:30:00Z'); // Tuesday 7:30 PM in New York, Wednesday 1:30 AM in Rome
+  const R = await weekly();
+  await say(R, LEO, 'confirmed');
+  await clear();
+  const r = await move(R, '2026-12-29', '2026-12-29', { venue_name: 'Studio 7', start_time: '18:30', end_time: '21:30' });
+  ok(!r.error, 'the night just over in Rome, changed from New York');
+  same(await heard(), [], 'nobody is told: for the band it is gone by');
+  await q(`UPDATE bands SET time_zone = 'America/New_York' WHERE id = $1`, [BAND]);
+  clock('2026-12-28T17:00:00Z');
+}
 // The same mistake on a coming night: a cost isn't news for a sub.
 {
   await clear();
