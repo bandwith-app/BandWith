@@ -26,8 +26,8 @@ const QUALITY = '(?:maj|min|dim|aug|sus|add|M|m|°|ø|\\+|-|\\^|\\d{1,2}|[#♯�
 const NAMES = 'do|dó|re|ré|mi|fa|fá|sol|la|lá|si';
 const SOLFEGE_RE = new RegExp(`^(${NAMES})(${SHARP}|${FLAT})?(${QUALITY})(?:/(${NAMES}|[A-GH])(${SHARP}|${FLAT})?)?$`, 'i');
 /** "FA diesis", "Si bemolle": the word after the name, joined to it before the line is split. */
-const SPACED = new RegExp(`(?<![\\p{L}])(${NAMES}) (diesis|bemolle|sostenido|sustenido|bemol|bémol|di[eè]se)(?: ?(m|-|7)(?![\\p{L}]))?(?![\\p{L}])`, 'giu');
-const joinNames = (line: string) => line.replace(SPACED, (all, name: string, acc: string, q?: string) => `${name}${acc}${q ?? ''}`.padEnd(all.length, ' '));
+const SPACED = new RegExp(`(^|[^\\p{L}])(${NAMES}) (diesis|bemolle|sostenido|sustenido|bemol|bémol|di[eè]se)(?: ?(m|-|7)(?![\\p{L}]))?(?![\\p{L}])`, 'giu');
+const joinNames = (line: string) => line.replace(SPACED, (all, before: string, name: string, acc: string, q?: string) => before + `${name}${acc}${q ?? ''}`.padEnd(all.length - before.length, ' '));
 /** Names with "m" or "b" that are words on their own: "yes", "gift", "lab". */
 const WORD_ALONE = /^(sim|dom|lab)$/i;
 
