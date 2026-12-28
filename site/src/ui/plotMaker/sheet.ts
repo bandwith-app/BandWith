@@ -4,8 +4,9 @@
  * Everything fits on one page: the stage gives way to the lists.
  */
 import type { Say } from '../maker/about';
+import { drawingOf } from '../stagePlotRules';
 import { A4, BLACK, fit, GREY, HAIR, LETTER, LIME, PALE, slugOf, WHITE, widthOf, wrap, type Ink, type Op, type Page } from '../maker/paper';
-import { codeOf, lengthOf, mixes, mixNumber, RISER, type PlotSheet, type PlotThing } from './model';
+import { lengthOf, mixes, mixNumber, RISER, type PlotSheet, type PlotThing } from './model';
 
 /** "24 × 16 ft", "7,5 × 5 m". */
 export function stageSize(s: PlotSheet, metric: boolean, locale: string, say: Say) {
@@ -80,7 +81,7 @@ export function sheetPage(s: PlotSheet, say: Say, o: { metric: boolean; locale: 
       text(say('Mix'), x, ry, 7, { ink: GREY }); text(say('Who hears it'), x + 22, ry, 7, { ink: GREY });
       ry += 4 * k; rule(x, ry, right, BLACK, 0.8);
       mx.forEach((i, n) => {
-        const base = ry + rh * (n + 1) - 4.5 * k, kind = i.kind === 'iem' ? say('In-ears') : say('Wedge');
+        const base = ry + rh * (n + 1) - 4.5 * k, kind = i.kind === 'iem' ? say('IEM pack') : say('Wedge');
         text(String(n + 1), x, base, 9 * k, { ink: GREY });
         text(i.who || kind, x + 22, base, 9.5 * k, { bold: true, max: right * 0.34 - 28 });
         text([i.who ? kind : '', i.wants].filter(Boolean).join(' · '), x + right * 0.34, base, 9 * k, { max: right * 0.66 });
@@ -119,7 +120,7 @@ function drawStage(ops: Op[], s: PlotSheet, say: Say, o: { metric: boolean; loca
     const caption = (dy: number) => text(i.label, x, y + dy, 7.5, { align: 'mid', max: 92 });
     if (i.kind === 'player') {
       ops.push({ k: 'dot', x, y, r: 13, fill: i.lead ? LIME : BLACK, line: BLACK, lw: 1 });
-      text(codeOf(i), x, y + 3.6, 10, { bold: true, ink: i.lead ? BLACK : WHITE, align: 'mid' });
+      ops.push({ k: 'glyph', x, y, size: 17, spec: drawingOf(i.key), ink: i.lead ? BLACK : WHITE });
       caption(22);
     } else if (i.kind === 'wedge') {
       ops.push({ k: 'poly', at: spin(x, y, i.rot, WEDGE), fill: WHITE, line: BLACK, lw: 1.2 });

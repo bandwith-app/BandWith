@@ -28,3 +28,4 @@
 .pm-bar [data-png] .ic{display:none}.pm-pick{min-height:118px}.pm-pick input{flex-basis:52%}}
 @media(max-width:860px){.gt.gt-x tr{display:grid;grid-template-columns:30px minmax(0,1.200fr) minmax(0,1fr);gap:2px 8px;align-items:baseline;padding:12px 0 14px}.gt.gt-x tbody th{font-size:17px;font-weight:500;margin:0}.gt.gt-x td{display:block;padding:0}.gt.gt-x td small{display:none}.gt.gt-x td:last-child{grid-column:2/-1;color:#4d4b49}}
 @media(max-width:360px){.pm-bar .btn{white-space:normal;line-height:1.1;text-align:center;padding:0 10px}}
+.pmk-c>svg{width:62%;height:62%}.pm-pick b>svg{width:20px;height:20px;vertical-align:-4px}

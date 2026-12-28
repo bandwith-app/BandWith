@@ -10,7 +10,8 @@
  */
 import type { Say } from '../maker/about';
 import { arr, line, linkTo, num, ODD, pack, unpack } from '../maker/code';
-import { channelsForItem, deskGroup, freeSpot, insertChannels, CODE, PRESET_NAME } from '../stagePlotRules';
+import { asPlotItem, channelsForItem, deskGroup, freeSpot, insertChannels, PRESET_NAME } from '../stagePlotRules';
+import { arrange, spotsFor } from '../../../../src/lib/stageLayout';
 
 export const KINDS = ['player', 'wedge', 'iem', 'speaker', 'di', 'amp', 'riser', 'power'] as const;
 export type MakerKind = (typeof KINDS)[number];
@@ -37,14 +38,14 @@ export interface PlotSheet {
 export const MAX = { items: 40, inputs: 48, text: 40, line: 60, notes: 300, noteLines: 6, code: 64000 } as const;
 export const SIZE = { min: 200, max: 3000 } as const;
 
-/** Musicians beyond the app's eight presets: the name, the letters in the circle, their channels and their place at the desk. */
-const MORE: Record<string, { name: string; code: string; group: number; channels: [string, string][] }> = {
-  acoustic: { name: 'Acoustic guitar', code: 'AG', group: 2, channels: [['Acoustic guitar', 'DI']] },
-  upright: { name: 'Upright bass', code: 'UB', group: 1, channels: [['Upright bass', 'DI']] },
-  trombone: { name: 'Trombone', code: 'TB', group: 4, channels: [['Trombone', 'SM57']] },
-  violin: { name: 'Violin', code: 'VN', group: 4, channels: [['Violin', 'DI']] },
-  dj: { name: 'DJ', code: 'DJ', group: 4, channels: [['DJ L', 'DI'], ['DJ R', 'DI']] },
-  tracks: { name: 'Laptop', code: 'LT', group: 4, channels: [['Tracks L', 'DI'], ['Tracks R', 'DI']] },
+/** Musicians beyond the site's eight presets: the name, their channels and their place at the desk. */
+const MORE: Record<string, { name: string; group: number; channels: [string, string][] }> = {
+  acoustic: { name: 'Acoustic guitar', group: 2, channels: [['Acoustic guitar', 'DI']] },
+  upright: { name: 'Double bass', group: 1, channels: [['Double bass', 'DI']] },
+  trombone: { name: 'Trombone', group: 4, channels: [['Trombone', 'SM57']] },
+  violin: { name: 'Violin', group: 4, channels: [['Violin', 'DI']] },
+  dj: { name: 'DJ', group: 4, channels: [['DJ L', 'DI'], ['DJ R', 'DI']] },
+  tracks: { name: 'Laptop', group: 4, channels: [['Tracks L', 'DI'], ['Tracks R', 'DI']] },
 };
 /** The musicians you can add, in the order of the buttons ('' = other). */
 export const MUSICIANS: [key: string, name: string][] = [
@@ -52,10 +53,9 @@ export const MUSICIANS: [key: string, name: string][] = [
   ['', 'Other musician'],
 ];
 export const GEAR: [kind: MakerKind, name: string][] = [
-  ['wedge', 'Wedge'], ['iem', 'In-ears'], ['amp', 'Amp'], ['di', 'DI box'], ['riser', 'Riser'], ['power', 'Power'], ['speaker', 'Speaker'],
+  ['wedge', 'Wedge'], ['iem', 'IEM pack'], ['amp', 'Amp'], ['di', 'DI box'], ['riser', 'Riser'], ['power', 'Power drop'], ['speaker', 'PA speaker'],
 ];
 const GEAR_SPOT: Record<string, [number, number]> = { wedge: [0.5, 0.9], iem: [0.62, 0.6], amp: [0.5, 0.12], di: [0.5, 0.5], riser: [0.5, 0.26], power: [0.94, 0.08], speaker: [0.96, 0.9] };
-const PLAYER_SPOT: Record<string, [number, number]> = { vocals: [0.5, 0.66], drums: [0.5, 0.24], bass: [0.2, 0.4], upright: [0.2, 0.4], guitar: [0.8, 0.4], acoustic: [0.7, 0.6], keys: [0.15, 0.62] };
 /** A drum riser: 8 × 8 ft, drawn to scale. */
 export const RISER = 244;
 
@@ -64,9 +64,6 @@ export const nameOf = (key: string) => MUSICIANS.find(([k]) => k === key)?.[1] ?
 const gearName = (kind: MakerKind) => GEAR.find(([k]) => k === kind)?.[1] ?? '';
 /** What an item is called on the page, to the eye and to a screen reader. */
 export const calledOf = (i: PlotThing, say: Say) => i.label || say(i.kind === 'player' ? nameOf(i.key) : gearName(i.kind));
-/** The letters in a musician's circle; "Other musician" takes them from the name you give. */
-export const codeOf = (i: PlotThing) => (i.key ? MORE[i.key]?.code ?? CODE[i.key] : ([...i.label.replace(/[^\p{L}\p{N}]/gu, '')].slice(0, 2).join('') || '+').toUpperCase());
-
 let seq = 0;
 const nid = () => `p${++seq}`;
 
@@ -81,6 +78,8 @@ export const lengthOf = (cm: number, metric: boolean) => (metric ? Math.round(cm
 export const cmOf = (n: number, metric: boolean) => Math.min(SIZE.max, Math.max(SIZE.min, Math.round(metric ? n * 100 : n * 30.48)));
 
 const clamp = (v: number) => Math.min(0.97, Math.max(0.03, v));
+/** As a link keeps it. */
+const spot = (v: number) => Math.round(clamp(v) * 1000) / 1000;
 /** The monitor mixes, in the order they were added: the number on the wedge is its place here. */
 export const mixes = (s: PlotSheet) => s.items.filter((i) => i.kind === 'wedge' || i.kind === 'iem');
 export const mixNumber = (s: PlotSheet, id: string) => mixes(s).findIndex((i) => i.id === id) + 1;
@@ -101,24 +100,61 @@ function channelsOf(i: PlotThing, say: Say): PlotChannel[] {
 const insert = (inputs: PlotChannel[], added: PlotChannel[]) =>
   added.reduce((list, c) => (list.length >= MAX.inputs ? list : insertChannels(list, [c], c.group, (x) => x.group)), inputs);
 
+/* ── where everybody stands: the app's rules (src/lib/stageLayout.ts), not a copy ── */
+
+const ruled = (i: PlotThing) => ({ ...asPlotItem({ ...i, instrument: i.key }), ...(i.kind === 'riser' ? { widthM: RISER / 100, depthM: RISER / 100 } : {}) });
+/** Every musician at their usual place still: nobody was moved by hand. */
+function untouched(s: PlotSheet) {
+  const players = s.items.filter((i) => i.kind === 'player').map(ruled);
+  const to = spotsFor(players, s.width / 100, s.depth / 100);
+  return players.every((p) => Math.abs(p.x - to.get(p.id)!.x) < 0.004 && Math.abs(p.y - to.get(p.id)!.y) < 0.004);
+}
+/** Musicians to their usual places, their monitors and riser with them; an amp stays by whoever it was beside. */
+function inPlace(s: PlotSheet): PlotSheet {
+  const placed = new Map(arrange({ id: 'm', name: '', widthM: s.width / 100, depthM: s.depth / 100, items: s.items.map(ruled) }).items.map((i) => [i.id, i]));
+  const players = s.items.filter((i) => i.kind === 'player');
+  const items = s.items.map((i) => {
+    if (i.kind !== 'amp') { const to = placed.get(i.id)!; return { ...i, x: spot(to.x), y: spot(to.y) }; }
+    const by = [...players].sort((a, b) => Math.hypot(a.x - i.x, a.y - i.y) - Math.hypot(b.x - i.x, b.y - i.y))[0];
+    const to = by && placed.get(by.id);
+    if (!to) return i;
+    let x = i.x + to.x - by.x;
+    const y = i.y + to.y - by.y;
+    // Not on somebody's monitor: towards the middle until it has 90 cm to itself.
+    const taken = () => [...placed.values()].some((p) => p.id !== i.id && p.kind !== 'riser' && p.kind !== 'stand' && Math.hypot(((p.x - x) * s.width) / 100, ((p.y - y) * s.depth) / 100) < 0.9);
+    for (let n = 0; n < 6 && taken(); n++) x += x < 0.5 ? 0.03 : -0.03;
+    return { ...i, x: spot(x), y: spot(y) };
+  });
+  return { ...s, items };
+}
+
 const hasLead = (s: PlotSheet) => s.items.some((i) => i.lead);
 type Extra = Partial<Pick<PlotThing, 'x' | 'y' | 'rot' | 'lead' | 'sings' | 'label' | 'who' | 'wants'>>;
 /** A musician ("bass") or a piece of gear ("wedge") on the stage, with its channels. Without a place it takes the nearest free one. */
 export function add(s: PlotSheet, what: { key: string } | { kind: MakerKind }, say: Say, extra: Extra = {}, gap = 0): { sheet: PlotSheet; id: string } | null {
   if (s.items.length >= MAX.items) return null;
   const kind: MakerKind = 'key' in what ? 'player' : what.kind, key = 'key' in what ? what.key : '';
-  const [px, py] = kind === 'player' ? PLAYER_SPOT[key] ?? [0.5, 0.5] : GEAR_SPOT[kind];
+  const [px, py] = kind === 'player' ? [0.5, 0.5] : GEAR_SPOT[kind];
   // A riser goes under somebody: it takes its place without looking for a free one.
   const others = s.items.filter((i) => i.kind !== 'riser');
-  const spot = extra.x != null && extra.y != null ? { x: extra.x, y: extra.y } : kind === 'riser' ? { x: px, y: py } : freeSpot(others, { x: px, y: py }, s.width / s.depth, gap);
-  const item: PlotThing = {
+  const given = extra.x != null && extra.y != null;
+  let spot = given ? { x: extra.x!, y: extra.y! } : kind === 'player' || kind === 'riser' ? { x: px, y: py } : freeSpot(others, { x: px, y: py }, s.width / s.depth, gap);
+  let item: PlotThing = {
     id: nid(), kind, key, rot: 0, label: kind === 'player' && key ? say(nameOf(key)) : '',
     ...(key === 'vocals' && !hasLead(s) ? { lead: true } : {}), ...(kind === 'wedge' || kind === 'iem' ? { who: '', wants: '' } : {}), ...extra, ...spot,
   };
   if (item.lead && key === 'vocals' && !extra.label) item.label = say('Lead vox');
   if (!item.lead) delete item.lead;
   if (!item.sings) delete item.sings;
-  return { id: item.id, sheet: { ...s, items: [...s.items, item], inputs: insert(s.inputs, channelsOf(item, say)) } };
+  const sheet = { ...s, inputs: insert(s.inputs, channelsOf(item, say)) };
+  // A musician: everyone in place again while nobody was moved by hand, else only the new one, at theirs or beside it.
+  if (kind === 'player' && !given) {
+    if (untouched(s)) return { id: item.id, sheet: inPlace({ ...sheet, items: [...s.items, item] }) };
+    const want = spotsFor([...s.items, item].filter((i) => i.kind === 'player').map(ruled), s.width / 100, s.depth / 100).get(item.id)!;
+    spot = freeSpot(others, want, s.width / s.depth, gap);
+    item = { ...item, ...spot };
+  }
+  return { id: item.id, sheet: { ...sheet, items: [...s.items, item] } };
 }
 export const remove = (s: PlotSheet, id: string): PlotSheet => ({ ...s, items: s.items.filter((i) => i.id !== id), inputs: s.inputs.filter((c) => c.itemId !== id) });
 const patch = (s: PlotSheet, id: string, p: Partial<PlotThing>): PlotSheet => ({ ...s, items: s.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
@@ -186,7 +222,8 @@ export function fromTemplate(id: string, say: Say, metric: boolean, keep?: PlotS
     const it = s.items[s.items.length - 1];
     if (it.kind === 'player') names[names[what] ? `${what}2` : what] = it.label;
   }
-  return s;
+  // Who stands where and whose monitor is in front of them are the app's; the drummer's stays beside the kit.
+  return inPlace(s);
 }
 
 /** A starting point nobody has changed yet, whatever is written around the stage. */

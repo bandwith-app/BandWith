@@ -45,7 +45,7 @@ describe('stage plot demo follows the app (src/lib/stagePlot.ts)', () => {
   // Every mark says its name and how to move it. Whatever is added to the plot, in any order,
   // the sentence exists in Italian and Spanish (it used to for five of the thirteen names).
   it('names every mark the plot can hold', () => {
-    expect(itemNames()).toEqual(['Lead vox', 'Vocals', 'Guitar amp', 'Bass amp', 'Keys', 'Drums · riser', 'Percussion', 'Sax', 'Trumpet', 'Other musician', 'Wedge', 'Speaker', 'DI box']);
+    expect(itemNames()).toEqual(['Lead vox', 'Vocals', 'Guitar', 'Bass', 'Keys', 'Drums', 'Percussion', 'Sax', 'Trumpet', 'Other musician', 'Wedge', 'PA speaker', 'DI box']);
     expect(markHtml(presetItem('keys'), true)).toContain('aria-label="Keys. Drag, or use the arrow keys, to move it."');
   });
   for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {

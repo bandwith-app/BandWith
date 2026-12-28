@@ -8,7 +8,7 @@
  * Only arithmetic: the plot editor, the first plot of a lineup, the PDF and the
  * venue's page all read it.
  */
-import type { InputChannel, PlotItem, StagePlot } from './stagePlot';
+import type { InputChannel, PlotItem, StagePlot } from './stageTypes';
 
 export interface Spot { x: number; y: number }
 type Player = PlotItem;

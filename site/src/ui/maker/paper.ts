@@ -4,12 +4,16 @@
  * canvas, so the two always look the same. Here: the inks, the paper sizes and
  * how wide a word is.
  */
+import type { DotSpec } from '../../../../src/app/components/icons/geometry';
+
 export type Ink = [r: number, g: number, b: number];
 export type Op =
   | { k: 'rect'; x: number; y: number; w: number; h: number; r?: number; fill?: Ink; line?: Ink; lw?: number; dash?: number[] }
   | { k: 'dot'; x: number; y: number; r: number; fill?: Ink; line?: Ink; lw?: number }
   | { k: 'poly'; at: [number, number][]; fill?: Ink; line?: Ink; lw?: number; dash?: number[] }
-  | { k: 'text'; x: number; y: number; s: string; size: number; bold?: boolean; ink?: Ink };
+  | { k: 'text'; x: number; y: number; s: string; size: number; bold?: boolean; ink?: Ink }
+  /** An instrument's drawing (24 × 24 path data), `size` wide, centred on x, y; black or white. */
+  | { k: 'glyph'; x: number; y: number; size: number; spec: DotSpec; ink: Ink };
 export type Page = { w: number; h: number; title: string; ops: Op[] };
 
 export const LETTER = { w: 612, h: 792 }, A4 = { w: 595, h: 842 };

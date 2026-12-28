@@ -18,23 +18,7 @@ import { createIcon, IconComponent } from './IconBase';
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export * from './geometry';
-
-export interface DotSpec {
-  /** Pills and dots (stroke only, never filled). */
-  d?: string;
-  /** Pills drawn heavier (`boldScale` × weight): mic capsule, pencil body, pause bars. */
-  bold?: string;
-  boldScale?: number;
-  /** Solid discs [cx, cy, r]; the stroke adds half the weight to r. */
-  solid?: [number, number, number][];
-  /** Shapes that are always filled (play triangle, bolt…). */
-  fill?: string;
-  /** Closed outline that is filled only when the icon gets `fill-current`. */
-  shape?: string;
-  transform?: string;
-  /** When the group is scaled, pass the scale so the weight stays constant. */
-  strokeScale?: number;
-}
+import type { DotSpec } from './geometry';
 
 const renderSpec = (spec: DotSpec, sw: number | string, key?: number) => {
   const w = Number(sw);

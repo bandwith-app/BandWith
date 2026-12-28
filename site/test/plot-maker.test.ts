@@ -13,6 +13,7 @@ import { initInAppBar } from '../src/ui/inAppBar';
 import { inAppBar } from '../src/content/render';
 import { makerHtml, stageHtml } from '../src/ui/plotMaker/view';
 import * as M from '../src/ui/plotMaker/model';
+import { spotsFor } from '../../src/lib/stageLayout';
 import { fileName, sheetPage } from '../src/ui/plotMaker/sheet';
 import { fit, widthOf, wrap, type Op } from '../src/ui/maker/paper';
 import { picturePdf, wordsPdf, writable } from '../src/ui/maker/pdf';
@@ -26,6 +27,39 @@ const en: M.Say = (s) => s;
 const rock = () => M.fromTemplate('rock4', en, false);
 const list = (s: M.PlotSheet) => s.inputs.map((c) => `${c.source}/${c.mic}`);
 const strip = (s: M.PlotSheet) => ({ ...s, items: s.items.map(({ id: _, ...i }) => i), inputs: s.inputs.map(({ id: _, itemId, ...c }) => ({ ...c, on: s.items.findIndex((i) => i.id === itemId) })) });
+
+describe('the places, the drawings and the names are the app’s', () => {
+  const app = (s: M.PlotSheet) => spotsFor(s.items.filter((i) => i.kind === 'player').map((i) => ({ id: i.id, kind: 'player' as const, x: i.x, y: i.y, lead: i.lead, sings: i.sings || i.key === 'vocals', instrument: ({ acoustic: 'guitar', upright: 'double-bass' } as Record<string, string>)[i.key] ?? (i.key || undefined) })), s.width / 100, s.depth / 100);
+  const astray = (s: M.PlotSheet) => s.items.filter((i) => i.kind === 'player').filter((i) => Math.abs(i.x - app(s).get(i.id)!.x) > 0.004 || Math.abs(i.y - app(s).get(i.id)!.y) > 0.004).map((i) => i.label);
+
+  it.each(M.TEMPLATES.map((t) => t.id))('%s: everyone stands where the app would put them', (id) => {
+    expect(astray(M.fromTemplate(id, en, false))).toEqual([]);
+  });
+
+  it('a musician added to a band nobody moved puts everyone in place; after a move only the new one is placed', () => {
+    const added = M.add(rock(), { key: 'keys' }, en)!.sheet;
+    expect(astray(added)).toEqual([]);
+    const s = M.fromTemplate('rock4', en, false);
+    const bass = s.items.find((i) => i.key === 'bass')!;
+    const after = M.add(M.move(s, bass.id, 0.4, 0.8), { key: 'sax' }, en)!.sheet;
+    expect(after.items.find((i) => i.id === bass.id)).toMatchObject({ x: 0.4, y: 0.8 });
+  });
+
+  it('draws the instrument, not two letters, on the page and on paper', () => {
+    const s = rock();
+    const html = stageHtml(s, en);
+    expect(html).toContain('<svg class="inst"');
+    expect(html).not.toContain('>DR<');
+    const page = sheetPage(s, en, { metric: false, locale: 'en-US' });
+    expect(page.ops.filter((o) => o.k === 'glyph')).toHaveLength(s.items.filter((i) => i.kind === 'player').length);
+    expect(new TextDecoder('latin1').decode(wordsPdf(page))).not.toContain('(DR)');
+  });
+
+  it('calls them what the app calls them', () => {
+    expect(M.MUSICIANS.map(([, n]) => n)).toContain('Double bass');
+    expect(M.GEAR.map(([, n]) => n)).toEqual(['Wedge', 'IEM pack', 'Amp', 'DI box', 'Riser', 'Power drop', 'PA speaker']);
+  });
+});
 
 describe('the bands to start from', () => {
   it('a four-piece: its channels in desk order, a numbered wedge for each player', () => {
@@ -94,8 +128,6 @@ describe('what you do to it', () => {
   it('"Other musician" has no channel and takes its letters from the name', () => {
     const a = M.add(M.emptySheet(), { key: '' }, en)!;
     expect(a.sheet.inputs).toEqual([]);
-    expect(M.codeOf(a.sheet.items[0])).toBe('+');
-    expect(M.codeOf(M.rename(a.sheet, a.id, 'Élodie', en).items[0])).toBe('ÉL');
   });
   it('stops at 40 on stage and 48 channels', () => {
     let s = M.emptySheet();
@@ -178,8 +210,8 @@ describe('the plots kept in this browser', () => {
 describe('the sheet and its PDF', () => {
   const latin = (b: Uint8Array) => Array.from(b, (x) => String.fromCharCode(x)).join('');
   const us = { metric: false, locale: 'en-US' }, eu = { metric: true, locale: 'it-IT' };
-  const right = (o: Op) => (o.k === 'text' ? o.x + widthOf(o.s, o.size, o.bold) : o.k === 'rect' ? o.x + o.w : o.k === 'dot' ? o.x + o.r : Math.max(...o.at.map((p) => p[0])));
-  const bottom = (o: Op) => (o.k === 'text' ? o.y : o.k === 'rect' ? o.y + o.h : o.k === 'dot' ? o.y + o.r : Math.max(...o.at.map((p) => p[1])));
+  const right = (o: Op) => (o.k === 'glyph' ? o.x + o.size / 2 : o.k === 'text' ? o.x + widthOf(o.s, o.size, o.bold) : o.k === 'rect' ? o.x + o.w : o.k === 'dot' ? o.x + o.r : Math.max(...o.at.map((p) => p[0])));
+  const bottom = (o: Op) => (o.k === 'glyph' ? o.y + o.size / 2 : o.k === 'text' ? o.y : o.k === 'rect' ? o.y + o.h : o.k === 'dot' ? o.y + o.r : Math.max(...o.at.map((p) => p[1])));
 
   it('Letter with feet, A4 with meters, everything the reader needs written on it', () => {
     const s = { ...rock(), band: 'Velvet Static', event: 'Sat, Jan 16', contact: 'Leo (555) 010-0142', notes: 'Bass on the left.' };
@@ -360,7 +392,7 @@ describe('in the page', () => {
     for (let i = 0; i < 5; i++) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
     expect([p.$('[data-where]').textContent, drums() === el, el.style.left]).toEqual(['', true, '55%']);
     vi.advanceTimersByTime(1000);
-    expect(p.$('[data-where]').textContent).toBe('Drums: 55% from the left, 25% from the back');
+    expect(p.$('[data-where]').textContent).toBe('Drums: 55% from the left, 24% from the back');
     expect(p.$('[data-where]').getAttribute('role')).toBe('status');
     p.click('[data-undo]');
     expect(drums().style.left).toMatch(/^50/);

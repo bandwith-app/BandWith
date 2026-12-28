@@ -2,7 +2,7 @@
  * A BandWith icon (24 × 24 path data, src/app/components/icons) as the lines of
  * a PDF page: the same drawing as on screen, in the rider's stage plot.
  */
-import type { DotSpec } from '@/app/components/icons/dots';
+import type { DotSpec } from '../app/components/icons/geometry';
 
 type Pt = [number, number];
 const n = (v: number) => (Math.round(v * 100) / 100).toString();

@@ -123,3 +123,4 @@ button.spm:focus-visible > :first-child { box-shadow: 0 0 0 2px #fff, 0 0 0 4px 
 /* The venue's small copy of the plot drops the captions when it is narrow. */
 .sp__stage--ro { container-type: inline-size; }
 @container (max-width: 340px) { .sp__stage--ro .spm__cap { display: none; } }
+.spm__c>svg,.spm-v .spm__c>svg{width:62%;height:62%}.sp__selname>svg{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
