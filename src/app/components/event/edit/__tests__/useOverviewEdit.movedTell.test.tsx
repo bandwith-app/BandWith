@@ -20,12 +20,12 @@ vi.mock('@/lib/haptics', () => ({ haptic: { confirm: vi.fn(), tap: vi.fn() } }))
 import { useOverviewEdit } from '../useOverviewEdit';
 
 const event = { eventId: 'reh-1', band_id: 'b1', title: 'Rehearsal', date: '2027-01-12' } as any;
-const run = async () => {
+const run = async (values: { date: string; patch: Record<string, unknown> } = { date: '2027-01-14', patch: {} }) => {
   const { result } = renderHook(() =>
     useOverviewEdit({ event, kind: 'rehearsal' as any, openedAs: null, onPatched: vi.fn(), onToast: vi.fn(), reloadMembers: vi.fn() }),
   );
   await act(async () => {
-    await result.current.moveDateOnly!({ date: '2027-01-14', patch: {}, opened: event });
+    await result.current.moveDateOnly!({ ...values, opened: event });
   });
 };
 
@@ -41,6 +41,25 @@ describe('284: "only this date" moved on the event page', () => {
     move.mockResolvedValue({ error: new Error('nope') });
     await run();
     expect(tell).not.toHaveBeenCalled();
+  });
+});
+
+describe('356: changed on its own, on the same day', () => {
+  it.each([[{ fee: 80 }], [{ notes: 'Amp 2 is broken' }]])('%o: no sub has anything to hear', async (patch) => {
+    tell.mockClear();
+    move.mockResolvedValue({ error: null });
+    await run({ date: '2027-01-12', patch });
+    expect(move).toHaveBeenCalled();
+    expect(tell).not.toHaveBeenCalled();
+  });
+
+  it('a new time or place on it is still said to who gets no email', async () => {
+    for (const patch of [{ start_time: '19:30' }, { venue_name: 'Studio 4' }]) {
+      tell.mockClear();
+      move.mockResolvedValue({ error: null });
+      await run({ date: '2027-01-12', patch });
+      expect(tell).toHaveBeenCalledTimes(1);
+    }
   });
 });
 

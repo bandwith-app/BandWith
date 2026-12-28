@@ -33,6 +33,9 @@ export type NeededSaved = boolean | 'some';
  */
 const retries = new Map<string, { tap: number; toast?: string; running?: Promise<unknown> }>();
 
+/** What a sub of a rehearsal hears about, beside its day (291). */
+const HEARD_BY_SUBS = ['start_time', 'time', 'venue', 'venue_name', 'venue_city'];
+
 export type OverviewToast = (message: string, type: 'success' | 'error' | 'info') => void;
 
 export interface OverviewEditApi {
@@ -351,9 +354,10 @@ export function useOverviewEdit(opts: {
         if (!edit) return t('Not saved');
         const { error, eventId: alone } = await moveRehearsalDateOnly(event, { date: values.date, clientId: values.clientId, fields: edit.updates });
         if (error) return userMessage(error, t('Could not save the event. Please try again.'));
-        // 284: the subs not emailed that the date moved (291).
+        // 284: the subs not emailed that the date moved (291). On its own day a cost or a note is nothing to tell them.
         const { eventId, band_id, date } = event;
-        if (eventId && band_id && date) void tellSubsNotEmailed({ what: 'skipped', bandId: band_id, eventId, date, whenLabel: rehearsalWhen(date) });
+        const news = values.date.slice(0, 10) !== date?.slice(0, 10) || HEARD_BY_SUBS.some((k) => k in edit.updates);
+        if (eventId && band_id && date && news) void tellSubsNotEmailed({ what: 'skipped', bandId: band_id, eventId, date, whenLabel: rehearsalWhen(date) });
         done();
         if (alone) onDateAlone?.(alone);
         return null;

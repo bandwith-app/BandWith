@@ -309,8 +309,10 @@ function useWhichDates({ open, event, opened, kind, api, scope, to }: SheetBase 
     request.current = newUuid(); // a real uuid on every browser (Codex #297 r7 M3)
   }, [open, scope]);
   const repeats = kind === 'rehearsal' && !!event.is_recurring && !!event.recurrence_rule;
-  // A date gone by stays where it is only with the series: on its own it takes a day still to come (195).
-  const past = repeats && (to ?? opened.date ?? '').slice(0, 10) < localToday();
+  // A date gone by can be changed on its own where it is (356); a new day for it is one still to come (195).
+  const day = (opened.date ?? '').slice(0, 10);
+  const newDay = (to ?? day).slice(0, 10);
+  const past = repeats && newDay !== day && newDay < localToday();
   const only = repeats && !past && picked === 'date';
   return {
     repeats,
