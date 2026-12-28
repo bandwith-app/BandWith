@@ -385,6 +385,29 @@ describe('ChatDetailModal', () => {
     expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
   });
 
+  // Walk I2: the message went out, and the red line still said "No connection" under it.
+  it('"No connection" goes away once the waiting messages have been sent', async () => {
+    openComposer();
+    const signal = (on: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, value: on });
+    signal(false);
+    svc.sendMessage.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    const input = screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'on my way' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await settle();
+    expect(screen.getByRole('alert').textContent).toBe('No connection. It’s sent when you’re back online.');
+    const clientId = svc.sendMessage.mock.calls[0][4];
+    svc.sendMessage.mockResolvedValue({ data: { ...msg(207, 'me'), content: 'on my way', client_id: clientId }, error: null });
+    signal(true);
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    await settle();
+    await settle();
+    expect(screen.queryByText('Waiting for connection')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('a message that was not sent says so and keeps the text', async () => {
     openComposer();
     svc.sendMessage.mockResolvedValue({ data: null, error: new Error('permission denied for table messages') });

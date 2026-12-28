@@ -1371,6 +1371,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       const refused = new Map(r.refused.filter((x) => x.chatId === here).map((x) => [x.clientId, x.reason]));
       if (!sent.size && !refused.size) return;
       if (refused.size) setSendError([...refused.values()].find(Boolean) || t('Message not sent. Try again.'));
+      // What waited has gone out: the "No connection" line goes with it
+      // (walk I2), unless something else in this chat is still waiting.
+      else if (!messagesRef.current.some((m) => m.queued && !sent.has(m.client_id ?? ''))) {
+        setSendError((e) => (e === t('No connection. It’s sent when you’re back online.') ? '' : e));
+      }
       const denied = r.refused.find((x) => x.chatId === here && x.denied);
       if (denied) lockChat(here, denied.reason);
       setMessages(prev => {
