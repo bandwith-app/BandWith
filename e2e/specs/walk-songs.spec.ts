@@ -17,7 +17,7 @@ test.describe('walk: bringing songs in', () => {
     await paste.getByRole('button', { name: app.t('See songs') }).click();
     await expect(app.page.getByText(app.t('Chat dates, names and marks were removed.'))).toBeVisible();
     await app.check('Paste a list: what will be added');
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Import')}`) }).filter({ visible: true }).last().click();
+    await app.page.getByRole('button', { name: app.t('Add {count} songs', { count: 2 }), exact: true }).click();
     await expect(app.page.getByTestId('rep-song-row').filter({ hasText: 'Lantern Pier', visible: true }).first()).toBeVisible();
   });
 
