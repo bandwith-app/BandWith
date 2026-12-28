@@ -404,6 +404,11 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     }
   });
 
+  it('two sets: the list says where each starts (E4)', () => {
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs.map((s, i) => ({ ...s, setNumber: i < 2 ? 1 : 2 }))} live={live()} regia={regia()} onClose={vi.fn()} />);
+    expect(Array.from(list().querySelectorAll('li')).map((li) => li.getAttribute('data-set-head')).slice(0, 5)).toEqual(['1', null, null, '2', null]);
+  });
+
   it('one language with Live: the song on is filled in lime, the next one outlined, its name whole', () => {
     render(stage(regia({ status: 'playing', loadedId: 'r1' })));
     const now = within(list()).getByRole('button', { name: 'Cue Harbor Lights' });

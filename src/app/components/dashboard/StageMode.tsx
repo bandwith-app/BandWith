@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ArtistKey, StageSetEnd, StageUpNext, type CrewMember } from './StageSetlist';
-import { StageV2LaptopDeck, StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout, type SetlistRowsProps } from './StageV2Wide';
+import { SetHead, StageV2LaptopDeck, StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout, type SetlistRowsProps } from './StageV2Wide';
 import { lyricColumns } from '@/lib/liveLayout';
 import { CloseWhenPicking, OptionsGlyph, V2LeaderTools, StageV2Options, StageV2Strip, StageV2Transport, useBigChords, useSideways, useSongFacts, type V2View } from './StageV2';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
-import { setlistLine } from '@/lib/setlistAware';
+import { liveSets, setlistLine } from '@/lib/setlistAware';
 import { transportState } from '@/lib/liveTransport';
 import { useKeepReading } from './useKeepReading';
 import { usePedals, usePedalsRest, useSwipeNav } from './useSwipeNav';
@@ -1481,6 +1481,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     ) : null;
 
   // The setlist's rows say the same on every screen of the stage: "Up next", how the recording is doing here, how long it is.
+  const sets = liveSets(songs);
   const upNext = live?.v2 ? setlistLine(songs, Math.max(0, current), live.skipped)?.next?.index ?? -1 : -1;
   const songSays = (song: StageSong, i: number) => [i === upNext && t('Up next'), regiaOn && rowSays(regia!, song, t)].filter(Boolean).join(' · ') || null;
   /** Mid-song, the second tap of a double one never moves the band again, as on the stage manager's screen. */
@@ -1805,7 +1806,9 @@ export const StageMode: React.FC<StageModeProps> = ({
               {songs.map((song, i) => {
                 const isCurrent = i === current;
                 return (
-                  <li key={song.id ?? `${song.title}-${i}`} className="border-b border-white/10 last:border-b-0">
+                  <React.Fragment key={song.id ?? `${song.title}-${i}`}>
+                  {sets && sets[i] !== sets[i - 1] && <SetHead n={sets[i]} className={i === 0 ? 'pb-1' : 'pt-4 pb-1'} />}
+                  <li className="border-b border-white/10 last:border-b-0">
                     <button
                       type="button"
                       disabled={!live}
@@ -1836,6 +1839,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                       </span>
                     </button>
                   </li>
+                  </React.Fragment>
                 );
               })}
             </ol>
@@ -2269,6 +2273,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   live?.move(from, to);
                 }}
                 label={t('Setlist')}
+                rowHead={(i) => sets && sets[i] !== sets[i - 1] && <SetHead n={sets[i]} className={i === 0 ? 'pb-1' : 'pt-5 pb-1'} />}
                 tone="stage"
                 rowClassName="rounded-none pl-0 border-b border-white/15 last:border-b-0"
                 rowPad={regiaOn ? '[@media(max-height:740px)]:py-1.5' : undefined}

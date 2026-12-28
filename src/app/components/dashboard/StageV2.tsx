@@ -39,6 +39,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 interface StripSong {
   id?: string;
   title: string;
+  setNumber?: number;
 }
 
 /** The words of LiveStatus when it isn't who leads. `elsewhere`: the song shown isn't the one played, so where the band is in it isn't drawn. */
@@ -226,7 +227,7 @@ export const StageV2Strip: React.FC<{
           aria-label={t('{where} {title}. {next}. Open the setlist', {
             where,
             title: facts?.setKey ? `${line.title}, ${facts.setKey}` : line.title,
-            next: line.next ? t('Next: {title}', { title: line.next.title }) : t('Last song'),
+            next: [line.ends && t('Last of set {n}', { n: line.ends }), line.next ? t('Next: {title}', { title: line.next.title }) : t('Last song')].filter(Boolean).join('. '),
           })}
           aria-description={facts?.said}
           className="flex-1 min-w-0 min-h-14 flex items-center gap-3 text-left"
@@ -268,7 +269,7 @@ export const StageV2Strip: React.FC<{
                   </span>
                 )}
                 <span data-v2-strip-next className="flex items-center gap-1 min-w-0 max-w-full">
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{line.next ? `${t('Next', { context: 'song' })} · ${line.next.title}` : t('Last song')}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{line.ends ? `${t('Last of set {n}', { n: line.ends })} · ` : ''}{line.next ? `${t('Next', { context: 'song' })} · ${line.next.title}` : t('Last song')}</span>
                   <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
                 </span>
               </span>

@@ -69,6 +69,8 @@ interface SortableSongListProps<S extends SortableSong> {
   rowAction?: (song: S, index: number) => React.ReactNode;
   /** Under a row, as wide as it: what an open row shows. Touching it never starts a drag. */
   rowExtra?: (song: S, index: number) => React.ReactNode;
+  /** What stands before a row, an item of its own ("Set 2"). It keeps its place while a song is dragged over it. */
+  rowHead?: (index: number) => React.ReactNode;
   /** The row playing now (aria-current). */
   isCurrent?: (song: S, index: number) => boolean;
   /** Extra classes for every row. */
@@ -239,6 +241,7 @@ export function SortableSongList<S extends SortableSong>({
   rowLabel,
   rowAction,
   rowExtra,
+  rowHead,
   isCurrent,
   rowClassName,
   rowPad,
@@ -384,7 +387,9 @@ export function SortableSongList<S extends SortableSong>({
     return (
       <ol aria-label={label} className={cn('flex flex-col', className)}>
         {songs.map((song, i) => (
-          <li key={song.uid} data-sort-row={tone === 'stage' ? undefined : ''} className={cn(ROW, rowExtra?.(song, i) && 'flex-wrap', rowClassName)}>
+          <React.Fragment key={song.uid}>
+          {rowHead?.(i)}
+          <li data-sort-row={tone === 'stage' ? undefined : ''} className={cn(ROW, rowExtra?.(song, i) && 'flex-wrap', rowClassName)}>
             <RowContent view={viewOf(song, i, playNumber(startNumber + i))} />
             {rowAction && <span className="shrink-0 flex">{rowAction(song, i)}</span>}
             {onRemove && (
@@ -399,6 +404,7 @@ export function SortableSongList<S extends SortableSong>({
             )}
             {rowExtra?.(song, i) && <div className="basis-full min-w-0">{rowExtra(song, i)}</div>}
           </li>
+          </React.Fragment>
         ))}
       </ol>
     );
@@ -421,8 +427,9 @@ export function SortableSongList<S extends SortableSong>({
       <SortableContext items={uids} strategy={verticalListSortingStrategy}>
         <ol aria-label={label} className={cn('flex flex-col', className)}>
           {songs.map((song, i) => (
+            <React.Fragment key={song.uid}>
+            {rowHead?.(i)}
             <SortableRow
-              key={song.uid}
               song={song}
               view={viewOf(song, i, numberOf(song.uid))}
               title={song.title || t('Untitled song')}
@@ -439,6 +446,7 @@ export function SortableSongList<S extends SortableSong>({
                 else handles.current.delete(song.uid);
               }}
             />
+            </React.Fragment>
           ))}
         </ol>
       </SortableContext>

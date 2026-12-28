@@ -9667,6 +9667,7 @@ const dict: Dictionary = {
   "Play|setlist": "Spielen",
   "{title} stopped. Press Play to start it again.": "{title} wurde gestoppt. Drück Play, um neu zu starten.",
   "Nobody is leading": "Niemand führt",
+  "Last of set {n}": "Letzter in Set {n}",
 };
 
 export default dict;
