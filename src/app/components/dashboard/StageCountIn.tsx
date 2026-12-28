@@ -26,6 +26,7 @@ import { hideCut, setCountInStrip, showCut, stopOnScreen, useCountInStrip } from
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { watchSize } from '@/lib/watchSize';
 import { stopMusicForGood } from '@/lib/musicPlace';
+import { pressedAt, usePressMoment } from '@/lib/pressMoment';
 
 /** useStageLive().countIn */
 export interface StageCountInControls {
@@ -85,11 +86,13 @@ const keep = (bandId: string, by: CountsIn) => {
     /* private mode */
   }
 };
-// The band's choice, read once per band while Stage is open (two screens share it).
+// The band's choice, read each time Stage opens (two screens share it): whoever leads may not be who changed it.
 const chosen = new Map<string, CountsIn>();
 // Bands whose last change couldn't be saved (shown until the next try).
 const chosenErrors = new Set<string>();
 const chosenListeners = new Set<() => void>();
+/** Changed here since: what was asked before is out of date. */
+let changes = 0;
 onDeviceAccountLeaves(() => {
   chosen.clear();
   chosenErrors.clear();
@@ -112,10 +115,11 @@ export function useBandCountsIn(bandId: string | undefined): [CountsIn, (by: Cou
     return () => void chosenListeners.delete(bump);
   }, []);
   React.useEffect(() => {
-    if (!bandId || chosen.has(bandId)) return;
+    if (!bandId) return;
     let live = true;
+    const before = changes;
     void getCountsIn(bandId).then((by) => {
-      if (!live || !by || chosen.has(bandId)) return;
+      if (!live || !by || before !== changes || chosen.get(bandId) === by) return;
       chosen.set(bandId, by);
       keep(bandId, by);
       chosenListeners.forEach((l) => l());
@@ -129,6 +133,7 @@ export function useBandCountsIn(bandId: string | undefined): [CountsIn, (by: Cou
     (by: CountsIn) => {
       if (!bandId) return;
       const before = now(bandId);
+      changes++;
       const put = (v: CountsIn) => {
         chosen.set(bandId, v);
         keep(bandId, v);
@@ -137,6 +142,7 @@ export function useBandCountsIn(bandId: string | undefined): [CountsIn, (by: Cou
       chosenErrors.delete(bandId);
       chosenListeners.forEach((l) => l());
       void holding({ kind: 'tap', key: `countIn:${bandId}`, type: 'countIn', payload: { bandId, by } }, () => setCountsIn(bandId, by)).then(({ error }) => {
+        changes++;
         if (!error || chosen.get(bandId) !== by) return;
         put(before);
         chosenErrors.add(bandId);
@@ -180,6 +186,7 @@ export function useCountInUi(opts: {
   v2?: boolean;
 }) {
   const { countIn, click, playhead, song, isLeader, regiaPlaying, regiaOn = false, byBand = false, v2 = false } = opts;
+  usePressMoment(byBand && isLeader);
   // The kill switch (app_flags count_in, docs/flags.md): off, no Count in and nothing counting.
   const flagOn = useFlag('count_in');
   const state = (flagOn && countIn?.state) || null;
@@ -223,7 +230,7 @@ export function useCountInUi(opts: {
           countInBpm: firstBarBpm(song, { marks: true }),
         },
         byBand,
-        now: wallNow(),
+        now: byBand ? pressedAt() : wallNow(),
         prev: { countIn: state, playhead: playhead?.state },
       };
       let plan = planPlay(args);
@@ -261,7 +268,7 @@ export function useCountInUi(opts: {
   const resume = (timeline: Timeline) => {
     const head = playhead?.state;
     if (!available || !countIn || !playhead || !head || !song || head.songId !== (song.id ?? null)) return;
-    const plan = planResume({ from: playhead.clientId, state: head, timeline, countInBars: song.countInBars, byBand, now: wallNow(), prev: { countIn: state } });
+    const plan = planResume({ from: playhead.clientId, state: head, timeline, countInBars: song.countInBars, byBand, now: byBand ? pressedAt() : wallNow(), prev: { countIn: state } });
     if (!plan) return;
     resumed.current = plan.countIn.startAt;
     unlockAudio();
@@ -653,7 +660,7 @@ const Row: React.FC<{ label: string; hint?: string; checked: boolean; disabled?:
 
 /**
  * The count-in sheet (the song's menu in Stage): this phone's numbers, vibration
- * and sound, who counts the band in (admins), and for the leader "Count in
+ * and sound, who counts the band in (an admin who leads changes it), and for the leader "Count in
  * anyway" on a song played with a backing track or by the stage manager.
  */
 export const CountInSheet: React.FC<{
@@ -661,8 +668,8 @@ export const CountInSheet: React.FC<{
   onClose: () => void;
   /** Leader, when the button is hidden: why, and the forced start. */
   force?: { reason: string; start: () => void } | null;
-  /** Admins, live v2: who counts the band in (`failed`: the last change wasn't saved). */
-  who?: { value: CountsIn; set: (by: CountsIn) => void; failed?: boolean } | null;
+  /** Live v2: who counts the band in, for everyone to read; `set`: an admin, while leading (`failed`: the last change wasn't saved). */
+  who?: { value: CountsIn; set?: (by: CountsIn) => void; failed?: boolean } | null;
 }> = ({ open, onClose, force, who }) => {
   const t = useT();
   const output = useAudioOutput();
@@ -745,17 +752,26 @@ export const CountInSheet: React.FC<{
           <section className="flex flex-col gap-2" aria-label={t('For the whole band')}>
             <h3 className="bw-label text-white/60">{t('For the whole band')}</h3>
             <span className="bw-body text-white">{t('Who counts in')}</span>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t('Who counts in')}>
-              <Chip on={who.value === 'app'} onPress={() => who.set('app')}>
-                {t('The app')}
-              </Chip>
-              <Chip on={who.value === 'band'} onPress={() => who.set('band')}>
-                {t('Someone in the band')}
-              </Chip>
-            </div>
-            <p className="bw-body-sm text-white/60">
-              {who.value === 'band' ? t('Press Play on the one: the song starts right away.') : t('Press Play: one bar is counted, then the song starts.')}
-            </p>
+            {who.set ? (
+              <>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={t('Who counts in')}>
+                  <Chip on={who.value === 'app'} onPress={() => who.set?.('app')}>
+                    {t('The app')}
+                  </Chip>
+                  <Chip on={who.value === 'band'} onPress={() => who.set?.('band')}>
+                    {t('Someone in the band')}
+                  </Chip>
+                </div>
+                <p className="bw-body-sm text-white/60">
+                  {who.value === 'band' ? t('Press Play on the one: the song starts right away.') : t('Press Play: one bar is counted, then the song starts.')}
+                </p>
+              </>
+            ) : (
+              <>
+                <span className="bw-body font-semibold text-white">{who.value === 'band' ? t('Someone in the band') : t('The app')}</span>
+                <p className="bw-body-sm text-white/60">{t('An admin can change it while leading.')}</p>
+              </>
+            )}
             {who.failed && (
               <p role="alert" className="bw-body-sm text-white">
                 {t('Not saved: the band still counts in as before.')} {t('Check your connection and try again.')}

@@ -63,7 +63,7 @@ const downbeatOf = (ms: number | null | undefined) => (typeof ms === 'number' &&
 export function planPlay(opts: {
   from: string;
   song: PlaySong;
-  /** Somebody in the band counts: Play is pressed on the one, and bar 1 is now. */
+  /** Somebody in the band counts: Play is pressed on the one, and bar 1 is now (`now`: the press, pressMoment.ts). */
   byBand?: boolean;
   now: number;
   prev?: { countIn?: { seq: number } | null; playhead?: { seq: number } | null };
@@ -85,8 +85,11 @@ export function planPlay(opts: {
   const inTrack = song.countInBars === 0 && !!song.audio && !!song.backingTrack;
   // (A count in the track is the track's: it plays from its start whoever counts the other songs.)
   if (opts.byBand && !inTrack) {
-    const playhead = startPlayhead({ from: opts.from, songId: song.id, bpm: song.bpm, startAt: opts.now, prev: (opts.prev?.playhead as PlayheadState | null) ?? null });
-    return { countIn: { ...counted, on: false }, playhead, bar1At: opts.now, audio: song.audio ? { zeroAt: opts.now - downbeatOf(song.firstDownbeatMs) } : null };
+    // Before bar 1 the file has more than a bar the band counts over: it is heard from its top, from the one.
+    const opening = song.audio && song.fileFromTop ? downbeatOf(song.firstDownbeatMs) : 0;
+    const bar1At = opts.now + (opening > countInPlan(counted).endAt + CUT_MS ? opening : 0);
+    const playhead = startPlayhead({ from: opts.from, songId: song.id, bpm: song.bpm, startAt: bar1At, prev: (opts.prev?.playhead as PlayheadState | null) ?? null });
+    return { countIn: { ...counted, on: false }, playhead, bar1At, audio: song.audio ? { zeroAt: bar1At - downbeatOf(song.firstDownbeatMs) } : null };
   }
   // The file would have started before the leader pressed Play: its opening bars were cut (12-26).
   const cut = !inTrack && song.audio && song.fileFromTop ? downbeatOf(song.firstDownbeatMs) - countInPlan(counted).endAt - COUNTIN_LEAD_MS : 0;

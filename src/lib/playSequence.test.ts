@@ -68,6 +68,15 @@ describe('one Play (plan L4): count-in, then bar 1, then the audio', () => {
     expect(planPlay({ from: 'l', song: track, byBand: true, now: 0 })).toMatchObject({ bar1At: COUNTIN_LEAD_MS + 2_000, audio: { zeroAt: COUNTIN_LEAD_MS } });
   });
 
+  it('somebody in the band counts, and the app plays a file with a part before bar 1: Play starts the file at its top, nothing is cut', () => {
+    const p = planPlay({ from: 'l', song: { ...song, audio: true, firstDownbeatMs: 16_000, fileFromTop: true }, byBand: true, now: 10_000 });
+    expect(p.countIn.on).toBe(false);
+    expect(p.audio).toEqual({ zeroAt: 10_000 });
+    expect(p.playhead.startAt).toBe(26_000);
+    // The file is played outside the app: the band's one is all there is to go by.
+    expect(planPlay({ from: 'l', song: { ...song, audio: true, firstDownbeatMs: 16_000 }, byBand: true, now: 10_000 }).bar1At).toBe(10_000);
+  });
+
   it('no audio: nothing to play', () => {
     expect(planPlay({ from: 'l', song, now: 0 }).audio).toBeNull();
   });

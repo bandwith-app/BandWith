@@ -579,6 +579,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   );
   const countInSong = useMemo(() => (currentSong ? toCountIn(currentSong) : currentSong), [currentSong, toCountIn]);
   const countUi = useCountInUi({ countIn: live?.countIn, click, playhead: live?.playhead, song: countInSong, isLeader: !!live?.isLeader, regiaPlaying, regiaOn: !!regia?.anywhere, byBand, v2: !!live?.v2 });
+  // This song starts as Play is pressed: Play says so. (A count in the track is the track's.)
+  const onTheOne = byBand && countUi.available && !(countInSong?.backingTrack && countInSong.countInBars === 0);
   const [countSheet, setCountSheet] = useState(false);
   const countStopping = countUi.counting && countUi.mine;
   const countButton =
@@ -708,6 +710,11 @@ export const StageMode: React.FC<StageModeProps> = ({
   const [audioAsk, setAudioAsk] = useState(false);
   // Live opens: a song that was playing in the app stops, with nothing to resume.
   useEffect(() => stopMusicForGood(), []);
+  // One started beside Live since then stops as the band's song starts, also with no count to stop it.
+  const startedSong = live?.v2 && live.playhead?.state?.on ? live.playhead.state.songId : null;
+  useEffect(() => {
+    if (startedSong) stopMusicForGood();
+  }, [startedSong]);
   // The move held by the question (a tab, a notification), or null: only closing Live.
   const navLeave = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
   const askLeave = (nav: { proceed: () => void; cancel: () => void } | null) => {
@@ -1363,6 +1370,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         stop: live.isLeader ? stopSong : undefined,
         counting: countUi.counting,
         byBand,
+        onTheOne,
         // Rehearsals: Pause and Resume, as in Live.
         pause: canPause && !countUi.counting && !songEnded ? pauseSong : undefined,
         paused: canPause && follow.paused && live.playhead?.state?.songId ? { songId: live.playhead.state.songId, place: pausedAt ?? '', resume: resumeSong } : undefined,
@@ -1442,6 +1450,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         onResume={resumeSong}
         place={pausedAt}
         byBand={byBand}
+        playHint={onTheOne ? t('Press on the one') : undefined}
         // As on the stage manager's screen: Stop always in the same place, held.
         beside={live.isLeader ? <StopButton counting={countUi.counting} off={!songOn} onStop={stopSong} main={transport.kind === 'going'} /> : regiaOn ? <RegiaStop regia={regia!} sync={regiaSync} /> : undefined}
         play={live.isLeader ? { label: t('Play', { context: 'live' }), spoken: byBand ? t('Play: the song starts at once') : t('Play: count in the band, then the song starts') } : undefined}
@@ -2132,7 +2141,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   display={
                     <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
                       {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
-                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
+                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2 pr-20" count />
                       {mine && <MyNotesBar className="shrink-0" parts="content" />}
                       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                         <FollowArea follow={follow} accent={accentColor}>
@@ -2534,7 +2543,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         open={countSheet}
         onClose={() => setCountSheet(false)}
         force={countForce}
-        who={live?.v2 && live.isLeader && (live.canEdit ?? true) && bandId ? { value: countsIn, set: setCountsIn, failed: countsInFailed } : null}
+        who={live?.v2 && bandId ? { value: countsIn, set: live.isLeader && (live.canEdit ?? true) ? setCountsIn : undefined, failed: countsInFailed } : null}
       />
       <AnimatePresence>
         {summary && session && (

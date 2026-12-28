@@ -12,6 +12,8 @@ const dict: Dictionary = {
   "Not saved: the band still counts in as before.": "Non enregistré : le groupe démarre toujours comme avant.",
   "Play: the song starts at once": "Play : le morceau démarre tout de suite",
   "Resume from {place}": "Reprendre à {place}",
+  "Press on the one": "Appuie sur le un",
+  "An admin can change it while leading.": "Un admin peut le changer pendant qu’il mène.",
   // Rider & stage: positions, room, plugging in
   "The venue has v{version}. Using the band rider removes these changes and makes v{next}, to send again.": "Le lieu a la v{version}. Utiliser la fiche du groupe retire ces changements et crée la v{next}, à renvoyer.",
   "Using the band rider removes these changes. Its day of show stays.": "Utiliser la fiche du groupe retire ces changements. Le jour du concert reste tel quel.",
