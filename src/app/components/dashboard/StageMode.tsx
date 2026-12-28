@@ -94,7 +94,7 @@ import { saveArrangement } from '@/lib/services/arrangements';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { ArrangementSheet } from './ArrangementSheet';
 import { clockLabel } from '@/lib/clock';
-import { getIsNetworkOnline, subscribeNetworkStatus } from '@/lib/offline/networkState';
+import { useAppOffline } from '@/lib/offline/useAppOffline';
 import { watchSize } from '@/lib/watchSize';
 
 export interface StageStep {
@@ -105,27 +105,6 @@ export interface StageStep {
   time?: string;
   /** Formatted time shown on screen. */
   display: string;
-}
-
-/**
- * The app's own offline bar is up (no signal, or a hung request): it already says "Offline", what
- * waits and Send now, so Live doesn't say it again under it (audit 12-15 C-13).
- */
-function useAppOffline(): boolean {
-  const [offline, setOffline] = useState(() => !getIsNetworkOnline());
-  useEffect(() => {
-    const read = () => setOffline(!getIsNetworkOnline());
-    const off = subscribeNetworkStatus(() => read());
-    window.addEventListener('online', read);
-    window.addEventListener('offline', read);
-    read();
-    return () => {
-      off();
-      window.removeEventListener('online', read);
-      window.removeEventListener('offline', read);
-    };
-  }, []);
-  return offline;
 }
 
 export type StageStepKind = 'loadIn' | 'soundcheck' | 'show' | 'end';
@@ -1106,7 +1085,8 @@ export const StageMode: React.FC<StageModeProps> = ({
     leadOpen: nobodyLeads && !!live?.leadOpen && !!live.takeLead,
   });
   // No leader on the channel or linked: the strip says "On your own", not "Following" (12-14).
-  const v2Mode = live?.followMode === 'following' && followsNow({ leads: live.isLeader, leaderHere: live.leaderHere }) === 'waiting' ? 'own' : live?.followMode;
+  // Nor "Looking" for a step made with no signal: nothing takes it back until there is one (X1).
+  const v2Mode = (live?.followMode === 'following' && followsNow({ leads: live.isLeader, leaderHere: live.leaderHere }) === 'waiting') || (live?.followMode === 'peeking' && !live.peekUntil) ? 'own' : live?.followMode;
   /** A finger never moves the whole band in the middle of a song (owner, 12-26): Prev, Next, a pedal and the setlist do. */
   const songPlays = countUi.counting || trackOn || ((playheadHere || clickRunning) && !songEnded && !follow.paused);
   const swiped = (d: 1 | -1) => (live?.isLeader && songPlays ? undefined : swipeStep(d));
