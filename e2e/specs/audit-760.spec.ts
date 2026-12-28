@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { lockInTopPick, openPoll } from '../models/poll.steps.ts';
 import { EVENT_IDS, editSheet, saveSheet } from '../support/event';
-import { eventDetail, eventOption, openEvent, openEventOptions, SEED } from '../support/flows';
+import { cancelGig, eventDetail, eventOption, openEvent, openEventOptions, SEED } from '../support/flows';
 
 /**
  * Audit of #760. A cancelled gig moved to another day tells nobody until it is
@@ -25,7 +25,7 @@ test('760-M1 a cancelled gig moved, then put back: everyone is asked again @smok
   const before = await answers(app, EVENT_IDS.wedding);
   expect(before).toContain('confirmed');
   await openEvent(app, SEED.wedding);
-  await (await openEventOptions(app)).locator('[data-action="cancel"]').click();
+  await cancelGig(app, await openEventOptions(app), SEED.wedding);
   await expect.poll(() => statusOf(app, EVENT_IDS.wedding)).toBe('cancelled');
 
   await eventOption(app, 'Edit title, date & times');

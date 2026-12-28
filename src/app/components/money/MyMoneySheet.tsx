@@ -75,14 +75,19 @@ export const MyMoneySheet: React.FC<{
   const focusYear = Number(String(focusDate || '').slice(0, 4));
   const openYear = Number.isInteger(focusYear) && focusYear > 1900 ? focusYear : thisYear;
   const [year, setYear] = useState(openYear);
+  // The same bands handed in again (the app joins them on every render of its own, with those left:
+  // 353) are the same list: a new one each time read everything again, and Undo froze the app.
+  const bandsKey = JSON.stringify(bands ?? []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const sameBands = useMemo(() => bands, [bandsKey]);
   // Review L5: the band it was opened for is always one of the chips (and in All bands), even when
   // the list handed in does not have it.
   const bandList = useMemo(() => {
-    if (!bands || bands.length === 0) return [];
+    if (!sameBands || sameBands.length === 0) return [];
     // Review L12: a band with no name known here still has a chip that says something.
-    const list = bands.some((b) => b.id === bandId) ? bands : [{ id: bandId, name: bandName || t('This band'), currency: null }, ...bands];
+    const list = sameBands.some((b) => b.id === bandId) ? sameBands : [{ id: bandId, name: bandName || t('This band'), currency: null }, ...sameBands];
     return list.length > 1 ? list : [];
-  }, [bands, bandId, bandName, t]);
+  }, [sameBands, bandId, bandName, t]);
   const [scope, setScope] = useState<string>(bandId);
   const scopeIds = useMemo(() => (scope === ALL_BANDS ? bandList.map((b) => b.id) : [scope]), [scope, bandList]);
   const scopeKey = scopeIds.join(',');

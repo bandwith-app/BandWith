@@ -25,11 +25,18 @@ async function startTour(app: App, role: Role) {
         const d = JSON.parse(localStorage.getItem(k) || '{}');
         d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
         d.demo_deputy_gigs = [];
+        // Nothing of the band left behind asks first: by itself the tour waits its turn (walk L1),
+        // and 353 closes a left band's notices.
+        d.notifications = [];
+        d.rehearsal_polls = [];
         d.band_deputies = [];
         for (const p of d.profiles || []) if (p.id === me) p.user_mode = 'solo';
         localStorage.setItem(k, JSON.stringify(d));
-        // New here: no other tour seen on this device (the solo one never starts for somebody who used the app).
+        // No other tour seen on this device. By itself the solo one is only for somebody new, never
+        // after leaving a band (walk H12), which is how this account lost its band: so it was begun
+        // here already, and comes back where it was left.
         for (const r of ['solo', 'admin', 'member']) localStorage.removeItem(`bw-role-tour-seen:${r}`);
+        localStorage.setItem('bw-guided-tour:solo', '{}');
       },
       { k: DB_KEY, me: DEMO_USER_ID },
     );

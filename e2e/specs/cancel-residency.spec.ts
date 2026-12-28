@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, openEvent, openEventOptions, escapeRe, SEED, openMonth } from '../support/flows';
+import { cancelGig, eventDetail, openEvent, openEventOptions, escapeRe, SEED, openMonth } from '../support/flows';
 
 /**
  * Dec 20 feedback, block 4 E3: cancelling and residencies. On every device
@@ -285,7 +285,7 @@ for (const change of ['nothing', 'the notes'] as const) test(`#118 edit quote sa
 test('#75 a cancelled gig made from a quote stays a gig @smoke', async ({ app }) => {
   await openEvent(app, SEED.wedding);
   const sheet = await openEventOptions(app);
-  await sheet.locator('[data-action="cancel"]').click();
+  await cancelGig(app, sheet, SEED.wedding);
   await expect.poll(() => statusOf(app, WEDDING)).toBe('cancelled');
   await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();
   // Closed and opened again: read back from the row, as after a reload.
@@ -367,7 +367,7 @@ test('#75 already cancelled by another admin: the page shows it @smoke', async (
     const db = (globalThis as unknown as { __bwDemoDb: () => { events: Record<string, unknown>[] } }).__bwDemoDb();
     db.events.find((e) => e.id === id)!.status = 'cancelled';
   }, TECH);
-  await sheet.locator('[data-action="cancel"]').click();
+  await cancelGig(app, sheet, SEED.corporateGig);
   await expect(app.page.getByText(app.t('Already canceled.')).filter({ visible: true }).first()).toBeVisible();
   await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();
   await shot(app, '75-already-cancelled');

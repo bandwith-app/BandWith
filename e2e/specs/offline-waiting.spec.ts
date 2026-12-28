@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, openEventOptions, eventDetail, escapeRe, SEED } from '../support/flows';
+import { cancelGig, openEvent, openEventOptions, eventDetail, escapeRe, SEED } from '../support/flows';
 import { EVENT_IDS } from '../support/event';
 import { openHubPage } from '../support/hub';
 import { shot } from '../support/b2';
@@ -45,7 +45,7 @@ test.describe('admin, no signal', () => {
     await openEvent(app, SEED.corporateGig);
     await online(app, false);
     const sheet = await openEventOptions(app);
-    await sheet.locator('[data-action="cancel"]').click();
+    await cancelGig(app, sheet, SEED.corporateGig);
     await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();
     expect(await status()).toBe('confirmed');
     await shot(app, 'offline-17-cancel-waits');

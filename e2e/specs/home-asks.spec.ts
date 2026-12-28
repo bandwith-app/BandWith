@@ -79,6 +79,10 @@ test.describe('admin', () => {
   });
 
   test('@smoke a client’s question and the songs to review are on Home; the quote opens on the question', async ({ app }) => {
+    // Walk B: a to-do due tomorrow goes first, and would push the question under "more".
+    await app.editDb((db) => {
+      for (const t of db.rehearsal_tasks) Object.assign(t, { status: 'completed', is_completed: true });
+    });
     const more = turn(app).getByRole('button', { name: new RegExp(`^${app.t('{count} more', { count: '\\d+' })}$`) });
     await expect(turn(app).locator('[data-turn="quote"][data-state="question"]')).toContainText('Spring gala');
     if (await more.isVisible()) await more.click();

@@ -1,5 +1,5 @@
 import { test, expect, type Locator } from '@playwright/test';
-import { openEvent, openEventOptions, eventDetail, escapeRe, openCreate, gigTitle, pickGigDate } from '../support/flows';
+import { cancelGig, openEvent, openEventOptions, eventDetail, escapeRe, openCreate, gigTitle, pickGigDate } from '../support/flows';
 import { openChatTab } from '../support/hub';
 import { openRepertoire, openSong, songPage } from '../support/songs';
 import { BAND, BAND_ID, diary, onServer, person, sql, type Person } from './people';
@@ -150,7 +150,7 @@ test('the two-phone test', async () => {
     await gian.offline(true);
     const sheet = await openEventOptions(gian);
     await gian.shot('options');
-    await sheet.locator('[data-action="cancel"]').click();
+    await cancelGig(gian, sheet, GIG);
     await gian.settle();
     await expect(eventDetail(gian).getByTestId('ed-gig-cancelled')).toBeVisible();
     expect(gig().status).not.toBe('cancelled');
