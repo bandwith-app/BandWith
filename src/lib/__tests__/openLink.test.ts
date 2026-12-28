@@ -84,3 +84,38 @@ describe('openLinkInApp (case 56)', () => {
     expect(calls.external).toHaveBeenCalledWith('https://www.youtube.com/watch?v=abc123');
   });
 });
+
+// Fourth walk U3: on a phone our own invite link in a chat opened the website in the in-app browser, signed out.
+describe('our own invite link', () => {
+  const token = '11111111-2222-4333-8444-555555555555';
+  const heard: string[] = [];
+  const hear = (e: Event) => heard.push((e as CustomEvent<string>).detail);
+  beforeEach(() => {
+    heard.length = 0;
+    calls.native = true;
+    calls.browserOpen.mockClear();
+    calls.external.mockClear();
+    window.addEventListener('bw:open-invite', hear);
+    return () => window.removeEventListener('bw:open-invite', hear);
+  });
+
+  it.each([`https://app.bandwith.fun/invite?invite=${token}`, `https://app.bandwith.fun/?invite=${token}`])('phone: %s opens the invite in the app', async (url) => {
+    await openLinkInApp(url);
+    expect(heard).toEqual([token]);
+    expect(calls.browserOpen).not.toHaveBeenCalled();
+    expect(calls.external).not.toHaveBeenCalled();
+  });
+
+  it.each([`https://elsewhere.example/?invite=${token}`, 'https://bandwith.fun/get/', 'https://app.bandwith.fun/quote.html?t=abc'])('phone: %s stays a web page', async (url) => {
+    await openLinkInApp(url);
+    expect(heard).toEqual([]);
+    expect(calls.browserOpen).toHaveBeenCalledWith({ url });
+  });
+
+  it('on the web it opens as before', async () => {
+    calls.native = false;
+    await openLinkInApp(`https://app.bandwith.fun/invite?invite=${token}`);
+    expect(heard).toEqual([]);
+    expect(calls.external).toHaveBeenCalled();
+  });
+});
