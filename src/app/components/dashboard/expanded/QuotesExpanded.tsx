@@ -132,6 +132,8 @@ interface QuotesExpandedProps {
   pageInFrontRef?: PageInFrontRef<boolean | string>;
   /** The step the button on Home named for it: done as from its row here. */
   focusTurn?: QuoteTurn;
+  /** The quote asked for comes from a row of Home: closed, the page goes with it. */
+  focusFromHome?: boolean;
   onFocusConsumed?: () => void;
   /**
    * 08 #10: a new quote takes the app's own save path (the tentative event
@@ -217,6 +219,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   frontKey,
   pageInFrontRef,
   focusTurn,
+  focusFromHome,
   onFocusConsumed,
   onCreateNew,
   onGigChanged,
@@ -403,6 +406,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // editor on iPad and Duo, its Edit) goes through this one question. Review #6: the quote
   // already in the editor is no other quote: nothing to ask.
   const openQuote = (q: MockQuote) => {
+    fromHome.current = null;
     setPick((p) => ({ n: p.n + 1 }));
     if (!isCreating) {
       setFocusWhileEditing(null);
@@ -446,6 +450,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     []
   );
   const takeStepRef = useRef<((q: Quote, turn: QuoteTurn) => void) | null>(null);
+  // The quote opened from Home, until it is closed or another one is picked.
+  const fromHome = useRef<string | null>(null);
+  const editorFromHome = useRef<string | null>(null);
   useEffect(() => {
     if (!focusQuoteId) {
       // Review L2: consumed: the same notification tapped again is checked again.
@@ -465,13 +472,16 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     }
     // Also when it waits beneath a gig: in front again (not of one opened since it was asked for).
     setPick((p) => ({ n: p.n + 1, over: focusAskedAt }));
+    fromHome.current = focusFromHome && !isCreating ? q.id : null;
     if (!isCreating) {
       setFocusWhileEditing(null);
       if (focusTurn?.step) takeStepRef.current?.(q, focusTurn);
       else setSelectedQuote(q);
+      // Again: a step that opens the quote passes through openQuote, which forgets it.
+      fromHome.current = focusFromHome ? q.id : null;
     } else setFocusWhileEditing(editingQuote?.id && q.id === editingQuote.id ? null : q);
     onFocusConsumed?.();
-  }, [focusQuoteId, focusAskedAt, focusTurn, quotes, onFocusConsumed, isCreating, editingQuote?.id, loading, realQuotes, checkMissing]);
+  }, [focusQuoteId, focusAskedAt, focusTurn, focusFromHome, quotes, onFocusConsumed, isCreating, editingQuote?.id, loading, realQuotes, checkMissing]);
 
   // 183: back from Pricing to the quote that opened it. A gig from a notification over
   // Pricing takes this page off screen, and Back draws it anew with no quote open: the
@@ -1203,6 +1213,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
 
   // 2.0: the button on a quote's row goes straight to its next step.
+  /** Closed what Home opened: the page goes with it (walk L4). */
+  const backHome = (id: string) => {
+    if (fromHome.current !== id) return;
+    fromHome.current = null;
+    editorFromHome.current = null;
+    onClose();
+  };
   const takeStep = (q: MockQuote, turn: QuoteTurn) => {
     const share = (kind: QuoteMessageKind) => {
       setSharingAutoSend(false);
@@ -1217,6 +1234,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       case 'remind':
         return share('reminder');
       case 'renew':
+        editorFromHome.current = fromHome.current;
         return handleEditQuote(q);
       case 'gig':
         return void handleCreateGig(q);
@@ -1513,6 +1531,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   setEditingQuote(null);
                   // 12-20 case 7: Cancel on an edit goes back to that quote.
                   if (back?.id && !copyGoes) setSelectedQuote(quotes.find((q) => q.id === back.id) ?? back);
+                  // Home's button opened the editor itself: there is no quote page to go back to.
+                  if (back?.id && editorFromHome.current === back.id) {
+                    setSelectedQuote(null);
+                    backHome(back.id);
+                  }
                 }}
                 onCreate={handleCreateQuote}
                 initialData={editingQuote || undefined}
@@ -1572,7 +1595,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               <QuoteDetailModal
                 quote={selectedQuote}
                 start={start?.quoteId === selectedQuote.id ? start.what : undefined}
-                onClose={() => setSelectedQuote(null)}
+                onClose={() => {
+                  setSelectedQuote(null);
+                  backHome(selectedQuote.id);
+                }}
                 onEdit={handleEditQuote}
                 onSend={handleSendQuote}
                 onDuplicate={handleDuplicateQuote}
@@ -1638,6 +1664,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   setSharingQuote(null);
                   setSharingAutoSend(false);
                   setSharingKind('sent');
+                  if (!selectedQuote && !isCreating && sharingQuote.id) backHome(sharingQuote.id);
                 }}
                 quote={sharingQuote}
                 kind={sharingKind}
