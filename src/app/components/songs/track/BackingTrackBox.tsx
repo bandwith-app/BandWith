@@ -1,0 +1,219 @@
+/** Details, Track: the file the band plays over, one door to the song on its bars, and the count-in. */
+import React from 'react';
+import { ListMusic, Mic, Music2, Plus } from '@/app/components/icons';
+import { PillButton, Selector } from '@/app/components/bw';
+import type { SongClock } from '@/app/components/songs/editor/useSongClock';
+import { Group, HasRow, OpenRow } from '@/app/components/songs/editor/parts';
+import { fileNameOf, type SongEdit } from '@/app/components/songs/useSongEdit';
+import { Toggle } from '@/app/components/bw/Toggle';
+import { useT } from '@/lib/i18n';
+import { useOnlyMine } from '@/lib/songBand';
+import { playedFile, type FileSlot, type SongDraft } from '@/lib/songDraft';
+import { findGrid, heardOf, type FoundGrid } from '@/lib/track/grid';
+import { barsIn, barsOf, tempoLabel, CLICK_LEVEL, holdsLines, meterFor, shiftFor, type TempoFrom, type TrackPlan } from '@/lib/track/plan';
+import { sectionsCut, sectionsFrom, sectionsWithTimes, trackState } from '@/lib/track/sections';
+import { useTrackSound, type TrackSound } from '@/lib/track/sound';
+import { Label, Small } from './parts';
+import { TrackScreen } from './TrackScreen';
+
+const holds = (s: FileSlot) => !!s.file || !!s.ref || !!s.link.trim();
+const nameOf = (s: FileSlot) => (s.file ? s.file.name : s.link.trim() || fileNameOf(s.ref ?? ''));
+
+/** What the song already had of its tempo, in this file. */
+function gridHad(clock: SongClock, d: SongDraft): FoundGrid | null {
+  const { segments, bar1, source } = clock.time;
+  if (!segments.length || typeof clock.source !== 'string' || clock.source !== playedFile(d)?.id) return null;
+  const from: TempoFrom = source === 'click' || source === 'midi' ? 'file' : source === 'audio' ? 'audio' : 'hand';
+  return { bpm: segments[0].bpm, segments, bar1: bar1 ?? segments[0].at, from };
+}
+
+/** A plan for the song as it is now. Its sections and its lines stay where they still fit. */
+export function planFor(d: SongDraft, grid: FoundGrid | null, had: boolean, clock: Pick<SongClock, 'timing' | 'parts'>, sound: TrackSound | null): TrackPlan {
+  const m = meterFor(d);
+  const file = playedFile(d)?.id ?? '';
+  const was = d.plan ?? null;
+  const time = file ? (grid ?? was!) : { bpm: Number(d.bpm) || 120, segments: [], bar1: 0, from: 'song' as const };
+  const fresh = sectionsFrom(d, m, time.bpm, sound ? barsIn(time, sound.ms, m) : null);
+  const fits = !!was && holdsLines(was, d.lyrics);
+  // A cut version whose parts were marked before: its own order, without the times of the whole song.
+  const cut = was || !file ? { sections: fresh } : sectionsCut(fresh, clock.parts);
+  const timed = fits || cut.sections !== fresh ? null : sectionsWithTimes(was ? was.sections : fresh, clock.timing, d.lyrics, m);
+  const otherFile = !was || was.file !== file;
+  return {
+    v: 1,
+    key: d.key,
+    track: 1,
+    click: CLICK_LEVEL,
+    ...(was ?? {}),
+    marks: grid || !file ? undefined : was?.marks,
+    ...time,
+    segments: file ? time.segments : [{ at: 0, bpm: time.bpm }],
+    file,
+    sections: fits ? was!.sections : (timed ?? cut.sections),
+    skip: fits ? was!.skip : cut.skip,
+    over: (fits && was!.over) || clock.timing?.over,
+    ok: {
+      grid: file ? (otherFile ? had : !!was?.ok.grid) : !!Number(d.bpm),
+      sections: fits && !otherFile && !!was?.ok.sections,
+      lyrics: (fits && !otherFile && !!was?.ok.lyrics) || (!!timed && !!clock.timing && !clock.timing.retap?.length),
+    },
+  } as TrackPlan;
+}
+
+export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV2: boolean }> = ({ edit, clock, liveV2 }) => {
+  const t = useT();
+  const { draft, setDraft } = edit;
+  const mine = useOnlyMine();
+  const [open, setOpen] = React.useState(false);
+  const own = holds(draft.track);
+  const rec = holds(draft.audio);
+  /** The song is played over a file: its own, or the recording. */
+  const there = own || (rec && draft.backingTrack);
+  const slot = playedFile(draft);
+  const file = slot?.id ?? '';
+  // The recording is read only when the Track page is asked for: most songs never need it.
+  const [asked, setAsked] = React.useState(false);
+  const sound = useTrackSound(slot, there || !!draft.plan || asked);
+  const { state, left } = trackState(draft);
+  const plan = draft.plan ?? null;
+
+  const had = React.useRef(own);
+  React.useEffect(() => {
+    if (own && !had.current && !draft.backingTrack) setDraft((d) => ({ ...d, backingTrack: true }));
+    had.current = own;
+  }, [own, draft.backingTrack, setDraft]);
+
+  // ── In: the file is listened to once, before its page opens ──
+  const [part, setPart] = React.useState<number | null>(null);
+  const stop = React.useRef<AbortController | null>(null);
+  const latest = React.useRef(draft);
+  latest.current = draft;
+  const leave = () => {
+    stop.current?.abort();
+    stop.current = null;
+    setPart(null);
+    setAsked(false);
+  };
+  React.useEffect(() => leave, [file]);
+  const enter = async () => {
+    if (stop.current) return;
+    if (file && !sound) return setAsked(true);
+    setAsked(false);
+    if (state === 'new' || state === 'otherFile' || state === 'otherLyrics') {
+      const before = gridHad(clock, draft);
+      let grid = file && state !== 'otherLyrics' ? before : null;
+      if (file && state !== 'otherLyrics' && !grid) {
+        const run = (stop.current = new AbortController());
+        setPart(0);
+        try {
+          grid = await findGrid(sound!, file, Number(draft.bpm) || null, meterFor(draft), { signal: run.signal, onPart: (x) => stop.current === run && setPart(x) });
+        } catch {
+          return;
+        } finally {
+          if (stop.current === run) {
+            stop.current = null;
+            setPart(null);
+          }
+        }
+      }
+      if (playedFile(latest.current)?.id !== slot?.id) return;
+      const next = planFor(latest.current, grid, !!before, clock, sound ?? null);
+      setDraft((d) => ({ ...d, plan: next }));
+    }
+    setOpen(true);
+  };
+  // Asked for before the file was read: in as soon as it is.
+  React.useEffect(() => {
+    if (asked && sound) void enter();
+  });
+
+  const shift = plan && draft.key ? shiftFor(plan.key, draft.key) : 0;
+  const names = { tempo: t('Tempo'), sections: t('Sections'), lyrics: t('Lyrics') };
+  const listening = part != null;
+  const hint = (() => {
+    if (listening) return t('Listening for the beat, {n}%', { n: Math.round(part * 100) });
+    if (file && sound === null && (there || plan)) return t('This device can’t read the file');
+    if (asked) return t('Reading the file…');
+    if (state === 'new') return t('To set up');
+    if (state === 'otherFile') return t('Another file: check the tempo');
+    if (state === 'otherLyrics') return t('The lyrics changed: check them');
+    if (state === 'toCheck') return t('Still to check: {what}', { what: left.map((x) => names[x]).join(', ') });
+    const facts = [tempoLabel(plan!.bpm, meterFor(draft)), t('{n} bars', { n: barsOf(plan!.sections) })];
+    if (shift) facts.push(Math.abs(shift) === 1 ? t('{n} semitone', { n: `${shift > 0 ? '+' : '−'}1` }) : t('{n} semitones', { n: `${shift > 0 ? '+' : '−'}${Math.abs(shift)}` }));
+    return t('Ready. {facts}', { facts: facts.join(', ') });
+  })();
+
+  const inTrack = draft.backingTrack && draft.countInBars === 0;
+  const count = draft.countInBars === 2 ? 2 : inTrack ? 0 : 1;
+  /** Live counts in over a track too, unless the count is in it. My own songs are played with the track alone. */
+  const counted = !draft.backingTrack || (liveV2 && !mine);
+  const countHeard = draft.backingTrack && !inTrack ? (heardOf(file)?.countIn ?? 0) : 0;
+  const use = (on: boolean) => setDraft((d) => ({ ...d, backingTrack: on }));
+
+  return (
+    <Group title={t('Track')} id="tempo">
+      {there ? (
+        <div data-backing className="flex flex-col gap-2">
+          <HasRow
+            testId="slot-track"
+            icon={<Music2 />}
+            name={nameOf(own ? draft.track : draft.audio)}
+            use={!own ? t('The recording, as the backing track') : sound?.click ? (sound.click.side === 'left' ? t('Backing track, click on the left') : t('Backing track, click on the right')) : t('Backing track')}
+            act={{ text: own ? t('Replace') : t('Change'), label: own ? t('Replace the backing track') : t('Add a backing track'), onClick: () => edit.pick('track') }}
+            onRemove={() => setDraft((d) => ({ ...d, backingTrack: false, ...(own ? { track: { ref: null, file: null, link: '' } } : {}) }))}
+            removeLabel={t('Remove the backing track')}
+          />
+          <label className="flex items-center gap-3 px-4 py-2 min-h-14 rounded-[16px] bg-card text-card-foreground">
+            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span className="bw-body-lg">{t('Play over it')}</span>
+              <span className="bw-body-sm text-muted-foreground">{draft.backingTrack ? t('Play starts the track.') : t('Off: kept for when you need it.')}</span>
+            </span>
+            <Toggle checked={draft.backingTrack} onCheckedChange={use} aria-label={t('Play over it')} />
+          </label>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <OpenRow icon={<Plus />} label={t('Add a backing track')} hint={mine ? t('The file you play over.') : t('The file the band plays over on stage.')} onClick={() => edit.pick('track')} />
+          {rec && <OpenRow icon={<Mic />} label={t('Play over the recording')} hint={nameOf(draft.audio)} onClick={() => use(true)} />}
+        </div>
+      )}
+      <div data-editor-step="timing">
+        <div data-editor-step="start">
+          <div data-editor-step="changes">
+            <div data-editor-step="parts" className="flex flex-col gap-2">
+              <OpenRow icon={<ListMusic />} label={t('Tempo, sections, lyrics')} hint={hint} onClick={() => void enter()} />
+              {(listening || (asked && sound === undefined)) && (
+                <PillButton size="md" variant="ghost" fullWidth={false} className="self-start" onClick={leave}>
+                  {t('Cancel')}
+                </PillButton>
+              )}
+              {asked && sound === null && !there && !plan && (
+                <p role="status" className="bw-body-sm">{t('This device can’t read the file')}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+      {counted && (
+        <div role="group" aria-label={t('Count-in')} data-editor-step="count" className="flex flex-col gap-2">
+          <Label>{t('Count-in')}</Label>
+          <div className="flex flex-wrap gap-2">
+            {[1, 2, ...(draft.backingTrack ? [0] : [])].map((n) => (
+              <Selector key={n} size="md" selected={count === n} onClick={() => edit.set('countInBars', n)}>
+                {n === 1 ? t('1 bar') : n === 2 ? t('2 bars') : t('Already in the track')}
+              </Selector>
+            ))}
+          </div>
+          {countHeard > 0 && (
+            <span className="flex flex-wrap items-center gap-3" data-heard-count>
+              <p className="bw-body-md flex-1 min-w-[16ch]">{t('The track counts in by itself: {n} clicks before bar 1.', { n: countHeard })}</p>
+              <PillButton size="md" variant="outline" fullWidth={false} onClick={() => edit.set('countInBars', 0)}>{t('Use that count')}</PillButton>
+            </span>
+          )}
+          {inTrack && <Small>{t('The app adds no clicks of its own.')}</Small>}
+        </div>
+      )}
+      {open && plan && (!file || sound) && <TrackScreen edit={edit} file={file ? sound! : null} plan={plan} onPlan={(p) => setDraft((d) => ({ ...d, plan: p }))} onClose={() => setOpen(false)} />}
+    </Group>
+  );
+};

@@ -18,6 +18,10 @@ import {
   type RegiaPlayer,
   type RegiaPlayerSnapshot,
 } from '@/lib/regiaAudio';
+import { setClickRight } from '@/lib/liveAudio';
+import { liveTrackUrl, playsInLive, prepareLiveTrack, type LiveTrackSong } from '@/lib/track/live';
+import { outputNow, type Playing } from '@/lib/track/playing';
+import { useClickTrack } from '@/app/components/songs/track/useClickTrack';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from '@/lib/previousRecording';
 import { audioStart } from '@/lib/playSequence';
 import { stopPlayer } from '@/lib/audioPlayer';
@@ -33,7 +37,7 @@ import { useAudioDownloads, type SongAudio } from './useAudioDownloads';
 export type { SongAudio };
 
 /** A setlist song as the Regia needs it (setlist_songs row id, song id, its audio file). */
-export interface RegiaSong {
+export interface RegiaSong extends LiveTrackSong {
   id?: string;
   songId?: string;
   setNumber?: number;
@@ -210,6 +214,10 @@ export type RegiaError =
 
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
 
+/** How long a track in another key, or with its click, is waited for: by hand, and with the band already counting. */
+const MIX_MS = 8_000;
+const MIX_COUNTED_MS = 1_500;
+
 /** What Play is asked for: `id` is the setlist's row, `songId` the song itself. */
 interface StartSong {
   id: string;
@@ -236,7 +244,20 @@ const letGo = (src: PlayableAudio | null) => {
  * sound together), or refused, the previous recording saved here (`why`). With none, the link has GIVE_UP_MS (`slow`).
  * A link that answers later changes nothing. Null: nobody waits for it any more (`current`).
  */
-async function loadRecording(player: RegiaPlayer, ref: string, songId: string, current: () => boolean): Promise<{ ok: boolean; local: boolean; why?: PreviousWhy; slow?: boolean } | null> {
+async function loadRecording(player: RegiaPlayer, ref: string, songId: string, current: () => boolean, how: Playing | null, patience: number): Promise<{ ok: boolean; local: boolean; why?: PreviousWhy; slow?: boolean } | null> {
+  if (how) {
+    // Made ahead, while the song before plays. Not there in time: the file as it is, never silence.
+    let late = false;
+    const making = liveTrackUrl(ref, songId, how).then((url) => {
+      if (url && (late || !current())) URL.revokeObjectURL(url);
+      return url;
+    });
+    const url = await within(making, patience);
+    late = true;
+    if (!current()) return null;
+    if (url && (await player.load(url))) return current() ? { ok: true, local: true } : null;
+    if (!current()) return null;
+  }
   const asked = Date.now();
   const link = { src: null as PlayableAudio | null, ok: false, live: true };
   const coming = (async () => {
@@ -340,6 +361,31 @@ export function useStageRegia({
     setLeadAsk(null);
   }, []);
   const [lostTo, setLostTo] = useState<string | null>(null);
+  /** Track left, click right: chosen on this device (Track, Sound), and only with a plan that has it. */
+  const paidClick = useClickTrack(bandId);
+  const split = on && paidClick && outputNow() === 'split';
+  const splitRef = useRef(split);
+  splitRef.current = split;
+  useEffect(() => {
+    setClickRight(split);
+    return () => setClickRight(false);
+  }, [split]);
+  // This song's track and the next one's, ready before Play asks for them.
+  const here = Math.max(0, songs.findIndex((s) => s.id === currentId));
+  const ahead = useMemo(() => songs.slice(here, here + 2), [songs, here]);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    void (async () => {
+      for (const s of ahead) {
+        const how = live && s.audio ? playsInLive(s, split) : null;
+        if (how) await prepareLiveTrack(s.audio!, s.songId ?? s.id ?? null, how);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [on, split, ahead]);
   /** Someone else's Regia (what plays on the band's stage now). */
   const [remote, setRemote] = useState<{ state: RegiaState; receivedAt: number } | null>(null);
   const remoteRef = useRef(remote);
@@ -793,7 +839,7 @@ export function useStageRegia({
           return false;
         }
         setOpening(true);
-        const got = await loadRecording(player, song.audio, song.songId ?? song.id, current);
+        const got = await loadRecording(player, song.audio, song.songId ?? song.id, current, playsInLive(ctx.current.songs.find((x) => x.id === song.id) ?? song, splitRef.current), at != null ? MIX_COUNTED_MS : MIX_MS);
         if (!got || !current()) return false;
         setOpening(false);
         // Put back in the setlist while it loaded: on its new row.

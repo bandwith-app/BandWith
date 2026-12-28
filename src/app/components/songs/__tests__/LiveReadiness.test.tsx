@@ -27,7 +27,7 @@ describe('Ready to play, on the song page', () => {
     // No BPM (the length can't be checked without one) and no bar 1: two things to fix.
     expect(screen.getByRole('button', { name: /Ready to play/ }).textContent).toContain('2 things to fix');
     expect(within(sheet).queryByRole('button', { name: 'Edit the song' })).toBeNull();
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Set where bar 1 is, under Where the song starts.' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Set the tempo and bar 1, in Track.' }));
     expect(onFix).toHaveBeenLastCalledWith('bar1');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Ready to play/ })).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: /Ready to play/ }));
@@ -50,7 +50,7 @@ describe('Ready to play, on the song page', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ready to play/ }));
     const sheet = screen.getByRole('dialog', { name: /Ready to play/ });
     expect(within(sheet).getByText('Not set: the track and the screen can be off by the count-in.')).toBeTruthy();
-    expect(within(sheet).queryByText('Set where bar 1 is, under Where the song starts.')).toBeNull();
+    expect(within(sheet).queryByText('Set the tempo and bar 1, in Track.')).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Tell the admin' }));
     expect(onTellAdmin).toHaveBeenCalledWith(expect.stringContaining('Bar 1'));
   });
@@ -65,7 +65,7 @@ describe('Ready to play: lines synced for other words (Sync lines, part 3)', () 
     fireEvent.click(screen.getByRole('button', { name: /Ready to play/ }));
     const sheet = screen.getByRole('dialog', { name: /Ready to play/ });
     expect(within(sheet).getByText('Lines need a new sync: the words changed.')).toBeTruthy();
-    expect(within(sheet).getByText('Time the lyrics again, under Lyrics timing.')).toBeTruthy();
+    expect(within(sheet).getByText('Check where the lyrics come in, in Track.')).toBeTruthy();
   });
 
   it('members: the status only', () => {
@@ -73,7 +73,7 @@ describe('Ready to play: lines synced for other words (Sync lines, part 3)', () 
     fireEvent.click(screen.getByRole('button', { name: /Ready to play/ }));
     const sheet = screen.getByRole('dialog', { name: /Ready to play/ });
     expect(within(sheet).getByText('Lines need a new sync: the words changed.')).toBeTruthy();
-    expect(within(sheet).queryByText('Time the lyrics again, under Lyrics timing.')).toBeNull();
+    expect(within(sheet).queryByText('Check where the lyrics come in, in Track.')).toBeNull();
   });
 });
 
@@ -114,7 +114,7 @@ describe('Ready to play: a cut track (D4)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ready to play/ }));
     const sheet = screen.getByRole('dialog', { name: /Ready to play/ });
     expect(within(sheet).getByText('The track looks much shorter than the lyrics (a cut version?).')).toBeTruthy();
-    expect(within(sheet).getByText('Mark the song parts this track plays, under Song parts on the recording.')).toBeTruthy();
+    expect(within(sheet).getByText('Check the sections, in Track.')).toBeTruthy();
   });
 
   it('sections marked: the length is checked on them; lines tapped before the cut need a new sync', () => {
@@ -125,6 +125,6 @@ describe('Ready to play: a cut track (D4)', () => {
     const sheet = screen.getByRole('dialog', { name: /Ready to play/ });
     expect(within(sheet).getByText('Close to the length of the sections marked on the track.')).toBeTruthy();
     expect(within(sheet).getByText('Tapped along the whole track: it now plays only some sections.')).toBeTruthy();
-    expect(within(sheet).getByText('Time the lyrics again, under Lyrics timing.')).toBeTruthy();
+    expect(within(sheet).getByText('Check where the lyrics come in, in Track.')).toBeTruthy();
   });
 });

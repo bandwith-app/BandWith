@@ -186,6 +186,8 @@ function titleFor(t: T, key: LimitKey): string {
       return t('Your band’s storage is full');
     case 'bands_as_admin':
       return t('No room for another Free band');
+    case 'click_track':
+      return t('Click tracks come with Pro');
     default:
       return t('Your band’s plan has no room for this');
   }
@@ -206,6 +208,8 @@ function bodyFor(t: T, key: LimitKey, used: number | null, limit: number | null,
       return storageAmounts(used, limit).unit === 'GB'
         ? t('Your band uses {used} of {limit} GB. Files already there stay; a new upload needs room.', storageAmounts(used, limit))
         : t('Your band uses {used} of {limit} MB. Files already there stay; a new upload needs room.', { used: n(used)!, limit: n(limit)! });
+    case 'click_track':
+      return t('The app plays the track on the left and a click on the right, in time with it. On {plan} the track plays in stereo, as it is.', { plan: plan ?? 'Free' });
     // The real number (2 at launch), from the refusal's DETAIL (161).
     case 'bands_as_admin':
       return limit === 1

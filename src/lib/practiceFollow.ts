@@ -53,6 +53,8 @@ export interface PracticeSong {
   arrangement?: unknown;
   /** songs.track_arrangement (raw): the sections a cut recording plays. */
   trackArrangement?: unknown;
+  /** songs.track_plan (raw): the song on its bars. */
+  trackPlan?: unknown;
 }
 
 /** The recording's place, as the mini player has it. */
@@ -202,6 +204,7 @@ export function practiceSongOf(song: {
   first_downbeat_ms?: unknown;
   arrangement?: unknown;
   track_arrangement?: unknown;
+  track_plan?: unknown;
 }): PracticeSong {
   const downbeat = typeof song.first_downbeat_ms === 'number' && Number.isFinite(song.first_downbeat_ms) ? song.first_downbeat_ms : null;
   return {
@@ -215,5 +218,6 @@ export function practiceSongOf(song: {
     firstDownbeatMs: downbeat,
     arrangement: song.arrangement ?? null,
     trackArrangement: song.track_arrangement ?? null,
+    ...(song.track_plan ? { trackPlan: song.track_plan } : {}),
   };
 }

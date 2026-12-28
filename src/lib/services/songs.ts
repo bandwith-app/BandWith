@@ -69,6 +69,8 @@ export interface Song {
 
   /** 333: the band's signs, styles, colors and shapes (songPage/bandMarks.ts). */
   band_marks?: unknown;
+  /** 348: the song on bars (src/lib/track/plan.ts). */
+  track_plan?: unknown;
   /** 199; null on songs saved before it (or by an older build). */
   source?: SongSource | null;
   
@@ -141,7 +143,7 @@ export const SONG_LIST_COLUMNS =
 const SONG_CORE_COLUMNS =
   `${SONG_LIST_COLUMNS}, lyrics, notes, chord_chart, time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts`;
 /** Columns of migrations that may not be on a database yet (199, 201, 202, 215, 333, 335): dropped while missing. */
-const SONG_NEWER_COLUMNS = ['source', 'first_downbeat_ms', 'start_cue', 'arrangement', 'track_arrangement', 'band_marks', 'other_audio_url'];
+const SONG_NEWER_COLUMNS = ['source', 'first_downbeat_ms', 'start_cue', 'arrangement', 'track_arrangement', 'band_marks', 'other_audio_url', 'track_plan'];
 const missingNewer = new Set<string>();
 
 /** The full columns this database has, as far as we know. */

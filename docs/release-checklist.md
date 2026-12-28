@@ -139,6 +139,7 @@ All of it in one evening, before the builds go to the stores, so that whoever re
    - **Never run 253 or 298 again alone** for this too: a sub's link loses For the band. If it happens, run 330, 337 and 359 again after it, and read its check.
    - **Never run 280, 290 or 298 again alone** for this too: a change of dress code, meal or parking tells nobody again. If it happens, run 359 again after it (after 341), and read its check.
    - **Never run 250, 259 or 260 again alone** for this too: a residency's nights are made without For the band. If it happens, run 359 again after it, and read its check.
+   - **Never run 209 or 297 again alone** for this too: the venue's rider or contract reads feet or meters by the old rule. If it happens, run 362 again after it (and 344), and read its check.
 2. Nine functions:
    - after 325: `owner-stats`. The one of before counts everybody's My songs as a band.
    - `send-email`, at any moment: the quiet-band reminder counts repeating dates and leaves out cancelled ones. The one of before works on the new database as today.

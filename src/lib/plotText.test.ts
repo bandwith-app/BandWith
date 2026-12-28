@@ -118,3 +118,37 @@ describe('the numbers of a full stage on a narrow phone', () => {
     expect(badges.di).toBeNull();
   });
 });
+
+describe('the names after Suggest positions on a phone (an older plot, long labels)', () => {
+  const mark = (id: string, kind: PlotMarkBox['kind'], x: number, y: number, w: number, h: number, more: Partial<PlotMarkBox> = {}): PlotMarkBox => ({ id, kind, box: { left: x * 323 - w / 2, top: y * 216 - h / 2, width: w, height: h }, ...more });
+  const player = (id: string, x: number, y: number, caption: string, badge?: string) => mark(id, 'player', x, y, 44, 44, { caption, badge });
+  const marks = [
+    player('dr', 0.5, 0.24, 'Drums · riser', '1–4'),
+    player('bs', 0.82, 0.24, 'Bass amp'),
+    player('gt', 0.18, 0.67, 'Guitar amp'),
+    player('ky', 0.18, 0.24, 'Keys'),
+    player('vx', 0.5, 0.67, 'Lead vox', '9'),
+    player('bv', 0.82, 0.67, 'Gtr / bvx'),
+    mark('w1', 'wedge', 0.18, 0.49, 26.5, 17.6, { side: 'left' }),
+    mark('w2', 'wedge', 0.5, 0.93, 26.5, 17.6, { side: 'right' }),
+    mark('w3', 'wedge', 0.82, 0.93, 26.5, 17.6, { side: 'right' }),
+    mark('sl', 'speaker', 0.03, 0.8, 22.1, 22),
+    mark('sr', 'speaker', 0.97, 0.8, 22.1, 22),
+  ];
+
+  it('every name is by its musician, over nothing', () => {
+    const { captions } = placePlotText(marks, { width: 323, height: 216 }, { width: 7.4, height: 14 });
+    const names = ['dr', 'bs', 'gt', 'ky', 'vx', 'bv'].map((id) => [id, captions[id]] as const);
+    expect(names.filter(([, r]) => !r).map(([id]) => id)).toEqual([]);
+    for (const [id, r] of names) expect(marks.filter((m) => covers(r!, m.box)).map((m) => `${id} over ${m.id}`)).toEqual([]);
+  });
+
+  it('a name with no room straight under or over its musician slides beside that line before all go', () => {
+    const at = (id: string, kind: PlotMarkBox['kind'], left: number, top: number, w: number, h: number, caption?: string): PlotMarkBox => ({ id, kind, box: { left, top, width: w, height: h }, caption });
+    // Something over him and at both his sides; under him only the right half is free.
+    const marks = [at('p', 'player', 100, 40, 40, 40, 'Guitar amp'), at('up', 'wedge', 90, 20, 60, 18), at('l', 'speaker', 60, 45, 38, 30), at('r', 'speaker', 142, 45, 38, 30), at('dl', 'wedge', 60, 82, 38, 16)];
+    const r = placePlotText(marks, { width: 260, height: 160 }, LETTER).captions.p;
+    expect(r).not.toBeNull();
+    expect(marks.filter((m) => covers(r!, m.box))).toEqual([]);
+  });
+});

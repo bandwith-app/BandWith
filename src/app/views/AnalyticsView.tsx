@@ -868,6 +868,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
           bandId={String(bandId)}
           bandName={selectedBand?.name || ''}
           currency={(selectedBand as { pricing_currency?: string } | null)?.pricing_currency ?? null}
+          timeZone={(selectedBand as { time_zone?: string | null } | null)?.time_zone ?? null}
         />
       )}
     </motion.div>

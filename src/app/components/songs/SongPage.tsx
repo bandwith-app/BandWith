@@ -44,7 +44,7 @@ import { besideList, paneMotion } from '@/lib/restingPane';
 import { closeLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { openMarks } from '@/lib/songPage/bandMarks';
 import { hasInlineChords, normalizeLyrics, availableViews, type SongView } from '@/lib/songFormat';
-import { togglePlay, usePlayer } from '@/lib/audioPlayer';
+import { stopPlayer, togglePlay, usePlayer } from '@/lib/audioPlayer';
 import { startPractice } from '@/lib/practiceSession';
 import { getSongUsage, type Song } from '@/lib/services/songs';
 import { needsDeleteConfirm } from '@/lib/deleteImpact';
@@ -86,6 +86,9 @@ import type { SongStatus } from '@/app/components/songs/reading/SongOptions';
 import { usePersonalLayer } from '@/lib/services/personalLayer';
 import { usePlaceName } from '@/app/components/songs/reading/SongPlayParts';
 import { useSongPlay } from '@/app/components/songs/reading/useSongPlay';
+import { useClickTrack } from '@/app/components/songs/track/useClickTrack';
+import { meterFor, planOf, shiftFor } from '@/lib/track/plan';
+import { outputNow, setPlaying } from '@/lib/track/playing';
 import { useSayOnScreen } from '@/lib/songPage/onScreen';
 import { useSetlistStart } from '@/app/components/songs/reading/useSetlistStart';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
@@ -378,7 +381,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const hasChords = !!chart || hasInlineChords(current.lyrics);
   // The band's recording and sheet, on a song of mine that has none: only to play and read. `current` is what is saved.
   const lent = mySongs?.files ?? null;
-  const heard = React.useMemo(() => songHeard(withBandFiles(current, lent)), [current, lent]);
+  const heard = React.useMemo(() => {
+    const s = withBandFiles(current, lent);
+    // "Play over it": the track, with its bars; the recording stays there to listen to.
+    return s.backing_track && filesOf(s).track ? songWith(s, 'track') : songHeard(s);
+  }, [current, lent]);
   const score = heard.chart_url || null;
   // The digital score (320), with a part for each player; admins add it while the band has the feature.
   const ownDigital = useSongScore(song.band_id, song.id);
@@ -402,7 +409,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const read = useReadingView(song.id, readable);
   const writing = !!editing && (editing.suggest ? reading && !isAdmin && !mySongs?.own : isAdmin);
   // Playing, in the page itself (Repertoire 2.0): nothing of it runs on today's page, nor under the editor.
-  const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !writing, onEnd: setlist?.ended, goesOn: !!setlist?.goesOn });
+  // Track left, click right: the admin who runs the track, on their own device. Nobody else hears it so.
+  // With no paid plan any more it is in stereo again, and the choice is kept.
+  const clickHere = useClickTrack(song.band_id);
+  const split = isAdmin && !!heard.backing_track && clickHere && outputNow() === 'split';
+  const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !writing, onEnd: setlist?.ended, goesOn: !!setlist?.goesOn, split });
   // Closing the editor finds the list there again.
   React.useEffect(() => {
     if (editing) setSongFull(false);
@@ -428,6 +439,17 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const ownKey = songKeyOf(current.key, chart);
   // In a setlist that plays it in another key (330): that one first, then mine.
   const setKeyMoved = ownKey && setShift(setlist?.key, ownKey) ? playedKeyOf(setlist!.key, ownKey) : null;
+  // The track sounds in the key the band plays: the setlist's, else the song's.
+  const trackPlan = planOf(heard);
+  const trackRef = heard.audio_url;
+  const trackKey = setKeyMoved ?? ownKey;
+  React.useEffect(() => {
+    if (!trackRef) return;
+    const its = trackPlan?.file === trackRef ? trackPlan : null;
+    const meter = meterFor({ timeSignature: heard.time_signature, chart: heard.chord_chart });
+    if (setPlaying(trackRef, its || split ? { plan: its, shift: its ? shiftFor(its.key, trackKey) : 0, meter, split } : null)) stopPlayer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- what is heard of the song
+  }, [trackRef, trackPlan, trackKey, split]);
   const { mine: semitones, setMine: setSemitones, semitones: written } = useKeyInSet(song.id, setKeyMoved ?? ownKey, ownKey);
   const songKey = setKeyMoved ?? ownKey;
   // Live-ready songs (§4): with the new Live (bar 1, the lit chord and the tempo map are its own).
@@ -894,6 +916,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
         {play.layer}
         <SongReading
           song={current}
+          heard={heard}
           isAdmin={isAdmin}
           pane={pane}
           resting={resting}

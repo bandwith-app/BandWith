@@ -101,6 +101,22 @@ export function contextTimeAt(c: Pick<AudioContext, 'currentTime' | 'getOutputTi
   return base + (wallMs - baseWall) / 1000 - latency;
 }
 
+/** The track goes out on the left and the click on the right (track/playing.ts): counts and clicks go with the click, never to the PA. */
+let onRight = false;
+let right: StereoPannerNode | null = null;
+export const setClickRight = (on: boolean) => {
+  onRight = on;
+};
+function outOf(c: AudioContext): AudioNode {
+  if (!onRight || typeof c.createStereoPanner !== 'function') return c.destination;
+  if (right?.context !== c) {
+    right = c.createStereoPanner();
+    right.pan.value = 1;
+    right.connect(c.destination);
+  }
+  return right;
+}
+
 const CLICK = { bar: { hz: 1760, gain: 0.9 }, beat: { hz: 1175, gain: 0.65 }, tick: { hz: 880, gain: 0.25 } } as const;
 
 export function playClick(c: AudioContext, when: number, kind: 'bar' | 'beat' | 'tick') {
@@ -112,7 +128,7 @@ export function playClick(c: AudioContext, when: number, kind: 'bar' | 'beat' | 
   g.gain.setValueAtTime(0.0001, when);
   g.gain.exponentialRampToValueAtTime(gain, when + 0.002);
   g.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
-  osc.connect(g).connect(c.destination);
+  osc.connect(g).connect(outOf(c));
   osc.start(when);
   osc.stop(when + 0.08);
   return () => {
@@ -149,7 +165,7 @@ function playSound(c: AudioContext, when: number, sound: LiveSound): () => void 
   if (!buf || typeof buf === 'string') return playClick(c, when, 'beat');
   const src = c.createBufferSource();
   src.buffer = buf;
-  src.connect(c.destination);
+  src.connect(outOf(c));
   src.start(when);
   return () => {
     try {

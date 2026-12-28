@@ -216,8 +216,16 @@ afterEach(() => {
 describe('a recording and a backing track (335)', () => {
   const [TAKE, TRACK] = ['https://example.com/take.mp3', 'https://example.com/track.mp3'];
   const two = { ...song, audio_url: TRACK, other_audio_url: TAKE, backing_track: true } as Song;
-  it('Play is the recording, whichever the band plays it with', async () => {
+  const alone = { ...song, audio_url: TAKE, other_audio_url: TRACK, backing_track: false } as Song;
+  it('the band plays over the track: Play is the track, with no count over it', async () => {
     show({ song: two });
+    press();
+    await flush();
+    expect(audio.get().ref).toBe(TRACK);
+    expect(state()).toBe('playing');
+  });
+  it('the track is kept but not used: Play is the recording', async () => {
+    show({ song: alone });
     press();
     await flush();
     wait(COUNTED);
@@ -226,7 +234,7 @@ describe('a recording and a backing track (335)', () => {
   });
   // Run 12, iPad on its side: 4, 3, 2, 1 and nothing. The count's own end came a millisecond before the file's start, and took it away.
   it('the count’s end comes a moment before the file’s start: the song starts all the same, once', async () => {
-    show({ song: two });
+    show({ song: alone });
     wait(450);
     // Between one look at the clock and the next a moment goes by, as on a device.
     const now = performance.now.bind(performance);

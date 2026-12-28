@@ -1,0 +1,135 @@
+/** Track, second step: do the sections match? Each in bars, one after the other. */
+import React from 'react';
+import { Minus, Plus, Trash2 } from '@/app/components/icons';
+import { PillButton } from '@/app/components/bw';
+import { IconButton } from '@/app/components/bw/Screen';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+import { sectionLabel } from '@/lib/songFormat';
+import type { PlanSection } from '@/lib/track/plan';
+import { CARD, Head } from './parts';
+import type { Track } from './useTrack';
+
+const NAMES = ['Intro', 'Verse', 'Pre-chorus', 'Chorus', 'Bridge', 'Solo', 'Instrumental', 'Interlude', 'Breakdown', 'Tag', 'Outro'];
+
+/** The sections as they were marked, a bar each. Music before the first one is an intro. */
+export function sectionsMarked(sections: PlanSection[], at: number[]): PlanSection[] {
+  if (!at.length) return sections;
+  const lead = /^intro/i.test(sections[0].name) ? at[0] : 0;
+  const out = sections.map((s, i) => (i + 1 < at.length ? { ...s, bars: Math.max(1, at[i + 1] - at[i] + (i ? 0 : lead)) } : s));
+  return at[0] > lead ? [{ name: 'Intro', bars: at[0], lines: [] }, ...out] : out;
+}
+
+/** A section cut at a bar: its lines go with the half they are in. */
+export function splitAt(sections: PlanSection[], k: number, bars: number, num: number, name: string): PlanSection[] {
+  const s = sections[k];
+  const cut = bars * num;
+  return [
+    ...sections.slice(0, k),
+    { ...s, bars, lines: s.lines.filter((l) => l.t < cut) },
+    { name, bars: s.bars - bars, lines: s.lines.filter((l) => l.t >= cut).map((l) => ({ ...l, t: l.t - cut })) },
+    ...sections.slice(k + 1),
+  ];
+}
+
+export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ track, onDone }) => {
+  const t = useT();
+  const { plan, starts, total, len, num, sel, hasFile } = track;
+  const bars = (n: number) => (n === 1 ? t('1 bar') : t('{n} bars', { n }));
+  const write = (sections: PlanSection[]) => track.put({ sections });
+  const edit = (k: number, change: Partial<PlanSection>) => write(plan.sections.map((s, i) => (i === k ? { ...s, ...change } : s)));
+
+  const bar = Math.round(track.tick / num);
+  const canSplit = bar >= total ? !hasFile || len > total : bar > 0 && !starts.includes(bar);
+  const split = () => {
+    if (bar >= total) {
+      write([...plan.sections, { name: 'Verse', bars: hasFile ? Math.max(1, len - total) : 8, lines: [] }]);
+      track.setSel(plan.sections.length);
+      return;
+    }
+    const k = starts.findIndex((s, i) => bar > s && bar < s + plan.sections[i].bars);
+    if (k < 0) return;
+    write(splitAt(plan.sections, k, bar - starts[k], num, plan.sections[k].name));
+    track.setSel(k + 1);
+  };
+  const fits = !hasFile
+    ? bars(total)
+    : total === len
+      ? t('{n} bars, the whole track.', { n: total })
+      : total < len
+        ? t('The sections: {n} bars. The track: {total}. {left} left at the end.', { n: total, total: len, left: len - total })
+        : t('The sections: {n} bars. The track has {total}: take {over} away.', { n: total, total: len, over: total - len });
+
+  return (
+    <>
+      <Head title={plan.ok.sections ? t('The sections match') : t('Do the sections match?')}>{fits}</Head>
+      <div className="flex flex-wrap gap-2">
+        <PillButton
+          size="md"
+          variant="outline"
+          fullWidth={false}
+          onClick={() => {
+            track.setLoop(false);
+            track.setEar({ kind: 'sections', k: 0, at: [] });
+            track.go(0);
+          }}
+        >
+          {t('Mark by ear')}
+        </PillButton>
+        <PillButton size="md" variant="outline" fullWidth={false} icon={<Plus className="w-4 h-4" />} disabled={!canSplit} onClick={split}>
+          {t('Section at bar {n}', { n: Math.max(0, Math.min(bar, bar >= total ? total : bar)) + 1 })}
+        </PillButton>
+      </div>
+      <ol className="flex flex-col gap-2" aria-label={t('Sections')}>
+        {plan.sections.map((s, k) => {
+          const on = k === sel;
+          const name = sectionLabel(s.name, t);
+          return (
+            <li key={k} data-section={k} className={cn(CARD, 'pl-1 pr-2 py-1 border-2 flex items-center gap-1', on ? 'border-foreground' : 'border-transparent')}>
+              <button type="button" onClick={() => track.pick(k)} aria-label={t('{section}, bar {n}', { section: name, n: starts[k] + 1 })} className="w-11 h-11 shrink-0 bw-label-md tabular-nums text-muted-foreground">
+                {starts[k] + 1}
+              </button>
+              {on ? (
+                <select aria-label={t('Section name')} value={s.name} onChange={(e) => edit(k, { name: e.target.value })} className="flex-1 min-w-0 h-11 bg-transparent bw-body-lg font-medium outline-none">
+                  {[...new Set([s.name, ...NAMES])].map((n) => <option key={n} value={n}>{sectionLabel(n, t)}</option>)}
+                </select>
+              ) : (
+                <button type="button" onClick={() => track.pick(k)} className="flex-1 min-w-0 h-11 text-left bw-body-lg font-medium truncate">{name}</button>
+              )}
+              <IconButton label={t('{section}: one bar less', { section: name })} icon={<Minus />} size="sm" disabled={s.bars < 2} onClick={() => edit(k, { bars: s.bars - 1 })} />
+              <span className="min-w-16 text-center bw-body-md tabular-nums">{bars(s.bars)}</span>
+              <IconButton label={t('{section}: one bar more', { section: name })} icon={<Plus />} size="sm" onClick={() => edit(k, { bars: s.bars + 1 })} />
+              {on && plan.sections.length > 1 && (
+                <IconButton
+                  label={t('Remove {name}', { name })}
+                  icon={<Trash2 />}
+                  size="sm"
+                  className="border-transparent"
+                  onClick={() => {
+                    // A cut version: its lines are not in this file. Back with Undo, or from Lyrics.
+                    const gone = [...(plan.skip ?? []), ...s.lines.map((l) => l.i)].sort((a, b) => a - b);
+                    track.put({ sections: plan.sections.filter((_, i) => i !== k), ...(gone.length ? { skip: gone } : {}) });
+                    track.setSel(Math.max(0, k - 1));
+                  }}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {!plan.ok.sections && (
+        <PillButton
+          variant={hasFile && total > len + 1 ? 'outline' : 'primary'}
+          onClick={() => {
+            track.put({ ok: { ...plan.ok, sections: true, lyrics: plan.ok.lyrics || !track.lines.length } });
+            track.done();
+            if (track.lines.length) track.setTab('lyrics');
+            else onDone();
+          }}
+        >
+          {t('They match')}
+        </PillButton>
+      )}
+    </>
+  );
+};

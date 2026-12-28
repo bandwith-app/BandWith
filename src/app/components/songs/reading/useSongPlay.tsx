@@ -7,7 +7,7 @@ import { useFollowTempo, type FollowTempo, type StageFollowPlayhead } from '@/ap
 import { usePracticeSong } from '@/app/components/ui/usePracticeSong';
 import { useFlag } from '@/lib/appFlags';
 import { holdPlayer, onPlayerChange, onPlayerEnded, pausePlayer, playerClock, playerState, playTrack, primePlayer, rewindPlayer, seekTo, stopPlayer, togglePlay } from '@/lib/audioPlayer';
-import type { CountInState } from '@/lib/countIn';
+import { countInPlan, type CountInState } from '@/lib/countIn';
 import { barForCell, barForLine, barForSection } from '@/lib/followTempo';
 import { haptic } from '@/lib/haptics';
 import type { SongChart } from '@/lib/ireal';
@@ -25,6 +25,8 @@ import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stage
 import { nextSeq } from '@/lib/stageLive';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { firstBarBpm } from '@/lib/tempoMap';
+import { countRight, readyCount, stopCount } from '@/lib/track/countRight';
+import { clickLevel } from '@/lib/track/playing';
 import { useSongOnScreen } from '@/lib/songPage/onScreen';
 import { isFile, isOutside, songFor, sourcesOf, type PlaySource } from '@/lib/songPage/sources';
 import { useOutsidePlayer, type OutsidePlayer } from './useOutsidePlayer';
@@ -116,6 +118,8 @@ export interface SongPlay {
   canCount: boolean;
   bars: 0 | 1 | 2;
   setBars: (n: 0 | 1 | 2) => void;
+  /** The track is playing on the left, its click on the right. */
+  split: boolean;
   /** Play, Pause or stop the count: the one button. */
   press: () => void;
   /** Back to the start of the song. */
@@ -150,6 +154,8 @@ export interface SongPlayArgs {
   onEnd?: () => void;
   /** In a setlist that goes on by itself: a phone locked for a while doesn't end it. */
   goesOn?: boolean;
+  /** The track goes left and its click right, for the person who runs it: the count is heard on the right. */
+  split?: boolean;
 }
 
 /** Away for longer than this, nothing starts by itself when the page is seen again. */
@@ -163,11 +169,12 @@ export const AWAY_MS = 5 * 60_000;
  * What is on screen is what is happening: with a file, the audio itself says whether it plays (a
  * call or another app that takes it leaves the page paused on that bar).
  */
-export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, goesOn = false }: SongPlayArgs): SongPlay {
+export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, goesOn = false, split = false }: SongPlayArgs): SongPlay {
   const online = useOnline();
   const own = React.useMemo(() => sourcesOf(song), [song]);
   const [picked, setPicked] = React.useState<PlaySource | null>(null);
-  const first = own[0] ?? 'none';
+  // "Play over it": the band's own way of playing it.
+  const first = (song.backing_track && own.includes('track') ? 'track' : own[0]) ?? 'none';
   // Only links, and no internet: the song still plays, without sound.
   const source: PlaySource = picked && (picked === 'none' || own.includes(picked)) ? picked : isOutside(first) && !online ? 'none' : first;
   const fileMode = isFile(source);
@@ -244,9 +251,10 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
   // ── The song as it is played ──
   const countFlag = useFlag('count_in');
   const prefs = usePracticeCountIn();
-  // A backing track usually counts itself in: no count over it, unless asked for on this song.
-  const [trackBars, setTrackBars] = React.useState<0 | 1 | 2>(0);
-  const bars = !countFlag ? 0 : source === 'track' ? trackBars : practiceBars(prefs, song.count_in_bars);
+  // A backing track usually counts itself in: no count over it, unless asked for here or, with its click, on this song.
+  const [trackBars, setTrackBars] = React.useState<0 | 1 | 2 | null>(null);
+  const ownBars = !split ? 0 : song.count_in_bars === 2 ? 2 : song.count_in_bars === 0 ? 0 : 1;
+  const bars = !countFlag ? 0 : source === 'track' ? (trackBars ?? ownBars) : practiceBars(prefs, song.count_in_bars);
   const [style] = useBandCountInStyle(on ? song.band_id : undefined);
   const followRef = React.useRef<Timeline | null>(null);
 
@@ -349,16 +357,25 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     setTempo(null);
     setClick(null);
   };
+  /** The count on the click's side. `bar1At`: when it is over. */
+  const countOnRight = (count: CountInState, bar1At: number) => {
+    const level = clickLevel(file);
+    if (level == null) return;
+    const { events, endAt } = countInPlan(count);
+    countRight(events.filter((e) => !e.go).map((e) => ({ inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat })), level);
+  };
   /** The file, loaded and where it starts: counted in, or at once. */
   const goFile = (bar: number) => {
     const plan = bars > 0 && bpm ? planOf(bar, bars) : null;
     const fileAt = plan ? plan.startAt - (bar > 0 ? 0 : (downbeat ?? 0)) : 0;
     // What the file plays before bar 1 is longer than the count: it is the count.
     if (!plan || fileAt < nowMs() + 100) {
+      if (plan && split && source === 'track' && bar === 0) countOnRight(plan.count, nowMs() + (downbeat ?? 0));
       setGoing(true);
       togglePlay();
       return;
     }
+    if (split && source === 'track') countOnRight(plan.count, plan.startAt);
     setRun({ count: plan.count, bar, startAt: plan.startAt, fileAt });
   };
   const goFileRef = React.useRef(goFile);
@@ -371,6 +388,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     }
     haptic.medium();
     unlockAudio();
+    if (split) readyCount();
     clear();
     if (fileMode && file) {
       const s = secondsOf(bar);
@@ -399,6 +417,11 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     setTempo(startPlayhead({ from: PRACTICE_CLIENT, songId: song.id, bpm: bpm ?? NO_BPM, startAt, bar }));
     light(startAt, bar);
   };
+  // Stopped any other way (the phone's own controls, another song, the page left): the count stops too.
+  React.useEffect(() => stopCount, [song.id]);
+  React.useEffect(() => {
+    if (!run && player.status !== 'playing' && !going) stopCount();
+  }, [run, going, player.status]);
   const beginRef = React.useRef(begin);
   beginRef.current = begin;
 
@@ -483,6 +506,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
 
   const pause = () => {
     haptic.tap();
+    stopCount();
     if (outsideMode) return outside.pause();
     if (!fileMode) return pauseSilent();
     const back = run?.bar ?? ask?.bar ?? barNow();
@@ -658,6 +682,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     noTempo: !songBpm && !outsideMode && firstBarBpm({ ...countSong, bpm: null }, { marks: true }) == null,
     canCount: countFlag && !outsideMode && (!fileMode || !!bpm),
     bars,
+    split: split && source === 'track',
     setBars: (n) => (source === 'track' ? setTrackBars(n) : setPracticeCountIn({ bars: n })),
     press: () => tap('play', phase === 'playing' || phase === 'counting' || phase === 'loading' ? pause : () => begin(phase === 'paused' ? barNow() : 0)),
     stop: () => tap('stop', stop),

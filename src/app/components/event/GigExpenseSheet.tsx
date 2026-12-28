@@ -66,7 +66,7 @@ const chipOf = (category: string | null | undefined): GigExpenseCategory => {
 
 /**
  * "+ Expense" on a gig (plan F2, admins only): mileage (distance × the rate,
- * the IRS rate prefilled for US bands), the agency's commission as a % of
+ * the IRS rate prefilled for US bands, `us`), the agency's commission as a % of
  * the fee, or an amount. Saved on the gig as a ledger expense.
  *
  * 185: with `expense` the same sheet corrects one already saved (its fields
@@ -83,6 +83,8 @@ export const GigExpenseSheet: React.FC<{
   /** The gig fee, for a commission in %. */
   fee: number;
   unit: DistanceUnit;
+  /** A US band (isUsBand): the IRS rate and its words. */
+  us?: boolean;
   formatMoney: (n: number) => string;
   /** 185: the expense to edit; none adds a new one. */
   expense?: GigExpense | null;
@@ -91,7 +93,7 @@ export const GigExpenseSheet: React.FC<{
   deleting?: boolean;
   /** Review L6: the delete asked here failed: what to say. */
   deleteError?: string | null;
-}> = ({ open, onClose, onSaved, bandId, eventId, date, fee, unit, formatMoney, expense: shown = null, onDelete, deleting = false, deleteError = null }) => {
+}> = ({ open, onClose, onSaved, bandId, eventId, date, fee, unit, us = false, formatMoney, expense: shown = null, onDelete, deleting = false, deleteError = null }) => {
   const t = useT();
   const labels = useExpenseLabels();
   // The expense as this sheet opened with it, or as it is since someone else changed it: the save goes over it.
@@ -100,7 +102,7 @@ export const GigExpenseSheet: React.FC<{
   const expense = !shown ? null : newer?.id === shown.id ? newer : opened?.id === shown.id ? opened : shown;
   // Review L5: a mileage row keeps the unit it was saved in (the band may drive the other one now).
   const distUnit: DistanceUnit = expense?.distance != null && expense.distance_unit ? expense.distance_unit : unit;
-  const irsRate = distUnit === 'mi' ? irsMileageRate(date) : null;
+  const irsRate = us && distUnit === 'mi' ? irsMileageRate(date) : null;
   const [category, setCategory] = useState<GigExpenseCategory>(FIRST_GIG_EXPENSE_CATEGORY);
   const [title, setTitle] = useState('');
   const [distance, setDistance] = useState('');

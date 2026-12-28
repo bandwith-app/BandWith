@@ -127,7 +127,6 @@ describe('opened and not changed', () => {
     open(over);
     const before = JSON.stringify(db.row);
     fireEvent.click(screen.getByRole('button', { name: /^More tools/ }));
-    fireEvent.click(screen.getByRole('button', { name: /^Tempo & track/ }));
     tab('Lyrics & chords');
     if (over.chord_chart) tab('Chart');
     tab('Details');
@@ -272,7 +271,7 @@ describe('closed with changes', () => {
     await act(async () => {
       fireEvent.change(input, { target: { files: [new File([new Uint8Array(64)], 'demo.mp3', { type: 'audio/mpeg' })] } });
     });
-    expect(await screen.findByText('demo.mp3')).toBeTruthy();
+    expect((await screen.findAllByText('demo.mp3')).length).toBeGreaterThan(0);
     close();
     expect(onDone).not.toHaveBeenCalled();
     expect(screen.getByText('Save your changes?')).toBeTruthy();
@@ -326,13 +325,12 @@ describe('the backing track beside the recording (335)', () => {
   const [TAKE, TRACK] = ['sb://song-files/band-1/audio/1-take.mp3', 'sb://song-files/band-1/track/2-track.wav'];
   const tempo = () => {
     fireEvent.click(screen.getByRole('button', { name: /^More tools/ }));
-    fireEvent.click(screen.getByRole('button', { name: /^Tempo & track/ }));
-    return within(screen.getByRole('region', { name: 'Tempo & track' }));
+    return within(screen.getByRole('region', { name: 'Track' }));
   };
   it('one recording played over, as before: it says so, and offers a track; nothing to save', async () => {
     open({ audio_url: TAKE, other_audio_url: null, backing_track: true });
     const part = tempo();
-    expect(part.getByText('The recording, until you add a track')).toBeTruthy();
+    expect(part.getByTestId('slot-track').textContent).toContain('The recording, as the backing track');
     expect(part.getByRole('button', { name: 'Add a backing track' })).toBeTruthy();
     await pressSave();
     expect(db.writes).toEqual([]);
@@ -342,13 +340,13 @@ describe('the backing track beside the recording (335)', () => {
     const part = tempo();
     expect(part.getByTestId('slot-track').textContent).toContain('track.wav');
     expect(screen.getByTestId('slot-recording').textContent).toContain('take.mp3');
-    fireEvent.click(part.getByRole('tab', { name: 'Band only' }));
-    expect(part.getByText('The backing track is kept for when you need it.')).toBeTruthy();
+    fireEvent.click(part.getByRole('switch', { name: 'Play over it' }));
+    expect(part.getByText('Off: kept for when you need it.')).toBeTruthy();
     await pressSave();
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(db.writes[0]).toMatchObject({ backing_track: false, audio_url: TAKE, other_audio_url: TRACK });
   });
-  it('a track just picked: its tempo can be found at once, before it is saved', async () => {
+  it('a track just picked: its Track page can be opened at once, before it is saved', async () => {
     open({ audio_url: TAKE, other_audio_url: null, backing_track: true });
     const part = tempo();
     fireEvent.click(part.getByRole('button', { name: 'Add a backing track' }));
@@ -356,7 +354,7 @@ describe('the backing track beside the recording (335)', () => {
       fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [new File([new Uint8Array(64)], 'track.mp3', { type: 'audio/mpeg' })] } });
     });
     expect((await part.findByTestId('slot-track')).textContent).toContain('track.mp3');
-    expect(part.getByRole('button', { name: 'Find the tempo' })).toBeTruthy();
+    expect(part.getByRole('button', { name: /^Tempo, sections, lyrics/ })).toBeTruthy();
   });
   it('the track removed: the recording is played again', async () => {
     open({ audio_url: TRACK, other_audio_url: TAKE, backing_track: true });
@@ -370,19 +368,16 @@ describe('the backing track beside the recording (335)', () => {
 describe('the count-in of a song played with a track', () => {
   const TRACKED = { audio_url: 'sb://song-files/band-1/track/2-track.wav', other_audio_url: null, backing_track: true };
   const tempo = () => {
-    fireEvent.click(screen.getByRole('button', { name: /^Tempo & track/ }));
-    return within(screen.getByRole('region', { name: 'Tempo & track' }));
+    return within(screen.getByRole('region', { name: 'Track' }));
   };
   const count = (part: ReturnType<typeof tempo>) => within(part.getByRole('group', { name: 'Count-in' }));
-  it('says what Live does, one bar; "Already in the track" is saved as no bars, and the line says so', async () => {
+  it('says what Live does, one bar; "Already in the track" is saved as no bars', async () => {
     open(TRACKED, null, true);
     const part = tempo();
-    expect(part.getByRole('button', { name: /^Tempo & track/ }).textContent).toContain('4/4 · 1 bar count-in · With a track');
     expect(count(part).getByRole('button', { name: '1 bar' })).toHaveAttribute('aria-pressed', 'true');
     expect(part.queryByText(/^No count-in/)).toBeNull();
     fireEvent.click(count(part).getByRole('button', { name: 'Already in the track' }));
     expect(count(part).getByText('The app adds no clicks of its own.')).toBeTruthy();
-    expect(part.getByRole('button', { name: /^Tempo & track/ }).textContent).toContain('4/4 · Count-in in the track · With a track');
     await pressSave();
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(db.writes[0]).toEqual({ count_in_bars: 0 });
@@ -391,10 +386,9 @@ describe('the count-in of a song played with a track', () => {
     open({ ...TRACKED, count_in_bars: 0 }, null, true);
     const part = tempo();
     expect(count(part).getByRole('button', { name: 'Already in the track' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(part.getByRole('tab', { name: 'Band only' }));
+    fireEvent.click(part.getByRole('switch', { name: 'Play over it' }));
     expect(count(part).queryByRole('button', { name: 'Already in the track' })).toBeNull();
     expect(count(part).getByRole('button', { name: '1 bar' })).toHaveAttribute('aria-pressed', 'true');
-    expect(part.getByRole('button', { name: /^Tempo & track/ }).textContent).toContain('4/4 · 1 bar count-in · Band only');
   });
 });
 
@@ -517,14 +511,14 @@ it('the chart’s card says what it is, not the song’s title again', () => {
 });
 
 describe('every entry of Expert is here', () => {
-  it('Details on a phone, with More tools and Tempo & track open', () => {
+  it('Details on a phone, with More tools open', () => {
     open({ audio_url: 'sb://song-files/band-1/demo.mp3', chord_chart: chart });
     fireEvent.click(screen.getByRole('button', { name: /^More tools/ }));
-    fireEvent.click(screen.getByRole('button', { name: /^Tempo & track/ }));
     for (const l of ['Title', 'Artist', 'BPM', 'Length', 'Band note']) expect(screen.getAllByLabelText(l).length, l).toBeGreaterThan(0);
-    for (const b of ['Paste lyrics', 'Import chords', 'YouTube', 'Spotify', 'Score link', 'Ready', 'Learning', 'New genre', 'Transpose the band up', 'Transpose the band down', 'Time signature 4/4', 'Tap the tempo', 'Find the tempo', 'Replace the recording', 'Remove the chords link'])
+    for (const b of ['Paste lyrics', 'Import chords', 'YouTube', 'Spotify', 'Score link', 'Ready', 'Learning', 'New genre', 'Transpose the band up', 'Transpose the band down', 'Tap the tempo', 'Replace the recording', 'Remove the chords link'])
       expect(screen.getAllByRole('button', { name: b }).length, b).toBeGreaterThan(0);
-    expect(screen.getByRole('region', { name: 'Tempo & track' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Track' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Time signature' })).toBeTruthy();
   });
 
   it.each<[SongStep, string]>([['info', 'details'], ['words', 'words'], ['chords', 'words'], ['voices', 'words'], ['structure', 'chart'], ['files', 'details'], ['tempo', 'details'], ['timing', 'details']])('opened at %s: the %s part', (step, part) => {

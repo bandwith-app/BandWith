@@ -722,7 +722,7 @@ const gigs: AreaText = {
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Chaque concert du groupe a une section **FICHE TECHNIQUE & SCÈNE**. Touche **OUVRIR** pour voir la fiche technique, le plan de scène, le patch et qui apporte quoi. Les fiches de tous les concerts à venir sont sur la page **Groupe**, sous **Fiches techniques et scène** : le bouton du bas y mène les admins à la prochaine à traiter, dont le nom est au-dessus : **Préparer**, **Partager le lien** ou **Voir la réponse**." },
-        { type: "p", text: "Un nouveau concert part de la fiche technique du groupe, quand le groupe en a une ([[band-rider]]) ; un concert en solo part plutôt du matériel de son musicien. Pour savoir qui entend quoi sur scène, voir [[monitor-mixes]]." },
+        { type: "p", text: "Un nouveau concert part de la fiche technique du groupe, quand le groupe en a une ([[band-rider]]) ; un concert en solo part plutôt du matériel de son musicien. Pour savoir qui entend quoi sur scène, voir [[monitor-mixes]]. Un nouveau dessin fait à partir de la formation place un retour juste devant chaque musicien, sauf ceux qui sont en in-ear dans les mix de retour du groupe. Un musicien que tu ajoutes apporte le sien et l’emporte quand tu le retires." },
         {
           type: "steps",
           title: "La préparer (admins)",

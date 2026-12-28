@@ -26,6 +26,8 @@ export const LIMIT_KEYS = [
   'analytics_days',
   'branding',
   'bands_as_admin',
+  // Track: the click the app makes on the right (0: not in the plan, as with branding).
+  'click_track',
 ] as const;
 export type LimitKey = (typeof LIMIT_KEYS)[number];
 
@@ -143,6 +145,9 @@ export function limitFor(ent: Entitlements | null | undefined, key: LimitKey): n
   const v = ent.limits[key];
   return typeof v === 'number' ? v : null;
 }
+
+/** Whether the app may make a click track for this band. Not known, or plans off: yes, as everywhere. */
+export const clickTrackIn = (ent: Entitlements | null | undefined): boolean => limitFor(ent, 'click_track') !== 0;
 
 /** Whether `add` more fit, with `used` already there. */
 export function canUse(ent: Entitlements | null | undefined, key: LimitKey, used: number, add = 1): boolean {

@@ -10,6 +10,7 @@ import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import { ownKeyOf, setKeyAt, setShift } from '@/lib/songPage/setKeys';
 import { semitoneLabel, transposeKey } from '@/lib/transpose';
+import { planOf } from '@/lib/track/plan';
 
 export { drawnKey };
 
@@ -109,7 +110,8 @@ export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | nu
   const stays = s
     ? [
         ...((s.audio_url && (!s.backing_track || s.other_audio_url)) || s.youtube_url || s.spotify_id ? [t('The recording stays in {key}.', { key: drawnKey(own ?? '') })] : []),
-        ...(s.audio_url && (s.backing_track || s.other_audio_url) ? [t('The backing track stays in {key}.', { key: drawnKey(own ?? '') })] : []),
+        // With its key said on the Track page, it follows.
+        ...(s.audio_url && (s.backing_track || s.other_audio_url) && !planOf(s)?.key ? [t('The backing track stays in {key}.', { key: drawnKey(own ?? '') })] : []),
         ...(s.chart_url ? [t('The pages stay in {key}.', { key: drawnKey(own ?? '') })] : []),
       ]
     : [];

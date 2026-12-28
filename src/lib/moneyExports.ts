@@ -21,7 +21,8 @@
  * (it leaves the other currencies out the same way, bandCurrencyRows). Only
  * payments in the band's currency count toward the 1099-NEC check.
  */
-import { distanceUnitFor, irsMileageRate } from '@/lib/gigExpenses';
+import { bandCountry, irsMileageRate, type BandPlace } from '@/lib/gigExpenses';
+import { isAmericanTimeZone } from '@/lib/stageUnits';
 import { payoutDay, type PayoutMethod } from '@/lib/payouts';
 import { OTHER_THINGS } from '@/lib/moneyFlow';
 import { clientPayments, countsAsMusician, countsInCash, gigOtherCurrency, isBookedGig, isClosedByAdmin, isPaidOut, isSentUnconfirmed, type OverviewRows } from '@/lib/moneyOverview';
@@ -302,9 +303,14 @@ export function payoutsCsv(rows: OverviewRows, year: number, l: ExportLabels, cu
 
 // ------------------------------------------------------------------ US helpers (dated tables, never tax advice)
 
-/** The band is a US band: the country it invoices from, else its currency (as the mileage unit, plan F2). */
-export const isUsBand = (band: { pricing_currency?: string | null; country?: string | null } | null | undefined): boolean =>
-  !!band && distanceUnitFor(band) === 'mi';
+/**
+ * Who reads US tax words (IRS rate, W-9, 1099): a band whose country is US, or, with no country, whose
+ * time zone is American. Never by currency or by feet: a New Zealand band may use both.
+ */
+export const isUsBand = (band: (BandPlace & { time_zone?: string | null }) | null | undefined): boolean => {
+  const country = bandCountry(band);
+  return country ? country === 'US' : isAmericanTimeZone(band?.time_zone);
+};
 
 /**
  * Form 1099-NEC reporting threshold, $ per payee per calendar year, from

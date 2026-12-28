@@ -717,7 +717,7 @@ const gigs: AreaText = {
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Cada concierto de la banda tiene una sección **RIDER Y ESCENARIO**. Toca **ABRIR** para ver el rider, el plano de escenario, la lista de canales y quién trae qué. Los riders de todos los conciertos que vienen están en la página **Banda**, en **Riders y escenario**: ahí el botón de abajo lleva a los admins al próximo pendiente, con su nombre encima: **Preparar**, **Compartir enlace** o **Ver la respuesta**." },
-        { type: "p", text: "Un concierto nuevo parte del rider de tu banda, cuando la banda tiene uno ([[band-rider]]); un concierto en solitario parte del equipo de su músico. Para saber quién oye qué en el escenario, consulta [[monitor-mixes]]." },
+        { type: "p", text: "Un concierto nuevo parte del rider de tu banda, cuando la banda tiene uno ([[band-rider]]); un concierto en solitario parte del equipo de su músico. Para saber quién oye qué en el escenario, consulta [[monitor-mixes]]. Un dibujo nuevo hecho a partir de la formación tiene un monitor justo delante de cada músico, salvo quien va con in-ear en las mezclas de monitor de la banda. Un músico que añades trae el suyo y se lo lleva cuando lo quitas." },
         {
           type: "steps",
           title: "Prepáralo (admins)",

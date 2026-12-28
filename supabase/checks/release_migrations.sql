@@ -747,7 +747,9 @@ marker(m, f, txt) AS (VALUES
   ('359', 'bw_359_lines', 'THEN nullif(ARRAY(SELECT jsonb_array_elements_text(s.for_band -> ''on_site'')), ''{}'') END'),
   -- 359: a change for the band is told, quietly, to the lineup and the subs.
   ('359', 'bw_trg_event_band_notice', '-- 359: a change of name, notes or anything for the band is one quiet inbox line.'),
-  ('359', 'bw_359_notice_words', '''{title}: new details for the band''')
+  ('359', 'bw_359_notice_words', '''{title}: new details for the band'''),
+  -- 362 (2.1): one rule for a band's stage units; its line in the venue's two pages.
+  ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -1940,6 +1942,13 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_details_notice' AND tg.tgrelid = to_regclass('public.events')
                         AND tg.tgfoid = to_regprocedure('public.bw_trg_event_band_notice()')),
           'six columns on events, read by members; one key more for a sub who said yes; a residency keeps them and makes its nights with them; a change is one quiet inbox line'),
+  -- 362 (2.1): feet or meters, the same for members and for the venue.
+  ('362', coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_stage_units()'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_my_stage_units()'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_stage_units_of(uuid)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_rider_view' AND strpos(src, 'public.bw_stage_units_of(b.id) /* 362 */') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_contract_view' AND strpos(src, 'public.bw_stage_units_of(b.id) /* 362 */') > 0),
+          'bw_my_stage_units for signed-in users; a line in bw_rider_view and bw_contract_view'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

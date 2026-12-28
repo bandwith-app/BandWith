@@ -23,9 +23,14 @@ import { DurationField } from '../DurationField';
 import { KeyField } from '../KeyField';
 import { drawnKey, KeyTag } from '../reading/SetKey';
 import { fileNameOf, type SongEdit } from '../useSongEdit';
-import { EditorTempo } from './EditorTempo';
-import { OtherTempo } from './TempoCard';
+import { BackingTrackBox } from '../track/BackingTrackBox';
+import { TimeField } from '../track/TimeField';
+import { bpmNumber, planWithBpm } from '@/lib/track/plan';
+import { planLeads } from '@/lib/track/sections';
+import { OtherTempo, TempoCard } from './TempoCard';
+import { useFindTempo } from './useFindTempo';
 import { useSongClock } from './useSongClock';
+import { useSongSound } from './useSongSound';
 import { PagesBox } from './PagesBox';
 import { FindChords, FindPaste } from './FindPaste';
 import { Group, HasRow, OpenRow } from './parts';
@@ -51,8 +56,6 @@ export interface EditorDetailsProps {
   /** The phone's More tools, open. */
   more: boolean;
   onMore: () => void;
-  tempoOpen: boolean;
-  onTempoOpen: (open: boolean) => void;
   /** Save was asked for without a title. */
   asksTitle: boolean;
   onImport: (what: 'all' | 'chords') => void;
@@ -72,12 +75,26 @@ const hasFile = (s: FileSlot) => !!s.file || !!s.ref;
 const ROUND = 'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 border-border text-foreground active:scale-[var(--press-scale,0.97)] transition-transform';
 
 /** The song's facts, its files, how it is counted. Short on a phone, whole on a big screen. */
-export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts, onWords, keyQuestion }) => {
+export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts, onWords, keyQuestion }) => {
   const t = useT();
   const { draft, set, loaded } = edit;
   const clock = useSongClock(edit, !!isNew);
-  /** Asked from up here: the section opens and looks for it. */
-  const [findAsked, setFindAsked] = React.useState(0);
+  /** A song played with its recording: the tempo is found, tapped and heard right under its number. With a Track page, there. */
+  const [finding, setFinding] = React.useState(false);
+  const sound = useSongSound(finding ? clock.source : null);
+  const finder = useFindTempo(clock, sound);
+  const looked = React.useRef(false);
+  React.useEffect(() => {
+    if (!finding || looked.current) return;
+    looked.current = true;
+    finder.find();
+  });
+  /** The Track page's bars follow the number written here, when it is the same tempo counted another way. */
+  const setBpm = (bpm: string) => {
+    if (!draft.plan) return clock.setBpm(bpm);
+    edit.setDraft((d) => ({ ...d, bpm, plan: d.plan && Number(bpm) >= MIN_BPM ? (planWithBpm(d.plan, Number(bpm)) ?? d.plan) : d.plan }));
+  };
+  const trackBpm = planLeads(draft) && Number(draft.bpm) >= MIN_BPM && !planWithBpm(draft.plan!, Number(draft.bpm)) ? bpmNumber(Math.round(draft.plan!.bpm)) : null;
   const [titleSeen, setTitleSeen] = React.useState(false);
   const [ways, setWays] = React.useState<{ youtube?: boolean; spotify?: boolean; recordingLink?: boolean; scoreLink?: boolean }>({});
   const [newGenre, setNewGenre] = React.useState<string | null>(null);
@@ -160,13 +177,14 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
         autoComplete="off"
       />
       {isNew?.afterArtist}
-      {/* The three numbers of a song on one line; Tap, Half and Double sit under the BPM. */}
-      <div data-numbers className="grid grid-cols-3 gap-x-2 gap-y-2 items-start">
+      {/* The four numbers of a song on one line; Tap, Half and Double sit under the BPM. */}
+      <div data-numbers className="grid grid-cols-4 gap-x-2 gap-y-2 items-start [&_select]:!pl-3 [&_select]:!pr-6 [&_select+svg]:!right-2 [&_select+svg]:!w-4 [&_select+svg]:!h-4">
         <KeyField label={t('Key')} value={draft.key} onChange={(v) => set('key', v)} />
         {/* Where "Set the tempo" opens. */}
         <div data-editor-step="bpm" className="contents">
-          <BpmField className={BPM_IN_ROW} value={draft.bpm} onChange={clock.setBpm} onScale={clock.scale} />
+          <BpmField className={BPM_IN_ROW} value={draft.bpm} onChange={setBpm} onScale={draft.plan ? undefined : clock.scale} />
         </div>
+        <TimeField edit={edit} />
         <DurationField label={t('Length')} seconds={draft.durationSeconds || undefined} onChange={(v) => set('durationSeconds', v ?? 0)} />
         {keyWas && (
           <p data-key-was className="row-start-2 col-start-1 bw-body-sm text-muted-foreground">
@@ -182,23 +200,27 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           {cantCountText(clock.cant, t)}
         </p>
       )}
-      {/* Another BPM typed here than the recording's: said where it is typed, unless Tempo & track is open and says it. */}
-      {!tempoOpen && draft.bpm !== String(loaded.bpm ?? '') && Number(draft.bpm) >= MIN_BPM && <OtherTempo clock={clock} />}
-      {clock.hearable && clock.bpm == null && (
-        <PillButton
-          size="md"
-          variant="outline"
-          fullWidth={false}
-          className="self-start"
-          icon={<Activity className="w-4 h-4" />}
-          onClick={() => {
-            onTempoOpen(true);
-            setFindAsked((n) => n + 1);
-          }}
-        >
-          {t('Find the tempo')}
-        </PillButton>
+      {/* Another BPM typed here than the file's: said where it is typed. */}
+      {trackBpm ? (
+        <div role="status" data-track-bpm className="flex flex-wrap items-center gap-3">
+          <p className="bw-body-md flex-1 min-w-[16ch]">{t('The track goes at {bpm} BPM.', { bpm: trackBpm })}</p>
+          <PillButton size="md" variant="outline" fullWidth={false} onClick={() => set('bpm', trackBpm)}>
+            {t('Use {bpm} BPM', { bpm: trackBpm })}
+          </PillButton>
+        </div>
+      ) : (
+        !draft.plan && draft.bpm !== String(loaded.bpm ?? '') && Number(draft.bpm) >= MIN_BPM && <OtherTempo clock={clock} />
       )}
+      {clock.hearable && !draft.plan && !draft.backingTrack && (finding || clock.bpm == null) &&
+        (finding ? (
+          <div data-editor-step="find">
+            <TempoCard clock={clock} sound={sound} finder={finder} onAdd={() => edit.pick('audio')} />
+          </div>
+        ) : (
+          <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Activity className="w-4 h-4" />} onClick={() => setFinding(true)}>
+            {t('Find the tempo')}
+          </PillButton>
+        ))}
     </div>
   );
 
@@ -232,7 +254,9 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           v.file
             ? t('{size} MB · uploads when you save', { size: (v.file.size / 1024 / 1024).toFixed(1) })
             : audio
-              ? t('Play uses this one')
+              ? draft.backingTrack && (hasFile(draft.track) || draft.track.link)
+                ? t('To listen and practice')
+                : t('Play uses this one')
               : mine
                 ? t('Only you')
                 : t('For the whole band')
@@ -408,7 +432,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
     </Group>
   );
 
-  const tempo = <EditorTempo edit={edit} open={tempoOpen} onOpen={onTempoOpen} liveV2={liveV2} clock={clock} findAsked={findAsked} />;
+  const tempo = <BackingTrackBox edit={edit} clock={clock} liveV2={liveV2} />;
   const many = isNew?.onMany && <OpenRow icon={<Music2 />} label={t('Several songs from iReal Pro')} hint={t('A whole playlist, with chords, key and tempo')} onClick={isNew.onMany} />;
 
   if (wide)
@@ -470,8 +494,8 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
       {chords}
       {many}
       {files}
-      {note}
       {tempo}
+      {note}
       {rest}
     </div>
   );

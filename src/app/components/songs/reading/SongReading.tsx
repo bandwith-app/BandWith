@@ -60,6 +60,7 @@ import { FollowArea } from '@/app/components/dashboard/StageFollow';
 import { isOutside } from '@/lib/songPage/sources';
 import { HoldToPlay } from './HoldToPlay';
 import { SongShapes } from './SongShapes';
+import { TrackStrip } from '../track/TrackStrip';
 import { useBarsName } from './ListenSettings';
 import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOptions';
 import { PlayPointSheet } from './PlayPointSheet';
@@ -120,6 +121,8 @@ export interface SongReadingProps {
   bandNote: string | null;
   /** Playing, here in the page. */
   play: SongPlay;
+  /** The song as Play has it: with the file it uses, and that file's bars. */
+  heard?: Song;
   /** Nothing to play and nothing to read: no Play. */
   canPlay: boolean;
   onEdit: (step: 'lyrics' | 'files' | 'tempo' | null) => void;
@@ -173,7 +176,7 @@ const ON_ITS_OWN = 'button, a, input, textarea, select, summary, label, iframe, 
  * under the song, which has Play or Pause beside it (ReadingButtons). Two columns and the Duo's Laptop pose have room: there the menus stay.
  */
 export const SongReading: React.FC<SongReadingProps> = (p) => {
-  const { song, isAdmin, pane, read, semitones, songKey, digital, content, play, resting: untouched } = p;
+  const { song, isAdmin, pane, read, semitones, songKey, digital, content, play, heard, resting: untouched } = p;
   const set = p.setlist ?? null;
   /** Opened from its gig: tonight's singers. */
   const gig = set?.gig;
@@ -771,6 +774,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       {video && over && frame}
       {set && <SwipeName side="prev" set={set} />}
       {set && <SwipeName side="next" set={set} />}
+      <TrackStrip song={heard ?? song} play={play} set={set} />
 
       {/* The song, and the room of the two buttons after it; on its side, a column beside it that never goes, or the words would be drawn again. */}
       <div data-song-room className={over ? cn('flex-1 min-h-0 flex', short ? 'flex-row' : 'flex-col') : 'contents'}>

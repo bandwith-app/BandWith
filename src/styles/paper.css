@@ -1,0 +1,12 @@
+/* A sheet of the rider (the stage plot, the input list) is white paper in every theme, as on the venue's page and
+   in the PDF: what is read on it has the light theme's colors. What edits it follows the theme. */
+.bw-paper {
+  --bg: #E6E5E1;
+  --fg: #050505;
+  --card: #fff;
+  --card-fg: #050505;
+  --muted-fg: #454443;
+  --border: rgba(0, 0, 0, 0.15);
+  color: #050505;
+  color-scheme: light;
+}

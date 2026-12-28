@@ -122,7 +122,7 @@ export function stageStart(
   units: StageUnits,
 ): { stage: StageData | null; from: 'band' | 'lineup' } {
   if (hasBandRider(bandRider) && lineup.length > 1) return { stage: gigFromBandRider(bandRider.stage), from: 'band' };
-  return { stage: lineup.length > 0 ? starterStage(lineup, t, defaultStageSize(units)) : null, from: 'lineup' };
+  return { stage: lineup.length > 0 ? starterStage(lineup, t, defaultStageSize(units), bandRider?.stage.monitorMixes) : null, from: 'lineup' };
 }
 
 /**

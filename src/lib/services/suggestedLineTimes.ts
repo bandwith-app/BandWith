@@ -150,7 +150,7 @@ export const lineTimesNotSaved = (times: LineTimesAfter | undefined): { text: st
   times?.state === 'waiting'
     ? { text: t('Accepted. The line times aren’t saved yet: they’re kept on this device and go by themselves.'), type: 'info' }
     : times?.state === 'lost'
-      ? { text: t('Accepted, but the line times couldn’t be saved. Tap them again in Tempo & track.'), type: 'error' }
+      ? { text: t('Accepted, but the line times couldn’t be saved. Tap them again in Track.'), type: 'error' }
       : null;
 
 let sending = false;

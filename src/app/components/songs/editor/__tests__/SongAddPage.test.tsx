@@ -101,8 +101,7 @@ describe('Add song', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Band note' }), { target: { value: 'Capo 2' } });
     fireEvent.click(screen.getByRole('button', { name: 'YouTube' }));
     type('YouTube video', 'https://youtu.be/abc123');
-    fireEvent.click(screen.getByRole('button', { name: /^Tempo & track/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Time signature 3/4' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Time signature' }), { target: { value: '3/4' } });
     fireEvent.click(screen.getByRole('button', { name: '2 bars' }));
     await save();
     await waitFor(() => expect(fns.onSaved).toHaveBeenCalled());

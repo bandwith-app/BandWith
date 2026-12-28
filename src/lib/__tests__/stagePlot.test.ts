@@ -71,7 +71,7 @@ describe('instrument presets and the input list', () => {
 
   it('a preset musician has its code, caption and instrument, all editable', () => {
     const it = presetItem('drums');
-    expect(it).toMatchObject({ kind: 'player', code: 'DR', label: 'Drums · riser', instrument: 'drums' });
+    expect(it).toMatchObject({ kind: 'player', code: 'DR', label: 'Drums', instrument: 'drums' });
     expect(asStageData(toStageRow({ ...asStageData(null), plots: [plot([it])] })).plots[0].items[0].instrument).toBe('drums');
   });
 

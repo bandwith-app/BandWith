@@ -131,16 +131,8 @@ describe('a private song', () => {
     editor(mine, true);
     expect(screen.getByTestId('song-editor').querySelector('[data-editor-head]')!.textContent).toContain('Only you');
     await press(/^More tools/);
-    await press(/^Tempo & track/);
     noBand();
-    for (const w of [/^Lyrics timing/, /^Song parts on the track/]) {
-      await waitFor(() => expect((screen.getByRole('button', { name: w }) as HTMLButtonElement).disabled).toBe(false));
-      await press(w);
-      const sheet = await screen.findByRole('dialog', {}, { timeout: 4000 });
-      noBand();
-      await act(async () => void fireEvent.click(within(sheet).getAllByRole('button', { name: /^(Close|Cancel)/ })[0]));
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    }
+    expect(screen.getByRole('button', { name: /^Tempo, sections, lyrics/ })).toBeTruthy();
     tab('Lyrics & chords');
     noBand();
     await press(/^Import/);
@@ -150,7 +142,6 @@ describe('a private song', () => {
   it('with no files, words or chart: still none', async () => {
     editor({ ...mine, audio_url: null, chart_url: null, lyrics: null, notes: null, genre: null }, true);
     await press(/^More tools/);
-    await press(/^Tempo & track/);
     noBand();
     tab('Lyrics & chords');
     noBand();
@@ -200,7 +191,7 @@ describe('the song’s own band, not the one open', () => {
     await act(async () => {
       fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [new File([new Uint8Array(64)], 'take.mp3', { type: 'audio/mpeg' })] } });
     });
-    await screen.findByText('take.mp3');
+    await screen.findAllByText('take.mp3');
     fireEvent.change(screen.getByLabelText('Artist'), { target: { value: 'June' } });
     db.before = () => void (db.row = { ...db.row, artist: 'J. Calloway', updated_at: 't2', updated_by: 'theo' });
     await press('Save');

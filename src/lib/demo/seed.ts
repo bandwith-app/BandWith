@@ -475,26 +475,26 @@ export const buildSeed = (): DemoDB => {
   ];
   // Rider & stage (092): the wedding has a saved plot (full band + trio);
   // the other gigs start from the lineup suggestion.
-  const P = (code: string, label: string, x: number, y: number, lead?: boolean) => ({ id: `p-${code}-${x}`, kind: 'player', code, label, x, y, ...(lead ? { lead: true } : {}) });
-  const W = (x: number, y: number) => ({ id: `w-${x}-${y}`, kind: 'wedge', x, y });
+  // Where the app itself places this band (src/lib/stageLayout.ts).
+  const P = (code: string, instrument: string, label: string, x: number, y: number, sings?: boolean) => ({ id: `p-${code}-${x}`, kind: 'player', code, instrument, label, x, y, ...(sings ? { sings: true } : {}), ...(code === 'VX' ? { lead: true } : {}) });
+  const W = (x: number, y: number, of: string) => ({ id: `w-${x}-${y}`, kind: 'wedge', x, y, of });
   // The plot item each demo channel belongs to (channel numbers on the drawing).
   const DEMO_CH_ITEM: Record<number, string> = {
-    0: 'p-DR-0.5', 1: 'p-DR-0.5', 2: 'p-DR-0.5', 3: 'p-DR-0.5', 4: 'p-BS-0.21', 5: 'p-GT-0.79',
-    6: 'p-KY-0.2', 7: 'p-KY-0.2', 8: 'p-VX-0.5', 9: 'p-GT-0.8', 10: 'p-KY-0.2',
+    0: 'p-DR-0.5', 1: 'p-DR-0.5', 2: 'p-DR-0.5', 3: 'p-DR-0.5', 4: 'p-BS-0.82', 5: 'p-GT-0.18',
+    6: 'p-KY-0.18', 7: 'p-KY-0.18', 8: 'p-VX-0.5', 9: 'p-GT-0.18', 10: 'p-KY-0.18',
   };
   const event_stage: Row[] = [
     {
       event_id: id(602), band_id: IDS.band, mixer: 'XR18', venue_agreed: true, updated_by: IDS.me, created_at: created, updated_at: created,
       plots: [
         { id: 'plot-full', name: 'Full band', width_m: 7.3, depth_m: 4.9, items: [
-          P('DR', 'Drums', 0.5, 0.2), P('BS', 'Bass amp', 0.21, 0.32), P('GT', 'Guitar amp', 0.79, 0.32),
-          P('KY', 'Keys', 0.2, 0.66), P('VX', 'Lead vox', 0.5, 0.68, true), P('GT', 'Gtr / bvx', 0.8, 0.66),
-          W(0.2, 0.9), W(0.5, 0.92), W(0.8, 0.9),
-          { id: 's-l', kind: 'speaker', x: 0.03, y: 0.8 }, { id: 's-r', kind: 'speaker', x: 0.97, y: 0.8 },
+          P('DR', 'drums', 'Drums', 0.5, 0.24), P('BS', 'bass', 'Bass', 0.82, 0.67), P('GT', 'guitar', 'Guitar', 0.18, 0.67, true),
+          P('KY', 'keys', 'Keys', 0.18, 0.24, true), P('VX', 'vocals', 'Vocals', 0.5, 0.67, true),
+          W(0.18, 0.49, 'p-KY-0.18'), W(0.5, 0.94, 'p-VX-0.5'), W(0.18, 0.94, 'p-GT-0.18'), W(0.82, 0.94, 'p-BS-0.82'),
         ] },
         { id: 'plot-trio', name: 'Trio', width_m: 4.9, depth_m: 3.7, items: [
-          P('KY', 'Keys', 0.25, 0.5), P('VX', 'Lead vox', 0.5, 0.62, true), P('GT', 'Guitar', 0.75, 0.5),
-          W(0.5, 0.9), { id: 's-l', kind: 'speaker', x: 0.03, y: 0.8 }, { id: 's-r', kind: 'speaker', x: 0.97, y: 0.8 },
+          P('KY', 'keys', 'Keys', 0.8, 0.67), P('VX', 'vocals', 'Vocals', 0.5, 0.67, true), P('GT', 'guitar', 'Guitar', 0.2, 0.67),
+          W(0.5, 0.94, 'p-VX-0.5'), W(0.2, 0.94, 'p-GT-0.2'), W(0.8, 0.94, 'p-KY-0.8'),
         ] },
       ],
       inputs: [
@@ -513,18 +513,18 @@ export const buildSeed = (): DemoDB => {
       plot_extras: {
         'plot-full': [
           { id: 'riser-dr', kind: 'riser', x: 0.5, y: 0.24, width_m: 2.44, depth_m: 2.44, height_m: 0.3 },
-          { id: 'pw-l', kind: 'power', x: 0.12, y: 0.05, count: 2, amps: 20, label: 'Back wall' },
+          { id: 'pw-l', kind: 'power', x: 0.34, y: 0.05, count: 2, amps: 20, label: 'Back wall' },
           { id: 'pw-r', kind: 'power', x: 0.88, y: 0.05, count: 2, amps: 20 },
-          { id: 'iem-vx', kind: 'iem', x: 0.36, y: 0.84, label: 'Leo' },
+          { id: 'iem-vx', kind: 'iem', x: 0.66, y: 0.8, label: 'Leo' },
         ],
       },
       // Plan R3: who the venue calls on the day, doors and curfew (206).
       show_info: { contact_name: 'Leo M.', contact_phone: '+1 (914) 555-0142', contact_role: 'Band leader', doors: '17:30', curfew: '00:30' },
       // Plan R7: who hears what (own column, 209); the wedges and the IEM pack carry the mix number.
       monitor_mixes: [
-        { id: 'mix-1', kind: 'wedge', who: 'Lena', wants: 'Keys, lead vox', items: ['w-0.2-0.9'] },
-        { id: 'mix-2', kind: 'wedge', who: 'Leo', wants: 'Vox only, as a backup', items: ['w-0.5-0.92'] },
-        { id: 'mix-3', kind: 'wedge', who: 'Sam', wants: 'Guitar, bvx, a little kick', items: ['w-0.8-0.9'] },
+        { id: 'mix-1', kind: 'wedge', who: 'Lena', wants: 'Keys, lead vox', items: ['w-0.18-0.49'] },
+        { id: 'mix-2', kind: 'wedge', who: 'Leo', wants: 'Vox only, as a backup', items: ['w-0.5-0.94'] },
+        { id: 'mix-3', kind: 'wedge', who: 'Sam', wants: 'Guitar, bvx, a little kick', items: ['w-0.18-0.94'] },
         { id: 'mix-4', kind: 'iem', who: 'Leo', wants: 'Full mix, more vox, click', items: ['iem-vx'] },
       ],
       band_brings: ['PA 2× 12" + sub', 'Mixer XR18', 'Backline', 'Lights'],

@@ -1,6 +1,7 @@
 @import './fonts.css';
 @import './tailwind.css';
 @import './theme.css';
+@import './paper.css';
 
 /* Reduced motion: keep state changes, drop the movement. Motion-driven
    animations are handled by <MotionConfig reducedMotion="user"> in main.tsx. */

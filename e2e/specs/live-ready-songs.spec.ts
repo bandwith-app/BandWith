@@ -53,7 +53,7 @@ test('@smoke the song page: a ready song shows a check, a song missing its tempo
   const sheet = readinessSheet(app);
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText(app.t('Set the tempo: tap it or take it from the recording.'));
-  await expect(sheet).toContainText(app.t('Set where bar 1 is, under Where the song starts.'));
+  await expect(sheet).toContainText(app.t('Set the tempo and bar 1, in Track.'));
   await app.check('Ready to play: what to fix');
   // Block 3: each fix opens the song's editor at its step (the tempo: the BPM in Details, ready to type in).
   await sheet.getByRole('button', { name: app.t('Set the tempo: tap it or take it from the recording.') }).click();
@@ -203,7 +203,7 @@ test.describe('as a member', () => {
     await app.settle();
     const sheet = readinessSheet(app);
     await expect(sheet).toContainText(app.t('Not set: the track and the screen can be off by the count-in.'));
-    await expect(sheet).not.toContainText(app.t('Set where bar 1 is, under Where the song starts.'));
+    await expect(sheet).not.toContainText(app.t('Set the tempo and bar 1, in Track.'));
     // Members tell the admin instead.
     await expect(sheet.getByRole('button', { name: app.t('Tell the admin') })).toBeVisible();
   });

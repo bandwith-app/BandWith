@@ -15,6 +15,8 @@ import { replacedFiles } from '@/lib/songPayload';
 import { clockOn, countedWith, draftChanges, frontFile, linesOn, mergeWithTheirs, partsOn, type DraftConflict, type SongDraft } from '@/lib/songDraft';
 import { filesAsStored, formValuesOf, lrcTimesAfter, otherTimesAfter, SONG_SAVED, timingForNewWords } from '@/lib/songEdit';
 import { keptItsFile } from '@/lib/songAudio';
+import { planColumns } from '@/lib/track/plan';
+import { planLeads } from '@/lib/track/sections';
 import { asLineTiming, lyricsHash, type LineTiming } from '@/lib/lineTiming';
 import { linesKey, partsKey, timeColumns, timeKey, timeOf, type TimeRow } from '@/lib/songClock';
 import { audioKey } from '@/lib/tempoMap';
@@ -42,6 +44,9 @@ export interface DraftSaveResult {
   /** Everything is saved but what was set on its new recording (tempo, bar 1, parts, lines): to be set again. */
   clockLost?: true;
 }
+
+/** What a plan is written again with. */
+const PLAN_GOES_WITH = ['track_plan', 'audio_url', 'other_audio_url', 'backing_track', 'lyrics', 'time_signature', 'chord_chart', 'bpm'];
 
 /** The song as stored now, with who last saved it (null when 285 is not applied yet). */
 export async function readSongNow(id: string): Promise<(Song & { updated_by?: string | null }) | null> {
@@ -72,7 +77,8 @@ export async function saveSongDraft(
   edited: (s: Song) => Song = (s) => s,
 ): Promise<DraftSaveResult> {
   let base = loaded;
-  let mine = draft;
+  // Set on the Track page for this file: nothing else says where its bars and lines are.
+  let mine = planLeads(draft) ? { ...draft, clock: null, lines: null, parts: null } : draft;
   for (let attempt = 0; attempt < 4; attempt++) {
     const { status, ...changes } = draftChanges(base, mine, chordsLabel);
     const setHere = SET_HERE.filter((k) => ON[k](mine));
@@ -135,6 +141,16 @@ export async function saveSongDraft(
     if (tapped) (changes as Record<string, unknown>).line_timing = tapped;
     const others = await otherTimesAfter(base, changes);
     if (others) (changes as Record<string, unknown>).other_audio_timing = others;
+    // The Track page's bars go with the file, the tempo, the lyrics and the chart they were made on.
+    if (mine.plan && PLAN_GOES_WITH.some((k) => k in changes)) {
+      if ('track_plan' in changes && !('lyrics' in changes)) (changes as Record<string, unknown>).lyrics = base.lyrics;
+      const { track_plan, ...times } = planColumns(base, changes, mine.plan);
+      Object.assign(changes, { track_plan });
+      // A file that comes in front with this save has its times cleared by the database (335): they go right after.
+      const comes = 'audio_url' in changes || 'other_audio_url' in changes || ('backing_track' in changes && !!base.other_audio_url);
+      if (mine.plan.file && base.audio_url && comes && Object.keys(times).length) after = times as TimesRow;
+      else Object.assign(changes, times);
+    }
     const at = base.updated_at || null;
     // Closed before its answer: the band still hears of it, if it was saved.
     const news = songNewsBefore(base, changes as Record<string, unknown>);

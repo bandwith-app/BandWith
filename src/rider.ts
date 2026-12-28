@@ -14,6 +14,8 @@ import { dayIn } from './lib/dayName';
 import { RIDER_STRINGS, fill, pickRiderLang, type RiderStrings } from './rider/strings';
 import './styles/geist-mono.css';
 import { iconNode } from './app/components/icons/glyphs';
+import { INSTRUMENT_GLYPHS, instrumentIconKey } from './app/components/icons/instrumentGlyphs';
+import { roomOf } from './lib/stageLayout';
 import { pageLargeText } from './lib/pageLargeText';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -131,6 +133,25 @@ function icon(d: string, size: number, fill = 'currentColor') {
   svg.append(path);
   return svg;
 }
+/** An instrument's icon, as in the app. */
+function instrumentIcon(instrument: string | undefined) {
+  const g: { d?: string; bold?: string; boldScale?: number; solid?: [number, number, number][] } = INSTRUMENT_GLYPHS[instrumentIconKey(instrument)];
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'inst');
+  const line = (d: string, weight: number) => {
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('stroke-width', String(weight));
+    svg.append(path);
+  };
+  if (g.d) line(g.d, 2);
+  if (g.bold) line(g.bold, 2 * (g.boldScale ?? 2));
+  // A disc is a dot as wide as itself.
+  for (const [x, y, r] of g.solid ?? []) line(`M${x} ${y}h0`, r * 2 + 2);
+  return svg;
+}
 const BOLT = 'M7 0.5 2 7h3.4L4.6 11.5 10 4.8H6.5L7 0.5z';
 const STAND = 'M6 1.2a1.6 1.6 0 1 1 0 3.2a1.6 1.6 0 1 1 0-3.2zM6 4.4V8M6 8 2.6 11.2M6 8l3.4 3.2';
 /** "+1 (914) 555-0142" → "tel:+19145550142" */
@@ -246,7 +267,7 @@ function placeWords(box: HTMLElement, under: HTMLElement, marks: Map<HTMLElement
       // Its own padding and border are counted apart.
       { width: (badgeRuler.offsetWidth - 10) / RULER.length, height: badgeRuler.offsetHeight - 2 },
     );
-    const left: string[] = [];
+    const left = new Map<string, PlotItem>();
     for (const [el, m] of marks) {
       const from = at.get(el)!;
       const edge = parseFloat(getComputedStyle(el).borderLeftWidth) || 0;
@@ -259,11 +280,11 @@ function placeWords(box: HTMLElement, under: HTMLElement, marks: Map<HTMLElement
       put(m.badge, words.badges[m.it.id]);
       put(m.caption, words.captions[m.it.id]);
       const unread = words.captions[m.it.id] === null;
-      if (unread || away) left.push([m.name, unread && m.caption?.textContent, away && m.badge?.textContent].filter(Boolean).join(' '));
+      if (unread || away) left.set([m.name || (m.it.kind === 'player' ? m.caption?.textContent : ''), unread && m.it.kind !== 'player' && m.caption?.textContent, away && m.badge?.textContent].filter(Boolean).join(' '), m.it);
     }
     box.classList.add('placed');
-    under.hidden = !left.length;
-    under.replaceChildren(...[...new Set(left)].map((x) => h('span', {}, x)));
+    under.hidden = !left.size;
+    under.replaceChildren(...[...left].map(([x, it]) => h('span', {}, it.kind === 'player' ? instrumentIcon(it.instrument) : null, x)));
   };
   plots.push(place);
   if (typeof ResizeObserver === 'undefined') {
@@ -294,10 +315,13 @@ function plotEl(plot: StagePlot, st: StageData) {
   /** A mark with its number and its words, each kept to be given a place. */
   const mark = (it: PlotItem, name: string, attrs: Record<string, string>, inside: Child, badge: HTMLElement | null, words = '') => {
     const caption = words ? h('span', { class: 'cap' }, words) : null;
-    const el = h('div', { ...attrs, style: `left:${it.x * 100}%;top:${it.y * 100}%` }, inside, badge, caption);
+    const el = h('div', { ...attrs, style: `left:${it.x * 100}%;top:${it.y * 100}%;${attrs.style ?? ''}` }, inside, badge, caption);
     marks.set(el, { it, name, badge, caption });
     return el;
   };
+  // Monitors and the PA at their real size on this stage, and the room each musician takes under them.
+  const share = (it: PlotItem) => (plot.widthM && plot.depthM ? `width:${(roomOf(it)[0] / plot.widthM) * 100}%;height:${(roomOf(it)[1] / plot.depthM) * 100}%` : '');
+  if (plot.widthM && plot.depthM) for (const it of items.filter((i) => i.kind === 'player')) box.append(h('div', { class: 'room', style: `left:${it.x * 100}%;top:${it.y * 100}%;${share(it)}` }));
   for (const it of items) {
     if (it.kind === 'riser') {
       // To scale when both sizes are known, never past the stage's edges.
@@ -310,7 +334,8 @@ function plotEl(plot: StagePlot, st: StageData) {
       marks.set(el, { it, name: '', caption });
       box.append(el);
     } else if (it.kind === 'player') {
-      box.append(mark(it, it.code ?? '', { class: 'mark' }, h('div', { class: `p${it.lead ? ' lead' : ''}` }, it.code ?? ''), chs(it), it.label));
+      const name = it.label || (it.instrument ? '' : it.code ?? '');
+      box.append(mark(it, '', { class: 'mark' }, h('div', { class: `p${it.lead ? ' lead' : ''}` }, instrumentIcon(it.instrument)), chs(it), name));
     } else if (it.kind === 'power') {
       box.append(mark(it, S.powerDrop, { class: 'mark pw', title: S.powerDrop }, icon(BOLT, 11, '#fff'), null, powerText(it)));
     } else if (it.kind === 'stand') {
@@ -319,7 +344,8 @@ function plotEl(plot: StagePlot, st: StageData) {
       box.append(mark(it, 'IEM', { class: 'mark iem', title: S.iemPack }, 'IEM', mix(it), it.label));
     } else {
       const di = it.kind === 'di';
-      box.append(mark(it, di ? 'DI' : '', { class: `mark ${it.kind === 'wedge' ? 'w' : it.kind === 'speaker' ? 'sp' : 'di'}`, 'aria-hidden': di ? 'false' : 'true' }, di ? 'DI' : '', di ? chs(it) : it.kind === 'wedge' ? mix(it) : null));
+      const pa = it.kind === 'speaker';
+      box.append(mark(it, di ? 'DI' : pa ? 'PA' : '', { class: `mark ${it.kind === 'wedge' ? 'w' : pa ? 'sp' : 'di'}`, 'aria-hidden': it.kind === 'wedge' ? 'true' : 'false', ...(di ? {} : { style: share(it) }) }, di ? 'DI' : pa ? 'PA' : '', di ? chs(it) : it.kind === 'wedge' ? mix(it) : null));
     }
   }
   const under = h('p', { class: 'under', hidden: '' });

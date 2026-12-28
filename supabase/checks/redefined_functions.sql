@@ -170,6 +170,9 @@ FROM (VALUES
   ('bw_band_effective_plan', '347', '241', 'WHEN bp.status = ''past_due'' AND a.grace_until IS NOT NULL AND a.cancel_at IS NULL'),
   ('bw_plan_ending_notices', '347', '216, 313', 'THEN ''founding'' ELSE r.kind END'),
   ('bw_plan_ending_text', '347', '164', 'WHEN ''body.founding'' THEN'),
+  -- 362: the stage units by one rule. False: run 362 again (after 344, if 209 or 297 went in again).
+  ('bw_rider_view', '362', '209', 'public.bw_stage_units_of(b.id) /* 362 */'),
+  ('bw_contract_view', '362', '297', 'public.bw_stage_units_of(b.id) /* 362 */'),
   ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),
   ('bw_sub_email_moot', '350', '292', 'WHERE q.id = v.request_id AND q.closed_reason IS NULL AND q.status = ''pending'' AND q.yes_before IS NOT NULL)) AND NOT EXISTS ('),
   ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'PERFORM public.bw_deputy_reask(NEW.id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time));'),

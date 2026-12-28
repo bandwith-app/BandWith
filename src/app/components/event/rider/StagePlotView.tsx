@@ -4,6 +4,7 @@ import { Plus, Trash2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import {
   LIMITS,
   PLOT_PRESETS,
@@ -26,6 +27,8 @@ import { fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type Stage
 import { placePlotText, type Letter, type PlotMarkBox, type PlotTextPlaces, type Rect } from '@/lib/plotText';
 import { watchSize } from '@/lib/watchSize';
 import { powerText, riserSize, riserText } from '@/lib/showSchedule';
+import { cramped, roomOf, takesRoom } from '@/lib/stageLayout';
+import { InstrumentIcon } from '@/app/components/icons/brand-icons';
 
 /** Width / depth of the drawn stage: wider stages draw wider, never too flat or too tall. */
 export function plotRatio(plot: StagePlot): number {
@@ -52,8 +55,10 @@ const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 /**
  * Stage plot (Figma "iPad · 03 Rider & stage", "Phone · Next"): a dashed
- * stage seen from above, players as circles with their code, wedges, side
- * speakers and DI boxes; the audience is below. Read-only unless `editable`
+ * stage seen from above, on white paper in every theme: musicians as circles
+ * with their instrument's icon and its name under them, the room each one takes
+ * as a shadow to scale (red when it isn't all theirs), wedges and the PA at
+ * their real size, DI boxes; the audience is below. Read-only unless `editable`
  * (admins, every device): press and hold an item to lift it, drag, let go;
  * tap it to rename or remove it; press and hold an empty spot to add an item
  * right there. A quick swipe still scrolls the page.
@@ -63,7 +68,8 @@ export const StagePlotView: React.FC<{
   /** Smaller circles (Duo thumbnail, gig card). */
   size?: 'md' | 'sm' | 'xs';
   editable?: boolean;
-  onChange?: (plot: StagePlot) => void;
+  /** `dragged`: a finger or the mouse is moving an item (it lines up with the others). */
+  onChange?: (plot: StagePlot, dragged?: boolean) => void;
   /** Caption under the stage ("AUDIENCE · stage 6 × 4 m" / "stage 24 × 16 ft"). */
   caption?: boolean;
   /** The band's stage units (src/lib/stageUnits.ts). */
@@ -157,10 +163,17 @@ export const StagePlotView: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps -- badgeOf reads inputs and mixes, listed
     [measured, size, plot, units, inputs, mixes, t],
   );
-  // What had no free place in the drawing is read under it: "KY Keys", "DI 18, 19", "2 × Power drop (2 × 20 A)".
+  // The musicians whose name or channels had no free place, under it: the icon, its name, its channels.
+  const key = places ? plot.items.filter((i) => i.kind === 'player' && (places.captions[i.id] === null || places.badges[i.id] === null)) : [];
+  const keyRows = [...new Set(key.map((i) => captionOf(i, units, t)))].map((label) => {
+    const all = key.filter((i) => captionOf(i, units, t) === label);
+    return { label, item: all[0], n: all.length, channels: all.filter((i) => places!.badges[i.id] === null).map(badgeOf).filter(Boolean).join(', ') };
+  });
+  // Any other mark in the same case: "DI 18, 19", "2 × Power drop (2 × 20 A)".
   const under = places
     ? counted(
         byKind(plot.items).flatMap((i) => {
+          if (i.kind === 'player') return [];
           const words = places.captions[i.id] === null;
           const channels = places.badges[i.id] === null ? badgeOf(i) : '';
           return words || channels ? [[underWords(i, units, t, words), channels].filter(Boolean).join(' ')] : [];
@@ -177,7 +190,7 @@ export const StagePlotView: React.FC<{
   const kinds: [PlotItemKind, string][] = [
     ['player', t('Other musician')],
     ['wedge', t('Wedge')],
-    ['speaker', t('Speaker')],
+    ['speaker', t('PA speaker')],
     ['di', t('DI box')],
     ['riser', t('Riser')],
     ['power', t('Power drop')],
@@ -267,7 +280,7 @@ export const StagePlotView: React.FC<{
     }
     p.moved = true;
     const { x, y } = rel(e.clientX, e.clientY);
-    onChange?.(moveItem(plot, p.id!, x, y));
+    onChange?.(moveItem(plot, p.id!, x, y), true);
   };
 
   // When a finger or the mouse last let go of an item: the click the browser
@@ -293,11 +306,11 @@ export const StagePlotView: React.FC<{
   const hintId = React.useId();
   const markName = (item: PlotItem): string =>
     item.kind === 'player'
-      ? [item.label, item.code && item.code !== '??' ? item.code : ''].filter(Boolean).join(' · ') || t('Other musician')
+      ? captionOf(item, units, t) || t('Other musician')
       : item.kind === 'wedge'
         ? t('Wedge')
         : item.kind === 'speaker'
-          ? t('Speaker')
+          ? t('PA speaker')
           : item.kind === 'di'
             ? t('DI box')
             : [kindName(item.kind, t), item.label].filter(Boolean).join(' · ');
@@ -383,7 +396,7 @@ export const StagePlotView: React.FC<{
               .join(', ') || t('empty'),
         })}
         data-drawn
-        className="relative w-full rounded-[16px] border-[1.5px] border-dashed border-foreground/25 bg-white dark:bg-white/[0.06] select-none"
+        className="relative w-full rounded-[16px] border-[1.5px] border-dashed border-foreground/25 bg-white bw-paper select-none"
         style={{ aspectRatio: String(ratio), ...(editable ? { WebkitTouchCallout: 'none' } : null) }}
         onPointerDown={editable ? (e) => e.target === box.current && startPress(e, null) : undefined}
         onPointerMove={editable ? onMove : undefined}
@@ -397,6 +410,7 @@ export const StagePlotView: React.FC<{
         <span ref={heldLetters} aria-hidden data-held-size style={HELD} className="absolute invisible pointer-events-none whitespace-pre font-mono text-[12px] leading-[1.2]">
           {RULER}
         </span>
+        <Rooms plot={plot} size={size} warn={editable} />
         {/* Risers first: they sit under the musicians on them. */}
         {byKind(plot.items).map((item) => (
           <PlotMark
@@ -479,6 +493,17 @@ export const StagePlotView: React.FC<{
           <span title={t('Stage left')}>{t('SL')}</span>
         </p>
       )}
+      {keyRows.length > 0 && (
+        <ul data-plot-key className="bw-body-sm flex flex-wrap gap-x-4 gap-y-1.5">
+          {keyRows.map((r) => (
+            <li key={r.label} className="inline-flex items-center gap-1.5">
+              <InstrumentIcon instrumentId={r.item.instrument} size={20} aria-hidden />
+              {r.n > 1 ? `${r.n} × ${r.label}` : r.label}
+              {r.channels && <span className="bw-label-xs text-muted-foreground">{r.channels}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
       {under.length > 0 && (
         <p data-plot-under className="bw-label-xs normal-case text-muted-foreground flex flex-wrap gap-x-3 gap-y-1">
           {under.map((words) => (
@@ -489,6 +514,73 @@ export const StagePlotView: React.FC<{
 
       {editable && (
         <div className="flex flex-col gap-2">
+          {/* What was tapped, right under the drawing it is in. */}
+          {selectedItem ? (
+            <div className="rounded-[16px] bg-background p-3 flex flex-wrap items-center gap-2">
+              {selectedItem.kind === 'player' && (
+                <>
+                  <input
+                    aria-label={t('Caption')}
+                    placeholder={t('Caption')}
+                    value={selectedItem.label ?? ''}
+                    maxLength={40}
+                    onChange={(e) => update({ label: e.target.value })}
+                    className="flex-1 min-w-[120px] h-11 rounded-full bg-card px-3 bw-body-sm outline-none focus:ring-2 focus:ring-foreground"
+                  />
+                  <button
+                    type="button"
+                    aria-pressed={!!selectedItem.lead}
+                    onClick={() => update({ lead: !selectedItem.lead || undefined })}
+                    className={cn(
+                      'min-h-11 min-w-11 px-3 rounded-full bw-label-sm cursor-pointer',
+                      selectedItem.lead ? 'bg-foreground text-background' : 'border border-foreground/30',
+                    )}
+                  >
+                    {t('Lead')}
+                  </button>
+                </>
+              )}
+              {isExtraKind(selectedItem.kind) && (
+                <ExtraFields key={selectedItem.id} item={selectedItem} units={units} onPatch={update} />
+              )}
+              {takesRoom(selectedItem) && (
+                <span key={`room-${selectedItem.id}-${units}`} className="inline-flex items-center gap-1.5">
+                  <span className="bw-label-sm">{t('Space', { context: 'stage' })}</span>
+                  {([['widthM', t('Space width ({unit})', { unit: lengthUnit(units) })], ['depthM', t('Space depth ({unit})', { unit: lengthUnit(units) })]] as const).map(([k, label], n) => (
+                    <React.Fragment key={k}>
+                      {n > 0 && <span className="bw-label-sm">×</span>}
+                      <input
+                        aria-label={label}
+                        inputMode="decimal"
+                        defaultValue={toDisplayLength(roomOf(selectedItem)[n], units)}
+                        onChange={(e) => update({ [k]: fromDisplayLength(e.target.value, units) ?? undefined })}
+                        className="w-16 h-11 rounded-full bg-card px-3 bw-body-sm text-center outline-none focus:ring-2 focus:ring-foreground"
+                      />
+                    </React.Fragment>
+                  ))}
+                  <span className="bw-label-sm">{lengthUnit(units)}</span>
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  onChange?.({ ...plot, items: plot.items.filter((i) => i.id !== selectedItem.id) });
+                  setSelected(null);
+                }}
+                className="min-h-11 px-3 rounded-full bw-label-sm text-destructive inline-flex items-center gap-1.5 cursor-pointer ml-auto"
+              >
+                <Trash2 className="w-4 h-4" />
+                {t('Remove')}
+              </button>
+            </div>
+          ) : (
+            // One line: the rest (empty spots, channels at Save) is in the guide behind the "?".
+            <div className="flex items-center justify-between gap-2">
+              <p className="bw-body-sm text-muted-foreground min-w-0">{t('Hold and drag to move. Tap to edit.')}</p>
+              <p className="sr-only">{t('With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it.')}</p>
+              <AcademyHelpButton article="rider-and-stage" variant="ghost" className="shrink-0" />
+            </div>
+          )}
           {canAdd && (
             <div className="flex flex-wrap gap-2" role="group" aria-label={t('Add a musician')}>
               {instruments.map(([key, label]) => (
@@ -519,61 +611,6 @@ export const StagePlotView: React.FC<{
               ))}
             </div>
           )}
-          {selectedItem ? (
-            <div className="rounded-[16px] bg-background p-3 flex flex-wrap items-center gap-2">
-              {selectedItem.kind === 'player' && (
-                <>
-                  <input
-                    aria-label={t('Code')}
-                    placeholder="??"
-                    value={selectedItem.code && selectedItem.code !== '??' ? selectedItem.code : ''}
-                    maxLength={3}
-                    onChange={(e) => update({ code: e.target.value.toUpperCase() })}
-                    className="w-14 h-11 rounded-full bg-card px-3 bw-label-md text-center outline-none focus:ring-2 focus:ring-foreground"
-                  />
-                  <input
-                    aria-label={t('Caption')}
-                    placeholder={t('Caption')}
-                    value={selectedItem.label ?? ''}
-                    maxLength={40}
-                    onChange={(e) => update({ label: e.target.value })}
-                    className="flex-1 min-w-[120px] h-11 rounded-full bg-card px-3 bw-body-sm outline-none focus:ring-2 focus:ring-foreground"
-                  />
-                  <button
-                    type="button"
-                    aria-pressed={!!selectedItem.lead}
-                    onClick={() => update({ lead: !selectedItem.lead || undefined })}
-                    className={cn(
-                      'min-h-11 min-w-11 px-3 rounded-full bw-label-sm cursor-pointer',
-                      selectedItem.lead ? 'bg-foreground text-background' : 'border border-foreground/30',
-                    )}
-                  >
-                    {t('Lead')}
-                  </button>
-                </>
-              )}
-              {isExtraKind(selectedItem.kind) && (
-                <ExtraFields key={selectedItem.id} item={selectedItem} units={units} onPatch={update} />
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  onChange?.({ ...plot, items: plot.items.filter((i) => i.id !== selectedItem.id) });
-                  setSelected(null);
-                }}
-                className="min-h-11 px-3 rounded-full bw-label-sm text-destructive inline-flex items-center gap-1.5 cursor-pointer ml-auto"
-              >
-                <Trash2 className="w-4 h-4" />
-                {t('Remove')}
-              </button>
-            </div>
-          ) : (
-            <p className="bw-body-sm text-muted-foreground">
-              {t('Hold an item, then drag it to move it. Tap it to rename or remove it. Hold an empty spot to add one there.')}{' '}
-              {t('With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it.')}{' '}
-              {t('Saving adds the channels of new instruments and DI boxes to the input list, and removes those of deleted ones.')}
-            </p>
-          )}
         </div>
       )}
     </div>
@@ -589,7 +626,7 @@ const byKind = (items: PlotItem[]) => [...items].sort((a, b) => Number(b.kind ==
 const underWords = (item: PlotItem, units: StageUnits, t: ReturnType<typeof useT>, words: boolean): string => {
   if (item.kind === 'riser') return [t('Riser'), riserSize(item, units)].filter(Boolean).join(' ');
   if (item.kind === 'power') return `${t('Power drop')} (${powerCaption(item)})`;
-  const name = item.kind === 'player' ? item.code : item.kind === 'iem' ? 'IEM' : item.kind === 'di' ? 'DI' : kindName(item.kind, t);
+  const name = item.kind === 'iem' ? 'IEM' : item.kind === 'di' ? 'DI' : kindName(item.kind, t);
   return [name, words && item.label].filter(Boolean).join(' ');
 };
 
@@ -628,17 +665,52 @@ const markSize = (kind: PlotItemKind, size: 'md' | 'sm' | 'xs'): [number, number
   return [DIAMETER[size], DIAMETER[size]];
 };
 
+/** A wedge and the PA at their real size on this stage, never too small to see. Null: the stage has no size. */
+const LEAST: [number, number] = [20, 13];
+const realSize = (item: PlotItem, plot: StagePlot, size: 'md' | 'sm' | 'xs', stage: { width: number; height: number }): [number, number] | null => {
+  if ((item.kind !== 'wedge' && item.kind !== 'speaker') || size === 'xs' || !plot.widthM || !plot.depthM) return null;
+  const [w, d] = roomOf(item);
+  return [Math.max(LEAST[0], (w / plot.widthM) * stage.width), Math.max(LEAST[1], (d / plot.depthM) * stage.height)];
+};
+
+/**
+ * The room each musician takes, gear included, to the stage's scale. `warn` (the editor, where words say why): red,
+ * monitors and PA too, when it is not all theirs.
+ */
+const Rooms: React.FC<{ plot: StagePlot; size: 'md' | 'sm' | 'xs'; warn: boolean }> = ({ plot, size, warn }) => {
+  if (size === 'xs' || !plot.widthM || !plot.depthM) return null;
+  const tight = warn ? cramped(plot.items, plot.widthM, plot.depthM) : new Set<string>();
+  return (
+    <>
+      {plot.items
+        .filter((i) => i.kind === 'player' || tight.has(i.id))
+        .map((i) => {
+          const [w, d] = roomOf(i);
+          return (
+            <span
+              key={i.id}
+              aria-hidden
+              data-room={tight.has(i.id) ? 'tight' : 'ok'}
+              className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-[8px] border pointer-events-none', tight.has(i.id) ? 'border-[#C41414] bg-[#C41414]/10' : 'border-transparent bg-black/[0.08]')}
+              style={{ left: `${i.x * 100}%`, top: `${i.y * 100}%`, width: `${(w / plot.widthM!) * 100}%`, height: `${(d / plot.depthM!) * 100}%` }}
+            />
+          );
+        })}
+    </>
+  );
+};
+
 const markBox = (item: PlotItem, plot: StagePlot, size: 'md' | 'sm' | 'xs', stage: { width: number; height: number }): Rect => {
   if (item.kind === 'riser') {
     const r = riserBox(item, plot);
     return { left: r.left * stage.width, top: r.top * stage.height, width: r.width * stage.width, height: r.height * stage.height };
   }
-  const [width, height] = markSize(item.kind, size);
+  const [width, height] = realSize(item, plot, size, stage) ?? markSize(item.kind, size);
   return { left: item.x * stage.width - width / 2, top: item.y * stage.height - height / 2, width, height };
 };
 
 const captionOf = (item: PlotItem, units: StageUnits, t: ReturnType<typeof useT>): string =>
-  item.kind === 'riser' ? riserCaption(item, units, t) : item.kind === 'power' ? powerCaption(item) : item.kind === 'speaker' || item.kind === 'wedge' || item.kind === 'di' ? '' : item.label ?? '';
+  item.kind === 'riser' ? riserCaption(item, units, t) : item.kind === 'power' ? powerCaption(item) : item.kind === 'speaker' || item.kind === 'wedge' || item.kind === 'di' ? '' : item.label || (item.kind === 'player' && !item.instrument && item.code !== '??' ? item.code : '') || '';
 
 /** Name of a riser, power drop, stand or IEM pack. */
 const kindName = (kind: PlotItemKind, t: ReturnType<typeof useT>): string =>
@@ -757,11 +829,15 @@ const PlotMark: React.FC<{
   const focusRing = name ? 'outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-foreground focus-visible:ring-offset-white' : '';
   const style: React.CSSProperties = { left: `${item.x * 100}%`, top: `${item.y * 100}%` };
   const ring = selected ? 'ring-2 ring-offset-2 ring-foreground ring-offset-white' : '';
+  // A monitor is small at its real size: a finger still finds it.
+  const reach = onPointerDown ? "after:absolute after:-inset-3 after:content-['']" : '';
   const grab = cn(
     onPointerDown && 'cursor-grab active:cursor-grabbing transition-[scale,filter] duration-150',
     lifted && 'scale-[1.2] z-10 drop-shadow-[0_6px_10px_rgba(0,0,0,0.35)]',
   );
+  const real = size !== 'xs' && plot.widthM && plot.depthM ? { width: `${(roomOf(item)[0] / plot.widthM) * 100}%`, height: `${(roomOf(item)[1] / plot.depthM) * 100}%`, minWidth: LEAST[0], minHeight: LEAST[1] } : { width: markW, height: markH };
   if (item.kind === 'player') {
+    const words = captionOf(item, units, t);
     return (
       <div
         className={cn('absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1 rounded-full', grab, focusRing)}
@@ -773,17 +849,15 @@ const PlotMark: React.FC<{
           className={cn(
             'rounded-full flex items-center justify-center font-semibold shrink-0',
             item.lead ? 'bg-white text-black ring-2 ring-black' : 'bg-black text-white',
-            size === 'xs' ? 'text-[0px]' : size === 'sm' ? 'text-[12px]' : 'text-[13px]',
             ring,
           )}
-          data-held-size
-          style={{ width: d, height: d, fontFamily: 'var(--font-sans)', '--held-size': size === 'xs' ? '0px' : size === 'sm' ? '12px' : '13px' } as React.CSSProperties}
+          style={{ width: d, height: d }}
         >
-          {size !== 'xs' && item.code}
+          <InstrumentIcon instrumentId={item.instrument} size={size === 'xs' ? 12 : size === 'sm' ? 21 : 27} aria-hidden />
         </span>
-        {item.label && size !== 'xs' && read && (
+        {words && size !== 'xs' && read && (
           <span className="absolute top-full mt-1 bw-label-xs text-muted-foreground whitespace-nowrap normal-case" style={put(at?.caption)}>
-            {item.label}
+            {words}
           </span>
         )}
         {number && <ChannelBadge channels={number} style={put(at?.badge)} />}
@@ -814,7 +888,7 @@ const PlotMark: React.FC<{
       >
         {size !== 'xs' && read && (
           // On its top edge, like a tab: the musicians on the riser keep their own labels below.
-          <span style={put(at?.caption, 1.5)} className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 px-1 rounded-[3px] bg-white dark:bg-background bw-label-xs leading-[14px] text-black/60 dark:text-foreground/60 whitespace-nowrap pointer-events-none">
+          <span style={put(at?.caption, 1.5)} className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 px-1 rounded-[3px] bg-white bw-label-xs leading-[14px] text-black/60 whitespace-nowrap pointer-events-none">
             {riserCaption(item, units, t)}
           </span>
         )}
@@ -879,11 +953,14 @@ const PlotMark: React.FC<{
   if (item.kind === 'speaker') {
     return (
       <span
-        className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-[4px] bg-black', ring, grab, focusRing)}
-        style={{ ...style, width: markW, height: markH }}
+        className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-[4px] bg-black text-white flex items-center justify-center font-semibold', ring, grab, focusRing, reach)}
+        style={{ ...style, ...real, fontSize: 12, lineHeight: 1, ...HELD }}
+        data-held-size
         onPointerDown={onPointerDown}
         {...control}
-      />
+      >
+        {size !== 'xs' && 'PA'}
+      </span>
     );
   }
   if (item.kind === 'di') {
@@ -908,8 +985,8 @@ const PlotMark: React.FC<{
   // Wedge monitor.
   return (
     <span
-      className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-[5px] border-[1.5px] border-black bg-white', ring, grab, focusRing)}
-      style={{ ...style, width: markW, height: markH }}
+      className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-[5px] border-[1.5px] border-black bg-white', ring, grab, focusRing, reach)}
+      style={{ ...style, ...real }}
       onPointerDown={onPointerDown}
       {...control}
     >

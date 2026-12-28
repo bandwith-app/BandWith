@@ -24,7 +24,8 @@ const Chip: React.FC<{ on: boolean; onPress: () => void; children: React.ReactNo
 );
 
 /** The count on screen now; heard and felt too, as chosen on this device (practiceCountIn.ts). */
-export function useCountNow(state: CountInState | null) {
+/** `quiet`: heard some other way (on the right, with the track's click), never on both sides. */
+export function useCountNow(state: CountInState | null, quiet = false) {
   const t = useT();
   const prefs = usePracticeCountIn();
   const plan = React.useMemo(() => (state ? countInPlan(state) : null), [state]);
@@ -51,10 +52,10 @@ export function useCountNow(state: CountInState | null) {
   useHoldSound(!!state?.on); // no notification over a count
   // The count out loud (on by default in Practice), on this device's speaker or headphones.
   React.useEffect(() => {
-    if (!state?.on || !plan || !prefs.sound) return;
+    if (!state?.on || !plan || !prefs.sound || quiet) return;
     const sounds = countInSounds(plan, state, 0, { voice: null });
     return startAudioScheduler((from, to) => sounds.filter((s) => s.at >= from - 5 && s.at <= to));
-  }, [plan, state, prefs.sound]);
+  }, [plan, state, prefs.sound, quiet]);
 
   const e = state?.on && plan && pos.event >= 0 ? plan.events[pos.event] : null;
   const total = state?.on && plan ? Math.round(plan.endAt / plan.barMs) : 0;

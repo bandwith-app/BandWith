@@ -1167,11 +1167,12 @@ const makeChannel = (name: string, opts?: { config?: { presence?: { key?: string
   return ch;
 };
 
-// Files sent in a demo chat (feedback 12-20 #223): kept for this page only, so they open.
-const demoChatFiles = new Map<string, string>();
+// Files sent in a demo chat (feedback 12-20 #223) and a song's audio: kept for this page only, so they open.
+const demoFiles = new Map<string, string>();
 const keepDemoFile = (bucket: string, path: string, body: unknown) => {
-  if (bucket !== 'chat-files' || typeof Blob === 'undefined' || !(body instanceof Blob) || typeof URL.createObjectURL !== 'function') return;
-  demoChatFiles.set(path, URL.createObjectURL(body));
+  if (!['chat-files', 'song-files'].includes(bucket) || typeof Blob === 'undefined' || !(body instanceof Blob) || typeof URL.createObjectURL !== 'function') return;
+  if (bucket === 'song-files' && !/^(audio|video)\//.test(body.type)) return;
+  demoFiles.set(`${bucket}/${path}`, URL.createObjectURL(body));
 };
 
 const storage = {
@@ -1202,7 +1203,7 @@ const storage = {
     },
     getPublicUrl: () => ({ data: { publicUrl: '' } }),
     // A test fixture's files (fixtures/tempoTestSong.ts) are on the dev server; nothing else is.
-    createSignedUrl: async (path: string) => ({ data: { signedUrl: (bucket === 'chat-files' && demoChatFiles.get(path)) || demoFileUrl(bucket, path) }, error: null }),
+    createSignedUrl: async (path: string) => ({ data: { signedUrl: demoFiles.get(`${bucket}/${path}`) || demoFileUrl(bucket, path) }, error: null }),
   }),
 };
 

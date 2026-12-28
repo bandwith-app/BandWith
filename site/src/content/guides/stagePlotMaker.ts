@@ -23,7 +23,7 @@ const WHY: Record<string, string> = {
   Bass: 'Straight from the DI, no microphone', Guitar: 'In front of the amp', 'Lead vox': 'Voices come last, so they sit together', 'Vox (Guitar)': 'The guitarist sings too',
 };
 const example = table('The input list of a four-piece', ['Channel', 'Source', 'Mic / DI', 'Why'], ROCK.inputs.map((c, i) => ({ cells: [String(i + 1), c.source, c.mic, WHY[c.source]] })), 'gt-x') +
-  `<div class="gtx"><p>Four people, eight channels, four mixes. The singer has wedge 1 in front, the guitarist 2, the bass player 3, the drummer 4 beside the kit.</p><p>In a big room the engineer will add microphones: toms, hi-hat, a second one on the snare. That’s their call. Your list says the minimum you need to play.</p></div>`;
+  `<div class="gtx"><p>Four people, eight channels, four mixes. The singer has wedge 1 in front, the guitarist 2, the bass player 3, the drummer 4 in front of the kit.</p><p>In a big room the engineer will add microphones: toms, hi-hat, a second one on the snare. That’s their call. Your list says the minimum you need to play.</p></div>`;
 
 const PAPERS = table('Stage plot, input list and tech rider', ['Paper', 'What it says', 'Who reads it'], [
   { cells: ['Stage plot', 'Where people and gear go, in one drawing.', 'The crew that sets the stage, before you arrive'] },

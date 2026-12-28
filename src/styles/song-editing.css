@@ -457,3 +457,48 @@
     min-width: 0;
   }
 }
+
+/* Four numbers on one line: less room at their sides. */
+.bw-song-editing [data-numbers] div:has(> input) { padding-inline: 8px; }
+
+[data-track] input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+[data-track] input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--fg) var(--at, 0%), var(--border) var(--at, 0%));
+}
+[data-track] input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 9999px;
+  background: var(--fg);
+}
+[data-track] input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--fg) var(--at, 0%), var(--border) var(--at, 0%));
+}
+[data-track] input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--fg);
+}
+[data-track] input[type="range"]:focus-visible {
+  outline: 2px solid var(--ring);
+  border-radius: 12px;
+}

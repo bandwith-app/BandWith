@@ -88,6 +88,7 @@ import type { LiveSongFields } from '@/lib/stageSongs';
 import type { WithScore } from '@/lib/score/stage';
 import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangementFor } from '@/lib/arrangement';
 import { firstBarBpm } from '@/lib/tempoMap';
+import { planPlayed } from '@/lib/track/timeline';
 import { buildTimeline, stopPlayhead } from '@/lib/playhead';
 import { countStartBar, pausedFileMs } from '@/lib/playSequence';
 import { saveArrangement } from '@/lib/services/arrangements';
@@ -519,7 +520,7 @@ const StageScreen: React.FC<StageModeProps> = ({
   const arrangementOf = useCallback(
     (song: StageSong | null) => {
       if (!canArrange || !song) return null;
-      const written = buildTimeline({ chart: song.chart, form: song.form, lyrics: song.lyrics, timeSignature: song.timeSignature })?.sections ?? [];
+      const written = buildTimeline({ chart: song.chart, form: song.form, lyrics: song.lyrics, timeSignature: song.timeSignature, trackPlan: planPlayed(song.trackPlan, song.audio) })?.sections ?? [];
       if (written.length < 2) return null;
       // D4: with no order of the band's, the sections the cut track plays.
       const track = trackArrangementFor(song.trackArrangement, song.audio);

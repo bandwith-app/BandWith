@@ -19,11 +19,7 @@ async function openEditor(app: App) {
   await app.settle();
   return songEditor(app);
 }
-const tempo = async (app: App) => {
-  const head = songEditor(app).getByRole('button', { name: new RegExp(`^${app.t('Tempo & track')}`) });
-  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
-  return songEditor(app).locator('[data-editor-step="tempo"]');
-};
+const tempo = async (app: App) => songEditor(app).locator('[data-editor-step="tempo"]');
 const fitsAcross = async (app: App) =>
   expect(await songEditor(app).locator('[data-editor-body]').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
 
@@ -74,7 +70,7 @@ test('@smoke an open editor stays open, with what was typed, when the screen gro
   }
 });
 
-test('@smoke the band’s count-in is set in Tempo & track, mine starts from it, and a track can have it already', async ({ app }) => {
+test('@smoke the band’s count-in is set in Track, mine starts from it, and a track can have it already', async ({ app }) => {
   await edit(app, 'Paper Boats');
   let part = await tempo(app);
   await part.getByRole('button', { name: app.t('2 bars'), exact: true }).click();
@@ -91,10 +87,10 @@ test('@smoke the band’s count-in is set in Tempo & track, mine starts from it,
   await openEditor(app);
   part = await tempo(app);
   await expect(part.getByRole('button', { name: app.t('2 bars'), exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await part.getByRole('tab', { name: app.t('With a track'), exact: true }).click();
-  // Live counts in over a track too, unless the count is in it.
-  await expect(part.getByRole('button', { name: app.t('2 bars'), exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // A song the band plays over: Live counts in over it too, unless the count is in it.
+  await app.editDb(() => {});
+  await edit(app, 'Ferry Lights');
+  part = await tempo(app);
   await part.getByRole('button', { name: app.t('Already in the track'), exact: true }).click();
   await expect(part).toContainText(app.t('The app adds no clicks of its own.'));
-  await expect(part).toContainText(app.t('Count-in in the track'));
 });

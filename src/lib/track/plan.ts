@@ -1,0 +1,275 @@
+/**
+ * Track (songs.track_plan, 348): a song on bars. Its tempo, where bar 1 is, its sections and the lines of its lyrics,
+ * all said the way a band says them: a bar and a beat. The file's own milliseconds stay in here.
+ *
+ * Made on the file the song is played with (its backing track, or its recording), or on no file at all: then only the
+ * bars, the sections and the lines, at the song's own tempo.
+ *
+ * Bars, sections and lines are a reference: they never start, stop or change a sound.
+ */
+import { asSongChart } from '@/lib/ireal';
+import { audioKey, type TempoSegment } from '@/lib/tempoMap';
+import { asOver, liveLines, lyricsHash, type LineTiming } from '@/lib/lineTiming';
+import { beatOfTick, songMeter, tickMs, type Meter } from '@/lib/meter';
+import { msOfTicks, tapLines, ticksOfMs, timingFromTaps, type TapClock } from '@/lib/syncLines';
+import { scaledTime, tempoLines } from '@/lib/songClock';
+import { foldSemitones, parseKey } from '@/lib/transpose';
+import type { Song } from '@/lib/services/songs';
+import type { TranslateVars } from '@/lib/i18n';
+
+type T = (key: string, vars?: TranslateVars) => string;
+
+/** A line of the lyrics (tapLines order). `t`: ticks from its section's first beat (4/4: quarters); before it, a pickup. */
+export interface PlanLine {
+  i: number;
+  t: number;
+}
+export interface PlanSection {
+  name: string;
+  bars: number;
+  lines: PlanLine[];
+}
+/** none: no clear beat in the file. click: its own click. audio: found in it. file: a click track or MIDI file made with it. song: the song's BPM. hand: set by ear. */
+export type TempoFrom = 'none' | 'click' | 'audio' | 'file' | 'song' | 'hand';
+
+export interface TrackPlan {
+  v: 1;
+  /** The file it is made on, as it is stored; '' with none. */
+  file: string;
+  bpm: number;
+  segments: TempoSegment[];
+  /** Where each tempo starts, ms: there once the changes are on bars. */
+  marks?: number[];
+  /** Where bar 1 is in the file, ms. */
+  bar1: number;
+  from: TempoFrom;
+  /** What somebody has listened to and confirmed. */
+  ok: { grid: boolean; sections: boolean; lyrics: boolean };
+  sections: PlanSection[];
+  /** Lines (tapLines order) of the parts this file doesn't play: a cut version. */
+  skip?: number[];
+  /** Two voices at once: a line that stays lit under the next one, and for how many ticks (lineTiming.over: liveLines order). */
+  over?: [number, number][];
+  /** The key the file is in ('' unknown). */
+  key: string;
+  /** How loud, 0 to 1. */
+  track: number;
+  click: number;
+}
+
+type Timed = Pick<TrackPlan, 'segments' | 'bar1' | 'bpm' | 'marks'>;
+
+/** A stored value, if it is a plan (anything else: null). */
+export function asPlan(raw: unknown): TrackPlan | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const p = raw as Partial<TrackPlan>;
+  if (p.v !== 1 || typeof p.file !== 'string' || !(typeof p.bpm === 'number' && p.bpm > 0)) return null;
+  if (!Array.isArray(p.segments) || !Array.isArray(p.sections) || !p.ok || typeof p.ok !== 'object') return null;
+  if (!p.sections.length || !p.sections.every((s) => s && typeof s.name === 'string' && Number.isInteger(s.bars) && s.bars > 0 && Array.isArray(s.lines))) return null;
+  return p as TrackPlan;
+}
+export const planOf = (song: unknown): TrackPlan | null => asPlan((song as { track_plan?: unknown } | null)?.track_plan);
+
+export const meterFor = (song: { timeSignature?: string | null; chart?: unknown }): Meter => songMeter({ timeSignature: song.timeSignature || null, chart: asSongChart(song.chart) });
+
+export const clockOf = (p: Pick<TrackPlan, 'bpm' | 'bar1' | 'segments'>, meter: Meter): TapClock => ({
+  bpm: p.bpm,
+  meter,
+  firstDownbeatMs: p.bar1 || 0.001,
+  tempo: p.segments.length ? { segments: p.segments } : null,
+});
+
+/** Ticks in one beat of the BPM (4/4: 1; 6/8, the dotted quarter: 3). */
+export const ticksPerBeat = (m: Meter) => Math.round(60000 / 120 / tickMs(m, 120)) || 1;
+
+// ── Tempos, as a musician reads them: from which bar, how fast ──
+
+export interface Tempo {
+  /** Bars before it (0: from bar 1). */
+  bar: number;
+  bpm: number;
+  /** Only shown beside the bar. */
+  ms: number;
+  tick: number;
+  /** What the bars follow inside it: people playing move a little. */
+  segs: TempoSegment[];
+}
+
+export function temposOf(p: Timed, m: Meter): Tempo[] {
+  const segments = p.segments.length ? p.segments : [{ at: p.bar1, bpm: p.bpm }];
+  const clock = clockOf({ ...p, segments }, m);
+  const marks = p.marks?.length ? p.marks : tempoLines(segments, p.bar1).map((l) => l.at);
+  const from = marks.length ? marks : [p.bar1];
+  return from.map((start, i) => {
+    const next = from[i + 1];
+    const segs = segments.filter((s) => (i === 0 || s.at >= start - 0.5) && s.at < (next ?? Infinity) - 0.5);
+    const ms = i ? start : p.bar1;
+    const tick = i ? ticksOfMs(ms, clock) : 0;
+    return { bar: i ? Math.max(1, Math.round(tick / m.num)) : 0, bpm: averageBpm(segs, ms, next) ?? p.bpm, ms, tick, segs };
+  });
+}
+
+/** One tempo: as it is. Many small ones (people playing): their average. */
+function averageBpm(segs: TempoSegment[], from: number, next: number | undefined): number | null {
+  if (segs.length < 2) return segs[0]?.bpm ?? null;
+  const long = segs.map((s, k) => Math.max(1, (segs[k + 1]?.at ?? next ?? s.at + 30_000) - Math.max(s.at, from)));
+  return segs.reduce((n, s, k) => n + s.bpm * long[k], 0) / long.reduce((a, b) => a + b, 0);
+}
+
+/** Back to the file's own time. Every tempo keeps its bar: one that is moved, or counted faster, takes the ones after it along. */
+export function withTempos(tempos: Tempo[], bar1: number, m: Meter): Pick<TrackPlan, 'bpm' | 'segments' | 'marks'> {
+  const segments: TempoSegment[] = [];
+  const marks: number[] = [];
+  tempos.forEach((t, i) => {
+    const at = i ? msOfTicks(t.tick, clockOf({ bpm: tempos[0].bpm, bar1, segments }, m)) : bar1;
+    const by = at - t.ms;
+    while (i && segments.length > 1 && segments[segments.length - 1].at >= at - 0.5) segments.pop();
+    marks.push(at);
+    if (!t.segs.length) segments.push({ at, bpm: t.bpm });
+    else t.segs.forEach((s, k) => segments.push({ at: k ? s.at + by : i ? at : Math.min(at, s.at + by), bpm: s.bpm }));
+  });
+  return { bpm: tempos[0].bpm, segments, marks };
+}
+
+/** How many times the tempo changes. */
+export const changesIn = (p: Timed) => Math.max(0, (p.marks?.length ?? tempoLines(p.segments, p.bar1).length) - 1);
+
+/** The song's BPM written by hand: the same tempo counted half or double, or the only one there is with no file. Null: another tempo than the file's. */
+export function planWithBpm(p: TrackPlan, bpm: number): TrackPlan | null {
+  if (!p.file) return { ...p, bpm, segments: [{ at: 0, bpm }], marks: undefined, from: 'song' };
+  if (Math.abs(p.bpm - bpm) <= Math.max(1, p.bpm * 0.018)) return p;
+  const by = [0.5, 2].find((f) => Math.abs(bpm / p.bpm / f - 1) < 0.02);
+  const time = by ? scaledTime({ segments: p.segments, bar1: p.bar1, source: 'audio' }, by) : null;
+  return time ? { ...p, bpm: p.bpm * by!, segments: time.segments } : null;
+}
+
+/** Another time signature: the bars stay as many, each line on the same bar. To be checked again. */
+export function planWithMeter(p: TrackPlan, was: Meter, now: Meter): TrackPlan {
+  if (was.time === now.time) return p;
+  const at = (t: number) => {
+    const bar = Math.floor(t / was.num);
+    return bar * now.num + Math.min(now.num - 1, t - bar * was.num);
+  };
+  return { ...p, sections: p.sections.map((s) => ({ ...s, lines: s.lines.map((l) => ({ ...l, t: at(l.t) })) })), ok: { grid: !p.file && p.ok.grid, sections: false, lyrics: false } };
+}
+
+// ── Places ──
+
+/** Bars before each section. */
+export function startsOf(sections: PlanSection[]): number[] {
+  let at = 0;
+  return sections.map((s) => {
+    const start = at;
+    at += s.bars;
+    return start;
+  });
+}
+export const barsOf = (sections: PlanSection[]) => sections.reduce((n, s) => n + s.bars, 0);
+/** How many bars the file holds, from bar 1 to its end. */
+export const barsIn = (p: Pick<TrackPlan, 'bpm' | 'bar1' | 'segments'>, ms: number, m: Meter) => Math.max(1, Math.round(ticksOfMs(ms, clockOf(p, m)) / m.num));
+
+/** The bar and the counted beat of a tick; null before bar 1. */
+export function placeOf(tick: number, m: Meter): { bar: number; beat: number } | null {
+  const at = tick < 0 && tick > -0.25 ? 0 : tick;
+  if (at < 0) return null;
+  const bar = Math.floor(at / m.num + 1e-6);
+  return { bar: bar + 1, beat: beatOfTick(m, Math.floor(at - bar * m.num + 1e-6)).beat + 1 };
+}
+/** "Bar 12, beat 3"; on the first beat, "Bar 12". */
+export function placeText(tick: number, m: Meter, t: T): string {
+  const p = placeOf(tick, m);
+  if (!p) return t('Pickup');
+  return p.beat === 1 ? t('Bar {n}', { n: p.bar }) : t('Bar {n}, beat {beat}', { n: p.bar, beat: p.beat });
+}
+
+/** Whole, or with a decimal when it isn't. */
+export const bpmNumber = (n: number) => (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1));
+/** The note the BPM counts, where it isn't the quarter of a plain bar. */
+export const beatNote = (m: Meter): '♩' | '♩.' | '♪' | null => (m.den <= 4 ? null : m.perTick ? '♪' : m.compound ? '♩.' : '♩');
+/** "92 BPM"; in 6/8, "♩. = 60". */
+export const tempoLabel = (bpm: number, m: Meter) => {
+  const note = beatNote(m);
+  return note ? `${note} = ${bpmNumber(bpm)}` : `${bpmNumber(bpm)} BPM`;
+};
+
+// ── How loud, in dB ──
+
+/** Below this it is off. */
+export const DB_MIN = -30;
+export const dbOf = (level: number) => (level <= 0 ? DB_MIN : Math.max(DB_MIN, Math.round(20 * Math.log10(level))));
+export const levelOf = (db: number) => (db <= DB_MIN ? 0 : Math.min(1, 10 ** (db / 20)));
+/** The click starts a little under the track. */
+export const CLICK_LEVEL = levelOf(-2);
+
+// ── Lines ──
+
+/** Every line on the bars, in order: `k`, its section; `tick`, from bar 1. */
+export function lineTicks(p: Pick<TrackPlan, 'sections'>, m: Meter): { i: number; k: number; tick: number }[] {
+  const starts = startsOf(p.sections);
+  return p.sections.flatMap((s, k) => s.lines.map((l) => ({ i: l.i, k, tick: starts[k] * m.num + l.t }))).sort((a, b) => a.i - b.i);
+}
+export const linesIn = (p: Pick<TrackPlan, 'sections' | 'skip'>) => p.sections.reduce((n, s) => n + s.lines.length, p.skip?.length ?? 0);
+/** It still has a place for every line of these lyrics. */
+export const holdsLines = (p: Pick<TrackPlan, 'sections' | 'skip'>, lyrics: string | null | undefined) => linesIn(p) === tapLines(lyrics).length;
+
+/** Its lines as Live and Practice read them (songs.line_timing). */
+export function timingOf(p: TrackPlan, lyrics: string, m: Meter): LineTiming | null {
+  const at = lineTicks(p, m);
+  // A cut version has no times for the lines it skips: an app from before estimates them all.
+  if (!at.length || p.skip?.length || !holdsLines(p, lyrics)) return null;
+  const clock = clockOf(p, m);
+  const timing = timingFromTaps(lyrics, at.map((l) => msOfTicks(l.tick, clock)), clock);
+  const over = asOver(p.over, timing?.at.length ?? 0);
+  return timing && over.length ? { ...timing, over } : timing;
+}
+
+/** Where each line of Live (liveLines order) starts, in ticks from bar 1; null: a line this file doesn't play. */
+export function liveTicks(p: TrackPlan, lyrics: string, m: Meter): (number | null)[] {
+  const placed = new Map(lineTicks(p, m).map((l) => [l.i, l.tick]));
+  const taps = tapLines(lyrics);
+  // A row of chords starts with the line sung under it, the next one tapped.
+  return liveLines(lyrics).map((_, line) => placed.get(taps.findIndex((x) => x.line >= line)) ?? null);
+}
+
+/** Semitones from the file's key to the one the song is played in (0: the same, or not known). */
+export function shiftFor(trackKey: string, songKey: string | null | undefined): number {
+  const from = parseKey(trackKey);
+  const to = parseKey(songKey);
+  return from && to ? foldSemitones(to.pc - from.pc) : 0;
+}
+
+// ── Saving ──
+
+/**
+ * What goes with the song's one Save: the plan (its `file` already the stored one) and, when that file is the one in front,
+ * the tempo map, bar 1 and the lines an app from before follows. Lines nobody confirmed are not written: only the section
+ * is followed.
+ */
+export function planColumns(base: Song, changes: object, plan: TrackPlan): Record<string, unknown> {
+  const next = { ...base, ...changes } as Song;
+  const m = songMeter({ timeSignature: next.time_signature, chart: asSongChart(next.chord_chart) });
+  const lyrics = next.lyrics ?? '';
+  // New words the plan has no places for: the times the song has follow them on their own (lineTimingCarry).
+  const its = holdsLines(plan, lyrics);
+  const timed = its && plan.ok.lyrics ? timingOf(plan, lyrics, m) : null;
+  const timing = timed && timed.hash === lyricsHash(lyrics) ? timed : null;
+  const lineTimes = (more: Partial<LineTiming>) => (its ? { line_timing: timing && { ...timing, ...more } } : {});
+  // On no file: counted in bars, they stay whatever recording comes later.
+  if (!plan.file) return { track_plan: plan, ...lineTimes({ mode: 'bars', bars: timing ? barsPerLine(plan, timing.at, m) : [] }) };
+  // Made on a file that isn't the one in front (or not the song's any more): kept, and said on the Track page.
+  if (plan.file !== next.audio_url) return { track_plan: plan };
+  const audio = audioKey(plan.file);
+  return {
+    track_plan: plan,
+    tempo_map: { v: 1, audio, source: plan.from === 'click' || plan.from === 'file' ? 'click' : plan.from === 'audio' ? 'audio' : 'tap', segments: plan.segments },
+    first_downbeat_ms: Math.round(plan.bar1),
+    ...lineTimes({ audio }),
+    ...((base as { track_arrangement?: unknown }).track_arrangement ? { track_arrangement: null } : {}),
+  };
+}
+
+/** Bars from each line to the next; the last one's, to the end of the song. */
+function barsPerLine(plan: TrackPlan, at: number[], m: Meter): number[] {
+  const end = barsOf(plan.sections) * m.num;
+  return at.map((x, i) => Math.max(0, Math.round((((at[i + 1] ?? end) - x) / m.num) * 100) / 100));
+}

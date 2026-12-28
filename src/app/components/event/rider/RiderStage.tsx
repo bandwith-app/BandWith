@@ -13,13 +13,16 @@ import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { spot } from '@/lib/spotlight';
 import { springs } from '@/styles/motion';
+import { arrange, cramped, followEdit, roomier, sameSpots, withSingers } from '@/lib/stageLayout';
 import {
   duplicatePlot,
+  freeSpot,
   nextLayoutName,
   inputsFromLineup,
   keepInputs,
   lineupInputsOffer,
   newId,
+  playersOf,
   pruneMixes,
   syncInputs,
   type MonitorMix,
@@ -1127,6 +1130,30 @@ const PlotEditor: React.FC<{
   const num = (v: string) => fromDisplayLength(v, units);
   const unit = lengthUnit(units);
   const input = 'h-11 rounded-full bg-background px-3 bw-body-sm outline-none focus:ring-2 focus:ring-foreground';
+  const sung = withSingers(plot, inputs);
+  const suggested = arrange(sung);
+  const inPlace = sameSpots(plot, suggested);
+  // Nobody moved by hand yet: a new musician or another stage size places everyone again.
+  const [auto, setAuto] = useState(inPlace);
+  const [touched, setTouched] = useState(false);
+  /** Before "Suggest positions", for its Undo; the next change drops it. */
+  const [before, setBefore] = useState<StagePlot | null>(null);
+  const change = (next: StagePlot, dragged?: boolean) => {
+    const mixed = new Set((mixes ?? []).flatMap((m) => m.itemIds));
+    const ratio = plotRatio(next);
+    const done = followEdit(sung, withSingers(next, inputs), { auto, dragged, mixed, id: newId, free: (items, want) => freeSpot(items, want, { ratio, gap: 0.16 }) });
+    setBefore(null);
+    setTouched(true);
+    setAuto(done.auto);
+    onChange(done.plot);
+  };
+  const people = playersOf(plot);
+  // Said only when the drawing shows it: not without a size, not over a hand-made plot where everyone fits.
+  const over = plot.widthM && plot.depthM ? cramped(plot.items, plot.widthM, plot.depthM) : null;
+  const roomy = over?.size ? roomier(sung, units) : null;
+  // Who has no room, when the stage itself is big enough.
+  const tight = roomy ? null : over;
+  const close = tight ? [...new Set(plot.items.filter((i) => tight.has(i.id)).map((i) => (i.kind === 'speaker' ? 'PA' : i.label || t('Other musician'))))] : [];
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -1141,7 +1168,7 @@ const PlotEditor: React.FC<{
           aria-label={t('Stage width ({unit})', { unit })}
           inputMode="decimal"
           defaultValue={toDisplayLength(plot.widthM, units)}
-          onChange={(e) => onChange({ ...plot, widthM: num(e.target.value) })}
+          onChange={(e) => change({ ...plot, widthM: num(e.target.value) })}
           className={cn(input, 'w-16 text-center')}
         />
         <span className="bw-label-sm">×</span>
@@ -1149,12 +1176,44 @@ const PlotEditor: React.FC<{
           aria-label={t('Stage depth ({unit})', { unit })}
           inputMode="decimal"
           defaultValue={toDisplayLength(plot.depthM, units)}
-          onChange={(e) => onChange({ ...plot, depthM: num(e.target.value) })}
+          onChange={(e) => change({ ...plot, depthM: num(e.target.value) })}
           className={cn(input, 'w-16 text-center')}
         />
         <span className="bw-label-sm">{unit}</span>
       </div>
-      <StagePlotView plot={plot} editable onChange={onChange} units={units} inputs={inputs} mixes={mixes} />
+      <div className="flex flex-col gap-1">
+        <div className="min-h-11 flex items-center gap-3" role="status">
+          <span className="flex-1 min-w-0 bw-body-sm text-muted-foreground">
+            {roomy ? (
+              <>
+                <b className="text-foreground">{t('Tight for {count} people.', { count: people.length })}</b> {t('{size} gives everyone room.', { size: stageSizeIn({ widthM: roomy[0], depthM: roomy[1] }, units) })}
+              </>
+            ) : close.length > 0 ? (
+              <>
+                <b className="text-foreground">{t('Not enough room:')}</b> {close.join(', ')}
+              </>
+            ) : people.length < 2 ? null : inPlace ? (
+              t('Everyone is placed by instrument. Move anyone you like.')
+            ) : touched ? (
+              t('You changed the positions.')
+            ) : (
+              t('The app can place everyone by instrument.')
+            )}
+          </span>
+          {before ? (
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => { onChange(before); setBefore(null); setAuto(false); }}>
+              {t('Undo')}
+            </PillButton>
+          ) : (
+            !inPlace && (
+              <PillButton size="sm" variant="dark" fullWidth={false} onClick={() => { setBefore(plot); onChange(suggested); setAuto(true); }}>
+                {t('Suggest positions')}
+              </PillButton>
+            )
+          )}
+        </div>
+      </div>
+      <StagePlotView plot={plot} editable onChange={change} units={units} inputs={inputs} mixes={mixes} />
       <div className="flex flex-wrap items-center gap-2">
         <PillButton size="sm" fullWidth={false} loading={busy} onClick={onSave}>
           {t('SAVE PLOT')}

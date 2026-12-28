@@ -25,6 +25,8 @@ import { applyArrangement, arrangementOrder } from './arrangement';
 import { barTempos, sectionTempo, type TimelineTempo } from './tempoMap';
 import { borrowedRows, rowLoop, type RowLoop } from './chordRows';
 import { overlapPlayed, timelineOverlaps, type LineOverlap } from './lineOverlap';
+import type { TrackPlan } from './track/plan';
+import { planTimeline } from './track/timeline';
 
 /** Realtime broadcast event on the stage channel. */
 export const PLAYHEAD_EVENT = 'playhead';
@@ -50,8 +52,8 @@ export interface TimelineBar {
 export interface Timeline {
   source: 'chart' | 'lyrics';
   bars: TimelineBar[];
-  /** Played-out sections; lyrics only: `lyric`, the lyric section sung there. */
-  sections: (UnrolledSection & { lyric?: number })[];
+  /** Played-out sections; lyrics only: `lyric`, the lyric section sung there (null: none, known from the Track page). */
+  sections: (UnrolledSection & { lyric?: number | null })[];
   /** Start of each lyric line (liveLines order) as a bar position (bar index + fraction); empty with no lyrics. */
   lines: number[];
   /**
@@ -101,6 +103,8 @@ export interface TimelineSong {
    * when the song is arranged (no file plays then).
    */
   tempoMap?: TimelineTempo | null;
+  /** The song on its bars as the Track page has it (track/timeline.planPlayed: only of the file played). It leads, where it is of these words. */
+  trackPlan?: TrackPlan | null;
   /** Live v2 (part T): read a section's "= 92" as its tempo (off: only words in its name). */
   tempoMarks?: boolean;
 }
@@ -342,6 +346,8 @@ export function buildTimeline(asked: TimelineSong): Timeline | null {
   let timedCues: { starts: number[]; cues: Timeline['cues'] } | null = null;
 
   const played = unrollChart(song.chart, { time: song.timeSignature });
+  const planned = song.trackPlan ? planTimeline(song.trackPlan, song.lyrics ?? '', lines, played, played.length ? unrolledSections(played) : [], meter) : null;
+  if (planned) return finish({ source: played.length ? 'chart' : 'lyrics', ...planned }, song, song.trackPlan!.over);
   if (played.length) {
     bars = played.map((b) => ({
       section: b.section,
@@ -403,9 +409,13 @@ export function buildTimeline(asked: TimelineSong): Timeline | null {
     else if (source === 'chart') lyricSpans = matchLyricsToChart(lyricSections.map((s) => s.name), sections, bars.length, lyricSections.map((s) => s.lines.filter((l) => l.trim()).length));
     if (!groupSpans) ({ starts, cues } = spreadLines(lines, lyricSpans));
   }
-  const timeline: Timeline = { source, bars, sections, lines: starts, cues, timedLines: !!timing };
+  return finish({ source, bars, sections, lines: starts, cues, timedLines: !!timing }, song, timing?.over);
+}
+
+/** In the order it is played, with its tempo. */
+function finish(timeline: Timeline, song: TimelineSong, over: [number, number][] | undefined): Timeline {
   // Live v2 (S3): the sections in the arrangement's order.
-  const order = song.arrangement != null ? arrangementOrder(song.arrangement, sections) : null;
+  const order = song.arrangement != null ? arrangementOrder(song.arrangement, timeline.sections) : null;
   let out = order ? applyArrangement(timeline, order) : timeline;
   if (isTrackOrder(song.arrangement)) {
     // D4: the cut track's own sections: the file plays them, its tempo map applies.
@@ -417,7 +427,7 @@ export function buildTimeline(asked: TimelineSong): Timeline | null {
     // The song as written on a cut track: not what the file plays.
     out = { ...out, arranged: true };
   }
-  const overlaps = timelineOverlaps(out, timing?.over, song.lyrics, !!order);
+  const overlaps = timelineOverlaps(out, over, song.lyrics, !!order);
   if (overlaps.length) out = { ...out, overlaps };
   return withTempo(out, song);
 }

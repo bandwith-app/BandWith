@@ -90,6 +90,7 @@ describe('plans: limits', () => {
         'analytics_days',
         'bands_as_admin',
         'branding',
+        'click_track',
         'client_events_month',
         'storage_mb',
       ].sort(),

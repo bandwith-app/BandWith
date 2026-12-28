@@ -1,3 +1,4 @@
+import { howPlays, type Playing } from './track/playing';
 import { useSyncExternalStore } from 'react';
 import { transferHttpStatus } from './fileTransferError';
 import { Capacitor } from '@capacitor/core';
@@ -280,6 +281,16 @@ export function primePlayer(): void {
   if (!a.getAttribute('src')) a.load();
 }
 
+/** Null: it can't be made here, the file plays as it is. */
+async function mixedFor(ref: string, saved: string | null, how: Playing): Promise<string | null> {
+  try {
+    const [{ mixedUrl }, { soundBytes }] = await Promise.all([import('./track/mix'), import('./tempoFinder/listen')]);
+    return await mixedUrl(ref, () => (saved ? fetch(saved).then((r) => r.arrayBuffer()) : soundBytes(ref)), how);
+  } catch {
+    return null;
+  }
+}
+
 /** Start playing a song's recording (a stored-file ref or an https link), `at` this second (Resume). */
 export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promise<void> {
   const a = element();
@@ -299,6 +310,14 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promis
   const saved = await savedAudioUrl(ref);
   if (token !== loadToken) {
     if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);
+    return;
+  }
+  // In another key, or with its click on the right (Track): made from the file on this device.
+  const how = howPlays(ref);
+  const mixed = how && (await mixedFor(ref, saved, how));
+  if (how && (mixed || token !== loadToken)) {
+    if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);
+    if (token === loadToken) await start(a, mixed!, token, at);
     return;
   }
   if (saved) {
@@ -521,6 +540,30 @@ export function onPlayerEnded(l: (trackId: string) => void): () => void {
   return () => {
     endedListeners.delete(l);
   };
+}
+
+/** Fades the recording out, then pauses it where it is. */
+export function fadePlayer(ms = 4000): void {
+  const a = audio;
+  const token = loadToken;
+  if (!a || a.paused) return;
+  const started = performance.now();
+  const from = a.volume;
+  const step = () => {
+    const part = Math.min(1, (performance.now() - started) / ms);
+    if (token !== loadToken || a.paused) {
+      a.volume = from;
+      return;
+    }
+    a.volume = from * (1 - part) ** 2;
+    if (part < 1) {
+      window.setTimeout(step, 40);
+      return;
+    }
+    a.pause();
+    window.setTimeout(() => (a.volume = from), 60);
+  };
+  step();
 }
 
 /** Stop and close the player. */

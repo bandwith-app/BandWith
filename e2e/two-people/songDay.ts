@@ -68,9 +68,7 @@ export async function addSounds(app: App, recording: string, track: string) {
   await expect(writing(app).getByTestId('slot-recording')).toBeVisible();
   await openTools(app);
   const tempo = writing(app).locator('[data-editor-step="tempo"]');
-  const head = tempo.getByRole('button', { name: starts(app.t('Tempo & track')) });
-  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
-  await tempo.getByRole('tab', { name: app.t('With a track') }).or(tempo.getByRole('radio', { name: app.t('With a track') })).first().click();
+  await tempo.scrollIntoViewIfNeeded();
   await app.settle();
   await choose(app, () => inEditor(app, 'Add a backing track').click(), track);
   await expect(writing(app).getByTestId('slot-track')).toBeVisible();

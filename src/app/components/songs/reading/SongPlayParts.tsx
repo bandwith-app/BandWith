@@ -62,7 +62,7 @@ const SetTempo: React.FC<{ onSet: () => void }> = ({ onSet }) => {
 export const CountCard: React.FC<{ play: SongPlay; className?: string; /** Opens the tempo, for who can write it. */ onSetTempo?: () => void; /** What is read is in another key than the recording: its own, said before it starts. */ stays?: string | null; /** The page's one button stops it, in sight under the thumb (Laptop pose). */ bare?: boolean }> = ({ play, className, stays, bare, onSetTempo }) => {
   const t = useT();
   const noTempo = useNoTempo(play);
-  const now = useCountNow(play.count);
+  const now = useCountNow(play.count, play.split);
   const waiting = !play.count;
   const title = waiting ? t('Loading…') : noTempo ?? t('Count-in · {bpm} BPM', { bpm: Math.round(play.countBpm) });
   return (

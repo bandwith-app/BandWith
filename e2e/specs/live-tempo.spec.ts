@@ -24,29 +24,17 @@ async function openLive(app: App, title: string) {
 }
 
 test.describe('Song page: live mode fields', () => {
-  test('@smoke time signature, 2 bars of count-in, a pickup and the backing track are saved with the song', async ({ app }) => {
+  test('@smoke time signature and 2 bars of count-in are saved with the song', async ({ app }) => {
     await openLive(app, 'Harbor Lights');
     // The chart is in 4/4: that is the pick until another one is chosen.
-    const ts = (time: string) => app.page.getByRole('button', { name: app.t('Time signature {time}', { time }), exact: true });
-    await expect(ts('4/4')).toHaveAttribute('aria-pressed', 'true');
-    await expect(app.page.getByText(app.t('From the chord chart.'))).toBeVisible();
-    await ts('6/8').click();
+    const time = app.page.getByRole('combobox', { name: app.t('Time signature') });
+    await expect(time).toHaveValue('4/4');
+    await time.selectOption('6/8');
     await app.page.getByRole('button', { name: app.t('2 bars'), exact: true }).click();
-    // 6/8 has two beats: a song that starts before the 1 starts on the second.
-    await app.page.getByRole('group', { name: app.t('The first note is on beat') }).getByRole('button', { name: '2', exact: true }).click();
-    await expect(app.page.getByText(app.t('It starts 1 beat before bar 1.'))).toBeVisible();
-    // How you play it: the band alone, or with a track.
-    await app.page.getByRole('tablist', { name: app.t('How you play it') }).getByRole('tab', { name: app.t('With a track'), exact: true }).click();
-    await app.check('song editor, Timing');
-
+    await app.check('song editor, Track');
     // One Save for the song (case 41).
     await saveSongSection(app);
-    await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Harbor Lights')).toMatchObject({
-      time_signature: '6/8',
-      count_in_bars: 2,
-      pickup_beats: 1,
-      backing_track: true,
-    });
+    await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Harbor Lights')).toMatchObject({ time_signature: '6/8', count_in_bars: 2 });
   });
 });
 

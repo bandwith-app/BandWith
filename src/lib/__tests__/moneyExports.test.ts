@@ -211,12 +211,19 @@ describe('year-end pack', () => {
   });
 });
 
-describe('isUsBand', () => {
-  it('follows the country the band invoices from, else its currency', () => {
-    expect(isUsBand({ country: 'US', pricing_currency: 'EUR' })).toBe(true);
-    expect(isUsBand({ country: 'IT', pricing_currency: 'USD' })).toBe(false);
-    expect(isUsBand({ pricing_currency: 'USD' })).toBe(true);
-    expect(isUsBand({ pricing_currency: 'EUR' })).toBe(false);
+describe('isUsBand: US tax words', () => {
+  it('a band whose country is US', () => {
+    expect(isUsBand({ country: 'US', time_zone: 'Europe/Rome' })).toBe(true);
+    expect(isUsBand({ pricing_settings: { country: 'US' } })).toBe(true);
+    expect(isUsBand({ country: 'IT', time_zone: 'America/New_York' })).toBe(false);
+  });
+  it('with no country, a band in an American time zone, whatever its currency', () => {
+    expect(isUsBand({ time_zone: 'America/New_York' })).toBe(true);
+    expect(isUsBand({ time_zone: 'Pacific/Honolulu' })).toBe(true);
+    expect(isUsBand({ time_zone: 'America/Indiana/Knox' })).toBe(true);
+    for (const time_zone of ['Pacific/Auckland', 'America/Toronto', 'America/Sao_Paulo', 'America/Puerto_Rico', 'UTC', '', null]) {
+      expect(isUsBand({ time_zone })).toBe(false);
+    }
     expect(isUsBand(null)).toBe(false);
   });
 });
