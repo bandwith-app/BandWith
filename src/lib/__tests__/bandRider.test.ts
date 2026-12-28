@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { asStageData, type StageData } from '../stagePlot';
-import { asBandRider, bandRiderFromGig, gigFromBandRider, riderChanges, riderNewVersion, toBandStageRow } from '../bandRider';
+import { asBandRider, bandRiderFromGig, changeDetail, gigFromBandRider, riderChanges, riderNewVersion, toBandStageRow, withStageSize } from '../bandRider';
 
 /** Velvet Static's usual stage: drums and a vocal, a riser, three channels. */
 const band = (): StageData =>
@@ -141,5 +141,31 @@ describe('a rider already sent gets a new version', () => {
   it('a draft never sent is edited as it is', () => {
     expect(riderNewVersion({ version: 1, status: 'draft', sentAt: null })).toBeNull();
     expect(riderNewVersion(null)).toBeNull();
+  });
+});
+
+describe('one stage size', () => {
+  const says = (line: string) => ({ ...band(), venueProvides: ['PA', line] });
+  it('the line the venue reads takes the plot’s', () => {
+    expect(withStageSize(says('Stage 20 × 13 ft, covered'), 'imperial').venueProvides).toEqual(['PA', 'Stage 24 × 16 ft, covered']);
+    expect(withStageSize(says('Palco 6x4 m'), 'metric').venueProvides).toEqual(['PA', 'Palco 7.3 × 4.9 m']);
+  });
+  it('nothing else is touched', () => {
+    for (const line of ['Dinner × 6', 'Power 2× 20A', 'Stage left power', 'Backdrop 10 × 8 ft']) expect(withStageSize(says(line), 'imperial').venueProvides[1]).toBe(line);
+  });
+  it('a gig that still says the old size there isn’t one more change', () => {
+    expect(riderChanges(says('Stage 24 × 16 ft'), says('Stage 20 × 13 ft'))).toEqual([]);
+    expect(riderChanges(says('Stage 24 × 16 ft'), says('Dinner × 6'))).toEqual(['provides']);
+  });
+});
+
+describe('what a gig has instead', () => {
+  const t = (s: string, v: Record<string, string | number> = {}) => s.replace(/\{(\w+)\}/g, (_m, k) => String(v[k]));
+  it('is said in a few words', () => {
+    const b = band();
+    expect(changeDetail('brings', b, { ...b, bandBrings: ['Backline', 'Lights'] }, 'imperial', t)).toBe('Also Lights · Without In-ear rack');
+    expect(changeDetail('inputs', b, { ...b, inputs: b.inputs.slice(1) }, 'imperial', t)).toBe('2 here, 3 in the band rider');
+    expect(changeDetail('plot', b, { ...b, plots: [{ ...b.plots[0], widthM: 6, depthM: 4 }] }, 'metric', t)).toBe('6 × 4 m here, 7.3 × 4.9 m in the band rider');
+    expect(changeDetail('plot', b, { ...b, plots: [...b.plots, { ...b.plots[0], id: 'trio', name: 'Trio' }] }, 'metric', t)).toBe('Also Trio');
   });
 });

@@ -141,6 +141,18 @@ export const RidersView: React.FC<{
   /** What to do now: the soonest gig whose venue is still waiting for something of ours. */
   const next = isAdmin ? rows.find((r) => r.todo) : undefined;
   const later = rows.filter((r) => r !== next);
+  /** From the band rider, "Send it for a gig": that gig's own rider, with its link. */
+  const toSend = gigs
+    ? {
+        gigs,
+        open: (id: string) => {
+          const g = gigs.find((x) => x.id === id);
+          if (!g) return;
+          setBandOpen(false);
+          setOpenGig(g);
+        },
+      }
+    : undefined;
   const when = (g: RiderGig) => {
     const n = daysTo(g.date, today);
     return n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : longDay(g.date);
@@ -246,7 +258,10 @@ export const RidersView: React.FC<{
               }}
             />
           )}
-          {bandOpen && <BandRiderScreen key="band-rider" bandId={bandId} bandName={band.name} lineup={lineup} units={units} userId={userId} onClose={() => setBandOpen(false)} />}
+          {bandOpen && <BandRiderScreen key="band-rider" bandId={bandId} bandName={band.name} lineup={lineup} units={units} userId={userId} toSend={toSend} onClose={() => {
+            setBandOpen(false);
+            void load();
+          }} />}
         </AnimatePresence>,
         document.body,
       )}

@@ -172,7 +172,10 @@ export const PlugInCard: React.FC<{
   onList?: (list: MadeList) => Promise<boolean>;
   /** The person whose row opens at once ("How do you plug in?" from its notice). */
   openMine?: boolean;
-}> = ({ plug, stage, userId, isAdmin, onList, openMine = false }) => {
+  /** Inside a card already: none of its own. */
+  bare?: boolean;
+}> = ({ plug, stage, userId, isAdmin, onList, openMine = false, bare = false }) => {
+  const card = bare ? '' : 'rounded-[24px] bg-card text-card-foreground';
   const t = useT();
   const inputs: InputChannel[] = stage?.inputs ?? [];
   const mine = (p: Part) => !!userId && p.userId === userId;
@@ -222,7 +225,7 @@ export const PlugInCard: React.FC<{
         : t('You’re all set. Change it here whenever your setup changes.');
   return (
     <div className="flex flex-col gap-3">
-      <section className="rounded-[24px] bg-card text-card-foreground px-4 pt-4 pb-1" aria-label={t('How everyone plugs in')} data-testid="plug-ins">
+      <section className={cn(card, !bare && 'px-4 pt-4 pb-1')} aria-label={t('How everyone plugs in')} data-testid="plug-ins">
         <h3 className="bw-h3">{t('How everyone plugs in')}</h3>
         {line && <p role="status" className="bw-body-sm text-muted-foreground mt-1 mb-2">{line}</p>}
         <ul>
@@ -246,7 +249,7 @@ export const PlugInCard: React.FC<{
         {said && <div className="pb-3"><FormError>{said}</FormError></div>}
       </section>
       {isAdmin && onList && byHand && (
-        <section className="rounded-[24px] bg-card text-card-foreground p-4 flex items-center gap-3 flex-wrap" data-testid="list-by-hand">
+        <section className={cn(card, !bare && 'p-4', 'flex items-center gap-3 flex-wrap')} data-testid="list-by-hand">
           <p role="status" className="flex-1 min-w-[180px] bw-body-sm text-muted-foreground">
             {replacing ? t('Replace it with a new list? What you wrote on it is lost.') : t('This list was made before these choices, so they don’t change it.')}
           </p>
@@ -267,7 +270,7 @@ export const PlugInCard: React.FC<{
         </section>
       )}
       {left.length > 0 && (
-        <section className="rounded-[24px] bg-card text-card-foreground p-4 flex items-center gap-3 flex-wrap">
+        <section className={cn(card, !bare && 'p-4', 'flex items-center gap-3 flex-wrap')}>
           <p className="flex-1 min-w-[180px] bw-body-sm text-muted-foreground">{t('No longer in the band: {names}.', { names: [...new Set(left.map((c) => c.who).filter(Boolean))].join(', ') })}</p>
           <PillButton size="sm" variant="outline" fullWidth={false} loading={busy === 'left'} onClick={() => void write('left', { inputs: inputs.filter((c) => !left.includes(c)), details: Object.fromEntries(Object.entries(stage?.inputDetails ?? {}).filter(([id]) => !left.some((c) => c.id === id))) })}>
             {left.length === 1 ? t('Remove 1 channel') : t('Remove {count} channels', { count: left.length })}

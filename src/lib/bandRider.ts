@@ -8,7 +8,8 @@
  * gig's copy differs ("2 changes for this gig") and what a sent rider needs
  * before its gig is updated (a new version).
  */
-import { asStageData, toStageRow, type StageData, type StageRow } from './stagePlot';
+import { asStageData, playersOf, toStageRow, type StageData, type StageRow } from './stagePlot';
+import { stageSizeIn, type StageUnits } from './stageUnits';
 
 export interface BandRider {
   /** Same shape as a gig's stage; venue agreed and the day of show stay empty. */
@@ -98,7 +99,8 @@ const parts = (stage: StageData): Record<RiderSection, string> => {
     monitors: stable(row.monitor_mixes ?? []),
     mixer: stable(row.mixer ?? ''),
     brings: stable(row.band_brings),
-    provides: stable(row.venue_provides),
+    // The stage's size is the plot's (withStageSize): written another way here, it isn't one more change.
+    provides: stable(stage.venueProvides.map((x) => (STAGE_WORD.test(x) ? x.replace(SIZE, '') : x))),
   };
 };
 
@@ -125,6 +127,38 @@ export function sectionName(section: RiderSection, t: Tr): string {
     case 'brings': return t('Band brings');
     case 'provides': return t('Venue provides');
   }
+}
+
+/** What a gig has instead, in a few words ("Lights, on top of the usual"): never "different" alone when it can be said. */
+export function changeDetail(section: RiderSection, band: StageData, gig: StageData, units: StageUnits, t: Tr): string {
+  const own = (a: string[], b: string[]) => a.filter((x) => !b.includes(x));
+  const count = (g: number, b: number, other: string) => (g === b ? other : t('{count} here, {usual} in the band rider', { count: g, usual: b }));
+  switch (section) {
+    case 'plot': {
+      const more = own(gig.plots.map((p) => p.name), band.plots.map((p) => p.name));
+      if (more.length) return t('Also {list}', { list: more.join(', ') });
+      const [g, b] = [stageSizeIn(gig.plots[0], units), stageSizeIn(band.plots[0], units)];
+      if (g && b && g !== b) return t('{size} here, {usual} in the band rider', { size: g, usual: b });
+      return count(playersOf(gig.plots[0]).length, playersOf(band.plots[0]).length, t('Placed another way'));
+    }
+    case 'inputs': return count(gig.inputs.length, band.inputs.length, t('Some channels are different'));
+    case 'monitors': return count(gig.monitorMixes?.length ?? 0, band.monitorMixes?.length ?? 0, t('Some mixes are different'));
+    case 'mixer': return gig.mixer || t('None');
+    default: {
+      const [g, b] = section === 'brings' ? [gig.bandBrings, band.bandBrings] : [gig.venueProvides, band.venueProvides];
+      const [more, less] = [own(g, b), own(b, g)];
+      return [more.length ? t('Also {list}', { list: more.join(', ') }) : '', less.length ? t('Without {list}', { list: less.join(', ') }) : ''].filter(Boolean).join(' · ') || t('In another order');
+    }
+  }
+}
+
+const SIZE = /\d+(?:[.,]\d+)?\s*(?:[×xX]|by)\s*\d+(?:[.,]\d+)?\s*(?:ft|feet|m|mt)\b\.?/;
+const STAGE_WORD = /\b(stage|palco|escenario|sc[eè]ne|bühne|podium)/i;
+/** One stage size: the line of "Venue provides" that gives it ("Stage 20 × 13 ft") says the stage plot's. */
+export function withStageSize(stage: StageData, units: StageUnits): StageData {
+  const size = stageSizeIn(stage.plots[0], units);
+  if (!size || !stage.venueProvides.some((x) => STAGE_WORD.test(x) && SIZE.test(x))) return stage;
+  return { ...stage, venueProvides: stage.venueProvides.map((x) => (STAGE_WORD.test(x) ? x.replace(SIZE, size) : x)) };
 }
 
 /** "2 changes for this gig" */

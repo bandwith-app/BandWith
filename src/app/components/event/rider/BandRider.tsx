@@ -1,53 +1,71 @@
 /**
  * The band rider's own screen (plan R6, decision D2), opened from Band
- * settings › Rider & stage. The same editors as a gig's Rider & stage on the
- * band's template, its hospitality & notes, and "Update gigs coming up":
- * the upcoming gigs whose copy differs, asked one by one. A rider already
- * sent gets a new version, never an edit in place.
+ * settings › Rider & stage and from Riders. One screen: each part folded to
+ * what it holds, with the same editors as a gig's Rider & stage; the coming
+ * gigs whose copy differs; and "Share rider" (see it, its PDF, or a gig's link).
+ * A rider already sent gets a new version, never an edit in place.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronRight, Eye, FileText, Link, Share2 } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
-import { PillButton } from '@/app/components/bw/Form';
+import { FullScreenSheet } from '@/app/components/bw/Sheets';
+import { BottomAction } from '@/app/components/bw/BottomAction';
+import { FormCard } from '@/app/components/bw/FormRow';
+import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { cn } from '@/app/components/ui/utils';
+import { FormError, PillButton } from '@/app/components/bw/Form';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { EditAction } from '@/app/components/event/parts';
-import { CardHead } from './RiderParts';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { useT } from '@/lib/i18n';
-import { changesLabel, sectionName, TERMS_MAX } from '@/lib/bandRider';
+import { changeDetail, changesLabel, sectionName, TERMS_MAX, type BandRider } from '@/lib/bandRider';
 import { applyBandRiderToGig, listGigsToUpdate, type GigToUpdate } from '@/lib/services/bandStage';
 import type { LineupPlayer, StageData } from '@/lib/stagePlot';
-import type { StageUnits } from '@/lib/stageUnits';
+import { stageSizeIn, type StageUnits } from '@/lib/stageUnits';
 import { RiderStageScreen } from './RiderStage';
-import { shortDate } from './RiderParts';
+import { InputListTable, shortDate, WhoBringsWhat } from './RiderParts';
+import { StagePlotView } from './StagePlotView';
+import { MonitorMixesCard } from './MonitorMixes';
 import { useBandRider } from './useBandRider';
 import { PlugInCard } from './PlugIn';
 import { usePlugIns } from './usePlugIns';
 
 type Applied = { error: Error | null; newVersion: number | null };
 
-/** One gig at a time: what differs, UPDATE THIS GIG or SKIP; a summary at the end. */
-export const UpdateGigsSheet: React.FC<{
-  open: boolean;
-  gigs: GigToUpdate[];
+const Row: React.FC<{ icon?: React.ReactNode; title: string; line: string; busy?: boolean; onClick?: () => void }> = ({ icon, title, line, busy, onClick }) => {
+  const words = (
+    <>
+      {icon}
+      <span className="flex-1 min-w-0 flex flex-col gap-1">
+        <span className={ROW_TITLE}>{title}</span>
+        <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{line}</span>
+      </span>
+    </>
+  );
+  const look = 'w-full min-h-[64px] px-4 py-3 flex items-center gap-3 text-left';
+  if (!onClick) return <div className={look}>{words}</div>;
+  return (
+    <button type="button" onClick={onClick} disabled={busy} aria-busy={busy || undefined} className={cn(look, 'cursor-pointer first:rounded-t-[24px] last:rounded-b-[24px] disabled:opacity-60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground')}>
+      {words}
+      <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+    </button>
+  );
+};
+
+/** One coming gig that differs from the band rider: what it has instead, kept or replaced. */
+export const GigChangesSheet: React.FC<{
+  gig: GigToUpdate | null;
+  band: StageData | null;
+  units: StageUnits;
   onApply: (gig: GigToUpdate) => Promise<Applied>;
+  /** Now the same as the band rider; the rider's new version, when the venue had one. */
+  onDone: (gig: GigToUpdate, newVersion: number | null) => void;
   onClose: () => void;
-  zIndex?: number;
-}> = ({ open, gigs, onApply, onClose, zIndex = 130 }) => {
+}> = ({ gig, band, units, onApply, onDone, onClose }) => {
   const t = useT();
-  const [at, setAt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [updated, setUpdated] = useState<{ title: string; newVersion: number | null }[]>([]);
-  useEffect(() => {
-    if (!open) return;
-    setAt(0);
-    setFailed(false);
-    setUpdated([]);
-  }, [open, gigs]);
-  const gig = gigs[at];
-  const done = !gig;
-  const skipped = gigs.length - updated.length;
-  const update = async () => {
+  useEffect(() => setFailed(false), [gig]);
+  const apply = async () => {
     if (!gig || busy) return;
     setBusy(true);
     setFailed(false);
@@ -58,91 +76,143 @@ export const UpdateGigsSheet: React.FC<{
       setFailed(true);
       return;
     }
-    setUpdated((u) => [...u, { title: gig.title, newVersion: res.newVersion }]);
-    setAt((i) => i + 1);
+    onDone(gig, res.newVersion);
   };
-  const summary = [
-    updated.length === 1 ? t('1 gig updated') : t('{count} gigs updated', { count: updated.length }),
-    skipped > 0 ? t('{count} left as it is', { count: skipped }) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const reshare = updated.filter((u) => u.newVersion);
   return (
-    <BwSheet
-      open={open}
-      onClose={onClose}
-      closeLabel={t('Close')}
-      zIndex={zIndex}
-      overline={t('Band rider')}
-      title={t('Update gigs coming up')}
-      footer={
-        done ? (
-          <PillButton onClick={onClose}>{t('DONE')}</PillButton>
-        ) : (
-          <div className="grid grid-cols-2 gap-2">
-            <PillButton
-              variant="outline"
-              className="border-sheet-foreground text-sheet-foreground"
-              disabled={busy}
-              onClick={() => {
-                setFailed(false);
-                setAt((i) => i + 1);
-              }}
-            >
-              {t('SKIP')}
-            </PillButton>
-            <PillButton spoken={t('UPDATE THIS GIG')} loading={busy} onClick={update}>
-              {t('Update')}
-            </PillButton>
-          </div>
-        )
-      }
-    >
-      {done ? (
-        <div className="flex flex-col gap-3" role="status">
-          <p className="bw-h3 normal-case text-sheet-foreground">{summary}</p>
-          {reshare.length > 0 && (
-            <ul className="flex flex-col gap-1">
-              {reshare.map((u) => (
-                <li key={u.title} className="bw-body-sm text-sheet-foreground/80">
-                  {t('{gig}: rider v{version}, to share again', { gig: u.title, version: u.newVersion ?? 1 })}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ) : (
+    <BwSheet open={!!gig} onClose={onClose} closeLabel={t('Close')} zIndex={130} overline={gig ? changesLabel(gig.changes.length, t) : ''} title={gig?.title ?? ''}>
+      {gig && band && (
         <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-3">
-            <span className="bw-label-xs text-sheet-foreground/70">
-              {[gig.date ? shortDate(`${gig.date.slice(0, 10)}T12:00:00`).toUpperCase() : null, gig.venue?.toUpperCase()].filter(Boolean).join(' · ')}
-            </span>
-            <span className="bw-label-xs text-sheet-foreground/70 shrink-0">{t('{done} of {total}', { done: at + 1, total: gigs.length })}</span>
-          </div>
-          <p className="bw-h2 normal-case text-sheet-foreground [overflow-wrap:anywhere]">{gig.title}</p>
-          <div className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-1">
-            <span className="bw-label-sm text-sheet-foreground">{changesLabel(gig.changes.length, t)}</span>
-            <span className="bw-body-sm text-sheet-foreground/80">{gig.changes.map((c) => sectionName(c, t)).join(' · ')}</span>
-          </div>
-          <p className="bw-body-sm text-sheet-foreground/80">
+          <FormCard>
+            {gig.changes.map((c) => (
+              <Row key={c} title={sectionName(c, t)} line={changeDetail(c, band, gig.stage, units, t)} />
+            ))}
+          </FormCard>
+          <p className="bw-body-md text-sheet-foreground/80">
             {gig.rider?.sent
-              ? t('Rider v{version} is with the venue. Updating makes v{next}: share it again so they see it.', {
-                  version: gig.rider.version,
-                  next: Math.min(999, gig.rider.version + 1),
-                })
-              : t("Updating replaces this gig's changes with the band rider. Its day of show stays.")}
+              ? t('The venue has v{version}. Using the band rider removes these changes and makes v{next}, to send again.', { version: gig.rider.version, next: Math.min(999, gig.rider.version + 1) })
+              : t('Using the band rider removes these changes. Its day of show stays.')}
           </p>
-          {failed && (
-            <p role="alert" className="bw-body-sm text-destructive">
-              {t('Could not save. Try again.')}
-            </p>
-          )}
+          {failed && <FormError>{t('Could not save. Try again.')}</FormError>}
+          <PillButton variant="dark" disabled={busy} onClick={onClose}>
+            {t('Keep its changes')}
+          </PillButton>
+          <PillButton variant="outline" className="border-sheet-foreground text-sheet-foreground" loading={busy} onClick={apply}>
+            {t('Use the band rider')}
+          </PillButton>
         </div>
       )}
     </BwSheet>
   );
 };
+
+/** Coming gigs under the band rider: the ones that differ, then how many are the same. */
+const ComingGigs: React.FC<{ bandId: string; rider: BandRider; units: StageUnits }> = ({ bandId, rider, units }) => {
+  const t = useT();
+  const [found, setFound] = useState<{ data: GigToUpdate[]; same: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState<GigToUpdate | null>(null);
+  /** Made the same just now: still said, with the version to send. */
+  const [done, setDone] = useState<Record<string, { title: string; newVersion: number | null }>>({});
+  const asked = useRef(0);
+  const load = useCallback(async () => {
+    const n = ++asked.current;
+    const res = await listGigsToUpdate(bandId, rider).catch((error: Error) => ({ data: [], same: 0, error }));
+    if (n !== asked.current) return;
+    setFailed(!!res.error);
+    if (!res.error) setFound({ data: res.data, same: res.same });
+  }, [bandId, rider]);
+  useEffect(() => void load(), [load]);
+  if (failed && !found) return <LoadFailed message={t('Could not load the gigs. Try again.')} onRetry={() => void load()} />;
+  if (!found || (!found.data.length && !found.same)) return null;
+  const again = Object.entries(done).filter(([id]) => !found.data.some((g) => g.eventId === id));
+  const others = Math.max(0, found.same - again.length);
+  return (
+    <section className="flex flex-col gap-3" aria-label={t('Coming gigs')} data-testid="band-rider-gigs">
+      <HomeLabel>{t('Coming gigs')}</HomeLabel>
+      <FormCard>
+        {found.data.map((g) => (
+          <Row key={g.eventId} title={g.title} line={changesLabel(g.changes.length, t)} onClick={() => setOpen(g)} />
+        ))}
+        {again.map(([id, g]) => (
+          <Row key={id} title={g.title} line={[t('Same as the band rider'), g.newVersion && t('v{version} to send', { version: g.newVersion })].filter(Boolean).join(' · ')} />
+        ))}
+        {others > 0 && (
+          <Row
+            title={
+              found.data.length + again.length === 0
+                ? others === 1 ? t('1 gig') : t('{count} gigs', { count: others })
+                : others === 1 ? t('1 more gig') : t('{count} more gigs', { count: others })
+            }
+            line={others === 1 ? t('Starts from the band rider') : t('Start from the band rider')}
+          />
+        )}
+      </FormCard>
+      <GigChangesSheet
+        gig={open}
+        band={rider.stage}
+        units={units}
+        onClose={() => setOpen(null)}
+        onApply={(gig) => applyBandRiderToGig(bandId, gig, rider)}
+        onDone={(gig, newVersion) => {
+          setDone((d) => ({ ...d, [gig.eventId]: { title: gig.title, newVersion } }));
+          setOpen(null);
+          void load();
+        }}
+      />
+    </section>
+  );
+};
+
+/** The whole rider, open and with nothing to press: what a venue reads. */
+const AsTheVenueGetsIt: React.FC<{ open: boolean; onClose: () => void; bandName: string; stage: StageData; terms: string; units: StageUnits }> = ({ open, onClose, bandName, stage, terms, units }) => {
+  const t = useT();
+  const part = (title: string, body: React.ReactNode, meta?: string) => (
+    <section className="flex flex-col gap-3" aria-label={title}>
+      <HomeLabel meta={meta}>{title}</HomeLabel>
+      {body}
+    </section>
+  );
+  return (
+    <FullScreenSheet open={open} onClose={onClose} title={t('As the venue gets it')} overline={bandName} zIndex={131}>
+      <div className="flex flex-col gap-8 max-w-[640px] mx-auto w-full" data-testid="rider-preview">
+        {stage.plots.filter((p) => p.items.length > 0).map((p) => (
+          <React.Fragment key={p.id}>
+            {part(stage.plots.length > 1 ? `${t('Stage plot')} · ${p.name}` : t('Stage plot'), <StagePlotView plot={p} units={units} inputs={stage.inputs} mixes={stage.monitorMixes} />, stageSizeIn(p, units))}
+          </React.Fragment>
+        ))}
+        {stage.inputs.length > 0 && part(t('Input list'), <InputListTable inputs={stage.inputs} details={stage.inputDetails} />, stage.mixer)}
+        {!!stage.monitorMixes?.length && part(t('Monitor mixes'), <div className="rounded-[24px] bg-card text-card-foreground px-4 py-2"><MonitorMixesCard mixes={stage.monitorMixes} isAdmin={false} /></div>)}
+        {(stage.bandBrings.length > 0 || stage.venueProvides.length > 0) && part(t('Who brings what'), <WhoBringsWhat stage={stage} />)}
+        {terms && part(t('Hospitality & notes'), <p className="bw-body-md whitespace-pre-line [overflow-wrap:anywhere]">{terms}</p>)}
+      </div>
+    </FullScreenSheet>
+  );
+};
+
+/** Send it for a gig: which one. Its own rider page opens, with the link the venue can answer. */
+const PickGigSheet: React.FC<{ open: boolean; onClose: () => void; gigs: GigToSend[]; onPick: (id: string) => void }> = ({ open, onClose, gigs, onPick }) => {
+  const t = useT();
+  return (
+    <BwSheet open={open} onClose={onClose} closeLabel={t('Close')} zIndex={130} overline={t('Share rider')} title={t('Which gig?')}>
+      {gigs.length ? (
+        <FormCard>
+          {gigs.map((g) => (
+            <Row key={g.id} title={g.title} line={[shortDate(`${g.date.slice(0, 10)}T12:00:00`), g.venue].filter(Boolean).join(' · ')} onClick={() => onPick(g.id)} />
+          ))}
+        </FormCard>
+      ) : (
+        <p className="bw-body-md text-sheet-foreground/80">{t('No gigs coming up')}</p>
+      )}
+    </BwSheet>
+  );
+};
+
+export interface GigToSend {
+  id: string;
+  title: string;
+  date: string;
+  venue: string | null;
+}
 
 /** Hospitality & notes: the band's usual text, the start of each gig's "Notes & terms". */
 const TermsSheet: React.FC<{ open: boolean; terms: string; onClose: () => void; onSave: (text: string) => Promise<boolean> }> = ({ open, terms, onClose, onSave }) => {
@@ -211,60 +281,32 @@ export const BandRiderScreen: React.FC<{
   lineup: LineupPlayer[];
   units: StageUnits;
   userId?: string;
+  /** The gigs it can be sent for, and opening one's own rider. */
+  toSend?: { gigs: GigToSend[]; open: (id: string) => void };
   onClose: () => void;
   zIndex?: number;
-}> = ({ bandId, bandName, lineup, units, userId, onClose, zIndex = 126 }) => {
+}> = ({ bandId, bandName, lineup, units, userId, toSend, onClose, zIndex = 126 }) => {
   const t = useT();
   const took = useRef<(stage: StageData) => void>(() => {});
   const plug = usePlugIns({ bandId, lineup, userId, onStage: useCallback((s: StageData) => took.current(s), []) });
-  const band = useBandRider({ bandId, lineup: plug.lineup, units });
+  const band = useBandRider({ bandId, bandName, lineup: plug.lineup, units });
   took.current = band.took;
   const stage = band.state.stage;
   const [editingTerms, setEditingTerms] = useState(false);
-  const [checking, setChecking] = useState(false);
-  const [gigs, setGigs] = useState<GigToUpdate[] | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<'share' | 'see' | 'gig' | null>(null);
+  const [making, setMaking] = useState(false);
+  const [pdfFailed, setPdfFailed] = useState(false);
   const people = lineup.map((p) => p.name.trim().split(/\s+/)[0]).filter(Boolean);
 
-  const findGigs = async () => {
-    if (!band.rider || checking) return;
-    setChecking(true);
-    setNotice(null);
-    const { data, error } = await listGigsToUpdate(bandId, band.rider);
-    setChecking(false);
-    if (error) setNotice(t('Could not load the gigs. Try again.'));
-    else if (data.length === 0) setNotice(t('Every gig coming up already matches the band rider.'));
-    else setGigs(data);
+  const sendPdf = async () => {
+    if (making) return;
+    setMaking(true);
+    setPdfFailed(false);
+    const ok = await band.sharePdf();
+    setMaking(false);
+    if (ok) setSheet(null);
+    else setPdfFailed(true);
   };
-
-  const top = (
-    <section className="bg-card rounded-[24px] p-4 flex flex-col gap-3" aria-label={t('Band rider')}>
-      <p className="bw-body-sm text-muted-foreground">
-        {t('New gigs start from this rider. Each gig keeps its own copy, so a rider you already sent never changes on its own.')}
-      </p>
-      {band.ready && (
-        <div className="flex items-center gap-3 flex-wrap">
-          <PillButton size="sm" fullWidth={false} variant="outline" loading={checking} onClick={findGigs}>
-            {t('UPDATE GIGS COMING UP')}
-          </PillButton>
-          {notice && (
-            <span role="status" className="bw-body-sm text-muted-foreground flex-1 min-w-[180px]">
-              {notice}
-            </span>
-          )}
-        </div>
-      )}
-    </section>
-  );
-
-  const after = (
-    <section className="bg-card rounded-[24px] p-4 flex flex-col gap-2" aria-label={t('Hospitality & notes')}>
-      <CardHead title={t('HOSPITALITY & NOTES')} action={<EditAction ariaLabel={t('Edit hospitality & notes')} onClick={() => setEditingTerms(true)} />} />
-      <p className="bw-body-sm text-muted-foreground whitespace-pre-line [overflow-wrap:anywhere] line-clamp-[12]">
-        {band.terms || t("Meals, green room, parking, load-in… A new rider for a gig starts with this text.")}
-      </p>
-    </section>
-  );
 
   return (
     <>
@@ -278,11 +320,22 @@ export const BandRiderScreen: React.FC<{
         zIndex={zIndex}
         heading={t('BAND RIDER')}
         template={{
-          top,
-          after,
+          terms: { text: band.terms, onEdit: () => setEditingTerms(true) },
+          gigs: band.ready && band.rider ? <ComingGigs bandId={bandId} rider={band.rider} units={units} /> : undefined,
+          action: band.ready ? (
+            <BottomAction
+              words={t('Share rider')}
+              icon={<Share2 />}
+              onClick={() => {
+                setPdfFailed(false);
+                setSheet('share');
+              }}
+            />
+          ) : undefined,
           plugs: plug.available ? (
             <PlugInCard
               plug={plug}
+              bare
               stage={stage}
               userId={userId}
               isAdmin
@@ -299,12 +352,18 @@ export const BandRiderScreen: React.FC<{
         }
       />
       <TermsSheet open={editingTerms} terms={band.terms} onClose={() => setEditingTerms(false)} onSave={band.saveTerms} />
-      <UpdateGigsSheet
-        open={!!gigs}
-        gigs={gigs ?? []}
-        onClose={() => setGigs(null)}
-        onApply={(gig) => (band.rider ? applyBandRiderToGig(bandId, gig, band.rider) : Promise.resolve({ error: new Error('no band rider'), newVersion: null }))}
-      />
+      <BwSheet open={sheet === 'share'} onClose={() => setSheet(null)} closeLabel={t('Close')} zIndex={129} overline={t('Band rider')} title={t('Share rider')}>
+        <div className="flex flex-col gap-4">
+          <FormCard testId="share-rider">
+            <Row icon={<Eye className="w-5 h-5 shrink-0" aria-hidden />} title={t('See it first')} line={t('As the venue gets it')} onClick={() => setSheet('see')} />
+            <Row icon={<FileText className="w-5 h-5 shrink-0" aria-hidden />} title={t('Send the PDF')} line={making ? t('Making…') : t('For a venue you’re still talking to')} busy={making} onClick={() => void sendPdf()} />
+            {toSend && <Row icon={<Link className="w-5 h-5 shrink-0" aria-hidden />} title={t('Send it for a gig')} line={t('With a link the venue can answer')} onClick={() => setSheet('gig')} />}
+          </FormCard>
+          {pdfFailed && <FormError>{t('Couldn’t make the PDF. Try again.')}</FormError>}
+        </div>
+      </BwSheet>
+      {stage && <AsTheVenueGetsIt open={sheet === 'see'} onClose={() => setSheet('share')} bandName={bandName} stage={stage} terms={band.terms} units={units} />}
+      {toSend && <PickGigSheet open={sheet === 'gig'} onClose={() => setSheet('share')} gigs={toSend.gigs} onPick={toSend.open} />}
     </>
   );
 };

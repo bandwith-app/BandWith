@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), confirm: vi.fn() } }));
 
 import { BandRiderNote } from '../BandRiderNote';
-import { UpdateGigsSheet } from '../BandRider';
+import { GigChangesSheet } from '../BandRider';
 import type { GigToUpdate } from '@/lib/services/bandStage';
 import { asStageData } from '@/lib/stagePlot';
 
@@ -59,53 +59,38 @@ const gig = (n: number, over: Partial<GigToUpdate> = {}): GigToUpdate => ({
   ...over,
 });
 
-describe('"Update gigs coming up" asks gig by gig (plan R6)', () => {
-  it('shows one gig at a time with what differs; Skip leaves it alone', async () => {
-    const onApply = vi.fn(async () => ({ error: null, newVersion: null }));
-    render(<UpdateGigsSheet open gigs={[gig(0, { changes: ['plot', 'inputs'] }), gig(1)]} onApply={onApply} onClose={vi.fn()} />);
+describe('a coming gig that differs from the band rider', () => {
+  const band = asStageData({ inputs: [{ id: 'ch-1', name: 'Kick', mic: 'mic', who: '' }], band_brings: ['PA'] });
+  const show = (g: GigToUpdate, onApply = vi.fn(async (): Promise<{ error: Error | null; newVersion: number | null }> => ({ error: null, newVersion: null }))) => {
+    const fns = { onApply, onDone: vi.fn(), onClose: vi.fn() };
+    render(<GigChangesSheet gig={g} band={band} units="imperial" {...fns} />);
+    return fns;
+  };
+
+  it('says what differs, and Keep leaves it alone', async () => {
+    const stage = { ...band, inputs: [], bandBrings: ['PA', 'Lights'] };
+    const { onApply, onClose } = show(gig(0, { stage, changes: ['inputs', 'brings'] }));
     expect(screen.getByText('Brooklyn Bowl')).toBeTruthy();
-    expect(screen.getByText('1 of 2')).toBeTruthy();
-    expect(screen.getByText('Stage plot · Input list')).toBeTruthy();
-    expect(screen.queryByText('Hudson Valley Wedding')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'SKIP' }));
-    expect(await screen.findByText('Hudson Valley Wedding')).toBeTruthy();
-    expect(screen.getByText('2 of 2')).toBeTruthy();
+    expect(screen.getByText('2 changes for this gig')).toBeTruthy();
+    expect(screen.getByText('0 here, 1 in the band rider')).toBeTruthy();
+    expect(screen.getByText('Also Lights')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep its changes' }));
+    expect(onClose).toHaveBeenCalled();
     expect(onApply).not.toHaveBeenCalled();
   });
 
-  it('Update rewrites that gig only, then moves to the next and sums up', async () => {
-    const onApply = vi.fn(async () => ({ error: null, newVersion: null }));
-    const gigs = [gig(0), gig(1)];
-    render(<UpdateGigsSheet open gigs={gigs} onApply={onApply} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'UPDATE THIS GIG' }));
-    await waitFor(() => expect(onApply).toHaveBeenCalledWith(gigs[0]));
-    expect(await screen.findByText('Hudson Valley Wedding')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'SKIP' }));
-    expect(await screen.findByText('1 gig updated · 1 left as it is')).toBeTruthy();
-    expect(onApply).toHaveBeenCalledTimes(1);
-  });
-
-  it('a rider already sent: says updating makes a new version to share again', async () => {
-    const onApply = vi.fn(async () => ({ error: null, newVersion: 4 }));
-    render(
-      <UpdateGigsSheet
-        open
-        gigs={[gig(1, { rider: { id: 'r1', version: 3, status: 'viewed', sent: true } })]}
-        onApply={onApply}
-        onClose={vi.fn()}
-      />,
-    );
-    expect(screen.getByText('Rider v3 is with the venue. Updating makes v4: share it again so they see it.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'UPDATE THIS GIG' }));
-    expect(await screen.findByText('1 gig updated')).toBeTruthy();
-    expect(screen.getByText('Hudson Valley Wedding: rider v4, to share again')).toBeTruthy();
+  it('a rider already sent: says it makes a new version to send again', async () => {
+    const g = gig(1, { rider: { id: 'r1', version: 3, status: 'viewed', sent: true } });
+    const { onDone } = show(g, vi.fn(async () => ({ error: null, newVersion: 4 })));
+    expect(screen.getByText('The venue has v3. Using the band rider removes these changes and makes v4, to send again.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Use the band rider' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(g, 4));
   });
 
   it('a failed update stays on the gig and says so', async () => {
-    const onApply = vi.fn(async () => ({ error: new Error('offline'), newVersion: null }));
-    render(<UpdateGigsSheet open gigs={[gig(0)]} onApply={onApply} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'UPDATE THIS GIG' }));
+    const { onDone } = show(gig(0), vi.fn(async () => ({ error: new Error('offline'), newVersion: null })));
+    fireEvent.click(screen.getByRole('button', { name: 'Use the band rider' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getByText('Brooklyn Bowl')).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
   });
 });
