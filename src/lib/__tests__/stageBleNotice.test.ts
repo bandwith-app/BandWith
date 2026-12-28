@@ -168,8 +168,8 @@ describe('followLabel: the member\'s follow button, one state at a time', () => 
   });
 
   it('nobody to follow yet', () => {
-    expect(f({})).toBe('Waiting for leader');
-    expect(f({ connected: false, bluetooth: 'searching' })).toBe('Waiting for leader');
+    expect(f({})).toBe('Waiting for the leader');
+    expect(f({ connected: false, bluetooth: 'searching' })).toBe('Waiting for the leader');
   });
 
   it('following, and whether anything still reaches this phone', () => {

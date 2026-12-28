@@ -5,6 +5,7 @@ import { lyricColumns } from '@/lib/liveLayout';
 import { CloseWhenPicking, OptionsGlyph, V2LeaderTools, StageV2Options, StageV2Strip, StageV2Transport, useBigChords, useSideways, useSongFacts, type V2View } from './StageV2';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { liveSets, setlistLine } from '@/lib/setlistAware';
+import { followsNow } from '@/lib/followsNow';
 import { transportState } from '@/lib/liveTransport';
 import { useKeepReading } from './useKeepReading';
 import { usePedals, usePedalsRest, useSwipeNav } from './useSwipeNav';
@@ -1105,7 +1106,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     leadOpen: nobodyLeads && !!live?.leadOpen && !!live.takeLead,
   });
   // No leader on the channel or linked: the strip says "On your own", not "Following" (12-14).
-  const v2Mode = live?.followMode === 'following' && !live.isLeader && live.leaderHere === false ? 'own' : live?.followMode;
+  const v2Mode = live?.followMode === 'following' && followsNow({ leads: live.isLeader, leaderHere: live.leaderHere }) === 'waiting' ? 'own' : live?.followMode;
   /** A finger never moves the whole band in the middle of a song (owner, 12-26): Prev, Next, a pedal and the setlist do. */
   const songPlays = countUi.counting || trackOn || ((playheadHere || clickRunning) && !songEnded && !follow.paused);
   const swiped = (d: 1 | -1) => (live?.isLeader && songPlays ? undefined : swipeStep(d));
@@ -1920,7 +1921,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             />
           )}
           {/* The tabs never shrink under the pills: when both don't fit (a member's
-              "Waiting for leader" by Count-in on a phone), the pills take a line of their own.
+              "Waiting for the leader" by Count-in on a phone), the pills take a line of their own.
               Live v2 with a song open: the strip and the transport say all this. */}
           {!v2Song && (
           <div className={cn('flex items-center justify-between gap-y-1 shrink-0 pb-2 [@media(max-height:700px)]:pb-1 min-h-11', statusLeft ? 'gap-x-2' : 'flex-wrap gap-x-3')}>

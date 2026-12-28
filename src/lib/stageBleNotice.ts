@@ -161,7 +161,7 @@ export function followLabel({ following, leaderSeen, leaderHere, connected, blue
   // The leader's first name when known (audit 12-15 C-4: "Following leader" didn't say who).
   const who = leaderName?.trim() || null;
   if (!following) return who ? t('Follow {name}', { name: who }) : t('Follow leader');
-  if (!leaderSeen) return leaderHere ? t("Leader hasn't started yet") : t('Waiting for leader');
+  if (!leaderSeen) return leaderHere ? t("Leader hasn't started yet") : t('Waiting for the leader');
   // Linked to the leader's phone in any of its states (signed, an older app's, not checkable yet: #288).
   if (!connected && !bleLinked(bluetooth)) return t('Offline');
   // Online, and the leader's phone no longer on the channel nor linked: they

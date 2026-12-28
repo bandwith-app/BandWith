@@ -697,7 +697,7 @@ const StateButton: React.FC<{
       // No leader on the channel or linked: nothing is followed, Prev / Next move this phone. A fact: no outline, it isn't a button.
       return (
         <div data-state="alone" role="status" className={cn(base, 'text-white')}>
-          {words(t('Waiting for leader'), t('On your own'), undefined, true)}
+          {words(t('Waiting for the leader'), t('On your own'), undefined, true)}
         </div>
       );
     case 'cut':

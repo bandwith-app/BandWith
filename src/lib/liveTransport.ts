@@ -1,3 +1,5 @@
+import { followsNow } from '@/lib/followsNow';
+
 /**
  * Live v2 transport (plan part D, direction A): Prev · state · Next. The
  * state button is the one control that changes with the moment; this picks
@@ -76,8 +78,8 @@ export function transportState(s: TransportInput): TransportState {
   if (s.leadOpen) return { kind: 'take' };
   const own = s.followMode ? s.followMode === 'own' : !s.following;
   if (own) return { kind: 'follow' };
-  if (s.cut) return { kind: 'cut' };
-  return s.leaderHere === false ? { kind: 'alone' } : { kind: 'following' };
+  const now = followsNow({ leads: false, cut: s.cut, leaderHere: s.leaderHere });
+  return { kind: now === 'cut' ? 'cut' : now === 'waiting' ? 'alone' : 'following' };
 }
 
 export interface RegiaTransportInput {

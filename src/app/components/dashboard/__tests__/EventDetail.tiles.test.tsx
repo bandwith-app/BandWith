@@ -31,6 +31,8 @@ vi.mock('@/lib/supabase', () => {
   };
   return { supabase: new Proxy({}, { get: () => () => builder() }) };
 });
+const leader = vi.hoisted(() => ({ on: [] as unknown[], now: { here: false, name: null as string | null } }));
+vi.mock('@/app/components/event/useLeaderHere', () => ({ useLeaderHere: (id: unknown, on: boolean) => (leader.on.push(on && id), leader.now) }));
 const layout = vi.hoisted(() => ({ rail: false, wide: false }));
 vi.mock('@/lib/deviceRegions', async (orig) => ({ ...(await orig<object>()), useRailLayout: () => layout }));
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: band, bands: [band] }), useOptionalBand: () => null }));
@@ -107,10 +109,27 @@ describe('Open Live says who follows whom, on the day', () => {
   };
   it.each([
     [true, 'The band follows your screen'],
-    [false, 'In sync with the leader'],
-  ])('with songs (admin: %s)', async (isAdmin, words) => {
+    [false, 'Waiting for the leader'],
+  ])('with songs, nobody in Live (admin: %s)', async (isAdmin, words) => {
     page({ isAdmin, event: { ...gig, date: today, time: '23:59' } as EventData });
     await waitFor(() => expect(sub()).toBe(words));
+    expect(leader.on[leader.on.length - 1]).toBeTruthy();
+  });
+  // R1 (the walk of Dec 28): "In sync with the leader" with nobody leading, before and after the gig.
+  it('in sync only with somebody who leads', async () => {
+    leader.now = { here: true, name: 'Leo' };
+    try {
+      page({ isAdmin: false, event: { ...gig, date: today, time: '23:59' } as EventData });
+      await waitFor(() => expect(sub()).toBe('In sync with Leo'));
+    } finally {
+      leader.now = { here: false, name: null };
+    }
+  });
+  it('another day: nobody is listened for', async () => {
+    leader.on.length = 0;
+    page({ isAdmin: false });
+    await waitFor(() => expect(tile(/^Your fee/)).toBeTruthy());
+    expect(leader.on.every((on) => !on)).toBe(true);
   });
   it.each([
     [true, "Offline · the band can't follow you"],
