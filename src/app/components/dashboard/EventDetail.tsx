@@ -97,7 +97,6 @@ import { startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
 import { useEventLiveRefresh } from '@/app/components/event/useEventLiveRefresh';
-import { useLeaderHere } from '@/app/components/event/useLeaderHere';
 import { useStageLive, SETLIST_ORDER_SAVED, type StageRegiaBridge, type StageSessionBridge } from '@/app/components/event/useStageLive';
 import { useRehearsalSession } from '@/app/components/event/useRehearsalSession';
 import { useStageRegia } from '@/app/components/event/useStageRegia';
@@ -2964,8 +2963,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     answerPending: showAnswerBar,
     pickSongs: noSongsYet && shownSongs === 0 && canEditSetlist && !pollSongsLeft,
   });
-  // Who leads in Live now, for the line over the button; while Live is open here, it knows by itself.
-  const leaderNow = useLeaderHere(event.eventId, primary?.kind === 'live' && !noSongsYet && !isStageOpen);
   // iPhone Duo: Live joins the rail's Side Actions, unless it is the page's own button at the
   // bottom, as on every other device (2.0: on the day a play sign with no words was all there was).
   const stageInRail = useRailAction(
@@ -2995,7 +2992,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           // By role (audit 12-15 C-9): a member opening Live opens nothing for the band.
           sub: noSongsYet
             ? t('No songs yet')
-            : liveLine({ leads: canLead, online, bluetooth: stageBleReady(event.eventId), leaderHere: leaderNow.here, leaderName: leaderNow.name }),
+            : liveLine({ leads: canLead, online, bluetooth: stageBleReady(event.eventId) }),
         }
       : primary.kind === 'pickSongs'
         ? { title: t('Pick songs'), sub: t('No songs yet') }

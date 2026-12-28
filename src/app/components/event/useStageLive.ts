@@ -2,7 +2,6 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { leaveStageChannel, stageChannelLeaving } from '@/lib/stageChannel';
 import { saveStageOrder } from '@/lib/services/songs';
 import { keepOrderOffline, liveOutboxApi } from '@/lib/services/liveOutboxApi';
 import { seenRows, waitingLiveOrder, withWaitingOrder } from '@/lib/offline/liveOrderKept';
@@ -1154,20 +1153,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   };
 
   // The channel lives while Stage mode is open.
-  /** Its topic was still being left (the event's page listened there, or Live just closed): again now that it is free. */
-  const [turn, setTurn] = useState(0);
   useEffect(() => {
     if (!live || !eventId) return;
-    const busy = stageChannelLeaving(stageTopic(eventId));
-    if (busy) {
-      let stop = false;
-      void busy.then(() => {
-        if (!stop) setTurn((n) => n + 1);
-      });
-      return () => {
-        stop = true;
-      };
-    }
     /** This channel joined (SUBSCRIBED); unasked sends wait for it. */
     let joined = false;
     /** Joined a while ago: a leader already here has answered. */
@@ -1464,10 +1451,10 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       stageJoined.current = false;
       setConnected(false);
       setRtLeaders(new Set());
-      leaveStageChannel(stageTopic(eventId), channel);
+      void supabase.removeChannel(channel);
       void supabase.removeChannel(clock);
     };
-  }, [live, eventId, clientId, isLeader, receive, receiveClick, receivePlayhead, receiveCountIn, receiveResume, syncWith, rememberName, turn]);
+  }, [live, eventId, clientId, isLeader, receive, receiveClick, receivePlayhead, receiveCountIn, receiveResume, syncWith, rememberName]);
 
   // Standby, the lead taken or given up: presence says so at once.
   useEffect(() => {

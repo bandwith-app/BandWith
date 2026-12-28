@@ -1091,7 +1091,7 @@ const makeChannel = (name: string, opts?: { config?: { presence?: { key?: string
     bc.onmessage = (e: MessageEvent) => {
       const m = e.data || {};
       if (m.to && m.to !== key) return;
-      if (m.kind === 'who' && here) bc?.postMessage({ kind: 'join', key, meta: here.meta, to: m.key });
+      if (m.kind === 'join' && !m.to && here) bc?.postMessage({ kind: 'join', key, meta: here.meta, to: m.key });
       for (const h of handlers) {
         if (m.kind === 'broadcast' && h.type === 'broadcast' && (!h.event || h.event === '*' || h.event === m.event)) {
           h.cb({ type: 'broadcast', event: m.event, payload: m.payload });
@@ -1134,7 +1134,6 @@ const makeChannel = (name: string, opts?: { config?: { presence?: { key?: string
         dbListeners.add(onChange);
       }
       if (handlers.length > 0) open();
-      if (handlers.some((h) => h.type === 'presence')) bc?.postMessage({ kind: 'who', key });
       setTimeout(() => cb?.('SUBSCRIBED'), 0);
       return ch;
     },

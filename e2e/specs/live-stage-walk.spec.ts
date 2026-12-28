@@ -2,8 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import { eventDetail, isWide, openEvent, SEED } from '../support/flows';
 import { savedSetlistButton, showGigSetlist } from '../support/event';
 import { big, member, openLiveOn, state, transport } from '../support/liveBand';
-import { exitLive, expectSong, liveDialog, openSetlistView, songName, songOnScreen } from '../support/live';
-import { settle } from '../support/settle';
+import { expectSong, liveDialog, openSetlistView, songName, songOnScreen } from '../support/live';
 
 /**
  * What went wrong on stage in the walk of Dec 27: a song touched by mistake moved the whole band with no way
@@ -121,19 +120,15 @@ test('the leader’s phone is gone: the other admin takes the lead from the song
   await expect(big(other)).toHaveAttribute('data-state', /^(play|going)$/);
 });
 
-// The third walk, R1: "In sync with the leader" over Live with nobody there.
-test('the gig page says in sync only while somebody leads', async ({ app }) => {
-  await openLiveOn(app, SEED.gigToday);
-  const other = await member(app, SEED.gigToday);
-  await exitLive({ ...app, page: other, settle: () => settle(other), button: (n: string, o: { exact?: boolean } = {}) => other.getByRole('button', { name: app.t(n), exact: o.exact ?? false }).filter({ visible: true }) } as unknown as App);
-  const said = (words: string) => other.getByText(words).filter({ visible: true }).first();
-  await expect(said(app.t('In sync with {name}', { name: '' }).trim())).toBeVisible();
-  await app.page.close();
-  await expect(said(app.t('Waiting for the leader'))).toBeVisible();
-  // …and Live, opened now, says the same.
-  await other.getByRole('button', { name: app.t('Open Live'), exact: true }).filter({ visible: true }).first().click();
-  await state(other, 'alone');
-  await expect(big(other)).toContainText(app.t('Waiting for the leader'), { ignoreCase: true });
+// The third walk, R1: "In sync with the leader" over Live with nobody there. The page says how Live works; Live, who leads.
+test('the gig page never says in sync: Live does', async ({ app }) => {
+  await app.enterDemo('member');
+  await openEvent(app, SEED.gigToday);
+  const line = eventDetail(app).getByText(app.t('In Live you follow the leader')).filter({ visible: true }).first();
+  await expect(line).toBeVisible();
+  await app.button('Open Live', { exact: true }).first().click();
+  await state(app.page, 'alone');
+  await expect(big(app.page)).toContainText(app.t('Waiting for the leader'), { ignoreCase: true });
 });
 
 // The third walk, R6: "VORSCHAU · 02/…". Whatever else the line says, the song's number is whole.
