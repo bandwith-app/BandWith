@@ -580,6 +580,13 @@ export function quoteEmailMoneyIn(view: unknown): QuoteEmailMoneyIn | "unsaid" |
 }
 
 /**
+ * An accepted quote whose page couldn't be read: which numbers are right (what they accepted, or a change that waits for
+ * their answer), and what they paid, isn't known. No email then: the app says it wasn't sent, and it is tried again.
+ */
+export const quoteEmailUnread = (kind: QuoteEmailKind, accepted: boolean, view: unknown): boolean =>
+  accepted && kind !== "reply" && kind !== "final" && (view as { status?: unknown } | null)?.status !== "accepted";
+
+/**
  * What an email about a quote is about (352), and the one set of numbers it says. An accepted quote is never offered to
  * be accepted again: it is a change they are asked about, with that change's own numbers, or the quote as they accepted it.
  */
