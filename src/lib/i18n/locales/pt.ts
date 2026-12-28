@@ -8717,6 +8717,8 @@ const dict: Dictionary = {
   "No longer needed": "Não é mais necessário",
   "You answered": "Você respondeu",
   "Also that day: {what}": "Nesse dia também: {what}",
+  "You’re away that day": "Você estará fora nesse dia",
+  "You’re away: {days}": "Você estará fora: {days}",
   "Tap a notification to open it here.": "Toque em uma notificação para abri-la aqui.",
   "Tap a chat to read it here.": "Toque em uma conversa para lê-la aqui.",
   "Tap a past event to open it here.": "Toque em um evento passado para abri-lo aqui.",

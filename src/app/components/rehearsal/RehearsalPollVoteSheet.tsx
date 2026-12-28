@@ -1,3 +1,4 @@
+import { AwayOnDates } from '@/app/components/event/AlsoThatDay';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
@@ -654,6 +655,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                   {t('No candidate time slots have been added to this poll yet.')}
                 </p>
               )}
+
+              {canVote && !votingClosed && <AwayOnDates dates={(poll.options ?? []).map((o) => o.proposed_date)} />}
 
               {/* Responses (+ admin lock-in) */}
               {poll.options && poll.options.length > 0 && (isAdmin || anyVotes) && (

@@ -6,6 +6,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 vi.mock('@/lib/services/deputies', async (orig) => ({ ...(await orig<typeof import('@/lib/services/deputies')>()), whoPlaysForMe: async () => null }));
 
+const away = vi.hoisted(() => ({ days: new Set<string>() }));
+vi.mock('@/lib/services/busyDays', async (orig) => ({ ...(await orig<typeof import('@/lib/services/busyDays')>()), useMyBusyDays: () => ({ days: away.days, toggle: vi.fn() }) }));
 import type { DateHold } from '@/lib/dateHolds';
 import type { DeputyGig } from '@/lib/services/deputies';
 import type { TurnItem } from '@/lib/yourTurn';
@@ -83,4 +85,21 @@ it("a sub's request, while its answers are there", () => {
   cleanup();
   shown(<DeputyGigCard gig={{ ...gig, status: 'available' } as DeputyGig} onChanged={vi.fn()} />);
   expect(screen.queryByTestId('also-that-day')).toBeNull();
+});
+
+// Third walk Q4: a yes inside one's own Away days went through without a word.
+describe('a date inside my days away', () => {
+  const event = { id: 'h', title: 'Jazz Brunch', date: '2030-01-06', type: 'gig' as const };
+  const mine = () => render(<TakenDatesProvider value={[wedding]}><YourTurnList items={[{ kind: 'rsvp', id: 'r', event, sortKey: 'a' } as TurnItem]} isAdmin={false} handlers={{ onAnswer: vi.fn() } as unknown as YourTurnHandlers} /></TakenDatesProvider>);
+
+  it('says so beside the answer, and only on those days', () => {
+    away.days = new Set(['2030-01-06']);
+    mine();
+    expect(line()).toBe('You’re away that day');
+    cleanup();
+    away.days = new Set(['2030-01-07']);
+    mine();
+    expect(screen.queryByTestId('also-that-day')).toBeNull();
+    away.days = new Set();
+  });
 });

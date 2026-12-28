@@ -34,6 +34,8 @@ export interface InboxRowProps {
   note?: string;
   /** Something else that day: "Rooftop Session · 9 PM". */
   alsoThatDay?: string;
+  /** The day a question asks about: "You're away that day". */
+  askDate?: string;
   /** A repeating rehearsal: the answer is for all its dates. */
   repeats?: boolean;
   unread: boolean;
@@ -54,7 +56,7 @@ export interface InboxRowProps {
 }
 
 export const InboxRow: React.FC<InboxRowProps> = ({
-  state, icon, dot, typeLine, time, title, facts, was, body, note, alsoThatDay, repeats, unread, waiting, given,
+  state, icon, dot, typeLine, time, title, facts, was, body, note, alsoThatDay, askDate, repeats, unread, waiting, given,
   onOpen, onAnswer, onUndo, onNote, onTellAdmins, openLabel, reading, poll,
 }) => {
   const t = useT();
@@ -132,7 +134,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
             ) : (
               body && <span className="bw-body-sm text-muted-foreground line-clamp-2">{body}</span>
             )}
-            <AlsoThatDay what={alsoThatDay} className="text-foreground" testId="inbox-conflict" />
+            <AlsoThatDay what={alsoThatDay} date={askDate} className="text-foreground" testId="inbox-conflict" />
             {status && (
               <span className="flex items-center gap-1.5 pt-1 bw-label-sm text-foreground" data-testid={waiting ? 'inbox-answer-sending' : 'inbox-row-status'}>
                 {status.icon}
