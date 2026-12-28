@@ -46,6 +46,7 @@ export function inviteTokenFromUrl(href: string): string | null {
 export type InviteErrorCode =
   | 'invite_not_found'
   | 'invite_expired'
+  | 'invite_used'
   | 'invite_email_mismatch'
   | 'join_request_exists'
   | 'join_request_not_found'
@@ -68,6 +69,8 @@ export function inviteErrorMessage(code: InviteErrorCode, email?: string): strin
       return t('That doesn’t look like an invite code. Paste the full code or the invite link.');
     case 'invite_not_found':
       return t('This invite isn’t valid any more. Ask your band admin for a new one.');
+    case 'invite_used':
+      return t('This invite was already used. Sign in with the account that joined, or ask your band admin for a new one.');
     case 'invite_expired':
       return t('This invite has expired. Ask your band admin for a new one.');
     case 'invite_email_mismatch':
@@ -159,6 +162,35 @@ export async function previewInvitation(token: string): Promise<InviteData> {
   const row = (Array.isArray(data) ? data[0] : data) as PreviewRow | undefined;
   if (!row) throw new InviteError('invite_not_found');
   return previewRowToInviteData(row);
+}
+
+/**
+ * What became of an invite that no longer opens (migration 348): used, declined, expired, or that whoever asks is in the
+ * band already (`bandId`, only then). Null when the server can't say (before 348, no answer): the old words hold.
+ */
+export interface InvitationState {
+  state: 'pending' | 'member' | 'accepted' | 'declined' | 'expired' | 'gone';
+  bandName: string | null;
+  bandId: string | null;
+  /** Declined, and it can still be opened again. */
+  canUndo: boolean;
+}
+
+export async function invitationState(token: string): Promise<InvitationState | null> {
+  try {
+    const { data, error } = await supabase.rpc('bw_invitation_state', { p_token: token });
+    const d = data as { state?: InvitationState['state']; band_name?: string; band_id?: string; can_undo?: boolean } | null;
+    if (error || !d || typeof d.state !== 'string') return null;
+    return { state: d.state, bandName: d.band_name ?? null, bandId: d.band_id ?? null, canUndo: d.can_undo === true };
+  } catch {
+    return null;
+  }
+}
+
+/** Takes a decline back while the invite would still be good (348). Throws InviteError. */
+export async function undeclineInvitation(token: string): Promise<void> {
+  const { error } = await supabase.rpc('bw_undecline_invitation', { p_token: token });
+  if (error) throw toInviteError(error);
 }
 
 /** Joins the band. Returns the band id. Throws InviteError. */
@@ -278,8 +310,11 @@ export interface BandInvitation {
   inviteeName: string | null;
 }
 
-/** The invite link someone opens to join (same as the email's). */
-export const inviteLink = (token: string) => `${APP_URL}/?invite=${token}`;
+/**
+ * The invite link someone opens to join (same as the email's). Its own path, `/invite`, so that the phones can open the app
+ * for an invite and for nothing else (docs/invite-links.md); the token stays in `?invite=`, which every app version reads.
+ */
+export const inviteLink = (token: string) => `${APP_URL}/invite?invite=${token}`;
 
 const missingFunction = (error: { code?: string; message?: string }) =>
   error.code === 'PGRST202' || error.code === '42883' || /could not find the function/i.test(error.message ?? '');

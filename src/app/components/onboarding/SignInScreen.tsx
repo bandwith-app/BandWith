@@ -33,6 +33,10 @@ interface SignInScreenProps {
   onCreateAccount?: () => void;
   /** An invite being joined: kept with the code's page if the phone closes the app. */
   keepWithCode?: KeepWithCode;
+  /** Why they are here, over the form ("This invite was already used. Sign in to open …"). */
+  note?: string | null;
+  /** The address typed on "Create account", when it has an account already. */
+  initialEmail?: string;
 }
 
 export const SignInScreen: React.FC<SignInScreenProps> = ({
@@ -41,6 +45,8 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
   onForgotPassword,
   onCreateAccount,
   keepWithCode,
+  note,
+  initialEmail,
 }) => {
   const t = useT();
   const { signIn, signInWithGoogle, signInWithApple, isAuthenticated, authError, clearAuthError } = useAuth();
@@ -50,7 +56,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
     const entry = loadPendingSignup();
     return entry?.from === 'sign-in' ? entry.email : null;
   });
-  const [email, setEmail] = useState(waiting ?? '');
+  const [email, setEmail] = useState(waiting ?? initialEmail ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -290,6 +296,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
         </div>
         <motion.div className="flex flex-col gap-5 px-4 pt-4" {...enter}>
         <Kicker overline={t('Welcome back')} title={t('Sign in')} className={CLOCK_CLEAR_END} />
+        {note && <p role="status" className="bw-body-md text-muted-foreground -mt-1 [overflow-wrap:anywhere]">{note}</p>}
 
         {/* Closed iPhone Duo, upright: the clock block reaches down beside the title, and Google starts under it. */}
         <div className="flex flex-col gap-3 [[data-bw-posture=closed][data-bw-status-edge=right]_&]:pt-6">

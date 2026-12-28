@@ -73,7 +73,7 @@ describe('band invitations for admins', () => {
 
   it('builds the invite link from the token', () => {
     expect(inviteLink('1bd24b4e-07f5-499d-bdb7-2092a2c157e7')).toBe(
-      'https://app.bandwith.fun/?invite=1bd24b4e-07f5-499d-bdb7-2092a2c157e7',
+      'https://app.bandwith.fun/invite?invite=1bd24b4e-07f5-499d-bdb7-2092a2c157e7',
     );
   });
 });

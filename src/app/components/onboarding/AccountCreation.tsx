@@ -32,7 +32,7 @@ interface AccountCreationProps {
   /** Joining with an existing account and a wrong password: "Forgot password?". */
   onForgotPassword?: (email?: string) => void;
   /** "Check your email", confirmed through the email's link instead of its code → "I’ve confirmed it: sign in". */
-  onSignIn?: () => void;
+  onSignIn?: (email?: string) => void;
 }
 
 export const AccountCreation: React.FC<AccountCreationProps> = ({
@@ -68,6 +68,8 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
   const [confirmEmail, setConfirmEmail] = useState<string | null>(waiting);
   /** Joining with an address that already has an account, and the password didn't match. */
   const [wrongPassword, setWrongPassword] = useState(false);
+  /** Creating an account for an address that has one: "Sign in" is under the message, with the address. */
+  const [registered, setRegistered] = useState(false);
   /** What is missing, said under its own field (the browser had its own bubble for it, in its own words). */
   const [missing, setMissing] = useState<{ name?: string; email?: string; password?: string }>({});
   const nameRef = useRef<HTMLInputElement>(null);
@@ -110,6 +112,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
     setError(null);
     setSuccess(null);
     setWrongPassword(false);
+    setRegistered(false);
     const left = {
       ...(!isJoiner && !fullName.trim() && { name: t('Enter your name.') }),
       ...(!/^\S+@\S+$/.test(email.trim()) && { email: t('Enter a valid email address.') }),
@@ -162,6 +165,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
         const { error, session, existing } = await signUp(email, password, { full_name: fullName });
         if (!mountedRef.current) return;
         if (error || existing) {
+          setRegistered(!!existing || authErrorKind(error) === 'already_registered');
           setError(existing ? t('This email is already registered. Try signing in.') : authErrorMessage(error));
           setLoading(false);
           return;
@@ -208,7 +212,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
           setAccountData({ email, authMethod: 'email' });
           onComplete();
         }}
-        onSignIn={onSignIn}
+        onSignIn={onSignIn ? () => onSignIn(email.trim()) : undefined}
         // The phone app came back from the email's link with an error (effect above).
         linkError={error}
         onLinkErrorShown={() => setError(null)}
@@ -276,6 +280,11 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
                 exit={{ opacity: 0, height: 0 }}
               >
                 <FormError>{error}</FormError>
+                {registered && onSignIn && (
+                  <PillButton variant="outline" size="md" onClick={() => onSignIn(email.trim())} className="mt-3">
+                    {t('Sign in')}
+                  </PillButton>
+                )}
                 {wrongPassword && onForgotPassword && (
                   <PillButton variant="ghost" size="sm" fullWidth={false} onClick={() => onForgotPassword(email.trim())} className="mt-2 -mx-3 text-muted-foreground">
                     {t('Forgot password?')}

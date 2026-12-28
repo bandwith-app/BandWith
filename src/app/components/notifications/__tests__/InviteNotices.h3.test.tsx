@@ -17,6 +17,8 @@ const svc = vi.hoisted(() => ({
   askToJoin: vi.fn(),
   decide: vi.fn(),
   invite: vi.fn(),
+  state: vi.fn(),
+  undecline: vi.fn(),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/services/invitations', async (orig) => ({
@@ -28,6 +30,8 @@ vi.mock('@/lib/services/invitations', async (orig) => ({
   requestJoinWithInvite: svc.askToJoin,
   decideJoinRequest: svc.decide,
   inviteToBand: svc.invite,
+  invitationState: svc.state,
+  undeclineInvitation: svc.undecline,
 }));
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'me', email: 'leo.work@example.com' }, profile: { id: 'me', full_name: 'Leo M.' }, refreshProfile: vi.fn() }),
@@ -36,7 +40,7 @@ vi.mock('@/lib/AuthContext', () => ({
 import { PendingInvitesPrompt } from '../PendingInvitesPrompt';
 import InviteLinkNotice from '../InviteLinkNotice';
 import { InviteNoticeActions } from '../InviteNoticeActions';
-import { AlreadyInBandError } from '@/lib/services/invitations';
+import { AlreadyInBandError, InviteError } from '@/lib/services/invitations';
 
 beforeEach(() => {
   for (const f of Object.values(svc)) f.mockReset();
@@ -85,6 +89,49 @@ describe('205: an invite for another email', () => {
     render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={onSignOut} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
     expect(onSignOut).toHaveBeenCalled();
+  });
+});
+
+describe('a link that no longer opens, signed in', () => {
+  const was = (state: string, over: object = {}) => {
+    svc.preview.mockRejectedValue(new InviteError('invite_not_found'));
+    svc.state.mockResolvedValue({ state, bandName: 'Velvet Static', bandId: null, canUndo: false, ...over });
+  };
+
+  it('used by me: the band opens, never "not valid"', async () => {
+    was('member', { bandId: 'b1' });
+    const onOpenBand = vi.fn();
+    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onOpenBand={onOpenBand} onSignOut={() => {}} />);
+    expect(await screen.findByText('You’re already in Velvet Static')).toBeTruthy();
+    expect(onOpenBand).toHaveBeenCalledWith('b1');
+    expect(screen.queryByText(/isn’t valid/)).toBeNull();
+  });
+
+  it('used by somebody else: says used', async () => {
+    was('accepted');
+    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={() => {}} />);
+    expect(await screen.findByText('It was already used. Ask your band admin for a new one.')).toBeTruthy();
+  });
+
+  it('declined: it can be opened again', async () => {
+    was('declined', { canUndo: true });
+    svc.undecline.mockResolvedValue(undefined);
+    const onDone = vi.fn();
+    render(<InviteLinkNotice token="tok-1" onDone={onDone} onSignOut={() => {}} />);
+    const again = await screen.findByRole('button', { name: 'Open it again' });
+    svc.preview.mockResolvedValue({ email: 'leo.work@example.com', band: { name: 'Velvet Static' } });
+    fireEvent.click(again);
+    await waitFor(() => expect(svc.undecline).toHaveBeenCalledWith('tok-1'));
+    // Mine: the invite card has it now.
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+  });
+
+  it('kept from before and not good any more: not a word', async () => {
+    was('expired');
+    const onDone = vi.fn();
+    render(<InviteLinkNotice token="tok-1" opened={false} onDone={onDone} onSignOut={() => {}} />);
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
