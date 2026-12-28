@@ -22,7 +22,7 @@ async function notPaidYet(app: App): Promise<number> {
 }
 
 for (const [day, clock] of [
-  ['Dec 31', '2026-12-31T20:00:00-05:00'],
+  ['Dec 31', '2026-12-31T12:00:00-05:00'],
   ['Jan 1', '2027-01-01T10:00:00-05:00'],
   ['Jan 10', '2027-01-10T10:00:00-05:00'],
 ] as const) {
