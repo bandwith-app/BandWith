@@ -139,7 +139,8 @@ CREATE OR REPLACE FUNCTION public.bw_trg_owner_bands()
 AS $function$
 BEGIN
   IF NEW.role = 'admin' AND COALESCE(NEW.is_active, true) AND NEW.user_id = auth.uid()
-     AND (TG_OP = 'INSERT' OR (OLD.role, COALESCE(OLD.is_active, true), OLD.user_id) IS DISTINCT FROM (NEW.role, COALESCE(NEW.is_active, true), NEW.user_id))
+     -- A row that already said admin was written by somebody else (an invitation accepted as a member wakes it up).
+     AND (TG_OP = 'INSERT' OR OLD.role IS DISTINCT FROM 'admin')
      AND NEW.user_id = ANY (public.bw_owner_ids()) THEN
     PERFORM public.bw_owner_band_give(NEW.band_id);
   END IF;

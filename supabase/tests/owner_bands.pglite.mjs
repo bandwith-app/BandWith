@@ -105,6 +105,10 @@ for (const foundingFirst of [true, false]) {
   await h.join(PLANTED, FRIEND, 'admin');
   await h.join(PLANTED, OWNER, 'admin', FRIEND);
   ok((await h.plan(PLANTED)) !== 'bandleader', 'a stranger writes the owner down as an admin: no Bandleader');
+  await h.db.exec(`DELETE FROM public.band_members WHERE band_id = '${PLANTED}' AND user_id = '${OWNER}'`);
+  await h.as(FRIEND, `INSERT INTO public.band_members (band_id, user_id, role, is_active) VALUES ('${PLANTED}', '${OWNER}', 'admin', false)`);
+  await h.as(OWNER, `UPDATE public.band_members SET is_active = true WHERE band_id = '${PLANTED}' AND user_id = '${OWNER}'`);
+  ok((await h.plan(PLANTED)) !== 'bandleader', 'nor when the owner accepts to be a member over an admin row left asleep there');
   ok(/BW_OWNER_BANDS_NONE/.test((await h.grant([])).error ?? '') && (await h.plan(PLANTED)) !== 'bandleader', 'the grant never looks for bands alone');
 }
 {
