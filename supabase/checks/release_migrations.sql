@@ -725,7 +725,11 @@ marker(m, f, txt) AS (VALUES
   ('356', 'bw_356_lines', 'CONTINUE WHEN NOT v_restoring AND v_to ->> ''day'' = v_day AND NOT (v_to ? ''place'')'),
   ('356', 'bw_356_lines', 'IF to_char(v_to_day, ''YYYY-MM-DD'') = ALL (v_days)'),
   ('356', 'bw_night_lineup', 'WHERE k.event_id = p_series AND p_night = ANY (k.nights)'),
-  ('356', 'bw_night_goes', 'AND t.is_completed AND t.due_date <= p_night')
+  ('356', 'bw_night_goes', 'AND t.is_completed AND t.due_date <= p_night'),
+  -- 357: a moved night knows the date it took the place of
+  ('357', 'bw_357_lines', 'CASE WHEN p_new_date <> p_date THEN p_date END); -- 357'),
+  ('357', 'bw_357_lines', 'AND moved_from = p_date; -- 357'),
+  ('357', 'bw_trg_event_moved_from_kept', 'THEN OLD.moved_from END')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -876,7 +880,8 @@ source(m, pr) AS (VALUES
   ('352', '#825'),
   ('353', '#825'),
   ('354', '#825'),
-  ('356', '#825')
+  ('356', '#825'),
+  ('357', '#825')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1889,6 +1894,14 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_night_goes(uuid, uuid, date)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_night_lineup(uuid, uuid, date)'), 'EXECUTE'), true),
           'two functions no app can call, and their lines in six live bodies'),
+  -- 357 (walk): the date a moved night took the place of: members read it, no app writes it.
+  ('357', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'events' AND c.column_name = 'moved_from')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_move_rehearsal_date' AND strpos(src, 'CASE WHEN p_new_date <> p_date THEN p_date END); -- 357') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_restore_rehearsal_date' AND strpos(src, 'AND moved_from = p_date; -- 357') > 0)
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'moved_from' AND g.grantee = 'authenticated' AND g.privilege_type = 'SELECT')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'moved_from' AND g.grantee = 'anon' AND g.privilege_type = 'SELECT')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_moved_from_kept' AND tg.tgrelid = to_regclass('public.events') AND tg.tgenabled = 'O'),
+          'events.moved_from, read by members and held by a trigger; a line in each of two live bodies'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

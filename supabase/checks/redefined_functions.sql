@@ -49,6 +49,7 @@
 -- 183 → 352, 246 → 352, 258 → 352, 265 → 352, 294 → 352, 302 → 352, 344 → 352, 350 → 352, 351 → 352.
 -- 233 → 354.
 -- 131 → 356, 132 → 356, 195 → 356, 291 → 356, 298 → 356, 339 → 356, 350 → 356.
+-- 195 → 357 (355 and 356 change other lines of bw_move_rehearsal_date: any order).
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -101,8 +102,11 @@ FROM (VALUES
   -- 354: the two functions behind Calendar sync say when an answer is needed. One of these false: run 354 again.
   ('bw_member_calendar_feed', '354', '165, 178, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
   ('bw_member_calendar_event', '354', '182, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
+  -- 357: a moved night knows the date it took the place of. One of these false: run 357 again. 356's lines stay in the first
+  -- (release_migrations.sql has them).
+  ('bw_move_rehearsal_date', '357', '195, 356', 'CASE WHEN p_new_date <> p_date THEN p_date END); -- 357'),
+  ('bw_restore_rehearsal_date', '357', '195', 'AND moved_from = p_date; -- 357'),
   -- 356: a past night on its own. One of these false: run 356 again.
-  ('bw_move_rehearsal_date', '356', '195', 'IF p_new_date < v_today AND p_new_date <> p_date THEN -- 356'),
   ('bw_trg_rehearsal_session_guard', '356', '131, 196', 'current_setting(''bw.night_goes_to'', true)'),
   ('bw_trg_rehearsal_note_guard', '356', '132', 'current_setting(''bw.night_goes_to'', true)'),
   -- 352: a change of an accepted quote, who recorded the yes, another gig that day, a zero too many, the client who moved the date. One of these false: run 352 again.
