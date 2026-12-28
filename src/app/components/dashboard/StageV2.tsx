@@ -703,7 +703,7 @@ const StateButton: React.FC<{
     case 'cut':
       return (
         <div data-state="cut" role="status" className={cn(base, 'text-white')}>
-          {words(t('No signal'), t('Follows again when it’s back'), undefined, true)}
+          {words(t('No signal'), t('Follows again when it’s back'), undefined, true, true)}
         </div>
       );
     case 'back':

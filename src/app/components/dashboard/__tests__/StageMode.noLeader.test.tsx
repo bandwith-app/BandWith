@@ -87,6 +87,8 @@ describe('Live v2 with no leader connected', () => {
     expect(screen.getAllByText('Offline · not following').length).toBeGreaterThan(0);
     const said = document.querySelector('[data-state="cut"]');
     expect(said).toHaveTextContent('No signal');
+    // Whole, on two lines if need be (in German it was cut on a tablet).
+    expect(screen.getByText('Follows again when it’s back')).not.toHaveClass('truncate');
     expect(said).toHaveTextContent('Follows again when it’s back');
     expect(screen.queryByRole('switch', { checked: true })).toBeNull();
     expect(screen.queryByText(/Leo leads|^Following/)).toBeNull();

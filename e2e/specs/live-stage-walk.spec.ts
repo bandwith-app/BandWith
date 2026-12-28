@@ -75,6 +75,19 @@ test('no signal: the line over Live stops promising that the band follows', asyn
   await expect(bar).toContainText(app.t('The band follows your screen'));
 });
 
+test('a member with no signal: one truth on the screen, and it follows again by itself', async ({ app, context }) => {
+  test.slow();
+  await openLiveOn(app, SEED.gigToday);
+  const other = await member(app, SEED.gigToday);
+  await state(other, 'following');
+  await context.setOffline(true);
+  await state(other, 'cut');
+  await expect(transport(other)).toContainText(app.t('No signal'));
+  await expect(other.getByText(app.t('Offline · not following')).filter({ visible: true }).first()).toBeVisible();
+  await context.setOffline(false);
+  await state(other, 'following');
+});
+
 test('Play setlist on the gig: only for you, and nothing starts before Play', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
   if (await isWide(app)) await eventDetail(app).getByRole('tab', { name: app.t('Setlist') }).click();
