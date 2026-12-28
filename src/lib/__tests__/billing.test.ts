@@ -221,16 +221,19 @@ describe('checkout: the server decides the plan and the offering', () => {
 });
 
 describe('paddle-checkout: Paddle confirms a payment (347)', () => {
-  const txn = (over: Record<string, unknown> = {}) => ({ data: { status: 'completed', custom_data: { payer_user_id: USER, band_id: BAND }, items: [{ price: { id: 'pri_x' } }], ...over } });
+  const txn = (over: Record<string, unknown> = {}) => ({ data: { status: 'completed', billed_at: '2027-01-02T12:00:00Z', custom_data: { payer_user_id: USER, band_id: BAND }, items: [{ price: { id: 'pri_x' } }], ...over } });
   it('paid, by this person, for this band; anything else confirms nothing', () => {
     const ids = { bandId: BAND, userId: USER };
-    expect(transactionPaid(txn(), ids)).toBe(true);
-    expect(transactionPaid(txn({ status: 'paid' }), ids)).toBe(true);
-    for (const status of ['ready', 'billed', 'canceled', 'past_due']) expect(transactionPaid(txn({ status }), ids), status).toBe(false);
-    expect(transactionPaid(txn(), { ...ids, userId: BAND })).toBe(false);
-    expect(transactionPaid(txn(), { ...ids, bandId: USER })).toBe(false);
-    expect(transactionPaid(txn({ custom_data: null }), ids)).toBe(false);
-    expect(transactionPaid(null, ids)).toBe(false);
+    const now = Date.parse('2027-01-02T12:05:00Z');
+    expect(transactionPaid(txn(), ids, now)).toBe(true);
+    expect(transactionPaid(txn({ status: 'paid' }), ids, now)).toBe(true);
+    for (const status of ['ready', 'billed', 'canceled', 'past_due']) expect(transactionPaid(txn({ status }), ids, now), status).toBe(false);
+    expect(transactionPaid(txn(), { ...ids, userId: BAND }, now)).toBe(false);
+    expect(transactionPaid(txn(), { ...ids, bandId: USER }, now)).toBe(false);
+    expect(transactionPaid(txn({ custom_data: null }), ids, now)).toBe(false);
+    expect(transactionPaid(null, ids, now)).toBe(false);
+    // Shown again days later.
+    expect(transactionPaid(txn(), ids, now + 2 * 86_400_000)).toBe(false);
   });
   it('the plan is the price that was paid', () => {
     const products = parseProducts({ lead: { plan: 'bandleader', period: 'month', paddle_price_id: 'pri_x' } });

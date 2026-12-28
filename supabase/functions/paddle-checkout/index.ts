@@ -34,7 +34,7 @@ serve(async (req) => {
     const res = await fetch(`${paddleApiBase(env)}/transactions/${input.transaction_id}`, { headers: { Authorization: `Bearer ${key}` } }).catch(() => null);
     const txn = res?.ok ? await res.json().catch(() => null) : null;
     const bought = transactionPlan(txn, parseProducts(await setting(admin, "billing_products")));
-    if (!bought || !transactionPaid(txn, { bandId, userId: caller.userId })) return reply({ proved: false });
+    if (!bought || !transactionPaid(txn, { bandId, userId: caller.userId }, Date.now())) return reply({ proved: false });
     const { error: unsaved } = await admin.rpc("bw_payment_proved", { p_user_id: caller.userId, p_band_id: bandId, p_plan: bought });
     return reply({ proved: !unsaved });
   }

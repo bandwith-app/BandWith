@@ -409,13 +409,15 @@ export async function transferEvents(
 }
 
 /**
- * paddle-checkout, `transaction_id` (347): Paddle's own transaction says it is paid, by this person, for this band.
+ * paddle-checkout, `transaction_id` (347): Paddle's own transaction says it is paid, by this person, for this band,
+ * within the day (an old one, shown again, confirms nothing).
  * The plan is not read here: what was bought is the price, and only the database maps prices (240).
  */
-export function transactionPaid(body: unknown, ids: { bandId: string; userId: string }): boolean {
+export function transactionPaid(body: unknown, ids: { bandId: string; userId: string }, now: number): boolean {
   const d = isObj(body) && isObj(body.data) ? body.data : null;
   const custom = d && isObj(d.custom_data) ? d.custom_data : null;
-  return !!d && !!custom && (d.status === "paid" || d.status === "completed") && uuid(custom.payer_user_id) === uuid(ids.userId)
+  const age = now - Date.parse(str(d?.billed_at) ?? str(d?.created_at) ?? "");
+  return !!d && !!custom && age < 86_400_000 && (d.status === "paid" || d.status === "completed") && uuid(custom.payer_user_id) === uuid(ids.userId)
     && uuid(custom.band_id) !== null && uuid(custom.band_id) === uuid(ids.bandId);
 }
 
