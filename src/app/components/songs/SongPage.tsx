@@ -1,3 +1,4 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -1055,7 +1056,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           {bandNotes.notes ? (
             <div className="flex items-start gap-3 rounded-[20px] bg-card text-card-foreground px-4 py-3">
               <StickyNote className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
-              <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] min-w-0">{bandNotes.notes}</p>
+              <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] min-w-0"><LinkedText text={bandNotes.notes} /></p>
             </div>
           ) : isAdmin ? (
             <button

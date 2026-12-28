@@ -1,3 +1,5 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
+import { linkParts } from '@/lib/chatFiles';
 import React, { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
@@ -89,6 +91,9 @@ import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
 import { armTellAfterDelete } from '@/app/components/band/TellAfterDelete';
+import { saveEventFields } from '@/lib/services/eventEdits';
+import { openedRow } from '@/lib/eventRowChange';
+import { userMessage } from '@/lib/userError';
 import { TellSubsSheet, changeByEmail, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, savedAndEmailed, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { bookedSubs, coveredByDeputies, listCovers, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
@@ -363,6 +368,10 @@ const formatEventDateFull = (dateStr: string): string => {
 
 const formatRehearsalDay = (day: string): string =>
   day ? dateName(parseLocalDate(day), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+/** The notes card: one button, or with links in the words a plain card (tapped, it opens all the same). */
+const NotesCard = ({ links, ...rest }: React.HTMLAttributes<HTMLElement> & { links: boolean }) =>
+  links ? <div {...rest} /> : <button type="button" {...rest} />;
+
 const formatEventTime = (timeStr?: string): string => formatTime12(timeStr);
 
 /** Fee & payouts with expenses (F2): cents when there are some (mileage), whole dollars otherwise; `cents`: next to an amount that has them. */
@@ -642,7 +651,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [bandCovers, setBandCovers] = useState<Cover[]>([]);
   const [subsRead, setSubsRead] = useState<SpotLoaded>(false);
   // Case 194: booked subs with no account, to tell of a new date, time or place.
-  const [tellSubs, setTellSubs] = useState<{ tell: SubToTell[]; emailed: SubToTell[] } | null>(null);
+  // `ctx`: about another event than the open one (a moved night moved back).
+  const [tellSubs, setTellSubs] = useState<{ tell: SubToTell[]; emailed: SubToTell[]; ctx?: DeputyRequestContext } | null>(null);
   const emailSubs = useRef<SubToTell[]>([]);
   // Review of #736, M2: deleting a gig with booked subs the server can't
   // reach (no account, no email): tell them first, then delete.
@@ -1630,7 +1640,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Stage mode is offered for upcoming band gigs and promoted (filled) on gig
   // day. Upcoming band rehearsals open the same live screen as "Live",
   // without the gig's run of show (src/lib/liveMode.ts).
-  const stageKind = gigCancelled ? null : liveKind({ eventType, isPast, isPersonalGig });
+  // A date deleted from its series, opened from the "Rehearsal cancelled"
+  // push: shown as cancelled, with no RSVP or calendar (Claude #297 r5 minor 6).
+  const cancelledDate = isRehearsal && !!event.is_recurring && isSkippedOccurrence(event, event.date);
+  const stageKind = gigCancelled || cancelledDate ? null : liveKind({ eventType, isPast, isPersonalGig });
   const canStage = stageKind !== null;
   const isRehearsalLive = stageKind === 'rehearsal';
   const openStageLabel = t('Open Live');
@@ -1945,9 +1958,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     return () => cancelAnimationFrame(frame);
   }, [setlistAt, setlistLoading]);
   // ─── OPTIONS ("…", U2.2 part 2): everything secondary, for every role ───
-  // A date deleted from its series, opened from the "Rehearsal cancelled"
-  // push: shown as cancelled, with no RSVP or calendar (Claude #297 r5 minor 6).
-  const cancelledDate = isRehearsal && !!event.is_recurring && isSkippedOccurrence(event, event.date);
   // Moved to another day is not canceled (357): where each such night of the series is now, by the date it left.
   const moved = isRehearsal && !!event.is_recurring ? movedNights(event.eventId, everyNight ?? allEvents) : [];
   const movedAway = Object.fromEntries(moved.map((m) => [m.from, m]));
@@ -1966,7 +1976,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // answered in the bar at the bottom). canRespond false: their own answer
   // has not loaded yet.
   const canDropOut =
-    !isAdmin && !isPersonalGig && !isPast && !gigCancelled && !!onDecline && userResponse !== 'declined' && canRespond !== false &&
+    !isAdmin && !isPersonalGig && !isPast && !gigCancelled && !cancelledDate && !!onDecline && userResponse !== 'declined' && canRespond !== false &&
     (isRehearsal || !(isPending && !!onAccept));
   const deleteRowLabel = isPast
     ? t('Remove from archive')
@@ -2413,6 +2423,46 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     isRehearsal && !!event.is_recurring && !!onOpenSeriesDate
       ? seriesUpcomingDates({ id: event.id, date: event.seriesDate || event.date, is_recurring: true, recurrence_rule: event.recurrence_rule }, todayYmd)
       : [];
+  // A moved date is never restored (that would bring the day back while the night stays on the other
+  // one): the leader moves the night back, an ordinary change of its day. Not once the day has passed.
+  const mayMoveBack = (day: string) => !!movedAway[day] && isAdmin && day >= todayYmd;
+  const moveBack = async (day: string, thenOpen?: boolean) => {
+    const night = movedAway[day];
+    const row = (everyNight ?? allEvents)?.find((e) => e.eventId === night?.eventId);
+    if (!night || !row || restoringDate) return;
+    setRestoringDate(day);
+    try {
+      const patch = { event_date: day };
+      const res = await saveEventFields(night.eventId, { updates: patch, opened: openedRow(row) }, row.title);
+      if (res.error) {
+        onToast?.(userMessage(res.error, t('Could not save the event. Please try again.')), 'error');
+        return;
+      }
+      haptic.confirm();
+      if (res.offline) onToast?.(res.online ? t('Saved here · Sent as soon as the server answers') : t('Saved offline · Will sync when connected'), 'info');
+      else onToast?.(t('Event updated!'), 'success');
+      await onEventUpdated?.();
+      if (thenOpen) onOpenEvent?.(night.eventId);
+      // As for any new day of a night: the booked subs our email didn't reach are listed.
+      if (res.offline || !canTellSubs) return;
+      const bandId = event.band_id!;
+      const reqs = await listDeputyRequests(night.eventId);
+      const subs = reqs.error ? { data: [] as SubToTell[], linked: 0, error: reqs.error } : await subsToTell(bandId, reqs.data);
+      if (subs.error) {
+        onToast?.(t('Couldn’t check the booked subs: tell them about the change yourself.'), 'error');
+        return;
+      }
+      const byEmail = await changeByEmail(subs.data, patch);
+      if (byEmail.tell.length === 0) return;
+      const at = parseLocalDate(day);
+      setTellSubs({
+        ...byEmail,
+        ctx: { ...deputyCtx, eventId: night.eventId, eventTitle: row.title, dateLabel: dateName(at, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), timeLabel: night.time ? formatEventTime(night.time) : t('Time TBD') },
+      });
+    } finally {
+      setRestoringDate(null);
+    }
+  };
   const restoreDate = async (day: string) => {
     if (!onRestoreDate || restoringDate) return;
     setRestoringDate(day);
@@ -2507,7 +2557,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const gigStatusLabels: Record<string, string> = { CONFIRMED: t('CONFIRMED'), COMPLETED: t('COMPLETED') };
     statusChips.push(gigStatusLabels[gigStatus] ?? gigStatus);
   }
-  const showPendingChip = !gigCancelled && !isPast && !isPersonalGig && isPending && (eventType === 'gig' || isRehearsal);
+  const showPendingChip = !gigCancelled && !cancelledDate && !isPast && !isPersonalGig && isPending && (eventType === 'gig' || isRehearsal);
 
   // ─── Quote: where it stands and the way forward (admins) ───
   // Says in words what the status chip means, who has seen it, and which
@@ -2956,7 +3006,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const noSongsYet = numSongs === 0 && !setlistLoading && !setlistError;
   // A setlist changed and not saved: its own bar has the page's one thing to do, Save (Live is in the head meanwhile).
   const setlistUnsaved = setlistDraft.dirty && activeSheet !== 'setlist';
-  const primary = gigCancelled || setlistUnsaved ? null : eventPrimary({
+  const primary = gigCancelled || cancelledDate || setlistUnsaved ? null : eventPrimary({
     past: isPast,
     liveDay: isGigDay,
     canStage,
@@ -3918,7 +3968,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 !event.notes?.trim() && 'text-muted-foreground',
               )}
             >
-              {event.notes?.trim() || t('No notes added yet.')}
+              {event.notes?.trim() ? <LinkedText text={event.notes.trim()} /> : t('No notes added yet.')}
             </p>
           </section>
         )}
@@ -4037,9 +4087,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               actionLabel={editNotes ? t('EDIT') : t('DETAILS')}
               onAction={editNotes ?? (() => setActiveSheet('notes'))}
             />
-            <button
+            <NotesCard
               {...spot('details', null, 'notes')}
-              type="button"
+              links={linkParts(event.notes ?? '').some((p) => p.href)}
               onClick={() => setActiveSheet('notes')}
               className="bg-card rounded-[16px] p-4 flex flex-col gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
             >
@@ -4048,16 +4098,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               ))}
               <span
                 className={cn(
-                  'block bw-body-md whitespace-pre-wrap line-clamp-4 w-full',
+                  'block bw-body-md whitespace-pre-wrap w-full [overflow-wrap:anywhere]',
+                  // Every link in reach.
+                  !linkParts(event.notes ?? '').some((p) => p.href) && 'line-clamp-4',
                   !event.notes && 'text-muted-foreground'
                 )}
               >
-                {event.notes ||
+                {(event.notes && <LinkedText text={event.notes} />) ||
                   (isPersonalGig
                     ? t('No personal notes added for this gig.')
                     : t('No notes added yet.'))}
               </span>
-            </button>
+            </NotesCard>
           </section>
         )}
       </>
@@ -4105,16 +4157,23 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       </button>
                     )}
                   </span>
-                  <button
-                    type="button"
-                    className={LINK_CLASS}
-                    disabled={!!restoringDate}
-                    aria-label={t('Restore {date}', { date: longDate(day) })}
-                    onClick={() => restoreDate(day)}
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    {restoringDate === day ? '…' : t('RESTORE')}
-                  </button>
+                  {!movedAway[day] ? (
+                    <button
+                      type="button"
+                      className={LINK_CLASS}
+                      disabled={!!restoringDate}
+                      aria-label={t('Restore {date}', { date: longDate(day) })}
+                      onClick={() => restoreDate(day)}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      {restoringDate === day ? '…' : t('RESTORE')}
+                    </button>
+                  ) : mayMoveBack(day) ? (
+                    <button type="button" className={cn(LINK_CLASS, 'normal-case text-right')} disabled={!!restoringDate} onClick={() => void moveBack(day)}>
+                      <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                      {restoringDate === day ? '…' : t('Move it back to {date}', { date: longDate(day) })}
+                    </button>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -4208,7 +4267,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   };
   // ─── The hero's pieces, each written once (the stronger look places them its own way) ───
   // The date (unless it is the large thing already) and the hours, in words.
-  const heroWhen = (
+  // A date that left (moved or canceled) has no hours, place or weather of its own: the day, and where it went.
+  const heroWhen = cancelledDate ? null : (
     // A rehearsal has no time tiles: its hours are changed here.
     <HeroWhen {...(strongHero ? {} : spot('details', null, 'date'))} onEdit={isRehearsal ? editTimes : undefined}>
       <Facts>
@@ -4281,7 +4341,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Nothing written yet: what to do about it is a button with its name, not a pencil alone on its line. A gig already
   // played asks for nothing first: it says so in words, with the pencil for who may write it.
   const askPlace = personalNoPlace ? onEdit : venueName === 'TBD' && !hasValidLocation && !isPast ? editPlace : undefined;
-  const heroPlace = dayView ? null : personalNoPlace || askPlace ? (
+  const heroPlace = dayView || cancelledDate ? null : personalNoPlace || askPlace ? (
     askPlace && (
       <button type="button" onClick={askPlace} className="relative self-start h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-sm cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']">
         <Plus className="w-2.5 h-2.5" aria-hidden />
@@ -4294,7 +4354,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       <span className="min-w-0 [overflow-wrap:anywhere]">{venueShown}</span>
     </span>
   );
-  const heroPlaceDo = dayView || personalNoPlace ? null : (
+  const heroPlaceDo = dayView || personalNoPlace || cancelledDate ? null : (
     <div className="flex flex-col items-start gap-3 empty:hidden">
       <span className="max-w-full flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
         {venueAddress && <span {...spot('details', null, 'address')} data-spot-around className="min-w-0 max-w-full bw-label-xs [overflow-wrap:anywhere]">{venueAddress}</span>}
@@ -4341,7 +4401,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {activeMembers.length > 0 && !isPersonalGig ? (activeMembers.length === 1 ? t('1 MEMBER') : t('{count} MEMBERS', { count: activeMembers.length })) : t('ARCHIVED')}
           </span>
         </div>
-      ) : personalNoPlace ? null : (
+      ) : personalNoPlace || cancelledDate ? null : (
         <WeatherWidget
           eventDate={event.date}
           location={fullLocationQuery || event.location}
@@ -4752,7 +4812,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       {t('Open {date}', { date: longDate(thisMoved.date) })}
                     </PillButton>
                   )}
-                  {isAdmin && onRestoreDate && (
+                  {thisMoved && mayMoveBack(thisMoved.from) && (
+                    <PillButton
+                      size="sm"
+                      fullWidth={false}
+                      variant="outline"
+                      disabled={!!restoringDate}
+                      onClick={() => void moveBack(thisMoved.from, true)}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      {t('Move it back to {date}', { date: longDate(thisMoved.from) })}
+                    </PillButton>
+                  )}
+                  {!thisMoved && isAdmin && onRestoreDate && (
                     <PillButton
                       size="sm"
                       fullWidth={false}
@@ -4949,7 +5021,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
 
-              {sectionOrder.map((key) => (
+              {/* A date that left (moved or canceled) has nothing to answer or bring: only the series' own dates. */}
+              {(cancelledDate ? (['upcoming', 'deleted', 'actions'] as const) : sectionOrder).map((key) => (
                 <BoardCards key={key} board={tab === 'overview'}>{sections[key]}</BoardCards>
               ))}
             </div>
@@ -5307,7 +5380,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <div className="rounded-[16px] bg-card p-4 flex flex-col gap-2">
                   <span className="bw-label-sm text-muted-foreground">{t('Notes')}</span>
                   <p className="bw-body-md whitespace-pre-wrap select-text">
-                    {event.notes || t('No additional notes recorded for this event.')}
+                    {event.notes ? <LinkedText text={event.notes} /> : t('No additional notes recorded for this event.')}
                   </p>
                 </div>
               </div>
@@ -5550,7 +5623,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         <TellSubsSheet
           open={!!tellSubs}
           onClose={() => setTellSubs(null)}
-          ctx={deputyCtx}
+          ctx={tellSubs?.ctx ?? deputyCtx}
           subs={tellSubs?.tell ?? []}
           emailed={tellSubs?.emailed}
         />

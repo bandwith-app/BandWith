@@ -177,7 +177,7 @@ export function formatOverLimit(bytes: number, limit: number, locale: string = i
 
 export type TextPart = { text: string; href?: string };
 
-const URL_RE = /\bhttps?:\/\/[^\s<>"']+/gi;
+const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 
 /** Trims what ends a sentence and a closing parenthesis that wraps the link, not one that belongs to it. */
 function trimLink(raw: string): string {
@@ -200,16 +200,18 @@ function trimLink(raw: string): string {
   }
 }
 
-/** A message's text with its https (and http) links as links (223). Nothing else becomes a link. */
+/** Somebody's words with their web links (https, http, www.) as links (223). Nothing else becomes a link. */
 export function linkParts(text: string): TextPart[] {
   const parts: TextPart[] = [];
   let at = 0;
   for (const m of text.matchAll(URL_RE)) {
     const start = m.index ?? 0;
     const url = trimLink(m[0]);
-    if (url.length <= 'https://'.length) continue;
+    const bare = /^www\./i.test(url);
+    // "me@www.example.com" is an address, not a link.
+    if (bare ? url.length <= 'www.'.length || text[start - 1] === '@' : url.length <= 'https://'.length) continue;
     if (start > at) parts.push({ text: text.slice(at, start) });
-    parts.push({ text: url, href: url });
+    parts.push({ text: url, href: bare ? `https://${url}` : url });
     at = start + url.length;
   }
   if (at < text.length || parts.length === 0) parts.push({ text: text.slice(at) });
