@@ -9729,6 +9729,18 @@ const dict: Dictionary = {
   "A payment is recorded, so the quote isn’t deleted.": "Consta un pago, así que el presupuesto no se elimina.",
   "If the money never came or went back, take the payment off the quote first.": "Si el dinero nunca llegó o lo devolviste, quita antes el pago del presupuesto.",
   "If the night is off, cancel the gig: the quote and what came in stay on record.": "Si la noche se cae, cancela el concierto: el presupuesto y lo que entró quedan registrados.",
+  "More than the total?": "¿Más que el total?",
+  "{amount} is more than the {total} of the quote. Save it if tips or extra hours are in it.": "{amount} es más que los {total} del presupuesto. Guárdalo si incluye propinas u horas extra.",
+  "With it the client has paid {amount}, and the price is {total}. Save it if tips or extra hours are in it.": "Con esto el cliente ha pagado {amount}, y el precio es {total}. Guárdalo si incluye propinas u horas extra.",
+  "Change the amount": "Cambiar el importe",
+  "That’s far more than the price. Check the amount.": "Es mucho más que el precio. Revisa el importe.",
+  "Record a payment": "Registrar un pago",
+  "Payment recorded": "Pago registrado",
+  "Payment taken back": "Pago quitado",
+  "Already received": "Ya recibido",
+  "Then {rest} is still to collect.": "Quedan por cobrar {rest}.",
+  "With this the gig is paid in full.": "Con esto el concierto queda pagado del todo.",
+  "It is added to the {amount} already received, and counts on that day.": "Se suma a los {amount} ya recibidos y cuenta en ese día.",
 };
 
 export default dict;

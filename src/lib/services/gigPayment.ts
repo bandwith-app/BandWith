@@ -12,7 +12,7 @@ import { isAnsweredLate, isNoAnswer, isOfflineError, isServerUnreachable } from 
 import { deviceAccount } from '@/lib/deviceAccount';
 import { whileSending } from '@/lib/sendingNow';
 import { isCancelledStatus } from '@/lib/eventStatus';
-import { cameFirst, cameInOf, depositCameIn, paidGap, paidGigOf, restPaid, saidPaid, withCameIn, withSaidAt, type CameIn, type PaidGig } from '@/lib/paidAmount';
+import { cameFirst, cameInOf, depositCameIn, paidGap, paidGigOf, paymentIn, restPaid, saidPaid, withCameIn, withSaidAt, type CameIn, type PaidGig } from '@/lib/paidAmount';
 import { getEventPrivate } from './eventPrivate';
 import { newFeeSave, sendFeeSave } from './eventFees';
 
@@ -299,6 +299,27 @@ export async function setRestPaid(eventId: string): Promise<Marked> {
   if (!paidGap(paidGigOf(row))?.owed) return { error: null };
   const res = await writeNow(eventId, restPaid(paidGigOf(row)));
   return { ...res, undo: () => writeNow(eventId, asWas(row)) };
+}
+
+/** The columns a payment changes, as they were. */
+const moneyAsWas = (row: Record<string, unknown>) => ({
+  payment_status: row.payment_status ?? 'pending', deposit_amount: row.deposit_amount ?? null, deposit_paid: row.deposit_paid === true, paid_on: row.paid_on ?? null, ...asWas(row),
+});
+
+/** A part of the money on a gig with no quote: a deposit, one more part, or the last one. */
+export async function recordPayment(eventId: string, amount: number): Promise<Marked> {
+  const { row, error } = await readGig(eventId);
+  if (error || !row) return { error };
+  const res = await writeNow(eventId, paymentIn(await clientMoneyOf(eventId, row), amount));
+  return { ...res, undo: () => writeNow(eventId, moneyAsWas(row)) };
+}
+
+/** What had come in on it never came, or went back: nothing is received any more. */
+export async function takeBackPayments(eventId: string): Promise<Marked> {
+  const { row, error } = await readGig(eventId);
+  if (error || !row) return { error };
+  const res = await writeNow(eventId, { deposit_paid: false, deposit_amount: null, payment_status: 'pending' });
+  return { ...res, undo: () => writeNow(eventId, moneyAsWas(row)) };
 }
 
 /** What an admin says the client paid, on a gig marked paid (or with a deposit received) whose price changed since. */

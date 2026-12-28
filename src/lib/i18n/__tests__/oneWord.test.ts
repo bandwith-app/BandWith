@@ -151,7 +151,7 @@ describe('who pays whom', () => {
     'Received {year}: {amount}, {owed} owed': 'gets', 'Received {year}: {amount}, {sent} not received yet, {owed} owed': 'gets',
     'Gigs played, earned and still owed': 'gets', "You're owed {amount}": 'gets', 'Owed to you': 'gets',
     'To collect': 'gets', 'Still to collect': 'gets', 'Yes, still to collect': 'gets', '{paid} paid, {rest} still to collect': 'gets',
-    '{paid} was paid. Is the other {rest} still to collect?': 'gets', 'Still to collect in other currencies: {amounts}.': 'gets', 'Balance due|toCollect': 'gets',
+    'Then {rest} is still to collect.': 'gets', '{paid} was paid. Is the other {rest} still to collect?': 'gets', 'Still to collect in other currencies: {amounts}.': 'gets', 'Balance due|toCollect': 'gets',
     'Balance due': 'client', 'Total due: {amount}': 'client', 'DUE': 'client',
   };
   /** The verbs of each way. A word that says no direction ("offen", "pendiente") is fine except where the band pays. */
