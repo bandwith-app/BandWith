@@ -16,7 +16,7 @@ vi.mock('@/lib/supabase', () => {
   });
   return { supabase: chain };
 });
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }) }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => null, useBand: () => ({ selectedBand: null, bands: [] }) }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({ members: [], loading: false, error: null, paidSupported: false, markAllPaid: vi.fn(), markingPaid: false, markError: null }),
