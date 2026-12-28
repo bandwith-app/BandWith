@@ -281,6 +281,8 @@ export interface LyricsDoc {
   chart?: SongChart | null;
   /** songs.band_marks: the band's signs and styles (songPage/bandMarks.ts). */
   marks?: BandMarks | null;
+  /** songs.score_shift: how far the band has moved the song from its digital score's file. */
+  scoreShift?: number;
   /** Which view to open on (default: the person's own, see useSongViewPreference). */
   view?: 'lyrics' | 'chords' | 'structure' | 'score';
   /** songs.key: the reader's Transpose control shows the moved key. */

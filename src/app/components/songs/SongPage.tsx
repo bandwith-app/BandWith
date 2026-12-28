@@ -35,7 +35,7 @@ import { useBandFlag } from '@/lib/flags';
 import { SongBandScope, useBandOf } from '@/lib/songBand';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { loadScores, useSongScore } from '@/lib/score/store';
-import { followedForm } from '@/lib/score/stage';
+import { bandScore, followedForm } from '@/lib/score/stage';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import { ScorePartsSheet } from '@/app/components/score/ScorePartsSheet';
 import { useSystemBack } from '@/lib/backStack';
@@ -382,7 +382,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   // The digital score (320), with a part for each player; admins add it while the band has the feature.
   const ownDigital = useSongScore(song.band_id, song.id);
   const lentDigital = useSongScore(lent?.score?.bandId, lent?.score?.songId);
-  const digital = ownDigital ?? lentDigital;
+  // In the band's key: what draws its notes moves them as far (songs.score_shift).
+  const digital = bandScore(ownDigital ?? lentDigital, current.score_shift);
   const scored = React.useMemo(() => (digital?.form ? { ...current, form: digital.form.chart } : current), [current, digital]);
   const scoresOn = useBandFlag(song.band_id, 'digital_scores');
   const memberNames = useMemberNames();

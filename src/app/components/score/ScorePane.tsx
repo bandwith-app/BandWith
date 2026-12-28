@@ -10,6 +10,7 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { useSheetTone } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { followedForm } from '@/lib/score/stage';
+import { foldSemitones, transposeChart, transposeChord } from '@/lib/transpose';
 import { partXml } from '@/lib/score/parts';
 import { fileCells, link } from '@/lib/songPage/score';
 import { scoreText, type SongScore } from '@/lib/score/store';
@@ -53,7 +54,10 @@ export const ScorePane: React.FC<{
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
   const { digital } = song;
-  const { semitones } = useTranspose();
+  const { semitones: mineBy } = useTranspose();
+  /** The notes are the file's: moved by what the band moved the song (bandScore) and by the reader's own. */
+  const shift = digital.shift ?? 0;
+  const semitones = foldSemitones(mineBy + shift);
   const [open, setOpen] = React.useState(false);
   const tone = useSheetTone();
   const jump = React.useContext(ScoreJumpContext);
@@ -109,7 +113,11 @@ export const ScorePane: React.FC<{
   const paged = !!page;
   const plays = page?.bars ?? null;
   const said = page?.chords ?? null;
-  const linked = React.useMemo(() => (paged && text ? link(text, own, plays ?? 0, said) : null), [paged, text, own, plays, said]);
+  // Chords are written on the file in its own key: the song's are in the band's, and everything is moved once, as drawn.
+  const linked = React.useMemo(
+    () => (paged && text ? link(text, own && shift ? transposeChart(own, -shift) : own, plays ?? 0, said && shift ? said.map((bar) => bar.map((c) => transposeChord(c, -shift))) : said) : null),
+    [paged, text, own, plays, said, shift],
+  );
   const whole = React.useMemo(() => (linked?.follows ? fileCells(linked) : undefined), [linked]);
 
   // My pencil, on the song's page: on the notes of one part, or on the bars of the whole score.

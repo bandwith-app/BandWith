@@ -175,7 +175,7 @@ export const ReceivedChartSheet: React.FC = () => {
               size="md"
               fullWidth={false}
               onClick={() => {
-                openLyrics({ songId: done.song.id, title: done.song.title, artist: done.song.artist, lyrics: done.song.lyrics || '', chart: done.chart, view: 'structure' });
+                openLyrics({ songId: done.song.id, title: done.song.title, artist: done.song.artist, lyrics: done.song.lyrics || '', chart: done.chart, scoreShift: done.song.score_shift, view: 'structure' });
                 close();
               }}
             >

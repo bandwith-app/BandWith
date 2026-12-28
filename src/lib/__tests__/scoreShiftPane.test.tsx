@@ -1,0 +1,61 @@
+// The notes are drawn at the reader's own transposition plus what the band has moved the song.
+import React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { ScorePane } from '@/app/components/score/ScorePane';
+import { TransposeProvider } from '@/app/components/ui/Transpose';
+import { songOf } from '@/lib/songPage/__tests__/fixtures';
+import { demoScore } from '@/lib/songPage/__tests__/scoreFixtures';
+import { scoreParts } from '@/lib/score/parts';
+import { bandScore } from '@/lib/score/stage';
+import { musicXmlForm } from '@/lib/musicxml';
+import { link } from '@/lib/songPage/score';
+import { transposeChart } from '@/lib/transpose';
+
+const tide = songOf('slow-tide');
+const xml = demoScore('slow-tide', tide.t, tide.own!)!;
+vi.mock('@/lib/score/store', () => ({ scoreText: () => Promise.resolve(xml) }));
+vi.mock('@/lib/songPage/score', async (real) => {
+  const at = await real<typeof import('@/lib/songPage/score')>();
+  return { ...at, link: vi.fn(at.link) };
+});
+vi.mock('@/app/components/score/ScoreSheet', () => ({
+  scoreZoom: () => 1,
+  ScoreSheet: ({ semitones }: { semitones?: number }) => <div role="img" data-semitones={semitones} />,
+}));
+afterEach(() => {
+  cleanup();
+  vi.mocked(link).mockClear();
+});
+
+const score = { songId: 's1', bandId: 'b1', path: 'p', fileName: 'a.musicxml', players: {}, parts: scoreParts(xml), form: musicXmlForm(xml), source: 'file', updatedAt: '' } as never;
+
+async function drawn(shift: number, mine: number, paged = false) {
+  localStorage.setItem('bw-score-part:s1', '*full');
+  const chart = transposeChart(tide.own!, shift);
+  render(
+    <TransposeProvider semitones={mine}>
+      <ScorePane {...(paged ? { page: { bars: tide.bars, full: false } } : {})} song={{ chart, lyrics: tide.lyrics, score: null, digital: bandScore(score, shift)! }} size={24} muted="" />
+    </TransposeProvider>,
+  );
+  return Number((await screen.findByRole('img')).getAttribute('data-semitones'));
+}
+
+describe('the digital score in the band’s key', () => {
+  it('the band’s moves and the reader’s own add up, folded', async () => {
+    expect(await drawn(2, 0)).toBe(2);
+    cleanup();
+    expect(await drawn(2, 1)).toBe(3);
+    cleanup();
+    expect(await drawn(5, 3)).toBe(-4);
+    cleanup();
+    expect(await drawn(0, -2)).toBe(-2);
+  });
+
+  it('on the song’s page the chart is written on the file in the file’s key, to move once', async () => {
+    await drawn(2, 0, true);
+    const calls = vi.mocked(link).mock.calls;
+    const own = calls[calls.length - 1][1]!;
+    expect(own.sections.map((s) => s.bars.map((b) => b.chords))).toEqual(tide.own!.sections.map((s) => s.bars.map((b) => b.chords)));
+  });
+});

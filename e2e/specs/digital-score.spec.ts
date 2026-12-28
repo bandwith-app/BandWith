@@ -4,7 +4,7 @@ import { caseShot } from '../support/practice';
 import { drawnScore, openWithScores, SCORE_FILE } from '../support/scores';
 import { big, member, state } from '../support/liveBand';
 import { openEvent, SEED } from '../support/flows';
-import { openRepertoire, openSong, openSongMenus, openSongOptions, pagePlay } from '../support/songs';
+import { editOpenSong, openMoreTools, openRepertoire, openSong, openSongMenus, openSongOptions, pagePlay } from '../support/songs';
 
 /**
  * Digital scores (320): each player's own part in the song, the sheet where
@@ -31,6 +31,29 @@ test.describe('Digital scores: the song page', () => {
     await drawnScore(app, '*full');
     await caseShot(app, info.project.name, 'score-song-full');
     await app.check('song page, full score');
+  });
+
+  test('@smoke transposed for the band, the notes move with the key', async ({ app }, info) => {
+    await openWithScores(app);
+    await openRepertoire(app);
+    await openSong(app, 'Night Ferry');
+    const mine = await drawnScore(app, 'P1');
+    /** How far each of the first notes sits under the first one's staff place. */
+    const notes = () => mine.locator('.vf-notehead').evaluateAll((all) => all.slice(0, 6).map((n) => Math.round(n.getBoundingClientRect().y - n.closest('svg')!.getBoundingClientRect().y)));
+    const before = await notes();
+    const editor = await editOpenSong(app);
+    await openMoreTools(app);
+    const up = editor.getByRole('button', { name: app.t('Transpose the band up') });
+    await up.click();
+    await up.click();
+    await expect(app.page.getByText(app.t('Key, chords and score'))).toBeVisible();
+    await caseShot(app, info.project.name, 'score-transpose');
+    await editor.getByRole('button', { name: app.t('Save'), exact: true }).click();
+    await expect.poll(async () => ((await app.readDb()).songs as { title: string; key: string; score_shift: number }[]).find((x) => x.title === 'Night Ferry')).toMatchObject({ key: 'G', score_shift: 2 });
+    await app.settle();
+    await drawnScore(app, 'P1');
+    await expect.poll(notes).not.toEqual(before);
+    await caseShot(app, info.project.name, 'score-transposed');
   });
 
   test('@smoke an admin adds a score, checks who plays what and shares the parts', async ({ app }, info) => {

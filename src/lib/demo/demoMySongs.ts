@@ -111,7 +111,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
         if (!mine) {
           mine = table('songs').find((s) => s.band_id === place.id && nameKey(s) === nameKey(src));
           if (!mine) {
-            mine = { ...fieldsOf(src), id: ctx.uuid(), band_id: place.id, genre: src.genre ?? null, category: src.category ?? null, count_in_bars: src.count_in_bars, pickup_beats: src.pickup_beats, status: src.status === 'ready' ? 'ready' : 'learning', priority: src.priority ?? 'medium', times_played: 0, youtube_url: src.youtube_url ?? null, spotify_id: src.spotify_id ?? null, added_by: uid, created_at: now, updated_at: now };
+            mine = { ...fieldsOf(src), id: ctx.uuid(), band_id: place.id, genre: src.genre ?? null, category: src.category ?? null, count_in_bars: src.count_in_bars, pickup_beats: src.pickup_beats, status: src.status === 'ready' ? 'ready' : 'learning', priority: src.priority ?? 'medium', times_played: 0, score_shift: src.score_shift ?? 0, youtube_url: src.youtube_url ?? null, spotify_id: src.spotify_id ?? null, added_by: uid, created_at: now, updated_at: now };
             table('songs').push(mine);
             // What I wrote on it for me goes with it (326, 334).
             for (const own of ['song_personal_notes', 'song_personal_files', 'song_personal_marks'])
@@ -163,7 +163,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
           ctx.persist();
           return ok({ status: 'linked' });
         }
-        const made: Row = { ...mine, id: ctx.uuid(), band_id: band.id, audio_url: null, other_audio_url: null, other_audio_timing: null, chart_url: null, status: admin ? 'learning' : 'suggested', added_by: uid, created_at: now, updated_at: now };
+        const made: Row = { ...mine, id: ctx.uuid(), band_id: band.id, audio_url: null, other_audio_url: null, other_audio_timing: null, chart_url: null, score_shift: 0, status: admin ? 'learning' : 'suggested', added_by: uid, created_at: now, updated_at: now };
         table('songs').push(made);
         relink({ source_song_id: made.id, base: fieldsOf(made), suggestion_id: admin ? null : send({ song_id: made.id, song_title: mine.title, kind: 'new_song' }) });
         ctx.persist();
@@ -176,13 +176,13 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       if (admin) {
         if (!asSeen(args.p_seen, there, ALL)) return ok({ status: 'conflict' });
         const mineNow: Row = pickParts(mine as SongFields, parts);
-        Object.assign(there, mineNow, mineNow.lyrics ? { lyrics: voicesKept(there.lyrics, mineNow.lyrics) } : {}, { updated_at: now });
+        Object.assign(there, mineNow, mineNow.lyrics ? { lyrics: voicesKept(there.lyrics, mineNow.lyrics) } : {}, parts.includes('key') ? { score_shift: mine.score_shift ?? 0 } : {}, { updated_at: now });
         if ('chord_chart' in mineNow) keepBarSigns(there, true);
         relink({ base: { ...base, ...pickParts(mine as SongFields, parts) }, suggestion_id: null });
         ctx.persist();
         return ok({ status: 'added' });
       }
-      const id = send({ song_id: there.id, song_title: there.title, kind: 'version', proposed: pickParts(mine as SongFields, parts), original: pickParts(base, parts) });
+      const id = send({ song_id: there.id, song_title: there.title, kind: 'version', proposed: { ...pickParts(mine as SongFields, parts), ...(parts.includes('key') ? { score_shift: mine.score_shift ?? 0 } : {}) }, original: pickParts(base, parts) });
       relink({ suggestion_id: id });
       ctx.persist();
       return ok({ status: 'pending', suggestion_id: id });
@@ -196,7 +196,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       if (!asSeen(args.p_seen, song, ALL)) return ok({ status: 'conflict' });
       const parts = (args.p_parts ?? []) as SongPart[];
       link.base = takeSigns(mine, link.base as Row, song, parts);
-      Object.assign(mine, pickParts(song as SongFields, parts), { updated_at: now });
+      Object.assign(mine, pickParts(song as SongFields, parts), parts.includes('key') ? { score_shift: song.score_shift ?? 0 } : {}, { updated_at: now });
       link.recording = !!song.audio_url;
       ctx.persist();
       return ok({ status: 'taken', song: mine });
@@ -219,6 +219,8 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       const apply = Object.fromEntries(parts.flatMap((x) => PART_FIELDS[x]).filter((f) => f in g.proposed).map((f) => [f, g.proposed[f]]));
       Object.assign(song, apply, apply.lyrics ? { lyrics: voicesKept(song.lyrics, apply.lyrics) } : {}, { updated_at: now });
       if ('chord_chart' in apply) keepBarSigns(song, true);
+      // With their key, how far their score had moved when they sent it (346).
+      if ('key' in apply && 'score_shift' in g.proposed) song.score_shift = g.proposed.score_shift;
       const link = table('song_links').find((l) => l.owner_id === g.created_by && l.source_song_id === song.id);
       // Those parts are the same on both sides now; the rest keeps its story.
       if (link) link.base = { ...link.base, ...apply };

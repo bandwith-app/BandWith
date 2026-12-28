@@ -8,6 +8,7 @@ import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { useReadSize } from '@/lib/songPage/pageLook';
 import { useSongScore } from '@/lib/score/store';
+import { bandScore } from '@/lib/score/stage';
 import { chordRow, closeLyrics, openLyrics, parseInline, parseLyrics, splitChords, useLyricsDoc, type ChordRowPart } from '@/lib/lyrics';
 import { repeatedSections } from '@/lib/songPage/repeats';
 import { useOptionalBand } from '@/lib/BandContext';
@@ -430,7 +431,7 @@ export const LyricsViewer: React.FC = () => {
   }, [doc]);
   const hasChart = !!doc?.chart;
   // The person's view (instrument or last pick); a menu item can open another one.
-  const digital = useSongScore(doc?.bandId ?? band?.selectedBand?.id, doc?.songId);
+  const digital = bandScore(useSongScore(doc?.bandId ?? band?.selectedBand?.id, doc?.songId), doc?.scoreShift);
   const [preferred, setPreferred] = useSongViewPreference(digital, doc?.score ?? null);
   const [opened, setOpened] = React.useState<SongView | null>(null);
   React.useEffect(() => {

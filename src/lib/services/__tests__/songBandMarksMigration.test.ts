@@ -3,6 +3,7 @@ import sql215 from '../../../../supabase/migrations/215_live_track_sections.sql?
 import sql284 from '../../../../supabase/migrations/284_copy_song_to_band.sql?raw';
 import sql326 from '../../../../supabase/migrations/326_my_songs_links.sql?raw';
 import sql333 from '../../../../supabase/migrations/333_song_band_marks.sql?raw';
+import sql346 from '../../../../supabase/migrations/346_song_score_shift.sql?raw';
 import { EXTRA_SONG_COLUMNS } from '../../livePack';
 import { songFullColumns } from '../songs';
 
@@ -23,7 +24,14 @@ describe('333 what a band writes on a song', () => {
     expect(songFullColumns()).toContain('band_marks');
     const after = watched(sql);
     expect(after).toEqual([...watched(sql215), 'band_marks']);
+    // Later columns: the migration that adds them re-creates the trigger (346).
+    for (const c of EXTRA_SONG_COLUMNS.split(',').map((x) => x.trim()).filter((c) => c !== 'score_shift')) expect(after).toContain(c);
+  });
+  it('346 re-creates it with the score’s number: every column of the live pack refreshes the phones', () => {
+    const after = watched(sql346);
+    expect(after).toEqual([...watched(sql), 'score_shift']);
     for (const c of EXTRA_SONG_COLUMNS.split(',').map((x) => x.trim())) expect(after).toContain(c);
+    expect(songFullColumns()).toContain('score_shift');
   });
   it('the lists it changes in the two copies are written there, twice each', () => {
     for (const s of [sql284, sql326]) {

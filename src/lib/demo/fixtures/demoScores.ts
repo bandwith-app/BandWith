@@ -57,6 +57,8 @@ export function demoScoreRpc(fn: string, args: Row, table: (name: string) => Row
     setPlayers(args.p_players ?? {});
     return { data: null, error: null };
   }
+  // 346: a score added, replaced or removed starts where its file is.
+  if (fn === 'bw_remove_score' ? had : had?.path !== args.p_path) song.score_shift = 0;
   if (had) scores.splice(scores.indexOf(had), 1);
   if (fn === 'bw_remove_score') {
     setPlayers({});
@@ -92,7 +94,7 @@ export function addDemoScores(db: DemoDB, now = new Date().toISOString()): boole
   db.songs.push({
     id: NIGHT_FERRY_ID, band_id: band, title: 'Night Ferry', artist: 'BandWith', duration_seconds: 42, bpm: 92, key: 'F', genre: 'Soul / Funk', category: 'repertoire',
     status: 'ready', priority: 'normal', times_played: 0, added_by: setlist.created_by, lyrics: null, notes: null, chord_chart: null, time_signature: '4/4',
-    count_in_bars: 1, pickup_beats: 0, backing_track: false, line_timing: null, created_at: now, updated_at: now,
+    count_in_bars: 1, pickup_beats: 0, backing_track: false, line_timing: null, score_shift: 0, created_at: now, updated_at: now,
   });
   db.setlist_songs.push({ id: ROW_ID, setlist_id: TONIGHT, song_id: NIGHT_FERRY_ID, position: 0, set_number: 1, notes: null, created_at: now });
   setlist.song_count = (Number(setlist.song_count) || 0) + 1;

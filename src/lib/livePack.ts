@@ -38,6 +38,8 @@ export const LIVE_PACK_KEEP_AFTER_MS = 24 * 60 * 60 * 1000;
 export type LiveSongExtras = {
   /** songs.time_signature, e.g. '4/4', '6/8'. */
   timeSignature?: string;
+  /** songs.score_shift (346): how far the band has moved the song from its digital score's file. */
+  scoreShift?: number;
   /** songs.count_in_bars (1 or 2). */
   countInBars?: number;
   /** songs.pickup_beats: the song starts this many beats before bar 1. */
@@ -99,7 +101,7 @@ export type LiveSong = LiveSongExtras & {
 /** The song columns live mode reads today. */
 export const BASE_SONG_COLUMNS = 'title, artist, duration_seconds, key, bpm, lyrics, chord_chart, audio_url, chart_url, updated_at';
 /** And the ones the other parts add (asked for, and dropped while a database doesn't have them yet). */
-export const EXTRA_SONG_COLUMNS = 'time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts, notes, first_downbeat_ms, start_cue, arrangement, tempo_map, track_arrangement, band_marks';
+export const EXTRA_SONG_COLUMNS = 'time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts, notes, first_downbeat_ms, start_cue, arrangement, tempo_map, track_arrangement, band_marks, score_shift';
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 const posNum = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined);
@@ -161,6 +163,7 @@ export function songFromRow(row: any, unknownTitle: string): LiveSong {
   const trackArr = obj(song.track_arrangement);
   if (trackArr) out.trackArrangement = trackArr;
   if (marks) out.bandMarks = marks;
+  if (typeof song.score_shift === 'number' && song.score_shift) out.scoreShift = song.score_shift;
   const notes = str(typeof song.notes === 'string' ? song.notes.trim() : undefined);
   if (notes) out.songNotes = notes;
   const gigNotes = str(typeof row?.notes === 'string' ? row.notes.trim() : undefined);

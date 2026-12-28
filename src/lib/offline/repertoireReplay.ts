@@ -222,7 +222,7 @@ export function refusedRepertoireChange(type: RepertoireMutationType, payload: u
   }
   if (type === 'edit_song') {
     const p = payload as QueuedSongEdit;
-    const lines = touchedFields(p).map((k) => `${draftFieldLabel(k, t)}: ${draftValueText(k, p.draft, t)}`);
+    const lines = touchedFields(p).filter((k) => k !== 'scoreShift').map((k) => `${draftFieldLabel(k, t)}: ${draftValueText(k, p.draft, t)}`);
     return { kind: 'repertoire', what: 'songEdit', bandId: p.bandId, itemId: p.songId, title: p.title, words: [p.title, ...lines].join('\n'), mutation: { type, payload } };
   }
   const p = payload as QueuedSetlist;

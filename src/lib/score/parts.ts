@@ -156,6 +156,8 @@ export interface SongScore {
   fileName: string | null;
   parts: ScorePart[];
   form: ScoreForm | null;
+  /** Semitones the band has moved the song since this file was added (bandScore, stage.ts). */
+  shift?: number;
   source: 'file' | 'photo';
   updatedAt: string;
   /** Member → the part they play. */

@@ -8302,6 +8302,7 @@ const dict: Dictionary = {
   "Everyone in the band reads it": "La legge tutta la band",
   "Status & genre": "Stato e genere",
   "Key and chords": "Tonalità e accordi",
+  "Key, chords and score": "Tonalità, accordi e spartito",
   "They move together, for everyone": "Si spostano insieme, per tutti",
   "Transpose the band down": "Abbassa la tonalità della band",
   "Transpose the band up": "Alza la tonalità della band",
