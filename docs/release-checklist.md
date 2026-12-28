@@ -134,7 +134,7 @@ All of it in one evening, before the builds go to the stores, so that whoever re
    - **Never run 207 or 338 again alone** either: each writes back a `bw_member_statement` without 353's line, and a member who left can't read their own statement. If it happens, run 353 again after it, and read its check.
    - **Never run 165, 178, 182 or 233 again alone** either: each writes back a body without 354's line, and a date not answered yet reads as booked in the phone's calendar. If it happens, run 354 again after it, and read its check.
    - **Never run 131, 132, 195, 196, 291, 298 or 323 again alone** either: each writes back a body without 356's lines. Last week's rehearsal of a repeating one can't be changed on its own any more, its session and notes don't go with it, the band is told of a night gone by, or a sub hears that a rehearsal moved when only its cost changed. If it happens, run 356 again after it (after 341 and 350, where they are asked for too), and read its check.
-   - **Never run 195 again alone**, once more: a night moved to another day no longer says which date it left, and its old day reads "Date canceled". If it happens, run 357 last, and read its check.
+   - **Never run 195 again alone**, once more: a night moved to another day no longer says which date it left, and its old day reads "Date canceled", also after the whole series goes to another weekday. If it happens, run 357 last, and read its check.
 2. Nine functions:
    - after 325: `owner-stats`. The one of before counts everybody's My songs as a band.
    - `send-email`, at any moment: the quiet-band reminder counts repeating dates and leaves out cancelled ones. The one of before works on the new database as today.

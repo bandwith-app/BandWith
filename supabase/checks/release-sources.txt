@@ -165,5 +165,5 @@
 353 #825 fix/people-walk 4aeddea7
 354 #825 fix/people-walk 4aeddea7
 356 #825 fix/people-walk 4aeddea7
-357 #825 fix/people-walk 4aeddea7
+357 #825 fix/people-walk fc611210
 # == second half: release day (checklist, step 5): nothing in this release

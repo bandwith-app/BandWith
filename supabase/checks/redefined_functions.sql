@@ -104,8 +104,9 @@ FROM (VALUES
   ('bw_member_calendar_event', '354', '182, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
   -- 357: a moved night knows the date it took the place of. One of these false: run 357 again. 356's lines stay in the first
   -- (release_migrations.sql has them).
-  ('bw_move_rehearsal_date', '357', '195, 356', 'CASE WHEN p_new_date <> p_date THEN p_date END); -- 357'),
+  ('bw_move_rehearsal_date', '357', '195, 356', 'jsonb_build_object(''moved_from'', p_date); -- 357'),
   ('bw_restore_rehearsal_date', '357', '195', 'AND moved_from = p_date; -- 357'),
+  ('bw_trg_events_keep_skip_dates', '357', '195', 'IF v_shift <> 0 OR v_monthly THEN -- 357'),
   -- 356: a past night on its own. One of these false: run 356 again.
   ('bw_trg_rehearsal_session_guard', '356', '131, 196', 'current_setting(''bw.night_goes_to'', true)'),
   ('bw_trg_rehearsal_note_guard', '356', '132', 'current_setting(''bw.night_goes_to'', true)'),

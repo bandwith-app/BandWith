@@ -145,7 +145,7 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     localStorage.setItem('bw-calendar-month-open', '1');
     const night = daysFromNow(back);
     const s = series({ recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: [night] } });
-    const own = { ...series({ id: 12, eventId: 'one-off', title: 'That night', date: night, price: '80', is_recurring: false, recurrence_rule: undefined }), parentEventId: 'series-1' } as EventData;
+    const own = { ...series({ id: 12, eventId: 'one-off', title: 'That night', date: night, price: '80', is_recurring: false, recurrence_rule: undefined }), parentEventId: 'series-1', movedFrom: night } as EventData;
     renderCalendar([s, own]);
     expect(screen.queryByTestId('series-cancelled')).toBeNull();
     expect(screen.queryByTestId('series-moved')).toBeNull();

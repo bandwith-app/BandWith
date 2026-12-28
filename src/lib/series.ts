@@ -24,7 +24,8 @@ export interface SeriesSource {
   recurrence_rule?: (RepeatRule & { count?: number; [key: string]: unknown }) | null;
   /** A one-off made from a series date ("Only this date"): the series' id. */
   parentEventId?: string;
-  /** The series date that one-off took the place of (events.moved_from, 357). Unknown for one moved before it. */
+  /** The series date that one-off took the place of (events.moved_from, 357): its own day too, when it only got
+   *  a new time or cost (movedFromDay says which are moved). Unknown for one from before 357. */
   movedFrom?: string | null;
   /** Start time (HH:MM...) and status: a one-off back on its own date (re-audit c #7). */
   time?: string;
