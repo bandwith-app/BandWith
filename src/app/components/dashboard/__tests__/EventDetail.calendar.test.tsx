@@ -35,13 +35,13 @@ vi.stubEnv('VITE_SUPABASE_URL', 'https://test.supabase.co');
 const cal = vi.hoisted(() => ({ openExternal: vi.fn() }));
 vi.mock('@/lib/nativeFiles', async (orig) => ({ ...(await orig<typeof import('@/lib/nativeFiles')>()), openExternal: cal.openExternal }));
 const lastOpened = () => cal.openExternal.mock.calls[cal.openExternal.mock.calls.length - 1]?.[0] as string | undefined;
-const evLink = vi.hoisted(() => ({ hook: vi.fn((..._a: unknown[]) => ({ token: 'd'.repeat(64), loading: false })) }));
+const evLink = vi.hoisted(() => ({ review: false, hook: vi.fn((..._a: unknown[]) => ({ token: 'd'.repeat(64), loading: false })) }));
 vi.mock('@/lib/memberCalendar', async (orig) => ({
   ...(await orig<typeof import('@/lib/memberCalendar')>()),
   // The account's feed token: must never end up in a one-event link.
   useCalendarToken: () => ({ token: 'c'.repeat(64), loading: false }),
   useEventCalendarToken: evLink.hook,
-  useCalendarLinkReview: () => false,
+  useCalendarLinkReview: () => evLink.review,
 }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
@@ -121,15 +121,16 @@ const show = (event: EventData, extra: Record<string, unknown> = {}) =>
 describe('Event detail: add to calendar', () => {
   it('a member on the gig adds it to Apple Calendar (.ics) or Google Calendar', async () => {
     show(gig, { userResponse: 'accepted' });
-    await openOption('Add to calendar');
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Add to calendar' })).getByRole('button', { name: 'Add to calendar' }));
+    // The two choices are in Options itself (walk C11): no second sheet with the same words.
+    await openOption("Add to this device's calendar");
+    expect(screen.queryByRole('dialog', { name: 'Add to calendar' })).toBeNull();
     // A link bound to this one event (182), not the account's feed token
     // (forwarding it would hand over the whole calendar).
     const file = lastOpened() as string;
     expect(file).toMatch(/\/functions\/v1\/member-calendar\?o=d{64}&l=en$/);
     expect(file).not.toContain('c'.repeat(64));
     expect(evLink.hook).toHaveBeenLastCalledWith(EVT, '2099-12-12');
-    fireEvent.click(screen.getByRole('button', { name: 'Google Calendar' }));
+    await openOption('Add to Google Calendar');
     const calls = cal.openExternal.mock.calls;
     const google = calls[calls.length - 1]?.[0] as string;
     expect(google).toContain('calendar.google.com/calendar/render');
@@ -150,10 +151,30 @@ describe('Event detail: add to calendar', () => {
       recurrence_rule: { frequency: 'weekly', interval: 1 },
     } as EventData;
     show(rehearsal, { userResponse: 'accepted' });
-    await openOption('Add to calendar');
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Add to calendar' })).getByRole('button', { name: 'Add to calendar' }));
+    await openOption("Add to this device's calendar");
     expect(evLink.hook).toHaveBeenLastCalledWith(EVT, '2099-12-19');
     expect(lastOpened()).toMatch(/member-calendar\?o=d{64}&l=en$/);
+  });
+
+  it('the link is read only once Options opens, and a failure is said there', async () => {
+    show(gig, { userResponse: 'accepted' });
+    await screen.findAllByRole('button', { name: 'Options' });
+    expect(evLink.hook).not.toHaveBeenCalled();
+    evLink.hook.mockImplementation(() => ({ token: null as unknown as string, loading: false }));
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    await openOption("Add to this device's calendar");
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not create the link.');
+    evLink.hook.mockImplementation(() => ({ token: 'd'.repeat(64), loading: false }));
+  });
+
+  it('an old link still to check: its sheet asks first, with the two choices named for what they do', async () => {
+    evLink.review = true;
+    show(gig, { userResponse: 'accepted' });
+    await openOption('Add to calendar');
+    const sheet = await screen.findByRole('dialog', { name: 'Add to calendar' });
+    expect(within(sheet).getByRole('button', { name: "This device's calendar" })).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: 'Google Calendar' })).toBeTruthy();
+    evLink.review = false;
   });
 
   it('not for quotes, declined gigs, past gigs or unsaved events', async () => {

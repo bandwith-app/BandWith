@@ -258,7 +258,7 @@ const together: AreaText = {
             "**NOTAS PARA A BANDA**: o objetivo ou a nota do ensaio, quando houver (as notas por música ficam em **NOTAS DO ENSAIO**).",
             "**TAREFAS**: o que preparar, quem faz e quantas estão feitas. Toque numa tarefa para marcá-la.",
             "**CUSTO DO ESTÚDIO**: a sala, as horas, o total e **Dividido entre {count} presentes**, com o valor **CADA**.",
-            "No fim: **CHAT DO ENSAIO** para os admins e para os membros que disseram que vão. **Opções** (…) tem **Adicionar ao calendário**; os admins veem também **Editar título, data e horários** e **Excluir este ensaio**, os membros **Desistir deste ensaio**.",
+            "No fim: **CHAT DO ENSAIO** para os admins e para os membros que disseram que vão. **Opções** (…) tem **Adicionar ao calendário deste dispositivo** e **Adicionar ao Google Agenda**; os admins veem também **Editar título, data e horários** e **Excluir este ensaio**, os membros **Desistir deste ensaio**.",
           ],
         },
         {
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Não chega push de uma conversa que está aberta na sua tela. Abrir uma conversa marca as notificações dela como lidas.",
             "Para silenciar uma conversa muito ativa, abra-a, toque em **Opções** e em **Silenciar esta conversa**: as mensagens continuam chegando no sino, mas seu telefone não toca, exceto quando alguém menciona você. **Reativar o som desta conversa** reativa o som.",
             "Se a notificação é de outra das suas bandas, o app pergunta antes se você quer trocar de banda.",
-            "Desative todos os pushes em **Banda › Notificações**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** em uma, ou **Excluir** ao lado da lista, a remove.",
+            "Desative todos os pushes em **Banda › Notificações**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). Só as conversas? Desligue ali **Mensagens das conversas**. O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** em uma, ou **Excluir** ao lado da lista, a remove.",
           ],
         },
       ],

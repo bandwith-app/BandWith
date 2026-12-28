@@ -3,15 +3,18 @@ import { getSafeUser, isDemoMode } from '@/lib/supabase';
 
 /**
  * Server-side notification preferences (profiles.notification_preferences).
- * The push dispatcher (migration 048) skips push when `push` is false.
+ * The push dispatcher (migration 048) skips push when `push` is false; `chat` = false
+ * stops only the pushes of chat messages (send-push; a mention still rings, the unread
+ * count and the bell stay).
  * `email` = false stops the band emails sent by the server (member joined,
  * invite reminders and expiries, product news); `product_updates` = false
  * stops only product news (065). Missing keys mean on.
  */
-export type NotificationPrefKey = 'push' | 'email' | 'product_updates';
+export type NotificationPrefKey = 'push' | 'chat' | 'email' | 'product_updates';
 
 const LOCAL_KEY: Record<NotificationPrefKey, string> = {
   push: 'bandwith_push_notifs',
+  chat: 'bandwith_chat_notifs',
   email: 'bandwith_email_notifs',
   product_updates: 'bandwith_product_updates',
 };
@@ -64,7 +67,7 @@ export const loadNotificationPrefs = async (): Promise<Partial<Record<Notificati
   if (error || !data) return null;
   const prefs = (data.notification_preferences || {}) as Record<string, unknown>;
   const out: Partial<Record<NotificationPrefKey, boolean>> = {};
-  (['push', 'email', 'product_updates'] as NotificationPrefKey[]).forEach((k) => {
+  (['push', 'chat', 'email', 'product_updates'] as NotificationPrefKey[]).forEach((k) => {
     if (typeof prefs[k] === 'boolean') {
       out[k] = prefs[k] as boolean;
       writeLocalPref(k, prefs[k] as boolean);

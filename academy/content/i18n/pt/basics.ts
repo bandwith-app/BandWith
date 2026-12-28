@@ -570,6 +570,7 @@ const basics: AreaText = {
           items: [
             "**Calendário**, ao lado de **A seguir**, abre o calendário.",
             "Um toque em qualquer ponto do cartão **A seguir**, ou em **Abrir**, abre o evento; **Como chegar** abre o local no seu app de mapas. Um show que passa da meia-noite continua ali, com **Até {time}**, até terminar.",
+            "Você toca em mais de uma banda? Uma data a que você disse sim com outra banda, ou um show pessoal, aparece aqui também, com o nome dela: em **A seguir** se for hoje ou amanhã e vier primeiro, senão em **Em breve**.",
             "No dia do evento o cartão diz **Hoje** e o botão grande dele é **Live**, que abre o evento no Live ([[stage-mode]]).",
             "Uma linha em **Em breve** abre esse evento.",
             "Em **Números**, **Shows** e **Ensaios** abrem o calendário só com eles. Para os admins, **Orçamentos** abre os orçamentos e **Fechado {year}** abre **Estatísticas**. Para os membros, **Em breve** e **Tocado {year}** abrem **Meu dinheiro**.",
@@ -819,7 +820,7 @@ const basics: AreaText = {
           head: ["Seção", "O que tem", "Vale para"],
           rows: [
             ["**O plano da sua banda**", "Quando você está em uma banda, em **Sua banda**: para os admins, um cartão acima das seções que abre **Plano**; para os membros, uma linha depois de **Este dispositivo** com o plano da banda", "A banda"],
-            ["**Notificações**", "**Notificações push**, **Notificações por e-mail**, **Novidades do produto**", "Sua conta (todos os dispositivos)"],
+            ["**Notificações**", "**Notificações push**, **Mensagens das conversas**, **Notificações por e-mail**, **Novidades do produto**", "Sua conta (todos os dispositivos)"],
             ["**Sincronizar calendário**", "Um link privado para os seus eventos para **Calendário Apple**, **Google Agenda** ou Outlook ([[calendar-sync]])", "Sua conta (todos os dispositivos)"],
             ["**Offline e ao vivo**", "**Download automático**, **Só com Wi-Fi**, **Espaço usado** para as setlists guardadas para quando não há sinal ([[offline-and-live-settings]])", "Misto: o **Download automático** segue a sua conta, o resto vale para este dispositivo"],
             ["**Aparência**", "Tema: **Claro**, **Escuro**, **Sistema**", "Este dispositivo"],
@@ -855,6 +856,7 @@ const basics: AreaText = {
           items: [
             "Abra **Banda** e toque em **Notificações**.",
             "No app do celular, ative ou desative **Notificações push** (convites para shows, enquetes, mensagens do chat). Na web não há push: a página diz **As notificações push chegam no app do celular.**",
+            "Logo abaixo, **Mensagens das conversas** desliga só os pushes das conversas: convites, enquetes e mudanças continuam chegando, e também uma mensagem que menciona você. O número de não lidas fica. Para uma só conversa muito movimentada, abra-a e use **Silenciar esta conversa**.",
             "Ative ou desative **Notificações por e-mail** (convites e novos membros por e-mail).",
             "Ative ou desative **Novidades do produto** (o que há de novo no BandWith, algumas vezes por ano). Fica desativado enquanto as notificações por e-mail estiverem desativadas. Na Europa começa desativado: ative se tiver interesse.",
           ],
@@ -900,12 +902,13 @@ const basics: AreaText = {
             "No seu calendário, adicione um calendário por URL (assinatura) e cole o link.",
           ],
         },
-        { type: "p", text: "Só um evento: abra o show ou o ensaio, toque em **Opções** (o botão … no alto) e depois em **Adicionar ao calendário**: **Adicionar ao calendário** (Calendário Apple, Outlook) ou **Google Agenda**. Isso adiciona uma cópia: use **Sincronizar calendário** se quiser que as mudanças cheguem sozinhas." },
+        { type: "p", text: "Só um evento: abra o show ou o ensaio, toque em **Opções** (o botão … no alto) e depois em **Adicionar ao calendário deste dispositivo** (Calendário Apple, Outlook) ou **Adicionar ao Google Agenda**. Isso adiciona uma cópia: use **Sincronizar calendário** se quiser que as mudanças cheguem sozinhas." },
         {
           type: "list",
           title: "O que o calendário mostra",
           items: [
             "Os shows e ensaios dos quais você participa e que não recusou. Os admins veem todos os eventos da banda, menos os que recusaram.",
+            "Uma data que você ainda não respondeu começa com “Falta sua resposta:” e fica como provisória. Ela muda quando você responde e some se você não puder ir.",
             "Seus shows pessoais.",
             "Ensaios que se repetem, como evento recorrente.",
             "Horários de montagem, passagem de som e show, o local e sua função.",

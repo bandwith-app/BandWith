@@ -4,9 +4,9 @@
  * each toast needs its own text node, even with the same words.
  */
 import React from 'react';
-import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/react';
-import { ToastText, toastIdOf } from '../ToastText';
+import { describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { ToastActions, ToastText, toastIdOf } from '../ToastText';
 
 describe('ToastText', () => {
   it('the same words in a new toast replace the node (announced again)', () => {
@@ -28,5 +28,21 @@ describe('ToastText', () => {
     rerender(<div role="status"><ToastText toast={toast} /></div>);
     expect(container.querySelector('span')).toBe(before);
     expect(toastIdOf(toast)).toBe(toastIdOf(toast));
+  });
+});
+
+// Walk C8: from the event's own page a "no" had Undo only; from Home's row it had "Add a note" too.
+describe('ToastActions', () => {
+  it('a no has Undo and "Add a note": each closes the toast and does its own', () => {
+    const [undo, note, close] = [vi.fn(), vi.fn(), vi.fn()];
+    render(<ToastActions toast={{ action: { label: 'Undo', onClick: undo }, more: { label: 'Add a note', onClick: note } }} close={close} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a note' }));
+    expect([note.mock.calls.length, undo.mock.calls.length, close.mock.calls.length]).toEqual([1, 0, 1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledTimes(1);
+  });
+  it('nothing to do: no buttons', () => {
+    const { container } = render(<ToastActions toast={{}} close={() => {}} />);
+    expect(container.innerHTML).toBe('');
   });
 });

@@ -258,7 +258,7 @@ const together: AreaText = {
             "**NOTE PER LA BAND**: l’obiettivo o la nota della prova, quando c’è (le note per brano sono in **NOTE DELLA PROVA**).",
             "**COSE DA FARE**: che cosa preparare, chi lo fa e quante sono fatte. Toccane una per spuntarla.",
             "**COSTO SALA**: la sala, le ore, il totale e **Diviso tra {count} presenti**, con l’importo **A TESTA**.",
-            "In fondo: **CHAT PROVA** per gli admin e per i membri che hanno detto di venire. **Opzioni** (…) ha **Aggiungi al calendario**; gli admin trovano anche **Modifica titolo, data e orari** e **Elimina questa prova**, i membri **Ritirati da questa prova**.",
+            "In fondo: **CHAT PROVA** per gli admin e per i membri che hanno detto di venire. **Opzioni** (…) ha **Aggiungi al calendario di questo dispositivo** e **Aggiungi a Google Calendar**; gli admin trovano anche **Modifica titolo, data e orari** e **Elimina questa prova**, i membri **Ritirati da questa prova**.",
           ],
         },
         {
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Non arriva nessuna push per una chat che hai aperta sullo schermo. Aprire una chat segna come lette le sue notifiche.",
             "Per silenziare una chat troppo attiva, aprila, tocca **Opzioni** e **Silenzia questa chat**: i suoi messaggi arrivano comunque nella campanella, ma il telefono non suona, tranne quando qualcuno ti menziona. **Riattiva l’audio di questa chat** lo riattiva.",
             "Se la notifica riguarda un’altra delle tue band, l’app ti chiede prima se vuoi cambiare band.",
-            "Disattiva tutte le push in **Band › Notifiche** con **Notifiche push** (“Inviti ai gig, sondaggi, messaggi in chat”). La campanella conserva tutte le notifiche: aprirne una la segna come letta, solo **Elimina** su una, o **Elimina** accanto all’elenco, la rimuove.",
+            "Disattiva tutte le push in **Band › Notifiche** con **Notifiche push** (“Inviti ai gig, sondaggi, messaggi in chat”). Solo le chat? Spegni lì **Messaggi in chat**. La campanella conserva tutte le notifiche: aprirne una la segna come letta, solo **Elimina** su una, o **Elimina** accanto all’elenco, la rimuove.",
           ],
         },
       ],

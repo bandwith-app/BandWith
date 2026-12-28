@@ -313,6 +313,7 @@
   <ul>
     <li><b class="ui">Calendar</b> accanto a <b class="ui">Next up</b> apre il calendario.</li>
     <li>Un tocco in qualsiasi punto della scheda <b class="ui">Next up</b>, o su <b class="ui">Open</b>, apre l'evento; <b class="ui">Directions</b> apre il luogo nell'app di mappe. Un gig che va oltre la mezzanotte resta lì, con <b class="ui">Until {time}</b>, finché non finisce.</li>
+    <li>Chi suona in più band vede qui anche le date a cui ha detto sì con un'altra band, e i gig personali, con il loro nome: in <b class="ui">Next up</b> se sono oggi o domani e vengono per prime, altrimenti in <b class="ui">Coming up</b>.</li>
     <li>Il giorno dell'evento la scheda indica <b class="ui">Today</b> e il suo pulsante grande è <b class="ui">Live</b>, che apre l'evento in Live (<a data-ref="stage-mode">Live</a>).</li>
     <li>Una riga in <b class="ui">Coming up</b> apre quell'evento.</li>
     <li>In <b class="ui">Numbers</b>, <b class="ui">Gigs</b> e <b class="ui">Rehearsals</b> aprono il calendario con solo quelli. Per gli admin, <b class="ui">Quotes</b> apre i preventivi e <b class="ui">Booked {year}</b> apre <b class="ui">Analytics</b>. Per i membri, <b class="ui">Coming up</b> e <b class="ui">Played {year}</b> aprono <b class="ui">My money</b>.</li>
@@ -448,7 +449,7 @@
   <table class="grid">
     <thead><tr><th>Sezione</th><th>Contenuto</th><th>Ambito</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Notifications</b></td><td><b class="ui">Push notifications</b>, <b class="ui">Email notifications</b>, <b class="ui">Product news</b></td><td>Account (tutti i dispositivi)</td></tr>
+      <tr><td><b class="ui">Notifications</b></td><td><b class="ui">Push notifications</b>, <b class="ui">Chat messages</b>, <b class="ui">Email notifications</b>, <b class="ui">Product news</b></td><td>Account (tutti i dispositivi)</td></tr>
       <tr><td><b class="ui">Calendar sync</b></td><td>Un link privato ai propri eventi per <b class="ui">Apple Calendar</b>, <b class="ui">Google Calendar</b> o Outlook (<a data-ref="calendar-sync">Sincronizzare gli eventi con il calendario</a>)</td><td>Account (tutti i dispositivi)</td></tr>
       <tr><td><b class="ui">Offline &amp; live</b></td><td><b class="ui">Automatic download</b>, <b class="ui">Wi-Fi only</b>, <b class="ui">Space used</b> per le scalette conservate per l'assenza di segnale (<a data-ref="offline-and-live-settings">Cambiare la scelta offline</a>)</td><td>Misto: <b class="ui">Automatic download</b> segue l'account, il resto vale per il dispositivo</td></tr>
       <tr><td><b class="ui">Plan</b></td><td>Il piano della band in cui si è</td><td>La band</td></tr>
@@ -469,6 +470,7 @@
   <ol class="steps">
     <li>Aprire <b class="ui">Band</b> e toccare <b class="ui">Notifications</b>.</li>
     <li>Nell'app del telefono, attivare o disattivare <b class="ui">Push notifications</b> (inviti ai gig, sondaggi, messaggi in chat). Sul web non ci sono push: la pagina dice <b class="ui">Push works in the phone app.</b></li>
+    <li>Subito sotto, <b class="ui">Chat messages</b> spegne solo le push delle chat: inviti, sondaggi e cambiamenti arrivano ancora, e anche un messaggio che menziona la persona. Il numero dei non letti resta. Per una sola chat, aprirla e usare <b class="ui">Mute this chat</b>.</li>
     <li><b class="ui">Email notifications</b> (inviti e nuovi membri via email): attivare o disattivare.</li>
     <li><b class="ui">Product news</b> (novità di BandWith, poche volte l'anno): attivare o disattivare. Resta spento finché le notifiche email sono disattivate. In Europa parte spento: attivarlo se lo si vuole.</li>
   </ol>
@@ -495,10 +497,11 @@
     <li>In <b class="ui">Calendar sync</b> toccare <b class="ui">Copy the link</b>.</li>
     <li>Nel calendario aggiungere un calendario da URL (abbonamento) e incollare il link.</li>
   </ol>
-  <p>Un solo evento: si apre il gig o la prova, si tocca <b class="ui">Options</b> (il pulsante … in alto), poi <b class="ui">Add to calendar</b>: <b class="ui">Add to calendar</b> (Calendario Apple, Outlook) oppure <b class="ui">Google Calendar</b>. Così si aggiunge una copia: per ricevere i cambiamenti serve <b class="ui">Calendar sync</b>. I pulsanti compaiono sugli eventi salvati e in arrivo a cui si partecipa, non su preventivi, eventi passati o rifiutati.</p>
+  <p>Un solo evento: si apre il gig o la prova, si tocca <b class="ui">Options</b> (il pulsante … in alto), poi <b class="ui">Add to this device's calendar</b> (Calendario Apple, Outlook) oppure <b class="ui">Add to Google Calendar</b>. Così si aggiunge una copia: per ricevere i cambiamenti serve <b class="ui">Calendar sync</b>. I pulsanti compaiono sugli eventi salvati e in arrivo a cui si partecipa, non su preventivi, eventi passati o rifiutati.</p>
   <p class="steps-title">Cosa mostra il calendario</p>
   <ul>
     <li>I gig e le prove in cui si è presenti e che non si sono rifiutati. Gli admin vedono tutti gli eventi della band, tranne quelli che hanno rifiutato.</li>
+    <li>Una data a cui non si è ancora risposto comincia con «Serve una risposta:» ed è segnata come provvisoria. Cambia quando si risponde, e sparisce dopo un no.</li>
     <li>I propri gig personali.</li>
     <li>Le prove ricorrenti, come evento ricorrente.</li>
     <li>Orari di carico, soundcheck e show, il luogo e il proprio ruolo.</li>

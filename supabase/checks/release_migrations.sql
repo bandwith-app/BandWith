@@ -686,7 +686,9 @@ marker(m, f, txt) AS (VALUES
   -- 353 (walk 12-27): leaving a band (the patched line and the two trigger functions)
   ('353', 'bw_member_statement', '-- 353: their own rows'),
   ('353', 'bw_trg_member_left_notices', '''band_left'''),
-  ('353', 'bw_trg_member_left_owed', '''left_owed''')
+  ('353', 'bw_trg_member_left_owed', '''left_owed'''),
+  -- 354: a date not answered yet says so in the phone's calendar
+  ('354', 'bw_354_lines', '''answer_needed'', (e.band_id IS NOT NULL AND em.id IS NOT NULL')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -833,7 +835,8 @@ source(m, pr) AS (VALUES
   ('348', '#825'),
   ('350', '#825'),
   ('351', '#825'),
-  ('353', '#825')
+  ('353', '#825'),
+  ('354', '#825')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1807,6 +1810,12 @@ FROM (VALUES
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_former_band_money()'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_my_former_band_money()'), 'EXECUTE'), true),
           'two triggers on band_members, one line of bw_member_statement, and bw_my_former_band_money for signed-in people'),
+  -- 354 (walk, a member's): Calendar sync says which dates wait for an answer.
+  ('354', EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_calendar_feed' AND strpos(src, '''answer_needed''') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_calendar_event' AND strpos(src, '''answer_needed''') > 0)
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_member_calendar_feed(text)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_member_calendar_event(uuid, uuid)'), 'EXECUTE'), true),
+          'one line in the two live bodies behind Calendar sync'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

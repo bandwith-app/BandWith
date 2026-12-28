@@ -19,6 +19,7 @@ import { HomeLabel, ROW_TITLE } from './HomeLabel';
 import { FIND_SUB } from '@/app/components/event/EventSpots';
 import { MetaLine } from '@/app/components/ui/MetaLine';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
+import { AlsoOn } from '@/app/components/event/AlsoThatDay';
 import { AnswerPair, type AskKind } from '@/app/components/answers/AnswerPair';
 import { undoAnswer, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { clockRange } from '@/lib/clock';
@@ -536,9 +537,20 @@ const RowHead: React.FC<{ row: RowView; lead?: Lead }> = ({ row, lead }) => (
   </>
 );
 
+/** The night a yes would take: another date of mine on it is read before the answers (walk C4). */
+const nightOf = (item: TurnItem): React.ComponentProps<typeof AlsoOn> | null =>
+  item.kind === 'hold'
+    ? { eventId: item.eventId, date: item.date, bandName: item.bandName }
+    : item.kind === 'rsvp' && !item.event.seriesId
+      ? { eventId: item.event.id, date: item.event.date, bandId: item.event.bandId, bandName: item.bandName }
+      : item.kind === 'sub'
+        ? { eventId: `sub-${item.requestId}`, date: item.event.date, bandName: item.bandName }
+        : null;
+
 const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers; calm?: boolean; /** The to-do a notification is about: its row is lit. */ lit?: string }> = ({ item, first, isAdmin, handlers, calm, lit }) => {
   const row = useRow(item, isAdmin, handlers);
   const given = useGivenAnswers();
+  const night = nightOf(item);
   // A tap anywhere on the row does what its button says (owner, 11 Dec); on a question, it opens the facts.
   const card = useCardOpen(row.onAction);
   // Large only when it has a day or an amount to be large with.
@@ -562,7 +574,8 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
           {head}
           {!large && <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />}
         </button>
-        <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0">
+        <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0 flex flex-col gap-2.5">
+          {night && row.ask && given[row.ask.eventId]?.answer !== 'no' && <AlsoOn {...night} />}
           {row.ask ? (
             <AnswerPair
               strong
@@ -587,6 +600,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
       <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', large || under ? 'basis-full' : 'basis-[min-content]')}>
         {head}
       </span>
+      {night && <AlsoOn {...night} className={cn('basis-full', !large && 'ml-14')} />}
       {under && <MetaLine text={meta} className="flex-[1_1_calc(7rem*var(--bw-text-scale,1))] min-w-0 ml-14 bw-label-sm text-muted-foreground" />}
       <button
         type="button"

@@ -20,6 +20,7 @@ import { notificationBandId } from '@/lib/notificationRouting';
 import { MapsLink } from '@/app/components/ui/MapsLink';
 import { supabase } from '@/lib/supabase';
 import { findCalendarEvent, findEventConflicts, isSameCalendarEvent } from '@/lib/eventConflicts';
+import { otherBandOf } from '@/app/components/event/AlsoThatDay';
 import { SheetTitle } from '@/app/components/bw/SheetTitle';
 import { cn } from '@/app/components/ui/utils';
 import { formatDayShort, formatTime12 } from '@/app/components/event/format';
@@ -327,7 +328,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         const start = formatTime12(conflictEvent.time);
         const end = formatTime12(conflictEvent.endTime);
         const when = start ? (end ? `${start} – ${end}` : start) : t('same day');
-        const line = `${conflictEvent.title || t('Event')} · ${when} (${KIND_LABEL[kindOf(conflictEvent)]})`;
+        const band = otherBandOf(conflictEvent, { bandId: notification.band_id });
+        const line = `${conflictEvent.title || t('Event')}${band ? ` · ${band}` : ''} · ${when} (${KIND_LABEL[kindOf(conflictEvent)]})`;
         return conflict?.date ? `${formatDayShort(conflict.date)} · ${line}` : line;
       })()
     : '';

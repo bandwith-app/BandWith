@@ -19,6 +19,8 @@ export interface SaveToast {
     label: string;
     onClick: () => void | Promise<void>;
   };
+  /** A second thing to do, beside the first: "Add a note" next to Undo (walk C8). */
+  more?: SaveToast['action'];
   duration?: number;
   /** Live's own answer to what was just done in it: shown over Live. Every other one waits for its end. */
   inLive?: boolean;

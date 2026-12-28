@@ -66,7 +66,8 @@ import { ALL_BANDS, PERSONAL, bandFilterCanCreate, bandFilterShowsFees, feeForVi
 import { repeatDates } from '@/lib/recurrence';
 import { residencyDaysText } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
-import { useMyBusyDays } from '@/lib/services/busyDays';
+import { onBusyDaysChanged, useMyBusyDays } from '@/lib/services/busyDays';
+import { markedText } from '@/lib/dropOut';
 import { useOptionalBand } from '@/lib/BandContext';
 import { WhoIsFreeSheet } from '@/app/components/calendar/WhoIsFreeSheet';
 import type { GridEvent } from '@/lib/whoIsFree';
@@ -127,6 +128,10 @@ interface EventsViewProps {
   onPollUpdated?: () => void;
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   currentUserId?: string;
+  /** A day was marked busy: the app asks about the dates on it I had said yes to, and says who hears what (walk C2). */
+  onMarkedBusy?: (days: string[]) => void;
+  /** "Away for longer": from this day to another (walk C7). */
+  onAway?: (from: string) => void;
   /**
    * "YYYY-MM": show this month (month grid and Laptop pose planner), e.g. from
    * Analytics' month bars on the iPhone Duo book layout. Applied when it changes.
@@ -401,6 +406,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
   onPollUpdated,
   onShowToast,
   currentUserId,
+  onMarkedBusy,
+  onAway,
   focusMonth,
   monthPane,
   selectedEventId = null,
@@ -480,6 +487,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const busyTo = useMemo(() => toLocalDateString(new Date(Date.now() + 400 * 86400000)), []);
   const { days: myBusyDays, toggle: toggleMyBusy } = useMyBusyDays(currentUserId, busyFrom, busyTo);
   const [busyRev, setBusyRev] = useState(0);
+  useEffect(() => onBusyDaysChanged(() => setBusyRev((n) => n + 1)), []);
   const [dayFree, setDayFree] = useState<FreeCount | null>(null);
   // Figma "Calendar / Search": a full-screen search opened from the header's
   // search button (Header dispatches `bw:open-event-search`).
@@ -612,8 +620,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
       onShowToast?.(t("Couldn't save. Try again."), 'error');
       return;
     }
-    setBusyRev((n) => n + 1);
-    onShowToast?.(busy ? t("Marked busy: your band sees you can't make it") : t('Marked free again'), 'success');
+    if (busy && onMarkedBusy) onMarkedBusy([day]);
+    else onShowToast?.(busy ? markedText([day], [], new Set()) : t('Marked free again'), 'success');
   };
 
   // Admin view of the band shown by the band filter (All: the active band;
@@ -885,6 +893,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {myBusyDays.has(dateKey) ? t("I'm free after all") : t("I can't make this day")}
           </PillButton>
         )}
+        {currentUserId && ahead && onAway && (
+          <PillButton variant="outline" size="sm" onClick={() => onAway(dateKey)}>
+            {t('Away for longer')}
+          </PillButton>
+        )}
       </>
     );
   };
@@ -975,7 +988,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const given = useGivenAnswers();
   const wholeDay = (dateKey: string): EventData[] => {
     const shown = eventDatesMap[dateKey] || [];
-    const more = (wholeDates[dateKey] || []).filter((e) => !shown.some((x) => x.id === e.id || (x.eventId && x.eventId === e.eventId)));
+    const more = (wholeDates[dateKey] || []).filter((e) => given[e.eventId || '']?.answer !== 'no' && !shown.some((x) => x.id === e.id || (x.eventId && x.eventId === e.eventId)));
     return [...shown, ...more];
   };
   // The day stays open under the event opened from it: Back lands on it, as it is now.
@@ -1574,8 +1587,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
             style = { backgroundColor: 'var(--surface-inverse)', color: 'var(--surface-inverse-fg)' };
           }
           // A day you marked busy (L2): crossed out, still tappable to free it.
-          const iAmBusy = !hasEvents && myBusyDays.has(dateKeyStr);
-          if (iAmBusy) {
+          // With dates on it, its number is crossed out and they keep their color (walk C7).
+          const iAmBusy = myBusyDays.has(dateKeyStr);
+          if (iAmBusy && hasEvents) style = { ...style, textDecoration: 'line-through', textDecorationThickness: 2 };
+          if (iAmBusy && !hasEvents) {
             style = { ...style, backgroundColor: 'transparent', color: 'var(--muted-foreground)', textDecoration: 'line-through' };
             // The outline is a box-shadow, like the selection ring: selected, the ring shows instead.
             if (!isSelected) style.boxShadow = 'inset 0 0 0 1.5px var(--border)';
@@ -1837,7 +1852,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                       const sel = new Date(yy, (mm || 1) - 1, dd || 1);
                       return (
                         <div ref={dayPanelRef} data-testid="day-picker" className="mt-4 rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4">
-                          <DayHead day={sel} close={t('Close day')} onClose={() => setDayPickerEvents(null)}>{dayOpen.length === 1 ? t('{count} event', { count: 1 }) : t('{count} events', { count: dayOpen.length })}</DayHead>
+                          <DayHead day={sel} close={t('Close day')} onClose={() => setDayPickerEvents(null)}>{dayOpen.length === 1 ? t('{count} event', { count: 1 }) : t('{count} events', { count: dayOpen.length })}{key >= todayStr && myBusyDays.has(key) ? ` · ${t("You're busy")}` : ''}</DayHead>
                           <div className="flex flex-col gap-2">
                             {dayOpen.map((ev) => {
                               const kind = calendarKind(ev, key < todayStr);
@@ -2211,6 +2226,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           onProposeRehearsal={canCreate && onCreateEvent ? undefined : onProposeRehearsal}
           isBusy={(date) => myBusyDays.has(date)}
           onToggleBusy={currentUserId ? (date) => void onToggleBusy(date) : undefined}
+          onAway={currentUserId ? onAway : undefined}
           filters={filters}
           // The page's "Who's free" sits under the Planner in this pose (109).
           onWhoIsFree={whoBand && whoMembers.length >= 2 ? openWho : undefined}

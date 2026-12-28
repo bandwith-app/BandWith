@@ -577,6 +577,7 @@ const basics: AreaModule = {
           items: [
             "**Calendar** next to **Next up** opens the calendar.",
             "A tap anywhere on the **Next up** card, or on **Open**, opens the event; **Directions** opens its place in your maps app. A show that runs past midnight stays there, marked **Until {time}**, until it ends.",
+            "Play in more than one band? A date you said yes to with another band, or a personal gig, shows here too, with its name: in **Next up** if it is today or tomorrow and comes first, otherwise in **Coming up**.",
             "On the day of the event the card says **Today** and its big button is **Live**, which opens the event in Live ([[stage-mode]]).",
             "A row in **Coming up** opens that event.",
             "Under **Numbers**, **Gigs** and **Rehearsals** open the calendar with only those. For admins, **Quotes** opens the quotes and **Booked {year}** opens **Analytics**. For members, **Coming up** and **Played {year}** open **My money**.",
@@ -826,7 +827,7 @@ const basics: AreaModule = {
           head: ["Section", "What's in it", "Applies to"],
           rows: [
             ["**Your band’s plan**", "When you are in a band, under **Your band**: for admins a card above the sections that opens **Plan**; for members one line after **This device** with the plan the band is on", "The band"],
-            ["**Notifications**", "**Push notifications**, **Email notifications**, **Product news**", "Your account (all devices)"],
+            ["**Notifications**", "**Push notifications**, **Chat messages**, **Email notifications**, **Product news**", "Your account (all devices)"],
             ["**Calendar sync**", "A private link to your events for **Apple Calendar**, **Google Calendar** or Outlook ([[calendar-sync]])", "Your account (all devices)"],
             ["**Offline & live**", "**Automatic download**, **Wi-Fi only**, **Space used** for the setlists kept for no signal ([[offline-and-live-settings]])", "Mixed: **Automatic download** follows your account, the rest is this device"],
             ["**Appearance**", "Theme: **Light**, **Dark**, **System**", "This device"],
@@ -862,6 +863,7 @@ const basics: AreaModule = {
           items: [
             "Open **Band**, then tap **Notifications**.",
             "In the phone app, switch **Push notifications** (gig invites, polls, chat messages) on or off. On the web there is no push: the page says **Push works in the phone app.**",
+            "Under it, **Chat messages** turns off only the push of the chats: gig invites, polls and changes still arrive, and so does a message that mentions you. The unread count stays. For one busy chat only, open it and use **Mute this chat**.",
             "Switch **Email notifications** (invites and new members by email) on or off.",
             "Switch **Product news** (what's new in BandWith, a few times a year) on or off. It is off while email notifications are off. In Europe it starts off: turn it on if you want it.",
           ],
@@ -907,12 +909,13 @@ const basics: AreaModule = {
             "In your calendar, add a calendar from a URL (subscribe) and paste the link.",
           ],
         },
-        { type: "p", text: "Just one event: open the gig or rehearsal, tap **Options** (the … button at the top), then **Add to calendar**: **Add to calendar** (Apple Calendar, Outlook) or **Google Calendar**. This adds a copy: use **Calendar sync** if you want changes to follow." },
+        { type: "p", text: "Just one event: open the gig or rehearsal, tap **Options** (the … button at the top), then **Add to this device's calendar** (Apple Calendar, Outlook) or **Add to Google Calendar**. This adds a copy: use **Calendar sync** if you want changes to follow." },
         {
           type: "list",
           title: "What the calendar shows",
           items: [
             "The gigs and rehearsals you are on and haven't declined. Admins get every event of the band, except the ones they declined.",
+            "A date you haven’t answered yet starts with “Answer needed:” and is marked as tentative. It changes once you answer, and goes if you can’t make it.",
             "Your personal gigs.",
             "Repeating rehearsals, as a repeating event.",
             "Load-in, soundcheck and show times, the venue and your role.",

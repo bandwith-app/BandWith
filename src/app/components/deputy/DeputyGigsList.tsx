@@ -1,8 +1,9 @@
 import React from 'react';
-import { subWaits } from '@/lib/subHome';
+import { subClashes, subWaits } from '@/lib/subHome';
 import { spot } from '@/lib/spotlight';
 import { ArrowRight, CalendarPlus, MapPin } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
+import { AlsoOn, type TakenDate } from '@/app/components/event/AlsoThatDay';
 import { GigDayCard } from '@/app/components/event/GigDayCard';
 import { BigDate } from '@/app/components/strong/BigDate';
 import { SongWords } from '@/app/components/strong/SongRows';
@@ -67,7 +68,9 @@ export const DeputyGigCard: React.FC<{
   onChanged: (gig: DeputyGig) => void;
   /** The one to answer now: its button is the page's lime. */
   lead?: boolean;
-}> = ({ gig, onChanged, lead = false }) => {
+  /** The other gigs they said yes to as a sub, for an account with no band (the app's own dates otherwise). */
+  mine?: readonly TakenDate[];
+}> = ({ gig, onChanged, lead = false, mine }) => {
   const t = useT();
   const rehearsal = gig.event_type === 'rehearsal';
   // 191: the gig a rehearsal is for and its songs (the list may not carry them).
@@ -311,6 +314,7 @@ export const DeputyGigCard: React.FC<{
         // `contents`: the answer bar below sticks within the whole card, not this block.
         <div className="contents">
           <p className="bw-label-md">{t('Can you make it?')}</p>
+          <AlsoOn eventId={`sub-${gig.id}`} date={gig.event_date} bandName={gig.band_name} among={mine} />
           {gig.new_date && <p className="bw-body-sm">{t('This is a new date. Can you make this one?')}</p>}
           {/* 253: several subs may be asked; the first yes is booked (audit 12-15 D-13). */}
           {!answered && !rehearsal && <p className="bw-body-sm text-muted-foreground">{t('The first sub to say yes gets the gig.')}</p>}
@@ -455,6 +459,7 @@ export const DeputyGigsList: React.FC<{
   }
   const { open, closed } = sortDeputyGigs(gigs);
   const lead = open.find(subWaits);
+  const mine = subClashes(gigs);
   if (open.length === 0 && closed.length === 0) {
     return <p data-tour="deputy-requests" className="bw-body-md text-muted-foreground py-6">{t('No requests right now. When a band asks you to play, it shows up here and you get a notification.')}</p>;
   }
@@ -464,7 +469,7 @@ export const DeputyGigsList: React.FC<{
         <ul className="grid grid-cols-1 @min-[640px]:grid-cols-2 gap-3 items-start" aria-label={t('Upcoming')}>
           {open.map((g) => (
             <li key={g.id} className="min-w-0">
-              <DeputyGigCard gig={g} onChanged={onChanged} lead={g === lead} />
+              <DeputyGigCard gig={g} onChanged={onChanged} lead={g === lead} mine={mine} />
             </li>
           ))}
         </ul>

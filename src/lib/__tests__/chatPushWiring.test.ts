@@ -23,6 +23,8 @@ describe('send-push wiring', () => {
   });
 
   it('rings only devices of people who left push on and did not mute the chat (UX audit B-10)', () => {
+    // Walk C10: who switched chat messages off counts as who muted this chat, and only for a chat push.
+    expect(sendPush).toMatch(/let mutedIds: string\[\] = chatPush \? chatOff\(peopleRows\) : \[\];/);
     expect(sendPush).toMatch(/\.in\('user_id', silent \? ringIds : notMuted\(pushAllowed\(ringIds, peopleRows\), mutedIds, typeFor\)\)/);
     expect(sendPush).toMatch(/\.from\('chat_participants'\)\s*\.select\('user_id'\)\s*\.eq\('chat_id', requestChat\.chatId\)\s*\.eq\('muted', true\)/);
   });

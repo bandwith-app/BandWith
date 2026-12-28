@@ -570,6 +570,7 @@ const basics: AreaText = {
           items: [
             "**Kalender** neben **Als Nächstes** öffnet den Kalender.",
             "Ein Tipp irgendwo auf die Karte **Als Nächstes** oder auf **Öffnen** öffnet den Termin; **Route** öffnet den Ort in deiner Karten-App. Eine Show über Mitternacht bleibt dort, mit **Bis {time}**, bis sie endet.",
+            "Du spielst in mehreren Bands? Ein Termin, dem du bei einer anderen Band zugesagt hast, oder ein privater Gig steht auch hier, mit Namen: unter **Als Nächstes**, wenn er heute oder morgen ist und zuerst kommt, sonst unter **Demnächst**.",
             "Am Tag des Termins zeigt die Karte **Heute** und ihr großer Button ist **Live**, der den Termin in Live öffnet ([[stage-mode]]).",
             "Eine Zeile unter **Demnächst** öffnet diesen Termin.",
             "Unter **Zahlen** öffnen **Gigs** und **Proben** den Kalender nur mit diesen Terminen. Für Admins öffnet **Angebote** die Angebote und **Gebucht {year}** die **Statistiken**. Für Mitglieder öffnen **Demnächst** und **Gespielt {year}** **Mein Geld**.",
@@ -819,7 +820,7 @@ const basics: AreaText = {
           head: ["Bereich", "Was drin ist", "Gilt für"],
           rows: [
             ["**Der Tarif deiner Band**", "Wenn du in einer Band bist, unter **Deine Band**: für Admins eine Karte über den Bereichen, die **Tarif** öffnet; für Mitglieder eine Zeile nach **Dieses Gerät** mit dem Tarif der Band", "Die Band"],
-            ["**Mitteilungen**", "**Push-Mitteilungen**, **E-Mail-Mitteilungen**, **Produktneuigkeiten**", "Dein Konto (alle Geräte)"],
+            ["**Mitteilungen**", "**Push-Mitteilungen**, **Chat-Nachrichten**, **E-Mail-Mitteilungen**, **Produktneuigkeiten**", "Dein Konto (alle Geräte)"],
             ["**Kalender-Sync**", "Ein privater Link zu deinen Terminen für **Apple Kalender**, **Google Kalender** oder Outlook ([[calendar-sync]])", "Dein Konto (alle Geräte)"],
             ["**Offline & live**", "**Automatischer Download**, **Nur über WLAN**, **Belegter Speicher** für die Setlists, die für Orte ohne Empfang gespeichert sind ([[offline-and-live-settings]])", "Gemischt: **Automatischer Download** folgt deinem Konto, der Rest gilt für dieses Gerät"],
             ["**Darstellung**", "Design: **Hell**, **Dunkel**, **System**", "Dieses Gerät"],
@@ -855,6 +856,7 @@ const basics: AreaText = {
           items: [
             "Öffne **Band** und tippe auf **Mitteilungen**.",
             "Schalte in der App auf dem Handy **Push-Mitteilungen** (Gig-Einladungen, Umfragen, Chatnachrichten) ein oder aus. Im Web gibt es kein Push: Die Seite sagt **Push-Mitteilungen kommen in der App auf dem Handy.**",
+            "Direkt darunter schaltet **Chat-Nachrichten** nur das Push der Chats aus: Gig-Einladungen, Umfragen und Änderungen kommen weiter an, ebenso eine Nachricht, die dich erwähnt. Die Zahl der ungelesenen bleibt. Für einen einzelnen lebhaften Chat öffne ihn und nutze **Diesen Chat stummschalten**.",
             "Schalte **E-Mail-Mitteilungen** (Einladungen und neue Mitglieder per E-Mail) ein oder aus.",
             "Schalte **Produktneuigkeiten** (was es Neues in BandWith gibt, ein paar Mal im Jahr) ein oder aus. Solange E-Mail-Mitteilungen aus sind, ist das ebenfalls aus. In Europa ist das anfangs aus: Schalte es ein, wenn du es möchtest.",
           ],
@@ -900,12 +902,13 @@ const basics: AreaText = {
             "Füge in deinem Kalender einen Kalender per URL (Abonnement) hinzu und füge den Link ein.",
           ],
         },
-        { type: "p", text: "Nur ein Termin: Öffne den Gig oder die Probe, tippe auf **Optionen** (den …-Button oben) und dann auf **Zum Kalender hinzufügen**: **Zum Kalender hinzufügen** (Apple Kalender, Outlook) oder **Google Kalender**. Das fügt eine Kopie hinzu: Nutze **Kalender-Sync**, wenn Änderungen nachkommen sollen." },
+        { type: "p", text: "Nur ein Termin: Öffne den Gig oder die Probe, tippe auf **Optionen** (den …-Button oben) und dann auf **Zum Kalender dieses Geräts hinzufügen** (Apple Kalender, Outlook) oder **Zu Google Kalender hinzufügen**. Das fügt eine Kopie hinzu: Nutze **Kalender-Sync**, wenn Änderungen nachkommen sollen." },
         {
           type: "list",
           title: "Was der Kalender zeigt",
           items: [
             "Die Gigs und Proben, bei denen du dabei bist und die du nicht abgesagt hast. Admins sehen alle Termine der Band, außer denen, die sie abgesagt haben.",
+            "Ein Termin, auf den du noch nicht geantwortet hast, beginnt mit „Antwort nötig:“ und ist vorläufig. Er ändert sich, sobald du antwortest, und verschwindet, wenn du nicht kannst.",
             "Deine persönlichen Gigs.",
             "Wiederkehrende Proben, als wiederkehrender Termin.",
             "Aufbau-, Soundcheck- und Showzeiten, den Ort und deine Rolle.",

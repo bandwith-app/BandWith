@@ -313,6 +313,7 @@
   <ul>
     <li><b class="ui">Calendar</b> next to <b class="ui">Next up</b> opens the calendar.</li>
     <li>A tap anywhere on the <b class="ui">Next up</b> card, or on <b class="ui">Open</b>, opens the event; <b class="ui">Directions</b> opens its place in your maps app. A show that runs past midnight stays there, marked <b class="ui">Until {time}</b>, until it ends.</li>
+    <li>Play in more than one band? A date you said yes to with another band, or a personal gig, shows here too, with its name: in <b class="ui">Next up</b> if it is today or tomorrow and comes first, otherwise in <b class="ui">Coming up</b>.</li>
     <li>On the day of the event the card says <b class="ui">Today</b> and its big button is <b class="ui">Live</b>, which opens the event in Live (<a data-ref="stage-mode">Live</a>).</li>
     <li>A row in <b class="ui">Coming up</b> opens that event.</li>
     <li>Under <b class="ui">Numbers</b>, <b class="ui">Gigs</b> and <b class="ui">Rehearsals</b> open the calendar with only those. For admins, <b class="ui">Quotes</b> opens the quotes and <b class="ui">Booked {year}</b> opens <b class="ui">Analytics</b>. For members, <b class="ui">Coming up</b> and <b class="ui">Played {year}</b> open <b class="ui">My money</b>.</li>
@@ -448,7 +449,7 @@
   <table class="grid">
     <thead><tr><th>Section</th><th>What’s in it</th><th>Applies to</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Notifications</b></td><td><b class="ui">Push notifications</b>, <b class="ui">Email notifications</b>, <b class="ui">Product news</b></td><td>Your account (all devices)</td></tr>
+      <tr><td><b class="ui">Notifications</b></td><td><b class="ui">Push notifications</b>, <b class="ui">Chat messages</b>, <b class="ui">Email notifications</b>, <b class="ui">Product news</b></td><td>Your account (all devices)</td></tr>
       <tr><td><b class="ui">Calendar sync</b></td><td>A private link to your events for <b class="ui">Apple Calendar</b>, <b class="ui">Google Calendar</b> or Outlook (<a data-ref="calendar-sync">Sync your events with your calendar</a>)</td><td>Your account (all devices)</td></tr>
       <tr><td><b class="ui">Offline &amp; live</b></td><td><b class="ui">Automatic download</b>, <b class="ui">Wi-Fi only</b>, <b class="ui">Space used</b> for the setlists kept for no signal (<a data-ref="offline-and-live-settings">Change your offline choice</a>)</td><td>Mixed: <b class="ui">Automatic download</b> follows your account, the rest is this device</td></tr>
       <tr><td><b class="ui">Plan</b></td><td>The plan of the band you are in</td><td>The band</td></tr>
@@ -469,6 +470,7 @@
   <ol class="steps">
     <li>Open <b class="ui">Band</b>, then tap <b class="ui">Notifications</b>.</li>
     <li>In the phone app, switch <b class="ui">Push notifications</b> (gig invites, polls, chat messages) on or off. On the web there is no push: the page says <b class="ui">Push works in the phone app.</b></li>
+    <li>Under it, <b class="ui">Chat messages</b> turns off only the push of the chats: gig invites, polls and changes still arrive, and so does a message that mentions you. The unread count stays. For one busy chat only, open it and use <b class="ui">Mute this chat</b>.</li>
     <li>Switch <b class="ui">Email notifications</b> (invites and new members by email) on or off.</li>
     <li>Switch <b class="ui">Product news</b> (what’s new in BandWith, a few times a year) on or off. It is off while email notifications are off. In Europe it starts off: turn it on if you want it.</li>
   </ol>
@@ -495,10 +497,11 @@
     <li>In <b class="ui">Calendar sync</b>, tap <b class="ui">Copy the link</b>.</li>
     <li>In your calendar, add a calendar from a URL (subscribe) and paste the link.</li>
   </ol>
-  <p>Just one event: open the gig or rehearsal, tap <b class="ui">Options</b> (the … button at the top), then <b class="ui">Add to calendar</b>: <b class="ui">Add to calendar</b> (Apple Calendar, Outlook) or <b class="ui">Google Calendar</b>. This adds a copy: use <b class="ui">Calendar sync</b> if you want changes to follow. The buttons appear on saved upcoming events you are part of, not on quotes, past or declined events.</p>
+  <p>Just one event: open the gig or rehearsal, tap <b class="ui">Options</b> (the … button at the top), then <b class="ui">Add to this device's calendar</b> (Apple Calendar, Outlook) or <b class="ui">Add to Google Calendar</b>. This adds a copy: use <b class="ui">Calendar sync</b> if you want changes to follow. The buttons appear on saved upcoming events you are part of, not on quotes, past or declined events.</p>
   <p class="steps-title">What the calendar shows</p>
   <ul>
     <li>The gigs and rehearsals you are on and haven't declined. Admins get every event of the band, except the ones they declined.</li>
+    <li>A date you haven’t answered yet starts with “Answer needed:” and is marked as tentative. It changes once you answer, and goes if you can’t make it.</li>
     <li>Your personal gigs.</li>
     <li>Repeating rehearsals, as a repeating event.</li>
     <li>Load-in, soundcheck and show times, the venue and your role.</li>
