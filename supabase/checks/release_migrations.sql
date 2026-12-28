@@ -740,6 +740,16 @@ marker(m, f, txt) AS (VALUES
   ('357', 'bw_357_lines', 'AND moved_from = p_date; -- 357'),
   ('357', 'bw_357_lines', 'IF v_shift <> 0 OR v_monthly THEN -- 357'),
   ('357', 'bw_trg_event_moved_from_kept', 'THEN OLD.moved_from END'),
+  -- 368: one link for the whole band
+  ('368', 'bw_band_link_new', 'IF FOUND AND l.expires_at > now() AND l.token IS DISTINCT FROM p_old THEN'),
+  ('368', 'bw_band_link_off', 'WHERE band_id = p_band_id AND ended_at IS NULL;'),
+  ('368', 'bw_band_link_look', '''band_id'', CASE WHEN v_me = ''member'' THEN l.band_id END'),
+  ('368', 'bw_band_link_preview', 'WHERE l.token = p_token AND l.ended_at IS NULL AND l.expires_at > now();'),
+  ('368', 'bw_band_link_ask', 'RAISE EXCEPTION ''too_many_requests'''),
+  ('368', 'bw_band_link_decide', 'SET is_active = true, left_at = NULL, role = ''member''::user_role'),
+  ('368', 'bw_join_request_people', 'AND public.bw_is_band_admin(r.band_id, auth.uid());'),
+  ('368', 'bw_my_join_requests', 'WHERE r.user_id = auth.uid()'),
+  ('368', 'bw_368_lines', 'UNION ALL SELECT * FROM public.bw_band_link_preview(p_token);'),
   ('367', 'bw_trg_quote_recipient_changed', 'OR (v_renamed AND NOT v_no_name AND v_sent AND NOT v_accepted);'),
   -- 358: the playback notice says so, in the six languages
   ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END;'),
@@ -929,7 +939,8 @@ source(m, pr) AS (VALUES
   ('362', '#825'),
   ('363', '#825'),
   ('364', '#825'),
-  ('367', '#000')
+  ('367', '#000'),
+  ('368', '#000')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -2011,6 +2022,15 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
           AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'anon'),
           'bands.gig_not_needed, read and written by signed-in users (the admins, by RLS)'),
+  -- 368: the band's link, closed to every app but through its functions; one line in four live bodies (above).
+  ('368', (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid = to_regclass('public.band_invite_links'))
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.band_invite_links'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND NOT coalesce(has_table_privilege('anon', to_regclass('public.band_invite_links'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conname = 'band_join_requests_one_door')
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_band_link_look(uuid)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_band_link_ask(uuid)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_band_link_decide(uuid, boolean)'), 'EXECUTE'), true),
+          'band_invite_links, closed; a request comes from an invitation or a link; the link''s page opens before signing in, asking does not'),
   -- 367: another client name on a sent quote makes a new link.
   ('367', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_quote_recipient_changed' AND strpos(src, 'OR (v_renamed AND NOT v_no_name AND v_sent AND NOT v_accepted);') > 0),
           'bw_trg_quote_recipient_changed: a new client name on a quote already sent, a new link'),

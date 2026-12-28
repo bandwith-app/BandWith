@@ -191,4 +191,5 @@
 # until then: col bands.gig_not_needed
 364 #825 fix/people-walk 9641aabc
 367 #000 feat/next-points 00000000
+368 #000 feat/next-points 00000000
 # == second half: release day (checklist, step 5): nothing in this release

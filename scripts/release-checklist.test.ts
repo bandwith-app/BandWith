@@ -827,7 +827,7 @@ END $do$;`;
     expect(checkSql).toMatch(/\('342', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos\(src, 'PERFORM public\.bw_quote_tell_apart/);
     expect(final('bw_close_unconfirmed_payout')).toBe('261');
     // 264 (Codex r3) re-creates 256's join-request decision (the invitation locked first).
-    expect(final('bw_decide_join_request')).toBe('264');
+    expect(final('bw_decide_join_request')).toBe('368'); // the band's link: a line on top of 264's
     // Loop r3: 230's invite sweep (live) re-created by 264.
     expect(final('bw_email_invite_sweep')).toBe('264');
     // 339 (a rehearsal that repeats) changes lines of 178's.
