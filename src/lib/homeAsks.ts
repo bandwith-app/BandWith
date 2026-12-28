@@ -38,6 +38,8 @@ export function forgetHomeAsks(): void {
   last = null;
 }
 onDeviceAccountLeaves(forgetHomeAsks);
+// The browser tests' way to "Home never listed it" (e2e/support/launchAsk.ts).
+if (import.meta.env.DEV) (globalThis as { __bwForgetHomeAsks?: () => void }).__bwForgetHomeAsks = forgetHomeAsks;
 
 export const homeAsks = (): HomeAsks | null => now;
 

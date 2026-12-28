@@ -116,6 +116,9 @@ test('@smoke Home already asks it on a row: no pop-up over it', async ({ app }) 
 test('@smoke an urgent item that arrives while a sheet is open never flashes over it', async ({ app }) => {
   // A sheet opens before the urgent item arrives (a slow phone: the push opened it first). The page
   // counts every pop-up card added while it is open: not one may show, even for a frame.
+  // Without the queue's quiet time (walk L1: 800 ms before anything comes up by itself), so that
+  // "it was waiting" is still told apart from "it came late" by the time it shows in.
+  await app.page.addInitScript(() => { (window as unknown as { __bwAutoSettle?: number }).__bwAutoSettle = 0; });
   const { arrive } = await launchedOnCalendar(app);
   await app.page.evaluate(() => {
     const w = window as unknown as { __urgentOverSheet: number; __urgentAt?: number };
