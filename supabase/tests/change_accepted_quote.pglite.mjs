@@ -140,6 +140,34 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await answer(x.token, 'accept', 2);
   same([(await q(`SELECT name, fee::float FROM quote_musicians WHERE quote_id = $1 ORDER BY name`, [x.Q])), (await gigOf(x.G)).venue], [[{ name: 'Leo Park', fee: 200 }, { name: 'Rosa Diaz', fee: 250 }], 'Pier 60'], 'yes: both in the quote, the gig at the new place');
 }
+// ── the name ───────────────────────────────────────────────────────────────
+// With the 352 of b81bf6fe3 the gig kept the old name. 2.0.2 wrote the quote's on it.
+{
+  const title = async (x) => (await one(`SELECT title FROM events WHERE id = $1`, [x.G])).title;
+  const named = { event_name: 'Carter & Bell wedding' };
+  const snap = page({ title: 'Carter & Bell wedding' });
+  for (const [how, go] of [
+    ['already agreed', (x) => ask(x, named, snap, { said: true })],
+    ['already agreed, no page', (x) => ask(x, named, snap, { said: true }), { link: false }],
+    ['the client’s yes', async (x) => { await ask(x, named, snap); same(await title(x), 'Carter wedding', 'asked: the gig has the name accepted'); await answer(x.token, 'accept', 2); }],
+  ].map(([a, b, c]) => [a, (o) => accepted({ ...c, ...o }).then(async (x) => { await b(x); return x; })])) {
+    same(await title(await go({})), 'Carter & Bell wedding', `${how}: the gig takes the quote’s new name`);
+  }
+  for (const said of [true, false]) {
+    const own = await accepted();
+    await quiet(`UPDATE events SET title = 'Emma and Jon, rooftop' WHERE id = '${own.G}'`);
+    await ask(own, { ...named, ...HOUR }, { ...NEWPAGE, title: named.event_name }, { said });
+    if (!said) await answer(own.token, 'accept', 2);
+    same([await title(own), (await gigOf(own.G)).fee], ['Emma and Jon, rooftop', 4000], 'a name the band gave the gig stays, the rest follows');
+  }
+  // A quote with no name: its gig is called after the client, as the app writes it.
+  for (const [called, want] of [['Emma Carter', named.event_name], ['Gig per Emma Carter', named.event_name], ['Rooftop', 'Rooftop']]) {
+    const x = await accepted();
+    await quiet(`UPDATE quotes SET event_name = NULL WHERE id = '${x.Q}'; UPDATE events SET title = '${called}' WHERE id = '${x.G}'`);
+    await ask(x, named, snap, { said: true });
+    same(await title(x), want, `no name before, the gig “${called}”: ${want}`);
+  }
+}
 // ── 3. no, or taken back ───────────────────────────────────────────────────
 for (const how of ['client', 'phone', 'back']) {
   const x = await accepted({ day: d1 });

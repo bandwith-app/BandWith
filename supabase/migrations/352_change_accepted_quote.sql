@@ -10,7 +10,8 @@
 --      replaces it. bw_quote_change_ask (admins) tries it first, in the same transaction: a change the page doesn't
 --      say to the cent is refused before the client sees it. bw_quote_change_respond is the client's answer, by token,
 --      bw_quote_change_settle the band's record of one given by phone, or the change taken back.
---      Yes: the quote takes the change, its gig the price, day, hours and place that changed, the page the new version;
+--      Yes: the quote takes the change, its gig the price, day, hours, place and name that changed (a name the band gave
+--      the gig stays), the page the new version;
 --      what was paid stays paid (the deposit, the 338 columns). No, or taken back: nothing was ever changed.
 --   2. bw_quote_replace                 the copy already made and accepted for the same client and day takes the place
 --      of the first: it goes on with the first one's gig (its money, lineup and set list), the gig of its own goes
@@ -94,6 +95,12 @@
 
 BEGIN;
 SET LOCAL lock_timeout = '5s';
+
+DO $need$
+BEGIN
+  IF to_regclass('public.event_answers_for') IS NULL THEN RAISE EXCEPTION '352 needs 350 first: no event_answers_for'; END IF;
+END
+$need$;
 
 ALTER TABLE public.quote_links ADD COLUMN IF NOT EXISTS change jsonb;
 COMMENT ON COLUMN public.quote_links.change IS
@@ -309,11 +316,17 @@ BEGIN
          end_time = CASE WHEN v_new.event_time_end IS DISTINCT FROM v_old.event_time_end THEN v_new.event_time_end ELSE e.end_time END,
          venue_name = CASE WHEN v_new.venue_name IS DISTINCT FROM v_old.venue_name THEN v_new.venue_name ELSE e.venue_name END,
          venue_address = CASE WHEN v_new.venue_address IS DISTINCT FROM v_old.venue_address THEN v_new.venue_address ELSE e.venue_address END,
-         venue_city = CASE WHEN v_new.venue_city IS DISTINCT FROM v_old.venue_city THEN v_new.venue_city ELSE e.venue_city END
+         venue_city = CASE WHEN v_new.venue_city IS DISTINCT FROM v_old.venue_city THEN v_new.venue_city ELSE e.venue_city END,
+         -- The quote's name, or the one the app gives the gig of a quote with none. Any other the band wrote: it stays.
+         title = CASE WHEN v_new.event_name IS DISTINCT FROM v_old.event_name AND btrim(e.title) = ANY (
+                             CASE WHEN btrim(v_old.event_name) <> '' THEN ARRAY[btrim(v_old.event_name)]
+                                  ELSE ARRAY['Quote Event', 'Evento da preventivo', 'Evento de presupuesto', 'Événement du devis', 'Event aus Angebot', 'Evento do orçamento', btrim(v_old.client_name)]
+                                       || ARRAY(SELECT w || btrim(v_old.client_name) FROM unnest(ARRAY['Gig for ', 'Gig per ', 'Concierto para ', 'Concert pour ', 'Gig für ', 'Show para ']) w) END)
+                      THEN coalesce(nullif(btrim(v_new.event_name), ''), nullif(btrim(v_new.client_name), ''), e.title) ELSE e.title END
    WHERE e.id = v_gig
-     AND (v_new.total, v_new.currency, v_new.deposit_amount, v_new.event_date, v_new.event_time_start, v_new.event_time_end, v_new.venue_name, v_new.venue_address, v_new.venue_city)
+     AND (v_new.event_name, v_new.total, v_new.currency, v_new.deposit_amount, v_new.event_date, v_new.event_time_start, v_new.event_time_end, v_new.venue_name, v_new.venue_address, v_new.venue_city)
          IS DISTINCT FROM
-         (v_old.total, v_old.currency, v_old.deposit_amount, v_old.event_date, v_old.event_time_start, v_old.event_time_end, v_old.venue_name, v_old.venue_address, v_old.venue_city);
+         (v_old.event_name, v_old.total, v_old.currency, v_old.deposit_amount, v_old.event_date, v_old.event_time_start, v_old.event_time_end, v_old.venue_name, v_old.venue_address, v_old.venue_city);
 END;
 $function$;
 
@@ -968,7 +981,6 @@ DECLARE
   r record;
   v_def text;
 BEGIN
-  IF to_regprocedure('public.bw_answers_mark_set(uuid, jsonb)') IS NULL THEN RAISE EXCEPTION '352 needs 350 first'; END IF;
   FOR r IN SELECT * FROM public.bw_352_lines() LOOP
     IF to_regprocedure(r.fn) IS NULL THEN RAISE EXCEPTION '352 needs 183, 258, 265, 294, 302 and 344 first: no %', r.fn; END IF;
     v_def := pg_get_functiondef(r.fn::regprocedure);

@@ -699,6 +699,7 @@ marker(m, f, txt) AS (VALUES
   ('352', 'bw_quote_change_apply', 'ELSE (to_jsonb(v_old) -> w.k) IS DISTINCT FROM w.v END)'),
   ('352', 'bw_quote_change_ask', 'EXCEPTION WHEN SQLSTATE ''BWQ30'' THEN NULL;'),
   ('352', 'bw_quote_change_told', 'bm.user_id IS DISTINCT FROM p_actor'),
+  ('352', 'bw_quote_change_apply', 'title = CASE WHEN v_new.event_name IS DISTINCT FROM v_old.event_name AND btrim(e.title) = ANY ('),
   ('352', 'bw_quote_replace', '''fee_paid_on_copy'''),
   ('352', 'bw_quote_replace', 'v_title := coalesce(nullif(btrim(public.bw_352_title(v_first.event_name'),
   ('352', 'bw_quote_gig_carry', 'UPDATE public.deputy_requests q SET event_id = p_to WHERE q.event_id = p_from;'),

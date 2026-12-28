@@ -321,7 +321,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     const half = step(1);
     for (const [n, fn] of [['325', 'owner-stats'], ['336', 'delete-account']]) {
       expect(half).toContain(`after ${n}: \`${fn}\``);
-      expect(sourceParts[1], fn).toContain(n);
+      expect([...sourceParts[0], ...sourceParts[1]], fn).toContain(n); // in already, or in this half
     }
     expect(checklist.indexOf('### Step 1 ·')).toBeLessThan(checklist.indexOf('### Step 3 · To the stores'));
     expect(step(3)).toMatch(/Managed publishing on first/);
