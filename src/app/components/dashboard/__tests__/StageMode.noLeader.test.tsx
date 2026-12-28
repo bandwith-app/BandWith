@@ -77,6 +77,16 @@ describe('Live v2 with no leader connected', () => {
     expect(screen.queryByText('Following')).toBeNull();
   });
 
+  // Fourth walk, X1: a step with no signal stays. The bar says nothing is followed, not "Back now · Auto in 8 s", nor "Looking".
+  it('a step made with no signal: "No signal" in the bar, on your own, no way back that runs by itself', () => {
+    reportNetworkStatus(false);
+    render(<Stage c={live(null, 0, true, { leaderHere: true, leaderName: 'Leo', index: 1, following: false, followMode: 'peeking', peekUntil: null, stayHere: vi.fn() })} />);
+    expect(document.querySelector('[data-state="cut"]')).not.toBeNull();
+    expect(document.querySelector('[data-state="back"]')).toBeNull();
+    expect(screen.queryByText(/Looking/)).toBeNull();
+    expect(screen.queryByText(/Auto in/)).toBeNull();
+  });
+
   // Second walk, 2-E E1: "Offline · not following" on top, and under it the switch on: "Following, Leo leads".
   it.each([
     ['the browser says so before the channel does', { leaderHere: true, connected: true }, true],

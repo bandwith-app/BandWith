@@ -102,7 +102,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "table",
         head: ["Fila", "Qué hace"],
         rows: [
-          ["**Parar la canción para todos**", "Aparece mientras suena una canción o la cuenta, para quien dirige: la para con un toque, si te cuesta mantener pulsado **Detener**."],
+          ["**Detener la canción para todos**", "Aparece mientras suena una canción o la cuenta, para quien dirige: la para con un toque, si te cuesta mantener pulsado **Detener**."],
           [
             "**Letra**, **Letra y acordes**, **Cuadro de acordes**, **Acordes grandes**",
             "La vista de la canción. Solo se ofrecen las vistas que esta canción tiene. **Acordes grandes** muestra el acorde que toca ahora y el siguiente en letra muy grande en lugar de la canción. Se ofrece en una canción con acordes y BPM, y la elección se guarda en este dispositivo.",

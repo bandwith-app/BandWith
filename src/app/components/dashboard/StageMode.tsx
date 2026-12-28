@@ -94,7 +94,7 @@ import { saveArrangement } from '@/lib/services/arrangements';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { ArrangementSheet } from './ArrangementSheet';
 import { clockLabel } from '@/lib/clock';
-import { getIsNetworkOnline, subscribeNetworkStatus } from '@/lib/offline/networkState';
+import { useAppOffline } from '@/lib/offline/useAppOffline';
 import { watchSize } from '@/lib/watchSize';
 
 export interface StageStep {
@@ -105,27 +105,6 @@ export interface StageStep {
   time?: string;
   /** Formatted time shown on screen. */
   display: string;
-}
-
-/**
- * The app's own offline bar is up (no signal, or a hung request): it already says "Offline", what
- * waits and Send now, so Live doesn't say it again under it (audit 12-15 C-13).
- */
-function useAppOffline(): boolean {
-  const [offline, setOffline] = useState(() => !getIsNetworkOnline());
-  useEffect(() => {
-    const read = () => setOffline(!getIsNetworkOnline());
-    const off = subscribeNetworkStatus(() => read());
-    window.addEventListener('online', read);
-    window.addEventListener('offline', read);
-    read();
-    return () => {
-      off();
-      window.removeEventListener('online', read);
-      window.removeEventListener('offline', read);
-    };
-  }, []);
-  return offline;
 }
 
 export type StageStepKind = 'loadIn' | 'soundcheck' | 'show' | 'end';
@@ -828,9 +807,14 @@ export const StageMode: React.FC<StageModeProps> = ({
     };
   }, []);
   useEffect(() => {
-    const id = requestAnimationFrame(() =>
-      listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }),
-    );
+    const id = requestAnimationFrame(() => {
+      const row = listRef.current?.querySelector('[aria-current="true"]');
+      const page = listRef.current?.closest('[data-setlist-scroll]');
+      if (!row || !page || getComputedStyle(page).overflowY !== 'auto') return row?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+      // Large text, one page with its head: the song on and the ones after it have the whole height. At the first one the page starts from its head, with Exit.
+      if (current > 0) row.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+      else page.scrollTo?.({ top: 0, behavior: 'smooth' });
+    });
     return () => cancelAnimationFrame(id);
   }, [current, layoutTick, view]);
 
@@ -1106,7 +1090,8 @@ export const StageMode: React.FC<StageModeProps> = ({
     leadOpen: nobodyLeads && !!live?.leadOpen && !!live.takeLead,
   });
   // No leader on the channel or linked: the strip says "On your own", not "Following" (12-14).
-  const v2Mode = live?.followMode === 'following' && followsNow({ leads: live.isLeader, leaderHere: live.leaderHere }) === 'waiting' ? 'own' : live?.followMode;
+  // Nor "Looking" for a step made with no signal: nothing takes it back until there is one (X1).
+  const v2Mode = (live?.followMode === 'following' && followsNow({ leads: live.isLeader, leaderHere: live.leaderHere }) === 'waiting') || (live?.followMode === 'peeking' && !live.peekUntil) ? 'own' : live?.followMode;
   /** A finger never moves the whole band in the middle of a song (owner, 12-26): Prev, Next, a pedal and the setlist do. */
   const songPlays = countUi.counting || trackOn || ((playheadHere || clickRunning) && !songEnded && !follow.paused);
   const swiped = (d: 1 | -1) => (live?.isLeader && songPlays ? undefined : swipeStep(d));
@@ -1252,6 +1237,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   // The Duo folded like a laptop, the setlist open: what is read (the gig, its times) on the upright half,
   // what is tapped (the songs, Play) on the flat one, so no row lies across the fold.
   const deckList = !!live?.v2 && laptop && !v2Song && !regiaFull;
+  /** The setlist open in one pane: what large text lays out again (large-text.css). */
+  const setlistPage = !showLyrics && !split && !deckList;
   /** The stage manager's card on the page, unless it is in Options or on the laptop's deck. */
   const regiaCard = regiaBar && !regiaInOptions && !regiaInDeck ? regiaBar : null;
   const regiaUp = deckList && !!regiaCard;
@@ -1605,6 +1592,7 @@ export const StageMode: React.FC<StageModeProps> = ({
       <div
         ref={contentRef}
         data-live-song-grid={v2Song && !split ? '' : undefined}
+        data-live-list-grid={setlistPage ? '' : undefined}
         aria-hidden={songOnly && !laptop ? true : undefined}
         className={cn(
           'flex flex-col flex-1 min-h-0 w-full max-w-[640px] mx-auto px-4',
@@ -1636,8 +1624,11 @@ export const StageMode: React.FC<StageModeProps> = ({
                 : undefined
         }
       >
+        {/* In large text on a phone the setlist's head goes up with its songs (large-text.css): it left them half a row. */}
+        <div data-setlist-scroll={setlistPage ? '' : undefined} className="contents">
         <div
           data-stage-display={deckList ? '' : undefined}
+          data-setlist-head={setlistPage ? '' : undefined}
           className={deckList ? 'shrink-0 flex flex-col justify-between gap-3 overflow-y-auto overscroll-contain pb-3' : 'contents'}
           style={
             deckList
@@ -1789,7 +1780,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             // One line under the title; a split's own column keeps the big tiles (2.0).
             bigTimes
               ? cn('gap-3', shownSteps.length === 3 ? 'grid-cols-3' : 'grid-cols-2')
-              : cn('gap-x-3 gap-y-2', shownSteps.length === 3 ? 'grid-cols-3' : 'grid-cols-2 @min-[300px]:grid-cols-[repeat(4,minmax(min-content,1fr))]'),
+              : cn('gap-x-3 gap-y-2', shownSteps.length === 3 ? 'grid-cols-3' : 'grid-cols-2 @min-[300px]:grid-cols-[repeat(4,minmax(min-content,1fr))]', '@max-[900px]:[.bw-large-text_&]:grid-cols-2'),
           )}
           aria-label={t('Run of show')}
         >
@@ -2263,6 +2254,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           ) : (
           <div
             ref={listRef}
+            data-setlist-songs=""
             className={cn(
               'flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4',
               // A phone sideways: the rows go on to the bottom of the screen, where nothing else is.
@@ -2408,6 +2400,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           </div>
           )}
         </section>
+        </div>
 
         {skipUndo && !showLyrics && (
           <button

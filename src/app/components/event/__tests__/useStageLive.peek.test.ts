@@ -62,10 +62,11 @@ vi.mock('@/lib/supabase', () => ({
   },
 }));
 // Stable functions, like the real hook's.
-const bleStub = { status: 'off', publish: () => {}, publishLive: () => {}, burst: () => {}, clock: null };
+const bleStub: { status: string } & Record<string, unknown> = { status: 'off', publish: () => {}, publishLive: () => {}, burst: () => {}, clock: null };
 vi.mock('../useStageBle', () => ({ useStageBle: () => bleStub }));
 
 import { useStageLive } from '../useStageLive';
+import { reportNetworkStatus } from '@/lib/offline/networkState';
 
 // Live v2, plan L1 (P4): a member who steps away peeks and comes back by itself.
 // Made-up set for a Hoboken bar gig.
@@ -82,7 +83,11 @@ beforeEach(() => {
   for (const k of Object.keys(skew)) delete skew[k];
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  bleStub.status = 'off';
+  reportNetworkStatus(true);
+});
 
 describe('useStageLive v2: follow with peek', () => {
   it("a member's own step is a peek: the leader's moves wait, then after 8 s the screen is back on the live song", () => {
@@ -175,5 +180,113 @@ describe('useStageLive v2: follow with peek', () => {
     act(() => vi.advanceTimersByTime(8_100));
     expect(member.result.current.followMode).toBe('following');
     expect(member.result.current.currentId).toBe('row-3');
+  });
+});
+
+// The fourth walk (Dec 28), X1: no signal, Next, and 8 s later the old song was back, at every Next.
+describe('no signal on this phone, before the channel notices', () => {
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+  const signal = (on: boolean) => act(() => reportNetworkStatus(on));
+  const pair = () => {
+    const leader = phone(true);
+    const singer = phone(false);
+    act(() => leader.result.current.select(0));
+    return { leader, singer: () => singer.result.current };
+  };
+
+  it('a step stays, and the next one too: no countdown, no jump back', () => {
+    const { singer } = pair();
+    signal(false);
+    act(() => singer().go(1));
+    expect(singer().peekUntil).toBeNull();
+    wait(30_000);
+    act(() => singer().touchPeek());
+    act(() => singer().go(1));
+    expect(singer().peekUntil).toBeNull();
+    wait(30_000);
+    expect(singer().currentId).toBe('row-3');
+  });
+
+  it('the signal back: the usual line first, then the band’s song', () => {
+    const { leader, singer } = pair();
+    signal(false);
+    act(() => singer().go(1));
+    wait(60_000);
+    signal(true);
+    expect(singer().currentId).toBe('row-2');
+    expect(singer().followMode).toBe('peeking');
+    expect(singer().peekUntil).toBe(Date.now() + 8000);
+    act(() => leader.result.current.select(2));
+    expect(singer().currentId).toBe('row-2');
+    wait(8_100);
+    expect(singer().followMode).toBe('following');
+    expect(singer().currentId).toBe('row-3');
+  });
+
+  it('…or "Stay here", as ever', () => {
+    const { singer } = pair();
+    signal(false);
+    act(() => singer().go(1));
+    signal(true);
+    act(() => singer().stayHere());
+    wait(30_000);
+    expect(singer().currentId).toBe('row-2');
+  });
+
+  it('the signal goes while the countdown runs: it stops there', () => {
+    const { singer } = pair();
+    act(() => singer().go(1));
+    wait(5_000);
+    signal(false);
+    wait(30_000);
+    expect(singer().currentId).toBe('row-2');
+    signal(true);
+    wait(7_900);
+    expect(singer().currentId).toBe('row-2');
+    wait(200);
+    expect(singer().currentId).toBe('row-1');
+  });
+
+  it.each([2_000, 3_000, 20_000])('the signal away %d ms and nothing touched: still following, never detached', (ms) => {
+    const { leader, singer } = pair();
+    signal(false);
+    wait(ms);
+    expect(singer().followMode).toBe('following');
+    signal(true);
+    expect(singer().followMode).toBe('following');
+    expect(singer().peekUntil).toBeNull();
+    act(() => leader.result.current.select(2));
+    expect(singer().currentId).toBe('row-3');
+  });
+
+  it('following by Bluetooth with no internet: a step is a look ahead, back by itself', () => {
+    bleStub.status = 'connected';
+    const { singer } = pair();
+    signal(false);
+    act(() => singer().go(1));
+    expect(singer().peekUntil).toBe(Date.now() + 8000);
+    wait(8_100);
+    expect(singer().followMode).toBe('following');
+    expect(singer().currentId).toBe('row-1');
+  });
+
+  it('Bluetooth finds the leader while they are away: the usual line starts there', () => {
+    const leader = phone(true);
+    const singer = phone(false);
+    act(() => leader.result.current.select(0));
+    signal(false);
+    act(() => singer.result.current.go(1));
+    expect(singer.result.current.peekUntil).toBeNull();
+    bleStub.status = 'connected';
+    singer.rerender();
+    expect(singer.result.current.peekUntil).toBe(Date.now() + 8000);
+  });
+
+  it('the leader with no signal moves on as before', () => {
+    const { leader } = pair();
+    signal(false);
+    act(() => leader.result.current.go(1));
+    expect(leader.result.current.currentId).toBe('row-2');
+    expect(leader.result.current.followMode).toBe('following');
   });
 });

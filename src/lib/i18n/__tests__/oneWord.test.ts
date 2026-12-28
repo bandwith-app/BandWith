@@ -252,4 +252,14 @@ describe('one name per action', () => {
     const word = { it: /^nuov[oa]\b/i, de: /^neue[rs]?\b/i, es: /^nuev[oa]\b/i, fr: /^nouve(au|lle)\b/i, pt: /^nov[oa]\b/i }[l];
     expect(['New gig', 'New rehearsal', 'New quote', 'New personal gig'].filter((k) => !word.test(d[k] ?? '')).map((k) => `${k} → ${d[k]}`)).toEqual([]);
   });
+
+  // The fourth walk (Dec 28), X3: "A SEGUIR LEO" over the song read "Up next: Leo"; "Solo en 8 s", "only in 8 s".
+  it('following somebody in Live is not what comes next, nor an order, and Stop is one word on its button', () => {
+    const d = DICTIONARIES;
+    expect(d.pt['Following {name}']).toBe(`${d.pt.Following} {name}`);
+    expect(d.it['Following {name}']).toBe(`${d.it.Following} {name}`);
+    for (const l of LANGS) expect(d[l]['Following {name}'].toLowerCase(), l).not.toContain(d[l]['Up next'].toLowerCase());
+    expect(d.es['Auto in {n} s']).not.toMatch(/solo/i);
+    for (const k of ['Hold to stop', 'Stop the song for everyone', 'Stop the count-in']) expect(d.es[k].toLowerCase(), k).toContain(d.es.Stop.toLowerCase());
+  });
 });

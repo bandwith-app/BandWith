@@ -121,11 +121,11 @@ export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean
   const words = where ? (
     <>
       <span data-v2-where className="bw-num text-[15px] shrink-0">{where}</span>
-      {/* One line high: words with no room beside the number go to the line under, unseen (R6: "VORSCHAU · 02/…"). */}
-      <span className={cn('min-w-0 flex-1 flex flex-wrap items-center leading-[1.5]', !wraps && 'h-[1.5em] overflow-hidden')}>
-        <span aria-hidden className="w-0 h-[1.5em]" />
-        <span className={cn('inline-flex items-center gap-1.5', wraps ? 'text-balance' : 'whitespace-nowrap')}>
-          <span aria-hidden>·</span>
+      {/* One line high: words with no room beside the number go to the line under, unseen (R6: "VORSCHAU · 02/…"). In large text on a phone they never have it. */}
+      <span className={cn('min-w-0 flex-1 flex flex-wrap items-center leading-[1.5]', !wraps && 'h-[calc(1.5em*var(--bw-text-scale,1))] overflow-hidden')}>
+        <span aria-hidden className="w-0 h-[calc(1.5em*var(--bw-text-scale,1))]" />
+        <span className={cn('inline-flex items-center gap-1.5', wraps ? 'text-balance' : 'whitespace-nowrap [@media(max-width:599px)]:[.bw-large-text_&]:sr-only')}>
+          <span aria-hidden className={wraps ? undefined : '[@media(max-width:599px)]:[.bw-large-text_&]:hidden'}>·</span>
           {text}
         </span>
       </span>
@@ -389,6 +389,16 @@ function useNow(ms: number) {
 
 // ── the transport ─────────────────────────────────────────────────────────
 
+/**
+ * "Play in sync" beside Stop and Options, where the bar is not wide (a tablet's column, the Duo like a laptop): all the line it
+ * needs while there is room, else its two lines, and Previous is its arrow where even they don't fit. On one line always, Options went
+ * off the screen ("REPRODUCIR EN SINCRONÍA", Dec 28).
+ */
+const PLAY_WRAPS = {
+  bar: '@min-[440px]:@max-[800px]:grid-cols-[minmax(min-content,1fr)_minmax(min-content,max-content)_minmax(min-content,1fr)_minmax(min-content,1fr)_auto]',
+  words: '@min-[800px]:whitespace-nowrap',
+  prev: '@max-[640px]:hidden @max-[800px]:[.bw-large-text_&]:hidden',
+};
 /** The bar's calm buttons (Prev, Next, the stage manager's Stop). */
 export const BAR_SIDE = 'min-h-16 min-w-0 px-3 rounded-[28px] bg-white/10 text-white flex items-center justify-center gap-2 bw-button-sm @min-[440px]:text-[16px] disabled:opacity-40';
 
@@ -469,7 +479,7 @@ export const StageV2Transport: React.FC<{
           // touch target) so the state's words fit: "AGUARDANDO" needed 74 px of 59 (Codex on #585).
           // With Options in the bar, from 380 px (the book pose: "FORTSETZEN" at 200% text).
           beside
-            ? cn('grid-cols-[repeat(4,minmax(min-content,1fr))] @min-[440px]:gap-1.5 @max-[440px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem]', onOptions && 'grid-cols-[repeat(4,minmax(min-content,1fr))_auto] @max-[440px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem_auto]', state.kind === 'paused' && '@min-[440px]:items-end')
+            ? cn('grid-cols-[repeat(4,minmax(min-content,1fr))] @min-[440px]:gap-1.5 @max-[440px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem]', onOptions && 'grid-cols-[repeat(4,minmax(min-content,1fr))_auto] @max-[440px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem_auto]', onOptions && play && PLAY_WRAPS.bar, state.kind === 'paused' && '@min-[440px]:items-end')
             : onOptions
             ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem_auto]'
             : 'grid-cols-[1fr_minmax(0,2fr)_1fr] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[300px]:grid-cols-[3rem_minmax(0,1fr)_3rem]',
@@ -486,12 +496,12 @@ export const StageV2Transport: React.FC<{
         className={BAR_SIDE}
       >
         <ChevronLeft className="w-6 h-6 shrink-0" />
-        <span className="@max-[560px]:hidden" style={MONO}>
+        <span className={cn('@max-[560px]:hidden', beside && onOptions && play && PLAY_WRAPS.prev)} style={MONO}>
           {t('Prev')}
         </span>
       </button>}
-      <MainCell beside={beside} play={play?.label} pause={!!onPause}>
-      <StateButton state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} onTake={onTake} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} />
+      <MainCell beside={beside} play={play?.label} pause={!!onPause} wraps={!!onOptions}>
+      <StateButton state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} onTake={onTake} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} wrapPlay={!!onOptions} />
       </MainCell>
       <button
         type="button"
@@ -520,7 +530,7 @@ export const StageV2Transport: React.FC<{
  * all there, unseen, under what it says now: it is as wide and as tall for each, so Stop never moves. In the narrowest bars
  * (the closed Duo on its side) Play's longest word may not fit beside Stop ("SYNCHRON"): Stop is then over it, in each state.
  */
-const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; pause?: boolean; children: React.ReactNode }> = ({ beside, play, pause, children }) => {
+const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; pause?: boolean; wraps?: boolean; children: React.ReactNode }> = ({ beside, play, pause, wraps, children }) => {
   const t = useT();
   if (!beside) return <>{children}</>;
   const words = 'bw-button-sm @min-[440px]:text-[16px]';
@@ -531,7 +541,7 @@ const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; pause?: bool
         {play && (
           <span aria-hidden data-play-room className="invisible min-w-0 flex items-center gap-2 px-3 @max-[300px]:px-2">
             <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
-            <span data-play-words className={cn(words, '@min-[440px]:whitespace-nowrap')} style={MONO}>{play}</span>
+            <span data-play-words className={cn(words, wraps ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap')} style={MONO}>{play}</span>
           </span>
         )}
         {pause && (
@@ -580,7 +590,9 @@ const StateButton: React.FC<{
   accent: string;
   /** The second line wraps: its place is only as wide as its neighbours. */
   wrapSub?: boolean;
-}> = ({ state, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, hint, leaderName, accent, wrapSub = false }) => {
+  /** Options is in the bar too: Play may take two lines (PLAY_WRAPS). */
+  wrapPlay?: boolean;
+}> = ({ state, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, hint, leaderName, accent, wrapSub = false, wrapPlay = false }) => {
   const t = useT();
   const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-2 px-3 @max-[300px]:px-2 text-left';
   // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
@@ -589,7 +601,7 @@ const StateButton: React.FC<{
   const words = (main: string, sub?: React.ReactNode, color?: string, wrap = false, subWhole = false) => (
     <span className="flex flex-col min-w-0">
       {/* `data-play-words`: "Play in sync", whole at the largest text (large-text.css). */}
-      <span data-play-words={wrap && state.kind === 'play' ? '' : undefined} className={cn('bw-button-sm @min-[440px]:text-[16px]', wrap || subWhole ? 'whitespace-normal' : 'truncate', wrap && state.kind === 'play' && '@min-[440px]:whitespace-nowrap')} style={{ ...MONO, color }}>
+      <span data-play-words={wrap && state.kind === 'play' ? '' : undefined} className={cn('bw-button-sm @min-[440px]:text-[16px]', wrap || subWhole ? 'whitespace-normal' : 'truncate', wrap && state.kind === 'play' && (wrapPlay ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap'))} style={{ ...MONO, color }}>
         {main}
       </span>
       {sub && (
