@@ -1221,7 +1221,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                 <li key={g.eventId} className="flex items-center gap-3 rounded-[16px] bg-card px-3 py-2.5">
                   <span className="flex-1 min-w-0 flex flex-col">
                     <span className={cn(LIST_TITLE, 'text-foreground')}>{g.title}</span>
-                    <span className="bw-body-sm text-muted-foreground truncate">{gigLine(g)}</span>
+                    <span className="bw-body-sm text-muted-foreground">{gigLine(g)}</span>
                   </span>
                   {onOpenEvent && (
                     <PillButton
