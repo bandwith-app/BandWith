@@ -334,7 +334,7 @@ async function sendBandNudges(admin: SupabaseClient, data: DispatchData) {
     const unsubscribeUrl = `${appUrl()}/unsubscribe.html?u=${encodeURIComponent(id)}&s=${sig}`;
     const firstName = realName([p?.full_name, metaName(user?.user_metadata)], to).split(/\s+/)[0] ?? "";
     const vars = bandNudgeVars({ lang: p?.preferred_language, firstName, bands, appUrl: appUrl(), unsubscribeUrl });
-    const { subject, html } = renderEmail("band-nudge", { ...vars, AppURL: appUrl() });
+    const { subject, html } = renderBandEmail("band-nudge", { ...vars, AppURL: appUrl() }, vars.Lang);
     emails.push({ from: FROM_EMAIL, ...REPLY, to: [to], subject, html, headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` } });
   }
   if (emails.length) await resend("/emails/batch", emails);
@@ -1102,7 +1102,7 @@ async function sendSubWithdrawn(admin: SupabaseClient, data: { outboxId?: string
   try {
     const email = subWithdrawnEmail(row, appUrl());
     if (!email) throw new HttpError(422, "The queued email can't be written");
-    const { subject, html } = renderEmail("sub-withdrawn", email.vars);
+    const { subject, html } = renderBandEmail("sub-withdrawn", email.vars, email.lang);
     const result = await resend("/emails", {
       from: FROM_EMAIL, ...REPLY,
       to: [email.to],
@@ -1165,7 +1165,7 @@ async function sendSubRehearsal(admin: SupabaseClient, data: { outboxId?: string
     }
     const email = subRehearsalEmail(row, appUrl(), req.token, pollDates);
     if (!email) throw new HttpError(422, "The queued email can't be written");
-    const { subject, html } = renderEmail("sub-rehearsal", email.vars);
+    const { subject, html } = renderBandEmail("sub-rehearsal", email.vars, email.lang);
     const result = await resend("/emails", {
       from: FROM_EMAIL, ...REPLY,
       to: [email.to],

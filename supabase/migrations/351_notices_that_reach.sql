@@ -7,6 +7,10 @@
 --   Some notices wrote the hour another way: "20:00" in English to a sub of a rehearsal and in a residency's change,
 --   "9:00 PM" in "moved to", "back to" (I7); "2026-12-22" when a musician says a payout is missing (I9); "Jan 15" with
 --   no weekday for the gigs of a member who left. 323 had already set right the cancelled, changed and back-on gigs.
+--   Second look (journey 2-I): a sub who lost the spot to another was told twice, one time wrongly ("no longer needs
+--   you"); "said yes: booked" read "is available" in the other languages; a member's note was written in English for
+--   every admin, and the translated push of a no dropped the note; the emails to a sub without an account about a
+--   rehearsal, a poll or a withdrawn request didn't say in which language to write them.
 --
 -- Now:
 --   "Gig confirmed" is pushed, at the END of the save that confirms the gig (a trigger that waits for it), and not to
@@ -18,11 +22,15 @@
 --   A long notice rings too. send-push refuses more than 2,000 letters, and a phone's push has less room than that: a
 --   client's message of 2,000 on the contract, in its quotes, reached the bell and no phone. The push takes the first
 --   300; the notice keeps the whole message.
+--   One notice for the sub who lost the spot, the true one ("found a sub"). "Booked" says booked. A member's note
+--   reaches each admin with its title and status word in their language, and the push keeps the note. The sub's
+--   rehearsal, poll and withdrawn emails carry the language of who asked them, as 298's gig emails do (send-email
+--   writes them in it: deployed after this).
 --
--- Lines change in the live bodies of eight functions (whatever wrote them last); the rest stays as it is, with its
+-- Lines change in the live bodies of fourteen functions (whatever wrote them last); the rest stays as it is, with its
 -- rights. Additive: no row changed, no grant given. Idempotent.
--- Needs 178, 250, 258, 264, 265, 291, 292, 298, 308 and 323. Run one of 258, 264, 265, 291, 292, 298, 301, 308 or 342
--- again: run 351 again.
+-- Needs 089, 178, 250, 258, 264, 265, 270, 273, 291, 292, 298, 308, 323 and 341. Run one of 088, 089, 090, 258, 264,
+-- 265, 270, 273, 288, 291, 292, 298, 301, 308, 323, 337, 341 or 342 again: run 351 again.
 --
 -- To take it off:
 -- @undo
@@ -50,7 +58,8 @@
 --   END LOOP;
 -- END
 -- $u$;
--- DROP FUNCTION IF EXISTS public.bw_351_lines(), public.bw_confirmed_push_wanted(uuid, uuid, jsonb), public.bw_notice_clock(text, text);
+-- DROP FUNCTION IF EXISTS public.bw_351_lines(), public.bw_confirmed_push_wanted(uuid, uuid, jsonb), public.bw_notice_clock(text, text),
+--   public.bw_mail_lang(uuid), public.bw_member_note_words(text, jsonb, text);
 -- COMMIT;
 -- @end
 -- Check: supabase/checks/351_notices_that_reach.sql. Test: supabase/tests/notices_that_reach.pglite.mjs
@@ -67,10 +76,13 @@ BEGIN
     'public.bw_b8_time(time without time zone, text)', 'public.bw_i18n_short_date(date, text)', 'public.bw_trg_dispatch_push()',
     'public.bw_series_notify(uuid, uuid, text, text, text, jsonb, jsonb, uuid, boolean)', 'public.bw_trg_notification_merge()',
     'public.bw_trg_event_invite_refresh()', 'public.bw_reask_lineup(uuid, uuid, text, text, date, time without time zone, date, time without time zone)',
-    'public.bw_trg_deputy_rehearsal_text()', 'public.bw_trg_band_member_left_spots()', 'public.bw_flag_payout(uuid, text)']) x
+    'public.bw_trg_deputy_rehearsal_text()', 'public.bw_trg_band_member_left_spots()', 'public.bw_flag_payout(uuid, text)',
+    'public.bw_trg_deputy_request_cancelled()', 'public.bw_trg_deputy_notification_text()', 'public.bw_deputy_text(text, text, jsonb)',
+    'public.bw_trg_app_notification_text()', 'public.bw_series_date(date, text)', 'public.bw_series_lang(uuid)',
+    'public.bw_sub_rehearsal_notify(uuid, text, text[], jsonb)', 'public.bw_sub_email_withdrawn(uuid)']) x
    WHERE to_regprocedure(x) IS NULL;
   IF v_missing IS NOT NULL THEN
-    RAISE EXCEPTION '351 needs 178, 250, 258, 264, 265, 291, 292, 298, 308 and 323: % is missing', v_missing;
+    RAISE EXCEPTION '351 needs 089, 178, 250, 258, 264, 265, 270, 273, 291, 292, 298, 308, 323 and 341: % is missing', v_missing;
   END IF;
 END
 $guard$;
@@ -114,6 +126,39 @@ AS $f$
 $f$;
 REVOKE ALL ON FUNCTION public.bw_confirmed_push_wanted(uuid, uuid, jsonb) FROM PUBLIC, anon, authenticated;
 
+-- The language of an email to somebody without an account: who asked them (298), English without them.
+CREATE OR REPLACE FUNCTION public.bw_mail_lang(p_asked_by uuid)
+RETURNS text
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+  SELECT CASE WHEN p_asked_by IS NULL THEN 'en' ELSE coalesce(nullif(public.bw_series_lang(p_asked_by), ''), 'en') END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_mail_lang(uuid) FROM PUBLIC, anon, authenticated;
+
+-- A member's note to the admins (the app writes "Note from …" and "“…” / Going and the gig" in English), for a reader of
+-- another language. NULL: keep what the app wrote.
+CREATE OR REPLACE FUNCTION public.bw_member_note_words(p_body text, p_data jsonb, p_lang text)
+RETURNS text[]
+LANGUAGE sql
+STABLE
+SET search_path TO 'public'
+AS $f$
+  SELECT ARRAY[
+    replace(w.head, '{name}', coalesce(p_data ->> 'member_name', '')) || coalesce(' · ' || nullif(x.day, ''), ''),
+    '“' || coalesce(p_data ->> 'note', '') || '”' || E'\n'
+      || CASE x.status WHEN 'Going' THEN w.going WHEN 'Free' THEN w.free ELSE w.off END
+      || coalesce(': ' || coalesce(nullif(p_data ->> 'event_title', ''), nullif(x.day, '')), '')]
+    FROM (VALUES ('it', 'Nota di {name}', 'Viene', 'Non viene', 'Libero'), ('es', 'Nota de {name}', 'Va', 'No va', 'Libre'),
+                 ('fr', '{name} a laissé un mot', 'Vient', 'Ne vient pas', 'Libre'), ('de', 'Notiz von {name}', 'Dabei', 'Kann nicht', 'Frei'),
+                 ('pt', 'Recado de {name}', 'Vai', 'Não vai', 'Livre')) AS w(lang, head, going, off, free)
+   CROSS JOIN (SELECT public.bw_series_date(nullif(left(p_data ->> 'event_date', 10), '')::date, p_lang) AS day,
+                      substring(p_body FROM '\n(Going|Free|Can''t make it)(?:: [^\n]*)?$') AS status) x
+   WHERE w.lang = p_lang AND x.status IS NOT NULL;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_member_note_words(text, jsonb, text) FROM PUBLIC, anon, authenticated;
+
 -- What changes in the live functions, line by line. Kept, so the undo and the check read the same list.
 CREATE OR REPLACE FUNCTION public.bw_351_lines()
 RETURNS TABLE (fn text, was text, now text)
@@ -155,7 +200,48 @@ $b$),
     ('public.bw_trg_band_member_left_spots()', $a$ELSE to_char((g ->> 'date')::date, 'Mon FMDD') END$a$,
      $b$ELSE to_char((g ->> 'date')::date, 'Dy, Mon FMDD') END$b$),
     -- I9: "Tue, Dec 22", not "2026-12-22".
-    ('public.bw_flag_payout(uuid, text)', $a$to_char(v_date, 'YYYY-MM-DD')$a$, $b$public.bw_i18n_short_date(v_date, l.lang)$b$);
+    ('public.bw_flag_payout(uuid, text)', $a$to_char(v_date, 'YYYY-MM-DD')$a$, $b$public.bw_i18n_short_date(v_date, l.lang)$b$),
+    -- 2-I I1: the spot went to another: "found a sub" says it (bw_deputy_covered_notify), not "no longer needs you" too.
+    ('public.bw_trg_deputy_request_cancelled()', $a$AND OLD.status IN ('pending', 'available', 'maybe') THEN$a$,
+     $b$AND OLD.status IN ('pending', 'available', 'maybe') AND coalesce(NEW.closed_reason, '') <> 'covered' THEN$b$),
+    -- 2-I I2: "said yes: booked" says booked.
+    ('public.bw_trg_deputy_notification_text()', $a$           WHEN d ->> 'answer' = 'available' THEN 'reply.available'$a$,
+     $b$           WHEN d ->> 'answer' = 'available' AND (d ->> 'booked')::boolean IS TRUE THEN 'reply.booked' -- 351
+           WHEN d ->> 'answer' = 'available' THEN 'reply.available'$b$),
+    ('public.bw_deputy_text(text, text, jsonb)', $a$    WHEN 'reply.maybe' THEN$a$,
+     $b$    WHEN 'reply.booked' THEN '{"it":"{name} ha detto sì: prenotato","es":"{name} dijo que sí: contratado","fr":"{name} a dit oui : réservé","de":"{name} hat zugesagt: gebucht","pt":"{name} aceitou: fechado"}'
+    WHEN 'reply.maybe' THEN$b$),
+    -- 2-I I3: a member's note, in the reader's language.
+    ('public.bw_trg_app_notification_text()', $a$coalesce(d ->> 'kind', '') <> 'schedule_conflict' THEN$a$,
+     $b$coalesce(d ->> 'kind', '') NOT IN ('schedule_conflict', 'answer_note') THEN$b$),
+    ('public.bw_trg_app_notification_text()', $a$  WHEN 'event_update' THEN
+$a$, $b$  WHEN 'event_update' THEN
+    IF d ->> 'kind' = 'answer_note' THEN -- 351
+      v_head := (public.bw_member_note_words(NEW.body, d, v_lang))[1];
+      NEW.body := coalesce((public.bw_member_note_words(NEW.body, d, v_lang))[2], NEW.body);
+      NEW.title := left(coalesce(v_head, NEW.title), 255);
+      RETURN NEW;
+    END IF;
+$b$),
+    -- 2-I I4: the translated line keeps the member's note, so the push has it too.
+    ('public.bw_trg_app_notification_text()', $a$  NEW.title := left(coalesce(v_head, NEW.title), 255);
+  NEW.body := coalesce(v_body, NEW.body);
+  RETURN NEW;
+EXCEPTION$a$, $b$  IF NEW.type IN ('event_confirmed', 'member_dropped_out') AND nullif(btrim(d ->> 'note'), '') IS NOT NULL
+     AND strpos(v_body, btrim(d ->> 'note')) = 0 THEN -- 351
+    v_body := v_body || E'\n“' || btrim(d ->> 'note') || '”';
+  END IF;
+  NEW.title := left(coalesce(v_head, NEW.title), 255);
+  NEW.body := coalesce(v_body, NEW.body);
+  RETURN NEW;
+EXCEPTION$b$),
+    -- 2-I I5: the language of a sub's rehearsal, poll and withdrawn emails.
+    ('public.bw_sub_rehearsal_notify(uuid, text, text[], jsonb)', $a$'name', public.bw_sub_email_text(v_req.deputy_name, 80),$a$,
+     $b$'lang', public.bw_mail_lang(v_req.created_by), 'name', public.bw_sub_email_text(v_req.deputy_name, 80),$b$),
+    ('public.bw_sub_email_withdrawn(uuid)', $a$q.deputy_name, q.closed_reason INTO v_req$a$,
+     $b$q.deputy_name, q.closed_reason, q.created_by INTO v_req$b$),
+    ('public.bw_sub_email_withdrawn(uuid)', $a$jsonb_build_object('deputy_name', public.bw_sub_email_text(v_req.deputy_name),$a$,
+     $b$jsonb_build_object('lang', public.bw_mail_lang(v_req.created_by), 'deputy_name', public.bw_sub_email_text(v_req.deputy_name),$b$);
 $f$;
 REVOKE ALL ON FUNCTION public.bw_351_lines() FROM PUBLIC, anon, authenticated;
 

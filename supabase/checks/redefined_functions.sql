@@ -44,7 +44,8 @@
 -- 185 → 342, 187 → 342, 264 → 342, 266 → 342, 292 → 342, 338 → 342, 293 → 342, 339 → 342, 341 → 342,
 -- 187 → 344, 209 → 344, 297 → 344.
 -- 178 → 350, 182 → 350, 195 → 350, 258 → 350, 290 → 350, 292 → 350, 294 → 350, 298 → 350, 323 → 350.
--- 178 → 351, 250 → 351, 258 → 351, 264 → 351, 265 → 351, 291 → 351, 292 → 351, 298 → 351, 308 → 351, 323 → 351.
+-- 178 → 351, 250 → 351, 258 → 351, 264 → 351, 265 → 351, 291 → 351, 292 → 351, 298 → 351, 308 → 351, 323 → 351,
+-- 088 → 351, 089 → 351, 270 → 351, 273 → 351, 288 → 351, 341 → 351.
 -- 183 → 352, 246 → 352, 258 → 352, 265 → 352, 294 → 352, 302 → 352, 344 → 352, 351 → 352.
 -- 233 → 354.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
@@ -116,6 +117,13 @@ FROM (VALUES
   ('bw_trg_deputy_rehearsal_text', '351', '291', 'public.bw_notice_clock(v_start, v_lang)'),
   ('bw_trg_band_member_left_spots', '351', '292, 342', 'to_char((g ->> ''date'')::date, ''Dy, Mon FMDD'')'),
   ('bw_flag_payout', '351', '254, 264', 'public.bw_i18n_short_date(v_date, l.lang)'),
+  ('bw_trg_deputy_request_cancelled', '351', '270', 'coalesce(NEW.closed_reason, '''') <> ''covered'''),
+  ('bw_deputy_text', '351', '088, 089', 'WHEN ''reply.booked'' THEN'),
+  ('bw_trg_deputy_notification_text', '351', '088, 341', 'THEN ''reply.booked'''),
+  ('bw_trg_app_notification_text', '351', '288, 341', 'NOT IN (''schedule_conflict'', ''answer_note'')'),
+  ('bw_trg_app_notification_text', '351', '288, 341', 'v_body := v_body || E''\n“'' || btrim(d ->> ''note'') || ''”'';'),
+  ('bw_sub_rehearsal_notify', '351', '291', '''lang'', public.bw_mail_lang(v_req.created_by)'),
+  ('bw_sub_email_withdrawn', '351', '292, 342', '''lang'', public.bw_mail_lang(v_req.created_by)'),
   -- 341: a repeating rehearsal's next night. One of these false: run 341 again.
   ('bw_sub_email_gate', '342', '292', 'public.bw_event_notice_day('),
   ('bw_sub_email_withdrawn', '342', '292', 'public.bw_event_notice_day('),

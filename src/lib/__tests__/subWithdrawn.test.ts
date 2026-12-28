@@ -7,6 +7,7 @@ import { deputyWithdrawnText } from '@/lib/services/deputies';
 import { describe, expect, it } from 'vitest';
 import { subWithdrawnDate, subWithdrawnEmail } from '../../../supabase/functions/_shared/sub-withdrawn';
 import { EMAIL_TEMPLATES, renderEmail } from '../../../supabase/functions/_shared/email-templates';
+import { renderBandEmail } from '../../../supabase/functions/_shared/band-email-words';
 
 const RAW = import.meta.glob('../../../supabase/functions/send-email/index.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const sendEmail = Object.values(RAW)[0];
@@ -112,5 +113,24 @@ describe('the one message says the rehearsals are off too, when there were some 
     const text = (rehearsals: boolean) => deputyWithdrawnText({ deputyName: 'Sam Okafor', bandName: 'The Hudson Line', gigs: [{ title: 'Rooftop Session', dateLabel: 'Jan 23', rehearsals }] });
     expect(text(true)).toContain('Its rehearsals are off for you too.');
     expect(text(false)).not.toContain('rehearsals');
+  });
+});
+
+// Walk 2-I: in the language of who asked them.
+describe('a sub’s withdrawn email in the band’s language', () => {
+  it.each([
+    ['it', 'sab 23 gen 2027', 'Un gig per cui ti avevano chiesto è saltato'],
+    ['es', 'sáb, 23 ene 2027', 'Se ha caído un concierto para el que te pidieron'],
+    ['fr', 'sam. 23 janv 2027', 'Un concert pour lequel on t’a sollicité tombe à l’eau'],
+    ['de', 'Sa., 23. Jan 2027', 'Ein Gig, für den du angefragt warst, fällt weg'],
+    ['pt', 'sáb., 23 de jan 2027', 'Caiu um show para o qual chamaram você'],
+  ])('%s', (lang, date, subject) => {
+    const mail = subWithdrawnEmail(row({ payload: { deputy_name: 'Sam', band_name: 'The Hudson Line', lang, gigs: [{ ...gig(), rehearsals: true }] } }), APP)!;
+    expect(mail.vars.EventDate).toBe(date);
+    const out = renderBandEmail('sub-withdrawn', mail.vars, mail.lang);
+    expect(out.subject).toBe(subject);
+    expect(out.html).toContain(`<html lang="${lang}"`);
+    expect(out.html).not.toMatch(/No longer needed|Not needed|this time\.|no longer needs|reply link|You&rsquo;re getting this|Stop these emails|your music, your schedule|>Terms<|is withdrawn/);
+    expect(out.html).not.toMatch(/\{\{\w+\}\}/);
   });
 });

@@ -5,7 +5,7 @@ import { BAND_EMAIL_VALUES, BAND_EMAIL_WORDS, emailLang, readerLang, renderBandE
 import { EMAIL_TEMPLATES, renderEmail } from '../../../supabase/functions/_shared/email-templates';
 import sendEmail from '../../../supabase/functions/send-email/index.ts?raw';
 
-const NAMES = ['band-invite', 'invite-reminder', 'member-joined', 'invite-expired', 'welcome'] as const;
+const NAMES = ['band-invite', 'invite-reminder', 'member-joined', 'invite-expired', 'welcome', 'sub-withdrawn', 'sub-rehearsal'] as const;
 const OTHERS = ['it', 'es', 'fr', 'de', 'pt'] as const;
 
 /** The sentences of a template: its text between tags, without styles, comments and the preheader's filler. */
@@ -21,10 +21,12 @@ const vars = {
 };
 
 describe('the band emails, in the reader\'s language', () => {
-  it('every sentence of the five has its words in the five other languages', () => {
+  it('every sentence of each has its words in the five other languages', () => {
     for (const name of NAMES) {
       const t = EMAIL_TEMPLATES[name];
       for (const s of [t.subject, ...sentences(t.html)]) {
+        // A value alone is filled by send-email in the reader's language already.
+        if (/^\{\{\w+\}\}$/.test(s)) continue;
         for (const lang of OTHERS) expect(BAND_EMAIL_WORDS[s]?.[lang], `${name} [${lang}] ${s}`).toBeTruthy();
       }
     }
