@@ -31,12 +31,14 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
   // sheet opens on the trailing page next to the home. Creating a band moves
   // it to the leading page so the list stays in view while the new band is
   // set up on the right ("Open · Home / Switch band | Band / Create band").
-  const { twoPane } = useRailLayout();
+  const { twoPane, wide, rail } = useRailLayout();
+  // A tablet or a computer shows one card for the whole window: there is no leading page to move it to.
+  const docks = twoPane && !(wide && !rail);
   const t = useT();
   const [docked, setDocked] = React.useState(false);
   React.useEffect(() => {
-    if (!isOpen || !twoPane) setDocked(false);
-  }, [isOpen, twoPane]);
+    if (!isOpen || !docks) setDocked(false);
+  }, [isOpen, docks]);
   // A-13: an invite code from another band, pasted here (it opens like the link).
   const [joining, setJoining] = React.useState(false);
   const [code, setCode] = React.useState('');
@@ -59,10 +61,12 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
   };
 
   // Rendered at the top level: the home scroller it is declared in keeps
-  // fixed layers on the leading page in iOS WebKit. Above a detail on the
-  // trailing page (z 90), which it covers like the Figma frame.
+  // fixed layers on the leading page in iOS WebKit. Above whatever is open on
+  // the trailing page, which it covers like the Figma frame: Band opens beside
+  // Edit profile (z 100), or Prices & quotes (z 130). Docked, it stays under
+  // the new band's page (z 115).
   const sheet = (
-    <BwSheet tone="light" open={isOpen} onClose={onClose} zIndex={95} overline={t('Select band')} title={t('Your bands')} leading={docked}>
+    <BwSheet tone="light" open={isOpen} onClose={onClose} zIndex={docked ? 95 : 135} overline={t('Select band')} title={t('Your bands')} leading={docked}>
       <div className="flex flex-col gap-3 pb-2">
         <ul className="flex flex-col gap-3 max-h-[50vh] overflow-y-auto">
           {bands.map((band) => {
@@ -131,7 +135,7 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
             type="button"
             onClick={() => {
               onAddNewBand();
-              if (twoPane) setDocked(true);
+              if (docks) setDocked(true);
               else onClose();
             }}
             className="w-full h-[52px] px-3 rounded-full border-[1.5px] border-dashed border-foreground/60 flex items-center justify-center gap-2 text-foreground bw-button-md active:scale-[0.98] transition-transform"
