@@ -9952,7 +9952,7 @@ const dict: Dictionary = {
   "The first quote was paid in another currency, so they can’t be put together. Undo that payment first, then replace it.": "Il primo preventivo è stato pagato in un’altra valuta, quindi non si possono unire. Prima annulla quel pagamento, poi sostituiscilo.",
   "The two quotes aren’t for the same client and day any more, so both stay.": "I due preventivi non sono più per lo stesso cliente e lo stesso giorno, quindi restano tutti e due.",
   "Skip|song": "Salta",
-  "No signal": "Nessun segnale",
+  "No signal": "Senza segnale",
   "Follows again when it’s back": "Riprendi a seguire quando torna",
   "Move the chords": "Sposta gli accordi",
   "Only the name was wrong": "Era sbagliato solo il nome",

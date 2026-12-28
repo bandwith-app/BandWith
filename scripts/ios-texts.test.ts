@@ -27,6 +27,7 @@ const NOT_ON_IOS: Record<string, string> = {
   'Renews automatically until you cancel. Cancel anytime in Google Play, at least a day before it renews.': 'iOS says the App Store (PlanSection: store === "apple")',
   'You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.': 'iOS says another app store (SettingsView.deleteCheck.test.tsx)',
   'Android and the web; it then shows on every device signed in to Google': 'iOS says in the browser (CalendarSyncSection.test.tsx)',
+  'Google Play: ': 'iOS sends our own page (inviteMessage.test.ts)',
 };
 /** The store's name alone, put into a text: only in these files, only for the Google store. */
 const STORE_NAME_IN: Record<string, string> = {
