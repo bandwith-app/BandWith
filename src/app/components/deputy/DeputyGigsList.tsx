@@ -150,7 +150,7 @@ export const DeputyGigCard: React.FC<{
     </p>
   );
 
-  const status: { label: string; tone: StatusTone } = rehearsal
+  const serverStatus: { label: string; tone: StatusTone } = rehearsal
     ? gig.event_cancelled
       ? { label: t('Rehearsal canceled'), tone: 'off' }
       : gig.status === 'cancelled'
@@ -177,6 +177,9 @@ export const DeputyGigCard: React.FC<{
             : gig.status === 'unavailable'
               ? { label: t("You said you can't"), tone: 'no' }
               : { label: t('Waiting for your answer'), tone: 'wait' };
+  // An answer still on this device: the card doesn't say it waits for one (walk 2-L1).
+  const status: { label: string; tone: StatusTone } =
+    waiting && !gig.closed && !gig.event_cancelled && gig.status !== 'cancelled' ? { label: t('Not sent yet'), tone: 'wait' } : serverStatus;
 
   // Older saves repeated the city in the address: show the street once.
   const street = addressWithoutCity(gig.venue_address, gig.venue_city) || null;

@@ -51,6 +51,8 @@ describe('a sub answers with no signal', () => {
   it('is kept and says so, never "Something went wrong"', async () => {
     await sayYes();
     expect(await screen.findByText(/Saved on this device, sent when you’re back online/)).toBeInTheDocument();
+    expect(screen.getByText('Not sent yet')).toBeInTheDocument();
+    expect(screen.queryByText('Waiting for your answer')).toBeNull();
     expect(screen.queryByText(/Something went wrong/)).toBeNull();
     expect((await getPendingMutations()).map((m) => [m.type, m.payload.answer])).toEqual([['sub_answer', 'available']]);
   });
