@@ -664,7 +664,10 @@ marker(m, f, txt) AS (VALUES
   ('344', 'bw_344_lines', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
   -- 345 (2.0.1): the owners' own bands
   ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
-  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')')
+  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
+  -- 348: what became of an invite, and a no taken back
+  ('348', 'bw_invitation_state', 'AND NOT v_over AND v_inv.declines_undone < 3'),
+  ('348', 'bw_undecline_invitation', 'declines_undone = bi.declines_undone + 1')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -806,7 +809,8 @@ source(m, pr) AS (VALUES
   ('342', '#814'),
   ('343', '#814'),
   ('344', '#814'),
-  ('345', '#820')
+  ('345', '#820'),
+  ('348', '#822')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1732,6 +1736,11 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
           'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),
+  -- 348: what became of an invite, and a no taken back.
+  ('348', coalesce(has_function_privilege('anon', to_regprocedure('public.bw_invitation_state(uuid)'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_undecline_invitation(uuid)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.band_invitations'), 'SELECT'), true),
+          'two functions the invite''s link can call; the table of the invites still closed to the apps'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
