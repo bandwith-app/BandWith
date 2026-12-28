@@ -52,6 +52,7 @@ const NOW: Record<Kind, Record<string, number>> = {
     'components/chat/DeleteChatSheet.tsx': 1,
     'components/chat/NewChatModal.tsx': 1,
     'components/composer/Composer.tsx': 1,
+    'components/dashboard/LiveBoundary.tsx': 1,
     'components/dashboard/RehearsalSession.tsx': 1,
     'components/dashboard/StageCountIn.tsx': 2,
     'components/dashboard/StageFollow.tsx': 1,

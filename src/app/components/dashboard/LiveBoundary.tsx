@@ -1,6 +1,5 @@
 import React from 'react';
-import { AlertTriangle } from '@/app/components/icons';
-import { PillButton } from '@/app/components/bw/Form';
+import { ErrorState } from '@/app/components/ui/ErrorState';
 import { useSystemBack } from '@/lib/backStack';
 import { reportClientError } from '@/lib/crashReports';
 import { useT } from '@/lib/i18n';
@@ -75,28 +74,30 @@ const LiveStopped: React.FC<{ onReopen: () => void; onLeave: () => void; runs: b
     if (!runs) onLeave();
     return true;
   });
+  // A pedal or a keyboard is on this page, not on what was under it.
+  const page = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => page.current?.focus(), []);
+  const title = t('Live stopped on this screen');
   return (
     <div
+      ref={page}
+      tabIndex={-1}
       role="alertdialog"
-      aria-labelledby="live-stopped"
-      aria-describedby="live-stopped-why"
+      aria-label={title}
       data-live-stopped=""
-      className="dark bw-stage bw-pane-detail bw-fold-message fixed inset-0 z-[120] flex flex-col overflow-y-auto bg-black text-white select-none"
+      className="dark bw-stage bw-pane-detail bw-fold-message fixed inset-0 z-[120] flex flex-col overflow-y-auto bg-black text-white select-none outline-none"
       style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
     >
-      <div className="my-auto mx-auto w-full max-w-[400px] px-6 py-8 flex flex-col items-center gap-8 text-center">
-        <div className="flex flex-col items-center gap-3">
-          <AlertTriangle className="w-8 h-8 text-white/70" aria-hidden />
-          <h2 id="live-stopped" className="bw-h2">{t('Live stopped on this screen')}</h2>
-          <p id="live-stopped-why" className="bw-body-lg text-white/70">
-            {runs ? t('The band goes on. If you leave, the music stops for everyone.') : t('The band goes on. Reopen it to be back on the song.')}
-          </p>
-        </div>
-        <div className="w-full flex flex-col gap-3">
-          <PillButton autoFocus onClick={onReopen}>{t('Reopen Live')}</PillButton>
-          <PillButton variant="outline" className="border-white/40 text-white" onClick={onLeave}>{runs ? t('Stop and leave') : t('Leave')}</PillButton>
-        </div>
-      </div>
+      <ErrorState
+        anySignal
+        title={title}
+        body={runs ? t('The band goes on. If you leave, the music stops for everyone.') : t('The band goes on. Reopen it to be back on the song.')}
+        retryLabel={t('Reopen Live')}
+        onRetry={onReopen}
+        backLabel={runs ? t('Stop and leave') : t('Leave')}
+        onBack={onLeave}
+        className="my-auto"
+      />
     </div>
   );
 };
