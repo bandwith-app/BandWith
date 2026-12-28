@@ -5,6 +5,7 @@ import {
   Music,
   File,
   User,
+  Plane,
   ArrowUpRight,
   IconHome,
   IconCalendar,
@@ -499,6 +500,17 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
             tile: 'bg-accent-personal text-accent-personal-foreground',
           },
         ]
+      : []),
+    // Days off are for the bands to see (walk C7): with none, there is nobody to tell.
+    ...(!isSolo
+      ? [{
+          key: 'away',
+          type: 'away' as CreateEventType,
+          title: t('Away'),
+          description: t('Vacation or busy days: your bands see you can’t make them.'),
+          icon: <Plane />,
+          tile: 'bg-sheet-foreground/20 text-sheet-foreground',
+        }]
       : []),
   ];
 

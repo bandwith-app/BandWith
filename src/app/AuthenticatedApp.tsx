@@ -104,7 +104,7 @@ import { eventChatInList } from "@/lib/chatEventOpen";
 import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { createdToast } from "@/lib/createdToast";
 import { UserError, userMessage } from "@/lib/userError";
-import { ToastText } from "@/app/components/bw/ToastText";
+import { ToastActions, ToastText } from "@/app/components/bw/ToastText";
 import { deleteNotification as deleteNotificationService, createNotification, notifyMemberNote } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
 import { useAppIconNumber } from "@/app/hooks/useAppIconNumber";
@@ -274,7 +274,7 @@ import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
 import { quoteMusicianFee } from "@/lib/services/quoteMath";
 import { declinedEventsOf, passesTypeFilter } from "@/lib/declinedDates";
-import { listCoversOf, whoPlaysForMe } from "@/lib/services/deputies";
+import { answerDeputyGig, listCoversOf, whoPlaysForMe } from "@/lib/services/deputies";
 import { missingEventWords, missingWhy } from "@/lib/missingEvent";
 import { DATE_HOLDS_CHANGED, fetchMyDateHolds, holdPlace, isDateHoldType, isQuoteStageEvent, dateAnswerOp, type DateHold } from "@/lib/dateHolds";
 import { possibleGigs } from "@/lib/yourTurn";
@@ -297,6 +297,8 @@ import { toLocalDateString } from "@/lib/dates";
 import { usePageLayers } from "@/lib/pageLayers";
 import { eventTypeOf, rowInviteOf } from "@/lib/rowInvite";
 import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
+import { AwayHost, type AwayAsk } from "@/app/components/calendar/Away";
+import { saidYesOn, type SaidYes } from "@/lib/dropOut";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
 import { withoutGone } from "@/lib/heldDeletes";
 import { GIG_PAID_CHANGED } from "@/lib/services/gigPayment";
@@ -3874,7 +3876,13 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     setIsCreateEventOpen(true);
   };
 
+  /** Days I can't make: a time away to pick, or days just marked (walk C2, C7). */
+  const [awayAsk, setAwayAsk] = useState<AwayAsk | null>(null);
   const handleCreateEvent = (type: CreateEventType) => {
+    if (type === 'away') {
+      setAwayAsk({ away: null });
+      return;
+    }
     if (type === 'personal') {
       setEditingPersonalGig(null);
       setShowPersonalGigModal(true);
@@ -5634,8 +5642,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const [changingMind, setChangingMind] = useState<string | null>(null);
   /** The toast of an answer with its Undo: gone once it is taken back, from here or from its row. */
   const answerToast = useRef<{ id: string; toast: SaveToast } | null>(null);
-  const sayAnswerGiven = (id: string, message: string) => {
-    const toast: SaveToast = { message, type: 'info', duration: UNDO_MS, action: { label: t('Undo'), onClick: () => undoGiven(id) } };
+  const sayAnswerGiven = (id: string, message: string, note?: () => void) => {
+    const toast: SaveToast = { message, type: 'info', duration: UNDO_MS, action: { label: t('Undo'), onClick: () => undoGiven(id) }, ...(note ? { more: { label: t('Add a note'), onClick: note } } : {}) };
     answerToast.current = { id, toast };
     setSaveToast(toast);
   };
@@ -5644,6 +5652,29 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     if (!id) return;
     answerOnRow(id, 'yes', event.date);
     sayAnswerGiven(id, willBeTold(t("You're in. The band's admins will be told."), t("You're in"), event.band_id));
+  };
+  /** Dropped out of on a day I can't make: as an answer on its row, each kind its own way (walk C2). */
+  const dropOutOf = (r: SaidYes) => {
+    if (r.kind === 'event') return answerOnRow(r.id, 'no', r.date);
+    if (r.kind === 'possible') return answerHoldOnRow(r.id, 'no');
+    giveAnswer(r.id, 'no', () => sayNoAsSub(r.id));
+  };
+  /** A gig as a sub I can't play after all. Rejects, having said why, when it wasn't saved. */
+  const sayNoAsSub = async (id: string, note?: string) => {
+    const g = subs.data?.gigs.find((x) => `sub-${x.id}` === id);
+    const { data, error } = g ? await answerDeputyGig(g.token, 'unavailable', note ?? g.reply_note) : { data: null, error: 'gone' };
+    if (!g || error || !data) {
+      setSaveToast({ message: t("Couldn't save your answer. Try again."), type: 'error' });
+      throw new Error('not saved');
+    }
+    subs.update({ ...g, ...data, id: g.id, token: g.token, calendar_token: data.calendar_token ?? g.calendar_token, gig_calendar_token: data.gig_calendar_token ?? g.gig_calendar_token });
+  };
+  const [subNote, setSubNote] = useState<SaidYes | null>(null);
+  const noteOnDropOut = (r: SaidYes) => {
+    if (r.kind !== 'sub') return noteOnRow(r.id, 'no', r.kind === 'possible' ? 'hold' : 'invite');
+    // Saved already, or sent now: not saved, it has said why.
+    if (!givenNow()[r.id]) return setSubNote(r);
+    void sendAnswerNow(r.id).then(() => givenNow()[r.id]?.state === 'sent' && setSubNote(r));
   };
   /** The row's button: first whether someone plays in my place already (the server takes a yes either way). */
   const changeMind = async (event: EventData) => {
@@ -5853,7 +5884,9 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     const offline = !isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false);
     sayAnswerGiven(id, offline
       ? t("Saved on this device. Your answer will be sent when you're back online.")
-      : willBeTold(t("You can't make it. The band's admins will be told."), t("You can't make it"), ev.band_id || realBand?.id));
+      : willBeTold(t("You can't make it. The band's admins will be told."), t("You can't make it"), ev.band_id || realBand?.id),
+      // Why, or "another time would work": from the event's page as from Home's row (walk C8). It needs the signal.
+      offline || !ev.eventId ? undefined : () => noteOnRow(ev.eventId!, 'no'));
     return true;
   };
 
@@ -7293,6 +7326,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               }}
               onShowToast={(msg, type) => setSaveToast({ message: msg, type })}
               currentUserId={user?.id}
+              onMarkedBusy={(days) => setAwayAsk({ marked: days })}
+              onAway={(day) => setAwayAsk({ away: day })}
             />
           )}
           {/* PLG: Solo mode fallback for Chat tab */}
@@ -7831,6 +7866,25 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               setHoldSheetEventId(null);
               noteOnRow(id, answer, 'hold');
             }}
+          />
+          <AwayHost key="away-host"
+            ask={awayAsk}
+            setAsk={setAwayAsk}
+            userId={user?.id}
+            yesOn={(days) => saidYesOn(days, { events: events.filter((e) => givenAnswers[e.eventId || '']?.answer !== 'no'), holds: myDateHolds ?? [], subs: subs.data?.gigs })}
+            onNo={dropOutOf}
+            onUndo={undoGiven}
+            onNote={noteOnDropOut}
+            isTold={(r) => !!willBeTold('told', '', r.bandId)}
+            say={setSaveToast}
+          />
+          <HoldNoteSheet key="sub-note-sheet"
+            asked={subNote ? { hold: { eventId: subNote.id, date: subNote.date } as DateHold, answer: 'no', what: subNote.title } : null}
+            onSend={async (_hold, _answer, note) => {
+              await sayNoAsSub(subNote!.id, note);
+              setSaveToast({ message: t('Note sent to the admins'), type: 'success' });
+            }}
+            onClose={() => setSubNote(null)}
           />
           <HoldNoteSheet key="hold-note-sheet" asked={holdNote} onSend={sendHoldNote} onClose={() => setHoldNote(null)} />
           <DraftPreviewSheet key="draft-preview-sheet"
@@ -8464,19 +8518,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-white" />
               )}
               <ToastText toast={saveToast} className="flex-1 text-left line-clamp-6 [overflow-wrap:anywhere]" />
-              {saveToast.action && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    const act = saveToast.action?.onClick;
-                    setSaveToast(null);
-                    act?.();
-                  }}
-                  className="relative h-8 px-3 after:absolute after:-inset-1.5 after:content-[''] rounded-full bg-white/20 hover:bg-white/30 active:scale-[0.97] text-white bw-button-sm transition-[transform,background-color] shrink-0"
-                >
-                  {saveToast.action.label}
-                </button>
-              )}
+              <ToastActions toast={saveToast} close={() => setSaveToast(null)} />
               {/* Error toasts stay until closed (271), so one with an action has its X too. */}
               {(!saveToast.action || saveToast.type === 'error') && (
                 <button

@@ -110,3 +110,15 @@ describe('Create menu and Chat tab in a band (unchanged)', () => {
     }
   });
 });
+
+describe('a time away (walk C7)', () => {
+  it.each([[false], [true]])('is in the Create menu of who is in a band (runs it: %s)', (isAdmin) => {
+    const props = renderNav({ isAdmin });
+    fireEvent.click(createMenu().getByRole('button', { name: /^away/i }));
+    expect(props.onCreateEvent).toHaveBeenCalledWith('away');
+  });
+  it('with no band there is nobody to tell', () => {
+    renderNav({ isSolo: true });
+    expect(createMenu().queryByRole('button', { name: /^away/i })).toBeNull();
+  });
+});

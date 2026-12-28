@@ -54,6 +54,8 @@ export interface PlannerModeProps {
   /** "I can't make this day", for today and later (82, 83). */
   isBusy?: (date: string) => boolean;
   onToggleBusy?: (date: string) => void;
+  /** A time away from that day on (walk C7). */
+  onAway?: (date: string) => void;
   /** "Who's free" on the selected day's week (109); left out with no band to count. */
   onWhoIsFree?: (date: string) => void;
   /** See FoldSplit. Default 70 (page level). */
@@ -150,6 +152,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   onProposeRehearsal,
   isBusy,
   onToggleBusy,
+  onAway,
   onWhoIsFree,
   zIndex,
   filters,
@@ -375,6 +378,11 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
         {ahead && onToggleBusy && (
           <DeckButton tone="outline" className={half} aria-pressed={busy} onClick={() => { haptic.tap(); onToggleBusy(selected); }}>
             {busy ? t("I'm free after all") : t("I can't make this day")}
+          </DeckButton>
+        )}
+        {ahead && onAway && (
+          <DeckButton tone="outline" className={half} onClick={() => { haptic.tap(); onAway(selected); }}>
+            {t('Away for longer')}
           </DeckButton>
         )}
         {onWhoIsFree && (

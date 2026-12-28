@@ -7,11 +7,11 @@ import { holdDay, type DateHold } from '@/lib/dateHolds';
 import type { RowAnswer } from '@/lib/rowAnswer';
 
 /**
- * "Add a note" on a possible date just answered: the answer is saved already,
+ * "Add a note" on a possible date (or a gig as a sub) just answered: the answer is saved already,
  * the note goes to the band's admins. Closed with nothing written, nothing is lost.
  */
 export const HoldNoteSheet: React.FC<{
-  asked: { hold: DateHold; answer: RowAnswer } | null;
+  asked: { hold: DateHold; answer: RowAnswer; /** What it is, when it isn't a possible date. */ what?: string } | null;
   /** Rejects when it wasn't sent: the sheet stays, with what was written. */
   onSend: (hold: DateHold, answer: RowAnswer, note: string) => Promise<void>;
   onClose: () => void;
@@ -43,7 +43,7 @@ export const HoldNoteSheet: React.FC<{
     <BwSheet
       open={!!asked}
       onClose={onClose}
-      overline={asked ? `${t('Possible gig')} · ${holdDay(asked.hold.date)}` : undefined}
+      overline={asked ? `${asked.what ?? t('Possible gig')} · ${holdDay(asked.hold.date)}` : undefined}
       title={t('Add a note')}
       footer={
         <PillButton onClick={() => void send()} disabled={!note.trim()} loading={sending}>

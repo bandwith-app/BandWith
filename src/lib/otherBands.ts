@@ -63,7 +63,7 @@ export type OtherDate = Partial<Record<(typeof SHOWN)[number], any>> & { /** Who
  * My own dates among them (walk C3): the ones I said yes to, for Home's two lists. Home is one band's, so tonight's
  * gig in the other band was nowhere on it from the moment it was accepted. What repeats is on its next date only.
  */
-export function myOtherDates(events: OtherBandsAsk<Record<string, any> & BandEvent, unknown>['events'], lineups: Record<string, readonly { userId: string; status?: string | null }[]> | undefined, userId: string | null | undefined, today: string): OtherDate[] {
+export function myOtherDates(events: OtherBandsAsk<Record<string, any> & BandEvent, unknown>['events'], lineups: Record<string, readonly { userId?: string; status?: string | null }[]> | undefined, userId: string | null | undefined, today: string): OtherDate[] {
   if (!userId) return [];
   // Last night's too: a show past midnight is on until it ends, which the lists know (upcomingList).
   const from = addDaysLocal(today, -1);
