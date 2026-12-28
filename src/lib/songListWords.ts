@@ -13,8 +13,9 @@ const NUM = '\\d{1,2}|one|two|three|four|uno|due|tre|quattro|dos|tres|cuatro|un|
 const DAY = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica|lunes|martes|miércoles|jueves|viernes|sábado|domingo|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|segunda-feira|terça|quarta|quinta|sexta';
 
 const SET_NAME = [
-  `(?:${UNIT})\\s*(?:${NUM})`,
-  `(?:${ORD})\\s*(?:${UNIT}|${HALF})`,
+  // Digits may stick ("Set2"); a numeral or a word needs a space ("Parti" is not "part i").
+  `(?:${UNIT})(?:\\s*\\d{1,2}|\\s+(?:${NUM}))`,
+  `(?:(?:${ORD})\\s+|[1-4][°º.ª]\\s*)(?:${UNIT}|${HALF})`,
   '(?:encores?|bis|bises|zugaben?|rappels?|propinas?)(?:\\s*\\d)?',
   `(?:set ?list|setliste|scaletta)(?:\\s+(?:${DAY}|\\d[\\d./ -]*))?`,
   'repertoire|repertorio|songs?',
@@ -83,6 +84,28 @@ export function readKey(raw: string, { german, latin }: { german: boolean; latin
   if (!l || (l[1][0] === l[1][0].toLowerCase() && !l[3])) return null;
   const acc = !l[2] ? '' : /#|diesis|sosten|sustenido|di[eè]se/i.test(l[2]) ? '#' : 'b';
   return PITCH[l[1].toLowerCase()] + acc + (/^(?:m|min|minore|menor|mineur)$/i.test(l[3] ?? '') ? 'm' : '');
+}
+
+/** "Si", "La", "Do" with no sharp, flat or mode: also a word of a title. */
+export const isBareNote = (text: string) => /^(?:do|dó|re|ré|mi|mí|fa|fá|sol|la|lá|si|sí)$/i.test(text.trim());
+
+/**
+ * The list writes keys with Do, Re, Mi: a line with one that can't be a word ("Lam", "Sib", "Do maggiore"),
+ * or most lines with a note in brackets. Only then is "(Si)" a key and not part of the title.
+ */
+export function writesLatinKeys(lines: string[]): boolean {
+  const songs = lines.filter((l) => l.trim() && !sectionKind(l) && !GREETING.test(l.trim()));
+  const clear = (part: string) => !isBareNote(part) && !!readKey(part, { german: false, latin: true }) && !LETTER.test(part.trim());
+  let noted = 0;
+  for (const line of songs) {
+    const parts = [...line.matchAll(/[([]([^()[\]]*)[)\]]/g)]
+      .flatMap((m) => m[1].split(/[,;·|/]/))
+      .map((p) => p.trim().replace(new RegExp(`^(?:${KEY_WORD})(?![\\p{L}])\\s*:?\\s*`, 'iu'), ''));
+    const said = line.match(/(?:tonalità|tonalita|tonalidad|tonalité|tonalidade)\s*:?\s*([^()[\],;]+)/i);
+    if (parts.some(clear) || (said && clear(said[1]))) return true;
+    if (parts.some((p) => readKey(p, { german: false, latin: true }) && !LETTER.test(p))) noted++;
+  }
+  return noted >= 2 && noted * 2 > songs.length;
 }
 
 /** The words that say "what follows is the key". */
