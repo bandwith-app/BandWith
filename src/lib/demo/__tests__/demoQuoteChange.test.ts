@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { demoQuoteChangeRpc, demoQuoteHasMoney } from '../demoQuoteChange';
 import type { Row } from '../seed';
 import { createDemoClient } from '../demoClient';
+import { todayLocal } from '@/lib/dates';
 
 const page = { total: 3500, subtotal: 3500, net: 3500, vat: 0, discount: 0, deposit: { amount: 1050 } };
 const more = { ...page, total: 4000, subtotal: 4000, net: 4000, deposit: { amount: 1200 } };
@@ -173,5 +174,57 @@ describe('demo 352: a change of an accepted quote', () => {
     expect(demoQuoteHasMoney(t, db.quotes[0])).toBe(true);
     db.events[0].kept_amount = 0;
     expect(demoQuoteHasMoney(t, db.quotes[0])).toBe(false);
+  });
+});
+
+// 4-V, V1: the client was asked for the balance by the old day of the gig. The same cases as on the server
+// (supabase/tests/change_accepted_quote, 10a).
+describe('the day to pay the balance by goes with the gig', () => {
+  const FAR = '2099-06-12';
+  const CASES: [string, string, string, string][] = [
+    ['the gig’s own day', FAR, '2099-06-19', '2099-06-19'],
+    ['the gig’s own day, sooner', FAR, '2099-05-29', '2099-05-29'],
+    ['7 days after the gig', '2099-06-19', '2099-06-20', '2099-06-27'],
+    ['14 days after the gig', '2099-06-26', '2099-06-20', '2099-07-04'],
+    ['a day picked by hand', '2099-06-01', '2099-06-19', '2099-06-01'],
+    ['a day picked by hand, now after the gig', '2099-06-01', '2099-05-29', '2099-05-29'],
+    ['a day picked after the gig', '2099-06-15', '2099-06-19', '2099-06-15'],
+    ['a new day already past', FAR, '2020-01-10', todayLocal()],
+  ];
+  const start = (due: string, over: Row = {}) => {
+    const w = setup();
+    const sent = { v: 1, currency: 'USD', total: 3500, received: [], other: 0, amount: 2450, dueDate: due, pdfUrl: 'x' };
+    w.db.quotes[0].event_date = w.db.events[0].event_date = FAR;
+    Object.assign(w.db.quote_links[0], { balance: sent, balance_sent: { ...sent }, balance_sent_at: '2026-12-20T15:00:00Z', ...over });
+    return w;
+  };
+  const move = (w: ReturnType<typeof setup>, to: string) => w.ask({ p_patch: { event_date: to }, p_snapshot: { ...page, date: to }, p_said: true });
+  it.each(CASES)('%s', async (_n, due, to, want) => {
+    const w = start(due);
+    expect(move(w, to).error).toBeUndefined();
+    const l = w.db.quote_links[0];
+    expect([l.balance.dueDate, l.balance_sent.dueDate, 'pdfUrl' in l.balance_sent]).toEqual([want, want, want === due]);
+    // Moved from the gig's own page: a write on the gig, no change of the quote.
+    const c = createDemoClient() as any;
+    const { data: [q] } = await c.from('quotes').select('*').not('converted_to_event_id', 'is', null).limit(1);
+    const made = `q-${due}-${to}`;
+    await c.from('events').insert({ id: `e-${made}`, band_id: q.band_id, title: 'Patel wedding', event_type: 'gig', status: 'confirmed', event_date: FAR, quote_id: made });
+    await c.from('quotes').insert({ id: made, band_id: q.band_id, status: 'accepted', event_date: FAR, converted_to_event_id: `e-${made}` });
+    await c.from('quote_links').insert({ id: `l-${made}`, quote_id: made, band_id: q.band_id, balance: { dueDate: due }, balance_sent: { dueDate: due }, balance_sent_at: '2026-12-20T15:00:00Z' });
+    await c.from('events').update({ event_date: to }).eq('id', `e-${made}`);
+    const { data: [link] } = await c.from('quote_links').select('*').eq('quote_id', made);
+    expect([link.balance.dueDate, link.balance_sent.dueDate]).toEqual([want, want]);
+  });
+  it.each([['the balance paid', { balance_paid_at: '2026-12-22T15:00:00Z' }, {}], ['the gig paid', {}, { payment_status: 'paid' }]])('%s: never touched', (_n, link, gig) => {
+    const w = start(FAR, link);
+    Object.assign(w.db.events[0], gig);
+    move(w, '2099-06-19');
+    expect([w.db.events[0].event_date, w.db.quote_links[0].balance_sent.dueDate]).toEqual(['2099-06-19', FAR]);
+  });
+  it('no gig yet: the quote’s day', () => {
+    const w = start(FAR);
+    w.db.events.length = 0;
+    move(w, '2099-06-19');
+    expect(w.db.quote_links[0].balance_sent.dueDate).toBe('2099-06-19');
   });
 });

@@ -72,7 +72,7 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { usePosture, useLaptopPoseEnabled, setLaptopPoseEnabled } from '@/lib/posture';
 import { setDistanceUnit, useDistanceUnit } from '@/lib/units';
-import { useT, useLocalePref, setLocalePref, getLocale, deviceLocale, formatList, LANGUAGES } from '@/lib/i18n';
+import { useT, useLocalePref, setLocalePref, getLocale, deviceLocale, formatList, languageName, LANGUAGES } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { appLockSupported, authenticateDevice, setAppLockEnabled, useAppLockEnabled } from '@/lib/appLock';
 import { analyticsAvailable, setAnalyticsConsent, useAnalyticsConsent, useAnalyticsConsentSaveFailed } from '@/lib/appAnalytics';
@@ -128,7 +128,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   // The installed phone app (push works there); false on the web (#230).
   const phoneApp = Capacitor.isNativePlatform();
   const localePref = useLocalePref();
-  const languageName = (id: string) => LANGUAGES.find((l) => l.id === id)?.name ?? 'English';
 
   // Paid plans (P3a): the band's plan, read from the server (bw_band_entitlements).
   const bandCtx = useOptionalBand();
@@ -185,7 +184,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     ...(postureDetected
       ? [{ id: 'duo' as const, label: t('iPhone Duo'), hint: t('Laptop pose'), value: laptopPoseEnabled ? t('On') : t('Off'), icon: Smartphone, group: 'phone' as const }]
       : []),
-    { id: 'language', label: t('Language'), value: languageName(getLocale()), icon: MessageSquare, group: 'phone' },
+    { id: 'language', label: t('Language'), value: LANGUAGES.find((l) => l.id === getLocale())?.name ?? 'English', icon: MessageSquare, group: 'phone' },
     { id: 'help', label: t('Help & support'), hint: t('Answers and what you can do in the app'), icon: Mail },
     { id: 'about', label: t('About'), hint: androidUpdate ? t('BandWith {version} is available', { version: androidUpdate.version }) : appVersion ? t('Version {version}', { version: appVersion }) : undefined, icon: Star },
   ];

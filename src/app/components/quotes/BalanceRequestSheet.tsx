@@ -9,7 +9,7 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { cn } from '@/app/components/ui/utils';
-import { useT, dateName, intlLocale, LANGUAGES, loadLocale, localDecimal, translate, useLocaleReady, type Locale } from '@/lib/i18n';
+import { useT, dateName, intlLocale, languageName, loadLocale, localDecimal, translate, useLocaleReady, type Locale } from '@/lib/i18n';
 import { amountField, amountKeys } from '@/lib/amount';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { openExternal } from '@/lib/nativeFiles';
@@ -911,7 +911,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       } => !!x.view,
     );
 
-  const langName = LANGUAGES.find((l) => l.id === lang)?.name ?? lang;
+  const langName = languageName(lang);
   const primaryLabel = plan.mode === 'remind' ? t('Remind client') : plan.mode === 'update' ? t('Send the update') : t('Send by email');
 
   const undo = (

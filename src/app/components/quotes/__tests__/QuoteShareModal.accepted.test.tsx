@@ -83,6 +83,42 @@ describe('Share quote after the yes', () => {
     expect(m.markSent.mock.calls[0]).toEqual([quote.id, 'sent', 'whatsapp', { token: TOKEN, version: 2 }]);
   });
 
+  // 4-V, V2: DE was ticked and the message went out in English.
+  it.each([
+    ['another language than the app', 'de', 'The message goes out in German, like the client’s page.', /Sag hier Ja oder Nein/],
+    ['the app’s own', 'en', null, /Say yes or no here:/],
+  ])('a change waits, asked in %s: no other to pick, and the message is in it', async (_, lang, line, words) => {
+    // Picked for this client before: it doesn't count either.
+    localStorage.setItem('bw-doc-lang-v1', JSON.stringify({ 'emma@example.com': 'fr' }));
+    read(link({ lang, change: { status: 'asked', version: 2, snapshot: page(3700) } }));
+    open();
+    await screen.findByText(/asks for a yes or no to the change/);
+    expect(screen.queryByRole('group', { name: 'Client language' })).toBeNull();
+    expect(screen.queryByTestId('change-language')?.textContent ?? null).toBe(line);
+    expect(await said()).toMatch(words);
+    // The PDF too.
+    expect(m.generate.mock.calls.pop()![3]).toBe(lang);
+    localStorage.clear();
+  });
+  it('a language tapped before the link was read: the change still goes out in its own', async () => {
+    let done = (_: unknown) => {};
+    m.state.mockReturnValue(new Promise((r) => (done = r)));
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'FR Français' }));
+    const answer = { data: { link: link({ change: { status: 'asked', version: 2, snapshot: page(3700) } }), activity: [] }, error: null };
+    m.state.mockResolvedValue(answer);
+    done(answer);
+    await screen.findByText(/asks for a yes or no to the change/);
+    expect(await said()).toMatch(/Say yes or no here:/);
+    expect(m.generate.mock.calls.pop()![3]).toBe('en');
+    localStorage.clear();
+  });
+  it('no change waits: the language is there to pick', async () => {
+    open();
+    expect(await screen.findByRole('group', { name: 'Client language' })).toBeTruthy();
+    expect(screen.queryByTestId('change-language')).toBeNull();
+  });
+
   // The band marked it accepted (a yes on the phone) before its page went out, or with no page at all.
   it.each([['still a draft', link({ status: 'draft', accepted_snapshot: null, version: 1 })], ['not made yet', null]])('accepted by phone, the page %s: nothing asks to accept it', async (_, l) => {
     m.state.mockResolvedValue({ data: { link: l, activity: [] }, error: null });

@@ -15,6 +15,24 @@ export interface PaidAndLeft {
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 
+const plusDays = (ymd: string, days: number): string => {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+};
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/**
+ * The day to pay a balance by, when its gig goes from one day to another (bw_balance_day_moved in 352 is the same rule).
+ * The gig's own day, or 7 or 14 days after it (the sheet's three), goes with it. A day picked by hand stays; before the
+ * gig, and now after it: the gig's. Never a day already past.
+ */
+export function dueDayMoved(due: string | null, from: string | null | undefined, to: string | null | undefined, today = localDay()): string | null {
+  if (!due || !from || !to || from === to) return due;
+  const after = [0, 7, 14].find((n) => plusDays(from, n) === due);
+  const next = after !== undefined ? plusDays(to, after) : due < from && due > to ? to : due;
+  return next !== due && next < today ? today : next;
+}
+
 /**
  * `change`: at the total of the change they are asked about, not at the one they accepted.
  * "unsaid": something came in, or could have, and the amounts don't say what is left: no sum is named.
@@ -31,9 +49,10 @@ export function paidAndLeft(view: unknown, opts: { change?: boolean } = {}): Pai
   const moved = !!asked && cents(Number(asked.total) || 0) !== cents(Number(v.quote?.total) || 0);
   const total = moved ? Number(asked.total) || 0 : agreed;
   if (!(total > 0) || (moved && String(asked.currency || currency).toUpperCase() !== currency)) return "unsaid";
+  const day = !moved && typeof b?.dueDate === "string" ? b.dueDate : null;
   const say = (paid: number, other: number): PaidAndLeft => ({
     total, paid: cents(paid), other: cents(other), left: cents(Math.max(0, total - paid)), currency,
-    dueDate: !moved && typeof b?.dueDate === "string" ? b.dueDate : null,
+    dueDate: asked ? dueDayMoved(day, v.quote?.date, asked.date) : day,
   });
   const same = String(v.deposit_paid_currency || currency).toUpperCase() === currency;
   const deposit = v.deposit_paid === true ? Number(v.deposit_paid_amount ?? NaN) : 0;

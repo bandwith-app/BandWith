@@ -15,6 +15,9 @@
 --      what was paid stays paid (the deposit, the 338 columns, and what was typed as "Other payments", which is written
 --      only on the balance sent: at a new price that balance stays, not asked any more: balance_sent_at is taken away, and
 --      the page doesn't show it). The PDF that asked for the yes isn't kept. No, or taken back: nothing was ever changed.
+--      A balance to pay on the gig's day (or 7 or 14 days after, the sheet's other two) goes with the gig to its new day;
+--      a day picked by hand stays, or is the gig's when it would now fall after it; never a day already past, and never
+--      once it is paid. The same when the gig is moved from its own page, by any app: bw_event_balance_day on events.
 --   2. bw_quote_replace                 the copy already made and accepted for the same client and day takes the place
 --      of the first: it goes on with the first one's gig (its money, lineup and set list), the gig of its own goes
 --      without a word to the band (the night is still on), and who was on it, the subs asked, the tasks and the expenses
@@ -39,7 +42,7 @@
 -- Apps from before: they don't read the new keys. A change waiting is not seen by them, and the quote says what was
 -- accepted, which is true. A page still open from before shows the version accepted, true too.
 --
--- Additive: one column, one check with one kind more, new functions, lines put into live bodies. No row changed, no
+-- Additive: one column, one check with one kind more, new functions, two triggers, lines put into live bodies. No row changed, no
 -- grant taken. Idempotent. Needs 183, 187, 212, 242, 258, 265, 294, 295, 297, 302, 338, 342, 344 and 350.
 -- Run 168's check, 099, 105, 168, 187, 212, 242, 246, 258, 259, 265, 294, 295, 297, 302 or 338 again: run 352 again.
 -- 344's undo puts back the client page's body of before it: undo 352 first, then 344.
@@ -67,6 +70,8 @@
 -- $u$;
 -- UPDATE public.quote_links l SET balance_sent = l.balance_sent || '{"amount": 0, "amountLabel": ""}'
 --  WHERE jsonb_typeof(l.balance_sent) = 'object' AND l.balance_sent_at IS NULL;
+-- DROP TRIGGER IF EXISTS bw_event_balance_day ON public.events;
+-- DROP FUNCTION IF EXISTS public.bw_trg_event_balance_day();
 -- DROP TRIGGER IF EXISTS bw_quote_money_kept ON public.quotes;
 -- DROP FUNCTION IF EXISTS public.bw_trg_quote_money_kept();
 -- DROP FUNCTION IF EXISTS public.bw_contract_message(text, text);
@@ -81,6 +86,8 @@
 -- DROP FUNCTION IF EXISTS public.bw_quote_change_told(uuid, text, jsonb, text, uuid);
 -- DROP FUNCTION IF EXISTS public.bw_352_client_moves(text);
 -- DROP FUNCTION IF EXISTS public.bw_quote_change_apply(uuid, jsonb, jsonb, jsonb, jsonb);
+-- DROP FUNCTION IF EXISTS public.bw_quote_balance_day(uuid, date, date);
+-- DROP FUNCTION IF EXISTS public.bw_balance_day_moved(jsonb, date, date, date);
 -- DROP FUNCTION IF EXISTS public.bw_quote_balance_again(jsonb, numeric, numeric);
 -- DROP FUNCTION IF EXISTS public.bw_quote_deposit_in(uuid, uuid);
 -- DROP FUNCTION IF EXISTS public.bw_quote_other_on(uuid);
@@ -305,6 +312,65 @@ AS $function$
     'amount', greatest(0, round(coalesce(p_total, 0) - coalesce(p_deposit, 0) - public.bw_quote_other_received(p_sent), 2))) END;
 $function$;
 
+-- A balance when its gig goes from one day to another: the day to pay by follows (dueDayMoved in
+-- supabase/functions/_shared/quote-money.ts is the same rule). Compared as text: nothing written in it can stop a gig
+-- from being moved. Its PDF says the old day: the page itself is the paper. Internal.
+CREATE OR REPLACE FUNCTION public.bw_balance_day_moved(p_balance jsonb, p_from date, p_to date, p_today date)
+RETURNS jsonb
+LANGUAGE sql
+IMMUTABLE
+SET search_path TO 'public'
+AS $function$
+  SELECT CASE WHEN n.due IS NULL OR n.due = p_balance ->> 'dueDate' THEN p_balance
+              ELSE (p_balance - 'pdfUrl') || jsonb_build_object('dueDate', greatest(n.due, to_char(p_today, 'YYYY-MM-DD'))) END
+    FROM (SELECT CASE WHEN jsonb_typeof(p_balance) IS DISTINCT FROM 'object' OR p_from IS NULL OR p_to IS NULL OR p_from = p_to THEN NULL
+                      WHEN b.due = to_char(p_from, 'YYYY-MM-DD') THEN to_char(p_to, 'YYYY-MM-DD')
+                      WHEN b.due = to_char(p_from + 7, 'YYYY-MM-DD') THEN to_char(p_to + 7, 'YYYY-MM-DD')
+                      WHEN b.due = to_char(p_from + 14, 'YYYY-MM-DD') THEN to_char(p_to + 14, 'YYYY-MM-DD')
+                      -- Picked by hand, before the gig, and the gig would now come first. One picked after it stays.
+                      WHEN b.due < to_char(p_from, 'YYYY-MM-DD') AND b.due > to_char(p_to, 'YYYY-MM-DD') THEN to_char(p_to, 'YYYY-MM-DD') END AS due
+            FROM (SELECT p_balance ->> 'dueDate' AS due) b) n;
+$function$;
+
+-- The balance of a quote whose gig moved: the one being prepared, the one the client has, and the one that comes back if
+-- the email on its way doesn't leave. Paid: as it is. Internal.
+CREATE OR REPLACE FUNCTION public.bw_quote_balance_day(p_quote_id uuid, p_from date, p_to date)
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+  UPDATE public.quote_links l
+     SET balance = m.draft, balance_sent = m.sent, updated_at = now(),
+         balance_send_pending = CASE WHEN jsonb_typeof(l.balance_send_pending -> 'sent') = 'object'
+                                     THEN l.balance_send_pending || jsonb_build_object('sent', public.bw_balance_day_moved(l.balance_send_pending -> 'sent', p_from, p_to, public.bw_money_today()))
+                                     ELSE l.balance_send_pending END
+    FROM (SELECT x.id, public.bw_balance_day_moved(x.balance, p_from, p_to, public.bw_money_today()) AS draft,
+                 public.bw_balance_day_moved(x.balance_sent, p_from, p_to, public.bw_money_today()) AS sent
+            FROM public.quote_links x WHERE x.quote_id = p_quote_id) m
+   WHERE l.id = m.id AND l.balance_paid_at IS NULL AND (l.balance, l.balance_sent) IS DISTINCT FROM (m.draft, m.sent)
+     AND NOT EXISTS (SELECT 1 FROM public.events e WHERE e.id = public.bw_quote_gig_id(p_quote_id) AND lower(coalesce(e.payment_status::text, '')) = 'paid');
+$function$;
+
+CREATE OR REPLACE FUNCTION public.bw_trg_event_balance_day()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+BEGIN
+  PERFORM public.bw_quote_balance_day(q.id, OLD.event_date, NEW.event_date)
+     FROM public.quotes q WHERE (q.id = NEW.quote_id OR q.converted_to_event_id = NEW.id) AND public.bw_quote_gig_id(q.id) = NEW.id;
+  RETURN NULL;
+END;
+$function$;
+DROP TRIGGER IF EXISTS bw_event_balance_day ON public.events;
+CREATE TRIGGER bw_event_balance_day
+  AFTER UPDATE OF event_date ON public.events
+  FOR EACH ROW
+  WHEN (OLD.event_date IS DISTINCT FROM NEW.event_date)
+  EXECUTE FUNCTION public.bw_trg_event_balance_day();
+
 -- The change written: the quote's columns, who plays, the gig. BWQ09: the quote isn't what the change was made on, or
 -- wouldn't be what the page says; BWQ37: it would cost less than what the client has paid. The caller's block takes
 -- everything back. Internal; the caller holds the locks.
@@ -466,6 +532,10 @@ BEGIN
       RETURN false;
     END;
     UPDATE public.quotes q SET accepted_at = now(), responded_at = now(), updated_at = now() WHERE q.id = p_quote_id;
+    -- With a gig, its new day has already moved the balance's (bw_event_balance_day).
+    IF public.bw_quote_gig_id(p_quote_id) IS NULL THEN
+      PERFORM public.bw_quote_balance_day(p_quote_id, nullif(c #>> '{was,event_date}', '')::date, nullif(c #>> '{patch,event_date}', '')::date);
+    END IF;
     v_price := public.bw_quote_num(c -> 'snapshot' ->> 'total') IS DISTINCT FROM public.bw_quote_num(v_link.accepted_snapshot ->> 'total');
     UPDATE public.quote_links l
        SET accepted_snapshot = c -> 'snapshot', accepted_version = v_version, snapshot = c -> 'snapshot',
@@ -1152,6 +1222,9 @@ REVOKE ALL ON FUNCTION public.bw_quote_other_received(jsonb) FROM PUBLIC, anon, 
 REVOKE ALL ON FUNCTION public.bw_quote_other_on(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_deposit_in(uuid, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_balance_again(jsonb, numeric, numeric) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_balance_day_moved(jsonb, date, date, date) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_balance_day(uuid, date, date) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_trg_event_balance_day() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_352_client_moves(text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_gig_carry(uuid, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_352_title(text) FROM PUBLIC, anon, authenticated;

@@ -702,6 +702,9 @@ marker(m, f, txt) AS (VALUES
   ('352', 'bw_quote_change_ask', 'EXCEPTION WHEN SQLSTATE ''BWQ30'' THEN NULL;'),
   -- What was paid besides the deposit stays when the price changes.
   ('352', 'bw_quote_change_close', 'balance_sent_at = CASE WHEN NOT v_price THEN l.balance_sent_at END'),
+  -- The balance's day follows the gig (the 352 of before 4-V left the old one).
+  ('352', 'bw_quote_balance_day', 'WHERE l.id = m.id AND l.balance_paid_at IS NULL AND (l.balance, l.balance_sent) IS DISTINCT FROM (m.draft, m.sent)'),
+  ('352', 'bw_quote_change_close', 'PERFORM public.bw_quote_balance_day(p_quote_id,'),
   ('352', 'bw_quote_change_told', 'bm.user_id IS DISTINCT FROM p_actor'),
   ('352', 'bw_quote_change_apply', 'title = CASE WHEN v_new.event_name IS DISTINCT FROM v_old.event_name AND btrim(e.title) = ANY ('),
   ('352', 'bw_quote_replace', '''fee_paid_on_copy'''),
@@ -1862,11 +1865,12 @@ FROM (VALUES
   ('352', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quote_links' AND c.column_name = 'change')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.quotes') AND tg.tgname = 'bw_quote_money_kept' AND tg.tgenabled <> 'D'
                         AND pg_get_triggerdef(tg.oid) ~* 'WHEN .*current_user' AND (SELECT p.prosecdef FROM pg_proc p WHERE p.oid = tg.tgfoid))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.events') AND tg.tgname = 'bw_event_balance_day' AND tg.tgenabled <> 'D')
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_change_respond(text, text, text, integer, text)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_change_settle(uuid, text, integer)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_change_close(uuid, text, text, text, uuid)'), 'EXECUTE'), true)
           AND (SELECT count(*) = 1 FROM body WHERE n = 'bw_quote_link_view' AND strpos(src, 'bw_quote_change_shown(v_link)') > 0),
-          'a column of quote_links, a trigger on quotes that reads the money as the owner, the answer by link, and what no app can call'),
+          'a column of quote_links, a trigger on quotes that reads the money as the owner, one on events for the day of a balance, the answer by link, and what no app can call'),
   -- 353 (walk 12-27): a member who leaves keeps their own pay readable; the band's questions close; the admins are told.
   ('353', (SELECT count(*) = 2 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.band_members') AND tg.tgname IN ('bw_band_member_zz_left_notices', 'bw_band_member_zz_left_owed') AND tg.tgenabled <> 'D')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_statement' AND strpos(src, '-- 353: their own rows') > 0)
