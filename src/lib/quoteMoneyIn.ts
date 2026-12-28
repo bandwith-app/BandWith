@@ -4,7 +4,7 @@
  * (lib/paidAmount), the deposit the quote recorded, the balance the client was sent.
  */
 import type { ClientBalance } from '@/quote/types';
-import { dueDayMoved } from '../../supabase/functions/_shared/quote-money';
+import { balanceDayMoved } from '../../supabase/functions/_shared/quote-money';
 import { isCancelledStatus } from './eventStatus';
 import { depositCameIn, paidGigOf, receiptMoney, type PaidGig } from './paidAmount';
 import { balanceClientHas, previousOtherReceived } from './quoteBalance';
@@ -48,7 +48,9 @@ export function quoteMoneyIn(total: number, currency: string, asked: number, gig
   // Asked at another price (352): what was received on it counts, its day and its ways don't.
   const sent = link?.balance_sent_at && !(proposed && roundCents(Number(had?.total) || 0) !== roundCents(total)) ? had : null;
   const day = sent?.dueDate ?? null;
-  const dueDate = proposed ? dueDayMoved(day, link?.accepted_snapshot?.date, link?.change?.snapshot?.date) : day;
+  const [was, next] = [link?.accepted_snapshot?.date, link?.change?.snapshot?.date];
+  // As paidAndLeft: from where the gig is now, and only when the change has a new day.
+  const dueDate = proposed && next !== was ? balanceDayMoved(sent, (row.event_date as string | null | undefined) ?? was, next).due : day;
   const say = (state: QuoteMoneyIn['state'], deposit = 0, other = 0, left = 0): QuoteMoneyIn => ({ state, deposit: roundCents(deposit), other: roundCents(other), left: roundCents(left), dueDate, ...(sent ? { bank: !!sent.bank?.length, card: !!sent.stripeUrl } : {}) });
   if (isCancelledStatus(row.status as string | null)) return say('closed');
   const g: PaidGig = gig ? paidGigOf(row, link?.deposit_received_amount) : { fee: total, deposit: Number(link?.deposit_received_amount) || null };

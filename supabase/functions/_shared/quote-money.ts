@@ -21,16 +21,25 @@ const plusDays = (ymd: string, days: number): string => {
 };
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
+/** Days after the gig (the sheet's three), "stay" for another day after it, or the day itself when it was before it. */
+const RULE = /^(0|7|14|stay|\d{4}-\d{2}-\d{2})$/;
+
 /**
- * The day to pay a balance by, when its gig goes from one day to another (bw_balance_day_moved in 352 is the same rule).
- * The gig's own day, or 7 or 14 days after it (the sheet's three), goes with it. A day picked by hand stays; before the
- * gig, and now after it: the gig's. Never a day already past.
+ * The balance `b` when its gig goes from one day to another (bw_balance_day_moved in 352 is the same rule). The gig's own
+ * day, or 7 or 14 days after it, goes with it. A day picked by hand stays; before the gig, and now after it: the gig's.
+ * What it was picked as is kept (dueRule) the first time the gig moves: moved twice, or put back, it is as if the gig had
+ * moved once. A day still to come is due today when the gig goes to a past one; one already past stays late.
  */
-export function dueDayMoved(due: string | null, from: string | null | undefined, to: string | null | undefined, today = localDay()): string | null {
-  if (!due || !from || !to || from === to) return due;
-  const after = [0, 7, 14].find((n) => plusDays(from, n) === due);
-  const next = after !== undefined ? plusDays(to, after) : due < from && due > to ? to : due;
-  return next !== due && next < today ? today : next;
+export function balanceDayMoved(
+  b: { dueDate?: string | null; dueRule?: string } | null | undefined, from: string | null | undefined, to: string | null | undefined, today = localDay(),
+): { due: string | null; rule: string | null } {
+  const due = b?.dueDate ?? null;
+  const kept = RULE.test(b?.dueRule ?? "") ? b!.dueRule! : null;
+  if (!due || !to || (!kept && (!from || from === to))) return { due, rule: kept };
+  const after = kept ? null : [0, 7, 14].find((n) => plusDays(from!, n) === due);
+  const rule = kept ?? (after != null ? String(after) : due < from! ? due : "stay");
+  const next = rule === "stay" ? due : rule.length < 3 ? plusDays(to, Number(rule)) : rule < to ? rule : to;
+  return { due: next < today && due >= today ? today : next, rule };
 }
 
 /**
@@ -50,9 +59,11 @@ export function paidAndLeft(view: unknown, opts: { change?: boolean } = {}): Pai
   const total = moved ? Number(asked.total) || 0 : agreed;
   if (!(total > 0) || (moved && String(asked.currency || currency).toUpperCase() !== currency)) return "unsaid";
   const day = !moved && typeof b?.dueDate === "string" ? b.dueDate : null;
+  // From where the gig is now: it may have moved on its own page since they accepted. No new day in the change: no move.
+  const goes = day && asked && asked.date !== v.quote?.date ? balanceDayMoved(b, v.change.gig_date ?? v.quote?.date, asked.date).due : day;
   const say = (paid: number, other: number): PaidAndLeft => ({
     total, paid: cents(paid), other: cents(other), left: cents(Math.max(0, total - paid)), currency,
-    dueDate: asked ? dueDayMoved(day, v.quote?.date, asked.date) : day,
+    dueDate: goes,
   });
   const same = String(v.deposit_paid_currency || currency).toUpperCase() === currency;
   const deposit = v.deposit_paid === true ? Number(v.deposit_paid_amount ?? NaN) : 0;

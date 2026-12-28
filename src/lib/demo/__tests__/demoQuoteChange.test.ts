@@ -221,6 +221,28 @@ describe('the day to pay the balance by goes with the gig', () => {
     move(w, '2099-06-19');
     expect([w.db.events[0].event_date, w.db.quote_links[0].balance_sent.dueDate]).toEqual(['2099-06-19', FAR]);
   });
+  // 5, L1 and the payment undone: as the server (10a).
+  it('moved to a past day and put back, or paid, moved and not paid after all: the day it would have', async () => {
+    const c = createDemoClient() as any;
+    const { data: [q] } = await c.from('quotes').select('*').not('converted_to_event_id', 'is', null).limit(1);
+    const link = async (id: string) => (await c.from('quote_links').select('*').eq('quote_id', id)).data[0];
+    for (const [picked, then] of [[FAR, '2099-06-19'], ['2099-06-19', '2099-06-26'], ['2099-06-01', '2099-06-01']]) {
+      const id = `back-${picked}`;
+      await c.from('events').insert({ id: `e-${id}`, band_id: q.band_id, title: 'Patel wedding', event_type: 'gig', status: 'confirmed', event_date: FAR, quote_id: id });
+      await c.from('quotes').insert({ id, band_id: q.band_id, status: 'accepted', event_date: FAR, converted_to_event_id: `e-${id}` });
+      await c.from('quote_links').insert({ id: `l-${id}`, quote_id: id, band_id: q.band_id, balance: null, balance_sent: { dueDate: picked, pdfUrl: 'x' }, balance_sent_at: '2026-12-20T15:00:00Z' });
+      const to = (event_date: string) => c.from('events').update({ event_date }).eq('id', `e-${id}`);
+      await to('2020-01-10');
+      expect((await link(id)).balance_sent.dueDate).toBe(todayLocal());
+      await to(FAR);
+      expect((await link(id)).balance_sent.dueDate).toBe(picked);
+      await c.rpc('bw_quote_balance_mark_paid', { p_quote_id: id, p_paid: true });
+      await to('2099-06-19');
+      expect((await link(id)).balance_sent.dueDate).toBe(picked);
+      await c.rpc('bw_quote_balance_mark_paid', { p_quote_id: id, p_paid: false });
+      expect((await link(id)).balance_sent.dueDate).toBe(then);
+    }
+  });
   it('no gig yet: the quote’s day', () => {
     const w = start(FAR);
     w.db.events.length = 0;

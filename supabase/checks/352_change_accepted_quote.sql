@@ -15,12 +15,12 @@ SELECT 'the client answers with the link; asking, settling and replacing are for
            AND p.proname IN ('bw_quote_change_ask', 'bw_quote_change_settle', 'bw_quote_replace', 'bw_quote_change_respond', 'bw_contract_message'))
 UNION ALL
 SELECT 'what they are made of can''t be called by an app',
-       (SELECT count(*) = 21 AND NOT bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))
+       (SELECT count(*) = 22 AND NOT bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))
           FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
            AND p.proname IN ('bw_quote_change_apply', 'bw_quote_change_close', 'bw_quote_change_shown', 'bw_quote_accepted_by_band', 'bw_also_that_day', 'bw_352_lines', 'bw_352_text', 'bw_quote_terms_of',
                              'bw_quote_change_told', 'bw_352_client_moves', 'bw_quote_gig_carry', 'bw_quote_money_in', 'bw_trg_quote_money_kept', 'bw_352_title',
                              'bw_quote_other_received', 'bw_quote_other_on', 'bw_quote_deposit_in', 'bw_quote_balance_again',
-                             'bw_balance_day_moved', 'bw_quote_balance_day', 'bw_trg_event_balance_day'))
+                             'bw_balance_day_moved', 'bw_quote_balance_day', 'bw_trg_event_balance_day', 'bw_trg_link_balance_day'))
 UNION ALL
 -- Apps can't read a gig's money (081, 338): the trigger's function reads it as an owner who can, and only the app's own
 -- deletes are asked. Otherwise every delete of a quote fails with 42501, or a band can't be deleted.
@@ -35,7 +35,11 @@ SELECT 'a quote with money recorded isn''t deleted by the app, any other is',
 UNION ALL
 SELECT 'the day to pay a balance by follows its gig',
        EXISTS (SELECT 1 FROM pg_trigger t JOIN pg_proc p ON p.oid = t.tgfoid
-                WHERE t.tgrelid = 'public.events'::regclass AND t.tgname = 'bw_event_balance_day' AND t.tgenabled = 'O' AND p.prosecdef AND p.proname = 'bw_trg_event_balance_day')
+                WHERE t.tgrelid = 'public.events'::regclass AND t.tgname = 'bw_event_balance_day' AND t.tgenabled = 'O' AND p.prosecdef AND p.proname = 'bw_trg_event_balance_day'
+                  -- It holds the gig: waiting for the link would deadlock with the client's answer (quote, link, gig).
+                  AND strpos(p.prosrc, 'FOR UPDATE SKIP LOCKED') > 0)
+       AND EXISTS (SELECT 1 FROM pg_trigger t JOIN pg_proc p ON p.oid = t.tgfoid
+                WHERE t.tgrelid = 'public.quote_links'::regclass AND t.tgname = 'bw_link_balance_day' AND t.tgenabled = 'O' AND p.prosecdef AND p.proname = 'bw_trg_link_balance_day')
 UNION ALL
 SELECT 'who may open the client''s page is as before: anyone with the link',
        has_function_privilege('anon', 'public.bw_quote_link_view(text)', 'EXECUTE') AND has_function_privilege('authenticated', 'public.bw_quote_link_view(text)', 'EXECUTE');
