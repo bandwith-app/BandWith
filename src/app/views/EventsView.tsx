@@ -30,7 +30,7 @@ import { cn } from '@/app/components/ui/utils';
 import { declinedRowsOf } from '@/lib/declinedDates';
 import { useGivenAnswers } from '@/lib/rowAnswer';
 import { groupPastSeries } from '@/lib/pastSeries';
-import { collapseSeries, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
+import { collapseSeries, mayOpen, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
 import { endsAfterMidnightNow } from '@/lib/upcomingList';
 import { clockRange } from '@/lib/clock';
 import { rehearsalCadence } from '@/app/components/event/format';
@@ -99,6 +99,8 @@ interface EventsViewProps {
   saidNoTo?: EventData[];
   /** Every event on this phone, listed or not: a series' night moved there is moved, whoever reads it. */
   everyNight?: EventData[];
+  /** The nights with something of mine to open (lib/series.mayOpen). */
+  nightsICanOpen?: ReadonlySet<string>;
   /** Change my mind about one of them (the caller asks first whether my place is taken). */
   onChangeMind?: (event: EventData) => void;
   /** The one being asked about. */
@@ -390,6 +392,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   declinedEvents = NO_EVENTS,
   saidNoTo = NO_EVENTS,
   everyNight = NO_EVENTS,
+  nightsICanOpen,
   onChangeMind,
   changingMind,
   onUndoAnswer,
@@ -1199,7 +1202,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
           date={event.seriesException.kind === 'moved' ? event.seriesException.toDate : normalizeDateStr(event.date) || event.date}
           fromDate={event.seriesException.kind === 'moved' ? event.seriesException.fromDate : undefined}
           timeLabel={event.time ? clockRange(event.time, event.endTime || '') : undefined}
-          onOpen={() => onEventClick(event.seriesException?.kind === 'moved' ? (event.seriesException.to as EventData) : event)}
+          onOpen={
+            event.seriesException.kind === 'moved' && !mayOpen(nightsICanOpen, (event.seriesException.to as EventData).eventId)
+              ? undefined
+              : () => onEventClick(event.seriesException?.kind === 'moved' ? (event.seriesException.to as EventData) : event)
+          }
         />
       );
     }

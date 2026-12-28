@@ -120,7 +120,7 @@ import { isFlagOn } from '@/lib/appFlags';
 import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, nextDayOf, skippedDates } from '@/lib/recurrenceSkips';
 import { seriesSeen } from '@/lib/inviteWhen';
-import { movedFromDay, movedNights, ownNights, seriesUpcomingDates } from '@/lib/series';
+import { mayOpen, movedFromDay, movedNights, ownNights, seriesUpcomingDates } from '@/lib/series';
 import { MAX_TIMES, readSeriesEnd } from '@/lib/seriesEnds';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
@@ -318,6 +318,8 @@ interface EventDetailProps {
   allEvents?: EventData[];
   /** Every event on this phone, listed or not (`allEvents` is my own): where a series' nights went. */
   everyNight?: EventData[];
+  /** The nights with something of mine to open (lib/series.mayOpen). */
+  nightsICanOpen?: ReadonlySet<string>;
   /** Personal gig clashes with a band event: tell that band's admin. */
   onNotifyConflict?: (bandId: string, eventId: string) => Promise<void> | void;
   /** Something on the event was saved from here (personal gig "Paid", a card edit). */
@@ -565,6 +567,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onSetlistShown,
   allEvents,
   everyNight,
+  nightsICanOpen,
   onNotifyConflict,
   onEventUpdated,
   onReadAnswer,
@@ -4069,6 +4072,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             own={comingOwnDates}
             moved={moved.filter((m) => m.date >= todayYmd)}
             onOpenOwn={onOpenEvent}
+            mayOpenOwn={(id) => mayOpen(nightsICanOpen, id)}
             currentDate={occurrenceDate(event.date) ?? undefined}
             timeLabel={clockRange(event.time, event.endTime)}
             canManage={canEditOverview}
@@ -4743,7 +4747,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <p className="bw-body-sm text-muted-foreground">
                     {thisMoved ? t('The other dates stay as they are.') : t('The rehearsal on {date} is off. The other dates of the series stay as they are.', { date: longDate(occurrenceDate(event.date) || '') })}
                   </p>
-                  {thisMoved && onOpenEvent && (
+                  {thisMoved && onOpenEvent && mayOpen(nightsICanOpen, thisMoved.eventId) && (
                     <PillButton size="sm" fullWidth={false} onClick={() => onOpenEvent(thisMoved.eventId)}>
                       {t('Open {date}', { date: longDate(thisMoved.date) })}
                     </PillButton>

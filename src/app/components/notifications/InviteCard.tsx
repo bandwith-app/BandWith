@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { useSystemBack } from '@/lib/backStack';
+import { useStageBusy } from '@/lib/onStage';
 import { RailCover } from '@/lib/railActions';
 
 interface InviteCardProps {
@@ -27,7 +28,10 @@ interface InviteCardProps {
 const BOX = 'bg-sheet text-sheet-foreground p-5 flex flex-col gap-4 outline-none';
 
 /** The card of a band invite, for both kinds of answer (InviteLinkNotice, PendingInvitesPrompt). */
-export function InviteCard({ open, front, labelledBy, onBack, alwaysBack, auto, cardKey, children }: InviteCardProps) {
+export function InviteCard({ open: wanted, front, labelledBy, onBack, alwaysBack, auto, cardKey, children }: InviteCardProps) {
+  // On stage it waits, and comes by itself on the way out: not drawn, no focus moved, Back left alone.
+  const busy = useStageBusy();
+  const open = wanted && !busy;
   const ref = useRef<HTMLElement>(null);
   useFocusTrap(ref, open && front);
   // `always`: it is drawn over every page, so it is asked first whatever is open beneath.

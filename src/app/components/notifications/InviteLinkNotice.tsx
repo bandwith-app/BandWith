@@ -5,6 +5,7 @@ import { acceptInvitation, askedToJoin, InviteError, inviteErrorMessage, invitat
 import { keptInvite } from '@/lib/pendingInvite';
 import { openInviteNotice } from './PendingInvitesPrompt';
 import { InviteCard } from './InviteCard';
+import { useStageBusy } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 
 interface InviteLinkNoticeProps {
@@ -51,6 +52,14 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
   /** Taken back: the same link is read again. */
   const [round, setRound] = useState(0);
   const myEmail = (user?.email || '').toLowerCase();
+  // "You're already in": the band opens, but never under somebody on stage.
+  const busy = useStageBusy();
+  const [bandToOpen, setBandToOpen] = useState<string | null>(null);
+  useEffect(() => {
+    if (!bandToOpen || busy) return;
+    setBandToOpen(null);
+    openBandRef.current?.(bandToOpen);
+  }, [bandToOpen, busy]);
 
   useEffect(() => {
     let alive = true;
@@ -94,7 +103,7 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
           return;
         }
         if (was?.state === 'member' && was.bandId) {
-          openBandRef.current?.(was.bandId);
+          setBandToOpen(was.bandId);
           setState({ kind: 'asked', band: was.bandName ?? '', member: true });
         } else if (was?.state === 'declined' && was.canUndo) setState({ kind: 'declined', band: was.bandName ?? '' });
         else if (was?.state === 'accepted') setState({ kind: 'error', message: t('It was already used. Ask your band admin for a new one.') });
