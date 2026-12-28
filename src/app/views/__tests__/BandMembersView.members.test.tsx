@@ -483,3 +483,23 @@ describe('the layout changes while something is being written', () => {
     expect(document.activeElement).toBe(marta);
   });
 });
+
+// Walk 3-T T1: with no signal and nothing read, the tabs said "Band 0, Admins 0" of a band of five.
+describe('the tabs of a list that was never read', () => {
+  it('have no number at all, and get theirs once it is read', async () => {
+    shell.now = 'top';
+    try {
+      getBandMembers.mockResolvedValueOnce({ data: null, error: offline() });
+      render(<BandMembersView onClose={() => {}} />);
+      const alert = await screen.findByRole('alert').catch(() => null);
+      const names = () => screen.getAllByRole('tab').map((x) => x.textContent);
+      await waitFor(() => expect(screen.queryByText(/Couldn’t load your band|No signal/)).toBeTruthy());
+      expect(names().join(' ')).not.toMatch(/\d/);
+      fireEvent.click(within(alert!).getByRole('button', { name: 'Try again' }));
+      await screen.findByRole('button', { name: 'Open Marta Diaz' });
+      expect(names().join(' ')).toMatch(/Band\D*2/);
+    } finally {
+      shell.now = null;
+    }
+  });
+});

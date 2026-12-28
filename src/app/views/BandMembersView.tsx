@@ -787,13 +787,15 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       : undefined;
   // Tablet shell tabs (a/20): Everyone · Band · Deputies · Admins. Deputies
   // are the admins' list only. Phones keep everything on one page.
+  // Walk 3-T T1: a list not read yet, or never read with no signal, has no number: "0 admins" was a lie.
+  const unread = members.length === 0 && (loading || loadFailed);
   const memberTabs: HubTab[] = [
     ...(isAdmin
-      ? [{ key: 'all', label: t('Everyone'), count: deputyCount == null ? undefined : members.length + deputyCount }]
+      ? [{ key: 'all', label: t('Everyone'), count: unread || deputyCount == null ? undefined : members.length + deputyCount }]
       : []),
-    { key: 'band', label: t('Band'), count: members.length },
+    { key: 'band', label: t('Band'), count: unread ? undefined : members.length },
     ...(isAdmin ? [{ key: 'deputies', label: t('Subs'), count: deputyCount ?? undefined }] : []),
-    { key: 'admins', label: t('Admins'), count: stats.admins },
+    { key: 'admins', label: t('Admins'), count: unread ? undefined : stats.admins },
   ];
   const tabKeys = memberTabs.map((x) => x.key);
   const activeTab: MemberTab = hubShell ? (tabKeys.includes(memberTab) ? memberTab : (tabKeys[0] as MemberTab)) : 'all';

@@ -2116,8 +2116,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   ) : null;
 
   const setlistsHere = all ? allSetlists(places.lists, places.bands, places.mineId).length : 0;
+  // Walk 3-T T1: "All" is counted only once every place was read: with no signal it said 0, or a part.
+  const allUnread = all && (places.mineState !== 'read' || places.bands.some((b) => typeof places.lists[b.id] !== 'object'));
+  const songsInAll = !all || allUnread ? undefined : places.one.length;
+  const setlistsInAll = !all || allUnread ? undefined : setlistsHere;
   const repertoireLine = all ? (
-    places.one.length || setlistsHere
+    !allUnread && (places.one.length || setlistsHere)
       ? [
           severalBands ? t('{count} bands', { count: places.bands.length }) : null,
           places.one.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: places.one.length }),
@@ -2488,8 +2492,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               value={viewMode}
               onChange={setViewMode}
               tabs={[
-                { value: 'songs', label: t('Songs'), count: all ? places.one.length : songsNotRead ? undefined : shownSongs.length },
-                { value: 'setlists', label: t('Setlists'), count: all ? setlistsHere : setlistsNotRead ? undefined : shownSetlists.length },
+                { value: 'songs', label: t('Songs'), count: all ? songsInAll : songsNotRead ? undefined : shownSongs.length },
+                { value: 'setlists', label: t('Setlists'), count: all ? setlistsInAll : setlistsNotRead ? undefined : shownSetlists.length },
               ]}
             />
           )}
@@ -3485,8 +3489,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   if (hubShell) {
     const repTabs: HubTab[] = [
-      { key: 'songs', label: t('Songs'), count: all ? places.one.length : songsNotRead ? undefined : shownSongs.length },
-      { key: 'setlists', label: t('Setlists'), count: all ? setlistsHere : setlistsNotRead ? undefined : shownSetlists.length },
+      { key: 'songs', label: t('Songs'), count: all ? songsInAll : songsNotRead ? undefined : shownSongs.length },
+      { key: 'setlists', label: t('Setlists'), count: all ? setlistsInAll : setlistsNotRead ? undefined : shownSetlists.length },
     ];
     const filters: { key: SongFilter; label: string; count?: number }[] = [
       { key: 'all', label: t('All') },
