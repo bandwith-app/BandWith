@@ -50,6 +50,7 @@
 -- 233 → 354.
 -- 131 → 356, 132 → 356, 195 → 356, 291 → 356, 298 → 356, 339 → 356, 350 → 356.
 -- 195 → 357 (355 and 356 change other lines of bw_move_rehearsal_date: any order).
+-- 259 → 358 (341 changes other lines of bw_trg_stage_manager_notify: any order). Run 259 again: run 341 and 358 again.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -102,6 +103,8 @@ FROM (VALUES
   -- 354: the two functions behind Calendar sync say when an answer is needed. One of these false: run 354 again.
   ('bw_member_calendar_feed', '354', '165, 178, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
   ('bw_member_calendar_event', '354', '182, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
+  -- 358: the playback notice. False: run 358 again (341's line in this function is checked below).
+  ('bw_trg_stage_manager_notify', '358', '257, 259', 'ELSE ''You run playback for '' || v_title END; -- 358'),
   -- 357: a moved night knows the date it took the place of. One of these false: run 357 again. 356's lines stay in the first
   -- (release_migrations.sql has them).
   ('bw_move_rehearsal_date', '357', '195, 356', 'jsonb_build_object(''moved_from'', p_date); -- 357'),
