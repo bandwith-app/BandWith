@@ -28,6 +28,8 @@ async function openTiming(app: App, lyrics: string) {
 }
 
 test('@smoke Lyrics timing, Together: two lines of different voices stay lit together', async ({ app }) => {
+  // The editor is opened twice, with a reload between: 17 s on a Mac (2.0.2 the same), over a minute on a slow runner.
+  test.setTimeout(120_000);
   const { page } = app;
   const sheet = await openTiming(app, LYRICS);
   const switches = sheet.getByRole('switch');
