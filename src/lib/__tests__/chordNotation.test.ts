@@ -22,7 +22,7 @@ describe('chords written other ways are read at paste', () => {
     ['Am - F - C - G', '♪ [Am] [F] [C] [G]'],
     ['Am-F-C', '♪ [Am] [F] [C]'],
     ['(Am)  (F)  (C)', '♪ [Am] [F] [C]'],
-    ['| LA- | FA | x2', '♪ | [Am] | [F] | [x2]'],
+    ['| LA- | FA | x2', '♪ | [Am] | [F] | x2'],
     ['Hm  Em  Fis7', '♪ [Bm] [Em] [F#7]'],
     ['H7  E  A', '♪ [B7] [E] [A]'],
     ['B  F  Hm', '♪ [Bb] [F] [Bm]'],

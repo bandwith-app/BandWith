@@ -8,7 +8,7 @@
  * chords (`[Am]words`). Nothing is ever looked up on a site or an API.
  */
 import { keyLabel, type SongChart } from './ireal';
-import { isChordToken, sungVowels } from './lyrics';
+import { isChordToken, sungVowels, ROW_MARK } from './lyrics';
 import { readChordNotation } from './chordNotation';
 import { unchat } from './chatMarks';
 import { cleanPastedLyrics, nameSections, notEndless } from './lyricsClean';
@@ -68,11 +68,19 @@ const finish = (lines: string[]) =>
 
 const words = (line: string) => line.trim().split(/\s+/).filter(Boolean);
 
+/** "x 2", "(2 x)" closed up, the columns after it kept. */
+const closeRepeats = (line: string) =>
+  line.replace(/(^|[\s|(])([x×]) (\d{1,2})(\))?(?=$|[\s|])|(^|[\s|(])(\d{1,2}) ([x×])(\))?(?=$|[\s|])/gi, (_all, a, x, n, c, b, m, y, d) =>
+    x ? `${a}${x}${n}${c ?? ''} ` : `${b}${m}${y}${d ?? ''} `,
+  );
+
+/** A chord line's pieces with their columns; a single bar line only separates. */
+const pieces = (line: string) => [...closeRepeats(line).matchAll(/\|+:|:\|+|\|{2,}|\||(?:(?!:\|)[^\s|])+/g)].map((m) => ({ text: m[0], col: m.index! })).filter((p) => !/^\|+$/.test(p.text));
+
 /** "Am   G/B  C" or "| Am | G |": a line of chords only. */
 const isChordLine = (line: string) => {
-  const w = words(line.replace(/[|]/g, ' '));
-  // A repeat note ("x2") goes with its chords.
-  const chords = w.filter((x) => !/^\(?(?:[x×]\d{1,2}|\d{1,2}[x×])\)?$/i.test(x));
+  // Repeats and bar marks ("x2", "%", "|:") go with their chords.
+  const chords = pieces(line).map((p) => p.text).filter((x) => !ROW_MARK.test(x));
   // "Do", "Go Go Go", "Dom": sung, though each also reads as a chord nobody writes that way.
   return chords.length > 0 && !sungVowels(chords) && !chords.every((x) => /^(?:Do|Go|Bo|Dom)$/.test(x)) && chords.every((x) => isChordToken(x));
 };
@@ -85,24 +93,32 @@ const isChordLine = (line: string) => {
 const chordOnlyLine = (tokens: string[]) =>
   `♪ ${tokens
     .filter((t, i) => t !== '|' || tokens[i - 1] !== '|')
-    .map((t) => (t === '|' ? t : `[${t}]`))
+    .map((t) => (t === '|' || ROW_MARK.test(t) ? t : `[${t}]`))
     .join(' ')}`;
-const chordOnly = (line: string) => chordOnlyLine(words(line.replace(/[|]/g, ' | ')));
+const chordOnly = (line: string) => chordOnlyLine(closeRepeats(line).match(/\|+:|:\|+|\||(?:(?!:\|)[^\s|])+/g) ?? []);
 
-/** Put the chords of `chordLine` into `lyric` at their columns: "[Am]Hello [G]world". */
+/** A mark worth keeping beside sung words: how many times. Bars and "%" belong to the bar grid, like "|". */
+const TIMES_MARK = /\d|bis/i;
+
+/**
+ * Put the chords of `chordLine` into `lyric` at their columns: "[Am]Hello
+ * [G]world". Only chords go among the words: how many times it is played stays
+ * at the end of the line, and "N.C." never cuts a word.
+ */
 const mergeChords = (chordLine: string, lyric: string) => {
-  const marks: { col: number; chord: string }[] = [];
-  const re = /\S+/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(chordLine))) if (m[0] !== '|') marks.push({ col: m.index, chord: m[0] });
+  const all = pieces(chordLine);
+  const inWord = (col: number) => /\S/.test(lyric[col - 1] ?? '') && /\S/.test(lyric[col] ?? '');
+  const marks = all.filter((p) => !ROW_MARK.test(p.text) && !(p.text === 'N.C.' && inWord(p.col)));
+  const tail = all.filter((p) => (ROW_MARK.test(p.text) ? TIMES_MARK.test(p.text) : p.text === 'N.C.' && inWord(p.col)));
   let out = '';
   let pos = 0;
-  const padded = lyric.padEnd(Math.max(...marks.map((x) => x.col)), ' ');
-  for (const { col, chord } of marks) {
-    out += padded.slice(pos, col) + `[${chord}]`;
+  const padded = lyric.padEnd(Math.max(0, ...marks.map((x) => x.col)), ' ');
+  for (const { col, text } of marks) {
+    out += padded.slice(pos, col) + `[${text}]`;
     pos = col;
   }
-  return (out + padded.slice(pos)).replace(/\s+$/, '');
+  out = (out + padded.slice(pos)).replace(/\s+$/, '');
+  return tail.reduce((line, p) => `${line}  ${p.text === 'N.C.' ? '[N.C.]' : p.text}`, out);
 };
 
 const HEADER_WORD = /^((?:intro|verse|chorus|pre-?chorus|bridge|outro|solo|interlude|refrain|strofa|ritornello|rit|coro|estribillo|couplet|refrain|strophe|vers|ponte)\b[^\]:]{0,24})$/i;
