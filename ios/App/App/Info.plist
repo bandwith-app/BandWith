@@ -102,7 +102,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>When Live is open, BandWith uses Bluetooth so the band leader's device keeps the other members' devices on the same song when there is no internet.</string>
+	<string>While you play with the band, BandWith uses Bluetooth so the band leader's device keeps the other members' devices on the same song when there is no internet.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>BandWith uses the camera when you take a photo or a video for a chat, or a photo for a song, your band’s files, a signed contract, your profile, band logo or signature.</string>
 	<key>NSMicrophoneUsageDescription</key>
