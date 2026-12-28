@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { escapeRe, openCreate, openEvent, pickGigDate, back, SEED } from '../support/flows';
+import { escapeRe, openCreate, openEvent, pickGigDate, back, leaveForm, SEED } from '../support/flows';
 import { shot } from '../support/b2';
 
 /**
@@ -10,9 +10,10 @@ test('@smoke walk 4-W W1: the page of a gig made with no signal shows its lineup
   const { page } = app;
   // The pages' code is on the device, as in the saved web app: opened once with signal.
   await openCreate(app, 'New gig');
-  await back(app);
+  await leaveForm(app, 'gig');
   await openEvent(app, SEED.corporateGig);
-  await back(app);
+  // A tablet has the gig beside the list and no Back: Create is in reach. Elsewhere a person goes Back.
+  if (await page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).count()) await back(app);
   await context.setOffline(true);
   await openCreate(app, 'New gig');
   await pickGigDate(app);
@@ -20,6 +21,8 @@ test('@smoke walk 4-W W1: the page of a gig made with no signal shows its lineup
   await page.getByRole('button', { name: new RegExp(escapeRe(app.t('Create gig')), 'i') }).filter({ visible: true }).last().click();
   await app.settle();
   await shot(app, 'walk-4W1-created');
+  // To the Calendar for its row, wherever the gig was made from (a search left open lists only what was searched).
+  await app.tab('Calendar');
   await page.getByRole('heading', { name: /^New gig$/i }).or(page.getByText('New gig', { exact: true })).filter({ visible: true }).first().dispatchEvent('click');
   await app.settle();
   await shot(app, 'walk-4W1-offline');
