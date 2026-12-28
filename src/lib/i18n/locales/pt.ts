@@ -2,6 +2,8 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  "If it has them:": "Se houver:",
+  // Rider & stage: positions, room, plugging in
   // 2.0: short main buttons, what they are about in the line above (band, settings and sign-up)
   "Send link": "Enviar link",
   "Choose gig": "Escolher show",

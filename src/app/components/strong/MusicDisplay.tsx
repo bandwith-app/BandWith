@@ -112,7 +112,7 @@ export const TimesRow: React.FC<{ times: DisplayTime[]; onEdit?: () => void; cla
   const Times = onEdit ? 'button' : 'div';
   return (
     <Times {...(onEdit ? { type: 'button' as const, onClick: onEdit, title: t('Edit date & times') } : {})} data-testid="display-times" data-times-row className={cn('w-full px-4 pt-3 pb-2.5 flex items-end gap-3 text-left', onEdit && 'cursor-pointer active:opacity-80', className)}>
-      <span className={cn('flex-1 min-w-0 flex justify-between gap-2 @max-[380px]:grid @max-[380px]:grid-cols-2 @max-[380px]:gap-y-3', beside && '@min-[760px]:grid @min-[760px]:grid-cols-2 @min-[760px]:gap-y-4')}>
+      <span className={cn('flex-1 min-w-0 flex justify-between gap-2 @max-[380px]:grid @max-[380px]:grid-cols-2 @max-[380px]:gap-y-3', times.length > 4 && 'grid grid-cols-3 gap-y-3 @max-[380px]:grid-cols-3', beside && '@min-[760px]:grid @min-[760px]:grid-cols-2 @min-[760px]:gap-y-4')}>
         {times.map((x) => {
           const [main, suffix] = timeTileParts(x.value);
           return (

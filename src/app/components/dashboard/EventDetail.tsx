@@ -2549,8 +2549,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const showTime = event.time ? formatEventTime(event.time) : 'TBD';
   const endTimeFormatted = event.endTime ? formatEventTime(event.endTime) : '';
   // Only times someone actually set; no invented schedule.
-  const loadInTime = event.loadInTime ? formatEventTime(event.loadInTime) : t('TBD');
-  const soundCheckTime = event.soundcheckTime ? formatEventTime(event.soundcheckTime) : t('TBD');
+  // Only the times somebody wrote: a simple night has no load-in to be decided.
+  const loadInTime = event.loadInTime ? formatEventTime(event.loadInTime) : '';
+  const soundCheckTime = event.soundcheckTime ? formatEventTime(event.soundcheckTime) : '';
+  const showInfo = riderStage.stage?.showInfo;
+  const venueTimes = eventType === 'gig' && !isPersonalGig ? { doors: showInfo?.doors, curfew: showInfo?.curfew } : {};
   const showTimeShown = showTime === 'TBD' ? t('TBD') : showTime;
 
   const numSongs = setlistSongs.length;
@@ -3235,9 +3238,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Dec 20 feedback 111: a personal gig has no call-time field: no "CALL TBD"
   // for it, only a call time it really has.
   const personalCall = isPersonalGig && !!event.loadInTime;
-  // Played: a time nobody wrote down is not to be written any more.
-  const pastTimes = isPast && eventType === 'gig' && !isPersonalGig ? 1 + (event.loadInTime ? 1 : 0) + (event.soundcheckTime ? 1 : 0) : 3;
-  const timeCols = pastTimes === 1 ? 'grid-cols-1' : pastTimes === 2 || (isPersonalGig && !personalCall) ? 'grid-cols-2' : 'grid-cols-3';
+  const tileCount = eventType === 'gig' && !isPersonalGig ? 1 + [event.loadInTime, event.soundcheckTime, venueTimes.doors, venueTimes.curfew].filter(Boolean).length : 3;
+  const timeCols = tileCount === 1 ? 'grid-cols-1' : tileCount === 2 || tileCount === 4 || (isPersonalGig && !personalCall) ? 'grid-cols-2' : 'grid-cols-3';
   const timeTiles = !isQuote && !isRehearsal ? (
     <div {...spot('details')} data-spot-around className={cn('grid gap-2', timeCols)}>
       {isPersonalGig ? (
@@ -3248,9 +3250,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         </>
       ) : eventType === 'gig' ? (
         <>
-          {(!isPast || event.loadInTime) && <TimeTile part="load-in / soundcheck" label={t('LOAD-IN')} value={loadInTime} onEdit={editTimes} editLabel={t('Edit date & times')} />}
-          {(!isPast || event.soundcheckTime) && <TimeTile part="load-in / soundcheck" label={t('SOUNDCHECK')} value={soundCheckTime} onEdit={editTimes} editLabel={t('Edit date & times')} />}
+          {event.loadInTime && <TimeTile part="load-in / soundcheck" label={t('LOAD-IN')} value={loadInTime} onEdit={editTimes} editLabel={t('Edit date & times')} />}
+          {event.soundcheckTime && <TimeTile part="load-in / soundcheck" label={t('SOUNDCHECK')} value={soundCheckTime} onEdit={editTimes} editLabel={t('Edit date & times')} />}
+          {venueTimes.doors && <TimeTile label={t('Doors').toLocaleUpperCase()} value={formatEventTime(venueTimes.doors)} onEdit={editTimes} editLabel={t('Edit date & times')} />}
           <TimeTile part="time" label={t('SHOW')} value={showTimeShown} onEdit={editTimes} editLabel={t('Edit date & times')} />
+          {venueTimes.curfew && <TimeTile label={t('Curfew').toLocaleUpperCase()} value={formatEventTime(venueTimes.curfew)} onEdit={editTimes} editLabel={t('Edit date & times')} />}
         </>
       ) : (
         <>
@@ -3338,12 +3342,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               ].filter(Boolean).join(' · ');
   // Black is where music is: with no songs yet, the times and the setlist stay in their tiles.
   const showMusic = strongGig && previewSongs.length > 0 && !setlistUnloaded;
-  // The night's times, all with one pencil. After the gig only the ones that were set.
+  // The night's times, all with one pencil: only the ones that are set.
   const nightTimes: DisplayTime[] = [
-    ...(!isPast || event.loadInTime ? [{ key: 'loadIn', label: t('LOAD-IN'), value: loadInTime, spot: spot('details', null, 'load-in / soundcheck') }] : []),
-    ...(!isPast || event.soundcheckTime ? [{ key: 'soundcheck', label: t('SOUNDCHECK'), value: soundCheckTime, spot: spot('details', null, 'load-in / soundcheck') }] : []),
+    ...(event.loadInTime ? [{ key: 'loadIn', label: t('LOAD-IN'), value: loadInTime, spot: spot('details', null, 'load-in / soundcheck') }] : []),
+    ...(event.soundcheckTime ? [{ key: 'soundcheck', label: t('SOUNDCHECK'), value: soundCheckTime, spot: spot('details', null, 'load-in / soundcheck') }] : []),
+    ...(venueTimes.doors ? [{ key: 'doors', label: t('Doors').toLocaleUpperCase(), value: formatEventTime(venueTimes.doors) }] : []),
     { key: 'show', label: t('SHOW'), value: showTimeShown, spot: spot('details', null, 'time') },
     ...(endTimeFormatted ? [{ key: 'end', label: t('END'), value: endTimeFormatted }] : []),
+    ...(venueTimes.curfew ? [{ key: 'curfew', label: t('Curfew').toLocaleUpperCase(), value: formatEventTime(venueTimes.curfew) }] : []),
   ];
   const musicDisplay = showMusic ? (
     <div {...(memberGig && !tab ? {} : spot('details'))} data-spot-around className={cn(dayView && !(memberGig && !tab) && '-mt-4')}>
@@ -3368,7 +3374,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const thereWords = onSiteWords(event.onSite, t);
   // Who answers the phone on the day: who the rider names, else an admin with a number. Never myself.
   const myName = resolvedMembers.find((m) => m.userId && m.userId === currentUserId)?.name;
-  const showInfo = riderStage.stage?.showInfo;
   const adminToCall = (bands.find((b) => b.id === event.band_id)?.members ?? [])
     .filter((m) => m.role === 'admin' && m.is_active !== false && m.user_id !== currentUserId)
     .map((m) => ({ name: m.profile?.full_name ?? '', phone: ((m.profile as { phone?: string | null } | null)?.phone ?? '').trim() }))
@@ -4926,6 +4931,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <GigDayCard
                   date={event.date}
                   times={{ loadIn: event.loadInTime, soundcheck: isPersonalGig ? undefined : event.soundcheckTime, show: event.time, end: event.endTime }}
+                  venueTimes={venueTimes}
                   formatTime={formatEventTime}
                   personal={isPersonalGig}
                   venue={hasValidLocation ? { name: venueShown, address: [venueAddress, venueCityPart].filter(Boolean).join(', ') || undefined } : null}
@@ -5949,11 +5955,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               isRehearsalLive
                 ? []
                 : [
-                    { label: t('Load-in'), time: event.loadInTime, display: t('TBD') },
-                    { label: t('Soundcheck'), time: event.soundcheckTime, display: t('TBD') },
-                    { label: t('Show'), time: gigTimes.start, display: t('TBD') },
-                    { label: t('End'), time: event.endTime, display: t('TBD') },
-                  ]
+                    { kind: 'loadIn' as const, label: t('Load-in'), time: event.loadInTime, display: '' },
+                    { kind: 'soundcheck' as const, label: t('Soundcheck'), time: event.soundcheckTime, display: '' },
+                    { kind: 'show' as const, label: t('Show'), time: gigTimes.start, display: t('TBD') },
+                    { kind: 'end' as const, label: t('End'), time: event.endTime, display: t('TBD') },
+                  ].filter((s) => s.time || s.display)
             }
             songs={stageLive.songs}
             bandId={event.band_id ?? undefined}
@@ -6145,6 +6151,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           allEvents={allEvents}
           currentUserId={currentUserId}
           agreed={agreed}
+          venueTimes={hasRiderStage && riderStage.available && riderStage.stageRead && riderStage.saveVenueTimes ? { ...venueTimes, save: riderStage.saveVenueTimes } : undefined}
           // Case 80: opened over the lineup sheet, which stays beneath (b2-nav: never close the page beneath).
           onFindSub={canFindDeputy ? setDeputyFor : undefined}
           onInvite={onInviteMember && (() => { backFromMembers.current = true; setEditCard(null); onInviteMember(); })}

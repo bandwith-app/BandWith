@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayMoment, daySteps } from '../gigDaySteps';
+import { dayMoment, daySteps, withVenueTimes } from '../gigDaySteps';
 
 // The gig on its day (2.0): the next step first, big.
 const at = (h: number, m = 0, day = 28) => new Date(2026, 10, day, h, m);
@@ -27,4 +27,13 @@ describe('the next step of the day of the gig', () => {
   it('no end set: on stage, with no "until"', () => {
     expect(dayMoment(daySteps('2026-11-28', { show: '21:00' }), at(22))).toEqual({ kind: 'on', until: null });
   });
+});
+
+describe('withVenueTimes', () => {
+  const keys = (venue: { doors?: string; curfew?: string }, s = steps) => withVenueTimes('2026-11-28', s, venue).map((x) => x.key);
+  it('puts the doors before the show and the curfew after the end, past midnight too', () => {
+    expect(keys({ doors: '20:00', curfew: '01:00' })).toEqual(['loadIn', 'soundcheck', 'doors', 'show', 'end', 'curfew']);
+    expect(keys({ doors: '18:00', curfew: '23:30' })).toEqual(['loadIn', 'doors', 'soundcheck', 'show', 'curfew', 'end']);
+  });
+  it('adds nothing nobody wrote', () => expect(keys({})).toEqual(['loadIn', 'soundcheck', 'show', 'end']));
 });

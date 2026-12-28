@@ -4,7 +4,7 @@ import { FitText } from '@/app/components/bw/FitText';
 import { StepHead } from '@/app/components/strong/NextStep';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
-import { dayMoment, daySteps, type DayStep } from '@/lib/gigDaySteps';
+import { dayMoment, daySteps, withVenueTimes, type DayStep, type DayTime } from '@/lib/gigDaySteps';
 import { leaveNow } from '@/lib/leaveBy';
 import { durationLabel } from '@/lib/gigDuration';
 import { useT } from '@/lib/i18n';
@@ -21,6 +21,8 @@ const TITLE_SIZES = [36, 30, 24] as const;
 export const GigDayCard: React.FC<{
   date?: string;
   times: { loadIn?: string | null; soundcheck?: string | null; show?: string | null; end?: string | null };
+  /** The venue's own, only when somebody wrote them (Day of show). */
+  venueTimes?: { doors?: string; curfew?: string };
   /** "5 PM", as everywhere else on the page. */
   formatTime: (time: string) => string;
   /** Personal gigs say Call and Start, a band's gig Load in and Show. */
@@ -36,7 +38,7 @@ export const GigDayCard: React.FC<{
   leave?: { at: Date; step: DayStep; how: string; onOpen: () => void } | null;
   /** The way there is the page's button at the bottom. */
   noDirections?: boolean;
-}> = ({ date, times, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare, leave, noDirections }) => {
+}> = ({ date, times, venueTimes, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare, leave, noDirections }) => {
   const t = useT();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -49,13 +51,16 @@ export const GigDayCard: React.FC<{
     };
   }, []);
 
-  const label: Record<DayStep['key'], string> = {
+  const label: Record<DayTime['key'], string> = {
+    doors: t('Doors').toLocaleUpperCase(),
+    curfew: t('Curfew').toLocaleUpperCase(),
     loadIn: personal ? t('CALL') : t('LOAD-IN'),
     soundcheck: t('SOUNDCHECK'),
     show: personal ? t('START') : t('SHOW'),
     end: t('END'),
   };
   const steps = daySteps(date, times);
+  const listed = withVenueTimes(date, steps, venueTimes ?? {});
   const moment = dayMoment(steps, now);
   // A time stays in one piece: "6:30" and "PM" never on two lines.
   const big = (time: string) => formatTime(time).replace(/ /g, '\u00a0');
@@ -127,10 +132,10 @@ export const GigDayCard: React.FC<{
             <ChevronRight className="w-4 h-4 shrink-0" aria-hidden />
           </button>
         )}
-        {steps.length > 1 && (
+        {listed.length > 1 && (
           // The same width each, except a word that needs more ("SOUNDCHECK" on a 360 phone); what doesn't fit whole goes on the next line.
-          <ol className="flex flex-wrap gap-x-2 max-[359px]:gap-x-1 gap-y-3">
-            {steps.map((s) => {
+          <ol className={cn('gap-x-2 max-[359px]:gap-x-1 gap-y-3', listed.length > 4 ? 'grid grid-cols-3' : 'flex flex-wrap')}>
+            {listed.map((s) => {
               const past = s.at <= now;
               return (
                 <li
