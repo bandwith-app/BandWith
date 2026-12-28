@@ -104,6 +104,15 @@ const openMarta = async () => {
   return screen.getByRole('dialog', { name: 'Marta Diaz' });
 };
 
+// Walk H8: making an admin asks once.
+const askAdmin = async (page: HTMLElement) => {
+  fireEvent.click(within(page).getByRole('button', { name: 'Make admin' }));
+  const ask = await screen.findByRole('dialog', { name: 'Make Marta Diaz an admin?' });
+  fireEvent.click(within(ask).getByRole('button', { name: 'Make admin' }));
+  // Gone before any test turns the clock back (its closing animation runs on it).
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Make Marta Diaz an admin?' })).toBeNull());
+};
+
 describe('members list that did not load (212)', () => {
   it('says it couldn’t load, with Try again, never the empty band', async () => {
     getBandMembers.mockResolvedValueOnce({ data: null, error: offline() });
@@ -199,7 +208,7 @@ describe('member writes refused or failed (211, 219)', () => {
     updateMemberRole.mockResolvedValue({ error: new NotSavedError(NOT_ADMIN) });
     render(<BandMembersView onClose={() => {}} />);
     const page = await openMarta();
-    fireEvent.click(within(page).getByRole('button', { name: 'Make admin' }));
+    await askAdmin(page);
     const alert = await within(page).findByRole('alert');
     expect(alert.textContent).toContain(NOT_ADMIN);
     expect(within(page).getByRole('button', { name: 'Make admin' })).toBeTruthy();
@@ -214,7 +223,7 @@ describe('member writes refused or failed (211, 219)', () => {
     updateMemberRole.mockResolvedValueOnce({ error: offline() });
     render(<BandMembersView onClose={() => {}} />);
     const page = await openMarta();
-    fireEvent.click(within(page).getByRole('button', { name: 'Make admin' }));
+    await askAdmin(page);
     const alert = await within(page).findByRole('alert');
     expect(alert.textContent).toContain('Marta Diaz is still a member. Not saved.');
     await act(async () => {

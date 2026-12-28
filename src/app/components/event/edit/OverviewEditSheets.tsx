@@ -718,7 +718,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 
 const money = (n: number) => `${sym()}${(Math.round(n * 100) / 100).toLocaleString(intlLocale())}`;
 
-const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserId?: string; onFindSub?: (m: ResolvedMember) => void }> = ({
+const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserId?: string; onFindSub?: (m: ResolvedMember) => void; onInvite?: () => void; onAddSub?: () => void }> = ({
   open,
   onClose,
   event,
@@ -727,6 +727,8 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   lineup,
   currentUserId,
   onFindSub,
+  onInvite,
+  onAddSub,
 }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
@@ -999,6 +1001,17 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
           );
         })}
       </div>
+      {/* Walk H3: whoever isn't here yet. Not over unsaved ticks: they would be left behind. */}
+      {(onInvite || onAddSub) && !dirty && (
+        <div className="flex flex-wrap gap-2">
+          {onInvite && (
+            <PillButton variant="outline" size="sm" fullWidth={false} onClick={onInvite}>{t('Invite member')}</PillButton>
+          )}
+          {onAddSub && (
+            <PillButton variant="outline" size="sm" fullWidth={false} onClick={onAddSub}>{t('Add a sub')}</PillButton>
+          )}
+        </div>
+      )}
       {kind === 'gig' && (
         <div className="flex flex-col gap-2 pt-3 border-t border-border">
           {!tbd && !feesNotRead && (
@@ -1448,7 +1461,10 @@ export const OverviewEditSheets: React.FC<{
   onFindSub?: (m: ResolvedMember) => void;
   /** A repeating rehearsal's sheet opened for this date alone, or for the whole series. */
   scope?: EditScope | null;
-}> = ({ card, onClose, event, kind, api, lineup, allEvents, currentUserId, switchTo, onSwitch, agreed, onFindSub, scope }) => {
+  /** Walk H3: an admin's ways to add somebody not on the list yet. */
+  onInvite?: () => void;
+  onAddSub?: () => void;
+}> = ({ card, onClose, event, kind, api, lineup, allEvents, currentUserId, switchTo, onSwitch, agreed, onFindSub, scope, onInvite, onAddSub }) => {
   const base = { onClose, event, kind, api, scope };
   const going = lineup.filter((m) => m.status === 'confirmed').length;
   const switchRequest = useMemo(
@@ -1459,7 +1475,7 @@ export const OverviewEditSheets: React.FC<{
     <SwitchRequest.Provider value={switchRequest}>
       <EventFieldsSheet {...base} open={card === 'event'} allEvents={allEvents} />
       <VenueSheet {...base} open={card === 'venue'} />
-      <LineupSheet {...base} open={card === 'lineup'} lineup={lineup} currentUserId={currentUserId} onFindSub={kind === 'gig' ? onFindSub : undefined} />
+      <LineupSheet {...base} open={card === 'lineup'} lineup={lineup} currentUserId={currentUserId} onFindSub={kind === 'gig' ? onFindSub : undefined} onInvite={onInvite} onAddSub={kind === 'gig' ? onAddSub : undefined} />
       {kind === 'gig' && <FeeSheet {...base} open={card === 'fee'} lineup={lineup} agreed={agreed} />}
       {kind === 'rehearsal' && <CostSheet {...base} open={card === 'cost'} going={going || lineup.length} />}
       <NotesSheet {...base} open={card === 'notes'} />

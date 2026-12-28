@@ -9753,6 +9753,28 @@ const dict: Dictionary = {
   "Reminded: {names}. You can remind them again after {when}.": "Lembrete enviado a {names}. Você pode repetir a partir de {when}.",
   "No reminder went out. Check your connection and try again.": "Nenhum lembrete foi enviado. Verifique sua conexão e tente de novo.",
   "Said they’re free on this date": "Disse que a data dá certo",
+  // Walk fixes 12-27: leaving a band, members and roles
+  "A member sees gigs, rehearsals and songs, and only their own fee. Admin access to clients, money and editing ends.": "Um membro vê shows, ensaios e músicas, e só o próprio cachê. O acesso de admin a clientes, dinheiro e edição termina.",
+  "An admin edits everything in the band and sees clients and money.": "Um admin edita tudo na banda e vê clientes e dinheiro.",
+  "Checking what is still open…": "Verificando o que ainda está em aberto…",
+  "Couldn’t check what is still open.": "Não foi possível verificar o que ainda está em aberto.",
+  "Couldn’t check what you owe {name}.": "Não foi possível verificar o que você deve a {name}.",
+  "Dates you said yes to": "Datas que você confirmou",
+  "It has 1 date to come.": "Ela tem 1 data pela frente.",
+  "It has {count} dates to come.": "Ela tem {count} datas pela frente.",
+  "Make {name} a member?": "Tornar {name} membro?",
+  "Make {name} an admin?": "Tornar {name} admin?",
+  "What you earned stays in My money, for you only.": "O que você ganhou continua em Meu dinheiro, só para você.",
+  "You already have a band called {name}.": "Você já tem uma banda chamada {name}.",
+  "You said yes to 1 date to come with {band}.": "Você confirmou 1 data futura com {band}.",
+  "You said yes to these. Leaving takes you off them:": "Você confirmou estas. Ao sair, você deixa de fazer parte delas:",
+  "You said yes to {count} dates to come with {band}.": "Você confirmou {count} datas futuras com {band}.",
+  "You still owe {name} {amount}. It stays in Money.": "Você ainda deve {amount} a {name}. Isso continua em Dinheiro.",
+  "You're no longer in {band}.": "Você não faz mais parte de {band}.",
+  "{band} still has fees to pay for gigs already played. Deleting it erases that record too.": "{band} ainda tem cachês a pagar de shows já feitos. Excluir a banda apaga esse registro também.",
+  "{band} still owes you {amount}. Deleting your account erases this record.": "{band} ainda deve {amount} a você. Excluir sua conta apaga esse registro.",
+  "{band} still owes you {amount}. It stays in My money, for you only.": "{band} ainda deve {amount} a você. Isso continua em Meu dinheiro, só para você.",
+  "{name} is now the admin.": "{name} agora é admin.",
 };
 
 export default dict;

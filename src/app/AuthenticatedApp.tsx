@@ -160,6 +160,10 @@ import { EmptyPane } from "@/app/components/bw/EmptyPane";
 import { PastEventsView } from "@/app/views/PastEventsView";
 import { ResidencyScreen } from "@/app/components/residency/ResidencyScreen";
 import { showAppToast } from "@/lib/appToast";
+import { requestInviteSheet } from "@/app/components/notifications/InviteNoticeActions";
+import { leftBandOf } from "@/lib/leftBandNotice";
+import { useLoad } from "@/lib/loadState";
+import { getFormerBandMoney, type FormerBand } from "@/lib/services/formerMoney";
 import { CREATE_BAND_EVENT } from "@/lib/createBandAsk";
 import { closeLyricsToLeave, formTakesAll, useMusicCovered, useMusicHost } from "@/lib/musicPlace";
 import { onWebBack } from "@/lib/webBack";
@@ -222,6 +226,7 @@ const InventoryView = lazyLayer(() => import("@/app/views/InventoryView").then(m
 /** One empty list for the inbox filter (same array every render). */
 const NO_NOTIFICATIONS: never[] = [];
 const NO_TARGETS: never[] = [];
+const NO_FORMER_BANDS: FormerBand[] = [];
 const ContractsView = lazyLayer(() => import("@/app/views/ContractsView").then(m => ({ default: m.ContractsView })));
 import type { ContractPrefill } from "@/app/views/ContractsView";
 const BandTodosView = lazyLayer(() => import("@/app/views/BandTodosView").then(m => ({ default: m.BandTodosView })));
@@ -2230,6 +2235,17 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // "My money": the signed-in member's own pay in this band; a gig to show first.
   const [myMoney, setMyMoney] = useState<{ eventId?: string; date?: string } | null>(null);
   const openMyMoney = useCallback((eventId?: string, date?: string) => setMyMoney({ eventId, date }), []);
+  // 353: the bands left, where their own pay stays readable.
+  const bandIdsKey = (realBands ?? []).map((b) => b.id).join();
+  const formerLoad = useLoad(async () => (await getFormerBandMoney()).bands, [user?.id, bandIdsKey], { enabled: !!user?.id });
+  const formerBands = formerLoad.status === 'ready' ? formerLoad.data : NO_FORMER_BANDS;
+  // C6: a band gone (left, removed): the notices are read again, without the ones it closed (353).
+  const seenBandIds = useRef(bandIdsKey);
+  useEffect(() => {
+    const before = seenBandIds.current.split(',').filter(Boolean);
+    seenBandIds.current = bandIdsKey;
+    if (before.some((id) => !bandIdsKey.includes(id))) refetchNotifications?.(true);
+  }, [bandIdsKey, refetchNotifications]);
 
   // ═══ Several bands: act in the band an item belongs to ═══
   // Viewing works from any band; changing something of another band asks to
@@ -3731,6 +3747,14 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const handleNotificationClickNow = async (ids: number[], actionType: string) => {
     const clicked = notifications.filter((n) => ids.includes(n.id));
     const first = clicked[0];
+
+    // H10: a notice of a band they are no longer in (353 marks them) only says so.
+    const gone = leftBandOf(realNotifications?.find((rn) => rn.id === notificationIdMap.get(first?.id ?? -1)), realBands);
+    if (gone) {
+      ids.forEach((nid) => { const rid = notificationIdMap.get(nid); if (rid) markNotificationAsRead(rid); });
+      showAppToast(t("You're no longer in {band}.", { band: gone }), 'info');
+      return;
+    }
 
     if (first && (first.type === "chat" || actionType === "NAV_CHAT")) {
       const realId = notificationIdMap.get(first.id);
@@ -7356,7 +7380,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             handleGridNav(section && section !== 'main' ? `Settings:${section}` : 'Settings');
           }}
           deputyBandCount={deputyBandCount}
-          onOpenMyMoney={isSolo ? undefined : () => openMyMoney()}
+          onOpenMyMoney={isSolo && !formerBands.length ? undefined : () => openMyMoney()}
           openBeside={myMoney ? 'money' : showPricingModal ? 'pricing' : bandFiles ? 'files' : showEditProfile ? 'profile' : null}
           onOpenMySongs={mySongs ? openMySongs : undefined}
           // Like every other hub page: opened over the hub, so Back returns to it.
@@ -7407,12 +7431,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         />
       )}
       {/* "My money" (UX audit 12-15 D-1): the member's own pay, one tap from Home's tiles, Your turn and the menu. */}
-      {realBand?.id && user?.id && (
+      {(realBand?.id || formerBands.length > 0) && user?.id && (
         <MyMoneySheet
           open={!!myMoney}
           onClose={() => setMyMoney(null)}
-          bandId={realBand.id}
-          bandName={realBand.name}
+          bandId={realBand?.id ?? formerBands[0].id}
+          bandName={realBand?.name ?? formerBands[0].name}
           userId={user.id}
           name={personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member")}
           today={todayLocal()}
@@ -7420,7 +7444,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           focusEventId={myMoney?.eventId ?? null}
           focusDate={myMoney?.date ?? null}
           // 187: every band of the member, for "All bands" (one: no chooser).
-          bands={formattedBands}
+          bands={[...formattedBands, ...formerBands]}
         />
       )}
 
@@ -8122,6 +8146,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             // Over the gig, which stays with its edits beneath (review H2).
             onOpenResidency={(seriesId: string) => nav.openHub('residency', { seriesId, bandId: selectedEvent.band_id }, { over: true })}
             subNews={subNews}
+            {...(isAdmin && selectedEvent.band_id === realBand?.id
+              ? {
+                  onInviteMember: () => { requestInviteSheet(); setShowBandMembers(true); },
+                }
+              : {})}
+            membersOpen={showBandMembers}
             startInStage={!!stageOnOpen && stageOnOpen === selectedEvent.eventId}
             startOnSetlist={setlistOnOpen?.eventId === selectedEvent.eventId ? setlistOnOpen : null}
             onSetlistShown={() => setSetlistOnOpen(null)}
