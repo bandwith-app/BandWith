@@ -103,3 +103,40 @@ test('two subscriptions on one band: both, with a way out each, and that they ar
   await two.scrollIntoViewIfNeeded();
   await app.check('Plan: two subscriptions');
 });
+
+// Third payments review 12-28, M4: "Update the card" here made both of them pay.
+test('another admin pays for the band now, and my own card is refused: cancel mine, on Home and in Plan', async ({ app }) => {
+  await app.editDb((db, ids) => {
+    refused(db as Db, ids);
+    const accounts = (db as Db).billing_accounts;
+    const mine = accounts.find((a) => a.id === 'e2e-account')!;
+    mine.past_due_since = daysFromNow(-2);
+    accounts.push({ ...mine, id: 'e2e-other', payer_user_id: 'someone-else', status: 'active', past_due_since: null });
+    Object.assign((db as Db).band_plans.find((r) => r.band_id === bandOf(db as Db, ids.me))!, { billing_account_id: 'e2e-other', status: 'active', past_due_since: null });
+  });
+  const line = app.t('Another admin pays for this band now, and the last payment for your own {plan} didn’t go through. Cancel yours: if your card works again, you both pay.', { plan: 'Pro' });
+  await expect(homeCard(app)).toContainText(line);
+  await expect(homeCard(app).getByRole('button', { name: app.t('Cancel yours') })).toBeVisible();
+  await app.check('Home: my own card refused, another admin pays');
+  await openPlan(app);
+  await expect(planSection(app)).toContainText(line);
+  await expect(planSection(app).getByTestId('plan-card-refused').getByRole('button', { name: app.t('Cancel yours') })).toBeVisible();
+  await expect(planSection(app).getByRole('button', { name: app.t('Update the card') })).toHaveCount(0);
+  await expect(buy(app)).toHaveCount(0);
+  await app.check('Plan: my own card refused, another admin pays');
+});
+
+test('before buying: another admin’s paused Pro is still there', async ({ app }) => {
+  await app.editDb((db, ids) => {
+    plansSold(db as Db);
+    const d = db as Db;
+    const band = bandOf(d, ids.me);
+    const other = d.band_members.find((m) => m.band_id === band && m.user_id !== ids.me && m.is_active !== false)!;
+    other.role = 'admin';
+    d.billing_accounts = [...(d.billing_accounts ?? []), { id: 'e2e-paused', payer_user_id: other.user_id, plan: 'pro', status: 'paused', provider: 'google', band_id: band, current_period_end: daysFromNow(10) }];
+  });
+  await openPlan(app);
+  await expect(buy(app).first()).toBeVisible();
+  await expect(planSection(app).getByTestId('plan-other-running')).toHaveText(app.t('Another admin still has a Pro for this band. Yours will be the one in use, but theirs can charge them again: ask them to cancel it.'));
+  await app.check('Plan: another admin’s paused Pro, before buying');
+});

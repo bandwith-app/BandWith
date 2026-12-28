@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { billingAlertEmail, isMoney, type BillingAlertItem, type BillingAlertRow } from '../../../supabase/functions/_shared/billing-alert';
 import apply from '../../../supabase/migrations/315_store_restart_band.sql?raw';
+import told from '../../../supabase/migrations/347_payments_told.sql?raw';
+import { CANCEL_FAILED } from '../../../supabase/functions/_shared/billing';
 import sendEmail from '../../../supabase/functions/send-email/index.ts?raw';
 
 const BAND = '33333333-1d2a-4b5c-9e8f-0a1b2c3d4e5f';
@@ -45,6 +47,24 @@ describe('the email about a payment that went wrong', () => {
     expect(word.text).toContain('Nobody confirmed it');
     expect(billingAlertEmail(row([{ what: 'not_arrived', at: event.at, plan: 'pro', band_id: BAND, payer_id: '2', proved: true }])).text).toContain('Paddle confirmed the payment.');
     expect(billingAlertEmail(row([{ what: 'trouble', at: event.at, error: 'PADDLE_ENV is sandbox, the plans are on sale', n: 1 }])).text).toContain('set PADDLE_ENV to production');
+  });
+
+  it('a subscription Paddle didn’t cancel when its payer deleted the account: which one, and by hand', () => {
+    const item = { what: 'trouble' as const, at: event.at, error: `${CANCEL_FAILED} sub_9`, n: 1 };
+    const mail = billingAlertEmail(row([item]));
+    expect(isMoney(item)).toBe(true);
+    expect(mail.text).toContain('web subscription sub_9 deleted their account');
+    expect(mail.text).toContain('Cancel it in Paddle');
+    expect(mail.text).not.toContain('Somebody paid and something didn');
+    expect(billingAlertEmail(row([{ ...item, error: `${CANCEL_FAILED} payer 2` }])).text).toContain('we could not read what they pay');
+    expect(told).toContain("what LIKE 'PADDLE%'");
+  });
+
+  it('a confirmed payment that never came names its transaction, to close that one alone', () => {
+    const mail = billingAlertEmail(row([{ what: 'not_arrived', at: event.at, plan: 'pro', band_id: BAND, payer_id: '2', transaction_id: 'txn_1', proved: true }]));
+    expect(mail.text).toContain('transaction txn_1');
+    expect(mail.text).toContain('no other admin can buy a plan for this band');
+    expect(mail.text).toContain("bw_billing_settle('wait', 'transaction id, or payer id')");
   });
 
   it('knows every note the writer can leave; one it doesn’t know counts as money', () => {

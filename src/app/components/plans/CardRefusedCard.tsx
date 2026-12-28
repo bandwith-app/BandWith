@@ -19,7 +19,8 @@ const isDismissed = (key: string) => {
 
 /**
  * The payer's card was refused (walk 12-28, G5): at the top of Home, for whoever pays, admin or not, with the last day
- * and the way to the card. It stays while the plan can still be kept; after that day it can be put away.
+ * and the way to the card. It stays while the plan can still be kept; after that day it can be put away. With another admin
+ * paying for the band now (347), theirs is one too many: to cancel, never to update.
  */
 export const CardRefusedCard: React.FC<{ bandId: string; onOpenPlan?: () => void }> = ({ bandId, onOpenPlan }) => {
   const t = useT();
@@ -57,7 +58,7 @@ export const CardRefusedCard: React.FC<{ bandId: string; onOpenPlan?: () => void
       <div className="flex flex-col items-start gap-3 min-w-0 flex-1">
         <span className="bw-body-md">{ownPlanLine(ent) ?? planLine(ent, new Date())}</span>
         <PillButton size="sm" variant="outline" fullWidth={false} data-card-primary onClick={() => (door ? void update() : onOpenPlan?.())} loading={opening}>
-          {door ? t('Update the card') : t('See your plan')}
+          {!door ? t('See your plan') : billing.otherPays ? t('Cancel yours') : t('Update the card')}
         </PillButton>
       </div>
       {over && (

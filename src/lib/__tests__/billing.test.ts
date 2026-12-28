@@ -15,9 +15,12 @@ import {
   revenueCatEvent,
   transactionPaid,
   transactionPlan,
+  transactionSubscription,
   verifyPaddleSignature,
   type CheckoutOffer,
 } from '../../../supabase/functions/_shared/billing';
+import portal from '../../../supabase/functions/paddle-portal/index.ts?raw';
+import deleteAccount from '../../../supabase/functions/delete-account/index.ts?raw';
 
 const BAND = '00000000-0000-4000-8000-000000000001';
 const USER = '00000000-0000-4000-8000-000000000002';
@@ -239,10 +242,13 @@ describe('paddle-checkout: Paddle confirms a payment (347)', () => {
     const products = parseProducts({ lead: { plan: 'bandleader', period: 'month', paddle_price_id: 'pri_x' } });
     expect(transactionPlan(txn(), products)).toBe('bandleader');
     expect(transactionPlan(txn({ items: [{ price: { id: 'pri_other' } }] }), products)).toBeNull();
+    expect(transactionSubscription(txn({ subscription_id: 'sub_1' }))).toBe('sub_1');
+    expect(transactionSubscription(txn({ subscription_id: null }))).toBeNull();
   });
 });
 
 describe('delete-account: the deleted payer\'s Paddle subscriptions end at the period\'s end (F7, 12-13)', () => {
+  const running = async () => ({ data: { status: 'active', scheduled_change: null } });
   it('cancels each live subscription once, at the next billing period, and never throws', async () => {
     const calls: string[] = [];
     const out = await cancelPaddleOnDeletion(
@@ -250,20 +256,51 @@ describe('delete-account: the deleted payer\'s Paddle subscriptions end at the p
       async (sub) => {
         calls.push(sub);
         if (sub === 'sub_b') throw new Error('network');
-        return { ok: true, status: 200 };
+        return { ok: true };
       },
+      running,
     );
     expect(calls).toEqual(['sub_a', 'sub_b']);
     expect(out).toEqual({ cancelled: ['sub_a'], failed: ['sub_b'] });
   });
 
   it('a refused cancel is reported, not thrown', async () => {
-    const out = await cancelPaddleOnDeletion([{ provider_subscription_id: 'sub_c' }], async () => ({ ok: false, status: 400 }));
+    const out = await cancelPaddleOnDeletion([{ provider_subscription_id: 'sub_c' }], async () => ({ ok: false }), running);
     expect(out).toEqual({ cancelled: [], failed: ['sub_c'] });
+  });
+
+  // Third payments review 12-28: Paddle takes no "at the period's end" for a paused one, and it charged again.
+  it('a paused one is canceled at once, the others at the period\'s end', async () => {
+    const calls: string[] = [];
+    const cancel = async (id: string, from: string) => { calls.push(`${id} ${from}`); return { ok: true }; };
+    await cancelPaddleOnDeletion([{ provider_subscription_id: 'sub_p', status: 'paused' }, { provider_subscription_id: 'sub_d', status: 'past_due' }, { provider_subscription_id: 'sub_e', status: 'ended' }], cancel, running);
+    expect(calls).toEqual(['sub_p immediately', 'sub_d next_billing_period', 'sub_e next_billing_period']);
+  });
+
+  it('a refusal is checked with Paddle: canceled already is done, paused since is canceled at once', async () => {
+    const calls: string[] = [];
+    const cancel = async (id: string, from: string) => { calls.push(`${id} ${from}`); return { ok: from === 'immediately' }; };
+    const look = async (id: string) => ({ data: id === 'sub_x' ? { status: 'active', scheduled_change: { action: 'cancel' } } : id === 'sub_y' ? { status: 'canceled' } : { status: 'paused' } });
+    const out = await cancelPaddleOnDeletion(['sub_x', 'sub_y', 'sub_z'].map((id) => ({ provider_subscription_id: id, status: 'active' })), cancel, look);
+    expect(out).toEqual({ cancelled: ['sub_x', 'sub_y', 'sub_z'], failed: [] });
+    expect(calls).toEqual(['sub_x next_billing_period', 'sub_y next_billing_period', 'sub_z next_billing_period', 'sub_z immediately']);
+  });
+
+  it('what failed is told to the owner, a missing key too, and a test subscription is never asked of the live side', () => {
+    expect(deleteAccount).toMatch(/for \(const id of failed\) await trouble\(admin, `\$\{CANCEL_FAILED\} \$\{id\}`\)/);
+    expect(deleteAccount).toContain('if (!key) throw new Error');
+    expect(deleteAccount).toContain('.eq("sandbox", test)');
+    // `ended` is our own backstop's word on a paused one: Paddle still has it.
+    expect(deleteAccount).toContain('"past_due", "paused", "ended"]');
   });
 });
 
 describe('paddle-portal: which account the caller manages (244, F6 + F14)', () => {
+  // M4, 12-28: "Cancel yours" opened nothing once our backstop had called a failing one ended.
+  it('one we call ended can still be opened, after the live ones', () => {
+    expect(portal).toMatch(/\.eq\("status", "ended"\)\.order\("created_at"/);
+    expect(portal).toMatch(/Array\.isArray\(own\) \? own : \[\]\), \.\.\.\(Array\.isArray\(stopped\)/);
+  });
   const OTHER = '11111111-1111-4111-8111-111111111111';
   const acct = (o: Record<string, unknown>) => ({ provider: 'paddle', provider_customer_id: 'ctm_1', provider_subscription_id: 'sub_1', payer_user_id: USER, band_id: BAND, plan: 'pro', ...o });
   it('the band\'s paying account when it is the caller\'s', () => {

@@ -22,6 +22,10 @@ export interface CheckoutOffer {
   plan: PaidPlan;
   offering: 'standard' | 'founder';
   sandbox: boolean;
+  /** Another admin's Pro for this band is stopped and can charge them again (347): said before buying. */
+  otherRunning?: boolean;
+  /** `payment_arriving`, for more than 15 minutes now (347). */
+  paymentLate?: boolean;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -34,6 +38,8 @@ export function parseCheckoutOffer(v: unknown): CheckoutOffer | null {
     plan: v.plan,
     offering: v.offering === 'founder' ? 'founder' : 'standard',
     sandbox: v.sandbox === true,
+    ...(v.other_running === true ? { otherRunning: true } : {}),
+    ...(v.payment_late === true ? { paymentLate: true } : {}),
   };
 }
 
