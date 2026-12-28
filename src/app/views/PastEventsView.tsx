@@ -417,7 +417,7 @@ const PastNightsSheet: React.FC<{ series: PastSeries<EventData> | null; onClose:
           </button>
         ))}
         {!all && nights.length > NIGHTS && (
-          <PillButton size="md" variant="outline" onClick={() => setAll(true)}>{t('Show more')}</PillButton>
+          <PillButton size="md" variant="outline" onClick={() => setAll(true)}>{t('SHOW MORE')}</PillButton>
         )}
       </div>
     </BwSheet>

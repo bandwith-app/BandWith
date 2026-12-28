@@ -134,3 +134,12 @@ describe('234: no way to the old Edit rehearsal page', () => {
     expect(onEdit).not.toHaveBeenCalled();
   });
 });
+
+// Fourth walk, small: German read "Geteilt durch 1 Zusagen".
+describe('a studio cost with one person going', () => {
+  it('is counted in the singular', async () => {
+    render(<EventDetail event={{ ...rehearsal, price: '90' }} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin currentUserId="u-1" />);
+    expect((await screen.findAllByText('Split between 1 person going')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Split between 1 going')).toBeNull();
+  });
+});
