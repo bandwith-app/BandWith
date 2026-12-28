@@ -84,6 +84,7 @@ export const StopButton: React.FC<{ counting: boolean; off: boolean; onStop: () 
       hint={counting ? undefined : t('Hold to stop')}
       tap={counting}
       tells={!counting}
+      still
       data-count-stop={counting ? '' : undefined}
       disabled={off}
       onHold={onStop}
@@ -168,6 +169,7 @@ export const RegiaTransport: React.FC<{
           label: fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
           spoken: cued || on !== index ? `${t('Play in sync')} · ${t('Everyone jumps to {n} · {title}', { n: pad2(on + 1), title: songs[on].title })}` : fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
         }}
+        playRoom={t('Play in sync')}
         // One line; but for a song that isn't the one on screen (in Live, its track over): then which one.
         playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : undefined}
         beside={<RegiaStop regia={regia} sync={sync} cued={cued} main={state.kind === 'going'} />}

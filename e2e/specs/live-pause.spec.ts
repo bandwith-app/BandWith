@@ -127,6 +127,12 @@ test.describe('Rehearsal: pause, and resume from there', () => {
             await page.waitForTimeout(4_000);
             await state(page, plays);
             expect(await stop(), `${size}, playing`).toEqual(stopped);
+            if (size === '100%') {
+              // A tap says "Hold to stop" in the button itself: nothing moves for it.
+              await transport(page).locator('[data-main-room] + button').click();
+              await expect(transport(page).locator('[data-told]')).toBeVisible();
+              expect(await stop(), 'Hold to stop').toEqual(stopped);
+            }
             // At 200% nothing follows, and `largeText` sizes every word again at each change: a hold there says little.
             if (size === '200%') return;
             await stopLive(app);

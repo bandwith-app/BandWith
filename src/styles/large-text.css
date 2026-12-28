@@ -1188,6 +1188,21 @@
     }
   }
 
+  /* The same on the Duo as a book: Play and Next were under the screen's edge. */
+  .bw-large-text [data-live-list-grid="beside"] {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  .bw-large-text [data-live-list-grid="beside"] [data-setlist-head] {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    grid-column: 1;
+    grid-row: 1 / 3;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
   /* The closed Duo: its three round buttons in one row, so Exit is not the one left under Play. */
   @media (max-height: 520px) and (min-width: 600px) and (max-width: 760px) {
     .bw-large-text [data-setlist-head] [data-bw-clock-row] > span {
