@@ -96,11 +96,13 @@ describe('the order of the doors', () => {
 });
 
 describe('the Get page orders its doors before the first paint', () => {
+  // As the build leaves it: without the lines of a store that already has 2.0 (tools/i18n.ts).
+  const asPublished = englishPage('get/index.html').replace(/<li data-v2="no-both">.*?<\/li>\s*/g, (line) => (inBothStores() ? '' : line));
   const source = readFileSync(path.join(SITE, 'get/index.html'), 'utf8');
 
   /** The built Get page as a browser with this user agent would run it (inline scripts only). */
   function open(userAgent: string, maxTouchPoints: number) {
-    const dom = new JSDOM(englishPage('get/index.html'), {
+    const dom = new JSDOM(asPublished, {
       runScripts: 'dangerously',
       url: 'https://bandwith.fun/get/',
       beforeParse(window) {
