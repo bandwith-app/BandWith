@@ -1196,7 +1196,7 @@ const gigs: AreaText = {
           items: [
             "Abre el concierto y toca **DINERO** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
             "La hoja, marcada **Solo admins**, muestra el **Caché de la banda**, **PAGOS POR HACER · {count}** con el importe que aún hay que pagar, y **PAGOS · {sent} ENVIADOS · {paid} DE {total} RECIBIDOS**: «enviados» esperan el **Recibido** del músico, «recibidos» ya lo tienen.",
-            "Justo debajo del caché, **El cliente** dice **Pagado** o **Aún sin pagar**. Cuando llega el dinero, abre **SALDO FINAL** si el concierto viene de un presupuesto aceptado ([[final-balance]]), o toca **Marcar como pagado** si no tiene presupuesto (**Deshacer** lo deshace).",
+            "Justo debajo del caché, **El cliente** dice **Pagado** o **Aún sin pagar**. Cuando llega el dinero, abre **SALDO FINAL** si el concierto viene de un presupuesto aceptado ([[final-balance]]), o toca **Marcar como pagado** si no tiene presupuesto (**Deshacer** lo deshace). ¿Solo llegó una parte? **Registrar un pago** recoge el importe, y la hoja dice cuánto queda por cobrar.",
             "A los músicos se les paga después del cliente. Antes del concierto, el panel dice **PARTES BLOQUEADAS** hasta que el cliente lo haya pagado todo. Después dice «El cliente aún no ha pagado. Marca el pago y luego paga a la banda.»",
             "Toca **Marcar como enviado** junto a un músico al que aún se debe: el botón aparece cuando el cliente ha pagado. El panel pregunta cómo y cuándo ([[how-a-musician-was-paid]]).",
             "La fila dice entonces, por ejemplo, Enviado · Zelle · 6 dic, con **Aún no recibido** debajo. Pasa a Recibido cuando el músico toca **Recibido**.",

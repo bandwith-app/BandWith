@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabase';
 export function useAlsoThatDay(bandId?: string | null, date?: string | null, ownEventId?: string | null): string | undefined {
   const t = useT();
   const day = date ? String(date).slice(0, 10) : '';
-  const [read, setRead] = useState<{ key: string; rows: { id: string; title: string; date: string; time: string | null; status: string }[] } | null>(null);
+  const [read, setRead] = useState<{ key: string; rows: { id: string; title: string; date: string; time?: string; status: string }[] } | null>(null);
   const key = bandId && day ? `${bandId}|${day}` : '';
   useEffect(() => {
     if (!key) return;

@@ -63,7 +63,7 @@ describe('Record a payment (F10)', () => {
 
   it('the Money of the gig says the part, not "Not paid yet", and has the way in', () => {
     const onRecord = vi.fn();
-    render(<FeePayoutsContent feeValue="$1,800" isAdmin members={[]} formatMoney={money} client={{ paid: false, onMarkPaid: () => {}, onRecord, part: { paid: 500, rest: 1300 } }} />);
+    render(<FeePayoutsContent feeValue="$1,800" isAdmin members={[]} formatMoney={money} bandFund={0} bandFundPct={null} paidSupported client={{ paid: false, onMarkPaid: () => {}, onRecord, part: { paid: 500, rest: 1300 } }} />);
     expect(screen.getByTestId('client-payment').textContent).toContain('$500 paid, $1,300 still to collect');
     fireEvent.click(screen.getByRole('button', { name: 'Record a payment' }));
     expect(onRecord).toHaveBeenCalled();

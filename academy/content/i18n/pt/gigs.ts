@@ -1201,7 +1201,7 @@ const gigs: AreaText = {
           items: [
             "Abra o show e toque em **DINHEIRO** no cartão do cachê. (No tablet, abra a aba **DINHEIRO**.)",
             "O painel, marcado **Só admins**, mostra o **Cachê da banda**, **PAGAMENTOS A FAZER · {count}** com o valor ainda a pagar e **PAGAMENTOS · {sent} ENVIADOS · {paid} DE {total} RECEBIDOS**: “enviados” esperam o **Recebido** do músico, “recebidos” já têm.",
-            "Logo abaixo do cachê, **O cliente** diz **Pago** ou **Ainda não pago**. Quando o dinheiro chegar, abra **SALDO FINAL** se o show veio de um orçamento aceito ([[final-balance]]), ou toque em **Marcar como pago** se não há orçamento (**Desfazer** desfaz).",
+            "Logo abaixo do cachê, **O cliente** diz **Pago** ou **Ainda não pago**. Quando o dinheiro chegar, abra **SALDO FINAL** se o show veio de um orçamento aceito ([[final-balance]]), ou toque em **Marcar como pago** se não há orçamento (**Desfazer** desfaz). Chegou só uma parte? **Registrar um pagamento** guarda o valor, e a tela diz quanto falta receber.",
             "Os músicos são pagos depois do cliente. Antes do show, o painel diz **PARTES BLOQUEADAS** até o cliente pagar tudo. Depois, diz “O cliente ainda não pagou. Marque o pagamento e depois pague a banda.”",
             "Toque em **Marcar como enviado** ao lado de um músico que ainda tem a receber: o botão aparece quando o cliente pagou. O painel pergunta como e quando ([[how-a-musician-was-paid]]).",
             "A linha passa a mostrar, por exemplo, Enviado · Zelle · 6 de dez., com **Ainda não recebido** embaixo. Ela muda para Recebido quando o músico toca em **Recebido**.",

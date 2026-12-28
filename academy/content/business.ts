@@ -453,7 +453,7 @@ const business: AreaModule = {
             'Under **Client answered by phone or in person?**, tap **Accepted** or **Declined**.',
           ],
         },
-        { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig. Each step says its result: \"Quote accepted. The gig is confirmed.\" only when it is; if the gig could not be confirmed (its date was canceled meanwhile, for example), the quote shows the gig as **Not confirmed yet**, with **Try again**. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and once the gig is confirmed its lineup gets **Gig confirmed** and the other members **Date confirmed** with the day, the time and the place (never the price or the client): one notice each. Tapped the wrong one? The message has **Undo**, and so does the quote for 10 minutes, until you leave Quotes. An answered quote can't be edited: \"To change it, undo or make a copy.\" **Make a copy** opens a new quote with the same details." },
+        { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig. Each step says its result: \"Quote accepted. The gig is confirmed.\" only when it is; if the gig could not be confirmed (its date was canceled meanwhile, for example), the quote shows the gig as **Not confirmed yet**, with **Try again**. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and once the gig is confirmed its lineup gets **Gig confirmed** and the other members **Date confirmed** with the day, the time and the place (never the price or the client): one notice each. Tapped the wrong one? The message has **Undo**, and so does the quote for 10 minutes, until you leave Quotes. To change a quote the client accepted, tap **Options** › **Change this quote**: they are asked about it first ([[edit-duplicate-delete-quote]]). For another event, **Make a copy** opens a new quote with the same details." },
         { type: 'p', text: 'These buttons appear on quotes that are **Sent**, **Viewed** or **Discussing**. On a **Draft** you sent outside the app, tap **Options**, then **Mark as sent** first: it only changes the status, it sends nothing, and **Undo** on the message that follows puts it back to draft.' },
       ],
     },
@@ -631,6 +631,7 @@ const business: AreaModule = {
         },
         { type: 'p', text: 'You can edit quotes that are **Draft**, **Sent**, **Viewed** or **Discussing**. If the client already has the link, their page switches to the new version: "The client\'s page now shows version {n}." Then **Send the update** opens by itself: tap **Send**, under **The update** (the email says the quote was updated), or send it another way. If an email just went to them, it says when this one goes out and sends it by itself.' },
         { type: 'p', text: 'If the client doesn’t know about a change yet, Home says **Changed, client not told** under **Your turn**, and the quote says what the client has and what yours says now. Tap **Send** in either place.' },
+        { type: 'p', text: 'A quote the client accepted changes with their yes: tap **Options** › **Change this quote**, change what you need, then **Save**. The app lists what changes and what it costs now: **Ask** puts the question on the client’s page, **Already agreed** records a yes they gave you by phone. It stays the same quote and the same gig. Until they say yes, the quote, the gig and the money received stay as they accepted them.' },
         { type: 'p', text: 'If the client picks an option, accepts or declines while you are editing, the quote says so, for example “Maya Chen chose Premium while you were editing. The total is now $6,200.” **Reload the quote** opens it as it is now (what you changed waits on this device, under **Continue your changes**); **Keep editing** goes on with your edit, with a note that saving then keeps your version of the quote over the client’s choice. If someone in your band marked the quote accepted or declined, the notice says that instead of naming the client.' },
         {
           type: 'steps',
@@ -642,7 +643,7 @@ const business: AreaModule = {
           title: 'Delete',
           items: ['Open the quote and tap **Options** › **Delete this quote**. The question says what goes with it: tap **Delete quote** to confirm.'],
         },
-        { type: 'note', tone: 'warning', text: 'Deleting a quote cannot be undone. Its client link stops working and its tentative date leaves the calendar too. A gig already confirmed from it stays.' },
+        { type: 'note', tone: 'warning', text: 'Deleting a quote cannot be undone. Its client link stops working and its tentative date leaves the calendar too. A gig already confirmed from it stays. If money is recorded on it, the quote isn’t deleted: take the payment off first, or cancel the gig, and the quote stays on record.' },
       ],
     },
     {
