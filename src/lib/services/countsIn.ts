@@ -1,10 +1,10 @@
 /**
- * Who counts the band in (bands.count_in_by, migration 350): 'app' (the
+ * Who counts the band in (bands.count_in_by, migration 363): 'app' (the
  * default) or 'band', when it is the drummer or whoever leads. Then Play is
  * pressed on the one, and the song starts there.
  *
  * Read and written on its own, so the rest of the band's columns (grant 080)
- * don't depend on 350 being applied: before it, reads give null and the
+ * don't depend on 363 being applied: before it, reads give null and the
  * choice isn't saved.
  */
 import { supabase } from '@/lib/supabase';

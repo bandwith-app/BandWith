@@ -22,8 +22,8 @@ beforeEach(() => {
   updates.length = 0;
 });
 
-describe('who counts the band in (350)', () => {
-  it('reads the app or the band; before 350 (no column) or on any error it isn’t known', async () => {
+describe('who counts the band in (363)', () => {
+  it('reads the app or the band; before 363 (no column) or on any error it isn’t known', async () => {
     result.data = { count_in_by: 'band' };
     expect(await getCountsIn('b')).toBe('band');
     result.data = { count_in_by: 'app' };
