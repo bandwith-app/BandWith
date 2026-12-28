@@ -13,7 +13,7 @@ vi.mock('../quoteLinks', async (orig) => ({ ...(await orig<typeof import('../quo
 
 import { shareMoneyLines } from '@/app/components/quotes/QuoteShareModal.parts';
 import type { Quote } from '@/app/data/quotes';
-import { demoOtherOn, demoPageOut, demoQuoteChangeRpc } from '@/lib/demo/demoQuoteChange';
+import { demoGigDayMoved, demoOtherOn, demoPageOut, demoQuoteChangeRpc } from '@/lib/demo/demoQuoteChange';
 import type { Row } from '@/lib/demo/seed';
 import { moneyOverview, parseOverviewRows, receivedInYear } from '@/lib/moneyOverview';
 import { cameInSoFar, depositToCount, paidGigOf } from '@/lib/paidAmount';
@@ -47,7 +47,7 @@ const MONEY: Record<string, { paid: number; gig?: Row; link?: Row }> = {
 };
 const ANSWERS = ['no answer yet', 'yes', 'no', 'already agreed'] as const;
 
-function world(change: keyof typeof CHANGES, money: string, answer: (typeof ANSWERS)[number], due?: string) {
+function world(change: keyof typeof CHANGES, money: string, answer: (typeof ANSWERS)[number], due?: string, own: { before?: string[]; asked?: string; after?: string[] } = {}) {
   const m = MONEY[money];
   const db: Record<string, Row[]> = {
     quotes: [{ id: 'q1', band_id: 'b1', status: 'accepted', total: 4700, base_fee: 4700, currency: 'USD', event_date: '2027-06-12', converted_to_event_id: 'e1', client_name: 'Nora Patel', updated_at: '2026-12-20T15:00:00Z' }],
@@ -56,6 +56,16 @@ function world(change: keyof typeof CHANGES, money: string, answer: (typeof ANSW
     events: [{ id: 'e1', band_id: 'b1', quote_id: 'q1', status: 'confirmed', currency: 'USD', event_type: 'gig', event_date: '2027-06-12', fee: 4700, deposit_paid: false, deposit_amount: DEPOSIT, payment_status: 'pending', paid_amount: null, kept_amount: null, ...m.gig }],
   };
   if (due) for (const k of ['balance', 'balance_sent']) db.quote_links[0][k] = { ...db.quote_links[0][k], dueDate: due };
+  // The gig moved from its own page; `asked`: a balance sent then, with that day.
+  const moved = (days: string[] = []) => {
+    for (const event_date of days) {
+      const was = { ...db.events[0] };
+      Object.assign(db.events[0], { event_date });
+      demoGigDayMoved((t) => db[t] ?? [], was, db.events[0]);
+    }
+  };
+  moved(own.before);
+  if (own.asked) for (const k of ['balance', 'balance_sent']) db.quote_links[0][k] = { ...sent, ...MONEY[money].link?.[k], dueDate: own.asked };
   let n = 0;
   const ctx = {
     table: (t: string) => (db[t] ??= []), persist: () => {}, uuid: () => `id${++n}`, uid: 'me', isAdmin: () => true, paid: () => {},
@@ -65,6 +75,7 @@ function world(change: keyof typeof CHANGES, money: string, answer: (typeof ANSW
   const patch = next.date === FIRST.date ? { base_fee: next.total } : { event_date: next.date };
   const asked = demoQuoteChangeRpc('bw_quote_change_ask', { p_quote_id: 'q1', p_patch: patch, p_lineup: null, p_snapshot: next, p_lang: 'en', p_current: FIRST, p_said: answer === 'already agreed', p_read_at: null }, ctx);
   if (!asked.error && (answer === 'yes' || answer === 'no')) demoQuoteChangeRpc('bw_quote_change_respond', { p_token: 'tok', p_action: answer === 'yes' ? 'accept' : 'decline', p_name: 'Nora Patel', p_version: 2 }, ctx);
+  moved(own.after);
   return { refused: asked.error?.code ?? null, quote: db.quotes[0], link: db.quote_links[0], gig: db.events[0] };
 }
 /** bw_quote_link_view (187, 344, 352). */
@@ -73,7 +84,7 @@ function viewOf({ link, gig }: { link: Row; gig: Row }): QuoteLinkView {
   return {
     status: link.status, quote: link.status === 'accepted' ? link.accepted_snapshot : link.snapshot, balance: shown ? link.balance_sent : null, balance_paid: shown && (!!link.balance_paid_at || gig.payment_status === 'paid'),
     other_paid: shown ? null : link.balance_sent?.other || null, deposit_paid: gig.deposit_paid, deposit_paid_amount: link.deposit_received_amount, accepted_by_band: null, deposit_paid_currency: link.deposit_received_currency ?? null,
-    gig_paid: gig.payment_status === 'paid' ? 'full' : null, called_off: false, change: link.change?.status === 'asked' ? { status: 'asked', version: 2, at: '', quote: link.change.snapshot } : null,
+    gig_paid: gig.payment_status === 'paid' ? 'full' : null, called_off: false, change: link.change?.status === 'asked' ? { status: 'asked', version: 2, at: '', quote: link.change.snapshot, gig_date: gig.event_date } : null,
   } as unknown as QuoteLinkView;
 }
 /** bw_money_overview (212, 338, 352). The deposit came on the 10th, the balance that says the rest was asked on the 20th. */
@@ -259,6 +270,54 @@ describe('the day to pay the balance by, when only the day changes (June 12 to 1
         expect(o.owing.map((c) => c.dueDate)).toEqual(all ? [] : [now]);
       });
     });
+  });
+});
+
+// 5, M1: the gig was already on June 19, moved on its own page, when the quote was changed to June 19. The page said the
+// 19th, the email of the change the 26th.
+describe('the gig moved on its own page too, the quote to June 19', () => {
+  const [G, N, W] = ['2027-06-12', '2027-06-19', '2027-06-26'];
+  type Own = Parameters<typeof world>[4];
+  // [asked by, moves on its page, the day while they are asked, the day the change says, the day after a yes, after a no]
+  const ORDERS: [string, string, Own, string, string, string, string][] = [
+    ['first to the same day', G, { before: [N] }, N, N, N, N],
+    ['first to the same day, asked 7 days after', N, { before: [N] }, W, W, W, W],
+    ['first to the same day, asked by it since', G, { before: [N], asked: N }, N, N, N, N],
+    ['first to another day', G, { before: [W] }, W, N, N, W],
+    ['first to another day, a day picked by hand in between', '2027-06-05', { before: ['2027-06-01'] }, '2027-06-01', '2027-06-05', '2027-06-05', '2027-06-01'],
+    ['there and back first', G, { before: [N, G] }, G, N, N, G],
+    ['after, to the same day', G, { after: [N] }, N, N, N, N],
+    ['after, to another day', G, { after: [W] }, W, N, W, W],
+    ['before and after', G, { before: [W], after: [N] }, N, N, N, N],
+  ];
+  describe.each(ORDERS)('%s', (_n, was, own, open, then, yes, no) => {
+    it.each(ANSWERS)('%s', async (answer) => {
+      const w = world('the day only', 'the deposit and $500, the balance asked', answer, was, own);
+      const waits = answer === 'no answer yet';
+      const now = waits ? open : answer === 'no' ? no : yes;
+      const v = viewOf(w);
+      const rows = { gig: w.gig, link: { ...w.link, responded_at: '2026-12-21T15:00:00Z' } };
+      expect([w.link.balance.dueDate, w.link.balance_sent.dueDate, paidAndLeft(withMoneyNow(v, 'Deposit received'))]).toMatchObject([now, now, { dueDate: now }]);
+      expect(quoteMoneyIn(4700, 'USD', DEPOSIT, rows.gig, rows.link as never).dueDate).toBe(now);
+      expect(moneyOverview(overviewOf(w), { year: 2027, today: TODAY, currency: 'USD' }).owing.map((c) => c.dueDate)).toEqual([now]);
+      const about = quoteEmailAbout('updated', true, w.link.snapshot, v);
+      expect(about.moneyIn).toMatchObject({ dueDate: waits ? then : now });
+      // The PDF that goes with it.
+      const p = waits || answer !== 'no' ? CHANGES['the day only'] : FIRST;
+      expect(quoteMoneyIn(4700, 'USD', DEPOSIT, rows.gig, rows.link as never, waits).dueDate).toBe(waits ? then : now);
+      h.gig.mockResolvedValue({ data: rows.gig, error: null });
+      h.state.mockResolvedValue({ data: { link: rows.link, activity: [] }, error: null });
+      await generateQuotePdf({ id: 'q1', status: 'ACCEPTED', quoteNumber: 'Q-1', clientName: 'Nora Patel', eventName: 'Patel wedding', eventDate: p.date, createdAt: '2026-12-20T15:00:00Z', validityDays: 30, currency: 'USD', baseFee: 4700, subtotal: 4700, vatExempt: true, depositPercentage: 30 } as Partial<Quote>, 'Velvet Static', settings, 'en', { asking: waits });
+      const words = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+      expect(pdf.texts().slice(pdf.texts().lastIndexOf('Payment plan'))).toContain(`By ${words(waits ? then : now)}`);
+    });
+  });
+  it('a change with no day in it: the balance stays with the gig', () => {
+    const w = world('up', 'the deposit and $500, the balance asked', 'no answer yet', G, { before: [N] });
+    const v = viewOf(w);
+    const same = { ...v, change: { ...v.change, quote: { ...FIRST, end: '23:30' } } };
+    expect(paidAndLeft(same, { change: true })).toMatchObject({ dueDate: N });
+    expect(quoteMoneyIn(4700, 'USD', DEPOSIT, w.gig, { ...w.link, change: { snapshot: FIRST } } as never, true).dueDate).toBe(N);
   });
 });
 

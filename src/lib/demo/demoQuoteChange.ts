@@ -3,7 +3,7 @@
  * client or by phone, taken back), a second quote that takes the first one's place, a quote with money recorded that
  * isn't deleted.
  */
-import { dueDayMoved } from '../../../supabase/functions/_shared/quote-money';
+import { balanceDayMoved } from '../../../supabase/functions/_shared/quote-money';
 import { previousOtherReceived } from '@/lib/otherReceived';
 import { withoutCopy } from '@/lib/quoteCopyTitle';
 import type { ClientBalance } from '@/quote/types';
@@ -65,24 +65,26 @@ const balanceAgain = (sent: Row | null | undefined, total: number, deposit: numb
   return { balance_sent: { ...rest, total, other, amount: Math.max(0, cents(total) - cents(deposit) - cents(other)) / 100, amountLabel: '' }, balance_sent_at: null, balance_send_pending: null };
 };
 
-/** 352's bw_event_balance_day: the day to pay the balance by goes with the gig. Paid: as it is. */
+/** 352's bw_quote_balance_day: the day to pay the balance by goes with the gig. Paid: only what it was picked as is written. */
 export function demoBalanceDay(table: (name: string) => Row[], quoteId: unknown, gig: Row | undefined, from: string, to: string): void {
   const l = table('quote_links').find((x) => x.quote_id === quoteId);
-  if (!l || l.balance_paid_at || low(gig?.payment_status) === 'paid') return;
+  if (!l) return;
+  const paid = !!l.balance_paid_at || low(gig?.payment_status) === 'paid';
   const moved = (b: Row | null | undefined) => {
-    const dueDate = dueDayMoved(b?.dueDate ?? null, from, to);
-    if (!b || dueDate === (b.dueDate ?? null)) return b;
+    const { due, rule } = balanceDayMoved(b, from, to);
+    if (!b || !rule) return b;
+    if (paid || due === b.dueDate) return { ...b, dueRule: rule };
     const { pdfUrl: _pdf, ...rest } = b;
-    return { ...rest, dueDate };
+    return { ...rest, dueRule: rule, dueDate: due };
   };
   for (const k of ['balance', 'balance_sent']) if (l[k]) l[k] = moved(l[k]);
   const before = l.balance_send_pending?.before;
   if (before?.sent) before.sent = moved(before.sent);
 }
-/** The trigger itself: any write that moves a gig. */
+/** The triggers themselves: any write that moves a gig, or says it isn't paid any more. */
 export function demoGigDayMoved(table: (name: string) => Row[], was: Row, gig: Row): void {
   const [from, to] = [was, gig].map((e) => String(e.event_date ?? '').slice(0, 10));
-  if (!from || !to || from === to) return;
+  if (!from || !to || (from === to && !(low(was.payment_status) === 'paid' && low(gig.payment_status) !== 'paid'))) return;
   for (const q of table('quotes')) if (q.id === gig.quote_id || q.converted_to_event_id === gig.id) demoBalanceDay(table, q.id, gig, from, to);
 }
 

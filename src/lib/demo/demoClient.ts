@@ -34,7 +34,7 @@ import { demoTwoFiles } from './demoSongFiles';
 import { demoMySongsRpc, keepBarSigns } from './demoMySongs';
 import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
 import { previousOtherReceived } from '@/lib/otherReceived';
-import { demoGigDayMoved, demoOtherOn, demoPageOut, demoQuoteChangeRpc, demoQuoteHasMoney } from './demoQuoteChange';
+import { demoBalanceDay, demoGigDayMoved, demoOtherOn, demoPageOut, demoQuoteChangeRpc, demoQuoteHasMoney } from './demoQuoteChange';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -3905,6 +3905,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         const now = new Date().toISOString();
         l.balance_paid_at = paid ? now : null;
         l.updated_at = now;
+        const day = String(g?.event_date ?? q.event_date ?? '').slice(0, 10);
+        if (!paid) demoBalanceDay(table, q.id, g ?? undefined, day, day);
         table('quote_activity').push({ id: uuid(), quote_id: q.id, band_id: q.band_id, kind: paid ? 'balance_paid' : 'balance_reopened', channel: null, version: l.balance_version ?? 0, body: String(l.balance?.amountLabel || '').slice(0, 60) || null, created_at: now });
       }
       persist();

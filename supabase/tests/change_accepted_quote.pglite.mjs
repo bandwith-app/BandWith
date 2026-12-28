@@ -632,6 +632,104 @@ for (const how of ['client', 'phone', 'back']) {
     await q(`UPDATE events SET event_date = $2 WHERE id = $1`, [x.G, D[80]]);
     same([(await due(x))[0], (await gigOf(x.G)).day], [odd, D[80]], `a day written badly (${odd}): the gig moves all the same`);
   }
+
+  // The gig moved on its own page, then the quote: both orders, one day on the page, in the email and on the row.
+  const { paidAndLeft } = await import(`file://${REPO}/supabase/functions/_shared/quote-money.ts`);
+  const move = (x, n) => q(`UPDATE events SET event_date = $2 WHERE id = $1`, [x.G, D[n]]);
+  const asks = async (x, n, over = {}) => ask(x, { event_date: D[n], ...over }, page({ date: D[n], ...(over.event_time_end ? { end: over.event_time_end.slice(0, 5) } : {}) }));
+  for (const [picked, own, quote, want, words] of [
+    [60, 67, 67, 67, 'the gig is there already: its own day'],
+    [67, 67, 67, 74, 'the gig is there already: 7 days after'],
+    [60, 80, 67, 67, 'the gig somewhere else first'],
+    [75, 80, 80, 75, 'a day picked after the gig'],
+    [20, 10, 80, 20, 'a day picked by hand, pulled back by the first move'],
+  ]) {
+    const x = await owes(D[picked]);
+    await move(x, own);
+    const page0 = (await view(x.token)).balance.dueDate;
+    await asks(x, quote);
+    const v = await view(x.token);
+    same([paidAndLeft(v).dueDate, paidAndLeft(v, { change: true }).dueDate], [page0, D[want]], `gig 60 to ${own} on its page, the quote then to ${quote}, asked by ${picked}: the page as it was, the email the day it would be (${words})`);
+    await answer(x.token, 'accept', 2);
+    same((await due(x))[0], D[want], 'and the yes gives that day');
+  }
+  // The balance sent after the gig had moved; the quote then says the day it is on.
+  const later = await owes(D[60]);
+  await move(later, 67);
+  await quiet(`UPDATE quote_links SET balance = '${JSON.stringify(pay(D[67]))}', balance_sent = '${JSON.stringify(pay(D[67]))}' WHERE quote_id = '${later.Q}'`);
+  await asks(later, 67);
+  same(paidAndLeft(await view(later.token), { change: true }).dueDate, D[67], 'asked by the gig’s new day already: not moved a second time');
+  await answer(later.token, 'accept', 2);
+  same(await due(later), [D[67], 'its PDF'], 'nor by the yes');
+  // Only the hours change: the gig stays where its own page put it.
+  const hours = await owes(D[60]);
+  await move(hours, 80);
+  await ask(hours, { event_time_end: '23:30:00' }, page({ date: D[60], end: '23:30' }));
+  same([paidAndLeft(await view(hours.token), { change: true }).dueDate, (await answer(hours.token, 'accept', 2)).v?.balance?.dueDate], [D[80], D[80]], 'a change with no day in it: the day it has');
+
+  // Moved to a day already past, then put back: as it was, a day picked by hand too. Late stays late.
+  for (const [picked, words] of [[60, 'the gig’s day'], [67, '7 days after'], [20, 'picked by hand']]) {
+    const x = await owes(D[picked]);
+    await move(x, -30);
+    const held = (await due(x))[0];
+    await move(x, 60);
+    same([held, (await due(x))[0]], [D[0], D[picked]], `moved to a past day by mistake and put back (${words}): due today meanwhile, then its own day`);
+  }
+  const pulled = await owes(D[20]);
+  await move(pulled, 10);
+  await move(pulled, 60);
+  same((await due(pulled))[0], D[20], 'picked by hand, the gig sooner and back: its own day');
+  const over = await owes(D[-1]);
+  await quiet(`UPDATE events SET event_date = '${D[-1]}' WHERE id = '${over.G}'`);
+  await quiet(`UPDATE quote_links SET balance = '${JSON.stringify(pay(D[-1]))}', balance_sent = '${JSON.stringify(pay(D[-1]))}' WHERE quote_id = '${over.Q}'`);
+  await move(over, -30);
+  same((await due(over))[0], D[-30], 'a gig played and not paid, its date put right: still late, not due today');
+
+  // The one kept for an email that fails is the only one: it goes with the gig too.
+  const only = await owes(D[60], { link: `balance_send_pending = '${JSON.stringify({ version: 1, sent: pay(D[60]) })}'` });
+  await quiet(`UPDATE quote_links SET balance = NULL, balance_sent = NULL WHERE quote_id = '${only.Q}'`);
+  await move(only, 80);
+  same((await one(`SELECT balance_send_pending #>> '{sent,dueDate}' AS d FROM quote_links WHERE quote_id = $1`, [only.Q])).d, D[80], 'only the balance kept for a failed email: its day moves');
+  const still = await owes(D[20], { link: `balance_send_pending = '${JSON.stringify({ version: 1, sent: pay(D[60]) })}'` });
+  await move(still, 80);
+  same((await one(`SELECT balance_send_pending #>> '{sent,dueDate}' AS d FROM quote_links WHERE quote_id = $1`, [still.Q])).d, D[80], 'and when the other two stay');
+
+  // Paid, moved, the payment undone: nothing changes while it is paid, then the day follows.
+  for (const [picked, want] of [[60, 80], [67, 87], [10, 10]]) {
+    const x = await owes(D[picked]);
+    await as('authenticated', ANNA, `SELECT bw_quote_balance_mark_paid($1, true)`, [x.Q]);
+    await move(x, 80);
+    const paid = await due(x);
+    await as('authenticated', ANNA, `SELECT bw_quote_balance_mark_paid($1, false)`, [x.Q]);
+    same([paid, (await due(x))[0]], [[D[picked], 'its PDF'], await day(want)], `paid, moved, not paid after all (asked by ${picked}): the day it would have`);
+  }
+  const byGig = await owes(D[60], { gig: `payment_status = 'paid', paid_amount = 3500` });
+  await move(byGig, 80);
+  await q(`UPDATE events SET payment_status = 'partial' WHERE id = $1`, [byGig.G]);
+  same((await due(byGig))[0], D[80], 'the same when it was marked on the gig');
+  const again = await owes(D[60]);
+  await as('authenticated', ANNA, `SELECT bw_quote_balance_mark_paid($1, true)`, [again.Q]);
+  await as('authenticated', ANNA, `SELECT bw_quote_balance_mark_paid($1, false)`, [again.Q]);
+  same(await due(again), [D[60], 'its PDF'], 'paid and undone, the gig where it was: nothing to do');
+
+  // One lock order, quote, link, gig. The gig's trigger comes the other way: it never waits for the link.
+  const src = async (fn) => (await one(`SELECT string_agg(prosrc, '') AS s FROM pg_proc WHERE proname = $1`, [fn])).s.replace(/--.*$/gm, '');
+  const locks = async (fn) => [...(await src(fn)).matchAll(/FROM public\.(quotes|quote_links|events) \w+(?:(?!FROM public|LOOP)[^;])*?FOR (?:NO KEY )?UPDATE[^;]*/g)].map((m) => `${m[1]}${/SKIP LOCKED/.test(m[0]) ? ', skip' : ''}`);
+  same([await locks('bw_trg_event_balance_day'), (await src('bw_quote_change_respond')).indexOf('bw_quote_lock_for_token') < (await src('bw_quote_change_respond')).indexOf('FROM public.quote_links'), await locks('bw_quote_change_respond')],
+    [['quote_links, skip'], true, ['quote_links', 'events']], 'the client’s answer: quote, link, gig. The gig’s trigger takes the link only when it is free');
+  const seq = async (fn) => (await locks(fn)).map((t) => ['quotes', 'quote_links', 'events'].indexOf(t));
+  for (const fn of ['bw_quote_change_ask', 'bw_quote_change_settle', 'bw_quote_replace', 'bw_quote_balance_mark_paid']) {
+    const s = await seq(fn);
+    ok(s.length > 1 && s.every((n, i) => !i || n >= s[i - 1]), `${fn}: the same order (${s})`);
+  }
+  const busy = await owes(D[60]);
+  const def = (await one(`SELECT pg_get_functiondef('bw_trg_event_balance_day'::regproc) AS d`)).d;
+  await db.exec(def.replace('FOR UPDATE SKIP LOCKED', 'AND false'));
+  const refused = await q(`UPDATE events SET event_date = $2 WHERE id = $1`, [busy.G, D[80]]).then(() => null, (e) => e.code);
+  await db.exec(def);
+  same([refused, (await gigOf(busy.G)).day, (await due(busy))[0]], ['55P03', D[60], D[60]], 'the link held all along by the client’s answer: the move is refused, to try again, and nothing is half done');
+  await move(busy, 80);
+  same((await due(busy))[0], D[80], 'tried again: moved');
 }
 // ── 10b. a yes given by phone before the page went out ─────────────────────
 {
