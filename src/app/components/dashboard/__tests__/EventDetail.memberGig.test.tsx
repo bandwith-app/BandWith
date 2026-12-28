@@ -32,6 +32,8 @@ vi.mock('@/lib/livePackStore', async (orig) => {
   const real = await orig<typeof import('@/lib/livePackStore')>();
   return { ...real, fetchSetlistRows: async (id: string) => (setlist.rows ? { rows: setlist.rows as never, error: null } : real.fetchSetlistRows(id)) };
 });
+const layout = vi.hoisted(() => ({ rail: false, wide: false }));
+vi.mock('@/lib/deviceRegions', async (orig) => ({ ...(await orig<object>()), useRailLayout: () => layout }));
 vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: calc }));
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [band] }), useOptionalBand: () => null }));
 // The real one says "Past event" of any day gone by.
@@ -77,6 +79,7 @@ const flush = () => act(async () => { await Promise.resolve(); await Promise.res
 beforeEach(() => {
   localStorage.clear();
   setlist.rows = null;
+  layout.wide = false;
   vi.useFakeTimers({ toFake: ['Date'] });
   setDeviceAccount('me');
   calc.mockReset();
@@ -364,5 +367,20 @@ describe('the second gig of a day', () => {
     await waitFor(() => expect(screen.getByTestId('tile-travel').textContent).toContain('2 h by car'));
     expect(screen.queryByTestId('leave-how')).toBeNull();
     expect(screen.queryByText(/^Leave/)).toBeNull();
+  });
+});
+
+// A tablet's overview is in two columns: WebKit drew the cards over a full-width row that came in by itself.
+describe('on a tablet', () => {
+  it('what concerns them is in the tabs’ own full-width block, there from the start', async () => {
+    layout.wide = true;
+    at(21, 10);
+    render(page());
+    await flush();
+    const tabs = screen.getByRole('tablist', { name: 'Gig workspace' });
+    expect(tiles().parentElement!.contains(tabs)).toBe(true);
+    expect(tiles().parentElement!.contains(screen.getByTestId('gig-day-card'))).toBe(true);
+    expect(tiles().parentElement!.className).toContain('[column-span:all]');
+    expect(tiles().parentElement!.querySelector('[data-board-card]')).toBeNull();
   });
 });

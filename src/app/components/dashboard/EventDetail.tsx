@@ -3434,7 +3434,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const showTodos = !isPersonalGig && !!event.eventId && !!event.band_id && (shownTasks.length > 0 || canEditOverview || !!eventTasksError);
   const memberSetlist = memberGig && !tab && showMusic ? <div {...spot('setlist')} data-spot-around className={cn(there && '-mt-4')}>{musicDisplay}</div> : null;
   const sections = {
-    member: memberGig && inOverview && memberTop,
+    // With tabs it sits in their block.
+    member: !tab && memberTop,
     memberMusic: (
       <>{!there && memberSetlist}</>
     ),
@@ -5089,25 +5090,27 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   {t('Set the time')}
                 </PillButton>
               )}
-              </>)}
-
-
               {/* ─── iPad: gig workspace tabs ─── */}
               {tab && (
-                <SegmentedTabs
-                  variant="fit"
-                  label={t('Gig workspace')}
-                  value={tab}
-                  onChange={setGigTab}
-                  className={spanAll}
-                  tabs={[
-                    { value: 'overview' as typeof gigTab, label: t('OVERVIEW') },
-                    { value: 'setlist' as typeof gigTab, label: t('SETLIST') },
-                    ...(riderHidden ? [] : [{ value: 'rider' as typeof gigTab, label: t('RIDER & STAGE') }]),
-                    ...(isAdmin ? [{ value: 'money' as typeof gigTab, label: t('MONEY') }] : []),
-                  ]}
-                />
+                <div>
+                  <SegmentedTabs
+                    variant="fit"
+                    label={t('Gig workspace')}
+                    value={tab}
+                    onChange={setGigTab}
+                    tabs={[
+                      { value: 'overview' as typeof gigTab, label: t('OVERVIEW') },
+                      { value: 'setlist' as typeof gigTab, label: t('SETLIST') },
+                      ...(riderHidden ? [] : [{ value: 'rider' as typeof gigTab, label: t('RIDER & STAGE') }]),
+                      ...(isAdmin ? [{ value: 'money' as typeof gigTab, label: t('MONEY') }] : []),
+                    ]}
+                  />
+                </div>
               )}
+              {/* In this same full-width block: what comes in later, in one of its own, was drawn under the columns (WebKit). */}
+              {tab === 'overview' && memberTop}
+              </>)}
+
 
               {tab === 'setlist' && (
                 <section className="flex flex-col gap-6" aria-label={t('Setlist')} {...spot('setlist')} data-spot-around>
