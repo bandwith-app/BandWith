@@ -332,7 +332,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Die Admins der Band bekommen eine Mitteilung. Oben im **Kalender** steht der Vorschlag als **Dein Probenvorschlag** mit **Admin prüft**. Er bleibt, bis ein Admin daraus eine Umfrage macht oder ihn ablehnt, oder bis zum letzten deiner Wunschtage (7 Tage ohne Auswahl): Dann verschwindet er aus allen Listen. Konnte die Mitteilung nicht raus, sagt es die App: Tippe auf **Erneut senden**. Es entsteht nie ein zweiter Vorschlag.",
+          text: "Die Admins der Band bekommen eine Mitteilung. Im **Kalender** beim nächsten Termin steht der Vorschlag als **Dein Probenvorschlag** mit **Admin prüft**. Er bleibt, bis ein Admin daraus eine Umfrage macht oder ihn ablehnt, oder bis zum letzten deiner Wunschtage (7 Tage ohne Auswahl): Dann verschwindet er aus allen Listen. Konnte die Mitteilung nicht raus, sagt es die App: Tippe auf **Erneut senden**. Es entsteht nie ein zweiter Vorschlag.",
         },
         {
           type: "note",
@@ -363,7 +363,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Du findest den Vorschlag auf Start unter **Du bist dran**, oben im **Kalender** (**Probenvorschlag**, mit Namen) oder in seiner Mitteilung.",
+            "Du findest den Vorschlag auf Start unter **Du bist dran**, im **Kalender** beim nächsten Termin (**Probenvorschlag**, mit Namen) oder in seiner Mitteilung.",
             "Tippe auf **Zur Umfrage**. **Die Band fragen** öffnet sich mit dem Thema als Namen, der Notiz und den schon gewählten Wunschtagen.",
             "Prüfe die Tage und veröffentliche wie in [[create-a-rehearsal-poll]].",
             "Oder öffne den Vorschlag und tippe auf **Ablehnen**. Gib unter **Diesen Vorschlag ablehnen?** auf Wunsch einen Grund an und tippe auf **Ablehnen**. Wer ihn gemacht hat, erfährt es mit deinem Grund.",
@@ -400,7 +400,7 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "Die Band fragen: die angebotenen Tage und wie viele Mitglieder frei sind." },
-        { type: "p", text: "Alle, die abstimmen sollen, bekommen eine Mitteilung. Die Umfrage steht auf Start unter **Du bist dran** und oben im **Kalender**, bis ein Termin festgelegt ist." },
+        { type: "p", text: "Alle, die abstimmen sollen, bekommen eine Mitteilung. Die Umfrage steht auf Start unter **Du bist dran** und im **Kalender** beim nächsten Termin, bis ein Termin festgelegt ist." },
         { type: "p", text: "Was du bei der neuen Probe schon eingetragen hast, kommt mit: Tag, Zeiten, Ort, Leute, Songs und Raumkosten. **Zurück** führt dorthin zurück, alles ist noch da. Gehst du nach einer Änderung raus, fragt **Diese Umfrage verwerfen?** zuerst: Umfragen haben keine Entwürfe." },
         { type: "p", text: "Konnte die Mitteilung nicht raus, sagt es die App: Tippe auf **Erneut senden**. Es entsteht nie eine zweite Umfrage." },
         {
@@ -467,7 +467,7 @@ const together: AreaText = {
           type: "steps",
           title: "In der Umfrage selbst",
           items: [
-            "Tippe auf den Namen der Umfrage oder oben im **Kalender** daneben auf **Abstimmen**.",
+            "Tippe auf den Namen der Umfrage oder im **Kalender** beim nächsten Termin daneben auf **Abstimmen**.",
             "Tippe unter **Wähl die Termine, die dir passen** auf die Termine, an denen du kannst. **Antworten** zeigt, wer wofür gestimmt hat, mit **Favorit**.",
             "Tippe auf **Fertig** oder **Keiner dieser Termine**. Um es zu ändern, tippe im **Kalender** neben der Umfrage auf **Ändern**.",
           ],
@@ -515,7 +515,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne die Umfrage: oben im **Kalender** daneben auf **Festlegen** oder auf Start auf ihren Namen. Sieh unter **Antworten · Termin festlegen** nach.",
+            "Öffne die Umfrage: im **Kalender** beim nächsten Termin daneben auf **Festlegen** oder auf Start auf ihren Namen. Sieh unter **Antworten · Termin festlegen** nach.",
             "Tippe neben dem gewünschten Termin (oft dem **Favorit**) auf **Festlegen**.",
             "Prüfe den **Probenort**. Vorausgefüllt ist der Ort aus der Umfrage, sonst bleibt das Feld leer: Leer gelassen ist der Ort der Probe offen, und ihre Seite fragt später danach.",
             "Tippe auf **Probe bestätigen**. Die Zeile darunter sagt, wie viele eingeladene Mitglieder die Probe in ihren Kalender bekommen.",
@@ -593,7 +593,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Offene Umfragen stehen auf Start unter **Du bist dran**; Admins sehen dort auch die Vorschläge der Mitglieder. Dein eigener Vorschlag steht nicht auf Start, sondern oben im **Kalender**, wo alle offenen Vorschläge und Umfragen sind. Sie folgen dem Band-Filter.",
+          text: "Offene Umfragen stehen auf Start unter **Du bist dran**; Admins sehen dort auch die Vorschläge der Mitglieder. Dein eigener Vorschlag steht nicht auf Start, sondern im **Kalender** beim nächsten Termin, wo alle offenen Vorschläge und Umfragen sind. Sie folgen dem Band-Filter.",
         },
         {
           type: "roles",

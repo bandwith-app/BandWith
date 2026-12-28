@@ -48,7 +48,7 @@ export const plansArticles: Article[] = [
         type: "list",
         title: "Never limited, on any plan",
         items: [
-          "Songs, setlists, Live and the stage manager.",
+          "Songs, setlists, Live and playback.",
           "Setlists kept on the device for no signal.",
           "Members and subs.",
           "Rehearsals, polls, chat, to-do lists and gear.",
@@ -137,7 +137,7 @@ export const plansArticles: Article[] = [
           { role: "member", text: "The sheet names the admin, for example “Alex Kim, the admin, looks after the plan.”, with a button to message them, and **Close**." },
         ],
       },
-      { type: "note", tone: "tip", text: "The sheet never opens over Live or the stage manager. A count that renews each month starts again on the first day of the band's month." },
+      { type: "note", tone: "tip", text: "The sheet never opens over Live or the playback screen. A count that renews each month starts again on the first day of the band's month." },
     ],
   },
   {

@@ -81,7 +81,7 @@ it('away from a day to another: only the days not marked yet are written, and Un
   await waitFor(() => expect(h.say).toHaveBeenCalled());
   expect(store.days.sort()).toEqual(['2027-01-10', '2027-01-11', '2027-01-12']);
   expect(h.yesOn).toHaveBeenCalledWith(['2027-01-10', '2027-01-11', '2027-01-12']);
-  expect(h.say.mock.calls[0][0].message).toBe('You’re away from Sun, Jan 10 to Tue, Jan 12. No one is notified: your bands see it in Who’s free.');
+  expect(h.say.mock.calls[0][0].message).toBe('You’re away from Sun, Jan 10 to Tue, Jan 12. No one is notified: your bands see it in “Check who’s free”.');
   await h.say.mock.calls[0][0].action!.onClick();
   expect(store.days).toEqual(['2027-01-11']);
 });

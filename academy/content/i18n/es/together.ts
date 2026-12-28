@@ -294,7 +294,7 @@ const together: AreaText = {
             "Toca **Enviar**, debajo de **A los admins de la banda**.",
           ],
         },
-        { type: "p", text: "Los admins de la banda reciben un aviso. Arriba del **Calendario** la propuesta aparece como **Tu propuesta de ensayo**, con **Espera admin**. Se queda hasta que un admin la convierte en encuesta o la rechaza, o hasta el último de tus días preferidos (7 días si no elegiste ninguno): luego sale de todas las listas. Si el aviso no pudo salir, la app lo dice: toca **Enviar de nuevo**. Nunca crea una segunda propuesta." },
+        { type: "p", text: "Los admins de la banda reciben un aviso. En el **Calendario**, junto a tu próxima fecha, la propuesta aparece como **Tu propuesta de ensayo**, con **Espera admin**. Se queda hasta que un admin la convierte en encuesta o la rechaza, o hasta el último de tus días preferidos (7 días si no elegiste ninguno): luego sale de todas las listas. Si el aviso no pudo salir, la app lo dice: toca **Enviar de nuevo**. Nunca crea una segunda propuesta." },
         { type: "note", tone: "warning", text: "Puedes enviar una propuesta cada 7 días por banda. Cuando la has usado, la pantalla muestra **Límite semanal alcanzado** y la fecha de la **Próxima propuesta disponible**. El servidor también comprueba el límite." },
         {
           type: "list",
@@ -320,7 +320,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Encuentra la propuesta en Inicio, en **Te toca**, arriba del **Calendario** (**Propuesta de ensayo**, con quien la pidió) o en su aviso.",
+            "Encuentra la propuesta en Inicio, en **Te toca**, en el **Calendario**, junto a tu próxima fecha (**Propuesta de ensayo**, con quien la pidió) o en su aviso.",
             "Toca **Crear encuesta**. **Pregunta a la banda** se abre con el tema como nombre, la nota y los días preferidos ya elegidos.",
             "Revisa los días y publica como en [[create-a-rehearsal-poll]].",
             "O abre la propuesta y toca **Rechazar**. En **¿Rechazar esta propuesta?**, añade un motivo si quieres y toca **Rechazar**. Se avisa a quien la propuso, con tu motivo.",
@@ -351,7 +351,7 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "Pregunta a la banda: los días que ofreces, con cuántos miembros están libres." },
-        { type: "p", text: "Quien debe votar recibe un aviso. La encuesta queda en Inicio, en **Te toca**, y arriba del **Calendario** hasta que se fija una fecha." },
+        { type: "p", text: "Quien debe votar recibe un aviso. La encuesta queda en Inicio, en **Te toca**, y en el **Calendario**, junto a tu próxima fecha hasta que se fija una fecha." },
         { type: "p", text: "Lo que ya habías puesto en el ensayo nuevo viene contigo: día, horas, lugar, personas, canciones y coste de la sala. **Atrás** vuelve con todo en su sitio. Si sales después de cambiar algo, **¿Descartar esta encuesta?** pregunta antes: las encuestas no tienen borradores." },
         { type: "p", text: "Si el aviso no pudo salir, la app lo dice: toca **Enviar de nuevo**. Nunca crea una segunda encuesta." },
         {
@@ -408,7 +408,7 @@ const together: AreaText = {
           type: "steps",
           title: "Desde la encuesta",
           items: [
-            "Toca el nombre de la encuesta, o **Votar** a su lado, arriba del **Calendario**.",
+            "Toca el nombre de la encuesta, o **Votar** a su lado, en el **Calendario**, junto a tu próxima fecha.",
             "En **Elige las fechas que te van**, toca las fechas en las que puedes. **Respuestas** muestra quién votó qué, con la **Favorita**.",
             "Toca **Listo**, o **Ninguna de estas fechas**. Para cambiarlo, toca **Cambiar** junto a la encuesta en **Calendario**.",
           ],
@@ -446,7 +446,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre la encuesta: **Fijar** a su lado, arriba del **Calendario**, o su nombre en Inicio. Mira en **Respuestas · Fija una fecha**.",
+            "Abre la encuesta: **Fijar** a su lado, en el **Calendario**, junto a tu próxima fecha, o su nombre en Inicio. Mira en **Respuestas · Fija una fecha**.",
             "Junto a la fecha que quieras (a menudo la **Favorita**), toca **Fijar**.",
             "Revisa el **Lugar del ensayo**. Empieza con el lugar puesto en la encuesta, o vacío: si lo dejas vacío, el lugar del ensayo queda por definir y su página te lo pide más tarde.",
             "Toca **Confirmar ensayo**. La línea de debajo dice cuántos miembros invitados reciben el ensayo en su calendario.",
@@ -508,7 +508,7 @@ const together: AreaText = {
             ["Rechazada, caducada o eliminada", "Cerrada sin ensayo (una propuesta caduca después del día de **Abierta hasta el**).", "Nadie: sale de las listas."],
           ],
         },
-        { type: "p", text: "Las encuestas pendientes están en Inicio, en **Te toca**; los admins también ven ahí las propuestas de los miembros. Tu propia propuesta no está en Inicio: está arriba del **Calendario**, con todas las propuestas y encuestas abiertas. Siguen el filtro de bandas." },
+        { type: "p", text: "Las encuestas pendientes están en Inicio, en **Te toca**; los admins también ven ahí las propuestas de los miembros. Tu propia propuesta no está en Inicio: está en el **Calendario**, junto a tu próxima fecha, con todas las propuestas y encuestas abiertas. Siguen el filtro de bandas." },
         {
           type: "roles",
           rows: [

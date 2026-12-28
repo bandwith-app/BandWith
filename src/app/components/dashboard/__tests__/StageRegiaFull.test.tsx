@@ -85,7 +85,7 @@ const regia = (over: Partial<StageRegia> = {}): StageRegia =>
 const stage = (r: StageRegia, l: StageLiveControls = live()) => (
   <StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={l} regia={r} onClose={vi.fn()} />
 );
-const layer = () => screen.getByRole('dialog', { name: 'Stage manager' });
+const layer = () => screen.getByRole('dialog', { name: 'Playback' });
 /** The song's name, where Live has it. */
 const heading = () => layer().querySelector<HTMLElement>('[data-v2-title-row], [data-v2-strip]')!;
 const list = () => within(layer()).getByRole('list', { name: 'Setlist' });
@@ -95,7 +95,7 @@ const options = () => {
   return screen.getByRole('dialog', { name: 'Options' });
 };
 
-describe('Stage manager full screen (StageRegiaFull)', () => {
+describe('Playback, full screen (StageRegiaFull)', () => {
   it('opens when the Regia is on: the setlist, the song, Play in sync', () => {
     render(stage(regia()));
     expect(heading()).toHaveTextContent('Harbor Lights');
@@ -205,7 +205,7 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     cleanup();
     localStorage.setItem('bw-regia-full-v1', '0');
     render(stage(r));
-    const card = screen.getByRole('region', { name: 'Stage manager' });
+    const card = screen.getByRole('region', { name: 'Playback' });
     expect(within(card).getByText(said).closest('[role]')).toHaveAttribute('role', 'status');
     fireEvent.click(within(card).getByRole('button', { name: 'Play it by hand' }));
     expect(r.toggle).toHaveBeenCalledTimes(2);
@@ -392,7 +392,7 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     render(stage(regia()));
     fireEvent.click(within(layer()).getByRole('button', { name: 'Back to Live' }));
     expect(screen.queryByRole('dialog', { name: 'Back to Live?' })).toBeNull();
-    expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Playback' })).toBeNull();
   });
 
   // Second walk, 2-E E4: no song had audio, and it said "The audio keeps playing".
@@ -403,7 +403,7 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(within(layer()).getByRole('button', { name: /^Stop/ })).toBeEnabled();
     fireEvent.click(within(layer()).getByRole('button', { name: 'Back to Live' }));
     expect(screen.queryByRole('dialog', { name: 'Back to Live?' })).toBeNull();
-    expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Playback' })).toBeNull();
   });
 
   it.each([['an admin', {}], ['a member named for the event', { canEdit: false, canReorder: false }]])('while a song plays, %s is asked first, then Live has the way back', (_, who) => {
@@ -416,12 +416,12 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(layer()).toBeTruthy();
     fireEvent.click(within(layer()).getByRole('button', { name: 'Back to Live' }));
     fireEvent.click(within(ask()).getByRole('button', { name: 'Back to Live' }));
-    expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Playback' })).toBeNull();
     // The audio was left alone.
     expect(r.stop).not.toHaveBeenCalled();
     expect(r.turnOff).not.toHaveBeenCalled();
     // The card opens it again.
-    fireEvent.click(screen.getByRole('button', { name: 'Stage manager full screen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Playback, full screen' }));
     expect(layer()).toBeTruthy();
     // Only who can change the setlist adds to it.
     expect(!!within(layer()).queryByRole('button', { name: 'Play a song not in the setlist' })).toBe(!('canEdit' in who));
@@ -431,7 +431,7 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     localStorage.setItem('bw-regia-full-v1', '0');
     const l = live();
     const { rerender } = render(stage(regia({ on: false }), l));
-    expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Playback' })).toBeNull();
     rerender(stage(regia({ on: true }), l));
     expect(layer()).toBeTruthy();
   });
@@ -516,7 +516,7 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     window.innerWidth = 390;
     try {
       render(stage(regia()));
-      expect(within(layer()).getAllByText('Stage manager').length).toBeGreaterThan(0);
+      expect(within(layer()).getAllByText('Playback').length).toBeGreaterThan(0);
       expect(within(layer()).getByText('01/03')).toBeTruthy();
       expect(within(layer()).getByRole('button', { name: 'Back to Live' }).className).toMatch(/w-11/);
       expect(within(layer()).queryByRole('list', { name: 'Setlist' })).toBeNull();

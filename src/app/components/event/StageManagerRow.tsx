@@ -47,10 +47,10 @@ export const StageManagerRow: React.FC<{
   if (!canAssign) {
     if (!mine) return null;
     return (
-      <div className={cn('bg-card rounded-[16px] p-4 flex items-start gap-3', className)} role="group" aria-label={t('Stage manager')} {...spot('stage')}>
+      <div className={cn('bg-card rounded-[16px] p-4 flex items-start gap-3', className)} role="group" aria-label={t('Playback')} {...spot('stage')}>
         <Volume2 className="w-5 h-5 shrink-0 text-success mt-0.5" aria-hidden />
         <span className="flex flex-col gap-0.5 flex-1 min-w-0">
-          <span className="bw-body-md">{t('You are the stage manager for this event')}</span>
+          <span className="bw-body-md">{t('You run playback for this one')}</span>
           <span className="bw-body-sm text-muted-foreground">{t('In Live you play the audio and move everyone’s screen, like an admin.')}</span>
         </span>
         <AcademyHelpButton article="stage-manager" size="sm" />
@@ -76,7 +76,7 @@ export const StageManagerRow: React.FC<{
   const options: { userId: string | null; label: string }[] = [{ userId: null, label: t('Admins only') }, ...choices.map((c) => ({ userId: c.userId, label: c.name }))];
 
   return (
-    <div className={cn('bg-card rounded-[16px] p-4 flex flex-col gap-3', className)} role="group" aria-label={t('Stage manager')} {...spot('stage')}>
+    <div className={cn('bg-card rounded-[16px] p-4 flex flex-col gap-3', className)} role="group" aria-label={t('Playback')} {...spot('stage')}>
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -90,7 +90,7 @@ export const StageManagerRow: React.FC<{
           <Volume2 className={cn('w-5 h-5 shrink-0', name ? 'text-success' : 'text-muted-foreground')} aria-hidden />
           <span className="flex flex-col gap-0.5 flex-1 min-w-0">
             <span className="bw-body-md flex flex-wrap gap-x-1.5">
-              <span>{t('Stage manager')}:</span>
+              <span>{t('Playback')}:</span>
               <span className="min-w-0 break-words">{name ?? t('Admins only')}</span>
             </span>
             <span className="bw-body-sm text-muted-foreground">{t('Plays the audio and moves everyone’s screen in Live. Admins always can.')}</span>
@@ -100,7 +100,7 @@ export const StageManagerRow: React.FC<{
         <AcademyHelpButton article="stage-manager" size="sm" />
       </div>
       {open && (
-        <div role="radiogroup" aria-label={t('Who is the stage manager')} className="flex flex-col">
+        <div role="radiogroup" aria-label={t('Who runs playback')} className="flex flex-col">
           {options.map((o) => {
             const on = o.userId === shown;
             return (

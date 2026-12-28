@@ -259,7 +259,7 @@ for (const lang of ['fr', 'es'] as const) {
     test.use({ lang });
     test('@smoke ends where the page does', async ({ app }) => {
       await openLiveOn(app, SEED.gigToday);
-      await (await liveControl(app, liveDialog(app, SEED.gigToday), 'Stage manager: play audio here')).click();
+      await (await liveControl(app, liveDialog(app, SEED.gigToday), 'Playback: run the tracks from here')).click();
       await app.settle();
       // Nothing past the edge, and no button over the one beside it.
       const wrong = () => transport(app.page).evaluate((bar) => {
@@ -276,7 +276,7 @@ for (const lang of ['fr', 'es'] as const) {
     test('@smoke nothing in it moves: stopped, count-in, playing and "Hold to stop"', async ({ app }) => {
       test.slow();
       await openLiveOn(app, 'Weekly rehearsal');
-      await (await liveControl(app, liveDialog(app, 'Weekly rehearsal'), 'Stage manager: play audio here')).click();
+      await (await liveControl(app, liveDialog(app, 'Weekly rehearsal'), 'Playback: run the tracks from here')).click();
       await app.settle();
       const { page } = app;
       // On GitHub the words were wider than here: whatever they are as wide as, the buttons stay.

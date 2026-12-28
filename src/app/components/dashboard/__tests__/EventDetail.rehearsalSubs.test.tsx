@@ -89,6 +89,8 @@ const rehearsal: EventData = {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  // A test's own answer for the list must not stay for the next one.
+  mocks.rehearsals.mockReset();
 });
 
 describe('190: rehearsals for this gig', () => {
@@ -99,6 +101,20 @@ describe('190: rehearsals for this gig', () => {
     expect(screen.getAllByText(/Nina invited/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole('button', { name: 'Add a rehearsal' })[0]);
     expect(onAddRehearsal).toHaveBeenCalledTimes(1);
+  });
+
+  it('a member sees them too, without the subs asked or Add a rehearsal', async () => {
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin={false} currentUserId="u-2" onAddRehearsal={vi.fn()} />);
+    expect((await screen.findAllByText('Rehearsals for this gig')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Nina invited/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a rehearsal' })).toBeNull();
+  });
+
+  it('a member of a gig with none reads nothing about them', async () => {
+    mocks.rehearsals.mockReturnValue({ rehearsals: [], loading: false, error: false, reload: vi.fn() });
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin={false} currentUserId="u-2" />);
+    await screen.findAllByText('Rooftop Session');
+    expect(screen.queryByText('Rehearsals for this gig')).toBeNull();
   });
 });
 

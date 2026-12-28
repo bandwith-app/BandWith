@@ -211,7 +211,7 @@ describe('242 · while playing, Turn off is held (like Stop)', { timeout: 30_000
       expect(off.className).toMatch(/has-\[\[data-told\]\]:w-auto/);
       // Full screen gives its place meanwhile, or "Audio ready 11/11" took a second line and the card grew.
       const head = off.closest('[data-regia-head]') as HTMLElement;
-      expect(within(head).getByRole('button', { name: 'Stage manager full screen' }).className).toMatch(/\[data-told\]\)>&\]:hidden/);
+      expect(within(head).getByRole('button', { name: 'Playback, full screen' }).className).toMatch(/\[data-told\]\)>&\]:hidden/);
       act(() => void vi.advanceTimersByTime(2_100));
       expect(told()).toBeNull();
     }

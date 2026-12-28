@@ -99,7 +99,7 @@ export interface StageRegiaFullProps {
   /** The band's song (live.index). */
   current: number;
   skipped?: ReadonlySet<string>;
-  /** "Venue · City" and the set, under "Stage manager". */
+  /** "Venue · City" and the set, under "Playback". */
   place: string | null;
   /** With no signal: said the whole time, a song cued too. */
   offline: string | null;
@@ -372,7 +372,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       ? { text: t('Playing in sync'), lit: true }
       : at.paused || (at.here && regia.status === 'paused')
         ? { text: t('Paused'), lit: false }
-        : { text: removed ? t('Removed from the setlist') : role ?? t('Stage manager'), lit: false };
+      : { text: removed ? t('Removed from the setlist') : role ?? t('Playback'), lit: false };
   const columns = twoPane ? lyricColumns(layout, w, w / 2) : layout === 'rail' || layout === 'topDeck' ? lyricColumns('rail', w, w * (layout === 'rail' ? 0.7 : 0.62) - 32) : 1;
   const next = cued ? shownIndex : regia.nextIndex ?? undefined;
   const cueTo = (i: number) => {
@@ -690,7 +690,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       <ConfirmSheet
         open={confirming}
         title={t('Back to Live?')}
-        body={t('The audio keeps playing. The stage manager card in Live brings you back here.')}
+        body={t('The audio keeps playing. The Playback card in Live brings you back here.')}
         confirmLabel={t('Back to Live')}
         cancelLabel={t('Stay')}
         onConfirm={() => {
@@ -739,7 +739,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={t('Stage manager')}
+      aria-label={t('Playback')}
       data-regia-full
       data-live-layout={layout}
       className={cn('bw-regia-full fixed inset-0 z-[126] bg-black text-white', twoPane ? 'bw-regia-full--book' : 'flex')}

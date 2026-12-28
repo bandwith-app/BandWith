@@ -72,7 +72,7 @@ const FEATURES: [string, string, RegExp[]][] = [
  * page still names the feature (above) and links the article that has the detail.
  */
 const IN_THE_GUIDE: [string, string, string, RegExp[]][] = [
-  ['turning the stage manager on (#223)', 'stage', 'stage-manager', [/Stage manager: play audio here/]],
+  ['turning the stage manager on (#223)', 'stage', 'stage-manager', [/Playback: run the tracks from here/]],
   ['stage manager audio ahead of the gig (#246)', 'stage', 'stage-manager', [/Audio on this device/, /Download audio/, /Try again/, /3 days before a confirmed gig/]],
   ['the click over Bluetooth (#274)', 'stage', 'stage-click', [/Bluetooth/]],
   ['say yes once (#267)', 'stage', 'live-mode-offline', [/\*\*Download\*\*|From now on it downloads by itself/]],

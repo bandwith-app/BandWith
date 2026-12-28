@@ -122,7 +122,7 @@ export const liveV2Articles: Article[] = [
           ["**For rehearsals**", "**Beat light** starts or stops the beat light. **Count-in** opens the count-in options (see [[stage-click]] and [[count-in]])."],
           ["**While the song plays**", "The leader's **Hold** and **Tap tempo**, shown while the band plays the song (see [[live-v2-lead-a-song]])."],
           ["Your notes", "The switch and the buttons for your own notes on this song (see [[my-notes-and-files]])."],
-          ["**Stage manager: play audio here**", "Admins, and the member named stage manager for the event: makes this device the one that plays the songs' audio (see [[stage-manager]]). Once it plays, its controls are on the screen again."],
+          ["**Playback: run the tracks from here**", "Admins, and the member named to run playback for the event: makes this device the one that plays the songs' audio (see [[stage-manager]]). Once it plays, its controls are on the screen again."],
           ["**Full screen**", "Gives Live the whole screen. The strip and the buttons stay."],
           ["**Exit Live**", "Closes Live."],
         ],
@@ -155,7 +155,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "list",
         items: [
-          "**Play** is there on every song with a BPM, also with a backing track or while the stage manager plays the audio. The stage manager's file starts lined up with the band's bar 1, and in the middle you read **Track + band** while that track plays.",
+          "**Play** is there on every song with a BPM, also with a backing track or while playback runs the audio. Its file starts lined up with the band's bar 1, and in the middle you read **Track + band** while that track plays.",
           "A song with no BPM can't be counted in: the button says **Leading** and the band still follows you from song to song. To add the BPM see [[song-live-settings]].",
           "How the band counts is set in the count-in options (see [[count-in]]).",
         ],
@@ -381,13 +381,13 @@ export const liveV2Articles: Article[] = [
           "The row is there for a song with at least two sections.",
           "A song played with a backing track keeps the recording's order: the row says **As the recording** and the sheet has nothing to change.",
           "At a rehearsal there is no **Tonight only**: the order is saved on the song.",
-          "The stage manager's device plays no audio file for a song with its own order.",
+          "The playback device plays no audio file for a song with its own order.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "When the song's recording is a cut and its sections are marked (see [[live-v2-track-sections]]), Live follows those sections and the stage manager's device still plays the file. An order of your own, or **As written**, wins over them: then no file plays.",
+        text: "When the song's recording is a cut and its sections are marked (see [[live-v2-track-sections]]), Live follows those sections and the playback device still plays the file. An order of your own, or **As written**, wins over them: then no file plays.",
       },
       {
         type: "roles",
@@ -574,7 +574,7 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "A recording that skips sections (a short version, a piece of a medley) doesn't match the song as written. **Ready for Live** then says “The track looks much shorter than the lyrics (a cut version?).” Mark the sections the recording plays, in its order: Live follows them on every phone, and the stage manager's device still plays the file, lined up bar by bar.",
+        text: "A recording that skips sections (a short version, a piece of a medley) doesn't match the song as written. **Ready for Live** then says “The track looks much shorter than the lyrics (a cut version?).” Mark the sections the recording plays, in its order: Live follows them on every phone, and the playback device still plays the file, lined up bar by bar.",
       },
       {
         type: "steps",
@@ -596,7 +596,7 @@ export const liveV2Articles: Article[] = [
           "The sections are marked for one recording. Change the song's recording and they are not used until you mark them again.",
           "**As written** clears them: the recording plays the song as written.",
           "The tempo changes and bar 1 belong to the recording, so they still apply.",
-          "An order the band sets in Live, or **As written** there, wins over the recording's sections. Then the stage manager's device plays no file (see [[live-v2-arrangement]]).",
+          "An order the band sets in Live, or **As written** there, wins over the recording's sections. Then the playback device plays no file (see [[live-v2-arrangement]]).",
           "A recording cut to some sections can't be tapped along in **Lyrics timing**: use **Bars per line**.",
         ],
       },

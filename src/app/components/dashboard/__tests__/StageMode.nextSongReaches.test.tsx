@@ -137,7 +137,7 @@ const open = (kind: Kind, full = true) => {
   wait(3_000);
   return member.result;
 };
-const layer = () => within(screen.getByRole('dialog', { name: 'Stage manager' }));
+const layer = () => within(screen.getByRole('dialog', { name: 'Playback' }));
 /** A tap comes after the button it is meant for has shown (STRAY_MS). */
 const cue = (title: string) => {
   wait(500);

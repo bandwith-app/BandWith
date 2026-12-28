@@ -67,10 +67,10 @@ test.describe('241 · 242 · the stage manager’s audio', () => {
     const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
     await expect(stage).toBeAttached();
     await app.settle();
-    await (await liveControl(app, stage, 'Stage manager: play audio here')).click();
+    await (await liveControl(app, stage, 'Playback: run the tracks from here')).click();
     // Its own full screen first: Back to Live, where its card is.
     await visible(app.page.getByRole('button', { name: app.t('Back to Live'), exact: true })).click();
-    const bar = app.page.getByRole('region', { name: app.t('Stage manager'), exact: true }).filter({ visible: true });
+    const bar = app.page.getByRole('region', { name: app.t('Playback'), exact: true }).filter({ visible: true });
     await expect(bar).toBeVisible();
     // Audio ready, then Play: the song plays to the mixer.
     await expect(bar.getByText(/Audio ready/)).toBeVisible({ timeout: 20_000 });

@@ -1308,7 +1308,7 @@ const basics: AreaText = {
           head: ["Schermata", "Display (metà alta)", "Deck (metà bassa)"],
           rows: [
             ["Home: Scrivania della band", "Il prossimo gig come una locandina (la prossima prova se non c’è un gig confermato)", "Tocca a te, come nella Home (voti, pagamenti, risposte), i pulsanti per creare, Vedi statistiche (admin), le schede"],
-            ["Calendario: Planner", "Il mese con un pallino per tipo di evento e i conteggi del mese", "L’agenda del giorno selezionato, **+ Gig** / **+ Prova** (membri: **Gig personale** / **Proponi prova**), **Questo giorno non ci sono**, **Chi è libero**"],
+            ["Calendario: Planner", "Il mese con un pallino per tipo di evento e i conteggi del mese", "L’agenda del giorno selezionato, **+ Gig** / **+ Prova** (membri: **Gig personale** / **Proponi prova**), **Questo giorno non ci sono**, **Vedi chi è libero**"],
             ["Sondaggio prove: Trova una data", "Membri × giorni candidati, il giorno migliore evidenziato, quanti hanno votato", "I tuoi tasti per i giorni, poi Blocca (admin) o Fatto (membro)"],
             ["Live: Spia da palco", "Il brano, con il testo e gli accordi", "L’accordo di adesso e il successivo, a che punto è la band, la mappa delle sezioni, l’avviso del prossimo brano e i pulsanti"],
             ["Preventivo: Banco preventivi", "Il preventivo come lo legge il cliente", "Righe con selettori di quantità, sconto, IVA e Invia"],

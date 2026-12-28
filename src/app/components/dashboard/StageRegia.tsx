@@ -472,11 +472,11 @@ export const RegiaOptionsEntry: React.FC<{ regia: StageRegia; onFullScreen?: () 
   return (
     <>
       <div className={OPTIONS_ROW}>
-        <OptionsWords name={t('Stage manager')} says={regiaReady(regia, t)} />
+        <OptionsWords name={t('Playback')} says={regiaReady(regia, t)} />
         <RegiaTurnOff regia={regia} />
       </div>
       {stop && <StopRow {...stop} />}
-      {onFullScreen && go(t('Stage manager full screen'), null, onFullScreen)}
+      {onFullScreen && go(t('Playback, full screen'), null, onFullScreen)}
       {onPlayNow && go(t('Play without the count-in'), t('The recording starts at once, for everyone'), onPlayNow)}
       {onAddSong && go(t('Play a song not in the setlist'), null, onAddSong)}
     </>
@@ -537,7 +537,7 @@ export const RegiaPinned: React.FC<{
           haptic.tap();
           onShowCard();
         }}
-        aria-label={t('Stage manager')}
+        aria-label={t('Playback')}
         className="flex-1 min-w-0 min-h-11 flex items-center gap-2 text-left"
       >
         {warn ? (
@@ -552,7 +552,7 @@ export const RegiaPinned: React.FC<{
           </span>
         ) : (
           <span className="flex-1 min-w-0 flex flex-col">
-            <span className="bw-label-xs text-white truncate">{t('Stage manager')}</span>
+            <span className="bw-label-xs text-white truncate">{t('Playback')}</span>
             <span className="flex items-baseline gap-1.5 min-w-0 bw-body-sm text-white/70" style={MONO}>
               {title && <span className="truncate min-w-0">{title}</span>}
               <span className="shrink-0">{formatClock(regia.positionMs)}</span>
@@ -567,8 +567,8 @@ export const RegiaPinned: React.FC<{
             haptic.tap();
             onFullScreen();
           }}
-          aria-label={t('Stage manager full screen')}
-          title={t('Stage manager full screen')}
+          aria-label={t('Playback, full screen')}
+          title={t('Playback, full screen')}
           className={cn('w-11 h-11 flex items-center justify-center rounded-full border border-white/30 text-white shrink-0', LEAVES_ROOM)}
         >
           <Maximize className="w-5 h-5" aria-hidden />
@@ -608,7 +608,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
     return (
       <div className={cn('flex items-center justify-between gap-3 shrink-0 rounded-[16px] border border-white/25 px-4 py-2', className)} role="status">
         <span className="bw-body-sm text-white/80 min-w-0">
-          {regia.lostTo ? t('{name} is now the stage manager. Your audio stopped.', { name: regia.lostTo }) : t('Someone else is now the stage manager. Your audio stopped.')}
+          {regia.lostTo ? t('{name} is running playback now. Your audio stopped.', { name: regia.lostTo }) : t('Someone else is running playback now. Your audio stopped.')}
         </span>
         <button
           type="button"
@@ -628,9 +628,9 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
   if (!regia.on) {
     if (asking && regia.heldBy !== null) {
       return (
-        <div className={cn('flex flex-col gap-2 shrink-0 rounded-[16px] border border-white/25 px-4 py-3', className)} role="alertdialog" aria-label={t('Take over as stage manager')}>
+        <div className={cn('flex flex-col gap-2 shrink-0 rounded-[16px] border border-white/25 px-4 py-3', className)} role="alertdialog" aria-label={t('Take over playback')}>
           <p className="bw-body-sm text-white">
-            {regia.heldBy ? t('{name}’s device is the stage manager. Take over? Their audio stops.', { name: regia.heldBy }) : t('Another device is the stage manager. Take over? Its audio stops.')}
+            {regia.heldBy ? t('{name} is running playback. Take over? Their audio stops.', { name: regia.heldBy }) : t('Playback is on another device. Take over? Its audio stops.')}
           </p>
           <span className="flex gap-2">
             <button
@@ -660,12 +660,12 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
           if (regia.heldBy !== null) setAsking(true);
           else regia.turnOn();
         }}
-        aria-label={t('Stage manager: play audio here')}
+        aria-label={t('Playback: run the tracks from here')}
         className={cn(OPTIONS_ROW, className)}
       >
         <OptionsWords
-          name={t('Stage manager')}
-          says={regia.heldBy !== null ? (regia.heldBy ? t('Stage manager: {name}', { name: regia.heldBy }) : t('Another device is the stage manager')) : t('Play the band’s audio from this device, by cable to the mixer')}
+          name={t('Playback')}
+          says={regia.heldBy !== null ? (regia.heldBy ? t('{name} is running it', { name: regia.heldBy }) : t('Running on another device')) : t('Play the band’s audio from this device, by cable to the mixer')}
         />
         <ChevronRight className="w-5 h-5 shrink-0 text-white/60" aria-hidden />
       </button>
@@ -730,7 +730,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
   return (
     <>
       <section
-        aria-label={t('Stage manager')}
+        aria-label={t('Playback')}
         data-regia-card
         // Never squeezed: no min-h-0 / overflow-hidden here (it was once down to its label alone, release
         // gate 2, D7), and nothing in it scrolls: a message is whole, in short words on a small screen.
@@ -741,7 +741,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
         <div data-regia-head className="flex items-center gap-3 @max-[340px]:gap-2 min-w-0 shrink-0">
           <Volume2 className="w-4 h-4 shrink-0 @max-[340px]:hidden" style={{ color: accent }} aria-hidden />
           <span className="flex-1 min-w-0 flex flex-col">
-            <span className="bw-label-xs text-white [overflow-wrap:anywhere]">{t('Stage manager')}</span>
+            <span className="bw-label-xs text-white [overflow-wrap:anywhere]">{t('Playback')}</span>
             {/* On a short phone what is missing says it in this line's place: a second one took a song's place. */}
             <span className={cn('flex items-center gap-1.5 min-w-0', !downloading && failed.length > 0 && small && tight && 'sr-only')}>
               {downloading && <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin text-white/70" aria-hidden />}
@@ -786,8 +786,8 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
                 haptic.tap();
                 onFullScreen();
               }}
-              aria-label={t('Stage manager full screen')}
-              title={t('Stage manager full screen')}
+              aria-label={t('Playback, full screen')}
+              title={t('Playback, full screen')}
               className={cn('w-11 h-11 flex items-center justify-center rounded-full border border-white/30 text-white shrink-0', LEAVES_ROOM)}
             >
               <Maximize className="w-5 h-5" aria-hidden />
@@ -1056,7 +1056,7 @@ interface ExtraProps {
 export const RegiaSheet: React.FC<{ says?: RegiaSays[]; failed?: { title: string; reason: PlayFailure }[]; onRetry?: () => void; onClose: () => void }> = ({ says = [], failed = [], onRetry, onClose }) => {
   const t = useT();
   useSystemBack(true, onClose);
-  const title = failed.length === 0 ? t('Stage manager') : failed.length === 1 ? t('1 song can’t be downloaded') : t('{n} songs can’t be downloaded', { n: failed.length });
+  const title = failed.length === 0 ? t('Playback') : failed.length === 1 ? t('1 song can’t be downloaded') : t('{n} songs can’t be downloaded', { n: failed.length });
   // On <body>, like the extra-song sheet: left inside Stage mode (z 120) it was under what lies over it, the Duo's
   // two halves as a laptop (z 125) and the stage manager's full screen there (z 127).
   return createPortal(

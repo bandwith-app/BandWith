@@ -1,9 +1,9 @@
 /**
- * App 2.0 · Calendar: the month closes into its week, so the next dates are on
- * the first screen, each with the viewer's own answer.
+ * App 2.0 · Calendar: it opens on the whole month, or on its week where the
+ * screen is too short for it; the next dates come with the viewer's own answer.
  */
 import React from 'react';
-import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, onTestFinished, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { EventsView } from '../EventsView';
 import { myAnswerOf } from '@/app/components/calendar/DateRow';
@@ -56,6 +56,14 @@ const show = (events: EventData[], over: Partial<React.ComponentProps<typeof Eve
   );
 /** The days of the strip or month on screen (the ones beside it are disabled). */
 const days = () => screen.getAllByRole('button').filter((b) => /^\w+day, \w+ \d+/.test(b.getAttribute('aria-label') ?? '') && !(b as HTMLButtonElement).disabled);
+/** A phone on its side: too short for the whole month. */
+const onItsSide = () => {
+  const real = window.matchMedia;
+  window.matchMedia = ((q: string) => ({ matches: /max-height: 520px/.test(q), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+  onTestFinished(() => {
+    window.matchMedia = real;
+  });
+};
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe('Calendar 2.0: a day opens whole', () => {
@@ -69,7 +77,27 @@ describe('Calendar 2.0: a day opens whole', () => {
   });
 });
 
-describe('Calendar 2.0: the week', () => {
+describe('Calendar 2.0: the month', () => {
+  it('opens on the whole month, with nothing to open or close', () => {
+    localStorage.setItem('bw-calendar-month-open', '0');
+    show([]);
+    expect(days()).toHaveLength(30);
+    expect(screen.getByRole('heading', { name: 'NOVEMBER 2026' })).toBeTruthy();
+    expect(screen.queryByTestId('toggle-month')).toBeNull();
+  });
+
+  it('the legend names a possible gig only when the month has one', () => {
+    show([ev({ date: '2026-11-30', holdOf: { id: 'h1', bandId: 'b1', date: '2026-11-30', title: 'Winter gala', answers: [] } as never })]);
+    expect(screen.getByTestId('legend-hold').textContent).toBe('Possible gig');
+    cleanup();
+    show([ev({ date: '2026-11-30' })]);
+    expect(screen.queryByTestId('legend-hold')).toBeNull();
+  });
+});
+
+describe('Calendar 2.0: the week, on a phone on its side', () => {
+  beforeEach(onItsSide);
+
   it('opens on this week, Monday first, with its name', () => {
     show([]);
     expect(days()).toHaveLength(7);
@@ -102,17 +130,6 @@ describe('Calendar 2.0: the week', () => {
     fireEvent.click(days().find((d) => /November 4/.test(d.getAttribute('aria-label')!))!);
     press('One week');
     expect(days()[0].getAttribute('aria-label')).toMatch(/November 2/);
-  });
-
-  it('the legend is under the open month, and names a possible gig only when the month has one', () => {
-    const hold = ev({ date: '2026-11-30', holdOf: { id: 'h1', bandId: 'b1', date: '2026-11-30', title: 'Winter gala', answers: [] } as never });
-    show([hold]);
-    expect(screen.queryByTestId('legend-hold')).toBeNull();
-    press('Full month');
-    expect(screen.getByTestId('legend-hold').textContent).toBe('Possible gig');
-    cleanup();
-    show([ev({ date: '2026-11-30' })]);
-    expect(screen.queryByTestId('legend-hold')).toBeNull();
   });
 
   it('a possible gig is heard on its day, alone or with a gig', () => {
@@ -194,12 +211,10 @@ describe('Calendar 2.0: the month beside the dates', () => {
 
 describe('Calendar 2.0: a folded Duo on its side', () => {
   it('Full month and Who’s free share the month’s line, so the next date is in view', () => {
-    const real = window.matchMedia;
-    window.matchMedia = ((q: string) => ({ matches: /max-height: 520px/.test(q), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    onItsSide();
     show([ev({ date: '2026-11-18' })]);
     const line = screen.getByRole('heading', { name: /November 2026/i }).parentElement!.parentElement!;
     expect(within(line).getByTestId('toggle-month')).toBeTruthy();
     expect(screen.getAllByTestId('toggle-month')).toHaveLength(1);
-    window.matchMedia = real;
   });
 });

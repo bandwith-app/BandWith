@@ -19,9 +19,9 @@ const MARTA = '10000002-0000-4000-8000-000000000002';
 /** Duo Laptop pose: the stage manager's screen is the two halves (stage-live's Live v2 cases). */
 const isLaptop = () => test.info().project.name === 'duo-laptop';
 
-const row = (app: App) => eventDetail(app).getByRole('group', { name: app.t('Stage manager'), exact: true }).filter({ visible: true }).first();
+const row = (app: App) => eventDetail(app).getByRole('group', { name: app.t('Playback'), exact: true }).filter({ visible: true }).first();
 const liveDialog = (app: App, title: string) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
-const turnOn = (app: App) => app.page.getByRole('button', { name: app.t('Stage manager: play audio here') }).filter({ visible: true });
+const turnOn = (app: App) => app.page.getByRole('button', { name: app.t('Playback: run the tracks from here') }).filter({ visible: true });
 
 async function openLive(app: App, title: string) {
   await app.button('Open Live', { exact: true }).first().click();
@@ -43,8 +43,8 @@ test.describe('Stage manager for one event: the admin names a member', () => {
     const group = row(app);
     await group.scrollIntoViewIfNeeded();
     await expect(group).toContainText(app.t('Admins only'));
-    await group.getByRole('button', { name: new RegExp(`^${app.t('Stage manager')}`) }).click();
-    const list = group.getByRole('radiogroup', { name: app.t('Who is the stage manager') });
+    await group.getByRole('button', { name: new RegExp(`^${app.t('Playback')}`) }).click();
+    const list = group.getByRole('radiogroup', { name: app.t('Who runs playback') });
     await expect(list.getByRole('radio', { name: app.t('Admins only'), exact: true })).toHaveAttribute('aria-checked', 'true');
     // The band's members; never its admins (they always can).
     await expect(list.getByRole('radio', { name: 'Leo M.', exact: true })).toHaveCount(0);
@@ -53,7 +53,7 @@ test.describe('Stage manager for one event: the admin names a member', () => {
     await app.check('Gig page, stage manager list open');
     await marta.click();
     await expect(marta).toHaveAttribute('aria-checked', 'true');
-    await expect(group.getByRole('button', { name: new RegExp(`^${app.t('Stage manager')}`) })).toContainText('Marta C.');
+    await expect(group.getByRole('button', { name: new RegExp(`^${app.t('Playback')}`) })).toContainText('Marta C.');
     // Saved on the event (what the server reads), and only on this one.
     await expect
       .poll(() =>
@@ -69,7 +69,7 @@ test.describe('Stage manager for one event: the admin names a member', () => {
       .toEqual([MARTA, null]);
     // Taken back.
     await list.getByRole('radio', { name: app.t('Admins only'), exact: true }).click();
-    await expect(group.getByRole('button', { name: new RegExp(`^${app.t('Stage manager')}`) })).toContainText(app.t('Admins only'));
+    await expect(group.getByRole('button', { name: new RegExp(`^${app.t('Playback')}`) })).toContainText(app.t('Admins only'));
     await app.check('Gig page, stage manager back to admins only');
   });
 });
@@ -84,7 +84,7 @@ test.describe('Stage manager for one event: the member named', () => {
     await openEvent(app, TITLE);
     const group = row(app);
     await group.scrollIntoViewIfNeeded();
-    await expect(group).toContainText(app.t('You are the stage manager for this event'));
+    await expect(group).toContainText(app.t('You run playback for this one'));
     await expect(group.getByRole('radio')).toHaveCount(0);
     await app.check('Gig page, the member named stage manager');
     test.skip(isLaptop(), 'in Laptop pose the stage manager is on the two halves: stage-live covers it');
@@ -93,12 +93,12 @@ test.describe('Stage manager for one event: the member named', () => {
     await expect(on).toBeVisible();
     await on.click();
     // Their own full screen.
-    const full = app.page.getByRole('dialog', { name: app.t('Stage manager'), exact: true });
+    const full = app.page.getByRole('dialog', { name: app.t('Playback'), exact: true });
     await expect(full).toBeVisible();
     await expect(full.getByRole('button', { name: app.t('Back to Live'), exact: true }).first()).toBeInViewport({ ratio: 1 });
     // Nothing that saves to the setlist (the admins'), and no plan prompt on stage.
     await expect(app.page.getByRole('button', { name: app.t('Play a song not in the setlist') })).toHaveCount(0);
-    await app.check('Stage manager full screen, a member');
+    await app.check('Playback, full screen, a member');
   });
 
   test('on another gig they are a member like any other: no control', async ({ app }) => {
@@ -106,7 +106,7 @@ test.describe('Stage manager for one event: the member named', () => {
       ids.byTitle('Rooftop Session').stage_manager_user_id = ids.me;
     });
     await openEvent(app, OTHER_GIG);
-    await expect(eventDetail(app).getByRole('group', { name: app.t('Stage manager'), exact: true })).toHaveCount(0);
+    await expect(eventDetail(app).getByRole('group', { name: app.t('Playback'), exact: true })).toHaveCount(0);
   });
 });
 
@@ -119,7 +119,7 @@ test.describe('Stage manager for one event: a member not named', () => {
     });
     await openEvent(app, TITLE);
     await expect(eventDetail(app).getByText(SEED.gigToday).first()).toBeVisible();
-    await expect(eventDetail(app).getByRole('group', { name: app.t('Stage manager'), exact: true })).toHaveCount(0);
+    await expect(eventDetail(app).getByRole('group', { name: app.t('Playback'), exact: true })).toHaveCount(0);
     await openLive(app, TITLE);
     await expect(turnOn(app)).toHaveCount(0);
     const options = liveOptions(app, liveDialog(app, TITLE));

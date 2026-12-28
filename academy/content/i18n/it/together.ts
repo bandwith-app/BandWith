@@ -332,7 +332,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Gli admin della band ricevono una notifica. In cima al **Calendario** la proposta compare come **La tua proposta di prova**, con **Attesa admin**. Resta finché un admin la trasforma in sondaggio o la rifiuta, o fino all’ultimo dei tuoi giorni preferiti (7 giorni se non ne hai scelti): poi esce da ogni elenco. Se l’avviso non è partito, l’app lo dice: tocca **Invia di nuovo**. Non crea mai una seconda proposta.",
+          text: "Gli admin della band ricevono una notifica. Nel **Calendario**, vicino alla tua prossima data, la proposta compare come **La tua proposta di prova**, con **Attesa admin**. Resta finché un admin la trasforma in sondaggio o la rifiuta, o fino all’ultimo dei tuoi giorni preferiti (7 giorni se non ne hai scelti): poi esce da ogni elenco. Se l’avviso non è partito, l’app lo dice: tocca **Invia di nuovo**. Non crea mai una seconda proposta.",
         },
         {
           type: "note",
@@ -363,7 +363,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Trova la proposta nella Home, in **Tocca a te**, in cima al **Calendario** (**Proposta di prova**, con chi l’ha chiesta) o nella sua notifica.",
+            "Trova la proposta nella Home, in **Tocca a te**, nel **Calendario** vicino alla tua prossima data (**Proposta di prova**, con chi l’ha chiesta) o nella sua notifica.",
             "Tocca **Crea sondaggio**. **Chiedi alla band** si apre con l’argomento come nome, la nota e i giorni preferiti già scelti.",
             "Controlla i giorni e pubblica come in [[create-a-rehearsal-poll]].",
             "Oppure apri la proposta e tocca **Rifiuta**. In **Rifiutare questa proposta?**, aggiungi un motivo se vuoi, poi tocca **Rifiuta**. Chi l’ha proposta viene avvisato, con il tuo motivo.",
@@ -400,7 +400,7 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "Chiedi alla band: i giorni da proporre, con quanti membri sono liberi." },
-        { type: "p", text: "Chi deve votare riceve una notifica. Il sondaggio resta nella Home, in **Tocca a te**, e in cima al **Calendario** finché non si fissa una data." },
+        { type: "p", text: "Chi deve votare riceve una notifica. Il sondaggio resta nella Home, in **Tocca a te**, e nel **Calendario** vicino alla tua prossima data finché non si fissa una data." },
         { type: "p", text: "Quello che avevi già messo nella nuova prova viene con te: giorno, orari, luogo, persone, brani e costo della sala. **Indietro** ci torna con tutto ancora lì. Se esci dopo aver cambiato qualcosa, **Scartare questo sondaggio?** chiede prima: i sondaggi non hanno bozze." },
         { type: "p", text: "Se l’avviso non è partito, l’app lo dice: tocca **Invia di nuovo**. Non crea mai un secondo sondaggio." },
         {
@@ -467,7 +467,7 @@ const together: AreaText = {
           type: "steps",
           title: "Dal sondaggio",
           items: [
-            "Tocca il nome del sondaggio, o **Vota** accanto, in cima al **Calendario**.",
+            "Tocca il nome del sondaggio, o **Vota** accanto, nel **Calendario** vicino alla tua prossima data.",
             "In **Scegli le date in cui ci sei**, tocca le date in cui puoi. **Risposte** mostra chi ha votato cosa, con la **Preferita**.",
             "Tocca **Fatto**, o **Nessuna di queste date**. Per cambiare, tocca **Cambia** accanto al sondaggio nel **Calendario**.",
           ],
@@ -515,7 +515,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri il sondaggio: **Conferma** accanto, in cima al **Calendario**, o il suo nome nella Home. Guarda in **Risposte · Conferma una data**.",
+            "Apri il sondaggio: **Conferma** accanto, nel **Calendario** vicino alla tua prossima data, o il suo nome nella Home. Guarda in **Risposte · Conferma una data**.",
             "Accanto alla data che vuoi (spesso la **Preferita**), tocca **Conferma**.",
             "Controlla il **Luogo della prova**. Parte dal luogo indicato nel sondaggio, oppure vuoto: lasciato vuoto, il luogo della prova è da definire e la sua pagina te lo chiede più tardi.",
             "Tocca **Conferma la prova**. La riga sotto dice quanti membri invitati ricevono la prova nel loro calendario.",
@@ -593,7 +593,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "I sondaggi a cui devi rispondere sono nella Home, in **Tocca a te**; gli admin vedono lì anche le proposte dei membri. La tua proposta non è nella Home: è in cima al **Calendario**, dove stanno tutte le proposte e i sondaggi aperti. Seguono il filtro delle band.",
+          text: "I sondaggi a cui devi rispondere sono nella Home, in **Tocca a te**; gli admin vedono lì anche le proposte dei membri. La tua proposta non è nella Home: è nel **Calendario** vicino alla tua prossima data, dove stanno tutte le proposte e i sondaggi aperti. Seguono il filtro delle band.",
         },
         {
           type: "roles",

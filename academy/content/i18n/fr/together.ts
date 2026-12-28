@@ -332,7 +332,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Les admins du groupe reçoivent une notification. En haut de **Calendrier**, la proposition s’affiche comme **Ta proposition de répétition**, avec **Attente admin**. Elle reste jusqu’à ce qu’un admin en fasse un sondage ou la refuse, ou jusqu’au dernier de tes jours préférés (7 jours sans choix) : puis elle quitte toutes les listes. Si l’avis n’a pas pu partir, l’app le dit : touche **Renvoyer**. Cela ne crée jamais une deuxième proposition.",
+          text: "Les admins du groupe reçoivent une notification. Dans **Calendrier**, près de ta prochaine date, la proposition s’affiche comme **Ta proposition de répétition**, avec **Attente admin**. Elle reste jusqu’à ce qu’un admin en fasse un sondage ou la refuse, ou jusqu’au dernier de tes jours préférés (7 jours sans choix) : puis elle quitte toutes les listes. Si l’avis n’a pas pu partir, l’app le dit : touche **Renvoyer**. Cela ne crée jamais une deuxième proposition.",
         },
         {
           type: "note",
@@ -363,7 +363,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Trouve la proposition sur l’accueil, dans **À toi**, en haut de **Calendrier** (**Proposition de répétition**, avec le nom de la personne) ou dans sa notification.",
+            "Trouve la proposition sur l’accueil, dans **À toi**, dans **Calendrier**, près de ta prochaine date (**Proposition de répétition**, avec le nom de la personne) ou dans sa notification.",
             "Touche **Créer sondage**. **Demander au groupe** s’ouvre avec le sujet comme nom, la note et les jours préférés déjà choisis.",
             "Vérifie les jours et publie comme dans [[create-a-rehearsal-poll]].",
             "Ou ouvre la proposition et touche **Refuser**. Dans **Refuser cette proposition ?**, ajoute une raison si tu veux, puis touche **Refuser**. La personne qui l’a proposée est prévenue, avec ta raison.",
@@ -400,7 +400,7 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "Demander au groupe : les jours à proposer, avec le nombre de membres libres." },
-        { type: "p", text: "Chaque votant reçoit une notification. Le sondage reste sur l’accueil, dans **À toi**, et en haut de **Calendrier** jusqu’à ce qu’une date soit fixée." },
+        { type: "p", text: "Chaque votant reçoit une notification. Le sondage reste sur l’accueil, dans **À toi**, et dans **Calendrier**, près de ta prochaine date jusqu’à ce qu’une date soit fixée." },
         { type: "p", text: "Ce que tu avais déjà mis dans la nouvelle répétition suit : jour, horaires, lieu, personnes, morceaux et coût de la salle. **Retour** y revient avec tout en place. Si tu quittes après un changement, **Abandonner ce sondage ?** demande d’abord : les sondages n’ont pas de brouillon." },
         { type: "p", text: "Si l’avis n’a pas pu partir, l’app le dit : touche **Renvoyer**. Cela ne crée jamais un deuxième sondage." },
         {
@@ -467,7 +467,7 @@ const together: AreaText = {
           type: "steps",
           title: "Depuis le sondage lui-même",
           items: [
-            "Touche le nom du sondage, ou **Voter** à côté, en haut de **Calendrier**.",
+            "Touche le nom du sondage, ou **Voter** à côté, dans **Calendrier**, près de ta prochaine date.",
             "Dans **Choisis les dates qui te vont**, touche les dates où tu peux. **Réponses** montre qui a voté quoi, avec la **Favorite**.",
             "Touche **OK**, ou **Aucune de ces dates**. Pour changer, touche **Changer** à côté du sondage dans **Calendrier**.",
           ],
@@ -515,7 +515,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le sondage : **Valider** à côté, en haut de **Calendrier**, ou son nom sur l’accueil. Regarde dans **Réponses · Valide une date**.",
+            "Ouvre le sondage : **Valider** à côté, dans **Calendrier**, près de ta prochaine date, ou son nom sur l’accueil. Regarde dans **Réponses · Valide une date**.",
             "À côté de la date choisie (souvent la **Favorite**), touche **Valider**.",
             "Vérifie le **Lieu de la répétition**. Il reprend le lieu indiqué dans le sondage, ou reste vide : laissé vide, le lieu de la répétition est à définir et sa page te le demande plus tard.",
             "Touche **Confirmer la répétition**. La ligne en dessous dit combien de membres invités reçoivent la répétition dans leur calendrier.",
@@ -593,7 +593,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Les sondages où tu dois encore voter sont sur l’accueil, dans **À toi** ; les admins y voient aussi les propositions des membres. Ta propre proposition n’est pas sur l’accueil : elle est en haut de **Calendrier**, avec toutes les propositions et tous les sondages ouverts. Ils suivent le filtre des groupes.",
+          text: "Les sondages où tu dois encore voter sont sur l’accueil, dans **À toi** ; les admins y voient aussi les propositions des membres. Ta propre proposition n’est pas sur l’accueil : elle est dans **Calendrier**, près de ta prochaine date, avec toutes les propositions et tous les sondages ouverts. Ils suivent le filtre des groupes.",
         },
         {
           type: "roles",

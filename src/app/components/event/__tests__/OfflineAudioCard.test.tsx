@@ -50,7 +50,7 @@ describe('Audio on this device (gig setlist)', () => {
     expect(downloadAudio).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Download audio' }));
     expect(await screen.findByText('Audio on this device 2/2')).toBeTruthy();
-    expect(screen.getByText('Ready: the stage manager plays it without internet.')).toBeTruthy();
+    expect(screen.getByText('Ready: it plays without internet.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Download audio' })).toBeNull();
     expect(downloadAudio).toHaveBeenCalledTimes(1);
   });
@@ -141,10 +141,10 @@ describe('Audio on this device (gig setlist)', () => {
 
   it('says "gig" on a gig and "rehearsal" on a rehearsal', async () => {
     render(<OfflineAudioCard songs={songs} />);
-    expect(await screen.findByText('Download it now: at the gig the stage manager plays it without internet.')).toBeTruthy();
+    expect(await screen.findByText('Download it now: at the gig it plays without internet.')).toBeTruthy();
     cleanup();
     render(<OfflineAudioCard songs={songs} rehearsal />);
-    expect(await screen.findByText('Download it now: at the rehearsal the stage manager plays it without internet.')).toBeTruthy();
+    expect(await screen.findByText('Download it now: at the rehearsal it plays without internet.')).toBeTruthy();
     expect(screen.queryByText(/at the gig/)).toBeNull();
   });
 
