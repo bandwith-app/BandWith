@@ -97,7 +97,7 @@ export default function App() {
   // 180: the server says this account is being deleted: the same sign-out.
   useDeletionSignOut(signOut);
   // The server writes some pushes (deputies) in the language of the app.
-  useServerLocaleSync(isAuthenticated && !isPasswordRecovery ? user?.id : null, profile?.preferred_language);
+  useServerLocaleSync(isAuthenticated && !isPasswordRecovery ? user?.id : null, profile?.preferred_language, user?.user_metadata);
   // And "today" in the device's zone (vote deadlines, date moves; Codex #297 r8).
   useServerTimezoneSync(isAuthenticated && !isPasswordRecovery ? user?.id : null, profile?.timezone);
   const {

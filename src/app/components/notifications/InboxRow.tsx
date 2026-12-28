@@ -110,12 +110,14 @@ export const InboxRow: React.FC<InboxRowProps> = ({
             {icon}
           </span>
           <span className="flex-1 min-w-0 flex flex-col gap-1">
-            <span className="flex items-start gap-2">
-              <span className="flex-1 min-w-0 flex items-baseline gap-2 bw-label-xs text-muted-foreground">
+            {/* Narrow (a tablet's inbox beside the list, German, French): the date goes under the
+                type line before a word of it is cut in two (walk 2-I I7). */}
+            <span className="flex flex-wrap items-start gap-x-2">
+              <span className="flex-1 basis-0 min-w-min max-w-full flex items-baseline gap-2 bw-label-xs text-muted-foreground">
                 <span aria-hidden data-testid="inbox-kind-dot" className={cn('w-2 h-2 rounded-full shrink-0', state.kind === 'over' ? 'bg-muted-foreground/60' : dot)} />
                 <span className="min-w-0 [overflow-wrap:break-word]"><NoteText text={typeLine} /></span>
               </span>
-              <span className="flex items-start gap-2 shrink-0">
+              <span className="ml-auto flex items-start gap-2 shrink-0">
                 <span className="bw-label-xs text-muted-foreground">{time}</span>
                 {unread && <span role="img" className="mt-[0.2em] w-2 h-2 rounded-full bg-destructive shrink-0" aria-label={t('Unread')} />}
               </span>

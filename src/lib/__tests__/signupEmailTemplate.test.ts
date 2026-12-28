@@ -25,7 +25,8 @@ const README = Object.values(
 const template = (name: string): string => {
   const hit = Object.entries(HTML).find(([file]) => file.endsWith(`/${name}.html`));
   if (!hit) throw new Error(`no template ${name}.html`);
-  return hit[1];
+  // The sign-in emails choose their language inside (signInEmails.test.ts): here, the English one.
+  return hit[1].replace(/^\{\{\$l := [^}]*-\}\}\n/, '').replace(/\{\{if eq \$l [\s\S]*?\{\{else\}\}([\s\S]*?)\{\{end\}\}/g, '$1');
 };
 const count = (text: string, needle: string) => text.split(needle).length - 1;
 

@@ -90,7 +90,8 @@ describe('the app in the emails of who is new', () => {
   });
 
   it('the confirmation too, under its code and its link', () => {
-    const html = read('supabase/email-templates/confirm-signup.html');
+    // In English: the file chooses its language inside (signInEmails.test.ts).
+    const html = read('supabase/email-templates/confirm-signup.html').replace(/\{\{if eq \$l [\s\S]*?\{\{else\}\}([\s\S]*?)\{\{end\}\}/g, '$1');
     for (const store of [APP_STORE_URL, PLAY_STORE_URL]) expect(html.indexOf(store)).toBeGreaterThan(html.indexOf('Confirm with this link'));
   });
 });

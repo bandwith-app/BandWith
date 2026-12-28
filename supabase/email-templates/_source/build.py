@@ -831,13 +831,31 @@ def write_ts_module():
     )
 
 
+# The sign-in emails in the person's language (auth_words.py); reauthentication stays English.
+SIGN_IN_SUBJECTS = {
+    "confirm-signup": "Your BandWith code is {{ .Token }}",
+    "magic-link": "Your BandWith sign-in link",
+    "reset-password": "Reset your BandWith password",
+    "change-email": "Confirm your new email",
+}
+
+
 if __name__ == "__main__":
+    sys.path.insert(0, str(HERE))
+    from auth_words import localized, subject
+
     out = HERE / "out"
     out.mkdir(exist_ok=True)
     for name, fn in TEMPLATES.items():
         h = fn()
-        (out / f"{name}.html").write_text(real(h))
         (out / f"{name}.preview.html").write_text(preview(h))
+        if name in SIGN_IN_SUBJECTS:
+            # Pasted in the dashboard from the file beside this folder.
+            h = localized(h)
+            (HERE.parent / f"{name}.html").write_text(real(h))
+        (out / f"{name}.html").write_text(real(h))
+    (HERE.parent / "sign-in-subjects.txt").write_text("".join(
+        f"{name}.html\n{subject(english)}\n\n" for name, english in SIGN_IN_SUBJECTS.items()))
     if "--ts" in sys.argv:
         write_ts_module()
         print("wrote", TS_MODULE)

@@ -1,5 +1,6 @@
 // The words of the five band emails (invite, invite reminder, "joined", "invite
-// expired", welcome) in the reader's language (walk I6). The layouts stay the
+// expired", welcome) in the reader's language (walk I6), and of the two emails
+// to a sub without an account (rehearsal, withdrawn: walk 2-I). The layouts stay the
 // generated ones (email-templates.ts): each sentence of a template, as it is
 // written there, is the key of its translations. A sentence changed or added in
 // a template shows in English until it has its row here, and
@@ -19,6 +20,98 @@ export function emailLang(lang: unknown): EmailLang {
 type Other = Exclude<EmailLang, "en">;
 
 export const BAND_EMAIL_WORDS: Record<string, Record<Other, string>> = {
+  // What a sub without an account reads: the rehearsal, poll and withdrawn emails (walk 2-I).
+  "Stop these emails": {
+    it: "Non ricevere più queste email",
+    es: "No recibir más estos correos",
+    fr: "Ne plus recevoir ces e-mails",
+    de: "Diese E-Mails abbestellen",
+    pt: "Parar estes e-mails",
+  },
+  "Your request for {{EventName}} is withdrawn. Nothing to do.": {
+    it: "La richiesta per {{EventName}} è stata ritirata. Non devi fare nulla.",
+    es: "La solicitud para {{EventName}} se ha retirado. No tienes que hacer nada.",
+    fr: "La demande pour {{EventName}} est retirée. Rien à faire.",
+    de: "Die Anfrage für {{EventName}} ist zurückgezogen. Du musst nichts tun.",
+    pt: "O pedido para {{EventName}} foi retirado. Você não precisa fazer nada.",
+  },
+  "No longer needed &middot; {{BandName}}": {
+    it: "Non serve più &middot; {{BandName}}",
+    es: "Ya no hace falta &middot; {{BandName}}",
+    fr: "Plus besoin &middot; {{BandName}}",
+    de: "Nicht mehr nötig &middot; {{BandName}}",
+    pt: "Não precisa mais &middot; {{BandName}}",
+  },
+  "Not needed": {
+    it: "Questa volta",
+    es: "Esta vez",
+    fr: "Pas besoin",
+    de: "Diesmal",
+    pt: "Desta vez",
+  },
+  "this time.": {
+    it: "non serve.",
+    es: "no hace falta.",
+    fr: "cette fois.",
+    de: "nicht nötig.",
+    pt: "não precisa.",
+  },
+  "Hi {{DeputyName}}, {{BandName}} no longer needs a sub for {{EventName}}. Your request is withdrawn: there is nothing to do.{{RehearsalsLine}}": {
+    it: "Ciao {{DeputyName}}, a {{BandName}} non serve più un sostituto per {{EventName}}. La richiesta è ritirata: non devi fare nulla.{{RehearsalsLine}}",
+    es: "Hola {{DeputyName}}: {{BandName}} ya no necesita un sustituto para {{EventName}}. La solicitud se ha retirado: no tienes que hacer nada.{{RehearsalsLine}}",
+    fr: "Salut {{DeputyName}}, {{BandName}} n’a plus besoin d’un remplaçant pour {{EventName}}. La demande est retirée&nbsp;: rien à faire.{{RehearsalsLine}}",
+    de: "Hallo {{DeputyName}}, {{BandName}} braucht für {{EventName}} keine Vertretung mehr. Die Anfrage ist zurückgezogen: Du musst nichts tun.{{RehearsalsLine}}",
+    pt: "Oi {{DeputyName}}, a banda {{BandName}} não precisa mais de um substituto para {{EventName}}. O pedido foi retirado: você não precisa fazer nada.{{RehearsalsLine}}",
+  },
+  "Gigs": {
+    it: "Gig",
+    es: "Conciertos",
+    fr: "Concerts",
+    de: "Gigs",
+    pt: "Shows",
+  },
+  "Gig": {
+    it: "Gig",
+    es: "Concierto",
+    fr: "Concert",
+    de: "Gig",
+    pt: "Show",
+  },
+  "Date": {
+    it: "Data",
+    es: "Fecha",
+    fr: "Date",
+    de: "Datum",
+    pt: "Data",
+  },
+  "Where": {
+    it: "Dove",
+    es: "Dónde",
+    fr: "Où",
+    de: "Wo",
+    pt: "Onde",
+  },
+  "Your link": {
+    it: "Il tuo link",
+    es: "Tu enlace",
+    fr: "Ton lien",
+    de: "Dein Link",
+    pt: "Seu link",
+  },
+  "The reply link you got for this gig now says it is closed. {{BandName}} can ask you again for another date.": {
+    it: "Il link di risposta che hai ricevuto per questo gig ora dice che è chiuso. {{BandName}} può richiamarti per un’altra data.",
+    es: "El enlace de respuesta que recibiste para este concierto ahora dice que está cerrado. {{BandName}} puede volver a pedirte para otra fecha.",
+    fr: "Le lien de réponse reçu pour ce concert indique maintenant qu’il est fermé. {{BandName}} peut te redemander pour une autre date.",
+    de: "Dein Antwortlink für diesen Gig zeigt jetzt „geschlossen“. {{BandName}} kann dich für einen anderen Termin erneut anfragen.",
+    pt: "O link de resposta que você recebeu para este show agora diz que está fechado. A banda {{BandName}} pode chamar você de novo para outra data.",
+  },
+  "You&rsquo;re getting this because {{BandName}} asked you to play {{EventName}} through BandWith. You don&rsquo;t need an account.": {
+    it: "Ricevi questa email perché {{BandName}} ti ha chiesto di suonare {{EventName}} tramite BandWith. Non ti serve un account.",
+    es: "Recibes este correo porque {{BandName}} te pidió tocar {{EventName}} a través de BandWith. No necesitas una cuenta.",
+    fr: "Tu reçois cet e-mail parce que {{BandName}} t’a proposé de jouer {{EventName}} via BandWith. Pas besoin de compte.",
+    de: "Du bekommst diese E-Mail, weil {{BandName}} dich über BandWith für {{EventName}} angefragt hat. Du brauchst kein Konto.",
+    pt: "Você está recebendo este e-mail porque a banda {{BandName}} chamou você para tocar {{EventName}} pelo BandWith. Você não precisa de conta.",
+  },
   // The two stores, small, after the main button (walk A5).
   "Get the app": {
     it: "Scarica l’app",

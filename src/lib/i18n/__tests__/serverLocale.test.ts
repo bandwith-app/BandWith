@@ -3,8 +3,10 @@ import { renderHook, act } from '@testing-library/react';
 
 const update = vi.fn();
 const eq = vi.fn();
+const updateUser = vi.fn();
 vi.mock('@/lib/supabase', () => ({
   supabase: {
+    auth: { updateUser: (v: unknown) => updateUser(v) },
     from: () => ({
       update: (v: unknown) => {
         update(v);
@@ -62,5 +64,34 @@ describe('server language for pushes', () => {
     renderHook(() => useServerLocaleSync(null, 'en'));
     renderHook(() => useServerLocaleSync('u1', 'it'));
     expect(update).not.toHaveBeenCalled();
+  });
+});
+
+// Walk 2-I: the sign-in emails are written by Supabase from the account's own data.
+describe('the language on the account, for the sign-in emails', () => {
+  beforeEach(() => {
+    updateUser.mockReset().mockResolvedValue({ error: null });
+    update.mockReset();
+    eq.mockReset().mockResolvedValue({ error: null });
+    setLocalePref('it');
+  });
+
+  it('is written when the account has none or another, once, and again on a change in the app', async () => {
+    const { rerender } = renderHook(({ meta }) => useServerLocaleSync('u1', 'it', meta), { initialProps: { meta: {} as Record<string, unknown> } });
+    expect(updateUser).toHaveBeenCalledWith({ data: { language: 'it' } });
+    rerender({ meta: {} });
+    expect(updateUser).toHaveBeenCalledTimes(1);
+    await act(async () => setLocalePref('de'));
+    expect(updateUser).toHaveBeenLastCalledWith({ data: { language: 'de' } });
+    // Back to the first one, the account in memory still without any.
+    await act(async () => setLocalePref('it'));
+    expect(updateUser).toHaveBeenLastCalledWith({ data: { language: 'it' } });
+    expect(updateUser).toHaveBeenCalledTimes(3);
+  });
+
+  it('is left alone when it already says so, and without an account', () => {
+    renderHook(() => useServerLocaleSync('u1', 'it', { language: 'it' }));
+    renderHook(() => useServerLocaleSync(null, undefined, undefined));
+    expect(updateUser).not.toHaveBeenCalled();
   });
 });

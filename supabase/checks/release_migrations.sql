@@ -687,6 +687,8 @@ marker(m, f, txt) AS (VALUES
   -- 351: notices that reach, one way to write a day and a time (the changed lines: redefined_functions.sql)
   ('351', 'bw_notice_clock', 'WHERE m[1] IS NOT NULL OR m[2] IS NOT NULL),'),
   ('351', 'bw_confirmed_push_wanted', '-- now() is the transaction''s: what this same save wrote.'),
+  ('351', 'bw_mail_lang', 'WHEN p_asked_by IS NULL THEN ''en'''),
+  ('351', 'bw_member_note_words', 'WHERE w.lang = p_lang AND x.status IS NOT NULL;'),
   -- 352: the change of an accepted quote (the changed lines: redefined_functions.sql)
   ('352', 'bw_quote_change_apply', 'ELSE (to_jsonb(v_old) -> w.k) IS DISTINCT FROM w.v END)'),
   ('352', 'bw_quote_change_ask', 'EXCEPTION WHEN SQLSTATE ''BWQ30'' THEN NULL;'),
@@ -1822,8 +1824,11 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_notice_clock(text, text)'), 'EXECUTE'), true)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_dispatch_push' AND strpos(src, 'bw_confirmed_push_wanted') > 0
                        AND strpos(src, 'CASE WHEN length(NEW.body) > 300 THEN') > 0) -- a long message rings too: not in the first 351
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_flag_payout' AND strpos(src, 'bw_i18n_short_date(v_date, l.lang)') > 0),
-          'a deferred trigger on notifications, two functions no app can call, a line or two in eight live bodies that write notices'),
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_flag_payout' AND strpos(src, 'bw_i18n_short_date(v_date, l.lang)') > 0)
+          -- 2-I: not in the 351 of before.
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_member_note_words(text, jsonb, text)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_deputy_request_cancelled' AND strpos(src, '<> ''covered''') > 0),
+          'a deferred trigger on notifications, four functions no app can call, a line or two in fourteen live bodies that write notices and emails'),
   -- 352 (walk, journey F): an accepted quote is changed with the client's yes; a quote with money recorded isn't deleted.
   ('352', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quote_links' AND c.column_name = 'change')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.quotes') AND tg.tgname = 'bw_quote_money_kept' AND tg.tgenabled <> 'D'
