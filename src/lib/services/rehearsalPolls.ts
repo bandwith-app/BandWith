@@ -1686,7 +1686,7 @@ export const getRehearsalPolls = async (
     if (optError) throw optError;
 
     // 3. Fetch votes
-    const { data: votes, error: votesError } = await supabase
+    const { data: allVotes, error: votesError } = await supabase
       .from('rehearsal_poll_votes')
       .select('*')
       .in('poll_id', pollIds);
@@ -1701,7 +1701,22 @@ export const getRehearsalPolls = async (
     if (unavailableError && !isMissingTable(unavailableError)) {
       console.warn('Failed to load "none work" answers:', unavailableError);
     }
-    const unavailable: { poll_id: string; user_id: string }[] = unavailableError ? [] : unavailableRows || [];
+    const allUnavailable: { poll_id: string; user_id: string }[] = unavailableError ? [] : unavailableRows || [];
+
+    // Active members only, like bw_is_band_member (is_active null counts as active).
+    const { data: activeRows, error: activeError } = await supabase
+      .from('band_members')
+      .select('user_id')
+      .eq('band_id', bandId)
+      .not('is_active', 'is', false);
+    // Fourth walk U1: what someone no longer in the band answered counts in no number and is not shown. Unread:
+    // all kept, as before.
+    const active = activeError || !activeRows ? null : new Set((activeRows as { user_id: string | null }[]).map((r) => r.user_id));
+    const stillIn = (id: string | null | undefined) => !active || active.has(id ?? null);
+    const totalMembers = activeRows?.length || 1;
+
+    const votes = (allVotes || []).filter((v) => stillIn(v.user_id));
+    const unavailable = allUnavailable.filter((u) => stillIn(u.user_id));
 
     // 4. Fetch profiles for creators, voters and "none work" answers
     const creatorUserIds = polls.map((p) => p.created_by).filter(Boolean);
@@ -1722,16 +1737,6 @@ export const getRehearsalPolls = async (
         });
       }
     }
-
-    // 5. Total band members count for attendance percentage: active members
-    // only, like bw_is_band_member (is_active null counts as active).
-    const { count: memberCount } = await supabase
-      .from('band_members')
-      .select('id', { count: 'exact', head: true })
-      .eq('band_id', bandId)
-      .not('is_active', 'is', false);
-
-    const totalMembers = memberCount || 1;
 
     // 5b. Room cost: the share for everyone, the total for admins (114),
     // and when voting closes as the server enforces it (195).
@@ -1775,7 +1780,7 @@ export const getRehearsalPolls = async (
         declined_all: !!userId && pollUnavailable.some((u) => u.user_id === userId),
         creator_profile: profilesMap[poll.created_by] || null,
         preferred_days: extractPreferredDays(poll.notes),
-        total_members_count: pollInvitees(poll)?.length || totalMembers,
+        total_members_count: pollInvitees(poll)?.filter(stillIn).length || totalMembers,
       };
     });
 
