@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { openEvent, systemBack, SEED, fullScreenOf, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
-import { openWithFocusSongs, turnLiveV2Off, WEEKLY } from '../support/live';
+import { stageName, openWithFocusSongs, turnLiveV2Off, WEEKLY } from '../support/live';
 
 /**
  * "Song only" in gig Stage mode and rehearsal Live mode: the song (lyrics,
@@ -18,7 +18,7 @@ import { openWithFocusSongs, turnLiveV2Off, WEEKLY } from '../support/live';
 const isLaptop = () => test.info().project.name === 'duo-laptop';
 
 const liveDialog = (app: App, kind: 'gig' | 'rehearsal', title: string) =>
-  app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
+  app.page.getByRole('dialog', { name: stageName(app, title) });
 
 const songOnly = (app: App, song: string) => app.page.getByRole('dialog', { name: app.t('Song only: {title}', { title: song }) });
 

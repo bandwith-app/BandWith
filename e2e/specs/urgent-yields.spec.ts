@@ -2,6 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import { escapeRe, leaveForm, SEED, systemBack, gigTitle } from '../support/flows';
 import { launchedOnCalendar, waitingInvite } from '../support/launchAsk';
 import { tabScreenUp } from '../support/tabs';
+import { stageName } from '../support/live';
 
 /**
  * The urgent pop-up (an unanswered gig invitation) never draws over an open
@@ -178,7 +179,7 @@ test('Stage mode keeps the stage: the urgent pop-up waits until Stage closes', a
   const open = app.page.getByRole('button', { name: app.t('Open Live'), exact: true }).first();
   await expect(open).toBeAttached();
   await open.evaluate((b) => (b as HTMLButtonElement).click());
-  const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
+  const stage = app.page.getByRole('dialog', { name: stageName(app, SEED.gigToday) });
   await expect(stage).toBeAttached();
   await expect(urgent(app)).toHaveCount(0);
   await app.check('Stage open, urgent pop-up waiting');

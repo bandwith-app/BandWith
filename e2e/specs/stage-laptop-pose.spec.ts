@@ -2,7 +2,7 @@ import type { BrowserContext, Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, SEED, fullScreenOf, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
-import { backToSong, liveTransport, openSetlistView, PLAY } from '../support/live';
+import { stageName, backToSong, liveTransport, openSetlistView, PLAY } from '../support/live';
 
 /**
  * Stage mode on the iPhone Duo in Laptop pose, with the device's real
@@ -22,7 +22,7 @@ import { backToSong, liveTransport, openSetlistView, PLAY } from '../support/liv
 /** What the iPhone Duo simulator reports in Laptop pose (11-24). */
 const DEVICE_INSETS = { top: 82, bottom: 34 };
 
-const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
+const stageDialog = (app: App) => app.page.getByRole('dialog', { name: stageName(app, SEED.gigToday) });
 const bar = (app: App, text: string) => app.page.getByRole('status').filter({ hasText: text });
 
 async function deviceInsets(app: App) {

@@ -1,7 +1,7 @@
 import type { BrowserContext } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, liveOptions, SEED, intoLive } from '../support/flows';
-import { backToSong, liveTransport, openSetlistView } from '../support/live';
+import { stageName, backToSong, liveTransport, openSetlistView } from '../support/live';
 import { openWith } from '../support/rehearsal';
 
 /**
@@ -14,7 +14,7 @@ import { openWith } from '../support/rehearsal';
  * them, the bar said "showing saved info").
  */
 
-const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
+const stageDialog = (app: App) => app.page.getByRole('dialog', { name: stageName(app, SEED.gigToday) });
 /** The app's bar, by the words it shows. */
 const bar = (app: App, text: string) => app.page.getByRole('status').filter({ hasText: text });
 

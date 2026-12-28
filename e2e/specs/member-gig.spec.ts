@@ -1,5 +1,6 @@
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
 import { back, SEED, openEvent, eventDetail, eventOptionRows, openEventOptions } from '../support/flows';
+import { stageName } from '../support/live';
 
 /**
  * Review of 2.0, points 1 to 3: the gig's page for who plays it. Days before it
@@ -117,7 +118,7 @@ test('from half an hour before the soundcheck the button is Live', async ({ app 
   await app.settle();
   await shot(app, 'soundcheck');
   await live.click();
-  await expect(app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) })).toBeVisible();
+  await expect(app.page.getByRole('dialog', { name: stageName(app, SEED.gigToday) })).toBeVisible();
 });
 
 test('a rehearsal opened from the gig: Back is the gig again', async ({ app }) => {
@@ -160,7 +161,7 @@ test('@smoke Practice before, Rehearse when the band is together, and one line f
   await expect(bar.getByRole('button')).toContainText(app.t('Practice'));
 
   // Its day, an hour before; where they start from was said on a gig.
-  await app.page.evaluate((id) => localStorage.setItem(`bw-travel-start:${id}`, JSON.stringify({ label: '118 Kent Ave, Brooklyn' })), DEMO_USER_ID);
+  await app.page.evaluate((id) => localStorage.setItem(`bw:travel_start:${id}`, JSON.stringify({ label: '118 Kent Ave, Brooklyn' })), DEMO_USER_ID);
   const today = (start: string) =>
     app.editDb((db) => {
       Object.assign(db.events.find((e) => e.title === 'Weekly rehearsal')!, { event_date: '2026-11-16', date: '2026-11-16', start_time: start, end_time: '14:00' });
