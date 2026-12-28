@@ -23,6 +23,9 @@ export interface PlotMarkBox {
   /** A monitor's mix hangs off its outer side. */
   side?: 'left' | 'right';
   caption?: string;
+  /** How wide its words are, when the caller knows (the PDF measures its letters). */
+  captionWidth?: number;
+  badgeWidth?: number;
 }
 
 /** One letter of the caption's font, as wide and as tall as the text size makes it. */
@@ -60,7 +63,7 @@ export function placePlotText(marks: PlotMarkBox[], stage: { width: number; heig
     r.width * (Math.max(0, -BADGE_H / 2 - r.top) + Math.max(0, r.top + r.height - stage.height - 2));
 
   const spotsOf = (m: PlotMarkBox): Rect[] => {
-    const width = m.badge!.length * badgeLetter.width + BADGE_PAD;
+    const width = m.badgeWidth ?? m.badge!.length * badgeLetter.width + BADGE_PAD;
     const height = Math.max(BADGE_H, badgeLetter.height + 2);
     const { left, top } = m.box;
     const right = left + m.box.width;
@@ -113,7 +116,7 @@ export function placePlotText(marks: PlotMarkBox[], stage: { width: number; heig
     const before = taken.length;
     let fits = true;
     for (const m of group) {
-      const width = m.caption!.length * letter.width + (m.kind === 'riser' ? 8 : 2);
+      const width = m.captionWidth ?? m.caption!.length * letter.width + (m.kind === 'riser' ? 8 : 2);
       const { height } = letter;
       const { left, top } = m.box;
       const right = left + m.box.width;
@@ -124,11 +127,14 @@ export function placePlotText(marks: PlotMarkBox[], stage: { width: number; heig
         m.kind === 'riser'
           ? // On its edge, like a tab.
             [top, bottom].flatMap((y) => [mid, left + 4, right - 4 - width].map((x) => [x, y - height / 2]))
-          : [[mid, bottom + 2], [mid, top - height - 2], [right + 3, level], [left - width - 3, level]]
+          : // Under it, over it, beside it; then under or over again, slid to one of its edges.
+            [[mid, bottom + 2], [mid, top - height - 2], [right + 3, level], [left - width - 3, level],
+              ...[bottom + 2, top - height - 2].flatMap((y) => [[left, y], [right - width, y]])]
       ).map(([x, y]) => ({ left: x, top: y, width, height }));
       const free = spots
-        .map((r, i) => (m.kind !== 'riser' && i > 1 ? r : inside(r)))
-        .find((r) => r.left >= 0 && r.left + r.width <= stage.width && over(r) === 0);
+        .map((r, i) => (m.kind !== 'riser' && (i === 2 || i === 3) ? r : inside(r)))
+        // A hair's breadth is not "over": three quarters of a px sent every name under the drawing.
+        .find((r) => r.left >= 0 && r.left + r.width <= stage.width && r.top + r.height <= stage.height + 2 && r.top >= -BADGE_H / 2 && !taken.some((x) => covers(r, x.box)));
       if (!free) {
         fits = false;
         break;

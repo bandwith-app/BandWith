@@ -11,6 +11,7 @@ import { planRefusal, UserError } from '@/lib/userError';
 import { RefusedError } from '@/lib/saveAction';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { channelLabel, channelNumbers, mixBadge, mixBadgeSide, mixText, type PlotItem, type StageData, type StagePlot } from '../stagePlot';
+import { placePlotText, type PlotMarkBox } from '../plotText';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from '../showSchedule';
 import { stageSizeIn, type StageUnits } from '../stageUnits';
 import { roomOf } from '../stageLayout';
@@ -1195,35 +1196,59 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       const top = y;
       const bottom = y - boxH;
       ops.push(`[4 3] 0 d 0.6 G 1 w ${n(x0)} ${n(bottom)} ${n(boxW)} ${n(boxH)} re S [] 0 d`);
-      // Desk channels next to a musician or a DI box: "1–4".
-      const badge = (it: PlotItem, cx: number, cy: number) => {
-        const ch = toWinAnsi(channelNumbers(it.id, stage.inputs));
-        if (!ch) return;
-        const w = textWidth(ch, 6.5) + 6;
-        const bx = Math.min(cx + 10, x0 + boxW - w);
-        ops.push(`1 g 0 G 0.6 w ${n(bx)} ${n(cy + 5)} ${n(w)} 9 re B`);
-        textAt(ch, bx + 3, cy + 7.3, 6.5);
-      };
-      // The mix a wedge or IEM pack carries (plan R7): "M2". Under a wedge (the
-      // musician's caption is above it), beside an IEM pack (its caption is under it),
-      // on its outer side, clear of the lead vocal's caption (mixBadgeSide, as in the app).
-      const mixTag = (it: PlotItem, cx: number, cy: number) => {
-        const m = toWinAnsi(mixBadge(it.id, stage.monitorMixes));
-        if (!m) return;
-        const w = textWidth(m, 6.5, true) + 6;
-        const side = it.kind === 'iem';
-        const besideX = mixBadgeSide(it) === 'left' ? cx - 11 - w : cx + 11;
-        const bx = Math.min(Math.max(side ? besideX : cx - w / 2, x0), x0 + boxW - w);
-        const by = side ? cy - 4.5 : Math.max(bottom + 1, cy - 16);
-        ops.push(`1 g 0 G 0.6 w ${n(bx)} ${n(by)} ${n(w)} 9 re B`);
-        textAt(m, bx + 3, by + 2.3, 6.5, true);
-      };
       // Monitors and the PA at their real size on this stage, never too small to see.
       const real = (it: PlotItem): [number, number] | null => {
         if (!plot.widthM || !plot.depthM) return null;
         const [w, d] = roomOf(it);
         return [Math.max(14, (w / plot.widthM) * boxW), Math.max(8, (d / plot.depthM) * boxH)];
       };
+      // The words go where the app puts them (placePlotText): never one over another or over somebody's mark. It works
+      // in screen px: K makes its 16 px number box this page's 9 pt one.
+      const K = 16 / 9;
+      const riserBox = (it: PlotItem) => {
+        // To scale when both sizes are known, never past the stage's edges (as in the app).
+        const w = plot.widthM && it.widthM ? Math.min(1, it.widthM / plot.widthM) : 0.3;
+        const h = plot.depthM && it.depthM ? Math.min(1, it.depthM / plot.depthM) : 0.3;
+        return { left: Math.min(1 - w, Math.max(0, it.x - w / 2)), upper: Math.min(1 - h, Math.max(0, it.y - h / 2)), w, h };
+      };
+      const markSize = (it: PlotItem): [number, number] =>
+        it.kind === 'player' ? [25, 25] : it.kind === 'speaker' ? real(it) ?? [16, 16] : it.kind === 'di' ? [22, 12] : it.kind === 'power' ? [12, 12]
+          : it.kind === 'stand' ? [8, 14] : it.kind === 'iem' ? [18, 10] : real(it) ?? [22, 10];
+      const captionText = (it: PlotItem) => {
+        if (it.kind === 'power') return powerText(it);
+        if (it.kind === 'player') return it.label || (it.instrument ? '' : it.code);
+        return (it.kind === 'di' || it.kind === 'stand' || it.kind === 'iem' ? it.label : '') || '';
+      };
+      const sizeOfCaption = (it: PlotItem) => (it.kind === 'power' ? 6.5 : it.kind === 'stand' || it.kind === 'iem' ? 7 : 7.5);
+      const words = plot.items.map((it) => {
+        const mixed = it.kind === 'wedge' || it.kind === 'iem';
+        return {
+          it,
+          badge: toWinAnsi(mixed ? mixBadge(it.id, stage.monitorMixes) : it.kind === 'player' || it.kind === 'di' ? channelNumbers(it.id, stage.inputs) : ''),
+          caption: toWinAnsi(captionText(it)),
+          bold: mixed,
+        };
+      });
+      const marks: PlotMarkBox[] = words.flatMap(({ it, badge, caption, bold }) => {
+        if (it.kind === 'riser') {
+          // Its size is a tab on its top edge: names stay off it.
+          const r = riserBox(it);
+          const tw = textWidth(toWinAnsi(riserText(it, units, tr)), 6.5, true) + 4;
+          return [{ id: `tab:${it.id}`, kind: 'stand' as const, box: { left: ((r.left + r.w / 2) * boxW - tw / 2) * K, top: (r.upper * boxH - 4) * K, width: tw * K, height: 8 * K } }];
+        }
+        const [w, h] = markSize(it);
+        return [{
+          id: it.id,
+          kind: it.kind,
+          box: { left: (it.x * boxW - w / 2) * K, top: (it.y * boxH - h / 2) * K, width: w * K, height: h * K },
+          badge: badge || undefined,
+          badgeWidth: (textWidth(badge, 6.5, bold) + 6) * K,
+          side: it.kind === 'wedge' || it.kind === 'iem' ? mixBadgeSide(it) : undefined,
+          caption: caption || undefined,
+          captionWidth: textWidth(caption, sizeOfCaption(it)) * K + 2,
+        }];
+      });
+      const places = placePlotText(marks, { width: boxW * K, height: boxH * K }, { width: 7, height: 14 });
       // The room each musician takes, gear included, under everything.
       if (plot.widthM && plot.depthM) {
         for (const it of plot.items.filter((i) => i.kind === 'player')) {
@@ -1241,11 +1266,7 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
         const cx = x0 + it.x * boxW;
         const cy = top - it.y * boxH;
         if (it.kind === 'riser') {
-          // To scale when both sizes are known, never past the stage's edges (as in the app).
-          const w = plot.widthM && it.widthM ? Math.min(1, it.widthM / plot.widthM) : 0.3;
-          const h = plot.depthM && it.depthM ? Math.min(1, it.depthM / plot.depthM) : 0.3;
-          const left = Math.min(1 - w, Math.max(0, it.x - w / 2));
-          const upper = Math.min(1 - h, Math.max(0, it.y - h / 2));
+          const { left, upper, w, h } = riserBox(it);
           const rx = x0 + left * boxW;
           const ry = top - (upper + h) * boxH;
           ops.push(`0.93 g 0.45 G 1 w ${n(rx)} ${n(ry)} ${n(w * boxW)} ${n(h * boxH)} re B`);
@@ -1261,9 +1282,6 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
           // The edge says who leads on a black and white print too.
           if (it.lead) ops.push(`0 G 1.5 w ${circle(cx, cy, 12)} S`);
           ops.push(glyphOps(INSTRUMENT_GLYPHS[instrumentIconKey(it.instrument)], cx, cy, 16, it.lead ? 0 : 1));
-          const name = it.label || (it.instrument ? '' : it.code);
-          if (name) centred(name, cx, cy - 20.5, 7.5, false, 0.4);
-          badge(it, cx, cy + 4);
         } else if (it.kind === 'speaker') {
           // The band's own PA, at its real size (as in the app).
           const [w, h] = real(it) ?? [16, 16];
@@ -1271,25 +1289,34 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
           centred('PA', cx, cy - 2.2, 6.5, true, 1);
         } else if (it.kind === 'di') {
           diBox(cx, cy, 22, 12, 7);
-          if (it.label) centred(it.label, cx, cy - 17, 7.5, false, 0.4);
-          badge(it, cx, cy);
         } else if (it.kind === 'power') {
           ops.push(`0 g ${n(cx - 6)} ${n(cy - 6)} 12 12 re f`);
           bolt(cx, cy, 10);
-          centred(powerText(it), cx, cy - 14, 6.5, false, 0.4);
         } else if (it.kind === 'stand') {
           ops.push(`0 G 1 w ${circle(cx, cy + 2, 3)} S ${n(cx)} ${n(cy - 1)} m ${n(cx - 4)} ${n(cy - 7)} l S ${n(cx)} ${n(cy - 1)} m ${n(cx + 4)} ${n(cy - 7)} l S`);
-          if (it.label) centred(it.label, cx, cy - 15, 7, false, 0.4);
         } else if (it.kind === 'iem') {
           ops.push(`0 G 0.8 w 1 g ${n(cx - 9)} ${n(cy - 5)} 18 10 re B`);
           centred('IEM', cx, cy - 2.2, 5.5, true);
-          if (it.label) centred(it.label, cx, cy - 13, 7, false, 0.4);
-          mixTag(it, cx, cy);
         } else {
           const [w, h] = real(it) ?? [22, 10];
           ops.push(`0 G 1 w 1 g ${n(cx - w / 2)} ${n(cy - h / 2)} ${n(w)} ${n(h)} re B`);
-          mixTag(it, cx, cy);
         }
+      }
+      // The words, over every mark; what found no place is read under the drawing, its channels beside it.
+      const unplaced: string[] = [];
+      for (const { it, badge, caption, bold } of words) {
+        const at = places.badges[it.id];
+        if (at) {
+          const [bx, by, w] = [x0 + at.left / K, top - (at.top + at.height) / K, at.width / K];
+          ops.push(`1 g 0 G 0.6 w ${n(bx)} ${n(by)} ${n(w)} ${n(at.height / K)} re B`);
+          textAt(badge, bx + 3, by + 2.3, 6.5, bold);
+        }
+        const name = places.captions[it.id];
+        if (name) centred(captionText(it), x0 + (name.left + name.width / 2) / K, top - (name.top + name.height) / K + 2, sizeOfCaption(it), false, 0.4);
+        const [noName, noBadge] = [name === null, at === null];
+        if (!noName && !noBadge) continue;
+        const what = it.kind === 'player' ? toWinAnsi(it.label || (it.instrument ? tr(it.instrument.charAt(0).toUpperCase() + it.instrument.slice(1)) : it.code)) : it.kind === 'di' ? toWinAnsi(['DI', it.label].filter(Boolean).join(' ')) : noName ? caption : toWinAnsi(it.label ?? '');
+        unplaced.push([what, noBadge ? badge : ''].filter(Boolean).join(' '));
       }
       if (mixes.length) {
         const left = x0 + boxW + 18;
@@ -1315,6 +1342,13 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       centred(tr('AUDIENCE'), x0 + boxW / 2, y, 8, false, 0.45);
       const sl = toWinAnsi(tr('SL'));
       textAt(sl, x0 + boxW - textWidth(sl, 8, true), y, 8, true, 0.45);
+      if (unplaced.length) {
+        for (const line of wrapText(unplaced.join('   \xB7   '), 8, CONTENT_W)) {
+          y -= 11;
+          ensure(11);
+          textAt(line, MARGIN, y, 8, false, 0.35);
+        }
+      }
       // What the marks mean, for whoever reads the plot first (wraps to a second line).
       y -= 22;
       const kinds = new Set(plot.items.map((i) => i.kind));
