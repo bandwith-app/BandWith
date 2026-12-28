@@ -663,7 +663,8 @@ marker(m, f, txt) AS (VALUES
   ('343', 'bw_trg_quote_sent_kept', 'NEW.sent_at := OLD.sent_at;'),
   ('344', 'bw_344_lines', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
   -- 345 (2.0.1): the owners' own bands
-  ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())')
+  ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
+  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
