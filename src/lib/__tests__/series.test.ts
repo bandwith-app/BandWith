@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { collapseSeries, seriesUpcomingDates, type SeriesSource } from '../series';
+import { collapseSeries, ownNights, seriesUpcomingDates, type SeriesSource } from '../series';
 
 /** Owner request Dec 15: a weekly rehearsal with no end flooded the lists. */
 const weekly = (over: Partial<SeriesSource> = {}): SeriesSource => ({
@@ -98,10 +98,9 @@ describe('collapseSeries', () => {
     const out = collapseSeries([series, back], '2026-12-16');
     expect(out.filter((e) => e.seriesException?.kind === 'cancelled')).toEqual([]);
     expect(out.filter((e) => e.date === '2027-01-04')).toHaveLength(1);
-    // Cancelled one-off, another time, or another series: the date stays off.
+    // Cancelled one-off or another series: the date stays off. (Another time that day is on: third walk Q1.)
     for (const other of [
       { ...back, status: 'cancelled' },
-      { ...back, time: '21:00' },
       { ...back, parentEventId: 'series-2' },
     ]) {
       const kept = collapseSeries([series, other], '2026-12-16');
@@ -119,5 +118,22 @@ describe('collapseSeries', () => {
   it('a series whose dates are all past makes no entry', () => {
     const ended = weekly({ recurrence_rule: { frequency: 'weekly', interval: 1, until: '2026-12-10' } });
     expect(collapseSeries([ended], '2026-12-16')).toEqual([]);
+  });
+});
+
+// Third walk Q1: one date moved an hour later read "Date canceled" plus "Moved to" the same day.
+describe('a new time on the same day', () => {
+  const series = weekly({ time: '19:00', recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2026-12-22'] } });
+  const later: SeriesSource = { id: 9, eventId: 'one-off', date: '2026-12-22', time: '20:00', parentEventId: 'series-1' };
+
+  it('is one ordinary card at the new time: nothing canceled, nothing moved', () => {
+    const out = collapseSeries([series, later], '2026-12-16');
+    expect(out.filter((e) => e.seriesException)).toEqual([]);
+    expect(out.find((e) => e.id === 9)).toMatchObject({ date: '2026-12-22', time: '20:00' });
+  });
+
+  it('is in the series’ own list of dates, not among the canceled ones', () => {
+    expect(ownNights('series-1', series.recurrence_rule, [later])).toEqual({ '2026-12-22': { eventId: 'one-off', time: '20:00' } });
+    expect(ownNights('series-1', series.recurrence_rule, [{ ...later, status: 'cancelled' }, { ...later, date: '2026-12-24' }])).toEqual({});
   });
 });

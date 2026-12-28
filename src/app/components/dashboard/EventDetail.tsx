@@ -120,7 +120,7 @@ import { isFlagOn } from '@/lib/appFlags';
 import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, nextDayOf, skippedDates } from '@/lib/recurrenceSkips';
 import { seriesSeen } from '@/lib/inviteWhen';
-import { seriesUpcomingDates } from '@/lib/series';
+import { ownNights, seriesUpcomingDates } from '@/lib/series';
 import { MAX_TIMES, readSeriesEnd } from '@/lib/seriesEnds';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
@@ -2380,9 +2380,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const n = new Date();
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
   })();
+  // Third walk Q1: a date given its own time is on, not among the canceled ones.
+  const ownDates = isRehearsal && !!event.is_recurring ? ownNights(event.eventId, event.recurrence_rule, allEvents) : {};
+  const comingOwnDates = Object.fromEntries(Object.entries(ownDates).filter(([d]) => d >= todayYmd));
   const deletedDates =
     isRehearsal && !!event.is_recurring && isAdmin && !!onRestoreDate
-      ? Array.from(skippedDates(event.recurrence_rule)).filter((d) => d >= todayYmd && d !== occurrenceDate(event.date)).sort()
+      ? Array.from(skippedDates(event.recurrence_rule)).filter((d) => d >= todayYmd && d !== occurrenceDate(event.date) && !ownDates[d]).sort()
       : [];
   // The series' dates from today on, for its "Upcoming dates" (owner request Dec 15).
   const upcomingSeriesDates =
@@ -4034,6 +4037,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <SeriesUpcomingDates
             className={spanUnder}
             dates={upcomingSeriesDates}
+            own={comingOwnDates}
+            onOpenOwn={onOpenEvent}
             currentDate={occurrenceDate(event.date) ?? undefined}
             timeLabel={clockRange(event.time, event.endTime)}
             canManage={canEditOverview}

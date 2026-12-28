@@ -6,6 +6,7 @@
  *
  * Kind-agnostic, like SeriesCard: rehearsals now, resident gigs later.
  */
+import { clockLabel } from '@/lib/clock';
 import React, { useState } from 'react';
 import { Calendar, ChevronRight, MoreHorizontal, Pencil, XCircle } from '@/app/components/icons';
 import { t } from '@/lib/i18n';
@@ -18,6 +19,9 @@ const PAGE = 8;
 export interface SeriesUpcomingDatesProps {
   /** The series' dates from today on (YYYY-MM-DD), soonest first. */
   dates: string[];
+  /** Dates with a gig of their own that day (a new time, third walk Q1): its time, and it opens that gig. */
+  own?: Record<string, { eventId: string; time?: string }>;
+  onOpenOwn?: (eventId: string) => void;
   /** The date this page is open on, marked in the list. */
   currentDate?: string;
   /** "7 PM–10 PM". */
@@ -32,7 +36,9 @@ export interface SeriesUpcomingDatesProps {
 }
 
 export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
-  dates,
+  dates: series,
+  own = {},
+  onOpenOwn,
   currentDate,
   timeLabel,
   canManage,
@@ -44,6 +50,7 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
 }) => {
   const [shown, setShown] = useState(PAGE);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const dates = [...new Set([...series, ...Object.keys(own)])].sort();
   if (!dates.length) return null;
   const list = dates.slice(0, shown);
   return (
@@ -60,12 +67,12 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
                 className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left cursor-pointer"
                 aria-current={here ? 'date' : undefined}
                 aria-label={here ? t('{date}, open now', { date: label }) : t('Open {date}', { date: label })}
-                onClick={() => !here && onOpenDate(day)}
+                onClick={() => !here && (own[day] ? onOpenOwn?.(own[day].eventId) : onOpenDate(day))}
               >
                 {/* The whole time, always: under the date when both don't fit. */}
                 <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3">
                   <span className={cn('bw-body-sm whitespace-nowrap', here && 'font-semibold')}>{label}</span>
-                  {timeLabel && <span className="bw-label-xs text-muted-foreground whitespace-nowrap">{timeLabel}</span>}
+                  {(own[day]?.time ? clockLabel(own[day].time!) : timeLabel) && <span className="bw-label-xs text-muted-foreground whitespace-nowrap">{own[day]?.time ? clockLabel(own[day].time!) : timeLabel}</span>}
                 </span>
                 {here ? (
                   <span className="shrink-0 bw-label-xs text-muted-foreground whitespace-nowrap">{t('OPEN NOW')}</span>
@@ -73,7 +80,7 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
                   <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
                 )}
               </button>
-              {canManage && (onMoveDate || onCancelDate) && (
+              {canManage && !own[day] && (onMoveDate || onCancelDate) && (
                 <button
                   type="button"
                   className="relative w-10 h-10 mr-1 rounded-full flex items-center justify-center shrink-0 cursor-pointer hover:bg-muted after:absolute after:-inset-1 after:content-['']"
