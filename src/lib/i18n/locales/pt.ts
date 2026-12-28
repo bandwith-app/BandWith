@@ -3,7 +3,8 @@ import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
   // Rider & stage: positions, room, plugging in
-  "Turn on what you use. Next time this kind of gig starts the same way.": "Ative o que você usa. Na próxima vez, este tipo de show começa igual.",
+  "The rider tells the venue what you need on stage. Your next gig of this kind starts the same way.": "O rider diz à casa do que vocês precisam no palco. O próximo show deste tipo começa assim.",
+  "Your next gigs of this kind will ask for it too.": "Os próximos shows deste tipo também vão pedir.",
   "No rider, no contract": "Sem rider nem contrato",
   // Rider & stage: positions, room, plugging in
   "Show the count": "Mostrar a contagem",

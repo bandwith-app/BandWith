@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -7,7 +7,7 @@ import { personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { dropUnsavedPart } from '@/lib/unsavedEventParts';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
-import { FORM_NEEDS, knownNotNeeded, neededByNewKind, rememberNotNeeded } from '@/lib/gigNeeds';
+import { FORM_NEEDS, knownNotNeeded, neededByNewKind, rememberNotNeeded, syncGigNeeds } from '@/lib/gigNeeds';
 import { notNeededOf, type ReadinessKey } from '@/lib/readiness';
 import { setNightsNeed, upcomingNights } from '@/lib/services/nightsNeeds';
 import { dismissAppToast, showAppToast } from '@/lib/appToast';
@@ -169,6 +169,10 @@ export function useOverviewEdit(opts: {
   const partly = useRef<Partial<Record<ReadinessKey, boolean>>>({});
   // Skipped on this page: asking again is an Undo, not something the band uses.
   const skipped = useRef(new Set<ReadinessKey>());
+  // The band's choices by kind, so this phone doesn't go by the app's start alone.
+  useEffect(() => {
+    if (event.band_id) void syncGigNeeds(event.band_id);
+  }, [event.band_id]);
   const saveNeeded = useCallback<OverviewEditApi['saveNeeded']>(
     (key, needed, on = 'this') => {
       const q = needs.current;
@@ -177,7 +181,8 @@ export function useOverviewEdit(opts: {
       // Added by hand: the next gig of this kind asks for it too. Skipping one is about this gig only.
       if (!needed) skipped.current.add(key);
       else if (!skipped.current.delete(key) && FORM_NEEDS.includes(key)) {
-        rememberNotNeeded(event.band_id, event.eventType, knownNotNeeded(event.band_id, event.eventType).filter((k) => k !== key));
+        const kept = rememberNotNeeded(event.band_id, event.eventType, knownNotNeeded(event.band_id, event.eventType).filter((k) => k !== key));
+        if (kept) onToast?.(t('Your next gigs of this kind will ask for it too.'), 'info');
       }
       if (!q.waiting) q.list = notNeededOf(event.notNeeded);
       const change = (list: string[], asked: boolean) => (asked ? list.filter((k) => k !== key) : [...list.filter((k) => k !== key), key]);

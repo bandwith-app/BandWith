@@ -21,9 +21,23 @@ beforeEach(() => {
 
 // 364: a new gig starts from its kind, and from what the band changed for that kind.
 describe('what the next gig starts with', () => {
+  // The walk: a private party pays, so its contract is asked for; no rider in somebody's living room.
+  it('a private party asks for the contract only', () => {
+    expect(knownNotNeeded('b1', 'private')).toEqual(['rider']);
+  });
+
+  it('a phone that never read the band’s choices does not put back what another admin changed', async () => {
+    band.row = { gig_not_needed: { club: [] } };
+    // This phone knows the app's start only: it turns the contract on, and says nothing of the rider.
+    rememberNotNeeded('b1', 'club', ['rider']);
+    await vi.waitFor(() => expect(band.writes).toHaveLength(1));
+    expect(band.row!.gig_not_needed).toEqual({ club: [] });
+    expect(knownNotNeeded('b1', 'club')).toEqual([]);
+  });
+
   it('a wedding, a corporate event and a festival ask for both; the others for neither', () => {
     for (const k of ['wedding', 'corporate', 'festival']) expect(knownNotNeeded('b1', k), k).toEqual([]);
-    for (const k of ['club', 'pub', 'private', 'other', 'gig', null]) expect(knownNotNeeded('b1', k), String(k)).toEqual(['rider', 'contract']);
+    for (const k of ['club', 'pub', 'other', 'gig', null]) expect(knownNotNeeded('b1', k), String(k)).toEqual(['rider', 'contract']);
   });
 
   it('a change is for that kind only, saved for the band; the same again writes nothing', async () => {

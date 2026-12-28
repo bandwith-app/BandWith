@@ -1234,7 +1234,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             );
           })}
         </div>
-        <p className="bw-body-sm text-muted-foreground">{t('Turn on what you use. Next time this kind of gig starts the same way.')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('The rider tells the venue what you need on stage. Your next gig of this kind starts the same way.')}</p>
       </div>
     );
   // The rider & stage as edited here (not the suggestion shown before any edit).
