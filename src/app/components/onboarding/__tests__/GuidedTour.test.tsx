@@ -131,6 +131,39 @@ describe('GuidedTour', () => {
     expect(title()).toBe('Home shows what needs you');
   });
 
+  it.each([
+    ['an invite (its card is not modal)', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Band invite' }],
+    ['a full page, New gig on a phone', { role: 'dialog', 'aria-modal': 'true', 'data-bw-page': 'added', className: 'bw-pane-detail' }],
+    ['a page in the right column', { className: 'bw-pane-detail' }],
+  ])('waits under what the person opened or was sent to: %s', async (_what, props) => {
+    const Opened = () => (
+      <div
+        {...(props as object)}
+        ref={(el) => {
+          if (el) el.getClientRects = () => [rect(0, 0, 390, 700)] as unknown as DOMRectList;
+        }}
+      />
+    );
+    const { rerender } = render(<><TabBar /><Opened /><GuidedTour role="admin" onClose={() => {}} /></>);
+    await flush();
+    expect(screen.queryByText('Home shows what needs you')).toBeNull();
+    rerender(<><TabBar /><GuidedTour role="admin" onClose={() => {}} /></>);
+    await flush();
+    expect(screen.getByText('Home shows what needs you')).toBeInTheDocument();
+  });
+
+  it('what the app shows by itself beside a list doesn’t hold it back', async () => {
+    render(
+      <>
+        <TabBar />
+        <div className="bw-pane-detail" data-bw-beside="resting" ref={(el) => { if (el) el.getClientRects = () => [rect(500, 0, 500, 700)] as unknown as DOMRectList; }} />
+        <GuidedTour role="admin" onClose={() => {}} />
+      </>,
+    );
+    await flush();
+    expect(screen.getByText('Home shows what needs you')).toBeInTheDocument();
+  });
+
   it('started while another layer is still closing: no card at all until it has gone (no flash)', async () => {
     // Settings › Show the tour again on the Duo laptop pose (CI #350): Settings
     // was still on screen when the tour mounted, the card showed for a frame,

@@ -28,8 +28,9 @@ import { watchSize } from '@/lib/watchSize';
  * First-run guided tour: a small card next to a real control (the tab bar,
  * +, the Duo rail, Deputy gigs), with a ring around that control. It never
  * covers the screen: everything around it keeps working, and tapping the
- * ringed control counts as "Next". While another layer is open (a sheet, a
- * hub) the tour waits and comes back when it closes. Back / Escape steps
+ * ringed control counts as "Next". While something the person opened or was
+ * sent to is on screen (a page, a sheet, an invite) the tour waits, and comes
+ * back when it closes. Back / Escape steps
  * back, then closes. Skip and X keep the step: the tour comes back there on
  * the next launch (or from Settings) until every step has been seen.
  * Steps, progress and placement: src/lib/guidedTour.ts.
@@ -53,9 +54,13 @@ function findAnchor(anchor: string): HTMLElement | null {
 
 const toRect = (r: DOMRect): Rect => ({ x: r.left, y: r.top, w: r.width, h: r.height });
 
-/** Another modal layer is on screen (sheet, hub, dialog): the tour waits. */
+/**
+ * What the tour waits for: any page, sheet, dialog or card asking something (an invite's is not modal).
+ * Not what the app shows by itself beside a list (restingPane.ts).
+ */
+const OPENED = '[aria-modal="true"], [role="dialog"], [role="alertdialog"], [data-modal-open="true"], .bw-pane-hub, .bw-pane-detail:not([data-bw-beside="resting"])';
 function otherLayerOpen(): boolean {
-  for (const el of document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([data-bw-page]), .bw-pane-hub')) {
+  for (const el of document.querySelectorAll<HTMLElement>(OPENED)) {
     if (el.closest('[data-guided-tour]')) continue;
     if (el.getClientRects().length) return true;
   }

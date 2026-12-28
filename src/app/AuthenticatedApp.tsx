@@ -2887,12 +2887,15 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // deputy with no band gets the deputy tour, over Deputy gigs).
   const [tourShown, setTourShown] = useState<TourRole | null>(null);
   const tourReady = !!realBand?.id || isSolo;
+  // From Home only: not over the place somebody went to first, or a notification opened.
+  const tourFromHome = tourReady && activeTab === 'Home';
+  const justLeft = !!left;
   useEffect(() => {
-    if (tourReady && tourAutoStart(tourRole)) {
+    if (tourFromHome && tourAutoStart(tourRole, { left: justLeft, createdAt: user?.created_at })) {
       setTourShown(tourRole);
       setShowAdminTour(true);
     }
-  }, [tourReady, tourRole]);
+  }, [tourFromHome, tourRole, justLeft, user?.created_at]);
   // Settings › Show the tour again: Settings closes and the tour resumes (or,
   // seen to the end, starts over) on the main screen, where its controls are.
   useEffect(() => {

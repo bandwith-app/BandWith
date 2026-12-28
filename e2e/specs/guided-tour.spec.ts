@@ -28,7 +28,8 @@ async function startTour(app: App, role: Role) {
         d.band_deputies = [];
         for (const p of d.profiles || []) if (p.id === me) p.user_mode = 'solo';
         localStorage.setItem(k, JSON.stringify(d));
-        localStorage.removeItem('bw-role-tour-seen:solo');
+        // New here: no other tour seen on this device (the solo one never starts for somebody who used the app).
+        for (const r of ['solo', 'admin', 'member']) localStorage.removeItem(`bw-role-tour-seen:${r}`);
       },
       { k: DB_KEY, me: DEMO_USER_ID },
     );
@@ -181,4 +182,42 @@ test('@smoke Settings › Show the tour again closes Settings and starts over on
   // On the main screen, with its control ringed: no Settings layer left on top.
   expect(s.anchor).not.toBeNull();
   expect(await app.page.evaluate(() => [...document.querySelectorAll('[aria-modal="true"], .bw-pane-hub')].filter((e) => e.getClientRects().length).length)).toBe(0);
+});
+
+test('the tour never lies over what somebody opened or was sent to', async ({ app }) => {
+  const { page } = app;
+  const card = () => page.evaluate(() => !!document.querySelector('[data-guided-tour] [role="dialog"]'));
+  // A7: an invite link opened by somebody who hasn't finished the tour.
+  await page.evaluate(() => localStorage.removeItem('bw-role-tour-seen:admin'));
+  await page.goto('/?invite=e2e00000-0000-4000-8000-00000000dead');
+  await page.waitForFunction(() => !!document.querySelector('[aria-labelledby="invite-link-title"]'), null, { timeout: 30_000 });
+  await app.settle();
+  expect(await card()).toBe(false);
+  await page.evaluate(() => document.querySelector<HTMLButtonElement>('[aria-labelledby="invite-link-title"] button')!.click());
+  await page.waitForFunction(() => !!document.querySelector('[data-guided-tour] [role="dialog"]'), null, { timeout: 30_000 });
+  // A12: a page opened while it is up.
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-tour="create"]')!.click());
+  await page.waitForFunction(() => !document.querySelector('[data-guided-tour] [role="dialog"]'), null, { timeout: 10_000 });
+});
+
+test('no beginners’ tour for somebody who was in a band', async ({ app }) => {
+  const { page } = app;
+  // The band is gone, its tour was seen here (the fixture's), the one for people with no band never was.
+  await page.evaluate(
+    ({ k, me }) => {
+      const d = JSON.parse(localStorage.getItem(k) || '{}');
+      d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
+      d.demo_deputy_gigs = [];
+      d.band_deputies = [];
+      for (const p of d.profiles || []) if (p.id === me) p.user_mode = 'solo';
+      localStorage.setItem(k, JSON.stringify(d));
+      localStorage.removeItem('bw-role-tour-seen:solo');
+    },
+    { k: DB_KEY, me: DEMO_USER_ID },
+  );
+  await page.reload();
+  await page.waitForFunction(() => !!document.querySelector('[data-tour="home"]'), null, { timeout: 30_000 });
+  await app.settle();
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => !!document.querySelector('[data-guided-tour]'))).toBe(false);
 });
