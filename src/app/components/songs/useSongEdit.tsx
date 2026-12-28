@@ -440,6 +440,13 @@ export function useSongEdit({
           allBut((d) => ({ status: d.status, digital: digital.file ? { ...digital, on } : null }));
           throw new UserError(digital.file ? t('The digital score of this song changed meanwhile. Save again to put yours in its place, or discard to keep it.') : t('The digital score of this song changed meanwhile: look at who plays what again. The rest is saved.'));
         }
+        if (problem === 'shift') {
+          // The new file stands at 0 (346): the number is left in the draft, and the next Save writes it.
+          digitalSent = true;
+          saved = { ...saved, score_shift: 0 };
+          allBut((d) => ({ status: d.status, scoreShift: digital.shift }));
+          throw new UserError(t('The digital score is saved, its transposition isn’t. Save again to finish.'));
+        }
         if (problem) {
           allBut((d) => ({ status: d.status }));
           throw new UserError(`${t('The digital score isn’t saved, the rest is.')} ${scoreProblemText(problem, t)}`);

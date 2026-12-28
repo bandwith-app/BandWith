@@ -99,7 +99,7 @@ export function useScoreParts({ edit }: { edit: SongEdit }): ScoreParts | null {
         waiting={{
           value: gone ? null : digital,
           // The same players again: nothing changed.
-          set: (file, to) => put(!file && !digital?.file && same(byMember(to), score?.players ?? {}) ? null : { file, players: to, ...made }),
+          set: (file, to) => put(!file && !digital?.file && same(byMember(to), score?.players ?? {}) ? null : { file, players: to, ...made, ...(file && file === digital?.file && digital.shift ? { shift: digital.shift } : {}) }),
           remove: () => put(score ? { file: null, players: {}, gone: true, ...made } : null),
         }}
         onAddPdf={() => {

@@ -234,8 +234,9 @@ export function useSongAdd({
           const rest = withoutFiles ? null : pagesOf(draft);
           const all = !rest || !res.song.chart_url || (await addPages(user?.id, res.song, rest));
           // Once the song is there.
-          const scored = !draft.digital || withoutFiles || !(await saveDigital(user?.id, res.song, draft.digital));
-          if (!scored) say(t('“{title}” is added, its digital score isn’t: open the song and add it again.', { title: res.song.title }), 'error');
+          const problem = !draft.digital || withoutFiles ? null : await saveDigital(user?.id, res.song, draft.digital);
+          if (problem === 'shift') say(t('“{title}” is added, its digital score isn’t in the new key: open the song and check it.', { title: res.song.title }), 'error');
+          else if (problem) say(t('“{title}” is added, its digital score isn’t: open the song and add it again.', { title: res.song.title }), 'error');
           else if (all) say(t('“{title}” added.', { title: res.song.title }), 'success');
           else say(t('“{title}” is added with its first file. The other pages didn’t go up: open the song and add them again.', { title: res.song.title }), 'error');
           if (late) onKept(res.song, { late });

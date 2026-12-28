@@ -10,7 +10,7 @@
  */
 import { updateSong, type Song } from '@/lib/services/songs';
 import { readSongNow, saveSongDraft } from '@/lib/songDraftSave';
-import { asEdited, draftChanges, DRAFT_FIELDS, draftOf, sameField, type DraftField, type SongDraft } from '@/lib/songDraft';
+import { asEdited, draftChanges, DRAFT_FIELDS, draftOf, mergedShift, sameField, type DraftField, type SongDraft } from '@/lib/songDraft';
 import { marksText } from '@/lib/songPage/signWords';
 import { validLineTiming } from '@/lib/lineTiming';
 import { clockText } from '@/lib/songClock';
@@ -44,15 +44,17 @@ export const MINE_KEPT = 8;
 export const touchedFields = (p: Pick<QueuedSongEdit, 'base' | 'draft' | 'mine'>): DraftField[] =>
   DRAFT_FIELDS.filter((k) => p.base[k] !== undefined && [p.draft, ...(p.mine ?? [])].some((v) => v[k] !== undefined && !sameField(k, p.base, v)));
 
-const withFields = (on: SongDraft, from: SongDraft, fields: DraftField[]): SongDraft => ({
+/** The change on the song as it is now. The score's number is never written as it was: it goes from theirs (mergedShift). */
+const withFields = (on: SongDraft, p: Pick<QueuedSongEdit, 'base' | 'draft'>, fields: DraftField[]): SongDraft => ({
   ...on,
-  ...(Object.fromEntries(fields.filter((k) => from[k] !== undefined).map((k) => [k, from[k]])) as Partial<SongDraft>),
+  ...(Object.fromEntries(fields.filter((k) => p.draft[k] !== undefined).map((k) => [k, p.draft[k]])) as Partial<SongDraft>),
+  ...(fields.includes('scoreShift') ? { scoreShift: mergedShift(p.base, p.draft, on) } : {}),
 });
 
 /** A song as this phone shows it while its change waits. */
 export function withSongEdit<S extends Song>(song: S, p: QueuedSongEdit): S {
   const seen = asEdited(song);
-  const next = withFields(draftOf(seen), p.draft, touchedFields(p).filter((k) => k !== 'lineTimes'));
+  const next = withFields(draftOf(seen), p, touchedFields(p).filter((k) => k !== 'lineTimes'));
   return { ...song, ...(draftChanges(seen, next, p.chordsLabel) as Partial<Song>) } as S;
 }
 
@@ -84,10 +86,12 @@ export async function replaySongEdit(p: QueuedSongEdit): Promise<SongEditOutcome
       const song = asEdited(now);
       const have = draftOf(song);
       const theirs = fields.some((k) =>
+        // The number is nobody's own change: it follows the key and the chords.
+        k !== 'scoreShift' &&
         !p.over?.includes(k) &&
         (k === 'lineTimes' ? timedByThem(now, p) : !sameField(k, have, p.base) && !versions.some((v) => v[k] !== undefined && sameField(k, have, v))));
       if (theirs) return changedBy();
-      const next = withFields(have, p.draft, fields);
+      const next = withFields(have, p, fields);
       // "Use mine": over whatever they are by now.
       for (const k of ['clock', 'lines', 'parts'] as const) if (next[k] && p.over?.includes(k)) (next as unknown as Record<string, unknown>)[k] = { ...next[k], was: undefined };
       const res = await saveSongDraft(song, next, p.chordsLabel, asEdited);

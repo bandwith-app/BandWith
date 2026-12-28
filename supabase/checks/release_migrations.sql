@@ -1729,10 +1729,10 @@ FROM (VALUES
   -- 346: songs.score_shift, its triggers on songs, song_scores and song_links, a line in 326's writer and in 235's list.
   ('346', EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.songs') AND a.attname = 'score_shift' AND NOT a.attisdropped
                    AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT') AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'UPDATE'))
-          AND (SELECT count(*) = 4 FROM pg_trigger tg WHERE tg.tgname IN ('bw_score_shift_follow', 'bw_score_shift_reset', 'bw_score_shift_replaced', 'bw_score_shift_linked') AND tg.tgenabled <> 'D')
+          AND (SELECT count(*) = 5 FROM pg_trigger tg WHERE tg.tgname IN ('bw_score_shift_follow', 'bw_score_shift_reset', 'bw_score_shift_replaced', 'bw_score_shift_linked', 'bw_score_shift_member') AND tg.tgenabled <> 'D')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_write_song_parts' AND strpos(src, 'bw.score_parts') > 0)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_346_lines()'), 'EXECUTE'), true),
-          'songs.score_shift; four triggers; a line in bw_write_song_parts and in the offline copies'' list; the list of them, which no app can call'),
+          'songs.score_shift; five triggers; a line in bw_write_song_parts and in the offline copies'' list; the list of them, which no app can call'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

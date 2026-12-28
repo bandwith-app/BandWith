@@ -47,8 +47,8 @@ export function withDigital(d: SongDraft, next: DigitalDraft | null): SongDraft 
 /** What of it the device can keep: a file read here can't be. */
 export const digitalToKeep = (d: Pick<SongDraft, 'digital'>): DigitalDraft | null => (d.digital && !d.digital.file ? d.digital : null);
 
-/** 'changed': the song has another score than the one this was made on, and keeps it. */
-export async function saveDigital(userId: string | null | undefined, song: { id: string; band_id: string }, d: DigitalDraft): Promise<ScoreProblem | 'changed' | null> {
+/** 'changed': the song has another score than the one this was made on, and keeps it. 'shift': the file is up, its number isn't written. */
+export async function saveDigital(userId: string | null | undefined, song: { id: string; band_id: string }, d: DigitalDraft): Promise<ScoreProblem | 'changed' | 'shift' | null> {
   if (!(await loadScores(userId, song.band_id, [song.id]))) return 'offline';
   const now = heldScore(userId, song.id);
   if (d.gone && !now) return null;
@@ -58,7 +58,7 @@ export async function saveDigital(userId: string | null | undefined, song: { id:
     // The database puts a new file at 0 (346).
     if (problem || !d.shift) return problem;
     const { error } = await supabase.from('songs').update({ score_shift: d.shift } as never).eq('id', song.id);
-    return error ? 'offline' : null;
+    return error ? 'shift' : null;
   }
   if (!now) return 'changed';
   return d.gone ? removeScore(userId, now) : (await assignParts(userId, now, d.players)).problem;

@@ -13,13 +13,17 @@
 --   - an app from before transposes: the key moves in its mode and the chords (lyrics or chart) move with it. A key
 --     corrected by hand, with the chords where they were, moves nothing;
 --   - no key on the song: all its chords moved together say how far;
---   - a change taken or accepted between My songs and the band (bw_write_song_parts): the key's interval, or the
---     chords' when the key doesn't move. No number travels, so one waiting to be reviewed holds none that could be old.
+--   - a change accepted from My songs (bw_write_song_parts): the key's interval, or the chords' when the key doesn't
+--     move, and nothing when one of the two only catches up with the other (accepted in two goes). No number travels,
+--     so one waiting to be reviewed holds none that could be old;
+--   - a change taken onto a song of mine that shows the band's score: the band's number, and as far as my chords are
+--     from theirs (the same: their number).
 --
 -- A score file added, replaced or removed puts it back to 0 (trigger on song_scores), also from an app that doesn't
 -- know the column; the My songs copies linked to that song then stand as far as their key is from the band's. A song of
--- mine linked to a band's song (brought, or by its name) takes the band's number, moved by the difference of the keys
--- (it shows the band's file). A song copied to another band starts at 0 (no score travels).
+-- mine linked to a band's song (brought, or by its name) takes the band's number, moved as far as its chords are from
+-- theirs (it shows the band's file: the oldest link with a score among my bands, as the app picks it). A song copied
+-- to another band starts at 0 (no score travels).
 --
 -- It is in the members' offline copies: a change to it refreshes them (215's trigger, 235's list).
 --
@@ -53,7 +57,12 @@
 -- DROP FUNCTION IF EXISTS public.bw_trg_score_shift_linked();
 -- DROP TRIGGER IF EXISTS bw_score_shift_follow ON public.songs;
 -- DROP FUNCTION IF EXISTS public.bw_trg_score_shift_follow();
+-- DROP TRIGGER IF EXISTS bw_score_shift_member ON public.band_members;
+-- DROP FUNCTION IF EXISTS public.bw_trg_score_shift_member();
 -- DROP FUNCTION IF EXISTS public.bw_score_shift_lent(uuid);
+-- DROP FUNCTION IF EXISTS public.bw_score_shift_source(uuid);
+-- DROP FUNCTION IF EXISTS public.bw_score_shift_apart(public.songs, public.songs);
+-- DROP FUNCTION IF EXISTS public.bw_in_key(jsonb, text, text);
 -- DROP FUNCTION IF EXISTS public.bw_chords_moved(integer[], integer[], boolean);
 -- DROP FUNCTION IF EXISTS public.bw_chart_roots(jsonb);
 -- DROP FUNCTION IF EXISTS public.bw_lyric_roots(text);
@@ -183,6 +192,36 @@ AS $$
      AND CASE WHEN p_all THEN n = cardinality(p_from) ELSE 2 * n > cardinality(p_from) END;
 $$;
 
+/** The chords stand in this key: its tonic is the first or the last of them. */
+CREATE OR REPLACE FUNCTION public.bw_in_key(p_chart jsonb, p_lyrics text, p_key text)
+RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path TO 'public'
+AS $$
+  SELECT coalesce(public.bw_note_pc(substring(btrim(coalesce(p_key, '')) FROM '^[A-Ga-g][b#♭♯]?')) IN (r[1], r[cardinality(r)]), false)
+    FROM (SELECT CASE WHEN cardinality(public.bw_chart_roots(p_chart)) > 0 THEN public.bw_chart_roots(p_chart) ELSE public.bw_lyric_roots(p_lyrics) END AS r) x;
+$$;
+
+/** How far my song is from the band's: by the chords on the page (the chart, else the words), else the keys. */
+CREATE OR REPLACE FUNCTION public.bw_score_shift_apart(p_band public.songs, p_mine public.songs)
+RETURNS integer LANGUAGE sql STABLE SET search_path TO 'public'
+AS $$
+  SELECT coalesce(public.bw_chords_moved(public.bw_chart_roots(p_band.chord_chart), public.bw_chart_roots(p_mine.chord_chart), false),
+                  public.bw_chords_moved(public.bw_lyric_roots(p_band.lyrics), public.bw_lyric_roots(p_mine.lyrics), false),
+                  public.bw_key_move(p_band.key, p_mine.key), 0);
+$$;
+
+/** The band's song whose score a song of mine shows, having none of its own: the app's pick (bandFilesOf on
+    bw_my_song_links): the oldest link with a score among the bands I'm in. Null: none. */
+CREATE OR REPLACE FUNCTION public.bw_score_shift_source(p_song_id uuid)
+RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
+AS $$
+  SELECT s.id FROM song_links k
+    JOIN songs s ON s.id = k.source_song_id AND s.band_id = k.band_id AND s.status IS DISTINCT FROM 'archived'
+   WHERE k.song_id = p_song_id AND public.bw_is_band_member(k.band_id, k.owner_id)
+     AND EXISTS (SELECT 1 FROM song_scores c WHERE c.song_id = s.id)
+     AND NOT EXISTS (SELECT 1 FROM song_scores c WHERE c.song_id = p_song_id)
+   ORDER BY k.created_at, k.id LIMIT 1;
+$$;
+
 /** A write that moves the song and leaves its number as it was: the number follows. */
 CREATE OR REPLACE FUNCTION public.bw_trg_score_shift_follow()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
@@ -190,19 +229,40 @@ AS $$
 DECLARE
   -- Between My songs and the band (bw_write_song_parts says so).
   v_parts boolean := coalesce(current_setting('bw.score_parts', true), '') = '1';
+  v_source public.songs%ROWTYPE;
   v_key integer;
   v_nokey boolean := coalesce(btrim(OLD.key), '') = '' AND coalesce(btrim(NEW.key), '') = '';
   v_chart integer;
   v_words integer;
   v_by integer;
 BEGIN
+  IF v_parts THEN
+    -- A song of mine on the band's file: from what it holds now, however many takes brought it there.
+    SELECT * INTO v_source FROM songs s WHERE s.id = public.bw_score_shift_source(NEW.id);
+    IF v_source.id IS NOT NULL THEN
+      NEW.score_shift := public.bw_fold_semitones(v_source.score_shift + public.bw_score_shift_apart(v_source, NEW));
+      RETURN NEW;
+    END IF;
+  END IF;
   IF OLD.key IS DISTINCT FROM NEW.key THEN v_key := public.bw_key_move(OLD.key, NEW.key); END IF;
   v_chart := public.bw_chords_moved(public.bw_chart_roots(OLD.chord_chart), public.bw_chart_roots(NEW.chord_chart), v_nokey);
   v_words := public.bw_chords_moved(public.bw_lyric_roots(OLD.lyrics), public.bw_lyric_roots(NEW.lyrics), v_nokey);
   IF v_parts THEN
-    v_by := CASE WHEN v_key IS NOT NULL THEN v_key
-                 -- The chart first: the score follows it.
-                 ELSE coalesce(v_chart, v_words) END;
+    IF v_key IS NOT NULL THEN
+      v_by := v_key;
+      -- The key catches up with chords that stand in it already.
+      IF OLD.chord_chart IS NOT DISTINCT FROM NEW.chord_chart AND OLD.lyrics IS NOT DISTINCT FROM NEW.lyrics
+         AND public.bw_in_key(NEW.chord_chart, NEW.lyrics, NEW.key) AND NOT public.bw_in_key(NEW.chord_chart, NEW.lyrics, OLD.key) THEN
+        v_by := 0;
+      END IF;
+    ELSE
+      -- The chart first: the score follows it.
+      v_by := coalesce(v_chart, v_words);
+      -- The chords catch up with a key that says so already.
+      IF public.bw_in_key(NEW.chord_chart, NEW.lyrics, NEW.key) AND NOT public.bw_in_key(OLD.chord_chart, OLD.lyrics, NEW.key) THEN
+        v_by := 0;
+      END IF;
+    END IF;
   ELSIF v_key IS NOT NULL THEN
     -- A transpose moves the chords as far as the key; a key put right leaves them.
     IF v_key IS NOT DISTINCT FROM v_chart OR v_key IS NOT DISTINCT FROM v_words THEN v_by := v_key; END IF;
@@ -216,16 +276,14 @@ BEGIN
 END;
 $$;
 
-/** A song of mine that shows a band's score (it has none of its own): as far as the band's, and as far as my key is from theirs. */
+/** A song of mine that shows a band's score: as far as the band's, and as far as my chords are from theirs. */
 CREATE OR REPLACE FUNCTION public.bw_score_shift_lent(p_song_id uuid)
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path TO 'public'
 AS $$
-  UPDATE songs m SET score_shift = x.n
-    FROM (SELECT public.bw_fold_semitones(s.score_shift + coalesce(public.bw_key_move(s.key, mine.key), 0)) AS n
-            FROM song_links k JOIN songs s ON s.id = k.source_song_id JOIN songs mine ON mine.id = k.song_id
-           WHERE k.song_id = p_song_id AND EXISTS (SELECT 1 FROM song_scores c WHERE c.song_id = s.id)
-           ORDER BY k.updated_at DESC, k.id LIMIT 1) x
-   WHERE m.id = p_song_id AND m.score_shift <> x.n AND NOT EXISTS (SELECT 1 FROM song_scores c WHERE c.song_id = p_song_id);
+  UPDATE songs m SET score_shift = public.bw_fold_semitones(s.score_shift + public.bw_score_shift_apart(s, m))
+    FROM songs s
+   WHERE m.id = p_song_id AND s.id = public.bw_score_shift_source(p_song_id)
+     AND m.score_shift <> public.bw_fold_semitones(s.score_shift + public.bw_score_shift_apart(s, m));
 $$;
 
 /** Another score file, or none: nothing has moved it yet. */
@@ -257,7 +315,18 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.bw_fold_semitones(integer), public.bw_note_pc(text), public.bw_key_move(text, text), public.bw_chart_roots(jsonb),
+/** Out of a band, or back: the app lends another band's score, or that one again. */
+CREATE OR REPLACE FUNCTION public.bw_trg_score_shift_member()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $$
+BEGIN
+  PERFORM public.bw_score_shift_lent(k.song_id) FROM song_links k WHERE k.owner_id = OLD.user_id AND k.band_id = OLD.band_id;
+  RETURN NULL;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.bw_in_key(jsonb, text, text), public.bw_score_shift_apart(public.songs, public.songs), public.bw_score_shift_source(uuid),
+  public.bw_trg_score_shift_member(), public.bw_fold_semitones(integer), public.bw_note_pc(text), public.bw_key_move(text, text), public.bw_chart_roots(jsonb),
   public.bw_lyric_roots(text), public.bw_chords_moved(integer[], integer[], boolean), public.bw_trg_score_shift_follow(),
   public.bw_score_shift_lent(uuid), public.bw_trg_score_shift_reset(), public.bw_trg_score_shift_linked() FROM PUBLIC, anon, authenticated;
 
@@ -283,6 +352,11 @@ DROP TRIGGER IF EXISTS bw_score_shift_linked ON public.song_links;
 CREATE TRIGGER bw_score_shift_linked
   AFTER INSERT OR UPDATE OF source_song_id ON public.song_links
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_score_shift_linked();
+
+DROP TRIGGER IF EXISTS bw_score_shift_member ON public.band_members;
+CREATE TRIGGER bw_score_shift_member
+  AFTER DELETE OR UPDATE OF is_active ON public.band_members
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_score_shift_member();
 
 -- The lines, once: the block below puts them in, the undo above takes them out.
 CREATE OR REPLACE FUNCTION public.bw_346_lines()

@@ -19,7 +19,7 @@ import { formValuesOf, joinChordsLink, splitChordsLink } from './songEdit';
 import { songUpdatePayload, type SongFormValues } from './songPayload';
 import { chartSectionChords, editableLyrics, parseLine, textSections } from './songFormat';
 import { isChordToken } from './lyrics';
-import { chartsMoved, foldSemitones, parseKey, phrasesSigned, prefersFlats, transposeChart, transposeKey, transposeLyrics } from './transpose';
+import { chartRoots, chordsApart, foldSemitones, lyricRoots, parseKey, phrasesSigned, prefersFlats, transposeChart, transposeKey, transposeLyrics } from './transpose';
 import { keyLabel } from './ireal';
 import { isStoredSongFile, safeHttpsUrl } from './services/songFiles';
 import { filesOf, placeFiles } from './songAudio';
@@ -371,11 +371,11 @@ export interface DraftConflict {
   theirs: unknown;
 }
 
-/** How far the song moved from `a` to `b`: by the key, in its mode, else by the chart's chords. */
+/** How far the song moved from `a` to `b`: by the key in its mode, else the chart's chords, else the words'. Null: none can tell. */
 function songMoved(a: SongDraft, b: SongDraft): number | null {
   const [x, y] = [parseKey(a.key), parseKey(b.key)];
-  if (x && y) return x.minor === y.minor ? foldSemitones(y.pc - x.pc) : null;
-  return chartsMoved(a.chart, b.chart);
+  if (x && y && x.minor === y.minor) return foldSemitones(y.pc - x.pc);
+  return chordsApart(chartRoots(a.chart), chartRoots(b.chart)) ?? chordsApart(lyricRoots(a.lyrics), lyricRoots(b.lyrics));
 }
 
 /**
@@ -383,11 +383,13 @@ function songMoved(a: SongDraft, b: SongDraft): number | null {
  * have replaced it), so mine is never written over it: only how far I moved (they didn't move the song), or how
  * far my song is from theirs (they did).
  */
-function mergedShift(base: SongDraft, mine: SongDraft, theirs: SongDraft): number {
-  const moved = songMoved(base, theirs);
-  if (moved === 0) return foldSemitones((theirs.scoreShift ?? 0) + (mine.scoreShift ?? 0) - (base.scoreShift ?? 0));
+export function mergedShift(base: SongDraft, mine: SongDraft, theirs: SongDraft): number {
+  const by = (mine.scoreShift ?? 0) - (base.scoreShift ?? 0);
+  if (songMoved(base, theirs) === 0) return foldSemitones((theirs.scoreShift ?? 0) + by);
   const apart = songMoved(theirs, mine);
-  return apart === null ? (mine.scoreShift ?? 0) : foldSemitones((theirs.scoreShift ?? 0) + apart);
+  if (apart !== null) return foldSemitones((theirs.scoreShift ?? 0) + apart);
+  // Nothing to compare. At 0 where it wasn't: a new file, and only my move counts on it.
+  return !theirs.scoreShift && base.scoreShift ? foldSemitones(by) : (mine.scoreShift ?? 0);
 }
 
 /**

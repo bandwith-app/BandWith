@@ -168,7 +168,35 @@ ok((await rpc(LEO, 'bw_take_band_song($1, $2, $3, $4)', [mine, VELVET, ['chart']
 s = await scored('Take key');
 mine = await bring(LEO, s);
 await set(s, { key: 'A', lyrics: '[A]Night [D]ferry [E7]home', score_shift: 4 });
-ok((await rpc(LEO, 'bw_take_band_song($1, $2, $3, $4)', [mine, VELVET, ['key'], await fields(s)])).song?.score_shift === 4, 'the key taken: the interval');
+const take = async (song, parts, from, uid = LEO) => (await rpc(uid, 'bw_take_band_song($1, $2, $3, $4)', [song, VELVET, parts, await fields(from)])).song?.score_shift;
+ok((await take(mine, ['key'], s)) === 0, 'the key alone taken: the notes stay with my chords');
+ok((await take(mine, ['words'], s)) === 4, 'then the words: the band number');
+
+// Chart and key in two takes count once.
+const GC = CHART('G', 'C', 'D7');
+for (const [title, first, second, between] of [['Chart then key', 'chart', 'key', 2], ['Key then chart', 'key', 'chart', 0]]) {
+  s = await scored(title, { lyrics: '', chart: CHART('F', 'Bb', 'C7') });
+  mine = await bring(LEO, s);
+  await set(s, { key: 'G', chord_chart: GC, score_shift: 2 });
+  ok((await take(mine, [first], s)) === between, `${title}: between the two, the notes are where my chart is`);
+  ok((await take(mine, [second], s)) === 2, `${title}: then the band number, once`);
+}
+// The band's chart was typed again, its key label put right later: the file was always in G.
+s = await scored('Retyped', { lyrics: '', chart: CHART('F', 'Bb', 'C7') });
+mine = await bring(LEO, s);
+await set(s, { chord_chart: GC });
+await set(s, { key: 'G' });
+await take(mine, ['chart'], s);
+ok((await shift(s)) === 0 && (await take(mine, ['key'], s)) === 0, 'my song as theirs: their number');
+
+// Proposals in two goes, onto the band's own file.
+for (const [title, first, second] of [['Chart proposed first', 'chart', 'key'], ['Key proposed first', 'key', 'chart']]) {
+  s = await scored(title, { lyrics: '', chart: CHART('F', 'Bb', 'C7') });
+  mine = await bring(LEO, s);
+  await set(mine, { key: 'G', chord_chart: GC }, LEO);
+  for (const part of [first, second]) await accept(await rpc(LEO, 'bw_propose_song($1, $2)', [mine, VELVET]), [part], s);
+  ok((await shift(s)) === 2, `${title}: the two accepted move it once`);
+}
 
 // An admin's own, in at once.
 s = await scored('Admin', { key: 'G', lyrics: UP2, by: 2 });
@@ -210,6 +238,23 @@ await set(mine, { key: 'G', lyrics: UP2 }, LEO);
 sent = await rpc(LEO, 'bw_propose_song($1, $2)', [mine, VELVET]);
 await accept(sent, ['words'], s);
 ok((await shift(s)) === 2, 'the words accepted without the key: the notes follow their chords');
+
+// Which band's score a copy reads: the client's choice (the oldest link with a score, of a band I'm in).
+s = await scored('Two bands', { by: 2 });
+const other = id(++n);
+await q(`INSERT INTO songs (id, band_id, title, status, key, lyrics) VALUES ($1, $2, 'Two bands', 'ready', 'F', $3)`, [other, OWLS, WORDS]);
+await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'member') ON CONFLICT (band_id, user_id) DO NOTHING`, [OWLS, LEO]);
+const path = `${OWLS}/${other}/one.musicxml`;
+await q(`INSERT INTO storage.objects (bucket_id, name, metadata) VALUES ('song-scores', $1, '{"size": 100}')`, [path]);
+await rpc(PRIYA, `bw_save_score($1, $2, 'a.musicxml', '[{"id": "P1", "name": "Voice"}]'::jsonb, NULL, 'file', '{}'::jsonb)`, [other, path]);
+await q(`UPDATE songs SET score_shift = -3 WHERE id = $1`, [other]);
+mine = await bring(LEO, s);
+await q(`INSERT INTO song_links (song_id, owner_id, band_id, band_name, source_song_id, base, updated_at) VALUES ($1, $2, $3, 'Night Owls', $4, '{}', now() + interval '1 day')`, [mine, LEO, OWLS, other]);
+ok((await shift(mine)) === 2, 'the older link, though the newer was touched last');
+await q(`UPDATE band_members SET is_active = false WHERE band_id = $1 AND user_id = $2`, [VELVET, LEO]);
+ok((await shift(mine)) === -3, 'out of that band: the next one I am in');
+await q(`UPDATE band_members SET is_active = true WHERE band_id = $1 AND user_id = $2`, [VELVET, LEO]);
+ok((await shift(mine)) === 2, 'and back');
 
 // ── 5. The undo ─────────────────────────────────────────────────────────────
 await db.exec(undoOf(MIG));

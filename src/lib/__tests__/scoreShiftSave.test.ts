@@ -33,8 +33,8 @@ describe('saving a replaced score', () => {
     expect(h.writes).toEqual([['songs', { score_shift: 2 }, 's1']]);
   });
 
-  it('says when that could not be written', async () => {
+  it('says when that could not be written, apart from a score that didn’t go up', async () => {
     h.error = { message: 'no' };
-    expect(await saveDigital('u', song, { ...replace, shift: 2 })).toBe('offline');
+    expect(await saveDigital('u', song, { ...replace, shift: 2 })).toBe('shift');
   });
 });

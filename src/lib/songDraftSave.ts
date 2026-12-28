@@ -149,14 +149,16 @@ export async function saveSongDraft(
     // Closed before its answer: the band still hears of it, if it was saved.
     const news = songNewsBefore(base, changes as Record<string, unknown>);
     const q = supabase.from('songs').update(changes as Record<string, unknown>).eq('id', base.id);
-    const res = await (at ? q.eq('updated_at', at) : q.is('updated_at', null)).select('id, updated_at');
+    // A song moved without its score's number: the database moves it (346), and it is read back with the write.
+    const derived = base.score_shift !== undefined && !('score_shift' in changes) && ['key', 'chord_chart', 'lyrics'].some((c) => c in changes);
+    const res = await (at ? q.eq('updated_at', at) : q.is('updated_at', null)).select(derived ? 'id, updated_at, score_shift' : 'id, updated_at');
     if (res.error) {
       news?.done();
       throw res.error;
     }
-    const rows = (res.data ?? []) as { id: string; updated_at?: string }[];
+    const rows = (res.data ?? []) as unknown as { id: string; updated_at?: string; score_shift?: number }[];
     if (rows.length > 0) {
-      const files = await filesAsStored(base, changes);
+      const files: Partial<Song> = { ...(await filesAsStored(base, changes)), ...(typeof rows[0].score_shift === 'number' ? { score_shift: rows[0].score_shift } : {}) };
       const saved = { ...base, ...(changes as Partial<Song>), ...files, updated_at: rows[0].updated_at ?? base.updated_at } as Song;
       await afterSave(base, changes, files, () => news?.done());
       if (after) {
