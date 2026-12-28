@@ -1,4 +1,5 @@
 import { supabase, getSafeUser } from '../supabase';
+import { readAllPages } from './allPages';
 import { t } from '@/lib/i18n';
 import { UserError } from '@/lib/userError';
 import { bandCurrencyIfActive } from '@/lib/currency';
@@ -89,33 +90,38 @@ export const getTransactions = async (
   }
 ): Promise<{ data: Transaction[] | null; error: Error | null }> => {
   try {
-    let query = supabase
-      .from('transactions')
-      .select('*')
-      .eq('band_id', bandId)
-      .order('date', { ascending: false });
+    const build = () => {
+      let query = supabase
+        .from('transactions')
+        .select('*')
+        .eq('band_id', bandId)
+        .order('date', { ascending: false })
+        .order('id', { ascending: false });
 
-    if (options?.type) {
-      query = query.eq('type', options.type);
-    }
+      if (options?.type) {
+        query = query.eq('type', options.type);
+      }
 
-    if (options?.category) {
-      query = query.eq('category', options.category);
-    }
+      if (options?.category) {
+        query = query.eq('category', options.category);
+      }
 
-    if (options?.fromDate) {
-      query = query.gte('date', options.fromDate);
-    }
+      if (options?.fromDate) {
+        query = query.gte('date', options.fromDate);
+      }
 
-    if (options?.toDate) {
-      query = query.lte('date', options.toDate);
-    }
+      if (options?.toDate) {
+        query = query.lte('date', options.toDate);
+      }
 
-    if (options?.limit) {
-      query = query.limit(options.limit);
-    }
+      if (options?.limit) {
+        query = query.limit(options.limit);
+      }
+      return query;
+    };
 
-    const { data, error } = await query;
+    // Every page (walk N3): Money flow's totals never stop at 1,000 entries.
+    const { data, error } = options?.limit ? await build() : await readAllPages<any>((from, to) => build().range(from, to));
 
     if (error) throw error;
 
@@ -293,12 +299,15 @@ export const getFinancialStats = async (
       ? `${currentYear}-${String(month).padStart(2, '0')}-31`
       : `${currentYear}-12-31`;
 
-    const { data: transactions, error } = await supabase
-      .from('transactions')
-      .select('amount, type, date, event_id')
-      .eq('band_id', bandId)
-      .gte('date', startDate)
-      .lte('date', endDate);
+    const { data: transactions, error } = await readAllPages<any>((from, to) =>
+      supabase
+        .from('transactions')
+        .select('id, amount, type, date, event_id')
+        .eq('band_id', bandId)
+        .gte('date', startDate)
+        .lte('date', endDate)
+        .order('id')
+        .range(from, to));
 
     if (error) throw error;
 
