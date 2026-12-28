@@ -1207,7 +1207,7 @@ function render() {
   }
   const after: Node[] = [];
   if (failure) after.push(h('p', { class: 'note err', role: 'alert' }, failure));
-  after.push(chatCard(v, !barTarget && side?.dataset.testid !== 'deposit-pay'));
+  after.push(chatCard(v, !barTarget && side?.dataset.testid !== 'deposit-pay' && change?.dataset.testid !== 'change-asked'));
   // 163: on a plan without branding, the mark links to BandWith (paid plans §4.3).
   after.push(
     v.made_with

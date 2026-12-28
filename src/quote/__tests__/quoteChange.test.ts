@@ -69,6 +69,8 @@ describe('a change of the accepted quote', () => {
     // What was accepted still stands under it, with its own total.
     expect(flat(by('ticket-total')!.textContent ?? '')).toBe(usd(3500));
     expect(by('deposit-paid')).toBeTruthy();
+    // One lime button: the yes.
+    expect([...document.querySelectorAll('.btn.lime')].map((b) => flat(b.textContent ?? ''))).toEqual([S.chgAccept]);
     expect(text()).not.toMatch(/undefined|NaN|\{\w+\}/);
   });
 
