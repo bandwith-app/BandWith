@@ -62,12 +62,15 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
                 aria-label={here ? t('{date}, open now', { date: label }) : t('Open {date}', { date: label })}
                 onClick={() => !here && onOpenDate(day)}
               >
-                <span className={cn('bw-body-sm whitespace-nowrap', here && 'font-semibold')}>{label}</span>
-                {timeLabel && <span className="bw-label-xs text-muted-foreground truncate">{timeLabel}</span>}
+                {/* The whole time, always: under the date when both don't fit. */}
+                <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3">
+                  <span className={cn('bw-body-sm whitespace-nowrap', here && 'font-semibold')}>{label}</span>
+                  {timeLabel && <span className="bw-label-xs text-muted-foreground whitespace-nowrap">{timeLabel}</span>}
+                </span>
                 {here ? (
-                  <span className="ml-auto bw-label-xs text-muted-foreground whitespace-nowrap">{t('OPEN NOW')}</span>
+                  <span className="shrink-0 bw-label-xs text-muted-foreground whitespace-nowrap">{t('OPEN NOW')}</span>
                 ) : (
-                  <ChevronRight className="ml-auto w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                  <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
                 )}
               </button>
               {canManage && (onMoveDate || onCancelDate) && (

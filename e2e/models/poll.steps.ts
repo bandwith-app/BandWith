@@ -119,8 +119,8 @@ export const pollSteps = stepsFor(poll, {
       // The usual title is only offered (12-02 #6): empty field, the suggestion as
       // placeholder and a ✓ on the right that makes it the value.
       await expect(builderTitle(app)).toHaveValue('');
-      await expect(builderTitle(app)).toHaveAttribute('placeholder', app.t('Upcoming Rehearsal Availability'));
-      await expect(app.page.getByRole('button', { name: app.t('Use {name}', { name: app.t('Upcoming Rehearsal Availability') }) })).toBeVisible();
+      await expect(builderTitle(app)).toHaveAttribute('placeholder', app.t('Rehearsal'));
+      await expect(app.page.getByRole('button', { name: app.t('Use {name}', { name: app.t('Rehearsal') }) })).toBeVisible();
       // 2.0: the week's free days are offered already, on every size: they are listed, so Publish is on.
       expect(await pollDays(app).count(), 'days offered from the start').toBeGreaterThan(1);
       await expect(publishBtn(app).filter({ visible: true }).first()).toBeEnabled();

@@ -125,7 +125,30 @@ describe('Event detail: deleting a repeating rehearsal (audit 05 #4)', () => {
     await openOption('Delete this rehearsal');
     fireEvent.click(screen.getByRole('button', { name: 'Delete the whole series' }));
     // The subs asked are read first (#743).
-    await waitFor(() => expect(onDelete).toHaveBeenCalledWith('series', expect.anything(), expect.anything()));
+    const ask = await screen.findByRole('dialog', { name: 'Delete the whole series?' });
+    await waitFor(() => expect((within(ask).getByRole('button', { name: 'Confirm delete' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(within(ask).getByRole('button', { name: 'Confirm delete' }));
+    expect(onDelete).toHaveBeenCalledWith('series', expect.anything(), expect.anything());
+  });
+
+  it('the whole series asks once: how many dates, and who is told (walk B7)', async () => {
+    const onDelete = show({ ...rehearsal, recurrence_rule: { frequency: 'weekly', interval: 1, until: '2100-01-09', skip_dates: ['2099-12-26'] } } as EventData);
+    await openOption('Delete this rehearsal');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the whole series' }));
+    const ask = await screen.findByRole('dialog', { name: 'Delete the whole series?' });
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(ask.textContent).toMatch(/3 dates, Sat, Dec 19, 2099 to Sat, Jan 9, 2100/);
+    expect(ask.textContent).toContain('Told: 1 musician.');
+    fireEvent.click(within(ask).getAllByRole('button', { name: 'Keep the series' }).pop()!);
+    expect(onDelete).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete the whole series?' })).toBeNull());
+  });
+
+  it('with no end there is no number to say: every date from the next one on', async () => {
+    show(rehearsal);
+    await openOption('Delete this rehearsal');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the whole series' }));
+    expect((await screen.findByRole('dialog', { name: 'Delete the whole series?' })).textContent).toContain('Every date from Sat, Dec 19, 2099 on');
   });
 
   it('a one-off rehearsal keeps the single confirm', async () => {

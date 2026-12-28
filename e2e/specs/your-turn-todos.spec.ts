@@ -101,10 +101,10 @@ test('@smoke across gigs: a row each, a late one says so, and one due after the 
   const list = await yourTurn(app);
   const row = (text: string) => list.getByRole('listitem').filter({ hasText: text });
   await expect(row('Send the invoice')).toContainText(app.t('Due {date}', { date: 'Nov 18' }));
-  // Today's gig's first, then tomorrow's (walk B), then the late one, ahead of those of dates still to come.
+  // Today's gig's first, then the late one, then tomorrow's, ahead of those of dates still to come (docs/lifecycles/home-order.md).
   await expect(list.locator('[data-turn="todo"]').nth(0)).toContainText('Send the invoice');
-  await expect(list.locator('[data-turn="todo"]').nth(1)).toContainText('Bring the new in-ear mixer');
-  await expect(list.locator('[data-turn="todo"]').nth(2)).toContainText('Print the charts');
+  await expect(list.locator('[data-turn="todo"]').nth(1)).toContainText('Print the charts');
+  await expect(list.locator('[data-turn="todo"]').nth(2)).toContainText('Bring the new in-ear mixer');
   await expect(row('Print the charts')).toContainText(app.t('Was due {date}', { date: 'Nov 14' }));
   await expect(row(app.t('{count} to-dos', { count: 2 }))).toContainText(SEED.wedding);
   await row('Print the charts').scrollIntoViewIfNeeded();
@@ -205,7 +205,7 @@ test.describe('a member', () => {
 
   test('@smoke an answer still to give stays above the to-dos', async ({ app }) => {
     await app.editDb((db) => {
-      // One to-do on a date weeks away, one on today's (walk B: what is within two days goes first).
+      // One to-do on a date weeks away, one on today's (what is for today goes first).
       db.rehearsal_tasks.push(todo(1, 'Bring the PA', { event_id: TECH }), todo(2, 'Charge the batteries'));
       for (const m of db.event_members) if (m.event_id === EVENT_IDS.wedding && m.user_id === ME) Object.assign(m, { status: 'pending', responded_at: null });
     });

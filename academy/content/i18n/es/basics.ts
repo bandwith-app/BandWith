@@ -555,7 +555,7 @@ const basics: AreaText = {
           type: "list",
           title: "Cómo funciona Te toca",
           items: [
-            "La etiqueta dice **Te toca · {count}**. Primero va lo que una banda te pide como sustituto, porque el primero que dice que sí se queda el concierto. Luego las respuestas que otros esperan, el dinero y el resto. Después de una respuesta, **Deshacer** se queda ahí 10 segundos.",
+            "La etiqueta dice **Te toca · {count}**. Primero va lo que es para hoy, mañana o pasado mañana. Luego lo que una banda te pide como sustituto, porque el primero que dice que sí se queda el concierto, las respuestas que otros esperan, tus tareas (las de hoy van arriba), el dinero y el resto. Después de una respuesta, **Deshacer** se queda ahí 10 segundos.",
             "Un teléfono muestra las 5 primeras líneas; toca **{count} más** para ver el resto.",
             "Cuando no hay nada esperando, Inicio dice **Estás al día** y **Ahora mismo no hay nada pendiente**.",
             "**Para practicar · Ver todo**, debajo de la lista, abre la página **Para practicar** ([[stage-mode]]).",

@@ -565,7 +565,7 @@ const basics: AreaModule = {
           type: "list",
           title: "How Your turn works",
           items: [
-            "The label reads **Your turn · {count}**. What a band asks you as a sub comes first, because the first sub to say yes gets the gig. Then the answers others are waiting for, then money, then the rest. After an answer, **Undo** stays there for 10 seconds.",
+            "The label reads **Your turn · {count}**. What is about today, tomorrow or the day after comes first. Then what a band asks you as a sub, because the first sub to say yes gets the gig, then the answers others are waiting for, your to-dos (today’s are at the top), money and the rest. After an answer, **Undo** stays there for 10 seconds.",
             "A phone shows the first 5 lines; tap **{count} more** to see the rest.",
             "With nothing waiting, Home says **You’re all caught up** and **Nothing needs you right now**.",
             "**To practice · See all** under the list opens the **To practice** page ([[stage-mode]]).",

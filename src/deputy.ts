@@ -63,8 +63,10 @@ interface View {
   for_title?: string | null;
   /** 291: a repeating rehearsal (event_date is its next date). */
   repeats?: Repeats;
-  /** 291: asked again because the date or start changed since their no. */
+  /** 291: asked again because the date or start changed since their answer (350: a yes too). */
   new_date?: boolean;
+  /** 350: the same day, another start. */
+  new_time?: boolean;
   /** 298 (b8 12-20 #280): the band's notes for the gig, to a sub who said yes or maybe. */
   notes?: string | null;
 }
@@ -294,6 +296,9 @@ function answerButtons(options: Answer[], primary: Answer | null) {
   );
 }
 
+/** Why they are asked again: another day, or another start (291, 350). */
+const askedAgain = (v: View) => (v.new_date ? h('p', {}, S.rhNewDate) : v.new_time ? h('p', {}, S.rhNewTime) : null);
+
 function rehearsalAnswerCard(v: View) {
   const card = h('section', { class: 'card' });
   const buttons = (options: Answer[], primary: Answer | null) =>
@@ -306,7 +311,7 @@ function rehearsalAnswerCard(v: View) {
     );
   if (v.status === 'pending') {
     card.append(h('h2', { 'data-focus': true, tabindex: '-1' }, S.rhQuestion));
-    const said = v.new_date ? h('p', {}, S.rhNewDate) : null;
+    const said = askedAgain(v);
     if (said) card.append(said);
     card.append(noteField(v), buttons(['available', 'unavailable'], 'available'));
     return card;
@@ -376,6 +381,7 @@ function answerCard(v: View) {
   if (v.status === 'pending') {
     card.append(
       h('h2', { 'data-focus': true, tabindex: '-1' }, S.question),
+      askedAgain(v) ?? '',
       // 253: several subs may be asked; the first yes is booked (audit 12-15 D-13).
       h('p', { class: 'mute' }, S.firstYes),
       noteField(v),

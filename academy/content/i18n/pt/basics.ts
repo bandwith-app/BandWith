@@ -558,7 +558,7 @@ const basics: AreaText = {
           type: "list",
           title: "Como funciona Sua vez",
           items: [
-            "O rótulo diz **Sua vez · {count}**. Primeiro vem o que uma banda pede a você como substituto, porque quem diz sim primeiro fica com o show. Depois as respostas que os outros esperam, o dinheiro e o resto. Depois de uma resposta, **Desfazer** fica ali por 10 segundos.",
+            "O rótulo diz **Sua vez · {count}**. Primeiro vem o que é para hoje, amanhã ou depois de amanhã. Depois o que uma banda pede a você como substituto, porque quem diz sim primeiro fica com o show, as respostas que os outros esperam, suas tarefas (as de hoje ficam no topo), o dinheiro e o resto. Depois de uma resposta, **Desfazer** fica ali por 10 segundos.",
             "Um celular mostra as 5 primeiras linhas; toque em **mais {count}** para ver o resto.",
             "Quando não há nada esperando, a tela Início diz **Você está em dia** e **Nada precisa de você agora**.",
             "**Para praticar · Ver tudo**, embaixo da lista, abre a página **Para praticar** ([[stage-mode]]).",

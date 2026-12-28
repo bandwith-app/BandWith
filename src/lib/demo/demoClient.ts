@@ -1295,6 +1295,13 @@ function resetLineupAnswers(ev: Row) {
     m.responded_at = null;
     emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(m), old });
   }
+  // 350: its subs too, their yes was for the other day.
+  for (const r of table('deputy_requests')) {
+    if (r.event_id !== ev.id || !['available', 'maybe'].includes(String(r.status))) continue;
+    const old = { ...r };
+    Object.assign(r, { status: 'pending', new_date: true, reply_note: null, responded_at: null, answer_snapshot: null });
+    emitChange({ table: 'deputy_requests', eventType: 'UPDATE', new: clone(r), old });
+  }
 }
 
 /** The demo is always signed in as DEMO_USER (flip their band_members role to try a member). */

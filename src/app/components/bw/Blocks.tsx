@@ -48,6 +48,9 @@ interface StepPadProps {
   disabled?: boolean;
 }
 
+/** The pads of a poll, everywhere: three to a row, fewer with large text. */
+export const STEP_PADS = 'grid grid-cols-3 gap-2 [.bw-large-text_&]:grid-cols-[repeat(auto-fill,minmax(min(100%,calc(5.25rem*var(--bw-text-scale))),1fr))]';
+
 /** A step-sequencer pad: one option of a rehearsal poll. */
 export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], selected, onCard, onClick, disabled }) => {
   // Part U · U1.4: selected = the inverse surface with a check, never lime.
@@ -74,13 +77,16 @@ export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], s
       </span>
       <span className="bw-num">{date}</span>
       {time && (() => {
-        // On narrow pads only the start time fits; the end time hides
-        // through a container query instead of overflowing the pad.
+        // Two 12-hour times don't fit side by side on a phone: the end goes under
+        // the start. On the narrowest pads only the start is there (container query).
         const [start, end] = time.split('–');
         return (
-          <span className="bw-label-xs opacity-85 whitespace-nowrap" aria-label={time}>
-            {start}
-            {end && <span className="@max-[70px]:hidden">–{end}</span>}
+          <span className="bw-label-xs opacity-85 flex flex-wrap" aria-label={time}>
+            <span className="whitespace-nowrap">
+              {start}
+              {end && <span className="@max-[70px]:hidden">–</span>}
+            </span>
+            {end && <span className="whitespace-nowrap @max-[70px]:hidden">{end}</span>}
           </span>
         );
       })()}

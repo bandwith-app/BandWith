@@ -20,6 +20,8 @@ The riskiest multi-step lifecycles of BandWith, written as XState state machines
 | [Band plan (trial, paid, past due, grant)](band-plan.md) | admin | 6/6 | 9/9 | 4 | 4 | 0 |
 | **Total** | | 130/130 | 163/163 | 80 | 90 | 0 |
 
+Not a lifecycle, but kept here too: [the order of Home's "Your turn"](home-order.md).
+
 ## Where things live
 
 - `e2e/models/lifecycle.ts`: the shared core (`defineLifecycle`, path generation, known bugs).
