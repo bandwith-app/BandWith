@@ -19,7 +19,8 @@ test('@smoke how far a gig is, beside the answer, on Home and in Settings', asyn
     db.notifications = db.notifications.filter((n) => n.type !== 'event_invite');
   });
   await app.tab('Home');
-  const turn = app.page.getByTestId('your-turn').filter({ visible: true }).first();
+  // The last one: on the Duo in Laptop pose a hidden Home stays under the two halves.
+  const turn = app.page.getByTestId('your-turn').filter({ visible: true }).last();
   await expect(turn).toBeVisible();
   await expect(turn.getByRole('button', { name: app.t('How far is it?'), exact: true })).toHaveCount(1);
   await app.settle();
