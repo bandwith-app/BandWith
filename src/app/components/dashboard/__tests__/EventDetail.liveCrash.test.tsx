@@ -107,6 +107,8 @@ describe('Live that breaks while the band plays', () => {
     expect(live()).toBeNull();
     const card = screen.getByRole('alertdialog', { name: 'Live stopped on this screen' });
     expect(card).toBeTruthy();
+    // As wide as Live on a tablet too: no bright calendar beside it, on a dark stage.
+    expect(document.documentElement.hasAttribute('data-bw-live-v2')).toBe(true);
     expect(h.report).toHaveBeenCalledTimes(3);
     fireEvent.click(screen.getByRole('button', { name: 'Reopen Live' }));
     expect(live()).toHaveTextContent('song 2');

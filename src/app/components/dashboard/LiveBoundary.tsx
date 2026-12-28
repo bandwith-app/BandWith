@@ -4,6 +4,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { reportClientError } from '@/lib/crashReports';
 import { useT } from '@/lib/i18n';
 import { useBeOnStage } from '@/lib/onStage';
+import { useLiveOwnsScreen } from '@/lib/stageChrome';
 import { isReloadingForNewBuild } from '@/lib/staleBuildReload';
 
 /** Live opens again by itself this many times... */
@@ -62,14 +63,21 @@ export class LiveBoundary extends React.Component<Props, State> {
     if (!this.state.failed) return <React.Fragment key={this.state.opening}>{this.props.children}</React.Fragment>;
     if (isReloadingForNewBuild()) return null;
     if (this.state.card) return <LiveStopped onReopen={this.reopen} onLeave={this.props.onLeave} runs={this.props.runs} />;
-    return <div className="bw-pane-detail fixed inset-0 z-[120] bg-black" />;
+    return <LiveOpening />;
   }
 }
+
+/** The moment between a broken screen and the next one: dark, and as wide as Live (never the calendar's light beside it). */
+const LiveOpening: React.FC = () => {
+  useLiveOwnsScreen(true);
+  return <div className="bw-stage bw-stage-full bw-pane-detail fixed inset-0 z-[120] bg-black" />;
+};
 
 const LiveStopped: React.FC<{ onReopen: () => void; onLeave: () => void; runs: boolean }> = ({ onReopen, onLeave, runs }) => {
   const t = useT();
   // Still on stage: calls and notices stay quiet, and Back is Live's, not the gig's beneath.
   useBeOnStage();
+  useLiveOwnsScreen(true);
   useSystemBack(true, () => {
     if (!runs) onLeave();
     return true;
@@ -86,7 +94,7 @@ const LiveStopped: React.FC<{ onReopen: () => void; onLeave: () => void; runs: b
       aria-modal="true"
       aria-label={title}
       data-live-stopped=""
-      className="dark bw-stage bw-pane-detail bw-fold-message fixed inset-0 z-[120] flex flex-col overflow-y-auto bg-black text-white select-none outline-none"
+      className="dark bw-stage bw-stage-full bw-pane-detail bw-fold-message fixed inset-0 z-[120] flex flex-col overflow-y-auto bg-black text-white select-none outline-none"
       style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
     >
       <ErrorState

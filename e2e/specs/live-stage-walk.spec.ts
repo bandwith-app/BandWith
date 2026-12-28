@@ -2,13 +2,14 @@ import { test, expect, type App } from '../fixtures';
 import { eventDetail, isWide, openEvent, SEED } from '../support/flows';
 import { savedSetlistButton, showGigSetlist } from '../support/event';
 import { big, member, openLiveOn, state, transport } from '../support/liveBand';
-import { expectSong, liveDialog, openSetlistView, songOnScreen } from '../support/live';
+import { expectSong, liveDialog, openSetlistView, songName, songOnScreen } from '../support/live';
 
 /**
  * What went wrong on stage in the walk of Dec 27: a song touched by mistake moved the whole band with no way
  * back, Live opened on a setlist that was not the one on the page, and nothing said where a set ends.
  */
-const strip = (app: App) => app.page.locator('[data-v2-strip-next], [data-v2-cue]').filter({ visible: true }).first();
+/** What the song's name says to a screen reader, in every layout: "05/11 … Last of set 1. Next: …". */
+const strip = (app: App) => songName(app.page);
 const next = (app: App) => transport(app.page).getByRole('button', { name: app.t('Next song'), exact: true }).click();
 
 test('Next by mistake while the song plays: Undo puts the whole band back, and the song goes on', async ({ app }) => {
@@ -36,11 +37,11 @@ test('two sets: named in the list, and the last song of the first one says so', 
   await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
   const name = app.t('Last of set {n}', { n: 1 });
-  await expect(strip(app)).not.toContainText(name);
+  await expect(strip(app)).not.toHaveAttribute('aria-label', new RegExp(name));
   for (let i = 0; i < 4; i++) await next(app);
-  await expect(strip(app)).toContainText(name, { ignoreCase: true });
+  await expect(strip(app)).toHaveAttribute('aria-label', new RegExp(name));
   await app.check('the last song of set 1');
-  if (!(await isWide(app))) await openSetlistView(app);
+  await openSetlistView(app);
   const list = app.page.getByRole('list', { name: app.t('Setlist') }).filter({ visible: true }).first();
   await expect(list.locator('[data-set-head]')).toHaveText([app.t('Set {n}', { n: 1 }), app.t('Set {n}', { n: 2 })], { ignoreCase: true });
   await app.check('the sets in the setlist');
