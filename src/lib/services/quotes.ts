@@ -1,4 +1,5 @@
 import { chatsGone } from '@/lib/chatsGone';
+import { readAllPages } from './allPages';
 import { supabase, getSafeUser } from '../supabase';
 import { onDeviceAccountLeaves } from '../deviceAccount';
 import type {
@@ -261,33 +262,38 @@ export const getQuotes = async (
   }
 ): Promise<{ data: Quote[] | null; error: Error | null }> => {
   try {
-    let query = supabase
-      .from('quotes')
-      .select('*, musicians:quote_musicians(*)')
-      .eq('band_id', bandId)
-      .order('created_at', { ascending: false });
+    const build = () => {
+      let query = supabase
+        .from('quotes')
+        .select('*, musicians:quote_musicians(*)')
+        .eq('band_id', bandId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false });
 
-    if (options?.status) {
-      if (Array.isArray(options.status)) {
-        query = query.in('status', options.status);
-      } else {
-        query = query.eq('status', options.status);
+      if (options?.status) {
+        if (Array.isArray(options.status)) {
+          query = query.in('status', options.status);
+        } else {
+          query = query.eq('status', options.status);
+        }
       }
-    }
 
-    if (options?.fromDate) {
-      query = query.gte('event_date', options.fromDate);
-    }
+      if (options?.fromDate) {
+        query = query.gte('event_date', options.fromDate);
+      }
 
-    if (options?.toDate) {
-      query = query.lte('event_date', options.toDate);
-    }
+      if (options?.toDate) {
+        query = query.lte('event_date', options.toDate);
+      }
 
-    if (options?.limit) {
-      query = query.limit(options.limit);
-    }
+      if (options?.limit) {
+        query = query.limit(options.limit);
+      }
+      return query;
+    };
 
-    const { data, error } = await query;
+    // Every page (walk N3): the list and its totals never stop at 1,000.
+    const { data, error } = options?.limit ? await build() : await readAllPages<any>((from, to) => build().range(from, to));
 
     if (error) throw error;
 
@@ -1661,11 +1667,14 @@ export const getQuoteStats = async (
   error: Error | null;
 }> => {
   try {
-    const { data: quotes, error } = await supabase
-      .from('quotes')
-      .select('status, total, valid_until, currency, event_date')
-      .eq('band_id', bandId)
-      .neq('status', 'archived');
+    const { data: quotes, error } = await readAllPages<any>((from, to) =>
+      supabase
+        .from('quotes')
+        .select('id, status, total, valid_until, currency, event_date')
+        .eq('band_id', bandId)
+        .neq('status', 'archived')
+        .order('id')
+        .range(from, to));
 
     if (error) throw error;
 

@@ -426,8 +426,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // read it; gone, say so instead of opening the list in silence.
   const checkedFocus = useRef<string | null>(null);
   const [missingFocus, setMissingFocus] = useState<{ id: string; state: 'checking' | 'deleted' | 'error' } | null>(null);
+  // The quote opened from Home, until it is closed or another one is picked.
+  const fromHome = useRef<string | null>(null);
+  const editorFromHome = useRef<string | null>(null);
   const checkMissing = useCallback(
-    async (id: string, over?: number) => {
+    async (id: string, over?: number, home?: boolean) => {
       setMissingFocus({ id, state: 'checking' });
       const { data, error } = await getQuote(id);
       const code = (error as { code?: string } | null)?.code;
@@ -442,7 +445,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           // Nor the share sheet of the quote just saved: it opens once that is closed.
           heldOver.current = over;
           setFocusWhileEditing(q);
-        } else setSelectedQuote(q);
+        } else {
+          fromHome.current = home ? q.id : null;
+          setSelectedQuote(q);
+        }
         return;
       }
       setMissingFocus({ id, state: !error || code === 'PGRST116' ? 'deleted' : 'error' });
@@ -450,9 +456,6 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     []
   );
   const takeStepRef = useRef<((q: Quote, turn: QuoteTurn) => void) | null>(null);
-  // The quote opened from Home, until it is closed or another one is picked.
-  const fromHome = useRef<string | null>(null);
-  const editorFromHome = useRef<string | null>(null);
   useEffect(() => {
     if (!focusQuoteId) {
       // Review L2: consumed: the same notification tapped again is checked again.
@@ -467,7 +470,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       if (realQuotes.some((r) => r.id === focusQuoteId)) return;
       checkedFocus.current = focusQuoteId;
       onFocusConsumed?.();
-      void checkMissing(focusQuoteId, focusAskedAt);
+      void checkMissing(focusQuoteId, focusAskedAt, focusFromHome);
       return;
     }
     // Also when it waits beneath a gig: in front again (not of one opened since it was asked for).
@@ -1164,6 +1167,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     );
     onQuotesChanged?.();
     setSelectedQuote(null);
+    // Come from Home: the gig opens over Home, and closes back to it.
+    backHome(quote.id);
     onOpenEvent?.(data.eventId);
   };
 
@@ -1248,6 +1253,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         editorFromHome.current = fromHome.current;
         return handleEditQuote(q);
       case 'gig':
+        // From Home: that quote on screen while its gig is made, never the list.
+        if (fromHome.current === q.id) setSelectedQuote(q);
         return void handleCreateGig(q);
       case 'reply':
       case 'deposit':

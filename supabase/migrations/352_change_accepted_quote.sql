@@ -54,6 +54,7 @@
 -- DROP TRIGGER IF EXISTS bw_quote_money_kept ON public.quotes;
 -- DROP FUNCTION IF EXISTS public.bw_trg_quote_money_kept();
 -- DROP FUNCTION IF EXISTS public.bw_quote_has_money_text();
+-- DROP FUNCTION IF EXISTS public.bw_quote_has_money(uuid);
 -- DROP FUNCTION IF EXISTS public.bw_contract_message(text, text);
 -- DROP FUNCTION IF EXISTS public.bw_quote_replace(uuid, uuid);
 -- DROP FUNCTION IF EXISTS public.bw_quote_change_respond(text, text, text, integer, text);
@@ -602,6 +603,24 @@ AS $function$
   SELECT public.bw_352_text('has_money', public.bw_invite_role_lang(auth.uid()));
 $function$;
 
+-- And the money of the gig, which no app reads from the table (081). Only of a quote the caller's band has.
+CREATE OR REPLACE FUNCTION public.bw_quote_has_money(p_quote_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.quotes q
+     WHERE q.id = p_quote_id AND public.bw_is_band_admin(q.band_id)
+       AND (EXISTS (SELECT 1 FROM public.quote_links l WHERE l.quote_id = q.id AND (l.deposit_received_amount > 0 OR l.balance_paid_at IS NOT NULL))
+            OR EXISTS (SELECT 1 FROM public.events e
+                        WHERE e.band_id = q.band_id AND (e.id = q.converted_to_event_id OR e.quote_id = q.id)
+                          AND coalesce(e.kept_amount, 1) > 0
+                          AND (coalesce(e.deposit_paid, false) OR lower(coalesce(e.payment_status::text, '')) = 'paid'))));
+$function$;
+
 CREATE OR REPLACE FUNCTION public.bw_trg_quote_money_kept()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -609,12 +628,7 @@ SET search_path TO 'public'
 AS $function$
 BEGIN
   -- SECURITY INVOKER, as 343: 'authenticated' is the app deleting the row itself; a band or an account that goes isn't.
-  IF current_user = 'authenticated' AND (
-       EXISTS (SELECT 1 FROM public.quote_links l WHERE l.quote_id = OLD.id AND (l.deposit_received_amount > 0 OR l.balance_paid_at IS NOT NULL))
-       OR EXISTS (SELECT 1 FROM public.events e
-                   WHERE e.band_id = OLD.band_id AND (e.id = OLD.converted_to_event_id OR e.quote_id = OLD.id)
-                     AND coalesce(e.kept_amount, 1) > 0
-                     AND (coalesce(e.deposit_paid, false) OR lower(coalesce(e.payment_status::text, '')) = 'paid'))) THEN
+  IF current_user = 'authenticated' AND public.bw_quote_has_money(OLD.id) THEN
     RAISE EXCEPTION '%', public.bw_quote_has_money_text()
       USING ERRCODE = 'P0001', HINT = 'BW_QUOTE_HAS_MONEY';
   END IF;
@@ -765,6 +779,8 @@ GRANT EXECUTE ON FUNCTION public.bw_contract_message(text, text) TO anon, authen
 REVOKE ALL ON FUNCTION public.bw_352_text(text, text, jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_has_money_text() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_quote_has_money_text() TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_has_money(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_quote_has_money(uuid) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
 COMMIT;
