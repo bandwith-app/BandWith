@@ -36,7 +36,7 @@ describe('contract message', () => {
 
   it('is written in the client language', () => {
     expect(buildSendMessage(contract(), 'The Band', 'it').body).toBe(
-      'Gentile Giulia,\n\nin allegato trovate il contratto "Gala" per Villa Rossi del 20 mar 2027.\nVi preghiamo di verificarlo e di rimandarcelo firmato.\n\nCordiali saluti,\nThe Band',
+      'Ciao Giulia,\n\nin allegato trovi il contratto "Gala" per Villa Rossi del 20 mar 2027.\nControllalo e rimandacelo firmato, per favore.\n\nCordiali saluti,\nThe Band',
     );
     expect(buildSendMessage(contract({ type: 'rider', event_name: null }), null, 'fr').body).toContain(
       'Veuillez trouver ci-joint la fiche technique « Gala » pour l’événement du 20 mars 2027.'.replace('’', "'"),
