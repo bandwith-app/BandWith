@@ -23,7 +23,8 @@ vi.mock('@/app/hooks/useMoneyOverview', () => ({
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({ BalanceRequestSheet: () => null }));
 
 import { HomeView } from '@/app/views/HomeView';
-import { yourTurn, TURN_ORDER, type TurnItem } from '@/lib/yourTurn';
+import { yourTurn, type TurnItem } from '@/lib/yourTurn';
+import { TURN_ORDER } from '@/lib/turnOrder';
 import { YourTurnList } from '../YourTurnList';
 import type { OwingClient } from '@/lib/moneyOverview';
 import { setActiveCurrency } from '@/lib/currency';

@@ -123,7 +123,7 @@ describe('yourTurn', () => {
     expect(items.find((i) => i.kind === 'quote')).toMatchObject({ turn: { step: 'remind' }, client: 'Sarah & Ben' });
   });
 
-  it('what is about a date two days away or less is first, the nearest on top, whatever kind it is (walk B)', () => {
+  it('what is about a date two days away or less is first, the nearest on top (walk B)', () => {
     const me = (status: string) => [{ name: 'Me', userId: ME, status }, { name: 'Marcus', userId: 'u2', status: 'pending' }];
     const items = yourTurn(base({
       events: [gig('far', '2026-12-05'), gig('tomorrow', '2026-11-29', { event_type: 'rehearsal' }), gig('today', '2026-11-28'), gig('two', '2026-11-30')],
@@ -131,8 +131,18 @@ describe('yourTurn', () => {
       holds: [{ eventId: 'h1', date: '2026-12-01', myAnswer: null }],
       todos: [{ id: 't1', event_id: 'far', title: 'Rent the van', due_date: '2026-11-29', event: { title: 'Gig far', date: '2026-12-05', type: 'gig', status: 'confirmed' } }],
     }));
-    // Today's and tomorrow's line-up and to-do before an answer about next week. Three days away: as the kinds go.
-    expect(items.map((i) => i.id)).toEqual(['lineup-today', 'todo-far', 'lineup-tomorrow', 'rsvp-two', 'lineup-two', 'rsvp-far', 'hold-h1', 'lineup-far']);
+    // Today's and tomorrow's line-up before an answer about next week. Three days away, or a to-do not due today: as the kinds go.
+    expect(items.map((i) => i.id)).toEqual(['lineup-today', 'lineup-tomorrow', 'rsvp-two', 'lineup-two', 'rsvp-far', 'hold-h1', 'todo-far', 'lineup-far']);
+  });
+
+  it('a client waiting for an answer is before a to-do not due today; a late to-do before tomorrow\'s (walk 2)', () => {
+    const task = (id: string, due_date: string | null, date = '2026-12-12') => ({ id, event_id: `g-${id}`, title: id, due_date, event: { title: `Gig ${id}`, date, type: 'gig', status: 'confirmed' } });
+    const items = yourTurn(base({
+      quotes: [quote('ask', { status: 'NEGOTIATING', eventDate: '2027-02-20' })],
+      quoteSignals: { ask: { question: 'Could you add a DJ set?' } } as never,
+      todos: [task('tomorrow', '2026-11-29'), task('late', '2026-11-20'), task('today', '2026-11-28'), task('tonight', null, '2026-11-28'), task('someday', null)],
+    }));
+    expect(items.map((i) => i.id)).toEqual(['todo-g-today', 'todo-g-tonight', 'quote-ask', 'todo-g-late', 'todo-g-tomorrow', 'todo-g-someday']);
   });
 
   it('songs members suggested are one row, for admins only', () => {

@@ -79,12 +79,12 @@ test.describe('admin', () => {
   });
 
   test('@smoke a client’s question and the songs to review are on Home; the quote opens on the question', async ({ app }) => {
-    // Walk B: a to-do due tomorrow goes first, and would push the question under "more".
-    await app.editDb((db) => {
-      for (const t of db.rehearsal_tasks) Object.assign(t, { status: 'completed', is_completed: true });
-    });
     const more = turn(app).getByRole('button', { name: new RegExp(`^${app.t('{count} more', { count: '\\d+' })}$`) });
     await expect(turn(app).locator('[data-turn="quote"][data-state="question"]')).toContainText('Spring gala');
+    // A client waiting for an answer is before the to-do due tomorrow (docs/lifecycles/home-order.md).
+    const order = await turn(app).locator('[data-turn]').evaluateAll((rows) => rows.map((r) => (r as HTMLElement).dataset.state ?? (r as HTMLElement).dataset.turn));
+    expect(order, order.join(' | ')).toContain('question');
+    if (order.includes('todo')) expect(order.indexOf('question')).toBeLessThan(order.indexOf('todo'));
     if (await more.isVisible()) await more.click();
     await expect(turn(app).locator('[data-turn="suggestions"]')).toContainText(app.t('{count} to review', { count: 3 }));
     await app.check('Home, a client asked something');
