@@ -84,6 +84,7 @@ import { useAlive } from '@/lib/useAlive';
 import { listMemberGigsToCome, type MemberGig } from '@/lib/services/lineupSpots';
 import { must, useLoad } from '@/lib/loadState';
 import { placeOf } from '@/lib/bandTab';
+import { BandOpenLines, LeavingFacts, OwedToThemLine, useLeaving } from '@/app/components/band/OpenBeforeGoing';
 
 /** Small stat card (Figma: label + 24pt dot value). */
 const StatCard: React.FC<{ label: string; value: number; delay: number }> = ({ label, value, delay }) => (
@@ -150,6 +151,12 @@ interface SearchUser {
 
 type MemberTab = 'all' | 'band' | 'deputies' | 'admins';
 
+/**
+ * A question opened from a member's page. On a tablet held upright that page is a
+ * panel at z 105 (tablet.css): a sheet under it can't be read or pressed.
+ */
+const OVER_MEMBER = 108;
+
 export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCreateBand, onOpenEvent }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, refreshMembers, loading: bandsLoading } = useBand();
@@ -215,6 +222,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     if (bandShown.current !== selectedBand?.id) {
       bandShown.current = selectedBand?.id;
       setDetailId(null);
+      setHandedTo(null);
       setMembers([]);
       setSavedAt(null);
       setLoadedBand(null);
@@ -323,10 +331,15 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [pendingRemoval, setPendingRemoval] = useState<BandMember | null>(null);
   const [removing, setRemoving] = useState(false);
   const [memberNotice, setMemberNotice] = useState<string | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const flashNotice = (text: string) => {
+    clearTimeout(noticeTimer.current);
+    setHandedTo(null);
     setMemberNotice(text);
-    setTimeout(() => setMemberNotice(null), 5000);
+    noticeTimer.current = setTimeout(() => setMemberNotice(null), 5000);
   };
+  // H11: handed over: it stays, with "Leave band", until used (or the band changes).
+  const [handedTo, setHandedTo] = useState<string | null>(null);
   // Dec 20 feedback 211: what did not work on a member (Make admin, Message,
   // a rule that said no) shows in their open page, or in the list when no
   // page is open, and stays until the user acts; never a 5-second line
@@ -406,6 +419,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // only while another admin stays (a band needs one).
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const leavingLoad = useLeaving(leaveOpen ? selectedBand?.id : null, authUser?.id);
   const myRow = authUser?.id ? members.find((m) => m.user_id === authUser.id) : undefined;
   // Hand the band over (E-1, 254): from Member detail (that member) or the Leave band notice (a pick).
   const [handOver, setHandOver] = useState<{ candidates: HandOverCandidate[]; lead?: string } | null>(null);
@@ -449,7 +463,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     setDetailId(null);
     setMembers((prev) => prev.map((m) =>
       m.user_id === to.userId ? { ...m, role: 'admin' } : m.user_id === authUser?.id ? { ...m, role: 'member' } : m));
-    flashNotice(t('{name} is now the admin. You can leave the band from your own page.', { name: to.name }));
+    setMemberNotice(null);
+    setHandedTo(to.name);
     void refreshMembers?.();
     void refreshBands();
   };
@@ -522,7 +537,18 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     void refreshBands();
   };
 
+  // H8: asked once, both ways, saying what the role opens.
+  const [pendingRole, setPendingRole] = useState<BandMember | null>(null);
+  const askToggleRole = (member: BandMember) => {
+    setMemberAlert(null);
+    if (member.role === 'admin' && isLastAdmin(member)) {
+      setMemberAlert({ memberId: member.id, message: t('A band needs at least one admin. Make someone else admin first.') });
+      return;
+    }
+    setPendingRole(member);
+  };
   const handleToggleRole = async (member: BandMember) => {
+    setPendingRole(null);
     setMemberAlert(null);
     const newRole = member.role === 'admin' ? 'member' : 'admin';
     if (newRole === 'member' && isLastAdmin(member)) {
@@ -818,6 +844,19 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         {memberNotice && (
           <p role="alert" className="bw-body-sm text-destructive">{memberNotice}</p>
         )}
+        {handedTo && (
+          <div role="status" className="flex flex-col gap-3 p-4 rounded-[24px] bg-card text-card-foreground">
+            <span className="flex items-center gap-3 bw-body-md">
+              <Check className="w-[18px] h-[18px] shrink-0 text-success" aria-hidden />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{t('{name} is now the admin.', { name: handedTo })}</span>
+            </span>
+            {myRow && (
+              <PillButton variant="outline" icon={<LogOut className="w-4 h-4" />} onClick={handleLeave}>
+                {t('Leave band')}
+              </PillButton>
+            )}
+          </div>
+        )}
         {/* 211: a failure on a member whose page isn't open stays here, with Try again. */}
         {memberAlert && memberAlert.memberId !== shownId && (
           <ActionError message={memberAlert.message} onRetry={memberAlert.retry} />
@@ -911,9 +950,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                           ...(!isMe
                             ? [
                                 member.role === 'admin'
-                                  ? { label: t('Make member'), icon: <UserCog />, run: () => void handleToggleRole(member) }
+                                  ? { label: t('Make member'), icon: <UserCog />, run: () => askToggleRole(member) }
                                   : canBeAdmin(member)
-                                    ? { label: t('Make admin'), icon: <Crown />, run: () => void handleToggleRole(member) }
+                                    ? { label: t('Make admin'), icon: <Crown />, run: () => askToggleRole(member) }
                                     : {
                                         label: t('Make admin'),
                                         icon: <Crown />,
@@ -1002,7 +1041,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               onReport={self ? undefined : () => openReport({ kind: 'person', id: m.user_id, person })}
               onBlock={self || blocked ? undefined : () => openBlock(person, { from: 'card', bandId: selectedBand.id })}
               onUnblock={!self && blocked ? () => void unblockThem() : undefined}
-              onToggleRole={isAdmin && !self ? () => void handleToggleRole(m) : undefined}
+              onToggleRole={isAdmin && !self ? () => askToggleRole(m) : undefined}
               // The confirm opens over her page; a failure stays in the confirm (211).
               onRemove={isAdmin && !self ? () => handleRemoveMember(m) : undefined}
               onLeave={self ? handleLeave : undefined}
@@ -1029,7 +1068,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           bandName={selectedBand.name}
           candidates={handOver?.candidates ?? []}
           lead={handOver?.lead}
-          zIndex={103}
+          zIndex={OVER_MEMBER}
           onClose={() => setHandOver(null)}
           onDone={handOverDone}
         />
@@ -1041,20 +1080,49 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         onClose={() => !leaving && setLeaveOpen(false)}
         overline={selectedBand?.name}
         title={t('Leave {band}?', { band: selectedBand?.name || t('the band') })}
-        zIndex={102}
+        zIndex={OVER_MEMBER}
         footer={
           <div className="grid grid-cols-2 gap-2">
             <PillButton variant="outline" onClick={() => setLeaveOpen(false)} disabled={leaving}>
               {t('Cancel')}
             </PillButton>
-            <PillButton variant="danger" loading={leaving} icon={<LogOut className="w-4 h-4" />} onClick={confirmLeave}>
+            <PillButton variant="danger" loading={leaving} disabled={leavingLoad.status === 'loading'} icon={<LogOut className="w-4 h-4" />} onClick={confirmLeave}>
               {t('Leave band')}
             </PillButton>
           </div>
         }
       >
+        <div className="flex flex-col gap-3 bw-body-md text-muted-foreground">
+          <p>{t("You lose access to the band's events, chats and repertoire. An admin can invite you again later.")}</p>
+          <LeavingFacts load={leavingLoad} bandName={selectedBand?.name || t('the band')} />
+        </div>
+      </BwSheet>
+
+      {/* H8: making or unmaking an admin asks once. */}
+      <BwSheet
+        tone="light"
+        open={!!pendingRole}
+        onClose={() => setPendingRole(null)}
+        overline={selectedBand?.name}
+        title={pendingRole?.role === 'admin'
+          ? t('Make {name} a member?', { name: pendingRole ? memberLabel(pendingRole) : '' })
+          : t('Make {name} an admin?', { name: pendingRole ? memberLabel(pendingRole) : '' })}
+        zIndex={OVER_MEMBER}
+        footer={
+          <div className="grid grid-cols-2 gap-2">
+            <PillButton variant="outline" onClick={() => setPendingRole(null)}>
+              {t('Cancel')}
+            </PillButton>
+            <PillButton onClick={() => pendingRole && void handleToggleRole(pendingRole)}>
+              {pendingRole?.role === 'admin' ? t('Make member') : t('Make admin')}
+            </PillButton>
+          </div>
+        }
+      >
         <p className="bw-body-md text-muted-foreground">
-          {t("You lose access to the band's events, chats and repertoire. An admin can invite you again later.")}
+          {pendingRole?.role === 'admin'
+            ? t('A member sees gigs, rehearsals and songs, and only their own fee. Admin access to clients, money and editing ends.')
+            : t('An admin edits everything in the band and sees clients and money.')}
         </p>
       </BwSheet>
 
@@ -1065,7 +1133,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         onClose={closeDelete}
         overline={selectedBand?.name}
         title={t('Delete {band}?', { band: selectedBand?.name || t('the band') })}
-        zIndex={102}
+        zIndex={OVER_MEMBER}
         footer={
           paidPlan ? (
             <PillButton variant="outline" onClick={closeDelete}>{t('Close')}</PillButton>
@@ -1091,6 +1159,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               <p className="bw-body-md text-muted-foreground">
                 {t('You’re the only one in {band}, so leaving deletes it. Gigs, songs and quotes go too.', { band: selectedBand?.name || t('the band') })}
               </p>
+              {deleteOpen && selectedBand?.id && authUser?.id && (
+                <BandOpenLines bandId={selectedBand.id} userId={authUser.id} bandName={selectedBand.name} />
+              )}
               <PillField
                 label={t('Type the band’s name')}
                 value={deleteName}
@@ -1113,7 +1184,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         onClose={closeRemoval}
         overline={selectedBand?.name}
         title={removed ? t('{name} removed', { name: removed.name }) : t('Remove from band?')}
-        zIndex={102}
+        zIndex={OVER_MEMBER}
         footer={
           removed ? (
             <PillButton variant="outline" onClick={closeRemoval}>
@@ -1169,6 +1240,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             <p>
               {t("{name} loses access to the band's events, chats and repertoire. You can invite them again later.", { name: removalName })}
             </p>
+            {pendingRemoval?.user_id && selectedBand?.id && (
+              <OwedToThemLine bandId={selectedBand.id} userId={pendingRemoval.user_id} name={removalName} />
+            )}
             {removalGigs.state === 'loading' ? (
               <p role="status" className="flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden />

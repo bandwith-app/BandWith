@@ -100,3 +100,23 @@ describe('band rosters stay current', () => {
     expect(h.getBands.mock.calls.length).toBe(calls);
   });
 });
+
+// Walk C6: what was asked about a left band's dates is read again at once, without a restart.
+describe('a band gone from the list', () => {
+  it('asks the date questions to be read again', async () => {
+    const reread = vi.fn();
+    window.addEventListener('bw:date-holds-changed', reread);
+    const both = [
+      { id: 'b1', name: 'Band', user_role: 'admin', members: [] },
+      { id: 'b2', name: 'Velvet Static', user_role: 'member', members: [] },
+    ];
+    h.getBands.mockResolvedValueOnce({ data: both, error: null });
+    render(<BandProvider><Roster /></BandProvider>);
+    await waitFor(() => expect(screen.getByTestId('count')).toBeTruthy());
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
+    reread.mockClear();
+    await act(async () => h.resume?.());
+    await waitFor(() => expect(reread).toHaveBeenCalled());
+    window.removeEventListener('bw:date-holds-changed', reread);
+  });
+});

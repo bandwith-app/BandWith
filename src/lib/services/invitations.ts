@@ -1,4 +1,5 @@
 import { supabase } from '../supabase';
+import { noteNotifyMoment } from '@/lib/notifyAsk';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
 import { UserError } from '@/lib/userError';
 import { sendOnboardingInviteEmail } from './email';
@@ -204,6 +205,7 @@ export async function acceptInvitation(
       : { p_token: null, p_invitation_id: ref.invitationId };
   const { data, error } = await supabase.rpc('bw_accept_invitation', params);
   if (error) throw toInviteError(error);
+  noteNotifyMoment();
   return data as string;
 }
 

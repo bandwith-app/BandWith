@@ -308,7 +308,8 @@ export function draftChanges(song: Song, draft: SongDraft, chordsLabel = 'Chords
   // same notes under another label would look like a change to everyone.
   delete out.notes;
   if (!sameField('bandNotes', opened, draft) || !sameField('chordsUrl', opened, draft)) {
-    const next = joinChordsLink(draft.bandNotes, draft.chordsUrl, chordsLabel);
+    // A link pasted with words around it is kept as the link alone.
+    const next = joinChordsLink(draft.bandNotes, safeHttpsUrl(draft.chordsUrl) ?? draft.chordsUrl, chordsLabel);
     if (next !== (song.notes || '').trim()) out.notes = next || null;
   }
   if (!sameField('chart', opened, draft)) out.chord_chart = draft.chart && phrasesSigned(draft.chart);

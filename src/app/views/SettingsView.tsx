@@ -56,6 +56,7 @@ import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndr
 import { asFinishedDeletion, deleteMyAccount } from '@/lib/services/account';
 import { confirmDeletionWithApple, hasNativeAppleSignIn, tellMaybeInAppleAccount, usesAppleSignIn } from '@/lib/appleSignIn';
 import { deletionPaidLine, deletionCheck, type DeletionCheck } from '@/lib/deletionCheck';
+import { AccountOpenLines } from '@/app/components/band/OpenBeforeGoing';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { openStoreManage } from '@/lib/storeManage';
 import { fetchMySubscriptions } from '@/lib/mySubscriptions';
@@ -64,7 +65,7 @@ import { HandOverSheet } from '@/app/components/band/HandOverSheet';
 import { useAuth } from '@/lib/AuthContext';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
-import { checkPushPermissions, openNotificationSettings, subscribeToPush } from '@/lib/services/pushNotifications';
+import { askNotificationPermission, checkPushPermissions, openNotificationSettings } from '@/lib/services/pushNotifications';
 import { useTheme } from '@/lib/ThemeContext';
 import { cn } from '@/app/components/ui/utils';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -367,7 +368,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const devicePushOff = pushEnabled && (devicePush === 'denied' || devicePush === 'prompt');
   const fixDevicePush = () => {
     if (devicePush === 'prompt' && user?.id) {
-      void subscribeToPush(user.id).then(() => checkPushPermissions()).then(setDevicePush);
+      void askNotificationPermission(user.id).then(() => checkPushPermissions()).then(setDevicePush);
     } else {
       void openNotificationSettings().catch(() => {});
     }
@@ -1099,6 +1100,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <p id="delete-account-desc" className="bw-body-md text-muted-foreground">
             {t("This can't be undone. Your profile, personal gigs and direct messages will be deleted. Your messages in band, gig and group chats stay, shown as from a former member.")}
           </p>
+          {showDeleteConfirm && !blocked && user?.id && <AccountOpenLines bands={bandsRef.current} userId={user.id} />}
           {blocked ? (
             <div className="flex flex-col gap-3" role="group" aria-label={t('Hand over first')}>
               {deleteCheck!.blockers.map((b) => (

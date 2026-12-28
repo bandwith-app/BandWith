@@ -36,20 +36,22 @@ export const StatementGigList: React.FC<{
   onFlag?: (eventId: string) => void;
   /** The gig whose flag is being saved. */
   flagging?: string | null;
+  /** A gig of a band left (353): the admins can't be asked from here. */
+  noFlag?: (eventId: string) => boolean;
   /** A gig to show first (Home's "You're owed" / "sent to you"): marked and scrolled to. */
   focusEventId?: string | null;
   /** Several bands in one list (My money's All bands): each gig's band name (review L5). */
   bandOf?: (eventId: string) => string | null | undefined;
   /** Read by an admin: what is owed still goes out. */
   toPay?: boolean;
-}> = ({ toPay, rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf }) => {
+}> = ({ toPay, rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, noFlag, focusEventId, bandOf }) => {
   const t = useT();
   const words = usePayoutWords();
   // One word per step (D-7): Coming up › Owed › Sent › Received.
   const statusWord = { paid: t('Received'), sent: t('Sent, not received yet'), due: toPay ? t('Owed', { context: 'toPay' }) : t('Owed', { context: 'payout' }), upcoming: t('Coming up') };
   const firstSent = (rows.find((r) => r.eventId === focusEventId && statementStatus(r, today) === 'sent') ?? rows.find((r) => statementStatus(r, today) === 'sent'))?.eventId;
   // The one lime button: the money to confirm, else the first still owed.
-  const turn = (onConfirm && firstSent) || (onFlag ? rows.find((r) => statementStatus(r, today) === 'due' && !notes?.[r.eventId]?.flaggedAt)?.eventId : undefined);
+  const turn = (onConfirm && firstSent) || (onFlag ? rows.find((r) => statementStatus(r, today) === 'due' && !notes?.[r.eventId]?.flaggedAt && !noFlag?.(r.eventId))?.eventId : undefined);
   const focusRef = React.useRef<HTMLLIElement | null>(null);
   useEffect(() => {
     if (focusEventId) focusRef.current?.scrollIntoView?.({ block: 'center' });
@@ -70,7 +72,7 @@ export const StatementGigList: React.FC<{
         const flaggedAt = notes?.[r.eventId]?.flaggedAt ?? null;
         // Nothing agreed for this one: no "$0", and nothing to ask for.
         const noFee = Math.round((Number(r.fee) || 0) * 100) === 0;
-        const canFlag = !!onFlag && !noFee && (status === 'sent' || status === 'due');
+        const canFlag = !!onFlag && !noFee && !noFlag?.(r.eventId) && (status === 'sent' || status === 'due');
         return (
           <li
             key={r.eventId}

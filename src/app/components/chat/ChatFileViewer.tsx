@@ -10,6 +10,7 @@ import { useHoldSound } from '@/lib/liveMode';
 import { useSystemBack } from '@/lib/backStack';
 import { chatFileKind, chatFileSaveName, formatFileSize } from '@/lib/chatFiles';
 import { chatFileBlob, chatFileUrl } from '@/lib/services/chatFileStorage';
+import { mayBeOggOpus, needsRewrap, playableSound } from '@/lib/oggOpus';
 import { downloadBlobOnWeb, openFile, shareFile } from '@/lib/nativeFiles';
 import { lazyScreen } from '@/app/components/ui/lazyLayer';
 
@@ -87,6 +88,9 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
   // A picture, recording or video this device can't play (HEIC, AIFF, FLAC
   // in some browsers): offered to open elsewhere instead of a dead player.
   const [unplayable, setUnplayable] = useState(false);
+  // A voice note on a device that can't play Ogg: what plays is the same sound rewrapped (oggOpus.ts); Share keeps the file.
+  const [rewrapped, setRewrapped] = useState<string | null>(null);
+  useEffect(() => () => void (rewrapped && URL.revokeObjectURL(rewrapped)), [rewrapped]);
   const closeRef = useRef<HTMLButtonElement>(null);
   const closedRef = useRef(false);
   const close = useCallback(() => {
@@ -128,8 +132,12 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
       }
       setPdfData(blob);
     }
+    if (kind === 'audio' && mayBeOggOpus(file.name) && needsRewrap()) {
+      const sound = await playableSound(signed, file.name);
+      if (sound !== signed) setRewrapped(sound);
+    }
     setUrl(signed);
-  }, [file.path, kind, pdfMode]);
+  }, [file.path, file.name, kind, pdfMode]);
 
   useEffect(() => {
     void load();
@@ -250,7 +258,7 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
               </div>
             ) : kind === 'audio' ? (
               <div className="flex-1 flex items-center justify-center">
-                <Played as="audio" src={url} onError={() => setUnplayable(true)} className="w-full max-w-md" aria-label={file.name} />
+                <Played as="audio" src={rewrapped ?? url} onError={() => setUnplayable(true)} className="w-full max-w-md" aria-label={file.name} />
               </div>
             ) : (
               <pre className="flex-1 min-h-0 overflow-auto whitespace-pre-wrap break-words rounded-[20px] bg-card p-4 bw-body-md font-[inherit]">{text}</pre>

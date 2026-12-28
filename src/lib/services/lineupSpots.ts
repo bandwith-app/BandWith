@@ -15,6 +15,8 @@ export interface MemberGig {
   date: string | null;
   /** The part they play on that gig ("Bass"), when the lineup says it. */
   role: string | null;
+  /** Their answer on it ('confirmed': they said yes). */
+  status?: string;
 }
 
 // Every answer the server frees (292): all but "declined" (accepted,
@@ -43,6 +45,7 @@ export async function listMemberGigsToCome(bandId: string, userId: string): Prom
         // A gig that repeats counts by its next date, as 292 does.
         date: nextNight(r.events ?? {}),
         role: (r.role as string | null) || null,
+        status: String(r.status || '').toLowerCase(),
       }))
       .filter((g) => g.date !== null)
       .map((g) => ({ ...g, date: g.date || null }))

@@ -162,7 +162,8 @@ export function useFormDraft<T>(key: string | null | undefined, value: T, dirty:
 
   useEffect(() => {
     if (!key || !dirty || !writable()) return;
-    const timer = setTimeout(() => writeFormDraft(key, value), delayMs);
+    // Asked again when the time comes: a save in the meantime has cleared it (walk D9).
+    const timer = setTimeout(() => writable() && writeFormDraft(key, value), delayMs);
     return () => clearTimeout(timer);
   }, [key, value, dirty, delayMs]);
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import '@/styles/song-editing.css';
 import { Check, ChevronLeft, Eye, Pencil, RotateCcw, X } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
@@ -380,6 +381,8 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const paste = (song: ImportedSong) => take({ song });
 
   const steady = useSteadyTaps();
+  // Messages sit over the tabs or the chord picker, never on what is about to be tapped (walk D8).
+  const toastClear = useToastClear();
   const canSave = !!draft.title.trim() && (dirty || persist.state.status === 'error');
   const save = () => {
     if (persist.saving) return;
@@ -641,7 +644,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
         {edit.fileInputEl}
 
         {foot && (
-          <div data-editor-foot={foot} className={cn(longFoot ? 'min-h-0' : 'shrink-0', 'px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', wide && '@container @min-[760px]:px-6', picker && 'pt-4')}>
+          <div ref={toastClear} data-editor-foot={foot} className={cn(longFoot ? 'min-h-0' : 'shrink-0', 'px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', wide && '@container @min-[760px]:px-6', picker && 'pt-4')}>
             {/* The tools over a big page say it there. */}
             {picker && !wide && tab === 'words' && <LostChords lost={words.lost} />}
             {picker ?? bar ?? tablist}

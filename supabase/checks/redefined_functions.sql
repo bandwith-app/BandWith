@@ -137,7 +137,7 @@ FROM (VALUES
   ('bw_deputy_booked_notify', '341', '253', 'public.bw_event_notice_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, e.band_id)'),
   ('bw_i18n_short_date', '341', '088, 323', 'CASE p_lang WHEN ''de'' THEN ''.'' WHEN ''pt'' THEN '' de'' ELSE '''' END'),
   ('bw_save_setlist_songs', '340', '188', 'key = CASE WHEN k.has_key THEN k.key ELSE ss.key END'),
-  ('bw_member_statement', '338', '207', '-- 338: a fee already paid is on it'),
+  ('bw_member_statement', '353', '207, 338', '-- 353: their own rows'),
   ('bw_event_private', '338', '078', '''paid_amount'', e.paid_amount,'),
   ('bw_money_overview', '338', '212', '-- 338: what had been paid then; null: the price.'),
   ('bw_deputy_request_extras', '337', '253, 298, 330', '''own_key'', CASE WHEN ss.key IS NOT NULL THEN'),
