@@ -20,6 +20,8 @@ export type TransportState =
   | { kind: 'follow' }
   /** Member, no leader on the channel or linked (offline, say): waiting, Prev / Next move them. */
   | { kind: 'alone' }
+  /** Nobody leads, and this phone may: take the lead, for the band to follow it. */
+  | { kind: 'take' }
   /** Who leads, or the stage manager: this song counts or plays, and Stop has its own place beside. */
   | { kind: 'going'; counting: boolean }
   /** Stage manager: the recording is opening. */
@@ -53,6 +55,8 @@ export interface TransportInput {
   finished?: boolean;
   /** A leader is on the channel or linked over Bluetooth (useStageLive). Unknown: as if it were. */
   leaderHere?: boolean;
+  /** This phone may take the lead, and nobody has led for a while (useStageLive). */
+  leadOpen?: boolean;
 }
 
 export function transportState(s: TransportInput): TransportState {
@@ -65,6 +69,7 @@ export function transportState(s: TransportInput): TransportState {
     return s.canPlay ? { kind: 'play' } : { kind: 'leading' };
   }
   if (s.followMode === 'peeking' && s.peekUntil) return { kind: 'back', until: s.peekUntil };
+  if (s.leadOpen) return { kind: 'take' };
   const own = s.followMode ? s.followMode === 'own' : !s.following;
   if (own) return { kind: 'follow' };
   return s.leaderHere === false ? { kind: 'alone' } : { kind: 'following' };

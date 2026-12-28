@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -71,6 +71,25 @@ describe('Live v2 with no leader connected', () => {
     expect(document.querySelector('[data-state="alone"]')).toHaveTextContent('On your own');
     expect(document.querySelector('[data-state="following"]')).toBeNull();
     expect(screen.queryByText('Following')).toBeNull();
+  });
+
+  it('nobody leads and this phone can: "Take the lead" in the main place, in one tap', () => {
+    const takeLead = vi.fn();
+    const away = { leaderHere: false, canTakeLead: true, takeLead };
+    const { rerender } = render(<Stage c={live(null, 0, true, { ...away, leadOpen: false })} />);
+    // Only just away: it waits, as before.
+    expect(document.querySelector('[data-state="alone"]')).toHaveTextContent('Waiting for leader');
+    rerender(<Stage c={live(null, 0, true, { ...away, leadOpen: true })} />);
+    const button = screen.getByRole('button', { name: /Take the lead/ });
+    expect(button.closest('[data-v2-transport]')).not.toBeNull();
+    expect(button).toHaveTextContent('Nobody is leading');
+    // The words changed under the finger: that tap was for what was there before.
+    fireEvent.click(button);
+    expect(takeLead).not.toHaveBeenCalled();
+    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1_000);
+    fireEvent.click(button);
+    expect(takeLead).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
   });
 
   it('with the leader here: Following, as before', () => {

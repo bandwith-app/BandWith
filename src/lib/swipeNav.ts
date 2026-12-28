@@ -96,7 +96,7 @@ export interface SwipeUndo {
 export const startUndo = (from: number, to: number, now: number, ms = UNDO_MS): SwipeUndo => ({ from, to, until: now + ms });
 
 /** The chip still shows (and Undo still goes back) only in its 3 s, and while the band is still on `to`. */
-export const undoLive = (u: SwipeUndo | null, now: number, index: number): u is SwipeUndo => !!u && now < u.until && index === u.to;
+export const undoLive = <U extends SwipeUndo>(u: U | null, now: number, index: number): u is U => !!u && now < u.until && index === u.to;
 
 // ── pedals ───────────────────────────────────────────────────────────────
 

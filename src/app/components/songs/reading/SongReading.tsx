@@ -214,7 +214,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const outside = isOutside(play.source);
   /** The count, or the file on its way to it: its card is the only thing at the bottom. */
   const counting = phase === 'counting' || (phase === 'loading' && !outside) || !!soon;
-  const live = counting || phase === 'loading' || phase === 'playing';
+  /** Its card waits for Play: nothing has begun, the page is as at rest. */
+  const live = (counting && soon?.state !== 'tap') || phase === 'loading' || phase === 'playing';
   /** The score's list of parts is open. */
   const [partsUp, setPartsUp] = React.useState(false);
   const menus = useSongMenus(over, !!sheet || p.filesOpen || partsUp, phase === 'playing', came ?? {});
@@ -600,7 +601,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   };
 
   /** Nothing to read and nothing to play: the words are the next thing, and the page's main button (2.0). */
-  const wordsFirst = empty && !p.canPlay && soon?.state !== 'nothing' && !read.tab;
+  const wordsFirst = empty && !p.canPlay && soon?.state !== 'nothing' && soon?.state !== 'tap' && !read.tab;
   const footer = !empty || p.canPlay || !!set || wordsFirst;
   const button = usePlayButton(play);
   const playButton = p.canPlay ? { ...button, onPress: play.press } : undefined;

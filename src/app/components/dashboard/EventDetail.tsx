@@ -121,7 +121,9 @@ import { isSkippedOccurrence, nextDayOf, skippedDates } from '@/lib/recurrenceSk
 import { seriesUpcomingDates } from '@/lib/series';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
-import { prefetchStageKey } from '@/lib/stageBleNative';
+import { prefetchStageKey, stageBleReady } from '@/lib/stageBleNative';
+import { liveLine } from '@/lib/liveLine';
+import { LiveBoundary } from '@/app/components/dashboard/LiveBoundary';
 import { getSong } from '@/lib/services/songs';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
 import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist } from '@/lib/livePackStore';
@@ -524,6 +526,8 @@ const fullPackDue = (eventId: string) => {
 
 /** A sheet is off the screen this long after it is closed. */
 const SHEET_GONE_MS = 400;
+/** The setlist just saved is read again before Live opens on it; this long at most. */
+const LIVE_AFTER_SAVE_MS = 3_000;
 
 export const EventDetail: React.FC<EventDetailProps> = ({
   event: eventProp,
@@ -862,6 +866,26 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setLeaveAction(() => proceed);
   });
   const onClose = () => guardUnsaved(onCloseProp);
+  // Live plays the saved setlist: with changes waiting it asks, from every door (E3).
+  const [liveAsks, setLiveAsks] = useState(false);
+  const openLive = () => {
+    if (setlistDraft.dirty) setLiveAsks(true);
+    else setIsStageOpen(true);
+  };
+  /** Just saved: Live opens on the rows as the setlist has them now (a new song's comes with the next read), or without waiting any longer. */
+  const [liveAfterSave, setLiveAfterSave] = useState(false);
+  const rowsRead = setlistSongs.every((s) => !!s.id);
+  useEffect(() => {
+    if (!liveAfterSave) return;
+    const go = () => {
+      setLiveAfterSave(false);
+      setLiveAsks(false);
+      setIsStageOpen(true);
+    };
+    if (rowsRead) return go();
+    const late = setTimeout(go, LIVE_AFTER_SAVE_MS);
+    return () => clearTimeout(late);
+  }, [liveAfterSave, rowsRead]);
   // The Edit page's way in: only for who may change the event, an admin or the owner of a personal gig. Who asks is
   // here once: everything below that offers to change something has nothing to offer to anybody else.
   // A rehearsal is edited from its own page (its cards); the old Edit page is gone (234).
@@ -1692,6 +1716,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     putBack: stageLive.putBack,
     rowHere: stageLive.rowHere,
   });
+  /** The band's click, count or Play, or the stage manager's audio, run from this device: leaving Live stops them. */
+  const liveRuns =
+    (stageRegia.on && stageRegia.status === 'playing') ||
+    (stageLive.isLeader && ((!!stageLive.click?.mine && !!stageLive.click.state?.on) || (!!stageLive.countIn?.mine && !!stageLive.countIn.state?.on) || (!!stageLive.playhead?.mine && !!stageLive.playhead.state?.on)));
   const liveSong = stageLive.songs[stageLive.index];
   // The floor wedge's Count in (the countdown itself is Stage mode's).
   const [countStyle, setCountStyle, countStyleFailed] = useBandCountInStyle(isStageOpen ? event.band_id ?? undefined : undefined);
@@ -1883,7 +1911,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // "Go live" opens the gig (or rehearsal) straight in live mode: on open, and
   // again when it comes for the gig already open in the side pane (iPad, Duo).
   useEffect(() => {
-    if (startInStage && canStage) setIsStageOpen(true);
+    if (startInStage && canStage) openLive();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startInStage]);
   // "Review payouts" from Home opens the gig on its Fee & payouts sheet.
@@ -2927,7 +2955,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     canStage && !notForMe && primary?.kind !== 'live'
       ? () => {
           haptic.medium();
-          setIsStageOpen(true);
+          openLive();
         }
       : undefined,
     {
@@ -2950,11 +2978,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           // By role (audit 12-15 C-9): a member opening Live opens nothing for the band.
           sub: noSongsYet
             ? t('No songs yet')
-            : canLead
-            ? t('The band follows your screen')
-            : stageLive.leaderName
-              ? t('In sync with {name}', { name: stageLive.leaderName })
-              : t('In sync with the leader'),
+            : liveLine({ leads: canLead, online, bluetooth: stageBleReady(event.eventId), leaderName: stageLive.leaderName }),
         }
       : primary.kind === 'pickSongs'
         ? { title: t('Pick songs'), sub: t('No songs yet') }
@@ -3124,7 +3148,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           type="button"
           onClick={() => {
             haptic.medium();
-            setIsStageOpen(true);
+            openLive();
           }}
           aria-label={openStageLabel}
           className="h-11 pl-3 pr-4 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer"
@@ -4363,7 +4387,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               onClick={() => {
                 if (primary.kind === 'live') {
                   haptic.medium();
-                  setIsStageOpen(true);
+                  openLive();
                   return;
                 }
                 haptic.tap();
@@ -4902,6 +4926,24 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               setLeaveAction(null);
               go?.();
             }
+          }}
+        />
+
+        <UnsavedChangesSheet
+          open={liveAsks}
+          title={t('Save the setlist changes?')}
+          body={t('Live plays the setlist as it is saved. Without them, your changes stay here.')}
+          saveLabel={t('Save and open')}
+          goOnLabel={t('Open without them')}
+          saving={setlistDraft.saving || liveAfterSave}
+          error={setlistDraft.error}
+          onKeepEditing={() => setLiveAsks(false)}
+          onDiscard={() => {
+            setLiveAsks(false);
+            setIsStageOpen(true);
+          }}
+          onSave={async () => {
+            if (await setlistDraft.save()) setLiveAfterSave(true);
           }}
         />
 
@@ -5573,6 +5615,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
       <AnimatePresence>
         {isStageOpen && (
+          <LiveBoundary key="live" runs={liveRuns} onLeave={() => setIsStageOpen(false)}>
           <StageMode
             kind={stageKind ?? 'gig'}
             title={event.title}
@@ -5611,6 +5654,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             exitRef={stageExitRef}
             onClose={() => setIsStageOpen(false)}
           />
+          </LiveBoundary>
         )}
       </AnimatePresence>
 
@@ -5618,6 +5662,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           only with Stage mode and only in the pose, since it keeps the screen
           awake and takes the arrow / page-turner keys while mounted. */}
       {isStageOpen && laptopPose && !stageLive.v2 && !stageSummaryUp && (
+        <LiveBoundary runs={liveRuns} onLeave={() => setIsStageOpen(false)}>
         <FloorWedgeMode
           songs={stageLive.songs}
           rehearsal={isRehearsalLive}
@@ -5659,6 +5704,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           onShowSummary={() => setStageSummaryAsk((n) => n + 1)}
           notes={isRehearsalLive ? liveNotes : undefined}
         />
+        </LiveBoundary>
       )}
       {isStageOpen && laptopPose && !stageLive.v2 && (
         <CountInSheet

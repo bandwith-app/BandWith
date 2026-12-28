@@ -112,6 +112,23 @@ describe('Open Live says who follows whom, on the day', () => {
     page({ isAdmin, event: { ...gig, date: today, time: '23:59' } as EventData });
     await waitFor(() => expect(sub()).toBe(words));
   });
+  it.each([
+    [true, "Offline · the band can't follow you"],
+    [false, "Offline · you can't follow the leader"],
+  ])('the signal goes: the line stops promising it, and it is back with the signal (admin: %s)', async (isAdmin, words) => {
+    page({ isAdmin, event: { ...gig, date: today, time: '23:59' } as EventData });
+    await waitFor(() => expect(sub()).toBeTruthy());
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      act(() => void window.dispatchEvent(new Event('offline')));
+      await waitFor(() => expect(sub()).toBe(words));
+      online.mockReturnValue(true);
+      act(() => void window.dispatchEvent(new Event('online')));
+      await waitFor(() => expect(sub()).not.toMatch(/Offline/));
+    } finally {
+      online.mockRestore();
+    }
+  });
   it('on the iPhone Duo too: the button with words, not a play sign in the rail alone', async () => {
     layout.rail = true;
     const Rail = () => (useRailHost(), null);

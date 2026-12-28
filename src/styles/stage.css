@@ -28,6 +28,10 @@
   padding-left: var(--bw-rail-w) !important;
   padding-right: 0 !important;
 }
+/* "Live stopped on this screen": on the iPhone Duo open like a book its words are on the right page, not across the hinge. */
+:root[data-bw-stage-full][data-bw-two-pane]:not([data-bw-wide]) .bw-stage.bw-stage-full.bw-pane-detail[data-live-stopped] {
+  padding-left: var(--bw-pane-trailing-x) !important;
+}
 /* The pane divider would cross the live view. */
 :root[data-bw-stage-full][data-bw-two-pane] body::after {
   display: none;

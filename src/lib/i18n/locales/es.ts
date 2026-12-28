@@ -9910,6 +9910,21 @@ const dict: Dictionary = {
   "Then {rest} is still to collect.": "Quedan por cobrar {rest}.",
   "With this the gig is paid in full.": "Con esto el concierto queda pagado del todo.",
   "It is added to the {amount} already received, and counts on that day.": "Se suma a los {amount} ya recibidos y cuenta en ese día.",
+  "{title} stopped. Press Play to start it again.": "{title} se ha parado. Pulsa Play para empezarla otra vez.",
+  "Nobody is leading": "Nadie dirige",
+  "Last of set {n}": "Última del set {n}",
+  "Live plays the setlist as it is saved. Without them, your changes stay here.": "Live toca la setlist guardada. Si abres sin ellos, tus cambios se quedan aquí.",
+  "Save and open": "Guardar y abrir",
+  "Open without them": "Abrir sin ellos",
+  "Offline · the band can follow by Bluetooth": "Sin conexión · la banda puede seguirte por Bluetooth",
+  "Offline · the band can't follow you": "Sin conexión · la banda no puede seguirte",
+  "Offline · you can follow by Bluetooth": "Sin conexión · puedes seguir por Bluetooth",
+  "Offline · you can't follow the leader": "Sin conexión · no puedes seguir al líder",
+  "The rest of the app still works.": "El resto de la app sigue funcionando.",
+  "Live stopped on this screen": "Live se ha parado en esta pantalla",
+  "The band goes on. If you leave, the music stops for everyone.": "La banda sigue. Si sales, la música se para para todos.",
+  "The band goes on. Reopen it to be back on the song.": "La banda sigue. Ábrelo de nuevo para volver a la canción.",
+  "Reopen Live": "Volver a abrir Live",
 };
 
 export default dict;
