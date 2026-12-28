@@ -689,6 +689,7 @@ marker(m, f, txt) AS (VALUES
   ('350', 'bw_deputy_reask', 'yes_before = jsonb_build_object(''status'', r.status,'),
   ('350', 'bw_350_lines', 'OR (r.status = ''pending'' AND r.yes_before ->> ''status'' = ''available'')) -- 350'),
   ('350', 'bw_350_lines', 'AND NOT (v.kind = ''rehearsal'' AND EXISTS ( -- 350'),
+  ('350', 'bw_trg_event_answers_for', 'DELETE FROM event_answers_for WHERE event_id = NEW.id RETURNING day, start, moved_at INTO r;'),
   -- 351: notices that reach, one way to write a day and a time (the changed lines: redefined_functions.sql)
   ('351', 'bw_notice_clock', 'WHERE m[1] IS NOT NULL OR m[2] IS NOT NULL),'),
   ('351', 'bw_confirmed_push_wanted', '-- now() is the transaction''s: what this same save wrote.'),
@@ -701,6 +702,8 @@ marker(m, f, txt) AS (VALUES
   ('352', 'bw_quote_replace', '''fee_paid_on_copy'''),
   ('352', 'bw_quote_replace', 'v_title := coalesce(nullif(btrim(public.bw_352_title(v_first.event_name'),
   ('352', 'bw_quote_gig_carry', 'UPDATE public.deputy_requests q SET event_id = p_to WHERE q.event_id = p_from;'),
+  ('352', 'bw_quote_replace', 'PERFORM public.bw_answers_mark_set(v_gig,'),
+  ('352', 'bw_contract_message', 'count(DISTINCT n.data ->> ''message_id'')'),
   ('352', 'bw_contract_message', 'v_c.view_token_email <> lower(btrim(coalesce(v_c.client_email'),
   -- 353 (walk 12-27): leaving a band (the patched line and the two trigger functions)
   ('353', 'bw_member_statement', '-- 353: their own rows'),

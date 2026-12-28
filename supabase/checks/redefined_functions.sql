@@ -43,10 +43,10 @@
 -- 086 → 341, 088 → 341, 182 → 341, 195 → 341, 253 → 341, 259 → 341, 288 → 341, 290 → 341, 292 → 341, 298 → 341, 323 → 341,
 -- 185 → 342, 187 → 342, 264 → 342, 266 → 342, 292 → 342, 338 → 342, 293 → 342, 339 → 342, 341 → 342,
 -- 187 → 344, 209 → 344, 297 → 344.
--- 178 → 350, 182 → 350, 195 → 350, 258 → 350, 290 → 350, 291 → 350, 292 → 350, 294 → 350, 298 → 350, 323 → 350.
+-- 178 → 350, 182 → 350, 195 → 350, 258 → 350, 290 → 350, 291 → 350, 292 → 350, 294 → 350, 298 → 350, 323 → 350, 259 → 350.
 -- 178 → 351, 250 → 351, 258 → 351, 264 → 351, 265 → 351, 291 → 351, 292 → 351, 298 → 351, 308 → 351, 323 → 351,
 -- 088 → 351, 089 → 351, 270 → 351, 273 → 351, 288 → 351, 341 → 351.
--- 183 → 352, 246 → 352, 258 → 352, 265 → 352, 294 → 352, 302 → 352, 344 → 352, 351 → 352.
+-- 183 → 352, 246 → 352, 258 → 352, 265 → 352, 294 → 352, 302 → 352, 344 → 352, 350 → 352, 351 → 352.
 -- 233 → 354.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
@@ -107,14 +107,14 @@ FROM (VALUES
   ('bw_trg_quote_notification_text', '352', '168', 'v_kind LIKE ''change\_%'''),
   ('bw_trg_quote_accepted_notify', '352', '246, 294', 'public.bw_also_that_day(NEW.id, l.lang)'),
   ('bw_quote_deposit_received', '352', '302', 'v_amount > greatest(q.total * 2, q.total + 500)'),
-  ('bw_reask_lineup', '352', '258, 351', 'v_creator := coalesce(public.bw_352_client_moves(v_lang), v_creator);'),
+  ('bw_reask_lineup', '352', '258, 350, 351', 'v_creator := coalesce(public.bw_352_client_moves(v_lang), v_creator);'),
   ('bw_trg_event_invite_refresh', '352', '265, 351', 'coalesce(public.bw_352_client_moves(r.lang), v_creator,'),
   -- 351: the push of "Gig confirmed", and one way to write a day and a time. One of these false: run 351 again.
   ('bw_trg_dispatch_push', '351', '301, 308, 337', 'public.bw_confirmed_push_wanted(NEW.id, NEW.user_id, NEW.data)'),
   ('bw_series_notify', '351', '250, 263', 'public.bw_notice_clock(substr(x, 12), v_lang)'),
   ('bw_trg_notification_merge', '351', '298', '''time'', public.bw_b8_time(v_start, v_lang)'),
   ('bw_trg_event_invite_refresh', '351', '265', '''time'', public.bw_b8_time(v_start, r.lang)'),
-  ('bw_reask_lineup', '351', '258', '''time'', public.bw_b8_time(p_start, v_lang)'),
+  ('bw_reask_lineup', '351', '258, 350', '''time'', public.bw_b8_time(p_start, v_lang)'),
   ('bw_trg_deputy_rehearsal_text', '351', '291', 'public.bw_notice_clock(v_start, v_lang)'),
   ('bw_trg_band_member_left_spots', '351', '292, 342', 'to_char((g ->> ''date'')::date, ''Dy, Mon FMDD'')'),
   ('bw_flag_payout', '351', '254, 264', 'public.bw_i18n_short_date(v_date, l.lang)'),
@@ -153,6 +153,11 @@ FROM (VALUES
   ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),
   ('bw_sub_email_moot', '350', '292', 'WHERE q.id = v.request_id AND q.closed_reason IS NULL AND q.status = ''pending'' AND q.yes_before IS NOT NULL)) AND NOT EXISTS ('),
   ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'PERFORM public.bw_deputy_reask(NEW.id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time));'),
+  ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'CONTINUE WHEN public.bw_answer_kept(NEW.id, r.id); -- 350'),
+  ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'OLD.start_time := (public.bw_answers_mark(NEW.id) #>> ''{was,start}'')::time;'),
+  ('bw_reask_lineup', '350', '258', 'AND em.user_id IS DISTINCT FROM v_actor AND NOT public.bw_answer_kept(p_event, em.user_id) -- 350'),
+  ('bw_trg_event_reask', '350', '258, 259', 'IF public.bw_answers_mark(NEW.id) ? ''was'' AND public.bw_reask_skips(OLD.band_id'),
+  ('bw_trg_notification_reask_quiet', '350', '258', 'AND public.bw_answer_kept(NEW.reference_id, NEW.user_id) THEN RETURN NULL; END IF; -- 350'),
   ('bw_trg_rehearsal_subs_changed', '350', '291', 'PERFORM public.bw_deputy_reask(v_moved::uuid, ('),
   ('bw_deputy_request_view', '350', '178, 182, 291', 'v := v - ''repeats'' - ''new_date'' - ''new_time''; -- 350'),
   ('bw_trg_band_member_left_spots', '342', '292', '(f.day IS NOT NULL OR f.first IS NULL)'),
