@@ -206,6 +206,47 @@ describe('Claude #297 r5: deleted dates (minors 2, 5, 6)', () => {
     expect(screen.queryByTestId('ed-date-cancelled')).toBeNull();
   });
 
+  // 357: a date the band moved is not a canceled one.
+  const night = { ...rehearsal, id: 77, eventId: '99999999-2222-4333-8444-555555555555', date: '2099-12-28', is_recurring: false, recurrence_rule: undefined, parentEventId: rehearsal.eventId, movedFrom: '2099-12-26' } as EventData;
+
+  it('357: a moved date says where it went, and opens it; the canceled one stays canceled', async () => {
+    const onOpenEvent = vi.fn();
+    showWith({ ...later, date: '2099-12-12' } as EventData, { isAdmin: true, onRestoreDate: vi.fn(), allEvents: [night], onOpenEvent });
+    const list = await screen.findByTestId('ed-deleted-dates');
+    expect(screen.getByRole('heading', { name: 'Canceled and moved dates' })).toBeTruthy();
+    const [off, moved] = [...list.querySelectorAll('li')];
+    expect(off.textContent).not.toMatch(/Moved/);
+    expect(moved.textContent).toMatch(/Dec 26.*Moved to Mon, Dec 28/);
+    fireEvent.click(screen.getByRole('button', { name: /Moved to Mon, Dec 28/ }));
+    expect(onOpenEvent).toHaveBeenCalledWith(night.eventId);
+  });
+
+  it('357: with nothing but moved dates, the list is of moved dates', async () => {
+    showWith({ ...later, date: '2099-12-12', recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2099-12-26'] } } as EventData, { isAdmin: true, onRestoreDate: vi.fn(), allEvents: [night] });
+    await screen.findByTestId('ed-deleted-dates');
+    expect(screen.getByRole('heading', { name: 'Moved dates' })).toBeTruthy();
+  });
+
+  it('357: the old date opened from a notice says it was moved, not canceled', async () => {
+    const onOpenEvent = vi.fn();
+    showWith({ ...later, date: '2099-12-26' } as EventData, { isAdmin: false, allEvents: [night], onOpenEvent });
+    const card = await screen.findByTestId('ed-date-cancelled');
+    expect(card.textContent).toMatch(/Moved to Mon, Dec 28/);
+    expect(screen.queryByText('This date was canceled')).toBeNull();
+    expect(screen.queryByText('CANCELED')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Open Mon, Dec 28/ }));
+    expect(onOpenEvent).toHaveBeenCalledWith(night.eventId);
+  });
+
+  it('357: the moved night says which date it took the place of', async () => {
+    showWith(night, { isAdmin: false });
+    expect((await screen.findByTestId('ed-moved-from')).textContent).toMatch(/Moved from Sat, Dec 26/);
+    cleanup();
+    showWith({ ...night, movedFrom: undefined } as EventData, { isAdmin: false });
+    await screen.findByText('Weekly rehearsal');
+    expect(screen.queryByTestId('ed-moved-from')).toBeNull();
+  });
+
   it('minor 5: members see no deleted-dates list', async () => {
     showWith({ ...later, date: '2099-12-12' } as EventData, { isAdmin: false, onRestoreDate: vi.fn() });
     await screen.findByText('Weekly rehearsal');

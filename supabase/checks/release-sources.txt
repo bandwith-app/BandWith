@@ -144,7 +144,7 @@
 343 #814 integration/2.0 c9f3723f
 344 #814 integration/2.0 c593baa9
 # == first half: before the builds go to the stores (checklist, step 1)
-# What the new app asks for that is not there before this half (346, 347, 348, 350, 352, 353, 356; the dry run
+# What the new app asks for that is not there before this half (346, 347, 348, 350, 352, 353, 356, 357; the dry run
 # checks that nothing else is missing). The app stays up without them, but what they are for doesn't work: it goes out after.
 # In production already (Dec 28): everything above this line.
 # until then: col song_scores.anchor
@@ -154,14 +154,16 @@
 # until then: col quote_links.change, rpc bw_contract_message, rpc bw_quote_change_ask, rpc bw_quote_change_respond, rpc bw_quote_change_settle, rpc bw_quote_replace
 # until then: rpc bw_my_former_band_money
 # 356 names nothing new. Until then a past date can't be changed on its own: the app says so (hint bw:date_past).
+# until then: col events.moved_from
 345 #820 feat/owner-bands-bandleader 0d7f5166
-346 #825 fix/people-walk bc4cf52f
-347 #825 fix/people-walk bc4cf52f
-348 #825 fix/people-walk bc4cf52f
-350 #825 fix/people-walk bc4cf52f
-351 #825 fix/people-walk bc4cf52f
-352 #825 fix/people-walk bc4cf52f
-353 #825 fix/people-walk bc4cf52f
-354 #825 fix/people-walk bc4cf52f
-356 #825 fix/people-walk bc4cf52f
+346 #825 fix/people-walk 59ea9aef
+347 #825 fix/people-walk 59ea9aef
+348 #825 fix/people-walk 59ea9aef
+350 #825 fix/people-walk 59ea9aef
+351 #825 fix/people-walk 59ea9aef
+352 #825 fix/people-walk 59ea9aef
+353 #825 fix/people-walk 59ea9aef
+354 #825 fix/people-walk 59ea9aef
+356 #825 fix/people-walk 59ea9aef
+357 #825 fix/people-walk 59ea9aef
 # == second half: release day (checklist, step 5): nothing in this release

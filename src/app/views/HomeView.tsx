@@ -18,6 +18,7 @@ import { useT, dateName, intlLocale, localDecimal, getLocale } from '@/lib/i18n'
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { canVoteInPoll } from '@/lib/pollPermissions';
 import { parseLocalDate } from '@/lib/dates';
+import { movedFromDay } from '@/lib/series';
 import { useEventDrafts, type EventDraft } from '@/lib/wizardDrafts';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
@@ -1171,7 +1172,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <LoadFailed compact message={t('Couldn’t load your dates')} onRetry={onRetryEvents} />
       ) : nextEvent && nextId ? (
         <NextUpCard
-          event={{ ...nextEvent, eventId: nextId, date: nextDate, event_type: isRehearsalEvent(nextEvent) ? 'rehearsal' : nextEvent.event_type || nextEvent.eventType }}
+          event={{ ...nextEvent, eventId: nextId, date: nextDate, movedFrom: movedFromDay({ date: nextDate, parentEventId: nextEvent.parentEventId ?? nextEvent.parent_event_id, movedFrom: nextEvent.movedFrom ?? nextEvent.moved_from }), event_type: isRehearsalEvent(nextEvent) ? 'rehearsal' : nextEvent.event_type || nextEvent.eventType }}
           kind={upcomingKind(nextEvent)}
           band={bandMarkOf(nextEvent)}
           isAdmin={!!isAdmin && !nextIsMine}

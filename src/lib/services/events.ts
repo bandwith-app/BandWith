@@ -6,7 +6,7 @@ import type { SeriesSeen } from '@/lib/inviteWhen';
 import { bandCurrencyIfActive } from '@/lib/currency';
 import { feesByCurrency } from '@/lib/homeMoney';
 import { EVENT_MEMBER_COLUMNS, getEventMemberMoney, withMoney, readWithMoney } from './eventMemberMoney';
-import { EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf } from './eventPrivate';
+import { EVENT_MOVED_COLUMNS, EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf, withMovedFrom } from './eventPrivate';
 import { readAllPages } from './allPages';
 import { todayLocal, toLocalDateString } from '../dates';
 import { byNextNight, nextNight, NIGHT_COLUMNS, toCome } from '../nextNight';
@@ -82,6 +82,8 @@ export interface Event {
   is_recurring?: boolean;
   recurrence_rule?: any;
   parent_event_id?: string;
+  /** The date of its series a moved night took the place of (357): the server's own, never sent. */
+  moved_from?: string | null;
   
   // Quote
   quote_id?: string;
@@ -163,29 +165,30 @@ export const getEvents = async (
       if (options?.toDate) q = q.lte('event_date', options.toDate);
       return q;
     };
-    const select = () => supabase.from('events').select(EVENT_PUBLIC_COLUMNS);
+    const select = (moved: boolean) => supabase.from('events').select(moved ? EVENT_MOVED_COLUMNS : EVENT_PUBLIC_COLUMNS);
     // Every page (case 88: the server stops at 1,000 rows), ordered by date and id so pages don't overlap.
-    const read = (make: () => any) =>
-      options?.limit
-        ? make().order('event_date', { ascending: true }).order('id', { ascending: true }).limit(options.limit)
-        : readAllPages<any>((from, to) => make().order('event_date', { ascending: true }).order('id', { ascending: true }).range(from, to));
+    const read = (make: (moved: boolean) => any) =>
+      withMovedFrom<any>((moved) =>
+        options?.limit
+          ? make(moved).order('event_date', { ascending: true }).order('id', { ascending: true }).limit(options.limit)
+          : readAllPages<any>((from, to) => make(moved).order('event_date', { ascending: true }).order('id', { ascending: true }).range(from, to)));
 
-    const { data, error } = await read(() => {
+    const { data, error } = await read((moved) => {
       if (bIds.length > 0 && resolvedUserId && includePersonal) {
         // Query band events alongside personal events
-        return filtered(select().or(`band_id.in.(${bIds.join(',')}),and(band_id.is.null,created_by.eq.${resolvedUserId})`));
+        return filtered(select(moved).or(`band_id.in.(${bIds.join(',')}),and(band_id.is.null,created_by.eq.${resolvedUserId})`));
       }
-      if (bIds.length > 0) return filtered(select().in('band_id', bIds));
+      if (bIds.length > 0) return filtered(select(moved).in('band_id', bIds));
       // Solo / no bands: fetch personal events
-      return filtered(select().is('band_id', null).eq('created_by', resolvedUserId));
+      return filtered(select(moved).is('band_id', null).eq('created_by', resolvedUserId));
     });
 
     if (error) {
       // Resilient fallback in case of PostgREST nested .or syntax issues
       if (bIds.length > 0 && resolvedUserId && includePersonal) {
         const [bandRes, personalRes] = await Promise.all([
-          read(() => filtered(select().in('band_id', bIds))),
-          read(() => filtered(select().is('band_id', null).eq('created_by', resolvedUserId))),
+          read((moved) => filtered(select(moved).in('band_id', bIds))),
+          read((moved) => filtered(select(moved).is('band_id', null).eq('created_by', resolvedUserId))),
         ]);
         if (bandRes.error) throw bandRes.error;
 
@@ -222,10 +225,10 @@ export const getLineupRows = async (
 
 export const getEvent = async (eventId: string): Promise<{ data: EventWithMembers | null; error: Error | null }> => {
   try {
-    const { data: publicEvent, error: eventError } = await supabase
+    const { data: publicEvent, error: eventError } = await withMovedFrom((moved) => supabase
       .from('events')
       .select(`
-        ${EVENT_PUBLIC_COLUMNS},
+        ${moved ? EVENT_MOVED_COLUMNS : EVENT_PUBLIC_COLUMNS},
         band:bands (
           id,
           name,
@@ -233,7 +236,7 @@ export const getEvent = async (eventId: string): Promise<{ data: EventWithMember
         )
       `)
       .eq('id', eventId)
-      .single();
+      .single());
 
     if (eventError) throw eventError;
     const [event] = await attachEventPrivate([publicEvent as any]);
@@ -266,26 +269,23 @@ export const getUpcomingEvents = async (
   limit: number = 10
 ): Promise<{ data: Event[] | null; error: Error | null }> => {
   try {
-    let query = supabase
-      .from('events')
-      .select(`
-        ${EVENT_PUBLIC_COLUMNS},
-        band:bands (
-          id,
-          name,
-          logo_url
-        )
-      `)
-      .or(toCome())
-      .neq('status', 'cancelled')
-      .order('event_date', { ascending: true })
-      .limit(500);
-
-    if (bandId) {
-      query = query.eq('band_id', bandId);
-    }
-
-    const { data, error } = await query;
+    const { data, error } = await withMovedFrom((moved) => {
+      const query = supabase
+        .from('events')
+        .select(`
+          ${moved ? EVENT_MOVED_COLUMNS : EVENT_PUBLIC_COLUMNS},
+          band:bands (
+            id,
+            name,
+            logo_url
+          )
+        `)
+        .or(toCome())
+        .neq('status', 'cancelled')
+        .order('event_date', { ascending: true })
+        .limit(500);
+      return bandId ? query.eq('band_id', bandId) : query;
+    });
 
     if (error) throw error;
 

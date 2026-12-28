@@ -138,7 +138,7 @@ const BULLET = /^\s*(?:[•·▪▫◦●○■□►▶➤→✓✔☐☑]\s*|[
 const stripNumber = (line: string) => unchatLine(line.replace(BULLET, '').replace(/^\s*\d{1,4}[.)\-:]\s+/, '').replace(BULLET, '').trim()).line.trim();
 
 /** A line with a list's mark: "1. ", "• ", "- ". */
-const MARKED = /^\s*(?:\d{1,4}[.)\-:]\s|[•·▪▫◦●○■□►▶➤→✓✔☐☑]|[*+>\-–—]\s)/;
+const MARKED = (line: string) => BULLET.test(line) || /^\s*\d{1,4}[.)\-:]\s/.test(line);
 
 /** A line that is only a number ("12", "12.", "#12"). */
 const LONE_NUMBER = /^#?\s*\d{1,3}\s*[.:)\-]?$/;
@@ -434,7 +434,7 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
     const core = full.slice(full.indexOf(true), full.lastIndexOf(true) + 1);
     const detailed = core.filter(Boolean).length >= 2 && core.filter(Boolean).length * 2 > core.length;
     // In a numbered or bulleted list, a line with its mark is one of the list's.
-    const marks = from.map((at) => MARKED.test(raw[at]));
+    const marks = from.map((at) => MARKED(raw[at]));
     const numbering = marks.filter((m, n) => m && full[n]).length * 2 > full.filter(Boolean).length;
     const blocks: number[] = [];
     raw.forEach((_, i) => blocks.push(i === 0 ? 0 : blocks[i - 1] + (gap[i] ? 1 : 0)));

@@ -6,12 +6,13 @@ import sql219 from '../../../../supabase/migrations/219_event_stage_manager.sql?
 import sql247 from '../../../../supabase/migrations/247_gig_guests_duration.sql?raw';
 import sql250 from '../../../../supabase/migrations/250_gig_residency.sql?raw';
 import sql307 from '../../../../supabase/migrations/307_gig_not_needed.sql?raw';
+import sql357 from '../../../../supabase/migrations/357_moved_from.sql?raw';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {}, getSafeUser: async () => ({ data: { user: null } }) }));
 
 import { BAND_MEMBER_COLUMNS } from '../bandMemberFees';
 import { BAND_PUBLIC_COLUMNS } from '../bandPrivate';
-import { EVENT_PUBLIC_COLUMNS } from '../eventPrivate';
+import { EVENT_MOVED_COLUMNS, EVENT_PUBLIC_COLUMNS } from '../eventPrivate';
 
 /** Columns granted by `GRANT SELECT (...) ON public.<table>` in a migration. */
 const granted = (sql: string, table: string): string[] => {
@@ -28,4 +29,6 @@ describe('column grants match what the app reads (079-081)', () => {
   it('bands', () => expect(granted(sql080, 'bands')).toEqual(cols(BAND_PUBLIC_COLUMNS)));
   // 219 adds the event's stage manager (plans L4); 247 the gig's guests and performance duration; 250 the residency series.
   it('events', () => expect([...granted(sql081, 'events'), ...granted(sql219, 'events'), ...granted(sql247, 'events'), ...granted(sql250, 'events'), ...granted(sql307, 'events')].sort()).toEqual(cols(EVENT_PUBLIC_COLUMNS)));
+  // 357's is asked for on its own: a server without it still answers (eventPrivate.ts).
+  it('events, with the date a moved night left', () => expect([...cols(EVENT_PUBLIC_COLUMNS), ...granted(sql357, 'events')].sort()).toEqual(cols(EVENT_MOVED_COLUMNS)));
 });
