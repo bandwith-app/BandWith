@@ -65,3 +65,18 @@ describe('Paste a list', () => {
     expect((screen.getByRole('textbox', { name: 'One song a line: title - artist' }) as HTMLTextAreaElement).value).toBe('Empire State of Mind');
   });
 });
+
+describe('a line of the preview, corrected before adding (walk 2-D3)', () => {
+  it('title and artist changed there are what gets added', async () => {
+    svc.bulkCreateSongs.mockResolvedValueOnce({ data: [{ id: 'n1' }], error: null });
+    await openPaste('Salt and Static by The Tin Spoons');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Salt and Static by The Tin Spoons' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Title' }), { target: { value: 'Salt and Static' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Artist' }), { target: { value: 'The Tin Spoons' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
+    await waitFor(() => expect(svc.bulkCreateSongs).toHaveBeenCalled());
+    expect(JSON.stringify(svc.bulkCreateSongs.mock.calls[0])).toContain('"title":"Salt and Static"');
+    expect(JSON.stringify(svc.bulkCreateSongs.mock.calls[0])).toContain('"artist":"The Tin Spoons"');
+  });
+});
