@@ -6,7 +6,7 @@
 // (src/lib/__tests__/bandNudge.test.ts). Values are plain text: renderEmail
 // escapes them, and "\n" becomes <br>.
 
-export type NudgeLang = "en" | "it" | "es";
+export type NudgeLang = "en" | "it" | "es" | "fr" | "de" | "pt";
 export type NudgeStep = "invite" | "gig" | "setlist";
 
 /** What the band has, read on the server at send time. */
@@ -152,12 +152,117 @@ export const BAND_NUDGE_STRINGS: Record<NudgeLang, Strings> = {
     footer: "Recibes este correo porque gestionas {bands} en BandWith. Solo lo enviamos cuando una banda lleva un tiempo parada. ¿No quieres recibirlo? Date de baja, o desactiva Novedades del producto en Ajustes, en Notificaciones.",
     unsubscribe: "Darse de baja",
   },
+  fr: {
+    subject: "{band} n’attend plus que toi",
+    subjectMany: "Tes {count} groupes n’attendent plus que toi",
+    preheader: "Deux petites étapes, une minute chacune, et tout le groupe est sur la même page.",
+    kicker: "Un petit rappel",
+    headline: "Quand tu\nveux.",
+    greet: "Salut {name},",
+    greetNoName: "Salut,",
+    intro: "{band} est prêt sur BandWith. Quand tu as une minute, voici deux façons simples de lancer le groupe.",
+    introMany: "{bands} sont prêts sur BandWith. Quand tu as une minute, voici deux façons simples de démarrer.",
+    and: "et",
+    open: "Ouvrir BandWith",
+    stepsTitle: "Deux premières étapes faciles",
+    steps: {
+      invite: {
+        title: "Invite un membre du groupe",
+        text: "Envoie-lui un lien. Dès son arrivée, il voit les concerts, les setlists et le chat du groupe.",
+        cta: "Inviter un membre",
+      },
+      gig: {
+        title: "Ajoute ton prochain concert",
+        text: "Date, lieu et heure d’arrivée. Tout le groupe le voit dès que tu enregistres.",
+        cta: "Ajouter un concert",
+      },
+      setlist: {
+        title: "Prépare une setlist",
+        text: "Choisis les morceaux, mets-les dans l’ordre et partage la setlist avec le groupe sur téléphone, tablette ou ordinateur.",
+        cta: "Préparer une setlist",
+      },
+    },
+    helpTitle: "Besoin d’un coup de main ?",
+    helpText: "Réponds simplement à cet e-mail. Une vraie personne lit chaque message.",
+    footer: "Tu reçois cet e-mail parce que tu gères {bands} sur BandWith. Nous ne l’envoyons que lorsqu’un groupe est au calme depuis un moment. Tu n’en veux plus ? Désabonne-toi, ou désactive Nouveautés dans Réglages, sous Notifications.",
+    unsubscribe: "Se désabonner",
+  },
+  de: {
+    subject: "{band} wartet auf dich",
+    subjectMany: "Deine {count} Bands warten auf dich",
+    preheader: "Zwei kurze Schritte, je etwa eine Minute, und die ganze Band ist auf demselben Stand.",
+    kicker: "Eine kleine Erinnerung",
+    headline: "Bereit,\nwenn du es bist.",
+    greet: "Hallo {name},",
+    greetNoName: "Hallo,",
+    intro: "{band} ist auf BandWith startklar. Wenn du eine Minute hast: zwei einfache Wege, die Band in Gang zu bringen.",
+    introMany: "{bands} sind auf BandWith startklar. Wenn du eine Minute hast: zwei einfache Wege, loszulegen.",
+    and: "und",
+    open: "BandWith öffnen",
+    stepsTitle: "Zwei leichte erste Schritte",
+    steps: {
+      invite: {
+        title: "Lade jemanden aus der Band ein",
+        text: "Schick einen Link. Beim Beitritt sind Gigs, Setlists und Bandchat sofort da.",
+        cta: "Jemanden einladen",
+      },
+      gig: {
+        title: "Trag deinen nächsten Gig ein",
+        text: "Datum, Location und Treffzeit. Die ganze Band sieht ihn, sobald du speicherst.",
+        cta: "Gig eintragen",
+      },
+      setlist: {
+        title: "Stell eine Setlist zusammen",
+        text: "Wähl die Songs, bring sie in Reihenfolge und teile die Setlist mit der Band auf Telefon, Tablet oder Computer.",
+        cta: "Setlist erstellen",
+      },
+    },
+    helpTitle: "Brauchst du Hilfe?",
+    helpText: "Antworte einfach auf diese E-Mail. Jede Nachricht liest ein echter Mensch.",
+    footer: "Du bekommst diese E-Mail, weil du {bands} auf BandWith leitest. Wir schicken sie nur, wenn es in einer Band eine Weile still war. Du willst sie nicht mehr? Melde dich ab oder schalte Produktneuigkeiten in den Einstellungen unter Mitteilungen aus.",
+    unsubscribe: "Abmelden",
+  },
+  pt: {
+    subject: "{band} está esperando você",
+    subjectMany: "Suas {count} bandas estão esperando você",
+    preheader: "Dois passos rápidos, um minuto cada, e a banda toda fica na mesma página.",
+    kicker: "Um lembrete amigável",
+    headline: "Quando você\nquiser.",
+    greet: "Oi {name},",
+    greetNoName: "Oi,",
+    intro: "{band} já está pronta no BandWith. Quando tiver um minuto, veja duas formas fáceis de colocar a banda em movimento.",
+    introMany: "{bands} já estão prontas no BandWith. Quando tiver um minuto, veja duas formas fáceis de começar.",
+    and: "e",
+    open: "Abrir BandWith",
+    stepsTitle: "Dois primeiros passos fáceis",
+    steps: {
+      invite: {
+        title: "Convide alguém da banda",
+        text: "Mande um link. Assim que entrar, a pessoa vê os shows, as setlists e o chat da banda.",
+        cta: "Convidar alguém",
+      },
+      gig: {
+        title: "Adicione o próximo show",
+        text: "Data, local e horário de chegada. A banda toda vê assim que você salvar.",
+        cta: "Adicionar show",
+      },
+      setlist: {
+        title: "Monte uma setlist",
+        text: "Escolha as músicas, coloque em ordem e compartilhe com a banda no telefone, tablet ou computador.",
+        cta: "Montar setlist",
+      },
+    },
+    helpTitle: "Precisa de ajuda?",
+    helpText: "É só responder este e-mail. Uma pessoa de verdade lê cada mensagem.",
+    footer: "Você está recebendo este e-mail porque administra {bands} no BandWith. Só o enviamos quando uma banda está parada há um tempo. Não quer mais receber? Cancele a inscrição ou desative Novidades do produto em Ajustes, em Notificações.",
+    unsubscribe: "Cancelar inscrição",
+  },
 };
 
 /** The profile's language when we have its words, English otherwise. */
 export function pickNudgeLang(lang: unknown): NudgeLang {
   const base = String(lang ?? "").trim().toLowerCase().split(/[-_]/)[0];
-  return base === "it" || base === "es" ? base : "en";
+  return base in BAND_NUDGE_STRINGS ? (base as NudgeLang) : "en";
 }
 
 /**
