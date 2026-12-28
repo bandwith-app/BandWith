@@ -156,14 +156,14 @@
 # 356 names nothing new. Until then a past date can't be changed on its own: the app says so (hint bw:date_past).
 # until then: col events.moved_from
 345 #820 feat/owner-bands-bandleader 0d7f5166
-346 #825 fix/people-walk 1ffba78d
-347 #825 fix/people-walk 1ffba78d
-348 #825 fix/people-walk 1ffba78d
-350 #825 fix/people-walk 1ffba78d
-351 #825 fix/people-walk 1ffba78d
-352 #825 fix/people-walk 1ffba78d
-353 #825 fix/people-walk 1ffba78d
-354 #825 fix/people-walk 1ffba78d
-356 #825 fix/people-walk 1ffba78d
-357 #825 fix/people-walk 1ffba78d
+346 #825 fix/people-walk 7f496783
+347 #825 fix/people-walk 7f496783
+348 #825 fix/people-walk 7f496783
+350 #825 fix/people-walk 7f496783
+351 #825 fix/people-walk 7f496783
+352 #825 fix/people-walk 7f496783
+353 #825 fix/people-walk 7f496783
+354 #825 fix/people-walk 7f496783
+356 #825 fix/people-walk 7f496783
+357 #825 fix/people-walk 7f496783
 # == second half: release day (checklist, step 5): nothing in this release
