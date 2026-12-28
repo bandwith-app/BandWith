@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, within } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 // Every query resolves empty; the event row update and the lineup are mocked.
 vi.mock('@/lib/supabase', () => {
@@ -142,10 +142,20 @@ describe('Event detail: a repeating rehearsal lists its upcoming dates', () => {
     expect(onOpenSeriesDate).toHaveBeenCalledWith('2099-01-13');
   });
 
-  it('an admin cancels one date alone', () => {
+  it('an admin cancels one date alone', async () => {
     const { onCancelSeriesDate } = show();
     fireEvent.click(screen.getByRole('button', { name: /^Options for .*Jan 27/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel this date' }));
+    // B2: asked first, with the date and who is told.
+    const ask = await screen.findByRole('dialog', { name: /^Cancel .*\?$/ });
+    expect(ask.textContent).toMatch(/January 27|Jan 27/);
+    expect(ask.textContent).toMatch(/Told: |Nobody is told/);
+    expect(onCancelSeriesDate).not.toHaveBeenCalled();
+    fireEvent.click(await waitFor(() => {
+      const b = within(ask).getByRole('button', { name: 'Cancel date' }) as HTMLButtonElement;
+      expect(b.disabled).toBe(false);
+      return b;
+    }));
     expect(onCancelSeriesDate).toHaveBeenCalledWith('2099-01-27');
   });
 

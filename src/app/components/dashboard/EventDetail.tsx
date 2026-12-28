@@ -109,6 +109,7 @@ import { NoteSheetsHost, RehearsalNotesSection, useNoteSheets, type LiveNotes } 
 import { useRehearsalNotes } from '@/app/components/event/useRehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import type { EarlierNotes } from './FromLastTime';
+import { toldWho } from '@/lib/toldWho';
 import { rehearsalSongsTitle } from '@/lib/rehearsalSongsTitle';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { fromLastTime } from '@/lib/toPractise';
@@ -628,7 +629,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [isShareQuoteOpen, setIsShareQuoteOpen] = useState(false);
   // The page's one Options sheet (U2.2 part 2), what it asks before acting, and Add to calendar.
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [ask, setAsk] = useState<null | 'delete' | 'revert' | 'drop'>(null);
+  const [ask, setAsk] = useState<null | 'delete' | 'cancel' | 'revert' | 'drop'>(null);
   // Delete first reads the gig's subs (N4): reading, or the read failed.
   const [deleteCheck, setDeleteCheck] = useState<'idle' | 'loading' | 'failed'>('idle');
   const deleteSeq = useRef(0);
@@ -641,6 +642,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }, []);
   /** Subs told by the app or our email when the gig is deleted (the question's count). */
   const [subsTold, setSubsTold] = useState(0);
+  /** The date of a rehearsal "Cancel this date" is asking about; null: the gig. */
+  const [cancelDay, setCancelDay] = useState<string | null>(null);
+  /** The subs "This date or all of them?" counts, read behind the question. */
+  const [dateSubs, setDateSubs] = useState<'reading' | 'read' | 'failed'>('read');
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [isStageOpen, setIsStageOpen] = useState(false);
   // Laptop pose (case 245): the rehearsal summary is up in Stage mode, so the floor wedge steps
@@ -1957,14 +1962,24 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       ? undefined
       : isPastForBand || gigCancelled || toldCount + subsTold === 0
         ? t('Lineup, payouts and notes go too. Nobody is told.')
-        : toldCount + subsTold === 1
-          ? t('Lineup, payouts and notes go too. 1 person is told.')
-          : t('Lineup, payouts and notes go too. {n} people are told.', { n: toldCount + subsTold });
+        : t('Lineup, payouts and notes go too. Told: {who}.', { who: toldWho(toldCount, subsTold) });
+  const toldLine = toldCount + subsTold > 0 ? t('Told: {who}.', { who: toldWho(toldCount, subsTold) }) : t('Nobody is told.');
   const askDelete = async () => {
     emailSubs.current = [];
     setSubsTold(0);
     setDeleteCheck('idle');
-    // A repeating rehearsal asks which dates first: the subs are read for the series.
+    // A repeating rehearsal asks which dates first: the subs are read for the series, and counted for this date.
+    setDateSubs('read');
+    if (repeatingRehearsal && canTellSubs && event.eventId && event.band_id && online) {
+      const seq = ++deleteSeq.current;
+      setDateSubs('reading');
+      setAsk('delete');
+      const reqs = await listDeputyRequests(event.eventId);
+      const subs = reqs.error ? null : await subsToTell(event.band_id, reqs.data, 'called_off');
+      if (seq !== deleteSeq.current) return;
+      if (subs && !subs.error) setSubsTold(subs.linked + (subs.byEmail?.length ?? 0));
+      return setDateSubs(subs && !subs.error ? 'read' : 'failed');
+    }
     if (!canTellSubs || repeatingRehearsal || !event.eventId || !event.band_id || !online) return setAsk('delete');
     // N4: the sheet opens at once and waits for the read; a failed read is said, never "nobody is booked".
     const seq = ++deleteSeq.current;
@@ -1981,6 +1996,23 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       setAsk(null);
       setTellOff(subs.data);
     }
+  };
+  // Canceling tells people at once (B2): asked first, for the gig or for one date of a rehearsal, with the
+  // same count as a delete (B8). A list of subs that can't be read is said, and never blocks it.
+  const askCancel = async (day: string | null) => {
+    setCancelDay(day);
+    setSubsTold(0);
+    setDeleteCheck('idle');
+    setAsk('cancel');
+    if (!canTellSubs || !event.eventId || !event.band_id || !online) return;
+    const seq = ++deleteSeq.current;
+    setDeleteCheck('loading');
+    const reqs = await listDeputyRequests(event.eventId);
+    const subs = reqs.error ? null : await subsToTell(event.band_id, reqs.data, 'called_off');
+    if (seq !== deleteSeq.current) return;
+    if (!subs || subs.error) return setDeleteCheck('failed');
+    setSubsTold(subs.linked + (subs.byEmail?.length ?? 0));
+    setDeleteCheck('idle');
   };
   // The whole series of a rehearsal: its subs as for a gig deleted.
   const deleteSeries = async () => {
@@ -2019,9 +2051,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     optionActions.push({
       key: 'cancel',
       label: t('Cancel gig'),
-      hint: toldCount === 1 ? t('Tells 1 person. Keeps money and notes') : toldCount > 0 ? t('Tells {n} people. Keeps money and notes', { n: toldCount }) : t('Keeps money and notes'),
+      // How many is said once it is asked, with the subs read: a number here was one short (B8).
+      hint: toldCount > 0 ? t('Tells the lineup. Keeps money and notes') : t('Keeps money and notes'),
       icon: <XCircle />,
-      onSelect: () => void runGigStatus(() => onCancelGig(deputyCtx)),
+      onSelect: () => void askCancel(null),
     });
   }
   if (isAdmin && gigCancelled && !isPast && onRestoreGig) {
@@ -2387,13 +2420,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       return {
         icon: <EyeOff className="w-5 h-5" />,
         title: t('Quote not sent yet'),
-        body: `${t("Only admins see the quote.")} ${t("Share quote sends it to the client (it becomes Sent). When they say yes, Confirm as gig puts it on everyone's calendar.")}${lineup}`,
+        body: `${t("Only admins see the quote.")} ${t("Share quote sends it to the client (it becomes Sent). When they say yes, Confirm gig puts it on everyone's calendar.")}${lineup}`,
       };
     if (qs === 'accepted')
       return {
         icon: <CheckCircle2 className="w-5 h-5" />,
         title: t('The client said yes'),
-        body: `${t("Confirm as gig to put it on everyone's calendar.")}${lineup}`,
+        body: `${t("Confirm gig to put it on everyone's calendar.")}${lineup}`,
       };
     if (qs === 'declined' || qs === 'rejected' || qs === 'expired')
       return {
@@ -2405,7 +2438,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     return {
       icon: <Send className="w-5 h-5" />,
       title: qs === 'viewed' ? t('The client opened it') : t('Sent · waiting for the client'),
-      body: `${t("When the client says yes, Confirm as gig puts it on everyone's calendar.")}${lineup}`,
+      body: `${t("When the client says yes, Confirm gig puts it on everyone's calendar.")}${lineup}`,
     };
   })();
 
@@ -3923,7 +3956,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               setMoveDatePending(day);
               onOpenSeriesDate(day);
             }}
-            onCancelDate={onCancelSeriesDate}
+            onCancelDate={onCancelSeriesDate ? (day) => void askCancel(day) : undefined}
             onEditSeries={() => openEdit('event', 'series')}
           />
         )}
@@ -3934,7 +3967,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         {/* ─── DELETED DATES (admins, repeating rehearsal): Restore (r5 minor 5) ─── */}
         {deletedDates.length > 0 && (
           <section data-testid="ed-deleted-dates" className={cn('flex flex-col gap-3', spanUnder)} aria-labelledby="ed-deleted-dates-title">
-            <h2 id="ed-deleted-dates-title" className="bw-label-sm">{t('Deleted dates')}</h2>
+            <h2 id="ed-deleted-dates-title" className="bw-label-sm">{t('Canceled dates')}</h2>
             <ul className="flex flex-col divide-y divide-border rounded-[16px] border border-border">
               {deletedDates.map((day) => (
                 <li key={day} className="flex items-center justify-between gap-3 px-4 py-3 min-h-12">
@@ -5205,23 +5238,76 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           zIndex={120}
         />
 
+        {/* Cancel the gig, or one date of a rehearsal: which, when, and who is told at once (B2). */}
+        <ConfirmSheet
+          open={ask === 'cancel'}
+          title={t('Cancel {name}?', { name: event.title })}
+          body={
+            <div className="flex flex-col gap-2">
+              <p className="text-foreground">{longDate(cancelDay ?? (occurrenceDate(event.date) || ''))}</p>
+              <p>
+                {[
+                  toldLine,
+                  cancelDay ? t('The other dates stay as they are.') : t('Money and notes stay.'),
+                ].join(' ')}
+              </p>
+              {!online && !cancelDay && <p>{t('You’re offline: the lineup is told when you’re back online.')}</p>}
+              {deleteCheck === 'failed' && (
+                <p>
+                  {isRehearsal
+                    ? t('Couldn’t read the subs on this rehearsal: tell them yourself.')
+                    : t('Couldn’t read the subs on this gig: tell them yourself.')}
+                </p>
+              )}
+            </div>
+          }
+          confirmLabel={cancelDay ? t('Cancel date') : t('Cancel gig')}
+          cancelLabel={cancelDay ? t('Keep this date') : t('Keep the gig')}
+          destructive
+          busy={deleteCheck === 'loading' || gigStatusBusy}
+          onConfirm={() => {
+            setDeleteCheck('idle');
+            setAsk(null);
+            if (cancelDay) void onCancelSeriesDate?.(cancelDay);
+            else if (onCancelGig) void runGigStatus(() => onCancelGig(deputyCtx));
+          }}
+          onCancel={() => {
+            deleteSeq.current += 1;
+            setDeleteCheck('idle');
+            setAsk(null);
+          }}
+          zIndex={120}
+        />
+
         {/* Delete: a repeating rehearsal asks which dates (audit 05 #4). */}
         {repeatingRehearsal && deleteCheck === 'idle' ? (
           <ActionSheet
             open={ask === 'delete'}
             onClose={() => setAsk(null)}
             overline={event.title}
-            title={t('Delete which dates?')}
+            title={t('This date or all of them?')}
             zIndex={120}
             actions={[
               ...(cancelledDate
                 ? []
-                : [{ key: 'date', label: t('Delete this date'), icon: <Trash2 />, danger: true, onSelect: () => onDelete?.('date') }]),
+                : [{
+                    key: 'date',
+                    label: t('Cancel this date'),
+                    // The question names the date and who is told, so it is asked once (B2).
+                    hint: [
+                      longDate(occurrenceDate(event.date) || ''),
+                      dateSubs === 'read' && toldLine,
+                      dateSubs === 'failed' && t('Couldn’t read the subs on this rehearsal: tell them yourself.'),
+                    ].filter(Boolean).join(' · '),
+                    icon: <XCircle />,
+                    danger: true,
+                    onSelect: () => onDelete?.('date'),
+                  }]),
               { key: 'series', label: t('Delete the whole series'), icon: <Trash2 />, danger: true, onSelect: () => void deleteSeries() },
             ]}
           >
             <p className="bw-body-md text-sheet-foreground/80 mb-4">
-              {t('This rehearsal repeats. Delete only this date, or every date with its notes?')}
+              {t('This rehearsal repeats. Cancel only this date, or delete every date with its notes?')}
             </p>
           </ActionSheet>
         ) : (

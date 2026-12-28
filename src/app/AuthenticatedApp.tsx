@@ -4773,7 +4773,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         const deletedDay = selectedEvent.date;
         if (selectedEvent.band_id) void tellSubsNotEmailed({ what: 'skipped', bandId: selectedEvent.band_id, eventId: seriesId, date: deletedDay, whenLabel: rehearsalWhen(deletedDay) });
         setSaveToast({
-          message: t('Rehearsal date deleted'),
+          message: t('Rehearsal date canceled'),
           type: 'success',
           action: { label: t('Undo'), onClick: () => handleRestoreDate(deletedDay, seriesId) },
         });
