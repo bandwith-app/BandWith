@@ -5526,11 +5526,6 @@ const dict: Dictionary = {
   "Note saved on “{line}”": "Nota salva em “{line}”",
   "Note saved on the whole song": "Nota salva na música inteira",
   // Stage manager mode (Regia)
-  "{name} is now the stage manager. Your audio stopped.": "Agora {name} está na cabine. Seu áudio parou.",
-  "Someone else is now the stage manager. Your audio stopped.": "Agora outra pessoa está na cabine. Seu áudio parou.",
-  "Take over as stage manager": "Assumir a cabine",
-  "{name}’s device is the stage manager. Take over? Their audio stops.": "O aparelho de {name} é a cabine. Assumir? O áudio nesse aparelho para.",
-  "Another device is the stage manager. Take over? Its audio stops.": "Outro aparelho é a cabine. Assumir? O áudio dele para.",
   "{name} is running playback now. Your audio stopped.": "Agora {name} está na cabine. Seu áudio parou.",
   "Someone else is running playback now. Your audio stopped.": "Agora outra pessoa está na cabine. Seu áudio parou.",
   "Take over playback": "Assumir a cabine",
