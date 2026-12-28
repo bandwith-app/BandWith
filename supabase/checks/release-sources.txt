@@ -153,5 +153,5 @@
 342 #814 integration/2.0 66db9889
 343 #814 integration/2.0 c9f3723f
 344 #814 integration/2.0 c593baa9
-346 #823 fix/score-moves-with-band-key 00000000
+346 #823 fix/score-moves-with-band-key 8c40a974
 # == second half: release day (checklist, step 5): nothing in this release
