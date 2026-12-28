@@ -1782,8 +1782,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
           {monthOpen ? t('One week') : t('Full month')}
         </PillButton>}
         {whoBand && whoMembers.length >= 2 && (
-          <PillButton variant="outline" size="sm" fullWidth={false} icon={snug ? undefined : <Users className="w-4 h-4 max-[340px]:hidden" />} onClick={() => openWho(pickedDay && pickedDay >= todayStr ? pickedDay : todayStr)} data-testid="open-who-is-free">
-            {t("Check who's free")}
+          <PillButton variant="outline" size="sm" fullWidth={false} icon={<Users className="w-4 h-4 max-[340px]:hidden" />} onClick={() => openWho(pickedDay && pickedDay >= todayStr ? pickedDay : todayStr)} data-testid="open-who-is-free">
+            {t("Who's free")}
           </PillButton>
         )}
     </div>
@@ -1793,12 +1793,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const monthBlock = (
           <div className="flex flex-col gap-2">
             {/* Which week or month, and back to today */}
-            <div data-month-row className={cn('flex items-center justify-between gap-3', (short || snug) && 'flex-wrap')}>
+            <div data-month-row className={cn('flex items-center justify-between gap-3', (short || (snug && offsetNow !== 0)) && 'flex-wrap')}>
               <div className="flex items-center gap-2 min-w-0">
                 <IconButton label={monthOpen ? t('Previous month') : `${t('Previous week')}, ${weekDates(offsetNow - 1)}`} size="sm" icon={<ArrowLeft />} onClick={() => turnTo(offsetNow - 1)} />
                 <IconButton label={monthOpen ? t('Next month') : `${t('Next week')}, ${weekDates(offsetNow + 1)}`} size="sm" icon={<ArrowRight />} onClick={() => turnTo(offsetNow + 1)} />
-                {/* Sharing its line with the button, month and year go one over the other. */}
-                <h2 data-month-name className={cn('bw-h3', snug ? 'w-min !leading-none' : 'truncate')} aria-live="polite">
+                {/* Sharing its line with the button: with no room for both, month and year go one over the other. */}
+                <h2 data-month-name className={cn('bw-h3', snug ? '!leading-none' : 'truncate')} aria-live="polite">
                   {periodName}
                 </h2>
               </div>

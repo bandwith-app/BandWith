@@ -1308,7 +1308,7 @@ const basics: AreaText = {
           head: ["Écran", "Display (moitié haute)", "Deck (moitié basse)"],
           rows: [
             ["Accueil : bureau du groupe", "Le prochain concert en affiche (la prochaine répétition si aucun concert n’est confirmé)", "À toi, comme sur l’accueil (votes, paiements, réponses), boutons de création, Voir les stats (admins), onglets"],
-            ["Calendrier : planning", "Le mois avec un point par type d’événement et les totaux du mois", "L’agenda du jour sélectionné, **+ Concert** / **+ Répétition** (membres : **Concert perso** / **Proposer une répétition**), **Je ne suis pas dispo ce jour-là**, **Voir qui est libre**"],
+            ["Calendrier : planning", "Le mois avec un point par type d’événement et les totaux du mois", "L’agenda du jour sélectionné, **+ Concert** / **+ Répétition** (membres : **Concert perso** / **Proposer une répétition**), **Je ne suis pas dispo ce jour-là**, **Qui est libre**"],
             ["Sondage de répétition : trouver une date", "Membres × jours proposés, le meilleur jour en surbrillance, combien ont voté", "Tes propres pavés de jours, puis Verrouiller (admin) ou OK (membre)"],
             ["Live : retour de scène", "Le morceau, avec ses paroles et ses accords", "L’accord en cours et le suivant, où en est le groupe, la carte des sections, l’annonce du morceau suivant et les boutons"],
             ["Devis : bureau des devis", "Le devis tel que le client le lit", "Lignes avec sélecteurs de quantité, remise, TVA et Envoyer"],

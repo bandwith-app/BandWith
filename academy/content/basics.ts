@@ -1315,7 +1315,7 @@ const basics: AreaModule = {
           head: ["Screen", "Display (upper half)", "Deck (lower half)"],
           rows: [
             ["Home: Band desk", "The next gig as a poster (the next rehearsal if no gig is confirmed)", "Your turn, as on Home (votes, payouts, RSVPs), create buttons, View Analytics (admins), tabs"],
-            ["Calendar: Planner", "The month with a dot per kind of event and the month's counts", "The selected day's agenda, **+ Gig** / **+ Rehearsal** (members: **Personal gig** / **Propose rehearsal**), **I can't make this day**, **Check who's free**"],
+            ["Calendar: Planner", "The month with a dot per kind of event and the month's counts", "The selected day's agenda, **+ Gig** / **+ Rehearsal** (members: **Personal gig** / **Propose rehearsal**), **I can't make this day**, **Who's free**"],
             ["Rehearsal poll: Find a date", "Members × candidate days, the best day lit, how many voted", "Your own day pads, then Lock (admin) or Done (member)"],
             ["Live: Floor wedge", "The song, with its words and chords", "The chord now and the next one, where the band is, the map of the sections, the next song's cue and the buttons"],
             ["Quote: Quote desk", "The quote as the client reads it", "Lines with quantity steppers, discount, VAT and Send"],

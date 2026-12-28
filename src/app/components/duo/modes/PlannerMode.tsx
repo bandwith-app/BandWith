@@ -387,7 +387,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
         )}
         {onWhoIsFree && (
           <DeckButton tone="outline" className={half} data-testid="open-who-is-free" onClick={() => { haptic.tap(); onWhoIsFree(selected); }}>
-            {t("Check who's free")}
+            {t("Who's free")}
           </DeckButton>
         )}
       </div>

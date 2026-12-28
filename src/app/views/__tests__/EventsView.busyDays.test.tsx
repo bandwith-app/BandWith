@@ -137,7 +137,7 @@ describe("Calendar: a day you can't make", () => {
     const member = (user_id: string, full_name: string) => ({ user_id, is_active: true, profile: { full_name, email: `${user_id}@example.com` } });
     bandCtx.value = { bands: [{ id: 'b1', name: 'Hudson Line', members: [member('me', 'Sam Ortiz'), member('a', 'Alex Rivera'), member('b', 'Bea Kim')] }] };
     renderCalendar();
-    fireEvent.click(screen.getByRole('button', { name: "Check who's free" }));
+    fireEvent.click(screen.getByRole('button', { name: "Who's free" }));
     const grid = await screen.findByTestId('who-is-free');
     expect(grid.querySelectorAll('tbody tr')).toHaveLength(3);
   });
@@ -165,7 +165,7 @@ describe("Calendar: a day you can't make", () => {
         onShowToast={() => {}}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: "Check who's free" }));
+    fireEvent.click(screen.getByRole('button', { name: "Who's free" }));
     await screen.findByTestId('who-is-free');
     const label = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
     expect(screen.getByLabelText(new RegExp(`^Alex[^,]*, ${label}: Rehearsal`))).toBeTruthy();
@@ -194,7 +194,7 @@ describe("Calendar: a day you can't make", () => {
         onShowToast={() => {}}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: "Check who's free" }));
+    fireEvent.click(screen.getByRole('button', { name: "Who's free" }));
     const grid = await screen.findByTestId('who-is-free');
     expect(grid.textContent).toContain('Cleo');
     expect(grid.textContent).not.toContain('Alex');
@@ -202,7 +202,7 @@ describe("Calendar: a day you can't make", () => {
 
   it("Who's free is not offered without band members to compare", () => {
     renderCalendar();
-    expect(screen.queryByRole('button', { name: "Check who's free" })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Who's free" })).toBeNull();
   });
 
   // Walk C2: "your band sees you can't make it" was said on a day I had said yes to, and I stayed on.
@@ -212,7 +212,7 @@ describe("Calendar: a day you can't make", () => {
     renderCalendar({ onShowToast });
     fireEvent.click(cell());
     fireEvent.click(await screen.findByRole('button', { name: "I can't make this day" }));
-    await waitFor(() => expect(onShowToast).toHaveBeenCalledWith('Marked busy. No one is notified: your bands see it in “Check who’s free”.', 'success'));
+    await waitFor(() => expect(onShowToast).toHaveBeenCalledWith('Marked busy. No one is notified: your bands see it in “Who’s free”.', 'success'));
     cleanup();
     store.rows = [];
     onShowToast.mockClear();

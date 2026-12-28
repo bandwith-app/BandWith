@@ -1308,7 +1308,7 @@ const basics: AreaText = {
           head: ["Tela", "Display (metade de cima)", "Deck (metade de baixo)"],
           rows: [
             ["Início: mesa da banda", "O próximo show como um cartaz (o próximo ensaio, se não houver show confirmado)", "Sua vez, como na tela Início (votos, pagamentos, confirmações), botões de criar, Ver estatísticas (admins), abas"],
-            ["Calendário: planejador", "O mês com um ponto por tipo de evento e as contagens do mês", "A agenda do dia selecionado, **+ Show** / **+ Ensaio** (membros: **Show pessoal** / **Propor ensaio**), **Neste dia não posso**, **Ver quem está livre**"],
+            ["Calendário: planejador", "O mês com um ponto por tipo de evento e as contagens do mês", "A agenda do dia selecionado, **+ Show** / **+ Ensaio** (membros: **Show pessoal** / **Propor ensaio**), **Neste dia não posso**, **Quem está livre**"],
             ["Enquete de ensaio: achar uma data", "Membros × dias candidatos, o melhor dia destacado, quantos votaram", "Os seus botões de dia e depois Fixar (admin) ou Pronto (membro)"],
             ["Live: retorno de palco", "A música, com a letra e os acordes", "O acorde de agora e o próximo, onde a banda está, o mapa das seções, o aviso da próxima música e os botões"],
             ["Orçamento: mesa de orçamento", "O orçamento do jeito que o cliente lê", "Linhas com seletores de quantidade, desconto, impostos e Enviar"],
