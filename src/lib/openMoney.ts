@@ -2,6 +2,7 @@
  * Walk H2, H9: what is still open between a band and a person before one of them
  * goes. Own rows for a member; an admin reads the band's (bw_member_statement).
  */
+import { readAllPages } from './services/allPages';
 import { supabase } from '@/lib/supabase';
 import { getActiveSymbol } from '@/lib/currency';
 import { toLocalDateString } from '@/lib/dates';
@@ -39,7 +40,8 @@ export interface BandOpen {
 /** Before a band is deleted (its only member asks): what goes with it that is still open. */
 export async function bandOpen(bandId: string, me: string): Promise<BandOpen> {
   const today = toLocalDateString(new Date());
-  const { data, error } = await supabase.from('events').select('id, event_date, status, event_type').eq('band_id', bandId);
+  const { data, error } = await readAllPages<unknown>((from, to) =>
+    supabase.from('events').select('id, event_date, status, event_type').eq('band_id', bandId).order('id').range(from, to));
   if (error) throw error;
   const events = (data ?? []) as { id: string; event_date: string | null; status: string | null; event_type: string | null }[];
   const status = (e: { status: string | null }) => String(e.status ?? '').toLowerCase();

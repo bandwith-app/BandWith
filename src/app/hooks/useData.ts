@@ -2,6 +2,7 @@ import { dropChatsNotMine } from '@/lib/offline/chatCopies';
 import { keepCopy, keptRead } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { burstReads } from '@/lib/burstReads';
 import { BLOCKS_CHANGED, withoutBlocked } from '@/lib/blockedPeople';
 import { chatsGone, isGone, onChatsGone, type ChatsGone } from '@/lib/chatsGone';
 import { onAppResume } from '@/lib/appResume';
@@ -308,8 +309,10 @@ export const useEvents = (
     return () => { isMounted = false; };
   }, [cacheKey, fallbackCacheKey, mergePendingEvents]);
 
-  /** Whether the events were read from the server. */
-  const fetchEvents = useCallback(async (isBackground = false): Promise<boolean> => {
+  // Two reads at once: the one asked last counts, whoever answers last (walk N4).
+  const lastRead = useRef(0);
+  const latestRead = useRef<Promise<boolean>>(Promise.resolve(false));
+  const readEvents = useCallback(async (isBackground: boolean, newer: () => boolean): Promise<boolean> => {
     const resolvedUser = user || (await getSafeUser()).data?.user;
     const hasBands = Array.isArray(bandId) ? bandId.length > 0 : !!bandId;
     if (!hasBands && !resolvedUser) {
@@ -327,6 +330,7 @@ export const useEvents = (
       const fallback = await getOfflineItem<eventsService.Event[]>(fallbackCacheKey);
       const cached = own || fallback || eventsRef.current.filter(e => !e._isPendingSync);
       const merged = await mergePendingEvents(cached || []);
+      if (newer()) return latestRead.current;
       setEvents(merged);
       if (cached.length > 0 || (own && fallback)) setKnownFor(cacheKey);
       if (merged.length > 0) {
@@ -340,6 +344,7 @@ export const useEvents = (
       ...options,
       userId: resolvedUser?.id,
     });
+    if (newer()) return latestRead.current;
     if (askedForRef.current !== askedFor) return false;
 
     if (!fetchError && data) {
@@ -349,6 +354,7 @@ export const useEvents = (
         const fallback = await getOfflineItem<eventsService.Event[]>(fallbackCacheKey);
         if (fallback && fallback.length > 0) {
           const mergedFallback = await mergePendingEvents(fallback);
+          if (newer()) return latestRead.current;
           setEvents(mergedFallback);
           hasLoadedOnce.current = true;
           setLoading(false);
@@ -357,6 +363,7 @@ export const useEvents = (
       }
 
       const merged = await mergePendingEvents(data);
+      if (newer()) return latestRead.current;
       setEvents(merged);
       if (data.length > 0 || hasBands || noBands) setKnownFor(cacheKey);
       freshKey.current = cacheKey;
@@ -378,6 +385,7 @@ export const useEvents = (
         || (await getOfflineItem<eventsService.Event[]>(fallbackCacheKey))
         || eventsRef.current.filter(e => !e._isPendingSync);
       const merged = await mergePendingEvents(cached || []);
+      if (newer()) return latestRead.current;
       setEvents(merged);
       if (merged.length > 0) {
         hasLoadedOnce.current = true;
@@ -386,6 +394,13 @@ export const useEvents = (
     setLoading(false);
     return !fetchError && !!data;
   }, [bandId, user, optionsKey, cacheKey, fallbackCacheKey, mergePendingEvents, noBands, askedFor]);
+
+  const fetchEvents = useCallback((isBackground = false): Promise<boolean> => {
+    const read = ++lastRead.current;
+    const asked = readEvents(isBackground, () => lastRead.current !== read);
+    latestRead.current = asked;
+    return asked;
+  }, [readEvents]);
 
   useEffect(() => {
     fetchEvents();
@@ -399,6 +414,7 @@ export const useEvents = (
   // Subscribe to realtime events updates
   useEffect(() => {
     const uniqueChannelName = `events-list-${Math.random().toString(36).substring(2, 9)}`;
+    const live = burstReads(() => void fetchEvents(true));
 
     const channel = supabase
       .channel(uniqueChannelName)
@@ -415,7 +431,7 @@ export const useEvents = (
           const deleted = change?.eventType === 'DELETE' ? (change.old as { id?: string } | null)?.id : undefined;
           if (deleted) chatsGone({ eventIds: [deleted] });
           // Refetch events on any insert/update/delete (silent background)
-          fetchEvents(true);
+          live.ask();
         }
       )
       .subscribe((status) => {
@@ -425,6 +441,7 @@ export const useEvents = (
       });
 
     return () => {
+      live.stop();
       supabase.removeChannel(channel);
     };
   }, [bandId, fetchEvents]);
@@ -478,6 +495,7 @@ export const useUpcomingEvents = (bandId?: string, limit: number = 10) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const hasLoadedOnce = useRef(false);
+  const lastRead = useRef(0);
   const cacheKey = getCacheKey(user?.id, bandId || 'all', `upcoming_events_${limit}`);
 
   useEffect(() => {
@@ -499,7 +517,9 @@ export const useUpcomingEvents = (bandId?: string, limit: number = 10) => {
     if (!isBackground || !hasLoadedOnce.current) {
       setLoading(true);
     }
+    const read = ++lastRead.current;
     const { data, error } = await eventsService.getUpcomingEvents(bandId, limit);
+    if (lastRead.current !== read) return;
     if (data) {
       setEvents(data);
       setOfflineItem(cacheKey, data).catch(() => {});
@@ -518,6 +538,7 @@ export const useUpcomingEvents = (bandId?: string, limit: number = 10) => {
     if (!bandId || (Array.isArray(bandId) && bandId.length === 0)) return;
 
     const uniqueChannelName = `events-upcoming-${Math.random().toString(36).substring(2, 9)}`;
+    const live = burstReads(() => void fetchEvents(true));
 
     const channel = supabase
       .channel(uniqueChannelName)
@@ -531,7 +552,7 @@ export const useUpcomingEvents = (bandId?: string, limit: number = 10) => {
         },
         () => {
           // Refetch events on any insert/update/delete (silent background)
-          fetchEvents(true);
+          live.ask();
         }
       )
       .subscribe((status) => {
@@ -541,6 +562,7 @@ export const useUpcomingEvents = (bandId?: string, limit: number = 10) => {
       });
 
     return () => {
+      live.stop();
       supabase.removeChannel(channel);
     };
   }, [bandId, fetchEvents]);

@@ -2546,8 +2546,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         nav.openTab("Events", { again: !!reopen });
       } else if (d.screen === "quotes") {
         if (isAdminRef.current) {
+          // Already in Quotes: closing the quote stays on the list.
+          const back = !!d.back && layerIn(topOf(nav.now()), "card")?.arg !== "quotes";
           closeLayersFor("card");
-          setQuoteFocus(d.quoteId ?? null);
+          setQuoteFocus(d.quoteId ?? null, undefined, back);
           // A push opens it before its notice is in the list here.
           refetchExpandedQuotes();
           // One pane: the list asked for over an open quote is a step of its own (it would stay behind it); beside it on two.
@@ -8549,7 +8551,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             onOpen={(notif) => {
               settleFinanceAttention(financePending.map((n) => n.id));
               // Read once its screen is open (not if the band switch is cancelled).
-              navigateToNotificationTarget(notificationTarget(notif.type, notif.data), notificationBandId(notif), notif.id);
+              navigateToNotificationTarget(notificationTarget(notif.type, notif.data), notificationBandId(notif), notif.id, true);
             }}
             onLater={() => settleFinanceAttention(financePending.map((n) => n.id))}
           />
