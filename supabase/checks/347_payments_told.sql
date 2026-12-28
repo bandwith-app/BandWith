@@ -9,12 +9,12 @@ SELECT 'no app can read or write its three tables',
                AND NOT has_table_privilege('authenticated', c.oid, 'SELECT, INSERT, UPDATE, DELETE'))
           FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relname IN ('payment_waits', 'billing_troubles', 'billing_alerts'))
 UNION ALL
-SELECT 'the app calls two of its functions, and none of the others',
-       (SELECT count(*) = 12 AND bool_and(has_function_privilege('authenticated', p.oid, 'EXECUTE') = (p.proname IN ('bw_my_subscriptions', 'bw_payment_sent'))
+SELECT 'the app calls three of its functions, and none of the others',
+       (SELECT count(*) = 13 AND bool_and(has_function_privilege('authenticated', p.oid, 'EXECUTE') = (p.proname IN ('bw_my_subscriptions', 'bw_payment_sent', 'bw_send_counts'))
                AND NOT has_function_privilege('anon', p.oid, 'EXECUTE'))
           FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
            AND p.proname IN ('bw_billing_states', 'bw_payer_billing', 'bw_my_subscriptions', 'bw_payment_open', 'bw_payment_sent', 'bw_checkout_hold', 'bw_billing_trouble',
-                             'bw_billing_alerts', 'bw_billing_open_items', 'bw_billing_alerts_nightly', 'bw_billing_settle', 'bw_347_lines'))
+                             'bw_billing_alerts', 'bw_billing_open_items', 'bw_billing_alerts_nightly', 'bw_billing_settle', 'bw_send_counts', 'bw_347_lines'))
 UNION ALL
 SELECT 'the two jobs run',
        (SELECT count(*) = 2 FROM cron.job WHERE jobname IN ('bw-billing-alerts', 'bw-billing-alerts-nightly') AND active)

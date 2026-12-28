@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
   writeText: vi.fn(async () => {}),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
-vi.mock('@/lib/usePlan', () => ({ fetchBandPlan: vi.fn(async () => null) }));
+vi.mock('@/lib/usePlan', () => ({ usePlan: () => null, fetchBandPlan: vi.fn(async () => null) }));
 vi.mock('@/lib/nativeFiles', () => ({ shareFile: vi.fn(), openFile: vi.fn(), openExternal: vi.fn(async () => {}) }));
 vi.mock('@/lib/services/pricing', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/pricing')>()),
@@ -44,6 +44,7 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
 
 import { QuoteShareModal } from '../QuoteShareModal';
 import { openExternal } from '@/lib/nativeFiles';
+import { planRefusal } from '@/lib/userError';
 
 const quote = {
   id: '00000000-0000-0000-0000-000000000042', quoteNumber: 'Q-2027-0042', status: 'SENT', clientName: 'Jordan Lee',
@@ -74,7 +75,8 @@ afterEach(() => {
   vi.mocked(openExternal).mockClear();
 });
 
-const LIMIT = { message: 'BW_PLAN_LIMIT:client_events_month', details: 'BW_PLAN_LIMIT:client_events_month used=3 limit=3', code: 'P0001' };
+// As markQuoteLinkSent gives it: already in words (quoteLinks.ts asError). The raw one hid the bug (walk 12-28, G4).
+const LIMIT = planRefusal({ message: 'BW_PLAN_LIMIT:client_events_month', details: 'BW_PLAN_LIMIT:client_events_month used=3 limit=3', code: 'P0001' });
 const draftQuote = { ...quote, status: 'DRAFT' };
 const openDraft = () => {
   mocks.state.mockResolvedValue({ data: { link: null, activity: [] }, error: null });

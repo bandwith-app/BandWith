@@ -90,6 +90,7 @@ import { forgetSend, noteSendAsked, rememberSend } from '@/lib/unfinishedSends';
 import { useAlive } from '@/lib/useAlive';
 import { onTrialStarted, planLimitHit } from '@/lib/planLimit';
 import { notePlanUse } from '@/lib/planNudge';
+import { useClientEventNote } from '@/lib/clientEventNote';
 import { offersOptions, quoteBandSize, quoteOccasion } from '@/lib/quoteFacts';
 
 export interface QuoteShareModalProps {
@@ -602,6 +603,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
   useSystemBack(isOpen, onClose);
 
+  const clientEvent = useClientEventNote(bandId, isOpen && canLink && !sentNow && !autoSendEmail, { quoteId: isUuid(quote.id) ? String(quote.id) : null });
   if (!isOpen) return null;
 
   // Round 4: what the sheet read matches the saved quote; a send publishes first.
@@ -1750,7 +1752,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
       {/* The one main action. The ✕ is the way out; Done only when nothing is left to send. */}
       <div data-testid="quote-send-bar" className="shrink-0 px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <div className="max-w-xl mx-auto w-full">
+        <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
+          {clientEvent && (main === 'email' || main === 'whatsapp') && (
+            <p className="bw-body-sm text-foreground text-center" data-testid="client-event-note">{clientEvent}</p>
+          )}
           {main === 'mark' ? (
             <BottomAction words={t('Mark as sent')} icon={<Check />} onClick={() => void markSent()} />
           ) : main === 'pro' ? (

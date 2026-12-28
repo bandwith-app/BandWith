@@ -12,6 +12,7 @@ import { ChangedCard } from './ContractGets';
 import { openExternal, openFile, shareFile } from '@/lib/nativeFiles';
 import { showAppToast } from '@/lib/appToast';
 import { showPlanLimit } from '@/lib/planLimit';
+import { useClientEventNote } from '@/lib/clientEventNote';
 import { useOnline } from '@/lib/offline/useOnline';
 import { buildLinkMessage, buildSendMessage, contractFileName, isRider, isValidEmail, mailtoUrl, sameDocument, type Contract } from '@/lib/services/contracts';
 
@@ -121,6 +122,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
   };
 
   const id = contract?.id ?? null;
+  const clientEvent = useClientEventNote(contract?.band_id, !!contract && !isRider(contract) && !contract.sent_at, { contractId: id });
   useEffect(() => {
     if (!contract) return;
     setEmail(contract.client_email ?? '');
@@ -427,6 +429,9 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
         !contract ? undefined : (
           <div className="flex flex-col gap-2">
             {error && <FormError>{error}</FormError>}
+            {clientEvent && !handedTo && !emailedNotMarked && (
+              <p className="bw-body-sm text-sheet-foreground text-center" data-testid="client-event-note">{clientEvent}</p>
+            )}
             {handedTo || emailedNotMarked ? (
             <>
             <PillButton icon={<Send className="w-[18px] h-[18px]" />} loading={busy === 'confirm'} onClick={confirmSent}>

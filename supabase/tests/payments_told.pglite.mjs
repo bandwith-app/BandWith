@@ -38,6 +38,16 @@ async function fresh() {
     '311_ios_review_window', '313_early_accounts_free_months', '315_store_restart_band']) {
     await db.exec(readFileSync(`${REPO}/supabase/migrations/${m}.sql`, 'utf8'));
   }
+  // 217's rule of what counts as a client event, without the rest of that migration.
+  await db.exec(`ALTER TABLE public.events ADD COLUMN IF NOT EXISTS quote_id uuid;
+    CREATE TABLE public.quotes (id uuid PRIMARY KEY, band_id uuid, event_id uuid);
+    CREATE TABLE public.contracts (id uuid PRIMARY KEY, band_id uuid, event_id uuid, type text, sent_at timestamptz);
+    CREATE TABLE public.quote_links (quote_id uuid, band_id uuid, sent_at timestamptz);
+    CREATE TABLE public.quote_link_retired (quote_id uuid, band_id uuid, sent_at timestamptz);`);
+  const rule = readFileSync(`${REPO}/supabase/migrations/217_plans_client_events_month.sql`, 'utf8');
+  for (const fn of ['bw_client_engagement_of_quote', 'bw_client_sends', 'bw_client_engagement_sent']) {
+    await db.exec(rule.match(new RegExp(`CREATE OR REPLACE FUNCTION public\\.${fn}\\([\\s\\S]*?\\n\\$function\\$;`))[0]);
+  }
   // The texts of 164, without the rest of that migration.
   const text = readFileSync(`${REPO}/supabase/migrations/164_plan_grants.sql`, 'utf8').match(/CREATE OR REPLACE FUNCTION public\.bw_plan_ending_text[\s\S]*?\n\$\$;/)[0];
   await db.exec(text);
@@ -234,6 +244,22 @@ const start = async () => (await fresh()).migrate();
   ok(open === true && /founding price/.test(a), `a founding band is told what it can keep (got ${JSON.stringify([open, a])})`);
   ok(/offered by BandWith/.test(b) && !/founding/.test(b), 'another band: as before');
   ok(/[A-Z][a-z]{2} \d{1,2}, \d{4}/.test(b), `the date the American way (got ${b})`);
+}
+{
+  // Would this send be a new client event of the month? By the rule that counts it (217).
+  const h = await fresh();
+  const [G, G2] = [50, 51].map(id); const [Q, Q2, Q3] = [60, 61, 62].map(id); const [C, C2, R] = [70, 71, 72].map(id);
+  await h.migrate();
+  await h.db.exec(`INSERT INTO public.events (id, band_id) VALUES ('${G}', '${A}'), ('${G2}', '${A}');
+    INSERT INTO public.quotes VALUES ('${Q}', '${A}', '${G}'), ('${Q2}', '${A}', '${G}'), ('${Q3}', '${A}', NULL);
+    INSERT INTO public.contracts (id, band_id, event_id, type) VALUES ('${C}', '${A}', '${G}', 'contract'), ('${C2}', '${A}', '${G2}', 'contract'), ('${R}', '${A}', '${G2}', 'rider')`);
+  const counts = async (q, c, u = PAT, e = null) => (await h.as(u, `SELECT public.bw_send_counts(${[q, c, e].map((v) => (v ? `'${v}'` : 'NULL')).join()}) AS r`)).r;
+  ok((await counts(Q)) === true && (await counts(Q3)) === true && (await counts(null, C)) === true, 'the first quote or contract of a gig would count');
+  await h.db.exec(`INSERT INTO public.quote_links VALUES ('${Q}', '${A}', now() - interval '40 days')`);
+  ok((await counts(Q)) === false && (await counts(Q2)) === false && (await counts(null, C)) === false, 'its gig reached the client before, last month too: no more');
+  ok((await counts(null, C2)) === true && (await counts(null, R)) === null, 'another gig counts; a rider never does');
+  ok((await counts(null, null, PAT, G)) === false && (await counts(null, null, PAT, G2)) === true, 'a quote not saved yet: by its gig');
+  ok((await counts(Q3, null, KIM)) === null && (await counts(Q3, null, id(99))) === null, 'admins only');
 }
 if (MIG !== '/dev/null') {
   const h = await fresh();

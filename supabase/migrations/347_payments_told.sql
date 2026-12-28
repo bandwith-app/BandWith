@@ -28,11 +28,14 @@
 -- 4. The notice before the free months end (164) says to a founding band what it can still keep, and writes an English
 --    date the American way.
 --
+-- 5. Before a send (G11): `bw_send_counts` says whether this quote, contract or gig would be a new client event of the month,
+--    by the rule that counts it (217), so the sheet can say it before and not after.
+--
 -- It turns nothing on: no switch, no plan, no price, no limit. An app from before reads neither the new key nor the new
 -- reasons, and shows its general sentence.
 --
 -- Additive: three tables, two columns on billing_events, new functions, two jobs, and lines in four functions (as 344).
--- Needs 164, 224, 241, 280, 311, 313 and 325. Run 164, 311, 313 or 325 again: run 347 again.
+-- Needs 164, 217, 224, 241, 280, 311, 313 and 325. Run 164, 311, 313 or 325 again: run 347 again.
 --
 -- To take it off (the tables and the columns stay: nothing reads them):
 -- @undo
@@ -57,6 +60,7 @@
 -- END
 -- $u$;
 -- DROP FUNCTION IF EXISTS public.bw_347_lines();
+-- DROP FUNCTION IF EXISTS public.bw_send_counts(uuid, uuid, uuid);
 -- DROP FUNCTION IF EXISTS public.bw_billing_alerts();
 -- DROP FUNCTION IF EXISTS public.bw_billing_alerts_nightly();
 -- DROP FUNCTION IF EXISTS public.bw_billing_open_items();
@@ -432,7 +436,28 @@ BEGIN
 END
 $c$;
 
--- 4 · The lines in the live functions ------------------------------------------
+-- 5 · Would this send count? ----------------------------------------------------
+-- Null for whoever isn't an admin of its band, and for a rider.
+CREATE OR REPLACE FUNCTION public.bw_send_counts(p_quote_id uuid DEFAULT NULL, p_contract_id uuid DEFAULT NULL, p_event_id uuid DEFAULT NULL)
+RETURNS boolean
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT NOT public.bw_client_engagement_sent(d.band_id, d.engagement)
+    FROM (SELECT q.band_id, public.bw_client_engagement_of_quote(q.id) AS engagement FROM quotes q WHERE q.id = p_quote_id
+          UNION ALL
+          SELECT c.band_id, COALESCE(c.event_id::text, 'contract:' || c.id::text) FROM contracts c
+           WHERE c.id = p_contract_id AND COALESCE(c.type, 'contract') <> 'rider'
+          UNION ALL -- a quote not saved yet, for a gig that is there
+          SELECT e.band_id, e.id::text FROM events e WHERE e.id = p_event_id) d
+   WHERE public.bw_is_band_admin(d.band_id, auth.uid())
+   LIMIT 1;
+$$;
+REVOKE ALL ON FUNCTION public.bw_send_counts(uuid, uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_send_counts(uuid, uuid, uuid) TO authenticated;
+
+-- 6 · The lines in the live functions ------------------------------------------
 CREATE OR REPLACE FUNCTION public.bw_347_lines()
 RETURNS TABLE (fn text, was text, now text)
 LANGUAGE sql

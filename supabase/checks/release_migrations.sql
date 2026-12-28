@@ -1749,8 +1749,9 @@ FROM (VALUES
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.billing_alerts'), 'SELECT, INSERT, UPDATE, DELETE'), true)
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_subscriptions()'), 'EXECUTE'), false)
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_payment_sent(uuid, text)'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_send_counts(uuid, uuid, uuid)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_billing_states(uuid, uuid)'), 'EXECUTE'), true),
-          'three tables no app can read, two columns on billing_events, lines in four functions (above); two functions for the app'),
+          'three tables no app can read, two columns on billing_events, lines in four functions (above); three functions for the app'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

@@ -10,7 +10,7 @@ vi.mock('@/lib/services/quotePdf', () => ({
       : Promise.resolve({ pageDataUrls: ['data:image/jpeg;base64,AA==', 'data:image/jpeg;base64,AA==', 'data:image/jpeg;base64,AA=='] });
   },
 }));
-vi.mock('@/lib/usePlan', () => ({ fetchBandPlan: () => Promise.resolve(null) }));
+vi.mock('@/lib/usePlan', () => ({ usePlan: () => null, fetchBandPlan: () => Promise.resolve(null) }));
 
 import { QuoteSendPreview } from '../QuoteSendPreview';
 import { DEFAULT_BAND_PRICING } from '@/lib/services/pricing';
