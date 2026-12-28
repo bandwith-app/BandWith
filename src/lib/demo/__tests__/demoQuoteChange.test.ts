@@ -7,7 +7,7 @@ const page = { total: 3500, subtotal: 3500, net: 3500, vat: 0, discount: 0, depo
 const more = { ...page, total: 4000, subtotal: 4000, net: 4000, deposit: { amount: 1200 } };
 const setup = (gig: Row = {}) => {
   const db: Record<string, Row[]> = {
-    quotes: [{ id: 'q1', band_id: 'b1', status: 'accepted', total: 3500, base_fee: 3500, currency: 'USD', event_time_end: '23:00', converted_to_event_id: 'e1', client_name: 'Nora Patel', updated_at: '2026-11-16T15:00:00Z' }],
+    quotes: [{ id: 'q1', band_id: 'b1', status: 'accepted', total: 3500, base_fee: 3500, currency: 'USD', event_date: '2027-01-16', event_time_end: '23:00', converted_to_event_id: 'e1', client_name: 'Nora Patel', updated_at: '2026-11-16T15:00:00Z' }],
     quote_links: [{ id: 'l1', quote_id: 'q1', token: 'tok', status: 'accepted', version: 1, accepted_version: 1, snapshot: page, accepted_snapshot: page }],
     quote_activity: [],
     events: [{ id: 'e1', band_id: 'b1', quote_id: 'q1', status: 'confirmed', fee: 3500, end_time: '23:00', deposit_paid: true, deposit_amount: 1050, payment_status: 'partial', ...gig }],
@@ -52,21 +52,49 @@ describe('demo 352: a change of an accepted quote', () => {
   it.each([
     ['a canceled gig', { status: 'cancelled' }, 'BWQ32'],
     ['paid in full, another price', { payment_status: 'paid' }, 'BWQ35'],
+    ['less than what came in', { deposit_amount: 4100 }, 'BWQ37'],
   ])('%s: not asked', (_n, gig, code) => expect(setup(gig).ask().error?.code).toBe(code));
   it('read before someone else saved: not asked', () => expect(setup().ask({ p_read_at: '2026-11-16T14:00:00Z' }).error?.code).toBe('BWQ36'));
 
   it('a copy takes the first one’s place: one gig, its deposit, the first archived with its link off', () => {
     const { db, call } = setup();
-    db.quotes.push({ id: 'q2', band_id: 'b1', status: 'accepted', total: 4000, currency: 'USD', converted_to_event_id: 'e2', client_name: 'Nora Patel' });
+    db.quotes.push({ id: 'q2', band_id: 'b1', status: 'accepted', total: 4000, currency: 'USD', event_date: '2027-01-16', converted_to_event_id: 'e2', client_name: 'Nora Patel' });
     db.events.push({ id: 'e2', band_id: 'b1', quote_id: 'q2', status: 'confirmed', fee: 4000 });
+    db.event_members = [{ id: 'm1', event_id: 'e1', user_id: 'sam', status: 'pending' }, { id: 'm2', event_id: 'e2', user_id: 'sam', status: 'confirmed', responded_at: '2026-11-16T15:00:00Z' }, { id: 'm3', event_id: 'e2', user_id: 'leo', status: 'pending' }];
+    db.deputy_requests = [{ id: 'd1', event_id: 'e2', status: 'available' }];
     expect(call('bw_quote_replace', { p_quote_id: 'q2', p_first_id: 'q1' }).data).toEqual({ done: true, event_id: 'e1' });
     expect(db.events.map((e) => [e.id, e.quote_id, e.fee, e.deposit_amount])).toEqual([['e1', 'q2', 4000, 1050]]);
     expect(db.quotes[0]).toMatchObject({ status: 'archived', converted_to_event_id: null });
     expect(db.quote_links[0].revoked_at).toBeTruthy();
+    expect(db.event_members.map((m) => [m.event_id, m.user_id, m.status])).toEqual([['e1', 'sam', 'confirmed'], ['e1', 'leo', 'pending']]);
+    expect(db.deputy_requests[0].event_id).toBe('e1');
+  });
+  it.each([
+    ['money only on the copy’s gig', { deposit_paid: false, payment_status: 'pending' }, {}, { deposit_paid: true }, {}, 'money_on_copy'],
+    ['another day', {}, { event_date: '2027-01-17' }, {}, {}, 'not_same'],
+    ['another client', {}, { client_name: 'Emma Carter' }, {}, {}, 'not_same'],
+    ['another currency', {}, { currency: 'EUR' }, {}, {}, 'other_currency'],
+    ['a fee paid on the copy’s gig', {}, {}, {}, { event_members: [{ id: 'm', event_id: 'e2', user_id: 'sam', paid_at: '2026-11-16' }] }, 'fee_paid_on_copy'],
+    ['messages in its chat', {}, {}, {}, { chats: [{ id: 'c', event_id: 'e2' }], messages: [{ id: 'x', chat_id: 'c', sender_id: 'sam' }] }, 'chat_on_copy'],
+  ] as [string, Row, Row, Row, Record<string, Row[]>, string][])('%s: refused, with its reason', (_n, first, quote, gig, more2, reason) => {
+    const { db, call } = setup(first);
+    db.quotes.push({ id: 'q2', band_id: 'b1', status: 'accepted', total: 4000, currency: 'USD', event_date: '2027-01-16', converted_to_event_id: 'e2', client_name: 'Nora Patel', ...quote });
+    db.events.push({ id: 'e2', band_id: 'b1', quote_id: 'q2', status: 'confirmed', ...gig });
+    Object.assign(db, more2);
+    expect(call('bw_quote_replace', { p_quote_id: 'q2', p_first_id: 'q1' }).data).toEqual({ done: false, reason });
+    expect(db.quotes[0].status).toBe('accepted');
+  });
+  it('the first one’s gig deleted: its deposit is on the gig there is', () => {
+    const { db, call } = setup();
+    db.events.splice(0, 1, { id: 'e2', band_id: 'b1', quote_id: 'q2', status: 'confirmed' });
+    Object.assign(db.quote_links[0], { deposit_received_amount: 1050, deposit_received_currency: 'USD' });
+    db.quotes.push({ id: 'q2', band_id: 'b1', status: 'accepted', total: 4000, currency: 'USD', event_date: '2027-01-16', converted_to_event_id: 'e2', client_name: 'Nora Patel' });
+    expect(call('bw_quote_replace', { p_quote_id: 'q2', p_first_id: 'q1' }).data).toEqual({ done: true, event_id: 'e2' });
+    expect(db.events[0]).toMatchObject({ deposit_paid: true, deposit_amount: 1050, payment_status: 'partial' });
   });
   it('money on both gigs: never put together by a guess', () => {
     const { db, call } = setup();
-    db.quotes.push({ id: 'q2', band_id: 'b1', status: 'accepted', total: 4000, converted_to_event_id: 'e2' });
+    db.quotes.push({ id: 'q2', band_id: 'b1', status: 'accepted', total: 4000, currency: 'USD', event_date: '2027-01-16', client_name: 'Nora Patel', converted_to_event_id: 'e2' });
     db.events.push({ id: 'e2', band_id: 'b1', quote_id: 'q2', status: 'confirmed', deposit_paid: true });
     expect(call('bw_quote_replace', { p_quote_id: 'q2', p_first_id: 'q1' }).data).toEqual({ done: false, reason: 'money_on_both' });
     expect(db.events).toHaveLength(2);

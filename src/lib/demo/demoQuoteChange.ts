@@ -25,6 +25,10 @@ const fail = (code: string, message: string): Result => ({ handled: true, error:
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const gigOf = (ctx: DemoQuoteChangeCtx, q: Row): Row | undefined =>
   ctx.table('events').find((e) => e.band_id === q.band_id && e.id === q.converted_to_event_id) ?? ctx.table('events').find((e) => e.band_id === q.band_id && e.quote_id === q.id);
+/** As findFirstQuote and the server: the same email, else, with none on one of the two, the same name. */
+const plain = (v: unknown) => low(v).replace(/\s+/g, ' ').trim();
+const sameClient = (a: Row, b: Row) =>
+  plain(a.client_email) && plain(b.client_email) ? plain(a.client_email) === plain(b.client_email) : !!plain(a.client_name) && plain(a.client_name) !== 'client' && plain(a.client_name) === plain(b.client_name);
 const log = (ctx: DemoQuoteChangeCtx, q: Row, kind: string, version: number, body: string | null, actor: string | null) =>
   ctx.table('quote_activity').push({ id: ctx.uuid(), quote_id: q.id, band_id: q.band_id, kind, channel: null, version, body, actor_id: actor, created_at: new Date().toISOString() });
 
@@ -93,6 +97,8 @@ function ask(ctx: DemoQuoteChangeCtx, args: Row): Result {
   if (l?.revoked_at && !args.p_said) return fail('BWQ33', 'The link is turned off');
   if (off(g)) return fail('BWQ32', 'The gig is cancelled');
   if (low(g?.payment_status) === 'paid' && cents(args.p_snapshot.total) !== cents(q.total)) return fail('BWQ35', 'The gig is paid in full');
+  const inHand = g ? (g.deposit_paid ? Number(l?.deposit_received_amount ?? g.deposit_amount) || 0 : 0) : Number(l?.deposit_received_amount) || 0;
+  if (cents(args.p_snapshot.total) !== cents(q.total) && cents(args.p_snapshot.total) < cents(inHand)) return fail('BWQ37', 'Less than what the client has paid');
   if (args.p_said && l?.status !== 'accepted') {
     apply(ctx, q, args.p_patch, args.p_lineup, args.p_snapshot);
     const now = new Date().toISOString();
@@ -136,13 +142,24 @@ function replace(ctx: DemoQuoteChangeCtx, args: Row): Result {
   const first = quotes.find((x) => x.id === args.p_first_id && x.band_id === next.band_id);
   const no = (reason: string): Result => ({ handled: true, data: { done: false, reason } });
   if (!first || low(next.status) !== 'accepted' || low(first.status) !== 'accepted') return no('changed');
-  const [own, gig] = [gigOf(ctx, next), gigOf(ctx, first)];
+  if (!next.event_date || next.event_date !== first.event_date || !sameClient(next, first)) return no('not_same');
+  const gig = gigOf(ctx, first);
+  const its = gigOf(ctx, next);
+  const own = its?.id === gig?.id ? undefined : its;
   if (off(gig)) return no('changed');
-  if (own && gig && own.id !== gig.id && (own.deposit_paid || ['paid', 'partial'].includes(low(own.payment_status)) || Number(own.paid_amount) > 0)) return no('money_on_both');
-  if (low(gig?.payment_status) === 'paid' && cents(next.total) !== cents(first.total)) return no('paid_in_full');
-  const now = new Date().toISOString();
   const links = ctx.table('quote_links');
   const [firstLink, link] = [links.find((l) => l.quote_id === first.id), links.find((l) => l.quote_id === next.id)];
+  const has = (g?: Row, l?: Row) => !!g?.deposit_paid || ['paid', 'partial'].includes(low(g?.payment_status)) || Number(g?.paid_amount) > 0 || Number(l?.deposit_received_amount) > 0 || !!l?.balance_paid_at;
+  const [firstIn, ownIn] = [has(gig, firstLink), (!gig || its?.id !== gig.id) && has(own, link)];
+  if (ownIn && firstIn) return no('money_on_both');
+  if (ownIn && gig) return no('money_on_copy');
+  if (low(gig?.payment_status) === 'paid' && cents(next.total) !== cents(first.total)) return no('paid_in_full');
+  if (firstIn && low(next.currency) !== low(firstLink?.deposit_received_currency ?? first.currency)) return no('other_currency');
+  const people = ctx.table('event_members');
+  if (gig && own && people.some((m) => m.event_id === own.id && m.paid_at)) return no('fee_paid_on_copy');
+  const rooms = new Set(own ? ctx.table('chats').filter((c) => c.event_id === own.id).map((c) => c.id) : []);
+  if (gig && ctx.table('messages').some((m) => rooms.has(m.chat_id) && m.sender_id && !m.deleted)) return no('chat_on_copy');
+  const now = new Date().toISOString();
   Object.assign(first, { status: 'archived', converted_to_event_id: null, event_id: null, updated_at: now });
   if (firstLink) firstLink.revoked_at ??= now;
   log(ctx, first, 'link_revoked', firstLink?.version ?? 1, null, ctx.uid);
@@ -156,13 +173,26 @@ function replace(ctx: DemoQuoteChangeCtx, args: Row): Result {
       ...(next.venue_name ? { venue_name: next.venue_name, venue_address: next.venue_address ?? null, venue_city: next.venue_city ?? null } : {}),
     });
     ctx.paid(gig, was);
-    if (own && own.id !== gig.id) {
-      for (const c of ctx.table('contracts')) if (c.event_id === own.id) c.event_id = gig.id;
+    if (own) {
+      for (const m of people.filter((x) => x.event_id === own.id)) {
+        const there = people.find((x) => x.event_id === gig.id && x.user_id === m.user_id);
+        if (!there) people.push({ ...m, id: ctx.uuid(), event_id: gig.id });
+        else if (m.responded_at && String(m.responded_at) > String(there.responded_at ?? '')) Object.assign(there, { status: m.status, responded_at: m.responded_at, decline_reason: m.decline_reason ?? null });
+      }
+      for (let i = people.length - 1; i >= 0; i--) if (people[i].event_id === own.id) people.splice(i, 1);
+      for (const t of ['contracts', 'deputy_requests', 'transactions', 'rehearsal_tasks', 'tasks']) for (const c of ctx.table(t)) if (c.event_id === own.id) c.event_id = gig.id;
+      for (const e of ctx.table('events')) if (e.for_event_id === own.id) e.for_event_id = gig.id;
       const events = ctx.table('events');
       events.splice(events.indexOf(own), 1);
     }
+  } else if (firstIn && own) {
+    const was = { ...own };
+    Object.assign(own, { deposit_paid: true, deposit_amount: firstLink?.deposit_received_amount ?? first.deposit_amount ?? own.deposit_amount, payment_status: firstLink?.balance_paid_at ? 'paid' : 'partial', updated_at: now });
+    ctx.paid(own, was);
+  }
+  if (firstIn) {
     if (link && Number(firstLink?.deposit_received_amount) > 0) Object.assign(link, { deposit_received_amount: firstLink!.deposit_received_amount, deposit_received_currency: firstLink!.deposit_received_currency });
-    if (gig.deposit_paid) {
+    if (!gig || gig.deposit_paid) {
       const how = ctx.table('quote_activity').filter((a) => a.quote_id === first.id && a.kind === 'deposit_received').slice(-1)[0];
       log(ctx, next, 'deposit_received', link?.version ?? 1, how?.body ?? null, ctx.uid);
     }

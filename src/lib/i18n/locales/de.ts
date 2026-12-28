@@ -9930,6 +9930,12 @@ const dict: Dictionary = {
   "The band goes on. If you leave, the music stops for everyone.": "Die Band spielt weiter. Wenn du gehst, stoppt die Musik für alle.",
   "The band goes on. Reopen it to be back on the song.": "Die Band spielt weiter. Öffne es wieder, um zurück zum Song zu kommen.",
   "Reopen Live": "Live wieder öffnen",
+  "The client has already paid more than this price. Give back the difference and correct the payment first, then change it.": "Der Kunde hat schon mehr als diesen Preis bezahlt. Gib zuerst die Differenz zurück und korrigiere die Zahlung, dann ändere ihn.",
+  "The payment is recorded on this quote’s gig, and the first gig is the one that stays. Undo it here, record it on the first gig, then replace it.": "Die Zahlung ist beim Gig dieses Angebots erfasst, bleiben wird aber der erste. Nimm sie hier zurück, trag sie beim ersten Gig ein, dann ersetze ihn.",
+  "A musician’s fee is marked as paid on this quote’s gig. Mark it as not paid here, replace the first, then mark it as paid on the gig that stays.": "Beim Gig dieses Angebots ist die Gage eines Musikers als bezahlt markiert. Markiere sie hier als nicht bezahlt, ersetze den ersten, dann markiere sie beim verbleibenden Gig als bezahlt.",
+  "The chat of this quote’s gig has messages, and they would be lost. Write what matters in the first gig’s chat, delete them here, then replace it.": "Im Chat des Gigs dieses Angebots stehen Nachrichten, die verloren gingen. Schreib das Wichtige in den Chat des ersten Gigs, lösch sie hier, dann ersetze ihn.",
+  "The first quote was paid in another currency, so they can’t be put together. Undo that payment first, then replace it.": "Das erste Angebot wurde in einer anderen Währung bezahlt, deshalb lassen sie sich nicht zusammenlegen. Nimm zuerst diese Zahlung zurück, dann ersetze es.",
+  "The two quotes aren’t for the same client and day any more, so both stay.": "Die beiden Angebote sind nicht mehr für denselben Kunden und Tag, deshalb bleiben beide.",
 };
 
 export default dict;

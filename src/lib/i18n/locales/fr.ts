@@ -9930,6 +9930,12 @@ const dict: Dictionary = {
   "The band goes on. If you leave, the music stops for everyone.": "Le groupe continue. Si tu quittes, la musique s’arrête pour tout le monde.",
   "The band goes on. Reopen it to be back on the song.": "Le groupe continue. Rouvre-le pour revenir au morceau.",
   "Reopen Live": "Rouvrir Live",
+  "The client has already paid more than this price. Give back the difference and correct the payment first, then change it.": "Le client a déjà payé plus que ce prix. Rends d’abord la différence et corrige le paiement, puis modifie-le.",
+  "The payment is recorded on this quote’s gig, and the first gig is the one that stays. Undo it here, record it on the first gig, then replace it.": "Le paiement est enregistré sur le concert de ce devis, mais c’est le premier qui reste. Annule-le ici, enregistre-le sur le premier concert, puis remplace-le.",
+  "A musician’s fee is marked as paid on this quote’s gig. Mark it as not paid here, replace the first, then mark it as paid on the gig that stays.": "Sur le concert de ce devis, le cachet d’un musicien est marqué comme payé. Marque-le comme non payé ici, remplace le premier, puis marque-le comme payé sur le concert qui reste.",
+  "The chat of this quote’s gig has messages, and they would be lost. Write what matters in the first gig’s chat, delete them here, then replace it.": "La discussion du concert de ce devis contient des messages qui seraient perdus. Écris l’essentiel dans la discussion du premier concert, supprime-les ici, puis remplace-le.",
+  "The first quote was paid in another currency, so they can’t be put together. Undo that payment first, then replace it.": "Le premier devis a été payé dans une autre devise : impossible de les réunir. Annule d’abord ce paiement, puis remplace-le.",
+  "The two quotes aren’t for the same client and day any more, so both stay.": "Les deux devis ne sont plus pour le même client et le même jour : les deux restent.",
 };
 
 export default dict;
