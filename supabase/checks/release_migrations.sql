@@ -664,7 +664,10 @@ marker(m, f, txt) AS (VALUES
   ('344', 'bw_344_lines', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
   -- 345 (2.0.1): the owners' own bands
   ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
-  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')')
+  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
+  -- 351: notices that reach, one way to write a day and a time (the changed lines: redefined_functions.sql)
+  ('351', 'bw_notice_clock', 'WHERE m[1] IS NOT NULL OR m[2] IS NOT NULL),'),
+  ('351', 'bw_confirmed_push_wanted', '-- now() is the transaction''s: what this same save wrote.')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -806,7 +809,8 @@ source(m, pr) AS (VALUES
   ('342', '#814'),
   ('343', '#814'),
   ('344', '#814'),
-  ('345', '#820')
+  ('345', '#820'),
+  ('351', '#825')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1732,6 +1736,13 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
           'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),
+  -- 351 (walk, journey I): "Gig confirmed" is pushed; days and hours in notices written one way.
+  ('351', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_notifications_confirmed_push')
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_confirmed_push_wanted(uuid, uuid, jsonb)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_notice_clock(text, text)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_dispatch_push' AND strpos(src, 'bw_confirmed_push_wanted') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_flag_payout' AND strpos(src, 'bw_i18n_short_date(v_date, l.lang)') > 0),
+          'a deferred trigger on notifications, two functions no app can call, a line or two in eight live bodies that write notices'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

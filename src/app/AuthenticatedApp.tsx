@@ -310,7 +310,7 @@ import { clockRange } from "@/lib/clock";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
 import { askSpot, clearSpot, onSpotGone } from "@/lib/spotlight";
-import { navigateToNotificationTarget, notificationBandId, notificationTarget, shownToReader, strictAdminOf } from "@/lib/notificationRouting";
+import { opensInItsBand, navigateToNotificationTarget, notificationBandId, notificationTarget, shownToReader, strictAdminOf } from "@/lib/notificationRouting";
 import { BandSwitchPrompt, type BandSwitchChoice, type BandSwitchRequest } from "@/app/components/modals/BandSwitchPrompt";
 import { EventRSVPSheet } from "@/app/components/notifications/EventRSVPSheet";
 import { ProposeRehearsalModal } from "@/app/components/rehearsal/ProposeRehearsalModal";
@@ -2396,10 +2396,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       const openHome = () => { closeLayersFor("view"); nav.openTab("Home", { again: !!reopen }); };
       // To-dos given on several gigs (308) are on their own band's Home.
       const todosBand = d.screen === "home" && d.todos && d.bandId ? String(d.bandId) : null;
-      const todosBandKnown = () => !todosBand || !!realBandsRef.current?.some((b) => b.id === todosBand);
+      /** A screen of one band (quotes, members, those to-dos): that band has to be one of mine. */
+      const itsBand = d.bandId && opensInItsBand(d) ? String(d.bandId) : null;
+      const itsBandKnown = () => !itsBand || !!realBandsRef.current?.some((b) => b.id === itsBand);
       /** Its bands could not be read: that band's to-dos can't be on this Home. */
       let todosUnread = false;
-      if (!todosBandKnown()) {
+      if (!itsBandKnown()) {
         // A push can start the app before its bands are read, or with a copy older than this one.
         const goes = nav.goes.current;
         const at = nav.now();
@@ -2407,11 +2409,17 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         let readAt = 0;
         void bandsReadRef.current.again().catch(() => {}).finally(() => { readAt = Date.now(); });
         // A read that failed is tried again on its own, for a moment after it came back.
-        while (!todosBandKnown() && Date.now() - began < 8000 && !(readAt && Date.now() - readAt > 2500)) await new Promise((r) => setTimeout(r, 100));
+        while (!itsBandKnown() && Date.now() - began < 8000 && !(readAt && Date.now() - readAt > 2500)) await new Promise((r) => setTimeout(r, 100));
         // Tapped or opened something else meanwhile: that stays in front.
         if (tap !== notificationTapRef.current || goes !== nav.goes.current || nav.now().stack.length !== at.stack.length || placeKey(topOf(nav.now())) !== placeKey(topOf(at))) return;
-        // Read, and not one of theirs any more: nothing to come back for.
-        todosUnread = !todosBandKnown() && (!readAt || !!bandsReadRef.current.error || navigator.onLine === false);
+        const unread = !readAt || !!bandsReadRef.current.error || navigator.onLine === false;
+        // Read, and not one of theirs any more: said, and nothing opens (another band's screen would, walk I5).
+        if (!itsBandKnown() && !unread) {
+          showAppToast(t('You’re no longer in that band.'));
+          done();
+          return;
+        }
+        todosUnread = !!todosBand && !itsBandKnown() && unread;
       }
       // A form or a setlist with changes asks first (Keep editing: nothing
       // opens, and the band stays the one of that form: review M3).

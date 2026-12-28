@@ -17,6 +17,7 @@ import {
   Mic2,
   MessageCircle,
   UserPlus,
+  Users,
   Trash2,
   AlertTriangle,
   CheckCircle2,
@@ -300,6 +301,10 @@ function getNotificationMeta(type: string, data?: Record<string, unknown>): Noti
   }
   if (kind.includes('quote') || kind.includes('payment') || kind.includes('finance')) {
     return { label: t('Finance'), icon: CurrencyIcon, fill: 'bg-accent-quote text-accent-quote-foreground', onDark: false };
+  }
+  // Walk I4: who joined, left or was removed is news about the band, not an invite.
+  if (kind === 'member_joined' || kind === 'member_left') {
+    return { label: t('Members'), icon: Users, fill: 'bg-surface-inverse text-surface-inverse-foreground', onDark: true };
   }
   if (kind.includes('invite') || kind.includes('member')) {
     return { label: t('Invite'), icon: UserPlus, fill: 'bg-accent-personal text-accent-personal-foreground', onDark: false };

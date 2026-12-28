@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAdminOnlyNotice, isLineupPaymentNotice, notificationBandId, shownToReader, strictAdminOf, notificationTarget, notificationTargetLabel, unreadPollNotificationIds, withDeclineNote } from './notificationRouting';
+import { isAdminOnlyNotice, isLineupPaymentNotice, notificationBandId, shownToReader, strictAdminOf, notificationTarget, notificationTargetLabel, opensInItsBand, unreadPollNotificationIds, withDeclineNote } from './notificationRouting';
 
 describe('money notices (UX audit B-12, B-17, W-11)', () => {
   it('"Your fee changed" opens its gig, with "Open gig"', () => {
@@ -273,5 +273,17 @@ describe('the spot a notification lights', () => {
     expect(notificationTargetLabel(target!)).toBe('Go to Home');
     // The date on hold keeps its own words.
     expect(notificationTargetLabel(notificationTarget('date_hold', { event_id: 'e1' })!)).toBe('Answer on Home');
+  });
+});
+
+// Walk I5: a push from a band the reader has left opened that screen on the current band.
+describe('screens that show one band', () => {
+  it('need the notice\'s band to be one of mine', () => {
+    for (const screen of ['quotes', 'finance', 'bandMembers', 'repertoire', 'songSuggestions', 'bandFiles']) expect(opensInItsBand({ screen }), screen).toBe(true);
+    expect(opensInItsBand({ screen: 'home', todos: true })).toBe(true);
+  });
+
+  it('what a sub or somebody invited can open does not', () => {
+    for (const screen of ['event', 'chat', 'poll', 'invites', 'deputyGigs', 'notice', 'home']) expect(opensInItsBand({ screen }), screen).toBe(false);
   });
 });

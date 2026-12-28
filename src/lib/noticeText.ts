@@ -39,7 +39,7 @@ export function englishClockInText(text: string): string {
   return text
     .replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) 0?(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, '$1, $3 $2')
     .replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 0(\d)\b/g, '$1, $2 $3')
-    .replace(/\bat (\d{1,2}:\d{2})(?::\d{2})?\b/g, (all, hhmm: string) => {
+    .replace(/\bat (\d{1,2}:\d{2})(?::\d{2})?(?![\d:]|\s*[AP]M)/g, (all, hhmm: string) => {
       const clock = englishClock(hhmm);
       return clock ? `at ${clock}` : all;
     })

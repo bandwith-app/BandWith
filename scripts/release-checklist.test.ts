@@ -834,8 +834,8 @@ END $do$;`;
     // 341 (a notice says the next night) changes a line of each function that writes an event's day.
     for (const fn of ['bw_trg_event_changed', 'bw_trg_server_notification_text', 'bw_trg_stage_manager_notify', 'bw_deputy_request_reply']) expect(final(fn), fn).toBe('341');
     // 301 (b8 12-20 #286 #287) re-creates 178's with the two poll notices pushed; 308 301's with the to-dos.
-    // 337 adds the new songs.
-    expect(final('bw_trg_dispatch_push')).toBe('337');
+    // 337 adds the new songs; 351 "Gig confirmed", at the end of the save.
+    expect(final('bw_trg_dispatch_push')).toBe('351');
     expect(final('bw_trg_task_assignees_notify')).toBe('308');
     expect(final('bw_stage_key')).toBe('191');
     // 219 (the stage manager of one event) re-creates 191's and 190's.

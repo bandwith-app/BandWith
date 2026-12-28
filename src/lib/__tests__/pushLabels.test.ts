@@ -24,6 +24,9 @@ describe('push labels', () => {
 
   it("collapses duplicate invites, a burst of a gig's changes and a poll's notices (b8 12-20 #279 #287)", () => {
     expect(pushCollapseId('event_invite', { event_id: 'e1' })).toBe('invite:e1');
+    // "Gig confirmed" (351): one per gig. A musician's "yes", the same type, stays on its own.
+    expect(pushCollapseId('event_confirmed', { event_id: 'e1', gig_confirmed: true })).toBe('confirmed:e1');
+    expect(pushCollapseId('event_confirmed', { event_id: 'e1', response: 'confirmed' })).toBeUndefined();
     // The second change within two minutes is sent again with both: it replaces the first on the phone.
     for (const [type, data] of [['event_update', { event_id: 'e1' }], ['deputy_gig_changed', { deputy_request_id: 'r1', kind: 'changed' }]] as const) {
       const first = pushCollapseId(type, { ...data, notification_id: 'n1' });

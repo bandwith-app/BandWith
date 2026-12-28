@@ -34,6 +34,14 @@ type NotificationScreen =
   // New band files (b8 12-20 #292): the band's files page, for that band.
   | { screen: 'bandFiles' };
 
+/**
+ * Whether a target shows one band's own screen, so it needs that band to be one
+ * of the reader's: after leaving it, the screen would be the current band's
+ * (walk I5). A gig, a chat or a poll can also be opened from outside (a sub).
+ */
+export const opensInItsBand = (d: { screen?: string; todos?: boolean }): boolean =>
+  ['quotes', 'finance', 'bandMembers', 'repertoire', 'songSuggestions', 'bandFiles'].includes(d.screen ?? '') || (d.screen === 'home' && !!d.todos);
+
 const str = (v: unknown): string | undefined =>
   typeof v === 'string' && v.trim() ? v : typeof v === 'number' ? String(v) : undefined;
 

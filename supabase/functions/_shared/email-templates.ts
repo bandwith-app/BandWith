@@ -72,8 +72,11 @@ const escapeHtml = (value: string): string =>
  * Unknown placeholders are left empty so a missing value never leaks `{{Key}}`.
  * Line breaks in a value become <br> (after escaping).
  */
-export function renderEmail(name: EmailTemplateName, vars: Record<string, string>): { subject: string; html: string } {
-  const t = EMAIL_TEMPLATES[name];
+export function renderEmail(
+  name: EmailTemplateName,
+  vars: Record<string, string>,
+  t: { subject: string; html: string } = EMAIL_TEMPLATES[name],
+): { subject: string; html: string } {
   const value = (key: string) => vars[key] ?? "";
   // Optional blocks: <!--if:Key-->…<!--/if:Key--> stays only when Key has a value,
   // <!--ifnot:Key-->…<!--/ifnot:Key--> only when it has none.

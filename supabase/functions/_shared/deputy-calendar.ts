@@ -36,11 +36,13 @@ export interface GigLabels {
   gig?: string;
   /** Rehearsal times, and the title of one without a name. */
   rehearsal?: string;
+  /** English: times read "5 PM", as everywhere in the app; otherwise 24-hour. */
+  h12?: boolean;
 }
 
 /** For the feed, which has no app translations at hand. */
 export const GIG_LABELS: Record<string, GigLabels> = {
-  en: { loadIn: 'Load-in', soundcheck: 'Soundcheck', show: 'Show', role: 'Role', gig: 'Gig', rehearsal: 'Rehearsal' },
+  en: { loadIn: 'Load-in', soundcheck: 'Soundcheck', show: 'Show', role: 'Role', gig: 'Gig', rehearsal: 'Rehearsal', h12: true },
   it: { loadIn: 'Carico', soundcheck: 'Soundcheck', show: 'Show', role: 'Ruolo', gig: 'Gig', rehearsal: 'Prova' },
   es: { loadIn: 'Montaje', soundcheck: 'Prueba de sonido', show: 'Show', role: 'Rol', gig: 'Concierto', rehearsal: 'Ensayo' },
   fr: { loadIn: 'Installation', soundcheck: 'Balances', show: 'Concert', role: 'Rôle', gig: 'Concert', rehearsal: 'Répétition' },
@@ -91,12 +93,20 @@ const location = (g: DeputyGig) => {
     .join(', ');
 };
 
+/** "5 PM", "8:30 PM" in English; "17:00" otherwise. */
+const time = (v: string, l: GigLabels) => {
+  const t = hm(v);
+  if (!l.h12 || !t) return v.slice(0, 5);
+  const [h, min] = t;
+  return `${h % 12 || 12}${min ? `:${pad(min)}` : ''} ${h >= 12 ? 'PM' : 'AM'}`;
+};
+
 const details = (g: DeputyGig, l: GigLabels) =>
   [
     g.role ? `${l.role}: ${g.role}` : null,
-    g.loadIn ? `${l.loadIn} ${g.loadIn.slice(0, 5)}` : null,
-    g.soundcheck ? `${l.soundcheck} ${g.soundcheck.slice(0, 5)}` : null,
-    g.start ? `${g.kind === 'rehearsal' ? l.rehearsal || l.show : l.show} ${g.start.slice(0, 5)}${g.end ? `–${g.end.slice(0, 5)}` : ''}` : null,
+    g.loadIn ? `${l.loadIn} ${time(g.loadIn, l)}` : null,
+    g.soundcheck ? `${l.soundcheck} ${time(g.soundcheck, l)}` : null,
+    g.start ? `${g.kind === 'rehearsal' ? l.rehearsal || l.show : l.show} ${time(g.start, l)}${g.end ? `–${time(g.end, l)}` : ''}` : null,
     g.url || null,
   ]
     .filter(Boolean)
