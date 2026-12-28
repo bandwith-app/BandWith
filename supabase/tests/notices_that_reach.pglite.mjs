@@ -26,7 +26,8 @@ const NOPUSH = id(6); // push turned off
 const BAND = id(90);
 
 const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '350' });
-await db.exec(`GRANT USAGE ON SCHEMA auth, public TO authenticated, anon; GRANT SELECT, INSERT, UPDATE, DELETE ON events, notifications, event_members TO authenticated`);
+// Production's rights, no more: the columns 071 and 081 give, never the whole table; a notice is only marked read (264).
+await db.exec(`GRANT USAGE ON SCHEMA auth, public TO authenticated, anon; GRANT INSERT, UPDATE, DELETE ON events, event_members TO authenticated`);
 const before = await schemaOf(db);
 const sql = readFileSync(MIG, 'utf8');
 await db.exec(sql);
@@ -177,6 +178,19 @@ await as(ANA, `UPDATE band_members SET is_active = false WHERE band_id = $1 AND 
 });
 said = (await notes(SAM)).map((x) => x.body).join(' | ');
 ok(said.includes(`(${dayEn(DAY)})`), `their gigs with the weekday (${said})`);
+
+// ── A long message rings too ────────────────────────────────────────────────
+{
+  const long = `"${'à'.repeat(2000)}"`;
+  await clear();
+  await q(`INSERT INTO notifications (user_id, band_id, type, title, body, data) VALUES ($1, $2, 'quote_message', $3, $4, '{"kind":"contract_message"}')`, [EVE, BAND, 'E'.repeat(255), long]);
+  const [p] = await pushes();
+  ok(p && p.title.length <= 200 && p.body.length <= 300 && p.body.startsWith('"àà') && p.body.endsWith('…'), `a message of 2,000 letters: its first lines are pushed (${p?.title.length}, ${p?.body.length})`);
+  ok((await notes(EVE, 'quote_message'))[0]?.body === long, 'and the notice keeps all of it');
+  await clear();
+  await q(`INSERT INTO notifications (user_id, band_id, type, title, body, data) VALUES ($1, $2, 'quote_message', 'Emma wrote', '"Signed!"', '{}')`, [EVE, BAND]);
+  ok((await pushes())[0]?.body === '"Signed!"' && (await pushes())[0]?.title === 'Emma wrote', 'a short one as it is');
+}
 
 // ── Twice, its check, its undo ──────────────────────────────────────────────
 if (MIG !== '/dev/null') {

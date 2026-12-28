@@ -11,7 +11,8 @@
 //   8. a deposit with a zero too many is refused, a tip isn't; a quote with money recorded isn't deleted;
 //   9. "Write to the band" from the contract's page;
 //  10. twice, the check, the rights, the undo.
-// Failing first: with /dev/null as 352 the first lines fail.
+// Failing first: with /dev/null as 352 the first lines fail. With the 352 of e829b85bf no quote at all could be deleted by
+// the app ("permission denied": its trigger read the gig's money as who deletes), and section 8 fails.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node change_accepted_quote.pglite.mjs <repo>
 import { PGlite } from '@electric-sql/pglite';
@@ -30,7 +31,8 @@ const same = (is, want, msg) => ok(JSON.stringify(is) === JSON.stringify(want), 
 
 const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '351' });
 await db.exec(`GRANT USAGE ON SCHEMA auth, public TO authenticated, anon`);
-await db.exec(`GRANT SELECT, UPDATE, DELETE ON quotes TO authenticated; GRANT SELECT ON quote_musicians, quote_links, events TO authenticated`);
+// Production's rights, no more (100): events are read by their columns (081).
+await db.exec(`GRANT SELECT, UPDATE, DELETE ON quotes TO authenticated; GRANT SELECT ON quote_musicians TO authenticated`);
 await db.exec(`ALTER TABLE quotes ADD COLUMN IF NOT EXISTS deposit_amount numeric, ADD COLUMN IF NOT EXISTS accepted_at timestamptz, ADD COLUMN IF NOT EXISTS responded_at timestamptz,
   ADD COLUMN IF NOT EXISTS response_type varchar(20), ADD COLUMN IF NOT EXISTS rejection_reason text`);
 await db.exec(`ALTER TYPE quote_status ADD VALUE IF NOT EXISTS ''`);
@@ -239,6 +241,7 @@ for (const how of ['client', 'phone', 'back']) {
   ok(!tip.error && (await gigOf(x.G)).paid, `$3,800, with a tip: recorded (${tip.error ?? 'ok'})`);
   const del = async () => (await as('authenticated', ANNA, `DELETE FROM quotes WHERE id = $1 RETURNING id`, [x.Q]))[0];
   const no = await del();
+  same((await as('authenticated', MEMBER, `SELECT bw_quote_has_money($1) AS v`, [x.Q]))[0].v, false, 'a member who asks reads nothing of it');
   same([no?.hint, !!(await quoteOf(x.Q))], ['BW_QUOTE_HAS_MONEY', true], 'a quote with money recorded isn’t deleted');
   await quiet(`UPDATE events SET deposit_paid = false, payment_status = 'pending' WHERE id = '${x.G}'; UPDATE quote_links SET deposit_received_amount = NULL WHERE quote_id = '${x.Q}'`);
   same((await del())?.id, x.Q, 'the payment taken back: it can be');
@@ -263,6 +266,11 @@ for (const how of ['client', 'phone', 'back']) {
   same((await write(alone, 'Signed!')).v, { sent: true }, 'someone else’s contract for the same gig');
   same([(await q(`SELECT 1 FROM quote_activity WHERE kind = 'client_message'`)).length, (await q(`SELECT title FROM notifications WHERE data ->> 'kind' = 'contract_message' AND type = 'quote_message' ORDER BY user_id`)).map((r) => r.title)], [1, ['Emma Carter wrote about the contract', 'Emma Carter ha scritto sul contratto']], 'not in the client’s conversation: the admins are told');
   same([(await write('c'.repeat(64), 'x')).v, (await write(alone, '  ')).code], [null, '22023'], 'a wrong link, an empty message: nothing');
+  await db.exec('DELETE FROM notifications; DELETE FROM net.calls');
+  await q(`INSERT INTO vault.secrets (name, secret) VALUES ('bw_project_url', 'https://example.test'), ('bw_push_dispatch_secret', 'x') ON CONFLICT (name) DO NOTHING`);
+  const long = 'à'.repeat(1999);
+  same((await write(alone, long)).v, { sent: true }, 'a message of 2,000 letters');
+  same([(await q(`SELECT DISTINCT body FROM notifications`)).map((r) => r.body), (await q(`SELECT max(length(body ->> 'body')) <= 2000 AS fits, count(*)::int AS n FROM net.calls`))[0]], [[`"${long}"`], { fits: true, n: 2 }], 'is kept whole in the notice, and both phones ring');
   let last;
   for (let i = 0; i < 10; i++) last = await write(alone, `n ${i}`);
   same(last.code, '54000', 'ten an hour, no more');
