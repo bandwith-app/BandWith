@@ -29,6 +29,7 @@ import { scoreFromRow } from '@/lib/score/store';
 import { useSongNow } from '@/lib/score/useSongNow';
 import { saveScore } from '@/lib/services/songScores';
 import { prefersFlats, transposeChord, transposeKey } from '@/lib/transpose';
+import type { SongChart } from '@/lib/ireal';
 import type { SongScore } from '@/lib/score/parts';
 import type { SongDraft } from '@/lib/songDraft';
 import type { SongEdit } from '@/app/components/songs/useSongEdit';
@@ -41,7 +42,7 @@ afterEach(() => {
   h.anchor = null;
 });
 
-const chart = (...chords: string[]) => ({ title: 't', composer: '', style: '', sections: [{ label: 'A', bars: chords.map((c) => ({ chords: [c] })) }] });
+const chart = (...chords: string[]) => ({ title: 't', composer: '', style: '', sections: [{ label: 'A', bars: chords.map((c) => ({ chords: [c] })) }] }) as unknown as SongChart;
 const form = { measures: [0, 1], chart: { ...chart('F', 'Bb', 'C7/E'), key: 'F' } };
 const score = { songId: 's1', bandId: 'b1', parts: [], form, players: {} } as unknown as SongScore;
 const chords = (s: SongScore) => s.form!.chart.sections.flatMap((x) => x.bars.flatMap((b) => b.chords));
