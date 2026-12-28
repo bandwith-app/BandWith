@@ -4078,7 +4078,7 @@ const dict: Dictionary = {
   "Waiting for your answer": "Wartet auf deine Antwort",
   "City": "Stadt",
   "Fee offered": "Angebotene Gage",
-  "Something changed": "Etwas hat sich geändert",
+  "Something changed": "Geändert",
   "Since your answer, {band} changed:": "Seit deiner Antwort hat {band} geändert:",
   "removed": "entfernt",
   "Still OK": "Passt weiterhin",
