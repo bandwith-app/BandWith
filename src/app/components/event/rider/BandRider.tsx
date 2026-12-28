@@ -106,7 +106,7 @@ export const GigChangesSheet: React.FC<{
 };
 
 /** Coming gigs under the band rider: the ones that differ, then how many are the same. */
-const ComingGigs: React.FC<{ bandId: string; rider: BandRider; units: StageUnits }> = ({ bandId, rider, units }) => {
+const ComingGigs: React.FC<{ bandId: string; rider: BandRider; units: StageUnits; /** Its own rider, to send again. */ onSend?: (id: string) => void }> = ({ bandId, rider, units, onSend }) => {
   const t = useT();
   const [found, setFound] = useState<{ data: GigToUpdate[]; same: number } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -134,7 +134,7 @@ const ComingGigs: React.FC<{ bandId: string; rider: BandRider; units: StageUnits
           <Row key={g.eventId} title={g.title} line={changesLabel(g.changes.length, t)} onClick={() => setOpen(g)} />
         ))}
         {again.map(([id, g]) => (
-          <Row key={id} title={g.title} line={[t('Same as the band rider'), g.newVersion && t('v{version} to send', { version: g.newVersion })].filter(Boolean).join(' · ')} />
+          <Row key={id} title={g.title} line={[t('Same as the band rider'), g.newVersion && t('v{version} to send', { version: g.newVersion })].filter(Boolean).join(' · ')} onClick={g.newVersion && onSend ? () => onSend(id) : undefined} />
         ))}
         {others > 0 && (
           <Row
@@ -321,7 +321,7 @@ export const BandRiderScreen: React.FC<{
         heading={t('BAND RIDER')}
         template={{
           terms: { text: band.terms, onEdit: () => setEditingTerms(true) },
-          gigs: band.ready && band.rider ? <ComingGigs bandId={bandId} rider={band.rider} units={units} /> : undefined,
+          gigs: band.ready && band.rider ? <ComingGigs bandId={bandId} rider={band.rider} units={units} onSend={toSend?.open} /> : undefined,
           action: band.ready ? (
             <BottomAction
               words={t('Share rider')}

@@ -100,7 +100,7 @@ const parts = (stage: StageData): Record<RiderSection, string> => {
     mixer: stable(row.mixer ?? ''),
     brings: stable(row.band_brings),
     // The stage's size is the plot's (withStageSize): written another way here, it isn't one more change.
-    provides: stable(stage.venueProvides.map((x) => (STAGE_WORD.test(x) ? x.replace(SIZE, '') : x))),
+    provides: stable(stage.venueProvides.map((x) => x.replace(STAGE_LINE, '$1'))),
   };
 };
 
@@ -152,13 +152,16 @@ export function changeDetail(section: RiderSection, band: StageData, gig: StageD
   }
 }
 
-const SIZE = /\d+(?:[.,]\d+)?\s*(?:[×xX]|by)\s*\d+(?:[.,]\d+)?\s*(?:ft|feet|m|mt)\b\.?/;
-const STAGE_WORD = /\b(stage|palco|escenario|sc[eè]ne|bühne|podium)/i;
+/**
+ * A line that gives the stage's size: the word for stage, then the size ("Stage 20 × 13 ft, covered").
+ * Anything between them makes it the band's own words ("Drum riser 8 × 8 ft on stage", "Stage at least …").
+ */
+const STAGE_LINE = /^(\s*(?:stage|palco|escenario|sc[eè]ne|bühne|podium)(?:\s+size)?\s*[:\-–]?\s*)\d+(?:[.,]\d+)?\s*(?:[×xX]|by)\s*\d+(?:[.,]\d+)?\s*(?:ft|feet|m|mt)\b\.?/i;
 /** One stage size: the line of "Venue provides" that gives it ("Stage 20 × 13 ft") says the stage plot's. */
 export function withStageSize(stage: StageData, units: StageUnits): StageData {
   const size = stageSizeIn(stage.plots[0], units);
-  if (!size || !stage.venueProvides.some((x) => STAGE_WORD.test(x) && SIZE.test(x))) return stage;
-  return { ...stage, venueProvides: stage.venueProvides.map((x) => (STAGE_WORD.test(x) ? x.replace(SIZE, size) : x)) };
+  if (!size || !stage.venueProvides.some((x) => STAGE_LINE.test(x))) return stage;
+  return { ...stage, venueProvides: stage.venueProvides.map((x) => x.replace(STAGE_LINE, (_line, word: string) => `${word}${size}`)) };
 }
 
 /** "2 changes for this gig" */
