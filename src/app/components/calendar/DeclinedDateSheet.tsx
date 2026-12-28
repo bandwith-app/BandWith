@@ -7,6 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { Clock, Loader2, MapPin } from '@/app/components/icons';
 import { BwSheet, PillButton } from '@/app/components/bw';
+import { AlsoOn } from '@/app/components/event/AlsoThatDay';
 import { holdDay } from '@/lib/dateHolds';
 import { useT } from '@/lib/i18n';
 import type { GivenAnswer } from '@/lib/rowAnswer';
@@ -120,6 +121,7 @@ export const DeclinedDateSheet: React.FC<{
             {line(Clock, date.time || t('Time not set yet'))}
             {line(MapPin, date.place || t('Place not set yet'))}
           </div>
+          {!past && !sub && <AlsoOn eventId={date.eventId} date={date.date} bandName={date.bandName} />}
           <p className="bw-body-md" role="status">{say}</p>
         </div>
       )}

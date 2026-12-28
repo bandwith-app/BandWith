@@ -34,7 +34,7 @@ import { useFocusTrap } from '@/lib/focusTrap';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { currencySymbol, useCurrency } from '@/lib/currency';
 import { useOptionalBand } from '@/lib/BandContext';
-import { alsoOn } from '@/app/components/event/AlsoThatDay';
+import { alsoOn, otherBandOf } from '@/app/components/event/AlsoThatDay';
 import { findCalendarEvent, findEventConflicts, type CalendarEventLike } from '@/lib/eventConflicts';
 import { answerNote, isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel, withDeclineNote } from '@/lib/notificationRouting';
 import { InviteNoticeActions, inviteNoticeKind } from './InviteNoticeActions';
@@ -684,7 +684,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     const eventId = eventIdOf(n);
     const hold = holdOf(n);
     if (hold) {
-      const also = state.kind === 'ask' ? alsoOn(calendarEvents, { eventId, date: hold.date }, t('Event')) : undefined;
+      const also = state.kind === 'ask' ? alsoOn(calendarEvents, { eventId, date: hold.date, bandId: hold.bandId }, t('Event')) : undefined;
       // The day is its title: a possible date has no name to tell.
       return { facts: [holdTime(hold), holdPlace(hold)].filter(Boolean).join(' · '), also };
     }
@@ -697,7 +697,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     const moved = movedSinceNotice(n.data, at) && n.data?.event_date;
     const old = isDateReask(n) && !moved ? n.data?.old_date : moved ? n.data?.event_date : null;
     const was = typeof old === 'string' && old.slice(0, 10) !== at.date.slice(0, 10) ? t('Was {date}', { date: holdDay(old.slice(0, 10)) }) : undefined;
-    const also = state.kind === 'ask' ? alsoOn(calendarEvents, { eventId, date: at.date }, t('Event')) : undefined;
+    const also = state.kind === 'ask' ? alsoOn(calendarEvents, { eventId, date: at.date, bandId: n.band_id }, t('Event')) : undefined;
     return { facts: [holdDay(at.date), clockRange(at.time, ev?.endTime), place].filter(Boolean).join(' · '), was, also };
   };
 
@@ -1069,6 +1069,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                 {conflicts.map((c, idx) => (
                                   <span key={String(c.eventId ?? c.id ?? idx)} className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
                                     {c.title || t('Event')}
+                                    {otherBandOf(c, { bandId: detailNotif.band_id }) && ` · ${otherBandOf(c, { bandId: detailNotif.band_id })}`}
                                     {c.time ? ` · ${clockLabel(c.time) || c.time}` : ` · ${t('same day')}`}
                                   </span>
                                 ))}

@@ -45,6 +45,8 @@ export interface TurnEvent {
   type: 'gig' | 'rehearsal' | 'personal' | 'other';
   /** 250: a night of a residency (one row stands for all its nights). */
   seriesId?: string;
+  /** The band asking: a clash with its own dates needs no name. */
+  bandId?: string;
   /** When and where, for a row that is answered as it is (My RSVPs only). */
   start?: string | null;
   end?: string | null;
@@ -316,7 +318,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       items.push({
         kind: 'rsvp',
         id: `rsvp-${id}`,
-        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}) },
+        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}), ...(e.band_id ? { bandId: e.band_id } : {}) },
         ...(bandName ? { bandName } : {}),
         sortKey: eventDay(e) || '9999',
       });
@@ -336,7 +338,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     const sid = seriesOf(e);
     if (sid && askedNights.has(sid)) continue;
     if (sid) askedNights.add(sid);
-    items.push({ kind: 'rsvp', id: `rsvp-${id}`, event: { id, title: e.title || '', date: d || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}) }, possible: true, ...(e.bandName ? { bandName: e.bandName } : {}), sortKey: d || '9999' });
+    items.push({ kind: 'rsvp', id: `rsvp-${id}`, event: { id, title: e.title || '', date: d || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}), ...(e.band_id ? { bandId: e.band_id } : {}) }, possible: true, ...(e.bandName ? { bandName: e.bandName } : {}), sortKey: d || '9999' });
   }
 
   // To-dos given to me: one row per event, its Required ones first (as on its page).

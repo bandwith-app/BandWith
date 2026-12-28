@@ -19,6 +19,7 @@ import { useFocusReturn } from '@/app/hooks/useFocusReturn';
 import { useOutsideNames, useRereadOn } from '@/app/hooks/useDayLineups';
 import { useHandOver } from '@/app/hooks/useHandOver';
 import { savedOverList } from '@/lib/savedOverList';
+import { TakenDatesProvider } from '@/app/components/event/takenDates';
 import { NavProvider, closeEveryCopy, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
 import { layerIn, openedSince, placeKey, topOf, type NavState } from '@/app/nav/navModel';
 import { useNoticeInFront } from '@/app/nav/useNoticeInFront';
@@ -7123,6 +7124,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
 
   return (
     <NavProvider value={nav}>
+    <TakenDatesProvider value={myTakenDates}>
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent/50">
       <MapsChooserHost />
       <ModerationHost userId={user?.id} />
@@ -8495,6 +8497,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       </div>
       ))}
     </div>
+    </TakenDatesProvider>
     </NavProvider>
   );
 }

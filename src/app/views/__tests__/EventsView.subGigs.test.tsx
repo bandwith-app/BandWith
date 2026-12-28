@@ -93,7 +93,7 @@ describe('another date on that day', () => {
   it('is told of the gig they said yes to, never of one not answered', () => {
     const yes = subClashes([sub({}), sub({ id: 'q2', status: 'pending', event_title: 'Not yet' })]);
     expect(yes).toHaveLength(1);
-    expect(alsoOn(yes, { eventId: 'x', date: DAY }, 'Event')).toBe('Jazz Brunch · 12 PM');
+    expect(alsoOn(yes, { eventId: 'x', date: DAY }, 'Event')).toBe('Jazz Brunch · The Late Shift · 12 PM');
     expect(toDatePickerEvents(yes)).toEqual([{ date: DAY, kind: 'gig' }]);
     expect(findBandConflict(mine, yes)?.subOf?.requestId).toBe('q1');
   });
