@@ -84,7 +84,7 @@ export const StopButton: React.FC<{ counting: boolean; off: boolean; onStop: () 
       hint={counting ? undefined : t('Hold to stop')}
       tap={counting}
       tells={!counting}
-      still={cn(BAR_SHAPE, main ? '[body:not(.bw-large-text)_&]:bg-white' : '[body:not(.bw-large-text)_&]:bg-[#1a1a1a]')}
+      still={cn(BAR_SHAPE, main ? 'bg-white' : 'bg-[#1a1a1a]')}
       data-count-stop={counting ? '' : undefined}
       disabled={off}
       onHold={onStop}

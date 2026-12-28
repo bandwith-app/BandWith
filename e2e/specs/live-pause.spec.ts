@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { textZoom } from '../support/textZoom';
 import { widerFont } from '../support/widerFont';
 import { test, expect } from '../fixtures';
 import { SEED } from '../support/flows';
@@ -165,6 +166,46 @@ test.describe('Rehearsal: pause, and resume from there', () => {
       await page.waitForTimeout(1_000);
       await page.mouse.up();
       await expectStopped(app);
+    });
+  }
+
+  // Dec 28, a tablet: "MAI NTI ENS POU R ARR ÊTE R" in a column, and the bar 190 px tall.
+  // (ALL_WORDS=1: every language and size.)
+  for (const [lang, zoom] of (process.env.ALL_WORDS ? (['en', 'it', 'es', 'fr', 'de', 'pt'] as const).flatMap((l) => [1, 1.3, 2].map((z) => [l, z] as const)) : ([['es', 2], ['fr', 2], ['de', 2], ['fr', 1.3]] as const))) {
+    test.describe(`"Hold to stop" in ${lang} at ${zoom * 100}%`, () => {
+      test.use({ lang });
+      test('@smoke whole words on two lines, in a bar as tall as it was', async ({ app }) => {
+        test.slow();
+        if (zoom > 1) await textZoom(app.page, zoom);
+        await openLiveOn(app, WEEKLY);
+        const { page } = app;
+        await big(page).click();
+        await state(page, 'pause');
+        const bar = transport(page);
+        test.skip((await bar.boundingBox())!.width < 440, 'a phone: Stop takes the room of the words');
+        const places = () => bar.evaluate((b) => [b, ...b.querySelectorAll('button')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }));
+        const was = await places();
+        await bar.locator('[data-main-room] + button').click();
+        const words = bar.locator('[data-told]');
+        await expect(words).toBeVisible();
+        expect(await places(), 'nothing moves').toEqual(was);
+        expect(await brokenWords(words), 'whole words').toEqual([]);
+        if (process.env.PICS) await page.screenshot({ path: `${process.env.PICS}/f11-${test.info().project.name}-${lang}-${zoom * 100}.png` });
+        const seen = await words.evaluate((el) => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          const lines = new Set(Array.from(r.getClientRects()).map((b) => Math.round(b.top))).size;
+          const [text, box, whole] = [r.getBoundingClientRect(), el.parentElement!.getBoundingClientRect(), el.closest('[data-v2-transport]')!.getBoundingClientRect()];
+          return { lines, inBox: text.left >= box.left && text.right <= box.right && text.top >= box.top && text.bottom <= box.bottom, inBar: box.left >= whole.left - 0.5 && box.top >= whole.top - 0.5 };
+        });
+        expect(seen).toEqual({ lines: expect.any(Number), inBox: true, inBar: true });
+        expect(seen.lines).toBeLessThanOrEqual(2);
+        const cut = await bar.locator('[data-main-room] > [data-state] > [data-bar-words]').evaluateAll((els) => {
+          const box = document.querySelector('[data-v2-transport] [data-told]')!.parentElement!.getBoundingClientRect();
+          return els.filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().right > box.left).map((e) => e.textContent);
+        });
+        expect(cut, 'no word beside it is cut by it').toEqual([]);
+      });
     });
   }
 

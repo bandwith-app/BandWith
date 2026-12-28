@@ -86,7 +86,7 @@ export const HoldButton: React.FC<{
   tells?: boolean;
   /** The room those words take (default: two lines, on one where the bar is wide). */
   toldClassName?: string;
-  /** The words are over the button and what is on its left, for the moment: nothing moves, whatever they are as wide as. (Large text: the button takes what they need.) Its class says the color and the shape. */
+  /** The words are over the button and what is on its left, for the moment: nothing moves, whatever they are as wide as. (A phone in large text: the button takes what they need.) Its class says the color and the shape. */
   still?: string;
   'data-count-stop'?: string;
   disabled?: boolean;
@@ -202,19 +202,19 @@ export const HoldButton: React.FC<{
         lift(e.key, e.nativeEvent.timeStamp);
       }}
       onContextMenu={(e) => e.preventDefault()}
-      className={cn('relative overflow-hidden touch-none', className, still && told && '[body:not(.bw-large-text)_&]:overflow-visible [body:not(.bw-large-text)_&]:z-10')}
+      className={cn('relative overflow-hidden touch-none', className, still && told && 'overflow-visible z-10 @max-[440px]:[.bw-large-text_&]:overflow-hidden @max-[440px]:[.bw-large-text_&]:z-auto')}
     >
-      <span className={cn('contents', still && told && '[body:not(.bw-large-text)_&]:hidden')}>{fill}</span>
-      <span className={cn('relative flex items-center justify-center gap-2', still && told && '[body:not(.bw-large-text)_&]:static')}>
+      <span className={cn('contents', still && told && 'hidden @max-[440px]:[.bw-large-text_&]:contents')}>{fill}</span>
+      <span className={cn('relative flex items-center justify-center gap-2', still && told && 'static @max-[440px]:[.bw-large-text_&]:relative')}>
         {told ? (
           // Two lines in every language.
           <>
-            {still && <span aria-hidden className="flex items-center gap-2 invisible [.bw-large-text_&]:hidden">{children}</span>}
+            {still && <span aria-hidden className="flex items-center gap-2 invisible @max-[440px]:[.bw-large-text_&]:hidden">{children}</span>}
             {still ? (
-              <span className={cn('[body:not(.bw-large-text)_&]:absolute [body:not(.bw-large-text)_&]:overflow-hidden inset-y-0 right-0 min-w-full w-max max-w-[146px] [body:not(.bw-large-text)_&]:shadow-[-8px_0_0_#000] [.bw-large-text_&]:w-auto [.bw-large-text_&]:max-w-none [body:not(.bw-large-text)_&]:px-3 flex items-center justify-center', still)}>
-                {/* Over the button's own, so it fills here too. (Large text: they are in the button, and its own is seen.) */}
-                <span className="contents [.bw-large-text_&]:hidden">{fill}</span>
-                <span data-told className={cn('relative bw-label-xs text-center text-balance [overflow-wrap:anywhere]', '[.bw-large-text_&]:-mx-1.5 [.bw-large-text_&]:w-[8.9em] [.bw-large-text_&]:@min-[440px]:mx-0 [.bw-large-text_&]:@min-[440px]:w-auto')} style={MONO}>{hint}</span>
+              <span className={cn('absolute overflow-hidden inset-y-0 right-0 min-w-full w-max max-w-[146px] [.bw-large-text_&]:max-w-none shadow-[-8px_0_0_#000] px-3 flex items-center justify-center @max-[440px]:[.bw-large-text_&]:static @max-[440px]:[.bw-large-text_&]:overflow-visible @max-[440px]:[.bw-large-text_&]:w-auto @max-[440px]:[.bw-large-text_&]:shadow-none @max-[440px]:[.bw-large-text_&]:px-0 @max-[440px]:[.bw-large-text_&]:bg-transparent', still)}>
+                {/* Over the button's own, so it fills here too. (A phone in large text: they are in the button, and its own is seen.) */}
+                <span className="contents @max-[440px]:[.bw-large-text_&]:hidden">{fill}</span>
+                <span data-told className={cn('relative bw-label-xs text-center text-balance [overflow-wrap:anywhere]', '[.bw-large-text_&]:max-w-[10.2em] @max-[440px]:[.bw-large-text_&]:-mx-1.5 @max-[440px]:[.bw-large-text_&]:w-[8.9em]')} style={MONO}>{hint}</span>
               </span>
             ) : (
               <span data-told className={cn('bw-label-xs text-center text-balance', toldClassName)} style={MONO}>{hint}</span>
