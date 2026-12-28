@@ -1,7 +1,10 @@
 /** The review of 352: the email of a change put the total proposed next to the balance of the one accepted, and offered both to be accepted again. */
-import { describe, expect, it } from 'vitest';
-import { quoteEmailAbout, quoteEmailVars, type QuoteEmailLang } from '../../../../supabase/functions/_shared/quote-email-strings';
+import { describe, expect, it, vi } from 'vitest';
+import { quoteEmailAbout, quoteEmailUnread, quoteEmailVars, type QuoteEmailLang } from '../../../../supabase/functions/_shared/quote-email-strings';
 import { renderEmail } from '../../../../supabase/functions/_shared/email-templates';
+
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
+import { QUOTE_EMAIL_NOT_SENT } from '../quoteLinks';
 
 const RAW = import.meta.glob('../../../../supabase/functions/send-email/index.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const LANGS = ['en', 'it', 'es', 'fr', 'de', 'pt'] as const;
@@ -42,6 +45,17 @@ describe('the email about an accepted quote', () => {
   it('an answer to a message, and a quote not accepted yet, stay as they were', () => {
     expect(quoteEmailAbout('reply', true, quote(5200), view())).toMatchObject({ kind: 'reply', moneyIn: null });
     expect(quoteEmailAbout('reminder', false, quote(5200), null)).toMatchObject({ kind: 'reminder', snapshot: { total: 5200 }, moneyIn: null });
+  });
+  it('the page can’t be read: no email about an accepted quote; any other goes as before', () => {
+    // As send-email reads it: an error leaves no data.
+    expect([null, undefined, {}].map((v) => quoteEmailUnread('updated', true, v))).toEqual([true, true, true]);
+    expect([quoteEmailUnread('updated', true, view()), quoteEmailUnread('reminder', true, view({ change: null })), quoteEmailUnread('reply', true, null), quoteEmailUnread('sent', false, null)]).toEqual([false, false, false, false]);
+    const src = Object.values(RAW)[0];
+    const refuse = src.slice(src.indexOf('if (quoteEmailUnread(kind, link.status === "accepted", view)) {'));
+    expect(refuse.slice(0, 200)).toContain('code: "not_sent"');
+    // Before anything is written or sent: the app takes the send back and says it didn't go.
+    expect(src.indexOf('quoteEmailUnread(kind')).toBeLessThan(src.indexOf('quoteEmailAbout(kind'));
+    expect(QUOTE_EMAIL_NOT_SENT.has('not_sent')).toBe(true);
   });
   it('send-email takes its words and its numbers from there', () => {
     const src = Object.values(RAW)[0];

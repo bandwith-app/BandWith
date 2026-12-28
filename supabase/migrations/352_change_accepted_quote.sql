@@ -26,7 +26,8 @@
 --   3. Also that day                    the admins' "accepted" notice names another gig of the same day.
 --   4. accepted_by_band                 in what the client's page reads: who in the band recorded the yes, when it was
 --      the band. The yes the client gave: null. And gig_paid: the gig marked paid with no balance asked, so the page
---      stops asking for the deposit.
+--      stops asking for the deposit. A yes given by phone before the page went out: the page goes out accepted
+--      (242's send), with nothing to accept; an email that didn't leave makes it a draft again (295).
 --   5. A deposit far over the quote     refused: over twice the total, and over the total by more than 500. Tips and
 --      extra hours fit; a zero too many doesn't.
 --   6. A quote with money recorded      isn't deleted by a signed-in user; a band or an account going takes its quotes
@@ -39,12 +40,14 @@
 -- accepted, which is true. A page still open from before shows the version accepted, true too.
 --
 -- Additive: one column, one check with one kind more, new functions, lines put into live bodies. No row changed, no
--- grant taken. Idempotent. Needs 183, 187, 212, 258, 265, 294, 297, 302, 338, 342, 344 and 350. Run 168's check, 099, 105, 168, 187, 212, 246,
--- 258, 259, 265, 294, 297 or 302 again: run 352 again.
+-- grant taken. Idempotent. Needs 183, 187, 212, 242, 258, 265, 294, 295, 297, 302, 338, 342, 344 and 350.
+-- Run 168's check, 099, 105, 168, 187, 212, 242, 246, 258, 259, 265, 294, 295, 297, 302 or 338 again: run 352 again.
 -- 344's undo puts back the client page's body of before it: undo 352 first, then 344.
 --
 -- To take it off (a change waiting for an answer is lost, the quotes stay as they are; the history rows of a change
--- refused stay too, so the old check comes back NOT VALID):
+-- refused stay too, so the old check comes back NOT VALID). A balance to ask again (balance_sent with no
+-- balance_sent_at) would be on 187's page as if it had been asked: its amount goes to 0, and the page shows a balance
+-- only over 0. What was paid besides the deposit (its "other") stays there, where the app's next request starts from:
 -- @undo
 -- BEGIN;
 -- SET LOCAL lock_timeout = '5s';
@@ -62,6 +65,8 @@
 --   END LOOP;
 -- END
 -- $u$;
+-- UPDATE public.quote_links l SET balance_sent = l.balance_sent || '{"amount": 0, "amountLabel": ""}'
+--  WHERE jsonb_typeof(l.balance_sent) = 'object' AND l.balance_sent_at IS NULL;
 -- DROP TRIGGER IF EXISTS bw_quote_money_kept ON public.quotes;
 -- DROP FUNCTION IF EXISTS public.bw_trg_quote_money_kept();
 -- DROP FUNCTION IF EXISTS public.bw_contract_message(text, text);
@@ -78,6 +83,7 @@
 -- DROP FUNCTION IF EXISTS public.bw_quote_change_apply(uuid, jsonb, jsonb, jsonb, jsonb);
 -- DROP FUNCTION IF EXISTS public.bw_quote_balance_again(jsonb, numeric, numeric);
 -- DROP FUNCTION IF EXISTS public.bw_quote_deposit_in(uuid, uuid);
+-- DROP FUNCTION IF EXISTS public.bw_quote_other_on(uuid);
 -- DROP FUNCTION IF EXISTS public.bw_quote_other_received(jsonb);
 -- DROP FUNCTION IF EXISTS public.bw_quote_terms_of(jsonb);
 -- DROP FUNCTION IF EXISTS public.bw_quote_change_shown(public.quote_links);
@@ -258,6 +264,18 @@ AS $function$
               AND coalesce(r ->> 'label', '') <> ALL (ARRAY['Deposit received', 'Acconto ricevuto', 'Anticipo recibido', 'Acompte reçu', 'Anzahlung erhalten', 'Sinal recebido']))
        ORDER BY r ->> 'label' = ANY (ARRAY['Already paid', 'Già pagato', 'Ya pagado', 'Déjà payé', 'Bereits bezahlt', 'Já pago']) DESC, n LIMIT 1), 0)
   END;
+$function$;
+
+-- The day it was recorded: the last time that balance was asked, or what a copy kept of the first quote's (otherOn). Internal.
+CREATE OR REPLACE FUNCTION public.bw_quote_other_on(p_quote_id uuid)
+RETURNS date
+LANGUAGE sql
+STABLE
+SET search_path TO 'public'
+AS $function$
+  SELECT coalesce((l.balance_sent ->> 'otherOn')::date,
+                  public.bw_money_day(coalesce((SELECT max(a.created_at) FROM public.quote_activity a WHERE a.quote_id = l.quote_id AND a.kind IN ('balance_requested', 'balance_updated')), l.balance_sent_at)))
+    FROM public.quote_links l WHERE l.quote_id = p_quote_id;
 $function$;
 
 -- What came in of the deposit: the sum the quote recorded, else the gig's; less when an admin said so (338, 342). Internal.
@@ -751,6 +769,7 @@ DECLARE
   v_why text;
   v_was text;
   v_title text;
+  v_same boolean;
 BEGIN
   IF p_quote_id = p_first_id THEN RAISE EXCEPTION 'Two quotes are needed' USING ERRCODE = '22023'; END IF;
   PERFORM 1 FROM public.quotes q WHERE q.id IN (p_quote_id, p_first_id) AND q.band_id = v_band ORDER BY q.id FOR UPDATE;
@@ -866,13 +885,18 @@ BEGIN
   IF v_gig IS NULL AND v_title IS NOT NULL THEN UPDATE public.events e SET title = v_title WHERE e.id = v_own AND e.title = v_was; END IF;
 
   IF v_in THEN
-    -- What was paid besides the deposit is written on the page's balance: it goes on the copy's, to be asked at its price.
+    -- What was paid besides the deposit is written on the page's balance: it goes on the copy's, with its day. At the same
+    -- price the balance the client was asked goes on as asked; at another it is to be asked again.
     -- Marked as accepted by phone, the copy has no page yet: it gets its row, with nothing published.
     IF public.bw_quote_other_received(v_link.balance_sent) > 0 THEN
       INSERT INTO public.quote_links (quote_id, band_id, lang) VALUES (p_quote_id, v_band, v_link.lang) ON CONFLICT (quote_id) DO NOTHING;
+      v_same := v_link.balance_sent_at IS NOT NULL AND v_new.total IS NOT DISTINCT FROM v_first.total;
       UPDATE public.quote_links l
-         SET balance_sent = public.bw_quote_balance_again(v_link.balance_sent, v_new.total, public.bw_quote_deposit_in(p_first_id, coalesce(v_gig, v_own))),
-             balance_sent_at = NULL, balance_send_pending = NULL, updated_at = now()
+         SET balance_sent = CASE WHEN v_same THEN v_link.balance_sent
+                                 ELSE public.bw_quote_balance_again(v_link.balance_sent, v_new.total, public.bw_quote_deposit_in(p_first_id, coalesce(v_gig, v_own))) END
+                            || jsonb_strip_nulls(jsonb_build_object('otherOn', public.bw_quote_other_on(p_first_id))),
+             balance_sent_at = CASE WHEN v_same THEN v_link.balance_sent_at END, balance_paid_at = CASE WHEN v_same THEN v_link.balance_paid_at END,
+             balance_send_pending = NULL, updated_at = now()
        WHERE l.quote_id = p_quote_id;
     END IF;
     -- What the client's receipt says of the deposit goes with the gig it was paid on.
@@ -1000,6 +1024,45 @@ $n$),
    $w$             'sent_at', l.balance_sent_at,
 $w$,
    $n$             'sent_at', l.balance_sent_at, 'other', public.bw_quote_other_received(l.balance_sent), 'currency', l.balance_sent -> 'currency', -- 352
+             -- 352: the day it was recorded: of the last balance asked, or the one a copy brought with it.
+             'other_on', CASE WHEN public.bw_quote_other_received(l.balance_sent) > 0 THEN public.bw_quote_other_on(q.id) END,
+$n$),
+  ('public.bw_money_overview(uuid, date, date)',
+   $w$        OR g.paid_on BETWEEN p_from AND p_to
+$w$,
+   $n$        OR g.paid_on BETWEEN p_from AND p_to
+        OR (g.balance ->> 'other_on')::date BETWEEN p_from AND p_to -- 352
+$n$),
+  -- 1: accepted by phone before the page went out: it goes out accepted, as the quote is. Who and when are in the history.
+  ('public.bw_quote_link_mark_sent(uuid,text,text,text,integer)',
+   $w$  UPDATE public.quotes q SET status = 'sent', sent_at = coalesce(q.sent_at, now()), updated_at = now()
+   WHERE q.id = p_quote_id AND coalesce(q.status, 'draft') = 'draft';
+$w$,
+   $n$  -- 352: a yes the band recorded has nothing to ask the client.
+  IF v_link.status <> 'accepted' AND EXISTS (SELECT 1 FROM public.quotes q WHERE q.id = p_quote_id AND lower(q.status::text) = 'accepted') THEN
+    UPDATE public.quote_links l
+       SET status = 'accepted', responded_at = coalesce(q.accepted_at, q.responded_at, now()),
+           accepted_name = CASE WHEN public.bw_quote_accepted_by_band(p_quote_id) IS NOT NULL THEN nullif(left(btrim(q.client_name), 120), '') END,
+           accepted_version = l.version, accepted_snapshot = l.snapshot, accepted_pdf_url = CASE WHEN l.pdf_version = l.version THEN l.pdf_url END,
+           decline_reason = NULL, updated_at = now()
+      FROM public.quotes q WHERE l.id = v_link.id AND q.id = l.quote_id;
+    v_link.status := 'accepted';
+  END IF;
+  UPDATE public.quotes q SET status = 'sent', sent_at = coalesce(q.sent_at, now()), updated_at = now()
+   WHERE q.id = p_quote_id AND coalesce(q.status, 'draft') = 'draft';
+$n$),
+  ('public.bw_quote_link_send_failed(uuid,integer)',
+   $w$     WHERE q.id = p_quote_id AND q.status = 'sent' AND q.sent_at = v_act.created_at;
+  END IF;
+$w$,
+   $n$     WHERE q.id = p_quote_id AND q.status = 'sent' AND q.sent_at = v_act.created_at;
+  END IF;
+  -- 352: a first send of a yes given by phone made the page accepted: a draft again, the quote stays accepted.
+  IF v_act.kind = 'sent' AND v_link.status = 'accepted' AND v_link.sent_at = v_act.created_at AND v_link.responded_at <= v_link.sent_at THEN
+    UPDATE public.quote_links l
+       SET status = 'draft', sent_at = NULL, responded_at = NULL, accepted_name = NULL, accepted_version = NULL, accepted_snapshot = NULL, accepted_pdf_url = NULL, updated_at = now()
+     WHERE l.id = v_link.id;
+  END IF;
 $n$),
   -- 3: the client's yes, told to the admins
   ('public.bw_quote_notify(uuid,text,text,text,jsonb)',
@@ -1066,11 +1129,11 @@ DECLARE
   v_def text;
 BEGIN
   FOR r IN SELECT * FROM public.bw_352_lines() LOOP
-    IF to_regprocedure(r.fn) IS NULL THEN RAISE EXCEPTION '352 needs 183, 212, 258, 265, 294, 302 and 344 first: no %', r.fn; END IF;
+    IF to_regprocedure(r.fn) IS NULL THEN RAISE EXCEPTION '352 needs 183, 212, 242, 258, 265, 294, 295, 302 and 344 first: no %', r.fn; END IF;
     v_def := pg_get_functiondef(r.fn::regprocedure);
     CONTINUE WHEN strpos(v_def, r.now) > 0;
     IF (length(v_def) - length(replace(v_def, r.was, ''))) / length(r.was) <> 1 THEN
-      RAISE EXCEPTION '352: % is not as 183, 187, 212, 258, 265, 294, 302 or 344 left it', r.fn;
+      RAISE EXCEPTION '352: % is not as 183, 187, 212, 242, 258, 265, 294, 295, 302, 338 or 344 left it', r.fn;
     END IF;
     EXECUTE replace(v_def, r.was, r.now);
   END LOOP;
@@ -1086,6 +1149,7 @@ REVOKE ALL ON FUNCTION public.bw_quote_change_apply(uuid, jsonb, jsonb, jsonb, j
 REVOKE ALL ON FUNCTION public.bw_quote_change_close(uuid, text, text, text, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_change_told(uuid, text, jsonb, text, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_other_received(jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_other_on(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_deposit_in(uuid, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_quote_balance_again(jsonb, numeric, numeric) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_352_client_moves(text) FROM PUBLIC, anon, authenticated;

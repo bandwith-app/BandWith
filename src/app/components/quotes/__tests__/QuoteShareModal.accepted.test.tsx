@@ -83,6 +83,18 @@ describe('Share quote after the yes', () => {
     expect(m.markSent.mock.calls[0]).toEqual([quote.id, 'sent', 'whatsapp', { token: TOKEN, version: 2 }]);
   });
 
+  // The band marked it accepted (a yes on the phone) before its page went out, or with no page at all.
+  it.each([['still a draft', link({ status: 'draft', accepted_snapshot: null, version: 1 })], ['not made yet', null]])('accepted by phone, the page %s: nothing asks to accept it', async (_, l) => {
+    m.state.mockResolvedValue({ data: { link: l, activity: [] }, error: null });
+    m.publish.mockResolvedValue({ data: { token: TOKEN, status: 'draft', version: 1, revoked: false }, error: null });
+    open();
+    expect(await screen.findByText('The client’s link shows the quote they accepted, what is paid and what is left.')).toBeTruthy();
+    expect(screen.queryByText(/can accept the quote, decline it/)).toBeNull();
+    const text = await said();
+    expect(text).toContain('Here is the quote you accepted for "Hudson Valley Wedding" · January 2, 2099: $3,200. You already paid $960. The balance is $2,240.');
+    expect(text).not.toMatch(/accept it, decline it|sent you a quote/);
+  });
+
   it('answered meanwhile: nothing goes out', async () => {
     read(link({ change: { status: 'asked', version: 2, snapshot: page(3700) } }));
     open();

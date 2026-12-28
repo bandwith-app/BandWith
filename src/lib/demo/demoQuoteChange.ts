@@ -37,6 +37,20 @@ const log = (ctx: DemoQuoteChangeCtx, q: Row, kind: string, version: number, bod
 
 /** bw_quote_other_received: what was typed as paid besides the deposit is written only on the balance sent. */
 const otherIn = (l?: Row) => previousOtherReceived((l?.balance_sent ?? null) as ClientBalance | null);
+/** bw_quote_other_on: the day it was recorded. */
+export const demoOtherOn = (l: Row | null | undefined, activity: readonly Row[]): string | null => {
+  if (!l || !(otherIn(l) > 0)) return null;
+  const asked = activity.filter((a) => a.quote_id === l.quote_id && ['balance_requested', 'balance_updated'].includes(String(a.kind))).map((a) => String(a.created_at)).sort().pop();
+  return l.balance_sent.otherOn ?? (String(asked ?? l.balance_sent_at ?? '').slice(0, 10) || null);
+};
+/** 352's line in bw_quote_link_mark_sent: a yes given by phone before the page went out has nothing to ask the client. */
+export const demoPageOut = (l: Row, q: Row | null | undefined): void => {
+  if (l.status === 'accepted' || low(q?.status) !== 'accepted') return;
+  Object.assign(l, {
+    status: 'accepted', responded_at: q!.accepted_at ?? q!.responded_at ?? new Date().toISOString(), accepted_name: q!.client_name ?? null, accepted_version: l.version, accepted_snapshot: l.snapshot ?? null,
+    accepted_pdf_url: l.pdf_version === l.version ? l.pdf_url ?? null : null, decline_reason: null,
+  });
+};
 /** bw_quote_deposit_in. */
 const depositIn = (g?: Row, l?: Row) => {
   const got = g ? (g.deposit_paid ? Number(l?.deposit_received_amount ?? g.deposit_amount) || 0 : 0) : Number(l?.deposit_received_amount) || 0;
@@ -225,11 +239,15 @@ function replace(ctx: DemoQuoteChangeCtx, args: Row): Result {
     ctx.paid(own, was);
   }
   if (firstIn) {
-    // Paid besides the deposit: written on the page's balance, it goes on the copy's, to be asked at its price.
+    // Paid besides the deposit: written on the page's balance, it goes on the copy's, with its day; asked again at another price.
     if (otherIn(firstLink) > 0) {
       let to = link;
       if (!to) links.push((to = { id: ctx.uuid(), quote_id: next.id, band_id: next.band_id, token: (ctx.uuid() + ctx.uuid()).replace(/-/g, ''), lang: firstLink!.lang ?? 'en', status: 'draft', version: 1, snapshot: null, created_at: now }));
-      Object.assign(to, balanceAgain(firstLink!.balance_sent, Number(next.total) || 0, depositIn(gig ?? own, firstLink)));
+      // At the same price, what they were asked goes on as asked.
+      const same = !!firstLink!.balance_sent_at && cents(next.total) === cents(first.total);
+      const otherOn = demoOtherOn(firstLink, ctx.table('quote_activity'));
+      Object.assign(to, same ? { balance_sent: firstLink!.balance_sent, balance_sent_at: firstLink!.balance_sent_at, balance_paid_at: firstLink!.balance_paid_at ?? null, balance_send_pending: null } : balanceAgain(firstLink!.balance_sent, Number(next.total) || 0, depositIn(gig ?? own, firstLink)));
+      to!.balance_sent = { ...to!.balance_sent, ...(otherOn ? { otherOn } : {}) };
     }
     if (link && Number(firstLink?.deposit_received_amount) > 0) Object.assign(link, { deposit_received_amount: firstLink!.deposit_received_amount, deposit_received_currency: firstLink!.deposit_received_currency });
     if (!gig || gig.deposit_paid) {

@@ -34,7 +34,7 @@ import { demoTwoFiles } from './demoSongFiles';
 import { demoMySongsRpc, keepBarSigns } from './demoMySongs';
 import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
 import { previousOtherReceived } from '@/lib/otherReceived';
-import { demoQuoteChangeRpc, demoQuoteHasMoney } from './demoQuoteChange';
+import { demoOtherOn, demoPageOut, demoQuoteChangeRpc, demoQuoteHasMoney } from './demoQuoteChange';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -2726,7 +2726,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             paid_later_on: e.paid_later_on ?? null,
             kept_amount: e.kept_amount ?? null,
             balance: sent
-              ? { amount: sent.amount ?? null, due_date: sent.dueDate ?? null, invoice: sent.invoice ?? null, sent_at: l?.balance_sent_at ?? null, other: previousOtherReceived(sent), currency: sent.currency ?? null, paid_at: l?.balance_paid_at ?? null }
+              ? { amount: sent.amount ?? null, due_date: sent.dueDate ?? null, invoice: sent.invoice ?? null, sent_at: l?.balance_sent_at ?? null, other: previousOtherReceived(sent), other_on: demoOtherOn(l, table('quote_activity')), currency: sent.currency ?? null, paid_at: l?.balance_paid_at ?? null }
               : null,
           };
         })
@@ -2736,6 +2736,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             within(g.deposit_paid_on) ||
             within(g.paid_on) ||
             within(g.paid_later_on) ||
+            within(g.balance?.other_on) ||
             table('event_members').some((m) => m.event_id === g.id && m.paid_at && within(m.paid_on ?? m.paid_at)) ||
             expenses.some((t) => t.event_id === g.id && within(t.date)),
         )
@@ -3553,6 +3554,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         q.status = 'sent';
         q.sent_at = now;
       }
+      demoPageOut(l, q);
       persist();
       data = l.status;
       break;
