@@ -101,3 +101,33 @@ test.describe('walk: the paste sheet in German on a small phone', () => {
     await app.page.screenshot({ path: `e2e/.results/walk-de-edit-${test.info().project.name}.png` });
   });
 });
+
+// Fourth walk, W5: on a Duo folded like a laptop the preview showed half a song.
+test.describe('walk: the pasted list’s preview on a folded Duo', () => {
+  test.use({ role: 'admin' });
+
+  test('@smoke four songs or more are seen at once', async ({ app }) => {
+    test.skip(test.info().project.name !== 'duo-laptop', 'the folded-laptop posture only');
+    await openRepertoire(app);
+    await app.page.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Paste a list')}`) }).click();
+    await app.settle();
+    const paste = app.page.getByRole('dialog', { name: app.t('Paste a list') });
+    await paste.getByRole('textbox').fill(['Lantern Pier', 'Copper Sky', 'Harbor Kite', 'Night Ferry', 'Salt Static', 'Paper Moon'].join('\n'));
+    await paste.getByRole('button', { name: app.t('See songs') }).click();
+    await app.settle();
+    const sheet = app.page.getByRole('dialog').filter({ visible: true }).last();
+    await app.page.waitForTimeout(600);
+    const seen = await sheet.locator('li').evaluateAll((rows) =>
+      rows.filter((row) => {
+        const r = row.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + 20, r.top + r.height / 2);
+        const low = document.elementFromPoint(r.left + 20, r.bottom - 4);
+        return !!at && row.contains(at) && !!low && row.contains(low);
+      }).length,
+    );
+    await app.page.screenshot({ path: `e2e/.results/walk-w5-${test.info().project.name}.png` });
+    await app.check('the pasted list’s preview, folded Duo');
+    expect(seen).toBeGreaterThanOrEqual(4);
+  });
+});

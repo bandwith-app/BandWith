@@ -26,7 +26,8 @@ describe('parseSongList', () => {
     expect(parseSongList(txt)).toEqual([
       { title: 'Uptown Funk', artist: 'Mark Ronson' },
       { title: 'Valerie', artist: 'Amy Winehouse' },
-      { title: 'Fly Me to the Moon' },
+      // Set apart and with no artist, at the foot: in the preview, unticked (walk 4-W4).
+      { title: 'Fly Me to the Moon', doubt: true },
     ]);
   });
 

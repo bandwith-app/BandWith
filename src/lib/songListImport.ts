@@ -18,6 +18,7 @@
  */
 import { songIdentity } from './songPayload';
 import { unchat, unchatLine } from './chatMarks';
+import { GREETING, isDecorated, isGermanAboutKeys, KEY_WORD, readKey, sectionKind, SET_APART_GREETING } from './songListWords';
 
 export interface ParsedSong {
   title: string;
@@ -136,25 +137,21 @@ const clean = (v?: string) => {
 const BULLET = /^\s*(?:[•·▪▫◦●○■□►▶➤→✓✔☐☑]\s*|[*+>\-–—]\s+)/;
 const stripNumber = (line: string) => unchatLine(line.replace(BULLET, '').replace(/^\s*\d{1,4}[.)\-:]\s+/, '').replace(BULLET, '').trim()).line.trim();
 
-/** Section lines of a setlist, not songs. */
-const SECTION = /^(?:set ?list|setlist|scaletta|repertoire|repertorio|songs?|set\s*\d+|part\s*\d+|parte\s*\d+|encore|bis)\s*:?$/i;
-
-/** "Hi all", "Hey guys!", "Thanks!": a message's words around the list. "Hello", "Hey Jude" are songs. */
-const GREETING = /^(?:(?:hi|hey|hello|ciao|salve|buongiorno|hola|buenas|salut|bonjour|coucou|hallo|moin|olá|oi)[\s,]+(?:all|every(?:one|body)|guys|folks|team|band|ragazzi|a tutti|tutti|chicos|a todos|todos|à tous|tous|les gars|zusammen|leute|pessoal|galera)(?![\p{L}]).*|(?:hi|hey|hello|ciao|thanks|thank you|cheers|grazie|gracias|merci|danke|obrigad[oa])\s*!+|(?:see you|a presto|ci vediamo|nos vemos|à bientôt|bis bald|até)(?![\p{L}]).*!)\s*\W*$/iu;
+/** A line with a list's mark: "1. ", "• ", "- ". */
+const MARKED = /^\s*(?:\d{1,4}[.)\-:]\s|[•·▪▫◦●○■□►▶➤→✓✔☐☑]|[*+>\-–—]\s)/;
 
 /** A line that is only a number ("12", "12.", "#12"). */
 const LONE_NUMBER = /^#?\s*\d{1,3}\s*[.:)\-]?$/;
 
 /**
- * A line that can't be a song title: too short, a section name, or, in a list
+ * A line that can't be a song title: too short, or, in a list
  * that numbers its songs on lines of their own (`numbered`), a lone number.
  * Elsewhere "22" and "17" are songs.
  */
 const isJunkTitle = (title: string, numbered = false) => {
   const alnum = title.replace(/[^\p{L}\p{N}]/gu, '');
   if (alnum.length < 2) return true;
-  if (numbered && LONE_NUMBER.test(title.trim())) return true;
-  return SECTION.test(title.trim());
+  return numbered && LONE_NUMBER.test(title.trim());
 };
 
 /** `"Hello, Goodbye"` → `Hello, Goodbye` (only when the whole text is quoted). */
@@ -167,13 +164,15 @@ const DASH_SPLIT = /\s+[-–—]\s+/;
 
 type Hints = Pick<ParsedSong, 'key' | 'bpm' | 'duration'>;
 
-const KEY = /^[A-G][#b♯♭]?(?:m|min|maj| minor| major)?$/;
 const TIME = /^\d{1,2}:\d{2}(?::\d{2})?$/;
+/** Whether the list being read is German about its keys (set by analyzeSongList, which is synchronous). */
+let german = false;
 
 /** One cell that is a key, a tempo or a time; null: it is something else. */
 function hint(cell: string): Hints | null {
   const c = cell.trim().replace(/^(?:key|bpm|tempo)\s*:\s*/i, '');
-  if (KEY.test(c)) return { key: c.replace('♯', '#').replace('♭', 'b').replace(/ ?(?:minor|min)$/, 'm').replace(/ ?(?:major|maj)$/, '') };
+  const key = readKey(c, { german, latin: false });
+  if (key) return { key };
   if (TIME.test(c)) return { duration: parseDuration(c) };
   const bpm = c.match(/^(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:bpm)?$/i);
   const n = bpm ? Math.round(Number(bpm[1].replace(',', '.'))) : 0;
@@ -187,10 +186,15 @@ function bracketHints(line: string): { line: string; hints: Hints } {
   for (;;) {
     const m = out.match(/^(.*?\S)\s*(?:\(([^()]*)\)|\[([^[\]]*)\])$/);
     if (!m) break;
-    // "(key: Bb)", "(in Bb)", "(key of Dm, bpm: 90)".
-    const said = (m[2] ?? m[3]).replace(/\b(?:key\s*(?::|of\b)?|in|bpm\s*:|tempo\s*:)\s*(?=[A-G\d])/gi, '');
-    const parts = said.replace(/(\d)\s*bpm\b/gi, '$1bpm').split(/[,;·|/]|\s+/).filter(Boolean);
-    const each = parts.map(hint);
+    // "(key: Bb)", "(in Sib)", "(Tonart: d-Moll)", "(C major, bpm: 90)".
+    const said = (m[2] ?? m[3]).replace(/(\d)\s*bpm\b/gi, '$1bpm').replace(/\b(?:bpm|tempo)\s*:\s*/gi, '');
+    const parts: string[] = [];
+    const each = said.split(/[,;·|/]/).map((p) => p.trim()).filter(Boolean).flatMap((p) => {
+      const key = readKey(p.replace(new RegExp(`^(?:${KEY_WORD})(?![\\p{L}])\\s*:?\\s*`, 'iu'), ''), { german, latin: true });
+      const words = key ? [p] : p.split(/\s+/);
+      parts.push(...words);
+      return key ? [{ key } as Hints] : words.map(hint);
+    });
     // A bare number in brackets is no tempo ("Route (66)").
     if (!each.length || each.some((h) => !h) || (parts.length === 1 && /^\d+$/.test(parts[0]))) break;
     hints = Object.assign({}, ...(each as Hints[]), hints);
@@ -199,20 +203,22 @@ function bracketHints(line: string): { line: string; hints: Hints } {
   return { line: out, hints };
 }
 
-const ONE_KEY = '([A-G][#b♯♭]?(?:m|min|maj| minor| major)?)';
-/** "… key of Dm", "…, key: Bb" at the end. */
-const SAID_KEY = new RegExp(`^(.*?[^\\s,;|–—-])[\\s,;|–—-]+[Kk]ey\\s*(?::|of\\s)\\s*${ONE_KEY}$`);
+const ONE_KEY = '([A-G][#b♯♭]?(?:m|min|maj| minor| major)?|[A-Ha-h](?:is|es|s)?-(?:[Dd]ur|[Mm]oll)|Hm?)';
+/** "… key of Dm", "…, tonalità Re minore", "…, Tonart: d-Moll" at the end. */
+const SAID_KEY = /^(.*?[^\s,;|–—-])[\s,;|–—-]+(?:key\s*(?::|of\s)|(?:tonalità|tonalita|tonalidad|tonalité|tonalidade|tonart)(?![\p{L}])\s*:?)\s*(\S.{0,20})$/iu;
 /** A key set apart by two spaces or a tab, after the title or the artist (not after a dash: that is the artist). */
 const APART_KEY = new RegExp(`^(.*[^\\s,;|–—-])(?:[^\\S\\n]{2,}|\\t)\\s*${ONE_KEY}$`);
 
 /** The keys written after a line without brackets. `column`: the list has others so, one plain letter is a key. */
 function looseHints(line: string, column: boolean): { line: string; hints: Hints } {
   const said = line.match(SAID_KEY);
+  const key = said && readKey(said[2], { german, latin: true });
   // "The Key of A" is a title.
-  if (said && !/\b(?:the|a|my|your)$/i.test(said[1])) return { line: said[1], hints: hint(said[2])! };
+  if (key && !/\b(?:the|a|my|your)$/i.test(said![1])) return { line: said![1], hints: { key } };
   const apart = line.match(APART_KEY);
+  const set = apart && hint(apart[2]);
   // "Plan  B" may be two spaces typed by mistake.
-  if (apart && (apart[2].length > 1 || column || DASH_SPLIT.test(apart[1]) || /[|,]/.test(apart[1]))) return { line: apart[1], hints: hint(apart[2])! };
+  if (set && (apart![2].length > 1 || column || DASH_SPLIT.test(apart![1]) || /[|,]/.test(apart![1]))) return { line: apart![1], hints: set };
   return { line, hints: {} };
 }
 
@@ -250,7 +256,7 @@ function commaHints(cells: string[]): { cells: string[]; hints: Hints } {
   while (at > 1 && hint(cells[at - 1])) at--;
   const tail = cells.slice(at);
   // One letter or one number alone after a comma may be the title's own ("Plan, B").
-  const sure = tail.length > 1 || tail.some((c) => TIME.test(c) || /bpm/i.test(c) || (KEY.test(c) && c.length > 1));
+  const sure = tail.length > 1 || tail.some((c) => TIME.test(c) || /bpm/i.test(c) || (!!hint(c)?.key && c.length > 1));
   return sure ? { cells: cells.slice(0, at), hints: sortCells(tail).hints } : { cells, hints: {} };
 }
 
@@ -363,10 +369,19 @@ export const listIdentity = (title: string, artist?: string | null) =>
 export const analyzeSongList = (input: string, existing: Known[] = []): AnalyzedSongList => {
   const said = unchat(input.replace(/^\uFEFF/, ''));
   // A tab at either end is an empty column, not space.
-  const raw = said.text
-    .split(/\r\n?|\n/)
-    .map((l) => l.replace(/^[^\S\t]+|[^\S\t]+$/g, ''))
-    .filter((l) => l.trim().length > 0);
+  const raw: string[] = [];
+  /** The line has a blank one before it. */
+  const gap: boolean[] = [];
+  let blank = false;
+  for (const l of said.text.split(/\r\n|\r|\n/).map((x) => x.replace(/^[^\S\t]+|[^\S\t]+$/g, ''))) {
+    if (!l.trim()) blank = raw.length > 0;
+    else {
+      raw.push(l);
+      gap.push(blank);
+      blank = false;
+    }
+  }
+  german = isGermanAboutKeys(said.text);
   let lines = raw.map((l) => l.trim());
   const result: AnalyzedSongList = { songs: [], duplicates: [], skipped: [], oneWordPerLine: false, ...(said.found ? { chat: true } : {}) };
   if (lines.length === 0) return result;
@@ -381,15 +396,18 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
   const out = result.songs;
   // "Friday set, please learn:" with songs after it introduces them.
   const introduces = (line: string) => /[^\s]\s*:[*_~\s]*$/.test(line) && line !== lines[lines.length - 1];
-  const push = (song: ParsedSong | null, line: string) => {
+  const kinds = raw.map((l) => sectionKind(l));
+  /** A line that names a set, not a song: a break's word only where it is clearly a heading. */
+  const heading = (at: number) =>
+    kinds[at] === 'set' || (kinds[at] === 'break' && (kinds.includes('set') || isDecorated(raw[at]) || (gap[at] && (at === raw.length - 1 || gap[at + 1]))));
+  /** The line each song of the preview came from. */
+  const from: number[] = [];
+  const push = (song: ParsedSong | null, line: string, at: number) => {
     if (!song) return;
-    if (introduces(line)) {
+    if (introduces(line) || heading(at)) {
       result.skipped.push(line);
       return;
     }
-    // Only at the top or the foot of the list, and never a line that names an artist or a key.
-    const at = lines.indexOf(line);
-    if ((at < 2 || at >= lines.length - 2) && !song.artist && !song.key && GREETING.test(stripNumber(line))) song = { ...song, doubt: true };
     const title = clean(song.title);
     if (!title || title.length > 200 || isJunkTitle(title, numbered)) {
       result.skipped.push(line);
@@ -405,6 +423,40 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
       return;
     }
     out.push({ ...song, title });
+    from.push(at);
+  };
+
+  /** Lines at the top or the foot that don't look like the others are left unticked, never dropped. */
+  const doubt = () => {
+    const full = out.map((s) => !!(s.artist || s.key || s.bpm || s.duration));
+    // Most lines say more than a title: one that doesn't is a message's own. Counted from the first
+    // such line to the last: a long sign-off doesn't change what the list is.
+    const core = full.slice(full.indexOf(true), full.lastIndexOf(true) + 1);
+    const detailed = core.filter(Boolean).length >= 2 && core.filter(Boolean).length * 2 > core.length;
+    // In a numbered or bulleted list, a line with its mark is one of the list's.
+    const marks = from.map((at) => MARKED.test(raw[at]));
+    const numbering = marks.filter((m, n) => m && full[n]).length * 2 > full.filter(Boolean).length;
+    const blocks: number[] = [];
+    raw.forEach((_, i) => blocks.push(i === 0 ? 0 : blocks[i - 1] + (gap[i] ? 1 : 0)));
+    const lastBlock = blocks[blocks.length - 1] ?? 0;
+    /** A greeting's block, set apart: "Thanks" and the name under it. */
+    const apart = (at: number) => {
+      const block = blocks[at];
+      const its = raw.map((l, i) => ({ l, i })).filter(({ i }) => blocks[i] === block);
+      return lastBlock > 0 && (block === 0 || block === lastBlock) && its.length <= 3 && !its.some(({ i }) => heading(i)) && its.some(({ l }) => SET_APART_GREETING.test(stripNumber(l)));
+    };
+    const odd = (n: number) => {
+      const at = from[n];
+      const s = out[n];
+      if (!s.artist && !s.key && GREETING.test(stripNumber(raw[at])) && (n < 2 || n >= out.length - 2)) return true;
+      // Under a set's name it is a song.
+      if (full[n] || (at > 0 && heading(at - 1)) || (numbering && marks[n])) return false;
+      return detailed || apart(at);
+    };
+    const marked = new Set<number>();
+    for (let n = 0; n < out.length && odd(n); n++) marked.add(n);
+    for (let n = out.length - 1; n >= 0 && odd(n); n--) marked.add(n);
+    if (marked.size < out.length) marked.forEach((n) => (out[n] = { ...out[n], doubt: true }));
   };
 
   // Columns: a header row, tabs or semicolons. Otherwise read line by line.
@@ -421,41 +473,46 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
     const hasHeader = col.title !== undefined;
     const rows = hasHeader ? lines.slice(1) : lines;
     const roles = hasHeader ? null : columnRoles(rows.map((l) => splitLine(l, delim)));
-    for (const line of rows) {
+    for (const [n, line] of rows.entries()) {
       if (out.length >= SONG_LIST_MAX_ROWS) break;
+      const at = lines.length - rows.length + n;
       const cells = splitLine(line, delim);
       if (hasHeader) {
-        const at = (f: Field) => (col[f] !== undefined ? cells[col[f]!] : undefined);
+        const field = (f: Field) => (col[f] !== undefined ? cells[col[f]!] : undefined);
         push(
           {
-            title: unmark(stripNumber(at('title') || '')),
-            artist: clean(at('artist')),
-            key: clean(at('key')),
-            bpm: parseBpm(at('bpm')),
-            duration: parseDuration(at('duration')),
-            genre: clean(at('genre')),
+            title: unmark(stripNumber(field('title') || '')),
+            artist: clean(field('artist')),
+            key: readKey(field('key') ?? '', { german, latin: true }) ?? clean(field('key')),
+            bpm: parseBpm(field('bpm')),
+            duration: parseDuration(field('duration')),
+            genre: clean(field('genre')),
           },
           line,
+          at,
         );
       } else {
         // No header: title and artist by their columns, key, tempo and time from any other.
         const { numbers, title, artist } = roles!;
         const name = cells[artist] ?? '';
         const sorted = sortCells(cells.filter((c, i) => i !== title && i !== numbers && (i !== artist || !!hint(c))));
-        const cell = stripNumber(cells[title] || '');
+        const own = stripNumber(cells[title] || '');
         // No column for the artist: the title's cell may say it itself ("Title - Artist<tab>Dm").
-        const read = artist < 0 ? parseFreeLine(cell, { comma: false, by: false, times: false, keyColumn: false, artists: new Set() }) : null;
-        push(read ? { ...read, ...sorted.hints } : { title: unmark(cell), artist: hint(name) ? undefined : clean(named(name)), ...sorted.hints }, line);
+        const read = artist < 0 ? parseFreeLine(own, { comma: false, by: false, times: false, keyColumn: false, artists: new Set() }) : null;
+        push(read ? { ...read, ...sorted.hints } : { title: unmark(own), artist: hint(name) ? undefined : clean(named(name)), ...sorted.hints }, line, at);
       }
     }
+    doubt();
     return result;
   }
 
   const body = isFreeHeader(lines[0]) ? lines.slice(1) : lines;
   // The shape most lines share is the list's rule: commas, "by", times at the end.
-  const keyColumn = body.filter((l) => APART_KEY.test(bracketHints(stripNumber(l)).line)).length > 1;
-  const bare = body.map((l) => endHints(stripNumber(l), keyColumn).line);
-  const most = (n: number) => n > 0 && n * 2 > body.length;
+  const skip = lines.length - body.length;
+  const songLines = body.filter((_, n) => !heading(skip + n));
+  const keyColumn = songLines.filter((l) => APART_KEY.test(bracketHints(stripNumber(l)).line)).length > 1;
+  const bare = songLines.map((l) => endHints(stripNumber(l), keyColumn).line);
+  const most = (n: number) => n > 0 && n * 2 > songLines.length;
   const plain = bare.filter((l) => !DASH_SPLIT.test(l) && !l.includes('|'));
   const commas = plain.filter((l) => commaHints(splitLine(l, ',')).cells.length >= 2);
   const shape: Shape = {
@@ -470,12 +527,13 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
     const clear = parseFreeLine(l, { ...shape, by: false, artists: new Set() });
     if (clear?.artist) shape.artists.add(clear.artist.toLowerCase());
   }
-  for (const line of body) {
+  for (const [n, line] of body.entries()) {
     if (out.length >= SONG_LIST_MAX_ROWS) break;
     const song = parseFreeLine(line, shape);
-    if (song) push(song, line);
+    if (song) push(song, line, skip + n);
     else result.skipped.push(line);
   }
+  doubt();
   // Text broken one word a line (a lyric or a paragraph pasted from a PDF):
   // nearly all one-word lines, many of them tiny words.
   const words = body.map(stripNumber).filter(Boolean);

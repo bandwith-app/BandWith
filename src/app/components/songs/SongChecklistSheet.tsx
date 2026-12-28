@@ -105,6 +105,9 @@ export const SongChecklistSheet: React.FC<{
       title={title}
       overline={overline}
       zIndex={150}
+      // A long list to read: on the Duo as a laptop it takes both halves (walk 4-W5).
+      className="bw-sheet-tall"
+      closesAnywhere
       primary={{
         label: actionLabel(n),
         onClick: confirm,
@@ -114,6 +117,8 @@ export const SongChecklistSheet: React.FC<{
       secondary={{ label: t('Cancel'), onClick: onClose, disabled: busy }}
     >
       <div className="flex flex-col gap-3">
+        {/* What is above the list: on the Duo as a laptop it keeps the upright half, the songs the flat one. */}
+        <div className="bw-checklist-top flex flex-col gap-3">
         {error && (
           <div ref={errorRef} role="alert" className="flex flex-col gap-3 p-3 rounded-[16px] border-2 border-destructive">
             <p className="flex gap-3 items-start bw-body-md font-medium">
@@ -140,6 +145,7 @@ export const SongChecklistSheet: React.FC<{
           <button type="button" onClick={toggleShown} disabled={shown.length === 0} className="bw-label-sm underline underline-offset-2 min-h-11 px-2">
             {allShown ? t('Select none') : t('Select all')}
           </button>
+        </div>
         </div>
         <NoMatch read when={rows.length > 0 && shown.length === 0} query={query} onClear={() => setQuery('')} sheet />
         <ul className="flex flex-col gap-1" aria-label={title}>
