@@ -1,3 +1,4 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import { LearningCard, SetlistDisplay, songRow, SongWords } from '@/app/components/strong/SongRows';
 import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { Toggle } from '@/app/components/bw/Toggle';
@@ -3182,7 +3183,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         title={notesSong?.title || ''}
         zIndex={80}
       >
-        <p className="bw-body-md text-muted-foreground whitespace-pre-wrap [overflow-wrap:anywhere]">{notesSong?.notes?.trim()}</p>
+        <p className="bw-body-md text-muted-foreground whitespace-pre-wrap [overflow-wrap:anywhere]"><LinkedText text={notesSong?.notes?.trim()} /></p>
       </BwSheet>
 
       {/* New setlist (Figma Sheet, Style=Dark) */}

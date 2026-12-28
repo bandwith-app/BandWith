@@ -67,11 +67,11 @@ import { CHAT_OUTBOX_EVENT, beginChatFileSend, beginChatSend, isUploadRefused, c
 import { showAppToast } from '@/lib/appToast';
 import { haptic } from '@/lib/haptics';
 import { clearFormDraft, formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
-import { CHAT_FILE_ACCEPT, chatFileKind, chatFileLimit, chatFileName, chatFilePath, checkChatFile, formatFileSize, formatOverLimit, isMediaKind, linkParts } from '@/lib/chatFiles';
+import { CHAT_FILE_ACCEPT, chatFileKind, chatFileLimit, chatFileName, chatFilePath, checkChatFile, formatFileSize, formatOverLimit, isMediaKind } from '@/lib/chatFiles';
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import { prepareChatPhoto } from '@/lib/chatPhoto';
 import { removeChatFile, uploadChatFile } from '@/lib/services/chatFileStorage';
 import { ChatFileViewer, type ChatFileRef } from '@/app/components/chat/ChatFileViewer';
-import { openLinkInApp } from '@/lib/openLink';
 import { hasBlockedWord } from '@/lib/chatWords';
 import { BLOCKS_CHANGED, blockedIdsHere, useBlockedIds } from '@/lib/blockedPeople';
 import { openBlock, openReport } from '@/lib/moderation';
@@ -152,31 +152,8 @@ const SMALL_ACTION =
 const enterSends = () =>
   typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(pointer: coarse)').matches;
 
-/** Feedback 12-20 #223: an https link in a message is a link; it opens inside the app (openLinkInApp). */
-const withLinks = (text: string, isMe: boolean) => {
-  const parts = linkParts(text);
-  if (parts.length === 1 && !parts[0].href) return text;
-  return parts.map((p, i) =>
-    p.href ? (
-      <a
-        key={i}
-        href={p.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          void openLinkInApp(p.href!);
-        }}
-        className={cn('underline underline-offset-2 break-all', isMe ? 'decoration-current' : 'text-accent-ink')}
-      >
-        {p.text}
-      </a>
-    ) : (
-      <React.Fragment key={i}>{p.text}</React.Fragment>
-    ),
-  );
-};
+/** Feedback 12-20 #223: a link in a message is a link. */
+const withLinks = (text: string, isMe: boolean) => <LinkedText text={text} linkClassName={isMe ? 'decoration-current' : 'text-accent-ink'} />;
 
 /** UX audit B-8: @mentions bolded on the chat's own names (same rule as the notice). */
 const renderMessageContent = (content: string, isMe: boolean, names: string[]) => {

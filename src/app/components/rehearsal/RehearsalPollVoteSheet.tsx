@@ -1,3 +1,4 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import { AwayOnDates } from '@/app/components/event/AlsoThatDay';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
@@ -502,7 +503,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                 )}
 
                 {cleanNotesWithoutDays(poll.notes) && (
-                  <p className="bw-body-md text-muted-foreground">{cleanNotesWithoutDays(poll.notes)}</p>
+                  <p className="bw-body-md text-muted-foreground [overflow-wrap:anywhere]"><LinkedText text={cleanNotesWithoutDays(poll.notes)} /></p>
                 )}
 
                 {proposalOpenUntil && (
@@ -619,7 +620,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
 
               {waitingLine}
 
-              {poll.notes && <p className="bw-body-sm text-muted-foreground">{poll.notes}</p>}
+              {poll.notes && <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]"><LinkedText text={poll.notes} /></p>}
 
               <PollDetails poll={{ ...poll, total_members_count: totalMembers }} className="text-muted-foreground" />
 
