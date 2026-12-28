@@ -29,7 +29,7 @@ const link = {
   sent_at: '2027-04-01T10:00:00Z', first_viewed_at: null, responded_at: null, accepted_name: 'Jordan Lee', accepted_version: 1,
   decline_reason: null, revoked_at: null, balance: null, balance_version: 0, balance_at: null, balance_sent_at: null, balance_paid_at: null,
 };
-const accepted = vi.hoisted(() => ({ apart: [] as unknown[], read: null as null | (() => Promise<void>), gig: {} as Record<string, unknown>, rest: [] as string[] }));
+const accepted = vi.hoisted(() => ({ apart: [] as unknown[], read: null as null | (() => Promise<void>), gig: {} as Record<string, unknown>, rest: [] as string[], link: {} as Record<string, unknown> }));
 vi.mock('@/lib/services/gigPayment', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/gigPayment')>()),
   setRestPaid: async (id: string) => {
@@ -48,7 +48,7 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   getQuoteLinkState: vi.fn(async () => {
     const last = mocks.publish.mock.results[mocks.publish.mock.results.length - 1];
     const pub = last ? (await last.value)?.data : null;
-    return { data: { link: pub ? { ...link, token: pub.token, balance_version: pub.balance_version } : link, activity: [] }, error: null };
+    return { data: { link: pub ? { ...link, ...accepted.link, token: pub.token, balance_version: pub.balance_version } : { ...link, ...accepted.link }, activity: [] }, error: null };
   }),
   getBalanceGig: vi.fn(async () => ({
     data: { id: 'evt-1', status: 'confirmed', currency: 'EUR', event_date: '2099-06-12', fee: 3000, deposit_amount: null, deposit_paid: false, payment_status: 'pending', ...accepted.gig },
@@ -82,7 +82,7 @@ beforeEach(() => {
   mocks.markSent.mockResolvedValue({ data: 'balance_requested', error: null, pending: true });
   mocks.email.mockResolvedValue({ ok: true });
   mocks.undo.mockResolvedValue({ data: true, error: null });
-  Object.assign(accepted, { apart: [], read: null, gig: {}, rest: [] });
+  Object.assign(accepted, { apart: [], read: null, gig: {}, rest: [], link: {} });
 });
 afterEach(async () => {
   cleanup();
@@ -95,6 +95,21 @@ const otherField = async () => {
 };
 
 describe('BalanceRequestSheet: other payments and preview', () => {
+  it('a yes to another price after it was asked: starts from what they paid, as a first request', async () => {
+    accepted.link = { balance_sent: { v: 1, currency: 'EUR', total: 3000, received: [], other: 500, amount: 2500, amountLabel: '', dueDate: null }, balance_sent_at: null };
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    await waitFor(async () => expect((await otherField() as HTMLInputElement).value).toBe('500'));
+    expect(screen.queryByText('Asked')).toBeNull();
+    fireEvent.click(await waitFor(() => {
+      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.getAttribute('aria-label') || x.textContent || ''));
+      expect(b && !b.hasAttribute('disabled')).toBe(true);
+      return b!;
+    }));
+    await waitFor(() => expect(mocks.publish).toHaveBeenCalled());
+    const now = mocks.publish.mock.calls[0][1];
+    expect(now).toMatchObject({ other: 500, amount: now.total - 500 });
+    expect(mocks.markSent.mock.calls[0][1]).toBe('sent');
+  });
   it('counts 1.250,00 typed in German as 1,250 already paid', async () => {
     await act(() => setLocalePref('de'));
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);

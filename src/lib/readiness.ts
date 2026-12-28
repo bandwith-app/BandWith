@@ -47,7 +47,7 @@ export interface ReadinessInput {
   /** `changed`: the stage changed after the venue agreed (300): their "looks good" no longer holds. */
   rider?: { version: number; sent: boolean; answer?: 'ok' | 'changes' | null; changed?: boolean } | null;
   /** Admins only: the gig's contract, null when there is none. */
-  contract?: { signed: boolean } | null;
+  contract?: { signed: boolean; state?: 'draft' | 'sent' | 'unsigned' | 'signed' } | null;
   tasks: { is_completed: boolean }[];
   /** Admins only. Counts only when a deposit is due. */
   deposit?: { amount: number; paid: boolean };
@@ -151,7 +151,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
     });
   }
   if (input.contract !== undefined) {
-    every.push({ key: 'contract', done: !!input.contract?.signed, state: !input.contract ? 'none' : input.contract.signed ? 'signed' : 'unsigned' });
+    every.push({ key: 'contract', done: !!input.contract?.signed, state: !input.contract ? 'none' : input.contract.signed ? 'signed' : input.contract.state ?? 'unsigned' });
   }
   every.push({
     key: 'lineup',

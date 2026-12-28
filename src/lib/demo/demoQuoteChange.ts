@@ -3,7 +3,9 @@
  * client or by phone, taken back), a second quote that takes the first one's place, a quote with money recorded that
  * isn't deleted.
  */
+import { previousOtherReceived } from '@/lib/otherReceived';
 import { withoutCopy } from '@/lib/quoteCopyTitle';
+import type { ClientBalance } from '@/quote/types';
 import type { Row } from './seed';
 
 export interface DemoQuoteChangeCtx {
@@ -32,6 +34,21 @@ const sameClient = (a: Row, b: Row) =>
   plain(a.client_email) && plain(b.client_email) ? plain(a.client_email) === plain(b.client_email) : !!plain(a.client_name) && plain(a.client_name) !== 'client' && plain(a.client_name) === plain(b.client_name);
 const log = (ctx: DemoQuoteChangeCtx, q: Row, kind: string, version: number, body: string | null, actor: string | null) =>
   ctx.table('quote_activity').push({ id: ctx.uuid(), quote_id: q.id, band_id: q.band_id, kind, channel: null, version, body, actor_id: actor, created_at: new Date().toISOString() });
+
+/** bw_quote_other_received: what was typed as paid besides the deposit is written only on the balance sent. */
+const otherIn = (l?: Row) => previousOtherReceived((l?.balance_sent ?? null) as ClientBalance | null);
+/** bw_quote_deposit_in. */
+const depositIn = (g?: Row, l?: Row) => {
+  const got = g ? (g.deposit_paid ? Number(l?.deposit_received_amount ?? g.deposit_amount) || 0 : 0) : Number(l?.deposit_received_amount) || 0;
+  return g?.kept_amount == null ? got : Math.min(got, Number(g.kept_amount));
+};
+/** bw_quote_balance_again: the balance at a price it wasn't asked at. What was received stays on it; nobody has asked for it yet. */
+const balanceAgain = (sent: Row | null | undefined, total: number, deposit: number): Row => {
+  if (!sent) return { balance_sent: null, balance_sent_at: null, balance_send_pending: null };
+  const other = previousOtherReceived(sent as unknown as ClientBalance);
+  const { pdfUrl: _pdf, ...rest } = sent;
+  return { balance_sent: { ...rest, total, other, amount: Math.max(0, cents(total) - cents(deposit) - cents(other)) / 100, amountLabel: '' }, balance_sent_at: null, balance_send_pending: null };
+};
 
 /** The totals are the server's (183): in the demo, the page's, which the app works out the same way. */
 function apply(ctx: DemoQuoteChangeCtx, q: Row, patch: Row, lineup: Row[] | null, page: Row) {
@@ -72,7 +89,8 @@ function close(ctx: DemoQuoteChangeCtx, q: Row, l: Row, action: string, name: st
   const c = l.change as Row;
   if (action !== 'accept') {
     l.change = { ...c, patch: undefined, was: undefined, lineup: undefined, status: action === 'decline' ? 'declined' : 'withdrawn', reason, answered_at: now, by: actor ?? 'client' };
-    l.snapshot = l.accepted_snapshot;
+    // The PDF of what they accepted, kept when the change was asked.
+    Object.assign(l, { snapshot: l.accepted_snapshot, pdf_url: l.accepted_pdf_url ?? null, pdf_version: l.accepted_pdf_url ? l.version : null });
     log(ctx, q, action === 'decline' ? 'change_declined' : 'change_withdrawn', Number(c.version), reason, actor);
   } else {
     if (Object.entries(c.was as Row).some(([k, v]) => k !== 'presentation' && !same(q[k], v))) return false;
@@ -81,7 +99,9 @@ function close(ctx: DemoQuoteChangeCtx, q: Row, l: Row, action: string, name: st
     Object.assign(q, { accepted_at: now, responded_at: now });
     Object.assign(l, {
       accepted_snapshot: c.snapshot, snapshot: c.snapshot, accepted_version: c.version, accepted_name: name ?? l.accepted_name, responded_at: now,
-      balance_sent: price ? null : l.balance_sent ?? null, change: { status: 'accepted', version: c.version, at: c.at, answered_at: now, by: actor ?? 'client' },
+      // The PDF that asked for this yes says "Accept, by": from now on the page itself is the paper.
+      accepted_pdf_url: null, pdf_url: null, pdf_version: null,
+      ...(price ? balanceAgain(l.balance_sent, Number(c.snapshot.total) || 0, depositIn(gigOf(ctx, q), l)) : {}), change: { status: 'accepted', version: c.version, at: c.at, answered_at: now, by: actor ?? 'client' },
     });
     log(ctx, q, 'accepted', Number(c.version), name ?? q.client_name ?? null, actor);
   }
@@ -99,8 +119,8 @@ function ask(ctx: DemoQuoteChangeCtx, args: Row): Result {
   if (args.p_read_at && q.updated_at && Date.parse(q.updated_at) !== Date.parse(args.p_read_at)) return fail('BWQ36', 'The quote was changed meanwhile');
   if (l?.revoked_at && !args.p_said) return fail('BWQ33', 'The link is turned off');
   if (off(g)) return fail('BWQ32', 'The gig is cancelled');
-  if (low(g?.payment_status) === 'paid' && cents(args.p_snapshot.total) !== cents(q.total)) return fail('BWQ35', 'The gig is paid in full');
-  const inHand = g ? (g.deposit_paid ? Number(l?.deposit_received_amount ?? g.deposit_amount) || 0 : 0) : Number(l?.deposit_received_amount) || 0;
+  if ((low(g?.payment_status) === 'paid' || l?.balance_paid_at) && cents(args.p_snapshot.total) !== cents(q.total)) return fail('BWQ35', 'The gig is paid in full');
+  const inHand = depositIn(g, l) + otherIn(l);
   if (cents(args.p_snapshot.total) !== cents(q.total) && cents(args.p_snapshot.total) < cents(inHand)) return fail('BWQ37', 'Less than what the client has paid');
   if (args.p_said && l?.status !== 'accepted') {
     apply(ctx, q, args.p_patch, args.p_lineup, args.p_snapshot);
@@ -118,6 +138,7 @@ function ask(ctx: DemoQuoteChangeCtx, args: Row): Result {
   // The seed's accepted link keeps a title for a page: what the client accepted is the quote as it stands, same version.
   l.accepted_snapshot ??= args.p_current;
   if (same(l.accepted_snapshot, args.p_snapshot)) return fail('BWQ34', 'Nothing the client sees changes');
+  if (l.change?.status !== 'asked') l.accepted_pdf_url = l.pdf_version === l.version ? l.pdf_url ?? null : null;
   ctx.publish({ p_quote_id: q.id, p_snapshot: args.p_snapshot, p_lang: args.p_lang });
   l.change = {
     status: 'asked', version: l.version, snapshot: args.p_snapshot, patch: args.p_patch, was: Object.fromEntries(Object.keys(args.p_patch).map((k) => [k, q[k] ?? null])),
@@ -152,11 +173,11 @@ function replace(ctx: DemoQuoteChangeCtx, args: Row): Result {
   if (off(gig)) return no('changed');
   const links = ctx.table('quote_links');
   const [firstLink, link] = [links.find((l) => l.quote_id === first.id), links.find((l) => l.quote_id === next.id)];
-  const has = (g?: Row, l?: Row) => !!g?.deposit_paid || ['paid', 'partial'].includes(low(g?.payment_status)) || Number(g?.paid_amount) > 0 || Number(l?.deposit_received_amount) > 0 || !!l?.balance_paid_at;
+  const has = (g?: Row, l?: Row) => !!g?.deposit_paid || ['paid', 'partial'].includes(low(g?.payment_status)) || Number(g?.paid_amount) > 0 || Number(l?.deposit_received_amount) > 0 || !!l?.balance_paid_at || otherIn(l) > 0;
   const [firstIn, ownIn] = [has(gig, firstLink), (!gig || its?.id !== gig.id) && has(own, link)];
   if (ownIn && firstIn) return no('money_on_both');
   if (ownIn && gig) return no('money_on_copy');
-  if (low(gig?.payment_status) === 'paid' && cents(next.total) !== cents(first.total)) return no('paid_in_full');
+  if ((low(gig?.payment_status) === 'paid' || firstLink?.balance_paid_at) && cents(next.total) !== cents(first.total)) return no('paid_in_full');
   if (firstIn && low(next.currency) !== low(firstLink?.deposit_received_currency ?? first.currency)) return no('other_currency');
   const people = ctx.table('event_members');
   if (gig && own && people.some((m) => m.event_id === own.id && m.paid_at)) return no('fee_paid_on_copy');
@@ -204,6 +225,12 @@ function replace(ctx: DemoQuoteChangeCtx, args: Row): Result {
     ctx.paid(own, was);
   }
   if (firstIn) {
+    // Paid besides the deposit: written on the page's balance, it goes on the copy's, to be asked at its price.
+    if (otherIn(firstLink) > 0) {
+      let to = link;
+      if (!to) links.push((to = { id: ctx.uuid(), quote_id: next.id, band_id: next.band_id, token: (ctx.uuid() + ctx.uuid()).replace(/-/g, ''), lang: firstLink!.lang ?? 'en', status: 'draft', version: 1, snapshot: null, created_at: now }));
+      Object.assign(to, balanceAgain(firstLink!.balance_sent, Number(next.total) || 0, depositIn(gig ?? own, firstLink)));
+    }
     if (link && Number(firstLink?.deposit_received_amount) > 0) Object.assign(link, { deposit_received_amount: firstLink!.deposit_received_amount, deposit_received_currency: firstLink!.deposit_received_currency });
     if (!gig || gig.deposit_paid) {
       const how = ctx.table('quote_activity').filter((a) => a.quote_id === first.id && a.kind === 'deposit_received').slice(-1)[0];
@@ -217,7 +244,7 @@ function replace(ctx: DemoQuoteChangeCtx, args: Row): Result {
 /** 352: money is recorded on it, on its page or on its gig. */
 export function demoQuoteHasMoney(table: (name: string) => Row[], q: Row): boolean {
   return (
-    table('quote_links').some((l) => l.quote_id === q.id && (Number(l.deposit_received_amount) > 0 || l.balance_paid_at)) ||
+    table('quote_links').some((l) => l.quote_id === q.id && (Number(l.deposit_received_amount) > 0 || l.balance_paid_at || otherIn(l) > 0)) ||
     table('events').some((e) => e.band_id === q.band_id && (e.id === q.converted_to_event_id || e.quote_id === q.id) && Number(e.kept_amount ?? 1) > 0 && (e.deposit_paid || low(e.payment_status) === 'paid'))
   );
 }

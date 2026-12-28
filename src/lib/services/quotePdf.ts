@@ -305,7 +305,7 @@ const drawQuoteSheets = (params: SingleQuotePageParams): { sheets: Sheet[]; end:
   const depositAmount = calculateDepositAmount(total, depositPct);
   const hasDeposit = quote.depositRequired !== false && depositPct > 0 && depositAmount > 0;
   // F1: what came in, and what is still to pay. Null: nobody has accepted it yet.
-  const paid = moneyRows ? quoteMoneyIn(total, quote.currency || settings.currency, depositAmount, moneyRows.gig, moneyRows.link) : null;
+  const paid = moneyRows ? quoteMoneyIn(total, quote.currency || settings.currency, depositAmount, moneyRows.gig, moneyRows.link, !!asking) : null;
   const accepted = !asking && (!!paid || !!markedBy);
   const cameIn = paid && (paid.state === 'part' || paid.state === 'paid') ? paid : null;
   const asksDeposit = hasDeposit && (!paid || paid.state === 'open');

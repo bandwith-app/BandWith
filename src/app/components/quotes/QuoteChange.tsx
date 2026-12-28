@@ -9,10 +9,14 @@ import type { Quote } from '@/app/data/quotes';
 import { dateName, intlLocale, loadLocale, useT } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/currency';
 import { openExternal } from '@/lib/nativeFiles';
+import { parseLocalDate } from '@/lib/dates';
+import { quoteMoneyIn } from '@/lib/quoteMoneyIn';
 import { useAlive } from '@/lib/useAlive';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
-import { clientLinkMessage, markQuoteLinkSent, quoteLinkUrl, sendQuoteEmail, type QuoteChannel, type QuoteLinkRow } from '@/lib/services/quoteLinks';
+import { readQuoteMoneyRows } from '@/lib/services/quoteMoneyRows';
+import { changeMessage } from '@/lib/services/clientMessage';
+import { markQuoteLinkSent, quoteLinkUrl, sendQuoteEmail, type QuoteChannel, type QuoteLinkRow } from '@/lib/services/quoteLinks';
 import { askQuoteChange, changeRow, findFirstQuote, refusalText, replaceFirstQuote, replaceRefusalText, settleQuoteChange, type FirstQuote, type PreparedChange } from '@/lib/services/quoteChange';
 import { pageChanges, type PageChange } from '@/quote/changes';
 
@@ -144,13 +148,6 @@ export const PendingChange: React.FC<{
   const email = (quote.clientEmail || '').trim();
   const at = { token: link.token, version: link.version };
 
-  const words = async () => {
-    await loadLocale(link.lang).catch(() => undefined);
-    return clientLinkMessage(
-      { ...quote, eventDate: change.snapshot.date ?? quote.eventDate },
-      { bandName, url: quoteLinkUrl(link.token), lang: link.lang, kind: 'updated', total: change.snapshot.totalLabel, signer },
-    );
-  };
   const send = async (channel: QuoteChannel) => {
     if (busy) return;
     setBusy(channel);
@@ -160,7 +157,7 @@ export const PendingChange: React.FC<{
         notify?.(ok ? t('Email sent.') : t('The email didn’t go out. Try again, or send the link another way.'), ok ? 'ok' : 'error');
         if (!ok) return;
       } else {
-        if (channel === 'whatsapp') await openExternal(whatsappUrl(quote.clientPhone || '', await words(), quote.bandId));
+        if (channel === 'whatsapp') await openExternal(whatsappUrl(quote.clientPhone || '', await changeMessage(quote, link, { bandName, signer }), quote.bandId));
         else {
           await navigator.clipboard.writeText(quoteLinkUrl(link.token));
           notify?.(t('Link copied.'));

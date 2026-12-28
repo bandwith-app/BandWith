@@ -70,6 +70,7 @@ import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
 import { LINEUP_BY_HAND, clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markLineupOwed, markQuoteHoldFailed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
 import type { QuoteTerms } from '@/lib/contractForm';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
+import { eventContractState } from '@/lib/services/contracts';
 import type { ContractPrefill } from '@/app/views/ContractsView';
 import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
@@ -122,6 +123,8 @@ interface QuotesExpandedProps {
   onOpenEvent?: (eventId: string) => void;
   /** Opens Contracts with a new contract filled from the quote. */
   onPrepareContract?: (prefill: ContractPrefill) => void;
+  /** The gig has a contract: that one opens. */
+  onOpenContract?: (eventId: string) => void;
   /** A quote to open right away (from a notification), then cleared. */
   focusQuoteId?: string | null;
   /** The last page key handed out when it was asked for (`nav.now().seq`): a gig opened since is in front of it. */
@@ -214,6 +217,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   onOpenBandSettings,
   onOpenEvent,
   onPrepareContract,
+  onOpenContract,
   focusQuoteId,
   focusAskedAt,
   frontKey,
@@ -1172,12 +1176,19 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     onOpenEvent?.(data.eventId);
   };
 
-  const handlePrepareContract = async (quote: Quote) => {
+  const handlePrepareContract = async (quote: Quote, gigId: string | null) => {
+    const eventId = quote.convertedToEventId || gigId;
+    // One is there: it opens, never a second one. Not read: Contracts looks again before it starts one.
+    if (eventId && onOpenContract && (await eventContractState(eventId)).data) {
+      setSelectedQuote(null);
+      onOpenContract(eventId);
+      return;
+    }
     // What came in of the deposit is said beside the one agreed.
     let recorded: number | null = null;
-    if (quote.convertedToEventId) {
+    if (eventId) {
       try {
-        const { data } = await getEventPrivate([quote.convertedToEventId]);
+        const { data } = await getEventPrivate([eventId]);
         const row = data[0]?.private;
         if (row?.deposit_paid === true && Number(row.deposit_amount) > 0) recorded = depositToCount(Number(row.deposit_amount), row) || null;
       } catch {
@@ -1194,7 +1205,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     }
     setSelectedQuote(null);
     onPrepareContract?.({
-      eventId: quote.convertedToEventId || null,
+      eventId,
       eventName: quote.eventName || quote.eventTitle || '',
       clientName: quote.clientName || '',
       clientCompany: quote.clientCompany || '',

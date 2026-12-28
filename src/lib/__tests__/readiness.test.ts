@@ -141,6 +141,13 @@ describe('computeReadiness', () => {
     expect(computeReadiness({ ...ready, contract: { signed: true } }).items.find((i) => i.key === 'contract')).toMatchObject({ done: true, state: 'signed' });
   });
 
+  it('the contract where it stands, in the words of the quote', () => {
+    const words = (contract: ReadinessInput['contract']) => readinessItemLabel(computeReadiness({ ...ready, contract }).items.find((i) => i.key === 'contract')!, ((x: string) => x) as never);
+    expect([null, { signed: false, state: 'draft' as const }, { signed: false, state: 'sent' as const }, { signed: false, state: 'unsigned' as const }, { signed: true, state: 'signed' as const }, { signed: false }].map(words)).toEqual([
+      'No contract yet', 'Finish the contract', 'Contract sent, waiting', 'Contract not signed yet', 'Contract signed', 'Contract not signed yet',
+    ]);
+  });
+
   it('259: a stage changed after the venue agreed puts the rider back on the list', () => {
     const rider = riderReadinessInput({ version: 3, sentAt: '2026-11-20T15:00:00Z', answer: { answer: 'ok' } }, true);
     const item = computeReadiness({ ...ready, rider }).items.find((i) => i.key === 'rider');

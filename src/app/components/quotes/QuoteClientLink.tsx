@@ -48,9 +48,12 @@ import {
 import { isQuoteMovedError, quoteUpdateRecord, updateQuote } from '@/lib/services/quotes';
 import { acceptedDifferences, acceptedFields, canKeep, keepAccepted } from '@/lib/services/acceptedVersion';
 import { acceptedWords, askAboutChange, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
+import { balanceToAskAgain } from '@/lib/quoteBalance';
 import { PendingChange, ReplaceFirst } from '@/app/components/quotes/QuoteChange';
 import { samePlace } from '@/lib/services/acceptedQuote';
 import { updateEvent } from '@/lib/services/events';
+import { eventContractState } from '@/lib/services/contracts';
+import { contractStateText } from '@/lib/contractForm';
 import { useAlive } from '@/lib/useAlive';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
@@ -92,7 +95,7 @@ export interface QuoteClientLinkProps {
   gigRetryAbove?: boolean;
   /** Unused since 148: the gig itself is read (confirmed or not). */
   hasGig?: boolean;
-  onPrepareContract?: () => void;
+  onPrepareContract?: (gigId: string | null) => void;
   /** Opens the final balance (saldo, migration 168). */
   onBalance?: () => void;
   /** Opens "Deposit received" (migration 168). */
@@ -358,6 +361,17 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     { enabled: wantsSteps },
   );
   const reloadGig = gigLoad.reload;
+  // The gig's own contract: said as it stands, and opened. No second one from here.
+  const contractGig = gigLoad.data?.id ?? quote.convertedToEventId ?? null;
+  const contractLoad = useLoad(
+    async () => {
+      const res = await eventContractState(String(contractGig));
+      if (res.error) throw res.error;
+      return res.data?.state ?? null;
+    },
+    [contractGig, refreshKey],
+    { enabled: quote.status === 'ACCEPTED' && !!onPrepareContract && !!contractGig },
+  );
   // L-2: a read that shows the gig confirmed or played ends an old failure.
   const gigReadStatus = gigLoad.data ? gigLoad.data.status : undefined;
   const onGigStatusRef = useRef(onGigStatus);
@@ -504,8 +518,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     const line = 'border-border';
     const muted = 'text-muted-foreground';
     const contract = onPrepareContract ? (
-      <PillButton variant="outline" size="md" icon={<FileSignature className="w-4 h-4" />} onClick={onPrepareContract}>
-        {t('Prepare contract')}
+      <PillButton variant="outline" size="md" icon={<FileSignature className="w-4 h-4" />} onClick={() => onPrepareContract(contractGig)}>
+        {!contractGig || contractLoad.data === null ? t('Prepare contract') : contractLoad.data ? contractStateText(contractLoad.data, t) : t('Contract')}
       </PillButton>
     ) : null;
     if (!wantsSteps) return { body: contract, act: null };
@@ -540,10 +554,12 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     const paid = gig ? clientPaidOf({ ...paidGigOf(gig as unknown as Record<string, unknown>, link?.deposit_received_amount), cancelled: gigState === 'cancelled' }) : null;
     const gigMoney = (n: number) => formatQuoteMoney(n, currencySymbol(gig?.currency || quote.currency), intlLocale());
     const balanceAsked = !!link?.balance_sent_at;
+    // They said yes to another price after it was asked: what is left is the band's to ask, before the gig too.
+    const balanceAgain = balanceToAskAgain(link) && link?.change?.status !== 'asked';
     // Before the gig a booked quote leads to its gig; the balance is asked for once it was played (or from its row).
     const gigDay = String(gig?.event_date || quote.eventDate || '').slice(0, 10);
     const gigPlayed = !onOpenGig || !gig || (!!gigDay && gigDay <= todayLocal());
-    const depositDue = !!onDeposit && depositAsked && !depositDone && gigState !== 'cancelled';
+    const depositDue = !!onDeposit && depositAsked && !depositDone && gigState !== 'cancelled' && !balanceAgain;
     // As the sheet it opens: the gig's own amount, else the quote's.
     const depositSum = Number(gig?.deposit_amount) > 0 ? Number(gig?.deposit_amount) : quoteDepositMoney(quote);
     const depositMoney = depositSum > 0 ? formatQuoteMoney(depositSum, currencySymbol((quote.currency || gig?.currency || 'EUR').toUpperCase()), intlLocale()) : '';
@@ -589,7 +605,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       rows.push({
         key: 'balance',
         label: t('Balance'),
-        value: paid ? paidWords(paid, gigMoney, t) : balancePaid ? t('Paid') : balanceAsked ? t('Asked') : t('Not asked yet'),
+        value: paid ? paidWords(paid, gigMoney, t) : balancePaid ? t('Paid') : balanceAsked ? t('Asked') : balanceAgain ? t('To ask again') : t('Not asked yet'),
         done: balancePaid && (!paid || isSettled(paid)),
         // L-5: a cancelled or missing gig has no balance to open; one paid before it was cancelled does (Undo, for money given back).
         action: (gigState === 'cancelled' && !balancePaid) || gigState === 'none' ? undefined : { label: t('Open', { context: 'verb' }), onClick: onBalance },
@@ -610,7 +626,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           : // More came in than the price is now: said before any balance is asked.
             onBalance && linkKnown && paid?.gap?.unsettled
             ? { words: t('Open balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
-            : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && gigPlayed
+            : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && (gigPlayed || balanceAgain)
             ? { words: t('Request balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
             : onBalance && linkKnown && paid?.gap?.owed && gigPlayed
             ? { words: t('Open balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
