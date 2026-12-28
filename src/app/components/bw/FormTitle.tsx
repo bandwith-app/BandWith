@@ -10,6 +10,8 @@ export function useFormBandName(): string | undefined {
   // A page shown outside the band context (its own tests) has no band to name.
   let ctx: ReturnType<typeof useBand> | null = null;
   try {
+    // Called on every render, in the same place: the try only catches the missing provider.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     ctx = useBand();
   } catch {
     ctx = null;
