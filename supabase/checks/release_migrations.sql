@@ -698,6 +698,8 @@ marker(m, f, txt) AS (VALUES
   -- 352: the change of an accepted quote (the changed lines: redefined_functions.sql)
   ('352', 'bw_quote_change_apply', 'ELSE (to_jsonb(v_old) -> w.k) IS DISTINCT FROM w.v END)'),
   ('352', 'bw_quote_change_ask', 'EXCEPTION WHEN SQLSTATE ''BWQ30'' THEN NULL;'),
+  -- What was paid besides the deposit stays when the price changes.
+  ('352', 'bw_quote_change_close', 'balance_sent_at = CASE WHEN NOT v_price THEN l.balance_sent_at END'),
   ('352', 'bw_quote_change_told', 'bm.user_id IS DISTINCT FROM p_actor'),
   ('352', 'bw_quote_change_apply', 'title = CASE WHEN v_new.event_name IS DISTINCT FROM v_old.event_name AND btrim(e.title) = ANY ('),
   ('352', 'bw_quote_replace', '''fee_paid_on_copy'''),
