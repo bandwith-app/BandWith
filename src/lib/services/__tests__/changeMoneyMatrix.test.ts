@@ -47,7 +47,7 @@ const MONEY: Record<string, { paid: number; gig?: Row; link?: Row }> = {
 };
 const ANSWERS = ['no answer yet', 'yes', 'no', 'already agreed'] as const;
 
-function world(change: keyof typeof CHANGES, money: string, answer: (typeof ANSWERS)[number]) {
+function world(change: keyof typeof CHANGES, money: string, answer: (typeof ANSWERS)[number], due?: string) {
   const m = MONEY[money];
   const db: Record<string, Row[]> = {
     quotes: [{ id: 'q1', band_id: 'b1', status: 'accepted', total: 4700, base_fee: 4700, currency: 'USD', event_date: '2027-06-12', converted_to_event_id: 'e1', client_name: 'Nora Patel', updated_at: '2026-12-20T15:00:00Z' }],
@@ -55,6 +55,7 @@ function world(change: keyof typeof CHANGES, money: string, answer: (typeof ANSW
     quote_activity: [],
     events: [{ id: 'e1', band_id: 'b1', quote_id: 'q1', status: 'confirmed', currency: 'USD', event_type: 'gig', event_date: '2027-06-12', fee: 4700, deposit_paid: false, deposit_amount: DEPOSIT, payment_status: 'pending', paid_amount: null, kept_amount: null, ...m.gig }],
   };
+  if (due) for (const k of ['balance', 'balance_sent']) db.quote_links[0][k] = { ...db.quote_links[0][k], dueDate: due };
   let n = 0;
   const ctx = {
     table: (t: string) => (db[t] ??= []), persist: () => {}, uuid: () => `id${++n}`, uid: 'me', isAdmin: () => true, paid: () => {},
@@ -220,6 +221,43 @@ describe.each(Object.keys(CHANGES) as (keyof typeof CHANGES)[])('the change: %s'
       expect(o.totals).toMatchObject({ booked: now.total, collected: paid, toCollect: now.total - paid });
       expect(o.owing.map((c) => [c.due, c.asked])).toEqual(all ? [] : [[now.total - paid, balanceAsked]]);
       oneMoney(w, now.total, paid);
+    });
+  });
+});
+
+// 4-V, V1: the gig went from April 17 to 24 and the client was asked for the balance by the 17th.
+describe('the day to pay the balance by, when only the day changes (June 12 to 19)', () => {
+  const ASKED_IN = ['the deposit and $500, the balance asked', 'only $500, the balance asked', 'all of it'];
+  const DAYS: [string, string, string][] = [
+    ['the gig’s own day', '2027-06-12', '2027-06-19'],
+    ['7 days after', '2027-06-19', '2027-06-26'],
+    ['14 days after', '2027-06-26', '2027-07-03'],
+    ['picked by hand', '2027-06-05', '2027-06-05'],
+  ];
+  describe.each(ASKED_IN)('in: %s', (came) => {
+    describe.each(DAYS)('asked by %s', (_n, was, then) => {
+      it.each(ANSWERS)('%s', async (answer) => {
+        const w = world('the day only', came, answer, was);
+        const all = came === 'all of it';
+        const took = answer === 'yes' || answer === 'already agreed';
+        const waits = answer === 'no answer yet';
+        // A balance already paid is never touched.
+        const now = took && !all ? then : was;
+        expect([w.gig.event_date, w.link.balance.dueDate, w.link.balance_sent.dueDate]).toEqual([took ? '2027-06-19' : '2027-06-12', now, now]);
+        const v = viewOf(w);
+        expect(paidAndLeft(withMoneyNow(v, 'Deposit received'))).toMatchObject({ dueDate: now });
+        // The page keeps what they accepted; the email, the message's list and the PDF of the change say the day it would be.
+        if (waits) expect(quoteEmailAbout('updated', true, w.link.snapshot, v).moneyIn).toMatchObject({ dueDate: then });
+        const rows = { gig: w.gig, link: w.link };
+        if (waits) expect(quoteMoneyIn(4700, 'USD', DEPOSIT, rows.gig, rows.link as never, true).dueDate).toBe(then);
+        expect(quoteMoneyIn(4700, 'USD', DEPOSIT, rows.gig, rows.link as never).dueDate).toBe(now);
+        if (!all && !waits) {
+          const words = acceptedMessage({ clientName: 'Nora Patel', eventName: 'Patel wedding' }, w.link as never, FIRST as never, rows as never, 'en', { bandName: 'Velvet Static' });
+          expect(words).toContain(`due by ${new Date(`${now}T12:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}.`);
+        }
+        const o = moneyOverview(overviewOf(w), { year: 2027, today: TODAY, currency: 'USD' });
+        expect(o.owing.map((c) => c.dueDate)).toEqual(all ? [] : [now]);
+      });
     });
   });
 });

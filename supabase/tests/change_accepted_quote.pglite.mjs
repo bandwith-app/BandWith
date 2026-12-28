@@ -14,6 +14,7 @@
 //   9. "Write to the band" from the contract's page;
 //  10. money typed as "Other payments" (it lives only on the balance sent) outlives a change of price and a replace, the new
 //      balance is to be asked again, and the PDF that asked for the yes isn't the paper of what was accepted;
+//      the day to pay it by goes with the gig, when the client says yes to another day and when the band moves it;
 //  11. twice, the check, the rights, the undo.
 // Failing first: with /dev/null as 352 the first lines fail. With the 352 of e829b85bf no quote at all could be deleted by
 // the app ("permission denied": its trigger read the gig's money as who deletes), and section 8 fails. With the
@@ -556,6 +557,82 @@ for (const how of ['client', 'phone', 'back']) {
   const [keep, copy] = [await accepted({ day: day3 }), await asked(await accepted({ day: day3, paid: false }), { received: [{ label: 'Already paid', amount: 500 }], amount: 3000 })];
   same((await replace(copy, keep)).reason, 'money_on_both', 'the $500 on the copy are money there');
 }
+// ── 10a. the day to pay the balance by, when the gig moves ─────────────────
+// With the 352 of a8274c18a the client was asked for the balance by the old day of the gig.
+{
+  const day = async (n) => (await one(`SELECT (bw_money_today() + ${n})::text AS d`)).d;
+  const D = Object.fromEntries(await Promise.all([-30, -1, 0, 10, 20, 60, 67, 74, 75, 80, 90, 97, 104].map(async (n) => [n, await day(n)])));
+  const pay = (due) => ({ v: 1, currency: 'USD', total: 3500, received: [{ label: 'Deposit received', amount: 1050 }], other: 0, amount: 2450, amountLabel: '$2,450.00', dueDate: due, reference: 'Q-7', cash: 'Cash', pdfUrl: 'https://x.example/balance.pdf' });
+  const owes = async (due, { link = `balance_paid_at = NULL`, gig = null } = {}) => {
+    const x = await accepted({ day: D[60] });
+    await quiet(`UPDATE quote_links SET balance = '${JSON.stringify(pay(due))}', balance_sent = '${JSON.stringify(pay(due))}', balance_version = 1, balance_at = now(), balance_sent_at = now(), ${link} WHERE quote_id = '${x.Q}'${gig ? `; UPDATE events SET ${gig} WHERE id = '${x.G}'` : ''}`);
+    return x;
+  };
+  const due = async (x) => {
+    const l = await one(`SELECT balance ->> 'dueDate' AS draft, balance_sent ->> 'dueDate' AS sent, balance_sent ->> 'pdfUrl' AS pdf, balance_sent_at IS NOT NULL AS asked FROM quote_links WHERE quote_id = $1`, [x.Q]);
+    return l.draft === l.sent && l.asked ? [l.sent, l.pdf ? 'its PDF' : 'no PDF'] : l;
+  };
+  // [asked by, the gig goes to, asked by after, words]
+  const CASES = [
+    [60, 80, 80, 'the gig’s own day: its new one, later'],
+    [60, 20, 20, 'or sooner'],
+    [67, 80, 87, '7 days after the gig: 7 after its new day'],
+    [74, 80, 94, '14 days after: the same'],
+    [10, 80, 10, 'a day picked by hand stays'],
+    [10, 20, 10, 'also when the gig comes sooner'],
+    [20, 10, 10, 'unless it would now fall after the gig: the gig’s day'],
+    [75, 80, 75, 'a day picked after the gig stays'],
+  ];
+  for (const [from, to, want, words] of CASES) {
+    const [due0, to0, want0] = [await day(from), await day(to), await day(want)];
+    const kept = from === want ? 'its PDF' : 'no PDF';
+    const yes = await owes(due0);
+    await ask(yes, { event_date: to0 }, page({ date: to0 }));
+    same(await due(yes), [due0, 'its PDF'], `asked by day ${from}, the gig on 60 to ${to}: as it was while the client hasn’t answered`);
+    const v = (await answer(yes.token, 'accept', 2)).v;
+    same([await due(yes), v?.balance?.dueDate, v?.balance?.amount], [[want0, kept], want0, 2450], `the client’s yes, ${words}`);
+    const said = await owes(due0);
+    await ask(said, { event_date: to0 }, page({ date: to0 }), { said: true });
+    same(await due(said), [want0, kept], 'already agreed: the same');
+    const moved = await owes(due0);
+    await q(`UPDATE events SET event_date = $2 WHERE id = $1`, [moved.G, to0]);
+    same(await due(moved), [want0, kept], 'the gig moved from its own page: the same');
+  }
+  const past = await owes(D[60]);
+  await quiet(`UPDATE events SET status = 'confirmed' WHERE id = '${past.G}'`);
+  await q(`UPDATE events SET event_date = $2 WHERE id = $1`, [past.G, D[-1]]);
+  same(await due(past), [D[0], 'no PDF'], 'a new day already past: due today, never before');
+  const overdue = await owes(D[-1]);
+  await q(`UPDATE events SET event_date = $2 WHERE id = $1`, [overdue.G, D[80]]);
+  same(await due(overdue), [D[-1], 'its PDF'], 'a day picked by hand that has passed stays: the client is late');
+  const no = await owes(D[60]);
+  await ask(no, { event_date: D[80] }, page({ date: D[80] }));
+  await answer(no.token, 'decline', 2);
+  same(await due(no), [D[60], 'its PDF'], 'a no: the day it was');
+  for (const [words, over] of [['the balance paid', { link: 'balance_paid_at = now()' }], ['the gig paid', { gig: `payment_status = 'paid', paid_amount = 3500` }]]) {
+    const paid = await owes(D[60], over);
+    await ask(paid, { event_date: D[80] }, page({ date: D[80] }), { said: true });
+    same([await due(paid), (await gigOf(paid.G)).day], [[D[60], 'its PDF'], D[80]], `${words}: the gig moves, the balance is never touched`);
+  }
+  const up = await owes(D[60]);
+  await ask(up, { ...HOUR, event_date: D[80] }, { ...NEWPAGE, date: D[80] }, { said: true });
+  const l = await one(`SELECT balance_sent AS sent, balance_sent_at AS at FROM quote_links WHERE quote_id = $1`, [up.Q]);
+  same([l.sent.dueDate, l.sent.amount, l.at], [D[80], 2950, null], 'the price too: the balance to ask again starts from the new day');
+  const alone = await owes(D[60]);
+  await quiet(`UPDATE quotes SET converted_to_event_id = NULL WHERE id = '${alone.Q}'; DELETE FROM events WHERE id = '${alone.G}'`);
+  await ask(alone, { event_date: D[80] }, page({ date: D[80] }), { said: true });
+  same(await due(alone), [D[80], 'no PDF'], 'no gig yet: the quote’s day');
+  const mailing = await owes(D[20], { link: `balance_send_pending = '${JSON.stringify({ version: 1, kind: 'balance_requested', activity: [], sent: pay(D[60]), sent_at: '2026-01-01T00:00:00Z' })}'` });
+  await q(`UPDATE events SET event_date = $2 WHERE id = $1`, [mailing.G, D[80]]);
+  await q(`UPDATE events SET event_date = $2 WHERE id = $1`, [mailing.G, D[10]]);
+  await as('authenticated', ANNA, `SELECT bw_quote_balance_send_failed($1, 1)`, [mailing.Q]);
+  same((await one(`SELECT balance_sent ->> 'dueDate' AS d FROM quote_links WHERE quote_id = $1`, [mailing.Q])).d, D[10], 'the email on its way doesn’t leave: the balance that comes back has the new day too');
+  for (const odd of ['soon', '2027-02-31', null]) {
+    const x = await owes(odd);
+    await q(`UPDATE events SET event_date = $2 WHERE id = $1`, [x.G, D[80]]);
+    same([(await due(x))[0], (await gigOf(x.G)).day], [odd, D[80]], `a day written badly (${odd}): the gig moves all the same`);
+  }
+}
 // ── 10b. a yes given by phone before the page went out ─────────────────────
 {
   const draftOf = async (over = {}) => {
@@ -604,6 +681,10 @@ await db.exec(`ALTER FUNCTION bw_trg_quote_money_kept() SECURITY INVOKER`);
 same(await seen(), 1, 'the trigger reading the money as who deletes (no quote could be deleted): the check says so');
 await db.exec(`ALTER FUNCTION bw_trg_quote_money_kept() SECURITY DEFINER; CREATE OR REPLACE TRIGGER bw_quote_money_kept BEFORE DELETE ON quotes FOR EACH ROW EXECUTE FUNCTION bw_trg_quote_money_kept()`);
 same(await seen(), 1, 'or refusing the band’s own delete too: the same');
+await db.exec(readFileSync(MIG, 'utf8'));
+same(await seen(), 0, 'run again: put right');
+await db.exec(`ALTER TABLE events DISABLE TRIGGER bw_event_balance_day`);
+same(await seen(), 1, 'the balance’s day no longer following the gig: the check says so');
 await db.exec(readFileSync(MIG, 'utf8'));
 same(await seen(), 0, 'run again: put right');
 await quiet(`INSERT INTO quote_activity (quote_id, band_id, kind, version) SELECT id, band_id, 'change_declined', 2 FROM quotes LIMIT 1`);

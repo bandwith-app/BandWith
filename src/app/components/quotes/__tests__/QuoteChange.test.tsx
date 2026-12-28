@@ -86,12 +86,16 @@ describe('the sheet: before anything is saved', () => {
     expect(screen.queryByRole('button', { name: /^Ask the client/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Already agreed' })).toBeTruthy();
   });
-  it('refused: the reason, and the sheet stays', async () => {
-    m.ask.mockResolvedValue({ ok: false, why: 'paid_in_full' });
+  // Both ways out of the sheet: asking, and "Already agreed".
+  it.each([
+    ['paid_in_full', 'This gig is paid in full, so its price can’t change. Undo the payment first, then change it.'],
+    ['below_received', 'The client has already paid more than this price. Give back the difference and correct the payment first, then change it.'],
+  ].flatMap(([why, words]) => [[why, /^Ask the client/, words], [why, 'Already agreed', words]] as const))('refused, %s (%s): the reason, and the sheet stays', async (why, button, words) => {
+    m.ask.mockResolvedValue({ ok: false, why });
     const onDone = vi.fn();
     render(<QuoteChangeSheet change={prepared()} onDone={onDone} />);
-    fireEvent.click(screen.getByRole('button', { name: /^Ask the client/ }));
-    expect((await screen.findByRole('alert')).textContent).toContain('paid in full');
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    expect((await screen.findByRole('alert')).textContent).toContain(words);
     expect(onDone).not.toHaveBeenCalled();
   });
 });

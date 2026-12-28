@@ -91,6 +91,21 @@ describe('a change of the accepted quote', () => {
     expect(flat(by('ticket-total')!.textContent ?? '')).toBe('$4,000');
   });
 
+  it('yes to another day: the day, and the balance by the new one, right there', async () => {
+    const S = QUOTE_STRINGS.en;
+    const balance = (dueDate: string) => ({ v: 1, currency: 'USD', total: 3500, received: [{ label: 'Deposit received', amount: 1050 }], other: 0, amount: 2450, amountLabel: '$2,450', dueDate, reference: 'Q-1', bank: null, stripeUrl: null, cash: 'Cash', note: null });
+    const next = { ...quote, date: '2027-06-19' };
+    await open('en', view({ balance: balance('2027-06-12'), change: { status: 'asked', version: 2, at: '2026-12-28T14:00:00Z', quote: next } }), {
+      bw_quote_change_respond: view({ version: 2, quote: next, balance: balance('2027-06-19') }),
+    });
+    expect(text()).toContain(fill(S.balanceDueBy, { date: 'June 12, 2027' }));
+    (document.getElementById('acc-name') as HTMLInputElement).value = 'Emma Carter';
+    (document.getElementById('acc-check') as HTMLInputElement).checked = true;
+    await press(S.chgAccept);
+    expect(text()).toContain(fill(S.balanceDueBy, { date: 'June 19, 2027' }));
+    expect(text()).not.toMatch(/June? 12/);
+  });
+
   it('no: it stays as it was, and says so', async () => {
     const S = QUOTE_STRINGS.en;
     await open('en', asked, { bw_quote_change_respond: view({ change: { status: 'declined', version: 2, at: '2026-12-28T15:00:00Z' } }) });

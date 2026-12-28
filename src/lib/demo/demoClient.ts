@@ -34,7 +34,7 @@ import { demoTwoFiles } from './demoSongFiles';
 import { demoMySongsRpc, keepBarSigns } from './demoMySongs';
 import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
 import { previousOtherReceived } from '@/lib/otherReceived';
-import { demoOtherOn, demoPageOut, demoQuoteChangeRpc, demoQuoteHasMoney } from './demoQuoteChange';
+import { demoGigDayMoved, demoOtherOn, demoPageOut, demoQuoteChangeRpc, demoQuoteHasMoney } from './demoQuoteChange';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -778,6 +778,7 @@ class DemoQuery implements PromiseLike<Result> {
               Object.assign(r, before);
               return { data: null, error: { message: no, code: '22023' }, count: null, status: 400, statusText: 'Bad Request' };
             }
+            demoGigDayMoved(table, before, r);
           }
           if (this.name === 'songs' && this.payload && ['audio_url', 'other_audio_url', 'backing_track'].some((k) => k in this.payload!)) demoTwoFiles(r, before);
           if (this.name === 'bands' && this.payload && 'pricing_settings' in this.payload) demoBandCurrency(r);
