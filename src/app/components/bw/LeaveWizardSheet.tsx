@@ -37,7 +37,8 @@ export const LeaveWizardSheet: React.FC<{
       onClose={onKeepEditing}
       overline={t('Unsaved changes')}
       title={title}
-      closeLabel={t('Keep editing')}
+      // The X keeps editing too; named Close so "Keep editing" is one button.
+      closeLabel={t('Close')}
       tone="light"
       zIndex={170}
       portal
@@ -47,7 +48,10 @@ export const LeaveWizardSheet: React.FC<{
           <PillButton onClick={onSaveDraft} loading={saving}>
             {t('Save draft')}
           </PillButton>
-          <PillButton variant="outline" onClick={onDiscard} disabled={saving}>
+          <PillButton variant="outline" onClick={onKeepEditing} disabled={saving}>
+            {t('Keep editing')}
+          </PillButton>
+          <PillButton variant="ghost" onClick={onDiscard} disabled={saving}>
             {discardLabel ?? t('Discard')}
           </PillButton>
         </div>
