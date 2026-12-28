@@ -666,7 +666,7 @@ marker(m, f, txt) AS (VALUES
   ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
   ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
   -- 346 (2.0.x): a digital score keeps what its song was when its file arrived
-  ('346', 'bw_trg_score_anchor', 'NEW.anchor := coalesce(CASE WHEN jsonb_typeof(NEW.form -> ''anchor'')'),
+  ('346', 'bw_trg_score_anchor', 'pg_column_size(NEW.form -> ''anchor'') < 262144 THEN'),
   -- 347: plans and payments
   ('347', 'bw_347_lines', 'COALESCE(public.bw_checkout_hold(p_band_id, v_uid, p_plan), v_reason)'),
   ('347', 'bw_checkout_hold', 'THEN ''payment_failed_other'''),
