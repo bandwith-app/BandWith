@@ -183,31 +183,34 @@ const EditSheet: React.FC<{
       overline={overline}
       title={title}
       footer={
-        <div className="flex flex-col gap-2">
-          {ask}
-          {error && <FormError>{error}</FormError>}
-          <PillButton
-            variant="primary"
-            size="main"
-            onClick={onSave}
-            loading={saving}
-            disabled={!dirty || !canSave}
-            aria-describedby={saveHint && dirty && !canSave ? hintId : undefined}
-          >
-            {t('Save')}
-          </PillButton>
-          {saveHint && dirty && !canSave && (
-            /* Why Save is off: beside it at every text size. */
-            <p id={hintId} className="text-sm text-muted-foreground text-center">
-              {onSaveHint ? (
-                <button type="button" onClick={onSaveHint} className="min-h-11 px-3 text-base font-semibold text-foreground underline underline-offset-4 [overflow-wrap:anywhere]">
-                  {saveHint}
-                </button>
-              ) : (
-                saveHint
-              )}
-            </p>
-          )}
+        // A phone on its side: the question and Save share a line, or the fields would have no room.
+        <div className={cn('flex flex-col gap-2', !!ask && '[@media(max-height:480px)_and_(min-width:640px)]:flex-row [@media(max-height:480px)_and_(min-width:640px)]:items-start [@media(max-height:480px)_and_(min-width:640px)]:gap-4')}>
+          {ask && <div className="min-w-0 flex-1 empty:hidden">{ask}</div>}
+          <div className={cn('flex flex-col gap-2', !!ask && 'min-w-0 flex-1')}>
+            {error && <FormError>{error}</FormError>}
+            <PillButton
+              variant="primary"
+              size="main"
+              onClick={onSave}
+              loading={saving}
+              disabled={!dirty || !canSave}
+              aria-describedby={saveHint && dirty && !canSave ? hintId : undefined}
+            >
+              {t('Save')}
+            </PillButton>
+            {saveHint && dirty && !canSave && (
+              /* Why Save is off: beside it at every text size. */
+              <p id={hintId} className="text-sm text-muted-foreground text-center">
+                {onSaveHint ? (
+                  <button type="button" onClick={onSaveHint} className="min-h-11 px-3 text-base font-semibold text-foreground underline underline-offset-4 [overflow-wrap:anywhere]">
+                    {saveHint}
+                  </button>
+                ) : (
+                  saveHint
+                )}
+              </p>
+            )}
+          </div>
         </div>
       }
     >
