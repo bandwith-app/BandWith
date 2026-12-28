@@ -6,14 +6,16 @@ import { sectionLabel } from '@/lib/songFormat';
 import { nowMs } from '@/lib/stageClick';
 import { planOf } from '@/lib/track/plan';
 
-export function useTrackPart(trackPlan: unknown, timeline: Timeline | null | undefined, head: PlayheadState | null | undefined, offset: number): string | null {
+export function useTrackPart(trackPlan: unknown, timeline: Timeline | null | undefined, head: PlayheadState | null | undefined, offset: number): string[] | null {
   const t = useT();
   const has = !!planOf({ track_plan: trackPlan });
   const [said, setSaid] = React.useState<string | null>(null);
   React.useEffect(() => {
     const read = () => {
       if (!has || !timeline || !head?.on) return setSaid(null);
-      const { bar } = playheadAt(timeline, head, nowMs(), offset);
+      const { bar, before } = playheadAt(timeline, head, nowMs(), offset);
+      // Counting in: the count and the tempo stay.
+      if (before) return setSaid(null);
       const k = sectionOf(timeline, bar);
       const its = timeline.sections[k];
       if (!its) return setSaid(null);
@@ -21,10 +23,12 @@ export function useTrackPart(trackPlan: unknown, timeline: Timeline | null | und
       const left = Math.max(1, Math.ceil(its.start + its.length - bar));
       const now = sectionLabel(its.label ?? '', t);
       const then = next ? sectionLabel(next.label ?? '', t) : t('End');
-      setSaid(left === 1 ? t('{now} · {next} in 1 bar', { now, next: then }) : t('{now} · {next} in {n} bars', { now, next: then, n: left }));
+      const comes = left === 1 ? t('{next} in 1 bar', { next: then }) : t('{next} in {n} bars', { next: then, n: left });
+      // One string: the same words don't draw the screen again.
+      setSaid(`${now}\n${comes}`);
     };
     const id = window.setInterval(read, 200);
     return () => window.clearInterval(id);
   });
-  return said;
+  return React.useMemo(() => said?.split('\n') ?? null, [said]);
 }

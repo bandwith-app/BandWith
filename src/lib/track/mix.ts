@@ -119,9 +119,11 @@ export async function mixOf(sound: TrackSound, how: Playing): Promise<Blob> {
   const rate = sound.buffer.sampleRate;
   const music = await pitched(sound.buffer, how.shift, musicSide(sound));
   const level = how.plan?.track ?? 1;
-  // A file with its own click keeps it, side and pitch: only the music changes key.
-  if (!how.split && sound.click) {
+  // A file with its own click keeps it, count and all, at its own pitch: only the music changes key. As it is, on its
+  // side; "Click on the right" puts it there, never the app's click over the count.
+  if (sound.click) {
     const its = sound.buffer.getChannelData(sound.click.side === 'left' ? 0 : 1);
+    if (how.split) return wavOf([music[0], its], [level, how.plan?.click ?? 1], rate);
     const both: Float32Array[] = sound.click.side === 'left' ? [its, music[0]] : [music[0], its];
     return wavOf(both, sound.click.side === 'left' ? [1, level] : [level, 1], rate);
   }

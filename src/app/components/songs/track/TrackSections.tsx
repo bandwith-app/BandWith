@@ -75,9 +75,13 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
         ? t('The sections: {n} bars. The track: {total}. {left} left at the end.', { n: total, total: len, left: len - total })
         : t('The sections: {n} bars. The track has {total}: take {over} away.', { n: total, total: len, over: total - len });
 
+  // More than a bar of ring-out short, or past the end: nobody can say they match.
+  const off = hasFile && Math.abs(total - len) > 1;
+  const title = off ? (total < len ? t('The sections end before the track') : t('The sections run past the track')) : plan.ok.sections ? t('The sections match') : t('Do the sections match?');
+
   return (
     <>
-      <Head title={plan.ok.sections ? t('The sections match') : t('Do the sections match?')}>{fits}</Head>
+      <Head title={title}>{fits}</Head>
       <div className="flex flex-wrap gap-2">
         <PillButton
           size="md"
@@ -134,7 +138,7 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
       </ol>
       {!plan.ok.sections && (
         <PillButton
-          variant={hasFile && total > len + 1 ? 'outline' : 'primary'}
+          variant={off ? 'outline' : 'primary'}
           onClick={() => {
             track.put({ ok: { ...plan.ok, sections: true, lyrics: plan.ok.lyrics || !track.lines.length } });
             track.done();
@@ -142,7 +146,7 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
             else onDone();
           }}
         >
-          {t('They match')}
+          {off ? t('Keep anyway') : t('They match')}
         </PillButton>
       )}
     </>

@@ -14,6 +14,12 @@ export function planPlayed(raw: unknown, audio: string | null | undefined): Trac
 
 const same = (a: string | null, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase();
 const kindOf = (name: string | null) => (name ? parseSectionName(name, { letters: true }).kind : null);
+/** The same part by another name: “Verse” and “Verse 1”, never “Verse 2” and “Verse 1”. */
+export const samePart = (a: string | null, b: string) => {
+  const kind = kindOf(a);
+  const [x, y] = [a, b].map((n) => n?.match(/\d+/)?.[0]);
+  return !!kind && kind === kindOf(b) && (!x || !y || x === y);
+};
 
 /** Which section of the chart each one plays, in order; null: one the chart hasn't. */
 export function chartSectionsOf(plan: TrackPlan, chart: UnrolledSection[]): (UnrolledSection | null)[] {
@@ -73,7 +79,9 @@ export function planTimeline(plan: TrackPlan, lyrics: string, lines: LiveLine[],
   const own = sections.map((_, k) => owner.flatMap((o, line) => (o === k ? [line] : [])));
   sections.forEach((s, k) => {
     // A chorus written once and sung again: the same lines, as far in.
-    const from = own[k].length ? k : sections.findIndex((x, j) => j < k && own[j].length > 0 && same(x.label, s.label ?? ''));
+    const before = (is: (label: string | null) => boolean) => sections.reduce((last, x, j) => (j < k && own[j].length > 0 && is(x.label ?? null) ? j : last), -1);
+    let from = own[k].length ? k : before((label) => same(label, s.label ?? ''));
+    if (from < 0) from = before((label) => samePart(label, s.label ?? ''));
     if (!played.length) s.lyric = from >= 0 ? lines[own[from][0]].section : null;
     if (from >= 0 && from !== k) own[from].forEach((line) => at[line] - sections[from].start < s.length && cues.push({ at: at[line] - sections[from].start + s.start, line }));
   });

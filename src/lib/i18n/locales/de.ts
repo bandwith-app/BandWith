@@ -104,7 +104,6 @@ const dict: Dictionary = {
   "Fade out, hold": "Ausblenden, halten",
   "Keep it pressed": "Gedrückt halten",
   "Fade": "Fade",
-  "Stop here": "Hier stoppen",
   "No clear beat in this file. Tap the tempo while it plays.": "Kein klares Tempo in dieser Datei. Tippe es mit, während sie läuft.",
   "It is the same as now.": "Es ist dasselbe wie jetzt.",
   "Read from your file. Hear bar 1: if the file starts somewhere else, move the 1.": "Aus deiner Datei gelesen. Hör Takt 1 an: Beginnt der Track woanders, verschieb die 1.",

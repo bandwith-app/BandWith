@@ -64,7 +64,7 @@ export const CountCard: React.FC<{ play: SongPlay; className?: string; /** What 
 };
 
 /** Where the song is: Stop, the part and the bar, the time, and a cursor that goes bar by bar. */
-export const SongTransport: React.FC<{ play: SongPlay }> = ({ play }) => {
+export const SongTransport: React.FC<{ play: SongPlay; /** The part is already written over the song (the track's strip): only the bar here. */ partAbove?: boolean }> = ({ play, partAbove }) => {
   const t = useT();
   const placeName = usePlaceName();
   const [, tick] = React.useReducer((n: number) => n + 1, 0);
@@ -84,14 +84,16 @@ export const SongTransport: React.FC<{ play: SongPlay }> = ({ play }) => {
   const clock = play.clock();
   const max = tl ? tl.bars.length - 1 : Math.floor(clock.of);
   const value = Math.min(max, held ?? (tl ? play.barNow() : Math.floor(clock.at)));
-  const place = tl ? placeName(barPlace(tl, value)) : null;
+  const at = tl ? barPlace(tl, value) : null;
+  const place = at ? placeName(at) : null;
+  const shown = at && partAbove ? placeName({ ...at, label: '' }) : place;
   const time = clock.of > 0 ? `${playerClockText(clock.at)} / ${playerClockText(clock.of)}` : null;
   return (
     <div data-song-transport className="flex items-center gap-3">
       <IconButton label={t('Stop')} icon={<Square />} className="border-border" onClick={play.stop} />
       <div className="flex-1 min-w-0 flex flex-col">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 bw-label-sm normal-case">
-          <span data-song-place>{place ?? (play.phase === 'paused' ? t('Paused') : t('Playing'))}</span>
+          <span data-song-place>{shown ?? (play.phase === 'paused' ? t('Paused') : t('Playing'))}</span>
           {time && <span className="tabular-nums text-muted-foreground shrink-0">{time}</span>}
         </div>
         {max > 0 && (

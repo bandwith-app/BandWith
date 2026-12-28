@@ -149,7 +149,7 @@ export interface V2Facts {
 
 /** What Live says of a song beside its name, on every screen of the stage. `mine`: how far I moved it. */
 /** `count`: "Count-in · 100 BPM", in the tempo's place, for who has a Play (it has one line). */
-export function useSongFacts(song: { ownKey?: string; key?: string; bpm?: number; score?: Parameters<typeof usePagesShown>[0] } | undefined, keyHere: string | null, mine: number, count?: string) {
+export function useSongFacts(song: { ownKey?: string; key?: string; bpm?: number; score?: Parameters<typeof usePagesShown>[0] } | undefined, keyHere: string | null, mine: number, count?: string, /** A set-up track playing: the part and what comes, after the key, in place of the tempo. */ part?: string[] | null) {
   const t = useT();
   const spoken = useSetKeySpoken();
   const pagesShown = usePagesShown(song?.score);
@@ -160,8 +160,9 @@ export function useSongFacts(song: { ownKey?: string; key?: string; bpm?: number
   const printedKey = song?.ownKey ?? keyHere;
   const pages = pagesShown && printedKey && shownKey && setShift(shownKey, printedKey) ? t('Pages in {key}', { key: drawnKey(printedKey) }) : null;
   const keySaid = !shownKey ? null : mine ? `${t('My key')} ${spoken(printedKey!, shownKey)}` : (setKey ?? accidentals(shownKey));
-  const facts: V2Facts | null = keySaid || bpm ? {
-    said: [keySaid, pages, bpm].filter(Boolean).join(' · '),
+  const tail = part ?? [bpm];
+  const facts: V2Facts | null = keySaid || tail[0] ? {
+    said: [keySaid, pages, ...tail].filter(Boolean).join(' · '),
     setKey,
     // Each whole, on a second line when one isn't enough (German on a small phone).
     shown: (
@@ -169,7 +170,7 @@ export function useSongFacts(song: { ownKey?: string; key?: string; bpm?: number
         facts={[
           shownKey && <React.Fragment key="key">{mine ? `${t('My key')} ` : ''}<KeyTag own={printedKey!} inSet={shownKey} /></React.Fragment>,
           pages && <AccText key="pages" text={pages} />,
-          bpm,
+          ...tail,
         ]}
       />
     ),

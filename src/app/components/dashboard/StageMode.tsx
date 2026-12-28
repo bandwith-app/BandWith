@@ -891,10 +891,9 @@ export const StageMode: React.FC<StageModeProps> = ({
     const song = songs[i] && toCountIn(songs[i]);
     return song?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(song, { marks: true }) ?? song.bpm) }) : undefined;
   };
-  // Live v2: the key on my screen (mine if I moved it, and it says so) and the tempo; who leads, how Play starts it.
-  const { facts: v2Facts, shownKey: v2Key, printedKey } = useSongFacts(lyricsSong, keyHere, myShift, live?.v2 && countUi.available ? countHint(Math.max(0, current)) : undefined);
   const trackPart = useTrackPart(lyricsSong?.trackPlan, follow.ctx?.timeline, live?.playhead?.state, live?.playhead?.offset ?? 0);
-  const songFacts = trackPart ? { shown: trackPart, said: trackPart } : v2Facts;
+  // Live v2: the key on my screen (mine if I moved it, and it says so) and the tempo; who leads, how Play starts it.
+  const { facts: songFacts, shownKey: v2Key, printedKey } = useSongFacts(lyricsSong, keyHere, myShift, live?.v2 && countUi.available ? countHint(Math.max(0, current)) : undefined, trackPart);
   // Live v2: the first chord on the count-in's last beat (the start cue's, else the song's; transposed for me).
   const countSong = live?.countIn?.state?.on ? songs.find((s) => !!s.id && s.id === live.countIn!.state!.songId) : undefined;
   // Resume (rehearsals): the chord of the bar it comes back on.

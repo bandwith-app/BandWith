@@ -60,11 +60,11 @@ export function planFor(d: SongDraft, grid: FoundGrid | null, had: boolean, cloc
   } as TrackPlan;
 }
 
-export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV2: boolean }> = ({ edit, clock, liveV2 }) => {
+export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV2: boolean; /** The Track page open, kept by the editor: a foldable turned or opened builds this box again. */ page: [boolean, (open: boolean) => void] }> = ({ edit, clock, liveV2, page }) => {
   const t = useT();
   const { draft, setDraft } = edit;
   const mine = useOnlyMine();
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = page;
   const own = holds(draft.track);
   const rec = holds(draft.audio);
   /** The song is played over a file: its own, or the recording. */

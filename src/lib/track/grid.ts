@@ -183,6 +183,26 @@ export const heardOf = (file: string): Heard | null => heardIn.get(file) ?? null
 
 export const sameTempo = (a: number, b: number) => Math.abs(a - b) <= Math.max(2, 0.018 * Math.max(a, b));
 
+/**
+ * A click file's accents that can't be counted in this Time: every how many clicks they come. Null: they can, or they
+ * aren't clear (two loudnesses well apart, evenly spaced). Only a click says it: in a recording it can't be told.
+ */
+export function accentClash(levels: number[], time: string): number | null {
+  if (levels.length < 12) return null;
+  const mid = (Math.max(...levels) + Math.min(...levels)) / 2;
+  const loud = levels.flatMap((v, i) => (v > mid ? [i] : []));
+  const quietest = Math.min(...loud.map((i) => levels[i]));
+  const loudest = Math.max(0, ...levels.filter((v) => v <= mid));
+  if (loud.length < 4 || !(quietest > loudest * 1.25)) return null;
+  const gaps = loud.slice(1).map((x, i) => x - loud[i]);
+  const every = [...gaps].sort((a, b) => a - b)[gaps.length >> 1];
+  if (gaps.filter((g) => g === every).length < gaps.length * 0.9) return null;
+  const num = Number(time.split('/')[0]);
+  const threes = num % 3 === 0;
+  if (every === 3 || every === 6) return threes ? null : every;
+  return every === 4 && threes && num !== 12 ? every : null;
+}
+
 /** Its own click, read beat by beat. */
 /** Whole bars clicked before the music comes in: the count-in, at most two bars. */
 function countedIn(s: TrackSound, clicks: number[], from: number, perBar: number): number {

@@ -9,6 +9,7 @@ import { MAX_OVERLAP_BARS, overlapPairs } from '@/lib/lineOverlap';
 import { liveLines } from '@/lib/lineTiming';
 import { tapLines } from '@/lib/syncLines';
 import { sectionLabel } from '@/lib/songFormat';
+import { samePart } from '@/lib/track/timeline';
 import { placeText } from '@/lib/track/plan';
 import { Head, Small } from './parts';
 import type { Track } from './useTrack';
@@ -71,7 +72,7 @@ export const TrackLyrics: React.FC<{ track: Track; onDone: () => void }> = ({ tr
           {t('Tap the lines while it plays')}
         </PillButton>
       )}
-      {plan.sections.some((s) => !s.lines.length && /verse|chorus|bridge/i.test(s.name)) && (
+      {plan.sections.some((s, k) => !s.lines.length && /verse|chorus|bridge/i.test(s.name) && !plan.sections.slice(0, k).some((x) => x.lines.length > 0 && samePart(x.name, s.name))) && (
         <Small>{t('A part sung again has no words here. Write it again in the lyrics, as it is sung.')}</Small>
       )}
       {plan.sections.map((s, k) => s.lines.length > 0 && (

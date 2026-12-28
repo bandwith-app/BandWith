@@ -44,10 +44,10 @@ export const TrackSound: React.FC<{ track: Track }> = ({ track }) => {
       <div className="flex flex-col gap-2">
         <Label>{t('What you hear')}</Label>
         <SegmentedTabs label={t('What you hear')} value={out} onChange={(v) => track.chooseOutput(v)} tabs={[{ value: 'stereo', label: t('As it is') }, { value: 'split', label: t('Click on the right') }]} />
-        {out === 'split' ? <Sides song={draft.title} off={!plan.ok.grid} /> : <Small>{sound.click ? (sound.click.side === 'left' ? t('This file has its own click, on the left. You hear it as it is.') : t('This file has its own click, on the right. You hear it as it is.')) : track.paid ? t('The backing track, with no click.') : t('The backing track. The click comes with Pro.')}</Small>}
+        {out === 'split' ? <Sides song={draft.title} off={!sound.click && !plan.ok.grid} /> : <Small>{sound.click ? (sound.click.side === 'left' ? t('This file has its own click, on the left. You hear it as it is.') : t('This file has its own click, on the right. You hear it as it is.')) : track.paid ? t('The backing track, with no click.') : t('The backing track. The click comes with Pro.')}</Small>}
         <Small>{t('Only for you, on this device.')}</Small>
       </div>
-      {out === 'split' && !plan.ok.grid && <PillButton variant="outline" onClick={() => track.setTab('tempo')}>{t('Check the tempo')}</PillButton>}
+      {out === 'split' && !sound.click && !plan.ok.grid && <PillButton variant="outline" onClick={() => track.setTab('tempo')}>{t('Check the tempo')}</PillButton>}
       <div className={cn(CARD, 'px-4 py-1 flex flex-col')}>
         <button type="button" aria-expanded={volumes} onClick={() => setVolumes(!volumes)} className="min-h-12 flex items-center gap-3 text-left">
           <span className="flex-1 bw-body-lg">{t('Volume')}</span>
