@@ -257,6 +257,8 @@ export interface BillingAccountRow {
   current_period_end?: unknown;
   cancel_at?: unknown;
   past_due_since?: unknown;
+  /** Given back: paid until here, and off. */
+  refunded_until?: unknown;
 }
 
 /** 347 bw_billing_states for one row. The events that tell a subscription ended for a refused card are the server's: `ended` is over here. */
@@ -280,6 +282,8 @@ export function billingOf(a: BillingAccountRow | null | undefined, holds: boolea
     if (last === null || last > at) return { ...base, state: cancel ? 'cancelled' : 'card_refused', until };
     return !cancel && since > at - 60 * DAY_MS ? { ...base, state: 'unpaid', until } : null;
   }
+  // Given back and never canceled: it charges again, until its next charge is a week overdue.
+  if (a.status === 'ended' && a.refunded_until && !cancel && end && Date.parse(end) + 7 * DAY_MS > at) return { ...base, state: 'refunded', renewsAt: end };
   if (a.status !== 'active' && a.status !== 'trialing') return null;
   if (cancel) return Date.parse(cancel) + DAY_MS > at ? { ...base, state: 'cancelled', until: cancel } : null;
   return { ...base, state: 'active', renewsAt: end };

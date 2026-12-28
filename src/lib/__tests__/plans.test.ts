@@ -245,6 +245,11 @@ describe('plans: computed locally (demo), same shape as the server', () => {
     expect(billingOf(ended, true, at('2027-01-12T00:00:00Z'), 7)).toBeNull();
     expect(billingOf({ ...acct, status: 'paused' }, true, at('2027-01-03T00:00:00Z'), 7)).toMatchObject({ state: 'paused' });
     expect(billingOf({ ...acct, status: 'ended' }, true, at('2027-01-03T00:00:00Z'), 7)).toBeNull();
+    // Given back and never canceled: it charges again (G4), until its next charge is a week overdue.
+    const back = { ...acct, status: 'ended', refunded_until: '2027-01-02T00:00:00Z' };
+    expect(billingOf(back, true, at('2027-01-03T00:00:00Z'), 7)).toMatchObject({ state: 'refunded', renewsAt: '2027-01-30T00:00:00Z' });
+    expect(billingOf({ ...back, cancel_at: '2027-01-03T00:00:00Z' }, true, at('2027-01-03T00:00:00Z'), 7)).toBeNull();
+    expect(billingOf(back, true, at('2027-02-12T00:00:00Z'), 7)).toBeNull();
     expect(billingOf({ ...acct, provider: 'grant' }, true, at('2027-01-03T00:00:00Z'), 7)).toBeNull();
   });
 

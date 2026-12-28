@@ -1607,6 +1607,7 @@ function demoCheckoutHold(band: string, plan: string): string | null {
   const refused = (s: { state: string }) => s.state === 'card_refused' || s.state === 'unpaid';
   if (about.some(refused)) return 'payment_failed';
   if (about.some((s) => s.state === 'paused')) return 'paused';
+  if (about.some((s) => s.state === 'refunded')) return 'refund_running';
   if (plan === 'pro' && about.some((s) => s.a.plan === 'pro' && s.a.band_id === band)) return 'already_paid';
   return plan === 'pro' && states.some((s) => !s.mine && s.here && refused(s) && demoAdmin(band, s.a.payer_user_id)) ? 'payment_failed_other' : null;
 }
