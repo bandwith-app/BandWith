@@ -3155,6 +3155,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const settingRaw = event.indoorOutdoor?.toUpperCase();
   const settingShown = settingRaw ? settingLabels[settingRaw] ?? settingRaw : undefined;
 
+  // For the band, and whether the night is indoors or out: who plays reads it here.
+  const bandRows = [...forBandRows(event, t), ...(settingShown ? [{ key: 'setting', label: t('Setting'), value: settingShown }] : [])];
+
   const editTimes = canEditOverview ? () => openEdit('event') : undefined;
 
   // Time tiles (none on quotes): a personal gig in Laptop pose shows them on the Display with
@@ -4080,7 +4083,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               actionLabel={canEditOverview ? t('EDIT') : undefined}
               onAction={canEditOverview ? () => openEdit('band') : undefined}
             />
-            <FactsCard {...spot('details', null, 'notes')} rows={forBandRows(event, t)} text={event.notes?.trim() ? <LinkedText text={event.notes.trim()} /> : undefined} none={t('Nothing added yet.')} />
+            <FactsCard {...spot('details', null, 'notes')} rows={bandRows} text={event.notes?.trim() ? <LinkedText text={event.notes.trim()} /> : undefined} none={t('Nothing added yet.')} />
             {isAdmin && <p className="bw-body-sm text-muted-foreground">{t('Everyone in the lineup sees this.')}</p>}
           </section>
         )}
