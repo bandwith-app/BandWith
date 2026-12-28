@@ -49,6 +49,10 @@ const WORDS: { en: RegExp; word: Record<L, RegExp>; /** Said without the word on
     en: /\bnotifications?\b/i,
     word: { it: /notific/i, de: /mitteilung/i, es: /notificaci|avis/i, fr: /notification|alerte/i, pt: /notifica|aviso/i },
   },
+  {
+    en: /\bplay in sync\b/i,
+    word: { it: /play in sync/i, de: /synchron abspielen/i, es: /play en sincronía/i, fr: /lire en synchro/i, pt: /tocar em sincronia/i },
+  },
 ];
 
 /** The words the list replaced, each with the thing it stood for. */

@@ -1578,6 +1578,8 @@ const replayQueue = async (
 
   isProcessing = true;
   const result = emptyResult();
+  // Sent, but not all of it: a part is in "Not saved".
+  let partly = 0;
   const pass = await takePass(options.waitMs ?? (options.force ? FORCED_WAIT_MS : 0));
   if (!pass) {
     isProcessing = false;
@@ -1815,6 +1817,7 @@ const replayQueue = async (
         mutation.payload = { ...mutation.payload, sent: true };
       }
       let outcome: ExecOutcome;
+      const gaveUp = result.droppedMutations.length;
       try {
         outcome = await trackSend(kept, executeMutation(kept ? toSend : mutation, userId, result.droppedMutations, made));
       } catch (err) {
@@ -1825,6 +1828,7 @@ const replayQueue = async (
       if (mutation.type === 'rsvp' && outcome.row) result.rsvpRows.push(outcome.row);
       if (outcome.ok) {
         result.synced++;
+        if (result.droppedMutations.length > gaveUp) partly++;
         processed.add(mutation.id);
         updated.delete(mutation.id);
         if (mutation.type === 'create_song') songsWaiting.delete(mutation.payload?.clientId);
@@ -2061,12 +2065,13 @@ const replayQueue = async (
     for (const m of snapshot) if (m.type === 'create_event' && processed.has(m.id)) tempIdsOf(m).filter((id) => !tempIdMap.has(id)).forEach((id) => madeHere.delete(id));
     notifySubscribers();
 
-    if (result.synced > 0 && onSuccessToast) {
-      onSuccessToast(
-        result.synced > 1
-          ? t('Back online · {count} changes sent', { count: result.synced })
-          : t('Back online · {count} change sent', { count: result.synced }),
-      );
+    // Back online: what went whole, and what is kept in "Not saved" (a part of a change too): never all sent when it wasn't.
+    const whole = result.synced - partly;
+    const lost = result.droppedMutations.filter((d) => d.kept).length;
+    if (onSuccessToast && (result.synced > 0 || lost > 0)) {
+      const wentIn = whole > 1 ? t('Back online · {count} changes sent', { count: whole }) : whole === 1 ? t('Back online · {count} change sent', { count: whole }) : t('Back online');
+      const lostToo = lost > 1 ? t('{n} changes weren’t saved', { n: lost }) : lost === 1 ? t('1 change wasn’t saved') : null;
+      onSuccessToast([wentIn, lostToo].filter(Boolean).join(' · '));
     }
   } finally {
     isProcessing = false;

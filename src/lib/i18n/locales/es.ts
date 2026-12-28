@@ -5594,7 +5594,7 @@ const dict: Dictionary = {
   "Stage manager full screen": "Cabina a pantalla completa",
   "The audio keeps playing. The stage manager card in Live brings you back here.": "El audio sigue sonando. La tarjeta de Cabina en Live te trae de vuelta aquí.",
   "Stay": "Quedarse",
-  "Play in sync": "Reproducir en sincronía",
+  "Play in sync": "Play en sincronía",
   "Everyone jumps to {n} · {title}": "Todos saltan a {n} · {title}",
   "Playing in sync": "Sonando en sincronía",
   "Cued · not sent": "Preparado · sin enviar",
@@ -5602,8 +5602,8 @@ const dict: Dictionary = {
   "Cue {title}": "Preparar {title}",
   "The band still sees {title}": "La banda sigue viendo {title}",
   "The band is playing {title}": "La banda está tocando {title}",
-  "Play in sync sends everyone here.": "Reproducir en sincronía lleva a todos aquí.",
-  "Play in sync sends everyone here. Hold Stop to end {title}.": "Reproducir en sincronía lleva a todos aquí. Mantén pulsado Detener para parar {title}.",
+  "Play in sync sends everyone here.": "Play en sincronía lleva a todos aquí.",
+  "Play in sync sends everyone here. Hold Stop to end {title}.": "Play en sincronía lleva a todos aquí. Mantén pulsado Detener para parar {title}.",
   // Member page
   "Bio": "Biografía",
   // Final balance of an accepted quote (168)
@@ -10051,6 +10051,12 @@ const dict: Dictionary = {
   "Received as of {date}: {amount}.": "Recibido a fecha de {date}: {amount}.",
   "{count} song without a duration: tap it, then Edit, for an exact total.": "{count} canción sin duración: tócala y luego Editar para un total exacto.",
   "{count} songs without a duration: tap one, then Edit, for an exact total.": "{count} canciones sin duración: toca una y luego Editar para un total exacto.",
+  "Back online": "De nuevo en línea",
+  "No signal: the band isn’t following you": "Sin señal: la banda no te sigue",
+  "Play in sync starts only on this device.": "Play en sincronía empieza solo en este dispositivo.",
+  "Play in sync starts only on this device. Hold Stop to end {title}.": "Play en sincronía empieza solo en este dispositivo. Mantén pulsado Detener para parar {title}.",
+  "Play in sync brings only who follows you by Bluetooth.": "Play en sincronía lleva solo a quien te sigue por Bluetooth.",
+  "Play in sync brings only who follows you by Bluetooth. Hold Stop to end {title}.": "Play en sincronía lleva solo a quien te sigue por Bluetooth. Mantén pulsado Detener para parar {title}.",
 };
 
 export default dict;

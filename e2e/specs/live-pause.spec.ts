@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { widerFont } from '../support/widerFont';
 import { test, expect } from '../fixtures';
 import { SEED } from '../support/flows';
 import { brokenWords, cutText, largeText } from '../support/largeText';
@@ -113,6 +114,7 @@ test.describe('Rehearsal: pause, and resume from there', () => {
           test.slow();
           await openLiveOn(app, title);
           const { page } = app;
+          await widerFont(page);
           const stop = async () => {
             const r = (await transport(page).locator('[data-main-room] + button').boundingBox())!;
             expect(r.y + r.height, 'on screen').toBeLessThanOrEqual(page.viewportSize()!.height + 0.5);
