@@ -9,6 +9,7 @@
  */
 import { keyLabel, type SongChart } from './ireal';
 import { isChordToken, sungVowels } from './lyrics';
+import { readChordNotation } from './chordNotation';
 import { cleanPastedLyrics, nameSections, notEndless } from './lyricsClean';
 import { parseSectionName } from './songFormat';
 import { parseMusicXmlSong } from './musicxml';
@@ -27,6 +28,13 @@ export interface ImportedSong {
   leftOut?: string[];
   /** When each line starts (.lrc): the lines Live lights, without anyone tapping them. */
   times?: LineTimes;
+  /** Chords written another way, read into the app's (chordNotation.ts): the preview says how, and can undo it. */
+  chordsRead?: { from: string; to: string }[];
+  /** …and the lyrics without that reading (otherChordReading swaps them). */
+  asWritten?: string;
+  keptAsWritten?: boolean;
+  /** Lines that look like chords and stayed words: the preview says so. */
+  chordsUnread?: string[];
   /** A .lrc whose times can't be matched with its lines: only the words come in. */
   timesLost?: true;
 }
@@ -60,7 +68,10 @@ const words = (line: string) => line.trim().split(/\s+/).filter(Boolean);
 /** "Am   G/B  C" or "| Am | G |": a line of chords only. */
 const isChordLine = (line: string) => {
   const w = words(line.replace(/[|]/g, ' '));
-  return w.length > 0 && !sungVowels(w) && w.every((x) => isChordToken(x));
+  // A repeat note ("x2") goes with its chords.
+  const chords = w.filter((x) => !/^\(?(?:[x×]\d{1,2}|\d{1,2}[x×])\)?$/i.test(x));
+  // "Do", "Go Go Go", "Dom": sung, though each also reads as a chord nobody writes that way.
+  return chords.length > 0 && !sungVowels(chords) && !chords.every((x) => /^(?:Do|Go|Bo|Dom)$/.test(x)) && chords.every((x) => isChordToken(x));
 };
 
 /**
@@ -255,6 +266,23 @@ export function songFileTooLarge(fileName: string, size: number): boolean {
 /** [ti:…], [ar:…]: a .lrc's own lines about the song. */
 const LRC_TAGS = /^\s*\[(?:ti|ar|al|au|by|re|ve|length|offset)\s*:[^\]]*\]\s*$/gim;
 
+/** Plain words with chords, in any writing → the app's lyrics, what was read, and the words as they were. */
+function plainText(text: string): ImportedSong {
+  const found = readChordNotation(text);
+  return {
+    lyrics: textToLyrics(found.text),
+    ...(found.read.length ? { chordsRead: found.read, asWritten: textToLyrics(text) } : {}),
+    ...(found.unread.length ? { chordsUnread: found.unread } : {}),
+  };
+}
+
+/** The same import with the other reading of its chords: as written, or read again. */
+export const otherChordReading = (song: ImportedSong): ImportedSong =>
+  song.asWritten == null ? song : { ...song, lyrics: song.asWritten, asWritten: song.lyrics, keptAsWritten: !song.keptAsWritten };
+
+/** An import as the song takes it: nothing of what only the preview says. */
+export const taken = ({ leftOut: _l, timesLost: _t, chordsRead: _r, chordsUnread: _u, asWritten: _w, keptAsWritten: _k, ...song }: ImportedSong) => song;
+
 /** A picked file → lyrics and/or a chord chart. Throws a SongFileError code. */
 export async function readSongFile(bytes: Uint8Array, fileName: string, names: SectionNames): Promise<ImportedSong> {
   const e = ext(fileName);
@@ -278,7 +306,7 @@ export async function readSongFile(bytes: Uint8Array, fileName: string, names: S
     if (!song.lyrics) throw new Error('empty');
     return song;
   }
-  const song = e === 'txt' || e === 'text' ? (looksLikeChordPro(text) ? parseChordPro(text, names) : { lyrics: textToLyrics(text) }) : parseChordPro(text, names);
+  const song = e === 'txt' || e === 'text' ? (looksLikeChordPro(text) ? parseChordPro(text, names) : plainText(text)) : parseChordPro(text, names);
   if (!song.lyrics) throw new Error('empty');
   return song;
 }
@@ -296,6 +324,7 @@ export function pastedLyrics(raw: string, names: SectionNames, song?: { title?: 
   const timed = parseLrc(text);
   if (timed) return timed;
   const cleaned = cleanPastedLyrics(text, song);
-  const lyrics = nameSections(textToLyrics(cleaned.text));
-  return lyrics ? { lyrics, ...(cleaned.removed.length ? { leftOut: cleaned.removed } : {}) } : {};
+  const read = plainText(cleaned.text);
+  const lyrics = nameSections(read.lyrics ?? '');
+  return lyrics ? { ...read, lyrics, ...(read.asWritten != null ? { asWritten: nameSections(read.asWritten) } : {}), ...(cleaned.removed.length ? { leftOut: cleaned.removed } : {}) } : {};
 }

@@ -13,7 +13,7 @@ import { classifySongFile, prepareSongFile, songFileAccept } from '@/lib/service
 import { quickAddSong, titleFromFileName } from '@/lib/services/quickAddSong';
 import { asSongChart, keyLabel, type SongChart } from '@/lib/ireal';
 import { WrittenForNote } from '@/app/components/ui/ChordChart';
-import { readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, type ImportedSong } from '@/lib/songImport';
+import { readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, otherChordReading, taken, type ImportedSong } from '@/lib/songImport';
 import type { CatalogSong } from '@/lib/songCatalog';
 import { ChordImportSheet } from '@/app/components/rehearsal/ChordImportSheet';
 import { LyricsTools, LyricsUndo } from './LyricsTools';
@@ -246,7 +246,9 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
           continue;
         }
         try {
-          const song = await readSongFile(new Uint8Array(await f.arrayBuffer()), f.name, sectionNames);
+          const read = await readSongFile(new Uint8Array(await f.arrayBuffer()), f.name, sectionNames);
+          // No preview here: chords are never read another way without being shown.
+          const song = read.asWritten != null ? taken(otherChordReading(read)) : taken(read);
           setError(null);
           handleImport(song);
           // Chords shown where they landed (the lyrics box shows lyrics either way).

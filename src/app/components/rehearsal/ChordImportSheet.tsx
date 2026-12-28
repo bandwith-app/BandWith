@@ -8,7 +8,8 @@ import { LyricsText } from '@/app/components/ui/LyricsViewer';
 import { cn } from '@/app/components/ui/utils';
 import { chartBarCount, type SongChart } from '@/lib/ireal';
 import { IREAL_FORUM_URL } from '@/lib/irealForum';
-import { pastedLyrics, readSongFile, songFileTooLarge, SONG_FILE_ACCEPT, type ImportedSong, type SongFileError } from '@/lib/songImport';
+import { pastedLyrics, readSongFile, songFileTooLarge, SONG_FILE_ACCEPT, taken, type ImportedSong, type SongFileError } from '@/lib/songImport';
+import { ChordsReadNote } from '@/app/components/songs/ChordsReadNote';
 import { openExternal } from '@/lib/nativeFiles';
 import { useOnline } from '@/lib/offline/useOnline';
 import { LineTimesNotes, type TimesFor } from './LineTimesNotes';
@@ -159,7 +160,8 @@ export const ChordImportSheet: React.FC<{
    * `use`: of a .lrc, the words with their times, the words only, or the times only (the song's own words stay).
    * Not said: with the times, unless they would replace the song's.
    */
-  const pick = ({ leftOut: _leftOut, timesLost: _timesLost, times, lyrics, ...rest }: ImportedSong, use: 'all' | 'words' | 'times' = times && timesFor && !timesFor.cut && !timesFor.timed && (timesFor.bpm.trim() || bpm) ? 'all' : 'words') => {
+  const pick = (from: ImportedSong, use: 'all' | 'words' | 'times' = from.times && timesFor && !timesFor.cut && !timesFor.timed && (timesFor.bpm.trim() || bpm) ? 'all' : 'words') => {
+    const { times, lyrics, ...rest } = taken(from);
     const song: ImportedSong = {
       ...rest,
       ...(use !== 'times' && lyrics ? { lyrics } : {}),
@@ -321,6 +323,7 @@ export const ChordImportSheet: React.FC<{
                 })}
               </p>
             )}
+            {!editing && <ChordsReadNote song={preview} onChange={setPreview} />}
             {/* First and alone: this one leaves the words as they are; the ones under the sentence don't. */}
             {fits && (
               <PillButton variant="dark" size="md" fullWidth={false} className="self-start" disabled={noBpm} onClick={() => pick(preview, 'times')}>

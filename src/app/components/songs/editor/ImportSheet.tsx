@@ -16,7 +16,8 @@ import { lyricsSummary } from '@/lib/lyrics';
 import { timesFitWords } from '@/lib/lrc';
 import { classifySongFile, prepareSongFile, songFileAccept } from '@/lib/services/songFiles';
 import { normalizeLyrics, songChords } from '@/lib/songFormat';
-import { pastedLyrics, readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, type ImportedSong } from '@/lib/songImport';
+import { pastedLyrics, readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, taken, type ImportedSong } from '@/lib/songImport';
+import { ChordsReadNote } from '@/app/components/songs/ChordsReadNote';
 import { followedForm } from '@/lib/score/stage';
 import { readScoreFile, type ScoreFile } from '@/lib/services/songScores';
 import { hasPhrases, hasSigns } from '@/lib/songPage/charts';
@@ -190,7 +191,7 @@ export const ImportSheet: React.FC<{
 
   const take = () => {
     if (!found || !some || needsBpm) return;
-    const { lyrics: w, chart: c, times: ms, leftOut: _l, timesLost: _t, ...rest } = found.song;
+    const { lyrics: w, chart: c, times: ms, ...rest } = taken(found.song);
     onTake({
       song: {
         // The title, the artist, the key: only what the song lacks is filled (importPatch), and not for a file alone.
@@ -270,6 +271,7 @@ export const ImportSheet: React.FC<{
                 {t('Left out, not part of the words: {lines}', { lines: [...leftOut.slice(0, 6), ...(leftOut.length > 6 ? [`+${leftOut.length - 6}`] : [])].join(' · ') })}
               </p>
             )}
+            <ChordsReadNote song={found.song} onChange={(song) => setFound({ ...found, song })} />
             <PillButton variant="outline" size="md" fullWidth={false} className="self-start" onClick={() => setFound(null)}>
               {t('Choose another')}
             </PillButton>
