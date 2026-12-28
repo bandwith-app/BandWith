@@ -9,6 +9,7 @@
  *
  * Owner, Dec 22: whoever is on the gig ticks the kit off while loading the van (GigPackingList).
  */
+import { useWhenSent } from '@/lib/offline/useWhenSent';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Check, Loader2, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -135,6 +136,7 @@ export const GigKitSection: React.FC<{
     };
   }, [load]);
 
+  useWhenSent(eventId, load);
   const inventoryById = useMemo(() => new Map((data?.inventory ?? []).map((i) => [i.id, i])), [data]);
   const summaries = useMemo(() => {
     const m = new Map<string, KitSummary>();
