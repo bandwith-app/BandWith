@@ -154,9 +154,9 @@
 343 #814 integration/2.0 c9f3723f
 344 #814 integration/2.0 c593baa9
 345 #820 feat/owner-bands-bandleader 0d7f5166
-347 #825 fix/people-walk e4c94524
-348 #825 fix/people-walk e4c94524
-350 #825 fix/people-walk e4c94524
-351 #825 fix/people-walk e4c94524
-353 #825 fix/people-walk e4c94524
+347 #825 fix/people-walk 132679f9
+348 #825 fix/people-walk 132679f9
+350 #825 fix/people-walk 132679f9
+351 #825 fix/people-walk 132679f9
+353 #825 fix/people-walk 132679f9
 # == second half: release day (checklist, step 5): nothing in this release
