@@ -9666,6 +9666,7 @@ const dict: Dictionary = {
   "{count} songs without a duration: the total is not exact.": "{count} canciones sin duración: el total no es exacto.",
   "Play|setlist": "Tocar",
   "{name} is no longer in the band.": "{name} ya no está en la banda.",
+  "You’re no longer in that band.": "Ya no estás en esa banda.",
 };
 
 export default dict;
