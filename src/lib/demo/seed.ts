@@ -63,6 +63,8 @@ export const buildSeed = (): DemoDB => {
       id: IDS.band, name: 'Velvet Static', slug: 'velvet-static', logo_url: null, cover_url: null,
       // Live mode count-in (171): 4 3 2 1 GO.
       count_in_style: 'down',
+      // What a new gig needs, by kind (364): nothing changed yet.
+      gig_not_needed: {},
       description: 'Five-piece soul & funk cover band for weddings, clubs and corporate nights.',
       genre: 'Soul / Funk', location: 'Brooklyn, NY', plan: 'unlimited', created_by: IDS.me,
       created_at: created, updated_at: created, standard_lineup_size: 5,

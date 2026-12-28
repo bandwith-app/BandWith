@@ -7,6 +7,7 @@ import { personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { dropUnsavedPart } from '@/lib/unsavedEventParts';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
+import { FORM_NEEDS, knownNotNeeded, neededByNewKind, rememberNotNeeded } from '@/lib/gigNeeds';
 import { notNeededOf, type ReadinessKey } from '@/lib/readiness';
 import { setNightsNeed, upcomingNights } from '@/lib/services/nightsNeeds';
 import { dismissAppToast, showAppToast } from '@/lib/appToast';
@@ -132,8 +133,11 @@ export function useOverviewEdit(opts: {
   }, [event, onPatched, reloadMembers]);
 
   const saveFields = useCallback<OverviewEditApi['saveFields']>(
-    async (patch, opened) => {
-      if (!patch) return null;
+    async (fields, opened) => {
+      if (!fields) return null;
+      // Now a wedding: its rider and contract are asked for, unless somebody chose by hand.
+      const asked = typeof fields.event_type === 'string' ? neededByNewKind(event.band_id, opened.eventType, fields.event_type, opened.notNeeded) : null;
+      const patch: Record<string, unknown> = asked ? { ...fields, not_needed: asked } : fields;
       if (!event.eventId) return t('Could not save the event. Please try again.');
       try {
         const res = await saveEventFields(event.eventId, { updates: patch, opened: openedRow(opened) }, event.title, openedAs);
@@ -163,11 +167,18 @@ export function useOverviewEdit(opts: {
   shownNow.current = event.notNeeded;
   // The last tap left some nights out but not this one: the next one goes on from there.
   const partly = useRef<Partial<Record<ReadinessKey, boolean>>>({});
+  // Skipped on this page: asking again is an Undo, not something the band uses.
+  const skipped = useRef(new Set<ReadinessKey>());
   const saveNeeded = useCallback<OverviewEditApi['saveNeeded']>(
     (key, needed, on = 'this') => {
       const q = needs.current;
       if (!event.eventId) return Promise.resolve(false);
       const eventId = event.eventId;
+      // Added by hand: the next gig of this kind asks for it too. Skipping one is about this gig only.
+      if (!needed) skipped.current.add(key);
+      else if (!skipped.current.delete(key) && FORM_NEEDS.includes(key)) {
+        rememberNotNeeded(event.band_id, event.eventType, knownNotNeeded(event.band_id, event.eventType).filter((k) => k !== key));
+      }
       if (!q.waiting) q.list = notNeededOf(event.notNeeded);
       const change = (list: string[], asked: boolean) => (asked ? list.filter((k) => k !== key) : [...list.filter((k) => k !== key), key]);
       const show = (list: string[]) => {

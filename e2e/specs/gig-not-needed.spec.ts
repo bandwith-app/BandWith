@@ -115,37 +115,36 @@ test('a rider that exists is never hidden, and members have no list of what only
   await expect(ready(app)).toHaveCount(0);
 });
 
-test('New gig: what is turned off is said before Create, saved with the gig, and kept for the next one @smoke', async ({ app }) => {
+test('New gig: no rider and no contract unless they are turned on; saved with the gig, and kept for the next one of that kind @smoke', async ({ app }) => {
   await app.open();
   const chip = (name: string) => app.page.getByTestId('gig-needs').filter({ visible: true }).first().getByRole('button', { name, exact: true });
   await openCreate(app, 'New gig');
   await openRow(app, 'What this gig needs');
-  await expect(chip('Rider & stage')).toHaveAttribute('aria-pressed', 'true');
-  await chip('Rider & stage').click();
+  await expect(chip('Rider & stage')).toHaveAttribute('aria-pressed', 'false');
   await chip('Contract').click();
   await app.check('what this gig needs');
   await pickGigDate(app);
-  const line = app.page.getByTestId('gig-left-out').filter({ visible: true }).first();
+  const line = app.page.getByTestId('gig-needs-row').filter({ visible: true }).first();
   await line.scrollIntoViewIfNeeded();
-  await expect(line).toHaveText('Not needed: Rider & stage, Contract');
+  await expect(line).toHaveText('Contract');
   const before = (await app.readDb()).events.map((e) => e.id);
   await app.page.getByRole('button', { name: /^Create gig/i }).filter({ visible: true }).last().click();
   await expect(app.page.getByText('Gig created', { exact: true })).toBeVisible();
   await expect
     .poll(async () => (await app.readDb()).events.filter((e) => !before.includes(e.id)).map((e) => e.not_needed))
-    .toEqual([['rider', 'contract']]);
+    .toEqual([['rider']]);
   await app.page.getByRole('button', { name: app.t('OPEN'), exact: true }).filter({ visible: true }).last().click();
   await openReadiness(app);
-  await expect(ready(app).getByRole('button', { name: 'Not needed for this gig · 2' })).toBeVisible();
-  await app.check('new gig with two checks left out');
+  await expect(ready(app).getByRole('button', { name: 'Not needed for this gig · 1' })).toBeVisible();
+  await app.check('new gig with one check left out');
 
   await app.page.reload();
   await openCreate(app, 'New gig');
-  // Kept, and said on the closed row; open, the same two are off.
-  await expect(app.page.getByTestId('gig-left-out').filter({ visible: true }).first()).toHaveText('Not needed: Rider & stage, Contract');
+  // Kept, and said on the closed row; open, the same one is on.
+  await expect(app.page.getByTestId('gig-needs-row').filter({ visible: true }).first()).toHaveText('Contract');
   await openRow(app, 'What this gig needs');
   await expect(chip('Rider & stage')).toHaveAttribute('aria-pressed', 'false');
-  await expect(chip('Contract')).toHaveAttribute('aria-pressed', 'false');
+  await expect(chip('Contract')).toHaveAttribute('aria-pressed', 'true');
 });
 
 /** Four Fridays at the Blue Note still to come (the tests' today is Nov 16), and one already played. */
@@ -223,12 +222,11 @@ test('a new residency asks what its nights need, and saves it on every one', asy
   await layer.getByPlaceholder(app.t('e.g. 12')).fill('3');
   const chip = layer.getByTestId('gig-needs').getByRole('button', { name: 'Rider & stage', exact: true });
   await chip.click();
-  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await app.check('a residency and what it needs');
-  await expect(layer.getByTestId('gig-left-out')).toHaveText('Not needed: Rider & stage');
   const before = (await app.readDb()).events.map((e) => e.id);
   await layer.getByRole('button', { name: 'Create 3 nights' }).click();
-  await expect.poll(async () => (await app.readDb()).events.filter((e) => !before.includes(e.id)).map((e) => e.not_needed)).toEqual([['rider'], ['rider'], ['rider']]);
+  await expect.poll(async () => (await app.readDb()).events.filter((e) => !before.includes(e.id)).map((e) => e.not_needed)).toEqual([['contract'], ['contract'], ['contract']]);
 });
 
 test('a stage plot made for this gig stays on the page after Skip', async ({ app }) => {

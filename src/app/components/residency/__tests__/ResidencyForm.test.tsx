@@ -193,9 +193,8 @@ describe('ResidencyForm', () => {
     createResidency.mockResolvedValue({ data: { series_id: 's', event_ids: ['n1', 'n2'], nights: 2, first: '', last: '' }, error: null });
     setNightsNeeds.mockResolvedValueOnce({ changed: ['n1', 'n2'], failed: [] }).mockResolvedValueOnce({ changed: ['n1'], failed: ['n2'] });
     const onCreated = vi.fn();
-    render(<ResidencyForm bandId="b1" members={members} onCreated={onCreated} notNeeded={['rider']} needs={<p>What does this gig need?</p>} leftOut={<p>Not needed: Rider & stage</p>} />);
+    render(<ResidencyForm bandId="b1" members={members} onCreated={onCreated} notNeeded={['rider']} needs={<p>What does this gig need?</p>} />);
     expect(screen.getByText('What does this gig need?')).toBeTruthy();
-    expect(screen.getByText('Not needed: Rider & stage')).toBeTruthy();
     fill();
     fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
