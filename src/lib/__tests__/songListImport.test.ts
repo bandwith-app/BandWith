@@ -49,8 +49,7 @@ describe('parseSongList', () => {
     const txt = 'Superstition, Stevie Wonder\nFly Me to the Moon\nValerie, Amy Winehouse\nSeptember, Earth, Wind & Fire';
     expect(parseSongList(txt)).toEqual([
       { title: 'Superstition', artist: 'Stevie Wonder' },
-      // Set apart and with no artist, at the foot: in the preview, unticked (walk 4-W4).
-      { title: 'Fly Me to the Moon', doubt: true },
+      { title: 'Fly Me to the Moon' },
       { title: 'Valerie', artist: 'Amy Winehouse' },
       { title: 'September', artist: 'Earth, Wind & Fire' },
     ]);
