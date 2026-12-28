@@ -81,6 +81,7 @@ export function markedText(days: readonly string[], rows: readonly SaidYes[], dr
     told.length > 0 && t('The admins of {bands} will be told you can’t make {dates}.', { bands: listWords([...new Set(told.map((r) => r.bandName).filter(Boolean))]) || t('the band'), dates: names(told) }),
     alone.length > 0 && t('You can’t make {dates}.', { dates: names(alone) }),
     still.length > 0 && t('You’re still on for {dates}.', { dates: names(still) }),
+    ...out.filter((r) => r.repeats).map((r) => t('{title} repeats: you’re off all its dates.', { title: r.title })),
     !told.length && t('No one was notified.'),
   ].filter(Boolean).join(' ');
 }

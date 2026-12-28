@@ -3,6 +3,7 @@ import { AboveButton } from '@/app/components/bw/AboveButton';
 import { Check } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
+import { everyDateLine } from '@/lib/everyDate';
 import { useT } from '@/lib/i18n';
 import { UserError } from '@/lib/userError';
 
@@ -36,7 +37,9 @@ export const RsvpChoiceCard: React.FC<{
   sending?: string | null;
   /** Opened by a "Change" somewhere else: the two answers at once, and this when one is saved. */
   onDone?: () => void;
-}> = ({ title, current, onChoose, caption, variant = 'card', sending, onDone }) => {
+  /** A repeating rehearsal: one answer for all its dates, said before it and after. */
+  repeats?: boolean;
+}> = ({ title, current, onChoose, caption, variant = 'card', sending, onDone, repeats }) => {
   const t = useT();
   const [busy, setBusy] = useState<RsvpStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,9 +71,10 @@ export const RsvpChoiceCard: React.FC<{
   if (answered && !editing && !busy && !error) {
     return (
       <section
-        className="bg-card rounded-[16px] pl-5 pr-3 py-3 flex items-center gap-3"
+        className="bg-card rounded-[16px] pl-5 pr-3 py-3 flex flex-col gap-1"
         aria-label={t('Your RSVP')}
       >
+        <div className="flex items-center gap-3">
         <span className="bw-label-sm min-w-0">{t('Your answer')}</span>
         {sending ? (
           <span className="bw-body-sm min-w-0">{sending}</span>
@@ -85,6 +89,8 @@ export const RsvpChoiceCard: React.FC<{
         <PillButton variant="outline" size="sm" fullWidth={false} className="shrink-0" onClick={() => setEditing(true)}>
           {t('Change')}
         </PillButton>
+        </div>
+        {repeats && <p className="bw-body-sm pr-2">{everyDateLine()}</p>}
       </section>
     );
   }
@@ -102,6 +108,7 @@ export const RsvpChoiceCard: React.FC<{
       {selected === 'maybe' && (
         <p className="bw-body-sm text-muted-foreground">{t('Your answer was Maybe. Can you say yes or no now?')}</p>
       )}
+      {repeats && <p className="bw-body-sm">{everyDateLine()}</p>}
       </Words>
       <div role="radiogroup" aria-label={t('Your RSVP')} className="grid grid-cols-2 gap-2">
         {options.map((o) => {

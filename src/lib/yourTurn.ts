@@ -53,6 +53,8 @@ export interface TurnEvent {
   start?: string | null;
   end?: string | null;
   place?: string;
+  /** One answer for all its dates. */
+  repeats?: boolean;
 }
 
 export type TurnItem =
@@ -344,7 +346,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       items.push({
         kind: 'rsvp',
         id: `rsvp-${id}`,
-        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}), ...(e.band_id ? { bandId: e.band_id } : {}) },
+        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...whenWhere(e), ...(e.is_recurring && e.recurrence_rule ? { repeats: true } : {}), ...(sid ? { seriesId: sid } : {}), ...(e.band_id ? { bandId: e.band_id } : {}) },
         ...(bandName ? { bandName } : {}),
         sortKey: eventDay(e) || '9999',
       });

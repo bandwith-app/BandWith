@@ -190,6 +190,7 @@ import { addedAgain, lineupMovedHere, moneySavedHere, pageLineupSave, pageMoneyC
 import { usePageAnswers, type PageAnswer } from '@/lib/usePageAnswers';
 import { lineupAnswerChanged, openedMembership, pageAnswerAfterDropped, pageAnswerFromServer, pendingRsvps, answerOp, queueOwnInviteAnswer, newAnswerRequestId, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
 import { answersLeftCount, realEventId, subscribeToSyncQueue } from "@/lib/offline/syncQueue";
+import { answerGivenText } from "@/lib/everyDate";
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, movedSinceNotice, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { withSkippedDate } from "@/lib/recurrenceSkips";
@@ -1766,7 +1767,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   }, [saidNoDates, selectedBandPill, eventFilter, eventSearch]);
   /** The one opened: its sheet says what it is, and changes the answer. */
   const [declinedSheet, setDeclinedSheet] = useState<{ date: DeclinedDate; bandId?: string | null; taken?: string | null } | null>(null);
-  const openDeclined = useCallback((e: Pick<EventData, 'eventId' | 'title' | 'date' | 'time' | 'endTime' | 'timeSet' | 'venueName' | 'location' | 'band_id' | 'band_name'>, taken?: string | null) => {
+  const openDeclined = useCallback((e: Pick<EventData, 'eventId' | 'title' | 'date' | 'time' | 'endTime' | 'timeSet' | 'venueName' | 'location' | 'band_id' | 'band_name' | 'seriesDate' | 'is_recurring' | 'recurrence_rule'>, taken?: string | null) => {
     if (!e.eventId) return;
     setDeclinedSheet({
       date: {
@@ -1774,6 +1775,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         time: e.time && e.timeSet !== false ? clockRange(e.time, e.endTime || '') : null,
         place: e.venueName || (e.location && e.location !== 'TBD' ? e.location : null),
         bandName: e.band_name && e.band_name !== 'Personal' ? e.band_name : undefined,
+        repeats: seriesSeen(e)?.repeats,
       },
       bandId: e.band_id,
       taken,
@@ -5603,7 +5605,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       // UX audit B-13: a no is a calm "can't make it" unless they had said Going.
       noticeFailed = await tellInboxAnswer({
         bandId: n.band_id || "", eventId, title: (n.data?.event_title as string) || "Event", eventType: (n.data?.event_type as string) || 'gig',
-        date: answeredDate(shown, n.data), memberName, memberUserId: user.id, status, note,
+        date: answeredDate(shown, n.data), memberName, memberUserId: user.id, status, note, ...(shown?.series?.repeats ? { allDates: true } : {}),
         requestId: requestId ?? (changed ? undefined : newAnswerRequestId()),
         ...(!changed ? { previousStatus: status } : status === 'declined' ? { previousStatus: previous } : {}),
       });
@@ -5628,7 +5630,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     if (shown.source !== 'event' || movedSinceNotice(n.data, shown)) return false;
     try {
       const { kind, noticeFailed } = await answerInvite(n, status, undefined, shown);
-      const done = t("You're going");
+      const done = shown.series?.repeats ? t("You're in for all its dates") : t("You're going");
       if (noticeFailed) sayAnswerDone([noticeFailed.outcome], done, noticeFailed.bandId, noticeFailed.retry);
       else if (kind === 'sent') setSaveToast({ message: done, type: 'success' });
       return kind === 'sent' ? true : 'unsent';
@@ -5719,8 +5721,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   rowInviteRef.current = rowInvite;
   // ── Changing a no to a yes (App 2.0, Calendar) ──
   /** "…will be told" only when the band has another admin to tell. */
-  const willBeTold = (told: string, alone: string, bandId?: string | null) =>
-    bandId && bandId === realBand?.id && !(realBand?.members || []).some((m) => m.role === 'admin' && m.is_active !== false && m.user_id !== user?.id) ? alone : told;
+  const isTold = (bandId?: string | null) =>
+    !bandId || bandId !== realBand?.id || (realBand?.members || []).some((m) => m.role === 'admin' && m.is_active !== false && m.user_id !== user?.id);
   const [changingMind, setChangingMind] = useState<string | null>(null);
   /** The toast of an answer with its Undo: gone once it is taken back, from here or from its row. */
   const answerToast = useRef<{ id: string; toast: SaveToast } | null>(null);
@@ -5733,7 +5735,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     const id = event.eventId;
     if (!id) return;
     answerOnRow(id, 'yes', event.date);
-    sayAnswerGiven(id, willBeTold(t("You're in. The band's admins will be told."), t("You're in"), event.band_id));
+    sayAnswerGiven(id, answerGivenText('yes', { told: isTold(event.band_id), repeats: seriesSeen(inviteEventsRef.current.find((e) => e.eventId === id) ?? event)?.repeats }));
   };
   /** Dropped out of on a day I can't make: as an answer on its row, each kind its own way (walk C2). */
   const dropOutOf = (r: SaidYes) => {
@@ -5882,8 +5884,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     // Saved: the admins are told, then the member hears it is done, or that they weren't (#288).
     // The page stays open (case 77).
     // The answer it replaced on the server (rev2 #9), not this screen's.
-    const told: QueuedRsvp = { membershipId, status: 'confirmed', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
-    sayAnswerDone([await tellAdminsOfAnswer(told)], eventTypeOf(ev) === 'rehearsal' ? t("You're going") : eventTypeOf(ev) === 'quote' ? answerDoneText('declined') : t("You're in"), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
+    const told: QueuedRsvp = { membershipId, status: 'confirmed', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId, series: seriesSeen(ev) };
+    sayAnswerDone([await tellAdminsOfAnswer(told)], eventTypeOf(ev) === 'rehearsal' ? (seriesSeen(ev)?.repeats ? t("You're in for all its dates") : t("You're going")) : eventTypeOf(ev) === 'quote' ? answerDoneText('declined') : t("You're in"), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
 
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
@@ -5964,9 +5966,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     beforeAnswer.current.set(id, putBack);
     giveAnswer(id, 'no', () => sendDeclineRef.current({ owner, ev, membership, putBack }).finally(() => beforeAnswer.current.delete(id)), ev.eventId ? answerOp(membership.id, 'declined', declineMeta(ev, membership)) : undefined);
     const offline = !isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false);
-    sayAnswerGiven(id, offline
-      ? t("Saved on this device. Your answer will be sent when you're back online.")
-      : willBeTold(t("You can't make it. The band's admins will be told."), t("You can't make it"), ev.band_id || realBand?.id),
+    sayAnswerGiven(id, answerGivenText('no', { offline, told: isTold(ev.band_id || realBand?.id), repeats: seriesSeen(ev)?.repeats }),
       // Why, or "another time would work": from the event's page as from Home's row (walk C8). It needs the signal.
       offline || !ev.eventId ? undefined : () => noteOnRow(ev.eventId!, 'no'));
     return true;
@@ -6019,7 +6019,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
 
     // Saved: the admins are told. The member heard it at the tap; again only when they weren't (#288).
     // The answer it replaced on the server (rev2 #9), not this screen's.
-    const told: QueuedRsvp = { membershipId, status: 'declined', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
+    const told: QueuedRsvp = { membershipId, status: 'declined', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId, series: seriesSeen(ev) };
     const notice = await tellAdminsOfAnswer(told);
     if (notice.kind === 'failed') sayAnswerDone([notice], answerDoneText('declined', told.previousStatus), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
 
@@ -7958,7 +7958,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             onNo={dropOutOf}
             onUndo={undoGiven}
             onNote={noteOnDropOut}
-            isTold={(r) => !!willBeTold('told', '', r.bandId)}
+            isTold={(r) => isTold(r.bandId)}
             say={setSaveToast}
           />
           <HoldNoteSheet key="sub-note-sheet"
@@ -8177,7 +8177,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                     // Once per admin for this request (rev4 #7), to the band's admins, not only the
                     // creator (Codex audit 12-17); "dropped out" only after a Going (B-13).
                     if (changed) {
-                      noticeFailed = await tellInboxAnswer({ bandId: notif?.band_id || "", eventId, title: eventTitle, eventType, date: answeredDate(shownHere, notif?.data), memberName, memberUserId: user.id, status, previousStatus: previous, requestId });
+                      noticeFailed = await tellInboxAnswer({ bandId: notif?.band_id || "", eventId, title: eventTitle, eventType, date: answeredDate(shownHere, notif?.data), memberName, memberUserId: user.id, status, previousStatus: previous, requestId, ...(shownHere.series?.repeats ? { allDates: true } : {}) });
                     }
                     if (notificationId) markRowsRead([notificationId]);
                     refetchEvents();
