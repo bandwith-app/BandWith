@@ -161,7 +161,7 @@ describe('in the app', () => {
     const { readFileSync } = (await import(/* @vite-ignore */ NODE_FS)) as { readFileSync: (p: string, e: 'utf8') => string };
     const app = readFileSync(`${(globalThis as unknown as { process: { cwd(): string } }).process.cwd()}/src/app/AuthenticatedApp.tsx`, 'utf8');
     expect(app).toMatch(
-      /showFinanceAttention =\s*moneyTurn && onHomeNow && financePending\.length > 0 && !urgentUp && !rsvpNotification && !pollNotification && !tourUp && !whatsNewUp && !layerOpen && !typing;/,
+      /showFinanceAttention =\s*moneyTurn && financePending\.length > 0 && !urgentUp && !rsvpNotification && !pollNotification && !tourUp && !whatsNewUp && !layerOpen && !typing;/,
     );
     expect(app).toContain('{showFinanceAttention && (');
     // Closing or opening it marks every card it showed as seen.

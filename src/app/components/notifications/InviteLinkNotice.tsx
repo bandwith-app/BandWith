@@ -4,6 +4,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { useAuth } from '@/lib/AuthContext';
 import { acceptInvitation, InviteError, inviteErrorMessage, invitationState, previewInvitation, requestJoinWithInvite, undeclineInvitation } from '@/lib/services/invitations';
 import { keptInvite } from '@/lib/pendingInvite';
+import { openInviteNotice } from './PendingInvitesPrompt';
 import { useT } from '@/lib/i18n';
 
 interface InviteLinkNoticeProps {
@@ -69,7 +70,9 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
             }
             if (!alive) return;
           }
-          window.dispatchEvent(new Event('bw:refresh-invites'));
+          // Tapped just now: asked for, so its card comes wherever they are, as from its notice.
+          if (opened) openInviteNotice(invite.band.id);
+          else window.dispatchEvent(new Event('bw:refresh-invites'));
           onDoneRef.current();
           return;
         }

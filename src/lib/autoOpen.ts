@@ -174,14 +174,16 @@ const subscribe = (l: () => void) => {
 
 /**
  * `wants`: it has something to open. True back: open it now. `free`: it answers what the person
- * just did, so the one-a-session rule doesn't hold it.
+ * just did, so the one-a-session rule doesn't hold it. `gate`: where it may first come up (Home);
+ * not looked at once it is up, so what the card asks the person to do never takes it away.
  */
-export function useAutoTurn(id: string, kind: AutoKind, wants: AutoWant, opts?: { free?: boolean }): boolean {
+export function useAutoTurn(id: string, kind: AutoKind, wants: AutoWant, opts?: { free?: boolean; gate?: boolean }): boolean {
   const free = !!opts?.free;
-  useEffect(() => want(id, kind, wants, free), [id, kind, wants, free]);
-  useEffect(() => () => release(id), [id]);
   const mine = useSyncExternalStore(subscribe, () => holder === id, () => false);
-  return mine && wants === true;
+  const now: AutoWant = opts?.gate === false && !mine ? false : wants;
+  useEffect(() => want(id, kind, now, free), [id, kind, now, free]);
+  useEffect(() => () => release(id), [id]);
+  return mine && now === true;
 }
 
 /** Something outside the page says "not now" (a page a notification opened, on a plain tab). */

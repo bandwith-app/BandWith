@@ -158,3 +158,32 @@ describe('nothing while the person is busy', () => {
     expect(up()).toEqual(['invite']);
   });
 });
+
+describe('where it may first come up (walk 2-L3, review)', () => {
+  const Card = ({ here }: { here: boolean }) => (useAutoTurn('tour', 'tour', true, { gate: here }) ? <p data-testid="up">tour</p> : null);
+
+  it('not anywhere else', async () => {
+    render(<Card here={false} />);
+    await wait(3000);
+    expect(up()).toEqual([]);
+  });
+
+  it('once up, going elsewhere takes nothing back: the tour asks for the tab to be tapped', async () => {
+    const view = render(<Card here />);
+    await wait();
+    view.rerender(<Card here={false} />);
+    await wait();
+    expect(up()).toEqual(['tour']);
+  });
+
+  it('left before it came: it comes when the person is back', async () => {
+    const view = render(<Card here />);
+    await wait(100);
+    view.rerender(<Card here={false} />);
+    await wait(3000);
+    expect(up()).toEqual([]);
+    view.rerender(<Card here />);
+    await wait();
+    expect(up()).toEqual(['tour']);
+  });
+});
