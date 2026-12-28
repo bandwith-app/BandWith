@@ -238,7 +238,7 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   devices: {
     from: 'calendar-month',
-    alt: `The calendar on a phone: ${MONTH} with the Rooftop Session, a rehearsal and Hudson Valley Wedding, the buttons One week and Who’s free, and the tab bar`,
+    alt: `The calendar on a phone: ${MONTH} with the Rooftop Session, a rehearsal and Hudson Valley Wedding, the button Who’s free, and the tab bar`,
     screen:
       `<div class="hs-head hs-head--row">${mark(1)}<div><p class="hs-m hs-dim"><i class="hs-led hs-led--red"></i>Velvet Static</p><p class="hs-t">Calendar</p></div></div>` +
       `<p class="hs-h hs-h--sm" data-month>${MONTH}</p>` +
@@ -250,7 +250,7 @@ export const HERO_UI: Record<string, HeroUi> = {
           return `<i class="hs-m${kind}">${dayOfMonth(day)}</i>`;
         }).join('') +
       `</div>` +
-      `<p class="hs-filters"><span>${ico('chevron-up')}One week</span><span>${ico('users')}Who’s free</span></p>` +
+      `<p class="hs-filters"><span>${ico('users')}Who’s free</span></p>` +
       `<p class="hs-tabbar">${mark(3)}<span>${HOME}Home</span><span class="is-on">${ico('calendar')}Calendar</span><span>${ico('message-circle')}Chat</span><span>${ico('sliders')}Band</span></p>`,
     notes: notes(
       ['One account, any screen', 'Phone, tablet or browser: the same bands, gigs and rules.'],

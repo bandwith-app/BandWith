@@ -38,7 +38,7 @@ const SONGS = (scores: boolean, handoff: boolean): [string, string][] => [
   ['A key for one setlist', 'Tonight’s singer needs it lower? Change the key in that setlist only, and see how many semitones it moved.'],
   ...(scores ? [['A part for each player', 'Add a MusicXML score. Each player reads their own part, and in Live it can follow the song.'] as [string, string]] : []),
   ['PDFs and photos as the score', 'Keep the pages on the song, in the order you choose, and write on them.'],
-  ['Stage manager, redrawn', 'The setlist, the song that’s playing and the next one on one screen. You can open another song while the band plays.'],
+  ['Playback, redrawn', 'The setlist, the song that’s playing and the next one on one screen. You can open another song while the band plays.'],
   ['Quiet while you play', 'BandWith’s own notifications wait while Live is on the screen. Set up Quiet during Live and calls wait too: allow it once on Android, make a Focus on Apple phones and tablets.'],
   ...(handoff ? [['Bring a setlist from this site', 'Made one with the free setlist maker? It goes straight into your band.'] as [string, string]] : []),
 ];

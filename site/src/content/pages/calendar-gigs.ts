@@ -19,7 +19,7 @@ export const page: ChannelPage = {
   flow: {
     heading: { lines: ['From a free day', 'to a full lineup.'] },
     steps: [
-      { title: 'See every date', body: 'Gigs, rehearsals, possible gigs and personal dates share one calendar, each in its own color. It opens on this week, and Full month shows the rest. Filter by type, or by band if you play in more than one. Tap a free day to start a gig on it.', shot: 'calendar-month', region: [0.585, 0.885], badge: '9 events' },
+      { title: 'See every date', body: 'Gigs, rehearsals, possible gigs and personal dates share one calendar, each in its own color. It opens on the whole month, with your next date right under it. Filter by type, or by band if you play in more than one. Tap a free day to start a gig on it.', shot: 'calendar-month', region: [0.585, 0.885], badge: '9 events' },
       { title: 'Set the date and venue', body: 'Tap New gig. Only the day is needed, and each one is tinted by how many members are free. Then the times and the place: search it, or pick one you played before. Add load-in and soundcheck if you know them, and they show on the gig as call times.', shot: 'gig-workspace-admin', region: [0.262, 0.507], badge: 'Call times set' },
       { title: 'Pick who plays', body: 'Who plays starts from your usual lineup. Change it by hand, or pick Solo, Duo, Trio or Full band. Each musician’s fee is filled in when you’ve saved their usual fee or the band’s rates; change any of them. Money not agreed yet? Turn on Fee to be discussed (TBD).', shot: 'gig-wizard-step1', region: [0.46, 0.89], badge: 'Who plays' },
       { title: 'Create it, then run it', body: 'Tap Create gig. Each musician gets an invitation with their own fee only. On the gig’s page, Show readiness tells the admins what’s settled and what’s still to do, and the button at the bottom takes them to the next thing.', shot: 'gig-workspace-admin', region: [0.517, 0.97], badge: '5 of 6 ready' },
@@ -92,7 +92,7 @@ export const page: ChannelPage = {
     ],
   },
   learn: [
-    { id: 'calendar-overview', title: 'The calendar', line: 'This week, the full month, the filters and the cards.' },
+    { id: 'calendar-overview', title: 'The calendar', line: 'The month, the filters and the cards.' },
     { id: 'create-a-gig', title: 'Create a gig', line: 'One page: the day, the time, the place and who plays.' },
     { id: 'free-slots-and-conflicts', title: 'Who’s free', line: 'Availability counts and schedule conflicts.' },
     { id: 'gig-workspace', title: 'The gig workspace', line: 'Everything on a gig’s page, top to bottom.' },
