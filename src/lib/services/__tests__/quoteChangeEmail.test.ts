@@ -62,5 +62,9 @@ describe('the email about an accepted quote', () => {
     expect(src).toContain('quoteEmailAbout(kind, link.status === "accepted", link.snapshot ?? {}, view)');
     expect(src).toContain('const snap = about.snapshot;');
     expect(src).toContain('kind: about.kind,');
+    // In the language of their page, whatever the app that sends it says (4-V, V2).
+    const from = src.indexOf('quoteEmailAbout(kind');
+    expect(src.slice(0, from).split('const lang = ').pop()!.split(';')[0]).toBe('pickQuoteEmailLang(link.lang)');
+    expect(src.slice(from, src.indexOf('kind: about.kind,') + 200)).toMatch(/\blang,/);
   });
 });

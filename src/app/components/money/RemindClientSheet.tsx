@@ -8,7 +8,7 @@ import { clearFormDraft, readFormDraft, useFormDraft } from '@/lib/formDraft';
 import { refreshMessage, type DraftFacts, type DraftNews, type KeptMessage } from '@/lib/draftFacts';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { openExternal } from '@/lib/nativeFiles';
-import { getLocale, intlLocale, LANGUAGES, loadLocale, translate, useT, type Locale } from '@/lib/i18n';
+import { getLocale, intlLocale, languageName, loadLocale, translate, useT, type Locale } from '@/lib/i18n';
 import { rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { clientLanguage } from '@/lib/services/clientLanguage';
 import { bandCurrencyIfActive, currencySymbol, getActiveSymbol } from '@/lib/currency';
@@ -218,7 +218,7 @@ export const RemindClientSheet: React.FC<{
             <span className="flex flex-wrap items-center gap-2" role="status">
               <span className="bw-body-md">{t('Your own words stay as you wrote them.')}</span>
               <PillButton size="md" variant="outline" fullWidth={false} className="h-auto min-h-11 py-2 whitespace-normal" onClick={() => setText(words)}>
-                {t('Write it again in {language}', { language: LANGUAGES.find((l) => l.id === lang)?.name ?? '' })}
+                {t('Write it again in {language}', { language: languageName(lang) })}
               </PillButton>
             </span>
           )}

@@ -3674,6 +3674,7 @@ const dict: Dictionary = {
   "Hospitality: meals and soft drinks for the band and crew.": "Ospitalità: pasti e bevande analcoliche per band e staff.",
   "Parking: spaces for the band vehicles close to the loading point.": "Parcheggio: posti per i mezzi della band vicino al punto di carico.",
   "Client language": "Lingua del cliente",
+  "The message goes out in {language}, like the client’s page.": "Il messaggio parte in {language}, come la pagina del cliente.",
   "Write it again in {language}": "Riscrivilo in {language}",
   "Your own words stay as you wrote them.": "Le tue parole restano come le hai scritte.",
   "Check the language: this client has none in BandWith yet.": "Controlla la lingua: in BandWith questo cliente non ne ha ancora una.",

@@ -52,7 +52,7 @@ import { useWordFit, WORD_FIT_STEPS } from '@/app/components/bw/useWordFit';
 import { RailCover } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { OnlineDepositLinks } from '@/app/components/quotes/OnlineDeposit';
-import { useT, dateName, translate, intlLocale, useLocaleReady, type Locale } from '@/lib/i18n';
+import { useT, dateName, getLocale, languageName, translate, intlLocale, useLocaleReady, type Locale } from '@/lib/i18n';
 import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { fetchBandPlan } from '@/lib/usePlan';
@@ -453,7 +453,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       }
       if (data?.link) {
         setLink({ id: data.link.id, token: data.link.token, status: data.link.status, revoked: !!data.link.revoked_at, version: data.link.version });
-        // The page and the emails speak the language the client already got.
+        // The page and the emails speak the language the client already got. A change that waits is asked in it: a pick made
+        // while the link was being read doesn't count.
+        if (data.link.status === 'accepted' && data.link.change?.status === 'asked') langPickedRef.current = false;
         if (data.link.status !== 'draft') applyLinkLang(data.link.lang);
         setLinkRow(data.link);
       } else {
@@ -1589,7 +1591,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
             </ChangedCard>
           )}
           {/* The language of the message, the client's page and the PDF: picked before sending. */}
-          {!sentHero && <DocLanguagePicker value={docLang} onChange={changeDocLang} />}
+          {!sentHero && !changeAsked && <DocLanguagePicker value={docLang} onChange={changeDocLang} />}
           {!sentHero && travelCheck && (
             <p role="status" data-testid="quote-travel-changed" className="bw-body-sm font-bold text-foreground">{t('Travel fee: check it, the place changed')}</p>
           )}
@@ -1608,6 +1610,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                     ? t('A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.', { name: firstName })
                     : t('A personal link where the client can accept the quote, decline it or ask you questions. You get a notification for each answer.')}
                 </p>}
+                {changeAsked && changeAsked.lang !== getLocale() && (
+                  <p className="bw-body-sm text-muted-foreground" data-testid="change-language">
+                    {t('The message goes out in {language}, like the client’s page.', { language: languageName(changeAsked.lang) })}
+                  </p>
+                )}
                 {link?.revoked ? (
                   <div className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
                     <p className="bw-body-sm">{t('The link of this quote is turned off.')}</p>

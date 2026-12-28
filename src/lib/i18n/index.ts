@@ -102,6 +102,17 @@ export const loadDictionary = async (l: Translated): Promise<Dictionary> => {
 };
 
 const isLocale = (v: unknown): v is Locale => LANGUAGES.some((l) => l.id === v);
+/** A language's name in a sentence, in the reader's own language: "auf Englisch", "in inglese". Its own name ("English") is for a list to pick from. */
+export const languageName = (id: Locale, reader: Locale = getLocale()): string => {
+  const own = LANGUAGES.find((l) => l.id === id)?.name ?? id;
+  try {
+    // Intl.DisplayNames is ES2020+; the project's TS lib target is older.
+    const DisplayNames = (Intl as unknown as { DisplayNames: new (l: string[], o: object) => { of: (code: string) => string | undefined } }).DisplayNames;
+    return new DisplayNames([reader], { type: 'language' }).of(id) || own;
+  } catch {
+    return own;
+  }
+};
 const isPref = (v: unknown): v is LocalePref => v === 'system' || isLocale(v);
 
 /** The first of the device's languages that the app speaks, else English. */

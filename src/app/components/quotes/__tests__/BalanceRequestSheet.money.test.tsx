@@ -110,6 +110,26 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     expect(now).toMatchObject({ other: 500, amount: now.total - 500 });
     expect(mocks.markSent.mock.calls[0][1]).toBe('sent');
   });
+  // 4-V, V1: the server moves the balance's day with the gig; the sheet reads it as what it is.
+  it.each([
+    ['the gig’s day', '2099-06-12', 'On the gig day'],
+    ['7 days after it', '2099-06-19', '7 days after'],
+    ['14 days after it', '2099-06-26', '14 days after'],
+    ['a day picked by hand', '2099-06-05', 'Pick a date'],
+  ])('asked by %s: that is what is picked', async (_n, dueDate, name) => {
+    const b = { v: 1, currency: 'EUR', total: 3000, received: [], other: 0, amount: 3000, amountLabel: '', dueDate, cash: 'Cash' };
+    accepted.link = { balance: b, balance_sent: b, balance_sent_at: '2099-01-02T15:00:00Z', balance_version: 1 };
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const group = await screen.findByRole('group', { name: 'Due date' });
+    const on = [...group.querySelectorAll('button')].filter((x) => x.getAttribute('aria-pressed') === 'true' || x.getAttribute('aria-checked') === 'true');
+    expect(on.map((x) => x.textContent)).toEqual([name]);
+  });
+  // 4-V: "dieselbe Angebotsseite auf English".
+  it.each([['en', 'in German'], ['de', 'auf Deutsch'], ['it', 'in tedesco'], ['es', 'en alemán'], ['fr', 'en allemand'], ['pt', 'em alemão']] as const)('names the client’s language in the reader’s own (%s)', async (locale, words) => {
+    await act(() => setLocalePref(locale));
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    expect(await screen.findByText((s) => s.includes('BandWith') && s.includes(words))).toBeTruthy();
+  });
   it('counts 1.250,00 typed in German as 1,250 already paid', async () => {
     await act(() => setLocalePref('de'));
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
