@@ -677,6 +677,7 @@ marker(m, f, txt) AS (VALUES
   ('347', 'bw_payment_account', 'a.last_event_at < w.created_at + interval ''1 day'''),
   ('347', 'bw_payment_proved', 'w.proved_at IS NULL AND w.settled_at IS NOT NULL'),
   ('347', 'bw_two_payers_notices', 'a.two_told IS DISTINCT FROM a.current_period_end'),
+  ('347', 'bw_two_payers_text', 'Bitte um die Kündigung unter Tarif'),
   -- 348: what became of an invite, and a no taken back
   ('348', 'bw_invitation_state', 'AND NOT v_over AND v_inv.declines_undone < 3'),
   ('348', 'bw_undecline_invitation', 'declines_undone = bi.declines_undone + 1'),
