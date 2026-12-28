@@ -31,7 +31,7 @@ export const RemindWaiting: React.FC<{ remind: Remind; className?: string }> = (
         {failed && <p className="bw-body-sm text-destructive">{t('No reminder went out. Check your connection and try again.')}</p>}
         {asked.length > 0 && (
           <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {t('Reminded: {names}. You can remind them again {when}.', {
+            {t('Reminded: {names}. You can remind them again after {when}.', {
               names: names(asked),
               when: `${dateName(next, { weekday: 'short', month: 'short', day: 'numeric' })}, ${clockLabel(`${pad(next.getHours())}:${pad(next.getMinutes())}`)}`,
             })}

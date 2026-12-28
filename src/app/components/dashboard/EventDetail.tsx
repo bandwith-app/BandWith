@@ -1038,6 +1038,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     onTasks: reloadTasks,
     onSetlist: () => setSetlistReloadKey((k) => k + 1),
   });
+  // Confirmed, back to possible, another day or hour: the server writes the answers again with that save (258, 350).
+  const answersFor = [event.status, event.date, event.time].join();
+  const answersRead = useRef({ id: event.eventId, of: answersFor });
+  useEffect(() => {
+    const was = answersRead.current;
+    answersRead.current = { id: event.eventId, of: answersFor };
+    if (was.id === event.eventId && was.of !== answersFor) void reloadMembers();
+  }, [event.eventId, answersFor, reloadMembers]);
   // The signal is back while the songs on screen are the saved ones, or none could be read: ask the server again
   // (Live kept saying "Offline · content from 1:54 PM" with the band connected, Dec 25).
   const savedSongsShown = useRef(false);

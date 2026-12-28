@@ -52,7 +52,8 @@ export function demoRemindRpc(fn: string, args: Row, ctx: { table: Table; uid: s
 }
 
 /** An event was saved: a possible gig confirmed keeps what each one said about its date; back to possible, it is asked again. */
-export function demoHoldSaid(before: Row, after: Row, table: Table) {
+export function demoHoldSaid(before: Row, after: Row, table: Table, changed: (was: Row, now: Row) => void) {
+  const say = (m: Row, status: string) => { const was = { ...m }; m.status = status; changed(was, m); };
   const [was, is] = [isQuoteStageEvent(before), isQuoteStageEvent(after)];
   const id = String(after.id);
   const rows = table('event_members').filter((m) => m.event_id === id);
@@ -60,11 +61,11 @@ export function demoHoldSaid(before: Row, after: Row, table: Table) {
     const answers = table('event_hold_answers').filter((a) => a.event_id === id);
     const of = (m: Row) => answers.find((a) => a.user_id === m.user_id)?.answer;
     const no = rows.filter((m) => of(m) === 'busy' && waits(m.status));
-    for (const m of no) m.status = 'declined';
+    for (const m of no) say(m, 'declined');
     saidBusy.set(id, no.map((m) => String(m.user_id)));
     saidFree.set(id, rows.filter((m) => of(m) === 'free' && waits(m.status)).map((m) => String(m.user_id)));
   } else if (is && !was) {
-    for (const m of rows) if (saidBusy.get(id)?.includes(String(m.user_id)) && said(m.status) === 'declined') m.status = 'pending';
+    for (const m of rows) if (saidBusy.get(id)?.includes(String(m.user_id)) && said(m.status) === 'declined') say(m, 'pending');
     saidBusy.delete(id);
     saidFree.delete(id);
   }

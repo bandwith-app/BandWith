@@ -775,7 +775,7 @@ class DemoQuery implements PromiseLike<Result> {
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
           // 258's trigger: a new day or start time asks the lineup again (290: a gig that was off, once it is back).
           if (this.name === 'events') {
-            demoHoldSaid(before, r, table);
+            demoHoldSaid(before, r, table, (was, now) => emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(now), old: was }));
             if (isCancelledStatus(before.status) || isCancelledStatus(r.status) || (before.status !== r.status && wasOff(r))) reaskBackOn(before, r);
             else reaskLineup(before, r);
             reaskMovedDate(before, r);
@@ -3643,7 +3643,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const possible = { ...g };
       g.status = 'confirmed';
       g.event_type = type;
-      demoHoldSaid(possible, g, table);
+      demoHoldSaid(possible, g, table, (was, now) => emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(now), old: was }));
       g.updated_at = now;
       if (!accepted) {
         for (const q of table('quotes').filter(own)) {
@@ -3703,7 +3703,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           q.response_type = null;
         }
       }
-      demoHoldSaid(gig, g, table);
+      demoHoldSaid(gig, g, table, (was, now) => emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(now), old: was }));
       persist();
       data = { event_id: g.id, undone: true };
       break;
@@ -3748,7 +3748,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         if (g && String(g.status || '').toLowerCase() === 'tentative') {
           const possible = { ...g };
           g.status = 'confirmed';
-          demoHoldSaid(possible, g, table);
+          demoHoldSaid(possible, g, table, (was, now) => emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(now), old: was }));
         }
         return !!g && String(g.status || '').toLowerCase() === 'confirmed';
       };

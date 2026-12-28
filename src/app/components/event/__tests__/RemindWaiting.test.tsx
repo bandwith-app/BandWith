@@ -29,7 +29,7 @@ describe('Remind', () => {
     render(<Lineup />);
     expect(await screen.findByText('No answer from Mia and Jo')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Remind' }));
-    expect(await screen.findByText(/^Reminded: Mia and Jo\. You can remind them again .+\.$/)).toBeTruthy();
+    expect(await screen.findByText(/^Reminded: Mia and Jo\. You can remind them again after .+\.$/)).toBeTruthy();
     expect(rpc).toHaveBeenCalledWith('bw_remind_unanswered', { p_kind: 'event', p_id: 'ev-1' });
     expect(screen.queryByRole('button', { name: 'Remind' })).toBeNull();
   });

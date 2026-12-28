@@ -4,7 +4,7 @@ import { render, cleanup, screen, within, waitFor, fireEvent } from '@testing-li
 
 // Walk B (B5, and Choice 1): who hasn't answered is asked again from the lineup; who had said they are free
 // for the date, before the gig was confirmed, is still to confirm, and the leader reads what they said.
-const mocks = vi.hoisted(() => ({ lineup: [] as unknown[], answers: vi.fn(), waiting: vi.fn(), send: vi.fn() }));
+const mocks = vi.hoisted(() => ({ lineup: [] as unknown[], answers: vi.fn(), waiting: vi.fn(), reload: vi.fn(), send: vi.fn() }));
 vi.mock('@/lib/services/remind', () => ({ fetchWaiting: mocks.waiting, sendReminder: mocks.send }));
 vi.mock('@/lib/dateHolds', async (orig) => ({ ...(await orig<typeof import('@/lib/dateHolds')>()), fetchDateHoldAnswers: mocks.answers }));
 const rows = vi.hoisted(() => ({
@@ -35,7 +35,7 @@ vi.mock('@/lib/haptics', () => ({
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }), useOptionalBand: () => null }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
-  useEventMembers: () => ({ members: mocks.lineup, loading: false, error: null, paidSupported: false, markAllPaid: vi.fn(), markingPaid: false, markError: null }),
+  useEventMembers: () => ({ members: mocks.lineup, reload: mocks.reload, loading: false, error: null, paidSupported: false, markAllPaid: vi.fn(), markingPaid: false, markError: null }),
 }));
 vi.mock('@/lib/services/eventTasks', () => ({
   useEventTasks: () => ({ tasks: [], toggle: vi.fn(), error: null }),
@@ -100,5 +100,15 @@ describe('The lineup asks again who has not answered', () => {
     await waitFor(() => expect(screen.getAllByText('Leo M.').length).toBeGreaterThan(0));
     expect(mocks.waiting).not.toHaveBeenCalled();
     expect(screen.queryByTestId('remind-waiting')).toBeNull();
+  });
+
+  it('confirmed: the lineup is read again, the server has just written who can\'t', async () => {
+    mocks.reload.mockReset();
+    const page = (over: Partial<EventData>) => <EventDetail {...base} isAdmin event={ev(over)} userResponse="accepted" />;
+    const { rerender } = render(page({ eventType: 'quote', status: 'QUOTE' }));
+    await screen.findAllByText('Leo M.');
+    expect(mocks.reload).not.toHaveBeenCalled();
+    rerender(page({}));
+    await waitFor(() => expect(mocks.reload).toHaveBeenCalled());
   });
 });

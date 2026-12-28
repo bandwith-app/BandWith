@@ -9682,7 +9682,7 @@ const dict: Dictionary = {
   "{count} songs without a duration: the total is not exact.": "{count} morceaux sans durée : le total n’est pas exact.",
   "Play|setlist": "Jouer",
   "No answer from {names}": "Pas de réponse de {names}",
-  "Reminded: {names}. You can remind them again {when}.": "Rappel envoyé à {names}. Tu pourras le refaire à partir du {when}.",
+  "Reminded: {names}. You can remind them again after {when}.": "Rappel envoyé à {names}. Tu pourras le refaire à partir du {when}.",
   "No reminder went out. Check your connection and try again.": "Aucun rappel n’est parti. Vérifie ta connexion et réessaie.",
   "Said they’re free on this date": "Avait dit que la date lui convient",
 };
