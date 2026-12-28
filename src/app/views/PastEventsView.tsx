@@ -345,7 +345,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                     kind: isRehearsal ? 'rehearsal' : isGig ? 'gig' : 'past',
                     title: series.row.title,
                     band: band?.color && bandName ? { name: bandName, color: band.color } : undefined,
-                    meta: [cadence, t('{count} nights', { count: series.nights.length })].join(' · '),
+                    meta: [cadence, t('{count} nights', { count: series.nights.length, context: 'series' })].join(' · '),
                     value: '',
                     date: norm ?? undefined,
                     onOpen: () => setNightsOf(series),

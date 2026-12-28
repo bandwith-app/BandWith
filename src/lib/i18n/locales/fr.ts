@@ -85,6 +85,7 @@ const dict: Dictionary = {
   "room": "ch.",
   "nt": "nt",
   "1 night|hotel": "1 nuit",
+  "{count} nights|series": "{count} dates",
   "{count} nights": "{count} nuits",
   "Quote {number} saved. The to-do list was not added, because the quote has no date yet.": "Devis {number} enregistré. La liste de tâches n’a pas été ajoutée, parce que le devis n’a pas encore de date.",
   "Reload the quote": "Recharger le devis",
