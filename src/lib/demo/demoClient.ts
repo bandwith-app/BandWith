@@ -1560,6 +1560,13 @@ function demoOwnAccount(band: string, bandPlan: Row | null): Row | null {
   return mine.find((a) => a.id === bandPlan?.billing_account_id) ?? mine[mine.length - 1] ?? null;
 }
 
+/** 347 bw_other_pays: the plan the band has now is paid by somebody else. */
+function demoOtherPays(band: unknown): boolean {
+  const row = table('band_plans').find((r) => r.band_id === band);
+  const payer = row?.billing_account_id && table('billing_accounts').find((r) => r.id === row.billing_account_id)?.payer_user_id;
+  return !!payer && payer !== DEMO_USER.id && resolvePlan(row as BandPlanRow, new Date(), demoGraceDays()) !== 'free';
+}
+
 /** 347 bw_my_subscriptions, for the demo user. */
 function demoMySubscriptions() {
   return table('billing_accounts')
@@ -1572,7 +1579,7 @@ function demoMySubscriptions() {
         id: x.id, name: x.name,
         member: table('band_members').some((m) => m.band_id === x.id && m.user_id === DEMO_USER.id && m.is_active !== false),
       }));
-      return [{ plan: b.plan, source: b.source, state: b.state, until: b.until, renews_at: b.renewsAt, bands }];
+      return [{ plan: b.plan, source: b.source, state: b.state, until: b.until, renews_at: b.renewsAt, other_pays: b.plan === 'pro' && demoOtherPays(a.band_id), bands }];
     });
 }
 
@@ -1587,8 +1594,15 @@ function demoCheckoutHold(band: string, plan: string): string | null {
   const refused = (s: { state: string }) => s.state === 'card_refused' || s.state === 'unpaid';
   if (about.some(refused)) return 'payment_failed';
   if (about.some((s) => s.state === 'paused')) return 'paused';
+  if (plan === 'pro' && about.some((s) => s.a.plan === 'pro' && s.a.band_id === band)) return 'already_paid';
   const admin = (uid: unknown) => table('band_members').some((m) => m.band_id === band && m.user_id === uid && m.role === 'admin' && m.is_active !== false);
   return plan === 'pro' && states.some((s) => !s.mine && s.here && refused(s) && admin(s.a.payer_user_id)) ? 'payment_failed_other' : null;
+}
+
+/** 347 bw_other_plan_running: another admin's Pro for this band is stopped, and can charge them again. */
+function demoOtherRunning(band: string): boolean {
+  return table('billing_accounts').some((a) => a.band_id === band && a.payer_user_id !== DEMO_USER.id && ['card_refused', 'unpaid', 'paused'].includes(demoBillingOf(a, true)?.state ?? '') &&
+    table('band_members').some((m) => m.band_id === band && m.user_id === a.payer_user_id && m.role === 'admin' && m.is_active !== false));
 }
 
 /** bw_band_entitlements (160) from the demo's own rows, usage counted like bw_plan_count (161). */
@@ -1609,6 +1623,7 @@ function demoEntitlements(band: string): Entitlements | null {
     isAdmin: me?.role === 'admin',
     now: new Date(),
   });
+  if (e?.billing && demoOtherPays(band)) e.billing = { ...e.billing, otherPays: true };
   if (e) e.usage = demoUsage(band);
   return e;
 }
@@ -1729,7 +1744,7 @@ function demoCheckoutOffer(band: string, plan: string) {
   const on = table('platform_switches').some((r) => r.key === 'plans_checkout' && r.enabled === true);
   if (!reason && !on) reason = 'off';
   const founder = plan === 'pro' ? status?.founder === true : status?.bandleader_founder === true;
-  return { ok: reason === null, reason, plan, offering: founder ? 'founder' : 'standard', sandbox: false };
+  return { ok: reason === null, reason, plan, offering: founder ? 'founder' : 'standard', sandbox: false, other_running: demoOtherRunning(band) };
 }
 
 /** The demo's checkout: what Paddle's (or the store's) webhook would write, at once. */

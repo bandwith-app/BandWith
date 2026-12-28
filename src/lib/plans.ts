@@ -61,6 +61,8 @@ export interface PayerBilling {
   renewsAt: string | null;
   /** False: the band has another plan now, and this one is paid all the same (244). */
   holds: boolean;
+  /** Another admin pays the plan the band has: this one is one too many, to cancel and not to put right (347). */
+  otherPays?: boolean;
 }
 
 export interface Entitlements {
@@ -183,7 +185,7 @@ export const entitlementsRow = (e: Entitlements) => ({
   notice: e.notice,
   starts_on: e.startsOn ?? null,
   payment_settled_at: e.paymentSettledAt ?? null,
-  billing: e.billing ? { id: e.billing.id ?? null, plan: e.billing.plan, source: e.billing.source, state: e.billing.state, until: e.billing.until, renews_at: e.billing.renewsAt, holds: e.billing.holds } : null,
+  billing: e.billing ? { id: e.billing.id ?? null, plan: e.billing.plan, source: e.billing.source, state: e.billing.state, until: e.billing.until, renews_at: e.billing.renewsAt, holds: e.billing.holds, other_pays: e.billing.otherPays === true } : null,
 });
 
 const PAID: readonly string[] = ['paddle', 'apple', 'google'];
@@ -195,7 +197,7 @@ export const isPaidSource = (v: unknown): v is PaidSource => typeof v === 'strin
 export function parseBilling(v: unknown): PayerBilling | null {
   if (!isObj(v) || (v.plan !== 'pro' && v.plan !== 'bandleader') || !isPaidSource(v.source)) return null;
   if (typeof v.state !== 'string' || !BILLING_STATES.includes(v.state)) return null;
-  return { ...(str(v.id) ? { id: str(v.id) } : {}), plan: v.plan, source: v.source, state: v.state as BillingState, until: str(v.until), renewsAt: str(v.renews_at), holds: v.holds !== false };
+  return { ...(str(v.id) ? { id: str(v.id) } : {}), plan: v.plan, source: v.source, state: v.state as BillingState, until: str(v.until), renewsAt: str(v.renews_at), holds: v.holds !== false, ...(v.other_pays === true ? { otherPays: true } : {}) };
 }
 
 /** The card was refused, in its days of grace or after them: the card is what to change, never a second purchase. */
@@ -262,8 +264,9 @@ export function billingOf(a: BillingAccountRow | null | undefined, holds: boolea
     ].filter((v): v is number => v !== null);
     const last = lasts.length ? Math.min(...lasts) : null;
     const until = last === null ? null : new Date(last).toISOString();
-    if (last === null || last > at) return { ...base, state: 'card_refused', until };
-    return since > at - 60 * DAY_MS ? { ...base, state: 'unpaid', until } : null;
+    // Canceled while the card was refused: it runs to that day and is over, no card to update.
+    if (last === null || last > at) return { ...base, state: cancel ? 'cancelled' : 'card_refused', until };
+    return !cancel && since > at - 60 * DAY_MS ? { ...base, state: 'unpaid', until } : null;
   }
   if (a.status !== 'active' && a.status !== 'trialing') return null;
   if (cancel) return Date.parse(cancel) + DAY_MS > at ? { ...base, state: 'cancelled', until: cancel } : null;
