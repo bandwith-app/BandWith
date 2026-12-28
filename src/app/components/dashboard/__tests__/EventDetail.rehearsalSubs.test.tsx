@@ -103,6 +103,14 @@ describe('190: rehearsals for this gig', () => {
 });
 
 describe('234: no way to the old Edit rehearsal page', () => {
+  it('third walk Q6: a row opens that rehearsal', async () => {
+    const onOpenEvent = vi.fn();
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} onOpenEvent={onOpenEvent} isAdmin currentUserId="u-1" />);
+    const rows = await screen.findAllByRole('button', { name: /invited/ });
+    fireEvent.click(rows[0]);
+    expect(onOpenEvent).toHaveBeenCalledWith(expect.any(String));
+  });
+
   it('every EDIT on a rehearsal stays on its page', async () => {
     const onEdit = vi.fn();
     render(<EventDetail event={rehearsal} onClose={vi.fn()} onEdit={onEdit} onChat={vi.fn()} isAdmin currentUserId="u-1" />);

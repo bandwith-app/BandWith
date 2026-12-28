@@ -3932,15 +3932,26 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             ) : (
               <ul className="flex flex-col gap-2">
                 {gigRehearsals.map((r) => (
-                  <li key={r.id} className="bg-card rounded-[16px] p-4 flex flex-col gap-1">
-                    <span className="bw-body-md">
-                      {[formatRehearsalDay(r.date), r.time ? formatEventTime(r.time) : ''].filter(Boolean).join(' · ')}
-                    </span>
-                    {r.subs.length > 0 && (
-                      <span className="bw-label-sm text-muted-foreground">
-                        {t('{names} invited', { names: r.subs.map((n) => n.split(' ')[0]).join(', ') })}
+                  <li key={r.id}>
+                    {/* Third walk Q6: it opens that rehearsal; Back is this gig again. */}
+                    <button
+                      type="button"
+                      disabled={!onOpenEvent}
+                      onClick={() => guardUnsaved(() => onOpenEvent?.(r.id))}
+                      className="w-full min-h-11 bg-card rounded-[16px] p-4 flex items-center gap-3 text-left cursor-pointer disabled:cursor-default"
+                    >
+                      <span className="flex-1 min-w-0 flex flex-col gap-1">
+                        <span className="bw-body-md">
+                          {[formatRehearsalDay(r.date), r.time ? formatEventTime(r.time) : ''].filter(Boolean).join(' · ')}
+                        </span>
+                        {r.subs.length > 0 && (
+                          <span className="bw-label-sm text-muted-foreground">
+                            {t('{names} invited', { names: r.subs.map((n) => n.split(' ')[0]).join(', ') })}
+                          </span>
+                        )}
                       </span>
-                    )}
+                      {onOpenEvent && <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                    </button>
                   </li>
                 ))}
               </ul>
