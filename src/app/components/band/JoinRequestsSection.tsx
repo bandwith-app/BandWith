@@ -80,7 +80,7 @@ export const JoinRequestsSection: React.FC<{
 
   if (cards.length === 0 && !notice && !failed) return null;
   return (
-    <section aria-labelledby="join-requests-title" className="flex flex-col gap-3 pt-2" data-testid="join-requests">
+    <section aria-labelledby="join-requests-title" className="flex flex-col gap-3 pb-2" data-testid="join-requests">
       <h2 id="join-requests-title" className="bw-h3">{t('Asked to join')}</h2>
       {cards.length > 0 && (
         <ul className="flex flex-col gap-3" aria-label={t('Asked to join')}>
@@ -96,7 +96,7 @@ export const JoinRequestsSection: React.FC<{
                 </div>
                 {error?.id === c.requestId && <p role="alert" className="bw-body-sm text-destructive">{error.message}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <PillButton size="sm" fullWidth={false} disabled={!!busy} loading={busy === c.requestId} onClick={() => void decide(c, true)}>
+                  <PillButton size="sm" variant="dark" fullWidth={false} disabled={!!busy} loading={busy === c.requestId} onClick={() => void decide(c, true)}>
                     {t('Approve')}
                   </PillButton>
                   <PillButton size="sm" variant="outline" fullWidth={false} disabled={!!busy} onClick={() => void decide(c, false)}>

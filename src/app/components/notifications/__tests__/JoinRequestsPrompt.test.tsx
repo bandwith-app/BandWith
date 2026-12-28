@@ -131,13 +131,21 @@ describe('join requests for admins (E-14)', () => {
       { request_id: 'r1', name: 'Sam Ortiz', instrument: 'drums', by_link: true, was_here: 'removed' },
       { request_id: 'r2', name: 'Ana Ruiz', instrument: 'Bass', by_link: true, was_here: null },
     ]);
-    render(<JoinRequestsPrompt userId="admin-1" />);
+    const view = render(<JoinRequestsPrompt userId="admin-1" />);
     await settle();
     expect(screen.getByText('2 people ask to join')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Sam Ortiz wants to join Velvet Static' })).toBeTruthy();
     expect(screen.getByText('Drums · x7k2pq9w@privaterelay.appleid.com')).toBeTruthy();
     expect(screen.queryByText(/With a different email/)).toBeNull();
     expect(screen.getByText('An admin removed them from this band before.')).toBeTruthy();
+    // One let in, the next already there: said in her card, not in a toast over its buttons.
+    decide.mockResolvedValue('approved');
+    const onToast = vi.fn();
+    view.rerender(<JoinRequestsPrompt userId="admin-1" onToast={onToast} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByRole('heading', { name: 'Ana Ruiz wants to join Velvet Static' }, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Sam Ortiz joined Velvet Static');
+    expect(onToast).not.toHaveBeenCalled();
     people.mockReset();
   });
 

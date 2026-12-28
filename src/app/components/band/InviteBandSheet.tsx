@@ -57,6 +57,11 @@ export const InviteBandSheet: React.FC<{
   const [error, setError] = React.useState<string | null>(null);
   const [said, setSaid] = React.useState<'shared' | 'copied' | 'renewed' | null>(null);
   const [asking, setAsking] = React.useState<'new' | 'off' | null>(null);
+  const top = React.useRef<HTMLDivElement>(null);
+  // The rows that change the link are at the bottom of the sheet: what they did is said at its top.
+  React.useEffect(() => {
+    if (said || error) top.current?.scrollIntoView?.({ block: 'start' });
+  }, [said, error]);
 
   const make = React.useCallback(async (old: string | null, renewed: boolean) => {
     setBusy('new');
@@ -142,7 +147,7 @@ export const InviteBandSheet: React.FC<{
           />
         )}
       >
-        <div className="flex flex-col gap-5" data-testid="band-link">
+        <div ref={top} className="flex flex-col gap-5" data-testid="band-link">
           {/* What the last tap did, at the top: it is what the person looks for. */}
           {said && (
             <p role="status" className="flex items-center gap-3 p-4 rounded-[16px] bg-card bw-body-md">
@@ -168,7 +173,7 @@ export const InviteBandSheet: React.FC<{
             <LoadFailed message={t('Couldn’t load the band’s link.')} onRetry={() => void again()} retrying={busy === 'read'} noSignal={t('No signal. The link comes back with it.')} />
           ) : at?.state === 'on' && token ? (
             <>
-              <p className="bw-body-lg">{t('One link for everyone, no emails needed. Each person asks to join and you let them in.')}</p>
+              {!said && <p className="bw-body-lg text-pretty">{t('One link for everyone, no emails needed. Each person asks to join and you let them in.')}</p>}
               <Card className="gap-3">
                 <p className="bw-label-sm text-muted-foreground">{t('What they get')}</p>
                 <p className="bw-body-md whitespace-pre-line" data-testid="band-link-message">{message.slice(0, message.lastIndexOf('\n'))}</p>
@@ -201,7 +206,7 @@ export const InviteBandSheet: React.FC<{
             <LoadFailed message={error} onRetry={at?.state === 'none' ? () => void make(null, false) : undefined} retrying={busy === 'new'} />
           )}
 
-          <HubGroup title={t('More ways')}>
+          <HubGroup title={t('More')}>
             <HubRow icon={<Mail />} title={t('One person by email')} line={t('Also to add another admin')} onClick={onByEmail} />
             {at?.state === 'on' && (
               <>

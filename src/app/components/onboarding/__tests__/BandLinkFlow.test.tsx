@@ -83,7 +83,7 @@ describe('the band’s link, opened', () => {
     open();
     expect(screen.getByText('The admins of Hudson Street Band see your name, what you play and ana@example.com.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    expect(await screen.findByText('Waiting for an admin to let you in')).toBeTruthy();
+    expect(await screen.findByText('Waiting for an admin')).toBeTruthy();
     expect(m.saved).toHaveBeenCalledWith({ full_name: 'Ana Ruiz', instrument: 'Bass' });
     expect(m.saved.mock.invocationCallOrder[0]).toBeLessThan(m.ask.mock.invocationCallOrder[0]);
   });
@@ -93,7 +93,7 @@ describe('the band’s link, opened', () => {
     m.ask.mockResolvedValue({ status: 'pending', requestId: 'r1', bandId: null });
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
-    expect(await screen.findByText('Waiting for an admin to let you in')).toBeTruthy();
+    expect(await screen.findByText('Waiting for an admin')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Get the app' })).toBeTruthy();
   });
 

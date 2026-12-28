@@ -170,7 +170,7 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
     return (
       <AuthScreen
         className={PINNED_FOOT}
-        head={head(t('Request sent'), band)}
+        head={head(band, t('Request sent'))}
         bodyClassName="pt-6 gap-6"
         footer={
           web ? (
@@ -179,7 +179,7 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
         }
       >
         <Card className="gap-3" role="status">
-          <p className="bw-h3">{t('Waiting for an admin to let you in')}</p>
+          <p className="bw-h3">{t('Waiting for an admin')}</p>
           <p className="bw-body-md text-muted-foreground">
             {t('As soon as they say yes, the band opens here. You can also close this page and come back later with {email}.', { email: user?.email ?? '' })}
           </p>

@@ -15,7 +15,7 @@ export const deadLinkWords = (look: Pick<BandLinkLook, 'state' | 'bandName' | 'i
 
 export const turnedDownWords = (band: string, t: TFn) => ({
   title: t('Not this time'),
-  body: t('{band} didn’t let you in. If you think it’s a mistake, write to whoever sent you the link.', { band }),
+  body: t('{band} didn’t accept your request. If you think it’s a mistake, write to whoever sent you the link.', { band }),
 });
 
 /** Goes back to whoever sent the link. */

@@ -105,7 +105,7 @@ test('349: whoever taps it signs up with any email, says who they are, waits, an
   await button(app, 'Bass').click();
   await app.check('name and instrument');
   await app.page.getByRole('button', { name: `${app.t('Send')}: ${app.t('Your request to {band}', { band: BAND })}` }).click();
-  await expect(words(app, 'Waiting for an admin to let you in')).toBeVisible();
+  await expect(words(app, 'Waiting for an admin')).toBeVisible();
   await app.check('waiting');
   const db = await app.readDb();
   expect(db.band_join_requests).toMatchObject([{ user_id: DEMO_USER_ID, status: 'pending', band_id: BAND_ID }]);
@@ -114,7 +114,7 @@ test('349: whoever taps it signs up with any email, says who they are, waits, an
 
   // The page closed and opened again without the link: still waiting, never "How do you start?".
   await app.page.goto('/');
-  await expect(words(app, 'Waiting for an admin to let you in')).toBeVisible({ timeout: 30_000 });
+  await expect(words(app, 'Waiting for an admin')).toBeVisible({ timeout: 30_000 });
   await expect(howToStart(app)).toBeHidden();
 
   await answer(app, 'approved');
@@ -138,7 +138,7 @@ test('349: turned down it says so and never asks again; a link turned off says w
   await app.page.getByPlaceholder(app.t('Your name')).fill('Ana Ruiz', { timeout: 30_000 });
   await button(app, 'Bass').click();
   await app.page.getByRole('button', { name: `${app.t('Send')}: ${app.t('Your request to {band}', { band: BAND })}` }).click();
-  await expect(words(app, 'Waiting for an admin to let you in')).toBeVisible();
+  await expect(words(app, 'Waiting for an admin')).toBeVisible();
   await answer(app, 'declined');
   await app.page.goto(`/?invite=${TOKEN}`);
   await expect(app.page.getByRole('heading', { name: app.t('Not this time') })).toBeVisible({ timeout: 30_000 });

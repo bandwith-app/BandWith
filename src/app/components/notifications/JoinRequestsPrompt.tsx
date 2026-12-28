@@ -218,6 +218,9 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, i
   const waiting = cards.filter((c) => !later.includes(c.requestId) && (!isAdminOfBand || isAdminOfBand(c.bandId)));
   const current = waiting[0];
   const past = current && joinRequestPast(current, t);
+  // Somebody else asks too: a toast would lie over that card's own buttons, so what happened to this one is said in it.
+  const [just, setJust] = useState<string | null>(null);
+  const tell = (message: string, type: 'success' | 'info') => (waiting.length > 1 ? setJust(message) : onToast?.(message, type));
 
   /** This request is done for the session; the last one shown loads the next ones. */
   const putAway = (requestId: string, remove: boolean) => {
@@ -240,6 +243,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, i
     if (!current || busy) return;
     setBusy(approve ? 'approve' : 'decline');
     setError(null);
+    setJust(null);
     try {
       const status = await decideJoinRequest(current.requestId, approve);
       // Codex r3 #9: ended meanwhile (the invitation was used, expired or
@@ -247,7 +251,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, i
       // what happened, never "joined".
       if (status !== (approve ? 'approved' : 'declined')) {
         setCards((list) => list.filter((c) => c.requestId !== current.requestId));
-        onToast?.(
+        tell(
           status === 'expired'
             ? t('This request expired with its invite.')
             : status === 'approved' || status === 'declined'
@@ -258,7 +262,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, i
         if (status === 'approved') onDecided?.(true);
         return;
       }
-      onToast?.(
+      tell(
         approve
           ? t('{name} joined {band}', { name: current.name, band: current.bandName })
           : t('Request from {name} declined', { name: current.name }),
@@ -269,7 +273,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, i
     } catch (e) {
       if (e instanceof InviteError && (e.code === 'invite_expired' || e.code === 'invite_not_found' || e.code === 'join_request_not_found')) {
         putAway(current.requestId, true);
-        onToast?.(e.message, 'info');
+        tell(e.message, 'info');
       } else {
         setError(e instanceof InviteError ? e.message : t('We couldn’t answer the request. Try again.'));
       }
@@ -294,6 +298,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, i
           className="bw-pane-float bw-tab-float fixed left-4 right-4 bw-status-clear-inset z-[65] mx-auto max-w-md rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4"
           style={{ bottom: 'calc(var(--safe-bottom) + 96px)' }}
         >
+          {just && <p role="status" className="bw-body-sm font-medium [overflow-wrap:anywhere] border-b border-sheet-foreground/20 pb-3">{just}</p>}
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1 flex flex-col gap-1">
               <p className="bw-label-xs text-sheet-foreground/70">
@@ -312,7 +317,10 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, i
               variant="ghost"
               size="sm"
               icon={<X />}
-              onClick={() => putAway(current.requestId, false)}
+              onClick={() => {
+                setJust(null);
+                putAway(current.requestId, false);
+              }}
               className="text-sheet-foreground -mr-1 -mt-1"
             />
           </div>
