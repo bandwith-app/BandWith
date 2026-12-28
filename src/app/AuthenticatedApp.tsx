@@ -7690,7 +7690,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                 refetchEvents();
                 refetchDashboard?.();
               }}
-              onCreateBand={handleRequestCreateBand}
+              onCreateBand={uiBands.length > 0 ? undefined : handleRequestCreateBand}
             />
           )}
 

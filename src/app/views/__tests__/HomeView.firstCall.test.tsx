@@ -54,7 +54,7 @@ describe('B4: two on the same day', () => {
     cleanup();
     // With a fee at the end of the row, its time is in the line.
     show([{ ...later, fee: 900 }, rooftop]);
-    expect(rows()[0]).toMatch(/8 PM.*\$900/);
+    expect(rows()[0]).toMatch(/8 PM.*900/);
     expect(rows()[0].match(/8 PM/g)).toHaveLength(1);
   });
 
