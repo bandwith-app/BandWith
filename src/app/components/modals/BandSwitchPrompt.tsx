@@ -66,7 +66,7 @@ export const BandSwitchPrompt: React.FC<BandSwitchPromptProps> = ({ request, onC
     <BwSheet
       open={!!request}
       onClose={() => onChoose('cancel')}
-      zIndex={140}
+      zIndex={145} // above New band's page (140)
       portal
       overline={t('Another band')}
       title={<span>{request ? t('This is from {band}', { band: request.bandName }) : null}</span>}

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_AREAS, SOURCE, SWITCHED } from '../../../academy/content/source';
 import { applySwitches, DOCS_SWITCHES, type DocsSwitches } from '../../../academy/content/switches';
 import { localize } from '../../../academy/content/localize';
-import { DROP_ARTICLES, DROP_ITEMS, EDITS, OTHER_PLATFORMS, PLAN_EDITS, WEB_BILLING, forIos } from '../../../academy/content/ios';
+import { DROP_ARTICLES, DROP_ITEMS, EDITS, OTHER_PLATFORMS, PLAN_EDITS, PLAY_EDITS, WEB_BILLING, forIos, forPlay } from '../../../academy/content/ios';
 import { plansArticles } from '../../../academy/content/plans';
 import type { AreaModule, AreaText, Article } from '../../../academy/content/types';
 import { plansTexts as itPlans } from '../../../academy/content/i18n/it/plans';
@@ -189,4 +189,25 @@ it('the website keeps the full guide', () => {
   expect(JSON.stringify(web)).toMatch(/Google Play/);
   expect(JSON.stringify(web)).toMatch(/a Pro paid on the web is canceled with the account/);
   expect(JSON.stringify(applySwitches(ALL_AREAS, SWITCHED, ALL_ON))).toMatch(/The payment is a secure checkout in the browser/);
+});
+
+// Dec 27: from January 1 the articles about the plans are in the Google Play app too, and there a plan is bought on Google Play.
+describe.each(LANGS)('the guide in the Google Play app (%s)', (l) => {
+  const full = inLang(l);
+  const play = full.map((m) => forPlay(m, l));
+  const articles = new Map(full.flatMap((m) => m.articles).map((a) => [a.id, a]));
+
+  it('names no other place to buy or manage a plan', () => {
+    expect(outsideTheAppStore(play)).toEqual([]);
+    const plan = JSON.stringify(play.flatMap((m) => m.articles).filter((a) => ['choose-a-plan', 'plan-screen'].includes(a.id)));
+    expect(plan).toMatch(/Manage subscription|Gestisci abbonamento|Gestionar suscripción|Gérer l’abonnement|Abo verwalten|Gerenciar assinatura/);
+    expect(Object.values(PLAY_EDITS).map((e) => e[l][1]).filter((s) => /App Store/.test(s))).toEqual([]);
+  });
+
+  it('every edit finds its own sentence, and nothing else is left out', () => {
+    expect(Object.entries(PLAY_EDITS).filter(([path, e]) => !sentence(articles.get(path.split('/')[0]), path)?.includes(e[l][0])).map(([p]) => p)).toEqual([]);
+    expect(play.flatMap((m) => m.articles).map((a) => a.id)).toEqual(full.flatMap((m) => m.articles).map((a) => a.id));
+    const rows = (ms: AreaModule[]) => ms.flatMap((m) => m.articles).flatMap((a) => a.body).flatMap((b) => (b.type === 'devices' ? b.rows : [])).length;
+    expect(rows(play)).toBe(rows(full) - 1);
+  });
 });

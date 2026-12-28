@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { SOURCE } from '../../academy/content';
 import type { AreaModule, AreaText, Block } from '../../academy/content/types';
 import it_ from '../../academy/content/i18n/it';
@@ -6,6 +6,10 @@ import es from '../../academy/content/i18n/es';
 import fr from '../../academy/content/i18n/fr';
 import de from '../../academy/content/i18n/de';
 import pt from '../../academy/content/i18n/pt';
+
+// The guide of January 2, 2027: with the plans' articles too, which come by themselves on the 1st (academy/content/switches.ts).
+vi.hoisted(() => vi.setSystemTime(new Date('2027-01-02T17:00:00Z')));
+afterAll(() => void vi.useRealTimers());
 
 // Each translation of the Academy must keep the English structure: the same
 // articles, blocks, links and on-screen labels, so the guide never mixes

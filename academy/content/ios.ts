@@ -1,8 +1,9 @@
 /**
  * The guide inside the iPhone and iPad app (App Review Guideline 2.3.10: an
- * iOS app doesn't talk about other mobile platforms). The website and the
- * Android app keep the full text; this file is loaded only when the app opens
- * the guide with `os=ios` (src/lib/academy.ts).
+ * iOS app doesn't talk about other mobile platforms), and inside the Google
+ * Play app (forPlay: only the ways to pay on the web are left out). The website
+ * keeps the full text; this file is loaded only when the app opens the guide
+ * with `os=ios` or `os=android` (src/lib/academy.ts).
  *
  * - The "On Android" article, the rows and items about Android only, and the
  *   search words that name another platform are left out.
@@ -213,16 +214,68 @@ export const PLAN_EDITS: Record<string, Record<Lang, Edit>> = {
 
 const onlyAndroid = (devices: string[]) => devices.every((d) => d === 'android');
 
+interface Fit {
+  edits: Record<string, Record<Lang, Edit>>[];
+  dropItems: string[];
+  dropArticles: string[];
+  /** A device this app never runs on. */
+  not?: 'android';
+  /** A search word this app leaves out. */
+  notKeyword: (k: string) => boolean;
+}
+
 /** One area as the iOS app shows it. `lang`: the texts' language; what was left in English is edited as English. */
-export function forIos(m: AreaModule, lang: Lang): AreaModule {
+export const forIos = (m: AreaModule, lang: Lang): AreaModule =>
+  fitArea(m, lang, {
+    edits: [EDITS, PLAN_EDITS],
+    dropItems: DROP_ITEMS,
+    dropArticles: DROP_ARTICLES,
+    not: 'android',
+    notKeyword: (k) => OTHER_PLATFORMS.test(k) || WEB_BILLING.test(k),
+  });
+
+/** The App Store's words of PLAN_EDITS, said of Google Play. */
+const PLAY_WORDS: Record<Lang, [RegExp, string][]> = {
+  en: [[/\bin the App Store/g, 'on Google Play'], [/In the App Store/g, 'On Google Play']],
+  it: [[/nell’App Store/g, 'su Google Play'], [/Nell’App Store/g, 'Su Google Play']],
+  es: [[/\ben el App Store/g, 'en Google Play'], [/En el App Store/g, 'En Google Play']],
+  fr: [[/\bsur l’App Store/g, 'sur Google Play'], [/Sur l’App Store/g, 'Sur Google Play']],
+  de: [[/\bim App Store/g, 'bei Google Play'], [/Im App Store/g, 'Bei Google Play']],
+  pt: [[/\bna App Store/g, 'no Google Play'], [/Na App Store/g, 'No Google Play']],
+};
+const onPlay = (lang: Lang, text: string) => PLAY_WORDS[lang].reduce((s, [from, to]) => s.replace(from, to), text);
+
+/**
+ * The same edits for the Google Play app: its plans are bought and managed on
+ * Google Play, so it names no other place to pay either.
+ */
+export const PLAY_EDITS: Record<string, Record<Lang, Edit>> = {
+  ...Object.fromEntries(
+    Object.entries(PLAN_EDITS).map(([at, e]) => [at, Object.fromEntries(Object.entries(e).map(([l, [find, say]]) => [l, [find, onPlay(l as Lang, say)]])) as Record<Lang, Edit>]),
+  ),
+  'bandleader-plan/3.0': {
+    en: ['A Pro you pay on the web or in Google Play is canceled first', 'A Pro you pay on Google Play is canceled first'],
+    it: ['Un Pro pagato sul web o su Google Play va annullato prima', 'Un Pro pagato su Google Play va annullato prima'],
+    es: ['Un Pro que pagas en la web o en Google Play se cancela primero', 'Un Pro que pagas en Google Play se cancela primero'],
+    fr: ['Un Pro payé sur le web ou sur Google Play s’annule d’abord', 'Un Pro payé sur Google Play s’annule d’abord'],
+    de: ['Ein Pro, das du im Web oder bei Google Play bezahlst, kündigst du zuerst', 'Ein Pro, das du bei Google Play bezahlst, kündigst du zuerst'],
+    pt: ['Um Pro pago na web ou no Google Play é cancelado antes', 'Um Pro pago no Google Play é cancelado antes'],
+  },
+};
+
+/** One area as the Google Play app shows it: everything but the ways to pay on the web. */
+export const forPlay = (m: AreaModule, lang: Lang): AreaModule =>
+  fitArea(m, lang, { edits: [PLAY_EDITS], dropItems: ['choose-a-plan/1.0'], dropArticles: [], notKeyword: (k) => WEB_BILLING.test(k) });
+
+function fitArea(m: AreaModule, lang: Lang, fit: Fit): AreaModule {
   const say = (at: string, text: string): string => {
-    for (const e of [EDITS[at], PLAN_EDITS[at]]) {
+    for (const e of fit.edits.map((x) => x[at])) {
       const edit = e && [e[lang], e.en].find(([find]) => text.includes(find));
       if (edit) text = text.replace(edit[0], () => edit[1]);
     }
     return text;
   };
-  const keep = (at: string, i: number) => !DROP_ITEMS.includes(`${at}.${i}`);
+  const keep = (at: string, i: number) => !fit.dropItems.includes(`${at}.${i}`);
 
   const block = (b: Block, at: string): Block | null => {
     switch (b.type) {
@@ -242,7 +295,7 @@ export function forIos(m: AreaModule, lang: Lang): AreaModule {
         return { ...b, rows: b.rows.filter((_, i) => keep(at, i)) };
       case 'devices': {
         const rows = b.rows
-          .map((r, i) => ({ devices: r.devices.filter((d) => d !== 'android'), text: say(`${at}.${i}`, r.text), only: onlyAndroid(r.devices) }))
+          .map((r, i) => ({ devices: r.devices.filter((d) => d !== fit.not), text: say(`${at}.${i}`, r.text), only: fit.not === 'android' && onlyAndroid(r.devices) }))
           .filter((r, i) => !r.only && keep(at, i))
           .map(({ devices, text }) => ({ devices, text }));
         return rows.length ? { ...b, rows } : null;
@@ -256,9 +309,9 @@ export function forIos(m: AreaModule, lang: Lang): AreaModule {
     ...a,
     summary: say(`${a.id}/summary`, a.summary),
     body: a.body.map((b, i) => block(b, `${a.id}/${i}`)).filter((b): b is Block => b !== null),
-    ...(a.keywords ? { keywords: a.keywords.filter((k) => !OTHER_PLATFORMS.test(k) && !WEB_BILLING.test(k)) } : {}),
-    ...(a.related ? { related: a.related.filter((r) => !DROP_ARTICLES.includes(r)) } : {}),
+    ...(a.keywords ? { keywords: a.keywords.filter((k) => !fit.notKeyword(k)) } : {}),
+    ...(a.related ? { related: a.related.filter((r) => !fit.dropArticles.includes(r)) } : {}),
   });
 
-  return { ...m, articles: m.articles.filter((a) => !DROP_ARTICLES.includes(a.id)).map(article) };
+  return { ...m, articles: m.articles.filter((a) => !fit.dropArticles.includes(a.id)).map(article) };
 }

@@ -94,7 +94,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "Le nom de la formule et « Ton groupe est en … L’admin s’occupe de la formule : tu ne paies jamais pour le groupe. » Ni jauges, ni prix, ni boutons. Un membre qui paie pour le groupe lit « Payé par toi. » et a **Gérer l’abonnement**." },
         ],
       },
-      { type: "p", text: "Avant le début des formules, les admins voient sur l’accueil une carte avec le jour où elles commencent. Touche-la pour ouvrir **Formule**, ou touche la croix pour la masquer." },
+      { type: "p", text: "La même carte est sur la page **Groupe**. Avant le début des formules, les admins voient aussi sur l’accueil une carte avec le jour où elles commencent. Touche-la pour ouvrir la formule, ou touche la croix pour la masquer." },
     ],
   },
   {
@@ -144,7 +144,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Ouvre **Groupe › Formule**.",
+          "Ouvre **Groupe** (le dernier onglet) et touche la carte **La formule de ton groupe**.",
           "Sous **Essayer Pro gratuitement pendant … jours**, touche **Essayer Pro**. Le groupe passe aussitôt en Pro.",
         ],
       },
@@ -172,7 +172,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Ouvre **Groupe › Formule** dans le groupe qui a besoin de la formule.",
+          "Dans le groupe qui a besoin de la formule, ouvre **Groupe** (le dernier onglet) et touche la carte **La formule de ton groupe** (**Passer à Pro** en Free).",
           "Sous **Choisir Pro pour ce groupe** (ou **Choisir Bandleader**), touche le bouton mensuel ou annuel. Chacun affiche son prix ; sur le web, l’annuel indique aussi l’économie. Les éventuelles taxes s’affichent avant de payer. Pendant le chargement du prix, les boutons indiquent **Mensuel** et **Annuel**.",
           "Paie dans la fenêtre qui s’ouvre. Le prix et les taxes éventuelles s’y affichent avant de payer.",
           "De retour dans l’app, la formule change en quelques instants.",

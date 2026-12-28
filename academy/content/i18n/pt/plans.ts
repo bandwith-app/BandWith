@@ -94,7 +94,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "O nome do plano e “Sua banda está no … O admin cuida do plano: você nunca paga pela banda.” Sem medidores, preços nem botões. Um membro que paga pela banda lê “Pago por ti.” e tem **Gerenciar assinatura**." },
         ],
       },
-      { type: "p", text: "Antes de os planos começarem, os admins veem na tela Início um cartão com o dia em que eles começam. Toque nele para abrir **Plano**, ou toque no X para escondê-lo." },
+      { type: "p", text: "O mesmo cartão está na página **Banda**. Antes de os planos começarem, os admins também veem na tela Início um cartão com o dia em que eles começam. Toque nele para abrir o plano, ou toque no X para escondê-lo." },
     ],
   },
   {
@@ -144,7 +144,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Abra **Banda › Plano**.",
+          "Abra **Banda** (a última aba) e toque no cartão **O plano da sua banda**.",
           "Em **Testar o Pro grátis por … dias**, toque em **Testar o Pro**. A banda passa para o Pro na hora.",
         ],
       },
@@ -172,7 +172,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Abra **Banda › Plano** na banda que precisa do plano.",
+          "Na banda que precisa do plano, abra **Banda** (a última aba) e toque no cartão **O plano da sua banda** (**Mudar para Pro** no Free).",
           "Em **Escolher Pro para esta banda** (ou **Escolher Bandleader**), toque no botão mensal ou no anual. Cada um mostra seu preço; na web o anual também diz quanto você economiza. Impostos, se houver, aparecem antes de pagar. Enquanto o preço carrega, os botões dizem **Mensal** e **Anual**.",
           "Pague na janela que abre. O preço e os eventuais impostos aparecem ali antes de você pagar.",
           "De volta ao app, o plano muda em poucos instantes.",

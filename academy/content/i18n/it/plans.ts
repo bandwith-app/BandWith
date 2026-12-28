@@ -94,7 +94,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "Il nome del piano e “La tua band è su … Il piano lo gestisce l’admin: tu non paghi mai per la band.” Nessun indicatore, prezzo o pulsante. Un membro che paga per la band legge “Pagato da te.” e ha **Gestisci abbonamento**." },
         ],
       },
-      { type: "p", text: "Prima che i piani partano, gli admin vedono nella Home un riquadro con il giorno in cui partono. Toccalo per aprire **Piano**, oppure tocca la X per nasconderlo." },
+      { type: "p", text: "La stessa scheda è nella pagina **Band**. Prima che i piani partano, gli admin vedono anche nella Home un riquadro con il giorno in cui partono. Toccalo per aprire il piano, oppure tocca la X per nasconderlo." },
     ],
   },
   {
@@ -144,7 +144,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Apri **Band › Piano**.",
+          "Apri **Band** (l’ultima scheda) e tocca la scheda **Il piano della tua band**.",
           "Sotto **Prova Pro gratis per … giorni**, tocca **Prova Pro**. La band è subito su Pro.",
         ],
       },
@@ -172,7 +172,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Apri **Band › Piano** nella band che ha bisogno del piano.",
+          "Nella band che ha bisogno del piano, apri **Band** (l’ultima scheda) e tocca la scheda **Il piano della tua band** (**Passa a Pro** su Free).",
           "Sotto **Scegli Pro per questa band** (o **Scegli Bandleader**), tocca il pulsante mensile o quello annuale. Ognuno mostra il suo prezzo; sul web quello annuale dice anche quanto risparmi. Le eventuali tasse compaiono prima di pagare. Mentre il prezzo si carica i pulsanti dicono **Mensile** e **Annuale**.",
           "Paga nella finestra che si apre. Il prezzo ed eventuali tasse compaiono lì prima di pagare.",
           "Tornato nell’app, il piano cambia in pochi istanti.",

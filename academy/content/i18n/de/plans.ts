@@ -94,7 +94,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "Den Namen des Tarifs und „Deine Band ist im Tarif … Den Tarif verwaltet der Admin: Du zahlst nie für die Band.“ Keine Anzeigen, Preise oder Buttons. Ein Mitglied, das für die Band zahlt, liest „Von dir bezahlt.“ und bekommt **Abo verwalten**." },
         ],
       },
-      { type: "p", text: "Bevor die Tarife starten, sehen Admins auf Start eine Karte mit dem Tag, an dem sie beginnen. Tippe darauf, um **Tarif** zu öffnen, oder tippe auf das Kreuz, um sie auszublenden." },
+      { type: "p", text: "Dieselbe Karte ist auf der Seite **Band**. Bevor die Tarife starten, sehen Admins außerdem auf Start eine Karte mit dem Tag, an dem sie beginnen. Tippe darauf, um den Tarif zu öffnen, oder tippe auf das Kreuz, um sie auszublenden." },
     ],
   },
   {
@@ -144,7 +144,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Öffne **Band › Tarif**.",
+          "Öffne **Band** (den letzten Tab) und tippe auf die Karte **Der Tarif deiner Band**.",
           "Tippe unter **Pro … Tage kostenlos testen** auf **Pro testen**. Die Band ist sofort auf Pro.",
         ],
       },
@@ -172,7 +172,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Öffne **Band › Tarif** in der Band, die den Tarif braucht.",
+          "Öffne in der Band, die den Tarif braucht, **Band** (den letzten Tab) und tippe auf die Karte **Der Tarif deiner Band** (**Zu Pro wechseln** auf Free).",
           "Tippe unter **Pro für diese Band wählen** (oder **Bandleader wählen**) auf den Monats- oder den Jahres-Button. Jeder zeigt seinen Preis; im Web sagt der Jahres-Button auch, wie viel du sparst. Eventuelle Steuern siehst du vor dem Bezahlen. Solange der Preis lädt, steht auf den Buttons **Monatlich** und **Jährlich**.",
           "Bezahle in dem Fenster, das sich öffnet. Der Preis und eventuelle Steuern stehen dort, bevor du zahlst.",
           "Zurück in der App ändert sich der Tarif nach wenigen Augenblicken.",

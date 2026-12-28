@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { SOURCE } from '../../academy/content/source';
 import type { AreaText, Article, Block } from '../../academy/content/types';
 import it_ from '../../academy/content/i18n/it';
@@ -18,6 +18,10 @@ import { RIDER_STRINGS } from '../rider/strings';
 import { DEPUTY_STRINGS } from '../deputy/strings';
 import { QUOTE_STRINGS } from '../quote/strings';
 
+// The guide of January 2, 2027: with the plans' articles too, which come by themselves on the 1st (academy/content/switches.ts).
+vi.hoisted(() => vi.setSystemTime(new Date('2027-01-02T17:00:00Z')));
+afterAll(() => void vi.useRealTimers());
+
 // The Academy names buttons and labels as **Label**. Every label of every guide
 // must be the one the app shows, in that language: the English source of a
 // t('…') in the app, and in a translation the text the app's own locale file
@@ -32,6 +36,9 @@ import { QUOTE_STRINGS } from '../quote/strings';
  * Each one is checked by hand against the place named beside it.
  */
 const BUILT_IN_CODE = new Set([
+  'Free', // planText planName: the plans' names, the same in every language
+  'Pro',
+  'Bandleader',
   'BPM', // BpmField: the field's label is the same in every language
   'CSV', // RiderStage: the input list's export button, the same in every language
   'Zelle', // statementPdf.ts payoutMethodLabels: brand names, the same in every language
@@ -55,6 +62,7 @@ const BUILT_IN_CODE = new Set([
  * the date, the band or the count it ends or starts with ("Open until").
  */
 const FILLED: Record<string, string | string[]> = {
+  'On Pro, paid by another admin.': 'On {plan}, paid by another admin.',
   'Add songs to Set …': 'Add songs to {set}',
   'In Set …': 'In {set}',
   'Moves from Set …': 'Moves from {set}',

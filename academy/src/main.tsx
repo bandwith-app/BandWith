@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { LANG, type Lang } from './lang';
-import { IN_IOS_APP } from './host';
+import { IN_ANDROID_APP, IN_IOS_APP } from './host';
 import { setFit, setTexts } from '../content/active';
 import type { AreaText } from '../content/types';
 // Geist Mono from the web bundle, shared with the app (no Google Fonts request)
@@ -27,10 +27,10 @@ async function start() {
       /* the translation didn't load: show the English guide */
     }
   }
-  // Inside the iPhone and iPad app: nothing about other mobile platforms.
-  if (IN_IOS_APP) {
-    const { forIos } = await import('../content/ios');
-    setFit((m) => forIos(m, LANG));
+  // Inside the iPhone and iPad app: nothing about other mobile platforms. Inside either app: no other place to pay than its store.
+  if (IN_IOS_APP || IN_ANDROID_APP) {
+    const { forIos, forPlay } = await import('../content/ios');
+    setFit((m) => (IN_IOS_APP ? forIos : forPlay)(m, LANG));
   }
   // The guide reads the language's texts when it loads, so load it after them.
   const { App } = await import('./App');

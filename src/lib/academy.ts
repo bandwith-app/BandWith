@@ -47,7 +47,8 @@ export function academyDevice(f: {
 
 export function academyUrl(target: AcademyTarget, theme: 'light' | 'dark', device?: AcademyDevice): string {
   const hash = !target ? '#/' : 'article' in target ? `#/a/${target.article}` : `#/role/${target.role}`;
-  // The iPhone and iPad app's guide leaves other mobile platforms out (academy/content/ios.ts).
-  const os = Capacitor.getPlatform() === 'ios' ? '&os=ios' : '';
+  // Each store's app has its own words for some sentences (academy/content/ios.ts).
+  const platform = Capacitor.getPlatform();
+  const os = platform === 'ios' || platform === 'android' ? `&os=${platform}` : '';
   return `${base()}index.html?embed=1&theme=${theme}${device ? `&device=${device}` : ''}${os}&lang=${getLocale()}${hash}`;
 }

@@ -99,6 +99,8 @@ describe('BandWith Academy links', () => {
     const spy = vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios');
     expect(academyUrl(null, 'light', 'phone')).toMatch(/&device=phone&os=ios&lang=en#\/$/);
     spy.mockReturnValue('android');
+    expect(academyUrl(null, 'light', 'phone')).toMatch(/&device=phone&os=android&lang=en#\/$/);
+    spy.mockReturnValue('web');
     expect(academyUrl(null, 'light', 'phone')).not.toContain('os=');
     spy.mockRestore();
   });

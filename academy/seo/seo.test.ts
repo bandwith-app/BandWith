@@ -13,7 +13,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SOURCE } from '../content/source';
 import { LANGS } from '../src/langs';
 import { GUIDE_VERSION, translate } from '../src/uiText';
@@ -27,6 +27,10 @@ import {
   robotsAllows,
   type StaticPage,
 } from './build';
+
+// The pages as they are written today: the plans' articles come by the calendar (../content/switches.ts), and the launch updates lastmod.json with the switch.
+vi.hoisted(() => vi.setSystemTime(new Date('2026-12-27T17:00:00Z')));
+afterAll(() => void vi.useRealTimers());
 
 const ROOT = path.resolve(__dirname, '..');
 const site = buildSite({ cssHref: '/academy/assets/index-test.css' });
