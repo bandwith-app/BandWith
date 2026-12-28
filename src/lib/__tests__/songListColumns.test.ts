@@ -36,8 +36,8 @@ const table: Row[] = [
   ['a header row in Portuguese', 'Música;Artista;Tom;Duração\nPaper Moon;Tin Spoons;Eb;4:10', [{ ...paper, key: 'Eb', duration: 250 }]],
   ['BOM and Windows line ends', '\uFEFF"Paper Moon";Tin Spoons;Eb\r\nGlass Orchard;Ivy Lane;C\r\n\r\n', [{ ...paper, key: 'Eb' }, { ...glass, key: 'C' }]],
   ['old Mac line ends', 'Paper Moon;Tin Spoons\rGlass Orchard;Ivy Lane', [paper, glass]],
-  ['commas, most lines: title, artist', 'Paper Moon, Tin Spoons\nGlass Orchard, Ivy Lane\nNight Bus', [paper, glass, { title: 'Night Bus' }]],
-  ['one title with a semicolon among plain ones', 'Wait;\nPaper Moon - Tin Spoons\nGlass Orchard - Ivy Lane', [{ title: 'Wait;' }, paper, glass]],
+  ['commas, most lines: title, artist', 'Paper Moon, Tin Spoons\nGlass Orchard, Ivy Lane\nNight Bus', [paper, glass, { title: 'Night Bus', doubt: true }]],
+  ['one title with a semicolon among plain ones', 'Wait;\nPaper Moon - Tin Spoons\nGlass Orchard - Ivy Lane', [{ title: 'Wait;', doubt: true }, paper, glass]],
 ];
 
 /** The bytes of a file as Excel saves it: UTF-8 with BOM, or UTF-16. */

@@ -63,7 +63,7 @@ describe('a list as people write it', () => {
 
   it('unsure: the whole line is the title, never a wrong artist', () => {
     for (const line of ['Stand by Me', 'Day by Day', 'Hello, Goodbye', 'Me, Myself and the Harbor', 'Down by the River', 'Yes, No, Maybe', 'Summer of 69', 'Plan B', 'Oh, Mandy, A']) {
-      expect(read(`Paper Moon - The Tin Spoons\nGlass Orchard - Ivy Lane\n${line}`)[2]).toEqual({ title: line });
+      expect(read(`Paper Moon - The Tin Spoons\nGlass Orchard - Ivy Lane\n${line}`)[2]).toEqual({ title: line, doubt: true });
     }
     expect(read('Stand by Me\nGlass Orchard\nNight Bus').map((s) => s.artist)).toEqual([undefined, undefined, undefined]);
   });
