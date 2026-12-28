@@ -215,7 +215,9 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   /** The count, or the file on its way to it: its card is the only thing at the bottom. */
   const counting = phase === 'counting' || (phase === 'loading' && !outside) || !!soon;
   const live = counting || phase === 'loading' || phase === 'playing';
-  const menus = useSongMenus(over, !!sheet || p.filesOpen, phase === 'playing', came ?? {});
+  /** The score's list of parts is open. */
+  const [partsUp, setPartsUp] = React.useState(false);
+  const menus = useSongMenus(over, !!sheet || p.filesOpen || partsUp, phase === 'playing', came ?? {});
   const away = !menus.shown;
   const panelId = React.useId();
 
@@ -656,6 +658,21 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const [headInMenu, setHeadInMenu] = React.useState<HTMLElement | null>(null);
   const [headOnPage, setHeadOnPage] = React.useState<HTMLElement | null>(null);
   const scoreHead = read.tab === 'score' && !!digital;
+  const menusNow = React.useRef(menus);
+  menusNow.current = menus;
+  const heads = React.useMemo(
+    () => ({
+      menu: headInMenu,
+      page: headOnPage,
+      onTouch: () => menusNow.current.touched(),
+      onSheet: (open: boolean) => {
+        // Another part can be shorter: the page moves by itself, and the menu stays.
+        if (!open) menusNow.current.settle(1000);
+        setPartsUp(open);
+      },
+    }),
+    [headInMenu, headOnPage],
+  );
   const HEAD_ROW = 'shrink-0 pt-1 pb-3 empty:hidden';
   // The words, the chart or the score: drawn again when they change, not at every bar that lights in them.
   const music = React.useMemo(
@@ -663,7 +680,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       read.tab === 'score' && digital ? (
         <>
           <PinchSize size={size} late />
-          <ScorePane heads={[headInMenu, headOnPage]} page={{ bars: scoreBars, full: !signs, chords: scoreChords }} song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
+          <ScorePane heads={heads} page={{ bars: scoreBars, full: !signs, chords: scoreChords }} song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
         </>
       ) : read.tab === 'score' && content.score && untouched ? (
         <div className="flex flex-col items-start pt-6">
@@ -690,7 +707,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </div>
         </VoiceAssignmentScope>
       ) : null,
-    [read.tab, read.view, digital, scoreBars, scoreChords, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title, song.vocal_parts, gig?.rowId, gig?.singers, still, untouched, headInMenu, headOnPage],
+    [read.tab, read.view, digital, scoreBars, scoreChords, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title, song.vocal_parts, gig?.rowId, gig?.singers, still, untouched, heads],
   );
   const followed = (
     <TransposeProvider semitones={p.written.semitones} songKey={p.written.key}>
@@ -745,7 +762,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       </SongMenuBar>
 
       {title}
-      {scoreHead && video && over && <div ref={setHeadOnPage} className={cn(HEAD_ROW, 'px-4')} />}
+      {scoreHead && video && over && <div data-score-room ref={setHeadOnPage} className={cn(HEAD_ROW, 'px-4')} />}
       {video && over && frame}
       {set && <SwipeName side="prev" set={set} />}
       {set && <SwipeName side="next" set={set} />}

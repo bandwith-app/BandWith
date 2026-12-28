@@ -94,7 +94,7 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.bw-song-reading[data-settle] :is([data-slide], [data-song-head], [data-swipe]) {
+.bw-song-reading[data-settle] :is([data-slide], [data-song-head], [data-score-room], [data-swipe]) {
   transition: transform var(--duration-moderate) var(--ease-out), opacity var(--duration-moderate) var(--ease-out);
 }
 .bw-song-reading [data-swipe] {

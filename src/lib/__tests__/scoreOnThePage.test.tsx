@@ -1,7 +1,7 @@
 // The score on the song's own page (2.0): on the song's bars, whatever way each is written.
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import { drawnCell } from '@/lib/songPage/drawnCell';
 import { playOut, writtenOut } from '@/lib/songPage/play';
@@ -69,11 +69,24 @@ describe('the score on the song’s page', () => {
     localStorage.setItem('bw-score-part:s1', digital.parts[1].id);
     const [menu, top] = [0, 1].map(() => document.body.appendChild(document.createElement('div')));
     const song = { chart: tide.own!, lyrics: tide.lyrics, score: null, digital: digital as never };
-    render(<ScorePane heads={[menu, top]} page={{ bars: tide.bars, full: false }} song={song} size={24} muted="" title={tide.t} />);
+    const [onPage, onTouch, onSheet] = [vi.fn(), vi.fn(), vi.fn()];
+    render(
+      <div onClick={onPage} onPointerDown={onPage}>
+        <ScorePane heads={{ menu, page: top, onTouch, onSheet }} page={{ bars: tide.bars, full: false }} song={song} size={24} muted="" title={tide.t} />
+      </div>,
+    );
     await screen.findByRole('img');
     const name = /^Part: Guitar\. Change$/;
     for (const el of [menu, top]) expect(within(el).getByRole('button', { name })).toBeTruthy();
     expect(within(screen.getByTestId('score-pane')).queryByRole('button', { name })).toBeNull();
+    // Beside the button in the menu: a touch on the menu, which stays; the page doesn't take it as its own.
+    fireEvent.pointerDown(menu.querySelector('[data-score-head]')!);
+    fireEvent.click(menu.querySelector('[data-score-head]')!);
+    expect(onPage).not.toHaveBeenCalled();
+    expect(onTouch).toHaveBeenCalledTimes(1);
+    // The list of parts holds the menu while it is open.
+    fireEvent.click(within(menu).getByRole('button', { name }));
+    expect(onSheet).toHaveBeenLastCalledWith(true);
     menu.remove();
     top.remove();
   });

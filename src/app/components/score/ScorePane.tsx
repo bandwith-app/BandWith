@@ -38,6 +38,14 @@ const readPick = (songId: string): string | null => {
  * them, else the one they picked here, else they are asked which. Any other
  * part and the full score are one tap away.
  */
+/** The menu's place and the page's; `onTouch`: a finger on the menu's; `onSheet`: a list opened from the row is there. */
+export interface ScoreHeads {
+  menu: HTMLElement | null;
+  page: HTMLElement | null;
+  onTouch: () => void;
+  onSheet: (open: boolean) => void;
+}
+
 export const ScorePane: React.FC<{
   song: SongContent & { digital: SongScore };
   size: number;
@@ -52,9 +60,9 @@ export const ScorePane: React.FC<{
   page?: { bars: number | null; full: boolean; chords?: string[][] | null };
   /**
    * Where the row of this part goes, out of what scrolls: whoever is halfway down the score still has it at the
-   * top. One place, or two that lie one over the other (the page's top and its menu). None: over the score.
+   * top. Two places that lie one over the other: the page's menu and its start. None: over the score.
    */
-  heads?: (HTMLElement | null)[];
+  heads?: ScoreHeads;
 }> = ({ song, size, muted, songId, title, page, heads }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
@@ -146,6 +154,14 @@ export const ScorePane: React.FC<{
     ...(song.score ? [{ key: UPLOADED, label: t('Uploaded score'), hint: t('PDF or picture'), icon: check(UPLOADED) ?? <FileText />, onSelect: () => pick(UPLOADED) }] : []),
   ];
 
+  const sheetUp = open || jumping;
+  const onSheet = heads?.onSheet;
+  React.useEffect(() => {
+    if (!sheetUp || !onSheet) return;
+    onSheet(true);
+    return () => onSheet(false);
+  }, [sheetUp, onSheet]);
+  const still = (e: React.SyntheticEvent) => e.stopPropagation();
   const choose = actions.length > 1 && !!shown;
   const takeAll = !!jump && !!form && !!drawn;
   /** Which part this is: a tap changes it. */
@@ -175,7 +191,16 @@ export const ScorePane: React.FC<{
 
   return (
     <div data-testid="score-pane" data-part={shown ?? ''} className="w-full flex flex-col gap-3 pt-1">
-      {heads ? heads.map((el, i) => (el && row ? createPortal(row, el, `head-${i}`) : null)) : row}
+      {!heads && row}
+      {/* What is drawn there still answers to this pane: a touch on the menu's row is the menu's, not the page's (which puts the menu away, or turns the song). */}
+      {heads?.menu && row && createPortal(
+        <div onPointerDown={(e) => { e.stopPropagation(); heads.onTouch(); }} onTouchStart={still} onTouchMove={still} onClick={still}>
+          {row}
+        </div>,
+        heads.menu,
+        'menu',
+      )}
+      {heads?.page && row && createPortal(row, heads.page, 'page')}
       {/* The score's bars don't light while the song has words and no chart (followedForm): said here. */}
       {linked && !linked.follows && plays && shown !== UPLOADED ? (
         <p className={cn('bw-body-sm', muted)}>{t('{bars} bars, the song plays {song}: this score doesn’t follow Play.', { bars: linked.bars, song: plays })}</p>
