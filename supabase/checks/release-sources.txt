@@ -126,7 +126,7 @@
 320 #800 feat/score-parts 3338b4a3
 # == first half: before the builds go to the stores (checklist, step 1)
 # What the 2.0 app asks for that is not there before this half (it copes; the dry run checks that nothing else is missing).
-# Not seen by it, built at run time: songs.band_marks (333) and songs.score_shift (346), and the five calls of My songs (326, 327), whose rows
+# Not seen by it, built at run time: songs.band_marks (333), and the five calls of My songs (326, 327), whose rows
 # in release_migrations.sql read their exact arguments.
 # until then: rpc bw_my_space
 # until then: col setlist_songs.key
@@ -154,5 +154,5 @@
 343 #814 integration/2.0 c9f3723f
 344 #814 integration/2.0 c593baa9
 345 #820 feat/owner-bands-bandleader 0d7f5166
-346 #824 fix/score-moves-with-band-key 94ccfd61
 # == second half: release day (checklist, step 5): nothing in this release
+346 #824 fix/score-moves-with-band-key HEADSHA

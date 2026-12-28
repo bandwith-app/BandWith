@@ -9,7 +9,7 @@ import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { useReadSize } from '@/lib/songPage/pageLook';
 import { useSongScore } from '@/lib/score/store';
 import { bandScore } from '@/lib/score/stage';
-import { useScoreShift } from '@/lib/score/useScoreShift';
+import { useSongNow } from '@/lib/score/useSongNow';
 import { chordRow, closeLyrics, openLyrics, parseInline, parseLyrics, splitChords, useLyricsDoc, type ChordRowPart } from '@/lib/lyrics';
 import { repeatedSections } from '@/lib/songPage/repeats';
 import { useOptionalBand } from '@/lib/BandContext';
@@ -424,11 +424,9 @@ export const LyricsViewer: React.FC = () => {
   const canEditChords = !!band?.isAdmin && !!doc?.songId && !!doc.lyrics?.trim();
   React.useEffect(() => {
     const onSaved = (e: Event) => {
-      const d = (e as CustomEvent<{ id: string; lyrics?: string; patch?: { score_shift?: number } }>).detail;
-      if (!d || doc?.songId !== d.id) return;
+      const d = (e as CustomEvent<{ id: string; lyrics?: string }>).detail;
       // A save of something else brings no words: the ones shown stay.
-      const shift = d.patch?.score_shift;
-      if (typeof d.lyrics === 'string' || shift !== undefined) openLyrics({ ...doc, ...(typeof d.lyrics === 'string' ? { lyrics: d.lyrics } : {}), ...(shift === undefined ? {} : { scoreShift: shift }) });
+      if (d && doc?.songId === d.id && typeof d.lyrics === 'string') openLyrics({ ...doc, lyrics: d.lyrics });
     };
     window.addEventListener(SONG_SAVED, onSaved);
     return () => window.removeEventListener(SONG_SAVED, onSaved);
@@ -436,8 +434,7 @@ export const LyricsViewer: React.FC = () => {
   const hasChart = !!doc?.chart;
   // The person's view (instrument or last pick); a menu item can open another one.
   const fileScore = useSongScore(doc?.bandId ?? band?.selectedBand?.id, doc?.songId);
-  // Who opens the reader without the number (the mini player, a suggestion): it is read.
-  const digital = bandScore(fileScore, useScoreShift(doc?.songId, doc?.scoreShift, !!fileScore));
+  const digital = bandScore(fileScore, useSongNow(doc, !!fileScore));
   const [preferred, setPreferred] = useSongViewPreference(digital, doc?.score ?? null);
   const [opened, setOpened] = React.useState<SongView | null>(null);
   React.useEffect(() => {

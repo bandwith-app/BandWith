@@ -122,20 +122,6 @@ function movedSince(at: unknown, now: string | null): number {
   return was === is ? fold(Number(to) - Number(from)) : 0;
 }
 
-const rootsOf = (chords: string[]) => chords.flatMap((c) => (chordTokenSymbol(c) ? [] : [pitchClass(c.match(/^[A-G][b#♭♯]?/)?.[0] ?? '')])).filter((pc): pc is number => pc != null);
-/** The chords of a chart, and those written in lyrics, as pitch classes in order. */
-export const chartRoots = (chart: SongChart | null | undefined): number[] => rootsOf(chart?.sections.flatMap((s) => s.bars.flatMap((b) => b.chords)) ?? []);
-export const lyricRoots = (lyrics: string): number[] => rootsOf([...lyrics.matchAll(/\[([^\]\s]{1,16})\]/g)].map((m) => m[1]).filter(isChordToken));
-
-/** How far most of the same chords moved, −5…+6; null: they can't say (none, another count, no common move). */
-export function chordsApart(from: number[], to: number[]): number | null {
-  if (!from.length || from.length !== to.length) return null;
-  const seen = new Map<number, number>();
-  from.forEach((pc, i) => seen.set(mod12(to[i] - pc), (seen.get(mod12(to[i] - pc)) ?? 0) + 1));
-  const most = [...seen].find(([, n]) => 2 * n > from.length);
-  return most ? fold(most[0]) : null;
-}
-
 /**
  * A chart moved by an app that doesn't know about phrases (1.1.0) has its new
  * key and its phrases still in the old one: brought along, the shortest way.

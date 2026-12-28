@@ -8,6 +8,7 @@
 import { putFor, tagsOf, without } from './tags';
 import { asPlayerReads } from './written';
 import { readScore } from '../musicxml';
+import type { Anchor } from './move';
 import type { SongChart } from '../ireal';
 import type { XmlElement } from '../xmlData';
 
@@ -156,7 +157,9 @@ export interface SongScore {
   fileName: string | null;
   parts: ScorePart[];
   form: ScoreForm | null;
-  /** Semitones the band has moved the song since this file was added (bandScore, stage.ts). */
+  /** The song when this file arrived (song_scores.anchor, 346). */
+  anchor?: Anchor;
+  /** Semitones the band plays it from the file, as measured (bandScore, stage.ts). */
   shift?: number;
   source: 'file' | 'photo';
   updatedAt: string;

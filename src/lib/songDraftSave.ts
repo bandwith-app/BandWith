@@ -23,7 +23,6 @@ import { clockOf, linesPlacedAgain, timingFromLineTimes, type LineTimes } from '
 import { trackArrangementFor } from '@/lib/arrangement';
 import { carryLineTiming, overKept, type CarriedTiming } from '@/lib/lineTimingCarry';
 import { UserError } from '@/lib/userError';
-import { foldSemitones } from '@/lib/transpose';
 
 export interface DraftSaveConflict {
   /** The song as stored now: the draft is rebased on it. */
@@ -86,15 +85,6 @@ export async function saveSongDraft(
       if (merged.conflicts.length) return { conflict: { theirs, draft: merged.draft, conflicts: merged.conflicts, by: now.updated_by ?? null } };
       return { saved: theirs };
     }
-    if (mine.scoreShift && base.score_shift === undefined) {
-      // Opened from a copy without the column: the number is read before it is counted on.
-      const now = await readSongNow(base.id);
-      if (now?.score_shift !== undefined) {
-        base = { ...base, score_shift: now.score_shift } as Song;
-        mine = { ...mine, scoreShift: foldSemitones(now.score_shift + mine.scoreShift) };
-        continue;
-      }
-    }
     if ('band_marks' in changes && base.band_marks === undefined) {
       // Opened from a copy without the column: what the band wrote there is read before it is written over.
       const now = await readSongNow(base.id);
@@ -149,16 +139,14 @@ export async function saveSongDraft(
     // Closed before its answer: the band still hears of it, if it was saved.
     const news = songNewsBefore(base, changes as Record<string, unknown>);
     const q = supabase.from('songs').update(changes as Record<string, unknown>).eq('id', base.id);
-    // A song moved without its score's number: the database moves it (346), and it is read back with the write.
-    const derived = base.score_shift !== undefined && !('score_shift' in changes) && ['key', 'chord_chart', 'lyrics'].some((c) => c in changes);
-    const res = await (at ? q.eq('updated_at', at) : q.is('updated_at', null)).select(derived ? 'id, updated_at, score_shift' : 'id, updated_at');
+    const res = await (at ? q.eq('updated_at', at) : q.is('updated_at', null)).select('id, updated_at');
     if (res.error) {
       news?.done();
       throw res.error;
     }
-    const rows = (res.data ?? []) as unknown as { id: string; updated_at?: string; score_shift?: number }[];
+    const rows = (res.data ?? []) as { id: string; updated_at?: string }[];
     if (rows.length > 0) {
-      const files: Partial<Song> = { ...(await filesAsStored(base, changes)), ...(typeof rows[0].score_shift === 'number' ? { score_shift: rows[0].score_shift } : {}) };
+      const files = await filesAsStored(base, changes);
       const saved = { ...base, ...(changes as Partial<Song>), ...files, updated_at: rows[0].updated_at ?? base.updated_at } as Song;
       await afterSave(base, changes, files, () => news?.done());
       if (after) {

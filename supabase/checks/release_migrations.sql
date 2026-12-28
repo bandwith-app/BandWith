@@ -665,9 +665,8 @@ marker(m, f, txt) AS (VALUES
   -- 345 (2.0.1): the owners' own bands
   ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
   ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
-  -- 346 (2.0.x): the band's transpose takes the digital score along
-  ('346', 'bw_trg_score_shift_reset', 'UPDATE songs SET score_shift = 0'),
-  ('346', 'bw_346_lines', 'set_config(''bw.score_parts'', ''1'', true)')
+  -- 346 (2.0.x): a digital score keeps what its song was when its file arrived
+  ('346', 'bw_trg_score_anchor', 'NEW.anchor := coalesce(CASE WHEN jsonb_typeof(NEW.form -> ''anchor'')')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -1736,13 +1735,12 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
           'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),
-  -- 346: songs.score_shift, its triggers on songs, song_scores and song_links, a line in 326's writer and in 235's list.
-  ('346', EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.songs') AND a.attname = 'score_shift' AND NOT a.attisdropped
-                   AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT') AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'UPDATE'))
-          AND (SELECT count(*) = 5 FROM pg_trigger tg WHERE tg.tgname IN ('bw_score_shift_follow', 'bw_score_shift_reset', 'bw_score_shift_replaced', 'bw_score_shift_linked', 'bw_score_shift_member') AND tg.tgenabled <> 'D')
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_write_song_parts' AND strpos(src, 'bw.score_parts') > 0)
-          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_346_lines()'), 'EXECUTE'), true),
-          'songs.score_shift; five triggers; a line in bw_write_song_parts and in the offline copies'' list; the list of them, which no app can call'),
+  -- 346: song_scores.anchor, written by one trigger.
+  ('346', EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.song_scores') AND a.attname = 'anchor' AND NOT a.attisdropped)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.song_scores') AND tg.tgname = 'bw_score_anchor' AND tg.tgenabled <> 'D')
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_score_anchor(uuid)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_score_anchor(uuid)'), 'EXECUTE'), true),
+          'song_scores.anchor, the trigger that writes it and two functions no app can call'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

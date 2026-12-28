@@ -1,5 +1,6 @@
 import type { SongChart } from '../ireal';
-import { foldSemitones, transposeChart } from '../transpose';
+import { transposeChart } from '../transpose';
+import { anchorOf, scoreMove, type SongNow } from './move';
 import { scoreBarIndex, type ScoreForm, type SongScore } from './parts';
 
 /** What a song in Live or in Practice has when it has a digital score. */
@@ -10,13 +11,24 @@ export interface WithScore {
 }
 
 const moved = new WeakMap<SongScore, Map<number, SongScore>>();
+/** What was measured for a score and a song as it stood: measuring reads both through. */
+const measured = new WeakMap<SongScore, Map<string, number>>();
+
+function moveOf(score: SongScore, song: SongNow): number {
+  const had = measured.get(score) ?? new Map<string, number>();
+  measured.set(score, had);
+  const as = JSON.stringify(anchorOf(song));
+  let by = had.get(as);
+  if (by === undefined) had.set(as, (by = scoreMove(score.form?.chart, score.anchor, song)));
+  return by;
+}
 
 /**
- * The score as the band plays the song: `shift` (songs.score_shift) goes with it to whoever draws its notes,
- * and its form's chords are in the band's key, like the song's own. The same object for the same two.
+ * The score as the band plays the song now: `shift`, measured from the song (move.ts), goes with it to whoever
+ * draws its notes, and its form's chords are in the band's key, like the song's own. The same object for the same two.
  */
-export function bandScore<S extends SongScore | null | undefined>(score: S, shift: number | null | undefined): S {
-  const by = foldSemitones(shift ?? 0);
+export function bandScore<S extends SongScore | null | undefined>(score: S, song: SongNow): S {
+  const by = score ? moveOf(score, song) : 0;
   if (!score || !by) return score;
   const made = moved.get(score) ?? new Map<number, SongScore>();
   moved.set(score, made);
@@ -25,9 +37,10 @@ export function bandScore<S extends SongScore | null | undefined>(score: S, shif
   return out as S;
 }
 
-/** The song with its score, if it has one. The same object when it hasn't. */
-export function withScore<S extends { songId?: string; scoreShift?: number }>(song: S, scores: ReadonlyMap<string, SongScore>): S & WithScore {
-  const digital = bandScore(song.songId ? scores.get(song.songId) : undefined, song.scoreShift);
+/** The song with its score, if it has one. The same object when it hasn't. `ownKey`: the song's, where `key` is the gig's. */
+export function withScore<S extends { songId?: string; key?: string; ownKey?: string; chart?: SongChart | null; lyrics?: string }>(song: S, scores: ReadonlyMap<string, SongScore>): S & WithScore {
+  const found = song.songId ? scores.get(song.songId) : undefined;
+  const digital = found && bandScore(found, { key: song.ownKey ?? song.key, chart: song.chart, lyrics: song.lyrics });
   return digital ? { ...song, digital, ...(digital.form ? { form: digital.form.chart } : {}) } : song;
 }
 

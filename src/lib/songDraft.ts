@@ -19,8 +19,7 @@ import { formValuesOf, joinChordsLink, splitChordsLink } from './songEdit';
 import { songUpdatePayload, type SongFormValues } from './songPayload';
 import { chartSectionChords, editableLyrics, parseLine, textSections } from './songFormat';
 import { isChordToken } from './lyrics';
-import { chartRoots, chordsApart, foldSemitones, lyricRoots, parseKey, phrasesSigned, prefersFlats, transposeChart, transposeKey, transposeLyrics } from './transpose';
-import { keyLabel } from './ireal';
+import { phrasesSigned } from './transpose';
 import { isStoredSongFile, safeHttpsUrl } from './services/songFiles';
 import { filesOf, placeFiles } from './songAudio';
 import { linesPlacedAgain, type ClockRow, type LineTimes } from './lrc';
@@ -48,8 +47,6 @@ export interface SongDraft {
   /** What the band wrote on the song (songs.band_marks): signs on the words, style names, colors, shapes. */
   marks?: BandMarks | null;
   key: string;
-  /** songs.score_shift: how many semitones the band has moved the song since its digital score was added. */
-  scoreShift?: number;
   bpm: string;
   /** "" = the chart's, else 4/4. */
   timeSignature: string;
@@ -158,7 +155,6 @@ export function draftOf(song: Song): SongDraft {
     chart,
     marks,
     key: v.key,
-    scoreShift: song.score_shift ?? 0,
     bpm: v.bpm,
     timeSignature: v.timeSignature ?? '',
     countInBars: v.countInBars ?? 1,
@@ -209,8 +205,6 @@ export const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean =>
     const [x, y] = [partsOn(a), partsOn(b)];
     return x === y || (!!x && !!y && partsKey(x) === partsKey(y));
   }
-  // A draft kept before the field was there says nothing of it.
-  if (k === 'scoreShift') return (a.scoreShift ?? 0) === (b.scoreShift ?? 0);
   if (k === 'digital') return a.digital === b.digital || (!a.digital && !b.digital);
   // The copy of the chart's signs belongs to the chart.
   if (k === 'marks') return sameMarks({ ...a.marks, bars: undefined }, { ...b.marks, bars: undefined });
@@ -219,7 +213,7 @@ export const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean =>
 
 export const DRAFT_FIELDS: readonly DraftField[] = [
   'title', 'artist', 'genres', 'status', 'lyrics', 'chart', 'marks', 'key', 'bpm', 'timeSignature', 'countInBars', 'pickupBeats',
-  'scoreShift', 'backingTrack', 'durationSeconds', 'audio', 'track', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl', 'lineTimes', 'clock', 'lines', 'parts', 'pages', 'digital',
+  'backingTrack', 'durationSeconds', 'audio', 'track', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl', 'lineTimes', 'clock', 'lines', 'parts', 'pages', 'digital',
 ];
 
 /** A field in words ("changed meanwhile", a change not saved). */
@@ -237,7 +231,6 @@ export const draftFieldLabel = (k: DraftField, t: (key: string) => string): stri
     timeSignature: t('Time signature'),
     countInBars: t('Count-in'),
     pickupBeats: t('Count-in'),
-    scoreShift: t('Digital score'),
     backingTrack: t('Played with a backing track'),
     durationSeconds: t('Length'),
     audio: t('Recording'),
@@ -327,8 +320,6 @@ export function draftChanges(song: Song, draft: SongDraft, chordsLabel = 'Chords
     if (!sameMarks(next, asBandMarks(song.band_marks))) out.band_marks = next;
   }
   if (draft.status !== song.status) out.status = draft.status;
-  // Only for a database that has the column (346).
-  if (song.score_shift !== undefined && !sameField('scoreShift', opened, draft)) out.score_shift = draft.scoreShift ?? 0;
   if (!sameField('spotify', opened, draft)) {
     const id = spotifyIdOf(draft.spotify);
     if ((id ?? null) !== (song.spotify_id ?? null)) out.spotify_id = draft.spotify.trim() ? id : null;
@@ -348,61 +339,11 @@ export const draftAsStored = (song: Song, draft: SongDraft, chordsLabel?: string
   parts: partsOn(draft),
 });
 
-/**
- * The band's transpose: key, chart and the chords in the lyrics move, and the digital score with them. A score
- * picked in this draft starts at 0 and counts only what is moved after it.
- */
-export function transposeDraft(d: SongDraft, by: number): SongDraft {
-  const flats = prefersFlats(d.key || keyLabel(d.chart?.key), by);
-  return {
-    ...d,
-    key: parseKey(d.key) ? transposeKey(d.key, by) : d.key,
-    chart: d.chart ? transposeChart(d.chart, by) : d.chart,
-    lyrics: d.lyrics ? transposeLyrics(d.lyrics, by, flats) : d.lyrics,
-    scoreShift: foldSemitones((d.scoreShift ?? 0) + by),
-    ...(d.digital?.file ? { digital: { ...d.digital, shift: foldSemitones((d.digital.shift ?? 0) + by) } } : {}),
-  };
-}
-
 export interface DraftConflict {
   field: DraftField;
   /** The value in my draft and the one stored now, as the draft holds them. */
   mine: unknown;
   theirs: unknown;
-}
-
-/** How far the song moved from `a` to `b`: by the key in its mode, else the chart's chords, else the words'. Null: none can tell. */
-function songMoved(a: SongDraft, b: SongDraft): number | null {
-  const [x, y] = [parseKey(a.key), parseKey(b.key)];
-  if (x && y && x.minor === y.minor) return foldSemitones(y.pc - x.pc);
-  return chordsApart(chartRoots(a.chart), chartRoots(b.chart)) ?? chordsApart(lyricRoots(a.lyrics), lyricRoots(b.lyrics));
-}
-
-/**
- * The number of my draft on theirs. Theirs is the one that stands for the score's file as it is now (they may
- * have replaced it), so mine is never written over it: only how far I moved (they didn't move the song), or how
- * far my song is from theirs (they did).
- */
-export function mergedShift(base: SongDraft, mine: SongDraft, theirs: SongDraft): number {
-  const by = (mine.scoreShift ?? 0) - (base.scoreShift ?? 0);
-  if (songMoved(base, theirs) === 0) return foldSemitones((theirs.scoreShift ?? 0) + by);
-  const apart = songMoved(theirs, mine);
-  if (apart !== null) return foldSemitones((theirs.scoreShift ?? 0) + apart);
-  // Nothing to compare. At 0 where it wasn't: a new file, and only my move counts on it.
-  return !theirs.scoreShift && base.scoreShift ? foldSemitones(by) : (mine.scoreShift ?? 0);
-}
-
-/**
- * After the question: the number that goes with the chords on the page. `next`: the draft with what was chosen;
- * `asked`: the fields the question was about.
- */
-export function resolvedShift(how: 'mine' | 'theirs' | 'both', next: SongDraft, theirs: SongDraft, asked: readonly DraftField[]): number | undefined {
-  if (how !== 'theirs') return next.scoreShift;
-  const has = (k: DraftField) => asked.includes(k);
-  // The chart's chords are what the score follows; without one, the words'.
-  if (next.chart) return sameField('chart', next, theirs) && (has('chart') || has('key')) ? theirs.scoreShift : next.scoreShift;
-  if (has('lyrics') && /\[[A-G]/.test(theirs.lyrics)) return theirs.scoreShift;
-  return has('key') ? theirs.scoreShift : next.scoreShift;
 }
 
 /**
@@ -426,8 +367,6 @@ export function mergeWithTheirs(
     const iChanged = !sameField(k, b, mine);
     const theyChanged = !sameField(k, b, now);
     if (!iChanged) (draft as unknown as Record<string, unknown>)[k] = now[k];
-    // Never asked about: it goes with the key and the chords.
-    else if (k === 'scoreShift') draft.scoreShift = mergedShift(b, mine, now);
     else if (k === 'marks' && theyChanged) {
       // Two people's signs stay both; only the same one, changed two ways, is asked about.
       const both = mergeMarks(b.marks ?? null, mine.marks ?? null, now.marks ?? null);

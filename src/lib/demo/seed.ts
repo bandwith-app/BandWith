@@ -118,7 +118,7 @@ export const buildSeed = (): DemoDB => {
     id: id(300 + i), band_id: IDS.band, title, artist, duration_seconds, bpm, key, genre: 'Soul / Funk',
     category: 'repertoire', status: 'ready', priority: 'normal', times_played: 12 - (i % 6), added_by: IDS.me,
     // Live mode (171): defaults; "Crazy in Love" is played with its backing track (no count-in).
-    time_signature: null, count_in_bars: 1, pickup_beats: 0, backing_track: title === 'Crazy in Love', line_timing: null, score_shift: 0,
+    time_signature: null, count_in_bars: 1, pickup_beats: 0, backing_track: title === 'Crazy in Love', line_timing: null,
     created_at: created, updated_at: created,
   }));
 

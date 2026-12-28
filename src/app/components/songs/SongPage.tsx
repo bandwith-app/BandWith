@@ -51,7 +51,7 @@ import { useOnline } from '@/lib/offline/useOnline';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { SongBody, useSongViewPreference } from '@/app/components/ui/SongViews';
 import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
-import { keyLabel } from '@/lib/ireal';
+import { keyLabel, asSongChart } from '@/lib/ireal';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { MyNotesBar, openNoteFor, PersonalLayerScope, type HeldPlace } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
@@ -382,8 +382,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   // The digital score (320), with a part for each player; admins add it while the band has the feature.
   const ownDigital = useSongScore(song.band_id, song.id);
   const lentDigital = useSongScore(lent?.score?.bandId, lent?.score?.songId);
-  // In the band's key: what draws its notes moves them as far (songs.score_shift).
-  const digital = bandScore(ownDigital ?? lentDigital, current.score_shift);
+  // In the band's key, measured from the song as it is (move.ts): what draws its notes moves them as far.
+  const digital = bandScore(ownDigital ?? lentDigital, { key: current.key, chart: asSongChart(current.chord_chart), lyrics: current.lyrics });
   const scored = React.useMemo(() => (digital?.form ? { ...current, form: digital.form.chart } : current), [current, digital]);
   const scoresOn = useBandFlag(song.band_id, 'digital_scores');
   const memberNames = useMemberNames();

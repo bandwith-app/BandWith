@@ -31,8 +31,6 @@ import {
   DRAFT_FIELDS,
   draftChanges,
   draftFieldLabel as labelOf,
-  transposeDraft,
-  resolvedShift,
   draftOf,
   hasPickedFile,
   keepBothNotes,
@@ -57,7 +55,7 @@ import { marksText } from '@/lib/songPage/signWords';
 import type { ImportedSong } from '@/lib/songImport';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
 import { secondsOf } from '@/lib/audioLength';
-import { foldSemitones, parseKey } from '@/lib/transpose';
+import { foldSemitones, parseKey, prefersFlats, transposeChart, transposeKey, transposeLyrics } from '@/lib/transpose';
 import { UserError } from '@/lib/userError';
 
 /** "Your changes are kept on this device": it goes when the editor is open again. */
@@ -170,7 +168,15 @@ export function useDraftTools(draft: SongDraft, setDraft: React.Dispatch<React.S
 
   // ── Chords: transpose for the band ──
   const transpose = (by: number) => {
-    setDraft((d) => transposeDraft(d, by));
+    setDraft((d) => {
+      const flats = prefersFlats(d.key || keyLabel(d.chart?.key), by);
+      return {
+        ...d,
+        key: parseKey(d.key) ? transposeKey(d.key, by) : d.key,
+        chart: d.chart ? transposeChart(d.chart, by) : d.chart,
+        lyrics: d.lyrics ? transposeLyrics(d.lyrics, by, flats) : d.lyrics,
+      };
+    });
     setMoved((n) => foldSemitones(n + by));
   };
   const canTranspose = !!parseKey(draft.key) || !!draft.chart || /\[[A-G][^\]\s]{0,15}\]/.test(draft.lyrics);
@@ -334,8 +340,7 @@ export function useSongEdit({
       if (tooLong) throw new UserError(tooLongText);
       const badLink = linkProblem(draft, changed, t);
       if (badLink) throw new UserError(badLink);
-      const words = changed.filter((k) => k !== 'scoreShift');
-      const chordsOnly = words.length === 1 && words[0] === 'lyrics' && wordsOf(loaded.lyrics || '') === wordsOf(draft.lyrics);
+      const chordsOnly = changed.length === 1 && changed[0] === 'lyrics' && wordsOf(loaded.lyrics || '') === wordsOf(draft.lyrics);
 
       // Everything else waits on the phone with no signal; a file has to go up now.
       if (hasPickedFile(draft) && navigator.onLine === false) {
@@ -440,20 +445,11 @@ export function useSongEdit({
           allBut((d) => ({ status: d.status, digital: digital.file ? { ...digital, on } : null }));
           throw new UserError(digital.file ? t('The digital score of this song changed meanwhile. Save again to put yours in its place, or discard to keep it.') : t('The digital score of this song changed meanwhile: look at who plays what again. The rest is saved.'));
         }
-        if (problem === 'shift') {
-          // The new file stands at 0 (346): the number is left in the draft, and the next Save writes it.
-          digitalSent = true;
-          saved = { ...saved, score_shift: 0 };
-          allBut((d) => ({ status: d.status, scoreShift: digital.shift }));
-          throw new UserError(t('The digital score is saved, its transposition isn’t. Save again to finish.'));
-        }
         if (problem) {
           allBut((d) => ({ status: d.status }));
           throw new UserError(`${t('The digital score isn’t saved, the rest is.')} ${scoreProblemText(problem, t)}`);
         }
         digitalSent = true;
-        // A new file starts at 0 (346), but for what was transposed after it was picked (saveDigital).
-        if ((digital.file || digital.gone) && saved.score_shift !== undefined) saved = { ...saved, score_shift: (digital.file && digital.shift) || 0 };
       }
       let waits: 'queued' | 'timedOut' | undefined;
       // The status only when I changed it (a bandmate's status, taken in the merge, is never put back).
@@ -540,7 +536,6 @@ export function useSongEdit({
       if (how === 'theirs') (next as unknown as Record<string, unknown>)[k] = theirs[k];
       else if (how === 'both' && k === 'bandNotes') next.bandNotes = keepBothNotes(conflict.draft.bandNotes, theirs.bandNotes);
     }
-    next.scoreShift = resolvedShift(how, next, theirs, conflict.conflicts.map((c) => c.field));
     // The new base is theirs: the save goes over what they saved, with what I chose
     // (run once the new base is on screen, so the save reads it).
     setLoaded(theirsSong);

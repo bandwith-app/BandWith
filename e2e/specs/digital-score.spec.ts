@@ -49,7 +49,7 @@ test.describe('Digital scores: the song page', () => {
     await expect(app.page.getByText(app.t('Key, chords and score'))).toBeVisible();
     await caseShot(app, info.project.name, 'score-transpose');
     await editor.getByRole('button', { name: app.t('Save'), exact: true }).click();
-    await expect.poll(async () => ((await app.readDb()).songs as { title: string; key: string; score_shift: number }[]).find((x) => x.title === 'Night Ferry')).toMatchObject({ key: 'G', score_shift: 2 });
+    await expect.poll(async () => ((await app.readDb()).songs as { title: string; key: string }[]).find((x) => x.title === 'Night Ferry')).toMatchObject({ key: 'G' });
     await app.settle();
     await drawnScore(app, 'P1');
     await expect.poll(notes).not.toEqual(before);

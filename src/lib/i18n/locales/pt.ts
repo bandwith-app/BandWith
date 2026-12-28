@@ -8205,8 +8205,6 @@ const dict: Dictionary = {
   "The digital score of this song changed meanwhile. Save again to put yours in its place, or discard to keep it.": "A partitura digital desta música mudou nesse meio-tempo. Salve de novo para colocar a sua no lugar dela, ou descarte para mantê-la.",
   "The digital score of this song changed meanwhile: look at who plays what again. The rest is saved.": "A partitura digital desta música mudou nesse meio-tempo: veja de novo quem toca o quê. O resto está salvo.",
   "The digital score isn’t saved, the rest is.": "A partitura digital não foi salva, o resto sim.",
-  "The digital score is saved, its transposition isn’t. Save again to finish.": "A partitura digital foi salva, a transposição não. Salve de novo para concluir.",
-  "“{title}” is added, its digital score isn’t in the new key: open the song and check it.": "“{title}” foi adicionada, a partitura digital não está no novo tom: abra a música e confira.",
   "When you save, the digital score goes, with its parts.": "Ao salvar, a partitura digital sai, com as partes dela.",
   "When you save, the digital score goes: everyone in the band loses their part.": "Ao salvar, a partitura digital sai: todos na banda perdem a sua parte.",
   "Add a digital score": "Adicionar uma partitura digital",

@@ -1,15 +1,15 @@
 /** The digital score in the song's editor, before it is saved: Save sends it, after the song. */
 import type { SongDraft } from '@/lib/songDraft';
-import { supabase } from '@/lib/supabase';
 import { assignParts, removeScore, saveScore, type ScoreFile, type ScorePlayers, type ScoreProblem } from '@/lib/services/songScores';
+import type { Anchor } from './move';
 import { heldScore, loadScores } from './store';
 
 export interface DigitalDraft {
   /** Read here, not sent yet. null: the score the song has, with other players. */
   file: ScoreFile | null;
   players: ScorePlayers;
-  /** Transposed for the band after this file was picked: its songs.score_shift. */
-  shift?: number;
+  /** The song in the editor when the file was picked: kept with the score as its anchor (346). */
+  anchor?: Anchor;
   /** Taken away. */
   gone?: true;
   /** The file of the score it was made on (null: the song had none). */
@@ -47,19 +47,13 @@ export function withDigital(d: SongDraft, next: DigitalDraft | null): SongDraft 
 /** What of it the device can keep: a file read here can't be. */
 export const digitalToKeep = (d: Pick<SongDraft, 'digital'>): DigitalDraft | null => (d.digital && !d.digital.file ? d.digital : null);
 
-/** 'changed': the song has another score than the one this was made on, and keeps it. 'shift': the file is up, its number isn't written. */
-export async function saveDigital(userId: string | null | undefined, song: { id: string; band_id: string }, d: DigitalDraft): Promise<ScoreProblem | 'changed' | 'shift' | null> {
+/** 'changed': the song has another score than the one this was made on, and keeps it. */
+export async function saveDigital(userId: string | null | undefined, song: { id: string; band_id: string }, d: DigitalDraft): Promise<ScoreProblem | 'changed' | null> {
   if (!(await loadScores(userId, song.band_id, [song.id]))) return 'offline';
   const now = heldScore(userId, song.id);
   if (d.gone && !now) return null;
   if ((now?.path ?? null) !== d.on) return 'changed';
-  if (d.file) {
-    const { problem } = await saveScore(userId, song.band_id, song.id, d.file, { source: 'file', players: d.players });
-    // The database puts a new file at 0 (346).
-    if (problem || !d.shift) return problem;
-    const { error } = await supabase.from('songs').update({ score_shift: d.shift } as never).eq('id', song.id);
-    return error ? 'shift' : null;
-  }
+  if (d.file) return (await saveScore(userId, song.band_id, song.id, d.file, { source: 'file', players: d.players, anchor: d.anchor })).problem;
   if (!now) return 'changed';
   return d.gone ? removeScore(userId, now) : (await assignParts(userId, now, d.players)).problem;
 }

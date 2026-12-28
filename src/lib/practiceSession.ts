@@ -44,7 +44,6 @@ export interface PracticeSongRow {
   lyrics?: string | null;
   chord_chart?: unknown;
   band_marks?: unknown;
-  score_shift?: number | null;
   chart_url?: string | null;
   youtube_url?: string | null;
   spotify_id?: string | null;
@@ -144,7 +143,6 @@ export function practiceDocOf(
     lyrics: song.lyrics || '',
     chart: opts.chart !== undefined ? opts.chart : chart,
     marks,
-    ...(song.score_shift ? { scoreShift: song.score_shift } : {}),
     view: opts.view,
     notes: song.notes,
     // Follow the tempo: the line and the chord follow the recording, or the song's BPM.
