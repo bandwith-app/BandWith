@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { Search, Plus, X, Link, Check } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -180,6 +181,8 @@ export const SongPicker: React.FC<SongPickerProps> = ({
     }
   }, [multiSelect, onSelect, onClose, onRemoveSelected, selectedIds]);
 
+  // Messages keep off the sheet's songs and its button (walk D8).
+  const toastClear = useToastClear(true);
   // The songs ticked (and unticked) go to the caller; closing is the caller's.
   const commitMulti = useCallback(() => {
     if (onRemoveSelected && unselected.size > 0) onRemoveSelected(Array.from(unselected));
@@ -274,7 +277,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       zIndex={zIndex}
       leaveGuard={{ dirty: picked, onSave: () => { commitMulti(); clearPicked(); }, onDiscard: clearPicked }}
     >
-      <div className="flex flex-col gap-3">
+      <div ref={toastClear} className="flex flex-col gap-3">
         {(
           <>
             {/* Search (Figma Input on the dark sheet) */}

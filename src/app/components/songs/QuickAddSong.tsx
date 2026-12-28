@@ -1,4 +1,5 @@
 import React from 'react';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Edit3, FileMusic, Link as LinkIcon, Mic, Music2, Plus, RefreshCw, Upload, X } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -996,6 +997,7 @@ export const AddSongSheet: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [open]);
   // The backdrop, a swipe, the X, Android Back or a notification tapped, with work in the sheet: ask first.
+  const toastClear = useToastClear(true);
   const guard = useLeaveGuard({
     dirty: open && form.dirty && !form.saving && !form.importing,
     title: form.waitingId ? t('Discard your changes?') : t('Discard this song?'),
@@ -1026,6 +1028,8 @@ export const AddSongSheet: React.FC<{
       footer={
         // Choosing how to start, or ticking songs of a playlist: their own buttons.
         form.step === 'write' ? (
+          // Messages keep off the sheet's button (walk D8).
+          <div ref={toastClear}>
           <BottomAction
             words={form.waitingId ? t('Save') : form.duplicateOf || form.withoutFiles || isAdmin ? t('Add song') : t('Suggest')}
             about={form.waitingId ? null : form.duplicateOf ? t('A second copy') : form.withoutFiles ? t('Without the file') : null}
@@ -1035,6 +1039,7 @@ export const AddSongSheet: React.FC<{
             loading={form.saving}
             icon={<Check />}
           />
+          </div>
         ) : undefined
       }
     >
