@@ -152,9 +152,13 @@ for (const role of ['admin', 'member'] as const) {
       expect(s.counter, `${role} step ${i + 1}`).toContain(`${i + 1}`);
       if (i === Number(s.counter.match(/(\d+)\D+(\d+)/)?.[2]) - 1) break;
       await page.mouse.click(s.anchor!.x + s.anchor!.w / 2, s.anchor!.y + s.anchor!.h / 2);
-      // What the tap opened (the create menu, the bell's list) goes away; the card is back.
+      // What the tap opened hides the card while it is there (the create menu; the band's page on a wide
+      // screen): closed, or left for Home, the card is back at the next step.
       await page.waitForTimeout(1200);
-      if (!(await page.evaluate(() => !!document.querySelector('[data-guided-tour] [role="dialog"]')))) await page.keyboard.press('Escape');
+      const shown = () => page.evaluate(() => !!document.querySelector('[data-guided-tour] [role="dialog"]'));
+      if (!(await shown())) await page.keyboard.press('Escape');
+      await page.waitForTimeout(800);
+      if (!(await shown())) await page.evaluate((home) => [...document.querySelectorAll<HTMLElement>('button')].filter((b) => b.getClientRects().length).find((b) => b.getAttribute('aria-label') === home || b.textContent?.trim() === home)!.click(), app.t('Home'));
     }
     await press(app, 'Close tour');
     await page.waitForFunction(() => !document.querySelector('[data-guided-tour]'));
