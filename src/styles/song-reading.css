@@ -86,7 +86,7 @@
 .bw-song-reading [data-swipeable] {
   touch-action: pan-y;
 }
-.bw-song-reading[data-side] :is([data-slide], [data-song-head]) {
+.bw-song-reading[data-side] :is([data-slide], [data-song-head], [data-score-room]) {
   transform: translateX(var(--dx));
   opacity: calc(1 - var(--dim));
 }
@@ -206,7 +206,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bw-song-reading[data-side] :is([data-slide], [data-song-head]) {
+  .bw-song-reading[data-side] :is([data-slide], [data-song-head], [data-score-room]) {
     transform: none;
   }
   .bw-song-reading [data-swipe] {

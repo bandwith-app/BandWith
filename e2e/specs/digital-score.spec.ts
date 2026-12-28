@@ -20,17 +20,40 @@ test.describe('Digital scores: the song page', () => {
     await caseShot(app, info.project.name, 'score-song');
     await app.check('song page, my part');
 
-    const part = mine.getByRole('button', { name: app.t('Part: {name}. Change', { name: 'Voice' }) });
-    await part.click();
+    // The part's own button is in the page's head, not in what scrolls.
+    const partButton = (name: string) => app.page.getByRole('button', { name: app.t('Part: {name}. Change', { name }) }).filter({ visible: true });
+    await partButton('Voice').click();
     await app.settle();
     await caseShot(app, info.project.name, 'score-song-parts');
     await app.page.getByRole('dialog', { name: app.t('Parts') }).getByRole('button', { name: /^Trumpet in B ?♭/ }).click();
     await drawnScore(app, 'P2');
-    await mine.getByRole('button', { name: app.t('Part: {name}. Change', { name: 'Trumpet in B♭' }) }).click();
+    await partButton('Trumpet in B♭').click();
     await app.page.getByRole('dialog', { name: app.t('Parts') }).getByRole('button', { name: app.t('Full score') }).click();
     await drawnScore(app, '*full');
     await caseShot(app, info.project.name, 'score-song-full');
     await app.check('song page, full score');
+  });
+
+  test('halfway down the score, the part’s button is there with the menu', async ({ app }) => {
+    await openWithScores(app);
+    await openRepertoire(app);
+    await openSong(app, 'Night Ferry');
+    await drawnScore(app, 'P1');
+    await app.page.getByRole('button', { name: app.t('Part: {name}. Change', { name: 'Voice' }) }).filter({ visible: true }).click();
+    await app.page.getByRole('dialog', { name: app.t('Parts') }).getByRole('button', { name: app.t('Full score') }).click();
+    const pane = await drawnScore(app, '*full');
+    const button = app.page.getByRole('button', { name: app.t('Part: {name}. Change', { name: app.t('Full score') }) }).filter({ visible: true });
+    const y = (await button.boundingBox())!.y;
+    const body = app.page.locator('[data-song-body]').filter({ has: pane });
+    await body.evaluate((el) => el.scrollTo(0, 400));
+    expect(await body.evaluate((el) => el.scrollTop), 'the full score is longer than the page').toBeGreaterThan(100);
+    await openSongMenus(app);
+    await expect(button).toHaveCount(1);
+    await expect(button).toBeInViewport({ ratio: 1 });
+    // Where it was: opening the menu moves nothing.
+    expect(Math.abs((await button.boundingBox())!.y - y)).toBeLessThanOrEqual(1);
+    await button.click();
+    await expect(app.page.getByRole('dialog', { name: app.t('Parts') })).toBeVisible();
   });
 
   test('@smoke an admin adds a score, checks who plays what and shares the parts', async ({ app }, info) => {

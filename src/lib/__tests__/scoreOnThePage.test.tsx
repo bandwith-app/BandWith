@@ -1,7 +1,7 @@
 // The score on the song's own page (2.0): on the song's bars, whatever way each is written.
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import { drawnCell } from '@/lib/songPage/drawnCell';
 import { playOut, writtenOut } from '@/lib/songPage/play';
@@ -63,5 +63,18 @@ describe('the score on the song’s page', () => {
     const { cells } = await pane({ chart: null, lyrics: tide.lyrics }, tide.bars + 4);
     expect(cells).toHaveLength(0);
     expect(screen.getByText(`${tide.bars} bars, the song plays ${tide.bars + 4}: this score doesn’t follow Play.`)).toBeTruthy();
+  });
+
+  it('the part’s button is in the page’s head, in both its places, and not over the notes that scroll', async () => {
+    localStorage.setItem('bw-score-part:s1', digital.parts[1].id);
+    const [menu, top] = [0, 1].map(() => document.body.appendChild(document.createElement('div')));
+    const song = { chart: tide.own!, lyrics: tide.lyrics, score: null, digital: digital as never };
+    render(<ScorePane heads={[menu, top]} page={{ bars: tide.bars, full: false }} song={song} size={24} muted="" title={tide.t} />);
+    await screen.findByRole('img');
+    const name = /^Part: Guitar\. Change$/;
+    for (const el of [menu, top]) expect(within(el).getByRole('button', { name })).toBeTruthy();
+    expect(within(screen.getByTestId('score-pane')).queryByRole('button', { name })).toBeNull();
+    menu.remove();
+    top.remove();
   });
 });

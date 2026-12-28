@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, FileText, FileMusic, Loader2, Users } from '@/app/components/icons';
 import { ActionSheet, PillButton, type SheetAction } from '@/app/components/bw';
 import { PartName } from '@/app/components/ui/Accidentals';
@@ -49,7 +50,12 @@ export const ScorePane: React.FC<{
    * chart (null: their bars aren't known). `full`: every bar in playing order, no repeat signs.
    */
   page?: { bars: number | null; full: boolean; chords?: string[][] | null };
-}> = ({ song, size, muted, songId, title, page }) => {
+  /**
+   * Where the row of this part goes, out of what scrolls: whoever is halfway down the score still has it at the
+   * top. One place, or two that lie one over the other (the page's top and its menu). None: over the score.
+   */
+  heads?: (HTMLElement | null)[];
+}> = ({ song, size, muted, songId, title, page, heads }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
   const { digital } = song;
@@ -140,10 +146,12 @@ export const ScorePane: React.FC<{
     ...(song.score ? [{ key: UPLOADED, label: t('Uploaded score'), hint: t('PDF or picture'), icon: check(UPLOADED) ?? <FileText />, onSelect: () => pick(UPLOADED) }] : []),
   ];
 
-  return (
-    <div data-testid="score-pane" data-part={shown ?? ''} className="w-full flex flex-col gap-3 pt-1">
-      <div className="flex flex-wrap items-center gap-2 empty:hidden">
-      {actions.length > 1 && shown && (
+  const choose = actions.length > 1 && !!shown;
+  const takeAll = !!jump && !!form && !!drawn;
+  /** Which part this is: a tap changes it. */
+  const row = (choose || takeAll) && (
+    <div data-score-head className="flex flex-wrap items-center gap-2">
+      {choose && (
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -157,12 +165,17 @@ export const ScorePane: React.FC<{
         </button>
       )}
       {/* Whoever leads: "From B!", and everyone's part is there. */}
-      {jump && form && drawn && (
+      {takeAll && (
         <button type="button" onClick={() => setJumping(true)} aria-haspopup="dialog" className="min-h-11 px-4 rounded-full border border-current/30 bw-label-md normal-case">
           {t('Take everyone to…')}
         </button>
       )}
-      </div>
+    </div>
+  );
+
+  return (
+    <div data-testid="score-pane" data-part={shown ?? ''} className="w-full flex flex-col gap-3 pt-1">
+      {heads ? heads.map((el, i) => (el && row ? createPortal(row, el, `head-${i}`) : null)) : row}
       {/* The score's bars don't light while the song has words and no chart (followedForm): said here. */}
       {linked && !linked.follows && plays && shown !== UPLOADED ? (
         <p className={cn('bw-body-sm', muted)}>{t('{bars} bars, the song plays {song}: this score doesn’t follow Play.', { bars: linked.bars, song: plays })}</p>
