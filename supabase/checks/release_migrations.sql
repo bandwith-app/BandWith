@@ -668,12 +668,13 @@ marker(m, f, txt) AS (VALUES
   -- 346 (2.0.x): a digital score keeps what its song was when its file arrived
   ('346', 'bw_trg_score_anchor', 'NEW.anchor := coalesce(CASE WHEN jsonb_typeof(NEW.form -> ''anchor'')'),
   -- 347: plans and payments
-  ('347', 'bw_347_lines', 'COALESCE(public.bw_checkout_hold(p_band_id, v_uid, p_plan), v_reason)'),
+  ('347', 'bw_347_lines', 'public.bw_checkout_hold(p_band_id, v_uid, p_plan), CASE WHEN v_reason = ''already_paid'' THEN ''payment_arriving'' END)'),
   ('347', 'bw_checkout_hold', 'THEN ''payment_failed_other'''),
   ('347', 'bw_billing_alerts', 'created_at < now() - interval ''15 minutes'''),
   ('347', 'bw_refused_until', 'CASE WHEN a.grace_until IS NOT NULL AND a.cancel_at IS NULL THEN a.grace_until'),
   ('347', 'bw_billing_note_account', 'refunded_until = CASE WHEN p_status IN (''active'', ''trialing'', ''canceled'') THEN NULL ELSE a.refunded_until END'),
   ('347', 'bw_billing_alerts', 'public.bw_billing_problem(o.provider, o.event_id, o.payload, o.error)'),
+  ('347', 'bw_payment_account', 'a.last_event_at < w.created_at + interval ''1 day'''),
   -- 348: what became of an invite, and a no taken back
   ('348', 'bw_invitation_state', 'AND NOT v_over AND v_inv.declines_undone < 3'),
   ('348', 'bw_undecline_invitation', 'declines_undone = bi.declines_undone + 1'),

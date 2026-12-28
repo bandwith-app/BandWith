@@ -8,10 +8,11 @@
 // Paddle.Checkout.open, or {error} with the reason. In the sandbox only the
 // listed test band can check out, even while plans_checkout is off.
 // With {band_id, transaction_id} instead (347): the app says that payment is done; Paddle is asked, and a paid
-// transaction of this caller for this band is written down (bw_payment_proved). Answers {proved}.
+// transaction of this caller for this band is written down (bw_payment_proved). Answers {proved}; false also while
+// Paddle hasn't named its subscription yet, and the app asks again.
 // Secrets: PADDLE_ENV, PADDLE_CLIENT_TOKEN[_SANDBOX], PADDLE_API_KEY[_SANDBOX]. Deploy with --no-verify-jwt.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { checkoutChoice, paddleApiBase, paddleEnv, paddleSecretName, parseProducts, transactionPaid, transactionPlan, type CheckoutOffer } from "../_shared/billing.ts";
+import { checkoutChoice, paddleApiBase, paddleEnv, paddleSecretName, parseProducts, transactionPaid, transactionPlan, transactionSubscription, type CheckoutOffer } from "../_shared/billing.ts";
 import { adminClient, callerClient, cors, reply, setting, trouble } from "../_shared/billing-deno.ts";
 
 serve(async (req) => {
@@ -35,8 +36,11 @@ serve(async (req) => {
     const txn = res?.ok ? await res.json().catch(() => null) : null;
     const bought = transactionPlan(txn, parseProducts(await setting(admin, "billing_products")));
     if (!bought || !transactionPaid(txn, { bandId, userId: caller.userId }, Date.now())) return reply({ proved: false });
-    const { error: unsaved } = await admin.rpc("bw_payment_proved", { p_user_id: caller.userId, p_band_id: bandId, p_plan: bought });
-    return reply({ proved: !unsaved });
+    const subscription = transactionSubscription(txn);
+    const { error: unsaved } = await admin.rpc("bw_payment_proved", {
+      p_user_id: caller.userId, p_band_id: bandId, p_plan: bought, p_transaction: input.transaction_id, p_subscription: subscription,
+    });
+    return reply({ proved: !unsaved && !!subscription });
   }
   const { data: offer, error } = await caller.user.rpc("bw_checkout_offer", { p_band_id: bandId, p_plan: input.plan });
   if (error) return reply({ error: "offer" }, 400);
