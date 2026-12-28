@@ -2974,6 +2974,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         busy={bulkBusy}
         error={importError}
         onConfirm={(ids) => void confirmImport(ids)}
+        onEdit={(id, to) =>
+          setImportPreview((now) =>
+            now && { ...now, list: { ...now.list, songs: now.list.songs.map((song, i) => (String(i) === id ? { ...song, title: to.title, artist: to.artist || undefined, key: to.songKey || undefined } : song)) } },
+          )
+        }
       />
       <PasteListSheet
         open={pasteOpen}

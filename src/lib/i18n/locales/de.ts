@@ -9944,6 +9944,10 @@ const dict: Dictionary = {
   "Skip|song": "Auslassen",
   "No signal": "Kein Netz",
   "Follows again when it’s back": "Du folgst wieder, sobald es da ist",
+  "Move the chords": "Akkorde verschieben",
+  "Only the name was wrong": "Nur der Name war falsch",
+  "The chords are still in {from}. Move them to {to}?": "Die Akkorde stehen noch in {from}. Nach {to} verschieben?",
+  "Edit {title}": "{title} bearbeiten",
 };
 
 export default dict;

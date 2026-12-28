@@ -64,13 +64,15 @@ export interface EditorDetailsProps {
   scoreParts?: React.ReactNode;
   /** To the Lyrics & chords tab. */
   onWords?: () => void;
+  /** The key was changed and the chords haven't: asked under the key (walk 2-D2). */
+  keyQuestion?: React.ReactNode;
 }
 
 const hasFile = (s: FileSlot) => !!s.file || !!s.ref;
 const ROUND = 'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 border-border text-foreground active:scale-[var(--press-scale,0.97)] transition-transform';
 
 /** The song's facts, its files, how it is counted. Short on a phone, whole on a big screen. */
-export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts, onWords }) => {
+export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts, onWords, keyQuestion }) => {
   const t = useT();
   const { draft, set, loaded } = edit;
   const clock = useSongClock(edit, !!isNew);
@@ -174,6 +176,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           </p>
         )}
       </div>
+      {keyQuestion}
       {clock.cant && (
         <p role="status" className="bw-body-md" data-cant-count>
           {cantCountText(clock.cant, t)}
