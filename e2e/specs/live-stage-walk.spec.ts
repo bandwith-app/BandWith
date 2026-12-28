@@ -1,0 +1,91 @@
+import { test, expect, type App } from '../fixtures';
+import { eventDetail, isWide, openEvent, SEED } from '../support/flows';
+import { savedSetlistButton, showGigSetlist } from '../support/event';
+import { big, member, openLiveOn, state, transport } from '../support/liveBand';
+import { expectSong, liveDialog, openSetlistView, songOnScreen } from '../support/live';
+
+/**
+ * What went wrong on stage in the walk of Dec 27: a song touched by mistake moved the whole band with no way
+ * back, Live opened on a setlist that was not the one on the page, and nothing said where a set ends.
+ */
+const strip = (app: App) => app.page.locator('[data-v2-strip-next], [data-v2-cue]').filter({ visible: true }).first();
+const next = (app: App) => transport(app.page).getByRole('button', { name: app.t('Next song'), exact: true }).click();
+
+test('Next by mistake while the song plays: Undo puts the whole band back, and the song goes on', async ({ app }) => {
+  test.slow();
+  await openLiveOn(app, SEED.gigToday);
+  const other = await member(app, SEED.gigToday);
+  const first = (await songOnScreen(app.page).innerText()).trim();
+  await big(app.page).click();
+  await expect(app.page.locator('[data-line="1:0"][data-follow-now]').first()).toBeAttached({ timeout: 25_000 });
+  await next(app);
+  const second = (await songOnScreen(app.page).innerText()).trim();
+  expect(second).not.toBe(first);
+  await expectSong(other, second);
+  await app.page.getByRole('button', { name: app.t('Undo'), exact: true }).filter({ visible: true }).first().click();
+  await expectSong(app.page, first);
+  await expectSong(other, first);
+  // Running still, further on: not from the top.
+  await state(app.page, 'going');
+  await expect(app.page.locator('[data-line^="1:"][data-follow-now]').first()).toBeAttached();
+  await expect(other.locator('[data-line^="1:"][data-follow-now]').first()).toBeAttached();
+});
+
+test('two sets: named in the list, and the last song of the first one says so', async ({ app }) => {
+  await openEvent(app, SEED.gigToday);
+  await app.button('Open Live', { exact: true }).first().click();
+  await app.settle();
+  const name = app.t('Last of set {n}', { n: 1 });
+  await expect(strip(app)).not.toContainText(name);
+  for (let i = 0; i < 4; i++) await next(app);
+  await expect(strip(app)).toContainText(name, { ignoreCase: true });
+  await app.check('the last song of set 1');
+  if (!(await isWide(app))) await openSetlistView(app);
+  const list = app.page.getByRole('list', { name: app.t('Setlist') }).filter({ visible: true }).first();
+  await expect(list.locator('[data-set-head]')).toHaveText([app.t('Set {n}', { n: 1 }), app.t('Set {n}', { n: 2 })], { ignoreCase: true });
+  await app.check('the sets in the setlist');
+});
+
+test('setlist changes not saved: Live asks, and opens without them if that is the answer', async ({ app }) => {
+  await openEvent(app, SEED.gigToday);
+  const songs = await showGigSetlist(app);
+  await savedSetlistButton(app, songs).click();
+  await app.page.getByRole('button', { name: /Wedding — dinner \+ party/i }).last().click();
+  await app.settle();
+  const close = app.page.getByRole('button', { name: app.t('Close sheet'), exact: true }).filter({ visible: true });
+  if (await close.count()) await close.last().click();
+  await app.settle();
+  await app.button('Open Live', { exact: true }).first().click();
+  const ask = app.page.getByRole('dialog', { name: app.t('Save the setlist changes?') });
+  await expect(ask).toBeVisible();
+  await expect(liveDialog(app, SEED.gigToday)).toHaveCount(0);
+  await app.check('Live asks about the setlist changes');
+  await ask.getByRole('button', { name: app.t('Open without them') }).click();
+  await expect(liveDialog(app, SEED.gigToday)).toBeAttached();
+  await expectSong(app.page, 'Superstition');
+});
+
+test('no signal: the line over Live stops promising that the band follows', async ({ app, context }) => {
+  await openEvent(app, SEED.gigToday);
+  const bar = eventDetail(app).getByTestId('ed-primary-bar');
+  await expect(bar).toContainText(app.t('The band follows your screen'));
+  await context.setOffline(true);
+  await expect(bar).toContainText(app.t("Offline · the band can't follow you"));
+  await app.check('the way into Live with no signal');
+  await context.setOffline(false);
+  await expect(bar).toContainText(app.t('The band follows your screen'));
+});
+
+test('Play setlist on the gig: only for you, and nothing starts before Play', async ({ app }) => {
+  await openEvent(app, SEED.gigToday);
+  if (await isWide(app)) await eventDetail(app).getByRole('tab', { name: app.t('Setlist') }).click();
+  else await eventDetail(app).getByTestId('tile-setlist').click();
+  await app.button('Play setlist', { exact: true }).first().click();
+  const card = app.page.locator('[data-song-soon="tap"]').filter({ visible: true }).first();
+  await expect(card).toContainText(app.t('Only for you'));
+  await app.page.waitForTimeout(4_000);
+  await expect(card).toBeVisible();
+  await app.check('Play setlist waits');
+  await card.getByRole('button', { name: app.t('Play', { context: 'song' }) }).click();
+  await expect(card).toHaveCount(0);
+});
