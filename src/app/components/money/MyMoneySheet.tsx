@@ -11,7 +11,8 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
-import { EVERY_DAY, moneyByCurrency, moneyIn, openTotals, playedTotal, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
+import { EVERY_DAY, moneyByCurrency, moneyIn, openTotals, playedTotal, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type FormatMoney, type StatementRow } from '@/lib/payouts';
+import { anyCents } from '@/lib/moneyTogether';
 import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, undoOutcome, undoPayoutReceived, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
 import { showAppToast } from '@/lib/appToast';
 import { Capacitor } from '@capacitor/core';
@@ -59,7 +60,7 @@ export const MyMoneySheet: React.FC<{
   name: string;
   /** Their local day, YYYY-MM-DD. */
   today: string;
-  formatMoney: (n: number) => string;
+  formatMoney: FormatMoney;
   /** A gig to show first (Home's "You're owed" / "sent to you"). */
   focusEventId?: string | null;
   /** That gig's date, YYYY-MM-DD: the statement opens on its year (final total audit #13). */
@@ -241,6 +242,8 @@ export const MyMoneySheet: React.FC<{
     setFlagDone(eventId);
   };
 
+  // F2: the totals and the fees under them, all with cents when one has some.
+  const cents = anyCents((rows ?? []).map((r) => r.fee));
   // The history: the gigs of the year chosen.
   const yearRows = useMemo(() => (rows ? rows.filter((r) => r.date >= range.from && r.date <= range.to) : null), [rows, range]);
   const totals = useMemo(() => (yearRows ? statementTotals(yearRows, today) : null), [yearRows, today]);
@@ -251,7 +254,7 @@ export const MyMoneySheet: React.FC<{
   const openSums = useMemo(() => openTotals(rows ?? [], today), [rows, today]);
   // 2.0: the first thing a musician looks for is what they are still owed.
   const owed = openSums.filter((g) => g.totals.due !== 0);
-  const [mainTotal, ...otherTotals] = (owed.length ? owed : openSums.slice(0, 1)).map((g) => moneyIn(formatMoney, g.currency)(g.totals.due));
+  const [mainTotal, ...otherTotals] = (owed.length ? owed : openSums.slice(0, 1)).map((g) => moneyIn(formatMoney, g.currency, undefined, cents)(g.totals.due));
   const any = (pick: 'sent' | 'due' | 'upcoming') => openSums.some((g) => g.totals[pick] > 0);
   // All bands (187): what each band's gigs played in the year are worth, per currency.
   const bandLines = useMemo(
@@ -260,9 +263,9 @@ export const MyMoneySheet: React.FC<{
         ? bandList
             .map((b) => ({ band: b, rows: yearRows.filter((r) => bandOf[r.eventId] === b.id) }))
             .filter((x) => x.rows.length > 0)
-            .map((x) => ({ id: x.band.id, name: x.band.name, total: moneyByCurrency(statementTotalsByCurrency(x.rows, today), playedTotal, formatMoney) }))
+            .map((x) => ({ id: x.band.id, name: x.band.name, total: moneyByCurrency(statementTotalsByCurrency(x.rows, today), playedTotal, formatMoney, undefined, cents) }))
         : [],
-    [scope, yearRows, bandList, bandOf, today, formatMoney],
+    [scope, yearRows, bandList, bandOf, today, formatMoney, cents],
   );
   const shownBand = scope === ALL_BANDS ? null : bandList.find((b) => b.id === scope) ?? null;
   const shownBandName = scope === ALL_BANDS ? bandList.map((b) => b.name).join(' · ') : shownBand?.name ?? bandName;
@@ -359,13 +362,13 @@ export const MyMoneySheet: React.FC<{
                             {any('sent') && (
                               <div className={fact} data-testid="my-money-sent">
                                 <span className={factName}>{t('Sent, not received yet')}</span>
-                                <span className={factValue}>{moneyByCurrency(openSums, (x) => x.sent, formatMoney)}</span>
+                                <span className={factValue}>{moneyByCurrency(openSums, (x) => x.sent, formatMoney, undefined, cents)}</span>
                               </div>
                             )}
                             {any('upcoming') && (
                               <div className={fact} data-testid="my-money-upcoming">
                                 <span className={factName}>{t('Coming up')}</span>
-                                <span className={factValue}>{moneyByCurrency(openSums, (x) => x.upcoming, formatMoney)}</span>
+                                <span className={factValue}>{moneyByCurrency(openSums, (x) => x.upcoming, formatMoney, undefined, cents)}</span>
                               </div>
                             )}
                           </div>
@@ -374,7 +377,7 @@ export const MyMoneySheet: React.FC<{
                           <StatementGigList
                             rows={listed}
                             today={today}
-                            formatMoney={formatMoney}
+                            formatMoney={formatMoney} cents={cents}
                             onConfirm={(id) => void confirm(id)}
                             confirming={confirming}
                             notes={notes ?? undefined}
@@ -430,16 +433,16 @@ export const MyMoneySheet: React.FC<{
                           <div className="rounded-[24px] bg-card text-card-foreground divide-y divide-border">
                             <div className={fact} data-testid="my-money-played">
                               <span className={factName}>{t('From gigs played')}</span>
-                              <span className={factValue}>{moneyByCurrency(byCurrency, playedTotal, formatMoney)}</span>
+                              <span className={factValue}>{moneyByCurrency(byCurrency, playedTotal, formatMoney, undefined, cents)}</span>
                             </div>
                             <div className="flex flex-col gap-1 px-4 py-3 min-w-0">
                               <div className="flex items-baseline justify-between gap-3 min-w-0" data-testid="my-money-paid">
                                 <span className={factName}>{t('Received')}</span>
-                                <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
+                                <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney, undefined, cents)}</span>
                               </div>
                               {totals.closed > 0 && (
                                 <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="my-money-closed">
-                                  {t('{amount} closed by the admin', { amount: moneyByCurrency(byCurrency, (x) => x.closed, formatMoney) })}
+                                  {t('{amount} closed by the admin', { amount: moneyByCurrency(byCurrency, (x) => x.closed, formatMoney, undefined, cents) })}
                                 </p>
                               )}
                             </div>
@@ -454,7 +457,7 @@ export const MyMoneySheet: React.FC<{
                               ))}
                             </ul>
                           )}
-                          {paidRows.length > 0 && <StatementGigList label={t('Received')} rows={paidRows} today={today} formatMoney={formatMoney} focusEventId={focusEventId} bandOf={bandNameOf} />}
+                          {paidRows.length > 0 && <StatementGigList label={t('Received')} rows={paidRows} today={today} formatMoney={formatMoney} cents={cents} focusEventId={focusEventId} bandOf={bandNameOf} />}
                         </>
                       ))}
                     </section>

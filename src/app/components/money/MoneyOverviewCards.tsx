@@ -9,6 +9,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { dateName, useT, intlLocale, t as tr } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
+import { anyCents } from '@/lib/moneyTogether';
 import { invoiceNumber } from '@/lib/invoice';
 import { getLocale } from '@/lib/i18n';
 import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine, OwingClient, UnsettledGig, OverviewTotals } from '@/lib/moneyOverview';
@@ -29,8 +30,8 @@ import { EmptyState } from '@/app/components/ui/EmptyState';
  */
 
 /** As on the quotes and the payouts beside it: cents only when there are some; in the band's currency or, when given, the gig's own (180). */
-export const overviewMoney = (v: number, currency?: string | null): string =>
-  `${Math.round(v * 100) < 0 ? '−' : ''}${moneyWithCents(Math.abs(v), currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale())}`;
+export const overviewMoney = (v: number, currency?: string | null, cents = false): string =>
+  `${Math.round(v * 100) < 0 ? '−' : ''}${moneyWithCents(Math.abs(v), currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale(), cents)}`;
 
 /** "$3,740.00 · €1,500.00": one sum per currency, the band's first (180). */
 const sumsByCurrency = (items: { amount: number; currency: string | null }[]): string => {
@@ -95,16 +96,19 @@ export const MoneyCard: React.FC<{ title: string; side?: React.ReactNode; fold?:
 
 // ------------------------------------------------------------------ the six numbers
 
-const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; hint?: string; currency?: string | null; testPrefix?: string }> = ({ id, label, value, hint, currency, testPrefix = 'money-tile' }) => (
+const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; hint?: string; currency?: string | null; cents?: boolean; testPrefix?: string }> = ({ id, label, value, hint, currency, cents, testPrefix = 'money-tile' }) => (
   <div
     data-testid={`${testPrefix}-${id}`}
     className="min-w-0 flex flex-col gap-1 px-3.5 py-3 rounded-[18px] bg-foreground/[0.06]"
   >
     <dt className="bw-label-sm [overflow-wrap:anywhere]">{label}</dt>
-    <dd className="text-[19px] leading-6 font-bold tracking-[-0.01em] tabular-nums [overflow-wrap:anywhere]">{overviewMoney(value, currency)}</dd>
+    <dd className="text-[19px] leading-6 font-bold tracking-[-0.01em] tabular-nums [overflow-wrap:anywhere]">{overviewMoney(value, currency, cents)}</dd>
     {hint && <dd className="bw-label-xs opacity-70 [overflow-wrap:anywhere]">{hint}</dd>}
   </div>
 );
+
+/** F2: the six numbers and the words under them add up as they read. */
+const centsOf = (o: Pick<OverviewTotals, 'booked' | 'collected' | 'toCollect' | 'musicians' | 'expenses' | 'net'>) => anyCents([o.booked, o.collected, o.toCollect, o.musicians, o.expenses, o.net]);
 
 /** Clients' money that no price has (kept of a cancelled gig, or paid over the price) is in the profit and not in "Booked": said, or they don't add up. */
 const keptWords = (kept: number, currency?: string | null): string =>
@@ -114,21 +118,22 @@ const keptWords = (kept: number, currency?: string | null): string =>
 export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: boolean; fold?: boolean; children?: React.ReactNode }> = ({ overview, threeAcross, fold, children }) => {
   const t = useT();
   const { totals } = overview;
+  const cents = centsOf(totals);
   const year = t('This year · {year}', { year: overview.year });
   return (
     <MoneyCard
       title={year}
-      side={t('{booked} booked · {collected} collected', { booked: overviewMoney(totals.booked), collected: overviewMoney(totals.collected) })}
+      side={t('{booked} booked · {collected} collected', { booked: overviewMoney(totals.booked, null, cents), collected: overviewMoney(totals.collected, null, cents) })}
       fold={fold}
       testId="money-overview"
     >
       <dl data-large-stack className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
-        <Tile id="booked" label={t('Booked', { context: 'money' })} value={totals.booked} />
-        <Tile id="collected" label={t('Collected')} value={totals.collected} />
-        <Tile id="toCollect" label={t('To collect')} value={totals.toCollect} />
-        <Tile id="musicians" label={t('Musicians')} value={totals.musicians} />
-        <Tile id="expenses" label={t('Expenses')} value={totals.expenses} />
-        <Tile id="net" label={t('Expected profit')} value={totals.net} />
+        <Tile id="booked" label={t('Booked', { context: 'money' })} value={totals.booked} cents={cents} />
+        <Tile id="collected" label={t('Collected')} value={totals.collected} cents={cents} />
+        <Tile id="toCollect" label={t('To collect')} value={totals.toCollect} cents={cents} />
+        <Tile id="musicians" label={t('Musicians')} value={totals.musicians} cents={cents} />
+        <Tile id="expenses" label={t('Expenses')} value={totals.expenses} cents={cents} />
+        <Tile id="net" label={t('Expected profit')} value={totals.net} cents={cents} />
       </dl>
       {overview.otherTotals.map((o) => (
         <OtherCurrencyTiles key={o.currency} totals={o} threeAcross={threeAcross} />
@@ -136,7 +141,7 @@ export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: b
       <p className="bw-body-sm text-muted-foreground">
         {t('Gigs dated in {year}, paid or not. Expected profit = booked − musicians − expenses, once everyone has paid and been paid.', { year: overview.year })}
         {totals.otherExpenses > 0
-          ? ` ${t('Expenses: {gigs} on gigs, {other} for the band.', { gigs: overviewMoney(totals.gigExpenses), other: overviewMoney(totals.otherExpenses) })}`
+          ? ` ${t('Expenses: {gigs} on gigs, {other} for the band.', { gigs: overviewMoney(totals.gigExpenses, null, cents), other: overviewMoney(totals.otherExpenses, null, cents) })}`
           : ''}
         {totals.kept > 0 ? ` ${keptWords(totals.kept)}` : ''}
       </p>
@@ -155,7 +160,7 @@ export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: b
 /** The gigs saved in another currency than the band's (180): their own six numbers, never added to the band's. */
 const OtherCurrencyTiles: React.FC<{ totals: OtherCurrencyTotals; threeAcross?: boolean }> = ({ totals: o, threeAcross }) => {
   const t = useT();
-  const tile = { currency: o.currency, testPrefix: 'money-other' };
+  const tile = { currency: o.currency, cents: centsOf(o), testPrefix: 'money-other' };
   return (
     <section className="flex flex-col gap-2 min-w-0" data-testid={`money-other-${o.currency}`}>
       <h3 className="bw-label-sm text-muted-foreground">{t('Gigs in {currency}, not in the totals above', { currency: o.currency })}</h3>
@@ -181,7 +186,9 @@ const ProfitRow: React.FC<{ g: OverviewGigLine; onOpenEvent?: (eventId: string) 
   const t = useT();
   const title = g.title || t('Untitled');
   const card = useCardOpen(onOpenEvent ? () => onOpenEvent(g.id) : undefined, { asButton: !!onOpenEvent });
-  const m = (v: number) => overviewMoney(v, g.currency);
+  // F2: the fee, what goes out and the profit add up as they read.
+  const cents = anyCents([g.fee, g.musicians, g.expenses, g.profit]);
+  const m = (v: number) => overviewMoney(v, g.currency, cents);
   return (
     <li className="min-w-0" data-testid="money-profit-row">
       {/* The list item stays a list item; the row inside is the button (screen readers, axe). */}

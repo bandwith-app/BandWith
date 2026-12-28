@@ -5,7 +5,8 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Download } from '@/app/components/icons';
 import { Capacitor } from '@capacitor/core';
 import { useT } from '@/lib/i18n';
-import { moneyByCurrency, moneyIn, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type StatementPeriod, type StatementRow } from '@/lib/payouts';
+import { moneyByCurrency, moneyIn, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type FormatMoney, type StatementPeriod, type StatementRow } from '@/lib/payouts';
+import { anyCents } from '@/lib/moneyTogether';
 import { getMemberStatement, type PayoutNote } from '@/lib/services/payouts';
 import { buildStatementPdfReady, statementFileName } from '@/lib/services/statementPdf';
 import { usePayoutWords } from './payoutWords';
@@ -25,7 +26,7 @@ const DOT: Record<'paid' | 'sent' | 'due' | 'upcoming', StatusTone> = { paid: 'y
 export const StatementGigList: React.FC<{
   rows: StatementRow[];
   today: string;
-  formatMoney: (n: number) => string;
+  formatMoney: FormatMoney;
   /** The member's own statement: confirm a payout that was sent. */
   onConfirm?: (eventId: string) => void;
   /** The gig whose confirmation is being saved. */
@@ -46,9 +47,12 @@ export const StatementGigList: React.FC<{
   toPay?: boolean;
   /** What the list is of, read aloud; the gigs of the statement when not said. */
   label?: string;
-}> = ({ toPay, label, rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, noFlag, focusEventId, bandOf }) => {
+  /** Another amount on the page has cents (F2). */
+  cents?: boolean;
+}> = ({ toPay, label, rows, today, formatMoney, cents: beside, onConfirm, confirming, notes, onFlag, flagging, noFlag, focusEventId, bandOf }) => {
   const t = useT();
   const words = usePayoutWords();
+  const cents = beside ?? anyCents(rows.map((r) => r.fee));
   // One word per step (D-7): Coming up › Owed › Sent › Received.
   const statusWord = { paid: t('Received'), sent: t('Sent, not received yet'), due: toPay ? t('Owed', { context: 'toPay' }) : t('Owed', { context: 'payout' }), upcoming: t('Coming up') };
   const firstSent = (rows.find((r) => r.eventId === focusEventId && statementStatus(r, today) === 'sent') ?? rows.find((r) => statementStatus(r, today) === 'sent'))?.eventId;
@@ -104,7 +108,7 @@ export const StatementGigList: React.FC<{
               {noFee ? (
                 <span className="bw-body-sm text-muted-foreground shrink-0 pt-4">{t('No fee set')}</span>
               ) : (
-                <span className="bw-label-md tabular-nums shrink-0 pt-4">{moneyIn(formatMoney, r.currency)(r.fee)}</span>
+                <span className="bw-label-md tabular-nums shrink-0 pt-4">{moneyIn(formatMoney, r.currency, undefined, cents)(r.fee)}</span>
               )}
             </span>
             {((status === 'sent' && onConfirm) || (canFlag && !flaggedAt)) && (
@@ -166,7 +170,7 @@ export const StatementSheet: React.FC<{
   initialUserId?: string | null;
   /** The reader's local day, YYYY-MM-DD. */
   today: string;
-  formatMoney: (n: number) => string;
+  formatMoney: FormatMoney;
   /** "Generated with BandWith" in the PDF footer (off once the plan includes branding). */
   bandWith?: boolean;
   /** Admins see "Admin only" over the title. */
@@ -222,6 +226,8 @@ export const StatementSheet: React.FC<{
 
   const totals = useMemo(() => (rows ? statementTotals(rows, today) : null), [rows, today]);
   // Final total audit #4: one total per currency, never € and $ added up.
+  // F2: the fees and the totals over them, all with cents when one has some.
+  const cents = anyCents((rows ?? []).map((r) => r.fee));
   const byCurrency = useMemo(() => (rows ? statementTotalsByCurrency(rows, today) : []), [rows, today]);
   const download = async () => {
     if (!rows || !musician || !range || making) return;
@@ -290,29 +296,29 @@ export const StatementSheet: React.FC<{
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-[20px] bg-card px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-paid">
                 <span className="bw-label-xs text-muted-foreground">{t('RECEIVED', { context: 'payout' })}</span>
-                <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
+                <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney, undefined, cents)}</span>
               </div>
               {totals.sent > 0 && (
                 <div className="rounded-[20px] bg-card px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-sent">
                   <span className="bw-label-xs text-muted-foreground">{t('NOT RECEIVED YET')}</span>
-                  <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.sent, formatMoney)}</span>
+                  <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.sent, formatMoney, undefined, cents)}</span>
                 </div>
               )}
               <div className="rounded-[20px] bg-card px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-due">
                 <span className="bw-label-xs text-muted-foreground">{adminOnly ? t('OWED', { context: 'toPay' }) : t('OWED', { context: 'payout' })}</span>
-                <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.due, formatMoney)}</span>
+                <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.due, formatMoney, undefined, cents)}</span>
               </div>
             </div>
             {totals.closed > 0 && (
               // "Received" is only what the musician confirmed.
               <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="statement-closed">
-                {t('{amount} closed by the admin', { amount: moneyByCurrency(byCurrency, (x) => x.closed, formatMoney) })}
+                {t('{amount} closed by the admin', { amount: moneyByCurrency(byCurrency, (x) => x.closed, formatMoney, undefined, cents) })}
               </p>
             )}
             {rows.length === 0 ? (
               <EmptyState>{t('No gigs in this period.')}</EmptyState>
             ) : (
-              <StatementGigList rows={rows} today={today} formatMoney={formatMoney} toPay={adminOnly} />
+              <StatementGigList rows={rows} today={today} formatMoney={formatMoney} cents={cents} toPay={adminOnly} />
             )}
           </>
         )}

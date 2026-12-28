@@ -38,6 +38,7 @@ import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { lastSyncedAt } from '@/lib/lastSynced';
 import { canAsk } from '@/app/components/money/useAskClient';
 import { ClientsOweCard, owingTotal, MoneyCard, MoneyHead, MoneyTilesCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
+import { anyCents } from '@/lib/moneyTogether';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 
 interface AnalyticsViewProps {
@@ -613,11 +614,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   );
 
   // Plan F6: the same six months on cash basis (admins).
+  // F2: in, out and left add up as they read.
+  const flowCents = !!flow && anyCents([flow.in, flow.out, flow.left]);
+  const flowMoney = (v: number) => overviewMoney(v, null, flowCents);
   const cashMonthCard =
     cash && flow ? (
       <MoneyCard
         title={t('Money in and out')}
-        side={fold ? t('{in} in · {out} out', { in: overviewMoney(flow.in), out: overviewMoney(flow.out) }) : t('By payment date')}
+        side={fold ? t('{in} in · {out} out', { in: flowMoney(flow.in), out: flowMoney(flow.out) }) : t('By payment date')}
         fold={fold}
         testId="money-cash-chart"
       >
@@ -673,24 +677,24 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--dot-on)' }} aria-hidden />
               <span className="min-w-0 [overflow-wrap:anywhere]">{t('Money in {year}', { year: flow.year })}</span>
             </dt>
-            <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(flow.in)}</dd>
+            <dd className="bw-label-md shrink-0 tabular-nums">{flowMoney(flow.in)}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
             <dt className="flex items-center gap-2 bw-body-md text-muted-foreground min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: 'color-mix(in srgb, var(--dot-on) 45%, var(--dot-off))' }} aria-hidden />
               <span className="min-w-0 [overflow-wrap:anywhere]">{t('Money out {year}', { year: flow.year })}</span>
             </dt>
-            <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(flow.out)}</dd>
+            <dd className="bw-label-md shrink-0 tabular-nums">{flowMoney(flow.out)}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
             <dt className="bw-body-md text-muted-foreground min-w-0 [overflow-wrap:anywhere] pl-[18px]">{t('Left', { context: 'money' })}</dt>
-            <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(flow.left)}</dd>
+            <dd className="bw-label-md shrink-0 tabular-nums">{flowMoney(flow.left)}</dd>
           </div>
         </dl>
         <p className="bw-body-sm text-muted-foreground">
           {[
             t('By the day the money moved: client payments and other income in, musicians and expenses out.'),
-            flow.sent > 0 ? t('Money out includes {amount} sent to musicians and not received yet.', { amount: overviewMoney(flow.sent) }) : null,
+            flow.sent > 0 ? t('Money out includes {amount} sent to musicians and not received yet.', { amount: flowMoney(flow.sent) }) : null,
             flow.approx ? t('Payments with no day recorded are on the gig’s date.') : null,
             flow.check.length > 0 ? t('Some entries may be counted twice: check them in Money flow.') : null,
           ]

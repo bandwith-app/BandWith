@@ -3,7 +3,7 @@ import { BandDot, EventMark, type EventKind } from '@/app/components/bw';
 import type { BandMark } from '@/lib/bandColor';
 import { ChevronLeft, ChevronRight, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { currencySymbol, money, useCurrency } from '@/lib/currency';
+import { money, useCurrency } from '@/lib/currency';
 import { toLocalDateString, parseLocalDate } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import { useT, dateName, intlLocale } from '@/lib/i18n';
@@ -190,7 +190,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   const stats = useMemo(() => monthStats(events, month, bandCurrency), [events, month, bandCurrency]);
   /** A fee in its gig's own currency when that is not the band's (180). */
   const feeText = (v: number, cur: string | null) =>
-    cur ? `${currencySymbol(cur)}${v.toLocaleString(intlLocale(), { maximumFractionDigits: 0 })}` : money(v);
+    money(v, 'auto', cur);
   const cells = useMemo(() => monthCells(month), [month]);
   const agenda = byDay.get(selected) ?? [];
   const ahead = selected >= today;

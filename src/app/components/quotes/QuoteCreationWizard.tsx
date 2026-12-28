@@ -73,6 +73,7 @@ import {
 } from '@/app/data/quotes';
 import { useBand } from '@/lib/BandContext';
 import { isValidityPast } from '@/lib/quoteExpiry';
+import { moneyTogether } from '@/lib/moneyTogether';
 import { todayLocal } from '@/lib/dates';
 import {
   calculateQuoteTotals,
@@ -4154,27 +4155,29 @@ const QuoteWizardForm: React.FC<
     .filter(Boolean)
     .join(' · ');
 
+  // F2: rows and total add up as they read.
+  const ledgerMoney = moneyTogether([lineupBaseAmount, setsAndExtrasAmount, travelAndProductionAmount, totals.discountAmount, noTax ? 0 : totals.vatAmount, totals.total], currencySymbol, intlLocale());
   const priceLedger = (
     <div className="flex flex-col gap-3" data-testid="quote-breakdown">
       <LedgerRow
         label={`${t('Lineup')} · ${setsWords}`}
-        value={`${currencySymbol}${Math.round(lineupBaseAmount).toLocaleString(intlLocale())}`}
+        value={ledgerMoney(lineupBaseAmount)}
       />
       <LedgerRow
         label={`${t('Sets & extras')}${customItems.length > 0 ? ` (${customItems.length})` : ''}`}
-        value={`${currencySymbol}${Math.round(setsAndExtrasAmount).toLocaleString(intlLocale())}`}
+        value={ledgerMoney(setsAndExtrasAmount)}
       />
       <LedgerRow
         label={t('Travel & production')}
-        value={travelAndProductionAmount > 0 ? `${currencySymbol}${Math.round(travelAndProductionAmount).toLocaleString(intlLocale())}` : t('Included')}
+        value={travelAndProductionAmount > 0 ? ledgerMoney(travelAndProductionAmount) : t('Included')}
       />
       {totals.discountAmount > 0 && (
-        <LedgerRow label={t('Discount')} value={`−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}`} tone="success" />
+        <LedgerRow label={t('Discount')} value={`−${ledgerMoney(totals.discountAmount)}`} tone="success" />
       )}
       {!noTax && (
         <LedgerRow
           label={tax('VAT {rate}', 'Sales tax {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` })}
-          value={formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}
+          value={ledgerMoney(totals.vatAmount)}
         />
       )}
       <hr className="border-0 h-px bg-border" />
@@ -4182,7 +4185,7 @@ const QuoteWizardForm: React.FC<
         <span className="bw-label-sm text-foreground">
           {t('Total')}{depositRequired && depositPercentage > 0 ? ` · ${t('{percent}% deposit', { percent: depositPercentage })}` : ''}
         </span>
-        <span className="bw-value-md text-foreground shrink-0">{formatQuoteMoney(totals.total, currencySymbol, intlLocale())}</span>
+        <span className="bw-value-md text-foreground shrink-0">{ledgerMoney(totals.total)}</span>
       </div>
     </div>
   );
