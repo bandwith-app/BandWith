@@ -33,6 +33,8 @@ interface AccountCreationProps {
   onForgotPassword?: (email?: string) => void;
   /** "Check your email", confirmed through the email's link instead of its code → "I’ve confirmed it: sign in". */
   onSignIn?: (email?: string) => void;
+  /** Joining, for somebody whose account has another address than the invited one: the sign-in form, the invite kept. */
+  onOtherAccount?: () => void;
 }
 
 export const AccountCreation: React.FC<AccountCreationProps> = ({
@@ -41,6 +43,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
   prefilledEmail,
   onForgotPassword,
   onSignIn,
+  onOtherAccount,
 }) => {
   const t = useT();
   const { signIn, signUp, signInWithGoogle, signInWithApple, authError, clearAuthError } = useAuth();
@@ -374,6 +377,23 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
             }
           />
         </form>
+        {/* 2-A2: Continue makes an account for the invited address, a second one for whoever already has theirs. */}
+        {isEmailReadonly && onOtherAccount && (
+          <div className="flex flex-col gap-3">
+            <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
+              {t('Continue signs you in as {email}, or makes a new account for it.', { email: prefilledEmail })}
+            </p>
+            <div className="flex flex-col gap-1">
+              <p className="bw-label-md">{t('Already on BandWith with another email?')}</p>
+              <p className="bw-body-sm text-muted-foreground">
+                {t('Sign in with that one. The invite stays, and the band is asked to let that account in.')}
+              </p>
+            </div>
+            <PillButton variant="outline" size="md" onClick={onOtherAccount} disabled={loading}>
+              {t('Sign in')}
+            </PillButton>
+          </div>
+        )}
       </div>
       <div className="shrink-0 px-4 pt-3 flex flex-col gap-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <PillButton

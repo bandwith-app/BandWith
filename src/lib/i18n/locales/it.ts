@@ -7375,6 +7375,11 @@ const dict: Dictionary = {
   "Keep the invite": "Tieni l’invito",
   "Decline invite": "Rifiuta l’invito",
   "You’re already in {band}": "Sei già in {band}",
+  // The invited address and an account with another one (walk 2-A2)
+  "Continue signs you in as {email}, or makes a new account for it.": "Con Continua accedi come {email}, o crei un nuovo account per quell’indirizzo.",
+  "Already on BandWith with another email?": "Usi già BandWith con un’altra email?",
+  "Sign in with that one. The invite stays, and the band is asked to let that account in.": "Accedi con quella. L’invito resta, e si chiede alla band di far entrare quell’account.",
+  "Your invite to {band} is kept. Once you’re in, ask to join with this account.": "Il tuo invito a {band} resta. Dopo l’accesso, chiedi di entrare con questo account.",
   // The invite sheet after sending, and what is shared (walk A10, A2)
   "Copied. Send it to {name}.": "Copiato. Mandalo a {name}.",
   "Copy invite": "Copia invito",
