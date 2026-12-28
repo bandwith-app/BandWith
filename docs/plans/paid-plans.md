@@ -71,6 +71,7 @@ The owner revised the plans on 2026-12-05. This section is the rule in force; wh
 - **The stage manager (Regia)** can be given by an admin to a member for one gig (219). Not a plan feature.
 - **Members are paid for real** (221, not a plan feature): see the M1 phase below.
 - **Renewal**: the day is always on the plan's page for who pays (347); no reminder of ours is promised (Paddle sends one only where the law asks for it, Google Play sends its own, Apple documents none for a plain yearly renewal). Cancellation in one step (store or Paddle portal).
+- **Two admins who both pay for one band** (347): the first one holds the band, the other waits behind it and takes over when the first ends. Each is told in Plan, the one that waits also on Home, and both by an inbox note once per paid period (`bw_two_payers_notices`, job `bw-two-payers`, daily 15:20 UTC). Nothing is canceled for them.
 - Members never see prices: "Ask your band admin".
 
 ### 0.5 Billing providers (decided 2026-12-05)

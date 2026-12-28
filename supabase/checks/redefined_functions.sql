@@ -135,6 +135,7 @@ FROM (VALUES
   ('bw_contract_view', '344', '297', '''called_off'', EXISTS (SELECT 1 FROM public.events e WHERE e.id = v_c.event_id'),
   -- 347: plans and payments. One of these false: run 347 again.
   ('bw_band_entitlements', '347', '311, 313', '''billing'', public.bw_payer_billing(p_band_id, auth.uid())'),
+  ('bw_band_entitlements', '347', '311, 313', '''refused_until'', CASE WHEN v_admin THEN'),
   ('bw_checkout_offer', '347', '311, 325', 'public.bw_checkout_hold(p_band_id, v_uid, p_plan), CASE WHEN v_reason = ''already_paid'' THEN ''payment_arriving'' END)'),
   ('bw_checkout_offer', '347', '311, 325', 'NOT public.bw_band_plan_gives_way(p_band_id, v_uid)'),
   ('bw_checkout_offer', '347', '311, 325', '''other_running'', public.bw_other_plan_running(p_band_id, v_uid, p_plan)'),

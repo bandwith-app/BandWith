@@ -594,6 +594,70 @@ const start = async () => (await fresh()).migrate();
   ok((await counts(null, null, PAT, G)) === false && (await counts(null, null, PAT, G2)) === true, 'a quote not saved yet: by its gig');
   ok((await counts(Q3, null, KIM)) === null && (await counts(Q3, null, id(99))) === null, 'admins only');
 }
+{
+  // The plan was here before Paddle's confirmation, which names no subscription yet: the same payment, not one that never came.
+  const paid = (h, txn, sub) => h.q(`SELECT public.bw_payment_proved('${PAT}', '${A}', 'pro', '${txn}', ${sub ? `'${sub}'` : 'NULL'})`);
+  const waits = (h) => h.q('SELECT transaction_id, subscription_id, settled_at IS NOT NULL AS settled, proved_at IS NOT NULL AS proved FROM public.payment_waits ORDER BY created_at');
+  const late = async (h) => { await h.db.exec(`UPDATE public.payment_waits SET created_at = created_at - interval '1 hour'`); await h.alerts(); return (await h.nightly()).filter((i) => i.what === 'not_arrived').length; };
+  const h = await start();
+  await h.sent(A, 'pro'); await h.apply({ subscription_id: 'sub_1' }); await paid(h, 'txn_1');
+  const w = await waits(h);
+  ok(w.length === 1 && w[0].settled && w[0].proved && w[0].transaction_id === 'txn_1' && w[0].subscription_id === 'sub_1', `confirmed without a name after the plan is on: it is the payment just closed (got ${JSON.stringify(w)})`);
+  await h.apply({ subscription_id: 'sub_1', occurred_at: iso(0.01), cancel_at: iso(-0.01), status: 'canceled' });
+  ok((await h.offer(SAM)).reason !== 'payment_arriving', 'and the band isn’t held by it later');
+  ok((await late(h)) === 0, 'nor is it told as one that never came');
+  await h.sent(A, 'pro');
+  ok((await waits(h)).length === 1 && (await h.offer(PAT)).reason !== 'payment_arriving', 'said again by the app after all that: still the same payment');
+  // Its true name comes later, and it is another one: two purchases at once.
+  const g = await start();
+  await g.sent(A, 'pro'); await g.apply({ subscription_id: 'sub_1' }); await paid(g, 'txn_2'); await paid(g, 'txn_2', 'sub_2');
+  ok((await waits(g))[0]?.subscription_id === 'sub_2' && !(await waits(g))[0].settled && (await late(g)) === 1, 'named later, and not the one that arrived: that one is still missing');
+  await g.apply({ subscription_id: 'sub_2', occurred_at: iso(0.01) });
+  ok((await waits(g)).every((x) => x.settled), 'until it comes');
+  const k = await start();
+  await paid(k, 'txn_3'); await k.q(`SELECT public.bw_billing_settle('wait', 'txn_3', 'by hand')`); await paid(k, 'txn_3', 'sub_3');
+  ok((await waits(k))[0]?.settled === true, 'closed by hand, named later: closed');
+}
+{
+  // Two admins pay for one band (second walk, G1, G2, G3, G5).
+  const h = await start();
+  const bill = async (u) => (await h.ent(u)).billing ?? {};
+  await h.apply({ subscription_id: 'sam', payer_user_id: SAM });
+  ok((await bill(SAM)).other_waits === false, 'one payer: nobody else waits');
+  await h.apply({ subscription_id: 'pat' });
+  ok((await bill(SAM)).other_waits === true && (await bill(PAT)).other_waits === false, 'both pay: whose is in use knows another one waits');
+  const mine = async (u) => (await h.mine(u))[0] ?? {};
+  ok((await mine(PAT)).holds === false && (await mine(PAT)).other_pays === true && (await mine(SAM)).holds === true && (await mine(SAM)).other_waits === true, 'their own lists say it too');
+  const told = async () => { await h.q('SELECT public.bw_two_payers_notices()'); return h.q(`SELECT user_id, band_id, title, body, data FROM public.notifications WHERE data ->> 'kind' = 'two_payers' ORDER BY user_id`); };
+  await h.db.exec(`UPDATE public.profiles SET preferred_language = 'it' WHERE id = '${SAM}'`);
+  const n = await told();
+  ok(n.length === 2 && n[0].user_id === PAT && /Yours isn’t needed and renews on [A-Z][a-z]{2} \d/.test(n[0].body) && n[0].title === 'Night Shift: Pro is paid twice', `the one behind is told theirs isn't needed, and when it renews (got ${JSON.stringify(n[0])})`);
+  ok(n[1]?.user_id === SAM && /^È in uso il tuo/.test(n[1].body), `the one in use is told too, in their language (got ${n[1]?.body})`);
+  ok((await told()).length === 2, 'once');
+  await h.apply({ subscription_id: 'pat', occurred_at: iso(0.01), period_end: iso(60) });
+  ok((await told()).length === 4, 'and again when it was charged once more');
+  await h.apply({ subscription_id: 'sam', payer_user_id: SAM, status: 'past_due', occurred_at: iso(0.02), period_end: iso(60) });
+  ok((await bill(PAT)).other_pays === false && (await bill(PAT)).holds === false, 'the one in use has its card refused: the other isn’t one too many any more');
+  const last = (await h.ent(PAT)).refused_until;
+  ok(near(last, 7) && (await h.ent(KIM)).refused_until == null, `and the other admin reads the last day (got ${last})`);
+  await h.apply({ subscription_id: 'pat', occurred_at: iso(0.03), period_end: iso(90) });
+  ok((await told()).length === 4, 'nobody is told to cancel the one the band will need');
+  await h.apply({ subscription_id: 'sam', payer_user_id: SAM, occurred_at: iso(0.04), cancel_at: iso(20), period_end: iso(20) });
+  ok((await bill(PAT)).other_pays === false && (await bill(SAM)).state === 'cancelled' && (await bill(SAM)).other_waits === true, 'canceled by whose is in use: the other one goes on after it');
+  await h.db.exec(`UPDATE public.platform_switches SET enabled = false WHERE key = 'plans_enforced'`);
+  await h.apply({ subscription_id: 'sam', payer_user_id: SAM, occurred_at: iso(0.05), period_end: iso(90) });
+  ok((await told()).length === 4, 'nothing while the plans are off');
+  const no = await h.as(PAT, `SELECT has_function_privilege('authenticated', 'public.bw_two_payers_notices()', 'EXECUTE') AS x`);
+  ok(no.x === false, 'the app can’t send them');
+  // The founding price goes with the subscription.
+  const f = await start();
+  await f.apply({ cancel_at: iso(12), period_end: iso(12) });
+  ok((await f.ent(PAT)).billing?.founding_ends === false, 'not bought at the founding price: nothing to lose');
+  await f.db.exec(`UPDATE public.billing_accounts SET founding = true`);
+  ok((await f.ent(PAT)).billing?.founding_ends === true, 'bought at the founding price, after its months: it goes with the subscription');
+  await f.db.exec(`INSERT INTO public.plan_founders (band_id, reason, window_until) VALUES ('${A}', 'founding', now() + interval '20 days')`);
+  ok((await f.ent(PAT)).billing?.founding_ends === false, 'its founding months still open that day: it can be had again');
+}
 if (MIG !== '/dev/null') {
   const h = await fresh();
   const FNS = ['bw_billing_apply(text,jsonb,boolean)', 'bw_billing_attach_waiting(uuid)', 'bw_billing_reconcile()', 'bw_bandleader_sync(uuid)', 'bw_band_effective_plan(uuid,timestamp with time zone)', 'bw_band_entitlements(uuid)', 'bw_checkout_offer(uuid,text)', 'bw_plan_ending_notices()', 'bw_plan_ending_text(text,text,text,date)'];
@@ -602,7 +666,7 @@ if (MIG !== '/dev/null') {
   await h.migrate();
   const undo = readFileSync(MIG, 'utf8').split('-- @undo\n')[1].split('-- @end')[0].replace(/^-- ?/gm, '');
   await h.db.exec(undo); await h.db.exec(undo);
-  ok((await defs()) === was && (await h.q("SELECT 1 FROM pg_proc WHERE proname LIKE 'bw_billing_alert%' OR proname IN ('bw_payment_sent', 'bw_payment_proved', 'bw_refused_until', 'bw_billing_here', 'bw_billing_problem', 'bw_app_store_request', 'bw_refunded_status', 'bw_billing_note_account', 'bw_band_plan_gives_way', 'bw_billing_gives_way', 'bw_payment_account', 'bw_other_plan_running', 'bw_band_paid_for_real', 'bw_other_pays')")).length === 0, 'the undo leaves the functions as they were, also twice');
+  ok((await defs()) === was && (await h.q("SELECT 1 FROM pg_proc WHERE proname LIKE 'bw_billing_alert%' OR proname IN ('bw_payment_sent', 'bw_payment_proved', 'bw_refused_until', 'bw_billing_here', 'bw_billing_problem', 'bw_app_store_request', 'bw_refunded_status', 'bw_billing_note_account', 'bw_band_plan_gives_way', 'bw_billing_gives_way', 'bw_payment_account', 'bw_two_payers_notices', 'bw_two_payers_text', 'bw_other_waits', 'bw_other_plan_running', 'bw_band_paid_for_real', 'bw_other_pays')")).length === 0, 'the undo leaves the functions as they were, also twice');
   await h.migrate();
   ok(h.applied && (await h.ent(PAT)).plan === 'free', 'and it goes on again');
 }

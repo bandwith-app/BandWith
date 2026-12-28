@@ -15,7 +15,7 @@ import { formatList, t } from '@/lib/i18n';
  * - paid: what the person pays, admin or not, a band they left included (347). The server cancels a web (Paddle)
  *   subscription; App Store and Google Play subscriptions are the person's to
  *   cancel in the store (delete-account/index.ts), or they keep renewing. The
- *   band goes back to Free either way.
+ *   band goes back to Free, unless another admin pays for it.
  */
 export interface DeletionBandMember {
   user_id: string;
@@ -30,7 +30,8 @@ export interface DeletionBand<M extends DeletionBandMember = DeletionBandMember>
 export interface DeletionCheck {
   blockers: { id: string; name: string; candidates: HandOverCandidate[] }[];
   alone: { id: string; name: string }[];
-  paid: { id: string; name: string; plan: 'pro' | 'bandleader'; source: PaidSource }[];
+  /** `then`: the band doesn't go to Free with it: another admin pays ("stays"), or has the plan in use now and it ends ("other"). */
+  paid: { id: string; name: string; plan: 'pro' | 'bandleader'; source: PaidSource; then?: 'stays' | 'other' }[];
   /** What the person pays is not known (offline, or the server doesn't say): the dialog says the store line in general. */
   planUnknown: boolean;
 }
@@ -69,7 +70,7 @@ export async function deletionCheck<M extends DeletionBandMember>(
     // Canceled already: it ends by itself. A refused card or a pause can still be charged.
     const paid = mine
       .filter((s) => s.state !== 'cancelled')
-      .map((s) => ({ id: s.bands[0]?.id ?? '', name: formatList(s.bands.map((b) => b.name)), plan: s.plan, source: s.source }));
+      .map((s) => ({ id: s.bands[0]?.id ?? '', name: formatList(s.bands.map((b) => b.name)), plan: s.plan, source: s.source, ...(s.otherPays || s.otherWaits ? { then: 'stays' as const } : !s.holds ? { then: 'other' as const } : {}) }));
     return { blockers, alone, paid, planUnknown: false };
   }
   // A server from before 347: band by band.
@@ -88,6 +89,10 @@ export async function deletionCheck<M extends DeletionBandMember>(
   return { blockers, alone, paid, planUnknown };
 }
 
+/** What becomes of the band: nothing is said while another admin's plan is in use and ending. */
+const after = (p: DeletionCheck['paid'][number]): string | null =>
+  p.then === 'stays' ? t('{band} stays on its plan: another admin pays for it.', { band: p.name }) : p.then ? null : t('{band} goes back to Free.', { band: p.name });
+
 /** What happens to one paid plan when the account goes. An iPhone or iPad app names no other platform's store (App Review 2.3.10). */
 export function deletionPaidLine(p: DeletionCheck['paid'][number], ios: boolean): string {
   if (p.plan === 'bandleader') {
@@ -97,9 +102,13 @@ export function deletionPaidLine(p: DeletionCheck['paid'][number], ios: boolean)
       ? t('You pay for Bandleader through another app store. Cancel it there first, or it keeps renewing. The bands it covers go back to Free.')
       : t('You pay for Bandleader through the store on your phone or tablet. Cancel it there first, or it keeps renewing. The bands it covers go back to Free.');
   }
-  if (p.source === 'paddle') return t('Your Pro plan for {band} is canceled with your account. {band} goes back to Free.', { band: p.name });
-  if (p.source === 'apple') return t('You pay for Pro on {band} through the App Store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name });
-  return ios
-    ? t('You pay for Pro on {band} through another app store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
-    : t('You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name });
+  const pays =
+    p.source === 'paddle'
+      ? t('Your Pro plan for {band} is canceled with your account.', { band: p.name })
+      : p.source === 'apple'
+        ? t('You pay for Pro on {band} through the App Store. Cancel it there first, or it keeps renewing.', { band: p.name })
+        : ios
+          ? t('You pay for Pro on {band} through another app store. Cancel it there first, or it keeps renewing.', { band: p.name })
+          : t('You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing.', { band: p.name });
+  return [pays, after(p)].filter(Boolean).join(' ');
 }
