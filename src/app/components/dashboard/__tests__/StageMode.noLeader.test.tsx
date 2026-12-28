@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, cleanup, screen, fireEvent } from '@testing-library/react';
+import { act, render, cleanup, screen, fireEvent } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -9,6 +9,7 @@ vi.mock('@/lib/haptics', () => ({
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 
 import type { PlayheadState } from '@/lib/playhead';
+import { reportNetworkStatus } from '@/lib/offline/networkState';
 import { FOLLOW_TEMPO_KEY } from '../StageFollow';
 
 globalThis.ResizeObserver = class {
@@ -17,7 +18,10 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  reportNetworkStatus(true);
+});
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('bw-song-view', 'chords');
@@ -66,11 +70,35 @@ describe('Live v2, following', () => {
  */
 describe('Live v2 with no leader connected', () => {
   it('says "Waiting for leader · On your own", never "Following"', () => {
-    render(<Stage c={live(null, 0, true, { leaderHere: false, connected: false, leaderSeen: true })} />);
+    render(<Stage c={live(null, 0, true, { leaderHere: false, leaderSeen: true })} />);
     expect(document.querySelector('[data-state="alone"]')).toHaveTextContent('Waiting for leader');
     expect(document.querySelector('[data-state="alone"]')).toHaveTextContent('On your own');
     expect(document.querySelector('[data-state="following"]')).toBeNull();
     expect(screen.queryByText('Following')).toBeNull();
+  });
+
+  // Second walk, 2-E E1: "Offline · not following" on top, and under it the switch on: "Following, Leo leads".
+  it.each([
+    ['the browser says so before the channel does', { leaderHere: true, connected: true }, true],
+    ['the channel is closed', { leaderHere: false, connected: false }, false],
+  ])('no signal here (%s): one truth, and it follows again by itself', (_, over, offline) => {
+    render(<Stage c={live(null, 0, true, { ...over, leaderName: 'Leo' })} />);
+    if (offline) act(() => reportNetworkStatus(false));
+    expect(screen.getAllByText('Offline · not following').length).toBeGreaterThan(0);
+    const said = document.querySelector('[data-state="cut"]');
+    expect(said).toHaveTextContent('No signal');
+    expect(said).toHaveTextContent('Follows again when it’s back');
+    expect(screen.queryByRole('switch', { checked: true })).toBeNull();
+    expect(screen.queryByText(/Leo leads|^Following/)).toBeNull();
+  });
+
+  it('no signal here: nobody can say that nobody leads, unless Bluetooth is looking and finds no one', () => {
+    const over = { leaderHere: false, connected: false, canTakeLead: true, takeLead: vi.fn(), leadOpen: true };
+    const { rerender } = render(<Stage c={live(null, 0, true, { ...over, bluetooth: 'bt-off' })} />);
+    expect(screen.queryByText(/Nobody is leading/)).toBeNull();
+    expect(document.querySelector('[data-state="cut"]')).not.toBeNull();
+    rerender(<Stage c={live(null, 0, true, { ...over, bluetooth: 'searching' })} />);
+    expect(document.querySelector('[data-state="take"]')).toHaveTextContent('Take the lead');
   });
 
   it('nobody leads and this phone can: "Take the lead" in the main place, in one tap', () => {

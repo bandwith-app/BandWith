@@ -32,6 +32,10 @@ describe('live v2 transport: the state button (plan part D)', () => {
   // 12-14 store capture: offline with no leader, "Following" stayed on.
   it('member with no leader on the channel or linked: no "Following", they move on their own', () => {
     expect(transportState({ ...base, leaderHere: false })).toEqual({ kind: 'alone' });
+    // This phone's own signal is gone: nothing is followed, whatever it knew of the leader. On their own, they still are.
+    expect(transportState({ ...base, leaderHere: true, cut: true })).toEqual({ kind: 'cut' });
+    expect(transportState({ ...base, leaderHere: false, cut: true })).toEqual({ kind: 'cut' });
+    expect(transportState({ ...base, followMode: 'own', cut: true })).toEqual({ kind: 'follow' });
     // Still on their own by choice, or peeking when the leader went: as before.
     expect(transportState({ ...base, leaderHere: false, followMode: 'own', following: false })).toEqual({ kind: 'follow' });
     // Nobody leads, and this phone can: that is the thing to do, on their own too (E7).

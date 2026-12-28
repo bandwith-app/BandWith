@@ -9934,6 +9934,9 @@ const dict: Dictionary = {
   "The band goes on. If you leave, the music stops for everyone.": "A banda continua. Se você sair, a música para para todos.",
   "The band goes on. Reopen it to be back on the song.": "A banda continua. Reabra para voltar à música.",
   "Reopen Live": "Reabrir o Live",
+  "Skip|song": "Pular",
+  "No signal": "Sem sinal",
+  "Follows again when it’s back": "Volta a seguir quando ele voltar",
 };
 
 export default dict;

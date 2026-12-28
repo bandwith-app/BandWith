@@ -588,7 +588,7 @@ const StateButton: React.FC<{
   );
   // Following, Follow and Back share one place, and Back turns into Following by itself: the second tap of a double one, or
   // one a moment late, never puts anyone on their own. (Play and Stop have their own rule, StageMode: at a gig Stop always answers.)
-  const noStray = useNoStrayTaps(['following', 'follow', 'back', 'alone', 'take'].includes(state.kind) ? state.kind : 'leads');
+  const noStray = useNoStrayTaps(['following', 'follow', 'back', 'alone', 'cut', 'take'].includes(state.kind) ? state.kind : 'leads');
   const press = (fn: () => void) => (e: React.MouseEvent) => {
     noStray(e);
     if (e.defaultPrevented) return;
@@ -698,6 +698,12 @@ const StateButton: React.FC<{
       return (
         <div data-state="alone" role="status" className={cn(base, 'text-white')}>
           {words(t('Waiting for leader'), t('On your own'), undefined, true)}
+        </div>
+      );
+    case 'cut':
+      return (
+        <div data-state="cut" role="status" className={cn(base, 'text-white')}>
+          {words(t('No signal'), t('Follows again when it’s back'), undefined, true)}
         </div>
       );
     case 'back':
