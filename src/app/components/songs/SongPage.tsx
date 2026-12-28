@@ -66,7 +66,7 @@ import { SongSuggestPage } from '@/app/components/songs/editor/SongSuggestPage';
 import { fileNameOf, SongEditor, type SetStatusResult } from '@/app/components/songs/SongEditor';
 import { openSongSuggestions, openSuggestChange } from '@/lib/services/songSuggestions';
 import { useWaitingSuggestions } from '@/app/hooks/useWaitingSuggestions';
-import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
+import { isBrokenLink, isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
 import { asEdited } from '@/lib/songDraft';
 import { OPEN_SONG_SECTION, splitChordsLink, type SongStep } from '@/lib/songEdit';
 import { readKeptEdit, songEditorDraftKey } from '@/lib/songEditorDraft';
@@ -820,11 +820,20 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       : []),
   ];
 
+  // A link saved broken (words taken for a link): said, with the way to put it right; nothing is changed by itself.
+  const brokenRefs: Record<string, string | null | undefined> = { youtube: current.youtube_url, chords: bandNotes.chordsUrl };
+  for (const { role, ref } of audios) if (ownAudio(ref)) brokenRefs[role] = ref;
+  const shownFiles = files.map((f) =>
+    isBrokenLink(brokenRefs[f.key])
+      ? { ...f, name: t('Broken link'), use: t('This link doesn’t open'), action: { label: t('Fix the link'), icon: <Pencil className="w-4 h-4" />, onClick: () => (isAdmin ? edit('files') : suggestChange('files')) } }
+      : f,
+  );
+
   const filesList = (
     <>
       {files.length > 0 && (
         <ul ref={filesHere} className="flex flex-col gap-2" aria-label={t('Files')}>
-          {files.map((f) => (
+          {shownFiles.map((f) => (
             <li key={f.key} className="min-h-14 flex items-center gap-3 pl-4 pr-2 py-2 rounded-[16px] bg-card text-card-foreground">
               <span className="shrink-0 flex">{f.icon}</span>
               <span className="flex flex-col flex-1 min-w-0">
