@@ -17,6 +17,14 @@ export function inviteEmail(raw: unknown): string {
   return e;
 }
 
+/**
+ * The invite's link. INVITE_PATH=/invite (a secret of the functions) once the web app that answers there is
+ * out: the installed apps open that path and nothing else. Until then, and with the web app rolled back,
+ * the address every version has always answered. Both carry the token in `invite`.
+ */
+export const inviteLink = (appUrl: string, token: string, path?: string | null): string =>
+  `${appUrl}${path === "/invite" ? path : "/"}?invite=${token}`;
+
 /** The address as 232 masks it: two letters, •••, the domain (lower-cased). */
 export function maskInviteEmail(email: string): string {
   const e = email.trim().toLowerCase();

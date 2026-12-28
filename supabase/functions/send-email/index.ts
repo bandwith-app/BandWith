@@ -18,6 +18,7 @@ import {
 import { callerDeletionRefusal } from "../_shared/deletion-gate.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { EmailTemplateName, renderEmail } from "../_shared/email-templates.ts";
+import { inviteLink } from "../_shared/invite-email.ts";
 import { signQuotePdf } from "../_shared/quote-pdf-path.ts";
 import {
   pickQuoteEmailLang,
@@ -522,7 +523,7 @@ async function resolveDispatch(
       to: inv.email,
       bandId: inv.band_id,
       inviterName,
-      inviteUrl: `${appUrl()}/?invite=${inv.token}`,
+      inviteUrl: inviteLink(appUrl(), inv.token, Deno.env.get("INVITE_PATH")),
       role: roleLabel(inv.role),
       // Round (230): right after the day-7 renewal 6.99 days are left, "in 7 days".
       daysRemaining: Math.round(msLeft / 86_400_000),
@@ -1324,7 +1325,7 @@ serve(async (req) => {
         to: invitation.email,
         bandId: invitation.band_id,
         role: roleLabel(invitation.role),
-        inviteUrl: `${appUrl()}/?invite=${invitation.token}`,
+        inviteUrl: inviteLink(appUrl(), invitation.token, Deno.env.get("INVITE_PATH")),
       };
     }
 

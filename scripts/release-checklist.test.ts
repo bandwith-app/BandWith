@@ -305,7 +305,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
   // Final audit 12-22 (B2, B4, B6): each function in one step, and send-email only there.
   it('release day: the second half (here none), the web app, then the last functions, then the stores; the check files are read in step 1', () => {
     const day = step(5);
-    const at = ['release-dry-run-second-half.sql', '**Second half of the database**', 'scripts/deploy-web.sh', '**Functions**: none left', 'Publish changes', '**Amici**'].map((w) => day.indexOf(w));
+    const at = ['release-dry-run-second-half.sql', '**Second half of the database**', 'scripts/deploy-web.sh', '**Functions**:', 'secrets set INVITE_PATH=/invite', 'Publish changes', '**Amici**'].map((w) => day.indexOf(w));
     expect(at.every((x) => x >= 0), String(at)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     const first = step(1);

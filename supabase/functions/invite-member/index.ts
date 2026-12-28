@@ -16,7 +16,7 @@ import {
   requireCaller,
 } from "../_shared/auth.ts";
 import { callerDeletionRefusal } from "../_shared/deletion-gate.ts";
-import { inviteEmail, isMaskedEmail, matchMaskedInvite } from "../_shared/invite-email.ts";
+import { inviteEmail, isMaskedEmail, matchMaskedInvite, inviteLink } from "../_shared/invite-email.ts";
 
 interface InviteRequest {
   email?: string;
@@ -209,7 +209,7 @@ serve(async (req) => {
         userExists: true,
         userId: existingProfile.id,
         token: existingToken,
-        inviteUrl: appUrl ? `${appUrl}/?invite=${existingToken}` : null,
+        inviteUrl: appUrl ? inviteLink(appUrl, existingToken, Deno.env.get("INVITE_PATH")) : null,
         bandName: band.name,
         ...(existingDetails === undefined ? {} : { detailsSaved: existingDetails }),
       });
@@ -223,7 +223,7 @@ serve(async (req) => {
     // URL fragment, which the PKCE-only app rejects.)
     const token = await upsertInvitation();
     const details = await saveDetails();
-    const inviteUrl = appUrl ? `${appUrl}/?invite=${token}` : null;
+    const inviteUrl = appUrl ? inviteLink(appUrl, token, Deno.env.get("INVITE_PATH")) : null;
 
     return json({
       success: true,

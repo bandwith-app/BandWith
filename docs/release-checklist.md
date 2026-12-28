@@ -40,6 +40,10 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
 - [ ] Each new feature that can be turned off has its switch in `app_flags`.
 - [ ] **Paid plans on ⇒ flip the docs switch `plans` + regenerate the handbook PDF.** Only on the launch day of the plans (`docs/plans/paid-plans.md` §0.7 step 3): `"plans": true` in `academy/content/switches.json` and the expectation in `src/lib/docsPlans.test.ts`, then the prerender above and both handbook editions.
 - [ ] The release worktree is a clean checkout of the release commit, with the local-only files copied in: `ios/App/App/GoogleService-Info.plist` (without it, iPhone crashes are unreadable), `android/app/google-services.json` (without it, no push), `android/local.properties`, and `.env.production.local` with `VITE_REVENUECAT_IOS_KEY` and `VITE_REVENUECAT_ANDROID_KEY` (without them, no plan can be bought).
+- [ ] **Invites open the installed app** (`/invite?invite=…`, and on iPhone the older `/?invite=…` too; no other address of the web app does). Without the three below nothing breaks: the link opens in the browser, as before.
+  - Apple Developer › Identifiers › `app.bandwith.mobile`: **Associated Domains** is on. The provisioning profile is made again after that (Xcode does it by itself when it signs); without it the archive can't be signed.
+  - `public/.well-known/assetlinks.json` has the SHA-256 fingerprint of the **app signing key** of Google Play (Play Console › the app › App integrity › App signing; not the upload key). A fingerprint only: never a key or a keystore.
+  - Resend › Domains: click tracking is off for the sending domain. A rewritten link opens the browser.
 - [ ] Release notes: TestFlight "What to Test" and Google Play "What's new", in the six languages. They say to update the app on every device: an older app has no My songs, and it shows a song's first file only.
 
 ## 2 · Release
@@ -179,8 +183,10 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
    ```sh
    scripts/deploy-web.sh
    ```
+   Check: `curl -sI https://app.bandwith.fun/.well-known/apple-app-site-association` says 200 and `application/json`, `/.well-known/assetlinks.json` says 200, and `https://app.bandwith.fun/invite?invite=x` opens the app's page.
    Check: app.bandwith.fun opens and signs in; `/contract.html`, `/deputy.html?stop=x` and `/academy/` open.
-3. **Functions**: none left, `owner-stats`, `send-email` and `delete-account` went out in step 1.
+3. **Functions**: `owner-stats`, `send-email` and `delete-account` went out in step 1. Now `invite-member` (and `send-email` again, if the one of step 1 is from before `/invite`), then `npx supabase secrets set INVITE_PATH=/invite --project-ref elvlzpowkohjbhxjasvd`: the invites they send open the installed app. **Never before the web app is out**: the one of before answers `/invite` with a 404.
+   - The store links in the invite, reminder and welcome emails go out with `send-email`; those of the confirmation email when `confirm-signup.html` is pasted in the dashboard. Both need the owner's yes.
 4. **Google Play**: Publishing overview › Publish changes. **TestFlight**: add the build to **Amici**.
 5. Check, on a test band: bring a song to My songs, change it, propose it, say yes from a second account; add a photo to a song's score, open it on the other phone. Create a gig with a setlist: one notice.
 
@@ -230,6 +236,7 @@ npx vercel@latest rollback status
 
 - On the Hobby plan, rollback goes to the **previous** production deployment only. To go further back: `npx vercel@latest promote <older-deployment-url> --yes`.
 - **What stops with the build before this release** (1.1.0): My songs, the pages added to a score, the second file of a song, the band's signs and the pencil are not shown. Nothing of them is lost: they are there again with the next build. On a song with two files 1.1.0 plays the one in front, and can't replace it ("Not saved. Nothing is lost.").
+- **A build from before `/invite` answers it with a 404.** Rolling back to one: `npx supabase secrets unset INVITE_PATH --project-ref elvlzpowkohjbhxjasvd` right away, so new invites carry the old address. Those already out open again with the next build, so make it soon.
 - **After a rollback, Vercel stops moving the domains to new production deploys.** The next `scripts/deploy-web.sh` builds but does not go live: make it live with `npx vercel@latest promote <fixed-deployment-url> --yes`, or "Undo Rollback" in the dashboard.
 - **Web app shell worker (`/sw.js`, `src/sw/shellWorker.ts`).** It keeps the build's files so the web app opens offline. A rollback is safe: it fetches pages from the network first. If the worker itself misbehaves, deploy with the kill switch:
   ```sh

@@ -45,6 +45,8 @@ Placeholders are `{{Name}}`. Values must be HTML-escaped and links checked again
 | `sub-withdrawn.html` | `sub_withdrawn` (to a sub with no BandWith account) | Lime | US English (the sub has no account, so no language): `Subject` (fixed text, never the band's words) `DeputyName` `BandName` `EventName` `EventDate` `Venue` `GigList` (several gigs: one row each, date · title · venue) from `supabase/functions/_shared/sub-withdrawn.ts`; `StopURL` in the footer ("Stop these emails"); no button (nothing to do, no app to open) |
 | `sub-notice.html` | `sub_notice` (to a sub with no BandWith account) | Lime | every word is a value in the language of the admin who asked them, written by the database (298, `bw_sub_email_enqueue`) and checked in `supabase/functions/_shared/sub-notice.ts`: `Subject` (fixed text, never the band's words) `Kicker` `BandName` `Headline` `Intro` `CtaLabel` `LinkURL` (their page; none for a cancel) `WhenLabel` `When` `WhereLabel` `Where` `FooterReason` `StopLabel` `StopURL` |
 
+**The app, small, after the main button.** Invite, reminder, confirmation and welcome have the two store links in the light card (`store_links` in `build.py`), never a second button.
+
 **Names, not addresses.** Wherever an email names a person, it shows their name and falls back to their address only when there is no name. Sign-up saves the part of the address before the @ as `full_name` when no name was given, so `send-email` treats that as no name. The inviter's name is read on the server, not taken from the app.
 
 ### Who sends what

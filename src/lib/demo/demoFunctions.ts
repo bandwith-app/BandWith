@@ -68,7 +68,7 @@ export async function demoInvoke(name: string, opts: { body?: Record<string, unk
     });
     h.persist();
     const band = h.table('bands').find((b) => b.id === bandId);
-    const inviteUrl = `${typeof location !== 'undefined' ? location.origin : ''}/?invite=${row.token}`;
+    const inviteUrl = `${typeof location !== 'undefined' ? location.origin : ''}/invite?invite=${row.token}`;
     const details = body.inviteeName || body.inviteeInstrument ? { detailsSaved: true } : {};
     return {
       data: account
