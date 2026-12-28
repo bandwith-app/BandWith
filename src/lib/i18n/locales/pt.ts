@@ -6315,8 +6315,6 @@ const dict: Dictionary = {
   "Year-end totals (CSV)": "Totais de fim de ano (CSV)",
   "No musician was booked or received money in {year}.": "Nenhum músico teve show nem recebeu dinheiro em {year}.",
   "Received by musicians in {year}": "Recebido pelos músicos em {year}",
-  "Received in {year} · still owed {due}": "Recebido em {year} · ainda a pagar {due}",
-  "Still owed": "Ainda a pagar",
   "Agreed (money sent to subs is not recorded)": "Combinado (o dinheiro enviado aos substitutos não é registrado)",
   "Agreed for {year}. BandWith does not record money sent to subs.": "Combinado para {year}. O BandWith não registra dinheiro enviado aos substitutos.",
   "W-9 on file": "W-9 em arquivo",
@@ -9669,6 +9667,10 @@ const dict: Dictionary = {
   "{count} song without a duration: the total is not exact.": "{count} música sem duração: o total não é exato.",
   "{count} songs without a duration: the total is not exact.": "{count} músicas sem duração: o total não é exato.",
   "Play|setlist": "Tocar",
+  "Received in {year} · {due} still owed for {year}": "Recebido em {year} · {due} ainda a pagar de {year}",
+  "Still owed for {year}": "Ainda a pagar de {year}",
+  "{amount} coming up": "{amount} por vir",
+  "{amount} of what is owed is from before {year}": "{amount} do que falta pagar é de antes de {year}",
 };
 
 export default dict;

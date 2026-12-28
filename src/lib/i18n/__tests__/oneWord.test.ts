@@ -141,8 +141,8 @@ describe('one word per thing (locales/WORDS.md)', () => {
 describe('who pays whom', () => {
   type Way = 'pays' | 'gets' | 'client';
   const WAY: Record<string, Way> = {
-    'Still owed': 'pays', 'Owed|toPay': 'pays', 'OWED|toPay': 'pays', '{amount} owed|toPay': 'pays',
-    'Received {paid} · still owed {due}': 'pays', 'Received in {year} · still owed {due}': 'pays', 'Received {paid} · sent {sent} · still owed {due}': 'pays',
+    'Still owed for {year}': 'pays', 'Owed|toPay': 'pays', 'OWED|toPay': 'pays', '{amount} owed|toPay': 'pays',
+    'Received {paid} · still owed {due}': 'pays', 'Received in {year} · {due} still owed for {year}': 'pays', '{amount} of what is owed is from before {year}': 'pays', 'Received {paid} · sent {sent} · still owed {due}': 'pays',
     'Received {year}: {amount}, {owed} owed|toPay': 'pays', 'Received {year}: {amount}, {sent} not received yet, {owed} owed|toPay': 'pays',
     'Gigs played, earned and still owed|toPay': 'pays',
     'Payouts due': 'pays', 'Payouts due · {title}': 'pays', 'Payouts due · {count} · {amount}': 'pays', 'PAYOUTS DUE · {count}': 'pays', 'COMING UP|payouts': 'pays',

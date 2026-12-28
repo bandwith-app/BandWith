@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getMoneyOverviewRows } from '@/lib/services/moneyOverview';
-import { limitOverviewRows, moneyOverview, OWING_YEARS_BACK, type MoneyOverview, type OverviewRows } from '@/lib/moneyOverview';
+import { joinOverviewRows, limitOverviewRows, moneyOverview, OVERVIEW_SPANS, type MoneyOverview, type OverviewRows } from '@/lib/moneyOverview';
 import { MONEY_FLOW_CHANGED, moneyFlow, withoutTwice, type MoneyFlow } from '@/lib/moneyFlow';
 import { useCurrency } from '@/lib/currency';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
@@ -66,23 +66,27 @@ export function useMoneyOverview(bandId: string | null | undefined, windowStart:
     let cancelled = false;
     const now = new Date();
     const year = now.getFullYear();
-    // The year's tiles, the chart's months when they start last year, and (review M6) the
-    // clients who still owe for a gig of the two years before: in January, December's unpaid
-    // balances stay. Two years back is as far as bw_money_overview reads in one call (1100 days).
-    const from = `${year - OWING_YEARS_BACK}-01-01`;
+    // The year's tiles and the chart's months when they start last year; and (review M6, F2) who owes
+    // and what is coming, of the years before and of the ones ahead: the year changing takes no debt
+    // off the page, and a gig on January 2 is there on December 31. One call reads three years.
+    const spans = OVERVIEW_SPANS(year);
     // A failed reload keeps the numbers already shown, marked as an older copy (L9).
     const failed = () => {
       if (statusRef.current === 'ready') setStale(true);
       else setStatus('error');
     };
     setBusy(true);
-    void getMoneyOverviewRows(String(bandId), from, `${year}-12-31`, { typedIncome: true }).then((res) => {
+    void Promise.all([
+      getMoneyOverviewRows(String(bandId), ...spans.main, { typedIncome: true }),
+      ...spans.others.map((s) => getMoneyOverviewRows(String(bandId), ...s)),
+    ]).then((all) => {
       if (cancelled) return;
       setBusy(false);
-      if (res.missing) setStatus('missing');
-      else if (res.error || !res.data) failed();
+      if (all[0].missing) setStatus('missing');
+      // One part not read: no total made of what is left.
+      else if (all.some((res) => res.error || !res.data)) failed();
       else {
-        setRows(res.data);
+        setRows(joinOverviewRows(all.map((res) => res.data!)));
         setStatus('ready');
         setStale(false);
         setLoadedAt(Date.now());

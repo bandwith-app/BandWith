@@ -92,7 +92,7 @@ describe('YearEndSheet (plan F7)', () => {
     expect(mocks.rows).toHaveBeenCalledWith('band-1', '2026-01-01', '2026-12-31');
     expect(row('member:leo').textContent).toContain('$2,000.00');
     expect(row('member:marta').textContent).toContain('$250.50');
-    expect(row('member:marta').textContent).toContain('still owed $250.00');
+    expect(row('member:marta').textContent).toContain('$250.00 still owed for 2026');
     expect(row('deputy:d-dana').textContent).toContain('$220.00');
     expect(row('deputy:d-dana').textContent).toContain('BandWith does not record money sent to subs');
     expect(screen.getByTestId('year-end-paid').textContent).toBe('$2,250.50');

@@ -42,7 +42,9 @@ export const StatementGigList: React.FC<{
   bandOf?: (eventId: string) => string | null | undefined;
   /** Read by an admin: what is owed still goes out. */
   toPay?: boolean;
-}> = ({ toPay, rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf }) => {
+  /** What the list is of, read aloud; the gigs of the statement when not said. */
+  label?: string;
+}> = ({ toPay, label, rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf }) => {
   const t = useT();
   const words = usePayoutWords();
   // One word per step (D-7): Coming up › Owed › Sent › Received.
@@ -62,7 +64,7 @@ export const StatementGigList: React.FC<{
     return [t('Sent by {name}', { name: sender }), r.method ? words.methods[r.method] : null, on ? words.day(on) : null].filter(Boolean).join(' · ');
   };
   return (
-    <ul className={'rounded-[24px] overflow-hidden divide-y divide-border bg-card text-card-foreground'} aria-label={t('Gigs')}>
+    <ul className={'rounded-[24px] overflow-hidden divide-y divide-border bg-card text-card-foreground'} aria-label={label ?? t('Gigs')}>
       {rows.map((r) => {
         const status = statementStatus(r, today);
         const moved = status === 'paid' || status === 'sent';

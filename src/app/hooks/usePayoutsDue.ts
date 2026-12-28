@@ -3,10 +3,11 @@ import { supabase } from '@/lib/supabase';
 import { getEventMemberPayouts, getPayoutNotes } from '@/lib/services/payouts';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { sharesLocked } from '@/lib/payouts';
+import { owedSince } from '@/lib/moneyOverview';
 import { payoutsAwaiting, payoutsDue, PAYOUTS_CHANGED, NOT_GIG_TYPES, type AwaitingPayout, type GigPayouts } from '@/lib/payoutsDue';
 
-/** Payouts older than this are not chased on Home. */
-const LOOKBACK_DAYS = 365;
+/** Gigs read at a time: their ids go in the next questions. */
+const PAGE = 200;
 
 const ymd = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -45,33 +46,41 @@ export function usePayoutsStatus(
       return;
     }
     const now = new Date();
-    const since = new Date(now);
-    since.setDate(since.getDate() - LOOKBACK_DAYS);
-    const { data: gigs, error: gigsError } = await supabase
-      .from('events')
-      .select('id, band_id, title, event_type, status, event_date, start_time, end_time, currency')
-      .eq('band_id', bandId)
-      // Gigs are saved with their kind (club, wedding…), not 'gig'.
-      .or(`event_type.is.null,event_type.not.in.(${NOT_GIG_TYPES.join(',')})`)
-      .gte('event_date', ymd(since))
-      .lte('event_date', ymd(now))
-      .order('event_date', { ascending: false })
-      .limit(200);
-    if (isCancelled()) return;
     const fail = () => setResult((prev) => ({ ...prev, failed: true }));
-    if (gigsError) return fail();
-    const ids = (gigs || []).map((g: { id: string }) => g.id);
-    if (ids.length === 0) {
+    // F2: what is owed is never cut by a year: as far back as the money page and My money look.
+    const read = async (from: number) => {
+      const { data, error } = await supabase
+        .from('events')
+        .select('id, band_id, title, event_type, status, event_date, start_time, end_time, currency')
+        .eq('band_id', bandId)
+        // Gigs are saved with their kind (club, wedding…), not 'gig'.
+        .or(`event_type.is.null,event_type.not.in.(${NOT_GIG_TYPES.join(',')})`)
+        .gte('event_date', owedSince(now.getFullYear()))
+        .lte('event_date', ymd(now))
+        .order('event_date', { ascending: false })
+        .order('id', { ascending: true })
+        .range(from, from + PAGE - 1);
+      const ids = (data || []).map((g: { id: string }) => g.id);
+      if (error || ids.length === 0) return { gigs: data || [], members: [], money: null, error };
+      const [members, money] = await Promise.all([
+        supabase.from('event_members').select('event_id, user_id, status').in('event_id', ids),
+        getEventMemberPayouts(ids),
+      ]);
+      return { gigs: data || [], members: members.data || [], money, error: members.error || money.error };
+    };
+    const pages: Awaited<ReturnType<typeof read>>[] = [];
+    do {
+      const page = await read(pages.length * PAGE);
+      if (isCancelled()) return;
+      if (page.error) return fail();
+      pages.push(page);
+    } while (pages[pages.length - 1].gigs.length === PAGE);
+    const money = { data: pages.flatMap((p) => p.money?.data ?? []), receiptsSupported: pages.some((p) => p.money?.receiptsSupported) };
+    if (pages[0].gigs.length === 0) {
       setResult(NOTHING);
       return;
     }
-    const [{ data: members, error: membersError }, money] = await Promise.all([
-      supabase.from('event_members').select('event_id, user_id, status').in('event_id', ids),
-      getEventMemberPayouts(ids),
-    ]);
-    if (isCancelled()) return;
-    if (membersError || money.error) return fail();
-    const input = { gigs: gigs || [], members: members || [], money: money.data, now, viewerId, isAdmin };
+    const input = { gigs: pages.flatMap((p) => p.gigs), members: pages.flatMap((p) => p.members), money: money.data, now, viewerId, isAdmin };
     const due = payoutsDue(input);
     // Admins: which of the gigs with payouts due wait for the client's money.
     // A failed lookup leaves them unlocked here; the server still refuses.
