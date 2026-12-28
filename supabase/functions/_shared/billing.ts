@@ -47,6 +47,8 @@ export interface BillingEvent {
    * of the subscription: one starting again after it is a new purchase.
    */
   end_reason?: string | null;
+  /** RevenueCat BILLING_ISSUE (347): the last day of the store's own grace; absent when the store gives none. */
+  grace_until?: string | null;
 }
 
 type Obj = Record<string, unknown>;
@@ -198,6 +200,7 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
   let sku = storeSku(str(e.product_id));
   let requested: string | null = null;
   let end_reason: string | null = null;
+  let grace_until: string | null = null;
   switch (type) {
     case "INITIAL_PURCHASE":
     case "RENEWAL":
@@ -225,6 +228,9 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
       break;
     case "BILLING_ISSUE":
       status = "past_due";
+      if (typeof e.grace_period_expiration_at_ms === "number" && e.grace_period_expiration_at_ms > (e.event_timestamp_ms as number)) {
+        grace_until = iso(e.grace_period_expiration_at_ms);
+      }
       break;
     case "SUBSCRIPTION_PAUSED":
       // 243 (F8): the pause is scheduled; access lasts until its EXPIRATION.
@@ -273,6 +279,7 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
       cancel_at,
       ...(keep ? { keep_status: true } : {}),
       ...(end_reason ? { end_reason } : {}),
+      ...(grace_until ? { grace_until } : {}),
     },
   };
 }
@@ -399,6 +406,25 @@ export async function transferEvents(
     }
   }
   return { events, errors };
+}
+
+/**
+ * paddle-checkout, `transaction_id` (347): Paddle's own transaction says it is paid, by this person, for this band.
+ * The plan is not read here: what was bought is the price, and only the database maps prices (240).
+ */
+export function transactionPaid(body: unknown, ids: { bandId: string; userId: string }): boolean {
+  const d = isObj(body) && isObj(body.data) ? body.data : null;
+  const custom = d && isObj(d.custom_data) ? d.custom_data : null;
+  return !!d && !!custom && (d.status === "paid" || d.status === "completed") && uuid(custom.payer_user_id) === uuid(ids.userId)
+    && uuid(custom.band_id) !== null && uuid(custom.band_id) === uuid(ids.bandId);
+}
+
+/** The price a transaction paid, to know which plan (billing_products). */
+export function transactionPlan(body: unknown, products: Record<string, Product>): Product["plan"] | null {
+  const d = isObj(body) && isObj(body.data) ? body.data : null;
+  const item = d && Array.isArray(d.items) && isObj(d.items[0]) ? d.items[0] : null;
+  const id = item && isObj(item.price) ? str(item.price.id) : null;
+  return id ? (Object.values(products).find((p) => p.paddle_price_id === id)?.plan ?? null) : null;
 }
 
 /** RevenueCat sends the Authorization value set in its dashboard, as is. */

@@ -88,11 +88,15 @@ async function cancelPaddleSubscriptions(admin: ReturnType<typeof adminClient>, 
   try {
     const { data } = await admin.from("billing_accounts").select("provider_subscription_id")
       .eq("payer_user_id", uid).eq("provider", "paddle").in("status", ["active", "trialing", "past_due", "paused"]).is("cancel_at", null);
-    if (!data?.length) return;
+    // 347: one refunded in full and never canceled goes on too. Asked apart: before 347 the column isn't there.
+    const { data: refunded } = await admin.from("billing_accounts").select("provider_subscription_id")
+      .eq("payer_user_id", uid).eq("provider", "paddle").eq("status", "ended").not("refunded_until", "is", null).is("cancel_at", null);
+    const running = [...(data ?? []), ...(refunded ?? [])];
+    if (!running.length) return;
     const env = paddleEnv(Deno.env.get("PADDLE_ENV"));
     const key = Deno.env.get(paddleSecretName("PADDLE_API_KEY", env));
     if (!key) return console.warn("delete-account: Paddle key missing, subscriptions left to the backstop");
-    const out = await cancelPaddleOnDeletion(data, (id) =>
+    const out = await cancelPaddleOnDeletion(running, (id) =>
       fetch(`${paddleApiBase(env)}/subscriptions/${encodeURIComponent(id)}/cancel`, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
