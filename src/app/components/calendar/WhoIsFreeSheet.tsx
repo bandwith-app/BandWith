@@ -175,10 +175,11 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
               {onCreate && days[6] >= today ? t('Tap a day to plan a rehearsal or a gig.') : t('See when everyone is free.')}
             </p>
             <div className="overflow-x-auto -mx-1 px-1">
-              <table className="w-full border-separate border-spacing-0 table-fixed min-w-[272px]">
+              <table className="w-full border-separate border-spacing-0 table-fixed min-w-[292px]">
                 <caption className="sr-only">{t("Check who's free")} · {range}</caption>
                 <colgroup>
-                  <col className="w-16" />
+                  {/* Room for a first name whole: two cut alike ("Alexa…") name nobody. */}
+                  <col className="w-24" />
                   {days.map((d) => (
                     <col key={d} />
                   ))}
