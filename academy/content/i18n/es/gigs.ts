@@ -601,7 +601,7 @@ const gigs: AreaText = {
             "**El viaje** dice cuándo salir. Escribe una vez desde dónde sales y elige tu **Margen**: solo lo ves tú, en este dispositivo. El tiempo es en coche, sin tráfico.",
             "Si un horario, el día o el local han cambiado desde la última vez que abriste el concierto en este dispositivo, la página lo dice al principio, con lo que había antes. **Cerrar** lo quita.",
             "**La banda** tiene la formación, el rider, el chat y **Tu respuesta**, desde donde puedes darte de baja.",
-            "El día del concierto empieza con **Sal antes de las**, luego la próxima hora, y dice cómo entrar y a quién llamar. **Live** está siempre arriba en la página, a cualquier hora.",
+            "El día del concierto empieza con **Sal antes de las**, luego la próxima hora, y dice cómo entrar y a quién llamar. **Live** está arriba en la página todo el día. Los días anteriores está en **Opciones**.",
           ],
         },
         {

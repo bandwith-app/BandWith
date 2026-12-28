@@ -606,7 +606,7 @@ const gigs: AreaText = {
             "**S’y rendre** dit quand partir. Écris une fois d’où tu pars et choisis ta **Marge** : toi seul le vois, sur cet appareil. Le temps est en voiture, sans trafic.",
             "Si un horaire, le jour ou le lieu a changé depuis la dernière ouverture du concert sur cet appareil, le haut de la page le dit, avec ce que c’était avant. **Fermer** l’enlève.",
             "**Le groupe** contient la formation, la fiche technique, le chat et **Ta réponse**, d’où tu peux te retirer.",
-            "Le jour même, elle commence par **Pars avant**, puis le prochain horaire, et dit comment entrer et qui appeler. **Live** est toujours en haut de la page, à tout moment.",
+            "Le jour même, elle commence par **Pars avant**, puis le prochain horaire, et dit comment entrer et qui appeler. **Live** est en haut de la page toute la journée. Les jours d’avant, il est dans **Options**.",
           ],
         },
         {

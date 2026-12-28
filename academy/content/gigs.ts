@@ -615,7 +615,7 @@ const gigs: AreaModule = {
             "**Getting there** says when to leave. Type where you start from once and pick your **Time to spare**: only you see it, on this device. The time is by car, without traffic.",
             "If a time, the day or the venue changed since you last opened it on this device, the top of the page says so, with what it was before. **Close** takes it away.",
             "**The band** has the lineup, the rider, the chat and **Your answer**, where you can drop out.",
-            "On the day it starts with **Leave by**, then the next time, and says how to get in and who to call. **Live** is always at the top of the page, at any time.",
+            "On the day it starts with **Leave by**, then the next time, and says how to get in and who to call. **Live** is at the top of the page all day. In the days before, it is under **Options**.",
           ],
         },
         {

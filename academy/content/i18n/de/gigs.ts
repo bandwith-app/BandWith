@@ -606,7 +606,7 @@ const gigs: AreaText = {
             "**Anfahrt** sagt, wann du losmusst. Gib einmal deinen Startpunkt ein und wähle deinen **Puffer**: Das siehst nur du, auf diesem Gerät. Die Zeit gilt mit dem Auto, ohne Verkehr.",
             "Hat sich eine Zeit, der Tag oder der Ort geändert, seit du den Gig zuletzt auf diesem Gerät geöffnet hast, steht es oben auf der Seite, mit dem alten Wert. **Schließen** nimmt es weg.",
             "**Die Band** hat die Besetzung, den Rider, den Chat und **Deine Antwort**, wo du absagen kannst.",
-            "Am Tag selbst beginnt sie mit **Losfahren bis**, dann der nächsten Zeit, und sagt, wie du reinkommst und wen du anrufst. **Live** steht jederzeit oben auf der Seite.",
+            "Am Tag selbst beginnt sie mit **Losfahren bis**, dann der nächsten Zeit, und sagt, wie du reinkommst und wen du anrufst. **Live** steht den ganzen Tag oben auf der Seite. An den Tagen davor findest du es unter **Optionen**.",
           ],
         },
         {
