@@ -1441,6 +1441,8 @@ describe('opened from a setlist', () => {
   it('on a gig, a first song with nothing in it: nothing goes on by itself either', () => {
     const setlist = set({ index: 0, prev: null, start: { n: 9, wait: false, tap: true } });
     show({ song: { ...song, lyrics: '', chord_chart: null } as unknown as Song, setlist });
+    // One lime button: Play.
+    expect(within(page()).getByRole('button', { name: 'Add lyrics' }).getAttribute('data-variant')).toBe('outline');
     wait(60_000);
     expect(setlist.go).not.toHaveBeenCalled();
     tap(within(soon()!).getByRole('button', { name: 'Play' }));

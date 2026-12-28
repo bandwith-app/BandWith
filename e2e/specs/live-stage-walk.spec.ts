@@ -86,6 +86,19 @@ test('Play setlist on the gig: only for you, and nothing starts before Play', as
   await app.page.waitForTimeout(4_000);
   await expect(card).toBeVisible();
   await app.check('Play setlist waits');
-  await card.getByRole('button', { name: app.t('Play', { context: 'song' }) }).click();
+  await card.getByRole('button').click();
   await expect(card).toHaveCount(0);
+});
+
+test('the leader’s phone is gone: the other admin takes the lead from the song', async ({ app }) => {
+  test.slow();
+  await openLiveOn(app, SEED.gigToday);
+  await big(app.page).click();
+  const other = await member(app, SEED.gigToday, 'admin');
+  const take = transport(other).getByRole('button', { name: app.t('Take the lead') });
+  await expect(take).toHaveCount(0);
+  await app.page.goto('about:blank');
+  await expect(take).toBeVisible({ timeout: 30_000 });
+  await take.click();
+  await expect(transport(other).locator('[data-state="play"]')).toBeVisible();
 });
