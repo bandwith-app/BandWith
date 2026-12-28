@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["EXXP64DV5K.app.bandwith.mobile"],
+        "components": [
+          { "/": "/invite", "?": { "invite": "?*" }, "comment": "A band invite" },
+          { "/": "/", "?": { "invite": "?*" }, "comment": "A band invite, as links were before /invite" }
+        ]
+      }
+    ]
+  }
+}

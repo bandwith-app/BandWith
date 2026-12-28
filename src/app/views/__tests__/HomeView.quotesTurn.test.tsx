@@ -4,6 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { OVERVIEW_SPANS } from '@/lib/moneyOverview';
 
 const server = vi.hoisted(() => ({ signals: {} as Record<string, unknown> | null, asked: 0, money: { missing: true } as Record<string, unknown>, moneyAsked: 0, moneyRead: Promise.resolve() }));
 vi.mock('@/lib/services/quoteSignals', async (orig) => ({
@@ -302,7 +303,8 @@ describe('Home and the Quotes list agree on whose turn it is', () => {
       go(false);
       await waitFor(() => expect(balanceRow()).toBeTruthy());
       // Its money with it: a row of the client's, from an older read, would ask again.
-      expect(server.moneyAsked).toBe(moneyBefore + 1);
+      // One load: the year, and the spans before and after it.
+      expect(server.moneyAsked).toBe(moneyBefore + 1 + OVERVIEW_SPANS(new Date().getFullYear()).others.length);
     } finally {
       clock.mockRestore();
       hidden.mockRestore();

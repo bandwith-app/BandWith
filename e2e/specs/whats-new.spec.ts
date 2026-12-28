@@ -112,7 +112,8 @@ test('@smoke who closed the cards of the release before sees the new ones, once'
   await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
 });
 
-test('@smoke the guided tour comes first; What’s new waits until it is closed', async ({ app }) => {
+// Walk L2: "Later" on the tour opened the cards at once. One thing that isn't a question in a session.
+test('@smoke the guided tour comes first; What’s new doesn’t follow it in the same session', async ({ app }) => {
   await turnOn(app, { tour: true });
   await app.page.waitForFunction(() => !!document.querySelector('[data-guided-tour] [role="dialog"] h2'), null, { timeout: 30_000 });
   expect(await app.page.locator('[data-whats-new]').count()).toBe(0);
@@ -120,8 +121,8 @@ test('@smoke the guided tour comes first; What’s new waits until it is closed'
     const x = [...document.querySelectorAll<HTMLButtonElement>('[data-guided-tour] button')].find((b) => b.getAttribute('aria-label') === label);
     x?.click();
   }, app.t('Close tour'));
-  await cardsUp(app);
-  await press(app, app.t('Skip'));
+  await app.settle();
+  await app.page.waitForTimeout(1500);
   await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
 });
 

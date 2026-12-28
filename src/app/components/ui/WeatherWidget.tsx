@@ -29,6 +29,7 @@ type WidgetState =
   | { status: 'missing_location' }
   | { status: 'too_early' }
   | { status: 'past' }
+  | { status: 'unplaced' }
   | { status: 'error'; message: string }
   | { status: 'available'; data: WeatherData };
 
@@ -250,7 +251,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
       if (isCancelled) return;
 
       if (!coords) {
-        setState({ status: 'error', message: getIsNetworkOnline() && !noAnswer.has(cleanLoc.toLowerCase()) ? 'Location not found' : 'No internet' });
+        setState(getIsNetworkOnline() && !noAnswer.has(cleanLoc.toLowerCase()) ? { status: 'unplaced' } : { status: 'error', message: 'No internet' });
         return;
       }
 
@@ -283,6 +284,8 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
     </div>
   );
 
+  // A studio's name that can't be placed on a map isn't a wrong place: no line at all (B12).
+  if (state.status === 'unplaced') return null;
   return (
     <div
       className={cn(
@@ -330,7 +333,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
 
       {state.status === 'past' && note(<Calendar strokeWidth={1.5} />, tr('Past event'))}
 
-      {state.status === 'error' && note(<Cloud strokeWidth={1.5} />, state.message === 'Location not found' ? tr('Location not found') : state.message === 'No internet' ? tr('No internet') : tr('Forecast unavailable'))}
+      {state.status === 'error' && note(<Cloud strokeWidth={1.5} />, state.message === 'No internet' ? tr('No internet') : tr('Forecast unavailable'))}
     </div>
   );
 };

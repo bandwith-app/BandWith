@@ -60,6 +60,8 @@ export interface NextUpEvent {
   deposit_amount?: number | string | null;
   deposit_paid?: boolean | null;
   not_needed?: string[] | null;
+  /** The date of its series this night was moved from. */
+  movedFrom?: string | null;
 }
 
 const Tag: React.FC<{ children: React.ReactNode; solid?: boolean }> = ({ children, solid }) => (
@@ -219,6 +221,7 @@ export const NextUpCard: React.FC<{
             <MetaLine text={where} />
           </span>
         )}
+        {event.movedFrom && <MetaLine text={t('Moved from {date}', { date: dateName(parseLocalDate(event.movedFrom), { weekday: 'short', month: 'short', day: 'numeric' }) })} />}
       </div>
 
       {times.length > 0 && (
@@ -236,7 +239,7 @@ export const NextUpCard: React.FC<{
         <div className={cn('flex flex-wrap items-center gap-y-2', steps.length > 0 ? 'gap-x-3' : 'gap-x-5')}>
           {going.length > 0 && (
             <span className="flex items-center gap-3">
-              <span className="flex -space-x-2" aria-hidden>
+              <span data-faces className="flex -space-x-2" aria-hidden>
                 {going.slice(0, 5).map((m, i) => (
                   <span key={m.userId ?? i} data-held-size style={{ '--held-size': steps.length > 0 ? '10px' : '11px' } as React.CSSProperties} className={cn(steps.length > 0 ? 'w-7 h-7 text-[10px]' : 'w-8 h-8 text-[11px]', 'rounded-full bg-white text-black border-2 border-[var(--nu-bg)] flex items-center justify-center font-semibold')}>
                     {personInitials({ full_name: m.name })}
@@ -345,11 +348,12 @@ export const NextUpEmpty: React.FC<{ isAdmin: boolean; onNewGig?: () => void; on
       </div>
     );
   }
+  // A member sees only the dates they are on (eventVisibility.ts): the band may well have others (2-A3).
   if (!isAdmin) {
     return (
       <div className="rounded-[24px] border-[1.5px] border-dashed border-border p-5 flex flex-col gap-1" data-testid="next-up-empty">
-        <span className={ROW_TITLE}>{t('No new dates yet')}</span>
-        <span className="bw-body-sm text-muted-foreground">{t('The band hasn’t added new dates yet. You’ll get a notification when they do.')}</span>
+        <span className={ROW_TITLE}>{t('No dates with you yet')}</span>
+        <span className="bw-body-sm text-muted-foreground">{t('An admin adds you to each lineup. You’ll get a notification when they do.')}</span>
       </div>
     );
   }

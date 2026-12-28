@@ -76,7 +76,7 @@ const people: AreaText = {
             "Saisis au moins 3 caractères d’un nom ou d’une adresse e-mail dans le champ de recherche.",
             "Si la personne utilise déjà BandWith, elle apparaît sous **Trouvés sur BandWith**. S’il y a plusieurs noms, touche le sien, puis **Inviter {name}** en bas.",
             "Si personne n’est trouvé, saisis son adresse e-mail complète : le bouton du bas devient **Inviter {email}**. Tant qu’il ne sait pas qui inviter, il reste pâle et dit ce qui manque.",
-            "Pour une personne nouvelle sur BandWith, la feuille affiche ensuite le **Code d’invitation**. Touche **Partager** pour envoyer le lien et le code avec n’importe quelle app, ou **Copier le code**.",
+            "Pour une personne nouvelle sur BandWith, la feuille affiche ensuite le **Code d’invitation**. Touche **Partager** pour envoyer le lien avec n’importe quelle app, ou **Copier le code**.",
           ],
         },
         {
@@ -452,7 +452,7 @@ const people: AreaText = {
         },
         { type: "shot", id: "people-find-deputy", caption: "Trouver un remplaçant pour un membre qui a refusé : chaque remplaçant avec les moyens de le joindre (Demander dans l’app, WhatsApp, SMS ou E-mail)." },
         { type: "note", tone: "tip", text: "« Déjà envoyé il y a un instant. » veut dire que tu as touché deux fois : une même demande dans l’app part au plus une fois toutes les 2 minutes." },
-        { type: "note", tone: "tip", text: "Pas encore de remplaçants ? La feuille propose **Ajouter des remplaçants**, qui t’emmène à la liste." },
+        { type: "note", tone: "tip", text: "Pas encore de remplaçants ? La feuille propose **Ajouter un remplaçant**, sans quitter le concert." },
       ],
     },
     {

@@ -119,9 +119,12 @@ describe('links in a message (223)', () => {
     ]);
   });
 
-  it('only https (and http) links: no javascript:, no bare words', () => {
-    expect(linkParts('javascript:alert(1) and www.example.com')).toEqual([{ text: 'javascript:alert(1) and www.example.com' }]);
+  it('only web links (https, http, www.): no javascript:, no data:, no bare words', () => {
+    const not = 'javascript:alert(1), data:text/html,hi and example.com or me@www.example.com';
+    expect(linkParts(not)).toEqual([{ text: not }]);
     expect(linkParts('http://old.example.com')[0]).toMatchObject({ href: 'http://old.example.com' });
+    expect(linkParts('Map: www.example.com/a.')).toEqual([{ text: 'Map: ' }, { text: 'www.example.com/a', href: 'https://www.example.com/a' }, { text: '.' }]);
+    expect(linkParts('https://www.example.com')).toEqual([{ text: 'https://www.example.com', href: 'https://www.example.com' }]);
   });
 
   it('plain text is one part', () => {

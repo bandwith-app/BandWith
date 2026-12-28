@@ -67,7 +67,8 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
         key: m.id,
         group: 'event',
         text:
-          m.type === 'poll_vote' ? t('Your votes on rehearsal dates')
+          m.type === 'poll_vote' || m.type === 'sub_dates' ? t('Your votes on rehearsal dates')
+          : m.type === 'sub_answer' ? (title ? t('Your answer to {title}', { title }) : t('Your answer to an invite'))
           : m.type === 'tell_poll' ? (title ? t('Ask the band: {title}', { title }) : t('Ask the band about rehearsal dates'))
           : m.type === 'tell_lineup' ? (title ? t('Tell the band: {title}', { title }) : t('Tell the lineup'))
           : m.type === 'tell_locked_in' ? (title ? t('Tell the band: {title}', { title }) : t('Tell the band about a rehearsal'))
@@ -207,7 +208,7 @@ export const WaitingOnPhoneSheet: React.FC<{
         {nothing && <p className="bw-body-md">{t('Nothing is waiting any more')}</p>}
         {section(t('Gigs and rehearsals'), events)}
         {section(t('Songs & setlists'), repertoire)}
-        {section(t('From Live'), liveItems)}
+        {section(t('While you played'), liveItems)}
         {chat > 0 && (
           <section className="flex flex-col gap-2">
             <h3 className="bw-label-sm text-muted-foreground">{t('Chat')}</h3>

@@ -99,6 +99,17 @@ describe('Calendar when the events did not load', () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
+  // Second walk, 2-A3: a new member, on no lineup yet, was told the band had nothing, with two dates planned.
+  it('a member with no dates reads the truth: the band’s others are not here', () => {
+    const onProposeRehearsal = vi.fn();
+    render(React.cloneElement(view({ events: [] }), { isAdmin: false, onProposeRehearsal, bands: [{ id: 'b1', name: 'Velvet Static' }] }));
+    expect(screen.getByText('No dates with you yet')).toBeTruthy();
+    expect(screen.getByText('An admin adds you to each lineup. You’ll get a notification when they do.')).toBeTruthy();
+    expect(screen.queryByText('Nothing scheduled')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Propose rehearsal' }));
+    expect(onProposeRehearsal).toHaveBeenCalled();
+  });
+
   it('a read that worked and found nothing still says "Nothing scheduled"', () => {
     render(view({ events: [] }));
     expect(screen.getByText('Nothing scheduled')).toBeTruthy();

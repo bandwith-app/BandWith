@@ -7,6 +7,7 @@ import { useBandFlag } from '@/lib/flags';
 import { useT } from '@/lib/i18n';
 import { byMember, withDigital, type DigitalDraft } from '@/lib/score/draft';
 import { useOnlyMine, useSongBand } from '@/lib/songBand';
+import { anchorOf } from '@/lib/score/move';
 import { followedForm } from '@/lib/score/stage';
 import { useSongScore } from '@/lib/score/store';
 import type { ScoreFile } from '@/lib/services/songScores';
@@ -70,7 +71,7 @@ export function useScoreParts({ edit }: { edit: SongEdit }): ScoreParts | null {
         />
         {form && !followedForm({ form }, draft) && (
           <p role="status" className="bw-body-sm text-muted-foreground">
-            {t('In Live this score stays still: its bars aren’t the ones the song follows.')}
+            {t('This score stays still while you play: its bars aren’t the ones the song follows.')}
           </p>
         )}
       </>
@@ -99,7 +100,7 @@ export function useScoreParts({ edit }: { edit: SongEdit }): ScoreParts | null {
         waiting={{
           value: gone ? null : digital,
           // The same players again: nothing changed.
-          set: (file, to) => put(!file && !digital?.file && same(byMember(to), score?.players ?? {}) ? null : { file, players: to, ...made }),
+          set: (file, to) => put(!file && !digital?.file && same(byMember(to), score?.players ?? {}) ? null : { file, players: to, ...made, ...(file ? { anchor: file === digital?.file ? digital.anchor : anchorOf(draft) } : {}) }),
           remove: () => put(score ? { file: null, players: {}, gone: true, ...made } : null),
         }}
         onAddPdf={() => {

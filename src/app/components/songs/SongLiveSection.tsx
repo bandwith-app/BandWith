@@ -117,14 +117,14 @@ export const SongLiveSection: React.FC<{
       title: t('Recording'),
       done: stored,
       problem: false,
-      tell: t('Please upload the recording of “{title}”, so Live can follow it.', { title: song.title }),
+      tell: t('Please upload the recording of “{title}”, so the screens can follow it.', { title: song.title }),
       body: (
         <div className="flex flex-col gap-2">
           <p className="bw-body-sm text-muted-foreground">
             {stored
-              ? t('Uploaded: Live follows this track.')
+              ? t('Uploaded: the screens follow this track.')
               : song.audio_url
-                ? t('A link: Live needs the file itself to follow the track.')
+                ? t('A link: following the track needs the file itself.')
                 : t('Upload the recording you rehearse with.')}
           </p>
           {isAdmin && (
@@ -140,7 +140,7 @@ export const SongLiveSection: React.FC<{
       title: t('Tempo'),
       done: !!song.bpm,
       problem: statusOf('tempo') === 'fix',
-      tell: t('“{title}” has no BPM yet: Live can’t follow it.', { title: song.title }),
+      tell: t('“{title}” has no BPM yet: the screens can’t follow it.', { title: song.title }),
       body: isAdmin ? (
         <div className="flex flex-col gap-2">
           <div className="max-w-[220px]">
@@ -244,7 +244,7 @@ export const SongLiveSection: React.FC<{
       title: t('Lyrics timing'),
       done: statusOf('lines') === 'ok' && !!song.lyrics?.trim(),
       problem: statusOf('lines') === 'fix',
-      tell: t('“{title}”: the lyrics need timing again for Live.', { title: song.title }),
+      tell: t('“{title}”: the lyrics need timing again.', { title: song.title }),
       body: !song.lyrics?.trim() ? (
         <p className="bw-body-sm text-muted-foreground">{t('Needs the lyrics: add them in Words.')}</p>
       ) : isAdmin ? (
@@ -275,7 +275,7 @@ export const SongLiveSection: React.FC<{
   return (
     <div className="flex flex-col gap-3" data-testid="live-section">
       <p className="bw-body-md text-muted-foreground">
-        {isAdmin ? t('Go step by step: each one needs the one before.') : t('What Live needs to follow this song. Your admins set it up.')}
+        {isAdmin ? t('Go step by step: each one needs the one before.') : t('What it takes to follow this song. Your admins set it up.')}
       </p>
       <ol className="flex flex-col gap-3">
         {steps.filter((s) => (v2 || !V2_STEPS.includes(s.key)) && (!only || only.includes(s.key))).map((s, i) => (

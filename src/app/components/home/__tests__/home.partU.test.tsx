@@ -79,14 +79,14 @@ describe('Your turn', () => {
     const row = screen.getByTestId('your-turn').querySelector('[data-turn="vote"]')!;
     expect(row.querySelector('[data-part="kind"]')!.textContent).toBe('Rehearsal poll');
     expect(row.querySelector('[data-part="title"]')!.textContent).toBe('Horns');
-    expect(row.textContent).toContain('2 of 5 voted');
+    expect(row.textContent).toContain('2 of 5 answered');
   });
 
   it('admin: a poll to lock in says so and opens the poll', () => {
     const h = handlers();
     render(<YourTurnList items={[{ kind: 'lock', id: 'l1', pollId: 'poll9', title: 'Horns', voted: 3, invited: 5, sortKey: 'b' }]} isAdmin handlers={h} />);
     const lock = screen.getByRole('button', { name: 'Lock in: Horns, Lock in a rehearsal date' });
-    expect(screen.getByTestId('your-turn').textContent).toContain('3 of 5 voted');
+    expect(screen.getByTestId('your-turn').textContent).toContain('3 of 5 answered');
     fireEvent.click(lock);
     expect(h.onVote).toHaveBeenCalledWith('poll9');
   });
@@ -216,7 +216,7 @@ describe('Next up', () => {
     expect(onNewGig).toHaveBeenCalled();
     unmount();
     render(<NextUpEmpty isAdmin={false} />);
-    expect(screen.getByText('No new dates yet')).toBeTruthy();
+    expect(screen.getByText('No dates with you yet')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

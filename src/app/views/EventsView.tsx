@@ -29,11 +29,12 @@ import { PillButton, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { declinedRowsOf } from '@/lib/declinedDates';
 import { useGivenAnswers } from '@/lib/rowAnswer';
-import { collapseSeries, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
+import { normalizeDateStr, pastPage } from '@/lib/pastSeries';
+import { collapseSeries, mayOpen, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
 import { endsAfterMidnightNow } from '@/lib/upcomingList';
 import { clockRange } from '@/lib/clock';
 import { rehearsalCadence } from '@/app/components/event/format';
-import { SeriesExceptionCard } from '@/app/components/series/SeriesCard';
+import { SeriesExceptionCard, seriesDayLabel } from '@/app/components/series/SeriesCard';
 import { EventData } from '@/app/components/dashboard/EventCard';
 import { t, useT, dateName, intlLocale, localDecimal, weekdayInitials, getLocale } from '@/lib/i18n';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
@@ -66,7 +67,8 @@ import { ALL_BANDS, PERSONAL, bandFilterCanCreate, bandFilterShowsFees, feeForVi
 import { repeatDates } from '@/lib/recurrence';
 import { residencyDaysText } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
-import { useMyBusyDays } from '@/lib/services/busyDays';
+import { onBusyDaysChanged, useMyBusyDays } from '@/lib/services/busyDays';
+import { markedText } from '@/lib/dropOut';
 import { useOptionalBand } from '@/lib/BandContext';
 import { WhoIsFreeSheet } from '@/app/components/calendar/WhoIsFreeSheet';
 import type { GridEvent } from '@/lib/whoIsFree';
@@ -95,6 +97,10 @@ interface EventsViewProps {
   declinedEvents?: EventData[];
   /** The same in every band and of every type: what the search looks in, as `rawEvents` is. */
   saidNoTo?: EventData[];
+  /** Every event on this phone, listed or not: a series' night moved there is moved, whoever reads it. */
+  everyNight?: EventData[];
+  /** The nights with something of mine to open (lib/series.mayOpen). */
+  nightsICanOpen?: ReadonlySet<string>;
   /** Change my mind about one of them (the caller asks first whether my place is taken). */
   onChangeMind?: (event: EventData) => void;
   /** The one being asked about. */
@@ -105,6 +111,8 @@ interface EventsViewProps {
   /** `bandId`: create in that band (made active), whatever the filter shows (Who's free, 110). */
   onCreateEvent?: (type: 'gig' | 'rehearsal' | 'quote', date?: string, bandId?: string) => void;
   onOpenPastEvents?: () => void;
+  /** What that page is given (its own filters, not the Calendar's): "N past events" counts it. */
+  pastEvents?: EventData[];
   /** Members: open the "Propose rehearsal" flow (empty-schedule hero; a day of the calendar: that day). */
   onProposeRehearsal?: (date?: string) => void;
   /** Who can't create band events: a personal gig on a day of the calendar (Dec 20 feedback 83). */
@@ -127,6 +135,10 @@ interface EventsViewProps {
   onPollUpdated?: () => void;
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   currentUserId?: string;
+  /** A day was marked busy: the app asks about the dates on it I had said yes to, and says who hears what (walk C2). */
+  onMarkedBusy?: (days: string[]) => void;
+  /** "Away for longer": from this day to another (walk C7). */
+  onAway?: (from: string) => void;
   /**
    * "YYYY-MM": show this month (month grid and Laptop pose planner), e.g. from
    * Analytics' month bars on the iPhone Duo book layout. Applied when it changes.
@@ -240,20 +252,6 @@ const calendarKind = (event: EventData, isPast = false): EventKind => {
 /** A row of the coming dates; `declined`: I said no to it. */
 type ListedDate = SeriesEntry<EventData> & { declined?: boolean };
 const NO_EVENTS: EventData[] = [];
-
-const normalizeDateStr = (rawDate: string | undefined): string | null => {
-  if (!rawDate) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return rawDate;
-  if (rawDate.includes('T')) return rawDate.split('T')[0];
-  const parsed = parseLocalDate(rawDate);
-  if (!isNaN(parsed.getTime())) {
-    const y = parsed.getFullYear();
-    const m = String(parsed.getMonth() + 1).padStart(2, '0');
-    const d = String(parsed.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-  return rawDate;
-};
 
 const formatEventDate = (dateStr: string): string => {
   if (!dateStr) return t('TBD');
@@ -379,8 +377,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
   selectedBandPill = 'all',
   onBandPillClick = () => {},
   allEvents,
+  pastEvents,
   declinedEvents = NO_EVENTS,
   saidNoTo = NO_EVENTS,
+  everyNight = NO_EVENTS,
+  nightsICanOpen,
   onChangeMind,
   changingMind,
   onUndoAnswer,
@@ -401,6 +402,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
   onPollUpdated,
   onShowToast,
   currentUserId,
+  onMarkedBusy,
+  onAway,
   focusMonth,
   monthPane,
   selectedEventId = null,
@@ -465,12 +468,22 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const [page, setPage] = useState<HTMLDivElement | null>(null);
   const columns = useWidth(page) >= COLUMNS_FROM && !monthPane;
   const beside = columns || !!monthPane;
+  // One column (a phone): the month is whole, and the next date must still be in view (12-28).
+  // So the open polls come right after it and the colors' key under the list.
+  const stacked = !beside;
+  // A short screen wide enough for it (the Duo closed, upright): who's free goes on the month's line.
+  const snug = useMediaQuery('(max-height: 700px) and (min-width: 440px)') && stacked;
+  // A screen with no line to spare under the month: the next date's name keeps to two lines, to one
+  // under a month's name (the whole name is on its page). Never at the phone's larger text.
+  const largeText = useLargeText();
+  const tight = useMediaQuery('(max-height: 750px)') && stacked && !largeText;
   // A folded Duo on its side: the buttons go on the month's line, and the next date is in view.
-  const short = useMediaQuery('(orientation: landscape) and (max-height: 520px)') && !beside;
+  const low = useMediaQuery('(orientation: landscape) and (max-height: 520px)');
+  const short = low && !beside;
   const monthOpen = !short || monthKept;
   // At the phone's larger text a day has room for a name only when it is as much wider; else the dots, and the names in the list.
   const scale = useTextScale();
-  const namesFrom = useLargeText() ? NAMES_FROM * scale : NAMES_FROM;
+  const namesFrom = largeText ? NAMES_FROM * scale : NAMES_FROM;
   const namesInDays = useWidth(monthPane?.host ?? null) >= namesFrom;
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedEmptyDate, setSelectedEmptyDate] = useState<string | null>(null);
@@ -480,6 +493,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const busyTo = useMemo(() => toLocalDateString(new Date(Date.now() + 400 * 86400000)), []);
   const { days: myBusyDays, toggle: toggleMyBusy } = useMyBusyDays(currentUserId, busyFrom, busyTo);
   const [busyRev, setBusyRev] = useState(0);
+  useEffect(() => onBusyDaysChanged(() => setBusyRev((n) => n + 1)), []);
   const [dayFree, setDayFree] = useState<FreeCount | null>(null);
   // Figma "Calendar / Search": a full-screen search opened from the header's
   // search button (Header dispatches `bw:open-event-search`).
@@ -612,8 +626,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
       onShowToast?.(t("Couldn't save. Try again."), 'error');
       return;
     }
-    setBusyRev((n) => n + 1);
-    onShowToast?.(busy ? t("Marked busy: your band sees you can't make it") : t('Marked free again'), 'success');
+    if (busy && onMarkedBusy) onMarkedBusy([day]);
+    else onShowToast?.(busy ? markedText([day], [], new Set()) : t('Marked free again'), 'success');
   };
 
   // Admin view of the band shown by the band filter (All: the active band;
@@ -623,6 +637,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const adminOfBand = useCallback((id: string) => (isAdminOfBand ? isAdminOfBand(id) : isAdmin), [isAdminOfBand, isAdmin]);
   const adminOfShown = bandFilterCanCreate(selectedBandPill, adminOfBand, isAdmin);
   const canCreate = adminOfShown;
+  /** In a band as a member: only the dates they are on are here, so an empty page or day is not the band's (2-A3). */
+  const onlyMine = !adminOfShown && !!onProposeRehearsal && selectedBandPill !== PERSONAL;
 
   const visibleFilters = useMemo(() => {
     return adminOfShown ? FILTERS : FILTERS.filter(f => f !== 'QUOTES' && f !== 'DRAFTS');
@@ -715,22 +731,19 @@ export const EventsView: React.FC<EventsViewProps> = ({
     };
   }, [eventSearch, rawEvents, filteredAllEvents, isAdmin, adminOfBand, todayStr, saidNoTo]);
 
-  const { upcomingEvents, pastEvents } = useMemo(() => {
-    const past: EventData[] = [];
+  // The archive's count, as its list has them: each series once (U4), from the same events the page is given.
+  const { upcomingEvents, pastCount } = useMemo(() => {
     // 85: a show from yesterday that runs past midnight is still upcoming until it ends.
     const now = new Date();
     const onPastMidnight = (event: EventData) => !event.is_recurring && endsAfterMidnightNow(event, now);
-    filteredAllEvents.forEach((event) => {
-      const normDate = normalizeDateStr(event.date);
-      // A date deleted from a series on its own is not shown as past (audit 05 #4).
-      if (normDate && normDate < todayStr && !isSkippedOccurrence(event as any, normDate) && !onPastMidnight(event)) past.push(event);
-    });
+    const listed = pastPage(pastEvents ?? filteredAllEvents, isAdmin, todayStr);
+    const pastCount = listed.singles.length + listed.series.length;
     // Upcoming: each repeating rehearsal ONCE, on its next date, and its moved
     // or cancelled dates on their own (owner request Dec 15: a weekly
     // rehearsal with no end made 24 identical cards). lib/series.
     const upcoming: SeriesEntry<EventData>[] = [
       ...shownEvents.filter(onPastMidnight),
-      ...collapseSeries(shownEvents, todayStr),
+      ...collapseSeries(shownEvents, todayStr, undefined, [...rawEvents, ...saidNoTo, ...everyNight]),
     ];
 
     // Upcoming sorted ascending (soonest first)
@@ -740,15 +753,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
       return dateA.localeCompare(dateB);
     });
 
-    // Past sorted descending (most recent past first)
-    past.sort((a, b) => {
-      const dateA = normalizeDateStr(a.date) || '';
-      const dateB = normalizeDateStr(b.date) || '';
-      return dateB.localeCompare(dateA);
-    });
-
-    return { upcomingEvents: upcoming, pastEvents: past };
-  }, [filteredAllEvents, shownEvents, todayStr]);
+    return { upcomingEvents: upcoming, pastCount };
+  }, [filteredAllEvents, pastEvents, isAdmin, shownEvents, todayStr, rawEvents, saidNoTo, everyNight]);
 
   // Residencies (250): one card per residency (SeriesCard, its next nights),
   // plus any night that needs attention on its own (someone out, no sub yet).
@@ -856,7 +862,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {!hasEvents && (loadFailed ? (
               <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
             ) : saidNoOn(dateKey).length ? null : (
-              <EmptyState>{t('Nothing scheduled on this day.')}</EmptyState>
+              <EmptyState>{onlyMine ? t('No dates with you on this day.') : t('Nothing scheduled on this day.')}</EmptyState>
             ))}
             {ahead && (onAddPersonalGig || onProposeRehearsal) && (
               // Side by side while the words fit, one under the other when they don't.
@@ -883,6 +889,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
             onClick={() => void onToggleBusy(dateKey)}
           >
             {myBusyDays.has(dateKey) ? t("I'm free after all") : t("I can't make this day")}
+          </PillButton>
+        )}
+        {currentUserId && ahead && onAway && (
+          <PillButton variant="outline" size="sm" onClick={() => onAway(dateKey)}>
+            {t('Away for longer')}
           </PillButton>
         )}
       </>
@@ -975,7 +986,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const given = useGivenAnswers();
   const wholeDay = (dateKey: string): EventData[] => {
     const shown = eventDatesMap[dateKey] || [];
-    const more = (wholeDates[dateKey] || []).filter((e) => !shown.some((x) => x.id === e.id || (x.eventId && x.eventId === e.eventId)));
+    const more = (wholeDates[dateKey] || []).filter((e) => given[e.eventId || '']?.answer !== 'no' && !shown.some((x) => x.id === e.id || (x.eventId && x.eventId === e.eventId)));
     return [...shown, ...more];
   };
   // The day stays open under the event opened from it: Back lands on it, as it is now.
@@ -1187,10 +1198,14 @@ export const EventsView: React.FC<EventsViewProps> = ({
           kind={calendarKind(event)}
           exception={event.seriesException.kind}
           title={event.title}
-          date={normalizeDateStr(event.date) || event.date}
+          date={event.seriesException.kind === 'moved' ? event.seriesException.toDate : normalizeDateStr(event.date) || event.date}
           fromDate={event.seriesException.kind === 'moved' ? event.seriesException.fromDate : undefined}
           timeLabel={event.time ? clockRange(event.time, event.endTime || '') : undefined}
-          onOpen={() => onEventClick(event)}
+          onOpen={
+            event.seriesException.kind === 'moved' && !mayOpen(nightsICanOpen, (event.seriesException.to as EventData).eventId)
+              ? undefined
+              : () => onEventClick(event.seriesException?.kind === 'moved' ? (event.seriesException.to as EventData) : event)
+          }
         />
       );
     }
@@ -1343,6 +1358,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </Fact>
             ) : null}
             {later.length > 0 && <Fact>{t('then {dates}', { dates: later.join(', ') })}</Fact>}
+            {live && event.movedNight && (
+              <Fact data-testid="date-moved">{event.movedNight.from ? t('Moved from {date}', { date: seriesDayLabel(event.movedNight.from) }) : t('Moved from another day')}</Fact>
+            )}
             {live && total > 0 && (badge === 'REHEARSAL' || badge === 'GIG') && event.band_id && (
               <Fact data-testid="date-going">{placesIn(t, { done: event.goingCount ?? 0, total })}</Fact>
             )}
@@ -1421,10 +1439,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
     );
   };
 
-  // Figma "Calendar Month": pill cells, 4px row gap.
+  // Figma "Calendar Month": pill cells, 4px row gap; 2px in one column, where the next date needs the room.
   // A day is a full 44 px tap target (it was 40, and a 24 px pill before Part U).
   const CELL_H = 44;
-  const ROW_GAP = 4;
+  const ROW_GAP = stacked ? 2 : 4;
   // Room around the days for the ring of today / the picked day and for the
   // "2" of a full day: the track clips what goes past it.
   const GRID_CLASS = 'grid grid-cols-7 gap-x-[5px] w-full px-1 py-1.5';
@@ -1574,8 +1592,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
             style = { backgroundColor: 'var(--surface-inverse)', color: 'var(--surface-inverse-fg)' };
           }
           // A day you marked busy (L2): crossed out, still tappable to free it.
-          const iAmBusy = !hasEvents && myBusyDays.has(dateKeyStr);
-          if (iAmBusy) {
+          // With dates on it, its number is crossed out and they keep their color (walk C7).
+          const iAmBusy = myBusyDays.has(dateKeyStr);
+          if (iAmBusy && hasEvents) style = { ...style, textDecoration: 'line-through', textDecorationThickness: 2 };
+          if (iAmBusy && !hasEvents) {
             style = { ...style, backgroundColor: 'transparent', color: 'var(--muted-foreground)', textDecoration: 'line-through' };
             // The outline is a box-shadow, like the selection ring: selected, the ring shows instead.
             if (!isSelected) style.boxShadow = 'inset 0 0 0 1.5px var(--border)';
@@ -1694,7 +1714,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     (day) => day?.some(isAsked),
   );
   const legend = (
-          <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-4 flex-wrap" data-testid="calendar-key">
             {(adminOfShown ? (['gig', 'rehearsal', 'quote', 'personal'] as const) : (['gig', 'rehearsal', 'personal'] as const)).map((k) => (
               <span key={k} className="flex items-center gap-2">
                 <EventMark kind={k} size={20} />
@@ -1748,7 +1768,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
   // On a short screen the month opens and closes here; who's free is about these days too.
   const dayTools = (
-    <div className={cn('flex flex-wrap items-center gap-2', short ? 'justify-end' : 'justify-between pt-1')}>
+    <div className={cn('flex flex-wrap items-center gap-2', short || snug ? 'justify-end ml-auto' : 'justify-between pt-1')}>
         {short && <PillButton
           variant="outline"
           size="sm"
@@ -1773,11 +1793,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const monthBlock = (
           <div className="flex flex-col gap-2">
             {/* Which week or month, and back to today */}
-            <div data-month-row className={cn('flex items-center justify-between gap-3', short && 'flex-wrap')}>
+            <div data-month-row className={cn('flex items-center justify-between gap-3', (short || (snug && offsetNow !== 0)) && 'flex-wrap')}>
               <div className="flex items-center gap-2 min-w-0">
                 <IconButton label={monthOpen ? t('Previous month') : `${t('Previous week')}, ${weekDates(offsetNow - 1)}`} size="sm" icon={<ArrowLeft />} onClick={() => turnTo(offsetNow - 1)} />
                 <IconButton label={monthOpen ? t('Next month') : `${t('Next week')}, ${weekDates(offsetNow + 1)}`} size="sm" icon={<ArrowRight />} onClick={() => turnTo(offsetNow + 1)} />
-                <h2 data-month-name className="bw-h3 truncate" aria-live="polite">
+                {/* Sharing its line with the button: with no room for both, month and year go one over the other. */}
+                <h2 data-month-name className={cn('bw-h3', snug ? '!leading-none' : 'truncate')} aria-live="polite">
                   {periodName}
                 </h2>
               </div>
@@ -1786,7 +1807,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   {t('Today')}
                 </Selector>
               )}
-              {short && dayTools}
+              {(short || snug) && dayTools}
             </div>
 
             {/* Day Labels & Lateral Swipable Grid */}
@@ -1815,10 +1836,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 />
               </div>
 
-              {!short && dayTools}
+              {!short && !snug && dayTools}
 
               {/* What the colors of the days mean: with the whole month in view. */}
-              {monthOpen && legend}
+              {!stacked && monthOpen && legend}
 
               {/* Day with several events: pick one */}
               <AnimatePresence>
@@ -1837,7 +1858,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                       const sel = new Date(yy, (mm || 1) - 1, dd || 1);
                       return (
                         <div ref={dayPanelRef} data-testid="day-picker" className="mt-4 rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4">
-                          <DayHead day={sel} close={t('Close day')} onClose={() => setDayPickerEvents(null)}>{dayOpen.length === 1 ? t('{count} event', { count: 1 }) : t('{count} events', { count: dayOpen.length })}</DayHead>
+                          <DayHead day={sel} close={t('Close day')} onClose={() => setDayPickerEvents(null)}>{dayOpen.length === 1 ? t('{count} event', { count: 1 }) : t('{count} events', { count: dayOpen.length })}{key >= todayStr && myBusyDays.has(key) ? ` · ${t("You're busy")}` : ''}</DayHead>
                           <div className="flex flex-col gap-2">
                             {dayOpen.map((ev) => {
                               const kind = calendarKind(ev, key < todayStr);
@@ -1914,6 +1935,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
           </div>
   );
 
+  const polls = !(laptopPose && !searchOpen) && pollRows;
+  // With no date coming there is nothing to put first: they stay over "Upcoming".
+  // A phone on its side has two columns and no height: the poll would push the next date under the bar.
+  const dateFirst = stacked || low;
+  const pollsAfterNext = dateFirst && !!polls && listedUpcoming.length > 0 && !(loading && nothingRead);
+
   return (
     <motion.div
       key="events"
@@ -1922,7 +1949,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.25, ease: "easeInOut" }}
       ref={setPage}
-      className={cn('flex flex-col gap-4 relative z-10 min-h-[50vh]', short && '-mt-3')}
+      className={cn('flex flex-col gap-4 relative z-10 min-h-[50vh]', short && '-mt-3', snug && 'gap-2')}
     >
       {/* Dec 20 feedback 87: nothing read at all, said first, in view (not under the month). */}
       {loadFailed && nothingRead && !loading && (
@@ -1939,7 +1966,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
           <div className="flex flex-col gap-4 min-w-0">
           {/* ═══ OPEN POLLS & PROPOSALS ═══ */}
-          {!(laptopPose && !searchOpen) && pollRows}
+          {!pollsAfterNext && polls}
 
           {/* ═══ UPCOMING: every coming date, soonest first ═══ */}
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -1947,7 +1974,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {filters}
           </div>
 
-          <div className="flex flex-col gap-2 -mt-2">
+          <div data-testid="upcoming-list" className={cn('flex flex-col gap-2', snug ? '-mt-3' : '-mt-2')}>
             {/* A failed read with a copy on screen says how old it is (303). */}
             {loadFailed && !nothingRead && <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} />}
             {loading && nothingRead ? (
@@ -1964,18 +1991,19 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 return (
                   <React.Fragment key={event.id}>
                     {named && (
-                      <h3 className="bw-label-md text-muted-foreground pt-3 pb-1">
+                      <h3 className={cn('bw-label-md text-muted-foreground', !(dateFirst && i === 0) && 'pt-3 pb-1', snug && i === 0 && '-mb-1')}>
                         {key ? parseLocalDate(`${key}-01`).toLocaleDateString(intlLocale(), showsYear(parseLocalDate(`${key}-01`)) ? { month: 'long', year: 'numeric' } : { month: 'long' }) : t('No date yet')}
                       </h3>
                     )}
-                    {renderUpcoming(event)}
+                    {tight && i === 0 ? <div className={named ? '[&_h3]:truncate' : '[&_h3]:line-clamp-2'}>{renderUpcoming(event)}</div> : renderUpcoming(event)}
+                    {pollsAfterNext && i === 0 && <div className="py-2">{polls}</div>}
                   </React.Fragment>
                 );
               })
             ) : (
               // Figma "Calendar / Empty": "Nothing scheduled" hero with quick-create actions.
               <EmptyState
-                title={t('Nothing scheduled')}
+                title={onlyMine && (eventFilter === 'All' || eventFilter === 'ALL') ? t('No dates with you yet') : t('Nothing scheduled')}
                 actions={[
                   ...(eventFilter !== 'All' && eventFilter !== 'ALL' ? [{ label: t('Show All Events'), onClick: () => setEventFilter('ALL') }] : []),
                   ...(canCreate && onCreateEvent
@@ -1990,20 +2018,22 @@ export const EventsView: React.FC<EventsViewProps> = ({
                     : eyebrowLabel === 'QUOTES' ? t('No upcoming quotes.')
                     : eyebrowLabel === 'DRAFTS' ? t('No upcoming drafts.')
                     : t('No upcoming schedule.')
+                  : onlyMine
+                  ? t('An admin adds you to each lineup. You’ll get a notification when they do.')
                   : isAdmin
                   ? t('Add your next gig or rehearsal.')
-                  : onProposeRehearsal
-                  ? t('Propose a rehearsal to the band.')
                   : t('New gigs and rehearsals will show up here.')}
               </EmptyState>
             )}
           </div>
 
+          {stacked && monthOpen && legend}
+
           {/* ═══ PAST EVENTS: count + archive link (Figma) ═══ */}
-          {pastEvents.length > 0 && (
+          {pastCount > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 py-2">
               <span className="bw-body-md text-muted-foreground">
-                {pastEvents.length === 1 ? t('{count} past event', { count: pastEvents.length }) : t('{count} past events', { count: pastEvents.length })}
+                {pastCount === 1 ? t('{count} past event', { count: pastCount }) : t('{count} past events', { count: pastCount })}
               </span>
               {onOpenPastEvents && (
                 <button
@@ -2211,18 +2241,19 @@ export const EventsView: React.FC<EventsViewProps> = ({
           onProposeRehearsal={canCreate && onCreateEvent ? undefined : onProposeRehearsal}
           isBusy={(date) => myBusyDays.has(date)}
           onToggleBusy={currentUserId ? (date) => void onToggleBusy(date) : undefined}
+          onAway={currentUserId ? onAway : undefined}
           filters={filters}
           // The page's "Who's free" sits under the Planner in this pose (109).
           onWhoIsFree={whoBand && whoMembers.length >= 2 ? openWho : undefined}
           footer={
-            pastEvents.length > 0 && onOpenPastEvents ? (
+            pastCount > 0 && onOpenPastEvents ? (
               // The page's archive link sits under the Planner in this pose.
               <button
                 type="button"
                 onClick={onOpenPastEvents}
                 className="min-h-11 flex flex-wrap items-center justify-between gap-3 bw-body-md text-muted-foreground cursor-pointer"
               >
-                <span>{pastEvents.length === 1 ? t('{count} past event', { count: pastEvents.length }) : t('{count} past events', { count: pastEvents.length })}</span>
+                <span>{pastCount === 1 ? t('{count} past event', { count: pastCount }) : t('{count} past events', { count: pastCount })}</span>
                 <span className="flex items-center gap-2 bw-button-sm text-foreground">
                   <History className="w-3.5 h-3.5" />
                   {t('Past events archive')}

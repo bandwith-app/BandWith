@@ -23,7 +23,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { supabase, isDemoMode } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
-import type { CheckoutOffer, PaidPlan, Period } from '@/lib/checkout';
+import { checkoutOpen, checkoutRefusal, fetchCheckoutOffer, type CheckoutOffer, type PaidPlan, type Period } from '@/lib/checkout';
 import { answerWithin, askTwice } from '@/lib/askTwice';
 import { isPlayBuild } from '@/lib/androidStore';
 
@@ -95,7 +95,7 @@ export function storeOutcome(e: unknown): StoreResult {
   return { status: 'error', error: t('Could not complete the purchase. Try again.') };
 }
 
-/** The store's own page for the payer's subscriptions. */
+/** The store's own page for the payer's subscriptions: the only way there from the web, or from a device without that store. */
 export const STORE_MANAGE_URL: Record<Store, string> = {
   apple: 'https://apps.apple.com/account/subscriptions',
   google: 'https://play.google.com/store/account/subscriptions',
@@ -156,6 +156,10 @@ export async function buyInStore(store: Store, bandId: string, offer: CheckoutOf
     }
     const userId = await currentUserId();
     if (!userId) return storeOutcome(null);
+    // Asked again at the tap: this screen may have been open since before a payment made elsewhere.
+    const now = await fetchCheckoutOffer(bandId, offer.plan);
+    if (!now) return storeOutcome(null);
+    if (!checkoutOpen(now)) return { status: 'error', error: checkoutRefusal(now.reason) };
     const P = (await purchases(store, userId)).api;
     const { customerInfo } = await P.getCustomerInfo();
     if (appleHasOne(store, customerInfo.activeSubscriptions)) return storeOutcome({ code: 'apple_has_one' });
@@ -228,7 +232,7 @@ export async function storeHasOne(store: Store): Promise<boolean> {
 
 /** Where Manage subscription goes: the page the store gives for this account, else the store's own page. */
 export async function storeManageUrl(store: Store): Promise<string> {
-  if (isDemoMode) return STORE_MANAGE_URL[store];
+  if (isDemoMode || storeFor(Capacitor.getPlatform()) !== store) return STORE_MANAGE_URL[store];
   try {
     const userId = await currentUserId();
     if (!userId) return STORE_MANAGE_URL[store];

@@ -38,4 +38,12 @@ describe('Switch band: join with a code', () => {
     expect(screen.queryByRole('button', { name: 'Create band' })).toBeNull();
     expect(document.querySelector('.bg-accent.rounded-full')).toBeNull();
   });
+
+  it('asked for by "Join a band": the code’s field at once, not the same question again', () => {
+    render(<SwitchBandPopup isOpen join onClose={() => {}} bands={[]} selectedBand={band} onSelectBand={() => {}} onAddNewBand={() => {}} />);
+    expect(screen.getByLabelText('Paste invite code or link')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Join a band' })).toBeTruthy();
+    expect(screen.queryByText('Your bands')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Join a band' })).toBeNull();
+  });
 });

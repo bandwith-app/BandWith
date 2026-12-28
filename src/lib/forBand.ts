@@ -1,5 +1,5 @@
 /**
- * "For the band": what who plays needs to know about a gig (346, review of 2.0
+ * "For the band": what who plays needs to know about a gig (359, review of 2.0
  * points 5 and 6). Written in New gig, or on the gig's page with the same
  * fields; read by everyone in the lineup and by a sub on their link.
  *
@@ -115,7 +115,7 @@ export function forBandRow(v: ForBandValues): Record<string, unknown> {
   };
 }
 
-/** The columns only this part writes (346), for a new gig. */
+/** The columns only this part writes (359), for a new gig. */
 export const FOR_BAND_COLUMNS = ['set_count', 'meal_included', 'meal_time', 'meal_place', 'arrival_notes', 'on_site'] as const;
 
 /** What New gig adds to the gig's row: its guests are in "Kind of gig". */
@@ -170,7 +170,7 @@ export function forBandRows(g: ForBandGig, t: T, clock?: (v: string) => string):
   ].filter((r) => r.value);
 }
 
-/** The same from a sub's request (bw_deputy_request_extras, 346). */
+/** The same from a sub's request (bw_deputy_request_extras, 359). */
 export interface SubForBand {
   set_count?: number;
   performance_minutes?: number;

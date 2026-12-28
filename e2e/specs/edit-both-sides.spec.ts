@@ -122,9 +122,9 @@ test('@smoke Edit page, no signal: the same field there too: "Not saved" has bot
   const mine = app.page.getByRole('button', { name: app.t('Use mine') }).filter({ visible: true });
   await expect(app.page.getByText(/was changed elsewhere too, so part of your changes wasn’t saved/).first()).toBeVisible({ timeout: 20_000 });
   expect((await eventNow(app, TECH)).notes).toBe('Load in from Kent Ave');
-  // Both are kept in Settings › Offline & live.
+  // Both are kept in Settings › Offline & sync.
   await openHubPage(app, 'Settings & account');
-  const section = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Offline & live'))}`) }).filter({ visible: true }).first();
+  const section = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Offline & sync'))}`) }).filter({ visible: true }).first();
   await section.scrollIntoViewIfNeeded();
   if ((await section.getAttribute('aria-expanded')) !== 'true') await section.click();
   await expect(mine.last()).toBeVisible();
@@ -201,7 +201,7 @@ test.describe('a repeating rehearsal', () => {
     const sheet = await openTimes(app, SEED.rehearsalTomorrow);
     const was = await eventNow(app, ID);
     await pickDay(app, sheet);
-    await sheet.getByRole('radio', { name: app.t('The whole series'), exact: true }).click();
+    await sheet.getByRole('radio', { name: app.t('All dates'), exact: true }).click();
     await theySave(app, ID, { venue_name: 'Gowanus Rooms' });
     await saveSheet(app, sheet);
     const now = await eventNow(app, ID);
@@ -212,7 +212,7 @@ test.describe('a repeating rehearsal', () => {
   test('the whole series moved here and there: asked', async ({ app }) => {
     const sheet = await openTimes(app, SEED.rehearsalTomorrow);
     await pickDay(app, sheet);
-    await sheet.getByRole('radio', { name: app.t('The whole series'), exact: true }).click();
+    await sheet.getByRole('radio', { name: app.t('All dates'), exact: true }).click();
     await theySave(app, ID, { event_date: '2026-11-19', date: '2026-11-19' });
     await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
     await pick(app, 'Theirs', 'a series: which day stays');
@@ -224,7 +224,7 @@ test.describe('a repeating rehearsal', () => {
       const sheet = await openTimes(app, SEED.rehearsalTomorrow);
       const was = await eventNow(app, ID);
       await pickDay(app, sheet);
-      await sheet.getByRole('radio', { name: app.t('Only this date'), exact: true }).click();
+      await sheet.getByRole('radio', { name: app.t('This date'), exact: true }).click();
       await theySave(app, ID, { start_time: '17:15' });
       await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
       await pick(app, side);
@@ -240,7 +240,7 @@ test.describe('a repeating rehearsal', () => {
   test('only this date moved here, the series’ place changed there: nothing to ask, the date has the new place', async ({ app }) => {
     const sheet = await openTimes(app, SEED.rehearsalTomorrow);
     await pickDay(app, sheet);
-    await sheet.getByRole('radio', { name: app.t('Only this date'), exact: true }).click();
+    await sheet.getByRole('radio', { name: app.t('This date'), exact: true }).click();
     await theySave(app, ID, { venue_name: 'Gowanus Rooms' });
     await saveSheet(app, sheet);
     const [copy] = await copiesOf(app, ID);

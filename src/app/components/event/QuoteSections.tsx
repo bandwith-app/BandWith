@@ -1,3 +1,4 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { dbQuoteToAppQuote, nameOldCustomLines } from '@/lib/services/quotes';
@@ -231,7 +232,7 @@ export const QuoteClientSection: React.FC<{
         {rows.map((r) => (
           <KeyValueRow key={r.label} label={r.label} value={r.value} muted />
         ))}
-        {notes && <p className="bw-body-md whitespace-pre-wrap line-clamp-4 select-text">{notes}</p>}
+        {notes && <p className="bw-body-md whitespace-pre-wrap line-clamp-4 select-text [overflow-wrap:anywhere]"><LinkedText text={notes} /></p>}
       </div>
     </section>
   );

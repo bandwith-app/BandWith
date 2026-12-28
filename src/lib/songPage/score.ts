@@ -66,7 +66,14 @@ export function wordChords(ctx: FollowContext | null | undefined, lyrics: string
 }
 
 /** `bars`: how many the song plays. Null: not a score that can be read. */
-export function link(xml: string, own: SongChart | null | undefined, bars: number, /** A song of words only: the chords over them, one list for each bar it plays (wordChords). */ chords?: string[][] | null): Linked | null {
+export function link(xml: string, own: SongChart | null | undefined, bars: number, /** A song of words only: the chords over them, one list for each bar it plays (wordChords). */ chords?: string[][] | null, /** The song's chords are another key's than the notes' (bandScore): the file's own are written. */ fileOnly?: boolean): Linked | null {
+  const l = linked(xml, own, bars, chords);
+  if (!l || !fileOnly) return l;
+  const file = readXml(xml)!.form.chart;
+  return { ...l, base: { ...l.base, sections: l.base.sections.map((s, i) => ({ ...s, bars: s.bars.map((b, j) => ({ ...b, chords: file.sections[i]?.bars[j]?.chords ?? [] })) })) } };
+}
+
+function linked(xml: string, own: SongChart | null | undefined, bars: number, chords?: string[][] | null): Linked | null {
   const f = readXml(xml); if (!f) return null;
   const { form, parts } = f, chart = form.chart, F = flat(chart), P = own ? flat(own) : null, out = { measures: form.measures, parts, bars: F.length };
   // Words and no chart: the bars are the song's by their place, when there are as many.

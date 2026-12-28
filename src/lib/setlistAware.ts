@@ -14,7 +14,7 @@ import { sharesInstrument } from './instruments';
 import { isChordToken } from './lyrics';
 import type { PlayheadPosition, Timeline } from './playhead';
 import { setShift } from './songPage/setKeys';
-import { foldSemitones, prefersFlats, transposeChord } from './transpose';
+import { foldSemitones, prefersFlats, transposeChord, type Spelling } from './transpose';
 
 // ── the start cue ─────────────────────────────────────────────────────────
 
@@ -92,7 +92,7 @@ export function resolveStartCue(song: unknown, override: unknown): StartCue | nu
 }
 
 /** The chords in a few words moved, whatever stands between them ("E, G", "E,G", "E-G", "(E)", "E | G"); the words stay. */
-function moveChords(text: string, by: number, flats: boolean): string {
+function moveChords(text: string, by: number, flats: Spelling): string {
   const plain = (x: string) => x.replace(/♭/g, 'b').replace(/♯/g, '#');
   const isChord = (x: string) => isChordToken(plain(x));
   const moved = (x: string) => (isChord(x) ? transposeChord(plain(x), by, flats) : x);
@@ -160,25 +160,43 @@ export function cueLength(cue: StartCue | null | undefined): { bars: number; bea
 export interface SetlistLineSong {
   id?: string;
   title: string;
+  /** setlist_songs.set_number. */
+  setNumber?: number;
+}
+
+const setOf = (s: { setNumber?: number }) => (typeof s.setNumber === 'number' && s.setNumber >= 1 ? Math.floor(s.setNumber) : 1);
+
+/**
+ * The set each place of the live order is in (1, 2, …), as the gig's page counts them; null when the night has one
+ * set, which has no name. A song moved across the break takes the set of its new place, as it is saved (reorderRows).
+ */
+export function liveSets(songs: readonly { setNumber?: number }[]): number[] | null {
+  const slots = songs.map(setOf).sort((a, b) => a - b);
+  const numbers = [...new Set(slots)];
+  return numbers.length > 1 ? slots.map((n) => numbers.indexOf(n) + 1) : null;
 }
 
 export interface SetlistLine {
-  /** 1-based, counting the songs still played (struck ones left out). */
+  /**
+   * 1-based, over the whole setlist: a song struck tonight keeps its number, and so do the ones after it. It is the
+   * number on the saved setlist, its PDF and every other screen (2-E E2).
+   */
   position: number;
   total: number;
   title: string;
   /** The next song still played; null on the last one. */
   next: { index: number; title: string } | null;
-  /** This song was struck from tonight's set (shown, but not counted). */
+  /** This song was struck from tonight's set (still shown). */
   struck: boolean;
+  /** This is the last song of that set to be played, and the night goes on with the next set. */
+  ends: number | null;
 }
 
-/** "4/12 Superstition · Next: Valerie" (struck songs are skipped, not counted). */
+/** "4/12 Superstition · Next: Valerie" (next steps over the struck songs). */
 export function setlistLine(songs: SetlistLineSong[], index: number, skipped: ReadonlySet<string> = new Set()): SetlistLine | null {
   const song = songs[index];
   if (!song) return null;
   const isStruck = (s: SetlistLineSong) => !!s.id && skipped.has(s.id);
-  const played = songs.filter((s) => !isStruck(s));
   let next: SetlistLine['next'] = null;
   for (let i = index + 1; i < songs.length; i++) {
     if (!isStruck(songs[i])) {
@@ -186,8 +204,9 @@ export function setlistLine(songs: SetlistLineSong[], index: number, skipped: Re
       break;
     }
   }
-  const before = songs.slice(0, index).filter((s) => !isStruck(s)).length;
-  return { position: before + 1, total: played.length, title: song.title, next, struck: isStruck(song) };
+  const sets = next && liveSets(songs);
+  const ends = next && sets && sets[next.index] !== sets[index] ? sets[index] : null;
+  return { position: index + 1, total: songs.length, title: song.title, next, struck: isStruck(song), ends };
 }
 
 /** Up next shows in the last section, or in the last 8 bars. */

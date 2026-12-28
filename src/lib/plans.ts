@@ -13,6 +13,9 @@
  * against `__fixtures__/planCases.json`.
  */
 
+/** The numbers of bandwith.fun/pricing, for what the app says before the server's own are here (no amounts in that file). */
+export { LIMITS as PUBLIC_LIMITS } from '../../site/src/content/limits';
+
 export const PLAN_IDS = ['free', 'pro', 'bandleader'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
@@ -43,11 +46,36 @@ export interface BandPlanRow {
   covered_until?: string | null;
 }
 
+/**
+ * Where the reader's own subscription stands (347): `active` renews, `cancelled` runs to `until`, `card_refused` keeps
+ * the plan to `until`, `unpaid` is past that day while the web or the store may still charge the card, `paused` at the store,
+ * `refunded` was given back and still runs on the web: it charges again on `renewsAt` unless it is canceled.
+ */
+export type BillingState = 'active' | 'cancelled' | 'card_refused' | 'unpaid' | 'paused' | 'refunded';
+export type PaidSource = 'paddle' | 'apple' | 'google';
+export interface PayerBilling {
+  /** The subscription, to tell two of them apart. */
+  id?: string | null;
+  plan: 'pro' | 'bandleader';
+  source: PaidSource;
+  state: BillingState;
+  until: string | null;
+  renewsAt: string | null;
+  /** False: the band has another plan now, and this one is paid all the same (244). */
+  holds: boolean;
+  /** Another admin pays the plan the band has, and it goes on: this one is one too many, to cancel and not to put right (347). */
+  otherPays?: boolean;
+  /** The band is on this one, and another admin's Pro is paid behind it: theirs takes the band when this one ends (347). */
+  otherWaits?: boolean;
+  /** Bought at the founding price, which can't be had again after this subscription (347). */
+  foundingEnds?: boolean;
+}
+
 export interface Entitlements {
   /** `plans_enforced`: off = the beta, every limit unlimited. */
   enforced: boolean;
   plan: PlanId;
-  /** Admins only (members: null). */
+  /** Admins, and who pays whatever their role (347). Others: null. */
   source: PlanSource | null;
   status: PlanStatus | null;
   trialEndsAt: string | null;
@@ -65,6 +93,12 @@ export interface Entitlements {
   notice: Record<string, unknown> | null;
   /** Admins, until then: the day the plans start (313), "YYYY-MM-DD". */
   startsOn?: string | null;
+  /** The reader's own subscription for this band, admin or not (347); null for everybody else. */
+  billing?: PayerBilling | null;
+  /** When the server stopped waiting for a payment the reader said they made for this band (347): it arrived, or it was put right by hand. */
+  paymentSettledAt?: string | null;
+  /** Admins, while the last payment for the band's plan has failed: the last day it stays on (347); null when nobody can say. */
+  refusedUntil?: string | null;
 }
 
 const isPlan = (v: unknown): v is PlanId => typeof v === 'string' && (PLAN_IDS as readonly string[]).includes(v);
@@ -161,7 +195,29 @@ export const entitlementsRow = (e: Entitlements) => ({
   checkout: e.checkout,
   notice: e.notice,
   starts_on: e.startsOn ?? null,
+  payment_settled_at: e.paymentSettledAt ?? null,
+  billing: e.billing ? { id: e.billing.id ?? null, plan: e.billing.plan, source: e.billing.source, state: e.billing.state, until: e.billing.until, renews_at: e.billing.renewsAt, holds: e.billing.holds, other_pays: e.billing.otherPays === true, other_waits: e.billing.otherWaits === true, founding_ends: e.billing.foundingEnds === true } : null,
+  refused_until: e.refusedUntil ?? null,
 });
+
+const PAID: readonly string[] = ['paddle', 'apple', 'google'];
+const BILLING_STATES: readonly string[] = ['active', 'cancelled', 'card_refused', 'unpaid', 'paused', 'refunded'];
+/** Bought with a card or in a store: not a trial, not offered. */
+export const isPaidSource = (v: unknown): v is PaidSource => typeof v === 'string' && PAID.includes(v);
+
+/** One subscription as `bw_payer_billing` and `bw_my_subscriptions` tell it (347), or null if unreadable. */
+export function parseBilling(v: unknown): PayerBilling | null {
+  if (!isObj(v) || (v.plan !== 'pro' && v.plan !== 'bandleader') || !isPaidSource(v.source)) return null;
+  if (typeof v.state !== 'string' || !BILLING_STATES.includes(v.state)) return null;
+  return { ...(str(v.id) ? { id: str(v.id) } : {}), plan: v.plan, source: v.source, state: v.state as BillingState, until: str(v.until), renewsAt: str(v.renews_at), holds: v.holds !== false, ...(v.other_pays === true ? { otherPays: true } : {}), ...(v.other_waits === true ? { otherWaits: true } : {}), ...(v.founding_ends === true ? { foundingEnds: true } : {}) };
+}
+
+/** The card was refused, in its days of grace or after them: the card is what to change, never a second purchase. */
+export const cardRefused = (b: PayerBilling | null | undefined): boolean => b?.state === 'card_refused' || b?.state === 'unpaid';
+
+/** One too many: another admin's goes on without it. Theirs holds the band, or waits behind this one that has stopped. */
+export const oneTooMany = (b: PayerBilling | null | undefined): boolean =>
+  !!b && b.state !== 'cancelled' && (!!b.otherPays || (!!b.otherWaits && b.plan === 'pro' && (cardRefused(b) || b.state === 'paused')));
 
 /** What `bw_band_entitlements` returns, or null if unreadable. */
 export function parseEntitlements(v: unknown): Entitlements | null {
@@ -190,10 +246,53 @@ export function parseEntitlements(v: unknown): Entitlements | null {
     checkout: v.checkout === true,
     notice: isObj(v.notice) ? v.notice : null,
     startsOn: str(v.starts_on),
+    billing: parseBilling(v.billing),
+    ...(str(v.refused_until) ? { refusedUntil: str(v.refused_until) } : {}),
+    ...(str(v.payment_settled_at) ? { paymentSettledAt: str(v.payment_settled_at) } : {}),
   };
 }
 
 // ------------------------------------------------ local (demo) answer --
+
+/** A `billing_accounts` row, as far as its state is concerned (demo). */
+export interface BillingAccountRow {
+  plan?: unknown;
+  provider?: unknown;
+  status?: unknown;
+  current_period_end?: unknown;
+  cancel_at?: unknown;
+  past_due_since?: unknown;
+  /** Given back: paid until here, and off. */
+  refunded_until?: unknown;
+}
+
+/** 347 bw_billing_states for one row. The events that tell a subscription ended for a refused card are the server's: `ended` is over here. */
+export function billingOf(a: BillingAccountRow | null | undefined, holds: boolean, now: Date, graceDays: number | null): PayerBilling | null {
+  if (!a || (a.plan !== 'pro' && a.plan !== 'bandleader') || !isPaidSource(a.provider)) return null;
+  const end = str(a.current_period_end);
+  const cancel = str(a.cancel_at);
+  const at = now.getTime();
+  const base = { plan: a.plan, source: a.provider, until: null, renewsAt: null, holds } as const;
+  if (a.status === 'paused') return { ...base, state: 'paused' };
+  if (a.status === 'past_due') {
+    const since = time(str(a.past_due_since)) ?? at;
+    const lasts = [
+      graceDays === null ? null : since + graceDays * DAY_MS,
+      cancel ? Date.parse(cancel) + DAY_MS : null,
+      end ? Date.parse(end) + Math.max(graceDays ?? 0, 1) * DAY_MS : null,
+    ].filter((v): v is number => v !== null);
+    const last = lasts.length ? Math.min(...lasts) : null;
+    const until = last === null ? null : new Date(last).toISOString();
+    // Canceled while the card was refused: it runs to that day and is over, no card to update.
+    if (last === null || last > at) return { ...base, state: cancel ? 'cancelled' : 'card_refused', until };
+    return !cancel && since > at - 60 * DAY_MS ? { ...base, state: 'unpaid', until } : null;
+  }
+  // Given back and never canceled: it charges again, until its next charge is a week overdue.
+  if (a.status === 'ended' && a.refunded_until && !cancel && end && Date.parse(end) + 7 * DAY_MS > at) return { ...base, state: 'refunded', renewsAt: end };
+  if (a.status !== 'active' && a.status !== 'trialing') return null;
+  if (cancel) return Date.parse(cancel) + DAY_MS > at ? { ...base, state: 'cancelled', until: cancel } : null;
+  return { ...base, state: 'active', renewsAt: end };
+}
 
 export interface LocalPlanInput {
   switches: { key: string; enabled: boolean }[];
@@ -201,6 +300,8 @@ export interface LocalPlanInput {
   settings: { key: string; value: unknown }[];
   bandPlan: BandPlanRow | null;
   payerUserId: string | null;
+  /** The reader's own subscription for this band (347). */
+  billing?: PayerBilling | null;
   userId: string;
   isMember: boolean;
   isAdmin: boolean;
@@ -225,20 +326,22 @@ export function computeEntitlements(input: LocalPlanInput): Entitlements | null 
   for (const l of input.planLimits) if (l.plan === plan) limits[l.key] = l.value;
   const admin = input.isAdmin;
   const row = input.bandPlan;
+  const payer = !!input.payerUserId && input.payerUserId === input.userId;
   const notice = setting('launch_notice');
   return {
     enforced,
     plan,
-    source: admin && row && SOURCES.includes(row.source) ? (row.source as PlanSource) : null,
-    status: admin && row && STATUSES.includes(row.status) ? (row.status as PlanStatus) : null,
+    source: (admin || payer) && row && SOURCES.includes(row.source) ? (row.source as PlanSource) : null,
+    status: (admin || payer) && row && STATUSES.includes(row.status) ? (row.status as PlanStatus) : null,
     trialEndsAt: admin ? row?.trial_ends_at ?? null : null,
     grantUntil: admin ? row?.grant_until ?? null : null,
-    isPayer: !!input.payerUserId && input.payerUserId === input.userId,
+    isPayer: payer,
     isAdmin: admin,
     limits,
     usage: {},
     checkout: admin && sw('plans_checkout'),
     notice: admin && !enforced && isObj(notice) ? notice : null,
     startsOn: admin && !enforced ? launchDay(setting('founding_rules'), input.now) : null,
+    billing: input.billing ?? null,
   };
 }

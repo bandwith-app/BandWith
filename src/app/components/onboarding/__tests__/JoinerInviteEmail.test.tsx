@@ -34,6 +34,17 @@ describe('invite for another address (E-14)', () => {
     expect(screen.getByText('Your invite is for sam@example.com. Use Google or Apple only if they use this address.')).toBeTruthy();
   });
 
+  // Second walk, 2-A2: the usual password typed here made a second, empty account for the invited address.
+  it('says what Continue does with that address, and has the way in for who already has an account with another one', () => {
+    const onOther = vi.fn();
+    render(<AccountCreation onBack={() => {}} onComplete={() => {}} prefilledEmail="sam@example.com" onOtherAccount={onOther} />);
+    expect(screen.getByText('Continue signs you in as sam@example.com, or makes a new account for it.')).toBeTruthy();
+    expect(screen.getByText('Already on BandWith with another email?')).toBeTruthy();
+    expect(screen.getByText('Sign in with that one. The invite stays, and the band is asked to let that account in.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(onOther).toHaveBeenCalled();
+  });
+
   it('signed in with a hidden Apple address: switch account or ask the admin, never "Try again"', () => {
     const onSwitch = vi.fn();
     render(
@@ -48,7 +59,7 @@ describe('invite for another address (E-14)', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Sign out and use sam@example\.com$/ }));
     expect(onSwitch).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: `Ask Maya R. to invite ${HIDDEN}` })).toBeTruthy();
+    expect(screen.getByRole('button', { name: `Ask for an invite: Ask Maya R. to invite ${HIDDEN}` })).toBeTruthy();
   });
 
   it('with the invite link (256): ask the admins to let this account in, then wait for them', () => {

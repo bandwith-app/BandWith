@@ -37,7 +37,7 @@ const gigs: AreaModule = {
             'The days: the arrows (or a sideways swipe) move by month. **Today** brings you back. On a phone on its side you see one week, and **Full month** opens the rest.',
             'A day with something on takes the color of its event, and a small number means several. Tap a day to see it, or to add something. See [[add-from-a-free-day]].',
             '**Who\'s free**: who can play on which day, in bands of two or more.',
-            'Open rehearsal polls, one line each: how many answered, and **Vote**. Members also see their own proposals here. See [[rehearsal-polls-explained]].',
+            'Open rehearsal polls, one line each: how many answered, and **Vote**. Members also see their own proposals here. On a phone they come right after your next date. See [[rehearsal-polls-explained]].',
             '**Upcoming**: one row per date, soonest first, with a filter at the top. See [[filter-the-calendar]].',
             'At the bottom, **{count} past events** and the **Past events archive**.',
           ],
@@ -154,6 +154,8 @@ const gigs: AreaModule = {
           items: [
             'With one band shown, a free day says how many are free, for example 4 of 5 free.',
             'Can’t play that day? Tap **I can\'t make this day**. It is crossed out for you, and the band sees you as busy in the free counts, the date pickers and the polls. **I\'m free after all** takes it back.',
+            'Said yes to something that day? **Drop out too?** asks date by date, your other bands’ too: marking the day alone doesn’t take you off a date.',
+            'Away for several days? Tap **Away for longer** on a day, or **Away** under **+**, and pick the first and the last. The same sheet lists the **Days you marked**: **Remove** frees them again.',
             '**Who\'s free** opens one week of members and days: a dot when they are free, a crossed circle on a day they marked busy, and the band’s own dates. Tap a day to see how many are free; admins get **New rehearsal** and **New gig** on it.',
           ],
         },
@@ -261,7 +263,7 @@ const gigs: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'On a tablet or a computer, a new gig is one screen: the same rows in columns, with a live preview beside them. See [[create-a-gig-on-ipad]].' },
+            { devices: ['tablet'], text: 'On a tablet or a computer, a new gig is one screen: the same rows in columns, with a preview beside them. See [[create-a-gig-on-ipad]].' },
             { devices: ['duoBook', 'duoLand'], text: 'The left page shows the gig as the band will see it, filling in as you type.' },
           ],
         },
@@ -323,7 +325,7 @@ const gigs: AreaModule = {
           items: [
             '**Starts** and **Ends** frame the show. An end time earlier than the start means the show runs past midnight: 9 PM to 2 AM is one gig that ends the next morning.',
             'A gig stays upcoming until its day is over, or, past midnight, until the show really ends: on Home, in the Calendar list and on its own page. The past events archive goes by the date.',
-            '**Load-in (optional)** and **Soundcheck (optional)** are call times. They appear on the gig as **Load-in** and **Soundcheck**, on the member’s Home card and in Live. Nothing is invented: a time nobody set reads **TBD**.',
+            '**Load-in (optional)** and **Soundcheck (optional)** are call times. They appear on the gig as **Load-in** and **Soundcheck**, on the member’s Home card and on the song screen. Nothing is invented: a time nobody set reads **TBD**.',
           ],
         },
         {
@@ -358,14 +360,14 @@ const gigs: AreaModule = {
     {
       id: 'create-a-gig-on-ipad',
       title: 'Create a gig on iPad',
-      summary: 'On a tablet, a new gig is one screen: the same rows as on a phone, in columns, with a live preview beside them.',
+      summary: 'On a tablet, a new gig is one screen: the same rows as on a phone, in columns, with a preview beside them.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['ipad', 'tablet', 'composer', 'live preview', 'new gig ipad'],
       related: ['create-a-gig', 'rider-and-stage', 'gig-drafts'],
       body: [
         { type: 'p', text: 'On a tablet or a computer, **New gig** opens the composer. It has the same fields as on a phone and saves the same gig. You change a gig afterwards right on its page ([[edit-a-gig]]).' },
-        { type: 'shot', id: 'ipad-gig-composer', caption: 'The tablet composer: the gig’s rows, what to add only if you need it, and the live preview on the right.' },
+        { type: 'shot', id: 'ipad-gig-composer', caption: 'The tablet composer: the gig’s rows, what to add only if you need it, and the preview on the right.' },
         {
           type: 'steps',
           items: [
@@ -375,7 +377,7 @@ const gigs: AreaModule = {
             '**Name** can stay empty: the app writes one from the client, the kind of gig or the place.',
             'Tap **Who plays** to change the lineup and check the fees ([[gig-lineup-and-fees]]).',
             'Under **Add only if you need it**, tap what this gig needs: **For the band**, **Client**, **Kind of gig**, **Load-in and soundcheck**, **Setlist**, **Rider & stage**, **To-dos** or **What this gig needs**. **Rider & stage** opens a sheet; tap **Done** to close it.',
-            'Check the **Live preview** (**As the band sees it**) and the line under it, which says what is still missing.',
+            'Check the **Preview** (**As the band sees it**) and the line under it, which says what is still missing.',
             'Tap **Create gig**, or **Save draft** to finish later.',
           ],
         },
@@ -450,7 +452,7 @@ const gigs: AreaModule = {
             '**Title, date & times** (**Options** › **Edit title, date & times**, or a time tile): title, event type, date, start and end time, load-in and soundcheck.',
             '**Venue & location** (the pencil next to the venue, or the venue when it reads **TBD**): venue name, address, city and **Setting**.',
             '**Lineup** (**EDIT** next to **LINEUP**, or **ADD MUSICIAN**): a **Lineup preset** or who plays, and their fees. The pencil on the fee card (**Edit fee**): the fees, **Fee to be discussed (TBD)** and the extra band fee. Adding or taking off a musician keeps the gig’s fee and changes only the band’s share; to change what the client pays, use **Edit fee**.',
-            '**For the band**: **EDIT** to change the sets and their length, dress code, meal, parking and entrance, what is already there, guests and **Notes for the band**. The whole lineup sees it.',
+            '**For the band**: **EDIT** to change the sets and their length, dress code, meal, parking and entrance, what is already there, guests and **Notes for the band**. The whole lineup sees it. On a gig with nothing there yet, tap **Add sets, dress code, meal**.',
             '**Client**: **EDIT** to change the client, their phone and email. Only admins see it. The **TO-DOS** have no **EDIT**: write them right there (see [[event-tasks]]).',
           ],
         },
@@ -488,7 +490,7 @@ const gigs: AreaModule = {
           title: 'Cancel a gig (it stays, with its money and notes)',
           items: [
             'Open the gig.',
-            'Tap **Options** (the … button at the top), then **Cancel gig**. The row says how many people are told.',
+            'Tap **Options** (the … button at the top), then **Cancel gig**. BandWith asks first, with the date and who is told: tap **Cancel gig** again, or **Keep the gig**.',
             'You see **Gig canceled** with **Undo**. The gig stays in the calendar marked **CANCELED**, with its lineup, fees, payouts and notes.',
             'Changed your mind later? Open it and tap **Put the gig back**: the lineup is told it is on again, and its subs are asked again for the rehearsals still to come before it.',
             'Postponed? Change the date while the gig is off: nobody is told yet. Then tap **Put the gig back**, and everyone is asked again for the new date, with the old one next to it.',
@@ -613,7 +615,7 @@ const gigs: AreaModule = {
             "**Getting there** says when to leave. Type where you start from once and pick your **Time to spare**: only you see it, on this device. The time is by car, without traffic.",
             "If a time, the day or the venue changed since you last opened it on this device, the top of the page says so, with what it was before. **Close** takes it away.",
             "**The band** has the lineup, the rider, the chat and **Your answer**, where you can drop out.",
-            "On the day it starts with **Leave by**, then the next time, and says how to get in and who to call. **Live** is always in **Options** too.",
+            "On the day it starts with **Leave by**, then the next time, and says how to get in and who to call. **Live** is at the top of the page all day. In the days before, it is under **Options**.",
           ],
         },
         {
@@ -623,12 +625,12 @@ const gigs: AreaModule = {
             '**TO-DOS**: who does what, and by when ([[event-tasks]]).',
             '**LINEUP**: who plays and their answers. Admins tap **EDIT** or **ADD MUSICIAN**.',
             '**For the band**: sets, dress code, meal, parking, what is already there, guests and the notes. For an admin, **Client** is below it.',
-            '**Rehearsals for this gig**, then **SETLIST** ([[gig-setlist]]), and a line that says whether its songs are ready for Live and for no signal.',
+            '**Rehearsals for this gig**, then **SETLIST** ([[gig-setlist]]), and a line that says whether its songs are ready to play and ready for no signal.',
             '**RIDER & STAGE** ([[rider-and-stage]]), then **MONEY** for admins, **DETAILS** for members.',
             '**EVENT CHAT**, for admins and for who said yes ([[event-and-rehearsal-chats]]).',
           ],
         },
-        { type: 'p', text: 'In **Options**, admins find **Edit title, date & times**, **Add to calendar**, **Share this gig**, **Revert to quote**, **Cancel gig** and **Delete this gig** ([[edit-a-gig]], [[delete-a-gig]]). Members find **Add to calendar** and **Drop out of this gig**.' },
+        { type: 'p', text: 'In **Options**, admins find **Edit title, date & times**, **Add to this device\'s calendar**, **Add to Google Calendar**, **Share this gig**, **Revert to quote**, **Cancel gig** and **Delete this gig** ([[edit-a-gig]], [[delete-a-gig]]). Members find **Add to this device\'s calendar**, **Add to Google Calendar** and **Drop out of this gig**.' },
         { type: 'p', text: 'A past gig says **PAST GIG** and keeps **VIEW SETLIST** and **EVENT CHAT**. Admins still change it on its parts, or take it away with **Remove from archive** in **Options**.' },
         {
           type: 'devices',
@@ -636,7 +638,7 @@ const gigs: AreaModule = {
             { devices: ['tablet'], text: 'The parts are tabs: **OVERVIEW**, **SETLIST**, **RIDER & STAGE** and, for admins, **MONEY**. The gig opens beside the calendar.' },
             { devices: ['duoClosed'], text: 'Back and **Open Live** sit in the rail. On the gig day **Live** is the big button at the bottom instead.' },
             { devices: ['duoBook', 'duoLand'], text: 'The gig opens on the right page. A sheet such as **Money** takes the right page and the gig moves to the left.' },
-            { devices: ['duoLaptop'], text: 'The title and the times sit on the top half, the rest on the bottom half. Live turns into a floor wedge.' },
+            { devices: ['duoLaptop'], text: 'The title and the times sit on the top half, the rest on the bottom half. The song screen turns into a floor wedge.' },
           ],
         },
       ],
@@ -1222,7 +1224,7 @@ const gigs: AreaModule = {
           items: [
             'Open the gig and tap **MONEY** on the fee card. (On a tablet, open the **MONEY** tab.)',
             'The sheet, marked **Admin only**, shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount still owed, and **MUSICIANS · {sent} SENT · {paid} RECEIVED OF {total}**: sent waits for the musician’s **Received**, received has it.',
-            'Right under the fee, **The client** says **Paid** or **Not paid yet**. When the money arrives, open **FINAL BALANCE** if the gig comes from an accepted quote ([[final-balance]]), or tap **Mark as paid** if it has no quote (**Undo** takes it back).',
+            'Right under the fee, **The client** says **Paid** or **Not paid yet**. When the money arrives, open **FINAL BALANCE** if the gig comes from an accepted quote ([[final-balance]]), or tap **Mark as paid** if it has no quote (**Undo** takes it back). Only a part came in? **Record a payment** takes the amount, and the sheet says what is still to collect.',
             'The musicians are paid after the client. Before the gig the sheet says **SHARES LOCKED** until the client has paid in full. After it, it says “The client hasn’t paid yet. Mark the payment, then pay the band.”',
             'Tap **Mark as sent** next to a musician who is still owed: the button is there once the client has paid. The sheet asks how and when ([[how-a-musician-was-paid]]).',
             'The row then reads, for example, Sent · Zelle · Dec 6, with **Not received yet** under it. It turns to Received when the musician taps **Received**.',
@@ -1394,7 +1396,7 @@ const gigs: AreaModule = {
           items: [
             'Tap the row to open the gig: when, where, **Your fee**, who else plays and the setlist.',
             'If something of yours is on the same day, the app says so before you answer.',
-            "Above the answer, tap **How far is it?** and type where you start from: from then on every gig that waits for your answer shows the time and the distance, by car and without traffic. The address stays on your device and the band never sees it.",
+            "Above the answer, tap **How far is it?** and type where you start from: from then on every gig that waits for your answer shows the time and the distance, by car and without traffic. The address is saved on your device only and your band never sees it; to work out the route it goes to Google or OpenStreetMap.",
             'In the bar at the bottom, **Are you in?**, tap **I\'m in** or **I can\'t**.',
           ],
         },
@@ -1518,7 +1520,7 @@ const gigs: AreaModule = {
             '**Cancel request** withdraws a request (BandWith asks first for a sub who said yes or will confirm later). If you change the date, times or venue, BandWith emails the subs with no account and says so. For anyone the email doesn’t reach, it offers a message to send yourself (**Tell …**). The save says how many people were told in the app. Before you delete a gig with booked subs who have neither an account nor an email, BandWith asks you to tell them first.',
           ],
         },
-        { type: 'p', text: '**Find a sub** is offered on upcoming band gigs only, once they are confirmed. With no subs yet, the sheet says **No subs yet. Add them in Members, under Subs.** See [[deputies]].' },
+        { type: 'p', text: '**Find a sub** is offered on upcoming band gigs only, once they are confirmed. With no subs yet, the sheet says **No subs yet. Add the players you trust for each instrument.** and offers **Add a sub**. See [[deputies]].' },
       ],
     },
     {
@@ -1622,7 +1624,7 @@ const gigs: AreaModule = {
             'Pink header with **PERSONAL** and **ONLY YOU**, and tiles **START** and **END**. With no place yet, **Add a place** opens the form.',
             'If a band gig or rehearsal falls on the same date, **SCHEDULE CONFLICT** appears. Tap **NOTIFY {band} ADMIN** to warn that band’s admins; it then reads **ADMIN NOTIFIED**.',
             '**EARNINGS**: **My fee** and a **Paid** switch. The fee stays on the gig: in the past events archive it counts in **Received in {year}** once **Paid** is on, else in **Still to collect**.',
-            '**Options** (…): **Edit**, **Add to calendar** and **Delete this gig** (then **Confirm delete**).',
+            '**Options** (…): **Edit**, **Add to this device\'s calendar**, **Add to Google Calendar** and **Delete this gig** (then **Confirm delete**).',
           ],
         },
         { type: 'p', text: 'Personal gigs have no lineup, setlist, rider or chat. To play it with bandmates, the form offers **Create a free band**. Closing the form with something typed asks **Save as a draft?**: the draft stays on this device, and the form opens with it next time.' },
@@ -1729,7 +1731,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'live-updates-and-offline',
-      title: 'Live updates and working offline',
+      title: 'Updates and working offline',
       summary: 'How a gig stays up to date while it is open, and what works without a connection.',
       roles: ['admin', 'member'],
       kind: 'reference',
@@ -1738,7 +1740,7 @@ const gigs: AreaModule = {
       body: [
         {
           type: 'list',
-          title: 'Live while open',
+          title: 'Updates while the app is open',
           items: [
             'When someone changes the lineup, the to-dos or the setlist, the open gig reloads that part at once.',
             'When someone saves the gig itself, the open gig takes the new values. Your own unsaved setlist edits are kept.',
@@ -1753,7 +1755,7 @@ const gigs: AreaModule = {
             'Gig drafts are kept on the device and work offline.',
             'Live has the songs at a venue with no signal: in the phone and tablet apps, even for a gig you never opened. Lineup, rider, stage plot and to-dos you have already opened can be read again.',
             'Setlist changes made on the gig’s page, stage plot changes, a new expense, **Cancel gig** and deleting a gig wait on the device too, and are sent once when the signal is back.',
-            'If someone else changed the gig’s fees, setlist, stage or the same field meanwhile, or changed a gig you deleted or canceled offline, your change is not saved over theirs. You find it in **Band** › **App settings** › **Offline & live** and decide there.',
+            'If someone else changed the gig’s fees, setlist, stage or the same field meanwhile, or changed a gig you deleted or canceled offline, your change is not saved over theirs. You find it in **Band** › **App settings** › **Offline & sync** and decide there.',
           ],
         },
       ],
@@ -1772,7 +1774,7 @@ const gigs: AreaModule = {
           rows: [
             { devices: ['tablet'], text: 'The calendar and the open event sit side by side; the open event is outlined in the list. Gigs get the **OVERVIEW / SETLIST / RIDER & STAGE / MONEY** tabs. **New gig** opens the composer.' },
             { devices: ['duoLaptop'], text: 'The calendar turns into the Planner. Top half: the month with a dot per kind of event and the counts **Gigs**, **Rehearsals**, **Fees** (admins only) and **Free weekends**. Bottom half: the filters, the selected day’s **Agenda** with **Previous day** and **Next day**, and **+ Gig** / **+ Rehearsal** for admins, **Personal gig** and **Propose rehearsal** for members, then **I can’t make this day** and **Who’s free**. Days with nothing read **Nothing on this day.**' },
-            { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. For a new gig the left page shows a live preview.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. For a new gig the left page shows a preview.' },
             { devices: ['duoClosed'], text: 'Back, **Search**, **Open Live** and **Options** live in the side rail instead of each screen.' },
           ],
         },
@@ -1788,11 +1790,11 @@ const gigs: AreaModule = {
     { q: 'My show ends at 2 am. Will it show as past at midnight?', a: 'No. A gig whose end time is earlier than its start runs past midnight and stays upcoming on Home, in the Calendar list and on its own page until the show ends. Only the past events archive goes by the date.' },
     { q: 'How do I confirm the date before the fee is agreed?', a: 'On a new gig, tap **Who plays** and turn on **Fee to be discussed (TBD)**. The gig is confirmed and invitations say the fee is to be discussed. Set the fees later with the pencil on the fee card (**Edit fee**).', roles: ['admin'] },
     { q: 'Can I duplicate a gig?', a: 'Not at the moment. Create a new gig and load the same setlist from **Start from a saved setlist** and the same to-dos from a list, under **Or use a list**. To keep the to-dos of the first gig as a list, tap **Save as a list** on its page.', roles: ['admin'] },
-    { q: 'How do I cancel a gig?', a: 'Open the gig, tap **Options**, then **Cancel gig**. The lineup is told, and the gig keeps its money and notes; **Undo** or **Put the gig back** sets it on again. Put back on a new date, everyone is asked again. **Delete this gig** removes it with everything instead. If it is going back to negotiation, use **Revert to quote** (also in **Options**).', roles: ['admin'] },
+    { q: 'How do I cancel a gig?', a: 'Open the gig, tap **Options**, then **Cancel gig**, and confirm. The lineup is told, and the gig keeps its money and notes; **Undo** or **Put the gig back** sets it on again. Put back on a new date, everyone is asked again. **Delete this gig** removes it with everything instead. If it is going back to negotiation, use **Revert to quote** (also in **Options**).', roles: ['admin'] },
     { q: 'Does my band see my personal gigs?', a: 'No. They only see that you are busy that day in the availability counts.' },
     { q: 'Who sees my gig drafts?', a: 'Only you. Drafts follow you to your other devices but nobody else gets them until you create the gig.', roles: ['admin'] },
     { q: 'A musician said no. How do I replace them?', a: 'Open **LINEUP**, tap **Find a sub** next to them and ask one of the band’s subs.', roles: ['admin'] },
-    { q: 'Can I add my band gigs to my phone calendar?', a: 'Open the gig, tap **Options** and **Add to calendar**. From a gig invitation you can also tap **Add to calendar**. Subs can also **Subscribe to my gigs** for a live calendar feed.' },
+    { q: 'Can I add my band gigs to my phone calendar?', a: 'Open the gig, tap **Options** and **Add to this device\'s calendar** or **Add to Google Calendar**. From a gig invitation you can also tap **Add to calendar**. Subs can also **Subscribe to my gigs** for a calendar feed that stays up to date.' },
     { q: 'Do I have to draw the stage plot again for every gig?', a: 'No. Set up the band rider once, in Prices & quotes on the Band page, under Travel & sound: every new gig starts from a copy of it.', roles: ['admin'] },
     { q: 'I changed the band rider. Did the rider I already sent change too?', a: 'No. Each gig keeps its own copy. **UPDATE GIGS COMING UP** asks gig by gig, and a rider already sent becomes a new version for you to share again.', roles: ['admin'] },
     { q: 'Can I edit the stage plot on my phone?', a: 'Yes, on every device: hold an item to move it, or hold an empty spot to add one there. The plot of a past gig is read-only.', roles: ['admin'] },

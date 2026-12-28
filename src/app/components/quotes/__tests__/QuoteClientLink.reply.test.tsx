@@ -7,12 +7,14 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 
-const mocks = vi.hoisted(() => ({ state: vi.fn(), reply: vi.fn() }));
+const mocks = vi.hoisted(() => ({ state: vi.fn(), reply: vi.fn(), email: vi.fn(), open: vi.fn() }));
+vi.mock('@/lib/nativeFiles', async (orig) => ({ ...(await orig<typeof import('@/lib/nativeFiles')>()), openExternal: mocks.open }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
 vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quoteLinks')>()),
   getQuoteLinkState: mocks.state,
   replyToQuoteClient: mocks.reply,
+  sendQuoteEmail: mocks.email,
 }));
 
 import { QuoteClientLink } from '../QuoteClientLink';
@@ -77,5 +79,41 @@ describe('QuoteClientLink: one conversation per client', () => {
     const line = (await screen.findByText('Is parking included?')).textContent || '';
     expect(line).toMatch(/\d{1,2}:\d{2} (AM|PM)/);
     expect(line).not.toMatch(/\b\d{2}:\d{2}\b(?! ?(AM|PM))/);
+  });
+});
+
+/** B10 (walk of Dec 27): "Reply sent", Home stops asking, and nothing had told a venue that got the quote on WhatsApp. */
+describe('a reply that no email carried', () => {
+  const send = async (extra: Record<string, unknown> = {}) => {
+    mocks.state.mockResolvedValue({ data: state, error: null });
+    mocks.reply.mockResolvedValue({ data: null, error: null });
+    const notify = vi.fn();
+    render(<QuoteClientLink quote={{ ...quote, clientPhone: '+12015550142', eventName: 'Spring gala', ...extra } as any} bandName="Velvet Static" onSend={() => {}} notify={notify} />);
+    fireEvent.change(await replyBox(), { target: { value: 'Yes, parking is free.' } });
+    fireEvent.click(screen.getByText('Send reply'));
+    return notify;
+  };
+
+  it('offers to tell them, with the link in the message', async () => {
+    mocks.email.mockResolvedValue({ ok: false });
+    const tab = vi.spyOn(window, 'open').mockReturnValue(null);
+    const notify = await send();
+    const sheet = await screen.findByRole('dialog', { name: 'Tell Jordan Lee' });
+    expect(sheet.textContent).toMatch(/nothing told them yet/);
+    fireEvent.click(screen.getByRole('button', { name: 'WhatsApp' }));
+    const url = decodeURIComponent(String(tab.mock.calls[0][0]));
+    expect(url).toContain('12015550142');
+    expect(url).toContain('Hi Jordan,');
+    expect(url).toContain(TOKEN_B);
+    expect(url).toContain('Velvet Static');
+    expect(notify).not.toHaveBeenCalled();
+    tab.mockRestore();
+  });
+
+  it('emailed by us: only said', async () => {
+    mocks.email.mockResolvedValue({ ok: true });
+    const notify = await send();
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('Reply sent. The client also got it by email.'));
+    expect(screen.queryByRole('dialog', { name: 'Tell Jordan Lee' })).toBeNull();
   });
 });

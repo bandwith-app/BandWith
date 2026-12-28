@@ -258,14 +258,15 @@ test.describe('admin edits a gig from its overview', () => {
   test('for the band: sets, meal and notes show at once', async ({ app }) => {
     const sheet = await openEditor(app, sectionEdit(app, 'For the band'), 'For the band');
     await app.check('for the band sheet');
-    await sheet.getByRole('button', { name: app.t('{count} sets', { count: 4 }), exact: true }).click();
+    // The demo's gig says 3 already: a tap on the chosen number would take it back.
+    await sheet.getByRole('button', { name: app.t('{count} sets', { count: 2 }), exact: true }).click();
     await sheet.getByLabel(app.t('Minutes for each set')).fill('40');
     await sheet.getByRole('button', { name: app.t('Included', { context: 'meal' }), exact: true }).click();
     await sheet.getByLabel(app.t('Where'), { exact: true }).fill('Staff room');
     await sheet.getByLabel(app.t('Notes for the band')).fill('Lift to the roof is behind the bar.');
     await saveSheet(app, sheet);
     const card = eventDetail(app).getByTestId('gig-for-band');
-    await expect(card.getByText(app.t('{count} sets', { count: 4 }), { exact: false })).toBeVisible();
+    await expect(card.getByText(app.t('{count} sets', { count: 2 }), { exact: false })).toBeVisible();
     await expect(card.getByText('Staff room')).toBeVisible();
     await expect(card.getByText('Lift to the roof is behind the bar.')).toBeVisible();
   });

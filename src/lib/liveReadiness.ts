@@ -61,7 +61,11 @@ export type ReadinessDetail =
   | 'nothing'
   | 'pages'
   | 'synced'
+  /** No words, so no lines to time. */
+  | 'noWords'
   | 'estimated'
+  /** Estimated with no length to go by. */
+  | 'guessed'
   | 'stale'
   | 'trackCut'
   | 'retap'
@@ -153,10 +157,11 @@ export function liveReadiness(song: ReadinessSong): Readiness {
   // Tapped along the whole track, then its sections marked (D4): the taps don't fit the cut.
   if (timing && sections && timing.mode === 'tap') checks.push({ key: 'lines', status: 'fix', detail: 'trackCut' });
   else if (retap.length) checks.push({ key: 'lines', status: 'fix', detail: 'retap', lines: retap });
-  else if (!words || timing) checks.push({ key: 'lines', status: 'ok', detail: 'synced' });
+  else if (!words) checks.push({ key: 'lines', status: 'ok', detail: 'noWords' });
+  else if (timing) checks.push({ key: 'lines', status: 'ok', detail: 'synced' });
   // Synced, then the words changed (part 3): the sync no longer applies.
   else if (asLineTiming(song.lineTiming)) checks.push({ key: 'lines', status: 'fix', detail: 'stale' });
-  else checks.push({ key: 'lines', status: 'info', detail: 'estimated' });
+  else checks.push({ key: 'lines', status: 'info', detail: song.durationSeconds && song.durationSeconds > 0 ? 'estimated' : 'guessed' });
 
   const written = track && song.durationSeconds && song.durationSeconds > 0 ? writtenMs(song, sections) : null;
   if (!track) checks.push({ key: 'length', status: 'ok', detail: 'noTrack' });
@@ -247,8 +252,11 @@ export const readinessOfLiveSong = (s: LiveSongLike) =>
     pages: s.score,
   });
 
-/** A setlist: the songs with something to fix, in setlist order. */
-export function setlistReadiness<T extends LiveSongLike>(songs: T[]): { total: number; notReady: { song: T; readiness: Readiness }[] } {
-  const notReady = songs.map((song) => ({ song, readiness: readinessOfLiveSong(song) })).filter((x) => !x.readiness.ready);
-  return { total: songs.length, notReady };
+/** No words, no chords, no score and no pages: Live has nothing to show (not a blocker, a band may play by ear). */
+export const nothingWritten = (r: Readiness): boolean => r.checks.some((c) => c.key === 'chords' && c.detail === 'nothing');
+
+/** A setlist: the songs with something to fix, and those with nothing to show (third walk Q2), in setlist order. */
+export function setlistReadiness<T extends LiveSongLike>(songs: T[]): { total: number; notReady: { song: T; readiness: Readiness }[]; unwritten: T[] } {
+  const all = songs.map((song) => ({ song, readiness: readinessOfLiveSong(song) }));
+  return { total: songs.length, notReady: all.filter((x) => !x.readiness.ready), unwritten: all.filter((x) => nothingWritten(x.readiness)).map((x) => x.song) };
 }

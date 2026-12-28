@@ -149,7 +149,7 @@ describe('signing out with changes not sent yet', () => {
 
   // Round 5 (Codex B1): Send now, and the band refused one: not signed out;
   // it says where the refused change is kept.
-  it('"Send now" with a change refused: stays signed in and points to Offline & live', async () => {
+  it('"Send now" with a change refused: stays signed in and points to Offline & sync', async () => {
     queueLiveOp('u-a', note('n1'));
     await renderApp();
     fireEvent.click(screen.getByText('sign me out'));

@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { AboveButton } from '@/app/components/bw/AboveButton';
+import { AlsoThatDay } from '@/app/components/event/AlsoThatDay';
 import { AlertCircle, Loader2, Send, Share2 } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -8,6 +9,8 @@ import type { BandPricingSettings } from '@/lib/services/pricing';
 import { generateQuotePdf } from '@/lib/services/quotePdf';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { madeWithMark } from '@/lib/planText';
+import { useClientEventNote } from '@/lib/clientEventNote';
+import { isUuid } from '@/lib/services/quotes';
 import { useAlive } from '@/lib/useAlive';
 import { useT, dateName, type Locale } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/currency';
@@ -33,6 +36,8 @@ export interface QuoteSendPreviewProps {
   pending?: boolean;
   /** The place changed and nobody has checked the travel fee since: said before it goes. */
   travelCheck?: boolean;
+  /** The band is booked that day already ("Hudson Valley Wedding · 8:30 PM"). */
+  alsoThatDay?: string;
 }
 
 /**
@@ -53,6 +58,7 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
   busy,
   pending = false,
   travelCheck = false,
+  alsoThatDay,
 }) => {
   const t = useT();
   const alive = useAlive();
@@ -60,6 +66,7 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const email = (quote.clientEmail || '').trim();
+  const clientEvent = useClientEventNote(bandId, open, { quoteId: isUuid(quote.id) ? String(quote.id) : null, eventId: !isUuid(quote.id) && isUuid(quote.eventId) ? String(quote.eventId) : null });
 
   // Drawn when it opens, on Try again, and again whenever the quote itself
   // changes under the sheet (a travel fee landing): the preview is always the
@@ -114,12 +121,14 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
           {travelCheck && (
             <p role="status" data-testid="quote-travel-changed" className="bw-body-sm font-bold text-foreground text-center">{t('Travel fee: check it, the place changed')}</p>
           )}
+          <AlsoThatDay what={alsoThatDay} className="justify-center" testId="quote-send-also-that-day" />
           <AboveButton>
           <p className="bw-body-sm text-muted-foreground text-center">
             {email
               ? t('Saves the quote and emails {email} the link to it, with the PDF.', { email })
               : t('No client email: saves the quote, then you pick how to send it.')}
           </p>
+          {clientEvent && <p className="bw-body-sm text-foreground text-center" data-testid="client-event-note">{clientEvent}</p>}
           </AboveButton>
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-2">
             <PillButton variant="outline" icon={<Share2 className="w-[18px] h-[18px]" />} disabled={busy} onClick={onShare}>

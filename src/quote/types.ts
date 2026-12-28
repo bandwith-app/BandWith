@@ -156,6 +156,8 @@ export interface ClientBalance {
   amountLabel: string;
   /** YYYY-MM-DD */
   dueDate: string | null;
+  /** 352, written when the gig moves: what the day was picked as (balanceDayMoved). */
+  dueRule?: string;
   /** The reference for the bank transfer ("Q-2026-0014 · Balance"). */
   reference: string;
   bank: ClientBalanceBankRow[] | null;
@@ -227,11 +229,19 @@ export interface QuoteLinkView {
   deposit_paid_amount?: number | null;
   /** 183: its currency (the gig's), when it differs from the quote's it is shown in it. */
   deposit_paid_currency?: string | null;
+  /** 352: the gig is marked paid: all that they accepted, or less. Absent before 352. */
+  gig_paid?: 'full' | 'part' | null;
+  /** 352: what they paid besides the deposit, while no balance on the page says it. Absent: none. */
+  other_paid?: number | null;
   /**
    * 344: accepted, then the band cancelled the gig. The page then says no sum received: deposit_paid_amount can be older
    * than what an admin said. Absent before 344.
    */
   called_off?: boolean;
+  /** 352: who in the band recorded the client's yes (by phone, in person); null or absent: the client's own, or not known. */
+  accepted_by_band?: string | null;
+  /** 352: a change of the accepted quote the client is asked about, or said no to. Absent: none. */
+  change?: { status: 'asked'; version: number; at: string; quote: ClientQuoteSnapshot; gig_date?: string | null } | { status: 'declined'; version: number; at: string } | null;
   /** respond: the quote changed since the client loaded it; nothing was recorded. */
   stale?: boolean;
   /** 187 round 10: the quote's event was cancelled or deleted: no accept (absent before 187). */

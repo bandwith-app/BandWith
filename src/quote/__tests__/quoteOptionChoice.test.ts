@@ -202,9 +202,9 @@ describe('the client chooses an option, and that is the acceptance (point 8)', (
 const PAGE = import.meta.glob('../../../quote.html', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 // Codex audit 12-17 (01 #13): choosing an option clears the accepted PDF (245);
-// the final email says the page can save it as a PDF, so it can, while the PDF is on its way.
-describe('the final quote with no PDF yet', () => {
-  it('offers Save as PDF next to "on its way"', async () => {
+// the final email says the page can save it as a PDF, so it can. No other is made: "on its way" never ended.
+describe('the final quote with no PDF', () => {
+  it('offers Save as PDF, and promises no other', async () => {
     const accepted = base({
       status: 'accepted',
       accepted_name: 'Emma Carter',
@@ -215,7 +215,7 @@ describe('the final quote with no PDF yet', () => {
     answers.bw_quote_link_view = () => accepted;
     answers.bw_quote_link_seen = () => accepted;
     await openPage();
-    expect(app().textContent).toContain(S.pdfPending);
+    expect(app().textContent).not.toContain(S.pdfPending);
     const save = button(S.savePdf);
     expect(save).toBeTruthy();
     const print = vi.fn();

@@ -9,6 +9,7 @@
 
 import { coverOf, placeTaken, type CoverableMember } from './covers';
 import { getLocale, type TranslateVars } from './i18n';
+import { hasLeft } from './lineupAbsent';
 
 type Translate = (source: string, vars?: TranslateVars) => string;
 
@@ -21,6 +22,8 @@ export interface ReadinessItem {
   count?: { done: number; total: number };
   /** Lineup: who said no and has no sub, by name: their place is counted, and empty. */
   cannot?: string[];
+  /** Lineup: who left the band, by name (lineupAbsent): their place is empty too. */
+  left?: string[];
   /** Lineup: the subs booked, and whose place each one takes. They are in the count. */
   covers?: { sub: string; name: string }[];
   /** Rider: its version and where it stands. Contract: signed or not. */
@@ -34,7 +37,7 @@ export interface ReadinessInput {
   /** The gig has a venue (not "TBD"). */
   venueSet: boolean;
   /** Event members with their RSVP status. */
-  lineup: (CoverableMember & { name?: string | null })[];
+  lineup: (CoverableMember & { name?: string | null; left?: boolean; leftBand?: boolean })[];
   setlistSongs: number;
   /** Setlist songs with lyrics or a chord chart (only counted with a setlist). */
   lyricsCovered?: number;
@@ -47,7 +50,7 @@ export interface ReadinessInput {
   /** `changed`: the stage changed after the venue agreed (300): their "looks good" no longer holds. */
   rider?: { version: number; sent: boolean; answer?: 'ok' | 'changes' | null; changed?: boolean } | null;
   /** Admins only: the gig's contract, null when there is none. */
-  contract?: { signed: boolean } | null;
+  contract?: { signed: boolean; state?: 'draft' | 'sent' | 'unsigned' | 'signed' } | null;
   tasks: { is_completed: boolean }[];
   /** Admins only. Counts only when a deposit is due. */
   deposit?: { amount: number; paid: boolean };
@@ -127,7 +130,9 @@ export const placesIn = (t: Translate, { done, total }: { done: number; total: n
 export function computeReadiness(input: ReadinessInput): Readiness {
   const places = lineupPlaces(input.lineup);
   const covers = input.lineup.flatMap((m) => { const c = coverOf(m); return c ? [{ sub: c.name, name: m.name || '' }] : []; });
-  const declined = input.lineup.filter((m) => (m.status || '').toLowerCase() === 'declined' && !coverOf(m));
+  const empty = input.lineup.filter((m) => (m.status || '').toLowerCase() === 'declined' && !coverOf(m));
+  const left = empty.filter(hasLeft);
+  const declined = empty.filter((m) => !hasLeft(m));
   const tasksDone = input.tasks.filter((task) => task.is_completed).length;
 
   // Time and venue show on the gig's header: they only count while missing.
@@ -151,7 +156,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
     });
   }
   if (input.contract !== undefined) {
-    every.push({ key: 'contract', done: !!input.contract?.signed, state: !input.contract ? 'none' : input.contract.signed ? 'signed' : 'unsigned' });
+    every.push({ key: 'contract', done: !!input.contract?.signed, state: !input.contract ? 'none' : input.contract.signed ? 'signed' : input.contract.state ?? 'unsigned' });
   }
   every.push({
     key: 'lineup',
@@ -159,6 +164,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
     count: places,
     ...(covers.length ? { covers } : {}),
     ...(declined.length ? { cannot: declined.map((m) => m.name || '') } : {}),
+    ...(left.length ? { left: left.map((m) => m.name || '') } : {}),
   });
   if (input.tasks.length > 0) {
     every.push({ key: 'tasks', done: tasksDone === input.tasks.length, count: { done: tasksDone, total: input.tasks.length } });

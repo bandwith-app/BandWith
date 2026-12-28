@@ -5,6 +5,7 @@ import { StepHead } from '@/app/components/strong/NextStep';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { dayMoment, daySteps, type DayStep } from '@/lib/gigDaySteps';
+import { leaveNow } from '@/lib/leaveBy';
 import { durationLabel } from '@/lib/gigDuration';
 import { useT } from '@/lib/i18n';
 import { spot } from '@/lib/spotlight';
@@ -32,7 +33,7 @@ export const GigDayCard: React.FC<{
   /** Inside a card already (a sub's gig): no card of its own. */
   bare?: boolean;
   /** Who plays it, with a start of theirs: until this time it is the large one. */
-  leave?: { at: Date; how: string; onOpen: () => void } | null;
+  leave?: { at: Date; step: DayStep; how: string; onOpen: () => void } | null;
   /** The way there is the page's button at the bottom. */
   noDirections?: boolean;
 }> = ({ date, times, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare, leave, noDirections }) => {
@@ -61,8 +62,12 @@ export const GigDayCard: React.FC<{
   const inTime = (minutes: number) => t('in {time}', { time: durationLabel(minutes, t) });
   /** Large: what the time is, the time, and beside them in how long. The same head as on Home (strong/NextStep). */
   const toLeave = leave ? Math.floor((leave.at.getTime() - now.getTime()) / 60_000) : -1;
-  const leaving = !!leave && toLeave >= 0;
-  const head = leaving
+  // Gone by and the first time still to come: "Leave now", with what they are late for.
+  const late = !!leave && leaveNow(leave, now);
+  const leaving = !!leave && (toLeave >= 0 || late);
+  const head = late
+    ? { says: t('Leave now'), time: leave.step.time, aside: label[leave.step.key] }
+    : leaving
     ? { says: t('Leave by'), time: `${String(leave.at.getHours()).padStart(2, '0')}:${String(leave.at.getMinutes()).padStart(2, '0')}`, aside: toLeave > 0 ? inTime(toLeave) : t('Now') }
     : !moment
     ? null
@@ -74,12 +79,14 @@ export const GigDayCard: React.FC<{
   /** The same in one line of words, for who hears the page. */
   const title = !head
     ? t('No times yet')
+    : late
+    ? `${head.says}, ${head.aside} ${big(head.time)}`
     : !leaving && moment?.kind === 'on' && moment.until
       ? `${head.says}, ${t('Until {time}', { time: big(moment.until.time) })}`
       : `${head.says} ${big(head.time)}${head.aside ? `, ${head.aside}` : ''}`;
   // A long name or address gets the whole line, with the way there under it.
   const long = !!venue && (venue.name.length > 26 || (venue.address?.length ?? 0) > 44);
-  const nextKey = !leaving && moment?.kind === 'next' ? moment.step.key : null;
+  const nextKey = (late || !leaving) && moment?.kind === 'next' ? moment.step.key : null;
 
   return (
     <section

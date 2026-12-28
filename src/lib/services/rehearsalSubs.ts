@@ -1,6 +1,9 @@
+import { isOfflineEventId } from '@/lib/offline/syncQueue';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
 import { byNextNight, nextNight, NIGHT_COLUMNS, toCome, type NightRow } from '../nextNight';
+import { movedFromDay } from '../series';
+import { withMovedFrom } from './eventPrivate';
 import { accountEpoch } from '../deviceAccount';
 import { fetchSetlistRows } from '../livePackStore';
 import { keptRead } from '../offline/keptCopy';
@@ -50,10 +53,12 @@ export interface GigRehearsal {
   title: string;
   date: string;
   time: string | null;
+  /** One night of a series moved here: the date it left (357). */
+  movedFrom?: string;
   end?: string | null;
   venue?: string | null;
   city?: string | null;
-  /** Names of the subs asked to it. */
+  /** Names of the subs asked to it (admins only). */
   subs: string[];
 }
 
@@ -131,55 +136,71 @@ export async function listNewDateSubs(eventId: string): Promise<{ data: string[]
   return { data: Array.isArray(data) ? (data as string[]) : [], error: null };
 }
 
-/** The rehearsals for a gig, with the subs asked to each. */
-export async function listGigRehearsals(gigId: string): Promise<{ data: GigRehearsal[]; error: unknown }> {
-  const { data, error } = await supabase
-    .from('events')
-    .select('id, title, status, event_date, date, start_time, time, end_time, venue_name, venue_city')
-    .eq('for_event_id', gigId)
-    .eq('event_type', 'rehearsal')
-    .order('event_date', { ascending: true });
+/**
+ * The rehearsals for a gig. Who of the subs was asked is read for admins only (084: their rows are the
+ * admins'); a member's session doesn't ask. A rehearsal that repeats is listed on its next night still
+ * on (a night canceled or moved away is passed over; the moved one is its own row, and says so).
+ */
+export async function listGigRehearsals(gigId: string, withSubs = true): Promise<{ data: GigRehearsal[]; error: unknown }> {
+  const { data, error } = await withMovedFrom((moved) =>
+    supabase
+      .from('events')
+      .select(`id, title, status, date, time, parent_event_id, venue_name, venue_city, ${NIGHT_COLUMNS}${moved ? ', moved_from' : ''}`)
+      .eq('for_event_id', gigId)
+      .eq('event_type', 'rehearsal')
+      .order('event_date', { ascending: true }),
+  );
   if (before291(error, 'for_event_id')) return { data: [], error: null };
   if (error) return { data: [], error };
-  const rows = ((data ?? []) as {
+  type Row = NightRow & {
     id: string;
     title: string | null;
     status: string | null;
-    event_date?: string | null;
-    date?: string | null;
-    start_time?: string | null;
     time?: string | null;
+    parent_event_id?: string | null;
+    moved_from?: string | null;
     end_time?: string | null;
     venue_name?: string | null;
     venue_city?: string | null;
-  }[]).filter((r) => !['cancelled', 'draft'].includes(String(r.status || '').toLowerCase()));
+  };
+  const rows = ((data ?? []) as unknown as Row[])
+    .filter((r) => !['cancelled', 'draft'].includes(String(r.status || '').toLowerCase()))
+    .map((r) => ({ ...r, night: r.is_recurring ? nextNight(r) : dayOf(r) }))
+    .filter((r): r is Row & { night: string } => r.night !== null)
+    .sort((a, b) => a.night.localeCompare(b.night));
   if (rows.length === 0) return { data: [], error: null };
-  const subs = await supabase
-    .from('deputy_requests')
-    .select('event_id, deputy_name, status')
-    .in('event_id', rows.map((r) => r.id));
   // Who was asked is extra: the rehearsals are still listed without it.
   const asked = new Map<string, string[]>();
-  for (const s of ((subs.data ?? []) as { event_id: string; deputy_name: string; status: string }[])) {
-    if (!['pending', 'available', 'maybe'].includes(s.status)) continue;
-    asked.set(s.event_id, [...(asked.get(s.event_id) ?? []), s.deputy_name]);
+  if (withSubs) {
+    const subs = await supabase
+      .from('deputy_requests')
+      .select('event_id, deputy_name, status')
+      .in('event_id', rows.map((r) => r.id));
+    for (const s of ((subs.data ?? []) as { event_id: string; deputy_name: string; status: string }[])) {
+      if (!['pending', 'available', 'maybe'].includes(s.status)) continue;
+      asked.set(s.event_id, [...(asked.get(s.event_id) ?? []), s.deputy_name]);
+    }
   }
   return {
-    data: rows.map((r) => ({
-      id: r.id,
-      title: r.title || '',
-      date: dayOf(r),
-      time: String(r.start_time || r.time || '').slice(0, 5) || null,
-      end: String(r.end_time || '').slice(0, 5) || null,
-      venue: r.venue_name || null,
-      city: r.venue_city || null,
-      subs: asked.get(r.id) ?? [],
-    })),
+    data: rows.map((r) => {
+      const movedFrom = movedFromDay({ date: r.night, parentEventId: r.parent_event_id ?? undefined, movedFrom: r.moved_from });
+      return {
+        id: r.id,
+        title: r.title || '',
+        date: r.night,
+        time: String(r.start_time || r.time || '').slice(0, 5) || null,
+        end: String(r.end_time || '').slice(0, 5) || null,
+        venue: r.venue_name || null,
+        city: r.venue_city || null,
+        ...(movedFrom ? { movedFrom } : {}),
+        subs: asked.get(r.id) ?? [],
+      };
+    }),
     error: null,
   };
 }
 
-export function useGigRehearsals(gigId: string | null | undefined, enabled = true) {
+export function useGigRehearsals(gigId: string | null | undefined, enabled = true, withSubs = true) {
   const [rehearsals, setRehearsals] = useState<GigRehearsal[]>([]);
   const [loading, setLoading] = useState(!!gigId && enabled);
   const [error, setError] = useState(false);
@@ -189,13 +210,16 @@ export function useGigRehearsals(gigId: string | null | undefined, enabled = tru
   const freshFor = useRef<string | null>(null);
   useBackOnline(reload, savedAt !== null || error);
   useEffect(() => {
-    if (!gigId || !enabled) {
+    // A gig only on this phone (made with no signal) has none yet: nothing to ask, nothing failed (walk 3-T).
+    if (!gigId || !enabled || isOfflineEventId(gigId)) {
+      setError(false);
+      setRehearsals([]);
       setLoading(false);
       return;
     }
     let live = true;
     setLoading(true);
-    keptRead(`rehearsals:${gigId}`, null, () => listGigRehearsals(gigId), () => freshFor.current === gigId)
+    keptRead(`rehearsals:${gigId}`, null, () => listGigRehearsals(gigId, withSubs), () => freshFor.current === gigId)
       .then(({ data, error: e, savedAt: at }) => {
         if (!live) return;
         if (!e && !at) freshFor.current = gigId;
@@ -212,7 +236,7 @@ export function useGigRehearsals(gigId: string | null | undefined, enabled = tru
     return () => {
       live = false;
     };
-  }, [gigId, enabled, tick]);
+  }, [gigId, enabled, withSubs, tick]);
   return { rehearsals, loading, error, reload, savedAt };
 }
 

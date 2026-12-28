@@ -164,6 +164,12 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(running.playhead.set).not.toHaveBeenCalled();
     fireEvent.click(stop(), { detail: 0 });
     expect(running.playhead.set).toHaveBeenCalledWith(expect.objectContaining({ on: false }));
+    // A tap is answered: how Stop works, in the button itself.
+    fireEvent.pointerDown(stop());
+    fireEvent.pointerUp(stop());
+    // ("Stop" stays under it, unseen: it keeps the button's width.)
+    expect(stop().querySelector('[data-told]')).toHaveTextContent(/^Hold to stop$/);
+    expect(stop().querySelector('.invisible')).toHaveTextContent(/^Stop$/);
   });
 
   it('leader: Options has a Stop to tap, only while the song plays; a member has none', () => {
@@ -314,6 +320,16 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(document.querySelector('[data-v2-offline]')).toBeNull();
   });
 
+  // Walk 5, Z5: Bluetooth was on, nobody had joined it, and Live said the band was there.
+  it.each([
+    [0, 'Offline'],
+    [1, 'Offline · band via Bluetooth'],
+    [undefined, 'Offline · band via Bluetooth'],
+  ])('leading by Bluetooth with no signal, %s phones on it: %s', (bluetoothFollowers, says) => {
+    stage(live({ isLeader: true, connected: false, bluetooth: 'leading', bluetoothFollowers }).controls);
+    expect(document.querySelector('[data-v2-offline]')!.textContent).toBe(says);
+  });
+
   it('the signal drops in the middle of a song: the Bluetooth line waits for the next one, and what goes away keeps its place', () => {
     const view = (over: Partial<StageLiveControls>) => (
       <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ isLeader: true, bluetooth: 'leading', bluetoothFollowers: 2, ...over }).controls} onClose={onClose} />
@@ -373,7 +389,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     const line = () => screen.queryByTestId('stage-ble-notice');
     const place = () => document.querySelector('[data-ble-notice-place]');
     const { rerender } = render(view({}));
-    expect(line()).toHaveTextContent('Not connected: ask the leader to open Live');
+    expect(line()).toHaveTextContent('Not connected: ask the leader to join');
     rerender(view({ bluetooth: 'outdated' }));
     expect(line()).toBeNull();
     expect(place()).toHaveClass('invisible');
@@ -681,6 +697,21 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     const stopped = foot();
     rerender(ui(live({}, playing(2_500)).controls));
     expect(foot()).toEqual(stopped);
+  });
+
+  // Second walk, 2-E E5: the song was over, and under the setlist it still said "Song ends in 1 bar" beside an empty NOW.
+  it.each([['on its side', 1194, 834, '[data-v2-rail]'], ['held upright', 744, 1133, '[data-v2-top-deck]']])('a tablet %s, the song over: no bar count and no empty NOW, and the setlist stays where it is', (_, w, h, box) => {
+    size(w, h);
+    const ui = (l: StageLiveControls) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={cued} bandId="band-1" live={l} onClose={onClose} />;
+    const { rerender } = render(ui(live({}, playing(2_500)).controls));
+    const at = () => document.querySelector(box) as HTMLElement;
+    const foot = () => [...at().lastElementChild!.children].map((c) => c.tagName);
+    const running = foot();
+    expect(at()).toHaveTextContent(/Bar \d/);
+    rerender(ui(live({}, playing(600_000)).controls));
+    expect(at()).not.toHaveTextContent(/Song ends in|Bar \d/);
+    expect(at().querySelector('[data-v2-now-next]')).toHaveClass('invisible');
+    if (box === '[data-v2-rail]') expect(foot()).toEqual(running);
   });
 
   it('a tablet held upright: the first chord holds the place of NOW, so Play moves no word', () => {

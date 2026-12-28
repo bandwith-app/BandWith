@@ -1,4 +1,7 @@
 import React from 'react';
+import { KeyQuestion, useKeyQuestion } from './KeyQuestion';
+import { foldSemitones } from '@/lib/transpose';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import '@/styles/song-editing.css';
 import { Check, ChevronLeft, Eye, Pencil, RotateCcw, X } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
@@ -236,7 +239,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   /** A phone: the colors of the chord picked are open, in the place of the chords. */
   const [inking, setInking] = React.useState(false);
   const words = useWordsBox({ text: draft.lyrics, marks, onChange: (lyrics, typing, wrote) => steps.change({ lyrics, ...(wrote !== undefined ? { marks: wrote } : {}) }, typing), placer, chart: draft.chart, shown: tab === 'words' && !shaping, onUndo: steps.undo, onChartSign: (at) => openBar.current(at), signsRead: !signsOn });
-  const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, song: { id: loaded.id, band_id: loaded.band_id, bpm: draft.bpm }, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart' && !shaping, wide, ofChord, beside: low, onChange: (chart, typing) => (chart ? steps.change({ chart }, typing) : setChart(null)) });
+  const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, song: { id: loaded.id, band_id: loaded.band_id, bpm: draft.bpm, key: draft.key, lyrics: draft.lyrics }, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart' && !shaping, wide, ofChord, beside: low, onChange: (chart, typing) => (chart ? steps.change({ chart }, typing) : setChart(null)) });
 
   const { chordInk } = words;
   inkNow.current = chordInk?.one ?? chordInk?.all;
@@ -314,6 +317,8 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     else if (inking) setInking(false);
     else if (words.placing) words.stop(false);
     else if (bars.picked) bars.stop();
+    // The key question not seen yet: it comes before "Save your changes?", whose Save would not ask it.
+    else if (keyQ.move && !suggest && !keyShown.current) showKeyQuestion();
     else edit.leave(onClose);
   };
   useSystemBack(true, () => {
@@ -374,6 +379,17 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const paste = (song: ImportedSong) => take({ song });
 
   const steady = useSteadyTaps();
+  const keyQ = useKeyQuestion(loaded, draft);
+  /** Leaving with the question open shows it once first; Save, until it is answered. */
+  const keyShown = React.useRef(false);
+  if (!keyQ.move) keyShown.current = false;
+  const showKeyQuestion = () => {
+    keyShown.current = true;
+    go('details');
+    window.setTimeout(() => body.current?.querySelector('[data-key-question]')?.scrollIntoView?.({ block: 'center' }), 30);
+  };
+  // Messages sit over the tabs or the chord picker, never on what is about to be tapped (walk D8).
+  const toastClear = useToastClear();
   const canSave = !!draft.title.trim() && (dirty || persist.state.status === 'error');
   const save = () => {
     if (persist.saving) return;
@@ -385,6 +401,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
       window.setTimeout(() => body.current?.querySelector<HTMLElement>('[data-editor-title]')?.focus(), 30);
       return;
     }
+    if (keyQ.move && !suggest) return showKeyQuestion();
     if (canSave) void persist.run();
   };
 
@@ -594,6 +611,20 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 isNew={isNew}
                 scoreParts={scoreParts?.row}
                 onWords={() => go('words')}
+                keyQuestion={
+                  keyQ.move && (
+                    <KeyQuestion
+                      from={keyQ.move.from}
+                      to={draft.key}
+                      onMove={() => {
+                        const by = keyQ.move!.words || keyQ.move!.chart;
+                        steps.change(keyQ.patch());
+                        edit.setMoved((n) => foldSemitones(n + by));
+                      }}
+                      onKeep={keyQ.keep}
+                    />
+                  )
+                }
               />
             )}
             {shaping && (
@@ -633,7 +664,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
         {edit.fileInputEl}
 
         {foot && (
-          <div data-editor-foot={foot} className={cn(longFoot ? 'min-h-0' : 'shrink-0', 'px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', wide && '@container @min-[760px]:px-6', picker && 'pt-4')}>
+          <div ref={toastClear} data-editor-foot={foot} className={cn(longFoot ? 'min-h-0' : 'shrink-0', 'px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', wide && '@container @min-[760px]:px-6', picker && 'pt-4')}>
             {/* The tools over a big page say it there. */}
             {picker && !wide && tab === 'words' && <LostChords lost={words.lost} />}
             {picker ?? bar ?? tablist}

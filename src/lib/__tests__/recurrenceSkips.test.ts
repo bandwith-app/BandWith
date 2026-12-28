@@ -73,12 +73,14 @@ describe('skipped dates of a repeating rehearsal', () => {
 import eventsViewSrc from '@/app/views/EventsView.tsx?raw';
 import homeViewSrc from '@/app/views/HomeView.tsx?raw';
 import appSrc from '@/app/AuthenticatedApp.tsx?raw';
+import pastSeriesSrc from '@/lib/pastSeries.ts?raw';
 
 describe('every list that expands a series leaves skipped dates out', () => {
   it('Calendar (month and list), Home and the app lists', () => {
     const count = (src: string) => (src.match(/isSkippedOccurrence\(/g) || []).length;
-    // first date + later dates in each expansion
-    expect(count(eventsViewSrc)).toBeGreaterThanOrEqual(3);
+    // first date + later dates in each expansion (the past ones are lib/pastSeries, which the Calendar counts with)
+    expect(count(eventsViewSrc)).toBeGreaterThanOrEqual(2);
+    expect(count(pastSeriesSrc)).toBeGreaterThanOrEqual(1);
     expect(count(homeViewSrc)).toBeGreaterThanOrEqual(2);
     expect(count(appSrc)).toBeGreaterThanOrEqual(4);
   });

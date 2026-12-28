@@ -63,7 +63,7 @@ export function declinedEventsOf<T extends DatedEvent>(
 
 /** Their rows, still coming: a repeating rehearsal once, on its next date; a residency's nights once, with the next ones. */
 export function declinedRowsOf<T extends DatedEvent & SeriesSource>(events: T[], today: string): SeriesEntry<T>[] {
-  const coming = collapseSeries(events, today).filter((e) => e.seriesException?.kind !== 'cancelled' && e.date >= today);
+  const coming = collapseSeries(events, today).filter((e) => !e.seriesException && e.date >= today);
   return collapseSeriesRows(coming, today, { keyOf: (e) => e.seriesId, dateOf: (e) => e.date })
     .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
 }

@@ -7,7 +7,9 @@
 import React, { useEffect, useState } from 'react';
 import { Clock, Loader2, MapPin } from '@/app/components/icons';
 import { BwSheet, PillButton } from '@/app/components/bw';
+import { AlsoOn } from '@/app/components/event/AlsoThatDay';
 import { holdDay } from '@/lib/dateHolds';
+import { everyDateLine } from '@/lib/everyDate';
 import { useT } from '@/lib/i18n';
 import type { GivenAnswer } from '@/lib/rowAnswer';
 import { whoPlaysForMe } from '@/lib/services/deputies';
@@ -20,6 +22,8 @@ export interface DeclinedDate {
   time?: string | null;
   place?: string | null;
   bandName?: string;
+  /** A repeating rehearsal: the answer is for all its dates. */
+  repeats?: boolean;
 }
 
 export const DeclinedDateSheet: React.FC<{
@@ -120,7 +124,9 @@ export const DeclinedDateSheet: React.FC<{
             {line(Clock, date.time || t('Time not set yet'))}
             {line(MapPin, date.place || t('Place not set yet'))}
           </div>
+          {!past && !sub && <AlsoOn eventId={date.eventId} date={date.date} bandName={date.bandName} />}
           <p className="bw-body-md" role="status">{say}</p>
+          {!past && date.repeats && <p className="bw-body-sm">{everyDateLine()}</p>}
         </div>
       )}
     </BwSheet>

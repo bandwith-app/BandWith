@@ -47,13 +47,14 @@ vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
   QuoteDetailModal: (p: { quote: any; onEdit: (q: any) => void }) => (
     <button type="button" onClick={() => p.onEdit(p.quote)}>
       detail edit
+      <span data-testid="open-status">{p.quote.status}</span>
     </button>
   ),
 }));
 vi.mock('@/app/components/quotes/QuoteShareModal', () => ({
-  QuoteShareModal: (p: { kind?: string; autoSendEmail?: boolean }) => {
+  QuoteShareModal: (p: { kind?: string; autoSendEmail?: boolean; quote: { id: string }; onSent: (id: string, status: string) => void }) => {
     mocks.share(p);
-    return <div data-testid="share" data-kind={p.kind ?? 'sent'} data-auto={String(!!p.autoSendEmail)} />;
+    return <div onClick={() => p.onSent(p.quote.id, 'SENT')} data-testid="share" data-kind={p.kind ?? 'sent'} data-auto={String(!!p.autoSendEmail)} />;
   },
 }));
 
@@ -72,10 +73,16 @@ const row = {
   currency: 'USD', total: 4200, musicians: [],
 } as unknown as DbQuote;
 
+const rows = [row];
+/** As the app does it: the quote asked for is asked once. */
+const Page = () => {
+  const [focus, setFocus] = React.useState<string | null>(QUOTE);
+  return <QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={rows} onShowToast={vi.fn()} focusQuoteId={focus} onFocusConsumed={() => setFocus(null)} />;
+};
 const editAndSave = async () => {
-  render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={vi.fn()} focusQuoteId={QUOTE} onFocusConsumed={vi.fn()} />);
+  render(<Page />);
   await act(async () => {
-    fireEvent.click(await screen.findByText('detail edit'));
+    fireEvent.click(await screen.findByText(/detail edit/));
     await new Promise((r) => setTimeout(r, 50));
   });
   await act(async () => {
@@ -111,6 +118,19 @@ describe('QuotesExpanded: the step after editing a sent quote (point 10)', () =>
     const sheet = await screen.findByTestId('share');
     expect(sheet.getAttribute('data-kind')).toBe('updated');
     expect(sheet.getAttribute('data-auto')).toBe('true');
+  });
+
+  // F5 (the walk, Dec 27): sent from the sheet after "Save & share", the quote beneath still said
+  // "Draft · Not sent yet", with a big Send: only the list had followed.
+  it('sent from the sheet: the open quote says Sent at once', async () => {
+    mocks.saveOpts = { share: true };
+    mocks.updateQuote.mockResolvedValue({ data: { ...row, status: 'draft', total: 4800 }, error: null });
+    mocks.republish.mockResolvedValue({ data: null, error: null });
+    await editAndSave();
+    const sheet = await screen.findByTestId('share');
+    expect(screen.getByTestId('open-status').textContent).toBe('DRAFT');
+    fireEvent.click(sheet);
+    expect(screen.getByTestId('open-status').textContent).toBe('SENT');
   });
 
   it('Save with nothing new for the client (same version): no sheet', async () => {

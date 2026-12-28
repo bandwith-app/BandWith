@@ -259,7 +259,7 @@ describe('Academy: quotes as they are in 2.0', () => {
   it.each(['en', ...Object.keys(ACADEMY)])('%s', (lang) => {
     const { say, make, edit, follow } = read(lang);
     expect(make).not.toMatch(/\b5\b/);
-    for (const row of ['More tools', 'Live PDF']) expect(labelsOf(make)).toContain(say(row));
+    for (const row of ['More tools', 'PDF']) expect(labelsOf(make)).toContain(say(row));
     for (const row of ['Edit quote', 'Kind of event and details', 'Terms and options', 'Options']) expect(labelsOf(edit)).toContain(say(row));
     if (say('More') !== say('Options')) expect(labelsOf(edit)).not.toContain(say('More'));
     for (const way of WAYS) expect(labelsOf(follow)).toContain(say(way));

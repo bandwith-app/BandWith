@@ -1,4 +1,8 @@
+import { SongConflictSheet } from './SongConflictSheet';
+import { asEdited, chosenDraft, type SongDraft } from '@/lib/songDraft';
+import type { DraftSaveConflict } from '@/lib/songDraftSave';
 import React from 'react';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Edit3, FileMusic, Link as LinkIcon, Mic, Music2, Plus, RefreshCw, Upload, X } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -13,7 +17,7 @@ import { classifySongFile, prepareSongFile, songFileAccept } from '@/lib/service
 import { quickAddSong, titleFromFileName } from '@/lib/services/quickAddSong';
 import { asSongChart, keyLabel, type SongChart } from '@/lib/ireal';
 import { WrittenForNote } from '@/app/components/ui/ChordChart';
-import { readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, type ImportedSong } from '@/lib/songImport';
+import { readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, otherChordReading, taken, type ImportedSong } from '@/lib/songImport';
 import type { CatalogSong } from '@/lib/songCatalog';
 import { ChordImportSheet } from '@/app/components/rehearsal/ChordImportSheet';
 import { LyricsTools, LyricsUndo } from './LyricsTools';
@@ -119,6 +123,8 @@ function keptSong(form: string | null, from: string): { key: string; value: Kept
 const LYRICS_FILE = /\.(musicxml|mxl|xml|cho|chordpro|chopro|pro|crd|txt|lrc)$/i;
 type Step = 'choose' | 'write' | 'ireal';
 
+const showLine = (el: HTMLDivElement | null) => el?.scrollIntoView?.({ block: 'nearest' });
+
 export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany, initialTitle = '', zIndex = 120, active = false, only }: QuickAddOptions) {
   const t = useT();
   const { user } = useAuth();
@@ -134,6 +140,12 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   const [opened, setOpened] = React.useState(0);
   /** 317: a song waiting to be sent, opened to change it. */
   const [waitingId, setWaitingId] = React.useState<string | null>(null);
+  const waitingSong = React.useRef<Song | null>(null);
+  /** The waiting song was sent and a bandmate changed the same thing: asked before anything is written. */
+  const [conflict, setConflict] = React.useState<DraftSaveConflict | null>(null);
+  const resolved = React.useRef<{ base: Song; draft: SongDraft } | null>(null);
+  /** Deleted by a bandmate after it was sent: closing no longer leaves "the song as it was". */
+  const [gone, setGone] = React.useState(false);
   const [title, setTitle] = React.useState(initialTitle);
   const startTitle = React.useRef(initialTitle);
   const [artist, setArtist] = React.useState('');
@@ -246,7 +258,9 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
           continue;
         }
         try {
-          const song = await readSongFile(new Uint8Array(await f.arrayBuffer()), f.name, sectionNames);
+          const read = await readSongFile(new Uint8Array(await f.arrayBuffer()), f.name, sectionNames);
+          // No preview here: chords are never read another way without being shown.
+          const song = read.asWritten != null ? taken(otherChordReading(read)) : taken(read);
           setError(null);
           handleImport(song);
           // Chords shown where they landed (the lyrics box shows lyrics either way).
@@ -458,7 +472,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       link,
       catalog: picked ? { title: picked.title, artist: picked.artist } : null,
       allowDuplicate: duplicateOf !== null,
-      ...(waitingId ? { waitingId } : {}),
+      ...(waitingId ? { waitingId, waiting: waitingSong.current, ...(resolved.current ? { resolved: resolved.current } : {}) } : {}),
     });
     const late = openingRef.current !== opening;
     if (savedKey) savingDrafts.delete(savedKey);
@@ -500,6 +514,12 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       }
       return;
     }
+    resolved.current = null;
+    if (res.gone) setGone(true);
+    if (res.conflict) {
+      setConflict(res.conflict);
+      return;
+    }
     if (res.duplicateOf) {
       setDuplicateOf(res.duplicateOf);
       return;
@@ -526,6 +546,10 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     setSaving(false);
     startTitle.current = waiting ? waiting.title : from;
     setWaitingId(waiting?.id ?? null);
+    waitingSong.current = waiting ?? null;
+    resolved.current = null;
+    setConflict(null);
+    setGone(false);
     // A waiting song opens on its form, with its values (317).
     importedRef.current = [];
     uncheckedRef.current = false;
@@ -599,7 +623,12 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       data-quick-add-file
     />
   );
-  const errorLine = error && <FormError>{error}</FormError>;
+  // At the foot of a long form: brought next to Save, where it is read (walk 5-Z1).
+  const errorLine = error && (
+    <div ref={showLine}>
+      <FormError>{error}</FormError>
+    </div>
+  );
   const backToChoose = (
     <button
       type="button"
@@ -734,7 +763,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       )}
       {isAdmin && lineTimes && askBpm && lyrics.trim() && (
         <div className="flex flex-col gap-3 p-4 rounded-[24px] bg-card text-card-foreground" data-times-need-bpm>
-          <p className="bw-body-md">{t('The file has a time for each line. Live counts in beats: write the song’s BPM to use them, or the song is added with the words only.')}</p>
+          <p className="bw-body-md">{t('The file has a time for each line, counted in beats: write the song’s BPM to use them, or the song is added with the words only.')}</p>
           <TimesBpm value={bpm} onChange={setBpm} recording={recording} />
         </div>
       )}
@@ -855,10 +884,10 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
           <fieldset className="flex flex-col gap-2">
             <legend className="bw-label-sm text-muted-foreground mb-2">{t('Status')}</legend>
             <div className="flex flex-wrap gap-2">
-              <Selector size="md" selected={status === 'ready'} onClick={() => setStatus('ready')} icon={status === 'ready' ? <Check className="w-3.5 h-3.5" /> : undefined}>
+              <Selector size="md" selected={status === 'ready'} onClick={() => setStatus('ready')}>
                 {t('Ready')}
               </Selector>
-              <Selector size="md" selected={status === 'learning'} onClick={() => setStatus('learning')} icon={status === 'learning' ? <Check className="w-3.5 h-3.5" /> : undefined}>
+              <Selector size="md" selected={status === 'learning'} onClick={() => setStatus('learning')}>
                 {t('Learning')}
               </Selector>
             </div>
@@ -897,7 +926,16 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     setSaving(false);
     setImporting(false);
   };
-  return { fields, save, canSave, saving, dirty, reset, duplicateOf, title, withoutFiles, leave, waitingId, step, importing, reportImported, clearKept };
+  const resolve = (how: 'mine' | 'theirs' | 'both') => {
+    if (!conflict) return;
+    const theirs = asEdited(conflict.theirs);
+    resolved.current = { base: theirs, draft: chosenDraft(conflict.draft, conflict.conflicts, theirs, how) };
+    setConflict(null);
+    void save();
+  };
+  // Mounted only with a question to ask: it reads the band's names.
+  const conflictSheet = conflict && <SongConflictSheet conflict={conflict} onClose={() => setConflict(null)} onResolve={resolve} zIndex={zIndex + 30} />;
+  return { gone, conflictSheet, fields, save, canSave, saving, dirty, reset, duplicateOf, title, withoutFiles, leave, waitingId, step, importing, reportImported, clearKept };
 }
 
 const BigOption: React.FC<{ icon: React.ReactNode; label: string; hint: string; onClick: () => void; pressed?: boolean }> = ({ icon, label, hint, onClick, pressed }) => (
@@ -994,10 +1032,11 @@ export const AddSongSheet: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [open]);
   // The backdrop, a swipe, the X, Android Back or a notification tapped, with work in the sheet: ask first.
+  const toastClear = useToastClear(true);
   const guard = useLeaveGuard({
     dirty: open && form.dirty && !form.saving && !form.importing,
-    title: form.waitingId ? t('Discard your changes?') : t('Discard this song?'),
-    body: form.waitingId ? t('The song stays as it was, waiting to be sent.') : t('It isn’t added yet: what you typed and attached here goes away.'),
+    title: form.waitingId && !form.gone ? t('Discard your changes?') : t('Discard this song?'),
+    body: form.waitingId && !form.gone ? t('The song stays as it was.') : t('It isn’t added yet: what you typed and attached here goes away.'),
     onLeave: onClose,
     onDiscard: () => {
       if (!form.waitingId) form.clearKept();
@@ -1024,6 +1063,8 @@ export const AddSongSheet: React.FC<{
       footer={
         // Choosing how to start, or ticking songs of a playlist: their own buttons.
         form.step === 'write' ? (
+          // Messages keep off the sheet's button (walk D8).
+          <div ref={toastClear}>
           <BottomAction
             words={form.waitingId ? t('Save') : form.duplicateOf || form.withoutFiles || isAdmin ? t('Add song') : t('Suggest')}
             about={form.waitingId ? null : form.duplicateOf ? t('A second copy') : form.withoutFiles ? t('Without the file') : null}
@@ -1033,11 +1074,13 @@ export const AddSongSheet: React.FC<{
             loading={form.saving}
             icon={<Check />}
           />
+          </div>
         ) : undefined
       }
     >
       <div data-testid="add-song-sheet">{form.fields}</div>
     </BwSheet>
+    {form.conflictSheet}
     {guard.sheet}
     </>
   );

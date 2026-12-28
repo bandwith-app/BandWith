@@ -241,6 +241,7 @@ const NOT_PERSONAL: Record<string, string> = {
   'src/lib/stageChrome.ts': 'screen state',
   'src/lib/stageSong.ts': 'the song on the open Live, gone when it closes',
   'src/lib/songPage/pagesShown.ts': 'the score drawn on screen now, gone when its view closes',
+  'src/lib/pendingInvite.ts': 'the token of the invite link opened on this device: a sign-out to use the invited address must not lose it, and no account is told what another did with it',
   'src/lib/playerDock.ts': 'the place of a mounted page and its setlist id, given back when the page closes',
   'src/lib/units.ts': 'device setting',
   'src/lib/textScale.ts': 'whether the phone’s text is enlarged: a setting of the device',

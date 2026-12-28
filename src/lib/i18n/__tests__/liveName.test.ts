@@ -100,7 +100,7 @@ describe('One name for the mode: Live', () => {
     expect(hits).toEqual([]);
   });
 
-  it('the iOS Bluetooth permission says Live, and device (not phone), in every language', () => {
+  it('the iOS Bluetooth permission says device (not phone), in every language, and names no mode', () => {
     const KEY = 'NSBluetoothAlwaysUsageDescription';
     const text = (file: string) => {
       const raw = IOS_TEXTS[file] ?? '';
@@ -114,7 +114,8 @@ describe('One name for the mode: Live', () => {
     expect(Object.keys(IOS_TEXTS).sort()).toEqual([...files].sort());
     for (const file of files) {
       expect(IOS_TEXTS[file], file).not.toMatch(OLD_NAMES);
-      expect(text(file), file).toMatch(/\bLive\b/);
+      expect(text(file), file).toMatch(/BandWith.+Bluetooth/);
+      expect(text(file), file).not.toMatch(/\bLive\b/);
       expect(text(file), file).not.toMatch(/phone|telefon|teléfono|téléphone|handy|celular/i);
     }
     expect(text('/ios/App/App/Info.plist')).toBe(text(strings('en')));

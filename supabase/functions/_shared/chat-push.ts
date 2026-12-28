@@ -319,6 +319,19 @@ export function pushAllowed(userIds: string[], prefs: { id: string; notification
 }
 
 /**
+ * Who switched chat messages off in Settings › Notifications (notification_preferences.chat): for
+ * them every chat is as muted (`notMuted`). Never chosen, or an app that doesn't know it: on.
+ */
+export function chatOff(prefs: { id: string; notification_preferences: unknown }[]): string[] {
+  return prefs
+    .filter((p) => {
+      const v = (p.notification_preferences as Record<string, unknown> | null)?.chat;
+      return v === false || v === 'false';
+    })
+    .map((p) => String(p.id));
+}
+
+/**
  * UX audit B-10 (phase 1): people who muted this chat (chat_participants.muted)
  * keep the inbox row but their devices don't ring, except when the message
  * mentions them ("{name} mentioned you" still rings).

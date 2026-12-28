@@ -172,4 +172,13 @@ describe('the quote PDF, Stage ticket', () => {
     expect(texts()).toContain('PREVENTIVO');
     expect(texts()).toContain('Pagina 1 di 1');
   });
+
+  it('F9: a yes the band recorded is said with who recorded it; without that it reads as before', async () => {
+    await generateQuotePdf(quote, 'Velvet Static', us, 'en', { markedBy: 'Leo Rivera' });
+    expect(drawn.map((d) => d.text)).toEqual(expect.arrayContaining(['Accepted', 'Marked as accepted by Leo Rivera']));
+    drawn = [];
+    await generateQuotePdf(quote, 'Velvet Static', us, 'en');
+    expect(drawn.map((d) => d.text)).toContain('Accept');
+    expect(drawn.some((d) => /Marked as accepted/.test(d.text))).toBe(false);
+  });
 });

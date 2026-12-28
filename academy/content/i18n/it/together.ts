@@ -47,7 +47,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Una schermata: le stesse righe del telefono, in colonne, con accanto l’**Anteprima live**." },
+            { devices: ["tablet"], text: "Una schermata: le stesse righe del telefono, in colonne, con accanto l’**Anteprima**." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Un telefono a doppio schermo usa la pagina del telefono. Chiudi e Indietro passano nella barra laterale quando c’è." },
           ],
         },
@@ -156,13 +156,13 @@ const together: AreaText = {
           items: [
             "Apri la prova.",
             "Tocca **Opzioni** (il pulsante … in alto), poi **Elimina questa prova**.",
-            "Tocca **Sì, elimina**, oppure **Annulla** per tenerla. Una prova che si ripete chiede invece quali date: **Elimina questa data** toglie solo la data che hai aperto, **Elimina tutta la serie** toglie tutte le date con le loro note. I sostituti senza account invitati a quella data che non ricevono un’email in merito compaiono subito in un elenco, con il messaggio pronto da inviare.",
+            "Tocca **Sì, elimina**, oppure **Annulla** per tenerla. Una prova che si ripete chiede invece quali date: **Annulla questa data** toglie solo la data che hai aperto e dice chi viene avvisato, **Elimina tutta la serie** dice quante sono le date e chi viene avvisato, poi le toglie tutte con le loro note. I sostituti senza account invitati a quella data che non ricevono un’email in merito compaiono subito in un elenco, con il messaggio pronto da inviare.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "L’eliminazione di una prova o di tutta una serie non si può annullare. Una singola data eliminata può tornare: un admin apre la serie e tocca **RIPRISTINA** accanto alla data, sotto **Date eliminate**. I sostituti che sapevano che era saltata vengono poi avvisati che si fa di nuovo, oppure compaiono in elenco con il messaggio pronto.",
+          text: "L’eliminazione di una prova o di tutta una serie non si può annullare. Una singola data annullata può tornare: un admin apre la serie e tocca **RIPRISTINA** accanto alla data, sotto **Date annullate**. I sostituti che sapevano che era saltata vengono poi avvisati che si fa di nuovo, oppure compaiono in elenco con il messaggio pronto.",
         },
         {
           type: "p",
@@ -229,7 +229,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Tutte le date di una serie condividono la stessa prova: un organico, una risposta per membro, una scaletta. Modificandola cambiano tutte le date. Due cose si possono fare su una sola data: eliminarla (**Elimina questa data**, vedi [[delete-a-rehearsal]]) e spostarla: quando cambi la data, **Quali date spostare?** propone **Solo questa data** o **Tutta la serie**.",
+          text: "Tutte le date di una serie condividono la stessa prova: un organico, una risposta per membro, una scaletta. Due cose si possono fare su una sola data: annullarla (**Annulla questa data**, vedi [[delete-a-rehearsal]]) e cambiarla: quando cambi il titolo, la data, un orario, il luogo, le note o il costo, **Quali date cambiare?** propone **Questa data** o **Tutte le date**. Una data cambiata da sola diventa una prova a sé. Formazione e brani valgono per tutte le date.",
         },
       ],
     },
@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Ci sei?** nella barra in basso, finché non rispondi; poi **La tua risposta**, con **Cambia** ([[answer-a-rehearsal-invite]]).",
-            "**Live**, in alto a destra: i brani con testi, accordi e luce del tempo, con l’admin che guida ([[stage-mode]]). Il giorno della prova, **Live** è il pulsante grande in basso; se non ci sono ancora brani, lì l’admin vede **Scegli i brani**.",
+            "**In prova**, in alto a destra: i brani con testi, accordi e luce del tempo, con l’admin che guida ([[stage-mode]]). Il giorno della prova, **In prova** è il pulsante grande in basso; se non ci sono ancora brani, lì l’admin vede **Scegli i brani**.",
             "Il giorno, gli orari e quanto dura, insieme. Gli admin li toccano per cambiarli. Il luogo è sotto il titolo, con **Indicazioni**.",
             "**Regia**, sotto i brani (admin): un membro può far partire l’audio e muovere lo schermo di tutti solo per questa prova ([[stage-manager]]).",
             "**Chi c’è**, **Note** e **Da fare**: a un tocco chi viene e cosa ha risposto, le note prese sui brani e le cose da preparare.",
@@ -258,7 +258,7 @@ const together: AreaText = {
             "**NOTE PER LA BAND**: l’obiettivo o la nota della prova, quando c’è (le note per brano sono in **NOTE DELLA PROVA**).",
             "**COSE DA FARE**: che cosa preparare, chi lo fa e quante sono fatte. Toccane una per spuntarla.",
             "**COSTO SALA**: la sala, le ore, il totale e **Diviso tra {count} presenti**, con l’importo **A TESTA**.",
-            "In fondo: **CHAT PROVA** per gli admin e per i membri che hanno detto di venire. **Opzioni** (…) ha **Aggiungi al calendario**; gli admin trovano anche **Modifica titolo, data e orari** e **Elimina questa prova**, i membri **Ritirati da questa prova**.",
+            "In fondo: **CHAT PROVA** per gli admin e per i membri che hanno detto di venire. **Opzioni** (…) ha **Aggiungi al calendario di questo dispositivo** e **Aggiungi a Google Calendar**; gli admin trovano anche **Modifica titolo, data e orari** e **Elimina questa prova**, i membri **Ritirati da questa prova**.",
           ],
         },
         {
@@ -332,7 +332,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Gli admin della band ricevono una notifica. In cima al **Calendario** la proposta compare come **La tua proposta di prova**, con **Attesa admin**. Resta finché un admin la trasforma in sondaggio o la rifiuta, o fino all’ultimo dei tuoi giorni preferiti (7 giorni se non ne hai scelti): poi esce da ogni elenco. Se l’avviso non è partito, l’app lo dice: tocca **Invia di nuovo**. Non crea mai una seconda proposta.",
+          text: "Gli admin della band ricevono una notifica. Nel **Calendario**, vicino alla tua prossima data, la proposta compare come **La tua proposta di prova**, con **Attesa admin**. Resta finché un admin la trasforma in sondaggio o la rifiuta, o fino all’ultimo dei tuoi giorni preferiti (7 giorni se non ne hai scelti): poi esce da ogni elenco. Se l’avviso non è partito, l’app lo dice: tocca **Invia di nuovo**. Non crea mai una seconda proposta.",
         },
         {
           type: "note",
@@ -363,7 +363,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Trova la proposta nella Home, in **Tocca a te**, in cima al **Calendario** (**Proposta di prova**, con chi l’ha chiesta) o nella sua notifica.",
+            "Trova la proposta nella Home, in **Tocca a te**, nel **Calendario** vicino alla tua prossima data (**Proposta di prova**, con chi l’ha chiesta) o nella sua notifica.",
             "Tocca **Crea sondaggio**. **Chiedi alla band** si apre con l’argomento come nome, la nota e i giorni preferiti già scelti.",
             "Controlla i giorni e pubblica come in [[create-a-rehearsal-poll]].",
             "Oppure apri la proposta e tocca **Rifiuta**. In **Rifiutare questa proposta?**, aggiungi un motivo se vuoi, poi tocca **Rifiuta**. Chi l’ha proposta viene avvisato, con il tuo motivo.",
@@ -400,13 +400,13 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "Chiedi alla band: i giorni da proporre, con quanti membri sono liberi." },
-        { type: "p", text: "Chi deve votare riceve una notifica. Il sondaggio resta nella Home, in **Tocca a te**, e in cima al **Calendario** finché non si fissa una data." },
+        { type: "p", text: "Chi deve votare riceve una notifica. Il sondaggio resta nella Home, in **Tocca a te**, e nel **Calendario** vicino alla tua prossima data finché non si fissa una data." },
         { type: "p", text: "Quello che avevi già messo nella nuova prova viene con te: giorno, orari, luogo, persone, brani e costo della sala. **Indietro** ci torna con tutto ancora lì. Se esci dopo aver cambiato qualcosa, **Scartare questo sondaggio?** chiede prima: i sondaggi non hanno bozze." },
         { type: "p", text: "Se l’avviso non è partito, l’app lo dice: tocca **Invia di nuovo**. Non crea mai un secondo sondaggio." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Una schermata con quattro schede: **Sessione e organico**, **Giorni da votare**, **Luogo, costo e brani** e **Scadenza del voto e nota**. **Anteprima live** mostra i giorni come li votano i membri. **Già impostato** elenca ciò che viene dalla nuova prova." },
+            { devices: ["tablet"], text: "Una schermata con quattro schede: **Sessione e organico**, **Giorni da votare**, **Luogo, costo e brani** e **Scadenza del voto e nota**. **Anteprima** mostra i giorni come li votano i membri. **Già impostato** elenca ciò che viene dalla nuova prova." },
           ],
         },
         { type: "note", tone: "privacy", text: "I conteggi di chi è libero vengono dai calendari di tutti, ma si vede solo il numero, mai chi è occupato o perché." },
@@ -467,7 +467,7 @@ const together: AreaText = {
           type: "steps",
           title: "Dal sondaggio",
           items: [
-            "Tocca il nome del sondaggio, o **Vota** accanto, in cima al **Calendario**.",
+            "Tocca il nome del sondaggio, o **Vota** accanto, nel **Calendario** vicino alla tua prossima data.",
             "In **Scegli le date in cui ci sei**, tocca le date in cui puoi. **Risposte** mostra chi ha votato cosa, con la **Preferita**.",
             "Tocca **Fatto**, o **Nessuna di queste date**. Per cambiare, tocca **Cambia** accanto al sondaggio nel **Calendario**.",
           ],
@@ -515,7 +515,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri il sondaggio: **Conferma** accanto, in cima al **Calendario**, o il suo nome nella Home. Guarda in **Risposte · Conferma una data**.",
+            "Apri il sondaggio: **Conferma** accanto, nel **Calendario** vicino alla tua prossima data, o il suo nome nella Home. Guarda in **Risposte · Conferma una data**.",
             "Accanto alla data che vuoi (spesso la **Preferita**), tocca **Conferma**.",
             "Controlla il **Luogo della prova**. Parte dal luogo indicato nel sondaggio, oppure vuoto: lasciato vuoto, il luogo della prova è da definire e la sua pagina te lo chiede più tardi.",
             "Tocca **Conferma la prova**. La riga sotto dice quanti membri invitati ricevono la prova nel loro calendario.",
@@ -593,7 +593,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "I sondaggi a cui devi rispondere sono nella Home, in **Tocca a te**; gli admin vedono lì anche le proposte dei membri. La tua proposta non è nella Home: è in cima al **Calendario**, dove stanno tutte le proposte e i sondaggi aperti. Seguono il filtro delle band.",
+          text: "I sondaggi a cui devi rispondere sono nella Home, in **Tocca a te**; gli admin vedono lì anche le proposte dei membri. La tua proposta non è nella Home: è nel **Calendario** vicino alla tua prossima data, dove stanno tutte le proposte e i sondaggi aperti. Seguono il filtro delle band.",
         },
         {
           type: "roles",
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Non arriva nessuna push per una chat che hai aperta sullo schermo. Aprire una chat segna come lette le sue notifiche.",
             "Per silenziare una chat troppo attiva, aprila, tocca **Opzioni** e **Silenzia questa chat**: i suoi messaggi arrivano comunque nella campanella, ma il telefono non suona, tranne quando qualcuno ti menziona. **Riattiva l’audio di questa chat** lo riattiva.",
             "Se la notifica riguarda un’altra delle tue band, l’app ti chiede prima se vuoi cambiare band.",
-            "Disattiva tutte le push in **Band › Notifiche** con **Notifiche push** (“Inviti ai gig, sondaggi, messaggi in chat”). La campanella conserva tutte le notifiche: aprirne una la segna come letta, solo **Elimina** su una, o **Elimina** accanto all’elenco, la rimuove.",
+            "Disattiva tutte le push in **Band › Notifiche** con **Notifiche push** (“Inviti ai gig, sondaggi, messaggi in chat”). Solo le chat? Spegni lì **Messaggi in chat**. La campanella conserva tutte le notifiche: aprirne una la segna come letta, solo **Elimina** su una, o **Elimina** accanto all’elenco, la rimuove.",
           ],
         },
       ],

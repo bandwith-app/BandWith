@@ -75,7 +75,7 @@ const people: AreaText = {
             "Escribe al menos 3 caracteres de un nombre o de un email en el campo de búsqueda.",
             "Si la persona ya está en BandWith, aparece en **Encontrados en BandWith**. Si hay más de un nombre, toca el suyo y luego **Invitar a {name}** abajo.",
             "Si no se encuentra a nadie, escribe su email completo: el botón de abajo pasa a ser **Invitar a {email}**. Hasta que sabe a quién invitar se ve apagado y dice qué falta.",
-            "Para alguien nuevo en BandWith, la hoja muestra luego el **Código de invitación**. Toca **Compartir** para enviar el enlace y el código por cualquier app, o **Copiar código**.",
+            "Para alguien nuevo en BandWith, la hoja muestra luego el **Código de invitación**. Toca **Compartir** para enviar el enlace por cualquier app, o **Copiar código**.",
           ],
         },
         {
@@ -449,7 +449,7 @@ const people: AreaText = {
         },
         { type: "shot", id: "people-find-deputy", caption: "Buscar sustituto para un miembro que ha rechazado: cada sustituto con las formas de contactarle (Pedir en la app, WhatsApp, SMS o Email)." },
         { type: "note", tone: "tip", text: "«Ya enviado hace un momento.» significa que has tocado dos veces: la misma solicitud en la app sale como mucho una vez cada 2 minutos." },
-        { type: "note", tone: "tip", text: "¿Aún no hay sustitutos? La hoja ofrece **Añadir sustitutos**, que te lleva a la lista." },
+        { type: "note", tone: "tip", text: "¿Aún no hay sustitutos? La hoja ofrece **Añadir un sustituto**, sin salir del concierto." },
       ],
     },
     {

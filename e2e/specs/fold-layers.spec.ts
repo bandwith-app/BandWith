@@ -286,6 +286,12 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     await leaveBand(app, true);
     const note = app.page.getByPlaceholder(app.t('e.g. I can bring my own amp')).filter({ visible: true }).first();
     await expect(note).toBeVisible({ timeout: 30_000 });
+    // A sub's first time: the welcome card comes a moment after the page. Closed before typing, or it
+    // is closed in the middle of it and takes the focus along (CI 12-28: the "field" read was the page).
+    const tour = app.page.getByRole('button', { name: app.t('Close tour'), exact: true });
+    await app.page.removeLocatorHandler(tour);
+    await tour.click();
+    await expect(tour).toBeHidden();
     await app.settle();
     // Where iOS's own focus scroll left it on the simulator: on the fold.
     await typeOnDeck(app, note, duo!.foldBand!, 418);

@@ -4,6 +4,7 @@
 // supabase/email-templates/_source/build.py (the approved designs). Edit the
 // designs there, never the HTML here.
 
+import { BILLING_ALERT_COLUMNS, billingAlertEmail, type BillingAlertRow } from "../_shared/billing-alert.ts";
 import { CONTENT_REPORT_COLUMNS, contentReportEmail, reportInbox, type ContentReportRow } from "../_shared/content-report.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import {
@@ -18,10 +19,14 @@ import {
 import { callerDeletionRefusal } from "../_shared/deletion-gate.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { EmailTemplateName, renderEmail } from "../_shared/email-templates.ts";
+import { BAND_EMAIL_VALUES, readerLang, renderBandEmail, roleInLang } from "../_shared/band-email-words.ts";
+import { inviteLink } from "../_shared/invite-email.ts";
 import { signQuotePdf } from "../_shared/quote-pdf-path.ts";
 import {
   pickQuoteEmailLang,
   quoteEmailDate,
+  quoteEmailAbout,
+  quoteEmailUnread,
   quoteEmailVars,
   type QuoteEmailKind,
   quoteBalanceEmailVars,
@@ -109,6 +114,8 @@ interface EmailRequest {
     inviteeName?: string;
     firstName?: string;
     daysRemaining?: number;
+    /** Who sent the invitation (server only): their language when the invitee has none. */
+    inviterId?: string;
     /** Invitation token: app callers name the invitation, the server reads the rest. */
     token?: string;
   };
@@ -150,8 +157,6 @@ const safeLink = (value: unknown): string => {
 };
 
 /** "today" / "tomorrow" / "in N days" for the reminder copy. */
-const expiresIn = (days: number): string =>
-  days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -331,7 +336,7 @@ async function sendBandNudges(admin: SupabaseClient, data: DispatchData) {
     const unsubscribeUrl = `${appUrl()}/unsubscribe.html?u=${encodeURIComponent(id)}&s=${sig}`;
     const firstName = realName([p?.full_name, metaName(user?.user_metadata)], to).split(/\s+/)[0] ?? "";
     const vars = bandNudgeVars({ lang: p?.preferred_language, firstName, bands, appUrl: appUrl(), unsubscribeUrl });
-    const { subject, html } = renderEmail("band-nudge", { ...vars, AppURL: appUrl() });
+    const { subject, html } = renderBandEmail("band-nudge", { ...vars, AppURL: appUrl() }, vars.Lang);
     emails.push({ from: FROM_EMAIL, ...REPLY, to: [to], subject, html, headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` } });
   }
   if (emails.length) await resend("/emails/batch", emails);
@@ -424,11 +429,11 @@ async function invitationOf(admin: SupabaseClient, id: string | undefined) {
 async function profileByEmail(admin: SupabaseClient, email: string) {
   const { data } = await admin
     .from("profiles")
-    .select("id, full_name, notification_preferences")
+    .select("id, full_name, notification_preferences, preferred_language")
     .ilike("email", email.replace(/[\\%_]/g, (c) => `\\${c}`))
     .limit(1);
   return (data?.[0] ?? null) as
-    | { id: string; full_name: string | null; notification_preferences: Record<string, unknown> | null }
+    | { id: string; full_name: string | null; notification_preferences: Record<string, unknown> | null; preferred_language?: string | null }
     | null;
 }
 
@@ -444,10 +449,10 @@ async function authUser(admin: SupabaseClient, id: string | undefined) {
 async function profileOf(admin: SupabaseClient, id: string) {
   const { data } = await admin
     .from("profiles")
-    .select("full_name, notification_preferences")
+    .select("full_name, notification_preferences, preferred_language")
     .eq("id", id)
     .maybeSingle();
-  return data as { full_name: string | null; notification_preferences: Record<string, unknown> | null } | null;
+  return data as { full_name: string | null; notification_preferences: Record<string, unknown> | null; preferred_language?: string | null } | null;
 }
 
 const metaName = (meta: Record<string, unknown> | undefined) =>
@@ -522,7 +527,8 @@ async function resolveDispatch(
       to: inv.email,
       bandId: inv.band_id,
       inviterName,
-      inviteUrl: `${appUrl()}/?invite=${inv.token}`,
+      inviterId: inv.invited_by ?? undefined,
+      inviteUrl: inviteLink(appUrl(), inv.token, Deno.env.get("INVITE_PATH")),
       role: roleLabel(inv.role),
       // Round (230): right after the day-7 renewal 6.99 days are left, "in 7 days".
       daysRemaining: Math.round(msLeft / 86_400_000),
@@ -564,6 +570,7 @@ interface QuoteLinkRow {
   band_id: string;
   token: string;
   lang: string;
+  status: string;
   version: number;
   /** Point 10: when the version on the page was published (an edit after the last email may go sooner). */
   version_at: string | null;
@@ -579,7 +586,7 @@ interface QuoteLinkRow {
 }
 
 const QUOTE_LINK_COLUMNS =
-  "id, band_id, token, lang, version, version_at, pdf_url, pdf_version, snapshot, revoked_at, last_emailed_at, recipient_email, recipient_name, " +
+  "id, band_id, token, lang, status, version, version_at, pdf_url, pdf_version, snapshot, revoked_at, last_emailed_at, recipient_email, recipient_name, " +
   "quote:quotes(quote_number, event_name)";
 
 /**
@@ -728,9 +735,21 @@ async function sendQuoteClientEmailInner(
 
   const { data: band } = await admin.from("bands").select("name").eq("id", link.band_id).maybeSingle();
   const lang = pickQuoteEmailLang(link.lang);
-  const snap = link.snapshot ?? {};
+  // F1: accepted, and something came in: no deposit asked again, and not the PDF drawn before it (the page has the right
+  // one). While a change waits for the client, the PDF is that change's own, made knowing it.
+  const { data: view } = link.status === "accepted" && kind !== "reply"
+    ? await admin.rpc("bw_quote_link_view", { p_token: link.token })
+    : { data: null };
+  if (quoteEmailUnread(kind, link.status === "accepted", view)) {
+    return jsonResponse({ success: false, code: "not_sent", error: "The client's page could not be read, so the email was not sent. Try again." }, 503);
+  }
+  // 352: one set of numbers: of the change they are asked about, or of what they accepted.
+  const about = quoteEmailAbout(kind, link.status === "accepted", link.snapshot ?? {}, view);
+  const snap = about.snapshot;
   const ref = clean(snap.ref ?? quote.quote_number, "");
-  const signed = kind === "reply" || link.pdf_version !== link.version
+  const came = about.moneyIn;
+  const changing = about.kind === "change";
+  const signed = kind === "reply" || link.pdf_version !== link.version || (came && !changing)
     ? { url: null, failed: false }
     : await signedQuotePdf(admin, link.pdf_url, link.band_id);
   if (signed.failed) {
@@ -739,7 +758,8 @@ async function sendQuoteClientEmailInner(
   const pdf = signed.url;
   const vars = {
     ...quoteEmailVars({
-      kind,
+      kind: about.kind,
+      agreed: about.agreed,
       lang,
       band: clean(band?.name, "BandWith"),
       ref,
@@ -751,7 +771,8 @@ async function sendQuoteClientEmailInner(
       url: `${appUrl()}/quote.html?t=${encodeURIComponent(link.token)}`,
       pdfAttached: !!pdf,
       reply,
-      deposit: quoteDepositLabel(snap, lang),
+      deposit: came ? "" : quoteDepositLabel(snap, lang),
+      moneyIn: came === "unsaid" ? null : came,
       // The band's colour and logo, as on the client's page (checked again there).
       brand: snap.brand as QuoteEmailBrand | null | undefined,
     }),
@@ -929,10 +950,10 @@ async function sendQuoteFinalEmail(admin: SupabaseClient, caller: Caller, data: 
   if (!linkId || version === null) throw new HttpError(400, "Missing link");
   const { data: row } = await admin
     .from("quote_links")
-    .select(QUOTE_LINK_COLUMNS + ", status, accepted_version, accepted_snapshot")
+    .select(QUOTE_LINK_COLUMNS + ", accepted_version, accepted_snapshot")
     .eq("id", linkId)
     .maybeSingle();
-  const link = row as (QuoteLinkRow & { status: string; accepted_version: number | null; accepted_snapshot: Record<string, unknown> | null }) | null;
+  const link = row as (QuoteLinkRow & { accepted_version: number | null; accepted_snapshot: Record<string, unknown> | null }) | null;
   const skip = (why: string) => jsonResponse({ success: true, skipped: why });
   if (!link) return skip("no_link");
   if (link.revoked_at) return skip("revoked");
@@ -1098,7 +1119,7 @@ async function sendSubWithdrawn(admin: SupabaseClient, data: { outboxId?: string
   try {
     const email = subWithdrawnEmail(row, appUrl());
     if (!email) throw new HttpError(422, "The queued email can't be written");
-    const { subject, html } = renderEmail("sub-withdrawn", email.vars);
+    const { subject, html } = renderBandEmail("sub-withdrawn", email.vars, email.lang);
     const result = await resend("/emails", {
       from: FROM_EMAIL, ...REPLY,
       to: [email.to],
@@ -1161,7 +1182,7 @@ async function sendSubRehearsal(admin: SupabaseClient, data: { outboxId?: string
     }
     const email = subRehearsalEmail(row, appUrl(), req.token, pollDates);
     if (!email) throw new HttpError(422, "The queued email can't be written");
-    const { subject, html } = renderEmail("sub-rehearsal", email.vars);
+    const { subject, html } = renderBandEmail("sub-rehearsal", email.vars, email.lang);
     const result = await resend("/emails", {
       from: FROM_EMAIL, ...REPLY,
       to: [email.to],
@@ -1200,6 +1221,27 @@ async function sendContentReport(admin: ReturnType<typeof adminClient>, data: { 
   // Sent: the next try meets the same key and stamps it.
   if (stampError) console.error("content_reports.emailed_at not saved:", stampError.message);
   console.log("Content report email sent:", result.id);
+  return new Response(JSON.stringify({ success: true, id: result.id }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+}
+
+/** 347: a payment that went wrong, to the owner: the address is the secret OWNER_ALERT_EMAIL, else the reply inbox. One email per alert. */
+async function sendBillingAlert(admin: ReturnType<typeof adminClient>, data: { alertId?: unknown }): Promise<Response> {
+  const id = data?.alertId;
+  if (!isOutboxId(id)) throw new HttpError(400, "Missing alert");
+  if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
+  const { data: row, error } = await admin.from("billing_alerts").select(BILLING_ALERT_COLUMNS).eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!row) throw new HttpError(404, "Alert not found");
+  const alert = row as unknown as BillingAlertRow;
+  if (alert.emailed_at) {
+    return new Response(JSON.stringify({ success: true, skipped: "already sent" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  }
+  const { subject, text } = billingAlertEmail(alert);
+  const to = reportInbox(Deno.env.get("OWNER_ALERT_EMAIL") || REPLY_TO);
+  const result = await resend("/emails", { from: FROM_EMAIL, to: [to], ...REPLY, subject, text }, `billing-alert-${id}`);
+  const { error: stampError } = await admin.from("billing_alerts").update({ emailed_at: new Date().toISOString() }).eq("id", id);
+  // Sent: the next try meets the same key and stamps it.
+  if (stampError) console.error("billing_alerts.emailed_at not saved:", stampError.message);
   return new Response(JSON.stringify({ success: true, id: result.id }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
 
@@ -1259,6 +1301,10 @@ serve(async (req) => {
     if ((type as string) === "content_report") {
       if (!dispatchSecret) throw new HttpError(403, "Reports are sent by the server only");
       return await sendContentReport(admin, requestData as never);
+    }
+    if ((type as string) === "billing_alert") {
+      if (!dispatchSecret) throw new HttpError(403, "Payment alerts are sent by the server only");
+      return await sendBillingAlert(admin, requestData as never);
     }
     const template = TEMPLATE_FOR[type];
     if (!template) throw new HttpError(400, "Unsupported email type");
@@ -1324,7 +1370,7 @@ serve(async (req) => {
         to: invitation.email,
         bandId: invitation.band_id,
         role: roleLabel(invitation.role),
-        inviteUrl: `${appUrl()}/?invite=${invitation.token}`,
+        inviteUrl: inviteLink(appUrl(), invitation.token, Deno.env.get("INVITE_PATH")),
       };
     }
 
@@ -1332,6 +1378,16 @@ serve(async (req) => {
     if (!EMAIL_RE.test(to)) throw new HttpError(400, "Missing or invalid recipient email");
 
     const vars: Record<string, string> = { To: to, AppURL: appUrl() };
+    // In the reader's language (walk I6). Somebody invited without an account
+    // reads the inviter's.
+    const invite = type === "onboarding_invite" || type === "onboarding_reminder";
+    const inviterId = invite ? invitation?.invited_by ?? rawData?.inviterId ?? (caller.kind === "user" ? caller.id : undefined) : undefined;
+    const readerProfile = await profileByEmail(admin, to);
+    const lang = readerLang(
+      readerProfile?.preferred_language,
+      inviterId && !readerProfile?.preferred_language ? (await profileOf(admin, inviterId))?.preferred_language : undefined,
+    );
+    const words = BAND_EMAIL_VALUES[lang];
 
     if (type === "welcome") {
       // Only to yourself (or from the server).
@@ -1355,8 +1411,8 @@ serve(async (req) => {
       }
       const { data: band } = await admin.from("bands").select("name").eq("id", bandId).maybeSingle();
       if (!band) throw new HttpError(404, "Band not found");
-      vars.BandName = clean(band.name, "your band");
-      vars.Role = clean(rawData.role, "Musician");
+      vars.BandName = clean(band.name, words.yourBand);
+      vars.Role = roleInLang(clean(rawData.role, "Musician"), lang);
 
       if (type === "onboarding_invite" || type === "onboarding_reminder") {
         // A signed-in admin is the inviter: read their name here rather than
@@ -1366,25 +1422,26 @@ serve(async (req) => {
           const me = await authUser(admin, caller.id);
           inviter = clean((await nameOf(admin, caller.id, me?.email, me?.user_metadata)).name) || clean(shownEmail(me?.email));
         }
-        vars.InviterName = inviter || "Your bandmate";
+        vars.InviterName = inviter || words.bandmate;
         vars.InviteURL = safeLink(rawData.inviteUrl);
       }
       if (type === "onboarding_reminder") {
         const days = Math.max(0, Math.min(30, Math.floor(Number(rawData.daysRemaining) || 0)));
-        vars.ExpiresIn = expiresIn(days);
-        vars.ExpiresInLabel = capitalise(expiresIn(days));
+        const when = days <= 0 ? words.today : days === 1 ? words.tomorrow : words.inDays(days);
+        vars.ExpiresIn = when;
+        vars.ExpiresInLabel = capitalise(when);
       }
       if (type === "member_joined") {
         // Name first; without one, the address. The big headline can't fit an
         // address, so there it falls back to "A new member".
         const name = clean(realName([rawData.newMemberName], rawData.newMemberEmail));
         const email = clean(shownEmail(rawData.newMemberEmail));
-        vars.NewMemberName = name || email || "A new member";
-        vars.HeroName = name || "A new member";
+        vars.NewMemberName = name || email || words.newMember;
+        vars.HeroName = name || words.newMember;
       }
       if (type === "invite_expired") {
         // Name first; without one, the address (resolveDispatch already did this).
-        vars.InviteeName = clean(rawData.inviteeName, "your invitee");
+        vars.InviteeName = clean(rawData.inviteeName, words.invitee);
       }
     }
 
@@ -1397,7 +1454,7 @@ serve(async (req) => {
       );
     }
 
-    const { subject, html } = renderEmail(template, vars);
+    const { subject, html } = renderBandEmail(template, vars, lang);
 
     console.log(`Sending ${type} email`);
 

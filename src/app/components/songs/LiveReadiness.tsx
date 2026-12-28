@@ -19,6 +19,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import {
   readinessOfSong,
+  nothingWritten,
   setlistReadiness,
   type LiveSongLike,
   type Readiness,
@@ -39,7 +40,7 @@ const checkStatus = (t: Translate, c: ReadinessCheck): string => {
     case 'set':
       return c.key === 'tempo' ? t('Set.') : t('Set in the track.');
     case 'missing':
-      return t('No tempo: Live can’t follow the song.');
+      return t('No tempo: the screens can’t follow the song.');
     case 'noTrack':
       return t('No track to line up with.');
     case 'unset':
@@ -53,15 +54,19 @@ const checkStatus = (t: Translate, c: ReadinessCheck): string => {
     case 'rows':
       return t('In chord rows: they light bar by bar while you sing.');
     case 'none':
-      return t('No chords written: Live shows the words only.');
+      return t('No chords written: only the words show.');
     case 'pages':
-      return t('In the PDF or photos: Live shows the pages.');
+      return t('In the PDF or photos: the pages show.');
     case 'nothing':
       return t('No chords to show. Add lyrics with chords or a chord chart.');
     case 'synced':
       return t('Synced to the music.');
+    case 'noWords':
+      return t('No words to time.');
     case 'estimated':
       return t('Estimated from the song’s length.');
+    case 'guessed':
+      return t('Estimated: the song has no length yet.');
     case 'stale':
       return t('Lines need a new sync: the words changed.');
     case 'trackCut':
@@ -153,7 +158,7 @@ const CheckList: React.FC<{
                   fullWidth={false}
                   className="self-start mt-1"
                   icon={<MessageSquare className="w-4 h-4" />}
-                  onClick={() => onTellAdmin(t('Ready for Live · {check}: {status}', { check: checkTitle(t, c), status: checkStatus(t, c) }))}
+                  onClick={() => onTellAdmin(t('Ready to play · {check}: {status}', { check: checkTitle(t, c), status: checkStatus(t, c) }))}
                 >
                   {t('Tell the admin')}
                 </PillButton>
@@ -185,12 +190,12 @@ export const SongReadinessSheet: React.FC<SongReadinessProps & { open: boolean; 
     <BwSheet
       open={open}
       onClose={onClose}
-      title={t('Ready for Live')}
+      title={t('Ready to play', { context: 'song' })}
       tone="light"
       zIndex={110}
     >
       <div className="flex flex-col gap-4 pb-2">
-        <p className="bw-body-sm text-muted-foreground">{t('What Live needs to follow this song with the band: checked before the gig.')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('What the band’s screens need to follow this song.')}</p>
         <CheckList
           readiness={readiness}
           isAdmin={isAdmin}
@@ -219,6 +224,7 @@ export const SongReadinessSheet: React.FC<SongReadinessProps & { open: boolean; 
 /** "Ready", or how many things are left to fix (the song page's Options). */
 export const songReadinessLabel = (song: SongRowLike, t: Translate): { ready: boolean; label: string } => {
   const r = readinessOfSong(song);
+  if (r.ready && nothingWritten(r)) return { ready: false, label: t('No words or chords yet') };
   return { ready: r.ready, label: r.ready ? t('Ready', { context: 'live' }) : countLabel(t, r.toFix) };
 };
 
@@ -227,19 +233,21 @@ export const SongReadinessRow: React.FC<SongReadinessProps> = (props) => {
   const t = useT();
   const [open, setOpen] = React.useState(false);
   const readiness = React.useMemo(() => readinessOfSong(props.song), [props.song]);
+  const state = songReadinessLabel(props.song, t);
+  const Icon = state.ready ? CheckCircle2 : readiness.ready ? Info : AlertCircle;
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        data-live-ready={readiness.ready ? '' : undefined}
+        data-live-ready={state.ready ? '' : undefined}
         data-testid="live-readiness"
         className="w-full min-h-11 px-3 rounded-[14px] bg-card text-card-foreground flex items-center gap-2 text-left"
       >
-        {readiness.ready ? <CheckCircle2 className="w-[18px] h-[18px] shrink-0" aria-hidden /> : <AlertCircle className="w-[18px] h-[18px] shrink-0" aria-hidden />}
-        <span className="bw-label-sm flex-1 min-w-0 truncate">{t('Ready for Live')}</span>
-        <span className={cn('bw-label-sm shrink-0', readiness.ready ? 'text-muted-foreground' : '')}>{readiness.ready ? t('Ready', { context: 'live' }) : countLabel(t, readiness.toFix)}</span>
+        <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden />
+        <span className="bw-label-sm flex-1 min-w-0 truncate">{t('Ready to play', { context: 'song' })}</span>
+        <span className={cn('bw-label-sm shrink-0 max-w-[55%] text-right', readiness.ready ? 'text-muted-foreground' : '')}>{state.label}</span>
         <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       <SongReadinessSheet {...props} open={open} onClose={() => setOpen(false)} />
@@ -267,17 +275,23 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
     setOpen(false);
     onOpen?.(song, key);
   };
-  const { notReady } = React.useMemo(() => setlistReadiness(songs), [songs]);
+  const { notReady, unwritten } = React.useMemo(() => setlistReadiness(songs), [songs]);
+  // A song with something to fix is listed once, above.
+  const alsoUnwritten = unwritten.filter((song) => !notReady.some((x) => x.song === song));
   if (!songs.length) return null;
-  if (!notReady.length) {
+  if (!notReady.length && !unwritten.length) {
     return (
       <p data-live-ready="" data-testid="setlist-live-readiness" className="flex items-center gap-2 bw-body-sm text-muted-foreground">
         <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden />
-        {t('All songs are ready for Live')}
+        {t('All songs are ready to play')}
       </p>
     );
   }
-  const label = notReady.length === 1 ? t('1 song isn’t ready for Live') : t('{count} songs aren’t ready for Live', { count: notReady.length });
+  const label = !notReady.length
+    ? unwritten.length === 1 ? t('Sound is ready. 1 song has no words or chords yet') : t('Sound is ready. {count} songs have no words or chords yet', { count: unwritten.length })
+    : notReady.length === 1 ? t('1 song isn’t ready to play') : t('{count} songs aren’t ready to play', { count: notReady.length });
+  // Nothing written alone is no alarm: a band that plays by ear is fine.
+  const Icon = notReady.length ? AlertCircle : Info;
   return (
     <>
       <button
@@ -287,15 +301,17 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
         data-testid="setlist-live-readiness"
         className="w-full min-h-11 px-4 rounded-[16px] bg-card text-card-foreground flex items-center gap-2 text-left"
       >
-        <AlertCircle className="w-[18px] h-[18px] shrink-0" aria-hidden />
+        <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden />
         <span className="bw-body-sm flex-1 min-w-0">{label}</span>
         <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
-      <BwSheet open={open} onClose={() => setOpen(false)} title={t('Ready for Live')} tone="light" zIndex={110}>
+      <BwSheet open={open} onClose={() => setOpen(false)} title={t('Ready to play', { context: 'song' })} tone="light" zIndex={110}>
         <div className="flex flex-col gap-5 pb-2">
-          <p className="bw-body-sm text-muted-foreground">
-            {isAdmin ? t('Fix these before the gig, so Live follows every song with the band.') : t('Your admins can fix these before the gig.')}
-          </p>
+          {notReady.length > 0 && (
+            <p className="bw-body-sm text-muted-foreground">
+              {isAdmin ? t('Fix these so the band’s screens follow every song.') : t('Your admins can fix these before the gig.')}
+            </p>
+          )}
           <ul className="flex flex-col gap-5">
             {notReady.map(({ song, readiness }, i) => {
               const first = readiness.checks.find((c) => c.status === 'fix')?.key;
@@ -320,6 +336,23 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
               );
             })}
           </ul>
+          {alsoUnwritten.length > 0 && (
+            <section className="flex flex-col gap-3" aria-label={t('No words or chords yet')}>
+              <h3 className="bw-label-sm">{t('No words or chords yet')}</h3>
+              <ul className="flex flex-col gap-3">
+                {alsoUnwritten.map((song, i) => (
+                  <li key={i} className="flex items-center gap-3">
+                    <SongWords title={song.title} artist={song.artist} songKey={song.key} own={song.ownKey} />
+                    {onOpen && (
+                      <PillButton size="sm" variant="outline" fullWidth={false} aria-label={t('Open {title}', { title: song.title })} onClick={() => go(song, 'chords')}>
+                        {t('Open', { context: 'verb' })}
+                      </PillButton>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </BwSheet>
     </>

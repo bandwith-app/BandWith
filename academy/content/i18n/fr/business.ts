@@ -32,7 +32,7 @@ const business: AreaText = {
             "Touche **Aperçu**. L’**Aperçu** montre chaque page du PDF telle que le client la reçoit. Touche **Envoyer** pour enregistrer le devis et envoyer au client son lien avec le PDF par e-mail, ou **Autres moyens** pour l’enregistrer et choisir un canal. Le devis reçoit son numéro (par exemple Q-2026-0014), voir [[share-a-quote]].",
           ],
         },
-        { type: "shot", id: "quote-wizard-review", caption: "Un nouveau devis : une page, avec le total toujours visible. Sur une tablette ou un ordinateur, un écran avec le PDF en direct." },
+        { type: "shot", id: "quote-wizard-review", caption: "Un nouveau devis : une page, avec le total toujours visible. Sur une tablette ou un ordinateur, un écran avec le PDF à côté." },
         { type: "p", text: "Le **Total estimé** en bas se met à jour pendant que tu écris, et une ligne au-dessus du bouton dit ce qui manque encore. Sans **Titre de l’événement** (dans **Type d’événement et détails**), le devis prend le nom du type d’événement et du client, par exemple « Mariage - Emma Parker »." },
         { type: "note", tone: "tip", text: "Les champs numériques (invités, sets, minutes par set, distance, remise, taux de taxe et musiciens de chaque option) ont une petite flèche vers le bas qui ouvre une liste de valeurs courantes. Tu peux toujours taper n’importe quel nombre." },
         { type: "note", tone: "tip", text: "Pour garder un devis sans l’envoyer, touche **Enregistrer le brouillon** en haut, ou reviens en arrière et choisis **Enregistrer le brouillon**. Voir [[quote-drafts]]." },
@@ -41,7 +41,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "web"], text: "Sur une tablette ou un ordinateur, les mêmes lignes, avec **Plus d’outils**, sont à côté du **PDF en direct** (« Tel que le client le voit »), dans la langue du client. **Enregistrer le brouillon** est en haut ; sous le PDF, il y a **Partager** et **Aperçu**." },
+            { devices: ["tablet", "web"], text: "Sur une tablette ou un ordinateur, les mêmes lignes, avec **Plus d’outils**, sont à côté du **PDF** (« Tel que le client le voit »), dans la langue du client. **Enregistrer le brouillon** est en haut ; sous le PDF, il y a **Partager** et **Aperçu**." },
             { devices: ["duoBook"], text: "Ouvert comme un livre, l’autre page montre le devis en direct pendant que tu écris." },
             { devices: ["duoLaptop"], text: "En position ordinateur, l’aperçu du devis occupe la moitié haute et le formulaire, avec ses boutons, passe sur la moitié basse." },
             { devices: ["duoClosed"], text: "Sur un téléphone à double écran fermé, le bouton de fermeture se trouve dans le rail latéral, sous l’heure." },
@@ -272,7 +272,7 @@ const business: AreaText = {
           title: "Où le trouver",
           items: [
             "L’écran d’envoi du devis (**Envoyer à {name}**), au-dessus des moyens d’envoi. Le changer reconstruit le PDF dans la nouvelle langue.",
-            "L’éditeur de devis de la tablette, sous le **PDF en direct**.",
+            "L’éditeur de devis de la tablette, sous le **PDF**.",
             "La feuille **Envoyer au client** des contrats et des fiches techniques.",
           ],
         },
@@ -312,7 +312,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "Dans les apps pour téléphone et tablette, **Ouvrir le PDF** ouvre le fichier dans la visionneuse de l’appareil : la visionneuse PDF du système. De là, tu l’enregistres, tu le partages ou tu l’imprimes." },
             { devices: ["web"], text: "Sur un ordinateur, le bouton s’appelle **Télécharger le PDF** et enregistre le fichier sur ton ordinateur ; il n’y a pas de feuille de partage système, donc **Partager le PDF** le télécharge." },
-            { devices: ["tablet"], text: "Dans l’éditeur sur tablette, **Aperçu** se trouve sous le PDF en direct ; son **Envoyer** envoie le lien par e-mail tout de suite : voir [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Dans l’éditeur sur tablette, **Aperçu** se trouve sous le PDF ; son **Envoyer** envoie le lien par e-mail tout de suite : voir [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -445,7 +445,7 @@ const business: AreaText = {
             "Sous **Le client a répondu par téléphone ou en personne ?**, touche **Accepté** ou **Refusé**.",
           ],
         },
-        { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert. Chaque étape donne son résultat : « Devis accepté. Le concert est confirmé. » seulement quand c’est le cas ; si le concert n’a pas pu être confirmé (la date a été annulée entre-temps, par exemple), le devis indique le concert comme **Pas encore confirmé**, avec **Réessayer**. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ou de refuser. Tu ne reçois pas de notification, puisque c’est toi ; les autres admins reçoivent **Devis accepté** et, une fois le concert confirmé, sa formation reçoit **Concert confirmé** et les autres membres **Date confirmée** avec le jour, l’heure et le lieu (jamais le prix ni le client) : une notification chacun. Tu as touché le mauvais ? Le message propose **Annuler**, et le devis aussi, pendant 10 minutes, tant que tu ne quittes pas les devis. Un devis qui a sa réponse ne se modifie pas : « Pour le modifier, annule ou fais-en une copie. » **Faire une copie** ouvre un nouveau devis avec les mêmes informations." },
+        { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert. Chaque étape donne son résultat : « Devis accepté. Le concert est confirmé. » seulement quand c’est le cas ; si le concert n’a pas pu être confirmé (la date a été annulée entre-temps, par exemple), le devis indique le concert comme **Pas encore confirmé**, avec **Réessayer**. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ou de refuser. Tu ne reçois pas de notification, puisque c’est toi ; les autres admins reçoivent **Devis accepté** et, une fois le concert confirmé, sa formation reçoit **Concert confirmé** et les autres membres **Date confirmée** avec le jour, l’heure et le lieu (jamais le prix ni le client) : une notification chacun. Tu as touché le mauvais ? Le message propose **Annuler**, et le devis aussi, pendant 10 minutes, tant que tu ne quittes pas les devis. Pour changer un devis que le client a accepté, touche **Options** › **Modifier ce devis** : on lui demande d’abord ([[edit-duplicate-delete-quote]]). Pour un autre événement, **Faire une copie** ouvre un nouveau devis avec les mêmes informations." },
         { type: "p", text: "Ces boutons apparaissent sur les devis **Envoyé**, **Vu** ou **En discussion**. Sur un **Brouillon** envoyé en dehors de l’appli, touche d’abord **Options**, puis **Marquer comme envoyé** : cela change seulement l’état, n’envoie rien, et **Annuler** dans le message qui suit le remet en brouillon." },
       ],
     },
@@ -623,6 +623,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Tu peux modifier les devis **Brouillon**, **Envoyé**, **Vu** ou **En discussion**. Si le client a déjà le lien, sa page passe à la nouvelle version : « La page du client affiche maintenant la version {n}. » Ensuite **Envoyer la mise à jour** s’ouvre tout seul : touche **Envoyer**, sous **La mise à jour** (l’e-mail dit que le devis a été mis à jour), ou envoie-la autrement. Si un e-mail vient de lui partir, l’écran dit quand celui-ci part et l’envoie tout seul." },
         { type: "p", text: "Si le client n’est pas encore au courant d’un changement, l’accueil indique **Modifié, client pas prévenu** sous **À toi**, et le devis dit ce que le client a et ce que dit maintenant le tien. À l’un ou l’autre endroit, touche **Envoyer**." },
+        { type: "p", text: "Un devis accepté change avec le oui du client : touche **Options** › **Modifier ce devis**, change ce qu’il faut, puis **Enregistrer**. L’app dit ce qui change et combien ça coûte maintenant : **Demander** pose la question sur la page du client, **Déjà d’accord** note un oui donné par téléphone. C’est toujours le même devis et le même concert. Tant qu’il n’a pas dit oui, le devis, le concert et l’argent reçu restent comme il les a acceptés." },
         { type: "p", text: "Si le client choisit une option, accepte ou refuse pendant que tu modifies le devis, il te le dit, par exemple « Maya Chen a choisi Premium pendant que tu le modifiais. Le total est maintenant de $6,200. » **Recharger le devis** l’ouvre tel qu’il est maintenant (tes changements attendent sur cet appareil, dans **Reprendre tes modifications**) ; **Continuer à modifier** poursuit ta modification, avec une note qui prévient qu’en enregistrant, c’est ta version du devis qui reste, pas le choix du client. Si quelqu’un de ton groupe a marqué le devis comme accepté ou refusé, l’avis le dit au lieu de nommer le client." },
         {
           type: "steps",
@@ -634,7 +635,7 @@ const business: AreaText = {
           title: "Supprimer",
           items: ["Ouvre le devis et touche **Options** › **Supprimer ce devis**. La question dit ce qui part avec lui : touche **Supprimer le devis** pour confirmer."],
         },
-        { type: "note", tone: "warning", text: "La suppression d’un devis est irréversible. Son lien client cesse de fonctionner et sa date provisoire quitte aussi le calendrier. Un concert déjà confirmé à partir de ce devis reste." },
+        { type: "note", tone: "warning", text: "La suppression d’un devis est irréversible. Son lien client cesse de fonctionner et sa date provisoire quitte aussi le calendrier. Un concert déjà confirmé à partir de ce devis reste. Si de l’argent est enregistré dessus, le devis n’est pas supprimé : retire d’abord le paiement, ou annule le concert, et le devis reste enregistré." },
       ],
     },
     {
@@ -758,7 +759,7 @@ const business: AreaText = {
             "Pas prêt à l’envoyer ? Touche **Enregistrer pour plus tard** : il reste en brouillon.",
           ],
         },
-        { type: "p", text: "Depuis un devis accepté, **Préparer le contrat** mène directement à cette page, remplie avec le concert, le client (l’entreprise s’il y en a une, sinon la personne), l’e-mail et la date, intitulé « Contrat de prestation · {event} ». **Ce que reçoit le client · Du devis** montre le **Cachet**, l’**Acompte**, la **Date**, la **Salle** et l’**Annulation** que le client a acceptés, et les **Notes & conditions** partent de là : l’acompte du devis (le montant déjà enregistré sur le concert, si tu l’as marqué comme reçu) et son annulation, jamais ceux par défaut. Sans devis accepté, il utilise les conditions standard et signale que ton cachet n’y figure pas : ajoute-le avant d’envoyer." },
+        { type: "p", text: "Depuis un devis accepté, **Préparer le contrat** mène directement à cette page, remplie avec le concert, le client (l’entreprise s’il y en a une, sinon la personne), l’e-mail et la date, intitulé « Contrat de prestation · {event} ». **Ce que reçoit le client · Du devis** montre le **Cachet**, l’**Acompte**, la **Date**, la **Salle** et l’**Annulation** que le client a acceptés, et les **Notes & conditions** partent de là : l’acompte du devis (comme convenu ; ce qui est déjà arrivé est une ligne à part, avec son jour) et son annulation, jamais ceux par défaut. Sans devis accepté, il utilise les conditions standard et signale que ton cachet n’y figure pas : ajoute-le avant d’envoyer." },
         { type: "p", text: "**Ce que reçoit le client** reste visible au-dessus du texte, même avec **Détails** fermé : cachet, date, salle et e-mail. Ce que le texte ne dit pas est signalé, par exemple **Pas dans le texte**. **Ajouter la salle au texte** y met la salle." },
         { type: "p", text: "Si la date, la salle, le client ou l’e-mail du concert change avant l’envoi, le brouillon le dit et liste ce qui a changé. Touche **Mettre à jour le brouillon** : seul cela change, tes mots restent. Si les conditions du devis ne sont pas dans ton texte, l’app demande avant de les mettre à sa place. **Annuler** remet tout comme avant ; **Laisser comme ça** ne touche pas au brouillon. Un contrat que le client a déjà n’est jamais réécrit : l’app te dit seulement ce qui a changé." },
         { type: "p", text: "Refusé, expiré, ou besoin d’un deuxième document pour le même concert ? Sur le contrat du concert, touche **⋯** > **Un autre contrat pour ce concert**. Le premier reste tel quel." },
@@ -889,7 +890,7 @@ const business: AreaText = {
             ["**Joué {year}** (membres)", "Tes propres cachets pour les concerts du groupe joués cette année, payés ou non. Touche-le pour ouvrir **Mon argent**."],
           ],
         },
-        { type: "p", text: "**Trésorerie** dit ce que l’argent est devenu cette année : **Entrées {year}**, **Sorties {year}** et ce qui **Reste**. En dessous, **Activité récente** liste les recettes et dépenses saisies à la main. Pour l’ouvrir, touche **Confirmé {year}** sur l’accueil, puis **Ouvrir la Trésorerie** ; sur un téléphone, ouvre **Plus d’outils** et touche **Trésorerie**. Touche **+** (**Ajouter une opération**) pour ajouter une ligne, voir [[add-a-transaction]]." },
+        { type: "p", text: "**Trésorerie** dit ce que l’argent est devenu cette année : **Entrées {year}**, **Sorties {year}** et ce qui **Reste**. En dessous, **Activité récente** liste, par jour, ce que les clients ont payé, ce que tu as envoyé aux musiciens et les lignes saisies à la main. Touche la ligne d’un concert pour l’ouvrir. Pour l’ouvrir, touche **Confirmé {year}** sur l’accueil, puis **Ouvrir la Trésorerie** ; sur un téléphone, ouvre **Plus d’outils** et touche **Trésorerie**. Touche **+** (**Ajouter une opération**) pour ajouter une ligne, voir [[add-a-transaction]]." },
         { type: "list", title: "Ce que comptent Entrées et Sorties", items: [
           "Ce qui est sur les concerts y est déjà : les paiements des clients et ce que tu as envoyé aux musiciens. Tu ne le saisis pas une deuxième fois.",
           "Tout suit le jour où l’argent a bougé, pas la date du concert.",
@@ -1446,7 +1447,7 @@ const business: AreaText = {
     { term: "Langue du client", definition: "La langue du PDF, du message et de la page du client, choisie par client et mémorisée sur ton appareil.", see: "client-language" },
     { term: "Fiche technique", definition: "Un document technique pour la salle : scène, électricité, son, accueil, avec le plan de scène du concert quand elle y est liée.", see: "contract-riders" },
     { term: "Paiement", definition: "Ce que le groupe doit à un musicien pour un concert terminé. Un admin note le paiement et le musicien le confirme avec Reçu.", see: "payouts-due" },
-    { term: "Trésorerie", definition: "Les entrées et sorties de l’année et ce qui reste, avec les recettes et dépenses saisies à la main.", see: "money-on-home" },
+    { term: "Trésorerie", definition: "Les entrées et sorties de l’année et ce qui reste, avec chaque paiement et dépense derrière.", see: "money-on-home" },
     { term: "Vue d’ensemble de l’argent", definition: "Le confirmé, l’encaissé, l’à encaisser, les musiciens, les dépenses et le bénéfice prévu de l’année dans Statistiques. Admins uniquement.", see: "money-overview" },
     { term: "Numéro de la demande de solde", definition: "Le numéro qu’un solde final reçoit à son premier envoi, dans la série propre au groupe pour l’année.", see: "invoice-and-receipt" },
     { term: "Bilan de fin d’année", definition: "Les totaux de l’année par musicien et par remplaçant, à l’écran et en fichier CSV, avec le rappel W-9 pour les groupes américains.", see: "exports-and-year-end" },

@@ -27,9 +27,10 @@ export interface Travel {
   minutes?: number;
 }
 
-const START = 'bw-travel-start:';
-const ROUTES = 'bw-travel-routes:';
-const SPARE = 'bw-travel-spare:';
+// `bw:` keys: a sign-out and an account deletion take them with the rest of the offline cache (clearOfflineCache).
+const START = 'bw:travel_start:';
+const ROUTES = 'bw:travel_routes:';
+const SPARE = 'bw:travel_spare:';
 const CHANGED = 'bw:travel-start';
 const KEEP = 40;
 const FRESH_MS = 30 * 86_400_000;

@@ -49,7 +49,7 @@ export const EDIT_PAGE_FIELDS: {
   { field: 'clientName', kinds: ['gig'], card: 'notes', columns: ['client_name'] },
   // Shown on the gig page after it is made, and corrected here (case 81).
   { field: 'guests', kinds: ['gig'], card: 'band', columns: ['estimated_guests'] },
-  // 346: what who plays needs to know, one card.
+  // 359: what who plays needs to know, one card.
   { field: 'forBand', kinds: ['gig'], card: 'band', columns: ['set_count', 'performance_minutes', 'dress_code', 'meal_included', 'meal_time', 'meal_place', 'arrival_notes', 'on_site'] },
   { field: 'clientPhone', kinds: ['gig'], card: 'notes', columns: ['client_phone'] },
   { field: 'clientEmail', kinds: ['gig'], card: 'notes', columns: ['client_email'] },
@@ -99,7 +99,7 @@ export interface EditableEvent {
   performanceMinutes?: number;
   /** events.not_needed (307): checks this gig goes without. */
   notNeeded?: string[];
-  /** 346, "For the band" (lib/forBand.ts). */
+  /** 359, "For the band" (lib/forBand.ts). */
   setCount?: number;
   mealIncluded?: boolean;
   mealTime?: string;

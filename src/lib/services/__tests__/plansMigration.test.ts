@@ -43,6 +43,11 @@ const ENDING_NOTICES = /CREATE OR REPLACE FUNCTION public\.bw_plan_ending_notice
 const EARLY_NEW_BAND = /CREATE OR REPLACE FUNCTION public\.bw_trg_early_months_new_band\(\)[\s\S]*?\$function\$;/;
 // And (345) the owners' own bands: from a list written by hand, never in the repository. Service role and trigger only.
 const OWNER_BAND = /CREATE OR REPLACE FUNCTION public\.bw_owner_band_give\(p_band_id uuid\)[\s\S]*?\$function\$;/;
+// And (347) three writes that give or take no plan: since when a card is refused (once, for the rows of today, and by
+// the webhooks' helper), and that a payment made for nothing was told. Exact text or the whole function only.
+const PAST_DUE_ONCE = /UPDATE public\.billing_accounts a\s+SET past_due_since = COALESCE\([^;]*WHERE a\.status = 'past_due' AND a\.past_due_since IS NULL;/;
+const NOTE_ACCOUNT = /CREATE OR REPLACE FUNCTION public\.bw_billing_note_account\([\s\S]*?\n\$\$;/;
+const TWO_TOLD = 'UPDATE billing_accounts SET two_told = r.renews WHERE id = r.id;';
 const withoutTrialStart = (path: string, body: string) =>
   path.endsWith('/164_plan_grants.sql')
     ? body.replace(TRIAL_START, '')
@@ -79,6 +84,8 @@ const withoutTrialStart = (path: string, body: string) =>
                           // 345: one band of the owners, the whole function only.
                           : path.endsWith('/345_owner_bands_bandleader.sql')
                             ? body.replace(OWNER_BAND, '')
+                            : path.endsWith('/347_payments_told.sql')
+                              ? body.replace(PAST_DUE_ONCE, '').replace(NOTE_ACCOUNT, '').replace(TWO_TOLD, '')
       : body;
 
 describe('160 paid plans', () => {

@@ -79,7 +79,7 @@ export function editPageRow(
       : {}),
     // 307: only a new gig says it here; later it's on the gig's own page.
     ...(!rehearsal && !editing && Array.isArray(data.notNeeded) ? { not_needed: data.notNeeded } : {}),
-    // 346: written with a new gig; later on its own page. Over the times and the notes above.
+    // 359: written with a new gig; later on its own page. Over the times and the notes above.
     ...(!rehearsal && !editing && data.forBand ? forBandNewRow(data.forBand) : {}),
     is_recurring: rehearsal
       ? Boolean(data.recurrence && data.recurrence !== 'once')

@@ -52,7 +52,8 @@ import {
   retryOnDeadlock,
 } from "../_shared/account-deletion.ts";
 import { revokeAtDeletion } from "../_shared/apple-revoke.ts";
-import { cancelPaddleOnDeletion, paddleApiBase, paddleEnv, paddleSecretName } from "../_shared/billing.ts";
+import { CANCEL_FAILED, cancelPaddleOnDeletion, paddleApiBase, paddleEnv, paddleSecretName } from "../_shared/billing.ts";
+import { trouble } from "../_shared/billing-deno.ts";
 
 const notReady = (what: string, detail?: unknown, committed = false, extra: Record<string, unknown> = {}) => {
   console.warn(`delete-account: ${what} not ready`, detail);
@@ -81,27 +82,39 @@ const deletionServer = (admin: ReturnType<typeof adminClient>): DeletionServer =
 
 // Payments review 12-13 (F7): the payer's live Paddle subscriptions end at
 // the period's end, once the deletion is committed and before the profile
-// goes (it holds the payer id). Best effort: never blocks the deletion; the
-// stores' subscriptions are the person's to cancel in the store, and the
-// period-end backstop (241) bounds what a missed one costs.
+// goes (it holds the payer id). Never blocks the deletion: one that Paddle
+// didn't cancel is told to the owner (347), who cancels it by hand. The
+// stores' subscriptions are the person's to cancel in the store.
 async function cancelPaddleSubscriptions(admin: ReturnType<typeof adminClient>, uid: string) {
+  let running: Array<{ provider_subscription_id: string | null; status: string }> = [];
+  let failed: string[] = [];
+  const env = paddleEnv(Deno.env.get("PADDLE_ENV"));
+  // The key opens one side of Paddle: a test subscription is never asked of the live one.
+  const test = env === "sandbox";
   try {
-    const { data } = await admin.from("billing_accounts").select("provider_subscription_id")
-      .eq("payer_user_id", uid).eq("provider", "paddle").in("status", ["active", "trialing", "past_due", "paused"]).is("cancel_at", null);
-    if (!data?.length) return;
-    const env = paddleEnv(Deno.env.get("PADDLE_ENV"));
+    // `ended` is our own word (a refund, or 241's backstop on one that is paused or whose card fails): in Paddle it can
+    // still run. Paddle's own end is `canceled`.
+    const { data, error } = await admin.from("billing_accounts").select("provider_subscription_id, status")
+      .eq("payer_user_id", uid).eq("provider", "paddle").eq("sandbox", test).in("status", ["active", "trialing", "past_due", "paused", "ended"]).is("cancel_at", null);
+    running = data ?? [];
+    if (error) failed = [`payer ${uid}`];
+    if (!running.length && !error) return;
     const key = Deno.env.get(paddleSecretName("PADDLE_API_KEY", env));
-    if (!key) return console.warn("delete-account: Paddle key missing, subscriptions left to the backstop");
-    const out = await cancelPaddleOnDeletion(data, (id) =>
-      fetch(`${paddleApiBase(env)}/subscriptions/${encodeURIComponent(id)}/cancel`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ effective_from: "next_billing_period" }),
-      }));
-    if (out.failed.length) console.warn("delete-account: Paddle cancel failed", out.failed);
+    if (!key) throw new Error("the Paddle key is missing");
+    const url = (id: string) => `${paddleApiBase(env)}/subscriptions/${encodeURIComponent(id)}`;
+    const headers = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+    const out = await cancelPaddleOnDeletion(
+      running,
+      (id, from) => fetch(`${url(id)}/cancel`, { method: "POST", headers, body: JSON.stringify({ effective_from: from }) }),
+      async (id) => (await fetch(url(id), { headers })).json(),
+    );
+    failed.push(...out.failed);
   } catch (e) {
     console.warn("delete-account: Paddle cancel", e);
+    failed.push(...running.map((r) => r.provider_subscription_id).filter((id): id is string => !!id));
   }
+  if (failed.length) console.warn("delete-account: Paddle cancel failed", failed);
+  for (const id of failed) await trouble(admin, `${CANCEL_FAILED} ${id}`);
 }
 
 // Goes on once the answer is sent (299's chat files: everyone's leftovers, so

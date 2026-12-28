@@ -107,7 +107,7 @@ describe('Arrangement sheet: the sections on the track (D4)', () => {
   it('marks what a cut track plays, in its order: no "tonight", no backing-track lock; saved on the song', async () => {
     const { onSave } = sheet({ mode: 'track', backingTrack: true, gigScope: false });
     expect(screen.getByRole('dialog', { name: /Song parts on the recording/ })).toBeInTheDocument();
-    expect(screen.getByText('The sections this track plays, in its order. Live follows them and still plays the track.')).toBeInTheDocument();
+    expect(screen.getByText('The sections this track plays, in its order. The screens follow them and the track still plays.')).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.queryByText('Played with a backing track: the band follows the recording’s order.')).toBeNull();
     const list = screen.getByRole('list', { name: 'Order' });
@@ -126,7 +126,7 @@ describe('Arrangement sheet: the sections on the track (D4)', () => {
 
   it('the band’s order on a song whose track has sections: "As written" is stored, tonight or every time, to beat the track’s', async () => {
     const a = sheet({ trackHas: true, order: [1, 4] });
-    expect(screen.getByText('The track plays its own sections: Live follows them.')).toBeInTheDocument();
+    expect(screen.getByText('The track plays its own sections: the screens follow them.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'As written' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(a.onSave).toHaveBeenCalledWith('gig', { v: 1, full: true }));

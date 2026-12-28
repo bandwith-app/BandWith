@@ -70,3 +70,13 @@ describe('New personal gig: what the day holds already, under its date', () => {
     expect(app.slice(at, app.indexOf('/>', at))).toContain('existingEvents={myTakenDates}');
   });
 });
+
+describe('B11: "Create a free band"', () => {
+  it('only for who has none', () => {
+    const { rerender } = render(<PersonalGigModal isOpen onClose={vi.fn()} userId="u1" onCreateBand={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Create a free band' })).toBeTruthy();
+    rerender(<PersonalGigModal isOpen onClose={vi.fn()} userId="u1" />);
+    expect(screen.queryByText(/Want to invite bandmates/)).toBeNull();
+    expect(appSource).toMatch(/onCreateBand=\{uiBands\.length > 0 \? undefined : handleRequestCreateBand\}/);
+  });
+});

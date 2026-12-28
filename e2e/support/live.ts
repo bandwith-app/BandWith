@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { App } from '../fixtures';
-import { liveOptions, intoLive } from './flows';
+import { liveOptions, intoLive, escapeRe } from './flows';
 import { openWith } from './rehearsal';
 
 /**
@@ -100,8 +100,11 @@ export async function openWithFocusSongs(app: App, session?: SeedSession, notes:
 /** Duo Laptop pose: the song on the upright half, the controls on the flat one, over the live screen. */
 export const isLaptop = () => test.info().project.name === 'duo-laptop';
 
+/** The live screen is named by what the band does there: "Rehearsal" at a rehearsal (the seed's all say so in their title), "Live" at a gig. */
+export const stageName = (app: App, title: string): string => app.t(/rehearsal/i.test(title) ? 'Rehearsal: {title}' : 'Live: {title}', { title });
+
 export const liveDialog = (app: App, title = WEEKLY): Locator =>
-  app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
+  app.page.getByRole('dialog', { name: stageName(app, title) });
 
 export async function openLive(app: App, title = WEEKLY) {
   await intoLive(app);
@@ -202,12 +205,14 @@ export const previousSong = (app: App) => liveTransport(app.page).getByRole('but
 
 /** Leave Live: the X beside Options on a phone, else in Options. */
 export async function exitLive(app: App) {
-  const x = app.page.locator('[data-bw-stage], .bw-duo-rail').getByRole('button', { name: app.t('Exit Live'), exact: true }).filter({ visible: true });
+  // At a rehearsal it says so: "Live" is the gig's word.
+  const name = new RegExp(`^(${['Exit Live', 'Exit rehearsal'].map((k) => escapeRe(app.t(k))).join('|')})$`);
+  const x = app.page.locator('[data-bw-stage], .bw-duo-rail').getByRole('button', { name }).filter({ visible: true });
   if (!(await x.count())) {
     await liveOptions(app, app.page.locator('[data-bw-stage]')).click();
     await app.settle();
   }
-  await app.button('Exit Live', { exact: true }).last().click();
+  await app.page.getByRole('button', { name }).last().click();
   await app.settle();
 }
 

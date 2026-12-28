@@ -4,7 +4,7 @@ import { render, cleanup, screen, fireEvent, waitFor, within, act } from '@testi
 
 // Round 4 (coordinator): changes the server refused for their own account
 // (liveOutbox's refused list) were kept but shown nowhere, as good as lost.
-// Settings › Offline & live lists them: Copy and Remove each, a visible
+// Settings › Offline & sync lists them: Copy and Remove each, a visible
 // message when the clipboard fails. Made-up note (New York).
 
 vi.mock('@/lib/livePackStore', () => ({
@@ -37,7 +37,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Settings › Offline & live: a setlist’s key (330)', () => {
+describe('Settings › Offline & sync: a setlist’s key (330)', () => {
   const key = { kind: 'setKey', rowId: 'r1', title: 'Ferry Lights', set: 'Rooftop set', own: 'C', was: null, key: 'Eb', why: 'refused', reason: 'changed' };
   const show = (ops: unknown[]) => {
     localStorage.setItem('bw:live_refused:actions:u-1', JSON.stringify(ops));
@@ -59,7 +59,7 @@ describe('Settings › Offline & live: a setlist’s key (330)', () => {
   });
 });
 
-describe('Settings › Offline & live: changes the band refused', () => {
+describe('Settings › Offline & sync: changes the band refused', () => {
   it('lists each refused change, read as a status', () => {
     refuse([note, suggestion]);
     render(<OfflineLiveSection userId="u-1" />);
@@ -229,7 +229,7 @@ describe('Settings › Offline & live: changes the band refused', () => {
 });
 
 // The words over the list are over every row: they name no button that one of the rows doesn't have.
-describe('Settings › Offline & live: what is said over the list is true of each row', () => {
+describe('Settings › Offline & sync: what is said over the list is true of each row', () => {
   const HEADING = 'These changes weren’t saved: someone changed the same thing, or they didn’t go through. Choose what to do with each one.';
   const FULL = 'This list is full. Choose what to do with some of them, so new ones can be kept.';
   const LABELS = ['Copy', 'Remove', 'Undo', 'Try again', 'Use mine', 'Keep theirs', 'Delete anyway', 'Cancel it anyway'];

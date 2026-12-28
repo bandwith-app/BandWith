@@ -202,6 +202,20 @@ export async function eventOption(app: App, row: string) {
   await expect(sheet).toBeHidden();
 }
 
+/** Options → "Cancel gig" → the question that names the gig (B2) → "Cancel gig". */
+export async function cancelGig(app: App, sheet: Locator, name: string) {
+  await sheet.locator('[data-action="cancel"]').click();
+  const ask = app.page.getByRole('dialog', { name: app.t('Cancel {name}?', { name }) }).last();
+  await ask.getByRole('button', { name: app.t('Cancel gig'), exact: true }).click();
+}
+
+/** A repeating rehearsal → Options → Delete → "Cancel this date" (its row names the date and who is told). */
+export async function cancelThisDate(app: App) {
+  await eventOption(app, 'Delete this rehearsal');
+  await datesQuestion(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Cancel this date'))}`) }).click();
+}
+export const datesQuestion = (app: App) => app.page.getByRole('dialog', { name: app.t('This date or all of them?') });
+
 /** Into the band's live screen: its button when it is time for it (Live, or Rehearse), else the page's Options. */
 export async function intoLive(app: App) {
   await app.settle();

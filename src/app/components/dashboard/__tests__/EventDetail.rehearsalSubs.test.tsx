@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
+import { within, render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
 
 /**
  * Block 5, H1 (Dec 20 feedback):
@@ -89,6 +89,8 @@ const rehearsal: EventData = {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  // A test's own answer for the list must not stay for the next one.
+  mocks.rehearsals.mockReset();
 });
 
 describe('190: rehearsals for this gig', () => {
@@ -118,6 +120,28 @@ describe('190: rehearsals for this gig', () => {
 });
 
 describe('234: no way to the old Edit rehearsal page', () => {
+  it('third walk Q6: a row opens that rehearsal', async () => {
+    const onOpenEvent = vi.fn();
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} onOpenEvent={onOpenEvent} isAdmin currentUserId="u-1" />);
+    const rows = await screen.findAllByRole('button', { name: /invited/ });
+    fireEvent.click(rows[0]);
+    expect(onOpenEvent).toHaveBeenCalledWith(expect.any(String));
+  });
+
+  it('third walk Q3: canceling and deleting the gig name the rehearsal that stays', async () => {
+    const stays = /The rehearsal on Tue, Jan 12 stays on\. Cancel it from its page if you don’t need it\./;
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} onCancelGig={vi.fn()} onDelete={vi.fn()} isAdmin currentUserId="u-1" />);
+    const options = async (name: RegExp) => {
+      fireEvent.click((await screen.findAllByRole('button', { name: 'Options' }))[0]);
+      fireEvent.click(within(await screen.findByRole('dialog', { name: /Options/ })).getByRole('button', { name }));
+    };
+    await options(/Cancel gig/);
+    expect((await screen.findByRole('dialog', { name: 'Cancel Rooftop Session?' })).textContent).toMatch(stays);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Keep the gig' })[0]);
+    await options(/Delete/);
+    expect((await screen.findByRole('dialog', { name: 'Delete Rooftop Session?' })).textContent).toMatch(stays);
+  });
+
   it('every EDIT on a rehearsal stays on its page', async () => {
     const onEdit = vi.fn();
     render(<EventDetail event={rehearsal} onClose={vi.fn()} onEdit={onEdit} onChat={vi.fn()} isAdmin currentUserId="u-1" />);
@@ -125,5 +149,14 @@ describe('234: no way to the old Edit rehearsal page', () => {
     await waitFor(() => expect(screen.queryAllByText('Loading…')).toHaveLength(0));
     for (const b of screen.queryAllByRole('button', { name: /^EDIT|^Edit$|Assign setlist/ })) fireEvent.click(b);
     expect(onEdit).not.toHaveBeenCalled();
+  });
+});
+
+// Fourth walk, small: German read "Geteilt durch 1 Zusagen".
+describe('a studio cost with one person going', () => {
+  it('is counted in the singular', async () => {
+    render(<EventDetail event={{ ...rehearsal, price: '90' }} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin currentUserId="u-1" />);
+    expect((await screen.findAllByText('Split between 1 person going')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Split between 1 going')).toBeNull();
   });
 });

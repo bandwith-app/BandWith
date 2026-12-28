@@ -47,7 +47,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Uma tela: as mesmas linhas do celular, em colunas, com a **Prévia ao vivo** ao lado." },
+            { devices: ["tablet"], text: "Uma tela: as mesmas linhas do celular, em colunas, com a **Prévia** ao lado." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Um celular de tela dupla usa a página do celular. Fechar e Voltar vão para a barra lateral quando ela aparece." },
           ],
         },
@@ -156,13 +156,13 @@ const together: AreaText = {
           items: [
             "Abra o ensaio.",
             "Toque em **Opções** (o botão … no alto) e depois em **Excluir este ensaio**.",
-            "Toque em **Sim, excluir**, ou em **Cancelar** para mantê-lo. Um ensaio que se repete pergunta, em vez disso, quais datas: **Excluir esta data** remove só a data que você abriu, **Excluir toda a série** remove todas as datas com as notas delas. Os substitutos sem conta convidados para essa data que não recebem um email sobre isso aparecem na hora numa lista, com a mensagem pronta para enviar.",
+            "Toque em **Sim, excluir**, ou em **Cancelar** para mantê-lo. Um ensaio que se repete pergunta, em vez disso, quais datas: **Cancelar esta data** remove só a data que você abriu e diz quem é avisado, **Excluir toda a série** diz quantas datas são e quem é avisado, e depois remove todas com as notas delas. Os substitutos sem conta convidados para essa data que não recebem um email sobre isso aparecem na hora numa lista, com a mensagem pronta para enviar.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "A exclusão de um ensaio ou de uma série inteira não pode ser desfeita. Uma única data excluída pode voltar: um admin abre a série e toca em **RESTAURAR** ao lado dela, em **Datas excluídas**. Os substitutos que sabiam que não ia acontecer são então avisados de que está de pé de novo, ou aparecem na lista com a mensagem pronta.",
+          text: "A exclusão de um ensaio ou de uma série inteira não pode ser desfeita. Uma única data cancelada pode voltar: um admin abre a série e toca em **RESTAURAR** ao lado dela, em **Datas canceladas**. Os substitutos que sabiam que não ia acontecer são então avisados de que está de pé de novo, ou aparecem na lista com a mensagem pronta.",
         },
         {
           type: "p",
@@ -229,7 +229,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Todas as datas de uma série compartilham o mesmo ensaio: um elenco, uma resposta por membro, uma setlist. Editar muda todas as datas. Duas coisas podem ser feitas com uma data só: excluí-la (**Excluir esta data**, veja [[delete-a-rehearsal]]) e movê-la: ao mudar a data, **Quais datas mover?** oferece **Só esta data** ou **A série inteira**.",
+          text: "Todas as datas de uma série compartilham o mesmo ensaio: um elenco, uma resposta por membro, uma setlist. Duas coisas podem ser feitas com uma data só: cancelá-la (**Cancelar esta data**, veja [[delete-a-rehearsal]]) e alterá-la: ao mudar o título, a data, um horário, o local, as notas ou o custo, **Quais datas alterar?** oferece **Esta data** ou **Todas as datas**. Uma data alterada sozinha vira um ensaio próprio. A formação e as músicas valem para todas as datas.",
         },
       ],
     },
@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Você vem?** na barra de baixo, até você responder; depois **Sua resposta**, com **Trocar** ([[answer-a-rehearsal-invite]]).",
-            "**Live**, no alto à direita: as músicas com letra, acordes e luz do tempo, com o admin conduzindo ([[stage-mode]]). No dia do ensaio, **Live** é o botão grande de baixo; sem músicas ainda, o admin vê ali **Escolher músicas**.",
+            "**Ensaiar**, no alto à direita: as músicas com letra, acordes e luz do tempo, com o admin conduzindo ([[stage-mode]]). No dia do ensaio, **Ensaiar** é o botão grande de baixo; sem músicas ainda, o admin vê ali **Escolher músicas**.",
             "O dia, os horários e a duração, juntos. Os admins tocam para mudar. O lugar fica sob o título, com **Como chegar**.",
             "**Cabine**, sob as músicas (admins): um membro pode tocar o áudio e mover a tela de todos só neste ensaio ([[stage-manager]]).",
             "**Quem vai**, **Notas** e **Tarefas**: a um toque, quem vem e o que respondeu, as notas das músicas e o que preparar.",
@@ -258,7 +258,7 @@ const together: AreaText = {
             "**NOTAS PARA A BANDA**: o objetivo ou a nota do ensaio, quando houver (as notas por música ficam em **NOTAS DO ENSAIO**).",
             "**TAREFAS**: o que preparar, quem faz e quantas estão feitas. Toque numa tarefa para marcá-la.",
             "**CUSTO DO ESTÚDIO**: a sala, as horas, o total e **Dividido entre {count} presentes**, com o valor **CADA**.",
-            "No fim: **CHAT DO ENSAIO** para os admins e para os membros que disseram que vão. **Opções** (…) tem **Adicionar ao calendário**; os admins veem também **Editar título, data e horários** e **Excluir este ensaio**, os membros **Desistir deste ensaio**.",
+            "No fim: **CHAT DO ENSAIO** para os admins e para os membros que disseram que vão. **Opções** (…) tem **Adicionar ao calendário deste dispositivo** e **Adicionar ao Google Agenda**; os admins veem também **Editar título, data e horários** e **Excluir este ensaio**, os membros **Desistir deste ensaio**.",
           ],
         },
         {
@@ -332,7 +332,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Os admins da banda recebem uma notificação. No alto do **Calendário** a proposta aparece como **Sua proposta de ensaio**, com **Aguarda admin**. Ela fica até um admin transformá-la em enquete ou recusar, ou até o último dos seus dias preferidos (7 dias se você não escolheu nenhum): depois sai de todas as listas. Se o aviso não saiu, o app diz: toque em **Enviar de novo**. Isso nunca cria uma segunda proposta.",
+          text: "Os admins da banda recebem uma notificação. No **Calendário**, junto da sua próxima data, a proposta aparece como **Sua proposta de ensaio**, com **Aguarda admin**. Ela fica até um admin transformá-la em enquete ou recusar, ou até o último dos seus dias preferidos (7 dias se você não escolheu nenhum): depois sai de todas as listas. Se o aviso não saiu, o app diz: toque em **Enviar de novo**. Isso nunca cria uma segunda proposta.",
         },
         {
           type: "note",
@@ -363,7 +363,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Encontre a proposta na tela Início, em **Sua vez**, no alto do **Calendário** (**Proposta de ensaio**, com quem pediu) ou na notificação dela.",
+            "Encontre a proposta na tela Início, em **Sua vez**, no **Calendário**, junto da sua próxima data (**Proposta de ensaio**, com quem pediu) ou na notificação dela.",
             "Toque em **Criar enquete**. **Perguntar à banda** abre com o tema como nome, a nota e os dias preferidos já escolhidos.",
             "Confira os dias e publique como em [[create-a-rehearsal-poll]].",
             "Ou abra a proposta e toque em **Recusar**. Em **Recusar esta proposta?**, dê um motivo se quiser e toque em **Recusar**. Quem propôs é avisado, com o seu motivo.",
@@ -400,13 +400,13 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "Perguntar à banda: os dias oferecidos, com quantos membros estão livres." },
-        { type: "p", text: "Quem deve votar recebe uma notificação. A enquete fica na tela Início, em **Sua vez**, e no alto do **Calendário** até uma data ser fechada." },
+        { type: "p", text: "Quem deve votar recebe uma notificação. A enquete fica na tela Início, em **Sua vez**, e no **Calendário**, junto da sua próxima data até uma data ser fechada." },
         { type: "p", text: "O que você já tinha colocado no ensaio novo vem junto: dia, horários, lugar, pessoas, músicas e custo da sala. **Voltar** volta com tudo no lugar. Se você sair depois de mudar algo, **Descartar esta enquete?** pergunta antes: enquetes não têm rascunho." },
         { type: "p", text: "Se o aviso não saiu, o app diz: toque em **Enviar de novo**. Isso nunca cria uma segunda enquete." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Uma tela com quatro cartões: **Sessão e elenco**, **Dias para votar**, **Local, custo e músicas** e **Prazo de votação e nota**. **Prévia ao vivo** mostra os dias como os membros votam. **Já definido** lista o que veio do ensaio novo." },
+            { devices: ["tablet"], text: "Uma tela com quatro cartões: **Sessão e elenco**, **Dias para votar**, **Local, custo e músicas** e **Prazo de votação e nota**. **Prévia** mostra os dias como os membros votam. **Já definido** lista o que veio do ensaio novo." },
           ],
         },
         { type: "note", tone: "privacy", text: "O número de livres vem dos calendários de todos, mas só o número aparece, nunca quem está ocupado nem por quê." },
@@ -467,7 +467,7 @@ const together: AreaText = {
           type: "steps",
           title: "Na própria enquete",
           items: [
-            "Toque no nome da enquete, ou em **Votar** ao lado, no alto do **Calendário**.",
+            "Toque no nome da enquete, ou em **Votar** ao lado, no **Calendário**, junto da sua próxima data.",
             "Em **Escolha as datas em que você pode**, toque nas datas em que você pode. **Respostas** mostra quem votou em quê, com a **Favorita**.",
             "Toque em **Pronto**, ou em **Nenhuma destas datas**. Para mudar, toque em **Trocar** ao lado da enquete no **Calendário**.",
           ],
@@ -515,7 +515,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra a enquete: **Fixar** ao lado, no alto do **Calendário**, ou o nome dela na tela Início. Veja em **Respostas · Fixe uma data**.",
+            "Abra a enquete: **Fixar** ao lado, no **Calendário**, junto da sua próxima data, ou o nome dela na tela Início. Veja em **Respostas · Fixe uma data**.",
             "Ao lado da data que você quer (muitas vezes a **Favorita**), toque em **Fixar**.",
             "Confira o **Local do ensaio**. Ele começa com o lugar definido na enquete ou vazio: se ficar vazio, o local do ensaio fica a definir e a página dele pede o local depois.",
             "Toque em **Confirmar ensaio**. A linha abaixo diz quantos membros convidados recebem o ensaio no calendário.",
@@ -593,7 +593,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "As enquetes que faltam ficam na tela Início, em **Sua vez**; os admins também veem ali as propostas dos membros. A sua proposta não está na tela Início: está no alto do **Calendário**, com todas as propostas e enquetes abertas. Elas seguem o filtro de bandas.",
+          text: "As enquetes que faltam ficam na tela Início, em **Sua vez**; os admins também veem ali as propostas dos membros. A sua proposta não está na tela Início: está no **Calendário**, junto da sua próxima data, com todas as propostas e enquetes abertas. Elas seguem o filtro de bandas.",
         },
         {
           type: "roles",
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Não chega push de uma conversa que está aberta na sua tela. Abrir uma conversa marca as notificações dela como lidas.",
             "Para silenciar uma conversa muito ativa, abra-a, toque em **Opções** e em **Silenciar esta conversa**: as mensagens continuam chegando no sino, mas seu telefone não toca, exceto quando alguém menciona você. **Reativar o som desta conversa** reativa o som.",
             "Se a notificação é de outra das suas bandas, o app pergunta antes se você quer trocar de banda.",
-            "Desative todos os pushes em **Banda › Notificações**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** em uma, ou **Excluir** ao lado da lista, a remove.",
+            "Desative todos os pushes em **Banda › Notificações**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). Só as conversas? Desligue ali **Mensagens das conversas**. O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** em uma, ou **Excluir** ao lado da lista, a remove.",
           ],
         },
       ],

@@ -73,4 +73,9 @@ test('@smoke Live: a finger sideways goes to the next song and back; up, down an
   await expect(body.getByText(SECOND)).toBeVisible();
   await drag(x - 90, y, x + 90, y + 4);
   await expect(body.getByText(FIRST)).toBeVisible();
+
+  // A finger that didn't mean it: Undo takes the band back.
+  await drag(x + 90, y, x - 90, y + 4);
+  await page.locator('[data-swipe-undo]').filter({ visible: true }).first().click();
+  await expect(body.getByText(FIRST)).toBeVisible();
 });

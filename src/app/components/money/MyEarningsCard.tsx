@@ -5,15 +5,15 @@ import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { intlLocale, useT } from '@/lib/i18n';
-import { moneyByCurrency, playedTotal, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
+import { EVERY_DAY, moneyByCurrency, openTotals, playedTotal, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { getMemberStatement } from '@/lib/services/payouts';
 import { MoneyHead } from './MoneyOverviewCards';
 import { MyMoneySheet } from './MyMoneySheet';
 
 /**
- * 2.0: the viewer's own part of the money page: what the band still owes them, big, and
- * what their gigs of the year are worth; a tap opens My money. It asks the server for
+ * 2.0: the viewer's own part of the money page: what the band still owes them, big (every
+ * year's gigs), and what their gigs of the year are worth; a tap opens My money. It asks the server for
  * their own rows only (bw_member_statement), as My money does.
  */
 export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null; userId: string; name: string; today: string; bands?: React.ComponentProps<typeof MyMoneySheet>['bands']; /** The page already says nothing could be loaded, and its Try again reads this too (`retry`). */ failureSaid?: boolean; retry?: number }> = ({ bandId, bandName, userId, name, today, bands, failureSaid, retry }) => {
@@ -25,11 +25,11 @@ export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState(false);
   const reload = useCallback(() => setTick((n) => n + 1), []);
-  const format = (n: number) => moneyWithCents(n, getActiveSymbol(), intlLocale());
+  const format = (n: number, cents?: boolean) => moneyWithCents(n, getActiveSymbol(), intlLocale(), cents);
 
   useEffect(() => {
     let live = true;
-    void getMemberStatement(bandId, userId, `${year}-01-01`, `${year}-12-31`)
+    void getMemberStatement(bandId, userId, ...EVERY_DAY)
       .then((res) => {
         if (!live) return;
         if (res.unavailable) setState('off');
@@ -43,13 +43,14 @@ export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null
     return () => {
       live = false;
     };
-  }, [bandId, userId, year, tick, retry]);
+  }, [bandId, userId, tick, retry]);
   useEffect(() => {
     window.addEventListener(PAYOUTS_CHANGED, reload);
     return () => window.removeEventListener(PAYOUTS_CHANGED, reload);
   }, [reload]);
 
-  const sums = useMemo(() => (rows ? statementTotalsByCurrency(rows, today) : []), [rows, today]);
+  const sums = useMemo(() => openTotals(rows ?? [], today), [rows, today]);
+  const ofYear = useMemo(() => statementTotalsByCurrency((rows ?? []).filter((r) => r.date.startsWith(`${year}-`)), today), [rows, year, today]);
   if (state === 'off' || (!rows && (state === 'loading' || failureSaid))) return null;
   if (!rows)
     return (
@@ -58,7 +59,7 @@ export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null
         <LoadFailed compact message={t('Couldn’t load your numbers')} noSignal={t('Not loaded')} onRetry={reload} />
       </section>
     );
-  const earned = moneyByCurrency(sums, playedTotal, format);
+  const earned = moneyByCurrency(ofYear, playedTotal, format);
   const sent = sums.some((g) => g.totals.sent > 0);
 
   return (

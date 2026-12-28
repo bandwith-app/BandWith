@@ -20,14 +20,14 @@ const SELECT = `${NOTE_COLUMNS}, rehearsal_note_assignees(${ASSIGNEE_COLUMNS})`;
 const parse = (rows: unknown): RehearsalNote[] =>
   Array.isArray(rows) ? rows.map(fromNoteRow).filter((n): n is RehearsalNote => !!n) : [];
 
-/** Notes of one rehearsal occurrence; `null` when they couldn't be read (offline). */
-export async function fetchOccurrenceNotes(eventId: string, date: string): Promise<RehearsalNote[] | null> {
-  const { data, error } = await supabase
+/** Notes of one rehearsal occurrence (`date` null: every note of the event); `null` when they couldn't be read (offline). */
+export async function fetchOccurrenceNotes(eventId: string, date: string | null): Promise<RehearsalNote[] | null> {
+  let q = supabase
     .from('rehearsal_notes')
     .select(SELECT)
-    .eq('event_id', eventId)
-    .eq('occurrence_date', date)
-    .order('created_at', { ascending: true });
+    .eq('event_id', eventId);
+  if (date) q = q.eq('occurrence_date', date);
+  const { data, error } = await q.order('created_at', { ascending: true });
   return error ? null : parse(data);
 }
 

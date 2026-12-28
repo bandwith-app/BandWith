@@ -3,7 +3,7 @@ import { BandDot, EventMark, type EventKind } from '@/app/components/bw';
 import type { BandMark } from '@/lib/bandColor';
 import { ChevronLeft, ChevronRight, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { currencySymbol, money, useCurrency } from '@/lib/currency';
+import { money, useCurrency } from '@/lib/currency';
 import { toLocalDateString, parseLocalDate } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import { useT, dateName, intlLocale } from '@/lib/i18n';
@@ -54,6 +54,8 @@ export interface PlannerModeProps {
   /** "I can't make this day", for today and later (82, 83). */
   isBusy?: (date: string) => boolean;
   onToggleBusy?: (date: string) => void;
+  /** A time away from that day on (walk C7). */
+  onAway?: (date: string) => void;
   /** "Who's free" on the selected day's week (109); left out with no band to count. */
   onWhoIsFree?: (date: string) => void;
   /** See FoldSplit. Default 70 (page level). */
@@ -150,6 +152,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   onProposeRehearsal,
   isBusy,
   onToggleBusy,
+  onAway,
   onWhoIsFree,
   zIndex,
   filters,
@@ -187,7 +190,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   const stats = useMemo(() => monthStats(events, month, bandCurrency), [events, month, bandCurrency]);
   /** A fee in its gig's own currency when that is not the band's (180). */
   const feeText = (v: number, cur: string | null) =>
-    cur ? `${currencySymbol(cur)}${v.toLocaleString(intlLocale(), { maximumFractionDigits: 0 })}` : money(v);
+    money(v, 'auto', cur);
   const cells = useMemo(() => monthCells(month), [month]);
   const agenda = byDay.get(selected) ?? [];
   const ahead = selected >= today;
@@ -375,6 +378,11 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
         {ahead && onToggleBusy && (
           <DeckButton tone="outline" className={half} aria-pressed={busy} onClick={() => { haptic.tap(); onToggleBusy(selected); }}>
             {busy ? t("I'm free after all") : t("I can't make this day")}
+          </DeckButton>
+        )}
+        {ahead && onAway && (
+          <DeckButton tone="outline" className={half} onClick={() => { haptic.tap(); onAway(selected); }}>
+            {t('Away for longer')}
           </DeckButton>
         )}
         {onWhoIsFree && (

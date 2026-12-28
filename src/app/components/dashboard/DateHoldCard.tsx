@@ -4,6 +4,7 @@ import { useTravel } from '@/lib/travel';
 import React from 'react';
 import { Check, Loader2, X } from '@/app/components/icons';
 import { BandDot, BwSheet, PillButton } from '@/app/components/bw';
+import { AlsoOn } from '@/app/components/event/AlsoThatDay';
 import { DayColumn, DotLine } from '@/app/components/calendar/DateRow';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { BigDate } from '@/app/components/strong/BigDate';
@@ -101,6 +102,8 @@ export const DateHoldCard: React.FC<{
     </div>
   );
 
+  const also = answer !== 'busy' && <AlsoOn eventId={hold.eventId} date={hold.date} bandId={hold.bandId} bandName={hold.bandName} />;
+
   if (row) {
     return (
       <div
@@ -123,6 +126,7 @@ export const DateHoldCard: React.FC<{
             {band}
           </div>
         </div>
+        {also}
         {choices}
       </div>
     );
@@ -146,6 +150,7 @@ export const DateHoldCard: React.FC<{
         <TravelLine to={goTo} className="text-muted-foreground" />
       </div>
 
+      {also}
       {choices}
 
       <p className={cn('bw-body-sm text-muted-foreground', !answer && 'sr-only')} role="status">

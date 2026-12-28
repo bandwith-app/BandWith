@@ -9,8 +9,8 @@ import type { Article } from './types';
 export const liveV2Articles: Article[] = [
   {
     id: "live-v2-screen",
-    title: "The Live screen: strip, song and buttons",
-    summary: "What is on the Live screen: the strip at the top, the song, the buttons at the bottom, and how it changes on wide screens.",
+    title: "The song screen: strip, song and buttons",
+    summary: "What is on the song screen: the strip at the top, the song, the buttons at the bottom, and how it changes on wide screens.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["live screen", "strip", "transport", "prev", "next", "rail", "deck", "end of the setlist", "offline"],
@@ -18,18 +18,18 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "Live opens on the song. A strip at the top says where the band is in the setlist, the song fills the middle, and the big buttons sit at the bottom. Everything else is in **Options** (see [[live-v2-options]]).",
+        text: "Tap **Live** on a gig (at a rehearsal the button is **Rehearse**) and the screen opens on the song. A strip at the top says where the band is in the setlist, the song fills the middle, and the big buttons sit at the bottom. Everything else is in **Options** (see [[live-v2-options]]).",
       },
-      { type: "shot", id: "live-v2-screen", caption: "Live before the first song: the song with its chord rows, the count-in's tempo beside the key, and Play." },
+      { type: "shot", id: "live-v2-screen", caption: "Before the first song: the song with its chord rows, the count-in's tempo beside the key, and Play." },
       {
         type: "list",
         title: "The strip at the top",
         items: [
           "On top, in small type, who leads: **Leading** for the admin, **Following** and the leader’s name for a member. Below, the song’s place in the setlist and its title, for example 04/12 Superstition. A song skipped tonight is crossed out.",
-          "Under the title, the key and the BPM, then **Next** and the title of the next song, or **Last song**. For the admin who leads, the BPM is the count-in's, for example “Count-in · 100 BPM”. Songs skipped tonight don’t count.",
+          "Under the title, the key and the BPM, then **Next** and the title of the next song, or **Last song**. For the admin who leads, the BPM is the count-in's, for example “Count-in · 100 BPM”. Songs skipped tonight are stepped over, and every song keeps its number.",
           "A thin bar with one piece per section of the song. While the band plays, the section being played is lit.",
           "Tap the strip to open the setlist. Following the leader goes on while you read it.",
-          "At the right are two round buttons: **Options** and X (**Exit Live**). On a very narrow screen only **Options** shows, with the way out inside it.",
+          "At the right are two round buttons: **Options** and X (**Exit Live**; at a rehearsal, **Exit rehearsal**). On a very narrow screen only **Options** shows, with the way out inside it.",
           "With no internet, a tag says **Offline**, **Offline · band via Bluetooth**, or “Offline · content from …” with the time the songs were saved on the device.",
         ],
       },
@@ -49,16 +49,16 @@ export const liveV2Articles: Article[] = [
         items: [
           "**Up next**, near the end of the song (see [[live-v2-up-next]]).",
           "Your own notes on the song, when they are on (see [[my-notes-and-files]]).",
-          "When the last song of the setlist has played out, **End of the setlist** with the number of songs played and **Exit Live**.",
+          "When the last song of the setlist has played out, **End of the setlist** and **Exit Live** (**Exit rehearsal** at a rehearsal).",
         ],
       },
       {
         type: "list",
-        title: "Quiet during Live",
+        title: "Quiet while you play",
         items: [
-          "While Live is on the screen, BandWith’s own notifications don’t show and make no sound: they wait in the inbox with its red count, and one line says how many arrived once Live is closed. While a song, a click or a count plays outside Live it is the same.",
-          "On Android, tap **Allow** beside **Silence calls and notifications during Live**, once, and turn on the access for BandWith. From then on Do Not Disturb turns on with Live and off after it: calls and other apps stay silent. On Android 10 to 14, an app you let through Do Not Disturb still rings. On an older phone an incoming call can still show on the screen, and if your own Do Not Disturb is already on, it decides who can ring. Alarms still ring. After three hours with no touch, no new song and nothing playing, calls ring again until the next touch or song.",
-          "On iPhone and iPad an app can’t silence calls. Tap **How** beside **Silence calls during Live**: the steps make a Focus just for BandWith, once, and it turns on by itself while BandWith is open. Keep Time Sensitive Notifications off in it: with them on, reminders and deliveries still sound. Your own Do Not Disturb stays as it is.",
+          "While you play, BandWith’s own notifications don’t show and make no sound: they wait in the inbox with its red count, and one line says how many arrived once you close the song screen. While a song, a click or a count plays outside that screen it is the same.",
+          "On Android, tap **Allow** beside **Silence calls and notifications while you play**, once, and turn on the access for BandWith. From then on Do Not Disturb turns on when you play and off after: calls and other apps stay silent. On Android 10 to 14, an app you let through Do Not Disturb still rings. On an older phone an incoming call can still show on the screen, and if your own Do Not Disturb is already on, it decides who can ring. Alarms still ring. After three hours with no touch, no new song and nothing playing, calls ring again until the next touch or song.",
+          "On iPhone and iPad an app can’t silence calls. Tap **How** beside **Silence calls while you play**: the steps make a Focus just for BandWith, once, and it turns on by itself while BandWith is open. Keep Time Sensitive Notifications off in it: with them on, reminders and deliveries still sound. Your own Do Not Disturb stays as it is.",
           "On a computer, turn on Do Not Disturb yourself: a web page can’t silence other programs.",
           "The row shows before the first song, never over one that has started. Once closed, find it in **Band** › **Notifications**.",
         ],
@@ -92,8 +92,8 @@ export const liveV2Articles: Article[] = [
   },
   {
     id: "live-v2-options",
-    title: "Options in Live: views, text size and tools",
-    summary: "Everything in the Options sheet of the Live screen, row by row.",
+    title: "Options on the song screen: views, text size and tools",
+    summary: "Everything in the Options sheet of the song screen, row by row.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["options", "big chords", "text size", "transpose", "moving highlight", "next chord", "connection", "full screen", "exit live"],
@@ -123,8 +123,8 @@ export const liveV2Articles: Article[] = [
           ["**While the song plays**", "The leader's **Hold** and **Tap tempo**, shown while the band plays the song (see [[live-v2-lead-a-song]])."],
           ["Your notes", "The switch and the buttons for your own notes on this song (see [[my-notes-and-files]])."],
           ["**Playback: run the tracks from here**", "Admins, and the member named to run playback for the event: makes this device the one that plays the songs' audio (see [[stage-manager]]). Once it plays, its controls are on the screen again."],
-          ["**Full screen**", "Gives Live the whole screen. The strip and the buttons stay."],
-          ["**Exit Live**", "Closes Live."],
+          ["**Full screen**", "Gives the song the whole screen. The strip and the buttons stay."],
+          ["**Exit Live**", "Closes the song screen. At a rehearsal the row says **Exit rehearsal**."],
         ],
       },
     ],
@@ -205,7 +205,7 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "When you open Live you follow the leader. Nobody there yet? The middle says **Waiting for leader** and you move your own screen. Once they are in, the song on your screen changes when the leader moves, and while the band plays the highlight moves with the music. One switch covers both: the middle button, **Following**.",
+        text: "When you open the song screen you follow the leader. Nobody there yet? The middle says **Waiting for the leader** and you move your own screen. Once they are in, the song on your screen changes when the leader moves, and while the band plays the highlight moves with the music. One switch covers both: the middle button, **Following**. When your device loses the signal it says **No signal**, and it follows again by itself when the signal is back.",
       },
       {
         type: "steps",
@@ -279,7 +279,7 @@ export const liveV2Articles: Article[] = [
   {
     id: "live-v2-step-songs",
     title: "Go to another song: buttons, swipe, pedals and Undo",
-    summary: "Four ways to go to the next or the previous song in Live, and how the leader takes a swipe back.",
+    summary: "Four ways to go to the next or the previous song while you play, and how the leader takes a swipe back.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["swipe", "pedal", "page turner", "next song", "previous song", "undo", "arrow keys", "page down"],
@@ -287,7 +287,7 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "There are four ways to go to another song in Live. Songs skipped tonight are stepped over.",
+        text: "There are four ways to go to another song while you play. Songs skipped tonight are stepped over.",
       },
       {
         type: "list",
@@ -352,7 +352,7 @@ export const liveV2Articles: Article[] = [
   {
     id: "live-v2-arrangement",
     title: "Change the order a song's sections are played in",
-    summary: "As admin, set the order of a song's sections for tonight only or for every time, from Options in Live.",
+    summary: "As admin, set the order of a song's sections for tonight only or for every time, from Options on the song screen.",
     roles: ["admin"],
     kind: "task",
     keywords: ["arrangement", "section order", "short version", "tonight only", "every time", "repeat chorus", "skip verse", "as written"],
@@ -365,7 +365,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "steps",
         items: [
-          "In Live, go to the song and tap **Options**.",
+          "On the song screen, go to the song and tap **Options**.",
           "Tap **Arrangement**. The row shows the order played now.",
           "Under **Order**, move a section up or down with the arrows, or take it out with ×.",
           "Under **Add a section**, tap a section's name to add it at the end of the order. Tap it again to play it once more.",
@@ -387,7 +387,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "note",
         tone: "tip",
-        text: "When the song's recording is a cut and its sections are marked (see [[live-v2-track-sections]]), Live follows those sections and the playback device still plays the file. An order of your own, or **As written**, wins over them: then no file plays.",
+        text: "When the song's recording is a cut and its sections are marked (see [[live-v2-track-sections]]), the screens follow those sections and the playback device still plays the file. An order of your own, or **As written**, wins over them: then no file plays.",
       },
       {
         type: "roles",
@@ -466,8 +466,8 @@ export const liveV2Articles: Article[] = [
   },
   {
     id: "live-v2-ready-for-live",
-    title: "Ready for Live: what a song needs before the gig",
-    summary: "On a song and on a setlist, see what Live needs to follow each song with the band and, as admin, how to fix it.",
+    title: "Ready to play: what a song needs before the gig",
+    summary: "On a song and on a setlist, see what the screens need to follow each song with the band and, as admin, how to fix it.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["ready for live", "readiness", "bar 1", "tempo", "chord rows", "track length", "things to fix", "setlist", "medley"],
@@ -475,29 +475,29 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "Before the gig, BandWith checks what Live needs to follow each song with the band. In the song's menu, the **Ready for Live** row shows a check, or how many things there are to fix. Tap it to see the list. For an admin, each fix is a button that opens the song's editor at that step.",
+        text: "Before the gig, BandWith checks what the screens need to follow each song with the band. In the song's menu, the **Ready to play** row shows a check, or how many things there are to fix. Tap it to see the list. For an admin, each fix is a button that opens the song's editor at that step.",
       },
       {
         type: "table",
         head: ["Check", "Ready when", "How an admin fixes it"],
         rows: [
-          ["**Tempo**", "The song has a BPM. Without one, Live can't follow it.", "“Set the tempo: tap it or take it from the recording.” opens the **BPM** in **Details**."],
+          ["**Tempo**", "The song has a BPM. Without one, the screens can’t follow it.", "“Set the tempo: tap it or take it from the recording.” opens the **BPM** in **Details**."],
           ["**Bar 1**", "The song has no track, or bar 1 is set in its track (see [[live-v2-tempo-map]]). Without it, the track and the screens can be off by the count-in.", "“Set where bar 1 is, under Where the song starts.” opens **Where the song starts**. The app can find it in the track."],
-          ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, Live shows the words. With nothing written, it's information only: Live still plays the track and the beat light, and the song isn't counted as not ready.", "Nothing to fix. To light chords in Live, write them over the words or in rows, or import a chord chart."],
+          ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, only the words show. With nothing written, it's information only: the track and the beat light still play, and the song isn't counted as not ready.", "Nothing to fix. To light chords while you play, write them over the words or in rows, or import a chord chart."],
           ["**Lyrics timing**", "Timed with [[live-v2-sync-lines]], or estimated from the song's length (information only). Editing the words keeps the timing of every line still there (a word fixed keeps it all); a line that is new needs its time tapped again: that is a fix, for example “Line 9 · Tap its time again”.", "“Time the lyrics again, under Lyrics timing.” opens **Lyrics timing**."],
           ["**Track length**", "The track is not much shorter than the lyrics, or the song parts it plays are marked (see [[live-v2-track-sections]]). Otherwise a cut version, such as a medley, would spread the whole lyrics over less time.", "“Mark the song parts this track plays, under Song parts on the recording.” opens **Song parts on the recording**."],
         ],
       },
-      { type: "shot", id: "live-v2-ready-song", caption: "Ready for Live on a song whose track has no bar 1 yet: each check, and the fix an admin sees." },
+      { type: "shot", id: "live-v2-ready-song", caption: "Ready to play on a song whose track has no bar 1 yet: each check, and the fix an admin sees." },
       {
         type: "list",
         title: "On a setlist",
         items: [
-          "A gig's or a rehearsal's setlist shows a line such as “3 songs aren’t ready for Live”. Tap it to see those songs and what each one is missing.",
-          "When every song is ready, the line says **All songs are ready for Live**.",
+          "A gig's or a rehearsal's setlist shows a line such as “3 songs aren’t ready to play”. Tap it to see those songs and what each one is missing.",
+          "When every song is ready, the line says **All songs are ready to play**.",
         ],
       },
-      { type: "shot", id: "live-v2-ready-setlist", caption: "Tonight's setlist: the line under the songs says one song isn't ready for Live." },
+      { type: "shot", id: "live-v2-ready-setlist", caption: "Tonight's setlist: the line under the songs says one song isn't ready to play." },
       {
         type: "note",
         tone: "tip",
@@ -508,7 +508,7 @@ export const liveV2Articles: Article[] = [
   {
     id: "live-v2-sync-lines",
     title: "Lyrics timing: tap where each line starts",
-    summary: "As admin, tap along with the song's track, or give the bars each line lasts, so Live follows the lines where they're sung.",
+    summary: "As admin, tap along with the song's track, or give the bars each line lasts, so the screens follow the lines where they’re sung.",
     roles: ["admin"],
     kind: "task",
     keywords: ["sync lines", "tap along", "bars per line", "line timing", "lyrics timing", "undo", "back 5 s", "estimated", "words changed"],
@@ -516,7 +516,7 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "Live places the lines from the song's length until you time them. Timing takes one listen: tap when each line starts, and Live follows the lines where they're sung. The sections and their chord rows follow the lines too, so a long verse or a short chorus plays the bars it really has.",
+        text: "The app places the lines from the song's length until you time them. Timing takes one listen: tap when each line starts, and the screens follow the lines where they’re sung. The sections and their chord rows follow the lines too, so a long verse or a short chorus plays the bars it really has.",
       },
       {
         type: "steps",
@@ -534,14 +534,14 @@ export const liveV2Articles: Article[] = [
         title: "Move all the lines together",
         items: [
           "The lines light a touch too early or too late, all of them? Open **Lyrics timing** on a song timed on its track: under the buttons there is **Move all lines**.",
-          "Tap **Play**, or a line of the list to start just before it. **Lit in Live now** shows the line Live would light at that moment.",
+          "Tap **Play**, or a line of the list to start just before it. **Lit now** shows the line that would light at that moment.",
           "Tap 0.1 s or 0.5 s under **Earlier** or **Later** until it is right, then tap **Done** and save the song.",
         ],
       },
       {
         type: "steps",
         title: "No track: bars per line",
-        items: ["Without a recording, with one this device can’t play, or in **Bars per line**, each line has − and + to say how many bars it lasts, from bar 1. It starts from Live's estimate.", "Tap **Done** and save the song. **Use the estimate** removes a saved timing."],
+        items: ["Without a recording, with one this device can’t play, or in **Bars per line**, each line has − and + to say how many bars it lasts, from bar 1. It starts from the app estimate.", "Tap **Done** and save the song. **Use the estimate** removes a saved timing."],
       },
       {
         type: "steps",
@@ -566,7 +566,7 @@ export const liveV2Articles: Article[] = [
   {
     id: "live-v2-track-sections",
     title: "Mark the song parts a cut recording plays",
-    summary: "As admin, when a song's recording is a short version or a piece of a medley, mark the song parts it plays so Live follows them and the track still plays.",
+    summary: "As admin, when a song's recording is a short version or a piece of a medley, mark the song parts it plays so the screens follow them and the track still plays.",
     roles: ["admin"],
     kind: "task",
     keywords: ["song parts on the recording", "sections on this track", "cut version", "short version", "medley", "backing track", "track shorter", "as written"],
@@ -574,7 +574,7 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "A recording that skips sections (a short version, a piece of a medley) doesn't match the song as written. **Ready for Live** then says “The track looks much shorter than the lyrics (a cut version?).” Mark the sections the recording plays, in its order: Live follows them on every phone, and the playback device still plays the file, lined up bar by bar.",
+        text: "A recording that skips sections (a short version, a piece of a medley) doesn't match the song as written. **Ready to play** then says “The track looks much shorter than the lyrics (a cut version?).” Mark the sections the recording plays, in its order: the screens follow them on every phone, and the playback device still plays the file, lined up bar by bar.",
       },
       {
         type: "steps",
@@ -596,7 +596,7 @@ export const liveV2Articles: Article[] = [
           "The sections are marked for one recording. Change the song's recording and they are not used until you mark them again.",
           "**As written** clears them: the recording plays the song as written.",
           "The tempo changes and bar 1 belong to the recording, so they still apply.",
-          "An order the band sets in Live, or **As written** there, wins over the recording's sections. Then the playback device plays no file (see [[live-v2-arrangement]]).",
+          "An order the band sets on the song screen, or **As written** there, wins over the recording's sections. Then the playback device plays no file (see [[live-v2-arrangement]]).",
           "A recording cut to some sections can't be tapped along in **Lyrics timing**: use **Bars per line**.",
         ],
       },
@@ -609,7 +609,7 @@ export const liveV2Articles: Article[] = [
           },
           {
             role: "member",
-            text: "Follows them in Live. Sees whether the step is done, with **Tell the admin**.",
+            text: "Follows them while playing. Sees whether the step is done, with **Tell the admin**.",
           },
         ],
       },

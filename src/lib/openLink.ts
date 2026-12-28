@@ -12,6 +12,9 @@ import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { openExternal } from '@/lib/nativeFiles';
 import { isInternalAppUrl } from '@/lib/internalUrl';
+import { APP_URL } from '@/lib/appUrl';
+import { openInviteToken } from '@/lib/inviteOpen';
+import { inviteTokenFromUrl } from '@/lib/services/invitations';
 
 const OWN_APP_SCHEMES = /^(tel|sms|mailto|whatsapp|geo|maps|comgooglemaps|waze|venmo|cashme|zellepay):/i;
 
@@ -48,6 +51,15 @@ export function keepsOwnApp(url: string): boolean {
   return OWN_APP_HOSTS.some((test) => test(host, u.pathname));
 }
 
+/** The token of our own invite link (`<app>/invite?invite=`, or `/?invite=` sent before), else null. */
+function ownInviteToken(url: string): string | null {
+  try {
+    return new URL(url).hostname.toLowerCase() === new URL(APP_URL).hostname ? inviteTokenFromUrl(url) : null;
+  } catch {
+    return null;
+  }
+}
+
 const isWebLink = (url: string) => /^https?:\/\//i.test(url.trim());
 
 /**
@@ -60,6 +72,10 @@ export async function openLinkInApp(url: string): Promise<void> {
   if (!link || isInternalAppUrl(link)) return;
   if (!isWebLink(link) && !OWN_APP_SCHEMES.test(link)) return;
   if (Capacitor.isNativePlatform() && isWebLink(link) && !keepsOwnApp(link)) {
+    // Fourth walk U3: an invite of ours is the app's to open; in the in-app browser the person is signed out.
+    // Our other links (/get, a quote, a sub's reply page) stay web pages.
+    const invite = ownInviteToken(link);
+    if (invite) return openInviteToken(invite);
     try {
       await Browser.open({ url: link });
       return;

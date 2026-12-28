@@ -1,14 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { PillButton } from '@/app/components/bw/Form';
 import { useAuth } from '@/lib/AuthContext';
-import { InviteError, inviteErrorMessage, previewInvitation, requestJoinWithInvite } from '@/lib/services/invitations';
+import { acceptInvitation, askedToJoin, InviteError, inviteErrorMessage, invitationState, previewInvitation, requestJoinWithInvite, undeclineInvitation } from '@/lib/services/invitations';
+import { keptInvite } from '@/lib/pendingInvite';
+import { openInviteNotice } from './PendingInvitesPrompt';
+import { InviteCard } from './InviteCard';
+import { useOptionalBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
 
 interface InviteLinkNoticeProps {
   token: string;
-  /** The link was handled (or dismissed): forget the token. */
+  /** False: found from before (pendingInvite.ts), not tapped now. Then only an invite still open says something. */
+  opened?: boolean;
+  /** The invite is over, or this account's own card has it: forget the token. */
   onDone: () => void;
+  /** "Not now", or asked to join: kept, but not shown again to this account by itself. */
+  onLater?: () => void;
+  /** Already in the band of this invite: its button to open it. */
+  onOpenBand?: (bandId: string) => void;
+  /** Accepted before signing in: joined now, with this account. */
+  onJoined?: (bandId: string) => void;
   /** Sign out keeping the token, so the invite opens for the right account. */
   onSignOut: () => void;
 }
@@ -17,7 +28,9 @@ type State =
   | { kind: 'loading' }
   | { kind: 'other-account'; email: string; band: string }
   /** Dec 20 feedback 205: asked to join with this account; an admin decides. */
-  | { kind: 'asked'; band: string; member: boolean }
+  | { kind: 'asked'; band: string; member: boolean; /** Asked before, and still waiting. */ before?: boolean; /** Where "Open {band}" goes. */ bandId?: string }
+  /** They said no to it, and it can still be opened again (348). */
+  | { kind: 'declined'; band: string }
   | { kind: 'error'; message: string };
 
 /**
@@ -26,35 +39,73 @@ type State =
  * Sent to another address, or no longer valid: say so here, instead of
  * opening the app with nothing happening.
  */
-export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLinkNoticeProps) {
+export default function InviteLinkNotice({ token, opened = true, onDone, onLater, onOpenBand, onJoined, onSignOut }: InviteLinkNoticeProps) {
   const t = useT();
   const { user } = useAuth();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
+  const openBandRef = useRef(onOpenBand);
+  openBandRef.current = onOpenBand;
+  const joinedRef = useRef(onJoined);
+  joinedRef.current = onJoined;
+  /** Taken back: the same link is read again. */
+  const [round, setRound] = useState(0);
   const myEmail = (user?.email || '').toLowerCase();
-
+  // An old link to a band they're in: nothing changes under them, the card offers it.
+  const currentBandId = useOptionalBand()?.selectedBand?.id;
   useEffect(() => {
     let alive = true;
     setState({ kind: 'loading' });
     previewInvitation(token)
-      .then((invite) => {
+      .then(async (invite) => {
         if (!alive) return;
         if ((invite.email || '').toLowerCase() === myEmail) {
-          window.dispatchEvent(new Event('bw:refresh-invites'));
+          const kept = keptInvite();
+          // They said yes before signing in (Google and Apple load the page again): not asked twice (2-A1).
+          if (kept?.token === token && kept.accepted) {
+            const bandId = await acceptInvitation({ token }).catch(() => null);
+            if (bandId) {
+              onDoneRef.current();
+              joinedRef.current?.(bandId);
+              return;
+            }
+            if (!alive) return;
+          }
+          // Tapped just now: asked for, so its card comes wherever they are, as from its notice.
+          if (opened) openInviteNotice(invite.band.id);
+          else window.dispatchEvent(new Event('bw:refresh-invites'));
           onDoneRef.current();
           return;
         }
-        setState({ kind: 'other-account', email: invite.email, band: invite.band.name });
-      })
-      .catch((e) => {
+        // Asked already (P3): nothing to ask again.
+        const before = !!user?.id && (await askedToJoin(invite.id, user.id).catch(() => false));
         if (!alive) return;
-        setState({ kind: 'error', message: e instanceof InviteError ? e.message : inviteErrorMessage('network') });
+        setState(before ? { kind: 'asked', band: invite.band.name, member: false, before } : { kind: 'other-account', email: invite.email, band: invite.band.name });
+      })
+      .catch(async (e) => {
+        if (!alive) return;
+        const code = e instanceof InviteError ? e.code : 'network';
+        // No answer, and nobody asked now: it is read again next time.
+        if (!opened && (code === 'network' || code === 'server')) return;
+        // Not open any more: what became of it, so somebody who used it isn't told that it "isn't valid".
+        const was = code === 'invite_not_found' ? await invitationState(token) : null;
+        if (!alive) return;
+        if (!opened) {
+          onDoneRef.current();
+          return;
+        }
+        if (was?.state === 'member' && was.bandId) setState({ kind: 'asked', band: was.bandName ?? '', member: true, bandId: was.bandId }); else if (was?.state === 'declined' && was.canUndo) setState({ kind: 'declined', band: was.bandName ?? '' });
+        else if (was?.state === 'accepted') setState({ kind: 'error', message: t('It was already used. Ask your band admin for a new one.') });
+        else if (was?.state === 'expired') setState({ kind: 'error', message: inviteErrorMessage('invite_expired') });
+        else setState({ kind: 'error', message: e instanceof InviteError ? e.message : inviteErrorMessage('network') });
       });
     return () => {
       alive = false;
     };
-  }, [token, myEmail]);
+    // `t` only words an answer already on its way.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, myEmail, opened, round]);
 
   const open = state.kind !== 'loading';
   const [asking, setAsking] = useState(false);
@@ -76,21 +127,25 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
     }
   };
 
+  const takeBack = async () => {
+    if (asking) return;
+    setAsking(true);
+    setAskError(null);
+    try {
+      await undeclineInvitation(token);
+      setRound((n) => n + 1);
+    } catch (e) {
+      setAskError(e instanceof InviteError ? e.message : t('We couldn’t open the invite again. Try again.'));
+    } finally {
+      setAsking(false);
+    }
+  };
+
+  const toOpen = state.kind === 'asked' && state.member && state.bandId && state.bandId !== currentBandId ? state.bandId : null;
+  const close = state.kind === 'asked' && !state.member ? onLater ?? onDone : state.kind === 'other-account' ? onLater ?? onDone : onDone;
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.section
-          key="invite-link-notice"
-          role="dialog"
-          aria-modal="false"
-          aria-labelledby="invite-link-title"
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 24 }}
-          transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-          className="bw-pane-float bw-tab-float fixed left-4 right-4 bw-status-clear-inset z-[66] mx-auto max-w-md rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4"
-          style={{ bottom: 'calc(var(--safe-bottom) + 96px)' }}
-        >
+    // Tapped now: in front of the open page. Found from before: a card that takes nothing away.
+    <InviteCard open={open} front={opened} cardKey="invite-link-notice" labelledBy="invite-link-title" onBack={() => { if (!asking) close(); }} onElsewhere={() => { if (!asking) close(); }}>
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1 flex flex-col gap-1">
               <p className="bw-label-xs text-sheet-foreground/70">{t('Band invite')}</p>
@@ -100,8 +155,12 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
                   : state.kind === 'asked'
                     ? state.member
                       ? t('You’re already in {band}', { band: state.band })
-                      : t('Request sent to {band}', { band: state.band })
-                    : t('This invite can’t be opened')}
+                      : state.before
+                        ? t('Request sent, waiting for {band}', { band: state.band })
+                        : t('Request sent to {band}', { band: state.band })
+                    : state.kind === 'declined'
+                      ? t('You declined this invite')
+                      : t('This invite can’t be opened')}
               </h2>
               <p className="bw-body-sm text-sheet-foreground/70 [overflow-wrap:anywhere]">
                 {state.kind === 'other-account'
@@ -114,6 +173,8 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
                     ? state.member
                       ? null
                       : t('An admin of {band} approves it. You’ll get a notification.', { band: state.band })
+                  : state.kind === 'declined'
+                    ? t('Changed your mind? Open it again and join {band}.', { band: state.band })
                   : state.kind === 'error'
                     ? state.message
                     : null}
@@ -129,7 +190,7 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
                 {t('Ask to join with this email')}
               </PillButton>
               <div className="flex gap-2">
-                <PillButton variant="outline" size="md" onClick={onDone} disabled={asking} className="flex-1 border-sheet-foreground text-sheet-foreground">
+                <PillButton variant="outline" size="md" onClick={onLater ?? onDone} disabled={asking} className="flex-1 border-sheet-foreground text-sheet-foreground">
                   {t('Not now')}
                 </PillButton>
                 <PillButton variant="outline" size="md" onClick={onSignOut} disabled={asking} className="flex-1 border-sheet-foreground text-sheet-foreground">
@@ -137,13 +198,29 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
                 </PillButton>
               </div>
             </div>
+          ) : state.kind === 'declined' ? (
+            <div className="flex gap-2">
+              <PillButton variant="outline" size="md" onClick={onDone} disabled={asking} className="flex-1 border-sheet-foreground text-sheet-foreground">
+                {t('Close')}
+              </PillButton>
+              <PillButton size="md" onClick={() => void takeBack()} loading={asking} className="flex-1">
+                {t('Open it again')}
+              </PillButton>
+            </div>
+          ) : toOpen && state.kind === 'asked' ? (
+            <div className="flex flex-col gap-2">
+              <PillButton size="md" onClick={() => { openBandRef.current?.(toOpen); onDone(); }}>
+                {t('Open {band}', { band: state.band })}
+              </PillButton>
+              <PillButton variant="outline" size="md" onClick={onDone} className="border-sheet-foreground text-sheet-foreground">
+                {t('Close')}
+              </PillButton>
+            </div>
           ) : (
-            <PillButton size="md" onClick={onDone}>
+            <PillButton size="md" onClick={state.kind === 'asked' && !state.member ? onLater ?? onDone : onDone}>
               {t('Close')}
             </PillButton>
           )}
-        </motion.section>
-      )}
-    </AnimatePresence>
+    </InviteCard>
   );
 }

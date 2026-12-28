@@ -60,7 +60,7 @@ describe('67 a new recording: bar 1 is tapped again', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
-  it('review round 2: bar 1 saved before files were marked (no marker) reads as bar1For does: kept, like Ready for Live', async () => {
+  it('review round 2: bar 1 saved before files were marked (no marker) reads as bar1For does: kept, like Ready to play', async () => {
     svc.load.mockResolvedValue({ tempoMap: null, firstDownbeatMs: 8000, bar1On: null, error: null });
     field();
     await waitFor(() => expect(screen.getByRole('button', { name: /Tempo changes/ })).toHaveTextContent('Bar 1 at 0:08'));

@@ -1,4 +1,5 @@
 import React from 'react';
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, FileMusic, FileText, HelpCircle, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
 import { PaneHead } from '@/app/components/bw/PaneHead';
@@ -124,7 +125,7 @@ export interface SongReadingProps {
   heard?: Song;
   /** Nothing to play and nothing to read: no Play. */
   canPlay: boolean;
-  onEdit: (step: 'lyrics' | 'files' | null) => void;
+  onEdit: (step: 'lyrics' | 'files' | 'tempo' | null) => void;
   onSuggest: () => void;
   onSaved: (patch: { bpm?: number; key?: string; line_timing?: LineTiming }) => void;
   /** The ••• menu. */
@@ -149,7 +150,7 @@ const BandNote: React.FC<{ text: string; own?: boolean }> = ({ text, own }) => {
   return (
     <div role="note" aria-label={own ? t('Notes') : t('Band note')} className="w-full min-h-11 px-4 py-3 rounded-[20px] bg-card text-card-foreground flex items-start gap-3">
       <StickyNote className="w-5 h-5 shrink-0 mt-px" aria-hidden />
-      <span className="flex-1 min-w-0 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</span>
+      <span className="flex-1 min-w-0 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]"><LinkedText text={text} /></span>
     </div>
   );
 };
@@ -217,7 +218,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const outside = isOutside(play.source);
   /** The count, or the file on its way to it: its card is the only thing at the bottom. */
   const counting = phase === 'counting' || (phase === 'loading' && !outside) || !!soon;
-  const live = counting || phase === 'loading' || phase === 'playing';
+  /** Its card waits for Play: nothing has begun, the page is as at rest. */
+  const live = (counting && soon?.state !== 'tap') || phase === 'loading' || phase === 'playing';
   /** The score's list of parts is open. */
   const [partsUp, setPartsUp] = React.useState(false);
   const menus = useSongMenus(over, !!sheet || p.filesOpen || partsUp, phase === 'playing', came ?? {});
@@ -493,7 +495,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 label: t('My key'),
                 short: t('My key', { context: 'pill' }),
                 plain: true,
-                value: keyText || semitoneLabel(semitones),
+                // No key and nothing moved: a dash, never a bare "0" (walk D11).
+                value: keyText || (semitones ? semitoneLabel(semitones) : '–'),
                 control: <TransposeControl semitones={semitones} songKey={songKey} own={p.written.key} onChange={p.onSemitones} />,
               },
             ]
@@ -555,6 +558,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           : []),
       ];
 
+  /** A song with no tempo: stopped, and its tempo opened. */
+  const setTempo = isAdmin ? () => { play.stop(); p.onEdit('tempo'); } : undefined;
   // A phone on its side: one row at the bottom, the words keep the rest. What doesn't fit between the views and
   // Play is one tap away: the quick settings in My setup, the next song's name at the end of the page.
   const short = useMediaQuery('(max-height: 479px)') && !laptop;
@@ -567,8 +572,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       ? [{ key: 'error', above: <PlayError play={play} />, node: () => turns }]
       : transport
         ? [
-            ...(play.previous ? [] : [{ key: 'transport', node: () => <><div className="flex-1 min-w-[300px]"><SongTransport play={play} partAbove={trackStripOn(heard ?? song, play)} /></div>{turns}</> }]),
-            { key: 'over', above: <><SongTransport play={play} partAbove={trackStripOn(heard ?? song, play)} />{before}</>, node: () => turns },
+            ...(play.previous ? [] : [{ key: 'transport', node: () => <><div className="flex-1 min-w-[300px]"><SongTransport play={play} onSetTempo={setTempo} partAbove={trackStripOn(heard ?? song, play)} /></div>{turns}</> }]),
+            { key: 'over', above: <><SongTransport play={play} onSetTempo={setTempo} partAbove={trackStripOn(heard ?? song, play)} />{before}</>, node: () => turns },
           ]
         : set
           ? [{ key: 'next', node: () => <SetRow set={set} onTurn={turn} className="flex-1 min-w-[260px]" /> }, { key: 'turns', node: () => turns }]
@@ -600,7 +605,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   };
 
   /** Nothing to read and nothing to play: the words are the next thing, and the page's main button (2.0). */
-  const wordsFirst = empty && !p.canPlay && soon?.state !== 'nothing' && !read.tab;
+  const wordsFirst = empty && !p.canPlay && soon?.state !== 'nothing' && soon?.state !== 'tap' && !read.tab;
   const footer = !empty || p.canPlay || !!set || wordsFirst;
   const button = usePlayButton(play);
   const playButton = p.canPlay ? { ...button, onPress: play.press } : undefined;
@@ -633,7 +638,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     </div>
   );
   const going = soon?.state === 'nothing';
-  const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={{ ...soon, stop: () => { soon.stop(); menus.bring(); } }} className={cls} /> : <CountCard play={play} className={cls} bare={laptop} stays={p.written.semitones && p.written.key && play.source !== 'none' && play.source !== 'track' ? drawnKey(p.written.key) : null} />);
+  const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={{ ...soon, stop: () => { soon.stop(); menus.bring(); } }} className={cls} /> : <CountCard play={play} className={cls} bare={laptop} onSetTempo={setTempo} stays={p.written.semitones && p.written.key && play.source !== 'none' && play.source !== 'track' ? drawnKey(p.written.key) : null} />);
   const points: SheetAction | null = p.canPlay && play.timeline
     ? { key: 'points', label: t('Play from a point'), hint: t('A part, a line, or a bar'), icon: <Play />, more: true, onSelect: () => setSheet('points') }
     : null;
@@ -800,7 +805,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             {read.tab === 'score' && digital ? (
               <>
                 {followed}
-                {isAdmin && p.stillInLive && <p className="bw-body-sm text-muted-foreground pt-4">{t('In Live this score stays still: its bars aren’t the ones the song follows.')}</p>}
+                {isAdmin && p.stillInLive && <p className="bw-body-sm text-muted-foreground pt-4">{t('This score stays still while you play: its bars aren’t the ones the song follows.')}</p>}
               </>
             ) : read.tab === 'score' && content.score ? (
               followed
@@ -860,7 +865,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                   <PlayError play={play} />
                 ) : transport ? (
                   <>
-                    <SongTransport play={play} partAbove={trackStripOn(heard ?? song, play)} />
+                    <SongTransport play={play} onSetTempo={setTempo} partAbove={trackStripOn(heard ?? song, play)} />
                     {before}
                   </>
                 ) : quick.length > 0 ? <QuickRow items={quick} /> : null}

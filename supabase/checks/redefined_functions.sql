@@ -43,6 +43,14 @@
 -- 086 → 341, 088 → 341, 182 → 341, 195 → 341, 253 → 341, 259 → 341, 288 → 341, 290 → 341, 292 → 341, 298 → 341, 323 → 341,
 -- 185 → 342, 187 → 342, 264 → 342, 266 → 342, 292 → 342, 338 → 342, 293 → 342, 339 → 342, 341 → 342,
 -- 187 → 344, 209 → 344, 297 → 344.
+-- 178 → 350, 182 → 350, 195 → 350, 258 → 350, 290 → 350, 291 → 350, 292 → 350, 294 → 350, 298 → 350, 323 → 350, 259 → 350.
+-- 178 → 351, 250 → 351, 258 → 351, 264 → 351, 265 → 351, 291 → 351, 292 → 351, 298 → 351, 308 → 351, 323 → 351,
+-- 088 → 351, 089 → 351, 270 → 351, 273 → 351, 288 → 351, 341 → 351.
+-- 183 → 352, 246 → 352, 258 → 352, 265 → 352, 294 → 352, 302 → 352, 344 → 352, 350 → 352, 351 → 352.
+-- 233 → 354.
+-- 131 → 356, 132 → 356, 195 → 356, 291 → 356, 298 → 356, 339 → 356, 350 → 356.
+-- 195 → 357 (355 and 356 change other lines of bw_move_rehearsal_date: any order).
+-- 259 → 358 (341 changes other lines of bw_trg_stage_manager_notify: any order). Run 259 again: run 341 and 358 again.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -92,7 +100,54 @@ FROM (VALUES
   ('bw_live_pack_remind', '339', '170, 198', 'PERFORM public.bw_live_pack_night_passed(p_event_id);'),
   ('bw_live_pack_window_events', '339', '170, 178', 'AND n.night <= greatest(d.today, current_date) + 7'),
   ('bw_member_stats', '339', '178, 223', 'SELECT kept.nights FROM kept WHERE kept.user_id = bm.user_id'),
+  -- 354: the two functions behind Calendar sync say when an answer is needed. One of these false: run 354 again.
+  ('bw_member_calendar_feed', '354', '165, 178, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
+  ('bw_member_calendar_event', '354', '182, 233', '''updated_at'', greatest(e.updated_at, em.responded_at)'),
+  -- 358: the playback notice. False: run 358 again (341's line in this function is checked below).
+  ('bw_trg_stage_manager_notify', '358', '257, 259', 'ELSE ''You run playback for '' || v_title END; -- 358'),
+  ('bw_trg_stage_manager_notify', '358', '257, 259', '''La regia è tua: '' || v_title'),
+  -- 357: a moved night knows the date it took the place of. One of these false: run 357 again. 356's lines stay in the first
+  -- (release_migrations.sql has them).
+  ('bw_move_rehearsal_date', '357', '195, 356', 'jsonb_build_object(''moved_from'', p_date); -- 357'),
+  ('bw_restore_rehearsal_date', '357', '195', 'AND moved_from = p_date; -- 357'),
+  ('bw_trg_events_keep_skip_dates', '357', '195', 'IF v_shift <> 0 OR v_monthly THEN -- 357'),
+  -- 356: a past night on its own. One of these false: run 356 again.
+  ('bw_trg_rehearsal_session_guard', '356', '131, 196', 'current_setting(''bw.night_goes_to'', true)'),
+  ('bw_trg_rehearsal_note_guard', '356', '132', 'current_setting(''bw.night_goes_to'', true)'),
+  -- 352: a change of an accepted quote, who recorded the yes, another gig that day, a zero too many, the client who moved the date. One of these false: run 352 again.
+  ('bw_quote_link_view', '352', '187, 344', '''accepted_by_band'', CASE WHEN v_link.status = ''accepted'' THEN'),
+  ('bw_quote_link_view', '352', '187, 344', '''gig_paid'', CASE WHEN v_gig_paid = ''paid'''),
+  ('bw_quote_link_view', '352', '187, 344', 'v_link.balance_sent IS NOT NULL AND v_link.balance_sent_at IS NOT NULL'),
+  ('bw_quote_link_view', '352', '187, 344', '''other_paid'', CASE WHEN v_link.status = ''accepted'' AND NOT v_show_balance'),
+  ('bw_money_overview', '352', '212, 338', '''other'', public.bw_quote_other_received(l.balance_sent)'),
+  ('bw_money_overview', '352', '212, 338', 'OR (g.balance ->> ''other_on'')::date BETWEEN p_from AND p_to'),
+  ('bw_quote_link_mark_sent', '352', '242', 'v_link.status <> ''accepted'' AND EXISTS (SELECT 1 FROM public.quotes q'),
+  ('bw_quote_link_send_failed', '352', '295', 'v_link.status = ''accepted'' AND v_link.sent_at = v_act.created_at'),
+  ('bw_quote_notify', '352', '168', 'CASE WHEN p_type = ''quote_accepted'' THEN public.bw_also_that_day(p_quote_id, ''en'') END'),
+  ('bw_trg_quote_notification_text', '352', '168', 'v_kind LIKE ''change\_%'''),
+  ('bw_trg_quote_accepted_notify', '352', '246, 294', 'public.bw_also_that_day(NEW.id, l.lang)'),
+  ('bw_quote_deposit_received', '352', '302', 'v_amount > greatest(q.total * 2, q.total + 500)'),
+  ('bw_reask_lineup', '352', '258, 350, 351', 'v_creator := coalesce(public.bw_352_client_moves(v_lang), v_creator);'),
+  ('bw_trg_event_invite_refresh', '352', '265, 351', 'coalesce(public.bw_352_client_moves(r.lang), v_creator,'),
+  -- 351: the push of "Gig confirmed", and one way to write a day and a time. One of these false: run 351 again.
+  ('bw_trg_dispatch_push', '351', '301, 308, 337', 'public.bw_confirmed_push_wanted(NEW.id, NEW.user_id, NEW.data)'),
+  ('bw_series_notify', '351', '250, 263', 'public.bw_notice_clock(substr(x, 12), v_lang)'),
+  ('bw_trg_notification_merge', '351', '298', '''time'', public.bw_b8_time(v_start, v_lang)'),
+  ('bw_trg_event_invite_refresh', '351', '265', '''time'', public.bw_b8_time(v_start, r.lang)'),
+  ('bw_reask_lineup', '351', '258, 350', '''time'', public.bw_b8_time(p_start, v_lang)'),
+  ('bw_trg_deputy_rehearsal_text', '351', '291', 'public.bw_notice_clock(v_start, v_lang)'),
+  ('bw_trg_band_member_left_spots', '351', '292, 342', 'to_char((g ->> ''date'')::date, ''Dy, Mon FMDD'')'),
+  ('bw_flag_payout', '351', '254, 264', 'public.bw_i18n_short_date(v_date, l.lang)'),
+  ('bw_trg_deputy_request_cancelled', '351', '270', 'coalesce(NEW.closed_reason, '''') <> ''covered'''),
+  ('bw_deputy_text', '351', '088, 089', 'WHEN ''reply.booked'' THEN'),
+  ('bw_trg_deputy_notification_text', '351', '088, 341', 'THEN ''reply.booked'''),
+  ('bw_trg_app_notification_text', '351', '288, 341', 'NOT IN (''schedule_conflict'', ''answer_note'')'),
+  ('bw_trg_app_notification_text', '351', '288, 341', 'v_body := v_body || E''\n“'' || btrim(d ->> ''note'') || ''”'';'),
+  ('bw_sub_rehearsal_notify', '351', '291, 350', '''lang'', public.bw_mail_lang(v_req.created_by)'),
+  ('bw_sub_rehearsal_notify', '350', '291', 'OR (r.status = ''pending'' AND r.yes_before ->> ''status'' = ''available'')) -- 350'),
+  ('bw_sub_email_withdrawn', '351', '292, 342', '''lang'', public.bw_mail_lang(v_req.created_by)'),
   -- 341: a repeating rehearsal's next night. One of these false: run 341 again.
+  ('bw_sub_email_gate', '350', '292, 342', 'coalesce(q.responded_at, (q.yes_before ->> ''at'')::timestamptz) AS responded_at, q.answered_email INTO v_q'),
   ('bw_sub_email_gate', '342', '292', 'public.bw_event_notice_day('),
   ('bw_sub_email_withdrawn', '342', '292', 'public.bw_event_notice_day('),
   ('bw_quote_balance_publish_checked', '342', '264', 'v_dep := least(v_dep, (SELECT round(e.kept_amount, 2)'),
@@ -100,7 +155,32 @@ FROM (VALUES
   ('bw_quote_link_view', '344', '187', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
   ('bw_rider_view', '344', '209', '''called_off'', lower(coalesce(e.status::text, '''')) IN (''cancelled'', ''canceled'')'),
   ('bw_contract_view', '344', '297', '''called_off'', EXISTS (SELECT 1 FROM public.events e WHERE e.id = v_c.event_id'),
+  -- 347: plans and payments. One of these false: run 347 again.
+  ('bw_band_entitlements', '347', '311, 313', '''billing'', public.bw_payer_billing(p_band_id, auth.uid())'),
+  ('bw_band_entitlements', '347', '311, 313', '''refused_until'', CASE WHEN v_admin THEN'),
+  ('bw_checkout_offer', '347', '311, 325', 'public.bw_checkout_hold(p_band_id, v_uid, p_plan), CASE WHEN v_reason = ''already_paid'' THEN ''payment_arriving'' END)'),
+  ('bw_checkout_offer', '347', '311, 325', 'NOT public.bw_band_plan_gives_way(p_band_id, v_uid)'),
+  ('bw_checkout_offer', '347', '311, 325', '''other_running'', public.bw_other_plan_running(p_band_id, v_uid, p_plan)'),
+  ('bw_billing_apply', '347', '244, 280, 311, 315', 'PERFORM public.bw_billing_note_account(v_acct, v_status, v_at, v_keep, p_event)'),
+  ('bw_billing_apply', '347', '244, 280, 311, 315', 'v_status := public.bw_refunded_status(a.id, v_status, p_event)'),
+  ('bw_billing_attach_waiting', '347', '244, 280', 'COALESCE(public.bw_refused_until(a.id), ''infinity'') > now()'),
+  ('bw_billing_attach_waiting', '347', '244, 280', 'NOT (a.sandbox AND public.bw_band_paid_for_real(p_band_id))'),
+  ('bw_billing_reconcile', '347', '241, 244, 280', 'GREATEST(a.current_period_end, a.grace_until)'),
+  ('bw_bandleader_sync', '347', '241, 280, 311', 'COALESCE(bp.past_due_since, a.past_due_since, now())'),
+  ('bw_band_effective_plan', '347', '241', 'WHEN bp.status = ''past_due'' AND a.grace_until IS NOT NULL AND a.cancel_at IS NULL'),
+  ('bw_plan_ending_notices', '347', '216, 313', 'THEN ''founding'' ELSE r.kind END'),
+  ('bw_plan_ending_text', '347', '164', 'WHEN ''body.founding'' THEN'),
   ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),
+  ('bw_sub_email_moot', '350', '292', 'WHERE q.id = v.request_id AND q.closed_reason IS NULL AND q.status = ''pending'' AND q.yes_before IS NOT NULL)) AND NOT EXISTS ('),
+  ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'PERFORM public.bw_deputy_reask(NEW.id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time));'),
+  ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'IF public.bw_answer_kept(NEW.id, r.id) THEN -- 350'),
+  ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'OLD.start_time := (public.bw_answers_mark(NEW.id) #>> ''{was,start}'')::time;'),
+  ('bw_reask_lineup', '350', '258', 'AND em.user_id IS DISTINCT FROM v_actor AND NOT public.bw_answer_kept(p_event, em.user_id) -- 350'),
+  ('bw_trg_event_reask', '350', '258, 259', 'IF public.bw_answers_mark(NEW.id) ? ''was'' AND public.bw_reask_skips(OLD.band_id'),
+  ('bw_trg_notification_reask_quiet', '350', '258', 'AND public.bw_answer_kept(NEW.reference_id, NEW.user_id) THEN RETURN NULL; END IF; -- 350'),
+  ('bw_trg_rehearsal_subs_changed', '356', '291, 350', 'AND NOT (v_to ? ''place'')'),
+  ('bw_trg_event_dates_sub_email', '356', '298', 'IF to_char(v_to_day, ''YYYY-MM-DD'') = ALL (v_days)'),
+  ('bw_deputy_request_view', '350', '178, 182, 291', 'v := v - ''repeats'' - ''new_date'' - ''new_time''; -- 350'),
   ('bw_trg_band_member_left_spots', '342', '292', '(f.day IS NOT NULL OR f.first IS NULL)'),
   ('bw_trg_event_changed', '341', '178, 290, 323', 'v_day := public.bw_event_notice_day(ev.event_date, ev.is_recurring, ev.recurrence_rule, ev.band_id);'),
   ('bw_trg_server_notification_text', '341', '089, 195', 'public.bw_event_notice_day(coalesce(e.event_date, e.date)::date, e.is_recurring, e.recurrence_rule, e.band_id)'),
@@ -117,9 +197,13 @@ FROM (VALUES
   ('bw_deputy_booked_notify', '341', '253', 'public.bw_event_notice_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, e.band_id)'),
   ('bw_i18n_short_date', '341', '088, 323', 'CASE p_lang WHEN ''de'' THEN ''.'' WHEN ''pt'' THEN '' de'' ELSE '''' END'),
   ('bw_save_setlist_songs', '340', '188', 'key = CASE WHEN k.has_key THEN k.key ELSE ss.key END'),
-  ('bw_member_statement', '338', '207', '-- 338: a fee already paid is on it'),
+  ('bw_member_statement', '353', '207, 338', '-- 353: their own rows'),
   ('bw_event_private', '338', '078', '''paid_amount'', e.paid_amount,'),
   ('bw_money_overview', '338', '212', '-- 338: what had been paid then; null: the price.'),
+  -- 359: For the band on a sub's link. False: run 359 again.
+  ('bw_deputy_request_extras', '359', '253, 298', 'jsonb_build_object(''for_band'', ('),
+  ('bw_create_gig_series', '359', '250, 260', 'nullif(p_series -> ''for_band'', ''null''::jsonb)'),
+  ('bw_series_add_nights', '359', '250, 259', 'THEN nullif(ARRAY(SELECT jsonb_array_elements_text(s.for_band -> ''on_site'')), ''{}'') END'),
   ('bw_deputy_request_extras', '337', '253, 298, 330', '''own_key'', CASE WHEN ss.key IS NOT NULL THEN'),
   ('bw_deputy_request_rehearsal', '337', '291, 330', '''own_key'', CASE WHEN ss.key IS NOT NULL THEN'),
   ('bw_notify_song_suggestion_outcome', '337', '108', 'public.bw_song_news_text(''still_mine'', v_lang)'),
@@ -135,7 +219,9 @@ FROM (VALUES
   ('bw_trg_app_notification_text', '323', '273, 288', 'nullif(rtrim(d ->> ''venue'', '' .''), '''') || ''.'''),
   ('bw_trg_band_member_changed', '323', '180', 'SELECT nullif(btrim(bi.invitee_name), '''') FROM public.band_invitations bi'),
   ('bw_trg_event_changed', '323', '178, 290', '''FMHH12:MI AM''), '':00 '', '' '')'),
-  ('bw_trg_events_skip_notice', '323', '195', 'replace(to_char(NEW.start_time, ''FMHH12:MI AM''), '':00 '', '' '')'),
+  -- 350's lines stay in it (release_migrations.sql has them).
+  ('bw_trg_events_skip_notice', '356', '195, 323, 350', 'CONTINUE WHEN v_new_ev.event_date < public.bw_sub_email_today(NEW.band_id); -- 356'),
+  ('bw_quote_tell_date_confirmed', '350', '294', 'AND public.bw_hold_hears_confirmed(v_gig, u) -- 350'),
   -- 253 re-creates 233's sub reply: the first yes takes the spot, the others are covered
   -- (233 → 253, soft: 233's lock-then-read lines stay). 270 re-creates 253's: only a sub who
   -- still exists holds a spot (253 → 270, hard: its guard raises without 253); 253's lines stay,

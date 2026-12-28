@@ -7,10 +7,11 @@
 import React from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, within } from '@testing-library/react';
+const me = vi.hoisted(() => ({ admin: true }));
 vi.mock('@/lib/BandContext', async (orig) => ({
   ...(await orig<typeof import('@/lib/BandContext')>()),
-  useBand: () => ({ isAdmin: true, selectedBand: { id: 'b1', name: 'Band' } }),
-  useOptionalBand: () => ({ isAdmin: true, selectedBand: { id: 'b1', name: 'Band' } }),
+  useBand: () => ({ isAdmin: me.admin, selectedBand: { id: 'b1', name: 'Band' } }),
+  useOptionalBand: () => ({ isAdmin: me.admin, selectedBand: { id: 'b1', name: 'Band' } }),
 }));
 
 import { HomeView } from '../HomeView';
@@ -23,6 +24,7 @@ globalThis.ResizeObserver = class {
 
 afterEach(() => {
   cleanup();
+  me.admin = true;
   vi.useRealTimers();
 });
 
@@ -104,6 +106,17 @@ describe('85: a gig stays on Home until it ends', () => {
     vi.setSystemTime(new Date(2099, 2, 2, 0, 10));
     renderHome([{ ...gig, start_time: '20:00', end_time: '23:00' }, rehearsal]);
     expect(screen.getByTestId('next-up').getAttribute('aria-label')).toMatch(/Weekly rehearsal/);
+  });
+});
+
+describe('who plays it has Live on Home all the day of the gig, as an admin does', () => {
+  const tonight = { id: 'g-club', band_id: 'b1', title: 'Club night', event_type: 'gig', status: 'confirmed', event_date: '2099-03-01', load_in_time: '15:00', soundcheck_time: '16:30', start_time: '20:30', end_time: '23:30', venue_name: 'Blue Lantern' };
+  it('in the morning, long before the soundcheck: the leader may have opened it already', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2099, 2, 1, 10, 0));
+    me.admin = false;
+    renderHome([tonight], { onGoLive: vi.fn() });
+    expect(within(screen.getByTestId('next-up')).getByRole('button', { name: /Live/ })).toBeTruthy();
   });
 });
 

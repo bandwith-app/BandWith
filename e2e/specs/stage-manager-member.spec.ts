@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, eventOption, liveOptions, SEED } from '../support/flows';
 import { openWith } from '../support/rehearsal';
+import { stageName } from '../support/live';
 
 /**
  * The stage manager of one event, given to a member (plans L4, migration
@@ -20,7 +21,7 @@ const MARTA = '10000002-0000-4000-8000-000000000002';
 const isLaptop = () => test.info().project.name === 'duo-laptop';
 
 const row = (app: App) => eventDetail(app).getByRole('group', { name: app.t('Playback'), exact: true }).filter({ visible: true }).first();
-const liveDialog = (app: App, title: string) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
+const liveDialog = (app: App, title: string) => app.page.getByRole('dialog', { name: stageName(app, title) });
 const turnOn = (app: App) => app.page.getByRole('button', { name: app.t('Playback: run the tracks from here') }).filter({ visible: true });
 
 /** For a member the button is there from half an hour before the soundcheck: until then Live is in the page's Options. */

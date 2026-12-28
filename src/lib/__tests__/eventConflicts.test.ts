@@ -23,4 +23,15 @@ describe('eventConflicts', () => {
     expect(findEventConflicts(calendar, { eventId: 'uuid-invited', date: null })).toEqual([]);
     expect(findEventConflicts(undefined, { eventId: 'x', date: '2026-12-05' })).toEqual([]);
   });
+
+  it('a repeating rehearsal is on that day too, with that day, unless that date was deleted (walk C4)', () => {
+    const weekly = { id: 9, eventId: 'weekly', title: 'Weekly rehearsal', date: '2026-12-01', status: 'REHEARSAL', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2026-12-15'] } };
+    expect(findEventConflicts([weekly], { eventId: 'x', date: '2026-12-08' })).toEqual([expect.objectContaining({ eventId: 'weekly', date: '2026-12-08' })]);
+    expect(findEventConflicts([weekly], { eventId: 'x', date: '2026-12-15' })).toEqual([]);
+    expect(findEventConflicts([weekly], { eventId: 'x', date: '2026-12-09' })).toEqual([]);
+  });
+
+  it('a date I said no to is not on my day', () => {
+    expect(findEventConflicts([{ ...calendar[1], myAnswer: 'out' }], { eventId: 'x', date: '2026-12-05' })).toEqual([]);
+  });
 });

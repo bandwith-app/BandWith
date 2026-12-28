@@ -2,6 +2,7 @@ import React from 'react';
 import { Activity, ChevronDown, FileMusic, Link as LinkIcon, Mic, Minus, Music2, Plus, StickyNote, Youtube } from '@/app/components/icons';
 import { PillButton, PillField, Selector } from '@/app/components/bw';
 import { ActionError } from '@/app/components/bw/SaveStatus';
+import { useSongScore } from '@/lib/score/store';
 import { useFlag } from '@/lib/appFlags';
 import { useOnlyMine } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
@@ -68,13 +69,15 @@ export interface EditorDetailsProps {
   scoreParts?: React.ReactNode;
   /** To the Lyrics & chords tab. */
   onWords?: () => void;
+  /** The key was changed and the chords haven't: asked under the key (walk 2-D2). */
+  keyQuestion?: React.ReactNode;
 }
 
 const hasFile = (s: FileSlot) => !!s.file || !!s.ref;
 const ROUND = 'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 border-border text-foreground active:scale-[var(--press-scale,0.97)] transition-transform';
 
 /** The song's facts, its files, how it is counted. Short on a phone, whole on a big screen. */
-export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts, onWords, trackPage }) => {
+export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts, onWords, keyQuestion, trackPage }) => {
   const t = useT();
   const { draft, set, loaded } = edit;
   const clock = useSongClock(edit, !!isNew);
@@ -101,6 +104,9 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
   /** The score's pages can be added and ordered (336). */
   const withPages = useFlag('song_pages');
   const noteName = mine ? t('Song note') : t('Band note');
+  /** A digital score (320) moves with the key; a PDF or a photo can't. */
+  const stored = useSongScore(loaded.band_id, loaded.id || undefined);
+  const scored = !!draft.digital?.file || (!!stored && !draft.digital?.gone);
   const root = React.useRef<HTMLDivElement>(null);
   const hasWords = !!draft.lyrics.trim();
   const hasChords = !!draft.chart || songChords(draft.lyrics).length > 0;
@@ -190,6 +196,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           </p>
         )}
       </div>
+      {keyQuestion}
       {clock.cant && (
         <p role="status" className="bw-body-md" data-cant-count>
           {cantCountText(clock.cant, t)}
@@ -410,7 +417,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
     <Group title={t('Transpose')} id="transpose">
       <div data-transpose-band className="flex items-center gap-3 min-h-14 px-4 py-2 rounded-[16px] bg-card text-card-foreground">
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-          <span className="bw-body-lg">{t('Key and chords')}</span>
+          <span className="bw-body-lg">{scored ? t('Key, chords and score') : t('Key and chords')}</span>
           <span className="bw-body-sm text-muted-foreground">{mine ? t('They move together') : t('They move together, for everyone')}</span>
           {keyWas && <span className="bw-body-sm text-muted-foreground">{t('Was {key}', { key: drawnKey(keyWas) })}</span>}
         </span>

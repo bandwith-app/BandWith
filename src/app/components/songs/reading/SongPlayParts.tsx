@@ -43,20 +43,40 @@ export const usePlayButton = (play: SongPlay) => {
   return { is: play.phase, label: at ? t('Play from {place}', { place: at }) : t('Play', { context: 'song' }), short: t('Play', { context: 'song' }), icon: <Play className={cls} /> };
 };
 
-/** The count, at the bottom of the page: the song over it is all there, its first line already lit. */
-export const CountCard: React.FC<{ play: SongPlay; className?: string; /** What is read is in another key than the recording: its own, said before it starts. */ stays?: string | null; /** The page's one button stops it, in sight under the thumb (Laptop pose). */ bare?: boolean }> = ({ play, className, stays, bare }) => {
+/** 120 is the app's, not the song's: said, with the way to set it (admins). */
+const useNoTempo = (play: SongPlay) => {
   const t = useT();
+  return play.noTempo ? t('No tempo yet, counting at {bpm}', { bpm: Math.round(play.countBpm) }) : null;
+};
+
+const SetTempo: React.FC<{ onSet: () => void }> = ({ onSet }) => {
+  const t = useT();
+  return (
+    <button type="button" data-set-tempo onClick={onSet} className="min-h-11 self-start bw-label-sm underline underline-offset-4">
+      {t('Set the tempo')}
+    </button>
+  );
+};
+
+/** The count, at the bottom of the page: the song over it is all there, its first line already lit. */
+export const CountCard: React.FC<{ play: SongPlay; className?: string; /** Opens the tempo, for who can write it. */ onSetTempo?: () => void; /** What is read is in another key than the recording: its own, said before it starts. */ stays?: string | null; /** The page's one button stops it, in sight under the thumb (Laptop pose). */ bare?: boolean }> = ({ play, className, stays, bare, onSetTempo }) => {
+  const t = useT();
+  const noTempo = useNoTempo(play);
   const now = useCountNow(play.count, play.split);
   const waiting = !play.count;
-  const title = waiting ? t('Loading…') : t('Count-in · {bpm} BPM', { bpm: Math.round(play.countBpm) });
+  const title = waiting ? t('Loading…') : noTempo ?? t('Count-in · {bpm} BPM', { bpm: Math.round(play.countBpm) });
   return (
-    <div data-song-count role="group" aria-label={title} className={cn('rounded-[20px] border border-border bg-card text-card-foreground pl-3 pr-2 h-16 flex items-center gap-3', className)}>
+    <div data-song-count role="group" aria-label={title} className={cn('rounded-[20px] border border-border bg-card text-card-foreground pl-3 pr-2 min-h-16 py-1 flex items-center gap-3', className)}>
       <span data-song-count-number className="bw-num font-semibold leading-none tabular-nums text-[32px] w-[2ch] text-center shrink-0">
         {waiting ? <Loader2 className="w-6 h-6 mx-auto animate-spin" aria-hidden /> : now.number}
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span className="bw-label-md normal-case truncate">{title}</span>
-        <span className="bw-body-sm text-muted-foreground truncate">{waiting ? t('Get ready') : stays ? t('The recording is in {key}', { key: stays }) : now.note}</span>
+        <span className={cn('bw-label-md normal-case', noTempo ? 'line-clamp-2' : 'truncate')}>{title}</span>
+        {noTempo && !waiting && onSetTempo ? (
+          <SetTempo onSet={onSetTempo} />
+        ) : (
+          <span className="bw-body-sm text-muted-foreground truncate">{waiting ? t('Get ready') : stays ? t('The recording is in {key}', { key: stays }) : now.note}</span>
+        )}
       </span>
       {!bare && <IconButton label={waiting ? t('Stop') : t('Stop the count-in')} icon={<Square />} className="border-border" onClick={play.press} />}
     </div>
@@ -64,8 +84,9 @@ export const CountCard: React.FC<{ play: SongPlay; className?: string; /** What 
 };
 
 /** Where the song is: Stop, the part and the bar, the time, and a cursor that goes bar by bar. */
-export const SongTransport: React.FC<{ play: SongPlay; /** The part is already written over the song (the track's strip): only the bar here. */ partAbove?: boolean }> = ({ play, partAbove }) => {
+export const SongTransport: React.FC<{ play: SongPlay; onSetTempo?: () => void; /** The part is already written over the song (the track's strip): only the bar here. */ partAbove?: boolean }> = ({ play, partAbove, onSetTempo }) => {
   const t = useT();
+  const noTempo = useNoTempo(play);
   const placeName = usePlaceName();
   const [, tick] = React.useReducer((n: number) => n + 1, 0);
   React.useEffect(() => {
@@ -96,6 +117,12 @@ export const SongTransport: React.FC<{ play: SongPlay; /** The part is already w
           <span data-song-place>{shown ?? (play.phase === 'paused' ? t('Paused') : t('Playing'))}</span>
           {time && <span className="tabular-nums text-muted-foreground shrink-0">{time}</span>}
         </div>
+        {noTempo && (
+          <div className="flex flex-wrap items-center gap-x-3">
+            <span data-no-tempo className="bw-body-sm text-muted-foreground">{noTempo}</span>
+            {onSetTempo && <SetTempo onSet={onSetTempo} />}
+          </div>
+        )}
         {max > 0 && (
           <input
             type="range"

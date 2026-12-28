@@ -45,7 +45,7 @@ export const TravelStartForm: React.FC<{ onDone?: () => void }> = ({ onDone }) =
           onSelect={pick}
         />
       </div>
-      <p className="bw-body-sm text-muted-foreground">{t('It stays on this device and your band never sees it. Google uses it to work out the route. The time is by car, without traffic.')}</p>
+      <p className="bw-body-sm text-muted-foreground">{t('Saved on this device only: your band never sees it. To work out the route it goes to Google or OpenStreetMap. The time is by car, without traffic.')}</p>
       <div className="flex flex-col gap-2">
         <PillButton onClick={() => save(picked && picked.label === text ? picked : { label })} disabled={label.length < 3 || label === start?.label}>
           {t('Save')}

@@ -6,7 +6,7 @@ import { turnLiveV2Off } from '../support/live';
 import { openReadyRow, openRepertoire, openSong, openSongOptions, songPage, songEditor, saveSongSection } from '../support/songs';
 
 /**
- * Ready for Live (docs/plans/live-ready-songs.md §4): with the new Live on
+ * Ready to play (docs/plans/live-ready-songs.md §4): with the new Live on
  * (here the device override bw-live-v2), the song page's Options have a "Ready
  * for Live" row (how many things to fix, or Ready, then in More) and a gig's setlist a
  * line such as "3 songs aren't ready for Live". Admins see the fixes, members
@@ -27,7 +27,7 @@ async function fitsScreen(app: App, el: Locator, what: string) {
   expect(box.x + box.width, `${what}: inside the screen`).toBeLessThanOrEqual(vp.width + 1);
 }
 
-const readinessSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Ready for Live'))) }).filter({ visible: true });
+const readinessSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Ready to play'))) }).filter({ visible: true });
 
 test('@smoke the song page: a ready song shows a check, a song missing its tempo and bar 1 shows 2 things to fix', async ({ app }) => {
   await liveV2(app);
@@ -35,9 +35,9 @@ test('@smoke the song page: a ready song shows a check, a song missing its tempo
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
   const row = await openReadyRow(app, false);
-  await expect(row).toContainText(app.t('Ready for Live'));
-  await expect(row).toHaveText(new RegExp(`${escapeRe(app.t('Ready for Live'))}\\s*${escapeRe(app.t('Ready'))}$`));
-  await fitsScreen(app, row, 'Ready for Live row');
+  await expect(row).toContainText(app.t('Ready to play'));
+  await expect(row).toHaveText(new RegExp(`${escapeRe(app.t('Ready to play'))}\\s*${escapeRe(app.t('Ready'))}$`));
+  await fitsScreen(app, row, 'Ready to play row');
   await app.check('Song page: ready for Live');
 
   await app.editDb((db) => {
@@ -54,7 +54,7 @@ test('@smoke the song page: a ready song shows a check, a song missing its tempo
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText(app.t('Set the tempo: tap it or take it from the recording.'));
   await expect(sheet).toContainText(app.t('Set the tempo and bar 1, in Track.'));
-  await app.check('Ready for Live: what to fix');
+  await app.check('Ready to play: what to fix');
   // Block 3: each fix opens the song's editor at its step (the tempo: the BPM in Details, ready to type in).
   await sheet.getByRole('button', { name: app.t('Set the tempo: tap it or take it from the recording.') }).click();
   await app.settle();
@@ -70,7 +70,7 @@ test('@smoke the song page: a ready song shows a check, a song missing its tempo
   await app.check('Song page after the tempo is saved');
 });
 
-test('@smoke a gig setlist: "3 songs aren’t ready for Live", opening those songs', async ({ app }) => {
+test('@smoke a gig setlist: "3 songs aren’t ready to play", opening those songs', async ({ app }) => {
   await liveV2(app);
   await app.editDb((db) => {
     const ids = new Set(db.setlist_songs.filter((r) => r.setlist_id === db.events.find((e) => e.title === SEED.gigToday)!.setlist_id).map((r) => r.song_id));
@@ -87,7 +87,7 @@ test('@smoke a gig setlist: "3 songs aren’t ready for Live", opening those son
     await detail.getByRole('tablist', { name: app.t('Gig workspace') }).getByRole('tab', { name: app.t('SETLIST'), exact: true }).click();
   }
   const line = detail.getByTestId('setlist-live-readiness').filter({ visible: true }).first();
-  await expect(line).toHaveText(app.t('{count} songs aren’t ready for Live', { count: 3 }));
+  await expect(line).toHaveText(app.t('{count} songs aren’t ready to play', { count: 3 }));
   await fitsScreen(app, line, 'setlist line');
   await line.click();
   await app.settle();
@@ -183,7 +183,8 @@ test('the demo gig as it ships: a song with no words and no chart is information
   }
   const line = detail.getByTestId('setlist-live-readiness').filter({ visible: true }).first();
   await expect(line).toBeVisible();
-  await expect(line).toHaveText(app.t('All songs are ready for Live'));
+  // Never "All songs are ready": it says what is ready and what isn't there yet (the walk of Dec 28).
+  await expect(line).toHaveText(app.t('Sound is ready. {count} songs have no words or chords yet', { count: 10 }));
 });
 
 test.describe('as a member', () => {
@@ -213,8 +214,8 @@ test('with the new Live off: no readiness row', async ({ app }) => {
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
   const options = await openSongOptions(app);
-  await expect(options).not.toContainText(app.t('Ready for Live'));
+  await expect(options).not.toContainText(app.t('Ready to play'));
   await options.getByRole('button', { name: new RegExp(`^${app.t('More', { context: 'song' })}`) }).click();
   await app.settle();
-  await expect(app.page.getByRole('dialog').filter({ visible: true }).last()).not.toContainText(app.t('Ready for Live'));
+  await expect(app.page.getByRole('dialog').filter({ visible: true }).last()).not.toContainText(app.t('Ready to play'));
 });

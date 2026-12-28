@@ -1,6 +1,6 @@
 // The quiet band reminder (migration 230, template "band-nudge"): the two
 // steps fit the band, the words follow the admin's language (EN default, IT,
-// ES), and every button opens the app on its step in that band.
+// ES, FR, DE, PT), and every button opens the app on its step in that band.
 import { describe, expect, it } from 'vitest';
 import {
   BAND_NUDGE_STRINGS,
@@ -11,6 +11,7 @@ import {
   pickNudgeSteps,
 } from '../../../supabase/functions/_shared/band-nudge';
 import { EMAIL_TEMPLATES, renderEmail } from '../../../supabase/functions/_shared/email-templates';
+import { renderBandEmail } from '../../../supabase/functions/_shared/band-email-words';
 import { emailActionFromUrl } from '../emailAction';
 
 const BAND = '3f2b8c1e-1d2a-4b5c-9e8f-0a1b2c3d4e5f';
@@ -33,11 +34,30 @@ describe('pickNudgeSteps', () => {
 });
 
 describe('pickNudgeLang', () => {
-  it('Italian and Spanish when the profile says so, English otherwise', () => {
+  it('the app’s six languages when the profile says so, English otherwise', () => {
     expect(pickNudgeLang('it')).toBe('it');
     expect(pickNudgeLang('es-ES')).toBe('es');
-    expect(pickNudgeLang('fr')).toBe('en');
+    expect(pickNudgeLang('fr')).toBe('fr');
+    expect(pickNudgeLang('de-CH')).toBe('de');
+    expect(pickNudgeLang('pt_BR')).toBe('pt');
+    expect(pickNudgeLang('nl')).toBe('en');
+    expect(pickNudgeLang('toString')).toBe('en');
     expect(pickNudgeLang(null)).toBe('en');
+  });
+});
+
+describe('walk 2-I: French, German and Portuguese', () => {
+  it.each([
+    ['fr', 'Night Shift n’attend plus que toi', 'Salut Alex,', 'Confidentialité'],
+    ['de', 'Night Shift wartet auf dich', 'Hallo Alex,', 'Datenschutz'],
+    ['pt', 'Night Shift está esperando você', 'Oi Alex,', 'Privacidade'],
+  ])('%s: its own words, the footer’s links too', (lang, subject, hello, privacy) => {
+    const v = vars({ lang });
+    expect(v.Subject).toBe(subject);
+    expect(v.Greeting).toBe(hello);
+    const { html } = renderBandEmail('band-nudge', { ...v, AppURL: 'https://app.bandwith.fun' }, v.Lang);
+    expect(html).toContain(privacy);
+    expect(html).not.toMatch(/Button not working|your music, your schedule|>Terms<|\{\{\w+\}\}/);
   });
 });
 

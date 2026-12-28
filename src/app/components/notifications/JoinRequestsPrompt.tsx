@@ -6,6 +6,8 @@ import { PillButton } from '@/app/components/bw/Form';
 import { supabase } from '@/lib/supabase';
 import { decideJoinRequest, InviteError } from '@/lib/services/invitations';
 import { useT } from '@/lib/i18n';
+import { useAutoTurn } from '@/lib/autoOpen';
+import { useSystemBack } from '@/lib/backStack';
 
 /**
  * UX audit E-14 (migration 256): someone opened a band invite signed in with
@@ -30,6 +32,8 @@ interface JoinRequestsPromptProps {
   onDecided?: (approved: boolean) => void;
   onToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   hidden?: boolean;
+  /** Another page than Home is in front: the card doesn't come there (walk 2-L3). */
+  away?: boolean;
   /**
    * The current role in the card's band (Codex rev 2 #5, r3 #4): a card
    * already loaded leaves at once when that band's admin role is handed over
@@ -148,9 +152,10 @@ async function loadJoinRequestPage(
   };
 }
 
-export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, isAdminOfBand }: JoinRequestsPromptProps) {
+export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, isAdminOfBand }: JoinRequestsPromptProps) {
   const t = useT();
   const [cards, setCards] = useState<JoinRequestCard[]>([]);
+  const [read, setRead] = useState(false);
   const [later, setLater] = useState<string[]>([]);
   const [busy, setBusy] = useState<'approve' | 'decline' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -165,9 +170,10 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, isAdmin
     const mine = ++generation.current;
     void loadJoinRequestCards(userId, skip.current)
       .then((list) => {
+        setRead(true);
         if (mine === generation.current) setCards(list.filter((c) => !skip.current.includes(c.requestId)));
       })
-      .catch(() => {});
+      .catch(() => setRead(true));
   }, [userId]);
 
   useEffect(() => {
@@ -190,6 +196,15 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, isAdmin
     else setLater((l) => [...l, requestId]);
     if (!cards.some((c) => c.requestId !== requestId && !later.includes(c.requestId))) load();
   };
+
+  // One thing at a time (lib/autoOpen): after an invite, before the other questions.
+  const myTurn = useAutoTurn('join', 'join', !userId || hidden ? false : current ? true : read ? false : 'reading', { gate: !away });
+  // Home's card, like the invite's: on another tab it covered that tab's list.
+  const up = !!current && !hidden && !away && myTurn;
+  // Back and Escape: "Decide later".
+  useSystemBack(up, () => {
+    if (current && !busy) putAway(current.requestId, false);
+  }, { always: true });
 
   const decide = async (approve: boolean) => {
     if (!current || busy) return;
@@ -235,12 +250,13 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, isAdmin
 
   return (
     <AnimatePresence>
-      {current && !hidden && (
+      {current && up && (
         <motion.section
           key={current.requestId}
           role="dialog"
           aria-modal="false"
           aria-labelledby="join-request-title"
+          data-bw-auto=""
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}

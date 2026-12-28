@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn } from '@/app/components/ui/utils';
 import { AboveButton } from './AboveButton';
 import { PillButton, type PillButtonProps } from './Form';
 
@@ -11,10 +12,13 @@ export interface BottomActionProps extends Omit<PillButtonProps, 'children' | 's
   tells?: boolean;
 }
 
+const startsWithAddress = (words: React.ReactNode) => typeof words === 'string' && /^\S+@\S/.test(words);
+
 /** The line over a row of buttons: what the main one is about, as BottomAction says it over its own. */
 export const ActionAbout: React.FC<{ id?: string; stay?: boolean; children: React.ReactNode }> = ({ id, stay, children }) => (
   <AboveButton stay={stay}>
-    <p data-bottom-about id={id} className="bw-body-md font-medium first-letter:uppercase text-center text-balance [overflow-wrap:anywhere]">
+    {/* An email address stays as it was typed: "Sam@…" is not theirs (A17). */}
+    <p data-bottom-about id={id} className={cn('bw-body-md font-medium text-center text-balance [overflow-wrap:anywhere]', !startsWithAddress(children) && 'first-letter:uppercase')}>
       {children}
     </p>
   </AboveButton>

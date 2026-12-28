@@ -5,8 +5,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 
-const stats = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[] }));
-vi.mock('@/lib/services/memberStats', () => ({ getMemberStats: async () => ({ data: stats.rows, error: null }) }));
+const stats = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], before: [] as Record<string, unknown>[] }));
+vi.mock('@/lib/services/memberStats', () => ({ getMemberStats: async (_b: string, from: string) => ({ data: from < '2001' ? stats.before : stats.rows, error: null }) }));
 vi.mock('@/lib/services/bands', () => ({
   getBandMembers: async () => ({
     data: [
@@ -28,6 +28,7 @@ const row = (user_id: string, earned: number) => ({ user_id, is_active: true, gi
 
 beforeEach(() => {
   stats.rows = [];
+  stats.before = [];
 });
 
 describe('member stats: My money', () => {
@@ -66,6 +67,15 @@ describe('member stats: money sent and not confirmed', () => {
     expect(within(jonah).queryByText(/ owed$/)).toBeNull();
   });
 
+  it('what the years before left open is in it (F2)', async () => {
+    stats.rows = [{ ...row('me', 0), gigs_played: 0 }];
+    stats.before = [{ ...row('me', 700), paid: 100, sent: 200 }];
+    render(<MemberStatsCard bandId="b1" isAdmin={false} currentUserId="me" bandName="Velvet Static" />);
+    const mine = (await screen.findByText('Marta C.')).closest('li')!;
+    expect(within(mine).getByText(/^[€$]400(\.00)? owed$/)).toBeTruthy();
+    expect(within(mine).getByText(/^[€$]200(\.00)? not received yet$/)).toBeTruthy();
+  });
+
   it('all of it sent: nothing reads as not paid', async () => {
     stats.rows = [{ ...row('me', 500), paid: 0, sent: 500 }];
     render(<MemberStatsCard bandId="b1" isAdmin={false} currentUserId="me" bandName="Velvet Static" />);
@@ -90,8 +100,8 @@ describe('member stats: the whole own row opens My money', () => {
 // 2.0: Money had "Musicians · year totals" and "Members" one after the other: one list now.
 describe('with the overview: one row a musician, their money and what they played', () => {
   const totals = [
-    { userId: 'u2', name: 'Jonah R.', gigs: 2, total: 400, paid: 100, closed: 50, sent: 0, due: 250, other: {} },
-    { userId: 'sub', name: 'Kim S.', gigs: 1, total: 150, paid: 150, closed: 0, sent: 0, due: 0, other: {} },
+    { userId: 'u2', name: 'Jonah R.', gigs: 2, total: 400, paid: 100, closed: 50, sent: 0, due: 250, dueBefore: 0, comingUp: 0, other: {} },
+    { userId: 'sub', name: 'Kim S.', gigs: 1, total: 150, paid: 150, closed: 0, sent: 0, due: 0, dueBefore: 0, comingUp: 0, other: {} },
   ];
   it('says both on the same row, and nothing twice', async () => {
     stats.rows = [row('u2', 400)];

@@ -16,6 +16,8 @@ interface SwitchBandPopupProps {
   selectedBand: Band;
   onSelectBand: (band: Band) => void;
   onAddNewBand: () => void;
+  /** Asked to join one: only the code's field, nothing to choose first. */
+  join?: boolean;
 }
 
 /** Figma: Home / Switch band. */
@@ -26,6 +28,7 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
   selectedBand,
   onSelectBand,
   onAddNewBand,
+  join = false,
 }) => {
   // iPhone Duo open (Figma "Open · Home / Admin | Home / Switch band"): the
   // sheet opens on the trailing page next to the home. Creating a band moves
@@ -40,7 +43,8 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
     if (!isOpen || !docks) setDocked(false);
   }, [isOpen, docks]);
   // A-13: an invite code from another band, pasted here (it opens like the link).
-  const [joining, setJoining] = React.useState(false);
+  const [codeAsked, setJoining] = React.useState(false);
+  const joining = join || codeAsked;
   const [code, setCode] = React.useState('');
   const [codeError, setCodeError] = React.useState<string | null>(null);
   React.useEffect(() => {
@@ -66,8 +70,9 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
   // Edit profile (z 100), or Prices & quotes (z 130). The new band's page
   // (z 140) is above it, docked or not: a Duo folded half way keeps the form in front.
   const sheet = (
-    <BwSheet tone="light" open={isOpen} onClose={onClose} zIndex={135} overline={t('Select band')} title={t('Your bands')} leading={docked}>
+    <BwSheet tone="light" open={isOpen} onClose={onClose} zIndex={135} overline={join ? undefined : t('Select band')} title={join ? t('Join a band') : t('Your bands')} leading={docked}>
       <div className="flex flex-col gap-3 pb-2">
+        {join ? <p className="bw-body-md text-muted-foreground">{t('With the code or the link they sent you')}</p> : (
         <ul className="flex flex-col gap-3 max-h-[50vh] overflow-y-auto">
           {bands.map((band) => {
             const isActive = selectedBand.id === band.id;
@@ -92,6 +97,7 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
             );
           })}
         </ul>
+        )}
 
         {joining ? (
           <form

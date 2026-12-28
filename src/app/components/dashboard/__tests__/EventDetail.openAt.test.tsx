@@ -232,7 +232,8 @@ describe('EventDetail opened from a notification', () => {
   it('fees that never loaded: no "$0", neither for a member nor in the band\'s totals', async () => {
     mocks.members = [person(1, { fee: 0, feeUnknown: true, feeNotRead: true }), person(2, { fee: 0, feeUnknown: true, feeNotRead: true })];
     const { unmount } = render(page({ isAdmin: false, currentUserId: 'u-2', userResponse: 'accepted' }));
-    expect(await screen.findByLabelText("Couldn't load this")).toBeInTheDocument();
+    // Who plays it reads it on the fee's tile.
+    await waitFor(() => expect(screen.getByTestId('tile-money')).toHaveTextContent('Your feeNot loaded'));
     expect(screen.queryByText(/^\$0/)).toBeNull();
     expect(screen.queryByLabelText(/^\$0|^TBD/)).toBeNull();
     unmount();

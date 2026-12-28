@@ -2,7 +2,7 @@
  * Review of #736, L7 (cases 192, 289): when Jonah leaves the band, 292 turns
  * his answers for the gigs to come into "declined". The lineup then read
  * "Jonah R. · DECLINED", as if he had said no. A member no longer in the band
- * reads "NOT IN THE BAND"; a member who said no still reads DECLINED.
+ * reads "No longer in the band"; a member who said no still reads DECLINED.
  * Made-up band and people (New York area).
  */
 import React from 'react';
@@ -57,7 +57,7 @@ describe('L7: a member who left the band is not shown as "declined"', () => {
     expect(byId['u-1'].leftBand).toBeFalsy();
   });
 
-  it('the row reads NOT IN THE BAND for him, DECLINED for a member who said no', () => {
+  it('the row reads No longer in the band for him, DECLINED for a member who said no', () => {
     const base = { initials: 'JR', role: 'Bass', fee: 0 };
     render(
       <>
@@ -65,7 +65,7 @@ describe('L7: a member who left the band is not shown as "declined"', () => {
         <MemberRow member={{ ...base, userId: 'u-2', name: 'Sam Ortiz', status: 'declined' } as any} />
       </>,
     );
-    expect(screen.getByText('NOT IN THE BAND')).toBeTruthy();
+    expect(screen.getByText('No longer in the band')).toBeTruthy();
     expect(screen.getAllByText('DECLINED')).toHaveLength(1);
   });
 });

@@ -28,8 +28,9 @@ import { watchSize } from '@/lib/watchSize';
  * First-run guided tour: a small card next to a real control (the tab bar,
  * +, the Duo rail, Deputy gigs), with a ring around that control. It never
  * covers the screen: everything around it keeps working, and tapping the
- * ringed control counts as "Next". While another layer is open (a sheet, a
- * hub) the tour waits and comes back when it closes. Back / Escape steps
+ * ringed control counts as "Next". While something the person opened or was
+ * sent to is on screen (a page, a sheet, an invite) the tour waits, and comes
+ * back when it closes. Back / Escape steps
  * back, then closes. Skip and X keep the step: the tour comes back there on
  * the next launch (or from Settings) until every step has been seen.
  * Steps, progress and placement: src/lib/guidedTour.ts.
@@ -53,9 +54,13 @@ function findAnchor(anchor: string): HTMLElement | null {
 
 const toRect = (r: DOMRect): Rect => ({ x: r.left, y: r.top, w: r.width, h: r.height });
 
-/** Another modal layer is on screen (sheet, hub, dialog): the tour waits. */
+/**
+ * What the tour waits for: any page, sheet, dialog or card asking something (an invite's is not modal).
+ * Not what the app shows by itself beside a list (restingPane.ts).
+ */
+const OPENED = '[aria-modal="true"], [role="dialog"], [role="alertdialog"], [data-modal-open="true"], .bw-pane-hub, .bw-pane-detail:not([data-bw-beside="resting"])';
 function otherLayerOpen(): boolean {
-  for (const el of document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([data-bw-page]), .bw-pane-hub')) {
+  for (const el of document.querySelectorAll<HTMLElement>(OPENED)) {
     if (el.closest('[data-guided-tour]')) continue;
     if (el.getClientRects().length) return true;
   }
@@ -123,7 +128,9 @@ export const GuidedTour: React.FC<{
   onClose: () => void;
   /** The last step's button (create the first gig, open my gigs…). */
   onAction?: (kind: TourActionKind) => void;
-}> = ({ role, onClose, onAction }) => {
+  /** A page they opened is over the tab: the card waits, and is back at the same step (walk 3-S3). */
+  away?: boolean;
+}> = ({ role, onClose, onAction, away }) => {
   const t = useT();
   const reduce = useReducedMotion();
   const steps = tourSteps(role, t);
@@ -136,7 +143,7 @@ export const GuidedTour: React.FC<{
   const cardRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [cardH, setCardH] = useState(220);
-  const visible = !geo.paused && academy === undefined;
+  const visible = !away && !geo.paused && academy === undefined;
 
   // Furthest step seen: once the last one was on screen, closing ends the tour.
   const seen = useRef(current);
@@ -172,8 +179,10 @@ export const GuidedTour: React.FC<{
   }, { always: true });
 
   // Tapping the ringed control is the step done: the app reacts as usual
-  // (opens Calendar, the create menu…) and the tour moves on.
+  // (opens Calendar, the create menu…) and the tour moves on. Only with the card
+  // on screen: Home tapped on the way back from a page is not the step done.
   useEffect(() => {
+    if (!visible) return;
     const onClick = (e: MouseEvent) => {
       const el = anchorEl.current;
       if (!el || !(e.target instanceof Node) || !el.contains(e.target)) return;
@@ -181,7 +190,7 @@ export const GuidedTour: React.FC<{
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
-  }, [anchorEl, next]);
+  }, [anchorEl, next, visible]);
 
   // The card's natural height, for the placement.
   useLayoutEffect(() => {

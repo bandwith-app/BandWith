@@ -5,6 +5,7 @@ import { Fingerprint, ScanFace } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useCloseOnBack } from '@/lib/overlayBack';
+import { useAutoTurn } from '@/lib/autoOpen';
 import { supabase } from '@/lib/supabase';
 import { rememberQuickSignInDeclined } from '@/lib/quickSignInPrompt';
 import { takeQuickSignInOffer, type QuickSignInOfferNote } from '@/lib/quickSignInOffer';
@@ -44,13 +45,16 @@ export const QuickSignInOffer: React.FC = () => {
     };
   }, []);
 
+  // In line with everything else that opens by itself: after the tour, never with it (lib/autoOpen).
+  const up = useAutoTurn('quick-sign-in', 'permission', !!note && !!status);
+
   const close = () => setNote(null);
   const decline = () => {
     if (note) rememberQuickSignInDeclined(note.email);
     close();
   };
   const drag = useSheetDrag(decline);
-  useCloseOnBack(!!note, decline);
+  useCloseOnBack(up, decline);
 
   const enable = async () => {
     setSaving(true);
@@ -75,7 +79,7 @@ export const QuickSignInOffer: React.FC = () => {
   // On <body>, above whatever screen the sign-in landed on.
   return createPortal(
     <AnimatePresence>
-      {note && status && (
+      {up && note && status && (
         <>
           <motion.div
             key="quick-offer-scrim"

@@ -1,7 +1,9 @@
 import React from 'react';
 import { SongWords } from '@/app/components/strong/SongRows';
-import { FormSheet, SearchField } from '@/app/components/bw';
-import { AlertCircle, AlertTriangle, Check, RefreshCw } from '@/app/components/icons';
+import { FormSheet, IconButton, SearchField } from '@/app/components/bw';
+import { PillField } from '@/app/components/bw/Form';
+import { KeyField } from './KeyField';
+import { AlertCircle, AlertTriangle, Check, Pencil, RefreshCw } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -12,6 +14,8 @@ export interface ChecklistRow {
   title: string;
   artist?: string | null;
   songKey?: string | null;
+  /** Not ticked when the sheet opens, whatever the others are (a line that may not be a song). */
+  off?: boolean;
 }
 
 /**
@@ -45,14 +49,24 @@ export const SongChecklistSheet: React.FC<{
    */
   error?: string | null;
   onConfirm: (ids: string[]) => void;
-}> = ({ open, onClose, title, overline, rows, initiallyChecked, summary, warning, actionLabel, danger, busy, searchable, error, onConfirm }) => {
+  /** Each line can be corrected before it is added (the song list's preview, walk 2-D3). */
+  onEdit?: (id: string, to: { title: string; artist: string; songKey: string }) => void;
+}> = ({ open, onClose, title, overline, rows, initiallyChecked, summary, warning, actionLabel, danger, busy, searchable, error, onConfirm, onEdit }) => {
   const t = useT();
+  /** The line being corrected, as typed. */
+  const [edit, setEdit] = React.useState<{ id: string; was: string; title: string; artist: string; songKey: string } | null>(null);
+  /** Kept as typed: "Add" with the line still open takes it. A title emptied is the one the line had. */
+  const type = (next: NonNullable<typeof edit>) => {
+    setEdit(next);
+    onEdit?.(next.id, { title: next.title.trim() || next.was, artist: next.artist.trim(), songKey: next.songKey });
+  };
   const [checked, setChecked] = React.useState<Set<string>>(new Set());
   const [query, setQuery] = React.useState('');
   React.useEffect(() => {
     if (!open) return;
-    setChecked(new Set(initiallyChecked ? rows.map((r) => r.id) : []));
+    setChecked(new Set(initiallyChecked ? rows.filter((r) => !r.off).map((r) => r.id) : []));
     setQuery('');
+    setEdit(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [open]);
 
@@ -91,6 +105,9 @@ export const SongChecklistSheet: React.FC<{
       title={title}
       overline={overline}
       zIndex={150}
+      // A long list to read: on the Duo as a laptop it takes both halves (walk 4-W5).
+      className="bw-sheet-tall"
+      closesAnywhere
       primary={{
         label: actionLabel(n),
         onClick: confirm,
@@ -100,6 +117,8 @@ export const SongChecklistSheet: React.FC<{
       secondary={{ label: t('Cancel'), onClick: onClose, disabled: busy }}
     >
       <div className="flex flex-col gap-3">
+        {/* What is above the list: on the Duo as a laptop it keeps the upright half, the songs the flat one. */}
+        <div className="bw-checklist-top flex flex-col gap-3">
         {error && (
           <div ref={errorRef} role="alert" className="flex flex-col gap-3 p-3 rounded-[16px] border-2 border-destructive">
             <p className="flex gap-3 items-start bw-body-md font-medium">
@@ -127,12 +146,25 @@ export const SongChecklistSheet: React.FC<{
             {allShown ? t('Select none') : t('Select all')}
           </button>
         </div>
+        </div>
         <NoMatch read when={rows.length > 0 && shown.length === 0} query={query} onClear={() => setQuery('')} sheet />
         <ul className="flex flex-col gap-1" aria-label={title}>
           {shown.map((r) => {
             const on = checked.has(r.id);
+            if (edit?.id === r.id) {
+              return (
+                <li key={r.id} data-line-edit className="flex flex-col gap-3 p-3 rounded-[16px] bg-sheet-foreground/[0.08]">
+                  <PillField label={t('Title')} value={edit.title} onChange={(e) => type({ ...edit, title: e.target.value })} autoComplete="off" autoFocus />
+                  <PillField label={t('Artist')} value={edit.artist} onChange={(e) => type({ ...edit, artist: e.target.value })} autoComplete="off" />
+                  <KeyField label={t('Key')} value={edit.songKey} onChange={(songKey) => type({ ...edit, songKey })} />
+                  <PillButton variant="dark" size="sm" fullWidth={false} className="self-start" onClick={() => setEdit(null)}>
+                    {t('Done')}
+                  </PillButton>
+                </li>
+              );
+            }
             return (
-              <li key={r.id}>
+              <li key={r.id} className="flex items-center gap-1">
                 <button
                   type="button"
                   role="checkbox"
@@ -151,6 +183,7 @@ export const SongChecklistSheet: React.FC<{
                   </span>
                   <SongWords on title={r.title} artist={r.artist} songKey={r.songKey} />
                 </button>
+                {onEdit && <IconButton size="sm" icon={<Pencil />} label={t('Edit {title}', { title: r.title })} onClick={() => setEdit({ id: r.id, was: r.title, title: r.title, artist: r.artist ?? '', songKey: r.songKey ?? '' })} />}
               </li>
             );
           })}

@@ -10,7 +10,7 @@ export const scoresArticles: Article[] = [
   {
     id: "read-a-digital-score",
     title: "Read your part of a digital score",
-    summary: "Open a song with a digital score and see your own part; in Live, the bar being played lights up.",
+    summary: "Open a song with a digital score and see your own part; while you play, the bar being played lights up.",
     roles: ["admin","member","deputy"],
     kind: "task",
     keywords: ["score","sheet music","notes","parts","MusicXML","my part","read music"],
@@ -24,10 +24,10 @@ export const scoresArticles: Article[] = [
       { type: "list", title: "Follow the band", items: [
         "On the song's page too, your part moves with the song when you tap **Play**.",
         "On your part, **My pencil** writes on a note or on the whole bar. A mark on a note stays on that part; one on a bar shows on the chart and on every part. See [[my-pencil]].",
-        "In Live, while the song is followed (see [[follow-the-tempo]]), the bar being played lights up on your part. In a long rest, you see the bars counted.",
+        "While you play, when the song is followed (see [[follow-the-tempo]]), the bar being played lights up on your part. In a long rest, you see the bars counted.",
         "If the score’s bars aren’t the ones the song follows, the score stays still.",
         "With no signal: with **Automatic download** on, the phone and tablet apps keep the scores of your band’s setlists. Get the gig ready while you have internet, and your part opens at the venue. With **Wi-Fi only** on, they wait for Wi-Fi. On the web, open the score once with a connection.",
-        "**Band** › **App settings** › **Offline & live** shows the space the scores take on this device.",
+        "**Band** › **App settings** › **Offline & sync** shows the space the scores take on this device.",
       ] },
     ],
   },
@@ -58,19 +58,19 @@ export const scoresArticles: Article[] = [
   {
     id: "lead-with-a-digital-score",
     title: "Take everyone to a bar in a score",
-    summary: "Whoever leads Live can move every part to a letter or a bar number.",
+    summary: "Whoever leads the band can move every part to a letter or a bar number.",
     roles: ["admin","member"],
     kind: "task",
     keywords: ["jump","bar number","rehearsal letter","take everyone","lead","score"],
     related: ["read-a-digital-score","follow-the-tempo"],
     body: [
       { type: "steps", items: [
-        "In Live, open your part of the score.",
+        "On the song screen, open your part of the score.",
         "Tap **Take everyone to…**.",
         "Pick a letter, or type a **Bar number**, then tap the button to go: everyone’s part goes there.",
       ] },
       { type: "list", title: "Good to know", items: [
-        "Only whoever leads Live sees **Take everyone to…**.",
+        "Only whoever leads the band sees **Take everyone to…**.",
         "It works when the score follows the song.",
       ] },
     ],

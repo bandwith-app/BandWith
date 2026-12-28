@@ -82,7 +82,7 @@ const people: AreaModule = {
             'Type at least 3 characters of a name or an email address in the search field.',
             'If the person is already on BandWith, they appear under **Found in BandWith**. Tap their name if there is more than one, then **Invite {name}** at the bottom.',
             'If nobody is found, type their full email address: the button at the bottom becomes **Invite {email}**. Until it knows who to invite, it stays pale and says what is missing.',
-            'For someone new to BandWith, the sheet then shows the **Invite code**. Tap **Share invite** to send the link and code through any app, or **Copy code**.',
+            'For someone new to BandWith, the sheet then shows the **Invite code**. Tap **Share invite** to send the link through any app, or **Copy code**.',
           ],
         },
         {
@@ -458,7 +458,7 @@ const people: AreaModule = {
         },
         { type: 'shot', id: 'people-find-deputy', caption: 'Find a sub, replacing a member who declined: each sub with the ways to reach them (Ask in the app, WhatsApp, SMS or Email).' },
         { type: 'note', tone: 'tip', text: '“Already sent a moment ago.” means you tapped twice: the same in-app request goes out at most once every 2 minutes.' },
-        { type: 'note', tone: 'tip', text: 'No subs yet? The sheet offers **Add subs**, which takes you to the list.' },
+        { type: 'note', tone: 'tip', text: 'No subs yet? The sheet offers **Add a sub**, without leaving the gig.' },
       ],
     },
     {

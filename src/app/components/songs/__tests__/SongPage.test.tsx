@@ -154,9 +154,9 @@ describe('SongPage (Part U · U2.4)', () => {
     render(<SongPage {...props({ song: { ...song, chart_url: 'sb://song-files/band-1/0b6c2a1e-1f43-4a7b-9e43-1b2c3d4e5f60-superstition-horns.pdf' } as unknown as Song })} />);
     const files = screen.getByRole('list', { name: 'Files' });
     expect(files.textContent).toContain('superstition.mp3');
-    expect(files.textContent).toContain('Recording · Practice, Live, rehearsals');
+    expect(files.textContent).toContain('Recording · Practice, rehearsals, gigs');
     expect(files.textContent).toContain('superstition-horns.pdf');
-    expect(files.textContent).toContain('Score · Practice, Live, rehearsals');
+    expect(files.textContent).toContain('Score · Practice, rehearsals, gigs');
     expect(screen.getByRole('button', { name: 'Add a file' })).toBeTruthy();
     // The score is a view of the song too.
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toContain('Score');
@@ -185,7 +185,7 @@ describe('SongPage (Part U · U2.4)', () => {
 
   it('members see the files but cannot add one', () => {
     render(<SongPage {...props({ isAdmin: false })} />);
-    expect(screen.getByRole('list', { name: 'Files' }).textContent).toContain('Recording · Practice, Live, rehearsals');
+    expect(screen.getByRole('list', { name: 'Files' }).textContent).toContain('Recording · Practice, rehearsals, gigs');
     expect(screen.queryByRole('button', { name: 'Add a file' })).toBeNull();
   });
 

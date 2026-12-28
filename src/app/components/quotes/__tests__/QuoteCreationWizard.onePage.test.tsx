@@ -21,7 +21,11 @@ vi.mock('@/lib/services/pricing', async (orig) => {
   const list = { ...real.DEFAULT_BAND_PRICING, country: 'US', currency: 'USD', default_deposit_rate: 50, default_validity_days: 21 };
   return { ...real, getBandPricing: vi.fn(async () => list) };
 });
-vi.mock('@/app/components/ui/TimePicker', () => ({ TimePicker: () => null }));
+vi.mock('@/app/components/ui/TimePicker', () => ({
+  TimePicker: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <input data-testid="time" value={value} onChange={(e) => onChange(e.target.value)} />,
+}));
+const usual = vi.hoisted(() => ({ sets: null as null | { count: number; minutes: number } }));
+vi.mock('@/lib/usualSets', async (orig) => ({ ...(await orig<typeof import('@/lib/usualSets')>()), getUsualSets: async () => usual.sets }));
 vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: vi.fn(async () => null), venueFields: () => ({}) }));
 vi.mock('@/lib/recentVenues', async (orig) => ({
   ...(await orig<typeof import('@/lib/recentVenues')>()),
@@ -57,6 +61,34 @@ const open = async (initialData?: object) => {
   return onCreate;
 };
 const send = () => fireEvent.click(screen.getByRole('button', { name: 'Preview & send' }));
+
+describe('the sets nobody has picked (F6)', () => {
+  const lineup = () => screen.getByTestId('quote-one-page').textContent;
+  const ends = (v: string) => fireEvent.change(screen.getAllByTestId('time')[1], { target: { value: v } });
+  afterEach(() => {
+    usual.sets = null;
+  });
+  it('fit the hours and follow them, and don’t count as typing', async () => {
+    await open();
+    expect(lineup()).toContain('3 sets of 45 min');
+    ends('21:00');
+    expect(lineup()).toContain('1 set of 60 min');
+  });
+  it('are the band’s own from its last quote', async () => {
+    usual.sets = { count: 2, minutes: 75 };
+    await open();
+    expect(lineup()).toContain('2 sets of 75 min');
+  });
+  it('picked, they stay; a shorter night shortens them, and what is sent never has more music than hours', async () => {
+    const onCreate = await open({ numberOfSets: 3, setDuration: 60, clientName: 'Nora Blake', eventDate: '2027-02-20' });
+    expect(lineup()).toContain('3 sets of 60 min');
+    ends('22:00');
+    expect(lineup()).toContain('3 sets of 30 min');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await vi.waitFor(() => expect(onCreate).toHaveBeenCalled());
+    expect(onCreate.mock.calls[0][0]).toMatchObject({ numberOfSets: 3, setDuration: 30 });
+  });
+});
 
 describe('2.0: a new quote on one page', () => {
   it('who, when, where and who plays come first, the rest under More tools, closed', async () => {

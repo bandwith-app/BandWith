@@ -40,7 +40,7 @@ vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: mocks.notif
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }) }));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }), useOptionalBand: () => null }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({ members: [], loading: false, error: null, paidSupported: false, markAllPaid: vi.fn(), markingPaid: false, markError: null }),
@@ -191,6 +191,73 @@ describe('EventDetail setlist editing (EDIT opens the setlist sheet)', () => {
   });
 });
 
+// E3 (the walk of Dec 27): the page said 12 songs, Live opened with the 11 saved ones and nobody was told.
+// Days before the gig "Live" is among the options (the head says it on the day).
+const liveFromOptions = async () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+  const sheet = await screen.findByRole('dialog');
+  fireEvent.click(sheet.querySelector('[data-action="live"]') as HTMLElement);
+};
+
+describe('Live with setlist changes not saved', () => {
+  const live = () => screen.queryByRole('dialog', { name: 'Live: Wedding Rossi' });
+  const change = async () => {
+    await openEditor();
+    await waitFor(() => expect(order()).toHaveLength(2));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Volare' }), { key: 'ArrowUp' });
+    fireEvent.click(screen.getByRole('button', { name: 'Close sheet' }));
+    await waitFor(() => expect(screen.queryAllByRole('button', { name: /^Reorder / })).toHaveLength(0));
+  };
+
+  it('asks first: Save and open', async () => {
+    render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
+    await change();
+    await liveFromOptions();
+    expect(live()).toBeNull();
+    expect(await screen.findByText('Save the setlist changes?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save and open' }));
+    await waitFor(() => expect(live()).not.toBeNull());
+    expect(mocks.replaceSetlistSongs).toHaveBeenCalledTimes(1);
+  });
+
+  it('Open without them: Live opens, nothing is saved, the changes still wait on the page', async () => {
+    render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
+    await change();
+    await liveFromOptions();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open without them' }));
+    await waitFor(() => expect(live()).not.toBeNull());
+    expect(mocks.replaceSetlistSongs).not.toHaveBeenCalled();
+    expect(screen.getByRole('region', { name: 'Unsaved changes', hidden: true })).toBeTruthy();
+  });
+
+  it('a save that fails says so, and Live is not opened on the old setlist', async () => {
+    mocks.replaceSetlistSongs.mockResolvedValue({ error: null, conflict: true, previous: [] });
+    render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
+    await change();
+    await liveFromOptions();
+    fireEvent.click(await screen.findByRole('button', { name: 'Save and open' }));
+    await waitFor(() => expect(screen.queryAllByText(/Someone else changed this setlist/).length).toBeGreaterThan(0));
+    expect(live()).toBeNull();
+  });
+
+  it('Go live from Home, with this gig open beside it: asked too', async () => {
+    const props = { event: gig, onClose: vi.fn(), isAdmin: true, currentUserId: 'u-1' };
+    const { rerender } = render(<EventDetail {...props} />);
+    await change();
+    rerender(<EventDetail {...props} startInStage />);
+    expect(await screen.findByRole('button', { name: 'Open without them' })).toBeTruthy();
+    expect(live()).toBeNull();
+  });
+
+  it('nothing waiting: Live opens at once', async () => {
+    render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
+    await screen.findByRole('button', { name: 'Options' });
+    await liveFromOptions();
+    await waitFor(() => expect(live()).not.toBeNull());
+    expect(screen.queryByText('Save the setlist changes?')).toBeNull();
+  });
+});
+
 describe('Case 248: Open in the gig’s "not ready for Live" sheet', () => {
   const openFirst = async () => {
     fireEvent.click((await screen.findAllByTestId('setlist-live-readiness'))[0]);
@@ -224,7 +291,7 @@ describe('Case 248: Open in the gig’s "not ready for Live" sheet', () => {
   it('nowhere to open the song (not one of my bands): no Open button', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
     fireEvent.click((await screen.findAllByTestId('setlist-live-readiness'))[0]);
-    await screen.findByRole('dialog', { name: /Ready for Live/ });
+    await screen.findByRole('dialog', { name: /Ready to play/ });
     expect(screen.queryByRole('button', { name: 'Open O sole mio' })).toBeNull();
   });
 });

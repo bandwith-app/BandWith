@@ -2,7 +2,7 @@ import path from 'node:path';
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
 import { escapeRe, eventDetail, liveControl, openEvent, SEED, intoLive } from '../support/flows';
 import { openLiveSteps, openRepertoire, openSong, songPage, editSongSection, saveSongSection } from '../support/songs';
-import { WEEKLY, openWithFocusSongs } from '../support/live';
+import { stageName, WEEKLY, openWithFocusSongs } from '../support/live';
 import { savedSetlistButton, showGigSetlist } from '../support/event';
 
 /**
@@ -142,7 +142,7 @@ test('@smoke 63 Back while picking the line for a note ends the picking; the lyr
   await openEvent(app, SEED.gigToday);
   await intoLive(app);
   await app.settle();
-  const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
+  const stage = app.page.getByRole('dialog', { name: stageName(app, SEED.gigToday) });
   await expect(stage).toBeAttached();
   // Live opens on the song; a first note is in its Options (2.0), which close for the picking.
   await expect(stage).toContainText('Neon on the corner');
@@ -160,7 +160,7 @@ test('@smoke 63 Back while picking the line for a note ends the picking; the lyr
   await shot(app, '63');
 });
 
-/** Changes the server refused, kept on this phone (Settings › Offline & live and the gig's "not saved" button). */
+/** Changes the server refused, kept on this phone (Settings › Offline & sync and the gig's "not saved" button). */
 async function withRefused(app: App, items: Record<string, unknown>[]) {
   await app.page.evaluate(([key, list]) => localStorage.setItem(key as string, JSON.stringify(list)), [`bw:live_refused:${DEMO_USER_ID}`, items] as const);
 }

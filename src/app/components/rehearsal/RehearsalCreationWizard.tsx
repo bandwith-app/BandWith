@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { FormTitle } from '@/app/components/bw/FormTitle';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useOnline } from '@/lib/offline/useOnline';
@@ -210,7 +211,7 @@ function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex p-1 gap-1 rounded-full bg-card">
+    <div role="radiogroup" aria-label={label} className={cn('p-1 gap-1 bg-card', options.length > 3 ? 'grid grid-cols-2 rounded-[22px]' : 'flex rounded-full')}>
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -2217,7 +2218,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     const landscape = composerLayout.landscape;
     const preview = (
       <ComposerPreview
-        label={t('Live preview')}
+        label={t('Preview')}
         caption={t('As the band sees it')}
         className={cn('sticky top-0', landscape && 'min-h-[min(560px,calc(100dvh-140px))]')}
         footer={<div className="flex flex-col">{renderCreate()}</div>}
@@ -2349,7 +2350,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         >
           <div className="h-14 px-4 flex items-center gap-3 bw-status-clear">
             <NavBackButton pane onClick={requestClose} />
-            <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New rehearsal')}</h2>
+            <FormTitle title={t('New rehearsal')} />
             {draft && !ds?.carried && <span className="shrink-0 bw-label-sm text-muted-foreground">{t('Draft')}</span>}
           </div>
           {laptopPose && <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{React.cloneElement(rehearsalPreview, { compact: true })}</div>}

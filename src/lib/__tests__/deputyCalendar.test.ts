@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { calendarFile, deputyFeedCalendar, gigEvent, gigIcs, gigWindow, googleCalendarUrl, type DeputyGig } from '../deputyCalendar';
+import { GIG_LABELS, calendarFile, deputyFeedCalendar, gigEvent, gigIcs, gigWindow, googleCalendarUrl, type DeputyGig } from '../deputyCalendar';
 
 const L = { loadIn: 'Load-in', soundcheck: 'Soundcheck', show: 'Show', role: 'Role' };
 const gig: DeputyGig = {
@@ -48,6 +48,17 @@ describe('deputy calendar', () => {
     const feed = calendarFile([gigEvent(gig, L, 'r1'), gigEvent({ ...gig, date: '2027-01-05' }, L, 'r2')], 'Velvet Static · BandWith');
     expect(feed.match(/BEGIN:VEVENT/g)).toHaveLength(2);
     expect(feed).toContain('X-WR-CALNAME:Velvet Static · BandWith');
+  });
+
+  it('writes the times as the reader does: "5 PM" in English, 24-hour in the others (walk I8)', () => {
+    const times = { ...gig, loadIn: '17:00:00', soundcheck: '18:30', start: '21:00', end: '00:00' };
+    const read = (lang: string) => new URL(googleCalendarUrl(times, GIG_LABELS[lang])).searchParams.get('details');
+    expect(read('en')).toContain('Load-in 5 PM');
+    expect(read('en')).toContain('Soundcheck 6:30 PM');
+    expect(read('en')).toContain('Show 9 PM–12 AM');
+    expect(read('it')).toContain('Carico 17:00');
+    expect(read('it')).toContain('Show 21:00–00:00');
+    expect(read('de')).toContain('Aufbau 17:00');
   });
 
   it('builds a Google Calendar link', () => {

@@ -9,9 +9,11 @@
 // Deploy with --no-verify-jwt.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { paddleApiBase, paddleEnv, paddleSecretName, portalAccount, portalCustomerIsCaller } from "../_shared/billing.ts";
-import { adminClient, callerClient, cors, reply } from "../_shared/billing-deno.ts";
+import { adminClient, callerClient, cors, reply as answer, trouble } from "../_shared/billing-deno.ts";
 
 serve(async (req) => {
+  // 347: the owner hears of a portal that keeps failing.
+  const reply = (body: unknown, status = 200) => (status >= 500 ? trouble(adminClient(), `paddle-portal ${status}`).then(() => answer(body, status)) : answer(body, status));
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "method" }, 405);
   const admin = adminClient();
@@ -33,7 +35,11 @@ serve(async (req) => {
   const { data: own } = await admin.from("billing_accounts").select(cols)
     .eq("payer_user_id", caller.userId).eq("provider", "paddle").in("status", ["active", "trialing", "past_due", "paused"])
     .order("created_at", { ascending: false });
-  const acct = portalAccount(bandAcct ?? null, Array.isArray(own) ? own : [], caller.userId, bandId);
+  // 347: `ended` is our own word (a refund, or 241's backstop on one that is paused or whose card fails): in Paddle it can
+  // still run, and it is theirs to cancel. After the live ones.
+  const { data: stopped } = await admin.from("billing_accounts").select(cols)
+    .eq("payer_user_id", caller.userId).eq("provider", "paddle").eq("status", "ended").order("created_at", { ascending: false });
+  const acct = portalAccount(bandAcct ?? null, [...(Array.isArray(own) ? own : []), ...(Array.isArray(stopped) ? stopped : [])], caller.userId, bandId);
   if (!acct?.provider_customer_id) {
     return reply({ error: "not_found" }, 404);
   }

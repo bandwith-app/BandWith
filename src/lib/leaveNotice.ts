@@ -6,7 +6,7 @@
  * the app read last: a time changed since is told once the app has read it, so the notice says
  * the time it counted from.
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { clockLabel } from '@/lib/clock';
@@ -15,6 +15,7 @@ import { durationLabel } from '@/lib/gigDuration';
 import { daySteps } from '@/lib/gigDaySteps';
 import { dateName, t, useLocale } from '@/lib/i18n';
 import { leaveFor, type Leave } from '@/lib/leaveBy';
+import { upcomingOccurrences } from '@/lib/livePack';
 import { placeToReach } from '@/lib/placeToReach';
 import { isDemoMode } from '@/lib/supabase';
 import { travelStart, travelTo, useTravelSpare, useTravelStart } from '@/lib/travel';
@@ -60,15 +61,95 @@ const subscribe = (l: () => void) => {
 };
 export const useLeaveNotice = (): boolean => useSyncExternalStore(subscribe, () => leaveNoticeOn(), () => false);
 
+const android = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+
+/**
+ * Android only keeps to the minute who is allowed “Alarms & reminders”; without
+ * it a notice can come an hour late, so none is promised.
+ */
+async function exactAllowed(): Promise<boolean> {
+  if (!android()) return true;
+  const said = await LocalNotifications.checkExactNotificationSetting().catch(() => null);
+  return said?.exact_alarm === 'granted';
+}
+
+/** The system's own screen for it. */
+export const openExactSetting = (): void => void LocalNotifications.changeExactNotificationSetting().catch(() => {});
+
+/** Turned on while not allowed: on by itself once it is. */
+const WANTED = 'bw-leave-notice-wanted:';
+export function leaveNoticeWanted(userId: string | null | undefined = deviceAccount()): boolean {
+  try {
+    return !!userId && localStorage.getItem(WANTED + userId) === '1';
+  } catch {
+    return false;
+  }
+}
+const want = (wanted: boolean, userId: string | null | undefined) => {
+  if (!userId) return;
+  try {
+    if (wanted) localStorage.setItem(WANTED + userId, '1');
+    else localStorage.removeItem(WANTED + userId);
+  } catch {
+    /* storage blocked */
+  }
+  window.dispatchEvent(new Event(CHANGED));
+};
+export const useLeaveNoticeWanted = (): boolean => useSyncExternalStore(subscribe, () => leaveNoticeWanted(), () => false);
+
+/** Allowed to be on time? null while being asked. Looked at again on the way back from Settings. */
+export function useExactAlarms(): boolean | null {
+  const [allowed, setAllowed] = useState<boolean | null>(() => (android() ? null : true));
+  useEffect(() => {
+    if (!android()) return;
+    let alive = true;
+    const look = () => void exactAllowed().then((yes) => alive && setAllowed(yes));
+    look();
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, []);
+  return allowed;
+}
+
 /** On asks the phone first; false: the phone says no, only its Settings can change that. */
 export async function setLeaveNotice(on: boolean): Promise<boolean> {
   const userId = deviceAccount();
   if (on && Capacitor.isNativePlatform()) {
     const said = await LocalNotifications.requestPermissions().catch(() => null);
     if (said?.display !== 'granted') return false;
+    if (!(await exactAllowed())) {
+      keep(false, userId);
+      want(true, userId);
+      return false;
+    }
   }
+  want(false, userId);
   keep(on, userId);
   return true;
+}
+
+/** On, and notifications turned off in the phone's Settings since: nothing would arrive. */
+export function useNoticesRefused(on: boolean): boolean {
+  const [refused, setRefused] = useState(false);
+  useEffect(() => {
+    if (!on || !Capacitor.isNativePlatform()) return setRefused(false);
+    let alive = true;
+    const look = () =>
+      void LocalNotifications.checkPermissions()
+        .then((said) => alive && setRefused(said.display === 'denied'))
+        .catch(() => {});
+    look();
+    // Back from the phone's Settings it looks again.
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, [on]);
+  return refused;
 }
 
 /* ─── What to tell, and when ─── */
@@ -78,6 +159,8 @@ export interface NoticeGig {
   title: string;
   leave: Leave;
   drive: number;
+  /** Of a gig that repeats: the tap opens that night. */
+  night?: string;
 }
 export interface Notice {
   id: number;
@@ -85,6 +168,7 @@ export interface Notice {
   body: string;
   at: Date;
   gig: string;
+  night?: string;
 }
 
 /** The same number for the same gig: a new time takes the place of the old one. */
@@ -105,7 +189,7 @@ const from = (leave: Leave) => {
   return leave.step.key === 'loadIn' ? t('Load-in {time}', { time }) : leave.step.key === 'soundcheck' ? t('Soundcheck {time}', { time }) : t('Show {time}', { time });
 };
 
-export function noticeFor({ id, title, leave, drive }: NoticeGig, now: Date): Notice | null {
+export function noticeFor({ id, title, leave, drive, night }: NoticeGig, now: Date): Notice | null {
   const at = noticeAt(leave);
   if (at <= now) return null;
   return {
@@ -114,6 +198,7 @@ export function noticeFor({ id, title, leave, drive }: NoticeGig, now: Date): No
     body: [title, from(leave), t('{time} by car, without traffic', { time: durationLabel(drive, t) })].join(' · '),
     at,
     gig: id,
+    ...(night && { night }),
   };
 }
 
@@ -139,7 +224,7 @@ async function keepWaiting(notices: Notice[], unread: ReadonlySet<number>, still
       channelId: 'bandwith_events',
       smallIcon: 'ic_stat_notification',
       iconColor: '#050505',
-      extra: { type: LEAVE_NOTICE, event_id: n.gig },
+      extra: { type: LEAVE_NOTICE, event_id: n.gig, ...(n.night && { occurrence_date: n.night }) },
     })),
   });
 }
@@ -166,20 +251,41 @@ export interface ListedGig {
   eventType?: string;
   cancelled?: boolean;
   myAnswer?: string | null;
+  is_recurring?: boolean | null;
+  recurrence_rule?: unknown;
+  /** A gig played for another band. */
+  subOf?: unknown;
+}
+
+/** The gigs I play (mine, or as a sub), by when each begins. */
+function iPlay(events: ListedGig[], now: Date) {
+  // A gig that repeats is in the list once, on its first night: its next one is the one to leave for.
+  return upcomingOccurrences(events, now)
+    .filter((e) => e.eventId && !e.cancelled && (e.myAnswer === 'in' || !!e.subOf) && e.status !== 'REHEARSAL' && e.status !== 'QUOTE' && e.eventType !== 'rehearsal')
+    .flatMap((e) => {
+      const steps = daySteps(e.date?.slice(0, 10), { loadIn: e.loadInTime, soundcheck: e.soundcheckTime, show: e.time, end: e.endTime });
+      const first = steps.find((s) => s.key !== 'end');
+      const to = placeToReach({ venue: e.venueName, address: e.venueAddress, city: e.venueCity });
+      return first ? [{ id: e.eventId!, title: e.title, day: e.date.slice(0, 10), sub: !!e.subOf, steps, to, first: first.at.getTime(), ...(e.is_recurring && { night: e.date.slice(0, 10) }) }] : [];
+    })
+    .sort((a, b) => a.first - b.first);
+}
+
+/** Another gig of mine begins earlier that day: this one isn't left for from home. */
+export function playsEarlier(events: ListedGig[], eventId: string | undefined, date: string | undefined, first: Date | undefined, now: Date): boolean {
+  if (!date || !first) return false;
+  const day = date.slice(0, 10);
+  return iPlay(events, now).some((g) => g.id !== eventId && g.day === day && g.first < first.getTime());
 }
 
 /** The gigs a notice can be about: of a band, mine, in the days ahead, with an hour and a place to reach. */
 export function gigsToLeaveFor(events: ListedGig[], now: Date) {
   const until = now.getTime() + DAYS_AHEAD * 86_400_000;
-  return events
-    .filter((e) => e.eventId && !e.cancelled && e.myAnswer === 'in' && e.status !== 'REHEARSAL' && e.status !== 'QUOTE' && e.eventType !== 'rehearsal')
-    .flatMap((e) => {
-      const steps = daySteps(e.date?.slice(0, 10), { loadIn: e.loadInTime, soundcheck: e.soundcheckTime, show: e.time, end: e.endTime });
-      const first = steps.find((s) => s.key !== 'end');
-      const to = placeToReach({ venue: e.venueName, address: e.venueAddress, city: e.venueCity });
-      return first && to && first.at > now && first.at.getTime() < until ? [{ id: e.eventId!, title: e.title, steps, to, first: first.at.getTime() }] : [];
-    })
-    .sort((a, b) => a.first - b.first)
+  const mine = iPlay(events, now);
+  // Two gigs on one day: the second is left for from the first, not from home. Only the first is told.
+  return mine
+    .filter((g, i) => mine.findIndex((other) => other.day === g.day) === i)
+    .flatMap(({ day: _day, sub, to, ...g }) => (!sub && to && g.first > now.getTime() && g.first < until ? [{ ...g, to }] : []))
     .slice(0, AT_MOST);
 }
 
@@ -189,20 +295,29 @@ export function useLeaveNotices(events: ListedGig[], userId: string | null | und
   const { start } = useTravelStart();
   const spare = useTravelSpare();
   const locale = useLocale();
+  const exact = useExactAlarms();
+  const wanted = useLeaveNoticeWanted();
+  // Allowed in Settings since it was asked for: it is on.
   useEffect(() => {
-    if (!Capacitor.isNativePlatform() || !userId || (on && !ready)) return;
+    if (!exact || !wanted || !userId || deviceAccount() !== userId) return;
+    want(false, userId);
+    keep(true, userId);
+  }, [exact, wanted, userId]);
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !userId || exact === null || (on && exact && !ready)) return;
     let alive = true;
     const still = () => alive && deviceAccount() === userId && leaveNoticeOn(userId) === on;
     void (async () => {
       const notices: Notice[] = [];
       const unread = new Set<number>();
-      if (on && start) {
+      // Not allowed to be on time: the ones waiting go.
+      if (on && exact && start) {
         for (const g of gigsToLeaveFor(events, new Date())) {
           const travel = await travelTo(g.to, userId);
           if (!still() || travelStart(userId)?.label !== start.label) return;
           if (!travel) unread.add(noticeId(g.id));
           const leave = leaveFor(g.steps, travel?.minutes, spare);
-          const notice = leave && travel?.minutes ? noticeFor({ id: g.id, title: g.title, leave, drive: travel.minutes }, new Date()) : null;
+          const notice = leave && travel?.minutes ? noticeFor({ id: g.id, title: g.title, leave, drive: travel.minutes, night: g.night }, new Date()) : null;
           if (notice) notices.push(notice);
         }
       }
@@ -212,5 +327,5 @@ export function useLeaveNotices(events: ListedGig[], userId: string | null | und
       alive = false;
     };
     // The words are in the language they are written in.
-  }, [events, userId, ready, on, start, spare, locale]);
+  }, [events, userId, ready, on, exact, start, spare, locale]);
 }

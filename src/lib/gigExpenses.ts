@@ -100,10 +100,10 @@ export function expenseRow(x: GigExpenseInput): Record<string, unknown> {
 
 /**
  * "$1,900" for whole amounts, "$91.20" when there are cents (mileage, a
- * percent commission): the band fund then adds up to the cent.
+ * percent commission): the band fund then adds up to the cent. `always`: next to an amount that has cents (lib/moneyTogether).
  */
-export function moneyWithCents(amount: number, symbol: string, locale?: string): string {
+export function moneyWithCents(amount: number, symbol: string, locale?: string, always = false): string {
   const cents = Math.round(amount * 100);
-  const whole = cents % 100 === 0;
+  const whole = !always && cents % 100 === 0;
   return `${symbol}${(cents / 100).toLocaleString(locale, whole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }

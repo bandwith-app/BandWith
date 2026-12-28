@@ -25,8 +25,8 @@ export interface SongInSetlist {
   go: (dir: 1 | -1, start?: boolean) => void;
   /** This song was played to its end (one with a file says so by itself, practiceSession.ts). */
   ended: () => void;
-  /** This song starts by itself; `n` is new each time, `wait`: the one before has just ended. */
-  start: { n: number; wait: boolean } | null;
+  /** This song starts by itself; `n` is new each time, `wait`: the one before has just ended; `tap`: it was opened from an event, and only a tap starts it. */
+  start: { n: number; wait: boolean; tap?: boolean } | null;
   /** At the end of a song the next one starts by itself. */
   goesOn: boolean;
   setGoesOn: (on: boolean) => void;

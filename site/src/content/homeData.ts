@@ -61,7 +61,7 @@ export const patchRows = (E: number[]): [string, string][] => [
 /* pricing: [name, card class, monthly, yearly, unit, what it gives]; the amounts come from content/pricing.ts */
 export const PLANS_HOME: [string, string, string, string, string, string][] = [
   ['Free', 'li', FIGURES.free.price, FIGURES.free.price, 'for the whole band', 'Songs, setlists, rehearsals, Live, the whole band and its pay. One new client event a month.'],
-  ['Pro', '', FIGURES.pro.month, FIGURES.pro.year, 'per band', 'Every client event, your logo on quotes and contracts, up to 3 admins.'],
+  ['Pro', '', FIGURES.pro.month, FIGURES.pro.year, 'per band', 'Every client event, no “Made with BandWith” on documents, up to 3 admins.'],
   ['Bandleader', 'bo', FIGURES.bandleader.month, FIGURES.bandleader.year, `for up to ${FIGURES.bandleader.bands} bands`, 'Pro on all your bands, for the person who runs them.'],
 ];
 /**

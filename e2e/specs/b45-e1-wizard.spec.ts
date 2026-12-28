@@ -60,8 +60,8 @@ test('@smoke 96 a new rehearsal on a phone: one page, a day already proposed, th
 
 // The tablet's composer: the phone's page of rows inside the columns, so the order is the phone's.
 for (const [item, order] of [
-  ['New gig', ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'Add only if you need it', 'Live preview']],
-  ['New rehearsal', ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who comes', 'Not sure of the day?', 'Add only if you need it', 'Live preview']],
+  ['New gig', ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'Add only if you need it', 'Preview']],
+  ['New rehearsal', ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who comes', 'Not sure of the day?', 'Add only if you need it', 'Preview']],
 ] as const) {
   test(`@smoke 96 on a tablet ${item} asks in the same order, on one screen`, async ({ app }) => {
     test.skip(app.locale !== 'en', 'English copy');
@@ -151,7 +151,8 @@ test('@smoke 104 people and cost set in New rehearsal reach the poll, and come b
   await app.settle();
   await shot(app, '104-poll');
   // The live preview (tablets): no word of the title is cut in two.
-  const title = app.page.locator('h3').filter({ hasText: /rehearsal availability/i }).filter({ visible: true }).first();
+  // Unnamed, it is shown as the rehearsal it will make (walk 2 B5).
+  const title = app.page.locator('h3').filter({ hasText: new RegExp(`^${app.t('Rehearsal')}$`) }).filter({ visible: true }).first();
   if (await isWide(app)) {
     const broken = await title.evaluate((el) => {
       const text = el.firstChild as Text;

@@ -31,7 +31,11 @@ export function useSayOverPage(isOnline: boolean, setToast: React.Dispatch<React
     const message = (text: string) => {
       setQuiet('');
       toast.current = text;
-      setToast({ message: text, type: 'info', minimal: true, duration: SAID_FOR_MS });
+      const ours: SaveToast = { message: text, type: 'info', minimal: true, duration: SAID_FOR_MS };
+      // The signal's words are the least there is to say: never over an error or something to tap (a clash
+      // must not pass in silence), and once back, over no other message at all. The bar still says them.
+      const back = online.current;
+      setToast((now) => (now && now.message !== last && (back || now.type === 'error' || now.action) ? now : ours));
     };
     const aloud = (text: string) => {
       setQuiet(text);

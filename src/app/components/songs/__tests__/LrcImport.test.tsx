@@ -56,7 +56,7 @@ const pickFile = async () => {
   fireEvent.click(screen.getAllByRole('button', { name: 'From a file' })[0]);
   const sheet = await screen.findByRole('dialog', { name: 'Import chords and lyrics' });
   fireEvent.change(sheet.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file()] } });
-  await within(sheet).findByText('3 lines with their times: Live lights them by itself.');
+  await within(sheet).findByText('3 lines with their times: they light up by themselves.');
   return sheet;
 };
 const save = async (): Promise<SongDraft> => {

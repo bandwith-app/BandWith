@@ -4,7 +4,7 @@ import { caseShot } from '../support/practice';
 import { drawnScore, openWithScores, SCORE_FILE } from '../support/scores';
 import { big, member, state } from '../support/liveBand';
 import { openEvent, SEED, intoLive } from '../support/flows';
-import { openRepertoire, openSong, openSongMenus, openSongOptions, pagePlay } from '../support/songs';
+import { editOpenSong, openMoreTools, openRepertoire, openSong, openSongMenus, openSongOptions, pagePlay } from '../support/songs';
 
 /**
  * Digital scores (320): each player's own part in the song, the sheet where
@@ -34,6 +34,29 @@ test.describe('Digital scores: the song page', () => {
     await app.check('song page, full score');
   });
 
+  test('@smoke transposed for the band, the notes move with the key', async ({ app }, info) => {
+    await openWithScores(app);
+    await openRepertoire(app);
+    await openSong(app, 'Night Ferry');
+    const mine = await drawnScore(app, 'P1');
+    /** How far each of the first notes sits under the first one's staff place. */
+    const notes = () => mine.locator('.vf-notehead').evaluateAll((all) => all.slice(0, 6).map((n) => Math.round(n.getBoundingClientRect().y - n.closest('svg')!.getBoundingClientRect().y)));
+    const before = await notes();
+    const editor = await editOpenSong(app);
+    await openMoreTools(app);
+    const up = editor.getByRole('button', { name: app.t('Transpose the band up') });
+    await up.click();
+    await up.click();
+    await expect(app.page.getByText(app.t('Key, chords and score'))).toBeVisible();
+    await caseShot(app, info.project.name, 'score-transpose');
+    await editor.getByRole('button', { name: app.t('Save'), exact: true }).click();
+    await expect.poll(async () => ((await app.readDb()).songs as { title: string; key: string }[]).find((x) => x.title === 'Night Ferry')).toMatchObject({ key: 'G' });
+    await app.settle();
+    await drawnScore(app, 'P1');
+    await expect.poll(notes).not.toEqual(before);
+    await caseShot(app, info.project.name, 'score-transposed');
+  });
+
   test('halfway down the score, the part’s button is there with the menu', async ({ app }) => {
     await openWithScores(app);
     await openRepertoire(app);
@@ -50,6 +73,7 @@ test.describe('Digital scores: the song page', () => {
     await openSongMenus(app);
     await expect(button).toHaveCount(1);
     await expect(button).toBeInViewport({ ratio: 1 });
+    await app.settle(); // the menu slides in
     // Where it was: opening the menu moves nothing.
     expect(Math.abs((await button.boundingBox())!.y - y)).toBeLessThanOrEqual(1);
     await button.click();

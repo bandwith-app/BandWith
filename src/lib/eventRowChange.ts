@@ -38,7 +38,7 @@ const UNITS: Record<string, readonly string[]> = {
   when: ['event_date', 'start_time', 'end_time'],
   place: ['venue_name', 'venue_address', 'venue_city'],
   repeat: ['is_recurring', 'recurrence_rule'],
-  // 346: the length is all the sets together, so one without the other says something else.
+  // 359: the length is all the sets together, so one without the other says something else.
   play: ['set_count', 'performance_minutes'],
   meal: ['meal_included', 'meal_time', 'meal_place'],
 };

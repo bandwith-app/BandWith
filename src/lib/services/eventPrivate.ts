@@ -15,6 +15,23 @@ import { readInChunks } from '@/lib/services/allPages';
 export const EVENT_PUBLIC_COLUMNS =
   'id, band_id, title, description, event_type, venue, address, date, time, duration_hours, status, notes, created_by, created_at, updated_at, currency, dress_code, quote_id, event_date, start_time, end_time, venue_name, venue_address, venue_city, venue_country, venue_coordinates, indoor_outdoor, estimated_guests, performance_minutes, set_count, meal_included, meal_time, meal_place, arrival_notes, on_site, not_needed, load_in_time, soundcheck_time, setlist_id, attachments, is_recurring, recurrence_rule, parent_event_id, capacity, stage_manager_user_id, series_id';
 
+/** 357: with the date of its series a moved night took the place of. */
+export const EVENT_MOVED_COLUMNS = `${EVENT_PUBLIC_COLUMNS}, moved_from`;
+
+let movedKnown = true;
+const noMovedFrom = (err: { code?: string; message?: string } | null | undefined): boolean =>
+  !!err && (err.code === '42703' || err.code === 'PGRST204') && /moved_from/.test(err.message || '');
+
+/** Reads events with `moved_from`; a server without 357 is asked again without it, and no more until the app restarts. */
+export async function withMovedFrom<R extends { error: unknown }>(ask: (moved: boolean) => PromiseLike<R>): Promise<R> {
+  if (movedKnown) {
+    const read = await ask(true);
+    if (!noMovedFrom(read.error as { code?: string; message?: string } | null)) return read;
+    movedKnown = false;
+  }
+  return ask(false);
+}
+
 /** Columns returned by bw_event_private() to managers only. */
 export const EVENT_PRIVATE_COLUMNS = [
   'price', 'fee', 'pay', 'deposit_amount', 'deposit_paid', 'payment_status',

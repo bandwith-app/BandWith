@@ -1,0 +1,12 @@
+confirm-signup.html
+{{$l := printf "%.2s" (print .Data.language)}}{{if eq $l "it"}}Il tuo codice BandWith è {{ .Token }}{{else if eq $l "es"}}Tu código de BandWith es {{ .Token }}{{else if eq $l "fr"}}Ton code BandWith est {{ .Token }}{{else if eq $l "de"}}Dein BandWith-Code ist {{ .Token }}{{else if eq $l "pt"}}Seu código do BandWith é {{ .Token }}{{else}}Your BandWith code is {{ .Token }}{{end}}
+
+magic-link.html
+{{$l := printf "%.2s" (print .Data.language)}}{{if eq $l "it"}}Il tuo link di accesso a BandWith{{else if eq $l "es"}}Tu enlace de acceso a BandWith{{else if eq $l "fr"}}Ton lien de connexion BandWith{{else if eq $l "de"}}Dein Anmeldelink für BandWith{{else if eq $l "pt"}}Seu link de acesso ao BandWith{{else}}Your BandWith sign-in link{{end}}
+
+reset-password.html
+{{$l := printf "%.2s" (print .Data.language)}}{{if eq $l "it"}}Reimposta la tua password BandWith{{else if eq $l "es"}}Restablece tu contraseña de BandWith{{else if eq $l "fr"}}Réinitialise ton mot de passe BandWith{{else if eq $l "de"}}Setz dein BandWith-Passwort zurück{{else if eq $l "pt"}}Redefina sua senha do BandWith{{else}}Reset your BandWith password{{end}}
+
+change-email.html
+{{$l := printf "%.2s" (print .Data.language)}}{{if eq $l "it"}}Conferma la nuova email{{else if eq $l "es"}}Confirma tu nuevo correo{{else if eq $l "fr"}}Confirme ton nouvel e-mail{{else if eq $l "de"}}Bestätige deine neue E-Mail{{else if eq $l "pt"}}Confirme seu novo e-mail{{else}}Confirm your new email{{end}}
+

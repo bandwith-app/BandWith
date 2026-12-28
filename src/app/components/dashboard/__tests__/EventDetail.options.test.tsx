@@ -81,7 +81,7 @@ describe('EventDetail · one Options sheet (U2.2 part 2)', () => {
       <EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} onRevertQuote={vi.fn()} onEdit={vi.fn()} />,
     );
     const sheet = await openOptions();
-    expect(rows(sheet)).toEqual(['live', 'edit', 'calendar', 'share', 'revert', 'delete']);
+    expect(rows(sheet)).toEqual(['live', 'edit', 'calendar', 'calendar-google', 'share', 'revert', 'delete']);
     expect(within(sheet).getByRole('button', { name: 'Edit title, date & times' })).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: /Delete this gig/ })).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: /Close/ }));
@@ -113,11 +113,12 @@ describe('EventDetail · one Options sheet (U2.2 part 2)', () => {
     expect(onDelete.mock.calls[0][0]).toBeUndefined();
   });
 
-  it('Add to calendar opens its own sheet with the calendar buttons', async () => {
+  it('the calendar is two rows named for what they do, after Edit (walk C11)', async () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} />);
-    fireEvent.click(within(await openOptions()).getByRole('button', { name: 'Add to calendar' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Add to calendar' });
-    expect(within(sheet).getByTestId('add-to-calendar')).toBeTruthy();
+    const sheet = await openOptions();
+    expect(within(sheet).getByRole('button', { name: "Add to this device's calendar" })).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: 'Add to Google Calendar' })).toBeTruthy();
+    expect(rows(sheet).filter((k) => k?.startsWith('calendar'))).toEqual(['calendar', 'calendar-google']);
   });
 
   it('a member on a gig: Live, calendar and Drop out only; Drop out asks, then answers no', async () => {
@@ -126,7 +127,7 @@ describe('EventDetail · one Options sheet (U2.2 part 2)', () => {
       <EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={ev()} userResponse="accepted" canRespond onDecline={onDecline} onDelete={vi.fn()} onRevertQuote={vi.fn()} />,
     );
     const sheet = await openOptions();
-    expect(rows(sheet)).toEqual(['live', 'calendar', 'drop']);
+    expect(rows(sheet)).toEqual(['live', 'calendar', 'calendar-google', 'drop']);
     expect(screen.queryByRole('button', { name: 'DROP OUT' })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Drop out of this gig' }));
     const ask = await screen.findByRole('dialog', { name: 'Drop out?' });

@@ -78,10 +78,15 @@ test.describe('175: Money, "Mark as sent" asks first, and can be undone', () => 
 test.describe('Mark as paid, a gig with no quote', () => {
   const GIG = 'Private party — Montauk';
   const paidWord = async (app: App) => (await app.readDb()).events.find((e) => e.title === GIG)?.payment_status;
+  const moneyOf = async (app: App) => {
+    const e = (await app.readDb()).events.find((x) => x.title === GIG)!;
+    return [e.payment_status, e.deposit_paid, e.deposit_amount, e.deposit_paid_on];
+  };
 
   test('@smoke Money: still to collect, marked paid, undone; then marked on the gig, which says Paid', async ({ app }) => {
     await openMoneyPage(app);
     const row = app.page.getByTestId('money-owing-row').filter({ hasText: 'Alex Rivera', visible: true }).first();
+    const before = await moneyOf(app);
     await expect(row).toContainText(app.t('Still to collect'));
     await expect(row).not.toContainText(app.t('{count} days late', { count: 19 }));
     const mark = row.getByRole('button', { name: `${app.t('Mark as paid')}: Alex Rivera` });
@@ -93,6 +98,7 @@ test.describe('Mark as paid, a gig with no quote', () => {
     await done.getByRole('button', { name: app.t('Undo'), exact: true }).click();
     // The deposit had arrived: it still has.
     await expect.poll(() => paidWord(app)).toBe('partial');
+    expect(await moneyOf(app)).toEqual(before);
     await expect(row).toBeVisible();
 
     await row.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Open the gig'))}`) }).click();
@@ -100,8 +106,9 @@ test.describe('Mark as paid, a gig with no quote', () => {
     const money = app.page.getByTestId('open-money').filter({ visible: true }).first();
     if (await money.count()) await money.click();
     const client = app.page.getByTestId('client-payment').filter({ visible: true }).first();
-    await expect(client).toContainText(app.t('Not paid yet'));
-    await app.check('Money, the client has not paid');
+    // The deposit is said (walk F10), and only the deposit: Undo left no other payment.
+    await expect(client).toContainText(app.t('{paid} paid, {rest} still to collect', { paid: '$700', rest: '$1,500' }));
+    await app.check('Money, the client has paid the deposit only');
     await client.getByRole('button', { name: app.t('Mark as paid'), exact: true }).click();
     await expect.poll(() => paidWord(app)).toBe('paid');
     await expect(client.getByRole('button', { name: app.t('Undo'), exact: true })).toBeVisible();

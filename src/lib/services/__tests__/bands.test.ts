@@ -36,6 +36,23 @@ describe('Band Service', () => {
   });
 
   describe('getBands', () => {
+    // The gig's page names who to call on the day: an admin's number, which Members already shows.
+    it('reads each member’s phone', async () => {
+      const asked: string[] = [];
+      mockFrom.mockImplementation((table: string) => {
+        const rows = table === 'band_members' ? [{ band_id: 'b1', role: 'member', user_id: 'u1', bands: { id: 'b1', name: 'Velvet Static' } }] : [];
+        const chain: any = {
+          select: (columns: string) => { if (table === 'band_members') asked.push(columns); return chain; },
+          eq: () => chain,
+          in: () => chain,
+          then: (ok: any, bad: any) => Promise.resolve({ data: rows, error: null }).then(ok, bad),
+        };
+        return chain;
+      });
+      await getBands();
+      expect(asked.find((c) => c.includes('profile:profiles'))).toMatch(/\bphone\b/);
+    });
+
     it('should return an empty array when user has no bands', async () => {
       // Make the mock chainable for multiple `.eq()` calls:
       mockFrom.mockReturnValue({

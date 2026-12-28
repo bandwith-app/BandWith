@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAdminOnlyNotice, isLineupPaymentNotice, notificationBandId, shownToReader, strictAdminOf, notificationTarget, notificationTargetLabel, unreadPollNotificationIds, withDeclineNote } from './notificationRouting';
+import { isAdminOnlyNotice, isLineupPaymentNotice, notificationBandId, shownToReader, strictAdminOf, notificationTarget, notificationTargetLabel, opensInItsBand, unreadPollNotificationIds, withDeclineNote } from './notificationRouting';
 
 describe('money notices (UX audit B-12, B-17, W-11)', () => {
   it('"Your fee changed" opens its gig, with "Open gig"', () => {
@@ -72,6 +72,9 @@ describe('notificationTarget', () => {
   it('routes quotes, payments, invites and members', () => {
     expect(notificationTarget('quote_accepted', {})).toEqual({ screen: 'quotes' });
     expect(notificationTarget('quote_message', { quote_id: 'q-1' })).toEqual({ screen: 'quotes', quoteId: 'q-1', focus: { kind: 'quote', id: 'message' } });
+    // 352: written from the contract's page, on a gig with no quote to answer from: the gig.
+    expect(notificationTarget('quote_message', { kind: 'contract_message', contract_id: 'c-1', event_id: 'e-1' })).toEqual({ screen: 'event', eventId: 'e-1', gig: true });
+    expect(notificationTarget('quote_message', { kind: 'contract_message', contract_id: 'c-1' })).toEqual({ screen: 'quotes' });
     expect(notificationTarget('payment_received', {})).toEqual({ screen: 'finance' });
     expect(notificationTarget('invite_received', {})).toEqual({ screen: 'invites' });
     expect(notificationTarget('member_joined', {})).toEqual({ screen: 'bandMembers' });
@@ -93,6 +96,8 @@ describe('notificationTarget', () => {
 
   it('has no screen for someone removed from a band or unknown types', () => {
     expect(notificationTarget('member_left', { removed: true })).toBeNull();
+    // Walk 3-T T2: and for who left by their own hand (353).
+    expect(notificationTarget('member_left', { left_self: true })).toBeNull();
     // Taken off a gig's lineup: nothing to open.
     expect(notificationTarget('event_update', { kind: 'lineup_removed', event_id: 'e' })).toBeNull();
     expect(notificationTarget('event_update', { event_id: 'e' })).toEqual({ screen: 'event', eventId: 'e' });
@@ -273,5 +278,25 @@ describe('the spot a notification lights', () => {
     expect(notificationTargetLabel(target!)).toBe('Go to Home');
     // The date on hold keeps its own words.
     expect(notificationTargetLabel(notificationTarget('date_hold', { event_id: 'e1' })!)).toBe('Answer on Home');
+  });
+});
+
+// Walk I5: a push from a band the reader has left opened that screen on the current band.
+describe('screens that show one band', () => {
+  it('need the notice\'s band to be one of mine', () => {
+    // Whoever left a band and still pays its plan reads it, and cancels it, on the plan's page of any band.
+    expect(opensInItsBand({ screen: 'plan' })).toBe(false);
+    for (const screen of ['quotes', 'finance', 'bandMembers', 'repertoire', 'songSuggestions', 'bandFiles']) expect(opensInItsBand({ screen }), screen).toBe(true);
+    expect(opensInItsBand({ screen: 'home', todos: true })).toBe(true);
+  });
+
+  it('what a sub or somebody invited can open does not', () => {
+    for (const screen of ['event', 'chat', 'poll', 'invites', 'deputyGigs', 'notice', 'home']) expect(opensInItsBand({ screen }), screen).toBe(false);
+  });
+
+  // Second walk 12-28, G2: "cancel it in Plan" with no way there; the note before the free months end had none either.
+  it('notes about the plan open the plan', () => {
+    for (const kind of ['two_payers', 'plan_ending']) expect(notificationTarget('system', { kind }), kind).toEqual({ screen: 'plan' });
+    expect(notificationTargetLabel({ screen: 'plan' })).toBe('See your plan');
   });
 });

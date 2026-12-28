@@ -93,7 +93,7 @@ describe('another date on that day', () => {
   it('is told of the gig they said yes to, never of one not answered', () => {
     const yes = subClashes([sub({}), sub({ id: 'q2', status: 'pending', event_title: 'Not yet' })]);
     expect(yes).toHaveLength(1);
-    expect(alsoOn(yes, { eventId: 'x', date: DAY }, 'Event')).toBe('Jazz Brunch · 12 PM');
+    expect(alsoOn(yes, { eventId: 'x', date: DAY }, 'Event')).toBe('Jazz Brunch · The Late Shift · 12 PM');
     expect(toDatePickerEvents(yes)).toEqual([{ date: DAY, kind: 'gig' }]);
     expect(findBandConflict(mine, yes)?.subOf?.requestId).toBe('q1');
   });
@@ -101,5 +101,22 @@ describe('another date on that day', () => {
   it('it books nobody of a band: only the person sees it', () => {
     const [e] = subClashes([sub({})]);
     expect([e.members, e.memberUserIds, e.bookedUserIds]).toEqual([[], undefined, undefined]);
+  });
+});
+
+// Last walk Y3: the link said a number the Past events page didn't list (a past sub gig was counted there too).
+describe('"N past events" on the Calendar', () => {
+  it('counts what the Past events page lists, not the past dates played as a sub', () => {
+    const own: EventData = { id: 'e1', eventId: 'e1', title: 'Rooftop Set', date: soon(-3), eventType: 'gig', status: 'CONFIRMED', band_id: 'b1' } as unknown as EventData;
+    const events = [own, ...subCalendar([sub({ event_date: soon(-2) })])];
+    render(
+      <EventsView
+        eventFilter="ALL" setEventFilter={() => {}} eventSearch="" setEventSearch={() => {}} eventView="list" groupedEvents={[]}
+        allEvents={events} rawEvents={events} pastEvents={[own]} onEventClick={() => {}} onOpenPastEvents={() => {}}
+        isAdmin bands={[{ id: 'b1', name: 'Hudson Line' }]} bandFilterOptions={[]}
+      />,
+    );
+    expect(screen.getAllByText('1 past event').length).toBeGreaterThan(0);
+    expect(screen.queryByText('2 past events')).toBeNull();
   });
 });

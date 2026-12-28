@@ -123,6 +123,29 @@ describe('guided tour progress', () => {
     expect(tourAutoStart('deputy')).toBe(false);
   });
 
+  describe('the tour of an account with no band is for somebody new', () => {
+    it('new here: it starts, and comes back where it was left', () => {
+      expect(tourAutoStart('solo', { createdAt: new Date().toISOString() })).toBe(true);
+      saveTourStep('solo', 1);
+      expect(tourAutoStart('solo', { left: true, createdAt: '2025-01-01T00:00:00Z' })).toBe(true);
+    });
+    it('a band just left: no beginners’ tour over the goodbye', () => {
+      expect(tourAutoStart('solo', { left: true })).toBe(false);
+    });
+    it('any other tour started on this device, or an account from weeks ago on a new one: no', () => {
+      expect(tourAutoStart('solo', { createdAt: '2025-01-01T00:00:00Z' })).toBe(false);
+      saveTourStep('admin', 0);
+      expect(tourAutoStart('solo')).toBe(false);
+      // The band's own is another thing: a member made admin gets it.
+      expect(tourAutoStart('member', { createdAt: '2025-01-01T00:00:00Z' })).toBe(true);
+    });
+  });
+
+  it('never says how long a first gig takes', () => {
+    const admin = tourSteps('admin', (s) => s);
+    expect(admin[admin.length - 1].body).not.toMatch(/minutes/);
+  });
+
   it('clamps a stored step that no longer exists', () => {
     localStorage.setItem('bw-guided-tour:admin', JSON.stringify({ step: 42 }));
     expect(readTourProgress('admin', 5).step).toBe(4);

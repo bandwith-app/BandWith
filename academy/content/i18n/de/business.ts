@@ -41,7 +41,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "web"], text: "Auf einem Tablet oder Computer stehen dieselben Zeilen mit **Weitere Werkzeuge** neben dem **Live-PDF** („So sieht es der Kunde“), in der Sprache des Kunden. **Entwurf speichern** ist oben; unter dem PDF stehen **Teilen** und **Vorschau**." },
+            { devices: ["tablet", "web"], text: "Auf einem Tablet oder Computer stehen dieselben Zeilen mit **Weitere Werkzeuge** neben dem **PDF** („So sieht es der Kunde“), in der Sprache des Kunden. **Entwurf speichern** ist oben; unter dem PDF stehen **Teilen** und **Vorschau**." },
             { devices: ["duoBook"], text: "Aufgeklappt wie ein Buch zeigt die andere Seite das Angebot live, während du schreibst." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung füllt die Angebotsvorschau die obere Hälfte, das Formular mit seinen Buttons wandert in die untere Hälfte." },
             { devices: ["duoClosed"], text: "Auf einem zugeklappten Dual-Screen-Handy sitzt der Schließen-Button in der seitlichen Leiste unter der Uhr." },
@@ -272,7 +272,7 @@ const business: AreaText = {
           title: "Wo du sie findest",
           items: [
             "Im Sendefenster des Angebots (**An {name} senden**) über den Wegen zum Senden. Eine Änderung erstellt das PDF in der neuen Sprache neu.",
-            "Im Angebotseditor auf dem Tablet unter dem **Live-PDF**.",
+            "Im Angebotseditor auf dem Tablet unter dem **PDF**.",
             "Im Fenster **An Kunden senden** bei Verträgen und Ridern.",
           ],
         },
@@ -312,7 +312,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "In den Apps für Handy und Tablet öffnet **PDF öffnen** die Datei im Viewer des Geräts: dem systemeigenen PDF-Viewer. Von dort speicherst, teilst oder druckst du sie." },
             { devices: ["web"], text: "Am Computer heißt der Button **PDF herunterladen** und speichert die Datei auf deinem Rechner; ein Teilen-Menü des Systems gibt es nicht, deshalb lädt auch **PDF teilen** sie herunter." },
-            { devices: ["tablet"], text: "Im Tablet-Editor steht **Vorschau** unter dem Live-PDF; sein **Senden** schickt den Link sofort per E-Mail: siehe [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Im Tablet-Editor steht **Vorschau** unter dem PDF; sein **Senden** schickt den Link sofort per E-Mail: siehe [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -445,7 +445,7 @@ const business: AreaText = {
             "Tippe unter **Hat der Kunde telefonisch oder persönlich geantwortet?** auf **Angenommen** oder **Abgelehnt**.",
           ],
         },
-        { type: "p", text: "**Angenommen** bestätigt außerdem den Kalendertermin des Angebots als Gig. Jeder Schritt sagt sein Ergebnis: „Angebot angenommen. Der Gig ist bestätigt.“ nur, wenn er es ist; konnte der Gig nicht bestätigt werden (etwa weil der Termin inzwischen abgesagt wurde), zeigt das Angebot den Gig als **Noch nicht bestätigt**, mit **Erneut versuchen**. Die Kundenseite zeigt das Angebot dann als angenommen und bietet Annehmen und Ablehnen nicht mehr an. Du bekommst keine Mitteilung, da du es selbst warst; die anderen Admins bekommen **Angebot angenommen**, und sobald der Gig bestätigt ist, bekommt seine Besetzung **Gig bestätigt** und die übrigen Mitglieder **Termin bestätigt** mit Tag, Uhrzeit und Ort (nie Preis oder Kunde): eine Nachricht pro Person. Falschen Button getippt? Die Meldung hat **Rückgängig**, und das Angebot auch, 10 Minuten lang, bis du die Angebote verlässt. Ein beantwortetes Angebot lässt sich nicht bearbeiten: „Um es zu ändern, mach es rückgängig oder erstelle eine Kopie.“ **Kopie erstellen** öffnet ein neues Angebot mit denselben Angaben." },
+        { type: "p", text: "**Angenommen** bestätigt außerdem den Kalendertermin des Angebots als Gig. Jeder Schritt sagt sein Ergebnis: „Angebot angenommen. Der Gig ist bestätigt.“ nur, wenn er es ist; konnte der Gig nicht bestätigt werden (etwa weil der Termin inzwischen abgesagt wurde), zeigt das Angebot den Gig als **Noch nicht bestätigt**, mit **Erneut versuchen**. Die Kundenseite zeigt das Angebot dann als angenommen und bietet Annehmen und Ablehnen nicht mehr an. Du bekommst keine Mitteilung, da du es selbst warst; die anderen Admins bekommen **Angebot angenommen**, und sobald der Gig bestätigt ist, bekommt seine Besetzung **Gig bestätigt** und die übrigen Mitglieder **Termin bestätigt** mit Tag, Uhrzeit und Ort (nie Preis oder Kunde): eine Nachricht pro Person. Falschen Button getippt? Die Meldung hat **Rückgängig**, und das Angebot auch, 10 Minuten lang, bis du die Angebote verlässt. Um ein Angebot zu ändern, das der Kunde angenommen hat, tippe auf **Optionen** › **Dieses Angebot ändern**: Er wird vorher gefragt ([[edit-duplicate-delete-quote]]). Für ein anderes Event öffnet **Kopie erstellen** ein neues Angebot mit denselben Angaben." },
         { type: "p", text: "Diese Buttons erscheinen bei Angeboten mit Status **Gesendet**, **Angesehen** oder **In Klärung**. Bei einem **Entwurf**, den du außerhalb der App verschickt hast, tippe zuerst auf **Optionen**, dann auf **Als gesendet markieren**: Das ändert nur den Status, verschickt nichts, und **Rückgängig** in der Meldung danach macht ihn wieder zum Entwurf." },
       ],
     },
@@ -623,6 +623,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Bearbeiten kannst du Angebote mit dem Status **Entwurf**, **Gesendet**, **Angesehen** oder **In Klärung**. Hat der Kunde den Link schon, wechselt seine Seite auf die neue Version: „Die Kundenseite zeigt jetzt Version {n}.“ Danach öffnet sich **Update senden** von selbst: Tippe auf **Senden**, unter **Das Update** (die E-Mail sagt, dass das Angebot aktualisiert wurde) oder schick es anders. Ging gerade eine E-Mail an ihn, steht da, wann diese rausgeht, und sie geht von selbst." },
         { type: "p", text: "Weiß der Kunde noch nichts von einer Änderung, steht auf Start unter **Du bist dran** **Geändert, Kunde weiß es nicht**, und das Angebot sagt, was der Kunde hat und was deines jetzt sagt. Tippe an einer der beiden Stellen auf **Senden**." },
+        { type: "p", text: "Ein angenommenes Angebot ändert sich mit dem Ja des Kunden: Tippe auf **Optionen** › **Dieses Angebot ändern**, ändere, was nötig ist, dann **Speichern**. Die App zeigt, was sich ändert und was es jetzt kostet: **Fragen** stellt die Frage auf der Seite des Kunden, **Schon zugesagt** hält ein Ja vom Telefon fest. Es bleiben dasselbe Angebot und derselbe Gig. Bis er zusagt, bleiben Angebot, Gig und erhaltenes Geld, wie er sie angenommen hat." },
         { type: "p", text: "Wählt der Kunde eine Option, nimmt an oder lehnt ab, während du bearbeitest, sagt das Angebot es dir, zum Beispiel „Maya Chen hat Premium gewählt, während du bearbeitet hast. Der Gesamtbetrag ist jetzt $6,200.“ **Angebot neu laden** öffnet es so, wie es jetzt ist (deine Änderungen warten auf diesem Gerät, unter **Änderungen fortsetzen**); **Weiter bearbeiten** macht mit deiner Bearbeitung weiter, mit einem Hinweis, dass beim Speichern deine Version des Angebots bleibt, nicht die Wahl des Kunden. Hat jemand aus deiner Band das Angebot als angenommen oder abgelehnt markiert, sagt die Meldung das, statt den Kunden zu nennen." },
         {
           type: "steps",
@@ -634,7 +635,7 @@ const business: AreaText = {
           title: "Löschen",
           items: ["Öffne das Angebot und tippe auf **Optionen** › **Dieses Angebot löschen**. Die Frage sagt, was mit verschwindet: Tippe zum Bestätigen auf **Angebot löschen**."],
         },
-        { type: "note", tone: "warning", text: "Ein gelöschtes Angebot lässt sich nicht wiederherstellen. Sein Kundenlink funktioniert nicht mehr, und auch sein vorläufiger Termin verschwindet aus dem Kalender. Ein Gig, der daraus schon bestätigt wurde, bleibt." },
+        { type: "note", tone: "warning", text: "Ein gelöschtes Angebot lässt sich nicht wiederherstellen. Sein Kundenlink funktioniert nicht mehr, und auch sein vorläufiger Termin verschwindet aus dem Kalender. Ein Gig, der daraus schon bestätigt wurde, bleibt. Ist dafür Geld erfasst, wird das Angebot nicht gelöscht: Nimm zuerst die Zahlung zurück oder sag den Gig ab, dann bleibt das Angebot erfasst." },
       ],
     },
     {
@@ -758,7 +759,7 @@ const business: AreaText = {
             "Noch nicht bereit zum Senden? Tippe auf **Für später speichern**: Er bleibt ein Entwurf.",
           ],
         },
-        { type: "p", text: "Aus einem angenommenen Angebot führt **Vertrag vorbereiten** direkt zu dieser Seite, ausgefüllt mit Gig, Kunde (die Firma, wenn es eine gibt, sonst die Person), E-Mail und Datum, mit dem Titel „Auftrittsvertrag · {event}“. **Was der Kunde bekommt · Aus dem Angebot** zeigt die **Gage**, die **Anzahlung**, das **Datum**, die **Location** und die **Stornierung**, die der Kunde angenommen hat, und die **Notizen & Bedingungen** bauen darauf auf: die Anzahlung aus dem Angebot selbst (der bereits beim Gig erfasste Betrag, wenn du ihn als erhalten markiert hast) und dessen Stornierung, nie die Standardwerte. Ohne angenommenes Angebot nutzt er den Standardtext und weist darauf hin, dass eure Gage nicht drinsteht: Ergänze sie vor dem Senden." },
+        { type: "p", text: "Aus einem angenommenen Angebot führt **Vertrag vorbereiten** direkt zu dieser Seite, ausgefüllt mit Gig, Kunde (die Firma, wenn es eine gibt, sonst die Person), E-Mail und Datum, mit dem Titel „Auftrittsvertrag · {event}“. **Was der Kunde bekommt · Aus dem Angebot** zeigt die **Gage**, die **Anzahlung**, das **Datum**, die **Location** und die **Stornierung**, die der Kunde angenommen hat, und die **Notizen & Bedingungen** bauen darauf auf: die Anzahlung aus dem Angebot selbst (wie vereinbart; was schon eingegangen ist, steht in einer eigenen Zeile mit dem Tag) und dessen Stornierung, nie die Standardwerte. Ohne angenommenes Angebot nutzt er den Standardtext und weist darauf hin, dass eure Gage nicht drinsteht: Ergänze sie vor dem Senden." },
         { type: "p", text: "**Was der Kunde bekommt** bleibt über dem Text sichtbar, auch wenn **Details** zu ist: Gage, Datum, Location und E-Mail. Was nicht im Text steht, ist markiert, zum Beispiel **Nicht im Text**. **Location in den Text einfügen** ergänzt die Location." },
         { type: "p", text: "Ändern sich Datum, Location, Kunde oder E-Mail des Gigs vor dem Senden, sagt der Entwurf das und listet die Änderungen auf. Tippe auf **Entwurf aktualisieren**: Nur das ändert sich, deine eigenen Worte bleiben. Stehen die Bedingungen aus dem Angebot nicht in deinem Text, fragt die App, bevor sie ihn ersetzen. **Rückgängig** stellt alles wieder her; **So lassen** ändert nichts. Ein Vertrag, den der Kunde schon hat, wird nie umgeschrieben: Die App sagt dir nur, was sich geändert hat." },
         { type: "p", text: "Abgelehnt, abgelaufen oder ein zweites Dokument für denselben Gig? Tippe beim Vertrag des Gigs auf **⋯** > **Weiterer Vertrag für diesen Gig**. Der erste bleibt, wie er ist." },
@@ -889,7 +890,7 @@ const business: AreaText = {
             ["**Gespielt {year}** (Mitglieder)", "Deine eigenen Gagen für die Gigs der Band, die dieses Jahr gespielt wurden, bezahlt oder nicht. Tippe darauf, um **Mein Geld** zu öffnen."],
           ],
         },
-        { type: "p", text: "**Cashflow** sagt, was dieses Jahr mit dem Geld passiert ist: **Einnahmen {year}**, **Ausgaben {year}** und was **Übrig** ist. Darunter listet **Letzte Aktivität** die von Hand eingetragenen Einnahmen und Ausgaben. Zum Öffnen tippe auf Start auf **Gebucht {year}**, dann auf **Cashflow öffnen**; auf einem Handy öffne **Weitere Werkzeuge** und tippe auf **Cashflow**. Tippe auf **+** (**Buchung hinzufügen**), um einen Eintrag hinzuzufügen, siehe [[add-a-transaction]]." },
+        { type: "p", text: "**Cashflow** sagt, was dieses Jahr mit dem Geld passiert ist: **Einnahmen {year}**, **Ausgaben {year}** und was **Übrig** ist. Darunter listet **Letzte Aktivität** nach Tagen, was Kunden bezahlt haben, was du den Musikern geschickt hast und was von Hand eingetragen ist. Tippe auf die Zeile eines Gigs, um ihn zu öffnen. Zum Öffnen tippe auf Start auf **Gebucht {year}**, dann auf **Cashflow öffnen**; auf einem Handy öffne **Weitere Werkzeuge** und tippe auf **Cashflow**. Tippe auf **+** (**Buchung hinzufügen**), um einen Eintrag hinzuzufügen, siehe [[add-a-transaction]]." },
         { type: "list", title: "Was Einnahmen und Ausgaben zählen", items: [
           "Was bei den Gigs steht, ist schon dabei: Kundenzahlungen und was du an Musiker gesendet hast. Du trägst es nicht noch einmal ein.",
           "Es zählt der Tag, an dem das Geld geflossen ist, nicht das Datum des Gigs.",
@@ -1446,7 +1447,7 @@ const business: AreaText = {
     { term: "Sprache des Kunden", definition: "Die Sprache von PDF, Nachricht und Kundenseite, pro Kunde gewählt und auf deinem Gerät gespeichert.", see: "client-language" },
     { term: "Rider", definition: "Ein technisches Dokument für die Location: Bühne, Strom, Ton, Verpflegung, mit dem Bühnenplan des Gigs, wenn verknüpft.", see: "contract-riders" },
     { term: "Auszahlung", definition: "Was die Band einem Musiker für einen vergangenen Gig schuldet. Ein Admin hält die Zahlung fest und der Musiker bestätigt sie mit „Erhalten“.", see: "payouts-due" },
-    { term: "Cashflow", definition: "Die Einnahmen und Ausgaben des Jahres und was übrig ist, mit den von Hand eingetragenen Buchungen.", see: "money-on-home" },
+    { term: "Cashflow", definition: "Die Einnahmen und Ausgaben des Jahres und was übrig ist, mit jeder Zahlung und Ausgabe dahinter.", see: "money-on-home" },
     { term: "Geldübersicht", definition: "Gebucht, eingenommen, offen, Musiker, Ausgaben und erwarteter Gewinn für das Jahr, in den Statistiken. Nur für Admins.", see: "money-overview" },
     { term: "Nummer der Zahlungsaufforderung", definition: "Die Nummer, die ein Restbetrag beim ersten Senden bekommt, aus der eigenen Serie der Band für das Jahr.", see: "invoice-and-receipt" },
     { term: "Jahresabschluss-Paket", definition: "Die Jahressummen pro Musiker und Vertretung, auf dem Bildschirm und als CSV-Datei, mit der W-9-Erinnerung für US-Bands.", see: "exports-and-year-end" },

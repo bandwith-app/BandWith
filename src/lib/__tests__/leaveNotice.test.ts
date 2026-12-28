@@ -2,18 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 
 const h = vi.hoisted(() => ({
-  native: true, display: 'granted',
+  native: true, display: 'granted', platform: 'ios', exact: 'granted',
+  change: vi.fn(async () => ({})),
   pending: [] as { id: number; extra?: unknown }[],
   schedule: vi.fn(async () => ({})), cancel: vi.fn(async () => {}), calc: vi.fn(),
 }));
-vi.mock('@capacitor/core', async (real) => ({ ...(await real<object>()), Capacitor: { isNativePlatform: () => h.native, getPlatform: () => 'ios', isPluginAvailable: () => false } }));
-vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { getPending: async () => ({ notifications: h.pending }), schedule: h.schedule, cancel: h.cancel, requestPermissions: async () => ({ display: h.display }) } }));
+vi.mock('@capacitor/core', async (real) => ({ ...(await real<object>()), Capacitor: { isNativePlatform: () => h.native, getPlatform: () => h.platform, isPluginAvailable: () => false } }));
+vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { getPending: async () => ({ notifications: h.pending }), schedule: h.schedule, cancel: h.cancel, requestPermissions: async () => ({ display: h.display }), checkPermissions: async () => ({ display: h.display }), checkExactNotificationSetting: async () => ({ exact_alarm: h.exact }), changeExactNotificationSetting: h.change } }));
 vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: h.calc }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 
 import { setDeviceAccount } from '@/lib/deviceAccount';
 import { setTravelStart } from '@/lib/travel';
-import { forgetLeaveNotice, gigsToLeaveFor, LEAVE_NOTICE, leaveNoticeOn, noticeId, setLeaveNotice, useLeaveNotices, type ListedGig } from '@/lib/leaveNotice';
+import { forgetLeaveNotice, gigsToLeaveFor, LEAVE_NOTICE, playsEarlier, leaveNoticeOn, noticeId, setLeaveNotice, useLeaveNotices, useNoticesRefused, type ListedGig } from '@/lib/leaveNotice';
 import { notificationTarget } from '@/lib/notificationRouting';
 
 const NOW = new Date(2026, 10, 16, 10);
@@ -28,7 +29,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
   setDeviceAccount('me');
-  Object.assign(h, { native: true, display: 'granted', pending: [] });
+  Object.assign(h, { native: true, display: 'granted', platform: 'ios', exact: 'granted', pending: [] });
   h.schedule.mockClear();
   h.cancel.mockClear();
   h.calc.mockReset().mockResolvedValue({ distanceKm: 40, durationMinutes: 45, provider: 'google' });
@@ -40,6 +41,16 @@ describe('the gigs somebody is told to leave for', () => {
   it('are theirs, ahead, with an hour and a place', () => {
     const none: Partial<ListedGig>[] = [{ myAnswer: 'ask' }, { myAnswer: 'out' }, { cancelled: true }, { eventType: 'rehearsal' }, { status: 'QUOTE' }, { date: '2026-11-10' }, { date: '2027-03-01' }, { venueAddress: undefined, venueCity: undefined }, { loadInTime: undefined, time: undefined, endTime: undefined }];
     expect(gigsToLeaveFor([gig(), ...none.map((x) => gig(x))], NOW)).toHaveLength(1);
+  });
+
+  // The second is left for from the first, not from home: a notice from home would be wrong.
+  it('two gigs on one day: only the first of them, also once it has begun or has no address', () => {
+    const late = gig({ eventId: 'g2', loadInTime: '21:00', time: '22:00', endTime: '23:30' });
+    const early = gig({ loadInTime: '12:00', time: '13:00', endTime: '14:00' });
+    expect(gigsToLeaveFor([late, early], NOW).map((g) => g.id)).toEqual(['g1']);
+    expect(gigsToLeaveFor([late, early], new Date(2026, 10, 21, 12, 30))).toEqual([]);
+    expect(gigsToLeaveFor([late, { ...early, venueAddress: undefined, venueCity: undefined }], NOW)).toEqual([]);
+    expect(gigsToLeaveFor([late, { ...early, cancelled: true }], NOW).map((g) => g.id)).toEqual(['g2']);
   });
 });
 
@@ -94,5 +105,89 @@ describe('the notice', () => {
     forgetLeaveNotice('me');
     expect(leaveNoticeOn('me')).toBe(false);
     await waitFor(() => expect(h.cancel).toHaveBeenCalled());
+  });
+});
+
+describe('a gig that repeats', () => {
+  // The app's list has it once, on its first night.
+  const weekly = gig({ eventId: 'r1', date: '2026-10-03', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } } as Partial<ListedGig>);
+  it('is told for its next night, and the tap opens that date', async () => {
+    expect(await setLeaveNotice(true)).toBe(true);
+    const list = [weekly];
+    renderHook(() => useLeaveNotices(list, 'me', true));
+    await waitFor(() => expect(h.schedule).toHaveBeenCalled());
+    const [n] = sent()!;
+    expect(n.schedule.at).toEqual(new Date(2026, 10, 21, 13, 45));
+    expect(notificationTarget(LEAVE_NOTICE, n.extra as Record<string, unknown>)).toMatchObject({ screen: 'event', eventId: 'r1', date: '2026-11-21' });
+  });
+});
+
+describe('notifications turned off in the phone’s Settings, the switch still on', () => {
+  it('is said: nothing would arrive', async () => {
+    h.display = 'denied';
+    const { result } = renderHook(() => useNoticesRefused(true));
+    await waitFor(() => expect(result.current).toBe(true));
+    expect(renderHook(() => useNoticesRefused(false)).result.current).toBe(false);
+  });
+});
+
+describe('on Android only an exact notice is promised', () => {
+  const back = () => document.dispatchEvent(new Event('visibilitychange'));
+  beforeEach(() => Object.assign(h, { platform: 'android', exact: 'denied' }));
+
+  it('without “Alarms & reminders” the switch stays off and nothing is written', async () => {
+    expect(await setLeaveNotice(true)).toBe(false);
+    expect(leaveNoticeOn()).toBe(false);
+    const list = [gig()];
+    renderHook(() => useLeaveNotices(list, 'me', true));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(h.schedule).not.toHaveBeenCalled();
+  });
+
+  it('allowed in Settings: back in the app it is on and the notices are written', async () => {
+    await setLeaveNotice(true);
+    const list = [gig()];
+    renderHook(() => useLeaveNotices(list, 'me', true));
+    h.exact = 'granted';
+    back();
+    await waitFor(() => expect(h.schedule).toHaveBeenCalled());
+    expect(leaveNoticeOn()).toBe(true);
+  });
+
+  it('taken away later: the ones waiting go, and none is written', async () => {
+    h.exact = 'granted';
+    expect(await setLeaveNotice(true)).toBe(true);
+    h.exact = 'denied';
+    h.pending = [{ id: noticeId('g1'), extra: { type: LEAVE_NOTICE } }];
+    const list = [gig()];
+    renderHook(() => useLeaveNotices(list, 'me', true));
+    await waitFor(() => expect(h.cancel).toHaveBeenCalled());
+    expect(h.schedule).not.toHaveBeenCalled();
+  });
+
+  it('an iPhone is not asked about it', async () => {
+    h.platform = 'ios';
+    expect(await setLeaveNotice(true)).toBe(true);
+  });
+});
+
+describe('another gig first that day', () => {
+  const early = gig({ eventId: 'g0', loadInTime: '12:00', time: '13:00', endTime: '14:00' });
+  const at = new Date(2026, 10, 21, 15);
+
+  it('one of mine, also played as a sub, also once it is over', () => {
+    expect(playsEarlier([early, gig()], 'g1', '2026-11-21', at, NOW)).toBe(true);
+    expect(playsEarlier([{ ...early, myAnswer: undefined, subOf: {} }, gig()], 'g1', '2026-11-21', at, NOW)).toBe(true);
+    expect(playsEarlier([early, gig()], 'g1', '2026-11-21', at, new Date(2026, 10, 21, 14, 30))).toBe(true);
+  });
+
+  it('not one I said no to, a cancelled one, a later one or another day', () => {
+    for (const other of [{ ...early, myAnswer: 'out' }, { ...early, cancelled: true }, { ...early, date: '2026-11-20' }, { ...early, loadInTime: '22:00', time: '23:00', endTime: undefined }]) {
+      expect(playsEarlier([other, gig()], 'g1', '2026-11-21', at, NOW)).toBe(false);
+    }
+  });
+
+  it('a sub gig first: no notice for mine', () => {
+    expect(gigsToLeaveFor([{ ...early, myAnswer: undefined, subOf: {} }, gig()], NOW)).toEqual([]);
   });
 });

@@ -135,14 +135,16 @@ export const ForBandFields: React.FC<{
 export const FactsCard: React.FC<React.HTMLAttributes<HTMLDivElement> & {
   rows: { key: string; label: string; value: string; href?: string }[];
   /** Written under the rows. */
-  text?: string;
-  none: string;
+  text?: React.ReactNode;
+  /** Said when there is nothing to show; without it the card is only drawn with something in it. */
+  none?: string;
 }> = ({ rows, text, none, className, ...rest }) => (
   <div {...rest} className={cn('bg-card rounded-[16px] p-4 flex flex-col gap-4 select-text', className)}>
     {rows.length === 0 && !text && <p className="bw-body-md text-muted-foreground">{none}</p>}
     {rows.map(({ key, label, value, href }) => {
       const shown = href ? <a href={href} className="underline underline-offset-2 inline-flex items-center min-h-11 -my-3 [overflow-wrap:anywhere]">{value}</a> : value;
-      return value.length > 22 ? (
+      // Under its label when the two don't fit one line of a phone: a label is never cut.
+      return value.length > 22 || label.length + value.length > 36 ? (
         <div key={key} className="flex flex-col gap-1">
           <span className="bw-body-md text-muted-foreground">{label}</span>
           <span className="bw-body-md [overflow-wrap:anywhere]">{shown}</span>

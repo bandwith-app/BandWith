@@ -123,6 +123,8 @@ interface Options {
   duo: DuoProfile | null;
   /** Open the app before the test body (default true). */
   autoOpen: boolean;
+  /** The moment the test lives at (default FIXED_NOW), as an ISO time with its zone: the turn of the year, for the money. */
+  clock: string;
 }
 
 export const test = base.extend<Options & { app: App }>({
@@ -131,8 +133,9 @@ export const test = base.extend<Options & { app: App }>({
   profileId: ['default', { option: true }],
   duo: [null, { option: true }],
   autoOpen: [true, { option: true }],
+  clock: [FIXED_NOW.toISOString(), { option: true }],
 
-  app: async ({ page, browserName, role, lang: locale, duo, autoOpen }, use, testInfo) => {
+  app: async ({ page, browserName, role, lang: locale, duo, autoOpen, clock }, use, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => {
       const msg = e.message.split('\n')[0];
@@ -155,7 +158,7 @@ export const test = base.extend<Options & { app: App }>({
     // opened again after the system closed the app) must live at the same
     // moment, or data saved "on 16 Nov" reads as a month old once the real
     // date passes 16 Dec (onboarding resume keeps a draft 30 days).
-    await page.context().addInitScript(fakeDate, FIXED_NOW.getTime() - Date.now());
+    await page.context().addInitScript(fakeDate, new Date(clock).getTime() - Date.now());
 
     // Signed in to the demo, first-run tours already seen, language chosen.
     // Only on a fresh context: a reload keeps what the test changed.

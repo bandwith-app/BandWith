@@ -25,6 +25,8 @@ export interface PaidGig {
   keptAmount?: number | null;
   /** The deposit received, as the quote recorded it or else the gig; null: none. */
   deposit?: number | null;
+  /** What they paid besides the deposit, as the balance they were asked says; counted while the gig isn't marked paid. */
+  other?: number | null;
   /** Called off: what had come in of that deposit, when it was less (cameInOf). */
   cameIn?: CameIn | null;
   /** The price an admin last said "the client paid" at. */
@@ -250,6 +252,32 @@ export function saidPaid(g: PaidGig, amount: number): { paid_amount?: number; pa
     paid_amount: amount,
     ...(later > 0 && back > 0 ? { paid_later_amount: Math.max(0, later - back) / 100 || null } : {}),
     kept_amount: Math.max(said, deposit) > cents(g.fee) || said < deposit ? amount : null,
+  };
+}
+
+/** What has come in so far, whatever the price says now: the deposit, and what was paid besides it, while the gig isn't marked paid. */
+export function cameInSoFar(g: PaidGig): number {
+  const paid = paidCents(g);
+  if (paid === null) return (cents(depositCameIn(g)) + (g.cancelled ? 0 : cents(g.other))) / 100;
+  return (g.keptAmount == null ? paid : Math.min(paid, cents(g.keptAmount))) / 100;
+}
+
+/**
+ * The columns once a part of the money comes in on a gig with no quote (F10). Under the price it is what a deposit is:
+ * received, the rest still to collect (a second part adds to it, on the day of the first). The price reached, the gig is
+ * paid today and the deposit keeps its day. Already marked paid with a rest to collect: it came later.
+ */
+export function paymentIn(g: PaidGig, amount: number): Record<string, unknown> {
+  const price = cents(g.fee);
+  const had = cents(cameInSoFar(g));
+  const total = had + cents(amount);
+  const over = total > price ? total / 100 : null;
+  if (isPaid(g)) return { paid_amount: total / 100, paid_later_amount: (cents(g.paidLaterAmount) + cents(amount)) / 100, kept_amount: over };
+  if (total < price) return { deposit_amount: total / 100, deposit_paid: true, payment_status: 'partial', kept_amount: null };
+  return {
+    payment_status: 'paid', paid_amount: total / 100, kept_amount: over,
+    // Less than the deposit on record had come in: what comes now isn't part of it.
+    ...(had > 0 && had < cents(g.deposit) ? { paid_later_amount: cents(amount) / 100 } : {}),
   };
 }
 

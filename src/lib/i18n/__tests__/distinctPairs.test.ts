@@ -1,8 +1,6 @@
 /**
  * Release 12-18: two different things on the same screen must not read the
- * same in a translation. German showed "Bereit für Live" both for the song
- * page's Live section ("Get ready for Live") and for its readiness check
- * ("Ready for Live"); French read "Enregistrer" for both "Save changes" and
+ * same in a translation. French read "Enregistrer" for both "Save changes" and
  * "Save". Small words (articles, prepositions) don't count as a difference:
  * "Pronto per Live" and "Pronto per il Live" read as the same thing.
  */
@@ -13,7 +11,6 @@ const DICTIONARIES = await loadAllDictionaries();
 
 /** English keys shown together, each pair on one screen. */
 const PAIRS: Array<[string, string, string]> = [
-  ['Ready for Live', 'Get ready for Live', 'song page: the readiness check and the Live section'],
   ['Save', 'Save changes', 'edit sheets: saving a new item and saving edits'],
 ];
 

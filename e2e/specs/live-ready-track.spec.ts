@@ -68,7 +68,7 @@ test('a recording just picked for a song with no BPM: Find the tempo listens to 
   await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.bpm).toBe(120);
 });
 
-test('@smoke a cut track: Ready for Live says it, the section it skips is taken out in Track, and then the length is right', async ({ app }) => {
+test('@smoke a cut track: Ready to play says it, the section it skips is taken out in Track, and then the length is right', async ({ app }) => {
   test.slow();
   await serveTrack(app);
   await liveV2(app);
@@ -80,7 +80,7 @@ test('@smoke a cut track: Ready for Live says it, the section it skips is taken 
   await openSong(app, 'Ferry Lights');
   await (await openReadyRow(app)).click();
   await app.settle();
-  const before = dialog(app, 'Ready for Live');
+  const before = dialog(app, 'Ready to play');
   await expect(before).toContainText(app.t('The track looks much shorter than the lyrics (a cut version?).'));
   // The fix opens the song's editor on Track.
   await before.getByRole('button', { name: app.t('Check the sections, in Track.') }).click();
@@ -113,7 +113,7 @@ test('@smoke a cut track: Ready for Live says it, the section it skips is taken 
   await openSong(app, 'Ferry Lights');
   await (await openReadyRow(app, false)).click();
   await app.settle();
-  const after = dialog(app, 'Ready for Live');
+  const after = dialog(app, 'Ready to play');
   await expect(after).toContainText(app.t('Close to the length of the sections marked on the track.'));
   await expect(after).not.toContainText(app.t('The track looks much shorter than the lyrics (a cut version?).'));
 });

@@ -191,7 +191,8 @@ export const getSongs = async (
         .from('songs')
         .select(cols)
         .eq('band_id', bandId)
-        .order('title', { ascending: true });
+        .order('title', { ascending: true })
+        .order('id', { ascending: true });
 
       if (options?.status) {
         if (Array.isArray(options.status)) {
@@ -223,7 +224,10 @@ export const getSongs = async (
       return query;
     };
 
-    const { data, error } = options?.columns === 'list' ? await build(SONG_LIST_COLUMNS) : await withFullColumns((cols) => build(cols));
+    // Every page (walk N3): past 1,000 songs the server says nothing about the rest.
+    const read = (cols: string): PromiseLike<{ data: unknown; error: unknown }> =>
+      options?.limit ? build(cols) : readAllPages<unknown>((from, to) => build(cols).range(from, to));
+    const { data, error } = options?.columns === 'list' ? await read(SONG_LIST_COLUMNS) : await withFullColumns((cols) => read(cols));
 
     if (error) throw error;
 
@@ -700,6 +704,26 @@ export const createSetlist = async (
   } catch (error: any) {
     return { data: null, error };
   }
+};
+
+/** A row of setlist_songs that is its own: the copy gets a new one of each. */
+const OWN_ROW = ['id', 'setlist_id', 'created_at', 'updated_at', 'song'];
+
+/**
+ * A copy of a saved setlist under `name` (walk D10): the same songs in the
+ * same order and sets, with each one's notes, key, singers, cue and
+ * arrangement. The original is only read.
+ */
+export const duplicateSetlist = async (setlistId: string, name: string): Promise<{ data: Setlist | null; error: Error | null }> => {
+  const read = await getSetlist(setlistId);
+  if (read.error || !read.data) return { data: null, error: read.error ?? new Error('not found') };
+  const { id: _id, created_at: _c, updated_at: _u, created_by: _by, song_count: _n, songs, ...setlist } = read.data;
+  const rows = songs.map((row, i) => ({
+    ...Object.fromEntries(Object.entries(row).filter(([k, v]) => !OWN_ROW.includes(k) && v != null)),
+    song_id: row.song_id,
+    position: row.position ?? i,
+  }));
+  return createSetlist({ ...setlist, name }, rows);
 };
 
 export const updateSetlist = async (

@@ -276,7 +276,9 @@ export function buildClientBalance(
  * later version not sent yet. `balance_sent` null with a send on record
  * (185's backfill could not tell which version went out) is no balance
  * either. Before 185 (no balance_sent column, the key is missing) the
- * published balance, once a send is recorded.
+ * published balance, once a send is recorded. After a yes to another price
+ * (352) it is still here with no balance_sent_at: what was received stays on
+ * it, and it is to be asked again (balanceToAskAgain).
  */
 export function balanceClientHas(
   link: { balance?: ClientBalance | null; balance_sent?: ClientBalance | null; balance_sent_at?: string | null } | null | undefined,
@@ -286,39 +288,11 @@ export function balanceClientHas(
   return link.balance_sent_at ? link.balance ?? null : null;
 }
 
-/**
- * The other payments a balance already on the client's page counted (not
- * the deposit), to start the next request from. Balances from 185 on keep
- * them as `other`; older ones only have the "Already paid" line, in the
- * page's language. The deposit received since then is not one of them.
- */
-export function previousOtherReceived(prev: ClientBalance | null | undefined, _lang?: Locale): number {
-  if (!prev) return 0;
-  if (typeof prev.other === 'number' && Number.isFinite(prev.other)) return roundCents(Math.max(0, prev.other));
-  const lines = Array.isArray(prev.received) ? prev.received : [];
-  // Read in every language, not through the dictionary: reopened before the
-  // page's language has loaded, "Acconto ricevuto" was not the deposit and
-  // was counted again as another payment (review of #293).
-  const line =
-    lines.find((r) => LEGACY_ALREADY_PAID.has(String(r?.label ?? ''))) ??
-    (lines.length === 2 ? lines[1] : lines.length === 1 && !LEGACY_DEPOSIT_RECEIVED.has(String(lines[0]?.label ?? '')) ? lines[0] : null);
-  return line ? roundCents(Math.max(0, num(line.amount))) : 0;
-}
+/** 352: they said yes to another price after the balance was asked: what is left of the new one, nobody has asked for yet. */
+export const balanceToAskAgain = (link: { balance_sent?: { amount?: number } | null; balance_sent_at?: string | null; balance_paid_at?: string | null } | null | undefined): boolean =>
+  !!link && !link.balance_sent_at && !link.balance_paid_at && Number(link.balance_sent?.amount) > 0;
 
-/**
- * The two lines balances before 185 wrote, in each of the page's languages
- * (frozen: those balances don't change; the i18n test checks them against
- * the dictionaries).
- */
-export const LEGACY_DEPOSIT_RECEIVED = new Set([
-  'Deposit received',
-  'Acconto ricevuto',
-  'Anticipo recibido',
-  'Acompte reçu',
-  'Anzahlung erhalten',
-  'Sinal recebido',
-]);
-export const LEGACY_ALREADY_PAID = new Set(['Already paid', 'Già pagato', 'Ya pagado', 'Déjà payé', 'Bereits bezahlt', 'Já pago']);
+export { LEGACY_ALREADY_PAID, LEGACY_DEPOSIT_RECEIVED, previousOtherReceived } from '@/lib/otherReceived';
 
 /** The text that goes with the link (WhatsApp, SMS, copy), in the client's language. */
 export function balanceMessage(o: {

@@ -7,6 +7,8 @@ vi.mock('@/lib/haptics', () => ({
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import { startPlayhead } from '@/lib/playhead';
+import { nowMs } from '@/lib/stageClick';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 
 globalThis.ResizeObserver = class {
@@ -285,6 +287,79 @@ describe('Playback, full screen (StageRegiaFull)', () => {
     expect(r.play).toHaveBeenCalledWith(1);
   });
 
+  // Walk 5, Z5: with no signal a song cued took "Offline" away and promised that Play would bring everyone.
+  describe('no signal', () => {
+    const cueNext = () => fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
+    const cut = (over: Partial<StageLiveControls> = {}) => live({ connected: false, ...over });
+    const line = () => layer().querySelector('[data-regia-cue]');
+    const play = () => within(layer()).getByRole('button', { name: /^Play in sync/ });
+
+    it('nobody on Bluetooth: Offline stays, and Play starts only here, on the screen and out loud', () => {
+      render(stage(regia(), cut()));
+      expect(heading()).toHaveTextContent('Offline');
+      cueNext();
+      expect(heading()).toHaveTextContent('Offline');
+      expect(within(layer()).queryByText('Cued · not sent')).toBeNull();
+      expect(line()).toHaveTextContent('No signal: the band isn’t following you');
+      expect(line()).toHaveTextContent('Play in sync starts only on this device.');
+      expect(layer().textContent).not.toMatch(/everyone|The band still sees/i);
+      expect(play().getAttribute('aria-label')).toBe('Play in sync · 02 · Low Tide in Red Hook · Play in sync starts only on this device.');
+    });
+
+    it('the device says it has no signal while the channel still believes it is there: the same', () => {
+      const was = Object.getOwnPropertyDescriptor(window.navigator, 'onLine');
+      Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false });
+      try {
+        render(stage(regia(), live()));
+        fireEvent(window, new Event('offline'));
+        cueNext();
+        expect(heading()).toHaveTextContent('Offline');
+        expect(line()).toHaveTextContent('Play in sync starts only on this device.');
+      } finally {
+        if (was) Object.defineProperty(window.navigator, 'onLine', was);
+        else delete (window.navigator as { onLine?: boolean }).onLine;
+        fireEvent(window, new Event('online'));
+      }
+    });
+
+    it('somebody follows by Bluetooth: they, and only they, are brought', () => {
+      render(stage(regia(), cut({ v2: true, bluetooth: 'leading', bluetoothFollowers: 2 } as Partial<StageLiveControls>)));
+      cueNext();
+      expect(heading()).toHaveTextContent('Offline · band via Bluetooth');
+      expect(line()).toHaveTextContent('The band still sees Harbor Lights');
+      expect(line()).toHaveTextContent('Play in sync brings only who follows you by Bluetooth.');
+    });
+
+    it('Bluetooth on and nobody there: only here', () => {
+      render(stage(regia(), cut({ v2: true, bluetooth: 'leading', bluetoothFollowers: 0 } as Partial<StageLiveControls>)));
+      cueNext();
+      expect(heading()).toHaveTextContent('Offline');
+      expect(heading()).not.toHaveTextContent('Bluetooth');
+      expect(line()).toHaveTextContent('Play in sync starts only on this device.');
+    });
+
+    it('a song playing, another cued: Stop still says what it ends', () => {
+      render(stage(regia({ status: 'playing', loadedId: 'r1', positionMs: 5000 }), cut()));
+      cueNext();
+      expect(heading()).toHaveTextContent('Offline');
+      expect(line()).toHaveTextContent('Play in sync starts only on this device. Hold Stop to end Harbor Lights.');
+    });
+
+    it('nothing cued: Offline, and no line', () => {
+      render(stage(regia({ status: 'playing', loadedId: 'r1' }), cut()));
+      expect(heading()).toHaveTextContent('Offline');
+      expect(line()).toBeNull();
+    });
+
+    it('the signal comes back: the cued line is true again', () => {
+      const { rerender } = render(stage(regia(), cut()));
+      cueNext();
+      rerender(stage(regia(), live()));
+      expect(heading()).toHaveTextContent('Cued · not sent');
+      expect(line()).toHaveTextContent('Play in sync sends everyone here.');
+    });
+  });
+
   // Gianluca, Dec 27: every song its own Play, outlined; lime is only the main one.
   it('every song that can play has its own Play: outlined, 44 px and more; a tap on the row only cues', () => {
     const r = regia();
@@ -315,6 +390,17 @@ describe('Playback, full screen (StageRegiaFull)', () => {
 
   it('Back to Live: nothing plays, so no question', () => {
     render(stage(regia()));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Back to Live' }));
+    expect(screen.queryByRole('dialog', { name: 'Back to Live?' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Playback' })).toBeNull();
+  });
+
+  // Second walk, 2-E E4: no song had audio, and it said "The audio keeps playing".
+  it('Back to Live: the band plays in sync with no recording, so nothing sounds here and nothing is asked', () => {
+    const state = { ...startPlayhead({ from: 'me', songId: 'r3', bpm: 100, startAt: nowMs() - 4_000 }) };
+    const l = live({ index: 2, v2: true, playhead: { state, mine: true, offset: 0, set: vi.fn(), clientId: 'me' } });
+    render(stage(regia(), l));
+    expect(within(layer()).getByRole('button', { name: /^Stop/ })).toBeEnabled();
     fireEvent.click(within(layer()).getByRole('button', { name: 'Back to Live' }));
     expect(screen.queryByRole('dialog', { name: 'Back to Live?' })).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Playback' })).toBeNull();
@@ -402,6 +488,11 @@ describe('Playback, full screen (StageRegiaFull)', () => {
     } finally {
       Object.assign(window, { innerWidth: was[0], innerHeight: was[1] });
     }
+  });
+
+  it('two sets: the list says where each starts (E4)', () => {
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs.map((s, i) => ({ ...s, setNumber: i < 2 ? 1 : 2 }))} live={live()} regia={regia()} onClose={vi.fn()} />);
+    expect(Array.from(list().querySelectorAll('li')).map((li) => li.getAttribute('data-set-head')).slice(0, 5)).toEqual(['1', null, null, '2', null]);
   });
 
   it('one language with Live: the song on is filled in lime, the next one outlined, its name whole', () => {

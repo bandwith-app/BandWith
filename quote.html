@@ -79,6 +79,14 @@
   /* 12-20 #127: the quote's conditions (cancellation, how to pay, hotel): long values wrap. */
   dl.cond { margin-top: 12px; }
   dl.cond dd { font-weight: 400; }
+  /* 352: what changes, was and would be. */
+  dl.chg { margin-top: 18px; }
+  dl.chg dd { font-weight: 400; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+  dl.chg s { color: var(--mute); overflow-wrap: anywhere; min-width: 0; }
+  dl.chg .to { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; }
+  dl.chg .to svg { flex: none; align-self: center; }
+  dl.chg b { overflow-wrap: anywhere; min-width: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* 245: the options the client chooses from (choosing one is the acceptance). */
   fieldset.opts { border: 0; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; min-width: 0; }
   fieldset.opts legend { padding: 0; }

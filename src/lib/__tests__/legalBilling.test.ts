@@ -43,6 +43,11 @@ describe('Terms of Service: plans, billing and refunds', () => {
     expect(section).toMatch(/end of the period you paid for/);
   });
 
+  it('promises no email of ours before a renewal: nothing sends one (walk 12-28, G9)', () => {
+    expect(section).not.toMatch(/email reminder|remind you|send you a reminder/i);
+    expect(section).toMatch(/The day it renews is always shown in the app/);
+  });
+
   it('defines founding bands without the beta (BandWith is official since Dec 2026)', () => {
     // A founding band = a rehearsal or gig before paid plans start; matches
     // plan_settings.founding_rules.launch_date (migration 220).

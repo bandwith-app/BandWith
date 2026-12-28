@@ -18,6 +18,8 @@ export interface ChatPermission {
   permitted: boolean;
   /** English i18n key of the reason (translated when shown), '' when permitted. */
   reason: string;
+  /** Whom the reason names ("{name}"), when it names somebody. */
+  name?: string;
 }
 
 export const chatPermissionKey = (userId: string, chatId: string): string =>

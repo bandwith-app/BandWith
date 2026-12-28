@@ -31,7 +31,7 @@ const business: AreaText = {
             "Toca **Vista previa**. La **Vista previa** muestra cada página del PDF tal como la recibe el cliente. Toca **Enviar** para guardar el presupuesto y enviarle al cliente su enlace con el PDF por email, u **Otras formas** para guardarlo y elegir un canal. El presupuesto recibe su número (por ejemplo Q-2026-0014), consulta [[share-a-quote]].",
           ],
         },
-        { type: "shot", id: "quote-wizard-review", caption: "Un presupuesto nuevo: una página, con el total siempre a la vista. En una tableta o un ordenador, una pantalla con el PDF en vivo." },
+        { type: "shot", id: "quote-wizard-review", caption: "Un presupuesto nuevo: una página, con el total siempre a la vista. En una tableta o un ordenador, una pantalla con el PDF al lado." },
         { type: "p", text: "El **Total estimado** de abajo se actualiza mientras escribes, y una línea encima del botón dice qué falta. Sin un **Título del evento** (en **Tipo de evento y detalles**), el presupuesto toma el nombre del tipo de evento y del cliente, por ejemplo «Boda - Emma Parker»." },
         { type: "note", tone: "tip", text: "Los campos numéricos (invitados, sets, minutos por set, distancia, descuento, tipo de impuesto y músicos de cada opción) tienen una pequeña flecha hacia abajo que abre una lista de valores habituales. Puedes seguir escribiendo cualquier número." },
         { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, toca **Guardar borrador** arriba, o vuelve atrás y elige **Guardar borrador**. Mira [[quote-drafts]]." },
@@ -40,7 +40,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "web"], text: "En una tableta o un ordenador, las mismas filas, con **Más herramientas**, están junto al **PDF en vivo** («Como lo ve el cliente»), en el idioma del cliente. **Guardar borrador** está arriba; debajo del PDF están **Compartir** y **Vista previa**." },
+            { devices: ["tablet", "web"], text: "En una tableta o un ordenador, las mismas filas, con **Más herramientas**, están junto al **PDF** («Como lo ve el cliente»), en el idioma del cliente. **Guardar borrador** está arriba; debajo del PDF están **Compartir** y **Vista previa**." },
             { devices: ["duoBook"], text: "Abierto como un libro, la otra página muestra el presupuesto en vivo mientras escribes." },
             { devices: ["duoLaptop"], text: "En postura portátil, la vista previa del presupuesto ocupa la mitad de arriba y el formulario, con sus botones, pasa a la de abajo." },
             { devices: ["duoClosed"], text: "En un móvil de doble pantalla cerrado, el botón de cerrar está en la barra lateral, bajo el reloj." },
@@ -271,7 +271,7 @@ const business: AreaText = {
           title: "Dónde está",
           items: [
             "En la pantalla de envío del presupuesto (**Enviar a {name}**), encima de las formas de enviarlo. Al cambiarlo, el PDF se rehace en el nuevo idioma.",
-            "En el editor de presupuestos de la tablet, bajo el **PDF en vivo**.",
+            "En el editor de presupuestos de la tablet, bajo el **PDF**.",
             "En la hoja **Enviar al cliente** de los contratos y los riders.",
           ],
         },
@@ -311,7 +311,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "En las apps de móvil y tablet, **Abrir PDF** abre el archivo en el visor del dispositivo: el visor de PDF del propio sistema. Desde ahí lo guardas, lo compartes o lo imprimes." },
             { devices: ["web"], text: "En un ordenador el botón es **Descargar PDF** y guarda el archivo en tu ordenador; no hay hoja de compartir del sistema, así que **Compartir el PDF** lo descarga." },
-            { devices: ["tablet"], text: "En el editor de la tablet, **Vista previa** está bajo el PDF en vivo; su **Enviar** envía el enlace por email al momento: consulta [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "En el editor de la tablet, **Vista previa** está bajo el PDF; su **Enviar** envía el enlace por email al momento: consulta [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -444,7 +444,7 @@ const business: AreaText = {
             "En **¿El cliente respondió por teléfono o en persona?**, toca **Aceptado** o **Rechazado**.",
           ],
         },
-        { type: "p", text: "**Aceptado** también confirma como concierto el evento del presupuesto en el calendario. Cada paso dice su resultado: «Presupuesto aceptado. El concierto está confirmado.» solo cuando lo está; si el concierto no se pudo confirmar (por ejemplo, la fecha se canceló mientras tanto), el presupuesto muestra el concierto como **Aún sin confirmar**, con **Reintentar**. La página del cliente muestra entonces el presupuesto como aceptado y deja de ofrecer aceptar y rechazar. Tú no recibes notificación, porque lo hiciste tú; los otros admins reciben **Presupuesto aceptado** y, cuando el concierto está confirmado, su formación recibe **Concierto confirmado** y los demás miembros **Fecha confirmada** con el día, la hora y el lugar (nunca el precio ni el cliente): un aviso por persona. ¿Tocaste el que no era? El mensaje tiene **Deshacer**, y el presupuesto también, durante 10 minutos, hasta que sales de Presupuestos. Un presupuesto respondido no se edita: «Para cambiarlo, deshaz o haz una copia.» **Hacer una copia** abre un presupuesto nuevo con los mismos datos." },
+        { type: "p", text: "**Aceptado** también confirma como concierto el evento del presupuesto en el calendario. Cada paso dice su resultado: «Presupuesto aceptado. El concierto está confirmado.» solo cuando lo está; si el concierto no se pudo confirmar (por ejemplo, la fecha se canceló mientras tanto), el presupuesto muestra el concierto como **Aún sin confirmar**, con **Reintentar**. La página del cliente muestra entonces el presupuesto como aceptado y deja de ofrecer aceptar y rechazar. Tú no recibes notificación, porque lo hiciste tú; los otros admins reciben **Presupuesto aceptado** y, cuando el concierto está confirmado, su formación recibe **Concierto confirmado** y los demás miembros **Fecha confirmada** con el día, la hora y el lugar (nunca el precio ni el cliente): un aviso por persona. ¿Tocaste el que no era? El mensaje tiene **Deshacer**, y el presupuesto también, durante 10 minutos, hasta que sales de Presupuestos. Para cambiar un presupuesto que el cliente aceptó, toca **Opciones** › **Cambiar este presupuesto**: antes se le pregunta ([[edit-duplicate-delete-quote]]). Para otro evento, **Hacer una copia** abre un presupuesto nuevo con los mismos datos." },
         { type: "p", text: "Estos botones aparecen en los presupuestos **Enviado**, **Visto** o **En conversación**. En un **Borrador** que enviaste fuera de la app, toca primero **Opciones** y luego **Marcar como enviado**: solo cambia el estado, no envía nada, y **Deshacer** en el mensaje que sigue lo devuelve a borrador." },
       ],
     },
@@ -622,6 +622,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Puedes editar presupuestos en **Borrador**, **Enviado**, **Visto** o **En conversación**. Si el cliente ya tiene el enlace, su página pasa a la nueva versión: «La página del cliente ya muestra la versión {n}.» Luego se abre sola **Enviar la actualización**: toca **Enviar**, debajo de **La actualización** (el email dice que el presupuesto se actualizó) o envíala de otra forma. Si le acaba de llegar un email, te dice cuándo sale este y lo envía solo." },
         { type: "p", text: "Si el cliente aún no sabe de un cambio, Inicio dice **Cambiado, el cliente no lo sabe** en **Te toca**, y el presupuesto dice qué tiene el cliente y qué dice ahora el tuyo. En cualquiera de los dos sitios, toca **Enviar**." },
+        { type: "p", text: "Un presupuesto aceptado se cambia con el sí del cliente: toca **Opciones** › **Cambiar este presupuesto**, cambia lo que haga falta y luego **Guardar**. La app dice qué cambia y cuánto cuesta ahora: **Preguntar** pone la pregunta en la página del cliente, **Ya de acuerdo** registra un sí que te dio por teléfono. Siguen siendo el mismo presupuesto y el mismo concierto. Hasta que diga que sí, el presupuesto, el concierto y el dinero recibido se quedan como los aceptó." },
         { type: "p", text: "Si el cliente elige una opción, acepta o rechaza mientras editas, el presupuesto lo dice, por ejemplo «Maya Chen eligió Premium mientras lo editabas. El total ahora es $6,200.» **Recargar el presupuesto** lo abre como está ahora (tus cambios esperan en este dispositivo, en **Seguir con tus cambios**); **Seguir editando** continúa con tu edición, con una nota que avisa de que al guardar se queda tu versión del presupuesto, no la elección del cliente. Si alguien de tu banda marcó el presupuesto como aceptado o rechazado, el aviso lo dice en vez de nombrar al cliente." },
         {
           type: "steps",
@@ -633,7 +634,7 @@ const business: AreaText = {
           title: "Eliminar",
           items: ["Abre el presupuesto y toca **Opciones** › **Eliminar este presupuesto**. La pregunta dice qué se va con él: toca **Eliminar presupuesto** para confirmar."],
         },
-        { type: "note", tone: "warning", text: "Eliminar un presupuesto no se puede deshacer. Su enlace para el cliente deja de funcionar y su fecha provisional también sale del calendario. Un concierto ya confirmado a partir de él se queda." },
+        { type: "note", tone: "warning", text: "Eliminar un presupuesto no se puede deshacer. Su enlace para el cliente deja de funcionar y su fecha provisional también sale del calendario. Un concierto ya confirmado a partir de él se queda. Si tiene dinero registrado, el presupuesto no se elimina: quita antes el pago, o cancela el concierto, y el presupuesto queda registrado." },
       ],
     },
     {
@@ -755,7 +756,7 @@ const business: AreaText = {
             "¿Aún no quieres enviarlo? Toca **Guardar para después**: se queda como borrador.",
           ],
         },
-        { type: "p", text: "Desde un presupuesto aceptado, **Preparar contrato** lleva directamente a esa página, rellenada con el concierto, el cliente (la empresa si la hay, si no la persona), el email y la fecha, con el título «Contrato de actuación · {event}». **Lo que recibe el cliente · Del presupuesto** muestra el **Caché**, el **Anticipo**, la **Fecha**, la **Sala** y la **Cancelación** que aceptó el cliente, y las **Notas y condiciones** parten de ellos: el anticipo del propio presupuesto (el importe ya registrado en el concierto, si lo marcaste como recibido) y su cancelación, nunca los estándar. Sin un presupuesto aceptado usa las condiciones tipo y avisa de que no incluyen tu caché: añádelo antes de enviar." },
+        { type: "p", text: "Desde un presupuesto aceptado, **Preparar contrato** lleva directamente a esa página, rellenada con el concierto, el cliente (la empresa si la hay, si no la persona), el email y la fecha, con el título «Contrato de actuación · {event}». **Lo que recibe el cliente · Del presupuesto** muestra el **Caché**, el **Anticipo**, la **Fecha**, la **Sala** y la **Cancelación** que aceptó el cliente, y las **Notas y condiciones** parten de ellos: el anticipo del propio presupuesto (como se acordó; lo que ya llegó es una línea aparte, con su día) y su cancelación, nunca los estándar. Sin un presupuesto aceptado usa las condiciones tipo y avisa de que no incluyen tu caché: añádelo antes de enviar." },
         { type: "p", text: "**Lo que recibe el cliente** queda a la vista encima del texto, también con **Detalles** cerrado: caché, fecha, sala y email. Lo que el texto no dice se señala, por ejemplo **No está en el texto**. **Añadir la sala al texto** incluye la sala." },
         { type: "p", text: "Si la fecha, la sala, el cliente o el email del concierto cambian antes de enviar, el borrador lo dice y enumera qué cambió. Toca **Actualizar el borrador**: solo cambia eso, tus palabras se quedan. Si las condiciones del presupuesto no están en el texto, la app pregunta antes de ponerlas en su lugar. **Deshacer** lo deja todo como estaba; **Dejarlo como está** no toca el borrador. Un contrato que el cliente ya tiene nunca se reescribe: la app solo te dice qué cambió." },
         { type: "p", text: "¿Rechazado, caducado, o hace falta un segundo documento para el mismo concierto? En el contrato del concierto, toca **⋯** > **Otro contrato para este concierto**. El primero se queda como está." },
@@ -884,7 +885,7 @@ const business: AreaText = {
             ["**Tocado {year}** (miembros)", "Tus propios cachés de los conciertos de la banda tocados este año, pagados o no. Tócalo para abrir **Mi dinero**."],
           ],
         },
-        { type: "p", text: "**Flujo de caja** dice qué ha pasado con el dinero este año: **Entradas {year}**, **Salidas {year}** y lo que **Queda**. Debajo, **Actividad reciente** muestra los ingresos y gastos escritos a mano. Para abrirlo, toca **Contratado {year}** en Inicio y luego **Abrir Flujo de caja**; en un móvil, abre **Más herramientas** y toca **Flujo de caja**. Toca **+** (**Añadir movimiento**) para añadir una entrada; consulta [[add-a-transaction]]." },
+        { type: "p", text: "**Flujo de caja** dice qué ha pasado con el dinero este año: **Entradas {year}**, **Salidas {year}** y lo que **Queda**. Debajo, **Actividad reciente** muestra, por día, lo que pagaron los clientes, lo que enviaste a los músicos y lo escrito a mano. Toca la línea de un concierto para abrirlo. Para abrirlo, toca **Contratado {year}** en Inicio y luego **Abrir Flujo de caja**; en un móvil, abre **Más herramientas** y toca **Flujo de caja**. Toca **+** (**Añadir movimiento**) para añadir una entrada; consulta [[add-a-transaction]]." },
         { type: "list", title: "Qué cuentan Entradas y Salidas", items: [
           "Lo que está en los conciertos ya cuenta: los pagos de los clientes y lo que has enviado a los músicos. No lo escribes otra vez.",
           "Todo va por el día en que se movió el dinero, no por la fecha del concierto.",
@@ -1437,7 +1438,7 @@ const business: AreaText = {
     { term: "Idioma del cliente", definition: "El idioma del PDF, del mensaje y de la página del cliente, elegido por cliente y recordado en tu dispositivo.", see: "client-language" },
     { term: "Rider", definition: "Un documento técnico para el local: escenario, corriente, sonido, hospitalidad, con el plano de escenario del concierto si está vinculado.", see: "contract-riders" },
     { term: "Pago", definition: "Lo que la banda debe a un músico por un concierto que ya ha terminado. Un admin registra el pago y el músico lo confirma con Recibido.", see: "payouts-due" },
-    { term: "Flujo de caja", definition: "Las entradas y salidas del año y lo que queda, con los ingresos y gastos escritos a mano.", see: "money-on-home" },
+    { term: "Flujo de caja", definition: "Las entradas y salidas del año y lo que queda, con cada pago y gasto que hay detrás.", see: "money-on-home" },
     { term: "Resumen de dinero", definition: "Lo contratado, cobrado, por cobrar, músicos, gastos y beneficio previsto del año en Estadísticas. Solo para admins.", see: "money-overview" },
     { term: "Número de solicitud", definition: "El número que recibe un saldo final la primera vez que se envía, de la serie propia de la banda para ese año.", see: "invoice-and-receipt" },
     { term: "Cierre de año", definition: "Los totales del año por músico y por sustituto, en pantalla y en un archivo CSV, con el recordatorio del W-9 para las bandas de EE. UU.", see: "exports-and-year-end" },

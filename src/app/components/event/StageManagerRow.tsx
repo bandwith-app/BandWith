@@ -51,7 +51,7 @@ export const StageManagerRow: React.FC<{
         <Volume2 className="w-5 h-5 shrink-0 text-success mt-0.5" aria-hidden />
         <span className="flex flex-col gap-0.5 flex-1 min-w-0">
           <span className="bw-body-md">{t('You run playback for this one')}</span>
-          <span className="bw-body-sm text-muted-foreground">{t('In Live you play the audio and move everyone’s screen, like an admin.')}</span>
+          <span className="bw-body-sm text-muted-foreground">{t('You play the audio and move everyone’s screen, like an admin.')}</span>
         </span>
         <AcademyHelpButton article="stage-manager" size="sm" />
       </div>
@@ -93,7 +93,7 @@ export const StageManagerRow: React.FC<{
               <span>{t('Playback')}:</span>
               <span className="min-w-0 break-words">{name ?? t('Admins only')}</span>
             </span>
-            <span className="bw-body-sm text-muted-foreground">{t('Plays the audio and moves everyone’s screen in Live. Admins always can.')}</span>
+            <span className="bw-body-sm text-muted-foreground">{t('Plays the audio and moves everyone’s screen. Admins always can.')}</span>
           </span>
           <ChevronDown className={cn('w-4 h-4 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
         </button>

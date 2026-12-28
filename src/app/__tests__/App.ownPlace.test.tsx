@@ -16,7 +16,7 @@ vi.mock('@/lib/AuthContext', () => ({
     user: { id: 'A', email: 'x@example.test' }, signOut: async () => ({ error: null }), refreshProfile: async () => {},
   }),
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ bands: h.bands, loading: h.bandsLoading, refreshBands: async () => {}, error: h.bandsError }) }));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ bands: h.bands, loading: h.bandsLoading, refreshBands: async () => {}, error: h.bandsError }), useOptionalBand: () => null }));
 vi.mock('@/lib/OnboardingContext', () => {
   const nothing = () => {};
   return { useOnboarding: () => ({ startOnboarding: nothing, goToStep: nothing, resetOnboarding: nothing, resumeOnboarding: nothing, path: null, joinedEarly: false }) };
@@ -30,7 +30,7 @@ vi.mock('@/lib/services/ownThings', () => ({
   getOwnThings: () => { h.asked += 1; return h.ask(); },
   choseOwnPlace: async () => { h.saved += 1; },
 }));
-vi.mock('@/lib/services/invitations', () => ({ inviteTokenFromUrl: () => null }));
+vi.mock('@/lib/services/invitations', () => ({ inviteTokenFromUrl: () => null, getMyPendingInvitations: async () => [] }));
 vi.mock('@/lib/chartInbox', () => ({ isOpenedFileUrl: () => false, receiveChartFile: async () => {} }));
 vi.mock('@/lib/appLock', () => ({ appLockSupported: () => false, adoptLegacyAppLock: () => {}, markUnlocked: () => {}, shouldLockOnLaunch: () => false }));
 vi.mock('@/lib/i18n/serverLocale', () => ({ useServerLocaleSync: () => {} }));

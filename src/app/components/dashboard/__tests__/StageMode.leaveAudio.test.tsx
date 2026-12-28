@@ -194,6 +194,30 @@ describe('242 · while playing, Turn off is held (like Stop)', { timeout: 30_000
     expect(r.turnOff).toHaveBeenCalledOnce();
   });
 
+  // The third walk (Dec 28): on a phone it is only an icon, and a tap on it did nothing and said nothing.
+  it('a tap while it plays says how, for about two seconds, on the card and on its pinned head', () => {
+    vi.useFakeTimers();
+    const r = regia();
+    bar(r);
+    render(<RegiaPinned regia={r} title="Ferry Lights" onShowCard={vi.fn()} onFullScreen={vi.fn()} accent="#D5FB46" />);
+    for (const off of screen.getAllByRole('button', { name: 'Turn off · Hold to turn off' })) {
+      const told = () => off.querySelector('[data-told]');
+      expect(told()).toBeNull();
+      fireEvent.pointerDown(off);
+      act(() => void vi.advanceTimersByTime(80));
+      fireEvent.pointerUp(off);
+      expect(told()).toHaveTextContent(/^Hold to turn off$/);
+      // The round icon makes room for the words.
+      expect(off.className).toMatch(/has-\[\[data-told\]\]:w-auto/);
+      // Full screen gives its place meanwhile, or "Audio ready 11/11" took a second line and the card grew.
+      const head = off.closest('[data-regia-head]') as HTMLElement;
+      expect(within(head).getByRole('button', { name: 'Playback, full screen' }).className).toMatch(/\[data-told\]\)>&\]:hidden/);
+      act(() => void vi.advanceTimersByTime(2_100));
+      expect(told()).toBeNull();
+    }
+    expect(r.turnOff).not.toHaveBeenCalled();
+  });
+
   it('not playing: one tap on Turn off, as before', () => {
     const r = regia({ status: 'ready', loadedId: null, positionMs: 0 });
     bar(r);

@@ -110,6 +110,8 @@ export interface DatePickerProps {
   availability?: DatePickerAvailability | null;
   /** Opens it instead of the field with the date (a chip among chips). */
   trigger?: React.ReactElement;
+  /** "YYYY-MM-DD", the other end of a period: the days before it are off, and an empty picker opens on its month. */
+  min?: string;
 }
 
 export interface DatePickerAvailability {
@@ -380,6 +382,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   events,
   availability,
   trigger: ownTrigger,
+  min,
 }) => {
   const t = useT();
   const placeholder = placeholderProp ?? t('Select event date...');
@@ -399,6 +402,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const shown = new Date(base.getFullYear(), base.getMonth() + offset, 1);
   const calMonth = shown.getMonth();
   const calYear = shown.getFullYear();
+
+  // Third walk Q7: nothing picked yet, it opens on the first day's month.
+  useEffect(() => {
+    if (open && !value && min) setOffset(monthsBetween(base, min));
+  }, [open, value, min, base]);
 
   // Sync calendar view when value changes from outside
   useEffect(() => {
@@ -472,6 +480,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           <button
             key={i}
             type="button"
+            disabled={!!min && dayKey < min}
             onClick={() => handleSelectDay(dayKey)}
             aria-pressed={isSelected}
             aria-current={isToday ? 'date' : undefined}
@@ -491,7 +500,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 : free && free.free > 0
                   ? 'text-foreground hover:brightness-95'
                   : 'bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.14]',
-              isToday && !isSelected && 'ring-[1.5px] ring-inset ring-foreground'
+              isToday && !isSelected && 'ring-[1.5px] ring-inset ring-foreground',
+              'disabled:opacity-35 disabled:cursor-default'
             )}
             style={free && !isSelected ? heatStyle(free) : undefined}
           >
@@ -709,7 +719,7 @@ export const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
     const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
     while (cells.length % 7) cells.push(null);
     return (
-      <div className={cn('grid grid-cols-7', heat ? 'gap-x-1 gap-y-2' : 'gap-y-1')} data-bw-heatmap={heat ? '' : undefined}>
+      <div data-month-grid className={cn('grid grid-cols-7', heat ? 'gap-x-1 gap-y-2' : 'gap-y-1')} data-bw-heatmap={heat ? '' : undefined}>
         {cells.map((day, i) => {
           if (day == null) return <span key={i} aria-hidden />;
           const key = ymd(year, month, day);
@@ -754,7 +764,7 @@ export const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       <div className="flex items-center gap-2">
-        <span className="bw-body-lg font-semibold text-foreground flex-1 min-w-0 truncate capitalize" aria-live="polite">
+        <span className="bw-body-lg font-semibold text-foreground flex-1 min-w-0 truncate first-letter:uppercase" aria-live="polite">
           {monthName}
         </span>
         <button

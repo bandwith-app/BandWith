@@ -4,6 +4,7 @@ const { calc } = vi.hoisted(() => ({ calc: vi.fn() }));
 vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: calc }));
 vi.mock('@/lib/supabase', () => ({ isDemoMode: false, supabase: {} }));
 import { placeToReach } from '@/lib/placeToReach';
+import { clearOfflineCache } from '@/lib/offline/storage';
 import { setTravelStart, travelStart, travelTo, travelWords } from '@/lib/travel';
 import { t } from '@/lib/i18n';
 
@@ -61,8 +62,14 @@ describe('the travel', () => {
     expect(await travelTo('Harbor Hall, Beacon', 'somebody-else')).toBeNull();
     await travelTo('Harbor Hall, Beacon', 'me');
     setTravelStart(null, 'me');
-    expect(Object.keys(localStorage).filter((k) => k.startsWith('bw-travel'))).toEqual([]);
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('bw:travel'))).toEqual([]);
     expect(await travelTo('Harbor Hall, Beacon', 'me')).toBeNull();
+  });
+  it('goes with a sign-out: the start and the routes', async () => {
+    await travelTo('Harbor Hall, Beacon', 'me');
+    await clearOfflineCache();
+    expect(travelStart('me')).toBeNull();
+    expect(Object.keys(localStorage).filter((k) => k.includes('travel'))).toEqual([]);
   });
   it('signed out while the route was on its way: nothing is written back', async () => {
     let done: (v: unknown) => void = () => {};
@@ -71,7 +78,7 @@ describe('the travel', () => {
     setTravelStart(null, 'me');
     done({ distanceKm: 1, durationMinutes: 2, provider: 'google' });
     await p;
-    expect(Object.keys(localStorage).filter((k) => k.startsWith('bw-travel'))).toEqual([]);
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('bw:travel'))).toEqual([]);
   });
   it('reads in kilometres or miles, and never "0"', () => {
     expect(travelWords({ km: 38.2, minutes: 45 }, 'km', t)).toBe('45 min by car · 38 km');

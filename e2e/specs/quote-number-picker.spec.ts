@@ -24,6 +24,8 @@ test('quote number pickers: guests from the list, minutes per set, then typing s
   const guests = app.page.getByLabel(app.t('Guest count (optional)')).filter({ visible: true }).first();
   await expect(guests).toHaveValue('200');
 
+  // The list holds only the lengths that fit the night (walk F6): with the band's three sets, no 90.
+  await pick('Number of sets', '2');
   await pick('Mins per set', app.t('{minutes} min', { minutes: 90 }));
   await expect(app.page.getByLabel(`${app.t('Mins per set')}: 90`).filter({ visible: true }).first()).toBeVisible();
 

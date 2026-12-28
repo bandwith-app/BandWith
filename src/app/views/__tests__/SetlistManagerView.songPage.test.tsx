@@ -229,10 +229,15 @@ describe('from the setlist', () => {
     expect(screen.getAllByText(/^3 songs/).length).toBeGreaterThan(0);
   });
 
-  it('editing it, a tap on a song opens nothing', async () => {
+  // Walk 3-R5: as in a gig's setlist, so the song with no length can be reached from where it is said.
+  it('editing it, a tap on a song opens its page, and closing it comes back to the editing', async () => {
     await openSet();
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    expect(screen.queryByRole('button', { name: /^0?2?\s*Superstition/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^\d+\s*Superstition/ }));
+    await page();
+    fireEvent.click(within(await page()).getByRole('button', { name: 'Back', hidden: true }));
+    await waitFor(() => expect(screen.queryByTestId('song-reading')).toBeNull());
+    expect(screen.getByRole('button', { name: /save setlist/i })).toBeTruthy();
   });
 
   it('flag off: as before', async () => {
@@ -458,6 +463,12 @@ describe('from somewhere else', () => {
     await waitFor(async () => expect((await page()).textContent).toContain('2 of 3 · Rooftop set'));
     fireEvent.click(within(await page()).getByRole('button', { name: 'Back', hidden: true }));
     expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('Play setlist pressed on the gig: only for this person, and nothing starts until Play is pressed here (E5)', async () => {
+    openSongAt({ id: 's1', page: true, setlistId: 'sl-1', gig: true, start: true, back: vi.fn() });
+    render(<SetlistManagerView onClose={() => {}} />);
+    await waitFor(async () => expect((await page()).querySelector('[data-song-soon="tap"]')?.textContent).toContain('Only for you'));
   });
 
   it('the setlist can’t be read, or the song isn’t in it any more: the song alone', async () => {

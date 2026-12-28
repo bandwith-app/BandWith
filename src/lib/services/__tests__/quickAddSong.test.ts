@@ -20,6 +20,8 @@ const svc = vi.hoisted(() => ({
   uploadSongFile: vi.fn(async (..._a: unknown[]) => ({ ref: 'song-files/b1/rec.mp3', kind: 'audio', error: null }) as { ref: string | null; kind: string | null; error: Error | null }),
   removeSongFiles: vi.fn(async (..._a: unknown[]) => {}),
 }));
+const sent = vi.hoisted(() => ({ readSongNow: vi.fn(), saveSongDraft: vi.fn() }));
+vi.mock('@/lib/songDraftSave', () => ({ readSongNow: sent.readSongNow, saveSongDraft: sent.saveSongDraft }));
 vi.mock('@/lib/services/songs', () => ({ createSong: svc.createSong, NOT_ARCHIVED: 'x' }));
 vi.mock('@/lib/services/songFiles', () => ({
   uploadSongFile: svc.uploadSongFile,
@@ -147,5 +149,102 @@ describe('a new song with the tempo of its recording (12-26)', () => {
   it('without the file, without it', async () => {
     await quickAddSong({ ...base, bpm: '117', clock: { source: 'audio', segments: [], bar1: 2040 } });
     expect(svc.createSong.mock.calls[0][0]).not.toHaveProperty('first_downbeat_ms');
+  });
+});
+
+// Fifth walk, Z1: the waiting song was sent while its sheet was open; Save refused and the words could only be thrown away.
+describe('a waiting song sent while its sheet was open', () => {
+  const was = { id: 's1', band_id: 'b1', title: 'Paper Comet', status: 'ready' } as never;
+  // A bandmate added the key after it arrived.
+  const now = { id: 's1', band_id: 'b1', title: 'Paper Comet', status: 'ready', key: 'Am', updated_at: '2026-12-28T10:00:00Z' };
+  const typed: QuickAddInput = { bandId: 'b1', isAdmin: true, userId: 'u1', title: 'Paper Comet', status: 'ready', lyrics: 'Words typed here', waitingId: 's1', waiting: was };
+
+  beforeEach(() => {
+    sent.readSongNow.mockReset().mockResolvedValue(now);
+    sent.saveSongDraft.mockReset().mockImplementation(async (loaded: Record<string, unknown>, draft: { lyrics: string }) => ({ saved: { ...loaded, lyrics: draft.lyrics } }));
+  });
+
+  it('saves what was changed on the sent song, and nothing else', async () => {
+    const res = await quickAddSong(typed);
+    expect(res.error).toBeUndefined();
+    expect(res.song).toMatchObject({ id: 's1', lyrics: 'Words typed here' });
+    const [loaded, draft] = sent.saveSongDraft.mock.calls[0] as unknown as [Record<string, unknown>, Record<string, unknown>];
+    expect(loaded).toMatchObject({ key: 'Am' });
+    expect(draft).toMatchObject({ lyrics: 'Words typed here', key: 'Am', title: 'Paper Comet' });
+    expect(svc.createSong).not.toHaveBeenCalled();
+  });
+
+  it('says so, true, when the song was deleted meanwhile', async () => {
+    sent.readSongNow.mockResolvedValue(null);
+    const res = await quickAddSong(typed);
+    expect(res.error?.message).toBe('This song is no longer in your library, so it can’t be saved. What you typed is still here.');
+  });
+
+  it('says so when a member can’t change it any more', async () => {
+    const res = await quickAddSong({ ...typed, isAdmin: false, lyrics: undefined, title: 'Paper Comet 2' });
+    expect(res.error?.message).toBe('This song was sent meanwhile, and only an admin can change it now. What you typed is still here.');
+    expect(sent.saveSongDraft).not.toHaveBeenCalled();
+  });
+});
+
+// Sixth walk, F1: a bandmate wrote the lyrics on the just-sent song; Save here replaced them without asking.
+describe('a waiting song sent, then changed by a bandmate', () => {
+  const was = { id: 's1', band_id: 'b1', title: 'Paper Comet', status: 'ready', key: 'C', bpm: 100 } as never;
+  const theirs = { id: 's1', band_id: 'b1', title: 'Paper Comet', status: 'ready', key: 'C', bpm: 100, lyrics: 'Their words', updated_at: '2026-12-28T10:00:00Z' };
+  const typed: QuickAddInput = { bandId: 'b1', isAdmin: true, userId: 'u1', title: 'Paper Comet', status: 'ready', key: 'C', bpm: '100', lyrics: 'My words', waitingId: 's1', waiting: was };
+  const written = () => sent.saveSongDraft.mock.calls[0] as unknown as [Record<string, unknown>, Record<string, unknown>];
+
+  beforeEach(() => {
+    sent.readSongNow.mockReset().mockResolvedValue(theirs);
+    sent.saveSongDraft.mockReset().mockImplementation(async (loaded: Record<string, unknown>) => ({ saved: loaded }));
+  });
+
+  // Every field the sheet writes: mine, theirs, both different.
+  const fields: [string, Partial<QuickAddInput>, Record<string, unknown>, string][] = [
+    ['lyrics', { lyrics: 'My words' }, { lyrics: 'Their words' }, 'lyrics'],
+    ['title', { title: 'Paper Comet (mine)' }, { title: 'Paper Comet (theirs)' }, 'title'],
+    ['artist', { artist: 'Ivy Lane' }, { artist: 'Ada Brook' }, 'artist'],
+    ['key', { key: 'D' }, { key: 'E' }, 'key'],
+    ['tempo', { bpm: '110' }, { bpm: 120 }, 'bpm'],
+    ['length', { durationSeconds: 200 }, { duration_seconds: 220 }, 'durationSeconds'],
+    ['genre', { genre: 'Pop' }, { genre: 'Rock' }, 'genres'],
+    ['status', { status: 'learning' }, { status: 'suggested' }, 'status'],
+    ['link', { link: 'https://youtu.be/mine' }, { youtube_url: 'https://youtu.be/theirs' }, 'youtubeUrl'],
+  ];
+  const plain: QuickAddInput = { ...typed, lyrics: undefined };
+  const untouched = { ...theirs, lyrics: undefined };
+
+  it.each(fields)('asks about the %s both sides changed, and writes nothing', async (_, mine, their, field) => {
+    sent.readSongNow.mockResolvedValue({ ...untouched, ...their });
+    const res = await quickAddSong({ ...plain, ...mine });
+    expect(res.conflict?.conflicts.map((c) => c.field)).toEqual([field]);
+    expect(sent.saveSongDraft).not.toHaveBeenCalled();
+  });
+
+  it.each(fields)('never asks about a %s only one side changed, and keeps it', async (_, mine, their, field) => {
+    sent.readSongNow.mockResolvedValue({ ...untouched, ...their });
+    const theirsOnly = await quickAddSong(plain);
+    expect(theirsOnly.conflict).toBeUndefined();
+    sent.saveSongDraft.mockClear();
+    sent.readSongNow.mockResolvedValue(untouched);
+    const mineOnly = await quickAddSong({ ...plain, ...mine });
+    expect(mineOnly.conflict).toBeUndefined();
+    if (field !== 'status') expect(written()[1][field]).not.toEqual(undefined);
+  });
+
+  it('saves what was chosen over what they saved', async () => {
+    const asked = await quickAddSong(typed);
+    const { theirs: base, draft } = asked.conflict!;
+    const res = await quickAddSong({ ...typed, resolved: { base, draft } });
+    expect(res.conflict).toBeUndefined();
+    expect(written()[0]).toMatchObject({ lyrics: 'Their words' });
+    expect(written()[1]).toMatchObject({ lyrics: 'My words' });
+  });
+
+  it('asks again when the same field changes once more while choosing', async () => {
+    const asked = await quickAddSong(typed);
+    sent.saveSongDraft.mockResolvedValueOnce({ conflict: asked.conflict });
+    const res = await quickAddSong({ ...typed, resolved: { base: asked.conflict!.theirs, draft: asked.conflict!.draft } });
+    expect(res.conflict).toBeDefined();
   });
 });

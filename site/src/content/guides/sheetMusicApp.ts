@@ -15,7 +15,7 @@ const STEPS: [string, string][] = [
   ['Add the pages', 'A PDF or photos, up to 40 pages a song and 20 MB a file. Turn a page, move it or take it out until the order is right.'],
   ['Show where each part starts', 'The parts come from the song’s words or chart in BandWith. Tap the place where the verse begins, then the chorus. You do it once: a part that comes back is read in the same place.'],
   ['Write on it', 'My pencil has a marker in three colors, circles, signs and text, and draws with a finger. Only you see what you write.'],
-  ['Press Play', 'The part being played lights up and the page moves to it, at home and in Live. A PDF on its own, on a song with no words and no chart, stays still: you scroll it.'],
+  ['Press Play', 'The part being played lights up and the page moves to it, at home and while you play. A PDF on its own, on a song with no words and no chart, stays still: you scroll it.'],
 ];
 
 /** One page as the app shows it: staves, the part being played lit, a player's marks. Drawn, no real music on it. */
@@ -58,7 +58,7 @@ const PARTS: [string, string][] = [
   ['Bring the file', 'Export MusicXML (.musicxml or .mxl) from MuseScore, Sibelius, Finale or Dorico, and add it to the song. Up to 20 MB.'],
   ['Say who plays what', 'BandWith suggests it from each member’s instrument. Two people can share a part.'],
   ['Share the parts', 'Each player opens the song on their own part. The full score is one tap away.'],
-  ['Meet at the same bar', 'In Live the bar being played lights up. Whoever leads can take everyone to a letter or a bar number.'],
+  ['Meet at the same bar', 'While you play, the bar being played lights up. Whoever leads can take everyone to a letter or a bar number.'],
 ];
 
 const NOT: [string, string][] = [
@@ -73,7 +73,7 @@ const QA = (scores: boolean): [string, string][] => [
     'Yes. BandWith is on Google Play for Android phones and tablets. On Apple phones and tablets and on a computer it runs in the browser, with the same songs and the same account.',
     'Yes. BandWith is on Google Play for Android phones and tablets, and in the App Store for Apple ones. On a computer it runs in the browser, with the same songs and the same account. Pages on a song came with version 2.0.', 'p')],
   ['Is there a forScore for Android?', `No. forScore’s makers say they <a href="${FORSCORE}" rel="noopener">don’t make apps for Windows or Android</a> (read on ${READ_ON}). BandWith runs on both kinds of tablet, but it isn’t a copy of forScore: it’s an app for a whole band, where the score sits next to the words, the setlist and the gig.`],
-  ['Do the pages turn by themselves?', 'They move with Play when the song’s words or chart are in BandWith and somebody has shown where each part starts. A PDF on its own stays still, and you scroll it. A pedal doesn’t turn its pages: in Live it goes to the next song.'],
+  ['Do the pages turn by themselves?', 'They move with Play when the song’s words or chart are in BandWith and somebody has shown where each part starts. A PDF on its own stays still, and you scroll it. A pedal doesn’t turn its pages: on stage it goes to the next song.'],
   ['Can two players write on the same score?', 'Yes. Everyone has their own pencil on the same pages, and nobody sees the others’ marks, admins included.'],
   scores
     ? ['Can it open MusicXML files?', 'Yes. Add a .musicxml or .mxl file to a song and every player gets their own part. The files of the programs themselves, such as .mscz and .sib, don’t open: export MusicXML first.']

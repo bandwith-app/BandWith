@@ -754,6 +754,23 @@
     min-height: 48px;
     padding-block: 3px;
   }
+  /* Faces side by side: one over the next hid half of each one's letters (walk 3-T). */
+  .bw-large-text [data-faces] {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .bw-large-text [data-faces] > * {
+    margin-inline: 0 2px !important;
+    font-size: calc(13px / var(--bw-text-scale)) !important;
+  }
+  /* A day's number grows by half at most: at twice, a week of past days read "10111213" (walk 3-T). */
+  .bw-large-text [data-month-grid] button > span:first-child {
+    font-size: calc(24px / var(--bw-text-scale));
+  }
+  /* "3/5" keeps its drawn size: larger, one day's count ran into the next on a 360 phone (walk 2-L5). */
+  .bw-large-text .bw-heat-cell .bw-heat-count {
+    font-size: calc(12px / var(--bw-text-scale));
+  }
   /* New rehearsal's week: seven days side by side, "3/5 free" inside its own. */
   .bw-large-text :is([role="radiogroup"], [role="group"]).grid-cols-7 .bw-label-xs {
     font-size: calc(12px / var(--bw-text-scale));
@@ -914,6 +931,13 @@
       line-height: 1.15;
       overflow-wrap: break-word;
     }
+    /* "Hold to stop", for the moment after a tap: two lines, and Pause beside it stays whole. */
+    .bw-large-text [data-with-stop] [data-told].bw-label-xs {
+      font-size: calc(12px / var(--bw-text-scale));
+    }
+    .bw-large-text [data-with-stop]:has([data-told]) [data-pause-sign] {
+      display: none;
+    }
     .bw-large-text [data-with-stop] :is([data-state='going'], [data-play-room]) {
       hyphens: auto;
     }
@@ -944,6 +968,33 @@
     }
     .bw-large-text [data-live-song-grid] [data-v2-strip] > * {
       flex-shrink: 0;
+    }
+    /* Options and Exit over the name, and there while it scrolls: under it Exit was out of sight. */
+    .bw-large-text [data-live-song-grid] [data-v2-strip-row] {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .bw-large-text [data-live-song-grid] [data-v2-strip-row] > button {
+      flex: none;
+    }
+    .bw-large-text [data-live-song-grid] [data-v2-strip-buttons] {
+      order: -1;
+      flex-direction: row;
+      justify-content: flex-end;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #000;
+    }
+  }
+  /* The closed Duo on its side, what a member is told between the two arrows ("WAITING FOR THE LEADER"): its longest word has the room. */
+  @container (max-width: 300px) {
+    .bw-large-text [data-v2-transport]:not([data-with-stop]) [data-bar-words] > .bw-button-sm {
+      font-size: calc(12px * min(1, 1.2 / var(--bw-text-scale)));
+      line-height: 1.2;
+    }
+    .bw-large-text [data-v2-transport]:not([data-with-stop]) [data-state] {
+      padding-inline: 2px;
     }
   }
   /* On the smallest phones the triangle leaves its room to them ("SYNCHR / ON"). */
@@ -1123,6 +1174,107 @@
     .bw-large-text [data-live-column]:has([data-regia-card]) [data-stage-song-body] {
       overflow: visible !important;
     }
+  }
+
+  /* ── Live, the setlist open on a phone upright or on the closed Duo: the gig's name, its times and the tabs took the whole
+     screen and left the songs half a row. One page: the head goes up with the songs, Play stays under them. ── */
+  @media (min-height: 521px) and (max-width: 599px) {
+    .bw-large-text [data-setlist-scroll] {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin-inline: -16px;
+      padding-inline: 16px;
+    }
+    .bw-large-text [data-setlist-scroll] > section,
+    .bw-large-text [data-setlist-scroll] [data-setlist-songs] {
+      flex: none;
+      min-height: 0;
+      overflow: visible;
+    }
+    /* Options and Exit stay when the head goes up, over the line of the song's number. */
+    .bw-large-text [data-setlist-scroll] [data-bw-clock-row] {
+      display: contents;
+    }
+    .bw-large-text [data-setlist-scroll] [data-head-buttons] {
+      order: -1;
+      align-self: flex-end;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      height: 44px;
+      margin-bottom: -56px;
+      margin-inline-end: var(--bw-live-clock-x, 0px);
+      border-radius: 999px;
+      background: #000;
+    }
+    .bw-large-text [data-setlist-scroll] [data-bw-clock-row] > div {
+      flex: none;
+      padding-inline-end: calc(var(--head-buttons) * 52px + var(--bw-live-clock-x, 0px));
+    }
+  }
+
+  /* On its side the head is beside the songs, and pushed Play off the screen: it scrolls by itself, Play stays under it. */
+  @media (max-height: 520px) and (min-width: 600px) {
+    .bw-large-text [data-live-list-grid] {
+      grid-template-rows: minmax(0, 1fr) auto auto;
+    }
+    .bw-large-text [data-setlist-head] {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      grid-column: 1;
+      grid-row: 1 / 3;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+
+  /* The same on the Duo as a book: Play and Next were under the screen's edge. */
+  .bw-large-text [data-live-list-grid="beside"] {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  .bw-large-text [data-live-list-grid="beside"] [data-setlist-head] {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    grid-column: 1;
+    grid-row: 1 / 3;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The closed Duo: its three round buttons in one row over the gig's name, and there while it scrolls. */
+  @media (max-height: 520px) and (min-width: 600px) and (max-width: 760px) {
+    .bw-large-text [data-setlist-head] [data-bw-clock-row] {
+      display: contents;
+    }
+    .bw-large-text [data-setlist-head] [data-head-buttons] {
+      order: -1;
+      flex-direction: row;
+      justify-content: flex-end;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #000;
+    }
+    .bw-large-text [data-setlist-head] [data-bw-clock-row] > div {
+      flex: none;
+    }
+  }
+
+  /* ── The count-in: the number is as big as its strip already, and no bigger, or its top is cut away. The first chord too. ── */
+  .bw-large-text .bw-countin-number {
+    font-size: calc(var(--countin-num) / var(--bw-text-scale));
+  }
+  .bw-large-text .bw-countin-first > :last-child {
+    font-size: min(calc(var(--countin-num) * 0.38), calc(100cqi / (var(--countin-chars, 1) * 0.66) / var(--bw-text-scale)));
   }
 
   /* ── Live, a song open on a phone upright or on the Duo (closed, open, as a book): a rehearsal's Start, timer and Mark left the words no room

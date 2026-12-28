@@ -79,3 +79,11 @@ if (hasDom) {
   const { loadLocale } = await import('@/lib/i18n');
   await Promise.all((['it', 'es', 'fr', 'de', 'pt'] as const).map(loadLocale));
 }
+
+// What opens by itself waits its turn (lib/autoOpen.ts): in tests it comes at once, and each test is a new session.
+// No import here: a module loaded by this file can't be mocked by a test.
+(globalThis as { __bwAutoSettle?: number }).__bwAutoSettle = 0;
+if (hasDom) {
+  const { beforeEach } = await import('vitest');
+  beforeEach(() => (globalThis as { __bwAutoReset?: () => void }).__bwAutoReset?.());
+}

@@ -73,7 +73,7 @@ export function tourSteps(role: TourRole, t: T): TourStep[] {
           id: 'create',
           anchor: 'create',
           title: t('Start with your first gig'),
-          body: t('Tap + for gigs, rehearsals, polls and quotes. A first gig takes about ten minutes.'),
+          body: t('Tap + for gigs, rehearsals, polls and quotes. Pick a day and it’s in.'),
           article: 'create-a-gig',
           action: { kind: 'create-gig', label: t('Create your first gig') },
         },
@@ -208,12 +208,26 @@ export const tourPending = (role: TourRole): boolean => !readTourProgress(role).
 
 /**
  * Shows by itself at launch: not seen to the end, not skipped in this run of
- * the app, and not skipped too many times already.
+ * the app, and not skipped too many times already. The tour of an account with
+ * no band only for somebody new: not after leaving one, nor on a second device.
  */
-export function tourAutoStart(role: TourRole): boolean {
+export function tourAutoStart(role: TourRole, who: { left?: boolean; createdAt?: string | null } = {}): boolean {
   const p = readTourProgress(role);
-  return !p.done && !skippedThisRun.has(role) && p.skips < MAX_AUTO_SKIPS;
+  if (p.done || skippedThisRun.has(role) || p.skips >= MAX_AUTO_SKIPS) return false;
+  return role !== 'solo' || started(role) || !(who.left || TOUR_ROLES.some(started) || isOld(who.createdAt));
 }
+
+/** A tour shown on this device, to the end or not. */
+function started(role: TourRole): boolean {
+  try {
+    return localStorage.getItem(SEEN_KEY(role)) !== null || localStorage.getItem(KEY(role)) !== null;
+  } catch {
+    return true;
+  }
+}
+
+const NEW_FOR_MS = 7 * 86_400_000;
+const isOld = (createdAt: string | null | undefined): boolean => Date.now() - Date.parse(createdAt ?? '') > NEW_FOR_MS;
 
 function write(role: TourRole, v: { step: number; skips: number }) {
   try {

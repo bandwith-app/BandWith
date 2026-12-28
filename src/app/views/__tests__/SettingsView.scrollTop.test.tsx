@@ -1,5 +1,5 @@
 /**
- * Dec 25: a row low in the Settings list (Offline & live) opened its section
+ * Dec 25: a row low in the Settings list (Offline & sync) opened its section
  * halfway down, because the list and the section share one scrolling layer.
  * A section starts at its top, and Back finds the list where it was.
  */

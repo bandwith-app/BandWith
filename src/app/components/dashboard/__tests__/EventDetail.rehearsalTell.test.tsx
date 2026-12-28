@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { act, render, cleanup, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, cleanup, screen, fireEvent, within, waitFor } from '@testing-library/react';
 
 // Review of #743, H3: the subs asked to a rehearsal hear of a change and of a
 // delete as a gig's do. Made-up band (New York area).
@@ -110,6 +110,14 @@ const openOption = async (name: string) => {
   const sheet = await screen.findByRole('dialog', { name: /Options/ });
   fireEvent.click(within(sheet).getByRole('button', { name }));
 };
+/**
+ * The question that read the subs gives way to the one with their messages. It slides out under it,
+ * busy (nothing on it can be tapped), and a loaded machine can still be drawing it: wait until it has left.
+ */
+const confirmAfterTelling = async () => {
+  await waitFor(() => expect(screen.getAllByRole('button', { name: 'Confirm delete' })).toHaveLength(1), { timeout: 5000 });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
+};
 const show = (event: EventData, onDelete = vi.fn()) => {
   render(<EventDetail event={event} onClose={vi.fn()} onEventUpdated={vi.fn()} onToast={vi.fn()} currentUserId="u-1" isAdmin onDelete={onDelete} />);
   return onDelete;
@@ -122,7 +130,7 @@ describe('Rehearsal subs hear of a delete and a change (#743 H3)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm delete' }));
     expect(await screen.findByText('Sam Okafor has no account. Tell them the rehearsal is off.')).toBeTruthy();
     expect(onDelete).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
+    await confirmAfterTelling();
     expect(onDelete).toHaveBeenCalled();
   });
 
@@ -132,7 +140,7 @@ describe('Rehearsal subs hear of a delete and a change (#743 H3)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete the whole series' }));
     expect(await screen.findByText('Sam Okafor has no account. Tell them the rehearsals are off.')).toBeTruthy();
     expect(onDelete).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
+    await confirmAfterTelling();
     expect(onDelete).toHaveBeenCalledWith('series', expect.anything(), expect.anything());
   });
 
@@ -179,7 +187,7 @@ describe('Deleting a rehearsal or its series (#743 round 2)', () => {
     expect(sent).not.toContain('Dec 19');
   });
 
-  it('R2-8: busy while reading, and leaving the page does not drop the delete', async () => {
+  it('busy while reading (R2-8); leaving the page before the yes deletes nothing (walk B7)', async () => {
     const onDelete = vi.fn();
     const page = render(<EventDetail event={weekly} onClose={vi.fn()} onEventUpdated={vi.fn()} onToast={vi.fn()} currentUserId="u-1" isAdmin onDelete={onDelete} />);
     await openOption('Delete this rehearsal');
@@ -189,7 +197,7 @@ describe('Deleting a rehearsal or its series (#743 round 2)', () => {
     expect(((await screen.findByRole('button', { name: 'Confirm delete' })) as HTMLButtonElement).disabled).toBe(true);
     page.unmount();
     await act(async () => release({ data: [request('r1', 'd1')], error: null }));
-    await vi.waitFor(() => expect(onDelete).toHaveBeenCalledWith('series', expect.anything(), expect.anything()));
+    expect(onDelete).not.toHaveBeenCalled();
   });
 });
 

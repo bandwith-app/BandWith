@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, Loader2, RotateCcw, X } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { RollNumber } from '@/app/components/strong/RollNumber';
+import { everyDateLine } from '@/lib/everyDate';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import type { GivenAnswer, RowAnswer } from '@/lib/rowAnswer';
@@ -25,7 +26,9 @@ export const AnswerPair: React.FC<{
   onNote?: (answer: RowAnswer) => void;
   /** Home: the check answers the tap, the seconds roll. */
   strong?: boolean;
-}> = ({ ask, subject, given, onAnswer, onUndo, onNote, strong }) => {
+  /** A repeating rehearsal: one answer for all its dates, said before it and after. */
+  repeats?: boolean;
+}> = ({ ask, subject, given, onAnswer, onUndo, onNote, strong, repeats }) => {
   const t = useT();
   const undoRef = useRef<HTMLButtonElement | null>(null);
   const yesRef = useRef<HTMLButtonElement | null>(null);
@@ -71,6 +74,7 @@ export const AnswerPair: React.FC<{
           </>
         )}
       </p>
+      {repeats && <p className="bw-body-sm">{everyDateLine()}</p>}
       {!given ? (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label={subject}>
           <PillButton ref={yesRef} size="md" className={pill} aria-label={`${yes}: ${subject}`} onClick={act(() => onAnswer('yes'))}>

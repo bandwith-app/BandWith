@@ -40,7 +40,7 @@ export const page: ChannelPage = {
       { what: 'Push notifications', admin: 'In the apps', member: 'In the apps', deputy: 'In the apps' },
       { what: 'Face ID or fingerprint sign-in, app lock', admin: 'In the apps', member: 'In the apps', deputy: 'In the apps' },
       { what: 'Two panes on a tablet held sideways and on an open dual-screen phone', admin: true, member: true, deputy: true },
-      { what: 'Bluetooth sync in Live', admin: 'In the apps', member: 'In the apps', deputy: { dash: 'No Live' } },
+      { what: 'Bluetooth sync between phones', admin: 'In the apps', member: 'In the apps', deputy: { dash: 'No Live' } },
     ],
   },
   details: {

@@ -4,7 +4,7 @@ import { useT } from '@/lib/i18n';
 import { onDeviceAccountChange } from '@/lib/deviceAccount';
 import { useOnline } from '@/lib/offline/useOnline';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
-import { GIG_PAID_CHANGED, MONEY_OWED, owedCount, setGigPaid, setRestPaid, setSaidPaid } from '@/lib/services/gigPayment';
+import { GIG_PAID_CHANGED, MONEY_OWED, owedCount, recordPayment, setGigPaid, setRestPaid, setSaidPaid, takeBackPayments } from '@/lib/services/gigPayment';
 
 /** Home, Money, the payouts it unlocks and the gig itself read the client's payment again. */
 export const tellPaidChanged = () => {
@@ -27,12 +27,15 @@ export const useOwedCount = (): number => useSyncExternalStore(onOwed, owedCount
 /**
  * "Mark as paid" for a gig with no final balance to close, the same from the gig, Money and the
  * reminder: the words of a quote's balance, and an Undo in the toast. `rest`: what was still to
- * collect after a price went up came in. `said`: how much an admin says the client paid.
+ * collect after a price went up came in. `said`: how much an admin says the client paid. `part`: a part of
+ * the money came in; `back`: it never did.
  */
 export function useMarkPaid(onChanged?: () => unknown): {
   mark: (eventId: string, paid: boolean) => Promise<boolean>;
   rest: (eventId: string) => Promise<boolean>;
   said: (eventId: string, amount: number) => Promise<boolean>;
+  part: (eventId: string, amount: number) => Promise<boolean>;
+  back: (eventId: string) => Promise<boolean>;
   busy: string | null;
   online: boolean;
 } {
@@ -73,6 +76,8 @@ export function useMarkPaid(onChanged?: () => unknown): {
     mark: (eventId, paid) => (paid ? run(eventId, () => setGigPaid(eventId, true), received, reopened) : run(eventId, () => setGigPaid(eventId, false), reopened, received)),
     rest: (eventId) => run(eventId, () => setRestPaid(eventId), received, reopened),
     said: (eventId, amount) => run(eventId, () => setSaidPaid(eventId, amount), t('Saved'), t('Undone')),
+    part: (eventId, amount) => run(eventId, () => recordPayment(eventId, amount), t('Payment recorded'), t('Payment taken back')),
+    back: (eventId) => run(eventId, () => takeBackPayments(eventId), t('Payment taken back'), t('Payment recorded')),
     busy,
     online,
   };

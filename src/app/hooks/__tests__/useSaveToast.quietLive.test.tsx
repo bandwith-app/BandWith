@@ -44,7 +44,7 @@ describe('useSaveToast, Quiet Live', () => {
     expect(result.current[0]?.message).toBe('Not saved.');
     act(() => result.current[1](null));
     act(() => vi.advanceTimersByTime(300));
-    expect(result.current[0]?.message).toBe('2 notifications arrived during Live');
+    expect(result.current[0]?.message).toBe('2 notifications arrived while you played');
     result.current[0]?.action?.onClick();
     expect(open).toHaveBeenCalledWith(false);
     act(() => result.current[1](null));
@@ -58,7 +58,7 @@ describe('useSaveToast, Quiet Live', () => {
     let live = render(<Live />);
     noteArrived({ message_id: 'm1', chat_id: 'c1' });
     act(() => live.unmount());
-    expect(result.current[0]?.message).toBe('1 notification arrived during Live');
+    expect(result.current[0]?.message).toBe('1 notification arrived while you played');
     result.current[0]?.action?.onClick();
     expect(open).toHaveBeenCalledWith(true);
     act(() => result.current[1](null));

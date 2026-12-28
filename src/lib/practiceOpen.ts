@@ -33,7 +33,7 @@ export const setSongPageOpener = (open: OpenSongPage | null): void => {
 };
 
 /** The copy of the song kept on this phone for offline use, if any. */
-async function keptSong(userId: string | null | undefined, bandId: string, songId: string): Promise<PracticeSongRow | null> {
+export async function keptSong(userId: string | null | undefined, bandId: string, songId: string): Promise<PracticeSongRow | null> {
   try {
     const kept = await readRepertoire(userId, bandId);
     const song = kept?.songs.find((s) => s.id === songId);

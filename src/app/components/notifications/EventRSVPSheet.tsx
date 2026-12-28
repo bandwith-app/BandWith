@@ -22,6 +22,7 @@ import { notificationBandId } from '@/lib/notificationRouting';
 import { MapsLink } from '@/app/components/ui/MapsLink';
 import { supabase } from '@/lib/supabase';
 import { findCalendarEvent, findEventConflicts, isSameCalendarEvent } from '@/lib/eventConflicts';
+import { otherBandOf } from '@/app/components/event/AlsoThatDay';
 import { SheetTitle } from '@/app/components/bw/SheetTitle';
 import { cn } from '@/app/components/ui/utils';
 import { formatDayShort, formatTime12 } from '@/app/components/event/format';
@@ -32,6 +33,7 @@ import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, intlLocale } from '@/lib/i18n';
+import { everyDateLine } from '@/lib/everyDate';
 import { UserError } from '@/lib/userError';
 import { beforeCutoff, SEND_CUTOFF_MS } from '@/lib/offline/cutoff';
 import { isKeepable } from '@/lib/offline/keptActions';
@@ -330,7 +332,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         const start = formatTime12(conflictEvent.time);
         const end = formatTime12(conflictEvent.endTime);
         const when = start ? (end ? `${start} – ${end}` : start) : t('same day');
-        const line = `${conflictEvent.title || t('Event')} · ${when} (${KIND_LABEL[kindOf(conflictEvent)]})`;
+        const band = otherBandOf(conflictEvent, { bandId: notification.band_id });
+        const line = `${conflictEvent.title || t('Event')}${band ? ` · ${band}` : ''} · ${when} (${KIND_LABEL[kindOf(conflictEvent)]})`;
         return conflict?.date ? `${formatDayShort(conflict.date)} · ${line}` : line;
       })()
     : '';
@@ -598,6 +601,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             {t('Your answer is for all {n} nights.', { n: nightIds.length })}
           </p>
         )}
+        {!manyNights && when.series?.repeats && <p className="bw-body-sm px-1">{everyDateLine()}</p>}
         {/* A no stays a no here (263 confirms only nights still waiting): said before Going is picked (#5). */}
         {declinedCount > 0 && (
           <p className="bw-body-sm px-1" data-testid="rsvp-declined-note">

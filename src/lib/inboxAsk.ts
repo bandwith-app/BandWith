@@ -64,7 +64,8 @@ const pastDay = (date: unknown, today: string): boolean => typeof date === 'stri
 
 export function rowState(n: AskNotice, f: AskFacts): RowState {
   // The one list of what can ask: the server is asked for these rows by it too.
-  if (!canAsk(n)) return { kind: 'news' };
+  // H10: a band they are no longer in asks nothing (353).
+  if (!canAsk(n) || n.data?.band_left) return { kind: 'news' };
   const pollId = pollIdOf(n);
   if (pollId) {
     if (f.voting && f.poll) return { kind: 'poll', pollId, poll: f.poll };

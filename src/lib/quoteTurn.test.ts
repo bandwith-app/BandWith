@@ -30,6 +30,10 @@ describe('quoteTurn: one state, one next step', () => {
     ['accepted, deposit missing', { status: 'ACCEPTED' }, { gig: 'confirmed', depositReceived: false }, 'waiting', 'deposit_due', 'deposit'],
     ['accepted, no deposit asked', { status: 'ACCEPTED', depositRequired: false }, { gig: 'confirmed', depositReceived: false }, 'booked', 'accepted', null],
     ['accepted, deposit in', { status: 'ACCEPTED' }, { gig: 'confirmed', depositReceived: true }, 'booked', 'deposit_received', null],
+    ['asked about a change', { status: 'ACCEPTED' }, { gig: 'confirmed', depositReceived: true, changeAsked: true }, 'waiting', 'change_asked', null],
+    ['asked about a change, then the gig was canceled', { status: 'ACCEPTED' }, { gig: 'cancelled', changeAsked: true }, 'closed', 'gig_cancelled', null],
+    ['asked, then a yes to another price', { status: 'ACCEPTED', eventDate: '2027-04-17' }, { gig: 'confirmed', depositReceived: true, balanceAgain: true }, 'turn', 'balance_again', 'balance'],
+    ['the same, played', { status: 'ACCEPTED', eventDate: '2026-11-14' }, { gig: 'confirmed', balanceAgain: true }, 'turn', 'balance_again', 'balance'],
     ['played, balance to ask', { status: 'ACCEPTED', eventDate: '2026-11-14' }, { gig: 'confirmed', depositReceived: true }, 'turn', 'balance_due', 'balance'],
     ['played, balance asked', { status: 'ACCEPTED', eventDate: '2026-11-14' }, { gig: 'confirmed', balanceAsked: true }, 'waiting', 'balance_asked', 'balance'],
     ['played and paid', { status: 'ACCEPTED', eventDate: '2026-11-14' }, { gig: 'confirmed', paid: true }, 'closed', 'paid', null],
@@ -38,6 +42,22 @@ describe('quoteTurn: one state, one next step', () => {
     ['the day went by', { eventDate: '2026-11-10' }, { question: 'Hello?' }, 'closed', 'past', null],
   ] as const)('%s', (_name, q, s, group, state, step) => {
     expect(turn(q as any, s as any)).toEqual({ group, state, step });
+  });
+
+  it('F5: a change waiting for the client is on its row, until they answer', () => {
+    const link = { status: 'accepted', first_viewed_at: null, revoked_at: null };
+    const of = (more: object) => quoteTurn(quote({ status: 'ACCEPTED' }), signalsOf({ ...link, ...more }, [], { status: 'confirmed', event_date: '2026-12-31' }, { deposit_paid: true, payment_status: 'partial' }), TODAY);
+    expect(quoteStateText(of({ change_status: 'asked' }).state, t)).toBe('Change asked, no answer yet');
+    for (const change_status of ['declined', 'accepted', 'withdrawn', null, undefined]) expect(of({ change_status }).state).toBe('deposit_received');
+  });
+
+  it('a yes to another price after the balance was asked: said, and asked again; not while another change waits, nor with nothing left', () => {
+    const of = (more: object) => quoteTurn(quote({ status: 'ACCEPTED' }), signalsOf({ status: 'accepted', first_viewed_at: null, revoked_at: null, ...more }, [], { status: 'confirmed', event_date: '2026-12-31' }, { deposit_paid: true, payment_status: 'partial' }), TODAY);
+    expect(of({ balance_left: '3290' })).toEqual({ group: 'turn', state: 'balance_again', step: 'balance' });
+    expect(quoteStepLabel(of({ balance_left: '3290' }), t)).toBe('Request balance');
+    expect(of({ balance_left: '3290', balance_sent_at: '2026-11-10T15:00:00Z' }).state).toBe('balance_asked');
+    expect(of({ balance_left: '3290', change_status: 'asked' }).state).toBe('change_asked');
+    expect(of({ balance_left: '0' }).state).toBe('deposit_received');
   });
 
   it('with nothing read (offline) it says only what the quote itself says', () => {

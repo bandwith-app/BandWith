@@ -291,11 +291,33 @@ describe('with nothing to listen to', () => {
   it('a song with no BPM is counted at 120, and the 120 is not written in it', () => {
     const { p } = show({ song: { ...song, bpm: null } as unknown as Song });
     press();
-    expect(page().querySelector('[data-song-count]')!.textContent).toContain('120 BPM');
+    // Walk D4: said to be the app's number, with the way to set the song's.
+    expect(page().querySelector('[data-song-count]')!.textContent).toContain('No tempo yet, counting at 120');
+    expect(page().querySelector('[data-song-count] [data-set-tempo]')).toBeTruthy();
     wait(COUNTED);
     expect(state()).toBe('playing');
     expect(p.onSaved).not.toHaveBeenCalled();
     expect(p.onEdit).not.toHaveBeenCalled();
+  });
+
+  it('a song with no key and nothing moved says no number for my key (walk D11)', () => {
+    show({ song: { ...song, key: null } as unknown as Song });
+    const spoken = [...document.querySelectorAll('button')].map((b) => b.textContent ?? '').filter((x) => x.includes('My key'));
+    expect(spoken.length).toBeGreaterThan(0);
+    for (const x of spoken) expect(x).not.toMatch(/My key\s*[+-]?0/);
+  });
+
+  it('a phone on its side, playing: the row at the bottom draws (walk D4: nothing used before it is made)', () => {
+    const was = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(max-height: 479px)', media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      show();
+      press();
+      wait(COUNTED);
+      expect(state()).toBe('playing');
+    } finally {
+      window.matchMedia = was;
+    }
   });
 
   it('Pause stays on the bar, says it, and counts in again from it; Stop goes back to the start', () => {
@@ -1426,6 +1448,35 @@ describe('opened from a setlist', () => {
     show({ setlist: set({ index: 0, prev: null, start: { n: 7, wait: false } }) });
     wait(10);
     expect(state()).toBe('counting');
+  });
+
+  // E5 (the walk of Dec 27): "Play setlist" on a gig looked like the show starting, and counted in at once.
+  it('Play setlist on a gig: "Only for you", and it waits for a tap; then it is counted in', () => {
+    const setlist = set({ index: 0, prev: null, start: { n: 8, wait: false, tap: true } });
+    show({ setlist });
+    wait(60_000);
+    expect(state()).toBe('stopped');
+    expect(soon()!.textContent).toContain('Only for you');
+    expect(soon()!.textContent).toContain('1 of 11 · Rooftop set');
+    // Not begun: a swipe still turns to the next song.
+    swipe(300, 80);
+    expect(setlist.go).toHaveBeenLastCalledWith(1, false);
+    tap(within(soon()!).getByRole('button', { name: 'Play' }));
+    expect(soon()).toBeNull();
+    expect(state()).toBe('counting');
+    wait(COUNTED);
+    expect(state()).toBe('playing');
+  });
+
+  it('on a gig, a first song with nothing in it: nothing goes on by itself either', () => {
+    const setlist = set({ index: 0, prev: null, start: { n: 9, wait: false, tap: true } });
+    show({ song: { ...song, lyrics: '', chord_chart: null } as unknown as Song, setlist });
+    // One lime button: Play.
+    expect(within(page()).getByRole('button', { name: 'Add lyrics' }).getAttribute('data-variant')).toBe('outline');
+    wait(60_000);
+    expect(setlist.go).not.toHaveBeenCalled();
+    tap(within(soon()!).getByRole('button', { name: 'Play' }));
+    expect(setlist.go).toHaveBeenCalledWith(1, true);
   });
 
   it('nothing to play in it: it says so and goes on after a while; Stop keeps it there', () => {

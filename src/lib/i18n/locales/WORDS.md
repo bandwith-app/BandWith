@@ -16,17 +16,33 @@ every screen, in the messages the band gets and in the Academy.
 | score, chart as a file | spartito | Noten | partitura | partition | partitura |
 | rider | rider | Rider | rider | fiche technique | rider |
 | lineup | formazione | Besetzung | formación | formation | formação |
-| playback (runs the tracks and moves everyone's screen in Live) | regia | Regie | cabina | régie | cabine |
+| playback (runs the tracks and moves everyone's screen) | regia | Regie | cabina | régie | cabine |
 | band leader | Leader | Bandleader | Líder | Leader | Líder |
 | fee | compenso | Gage | caché | cachet | cachê |
 | input, channel (stage) | canale | Kanal | canal | voie | canal |
 | notification | notifica | Mitteilung | notificación | notification | notificação |
+| Play in sync (the button) | Play in sync | Synchron abspielen | Play en sincronía | Lire en synchro | Tocar em sincronia |
+
+## "Live" is the real gig only
+
+"Live" (never translated) names the night on stage and nothing else. A rehearsal says rehearsal; a screen or a sentence
+that serves both says neither. `liveOnlyGig.test.ts` fails on a new "Live" that isn't in its list of gig phrases.
+The iPhone Focus keeps its name, "BandWith Live": people have already made it.
+
+| English | Italian | German | Spanish | French | Portuguese (Brazil) |
+| --- | --- | --- | --- | --- | --- |
+| Practice (alone) | Esercitati | Üben | Practicar | Travailler | Praticar |
+| Rehearse | In prova | Proben | Ensayar | Répéter | Ensaiar |
+| Live (the gig) | Live | Live | Live | Live | Live |
+| while you play (gig or rehearsal) | mentre suoni | beim Spielen | mientras tocas | quand tu joues / pendant que tu joues | enquanto você toca |
+| the band’s screens (they follow the song) | gli schermi della band | die Bildschirme der Band | las pantallas de la banda | les écrans du groupe | as telas da banda |
 
 ## How we write
 
 - Like a musician of that country says it: short, never word for word.
-- One reader, so "tu", "du", "tú", "você". The formal form is only for texts the
-  client or the venue reads: quote messages, the document and the mail with the rider.
+- One reader, so "tu", "du", "tú", "você". The client and the venue read one form too, on every
+  page, email, message and PDF: "tu", "du", "tú", "você", and "vous" in French
+  (`clientOneForm.test.ts` keeps it).
 - Portuguese is Brazilian: "arquivo", "salvar", "compartilhar", "você".
 - For the client a gig is their event: "evento", "concerto", "Veranstaltung".
   In a residency Italian says "serata" for one night.

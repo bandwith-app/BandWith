@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createDemoClient } from '@/lib/demo/demoClient';
 
 // Run 7 (Dec 26): in the demo a member who opened Live after the leader never heard the leader was there
-// ("Waiting for leader") until the leader did something. The real channel tells who joins who is already there.
+// ("Waiting for the leader") until the leader did something. The real channel tells who joins who is already there.
 interface Heard {
   what: 'join' | 'leave';
   key?: string;

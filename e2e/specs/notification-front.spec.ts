@@ -40,12 +40,14 @@ const DESTINATIONS: Record<NotificationTarget['screen'] | 'notice' | 'newGig', D
     { detail: (i) => ({ quoteId: i.quote }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: /40th birthday party/i }).last(), backs: 2 },
   ],
   finance: [{ detail: () => ({}), page: (app) => hub(app, 'Money flow') }],
-  invites: [{ detail: () => ({}), page: home }],
+  // The seed has no invitation: "This invite expired" shows, in front of everything, and the first Back closes it (walk L1).
+  invites: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('This invite expired') })).last(), backs: 2 }],
   bandMembers: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub, .bw-hub-shell')).filter({ hasText: SEED.members[0] }).last() }],
   repertoire: [{ detail: () => ({}), page: (app) => hub(app, 'Repertoire') }],
   songSuggestions: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).last(), backs: 2 }],
   deputyGigs: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Sub gigs'), exact: true })).last() }],
   bandFiles: [{ detail: () => ({}), page: bandFiles }],
+  plan: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub, .bw-pane-detail, .fixed.inset-0').filter({ has: app.page.getByTestId('plan-section') })).last() }],
   home: [{ detail: () => ({}), page: home }],
   notice: [{ detail: (i) => ({ noticeId: i.notice }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: NOTICE }).last(), backs: 2 }],
   // Not a notification: "Add a gig" in the quiet band email, same handler.
@@ -153,7 +155,8 @@ async function everyNotification(app: App, screen: string, open: Open, rows: typ
     await open(app, i, detail);
     await push(app, detail);
     if (screen === 'Live') await leaveLive(app).getByRole('button', { name: app.t('Leave'), exact: true }).click();
-    const shown = await expect.poll(() => inFront(row.page(app)), { timeout: 5000 }).toBe(true).then(() => true, () => false);
+    // Ten seconds: on CI's iPad (WebKit, three workers) the new gig form once took more than five after the reload.
+    const shown = await expect.poll(() => inFront(row.page(app)), { timeout: 10_000 }).toBe(true).then(() => true, () => false);
     if (!shown) {
       behind.push(row.name);
       continue;

@@ -26,12 +26,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('MyEarningsCard', () => {
-  it('asks for the viewer’s own year and says what is owed and what was earned', async () => {
-    mocks.statement.mockResolvedValue({ data: [gig({ eventId: 'a' }), gig({ eventId: 'b', fee: 250.5 })], error: null });
+  it('everything owed, of any year (F2), and what this year’s gigs are worth', async () => {
+    mocks.statement.mockResolvedValue({ data: [gig({ eventId: 'old', date: '2025-12-22', fee: 100 }), gig({ eventId: 'a' }), gig({ eventId: 'b', fee: 250.5 }), gig({ eventId: 'c', date: '2027-01-02' })], error: null });
     show();
     const card = await screen.findByTestId('money-mine');
-    expect(mocks.statement).toHaveBeenCalledWith('b1', 'u-leo', '2026-01-01', '2026-12-31');
-    expect(card.textContent).toContain('Owed to you$550.50');
+    expect(mocks.statement).toHaveBeenCalledWith('b1', 'u-leo', '1900-01-01', '2999-12-31');
+    expect(card.textContent).toContain('Owed to you$650.50');
     expect(card.textContent).toContain('$550.50 from gigs played in 2026');
     expect(card.textContent).not.toMatch(/\bpay\b/i);
     fireEvent.click(screen.getByRole('button', { name: /My money/ }));

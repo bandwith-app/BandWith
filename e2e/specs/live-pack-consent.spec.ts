@@ -10,7 +10,7 @@ import { expectHelp } from '../support/academy';
  *   plain words: what, where, how big; "Download and keep it automatic",
  *   "Only this gig", "Not now";
  * - admins see "Offline: N of M members ready" and can remind who is not;
- * - Settings › Offline & live: automatic on/off, Wi-Fi only, space used,
+ * - Settings › Offline & sync: automatic on/off, Wi-Fi only, space used,
  *   delete all.
  */
 
@@ -117,7 +117,7 @@ test.describe('Offline readiness as admin', () => {
   });
 });
 
-test.describe('Settings › Offline & live', () => {
+test.describe('Settings › Offline & sync', () => {
   test.use({ role: 'member' });
 
   test('@smoke automatic, Wi-Fi only, space used and delete all', async ({ app }) => {
@@ -132,7 +132,7 @@ test.describe('Settings › Offline & live', () => {
     await app.settle();
 
     await openHubPage(app, 'Settings & account');
-    const section = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Offline & live'))}`) }).filter({ visible: true }).first();
+    const section = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Offline & sync'))}`) }).filter({ visible: true }).first();
     await section.scrollIntoViewIfNeeded();
     await section.click();
     await app.settle();
@@ -156,7 +156,7 @@ test.describe('Settings › Offline & live', () => {
       'offline-and-live-settings',
       true,
     );
-    await app.check('Settings › Offline & live');
+    await app.check('Settings › Offline & sync');
     await app.button('Delete all', { exact: true }).first().click();
     await expect(app.page.getByText(app.t('Delete all offline setlists?'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await app.button('Delete all', { exact: true }).first().click();

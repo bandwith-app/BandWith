@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n';
+import { everyDateBody } from '@/lib/everyDate';
 import type { SpotFocus } from '@/lib/spotlight';
 /**
  * Where a notification leads. Shared by push taps and the in-app inbox so both
@@ -32,7 +33,17 @@ type NotificationScreen =
   // To-dos given on several events at once (308): all of them are on Home.
   | { screen: 'home'; holdEventId?: string; todos?: true }
   // New band files (b8 12-20 #292): the band's files page, for that band.
-  | { screen: 'bandFiles' };
+  | { screen: 'bandFiles' }
+  // A note about the plan: it ends (164), or two admins pay for it (347).
+  | { screen: 'plan' };
+
+/**
+ * Whether a target shows one band's own screen, so it needs that band to be one
+ * of the reader's: after leaving it, the screen would be the current band's
+ * (walk I5). A gig, a chat or a poll can also be opened from outside (a sub).
+ */
+export const opensInItsBand = (d: { screen?: string; todos?: boolean }): boolean =>
+  ['quotes', 'finance', 'bandMembers', 'repertoire', 'songSuggestions', 'bandFiles'].includes(d.screen ?? '') || (d.screen === 'home' && !!d.todos);
 
 const str = (v: unknown): string | undefined =>
   typeof v === 'string' && v.trim() ? v : typeof v === 'number' ? String(v) : undefined;
@@ -139,6 +150,7 @@ function notificationScreen(
   // b8 12-20: new band files open the band's files; a poll cancelled has nothing to open.
   if (kind === 'band_files_added') return { screen: 'bandFiles' };
   if (kind === 'rehearsal_poll_cancelled') return null;
+  if (d.kind === 'two_payers' || d.kind === 'plan_ending') return { screen: 'plan' };
   // Pushes to a deputy: not their band, so they open their deputy gigs.
   if (kind === 'deputy_request' || kind === 'deputy_gig_changed') {
     const requestId = str(d.deputy_request_id) || str(d.deputyRequestId);
@@ -176,6 +188,8 @@ function notificationScreen(
     return pollId ? { screen: 'poll', pollId } : { screen: 'event' };
   }
   if (kind.startsWith('quote_')) {
+    // 352: the client wrote from the contract's page, and no quote carries the talk: the gig, where the contract is.
+    if (d.kind === 'contract_message' && str(d.event_id)) return { screen: 'event', eventId: str(d.event_id), gig: true };
     const quoteId = str(d.quote_id) || str(d.quoteId);
     return quoteId ? { screen: 'quotes', quoteId } : { screen: 'quotes' };
   }
@@ -192,8 +206,8 @@ function notificationScreen(
   // A song, or a setlist edited in the band's library (no gig): the repertoire.
   if (kind === 'song_added' || kind === 'song_updated' || kind === 'setlist_updated') return { screen: 'repertoire' };
   if (kind === 'member_joined' || kind === 'member_left') {
-    // Someone removed from a band can no longer open its member list.
-    return d.removed ? null : { screen: 'bandMembers' };
+    // Someone removed from a band, or who left it (353), can no longer open its member list.
+    return d.removed || d.left_self ? null : { screen: 'bandMembers' };
   }
   return null;
 }
@@ -239,6 +253,8 @@ export function notificationTargetLabel(target: NotificationTarget): string {
       return target.todos ? t('Go to Home') : t('Answer on Home');
     case 'bandFiles':
       return t('Open band files');
+    case 'plan':
+      return t('See your plan');
   }
 }
 
@@ -312,11 +328,13 @@ export function notificationBandId(n: { band_id?: string | null; data?: Record<s
  * `notificationId`: an inbox row that goes away once its screen is open
  * (kept when the user cancels the band switch).
  */
-export function navigateToNotificationTarget(target: ReturnType<typeof pushTarget>, bandId?: string, notificationId?: string): void {
+export function navigateToNotificationTarget(target: ReturnType<typeof pushTarget>, bandId?: string, notificationId?: string, back?: boolean): void {
   const detail = {
     ...(target ?? { screen: 'home' }),
     ...(target && bandId ? { bandId } : {}),
     ...(notificationId ? { notificationId } : {}),
+    // Opened by a card about this one thing: closed, the person is where they were.
+    ...(back ? { back } : {}),
   };
   window.dispatchEvent(new CustomEvent('push-navigate', { detail }));
 }
@@ -348,7 +366,8 @@ export function answerNote(data?: Record<string, unknown> | null): string | unde
  * line in its place (090), so the inbox adds it back.
  */
 export function withDeclineNote(body: string | null | undefined, data?: Record<string, unknown> | null): string {
-  const text = body ?? '';
+  // An answer on every date of a series says so in the reader's language (second walk C1).
+  const text = everyDateBody(body ?? '', data);
   const note = answerNote(data);
   if (!note || text.includes(note)) return text;
   return text ? `${text}\n“${note}”` : `“${note}”`;

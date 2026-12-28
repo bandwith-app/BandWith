@@ -132,3 +132,27 @@ describe('Home: a series once, other events still shown', () => {
     expect(shownDates()).toEqual(['2099-03-03', '2099-03-20']);
   });
 });
+
+// 357: the night knows which date of its series it took the place of.
+describe('Home: a night moved from another day', () => {
+  const next = (night: object) => {
+    render(
+      <HomeView
+        selectedBand={{ id: 'b1', name: 'Band' } as any}
+        expandedCard={null as any}
+        setExpandedCard={() => {}}
+        upcomingRehearsals={[]}
+        isHidden={false}
+        dashboardData={{ upcomingEvents: [{ id: 'n1', title: 'Weekly Jam', event_type: 'rehearsal', status: 'confirmed', event_date: '2099-01-22', start_time: '19:00', parent_event_id: 'r2', ...night }], recentQuotes: [] } as any}
+        isAdmin
+      />,
+    );
+    return screen.getByTestId('next-up').textContent;
+  };
+  it('its card says so', () => expect(next({ moved_from: '2099-01-20' })).toMatch(/Moved from Tue, Jan 20/));
+  it('not when it is back on its own day, nor when that isn\'t known', () => {
+    expect(next({ moved_from: '2099-01-22' })).not.toMatch(/Moved/);
+    cleanup();
+    expect(next({})).not.toMatch(/Moved/);
+  });
+});

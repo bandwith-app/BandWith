@@ -47,7 +47,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Un écran : les mêmes lignes que sur le téléphone, en colonnes, avec l’**Aperçu en direct** à côté." },
+            { devices: ["tablet"], text: "Un écran : les mêmes lignes que sur le téléphone, en colonnes, avec l’**Aperçu** à côté." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Un téléphone à double écran utilise la page du téléphone. Fermer et Retour passent dans la barre latérale quand elle est affichée." },
           ],
         },
@@ -156,13 +156,13 @@ const together: AreaText = {
           items: [
             "Ouvre la répétition.",
             "Touche **Options** (le bouton … en haut), puis **Supprimer cette répétition**.",
-            "Touche **Oui, supprimer**, ou **Annuler** pour la garder. Une répétition qui se répète demande à la place quelles dates : **Supprimer cette date** retire seulement la date que tu as ouverte, **Supprimer toute la série** retire toutes les dates avec leurs notes. Les remplaçants sans compte invités à cette date qui ne reçoivent pas d’e-mail à ce sujet sont listés tout de suite, avec le message prêt à envoyer.",
+            "Touche **Oui, supprimer**, ou **Annuler** pour la garder. Une répétition qui se répète demande à la place quelles dates : **Annuler cette date** retire seulement la date que tu as ouverte et dit qui est prévenu, **Supprimer toute la série** dit combien il y a de dates et qui est prévenu, puis les retire toutes avec leurs notes. Les remplaçants sans compte invités à cette date qui ne reçoivent pas d’e-mail à ce sujet sont listés tout de suite, avec le message prêt à envoyer.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "La suppression d’une répétition ou de toute une série est irréversible. Une seule date supprimée peut revenir : un admin ouvre la série et touche **RÉTABLIR** à côté d’elle, sous **Dates supprimées**. Les remplaçants qui la savaient annulée sont alors prévenus qu’elle est de nouveau prévue, ou sont listés avec le message prêt.",
+          text: "La suppression d’une répétition ou de toute une série est irréversible. Une seule date annulée peut revenir : un admin ouvre la série et touche **RÉTABLIR** à côté d’elle, sous **Dates annulées**. Les remplaçants qui la savaient annulée sont alors prévenus qu’elle est de nouveau prévue, ou sont listés avec le message prêt.",
         },
         {
           type: "p",
@@ -229,7 +229,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Toutes les dates d’une série partagent la même répétition : un seul effectif, une seule réponse par membre, une seule setlist. La modifier change toutes les dates. Deux choses peuvent se faire sur une seule date : la supprimer (**Supprimer cette date**, voir [[delete-a-rehearsal]]) et la déplacer : quand tu changes la date, **Quelles dates déplacer ?** propose **Seulement cette date** ou **Toute la série**.",
+          text: "Toutes les dates d’une série partagent la même répétition : un seul effectif, une seule réponse par membre, une seule setlist. Deux choses peuvent se faire sur une seule date : l’annuler (**Annuler cette date**, voir [[delete-a-rehearsal]]) et la modifier : quand tu changes le titre, la date, un horaire, le lieu, les notes ou le coût, **Quelles dates modifier ?** propose **Cette date** ou **Toutes les dates**. Une date modifiée seule devient une répétition à part. La formation et les morceaux valent pour toutes les dates.",
         },
       ],
     },
@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Tu viens ?** dans la barre du bas, jusqu’à ta réponse ; ensuite **Ta réponse**, avec **Changer** ([[answer-a-rehearsal-invite]]).",
-            "**Live**, en haut à droite : les morceaux avec paroles, accords et lumière du tempo, l’admin aux commandes ([[stage-mode]]). Le jour de la répétition, **Live** est le grand bouton du bas ; sans morceaux, l’admin y voit **Choisir les morceaux**.",
+            "**Répéter**, en haut à droite : les morceaux avec paroles, accords et lumière du tempo, l’admin aux commandes ([[stage-mode]]). Le jour de la répétition, **Répéter** est le grand bouton du bas ; sans morceaux, l’admin y voit **Choisir les morceaux**.",
             "Le jour, les horaires et la durée, ensemble. Les admins les touchent pour les changer. Le lieu est sous le titre, avec **Itinéraire**.",
             "**Régie**, sous les morceaux (admins) : un membre peut lancer l’audio et faire avancer l’écran de tous pour cette répétition seulement ([[stage-manager]]).",
             "**Qui vient**, **Notes** et **Tâches** : en un geste, qui vient et les réponses, les notes sur les morceaux, et ce qu’il faut préparer.",
@@ -258,7 +258,7 @@ const together: AreaText = {
             "**NOTES POUR LE GROUPE** : l’objectif ou la note de la répétition, s’il y en a une (les notes par morceau sont sous **NOTES DE RÉPÉTITION**).",
             "**TÂCHES** : ce qu’il faut préparer, qui s’en charge et combien sont faites. Touche une tâche pour la cocher.",
             "**COÛT DU STUDIO** : la salle, les heures, le total et **Partagé entre les {count} qui viennent**, avec le montant **CHACUN**.",
-            "En bas : **CHAT RÉPÉTITION** pour les admins et les membres qui ont dit qu’ils viennent. **Options** (…) a **Ajouter au calendrier** ; les admins y trouvent aussi **Modifier le titre, la date et les horaires** et **Supprimer cette répétition**, les membres **Me retirer de cette répétition**.",
+            "En bas : **CHAT RÉPÉTITION** pour les admins et les membres qui ont dit qu’ils viennent. **Options** (…) a **Ajouter au calendrier de cet appareil** et **Ajouter à Google Agenda** ; les admins y trouvent aussi **Modifier le titre, la date et les horaires** et **Supprimer cette répétition**, les membres **Me retirer de cette répétition**.",
           ],
         },
         {
@@ -332,7 +332,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Les admins du groupe reçoivent une notification. En haut de **Calendrier**, la proposition s’affiche comme **Ta proposition de répétition**, avec **Attente admin**. Elle reste jusqu’à ce qu’un admin en fasse un sondage ou la refuse, ou jusqu’au dernier de tes jours préférés (7 jours sans choix) : puis elle quitte toutes les listes. Si l’avis n’a pas pu partir, l’app le dit : touche **Renvoyer**. Cela ne crée jamais une deuxième proposition.",
+          text: "Les admins du groupe reçoivent une notification. Dans **Calendrier**, près de ta prochaine date, la proposition s’affiche comme **Ta proposition de répétition**, avec **Attente admin**. Elle reste jusqu’à ce qu’un admin en fasse un sondage ou la refuse, ou jusqu’au dernier de tes jours préférés (7 jours sans choix) : puis elle quitte toutes les listes. Si l’avis n’a pas pu partir, l’app le dit : touche **Renvoyer**. Cela ne crée jamais une deuxième proposition.",
         },
         {
           type: "note",
@@ -363,7 +363,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Trouve la proposition sur l’accueil, dans **À toi**, en haut de **Calendrier** (**Proposition de répétition**, avec le nom de la personne) ou dans sa notification.",
+            "Trouve la proposition sur l’accueil, dans **À toi**, dans **Calendrier**, près de ta prochaine date (**Proposition de répétition**, avec le nom de la personne) ou dans sa notification.",
             "Touche **Créer sondage**. **Demander au groupe** s’ouvre avec le sujet comme nom, la note et les jours préférés déjà choisis.",
             "Vérifie les jours et publie comme dans [[create-a-rehearsal-poll]].",
             "Ou ouvre la proposition et touche **Refuser**. Dans **Refuser cette proposition ?**, ajoute une raison si tu veux, puis touche **Refuser**. La personne qui l’a proposée est prévenue, avec ta raison.",
@@ -400,13 +400,13 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "Demander au groupe : les jours à proposer, avec le nombre de membres libres." },
-        { type: "p", text: "Chaque votant reçoit une notification. Le sondage reste sur l’accueil, dans **À toi**, et en haut de **Calendrier** jusqu’à ce qu’une date soit fixée." },
+        { type: "p", text: "Chaque votant reçoit une notification. Le sondage reste sur l’accueil, dans **À toi**, et dans **Calendrier**, près de ta prochaine date jusqu’à ce qu’une date soit fixée." },
         { type: "p", text: "Ce que tu avais déjà mis dans la nouvelle répétition suit : jour, horaires, lieu, personnes, morceaux et coût de la salle. **Retour** y revient avec tout en place. Si tu quittes après un changement, **Abandonner ce sondage ?** demande d’abord : les sondages n’ont pas de brouillon." },
         { type: "p", text: "Si l’avis n’a pas pu partir, l’app le dit : touche **Renvoyer**. Cela ne crée jamais un deuxième sondage." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Un écran avec quatre cartes : **Séance et effectif**, **Jours à voter**, **Lieu, coût et morceaux** et **Date limite du vote et note**. **Aperçu en direct** montre les jours comme les membres votent. **Déjà réglé** liste ce qui vient de la nouvelle répétition." },
+            { devices: ["tablet"], text: "Un écran avec quatre cartes : **Séance et effectif**, **Jours à voter**, **Lieu, coût et morceaux** et **Date limite du vote et note**. **Aperçu** montre les jours comme les membres votent. **Déjà réglé** liste ce qui vient de la nouvelle répétition." },
           ],
         },
         { type: "note", tone: "privacy", text: "Le nombre de membres libres vient des calendriers de chacun, mais seul le nombre s’affiche, jamais qui est pris ni pourquoi." },
@@ -467,7 +467,7 @@ const together: AreaText = {
           type: "steps",
           title: "Depuis le sondage lui-même",
           items: [
-            "Touche le nom du sondage, ou **Voter** à côté, en haut de **Calendrier**.",
+            "Touche le nom du sondage, ou **Voter** à côté, dans **Calendrier**, près de ta prochaine date.",
             "Dans **Choisis les dates qui te vont**, touche les dates où tu peux. **Réponses** montre qui a voté quoi, avec la **Favorite**.",
             "Touche **OK**, ou **Aucune de ces dates**. Pour changer, touche **Changer** à côté du sondage dans **Calendrier**.",
           ],
@@ -515,7 +515,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le sondage : **Valider** à côté, en haut de **Calendrier**, ou son nom sur l’accueil. Regarde dans **Réponses · Valide une date**.",
+            "Ouvre le sondage : **Valider** à côté, dans **Calendrier**, près de ta prochaine date, ou son nom sur l’accueil. Regarde dans **Réponses · Valide une date**.",
             "À côté de la date choisie (souvent la **Favorite**), touche **Valider**.",
             "Vérifie le **Lieu de la répétition**. Il reprend le lieu indiqué dans le sondage, ou reste vide : laissé vide, le lieu de la répétition est à définir et sa page te le demande plus tard.",
             "Touche **Confirmer la répétition**. La ligne en dessous dit combien de membres invités reçoivent la répétition dans leur calendrier.",
@@ -593,7 +593,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Les sondages où tu dois encore voter sont sur l’accueil, dans **À toi** ; les admins y voient aussi les propositions des membres. Ta propre proposition n’est pas sur l’accueil : elle est en haut de **Calendrier**, avec toutes les propositions et tous les sondages ouverts. Ils suivent le filtre des groupes.",
+          text: "Les sondages où tu dois encore voter sont sur l’accueil, dans **À toi** ; les admins y voient aussi les propositions des membres. Ta propre proposition n’est pas sur l’accueil : elle est dans **Calendrier**, près de ta prochaine date, avec toutes les propositions et tous les sondages ouverts. Ils suivent le filtre des groupes.",
         },
         {
           type: "roles",
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Aucun push n’arrive pour une discussion ouverte à l’écran. Ouvrir une discussion marque ses notifications comme lues.",
             "Pour calmer une discussion trop active, ouvre-la, touche **Options** puis **Mettre cette discussion en sourdine** : ses messages arrivent toujours dans la cloche, mais ton téléphone ne sonne plus, sauf quand quelqu’un te mentionne. **Réactiver le son de cette discussion** remet le son.",
             "Si la notification concerne un autre de tes groupes, l’app te demande d’abord si tu veux changer de groupe.",
-            "Coupe tous les push dans **Groupe › Notifications** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). La cloche garde toutes les notifications : en ouvrir une la marque comme lue, seul **Supprimer** sur l’une, ou **Supprimer** à côté de la liste, la retire.",
+            "Coupe tous les push dans **Groupe › Notifications** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). Seulement les discussions ? Coupe **Messages des discussions** au même endroit. La cloche garde toutes les notifications : en ouvrir une la marque comme lue, seul **Supprimer** sur l’une, ou **Supprimer** à côté de la liste, la retire.",
           ],
         },
       ],

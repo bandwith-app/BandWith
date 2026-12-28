@@ -33,6 +33,8 @@ async function withLyrics(app: App, lyrics: string) {
 }
 
 test('@smoke Track, Together: two lines of different voices stay lit together', async ({ app }) => {
+  // The editor is opened twice, with a reload between: over a minute on a slow runner.
+  test.setTimeout(120_000);
   const track = await withLyrics(app, LYRICS);
   const switches = track.getByRole('switch');
   await expect(switches).toHaveCount(3);

@@ -26,6 +26,7 @@ import { useRequestId } from '@/lib/useRequestId';
 import { residencyDates, residencyErrorText, residencySummary } from '@/lib/residency';
 import { getIsNetworkOnline, isOfflineError } from '@/lib/offline/useNetworkStatus';
 import { currencySymbol } from '@/lib/currency';
+import { forBandNewRow, type ForBandValues } from '@/lib/forBand';
 import { instrumentText } from '@/lib/instruments';
 import { shortWeekday, useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -57,6 +58,8 @@ export interface ResidencyFormProps {
   leftOut?: React.ReactNode;
   /** The answer, saved on every night; null when nobody chose. */
   notNeeded?: readonly ReadinessKey[] | null;
+  /** "For the band" as typed in New gig (359): every night is made with it, its note too. */
+  forBand?: ForBandValues;
   /** Every night is created; `lineup` is who plays them (user ids). `needsNotSaved`: some still ask for everything. */
   onCreated: (created: CreatedResidency, lineup: string[], needsNotSaved?: boolean) => void;
   /** What one tap will create, as it is typed: the wizard's live preview shows it (Duo, Laptop pose). */
@@ -100,6 +103,16 @@ export interface ResidencyPreview {
 /** Monday first, as the calendars in the app. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
+/** What New gig says for the band, as the series keeps it; nothing typed: nothing sent. */
+const forSeries = (v: ForBandValues | undefined) => {
+  if (!v) return {};
+  const row = forBandNewRow(v);
+  return {
+    ...(v.notes.trim() ? { notes: v.notes.trim() } : {}),
+    ...(Object.values(row).some((x) => x != null) ? { for_band: row } : {}),
+  };
+};
+
 /** New gig's card: a white panel, a line between one field and the next. */
 const CARD = 'rounded-[24px] bg-card text-card-foreground flex flex-col divide-y divide-border [&>*]:p-4';
 
@@ -129,6 +142,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   needs,
   leftOut,
   notNeeded,
+  forBand,
 }) => {
   const t = useT();
   const sym = currencySymbol(currency || 'USD');
@@ -232,6 +246,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
       count: untilMode === 'count' ? Number(count) : null,
       night_fee: isAdmin ? amount(nightFee) : null,
       currency: currency || 'USD',
+      ...forSeries(forBand),
     };
     const lineup = selected.map((id) => ({
       user_id: id,
@@ -316,7 +331,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
             ]}
           />
           {untilMode === 'date' ? (
-            <DatePicker id="residency-until" value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
+            <DatePicker id="residency-until" min={from || undefined} value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
           ) : (
             <PillField
               label={t('Number of nights')}

@@ -14,6 +14,7 @@ describe('checkout (L7): the server decides, the app only shows', () => {
   it('reads the offer; anything else is no offer', () => {
     expect(parseCheckoutOffer({ ok: true, reason: null, plan: 'pro', offering: 'founder', sandbox: false })).toEqual({ ok: true, reason: null, plan: 'pro', offering: 'founder', sandbox: false });
     expect(parseCheckoutOffer({ ok: 'yes', plan: 'bandleader', offering: 'x' })).toEqual({ ok: false, reason: null, plan: 'bandleader', offering: 'standard', sandbox: false });
+    expect(parseCheckoutOffer({ ok: true, plan: 'pro', other_running: true, payment_late: true })).toMatchObject({ otherRunning: true, paymentLate: true });
     expect(parseCheckoutOffer({ plan: 'maestro' })).toBeNull();
     expect(parseCheckoutOffer(null)).toBeNull();
   });

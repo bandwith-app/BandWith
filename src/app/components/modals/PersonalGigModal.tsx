@@ -123,7 +123,7 @@ interface PersonalGigModalProps {
   /** The person's own dates, gigs as a sub too: the form says what the day holds already. It never stops the save. */
   existingEvents?: Parameters<typeof toDatePickerEvents>[0];
   onSaved?: (event: Event) => void;
-  /** Opens band creation on top of this form (the form stays open). */
+  /** Opens band creation on top of this form (the form stays open). Left out for who has a band: no such line. */
   onCreateBand?: () => void;
 }
 
@@ -577,15 +577,16 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
                 </FormCard>
               </section>
 
-              <p className="flex items-center gap-2 bw-body-sm text-muted-foreground">
+              {/* Only with no band yet: who has one was told to create another (B11). */}
+              {onCreateBand && <p className="flex items-center gap-2 bw-body-sm text-muted-foreground">
                 <Users className="w-4 h-4 shrink-0 text-foreground" />
                 <span>
                   {t('Want to invite bandmates?')}{' '}
-                  <button type="button" onClick={() => onCreateBand?.()} className="text-foreground underline underline-offset-2">
+                  <button type="button" onClick={onCreateBand} className="text-foreground underline underline-offset-2">
                     {t('Create a free band')}
                   </button>
                 </span>
-              </p>
+              </p>}
               <AboveButtonSlot className="" />
             </div>
           </div>

@@ -10,7 +10,7 @@ import type { EventData } from '@/app/components/dashboard/EventCard';
 
 /** 'answer': no answer yet. 'confirm': something changed since a yes (or a maybe). Null: nothing waits. */
 export function subWaits(g: DeputyGig): 'answer' | 'confirm' | null {
-  if (g.closed || g.event_cancelled || g.status === 'cancelled') return null;
+  if (g.closed || g.event_cancelled || g.status === 'cancelled' || g.waiting) return null;
   if (g.status === 'available' || g.status === 'maybe') return g.changes.length > 0 ? 'confirm' : null;
   return g.status === 'unavailable' ? null : 'answer';
 }

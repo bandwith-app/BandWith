@@ -23,11 +23,12 @@ const files = readdirSync(`${REPO}/supabase/migrations`).filter((f) => /^\d{3}_/
 const fileOf = (n) => `${REPO}/supabase/migrations/${files.find((f) => f.startsWith(`${n}_`))}`;
 const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: files.map((f) => f.slice(0, 3)).filter((n) => n < early[0]).at(-1) });
 // 101 took anon's tables away and left the signed-in users theirs: a grant on a whole table reaches the columns added to it.
-const WHOLE = 'songs, setlists, setlist_songs, events, event_members, messages, song_suggestions, tasks, band_members';
+// Not to read events: 081 gives its columns one by one (a gig's money isn't there), and 338 stops at a grant on the whole of it.
+const WHOLE = 'songs, setlists, setlist_songs, event_members, messages, song_suggestions, tasks, band_members';
 await db.exec(`GRANT USAGE ON SCHEMA auth, storage, public TO authenticated, anon, service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO authenticated, service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
-GRANT INSERT, UPDATE, DELETE ON public.bands TO authenticated; GRANT SELECT, INSERT, UPDATE, DELETE ON ${WHOLE} TO authenticated`);
+GRANT INSERT, UPDATE, DELETE ON public.bands, public.events TO authenticated; GRANT SELECT, INSERT, UPDATE, DELETE ON ${WHOLE} TO authenticated`);
 
 let bad = 0;
 const ok = (c, m) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m); };

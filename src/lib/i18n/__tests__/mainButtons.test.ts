@@ -19,6 +19,7 @@ const KEPT: Record<string, string> = {
   'Mark all as sent': 'for every musician, beside each one’s own "Mark as sent"',
   'Take the lead': 'the name of the thing, the same everywhere in Live',
   'Yes, still to collect': 'one of two answers about money: each says itself in full',
+  'Save and open': 'one of two answers, beside "Open without them": it saves, and then opens Live',
   'Only this date': 'one of the answers to "which dates?"',
   'I can make it': 'an answer, as a person says it',
   'Save draft': 'two words; French has no shorter one',

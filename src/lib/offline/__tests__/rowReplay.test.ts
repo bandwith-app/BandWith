@@ -75,6 +75,25 @@ describe('an edit sent from the queue', () => {
     expect(await q.getPendingMutations()).toEqual([]);
   });
 
+  // Walk 5: "Back online · 1 change sent", then "part of your changes wasn't saved".
+  it('what is said once back online never counts as sent a change kept in "Not saved"', async () => {
+    const said = vi.fn();
+    await edit({ notes: 'Mine', title: 'New' });
+    they({ notes: 'Theirs' });
+    await q.processSyncQueue(said);
+    expect(said.mock.calls).toEqual([['Back online · 1 change wasn’t saved']]);
+  });
+
+  it('one gone, one not: both said', async () => {
+    const said = vi.fn();
+    db.events.e2 = { ...db.events.e1, id: 'e2' };
+    await edit({ notes: 'Mine' });
+    await q.enqueueMutation('update_event', { eventId: 'e2', updates: { notes: 'PA', _isPendingSync: true }, opened });
+    they({ notes: 'Theirs' });
+    await q.processSyncQueue(said);
+    expect(said.mock.calls).toEqual([['Back online · 1 change sent · 1 change wasn’t saved']]);
+  });
+
   it('its answer lost: sent again it finds itself there, and nothing is refused', async () => {
     db.loseAnswer = 1;
     await edit({ notes: 'Mine' });

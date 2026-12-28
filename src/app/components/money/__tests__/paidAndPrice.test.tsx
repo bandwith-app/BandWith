@@ -286,7 +286,7 @@ describe('a reminder is in the client’s language', () => {
     await message();
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'See you Friday, and $600 is open.' } });
     fireEvent.click(screen.getByRole('button', { name: 'FR Français' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Write it again in Français' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Write it again in French' }));
     expect(await message()).toContain('un petit rappel');
   });
 });

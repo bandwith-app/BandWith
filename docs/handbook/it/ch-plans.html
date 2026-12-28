@@ -25,7 +25,7 @@
   </ul>
   <p class="steps-title">Mai limitati, su ogni piano</p>
   <ul>
-    <li>Brani, scalette, Live e la regia.</li>
+    <li>Brani, scalette, la schermata del brano e la regia.</li>
     <li>Le scalette salvate sul dispositivo per quando non c’è segnale.</li>
     <li>Membri e sostituti.</li>
     <li>Prove, sondaggi, chat, liste di cose da fare e attrezzatura.</li>
@@ -45,19 +45,19 @@
   <figure class="shot" data-shot="plans-screen" data-device="phone"><figcaption>Il piano per un admin su Free: la prova, il pagamento e quello che la band usa.</figcaption></figure>
   <p class="steps-title">Cosa mostra la schermata</p>
   <ul>
-    <li>Il nome della band, il piano (<b class="ui">Free</b>, <b class="ui">Pro</b> o <b class="ui">Bandleader</b>) e una riga che lo descrive: i giorni che mancano alla fine di una prova, fino a quando dura un piano offerto da BandWith, oppure chi paga.</li>
+    <li>Il nome della band, il piano (<b class="ui">Free</b>, <b class="ui">Pro</b> o <b class="ui">Bandleader</b>) e una riga che lo descrive: i giorni che mancano alla fine di una prova, fino a quando dura un piano offerto da BandWith, oppure chi paga. Chi paga legge anche il giorno in cui si rinnova, o quello in cui finisce dopo un annullamento.</li>
     <li>Per gli admin, <b class="ui">What your band uses</b>: <b class="ui">Client events this month</b>, <b class="ui">Admins</b> e <b class="ui">Storage</b>, ognuno con un indicatore. Un indicatore diventa rosso quando la band supera il numero.</li>
     <li>Quando la band può provare Pro: <b class="ui">Try Pro free for … days</b> (<a data-ref="pro-trial">Provare Pro gratis</a>).</li>
     <li>Quando un piano si può scegliere da qui: <b class="ui">Choose Pro for this band</b> e, per un admin di due o più band, <b class="ui">Choose Bandleader</b> (<a data-ref="choose-a-plan">Scegliere Pro o Bandleader</a>).</li>
     <li>Per un admin di due o più band: il riquadro <b class="ui">Bandleader</b> (<a data-ref="bandleader-plan">Bandleader: Pro su ogni band che gestisci</a>).</li>
     <li>Per una band fondatrice: il riquadro <b class="ui">Founding band</b> (<a data-ref="founding-band">Le band fondatrici</a>).</li>
-    <li>Per l’admin che paga: <b class="ui">Manage billing</b> o <b class="ui">Manage subscription</b>.</li>
+    <li>Per chi paga, admin o no: <b class="ui">Manage billing</b> o <b class="ui">Manage subscription</b>. Se è stato comprato dove questo dispositivo non può arrivare, una riga dice dove è stato comprato e che si gestisce lì.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Tutto quello che c’è qui sopra.</div>
     <div data-role="member">Il nome del piano e “Your band is on … Your band admin looks after the plan.” Nessun indicatore, prezzo o pulsante.</div>
   </div>
-  <p>Lo stesso riquadro è nella pagina <b class="ui">Band</b>. Prima che i piani partano, gli admin vedono anche nella Home un riquadro con il giorno in cui partono. Toccandolo si apre il piano; la X lo nasconde.</p>
+  <p>Lo stesso riquadro è nella pagina <b class="ui">Band</b>. Prima che i piani partano, gli admin vedono anche nella Home un riquadro con il giorno in cui partono. Toccandolo si apre il piano; la X lo nasconde. La pagina del piano elenca poi i limiti che avrà Free, accanto a Pro e Bandleader.</p>
 
   <h3 id="art-plan-limits" data-roles="admin,member">Quando la band arriva a un limite</h3>
   <p>Quando un’azione ha bisogno di più spazio di quello che il piano ha, un foglio intitolato <b class="ui">Your plan</b> dice che cosa è pieno. Quello che c’è già non viene toccato, e quello che si stava scrivendo resta salvato.</p>
@@ -65,10 +65,10 @@
   <table class="grid">
     <thead><tr><th>Cosa è pieno</th><th>Cosa succede</th></tr></thead>
     <tbody>
-      <tr><td>Eventi con clienti questo mese</td><td><b class="ui">No room for a new client event this month</b>. Il preventivo o il contratto resta in bozza. Le revisioni, i nuovi invii e i documenti successivi dello stesso gig non contano mai un’altra volta.</td></tr>
+      <tr><td>Eventi con clienti questo mese</td><td><b class="ui">No room for a new client event this month</b>. Il preventivo o il contratto resta in bozza. Le revisioni, i nuovi invii e i documenti successivi dello stesso gig non contano mai un’altra volta. Prima dell’invio che usa l’ultimo del mese, una riga sopra il pulsante lo dice, con il giorno in cui si apre il prossimo.</td></tr>
       <tr><td>Spazio</td><td><b class="ui">Your band’s storage is full</b>. I file già caricati restano leggibili, riproducibili e scaricabili; un nuovo caricamento aspetta che ci sia spazio.</td></tr>
       <tr><td>Admin</td><td><b class="ui">No room for another admin</b>. In <b class="ui">Members</b>, <b class="ui">Make admin</b> è disattivato, con il numero di admin che il piano prevede.</td></tr>
-      <tr><td>Band Free gestite come admin</td><td>Una band Free per account. Per gestirne un’altra si passa una delle proprie band a Pro, oppure la si fa creare a qualcun altro, che poi invita.</td></tr>
+      <tr><td>Band Free gestite come admin</td><td>Un account gestisce come admin un numero limitato di band Free (bandwith.fun/pricing). Per gestirne un’altra si passa una delle proprie band a Pro, oppure la si fa creare a qualcun altro, che poi invita.</td></tr>
       <tr><td>Storico dei grafici</td><td><b class="ui">Analytics</b> mostra gli ultimi giorni compresi nel piano, con una riga che lo dice. Le esportazioni e la panoramica dei soldi non vengono mai tagliate.</td></tr>
     </tbody>
   </table>
@@ -76,7 +76,7 @@
     <div data-role="admin">Il foglio ha <b class="ui">See your plan</b> e <b class="ui">Not now</b>, e <b class="ui">Try Pro</b> quando la band può provare Pro.</div>
     <div data-role="member">Il foglio dice “Your band’s plan has no room for this. Ask your band admin about the plan.”, con <b class="ui">Close</b>.</div>
   </div>
-  <aside class="note tip">Il foglio non si apre mai sopra Live o la regia. Un conteggio che si rinnova ogni mese riparte il primo giorno del mese della band.</aside>
+  <aside class="note tip">Il foglio non si apre mai sopra la schermata del brano o la regia. Un conteggio che si rinnova ogni mese riparte il primo giorno del mese della band.</aside>
 
   <h2>Scegliere un piano</h2>
 
@@ -98,16 +98,18 @@
     <li>Nella band che ha bisogno del piano, aprire <b class="ui">Band</b> (l’ultima scheda) e toccare il riquadro <b class="ui">Your band’s plan</b> (<b class="ui">Upgrade</b> su Free).</li>
     <li>Sotto <b class="ui">Choose Pro for this band</b> (o <b class="ui">Choose Bandleader</b>), toccare <b class="ui">Monthly</b> o <b class="ui">Yearly</b>. Nelle app per telefono e tablet i pulsanti mostrano il prezzo dello store.</li>
     <li>Pagare nella finestra che si apre. Il prezzo ed eventuali tasse compaiono lì prima di pagare.</li>
-    <li>Tornando nell’app, il piano cambia in pochi istanti.</li>
+    <li>Tornando nell’app, <b class="ui">Payment received, turning your plan on</b> resta finché il piano arriva, di solito in pochi istanti. Intanto non c’è nulla da comprare, e si può lasciare la pagina.</li>
   </ol>
   <div class="devnote" data-devices="web">Il pagamento è un checkout sicuro nel browser. Le ricevute arrivano per email.</div>
   <div class="devnote" data-devices="phone,tablet">Il pagamento passa dall’account App Store o Google Play. Sotto i pulsanti: quando si rinnova il piano, <b class="ui">Terms of Service</b>, <b class="ui">Privacy Policy</b> e <b class="ui">Restore purchases</b> (per un piano comprato su un altro dispositivo con lo stesso account dello store).</div>
   <p class="steps-title">Cambiare o annullare</p>
   <ul>
-    <li>L’admin che paga vede <b class="ui">Manage billing</b> (piani pagati sul web) o <b class="ui">Manage subscription</b> (piani pagati in uno store). Da lì si cambia la carta, si passa da mensile ad annuale o viceversa, oppure si annulla.</li>
-    <li>Un passaggio verso l’alto, da Pro a Bandleader, parte subito. In uno store, un passaggio verso il basso o un cambio tra mensile e annuale parte al rinnovo successivo; lo store dice quando.</li>
+    <li>Chi paga vede <b class="ui">Manage billing</b> (piani pagati sul web) o <b class="ui">Manage subscription</b> (piani pagati in uno store). Da lì si cambia la carta, si passa da mensile ad annuale o viceversa, oppure si annulla.</li>
+    <li>Da Pro a Bandleader: nell’App Store parte subito. Sul web e su Google Play si disdice prima Pro, poi si sceglie Bandleader: copre la band quando Pro finisce.</li>
+    <li>In uno store, un passaggio verso il basso o un cambio tra mensile e annuale parte al rinnovo successivo; lo store dice quando.</li>
     <li>Un piano annullato dura fino alla fine del periodo già pagato. Poi la band passa a Free: non si cancella nulla.</li>
-    <li>Quando un pagamento non va a buon fine, la riga del piano lo dice e la band tiene il suo piano per qualche giorno mentre si aggiorna la carta.</li>
+    <li>Quando un pagamento non va a buon fine, chi paga lo vede in cima alla Home e nel piano, con l’ultimo giorno per aggiornare la carta. La band tiene il piano fino a quel giorno. Si sceglie <b class="ui">Update card</b>: non c’è nulla da comprare di nuovo.</li>
+    <li>Quando due admin pagano tutti e due per la stessa band, ognuno legge in <b class="ui">Plan</b> e nella inbox quale piano è in uso. Alla band ne basta uno: va disdetto l’altro.</li>
   </ul>
   <aside class="note privacy">Per la band paga un solo admin. Gli altri admin e i membri non pagano mai, e i membri non vedono mai i prezzi.</aside>
 

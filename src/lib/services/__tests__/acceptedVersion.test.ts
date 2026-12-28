@@ -116,8 +116,8 @@ describe('who said yes, and to what', () => {
     const other = { ...own, depositPercentage: 50, depositAmount: 1200 };
     const asks = await acceptedTerms(other, null, version('en', own));
     expect(asks.apart!.lines.map((d) => words(d, 'contract'))).toEqual(['The client accepted a deposit of $600. This contract says $1,200.']);
-    // Already received: a fact, no longer a term.
-    expect((await acceptedTerms(other, 600, version('en', own))).apart).toBeUndefined();
+    // Some of it received: the term is still the one agreed, and still said.
+    expect((await acceptedTerms(other, 600, version('en', own))).apart!.lines).toHaveLength(1);
     expect((await acceptedTerms(was, null, version())).apart).toBeUndefined();
   });
   it('another cancellation policy: the one they accepted', async () => {
@@ -144,7 +144,7 @@ describe('the question to the client', () => {
     expect(askAboutChange(await acceptedDifferences(now, version()), 'en')).toBe(
       'Something changed after you accepted the quote.\nYou accepted: Old Mill. It would be: Harbor Hall.\nThe notes changed.\nIs that OK for you?',
     );
-    expect(askAboutChange(await acceptedDifferences(now, version('it')), 'it')).toContain('Ha accettato: Old Mill. Sarebbe: Harbor Hall.');
+    expect(askAboutChange(await acceptedDifferences(now, version('it')), 'it')).toContain('Hai accettato: Old Mill. Sarebbe: Harbor Hall.');
   });
 });
 

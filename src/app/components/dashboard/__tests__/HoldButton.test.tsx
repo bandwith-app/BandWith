@@ -119,3 +119,88 @@ describe('a hold is as long as the finger was down', () => {
     expect(onHold).toHaveBeenCalledTimes(1);
   });
 });
+
+// The third walk (Dec 28): a tap on Stop while a song plays did nothing, and nothing said why.
+describe('a tap on what is held says so', () => {
+  const stop = (p: { disabled?: boolean; tap?: boolean; label?: string } = {}) => (
+    <HoldButton label={p.label ?? 'Stop'} hint={p.tap ? undefined : 'Hold to stop'} disabled={p.disabled} tap={p.tap} tells onHold={onHold}><span>Stop</span></HoldButton>
+  );
+  const press = (ms: number) => {
+    const t = t0();
+    send('pointerDown', t);
+    act(() => void vi.advanceTimersByTime(ms));
+    send('pointerUp', t + ms);
+    fireEvent.click(button(), { detail: 1 });
+  };
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+
+  it('in the button, in place of its name, for about two seconds', () => {
+    render(stop());
+    expect(button()).toHaveTextContent(/^Stop$/);
+    press(80);
+    expect(onHold).not.toHaveBeenCalled();
+    expect(button()).toHaveTextContent(/^Hold to stop$/);
+    wait(1_500);
+    expect(button()).toHaveTextContent(/^Hold to stop$/);
+    wait(1_000);
+    expect(button()).toHaveTextContent(/^Stop$/);
+  });
+
+  // On GitHub's Linux, and on the words left of the button anywhere: what was under the finger went away as it was pressed,
+  // the browser said the finger had left, and the song went on.
+  it.each([
+    ['right after', 100],
+    ['as the words are about to go', 1_900],
+  ])('held on those words, %s: nothing under the finger goes away, and it stops', (_, after) => {
+    for (const still of [undefined, 'bg-black']) {
+      onHold.mockClear();
+      const { unmount } = render(<HoldButton label="Stop" hint="Hold to stop" tells still={still} onHold={onHold}><span>Stop</span></HoldButton>);
+      press(80);
+      wait(after);
+      const under = [...button().querySelectorAll('*')];
+      send('pointerDown', t0());
+      wait(650);
+      expect(under.filter((el) => !el.isConnected)).toEqual([]);
+      expect(button()).toHaveTextContent(/Hold to stop$/);
+      wait(100);
+      expect(onHold).toHaveBeenCalledTimes(1);
+      expect(button()).toHaveTextContent(/^Stop$/);
+      unmount();
+    }
+  });
+
+  it('let go too soon again: the words stay their two seconds from then', () => {
+    render(stop());
+    press(80);
+    wait(1_900);
+    press(300);
+    wait(1_500);
+    expect(button()).toHaveTextContent(/^Hold to stop$/);
+    wait(600);
+    expect(button()).toHaveTextContent(/^Stop$/);
+  });
+
+  it('a pedal’s or a keyboard’s short press too', () => {
+    render(stop());
+    const t = t0();
+    send('keyDown', t, { key: 'Enter' });
+    send('keyUp', t + 50, { key: 'Enter' });
+    expect(button()).toHaveTextContent(/^Hold to stop$/);
+  });
+
+  it('not when held, when a finger slid away, nor when the song is over meanwhile', () => {
+    const { rerender } = render(stop());
+    press(700);
+    expect(onHold).toHaveBeenCalledTimes(1);
+    expect(button()).toHaveTextContent(/^Stop$/);
+    send('pointerDown', t0());
+    send('pointerOut', t0() + 10);
+    expect(button()).toHaveTextContent(/^Stop$/);
+    press(80);
+    rerender(stop({ disabled: true }));
+    expect(button()).toHaveTextContent(/^Stop$/);
+    rerender(stop({ tap: true }));
+    press(80);
+    expect(button()).toHaveTextContent(/^Stop$/);
+  });
+});

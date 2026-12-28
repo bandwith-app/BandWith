@@ -203,7 +203,7 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
       <BwSheet
         open={!!asking}
         onClose={wait}
-        overline={t('Offline & live')}
+        overline={t('Offline & sync')}
         title={asking === 'cellular' ? t('You’re on mobile data. Download now?') : t('Wi-Fi only is on. Download now?')}
         closeLabel={t('Close')}
         zIndex={160}

@@ -7,7 +7,7 @@
  * 89: one row per event (or per date of a repeating one), never one per
  *     title, day and time: two lessons at 5 PM in two studios are two rows.
  */
-import { isGigOver } from './gigTiming';
+import { gigEndsAt, isGigOver } from './gigTiming';
 
 /** The fields the lists read, in the database shape or the app's (EventItem / EventData). */
 export interface UpcomingRow {
@@ -21,6 +21,10 @@ export interface UpcomingRow {
   end_time?: string | null;
   endTime?: string | null;
   title?: string | null;
+  load_in_time?: string | null;
+  loadInTime?: string | null;
+  soundcheck_time?: string | null;
+  soundcheckTime?: string | null;
 }
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -43,6 +47,27 @@ export function stillOn(e: UpcomingRow, now: Date = new Date()): boolean {
 export const endsAfterMidnightNow = (e: UpcomingRow, now: Date = new Date()): boolean => {
   const day = rowDay(e);
   return !!day && day < ymd(now) && stillOn(e, now);
+};
+
+/** When the band has to be there: load-in, else soundcheck, else the start (B4: a later show hid an earlier load-in). */
+export function firstCall(e: UpcomingRow): { at: 'loadIn' | 'soundcheck' | 'start'; time: string } | null {
+  const loadIn = e.load_in_time || e.loadInTime;
+  if (loadIn) return { at: 'loadIn', time: loadIn };
+  const soundcheck = e.soundcheck_time || e.soundcheckTime;
+  if (soundcheck) return { at: 'soundcheck', time: soundcheck };
+  const start = e.start_time || e.time;
+  return start ? { at: 'start', time: start } : null;
+}
+
+/** Soonest first: the day, then what has ended already last, then the first call; no time said comes after the times. */
+export const byFirstCall = (now: Date = new Date()) => (a: UpcomingRow, b: UpcomingRow): number => {
+  const day = (e: UpcomingRow) => rowDay(e) || '9999-99-99';
+  const done = (e: UpcomingRow) => {
+    const ends = gigEndsAt(rowDay(e), e.start_time ?? e.time, e.end_time ?? e.endTime);
+    return ends && now >= ends ? 1 : 0;
+  };
+  const call = (e: UpcomingRow) => firstCall(e)?.time.slice(0, 5).padStart(5, '0') ?? '99:99';
+  return day(a).localeCompare(day(b)) || done(a) - done(b) || call(a).localeCompare(call(b));
 };
 
 /**

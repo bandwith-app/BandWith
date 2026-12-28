@@ -49,17 +49,47 @@ const WORDS: { en: RegExp; word: Record<L, RegExp>; /** Said without the word on
     en: /\bnotifications?\b/i,
     word: { it: /notific/i, de: /mitteilung/i, es: /notificaci|avis/i, fr: /notification|alerte/i, pt: /notifica|aviso/i },
   },
+  {
+    en: /\bplay in sync\b/i,
+    word: { it: /play in sync/i, de: /synchron abspielen/i, es: /play en sincronía/i, fr: /lire en synchro/i, pt: /tocar em sincronia/i },
+  },
 ];
 
 /** The words the list replaced, each with the thing it stood for. */
 const LEFT_BEHIND: Record<L, { word: RegExp; fine?: RegExp }> = {
-  it: { word: /\bsetlist\b|capobanda|\bbatterista\/|\bvostr[aoie]\b/i, fine: /quote from/ },
+  it: { word: /\bsetlist\b|capobanda|\bbatterista\/|\bvostr[aoie]\b/i, fine: /quote from|^We answered your message about/ },
   de: { word: /aushilfe|\bline-?up\b|\bsubs\b|benachrichtigung/i, fine: /High-output PA/ },
   es: { word: /\bbolos?\b|\bgigs?\b|suplente|^Repertorio, tareas|\bvuestr[oa]s?\b/i },
   // "vous" is for the client's texts, and for two people at once.
-  fr: { word: /tu en es\b|j['’]y suis|\bgigs?\b|\brider\b|\bline-?up\b|\b(vous|votre|vos)\b|\b(?!(chez|assez|rendez)\b)\w+ez\b/i, fine: /both|quote|only you and the admins|^(Read it and download the PDF|Is that OK for you|Scan to pay|Please |Open it here to accept it|Save the date$|You accepted: )/ },
+  fr: { word: /tu en es\b|j['’]y suis|\bgigs?\b|\brider\b|\bline-?up\b|\b(vous|votre|vos)\b|\b(?!(chez|assez|rendez)\b)\w+ez\b/i, fine: /both|quote|only you and the admins|^(We answered your message about|Read it and download the PDF|Is that OK for you|Scan to pay|Please |Open it here to accept it|Save the date$|You accepted: |You already paid |You can see it here:$|The balance is |The deposit that confirms|It’s paid in full\. Thank you|Here is the quote you accepted from|If you have any questions, write to us)/ },
   pt: { word: /\bgigs?\b|\b(teus?|tuas?|tens|estás|ficheiros?|morada|registad[oa]s?|partilh\w+|secç\w+)\b/i },
 };
+
+// Second walk, 2-E E6: "Song auslassen", then "Überspringen" on each row, then "ausgelassen".
+describe('skipping a song tonight is one word', () => {
+  const STEM: Record<L, RegExp> = { it: /salt/i, de: /aus(ge)?lass/i, es: /salt/i, fr: /saut/i, pt: /pul/i };
+  it.each(LANGS)('the button, each row and the message say it the same way in %s', (l) => {
+    const d = DICTIONARIES[l];
+    for (const key of ['Skip a song', 'Skip|song', 'Skip {title} tonight', '{title} skipped tonight, for everyone · Undo']) expect(d[key] ?? d[key.split('|')[0]], key).toMatch(STEM[l]);
+  });
+});
+
+// Third walk, R8: "Du leitest" in the bar, "Du führst" over the setlist. The same mix in three more languages.
+describe('leading the band is one word', () => {
+  const STEM: Record<L, RegExp> = { it: /guid/i, de: /leite/i, es: /dirig/i, fr: /mèn|men/i, pt: /condu/i };
+  const OTHER: Record<L, RegExp> = { it: /dirig|condu/i, de: /führ/i, es: /gu[ií]a|lider/i, fr: /guid|dirig|meneur/i, pt: /lidera(?!nça)|guia/i };
+  const SAID = [
+    'Leading', 'Leading · the band follows you', '{name} leads', 'The leader leads', 'Nobody is leading', 'Nobody is leading · Take the lead',
+    '{name} leads now. They will be told, and the band follows you from this song.', 'Another admin leads now. They will be told, and the band follows you from this song.',
+    "You're no longer an admin for this band: another admin needs to lead.", "This device can't lead the band without internet.",
+  ];
+  const ALSO = ['Take the lead', 'Take the lead?', '{name} took the lead', 'Another admin took the lead', 'Leader left', 'The band changed who can lead: connect to the internet once to follow the leader.'];
+  it.each(LANGS)('the bar, the setlist and the messages say it the same way in %s', (l) => {
+    const d = DICTIONARIES[l];
+    for (const key of SAID) expect(d[key], key).toMatch(STEM[l]);
+    for (const key of [...SAID, ...ALSO]) expect(d[key], key).not.toMatch(OTHER[l]);
+  });
+});
 
 describe('words that share a line with others', () => {
   // The song's quick settings, three pills in a row on a 390 phone: 31 letters is what the row holds with "A +2" and "21"
@@ -141,8 +171,8 @@ describe('one word per thing (locales/WORDS.md)', () => {
 describe('who pays whom', () => {
   type Way = 'pays' | 'gets' | 'client';
   const WAY: Record<string, Way> = {
-    'Still owed': 'pays', 'Owed|toPay': 'pays', 'OWED|toPay': 'pays', '{amount} owed|toPay': 'pays',
-    'Received {paid} · still owed {due}': 'pays', 'Received in {year} · still owed {due}': 'pays', 'Received {paid} · sent {sent} · still owed {due}': 'pays',
+    'Still owed for {year}': 'pays', 'Owed|toPay': 'pays', 'OWED|toPay': 'pays', '{amount} owed|toPay': 'pays',
+    'Received {paid} · still owed {due}': 'pays', 'Received in {year} · {due} still owed for {year}': 'pays', '{amount} of what is owed is from before {year}': 'pays', 'Received {paid} · sent {sent} · still owed {due}': 'pays',
     'Received {year}: {amount}, {owed} owed|toPay': 'pays', 'Received {year}: {amount}, {sent} not received yet, {owed} owed|toPay': 'pays',
     'Gigs played, earned and still owed|toPay': 'pays',
     'Payouts due': 'pays', 'Payouts due · {title}': 'pays', 'Payouts due · {count} · {amount}': 'pays', 'PAYOUTS DUE · {count}': 'pays', 'COMING UP|payouts': 'pays',
@@ -151,7 +181,7 @@ describe('who pays whom', () => {
     'Received {year}: {amount}, {owed} owed': 'gets', 'Received {year}: {amount}, {sent} not received yet, {owed} owed': 'gets',
     'Gigs played, earned and still owed': 'gets', "You're owed {amount}": 'gets', 'Owed to you': 'gets',
     'To collect': 'gets', 'Still to collect': 'gets', 'Yes, still to collect': 'gets', '{paid} paid, {rest} still to collect': 'gets',
-    '{paid} was paid. Is the other {rest} still to collect?': 'gets', 'Still to collect in other currencies: {amounts}.': 'gets', 'Balance due|toCollect': 'gets',
+    'Then {rest} is still to collect.': 'gets', '{paid} was paid. Is the other {rest} still to collect?': 'gets', 'Still to collect in other currencies: {amounts}.': 'gets', 'Balance due|toCollect': 'gets',
     'Balance due': 'client', 'Total due: {amount}': 'client', 'DUE': 'client',
   };
   /** The verbs of each way. A word that says no direction ("offen", "pendiente") is fine except where the band pays. */
@@ -225,5 +255,15 @@ describe('one name per action', () => {
     const d = DICTIONARIES[l];
     const word = { it: /^nuov[oa]\b/i, de: /^neue[rs]?\b/i, es: /^nuev[oa]\b/i, fr: /^nouve(au|lle)\b/i, pt: /^nov[oa]\b/i }[l];
     expect(['New gig', 'New rehearsal', 'New quote', 'New personal gig'].filter((k) => !word.test(d[k] ?? '')).map((k) => `${k} → ${d[k]}`)).toEqual([]);
+  });
+
+  // The fourth walk (Dec 28), X3: "A SEGUIR LEO" over the song read "Up next: Leo"; "Solo en 8 s", "only in 8 s".
+  it('following somebody in Live is not what comes next, nor an order, and Stop is one word on its button', () => {
+    const d = DICTIONARIES;
+    expect(d.pt['Following {name}']).toBe(`${d.pt.Following} {name}`);
+    expect(d.it['Following {name}']).toBe(`${d.it.Following} {name}`);
+    for (const l of LANGS) expect(d[l]['Following {name}'].toLowerCase(), l).not.toContain(d[l]['Up next'].toLowerCase());
+    expect(d.es['Auto in {n} s']).not.toMatch(/solo/i);
+    for (const k of ['Hold to stop', 'Stop the song for everyone', 'Stop the count-in']) expect(d.es[k].toLowerCase(), k).toContain(d.es.Stop.toLowerCase());
   });
 });

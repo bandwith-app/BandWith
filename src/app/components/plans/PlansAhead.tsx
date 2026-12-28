@@ -1,12 +1,12 @@
 import React from 'react';
 import { ArrowUpRight } from '@/app/components/icons';
 import type { PaidPlan } from '@/lib/checkout';
-import { planWillInclude } from '@/lib/planText';
+import { freeLimitRows, planWillInclude } from '@/lib/planText';
 import type { StorePrices } from '@/lib/storePurchase';
 import { useT } from '@/lib/i18n';
 
 /**
- * Settings → Plan before the plans start (owner, Dec 23): what Pro and
+ * Settings → Plan before the plans start (owner, Dec 23): what Free is limited to and what Pro and
  * Bandleader include, for every admin, one band or more. Nothing is sold here:
  * no button. In the phone and tablet apps the price is the store's own string
  * (none = no price line); the web links to the pricing page, the app itself
@@ -21,6 +21,19 @@ export const PlansAhead: React.FC<{
   if (plans.length === 0) return null;
   return (
     <section className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-4" data-testid="plans-ahead" aria-label={t('Plans')}>
+      {/* Walk 12-28, G12: what Free will be, before what costs. */}
+      <div className="flex flex-col gap-1">
+        <h3 className="bw-label-md">Free</h3>
+        <p className="bw-body-sm">{t('Every tool, for every member, with these limits:')}</p>
+        <dl className="bw-body-sm flex flex-col gap-1 pt-1" data-testid="plans-ahead-free">
+          {freeLimitRows().map((r) => (
+            <div key={r.label} className="flex items-baseline gap-3">
+              <dt className="flex-1 min-w-0">{r.label}</dt>
+              <dd className="bw-label-sm shrink-0">{r.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
       {plans.map((plan) => {
         const { month, year } = prices[plan] ?? {};
         return (

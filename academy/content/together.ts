@@ -54,7 +54,7 @@ const together: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'One screen: the same rows as on a phone, in columns, with a **Live preview** beside them.' },
+            { devices: ['tablet'], text: 'One screen: the same rows as on a phone, in columns, with a **Preview** beside them.' },
             { devices: ['duoClosed', 'duoBook', 'duoLaptop', 'duoLand'], text: 'A dual-screen phone uses the phone’s page. Close and Back move to the side rail when the rail is shown.' },
           ],
         },
@@ -163,13 +163,13 @@ const together: AreaModule = {
           items: [
             'Open the rehearsal.',
             'Tap **Options** (the … button at the top), then **Delete this rehearsal**.',
-            'Tap **Confirm delete**, or **Cancel** to keep it. A rehearsal that repeats asks which dates instead: **Delete this date** removes only the date you opened, **Delete the whole series** removes every date with its notes. Subs with no account who were asked to that date and get no email about it are listed at once, with the message ready to send.',
+            'Tap **Confirm delete**, or **Cancel** to keep it. A rehearsal that repeats asks which dates instead: **Cancel this date** takes out only the date you opened and says who is told, **Delete the whole series** says how many dates there are and who is told, then removes them all with their notes. Subs with no account who were asked to that date and get no email about it are listed at once, with the message ready to send.',
           ],
         },
         {
           type: 'note',
           tone: 'warning',
-          text: 'Deleting a rehearsal or a whole series cannot be undone. One deleted date can come back: an admin opens the series and taps **RESTORE** next to it under **Deleted dates**. Subs who knew it was off are then told it is on again, or listed with the message ready.',
+          text: 'Deleting a rehearsal or a whole series cannot be undone. One canceled date can come back: an admin opens the series and taps **RESTORE** next to it under **Canceled dates**. Subs who knew it was off are then told it is on again, or listed with the message ready.',
         },
         {
           type: 'p',
@@ -236,7 +236,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'warning',
-          text: 'All dates of a series share the same rehearsal: one roster, one answer per member, one setlist. Editing it changes every date. Two things can be done to one date alone: deleting it (**Delete this date**, see [[delete-a-rehearsal]]) and moving it: when you change the date, **Move which dates?** offers **Only this date** or **The whole series**.',
+          text: 'All dates of a series share the same rehearsal: one roster, one answer per member, one setlist. Two things can be done to one date alone: canceling it (**Cancel this date**, see [[delete-a-rehearsal]]) and changing it: when you change the title, the date, a time, the place, the notes or the cost, **Change which dates?** offers **This date** or **All dates**. A date changed on its own becomes a rehearsal of its own. Lineup and songs are for all dates.',
         },
       ],
     },
@@ -257,7 +257,7 @@ const together: AreaModule = {
           type: 'list',
           items: [
             '**Are you coming?** in the bar at the bottom, until you answer; then **Your answer**, with **Change** ([[answer-a-rehearsal-invite]]).',
-            '**Live**, at the top right: the songs with lyrics, chords and the beat light, the admin leading ([[stage-mode]]). On the rehearsal day, **Live** is the big button at the bottom; with no songs yet, an admin sees **Pick songs** there.',
+            '**Rehearse**, at the top right: the songs with lyrics, chords and the beat light, the admin leading ([[stage-mode]]). On the rehearsal day, **Rehearse** is the big button at the bottom; with no songs yet, an admin sees **Pick songs** there.',
             'The day, the hours and how long it lasts, together. Admins tap them to change them. The place is under the title, with **Directions**.',
             '**Playback**, under the songs (admins): one member can play the audio and move everyone’s screen for this rehearsal only ([[stage-manager]]).',
             '**Going**, **Notes** and **To-dos**: one tap to who comes and what they answered, to the notes from the songs, and to what to prepare.',
@@ -265,7 +265,7 @@ const together: AreaModule = {
             '**NOTES FOR THE BAND**: the rehearsal\'s goal or note, when there is one (the per-song notes are under **REHEARSAL NOTES**).',
             '**TO-DOS**: what to prepare, who does it, and how many are done. Tap a to-do to tick it.',
             '**STUDIO COST**: the room, the hours, the total and **Split between {count} going**, with the amount **EACH**.',
-            'At the bottom: **REHEARSAL CHAT** for admins, and for members who said they are coming. **Options** (…) has **Add to calendar**; admins also find **Edit title, date & times** and **Delete this rehearsal**, members **Drop out of this rehearsal**.',
+            'At the bottom: **REHEARSAL CHAT** for admins, and for members who said they are coming. **Options** (…) has **Add to this device\'s calendar** and **Add to Google Calendar**; admins also find **Edit title, date & times** and **Delete this rehearsal**, members **Drop out of this rehearsal**.',
           ],
         },
         {
@@ -339,7 +339,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'The band admins get a notification. At the top of the **Calendar** the proposal shows as **Your rehearsal proposal**, with **Pending admin**. It stays until an admin turns it into a poll or declines it, or until the last of your preferred days (7 days without one): then it leaves every list. If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second proposal.',
+          text: 'The band admins get a notification. On the **Calendar**, by your next date, the proposal shows as **Your rehearsal proposal**, with **Pending admin**. It stays until an admin turns it into a poll or declines it, or until the last of your preferred days (7 days without one): then it leaves every list. If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second proposal.',
         },
         {
           type: 'note',
@@ -370,7 +370,7 @@ const together: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Find the proposal on Home under **Your turn**, at the top of the **Calendar** (**Rehearsal proposal**, with who asked), or in its notification.',
+            'Find the proposal on Home under **Your turn**, on the **Calendar** by your next date (**Rehearsal proposal**, with who asked), or in its notification.',
             'Tap **Build poll** on it. **Ask the band** opens with the topic as its name, the note and the preferred days already picked.',
             'Check the days and publish as in [[create-a-rehearsal-poll]].',
             'Or open the proposal and tap **Decline**. In **Decline this proposal?**, add a reason if you like, then tap **Decline**. The member who proposed it is told, with your reason.',
@@ -407,13 +407,13 @@ const together: AreaModule = {
           ],
         },
         { type: 'shot', id: 'shot-poll-builder', caption: 'Ask the band: the days to offer, with how many members are free.' },
-        { type: 'p', text: 'Everyone asked to vote gets a notification. The poll sits on Home under **Your turn** and at the top of the **Calendar** until a date is locked in.' },
+        { type: 'p', text: 'Everyone asked to vote gets a notification. The poll sits on Home under **Your turn** and on the **Calendar** by your next date until a date is locked in.' },
         { type: 'p', text: 'What you had already set on the new rehearsal comes along: the day, the hours, the place, the people, the songs and the room cost. **Back** returns to it with everything still there. If you leave after changing something, **Discard this poll?** asks first: polls have no drafts.' },
         { type: 'p', text: 'If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second poll.' },
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'One screen with four cards: **Session & roster**, **Days to vote on**, **Place, cost & songs** and **Vote deadline & note**. **Live preview** shows the days as members vote. **Already set** lists what came from the new rehearsal.' },
+            { devices: ['tablet'], text: 'One screen with four cards: **Session & roster**, **Days to vote on**, **Place, cost & songs** and **Vote deadline & note**. **Preview** shows the days as members vote. **Already set** lists what came from the new rehearsal.' },
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The free counts come from everyone’s calendars, but only the number is shown, never who is busy or why.' },
@@ -474,7 +474,7 @@ const together: AreaModule = {
           type: 'steps',
           title: 'From the poll itself',
           items: [
-            'Tap the poll’s name, or **Vote** next to it at the top of the **Calendar**.',
+            'Tap the poll’s name, or **Vote** next to it on the **Calendar** by your next date.',
             'Under **Select the dates that work for you**, tap the dates you can make. **Responses** shows who voted for what, with the **Top pick**.',
             'Tap **Done**, or **None of these dates**. To change it later, tap **Change** next to the poll in the **Calendar**.',
           ],
@@ -496,7 +496,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'tip',
-          text: 'Votes update live for everyone. With no signal your vote stays on your device (**Saved on this device, sent when you’re back online.**) and is sent when the connection is back. If the vote has closed meanwhile, it doesn’t count and the app tells you.',
+          text: 'Votes update for everyone as they happen. With no signal your vote stays on your device (**Saved on this device, sent when you’re back online.**) and is sent when the connection is back. If the vote has closed meanwhile, it doesn’t count and the app tells you.',
         },
         { type: 'shot', id: 'shot-poll-card', caption: 'An active poll with its date pads and details.' },
         {
@@ -522,7 +522,7 @@ const together: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Open the poll: **Lock in** next to it at the top of the **Calendar**, or its name on Home. Look under **Responses · Lock in a date**.',
+            'Open the poll: **Lock in** next to it on the **Calendar** by your next date, or its name on Home. Look under **Responses · Lock in a date**.',
             'Next to the date you want (often the **Top pick**), tap **Lock in**.',
             'Check the **Rehearsal location**. It starts with the place set in the poll, or empty: left empty, the rehearsal\'s place is TBD and its page asks for it later.',
             'Tap **Confirm rehearsal**. The line under it says how many invited members get the rehearsal in their calendar.',
@@ -600,7 +600,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Polls you still have to vote on are on Home under **Your turn**; admins also see there the proposals members sent. Your own proposal is not on Home: find it at the top of the **Calendar**, where every open proposal and poll is. They follow the band filter.',
+          text: 'Polls you still have to vote on are on Home under **Your turn**; admins also see there the proposals members sent. Your own proposal is not on Home: find it on the **Calendar** by your next date, where every open proposal and poll is. They follow the band filter.',
         },
         {
           type: 'roles',
@@ -956,7 +956,7 @@ const together: AreaModule = {
             'No push arrives for a chat you have open on screen. Opening a chat marks its notifications as read.',
             'To quiet one busy chat, open it, tap **Options** and **Mute this chat**: its messages still reach the bell, but your phone doesn\'t ring, except when someone mentions you. **Unmute this chat** turns it back on.',
             'If the notification belongs to another of your bands, the app asks whether to switch band first.',
-            'Turn all pushes off in **Band › Notifications** with **Push notifications** ("Gig invites, polls, chat messages"). The bell keeps every notification: opening one marks it read, only **Delete** or **Clear** remove it.',
+            'Turn all pushes off in **Band › Notifications** with **Push notifications** ("Gig invites, polls, chat messages"). Only the chats? Turn off **Chat messages** there. The bell keeps every notification: opening one marks it read, only **Delete** or **Clear** remove it.',
           ],
         },
       ],

@@ -26,22 +26,28 @@ export const foldSemitones = (n: number) => { const m = mod12(n); return m > 6 ?
 /** "+2", "−3", "0". */
 export const semitoneLabel = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
+/** A minor and the chords around it: Bb and Eb, but G#, C# and F#. */
+const MIXED = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+/** How accidentals are written: all flats, all sharps, or A minor's own mix. */
+export type Spelling = boolean | 'am';
+
 /** Flats or sharps for a key ("G", "F#m") moved by `semitones`. */
-export function prefersFlats(key: string, semitones: number): boolean {
+export function prefersFlats(key: string, semitones: number): Spelling {
   const m = key.match(/^([A-G][b#]?)(m?)/);
   const pc = m ? pitchClass(m[1]) : null;
   if (pc == null) return true;
   const to = mod12(pc + semitones);
-  return m![2] ? FLAT_MINORS.has(to) : FLAT_MAJORS.has(to);
+  if (m![2]) return to === 9 ? 'am' : FLAT_MINORS.has(to);
+  return FLAT_MAJORS.has(to);
 }
 
-const moveNote = (note: string, n: number, flats: boolean) => {
+const moveNote = (note: string, n: number, flats: Spelling) => {
   const pc = pitchClass(note);
-  return pc == null ? note : (flats ? FLATS : SHARPS)[mod12(pc + n)];
+  return pc == null ? note : (flats === 'am' ? MIXED : flats ? FLATS : SHARPS)[mod12(pc + n)];
 };
 
 /** One chord moved: root and bass note, the quality untouched ("G/B" +1 in Ab → "Ab/C"). */
-export function transposeChord(chord: string, semitones: number, flats: boolean): string {
+export function transposeChord(chord: string, semitones: number, flats: Spelling): string {
   if (!semitones) return chord;
   const m = chord.match(/^([A-G][b#]?)(.*?)(?:\/([A-G][b#]?))?$/);
   if (!m) return chord;

@@ -28,6 +28,10 @@
   padding-left: var(--bw-rail-w) !important;
   padding-right: 0 !important;
 }
+/* "Live stopped on this screen": on the iPhone Duo open like a book its words are on the right page, not across the hinge. */
+:root[data-bw-stage-full][data-bw-two-pane]:not([data-bw-wide]) .bw-stage.bw-stage-full.bw-pane-detail[data-live-stopped] {
+  padding-left: var(--bw-pane-trailing-x) !important;
+}
 /* The pane divider would cross the live view. */
 :root[data-bw-stage-full][data-bw-two-pane] body::after {
   display: none;
@@ -62,6 +66,8 @@
   padding-left: var(--safe-left, 0px) !important;
 }
 :root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="right"] .bw-stage :is([data-v2-strip], [data-bw-clock-row]) {
+  /* The same room where the row is laid out by its page (large-text.css). */
+  --bw-live-clock-x: max(0px, calc(var(--bw-rail-w) - 1rem - var(--safe-right, 0px)));
   padding-right: max(0px, calc(var(--bw-rail-w) - 1rem - var(--safe-right, 0px)));
   margin-right: 0;
 }
@@ -392,4 +398,21 @@
   padding-top: calc(var(--safe-top, 0px) + 12px);
   padding-bottom: calc(var(--safe-bottom, 0px) + 12px);
   padding-right: max(1rem, var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
+}
+
+/* A phone: while Stop says "Hold to stop" over the end of the button beside it, that one keeps its sign, in the part still seen
+   ("PAUS"). Nothing changes size. (Large text: Stop takes the room, large-text.css.) */
+@container (min-width: 300.02px) and (max-width: 439.98px) {
+  body:not(.bw-large-text) [data-with-stop]:has([data-told]) [data-main-room] > [data-state] {
+    padding-right: 100px;
+  }
+  body:not(.bw-large-text) [data-with-stop]:has([data-told]) [data-main-room] > [data-state] > [data-bar-words] {
+    display: none;
+  }
+}
+/* A wider bar in large text, short of room: the words beside it are not left cut in the middle, only their sign is. */
+@container (min-width: 440px) and (max-width: 799.98px) {
+  .bw-large-text [data-with-stop]:has([data-told]) [data-main-room] > [data-state] > [data-bar-words] {
+    visibility: hidden;
+  }
 }

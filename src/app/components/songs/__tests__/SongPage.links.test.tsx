@@ -88,3 +88,13 @@ describe('a song’s links open inside the app (case 56)', () => {
     expect(links.external).not.toHaveBeenCalled();
   });
 });
+
+describe('a link in the band’s note on today’s song page (walk 6-F12)', () => {
+  it('can be tapped, and opens inside the app', async () => {
+    localStorage.removeItem('bw-song-page-v2');
+    render(<SongPage {...props({ song: { ...song, notes: 'Lights cue: https://example.com/cues' } as Song })} />);
+    const note = await screen.findByRole('note', { name: 'Band note' });
+    fireEvent.click(within(note).getByRole('link', { name: 'https://example.com/cues' }));
+    expect(links.inApp).toHaveBeenCalledWith('https://example.com/cues');
+  });
+});

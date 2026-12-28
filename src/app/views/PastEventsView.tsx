@@ -18,7 +18,13 @@ import { ALL_BANDS, matchesBandFilter, type BandFilter } from '@/lib/bandFilter'
 import { paymentsKey, usePastReceived } from '@/app/hooks/usePastReceived';
 import { isCancelledGig } from '@/lib/eventStatus';
 import { EmptyState } from '@/app/components/ui/EmptyState';
-import { ScreenHeader } from '@/app/components/bw/Screen';
+import { BwSheet, ScreenHeader } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
+import { ChevronRight } from '@/app/components/icons';
+import { rehearsalCadence } from '@/app/components/event/format';
+import { clockLabel } from '@/lib/clock';
+import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
+import { normalizeDateStr, pastPage, type PastSeries } from '@/lib/pastSeries';
 
 interface PastEventsViewProps {
   onClose: () => void;
@@ -38,20 +44,6 @@ interface PastEventsViewProps {
   loadFailed?: boolean;
   onRetry?: () => void;
 }
-
-const normalizeDateStr = (rawDate: string | undefined): string | null => {
-  if (!rawDate) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return rawDate;
-  if (rawDate.includes('T')) return rawDate.split('T')[0];
-  const parsed = parseLocalDate(rawDate);
-  if (!isNaN(parsed.getTime())) {
-    const y = parsed.getFullYear();
-    const m = String(parsed.getMonth() + 1).padStart(2, '0');
-    const d = String(parsed.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-  return rawDate;
-};
 
 const parseFee = (price?: string) => {
   const n = parseFloat(price?.replace(/[^0-9.]/g, '') || '0');
@@ -98,6 +90,8 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
     return allEvents.filter((e) => {
       const norm = normalizeDateStr(e.date);
       if (!norm || norm >= todayStr) return false;
+      // A night taken out of its series is its own row (U2), as on the Calendar.
+      if (isSkippedOccurrence(e, norm)) return false;
       if (!isAdmin && ((e.status as string) === 'QUOTE' || (e.status as string) === 'QUOTED' || e.eventType === 'quote')) return false;
       return true;
     });
@@ -109,12 +103,12 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   // the viewer was confirmed (My money's rule), for the gigs where it matters.
   const managesGig = (e: EventData) => (e.band_id ? (isAdminOfBand ? isAdminOfBand(e.band_id) : isAdmin) : true);
   const depositGigs = rawPastEvents
-    .filter((e) => e.eventId && e.quoteId && e.depositPaid && e.paymentStatus !== 'paid' && (isBillable(e) || e.cancelled) && managesGig(e))
+    .filter((e) => e.eventId && e.quoteId && e.paymentStatus !== 'paid' && (isBillable(e) || e.cancelled) && managesGig(e))
     .map((e) => ({ eventId: e.eventId as string, quoteId: e.quoteId as string }));
   const sentGigs = rawPastEvents.filter((e) => e.eventId && userPaidMap[e.eventId] === true && isBillable(e)).map((e) => e.eventId as string);
   // What came in this year, by the day it came in, for the bands the viewer manages (Analytics' "Money in").
   const managedBands = bands.filter((b) => matchesBandFilter(b.id, bandFilter) && (isAdminOfBand ? isAdminOfBand(b.id) : isAdmin)).map((b) => ({ id: b.id, currency: b.currency }));
-  const { depositReceived, ownConfirmed, ownClosed, clientReceived } = usePastReceived(depositGigs, sentGigs, managedBands, currentYear, paymentsKey(allEvents.filter((e) => e.band_id && managesGig(e))));
+  const { depositReceived, otherReceived, ownConfirmed, ownClosed, clientReceived } = usePastReceived(depositGigs, sentGigs, managedBands, currentYear, paymentsKey(allEvents.filter((e) => e.band_id && managesGig(e))));
 
   // Payment shown per gig: the client's payment where the viewer manages the
   // gig (band admin, own personal gig), else their own payout when known.
@@ -156,6 +150,15 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
     return result;
   }, [rawPastEvents, activePayFilter, payStateOf]);
 
+  // The list (not the figures): each series once (U4). With a payment filter on, the rows it is about.
+  const [nightsOf, setNightsOf] = useState<PastSeries<EventData> | null>(null);
+  const listed = useMemo(() => {
+    if (activePayFilter !== 'All') return filteredEvents.map((event) => ({ event, series: null as PastSeries<EventData> | null }));
+    const { singles, series } = pastPage(allEvents, isAdmin, todayStr);
+    return [...singles.map((event) => ({ event, series: null as PastSeries<EventData> | null })), ...series.map((s) => ({ event: s.nights[0], series: s }))]
+      .sort((a, b) => b.event.date.localeCompare(a.event.date));
+  }, [activePayFilter, filteredEvents, allEvents, isAdmin, todayStr]);
+
   // Metrics: gigs played this calendar year (rehearsals and quotes excluded), and their money
   // split into received and still to collect (186), in the band's currency; other currencies apart.
   // Still to collect also keeps the earlier years' gigs not paid yet (review L8).
@@ -167,6 +170,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         ...e,
         date: normalizeDateStr(e.date) ?? undefined,
         depositReceivedAmount: e.eventId && depositReceived[e.eventId] != null ? depositReceived[e.eventId] : null,
+        otherReceivedAmount: e.eventId ? otherReceived[e.eventId] ?? null : null,
       })),
       {
         year: currentYear,
@@ -189,12 +193,13 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         .map(([code, v]) => formatQuoteMoney(v, currencySymbol(code), intlLocale()))
         .join(' · ');
     return { gigsCount, ...money, receivedText: short(money.received), toCollectText: short(money.toCollect), otherIn: others(money.otherReceived), otherDue: others(money.otherToCollect), closedText: [money.closed > 0 ? formatQuoteMoney(money.closed, sym(), intlLocale()) : '', others(money.otherClosed)].filter(Boolean).join(' · ') };
-  }, [rawPastEvents, isAdmin, isAdminOfBand, userFeeMap, userPaidMap, currentYear, currencyCode, bands, depositReceived, ownConfirmed, ownClosed, clientReceived]);
+  }, [rawPastEvents, isAdmin, isAdminOfBand, userFeeMap, userPaidMap, currentYear, currencyCode, bands, depositReceived, otherReceived, ownConfirmed, ownClosed, clientReceived]);
 
   // Group the list by month (Figma: "NOVEMBER 2026" headings).
   const groups = useMemo(() => {
-    const out: { key: string; label: string; events: EventData[] }[] = [];
-    filteredEvents.forEach((event) => {
+    const out: { key: string; label: string; events: typeof listed }[] = [];
+    listed.forEach((entry) => {
+      const event = entry.event;
       const norm = normalizeDateStr(event.date);
       const key = norm ? norm.slice(0, 7) : 'tbd';
       let label = t('Date TBD');
@@ -203,11 +208,11 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         if (!isNaN(d.getTime())) label = d.toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' });
       }
       const last = out[out.length - 1];
-      if (last && last.key === key) last.events.push(event);
-      else out.push({ key, label, events: [event] });
+      if (last && last.key === key) last.events.push(entry);
+      else out.push({ key, label, events: [entry] });
     });
     return out;
-  }, [filteredEvents, t]);
+  }, [listed, t]);
 
   // userFeeMap only holds the viewer's fee on gigs of bands they don't manage.
   const feeFor = (event: EventData) =>
@@ -287,7 +292,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
           groups.map((group) => (
             <section key={group.key} className="flex flex-col gap-3">
               <h2 className="bw-label-md text-foreground">{group.label}</h2>
-              <ComingUpList data-testid="past-events" bandNames items={group.events.map((event): ComingUpItem => {
+              <ComingUpList data-testid="past-events" bandNames items={group.events.map(({ event, series }): ComingUpItem => {
                 const status = event.status?.toUpperCase();
                 const isRehearsal = status === 'REHEARSAL';
                 const isGig = status === 'CONFIRMED' || status === 'COMPLETED';
@@ -318,8 +323,22 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 // Review L1: no currency saved: the gig's own band's, never the band on screen's.
                 const feeText = fee > 0 ? shortEuro(fee, event.band_id ? event.currency || bands.find((b) => b.id === event.band_id)?.currency : null) : '';
 
+                if (series) {
+                  const cadence = rehearsalCadence(true, series.row.recurrence_rule, series.row.date);
+                  return {
+                    key: `series-${series.row.id}`,
+                    kind: isRehearsal ? 'rehearsal' : isGig ? 'gig' : 'past',
+                    title: series.row.title,
+                    band: band?.color && bandName ? { name: bandName, color: band.color } : undefined,
+                    meta: [cadence, t('{count} nights', { count: series.nights.length, context: 'series' })].join(' · '),
+                    value: '',
+                    date: norm ?? undefined,
+                    onOpen: () => setNightsOf(series),
+                  };
+                }
+
                 return {
-                  key: String(event.id),
+                  key: `${event.id}-${norm}`,
                   kind: isRehearsal ? 'rehearsal' : isQuote ? 'quote' : isGig ? 'gig' : 'past',
                   title: event.title,
                   // The mark needs a color; a band without one is still named.
@@ -351,6 +370,41 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
           </EmptyState>
         )}
       </div>
+      <PastNightsSheet series={nightsOf} onClose={() => setNightsOf(null)} onOpen={(night) => { setNightsOf(null); onEventClick(night); }} />
     </motion.div>
+  );
+};
+
+/** A series' nights gone by, latest first: a few, the rest behind "Show more". */
+const NIGHTS = 8;
+const PastNightsSheet: React.FC<{ series: PastSeries<EventData> | null; onClose: () => void; onOpen: (night: EventData) => void }> = ({ series, onClose, onOpen }) => {
+  const t = useT();
+  const [all, setAll] = useState(false);
+  const nights = series?.nights ?? [];
+  return (
+    <BwSheet open={!!series} onClose={() => { setAll(false); onClose(); }} title={series?.row.title ?? ''} tone="light" zIndex={110}>
+      <div className="flex flex-col gap-2 pb-2" data-testid="past-nights">
+        {(all ? nights : nights.slice(0, NIGHTS)).map((night) => (
+          <button
+            key={`${night.id}-${night.date}`}
+            type="button"
+            onClick={() => { setAll(false); onOpen(night); }}
+            className="w-full min-h-12 flex items-center justify-between gap-3 rounded-[16px] bg-card px-4 py-3 text-left"
+          >
+            <span className="min-w-0 flex flex-col gap-0.5">
+              <span className="bw-body-lg">
+                {dateName(parseLocalDate(night.date), { weekday: 'short', month: 'short', day: 'numeric' })}
+                {night.time && night.timeSet !== false ? ` · ${clockLabel(night.time) || night.time}` : ''}
+              </span>
+              {night.title !== series?.row.title && <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{night.title}</span>}
+            </span>
+            <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
+          </button>
+        ))}
+        {!all && nights.length > NIGHTS && (
+          <PillButton size="md" variant="outline" onClick={() => setAll(true)}>{t('SHOW MORE')}</PillButton>
+        )}
+      </div>
+    </BwSheet>
   );
 };

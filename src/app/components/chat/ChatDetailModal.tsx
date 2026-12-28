@@ -67,11 +67,11 @@ import { CHAT_OUTBOX_EVENT, beginChatFileSend, beginChatSend, isUploadRefused, c
 import { showAppToast } from '@/lib/appToast';
 import { haptic } from '@/lib/haptics';
 import { clearFormDraft, formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
-import { CHAT_FILE_ACCEPT, chatFileKind, chatFileLimit, chatFileName, chatFilePath, checkChatFile, formatFileSize, formatOverLimit, isMediaKind, linkParts } from '@/lib/chatFiles';
+import { CHAT_FILE_ACCEPT, chatFileKind, chatFileLimit, chatFileName, chatFilePath, checkChatFile, formatFileSize, formatOverLimit, isMediaKind } from '@/lib/chatFiles';
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import { prepareChatPhoto } from '@/lib/chatPhoto';
 import { removeChatFile, uploadChatFile } from '@/lib/services/chatFileStorage';
 import { ChatFileViewer, type ChatFileRef } from '@/app/components/chat/ChatFileViewer';
-import { openLinkInApp } from '@/lib/openLink';
 import { hasBlockedWord } from '@/lib/chatWords';
 import { BLOCKS_CHANGED, blockedIdsHere, useBlockedIds } from '@/lib/blockedPeople';
 import { openBlock, openReport } from '@/lib/moderation';
@@ -152,31 +152,8 @@ const SMALL_ACTION =
 const enterSends = () =>
   typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(pointer: coarse)').matches;
 
-/** Feedback 12-20 #223: an https link in a message is a link; it opens inside the app (openLinkInApp). */
-const withLinks = (text: string, isMe: boolean) => {
-  const parts = linkParts(text);
-  if (parts.length === 1 && !parts[0].href) return text;
-  return parts.map((p, i) =>
-    p.href ? (
-      <a
-        key={i}
-        href={p.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          void openLinkInApp(p.href!);
-        }}
-        className={cn('underline underline-offset-2 break-all', isMe ? 'decoration-current' : 'text-accent-ink')}
-      >
-        {p.text}
-      </a>
-    ) : (
-      <React.Fragment key={i}>{p.text}</React.Fragment>
-    ),
-  );
-};
+/** Feedback 12-20 #223: a link in a message is a link. */
+const withLinks = (text: string, isMe: boolean) => <LinkedText text={text} linkClassName={isMe ? 'decoration-current' : 'text-accent-ink'} />;
 
 /** UX audit B-8: @mentions bolded on the chat's own names (same rule as the notice). */
 const renderMessageContent = (content: string, isMe: boolean, names: string[]) => {
@@ -646,7 +623,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const apply = (p: ChatPermission) => {
       if (!live()) return;
       setCanText(p.permitted);
-      setRestrictionReason(p.reason ? t(p.reason) : '');
+      setRestrictionReason(p.reason ? t(p.reason, p.name ? { name: p.name } : undefined) : '');
     };
     // Online, the server's answer wins and is kept for next time. No answer
     // (offline): the last one kept for this chat and account, or open; the
@@ -665,6 +642,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       if (user) {
         let permitted = true;
         let reason = '';
+        let named: string | undefined;
         // A lookup that failed is no answer (offline), never a no.
         let unknown = false;
 
@@ -696,7 +674,14 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
             if (!hasAdmin) {
               permitted = false;
-              reason = 'Direct messaging is only available with band admins.';
+              // In my bands, and they are in none of them: they left (or
+              // were removed), which is not about admins (walk I3).
+              if (userBands.size > 0 && ![...userBands.keys()].some((b) => otherBands.has(b))) {
+                reason = '{name} is no longer in the band.';
+                named = personName(other.profile as any, t('Former member'));
+              } else {
+                reason = 'Direct messaging is only available with band admins.';
+              }
             }
           }
         } else if (fullChat.type === 'band' && fullChat.band_id) {
@@ -744,7 +729,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
         if (!live()) return;
         // A yes found is a yes; a no is only a no when every lookup answered.
-        if (permitted || !unknown) answered({ permitted, reason });
+        if (permitted || !unknown) answered(named ? { permitted, reason, name: named } : { permitted, reason });
         else await unanswered();
       }
     };
@@ -1371,6 +1356,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       const refused = new Map(r.refused.filter((x) => x.chatId === here).map((x) => [x.clientId, x.reason]));
       if (!sent.size && !refused.size) return;
       if (refused.size) setSendError([...refused.values()].find(Boolean) || t('Message not sent. Try again.'));
+      // What waited has gone out: the "No connection" line goes with it
+      // (walk I2), unless something else in this chat is still waiting.
+      else if (!messagesRef.current.some((m) => m.queued && !sent.has(m.client_id ?? ''))) {
+        setSendError((e) => (e === t('No connection. It’s sent when you’re back online.') ? '' : e));
+      }
       const denied = r.refused.find((x) => x.chatId === here && x.denied);
       if (denied) lockChat(here, denied.reason);
       setMessages(prev => {

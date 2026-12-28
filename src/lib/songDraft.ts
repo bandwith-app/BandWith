@@ -323,7 +323,8 @@ export function draftChanges(song: Song, draft: SongDraft, chordsLabel = 'Chords
   // same notes under another label would look like a change to everyone.
   delete out.notes;
   if (!sameField('bandNotes', opened, draft) || !sameField('chordsUrl', opened, draft)) {
-    const next = joinChordsLink(draft.bandNotes, draft.chordsUrl, chordsLabel);
+    // A link pasted with words around it is kept as the link alone.
+    const next = joinChordsLink(draft.bandNotes, safeHttpsUrl(draft.chordsUrl) ?? draft.chordsUrl, chordsLabel);
     if (next !== (song.notes || '').trim()) out.notes = next || null;
   }
   if (!sameField('chart', opened, draft)) out.chord_chart = draft.chart && phrasesSigned(draft.chart);
@@ -405,6 +406,18 @@ export function keepBothNotes(mine: string, theirs: string): string {
   if (!b || a.includes(b)) return a;
   if (b.includes(a)) return b;
   return `${a}\n${b}`;
+}
+
+/** The draft after "mine", "theirs" or "keep both" (notes) for each field in question. */
+export function chosenDraft(draft: SongDraft, conflicts: DraftConflict[], theirsSong: Song, how: 'mine' | 'theirs' | 'both'): SongDraft {
+  const theirs = draftOf(theirsSong);
+  const next = { ...draft } as SongDraft;
+  for (const c of conflicts) {
+    const k = c.field;
+    if (how === 'theirs') (next as unknown as Record<string, unknown>)[k] = theirs[k];
+    else if (how === 'both' && k === 'bandNotes') next.bandNotes = keepBothNotes(draft.bandNotes, theirs.bandNotes);
+  }
+  return next;
 }
 
 // ── Structure (Expert) ──

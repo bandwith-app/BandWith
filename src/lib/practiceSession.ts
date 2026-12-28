@@ -80,8 +80,8 @@ export interface PracticeSession {
   done?: boolean;
   /** The song page shows it and plays it, not the reader. */
   page?: boolean;
-  /** On the page, its song starts by itself: `n` is new each time, `wait` when the one before has just ended. */
-  start?: { n: number; wait: boolean };
+  /** On the page, its song starts by itself: `n` is new each time, `wait` when the one before has just ended, `tap` once Play is pressed. */
+  start?: { n: number; wait: boolean; tap?: boolean };
   /** The page's Back, when it was opened from somewhere else (a gig). */
   back?: () => void;
   /** Its page was closed by hand: the setlist goes on, also after Resume, and the page stays closed. */
@@ -344,9 +344,9 @@ export function startPractice(
     offline?: boolean;
     /** How the page plays a recording (the song page's own Play; null: it is loaded already); default: the player. */
     play?: ((song: PracticeSongRow) => void) | null;
-    /** Shown and played by the song page; `start`: the song starts by itself, counted in. */
+    /** Shown and played by the song page; `start`: the song starts by itself, counted in ('tap': once Play is pressed there). */
     page?: boolean;
-    start?: boolean;
+    start?: boolean | 'tap';
     back?: () => void;
     gig?: boolean;
   } = {},
@@ -356,7 +356,7 @@ export function startPractice(
   failedFrom = null;
   retried = false;
   session = { songs, index: Math.max(0, Math.min(songs.length - 1, index)), name: opts.name ?? null, setlistId: opts.setlistId ?? null, view: opts.view };
-  if (opts.page) session = { ...session, page: true, back: opts.back, ...(opts.gig ? { gig: true } : {}), ...(opts.start ? { start: { n: ++starts, wait: false } } : {}) };
+  if (opts.page) session = { ...session, page: true, back: opts.back, ...(opts.gig ? { gig: true } : {}), ...(opts.start ? { start: { n: ++starts, wait: false, ...(opts.start === 'tap' ? { tap: true } : {}) } } : {}) };
   pageOpen = !!opts.page;
   pageAsked = false;
   if (session.name) listen();

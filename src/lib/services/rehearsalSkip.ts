@@ -35,11 +35,14 @@ const notAdmin = () => new Error(t('Only band admins can delete this event.'));
  * the series any more, was deleted already, or the new date is in the past
  * (Claude #297 r5 minor 4).
  */
-const moveRefusal = (err: RpcError & { hint?: string | null }): Error | null => {
+const moveRefusal = (err: RpcError & { hint?: string | null }, sameDay = false): Error | null => {
   switch (err?.hint) {
     case 'bw:not_a_date': return new Error(t('This date is no longer part of the series. Reload and try again.'));
-    case 'bw:date_deleted': return new Error(t('This date was already deleted. Reload and try again.'));
-    case 'bw:date_past': return new Error(t('The new date is in the past. Pick today or a later date.'));
+    case 'bw:date_deleted': return new Error(t('This date was already canceled. Reload and try again.'));
+    // On its own day: a server without 356 can't change a date gone by alone.
+    case 'bw:date_past': return new Error(sameDay
+      ? t('This date is past, so it can’t be changed on its own.')
+      : t('The new date is in the past. Pick today or a later date.'));
     // A quote or a tentative date (Codex #297 r7 B1).
     case 'bw:is_quote': return new Error(t("A quote's dates can't be deleted or moved one by one."));
     default: return null;
@@ -203,7 +206,7 @@ export async function moveRehearsalDateOnly(
   if (error && !isMissingRpc(error as RpcError)) {
     const code = (error as RpcError)?.code;
     if (code === '42501') return { error: notAdmin() };
-    if (code === '22023') return { error: moveRefusal(error as RpcError & { hint?: string }) ?? notRepeating() };
+    if (code === '22023') return { error: moveRefusal(error as RpcError & { hint?: string }, from === to) ?? notRepeating() };
     return { error: error as unknown as Error };
   }
   if (!error && data && typeof data === 'object' && typeof (data as { event_id?: unknown }).event_id === 'string') {
@@ -291,7 +294,7 @@ export async function moveRehearsalDateOnly(
       start_time: eventStartTime(row),
       end_time: row.end_time ?? null,
       ...edited,
-      title: values.title?.trim() || row.title,
+      title: String(edited.title ?? '').trim() || row.title,
       parent_event_id: event.eventId,
       is_recurring: false,
       recurrence_rule: null,
