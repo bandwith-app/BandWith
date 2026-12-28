@@ -9676,7 +9676,7 @@ const dict: Dictionary = {
   "Write to us": "Schreib uns",
   "There’s nothing to buy again: the same subscription goes on as soon as the card works.": "Du musst nichts neu kaufen: Dasselbe Abo läuft weiter, sobald die Karte funktioniert.",
   "Update the card": "Karte aktualisieren",
-  "Every tool, for every member, with these limits:": "Alle Werkzeuge, für alle Mitglieder, mit diesen Grenzen:",
+  "Every tool, for every member, with these limits:": "Alle Funktionen, für alle Mitglieder, mit diesen Grenzen:",
   "Cancel Pro where you manage it. It stays on until the end of the period you paid.": "Kündige Pro dort, wo du es verwaltest. Es bleibt bis zum Ende des bezahlten Zeitraums aktiv.",
   "Then choose Bandleader here, before Pro ends: your founding price stays.": "Wähle dann hier Bandleader, bevor Pro endet: Dein Gründerpreis bleibt.",
   "Then choose Bandleader here. It covers this band when Pro ends.": "Wähle dann hier Bandleader. Es gilt für diese Band, wenn Pro endet.",

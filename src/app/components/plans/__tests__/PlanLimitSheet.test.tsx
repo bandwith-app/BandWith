@@ -6,6 +6,8 @@ import { PUBLIC_LIMITS, type Entitlements } from '@/lib/plans';
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: true }));
 let current: Entitlements | null = null;
 vi.mock('@/lib/usePlan', () => ({ invalidatePlan: () => Promise.resolve(current) }));
+let payment: { mine: boolean } | null = null;
+vi.mock('@/lib/planArrival', () => ({ usePaymentOnItsWay: (id: string | null) => ({ payment: id ? payment : null, again: () => {} }) }));
 let offer: { days: number } | null = null;
 vi.mock('@/lib/trial', () => ({ useTrialOffer: () => offer, startTrial: vi.fn() }));
 
@@ -43,6 +45,7 @@ describe('PlanLimitSheet: upgrade nudges', () => {
   beforeEach(() => {
     current = ent();
     offer = null;
+    payment = null;
   });
 
   it('checkout on: "Upgrade to Pro" first, it opens the plan screen, then "Not now"', async () => {
@@ -60,6 +63,18 @@ describe('PlanLimitSheet: upgrade nudges', () => {
     render(<PlanLimitSheet bandId="b1" onOpenPlan={vi.fn()} />);
     await show({ key: 'admins', used: 1, limit: 1 });
     expect(screen.getByText(`Free includes one admin. Pro has room for ${PUBLIC_LIMITS.pro.admins}. Everything already there stays.`)).toBeTruthy();
+  });
+
+  it('just paid, or a refused subscription of theirs: "See your plan", never a second purchase', async () => {
+    payment = { mine: true };
+    current = ent({ checkout: true });
+    render(<PlanLimitSheet bandId="b1" onOpenPlan={vi.fn()} />);
+    await show({ key: 'client_events_month', used: 1, limit: 1 });
+    expect(buttons()).toEqual(['See your plan', 'Not now']);
+    payment = null;
+    current = ent({ checkout: true, billing: { plan: 'pro', source: 'paddle', state: 'unpaid', until: null, renewsAt: null, holds: true } });
+    await show({ key: 'client_events_month', used: 1, limit: 1 });
+    expect(buttons()).toEqual(['See your plan', 'Not now']);
   });
 
   it('checkout off: "See your plan", as before', async () => {

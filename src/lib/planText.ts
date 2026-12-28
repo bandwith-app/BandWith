@@ -5,7 +5,7 @@
  */
 import { APP_URL } from '@/lib/appUrl';
 import { dateName, getLocale, intlLocale, t, type Locale } from '@/lib/i18n';
-import { limitFor, PUBLIC_LIMITS as LIMITS, type Entitlements, type LimitKey, type PayerBilling } from '@/lib/plans';
+import { cardRefused, limitFor, PUBLIC_LIMITS as LIMITS, type Entitlements, type LimitKey, type PayerBilling } from '@/lib/plans';
 
 /** The web page with the plans and the checkout (P6). Never linked from iOS. */
 export const PLAN_SITE_URL = `${APP_URL}/plans`;
@@ -34,7 +34,12 @@ export function firstOfMonthLabel(d: Date, locale: Locale): string {
 }
 
 export function planUpgradeShown(ent: Entitlements | null | undefined): boolean {
-  return !!ent?.enforced && ent.isAdmin && ent.plan === 'free';
+  return !!ent?.enforced && ent.isAdmin && ent.plan === 'free' && !mustNotBuy(ent);
+}
+
+/** Their own subscription is there, refused or paused: it goes on again, a second one is never the way (walk 12-28, G5). */
+export function mustNotBuy(ent: Entitlements | null | undefined): boolean {
+  return cardRefused(ent?.billing) || ent?.billing?.state === 'paused';
 }
 
 const DAY_MS = 86_400_000;

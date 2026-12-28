@@ -6,7 +6,8 @@ import { showAppToast } from '@/lib/appToast';
 import { invalidatePlan } from '@/lib/usePlan';
 import { startTrial, useTrialOffer } from '@/lib/trial';
 import { PUBLIC_LIMITS, limitFor, type Entitlements, type LimitKey } from '@/lib/plans';
-import { firstOfMonthLabel, planName, storageAmounts } from '@/lib/planText';
+import { firstOfMonthLabel, mustNotBuy, planName, storageAmounts } from '@/lib/planText';
+import { usePaymentOnItsWay } from '@/lib/planArrival';
 import { getLocale, useT } from '@/lib/i18n';
 
 interface Shown {
@@ -87,9 +88,12 @@ export const PlanLimitSheet: React.FC<{
         : bodyFor(t, key, used, limit, ent ? planName(ent) : null);
   const canOpenPlan = isAdmin && !!shown?.bandId && key !== 'bands_as_admin';
   // Checkout on (`plans_checkout`, admins only): the way to the plan is the upgrade.
-  const upgrade = canOpenPlan && !!ent?.checkout;
+  // Just paid, or a subscription of theirs to fix first: the plan's page says it, and nothing here sells another (walk 12-28).
+  const { payment } = usePaymentOnItsWay(canOpenPlan ? shown?.bandId ?? null : null);
+  const held = !!payment || mustNotBuy(ent);
+  const upgrade = canOpenPlan && !!ent?.checkout && !held;
   // P5: the first limit an admin meets can start the Pro trial (164 decides).
-  const trialOffer = useTrialOffer(shown?.bandId ?? null, canOpenPlan && !near && !!shown);
+  const trialOffer = useTrialOffer(shown?.bandId ?? null, canOpenPlan && !near && !!shown && !held);
   const offer = near ? null : trialOffer;
   const [starting, setStarting] = useState(false);
   const [trialError, setTrialError] = useState<string | null>(null);
