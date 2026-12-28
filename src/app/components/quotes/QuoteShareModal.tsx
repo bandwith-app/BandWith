@@ -83,6 +83,8 @@ import {
   type QuoteLinkStatus,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
+import { quoteMarkedBy } from '@/lib/services/quoteMarkedBy';
+import { useOptionalBand } from '@/lib/BandContext';
 import { acceptedView } from '@/lib/services/acceptedVersion';
 import { apartText, type QuoteDifference } from '@/lib/services/quoteVersion';
 import { ChangedCard } from '@/app/components/contracts/ContractGets';
@@ -226,6 +228,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   // The client's confirmation link: only for a saved quote of a real band.
   const canLink = canUpload && isUuid(quote.id);
   const travelCheck = useTravelCheck(quote.id);
+  const membersRef = useRef<{ user_id: string; profile?: unknown }[]>([]);
+  membersRef.current = useOptionalBand()?.selectedBand?.members ?? [];
   const [link, setLink] = useState<{ id?: string; token: string; status: QuoteLinkStatus; revoked: boolean; version?: number } | null>(null);
   const [linkError, setLinkError] = useState(false);
   /** "Try again" after the link could not be read: read again. */
@@ -360,7 +364,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       setSettingsReady(true);
       // Paid plans §4.3: the mark when the band's plan has no branding.
       const plan = bandId ? await fetchBandPlan(bandId).catch(() => null) : null;
-      const generated = await generateQuotePdf(quoteRef.current, bandName, loadedSettings, docLang, { madeWith: madeWithMark(plan) });
+      const generated = await generateQuotePdf(quoteRef.current, bandName, loadedSettings, docLang, {
+        madeWith: madeWithMark(plan),
+        markedBy: accepted ? await quoteMarkedBy(String(base.id || ''), membersRef.current) : null,
+      });
       if (!current()) return;
       setPdfResult(generated);
       setActivePageIndex(0);
