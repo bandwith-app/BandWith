@@ -688,7 +688,9 @@ marker(m, f, txt) AS (VALUES
   -- 352: the change of an accepted quote (the changed lines: redefined_functions.sql)
   ('352', 'bw_quote_change_apply', 'ELSE (to_jsonb(v_old) -> w.k) IS DISTINCT FROM w.v END)'),
   ('352', 'bw_quote_change_ask', 'EXCEPTION WHEN SQLSTATE ''BWQ30'' THEN NULL;'),
-  ('352', 'bw_quote_replace', '''reason'', ''money_on_both'''),
+  ('352', 'bw_quote_change_told', 'bm.user_id IS DISTINCT FROM p_actor'),
+  ('352', 'bw_quote_replace', '''fee_paid_on_copy'''),
+  ('352', 'bw_quote_gig_carry', 'UPDATE public.deputy_requests q SET event_id = p_to WHERE q.event_id = p_from;'),
   ('352', 'bw_contract_message', 'v_c.view_token_email <> lower(btrim(coalesce(v_c.client_email'),
   -- 353 (walk 12-27): leaving a band (the patched line and the two trigger functions)
   ('353', 'bw_member_statement', '-- 353: their own rows'),
@@ -1821,12 +1823,13 @@ FROM (VALUES
           'a deferred trigger on notifications, two functions no app can call, a line or two in eight live bodies that write notices'),
   -- 352 (walk, journey F): an accepted quote is changed with the client's yes; a quote with money recorded isn't deleted.
   ('352', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quote_links' AND c.column_name = 'change')
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.quotes') AND tg.tgname = 'bw_quote_money_kept' AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.quotes') AND tg.tgname = 'bw_quote_money_kept' AND tg.tgenabled <> 'D'
+                        AND pg_get_triggerdef(tg.oid) ~* 'WHEN .*current_user' AND (SELECT p.prosecdef FROM pg_proc p WHERE p.oid = tg.tgfoid))
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_change_respond(text, text, text, integer, text)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_change_settle(uuid, text, integer)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_change_close(uuid, text, text, text, uuid)'), 'EXECUTE'), true)
           AND (SELECT count(*) = 1 FROM body WHERE n = 'bw_quote_link_view' AND strpos(src, 'bw_quote_change_shown(v_link)') > 0),
-          'a column of quote_links, a trigger on quotes, the answer by link, and what no app can call'),
+          'a column of quote_links, a trigger on quotes that reads the money as the owner, the answer by link, and what no app can call'),
   -- 353 (walk 12-27): a member who leaves keeps their own pay readable; the band's questions close; the admins are told.
   ('353', (SELECT count(*) = 2 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.band_members') AND tg.tgname IN ('bw_band_member_zz_left_notices', 'bw_band_member_zz_left_owed') AND tg.tgenabled <> 'D')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_statement' AND strpos(src, '-- 353: their own rows') > 0)
