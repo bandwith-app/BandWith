@@ -136,7 +136,8 @@ export const FactsCard: React.FC<React.HTMLAttributes<HTMLDivElement> & {
   rows: { key: string; label: string; value: string; href?: string }[];
   /** Written under the rows. */
   text?: React.ReactNode;
-  none: string;
+  /** Said when there is nothing to show; without it the card is only drawn with something in it. */
+  none?: string;
 }> = ({ rows, text, none, className, ...rest }) => (
   <div {...rest} className={cn('bg-card rounded-[16px] p-4 flex flex-col gap-4 select-text', className)}>
     {rows.length === 0 && !text && <p className="bw-body-md text-muted-foreground">{none}</p>}

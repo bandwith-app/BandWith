@@ -75,4 +75,25 @@ describe('EventDetail · For the band', () => {
     expect(text).toContain('Setting');
     expect(text).toContain('OUTDOOR');
   });
+
+  it('keeps a note saved before with the parking in it, once', () => {
+    member(ev({ notes: 'Park behind the kitchen, side door.' }));
+    expect(screen.getAllByText('Park behind the kitchen, side door.')).toHaveLength(1);
+    expect(card()!.textContent).not.toContain('Parking and entrance');
+  });
+
+  it('shows a member no part at all when there is nothing in it', () => {
+    member(ev());
+    expect(card()).toBeNull();
+    expect(screen.queryByText('For the band')).toBeNull();
+  });
+
+  it('shows who can edit only the way to fill it in', () => {
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onEdit={vi.fn()} />);
+    const buttons = within(card()!).getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(['Add sets, dress code, meal']);
+    expect(card()!.textContent).not.toContain('Nothing added yet.');
+    fireEvent.click(buttons[0]);
+    expect(screen.getByRole('dialog', { name: /For the band/ })).toBeTruthy();
+  });
 });

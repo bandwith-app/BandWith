@@ -3157,6 +3157,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // For the band, and whether the night is indoors or out: who plays reads it here.
   const bandRows = [...forBandRows(event, t), ...(settingShown ? [{ key: 'setting', label: t('Setting'), value: settingShown }] : [])];
+  const hasBandFacts = bandRows.length > 0 || !!event.notes?.trim();
 
   const editTimes = canEditOverview ? () => openEdit('event') : undefined;
 
@@ -4074,16 +4075,26 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ),
     notes: (
       <>
-        {/* ─── FOR THE BAND: everyone in the lineup reads it ─── */}
-        {inOverview && showNotesSection && !isPersonalGig && (
+        {/* ─── FOR THE BAND: everyone in the lineup reads it. With nothing in it, a member sees no part at all, ─── */}
+        {/* ─── and who can fill it in sees only the way to. ─── */}
+        {inOverview && showNotesSection && !isPersonalGig && (hasBandFacts || canEditOverview) && (
           <section className="flex flex-col gap-4" aria-label={t('For the band')} data-testid="gig-for-band" {...spot('notes')} data-spot-around>
             <SectionTitle
               title={t('For the band')}
               action="edit"
-              actionLabel={canEditOverview ? t('EDIT') : undefined}
-              onAction={canEditOverview ? () => openEdit('band') : undefined}
+              actionLabel={canEditOverview && hasBandFacts ? t('EDIT') : undefined}
+              onAction={canEditOverview && hasBandFacts ? () => openEdit('band') : undefined}
             />
-            <FactsCard {...spot('details', null, 'notes')} rows={bandRows} text={event.notes?.trim() ? <LinkedText text={event.notes.trim()} /> : undefined} none={t('Nothing added yet.')} />
+            {hasBandFacts ? (
+              <FactsCard {...spot('details', null, 'notes')} rows={bandRows} text={event.notes?.trim() ? <LinkedText text={event.notes.trim()} /> : undefined} />
+            ) : (
+              // A notice about notes just taken out lands here.
+              <div {...spot('details', null, 'notes')} className="grid">
+                <PillButton variant="outline" size="lg" type="button" icon={<Plus className="w-4 h-4" />} onClick={() => openEdit('band')}>
+                  {t('Add sets, dress code, meal')}
+                </PillButton>
+              </div>
+            )}
             {isAdmin && <p className="bw-body-sm text-muted-foreground">{t('Everyone in the lineup sees this.')}</p>}
           </section>
         )}

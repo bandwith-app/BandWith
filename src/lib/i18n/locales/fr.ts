@@ -10091,7 +10091,7 @@ const dict: Dictionary = {
   "Only admins see this.": "Seuls les admins le voient.",
   "Everyone in the lineup sees this.": "Toute la formation le voit.",
   "No client added yet.": "Aucun client ajouté.",
-  "Nothing added yet.": "Rien pour l’instant.",
+  "Add sets, dress code, meal": "Ajouter sets, tenue, repas",
   "How far is it?": "C’est à combien ?",
   "{time} by car": "{time} en voiture",
   "About {distance} away": "À environ {distance}",
