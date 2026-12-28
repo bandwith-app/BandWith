@@ -167,3 +167,14 @@ describe('a change made and undone', () => {
     expect(readFormDraft('f:1')?.value).toBe('Changed');
   });
 });
+
+describe('a form saved before the draft was written (walk D9)', () => {
+  it('the write still waiting does not bring the saved text back', () => {
+    vi.useFakeTimers();
+    render(<Reply id="q9" />);
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Paper boats' } });
+    fireEvent.click(screen.getByText('Send'));
+    act(() => vi.advanceTimersByTime(600));
+    expect(readFormDraft('quote-reply:u1:q9')).toBeNull();
+  });
+});

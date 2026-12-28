@@ -33,6 +33,7 @@
 import { Capacitor } from '@capacitor/core';
 import { transferHttpStatus } from './fileTransferError';
 import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
+import { mayBeOggOpus, needsRewrap, playableSound } from './oggOpus';
 import { downloadWhole, isMissing, isPart, sizeOnServer, sweepParts } from './nativeDownload';
 import { SAVED_AUDIO_CHANGED } from './savedAudioEvent';
 import { noteRoomMade } from './deviceRoom';
@@ -1077,6 +1078,13 @@ export interface PlayableAudio {
 
 /** A URL the player can use: the copy on the device, or else streamed from the network. `noAnswer`: that was tried, and nothing came. */
 export async function playableUrl(ref: string, songId: string | null | undefined, noAnswer = false): Promise<PlayableAudio | null> {
+  const found = await findAudio(ref, songId, noAnswer);
+  if (!found || !mayBeOggOpus(ref) || !needsRewrap()) return found;
+  // A voice note on a device that can't play Ogg (oggOpus.ts).
+  return { ...found, url: await playableSound(found.url, ref) };
+}
+
+async function findAudio(ref: string, songId: string | null | undefined, noAnswer: boolean): Promise<PlayableAudio | null> {
   const saved = await savedAudioUrl(ref, noAnswer);
   if (saved) return { url: saved, local: true };
   /** Its own copy, cut as it may be, and then the song's other recording. */

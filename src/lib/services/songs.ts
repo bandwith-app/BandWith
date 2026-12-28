@@ -700,6 +700,26 @@ export const createSetlist = async (
   }
 };
 
+/** A row of setlist_songs that is its own: the copy gets a new one of each. */
+const OWN_ROW = ['id', 'setlist_id', 'created_at', 'updated_at', 'song'];
+
+/**
+ * A copy of a saved setlist under `name` (walk D10): the same songs in the
+ * same order and sets, with each one's notes, key, singers, cue and
+ * arrangement. The original is only read.
+ */
+export const duplicateSetlist = async (setlistId: string, name: string): Promise<{ data: Setlist | null; error: Error | null }> => {
+  const read = await getSetlist(setlistId);
+  if (read.error || !read.data) return { data: null, error: read.error ?? new Error('not found') };
+  const { id: _id, created_at: _c, updated_at: _u, created_by: _by, song_count: _n, songs, ...setlist } = read.data;
+  const rows = songs.map((row, i) => ({
+    ...Object.fromEntries(Object.entries(row).filter(([k, v]) => !OWN_ROW.includes(k) && v != null)),
+    song_id: row.song_id,
+    position: row.position ?? i,
+  }));
+  return createSetlist({ ...setlist, name }, rows);
+};
+
 export const updateSetlist = async (
   setlistId: string,
   updates: Partial<Setlist>

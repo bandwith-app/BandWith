@@ -16,6 +16,7 @@
  * .txt list made ~120 songs named "a", "b"… with no preview and no way back.
  */
 import { songIdentity } from './songPayload';
+import { unchat, unchatLine } from './chatMarks';
 
 export interface ParsedSong {
   title: string;
@@ -117,7 +118,7 @@ const clean = (v?: string) => {
 
 /** List marks in front of a title: "1. ", "02) ", "• ", "- ", "* ", "► ". */
 const BULLET = /^\s*(?:[•·▪▫◦●○■□►▶➤→✓✔☐☑]\s*|[*+>\-–—]\s+)/;
-const stripNumber = (line: string) => line.replace(BULLET, '').replace(/^\s*\d{1,4}[.)\-:]\s+/, '').trim();
+const stripNumber = (line: string) => unchatLine(line.replace(BULLET, '').replace(/^\s*\d{1,4}[.)\-:]\s+/, '').trim()).line.trim();
 
 /** Section lines of a setlist, not songs. */
 const SECTION = /^(?:set ?list|setlist|scaletta|repertoire|repertorio|songs?|set\s*\d+|part\s*\d+|parte\s*\d+|encore|bis)\s*:?$/i;
@@ -175,6 +176,8 @@ export interface AnalyzedSongList {
   skipped: string[];
   /** Nearly every line is one word: text broken across lines, not a list. */
   oneWordPerLine: boolean;
+  /** A chat's dates, names and marks were taken off (chatMarks.ts). */
+  chat?: boolean;
 }
 
 type Known = { title: string; artist?: string | null };
@@ -185,12 +188,12 @@ export const listIdentity = (title: string, artist?: string | null) =>
 
 /** Read a list for the import preview; `existing`: the band's library. */
 export const analyzeSongList = (input: string, existing: Known[] = []): AnalyzedSongList => {
-  const lines = input
-    .replace(/^\uFEFF/, '')
-    .split(/\r\n|\r|\n|\u2028|\u2029/)
+  const said = unchat(input.replace(/^\uFEFF/, ''));
+  const lines = said.text
+    .split('\n')
     .map((l) => l.trim())
     .filter((l) => l.length > 0);
-  const result: AnalyzedSongList = { songs: [], duplicates: [], skipped: [], oneWordPerLine: false };
+  const result: AnalyzedSongList = { songs: [], duplicates: [], skipped: [], oneWordPerLine: false, ...(said.found ? { chat: true } : {}) };
   if (lines.length === 0) return result;
 
   // Numbers on lines of their own, more than a song or two: list marks.
@@ -199,6 +202,7 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
   // A line with no artist is the library's song of that title, whoever plays it.
   const knownTitles = new Set(existing.map((s) => listIdentity(s.title)));
   const seen = new Set<string>();
+  const seenTitles = new Set<string>();
   const out = result.songs;
   const push = (song: ParsedSong | null, line: string) => {
     if (!song) return;
@@ -208,8 +212,10 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
       return;
     }
     const id = listIdentity(title, song.artist);
-    if (seen.has(id)) return;
+    // Once in the list: a line with no artist is the song of that title already there.
+    if (seen.has(id) || (!clean(song.artist) && seenTitles.has(listIdentity(title)))) return;
     seen.add(id);
+    seenTitles.add(listIdentity(title));
     if (known.has(id) || (!clean(song.artist) && knownTitles.has(listIdentity(title)))) {
       result.duplicates.push(title);
       return;

@@ -24,7 +24,7 @@ const REF_PREFIX = `sb://${SONG_FILES_BUCKET}/`;
 export const SONG_AUDIO_MAX_BYTES = 50 * 1024 * 1024;
 export const SONG_CHART_MAX_BYTES = 20 * 1024 * 1024;
 
-const AUDIO_EXT = ['mp3', 'm4a', 'aac', 'wav', 'aif', 'aiff', 'ogg', 'flac'];
+const AUDIO_EXT = ['mp3', 'm4a', 'aac', 'wav', 'aif', 'aiff', 'ogg', 'opus', 'flac'];
 const CHART_EXT = ['pdf', 'png', 'jpg', 'jpeg', 'heic', 'webp'];
 
 /** Accept attribute for <input type="file"> (iOS Files shows iCloud, Drive, Dropbox…). */
@@ -62,6 +62,8 @@ const MIME_BY_EXT: Record<string, string> = {
   aif: 'audio/aiff',
   aiff: 'audio/aiff',
   ogg: 'audio/ogg',
+  // A voice note: Opus in an Ogg file, stored as what it is (the bucket has no "audio/opus").
+  opus: 'audio/ogg',
   flac: 'audio/flac',
   pdf: 'application/pdf',
   png: 'image/png',
@@ -108,15 +110,51 @@ export const validateSongFile = (file: Pick<File, 'name' | 'type' | 'size'>): st
 
 export const isStoredSongFile = (ref?: string | null): ref is string => !!ref && ref.startsWith(REF_PREFIX);
 
-/** Only https links may be stored or opened (no javascript:, data:, file:…). */
+/**
+ * The first https link in text pasted with words around it ("Listen to this https://youtu.be/…"),
+ * without the marks a sentence or a chat put after it.
+ */
+const firstHttpsLink = (text: string): string | undefined => {
+  const found = /([*_~]?)(https:\/\/[^\s<>"“”«»]+)/i.exec(text);
+  if (!found) return undefined;
+  const [, mark, raw] = found;
+  let url = raw;
+  for (;;) {
+    const last = url[url.length - 1];
+    const unopened = (open: string, close: string) => last === close && url.split(close).length > url.split(open).length;
+    if (/[.,;:!?'’]/.test(last) || (mark && last === mark) || unopened('(', ')') || unopened('[', ']')) url = url.slice(0, -1);
+    else return url;
+  }
+};
+
+/** A web address a browser can reach: Chromium takes "https://the one from Marco" for one. */
+const reachable = (url: URL): boolean => url.hostname.startsWith('[') || (url.hostname.includes('.') && !url.hostname.includes('%'));
+
+/**
+ * Only https links may be stored or opened (no javascript:, data:, file:…). Text with words
+ * in it gives the https link it holds; text that holds none is no link.
+ */
 export const safeHttpsUrl = (input?: string | null): string | undefined => {
-  const value = (input || '').trim();
+  const typed = (input || '').trim();
+  // Words, or a chat's mark, around it: the link is taken out. A link on its own is kept whole.
+  const value = /\s|^[*_~(<["'“«]/.test(typed) ? firstHttpsLink(typed) : typed;
   if (!value) return undefined;
   try {
     const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`);
-    return url.protocol === 'https:' && !isInternalAppUrl(url.href) ? url.toString() : undefined;
+    return url.protocol === 'https:' && reachable(url) && !isInternalAppUrl(url.href) ? url.toString() : undefined;
   } catch {
     return undefined;
+  }
+};
+
+/** A link saved on a song that leads nowhere (words saved as a link, before they were refused). */
+export const isBrokenLink = (ref?: string | null): boolean => {
+  if (!ref || ref.startsWith('sb://')) return false;
+  const value = ref.trim();
+  try {
+    return /\s/.test(value) || !reachable(new URL(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`));
+  } catch {
+    return true;
   }
 };
 

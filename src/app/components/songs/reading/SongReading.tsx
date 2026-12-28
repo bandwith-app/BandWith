@@ -121,7 +121,7 @@ export interface SongReadingProps {
   play: SongPlay;
   /** Nothing to play and nothing to read: no Play. */
   canPlay: boolean;
-  onEdit: (step: 'lyrics' | 'files' | null) => void;
+  onEdit: (step: 'lyrics' | 'files' | 'tempo' | null) => void;
   onSuggest: () => void;
   onSaved: (patch: { bpm?: number; key?: string; line_timing?: LineTiming }) => void;
   /** The ••• menu. */
@@ -490,7 +490,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 label: t('My key'),
                 short: t('My key', { context: 'pill' }),
                 plain: true,
-                value: keyText || semitoneLabel(semitones),
+                // No key and nothing moved: a dash, never a bare "0" (walk D11).
+                value: keyText || (semitones ? semitoneLabel(semitones) : '–'),
                 control: <TransposeControl semitones={semitones} songKey={songKey} own={p.written.key} onChange={p.onSemitones} />,
               },
             ]
@@ -552,6 +553,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           : []),
       ];
 
+  /** A song with no tempo: stopped, and its tempo opened. */
+  const setTempo = isAdmin ? () => { play.stop(); p.onEdit('tempo'); } : undefined;
   // A phone on its side: one row at the bottom, the words keep the rest. What doesn't fit between the views and
   // Play is one tap away: the quick settings in My setup, the next song's name at the end of the page.
   const short = useMediaQuery('(max-height: 479px)') && !laptop;
@@ -564,8 +567,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       ? [{ key: 'error', above: <PlayError play={play} />, node: () => turns }]
       : transport
         ? [
-            ...(play.previous ? [] : [{ key: 'transport', node: () => <><div className="flex-1 min-w-[300px]"><SongTransport play={play} /></div>{turns}</> }]),
-            { key: 'over', above: <><SongTransport play={play} />{before}</>, node: () => turns },
+            ...(play.previous ? [] : [{ key: 'transport', node: () => <><div className="flex-1 min-w-[300px]"><SongTransport play={play} onSetTempo={setTempo} /></div>{turns}</> }]),
+            { key: 'over', above: <><SongTransport play={play} onSetTempo={setTempo} />{before}</>, node: () => turns },
           ]
         : set
           ? [{ key: 'next', node: () => <SetRow set={set} onTurn={turn} className="flex-1 min-w-[260px]" /> }, { key: 'turns', node: () => turns }]
@@ -630,7 +633,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     </div>
   );
   const going = soon?.state === 'nothing';
-  const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={{ ...soon, stop: () => { soon.stop(); menus.bring(); } }} className={cls} /> : <CountCard play={play} className={cls} bare={laptop} stays={p.written.semitones && p.written.key && play.source !== 'none' && play.source !== 'track' ? drawnKey(p.written.key) : null} />);
+  const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={{ ...soon, stop: () => { soon.stop(); menus.bring(); } }} className={cls} /> : <CountCard play={play} className={cls} bare={laptop} onSetTempo={setTempo} stays={p.written.semitones && p.written.key && play.source !== 'none' && play.source !== 'track' ? drawnKey(p.written.key) : null} />);
   const points: SheetAction | null = p.canPlay && play.timeline
     ? { key: 'points', label: t('Play from a point'), hint: t('A part, a line, or a bar'), icon: <Play />, more: true, onSelect: () => setSheet('points') }
     : null;
@@ -856,7 +859,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                   <PlayError play={play} />
                 ) : transport ? (
                   <>
-                    <SongTransport play={play} />
+                    <SongTransport play={play} onSetTempo={setTempo} />
                     {before}
                   </>
                 ) : quick.length > 0 ? <QuickRow items={quick} /> : null}
