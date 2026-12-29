@@ -55,6 +55,12 @@ jobs:
           grep "ERROR" "$RUNNER_TEMP/db.log" | awk -F: -v a="$from" -v b="$to" '$3 > a && $3 < b { print; bad = 1 } END { exit bad }'
           psql "$DB" -q -f e2e/two-people/new-migrations.sql
           psql "$DB" -q -f e2e/two-people/seed.sql
+          # What the release checklist reads after 345 to 364, here too. Every line is printed; one that
+          # isn't true here is named in the log and does not stop the journeys.
+          for f in supabase/checks/3[4-6][0-9]_*.sql; do
+            n=$(basename "$f" | cut -c1-3); [ "$n" -ge 345 ] && [ "$n" -le 364 ] || continue
+            echo "== $f"; psql "$DB" -X --csv -f "$f" 2>&1 || true
+          done | tee "$RUNNER_TEMP/checks.log" | grep -E '^== |,f$|ERROR' || true
           psql "$DB" -X --csv -c "select c.relname as t, a.attname as c, format_type(a.atttypid,a.atttypmod) as ty from pg_attribute a join pg_class c on c.oid=a.attrelid where c.relnamespace='public'::regnamespace and c.relkind='r' and a.attnum>0 and not a.attisdropped order by 1,2" > "$RUNNER_TEMP/cols.csv"
       - name: Build the app
         run: |
@@ -72,5 +78,6 @@ jobs:
             e2e/.two-results/
             ${{ runner.temp }}/db.log
             ${{ runner.temp }}/cols.csv
+            ${{ runner.temp }}/checks.log
           include-hidden-files: true
           retention-days: 7
