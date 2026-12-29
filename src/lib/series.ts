@@ -31,6 +31,8 @@ export interface SeriesSource {
   time?: string;
   endTime?: string;
   status?: string;
+  /** The nights somebody can't make, with my answer for each (355, oneNight.ts). */
+  onNight?: Record<string, { myAnswer?: string }>;
   /** The app's own rows say it here (their status reads as a draft). */
   cancelled?: boolean;
 }
@@ -144,7 +146,9 @@ export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: st
   for (const ev of events) {
     const day = dayOf(ev.date);
     if (isSeries(ev)) {
-      const next = seriesUpcomingDates(ev, todayYmd, nextCount);
+      // My list: after its next date, the ones I can make (walk 9 G1). The rehearsal's own page keeps them all.
+      const mine = (d: string, i: number) => i === 0 || ev.onNight?.[d]?.myAnswer !== 'out';
+      const next = seriesUpcomingDates(ev, todayYmd, nextCount + Object.keys(ev.onNight ?? {}).length).filter(mine).slice(0, nextCount);
       if (next.length) {
         out.push({
           ...ev,
