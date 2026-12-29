@@ -232,7 +232,7 @@ window.addEventListener('afterprint', () => plots.forEach((place) => place()));
 
 const RULER = '0000000000';
 /** As in the app's plot: a channel or a mix takes a free corner of its mark; the names of a kind that don't all fit are read under it. */
-function placeWords(box: HTMLElement, under: HTMLElement, marks: Map<HTMLElement, { it: PlotItem; badge?: HTMLElement | null; caption?: HTMLElement | null; name: string }>, ratio: number) {
+function placeWords(box: HTMLElement, under: HTMLElement, marks: Map<HTMLElement, { it: PlotItem; badge?: HTMLElement | null; caption?: HTMLElement | null; name: string }>, ratio: number, plot: StagePlot) {
   const capRuler = h('span', { class: 'cap ruler', 'aria-hidden': 'true' }, RULER);
   const badgeRuler = h('span', { class: 'chs ruler', 'aria-hidden': 'true' }, RULER);
   box.append(capRuler, badgeRuler);
@@ -241,6 +241,13 @@ function placeWords(box: HTMLElement, under: HTMLElement, marks: Map<HTMLElement
     if (!stage.width || !capRuler.offsetWidth) return;
     const at = new Map<HTMLElement, Rect>();
     const drawn: PlotMarkBox[] = [];
+    /** The room of a musician, as it is drawn under them. */
+    const floor = (it: PlotItem): Rect | undefined => {
+      if (it.kind !== 'player' || !plot.widthM || !plot.depthM) return undefined;
+      const [w, d] = roomOf(it);
+      const [width, height] = [(w / plot.widthM) * stage.width, (d / plot.depthM) * stage.height];
+      return { left: it.x * stage.width - width / 2, top: it.y * stage.height - height / 2, width, height };
+    };
     for (const [el, m] of marks) {
       let rect: Rect;
       if (m.it.kind === 'riser') {
@@ -256,6 +263,7 @@ function placeWords(box: HTMLElement, under: HTMLElement, marks: Map<HTMLElement
         id: m.it.id,
         kind: m.it.kind,
         box: rect,
+        area: floor(m.it),
         badge: m.badge?.textContent || undefined,
         side: m.it.kind === 'wedge' || m.it.kind === 'iem' ? mixBadgeSide(m.it) : undefined,
         caption: m.caption?.textContent || undefined,
@@ -350,7 +358,7 @@ function plotEl(plot: StagePlot, st: StageData) {
     }
   }
   const under = h('p', { class: 'under', hidden: '' });
-  placeWords(box, under, marks, ratio);
+  placeWords(box, under, marks, ratio, plot);
   // The reader's convention: feet for a US venue, meters elsewhere.
   const size = stageSizeIn(plot, units);
   const monitors = monitorsLine(plot.items, tr);

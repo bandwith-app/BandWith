@@ -265,3 +265,18 @@ describe('the names on a crowded stage', () => {
     expect(over).toEqual([]);
   });
 });
+
+// Seen in the pictures of 2.1: the outlet by the riser's corner had its words across the riser's edge, with room beside it.
+describe('an outlet’s words by a riser', () => {
+  it('are beside it, not on the riser', () => {
+    const byRiser = asStageData({
+      plots: [{ id: 'full', name: 'Full band', width_m: 7.3, depth_m: 4.9, items: [{ id: 'dr', kind: 'player', code: 'DR', label: 'Drums', x: 0.5, y: 0.24 }] }],
+      plot_extras: { full: [{ id: 'r', kind: 'riser', x: 0.5, y: 0.24, width_m: 2.44, depth_m: 2.44, height_m: 0.3 }, { id: 'p', kind: 'power', x: 0.34, y: 0.05, count: 2, amps: 20 }] },
+    } as any);
+    const page = pageStreams(ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage: byRiser, times, stageUnits: 'imperial', now })))[0];
+    const [rx, ry, rw, rh] = /0\.93 g 0\.45 G 1 w ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) re B/.exec(page)!.slice(1).map(Number);
+    const [x, y] = /([\d.]+) ([\d.]+) Td \(2 \xD7 20 A\)/.exec(page)!.slice(1).map(Number);
+    const wide = 24;
+    expect(x + wide > rx && x < rx + rw && y + 5 > ry && y < ry + rh, JSON.stringify({ x, y, rx, ry, rw, rh })).toBe(false);
+  });
+});

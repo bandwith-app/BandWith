@@ -18,6 +18,8 @@ export interface PlotMarkBox {
   kind: PlotItem['kind'];
   /** The mark as drawn, in px from the stage's corner. */
   box: Rect;
+  /** The floor it takes, drawn under everything: a musician's own room (a riser's is itself). The words of others stay off it while they have another place. */
+  area?: Rect;
   /** Its desk channels, "1–3", or its mix, "M2". */
   badge?: string;
   /** A monitor's mix hangs off its outer side. */
@@ -62,6 +64,15 @@ export function placePlotText(marks: PlotMarkBox[], stage: { width: number; heig
     // Past the front or the back of the stage.
     r.width * (Math.max(0, -BADGE_H / 2 - r.top) + Math.max(0, r.top + r.height - stage.height - 2));
 
+  const areas = marks.flatMap((m) => (m.area ?? (m.kind === 'riser' ? m.box : undefined) ? [{ m, box: m.area ?? m.box }] : []));
+  const standsOn = (m: PlotMarkBox, a: Rect) => {
+    const [x, y] = [m.box.left + m.box.width / 2, m.box.top + m.box.height / 2];
+    return x > a.left && x < a.left + a.width && y > a.top && y < a.top + a.height;
+  };
+  /** How much of somebody else's floor its words would lie on. The drummer's own riser, and who is on a riser, don't count. */
+  const onFloor = (r: Rect, own: PlotMarkBox) =>
+    areas.reduce((sum, a) => (a.m === own || (own.kind === 'player' && standsOn(own, a.box)) || (own.kind === 'riser' && standsOn(a.m, own.box)) || !covers(r, a.box) ? sum : sum + shared(r, a.box)), 0);
+
   const spotsOf = (m: PlotMarkBox): Rect[] => {
     const width = m.badgeWidth ?? m.badge!.length * badgeLetter.width + BADGE_PAD;
     const height = Math.max(BADGE_H, badgeLetter.height + 2);
@@ -84,8 +95,8 @@ export function placePlotText(marks: PlotMarkBox[], stage: { width: number; heig
         continue;
       }
       const best = spotsOf(m)
-        .map((r, i) => ({ r, i, o: over(r, m.id) }))
-        .sort((a, b) => a.o - b.o || a.i - b.i)[0].r;
+        .map((r, i) => ({ r, i, o: over(r, m.id), f: onFloor(r, m) }))
+        .sort((a, b) => a.o - b.o || a.f - b.f || a.i - b.i)[0].r;
       placed[m.id] = best;
       taken.push({ id: `${m.id}:badge`, box: best });
     }
@@ -114,35 +125,38 @@ export function placePlotText(marks: PlotMarkBox[], stage: { width: number; heig
   for (const kinds of [['player'], ['riser'], ['iem', 'stand', 'di', 'wedge', 'speaker'], ['power']] as PlotItem['kind'][][]) {
     const group = marks.filter((m) => kinds.includes(m.kind) && m.caption);
     const before = taken.length;
-    let fits = true;
-    for (const m of group) {
-      const width = m.captionWidth ?? m.caption!.length * letter.width + (m.kind === 'riser' ? 8 : 2);
-      const { height } = letter;
-      const { left, top } = m.box;
-      const right = left + m.box.width;
-      const bottom = top + m.box.height;
-      const mid = (left + right) / 2 - width / 2;
-      const level = (top + bottom) / 2 - height / 2;
-      const spots: Rect[] = (
-        m.kind === 'riser'
-          ? // On its edge, like a tab.
-            [top, bottom].flatMap((y) => [mid, left + 4, right - 4 - width].map((x) => [x, y - height / 2]))
-          : // Under it, over it, beside it; then under or over again, slid to one of its edges.
-            [[mid, bottom + 2], [mid, top - height - 2], [right + 3, level], [left - width - 3, level],
-              ...[bottom + 2, top - height - 2].flatMap((y) => [[left, y], [right - width, y]])]
-      ).map(([x, y]) => ({ left: x, top: y, width, height }));
-      const free = spots
-        .map((r, i) => (m.kind !== 'riser' && (i === 2 || i === 3) ? r : inside(r)))
-        // A hair's breadth is not "over": three quarters of a px sent every name under the drawing.
-        .find((r) => r.left >= 0 && r.left + r.width <= stage.width && r.top + r.height <= stage.height + 2 && r.top >= -BADGE_H / 2 && !taken.some((x) => covers(r, x.box)));
-      if (!free) {
-        fits = false;
-        break;
+    // Off everybody's floor first; where that leaves one of them with no place, wherever nothing is covered.
+    for (const offFloor of [true, false]) {
+      let fits = true;
+      for (const m of group) {
+        const width = m.captionWidth ?? m.caption!.length * letter.width + (m.kind === 'riser' ? 8 : 2);
+        const { height } = letter;
+        const { left, top } = m.box;
+        const right = left + m.box.width;
+        const bottom = top + m.box.height;
+        const mid = (left + right) / 2 - width / 2;
+        const level = (top + bottom) / 2 - height / 2;
+        const spots: Rect[] = (
+          m.kind === 'riser'
+            ? // On its edge, like a tab.
+              [top, bottom].flatMap((y) => [mid, left + 4, right - 4 - width].map((x) => [x, y - height / 2]))
+            : // Under it, over it, beside it; then under or over again, slid to one of its edges.
+              [[mid, bottom + 2], [mid, top - height - 2], [right + 3, level], [left - width - 3, level],
+                ...[bottom + 2, top - height - 2].flatMap((y) => [[left, y], [right - width, y]])]
+        ).map(([x, y]) => ({ left: x, top: y, width, height }));
+        const free = spots
+          .map((r, i) => (m.kind !== 'riser' && (i === 2 || i === 3) ? r : inside(r)))
+          // A hair's breadth is not "over": three quarters of a px sent every name under the drawing.
+          .filter((r) => r.left >= 0 && r.left + r.width <= stage.width && r.top + r.height <= stage.height + 2 && r.top >= -BADGE_H / 2 && !taken.some((x) => covers(r, x.box)));
+        if (!free.length) {
+          fits = false;
+          break;
+        }
+        const best = offFloor ? free.reduce((a, b) => (onFloor(b, m) < onFloor(a, m) ? b : a)) : free[0];
+        captions[m.id] = best;
+        taken.push({ id: `${m.id}:caption`, box: best });
       }
-      captions[m.id] = free;
-      taken.push({ id: `${m.id}:caption`, box: free });
-    }
-    if (!fits) {
+      if (fits) break;
       taken.length = before;
       for (const m of group) captions[m.id] = null;
     }
