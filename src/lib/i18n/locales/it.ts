@@ -10583,7 +10583,7 @@ const dict: Dictionary = {
   "Renew for {count} day": "Rinnova per {count} giorno",
   "This quote expired on {date}. Renew it for {count} day?": "Questo preventivo è scaduto il {date}. Rinnovarlo per {count} giorno?",
   "{n} line with its time: it lights up by itself.": "{n} riga con il suo tempo: si accende da sola.",
-  "Offline: {n} of {m} member ready": "Offline: {n} su {m} pronti",
+  "Offline: {n} of {m} member ready": "Offline: {n} su {m} pronto",
   "{count} channel with details": "{count} canale con dettagli",
   "Your Bandleader plan covers {count} band.": "Il tuo piano Bandleader copre {count} band.",
   "1 song is already in your library.": "1 brano è già nella tua libreria.",
@@ -10603,6 +10603,8 @@ const dict: Dictionary = {
   "{name}: {x}% from the left, {y}% from the back": "{name}: {x}% da sinistra, {y}% dal fondo",
   "Both look the same: either one is fine.": "Si leggono uguali: va bene una o l’altra.",
   "Sings": "Canta",
+  "{title} is ready. Tap Play.": "{title} è pronto. Tocca Play.",
+  "“{title}” was ready too late to join, so its track isn’t playing. Start the song again to hear it.": "“{title}” è stato pronto troppo tardi per agganciarsi, quindi la base non suona. Fai ripartire il brano per sentirla.",
 };
 
 export default dict;

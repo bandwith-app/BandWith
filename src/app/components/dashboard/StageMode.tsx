@@ -1433,7 +1433,9 @@ const StageScreen: React.FC<StageModeProps> = ({
   // The lead taken for a Play that waited for it: started as any other, counted in for everyone (useStageRegia).
   const startWith = regia?.startWith;
   const startNow = regiaSync?.play;
+  const countedByBand = regia?.byBand;
   useLayoutEffect(() => {
+    if (countedByBand) countedByBand.current = byBand;
     if (!startWith) return;
     startWith.current = startNow ?? null;
     return () => {

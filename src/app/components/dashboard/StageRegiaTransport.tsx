@@ -76,7 +76,7 @@ export const playForAll = (regia: StageRegia, sync: RegiaSync | undefined, i: nu
 export const leftPaused = (regia: StageRegia) => regia.status === 'paused' || (regia.status === 'ready' && regia.positionMs > 0);
 
 /** Something plays: Stop answers. (Paused, only beside its own song; ended, nothing is left to stop.) */
-export const canStop = (regia: StageRegia, sync: RegiaSync | undefined, cued: boolean) => !!regia.kept || regia.status === 'playing' || (leftPaused(regia) && !cued) || (!!sync?.stop && (!!sync.songId || !!sync.counting));
+export const canStop = (regia: StageRegia, sync: RegiaSync | undefined, cued: boolean) => regia.status === 'playing' || (leftPaused(regia) && !cued) || (!!sync?.stop && (!!sync.songId || !!sync.counting));
 
 /** Ends what plays: the band's playhead with the recording; for who doesn't lead, only the recording here. */
 export const stopAll = (regia: StageRegia, sync: RegiaSync | undefined) => {

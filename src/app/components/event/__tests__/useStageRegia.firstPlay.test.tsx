@@ -26,12 +26,19 @@ vi.mock('@/lib/services/songs', () => ({
 const outputMock = vi.fn();
 const playbackMock = vi.fn();
 let outputChange: ((o: { kind: string; name: string }) => void) | null = null;
+let interrupt: ((e: { state: 'began' | 'ended'; resume: boolean }) => void) | null = null;
 vi.mock('@/lib/audioOutput', async () => {
   const real = await vi.importActual<typeof import('@/lib/audioOutput')>('@/lib/audioOutput');
   return {
     ...real,
     currentAudioOutput: () => outputMock(),
     setPlaybackSession: (on: boolean) => playbackMock(on),
+    onAudioInterruption: (fn: typeof interrupt) => {
+      interrupt = fn;
+      return () => {
+        interrupt = null;
+      };
+    },
     onAudioOutputChange: (fn: typeof outputChange) => {
       outputChange = fn;
       return () => {
@@ -278,15 +285,15 @@ describe.each(Object.entries(CHANGES))('the first tap on Play after %s', (_, { c
       heard(h, place);
     });
 
-    it.runIf(makes)('two taps while it is being made: one start', async () => {
+    it.runIf(makes)('a second tap while it is being made calls it off', async () => {
       const h = await at(place);
       made = 'preparing';
       change(h);
       await pass();
-      await tap(700);
-      await tap(700);
+      await tap(100);
+      await tap(100);
       await isMade(h);
-      heard(h, place);
+      expect(h.p().play).not.toHaveBeenCalled();
     });
   });
 });
@@ -332,7 +339,7 @@ describe('a Play kept until its file is made', () => {
     expect(h.p().play).not.toHaveBeenCalled();
   });
 
-  it('a count Live can’t take (the band’s own): the file starts by itself, once', async () => {
+  it('a count Live can’t take: the file starts by itself, once', async () => {
     const h = await waiting();
     h.live.counted = false;
     await isMade(h);
@@ -404,14 +411,14 @@ describe('the leader’s Play, on the phone that plays, before its file is made'
     act(() => h.live.setSongs(moved));
     await pass();
     act(() => h.live.setCue(h.cueAt('r1')));
-    await pass(20_000);
+    await pass(8_000);
     expect(h.p().play).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain('It plays as soon as it’s ready.');
     madeMock.mockImplementation(async (ref: string) => `made:2:right:${ref}`);
     await isMade(h);
     expect(h.p().play).toHaveBeenCalledTimes(1);
     expect(h.p().snapshot().status).toBe('playing');
-    expect(h.p().snapshot().positionMs).toBeGreaterThan(19_000);
+    expect(h.p().snapshot().positionMs).toBeGreaterThan(8_000);
   });
 
   it('the band stopped meanwhile: nothing starts', async () => {
@@ -427,5 +434,222 @@ describe('the leader’s Play, on the phone that plays, before its file is made'
     madeMock.mockImplementation(async (ref: string) => `made:2:right:${ref}`);
     await isMade(h);
     expect(h.p().play).not.toHaveBeenCalled();
+  });
+});
+
+// 12-29 (review of join-2-1): a kept Play must never start music nobody wants any more.
+const READY = 'Harbor Lights is ready. Tap Play.';
+const LATE = '“Harbor Lights” was ready too late to join, so its track isn’t playing. Start the song again to hear it.';
+const PLAYS = 'It plays as soon as it’s ready.';
+const says = () => document.body.textContent!;
+const hide = (hidden: boolean) =>
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+
+describe('a kept Play is let go when anything happened since the tap', () => {
+  const waiting = async (place: 'stopped' | 'paused' = 'stopped') => {
+    const h = await at(place);
+    made = 'preparing';
+    act(() => h.live.setSongs(moved));
+    await pass();
+    await tap(100);
+    expect(says()).toContain(PLAYS);
+    h.send.mockClear();
+    return h;
+  };
+  afterEach(() => hide(false));
+
+  const letGo = async (h: H) => {
+    const before = h.live.plays;
+    await isMade(h);
+    await pass(3_000);
+    expect(h.p().play).not.toHaveBeenCalled();
+    expect(h.live.plays).toBe(before);
+    expect(h.send.mock.calls.filter(([s]) => s.playing)).toHaveLength(0);
+    expect(says()).toContain(READY);
+    expect(button().dataset.state).toBe('play');
+    // The next tap is a Play like any other.
+    await tap(700);
+    expect(h.p().play).toHaveBeenCalledTimes(1);
+    expect(says()).not.toContain(READY);
+  };
+
+  it.each([
+    ['the app was hidden, then back', async (_: H) => {
+      await hide(true);
+      await hide(false);
+    }],
+    ['the phone was locked (the page was put away)', async (_: H) => {
+      act(() => void window.dispatchEvent(new Event('pagehide')));
+    }],
+    ['a call came in, and ended', async (_: H) => {
+      act(() => interrupt!({ state: 'began', resume: false }));
+      act(() => interrupt!({ state: 'ended', resume: true }));
+      await pass();
+    }],
+    ['the cable was pulled out and put back', async (_: H) => {
+      await act(async () => outputChange!({ kind: 'speaker', name: 'Phone speaker' }));
+      await act(async () => outputChange!({ kind: 'usb', name: 'USB-C to 3.5mm' }));
+    }],
+    ['the key was changed again', async (h: H) => {
+      act(() => h.live.setSongs(SONGS.map((s) => (s.id === 'r1' ? { ...s, key: '3' } : s))));
+      await pass();
+    }],
+  ])('%s', async (_, happens) => {
+    const h = await waiting();
+    await happens(h);
+    expect(says()).not.toContain(PLAYS);
+    await letGo(h);
+  });
+
+  it('stereo chosen meanwhile', async () => {
+    const h = await waiting();
+    act(() => h.live.regia.stereo!());
+    await pass();
+    await letGo(h);
+    expect(h.p().loaded[h.p().loaded.length - 1]).toContain('made:2:stereo');
+  });
+
+  it('stereo chosen meanwhile, so there is no file left to make: it still waits for a tap', async () => {
+    // Only the click was being made: stereo plays the file as it is.
+    const h = setup();
+    await pass();
+    made = 'preparing';
+    act(() => h.live.again());
+    await pass();
+    await tap(100);
+    expect(says()).toContain(PLAYS);
+    act(() => h.live.regia.stereo!());
+    await pass();
+    expect(h.p().play).not.toHaveBeenCalled();
+    expect(says()).toContain(READY);
+  });
+
+  it('ready after 5.1 seconds', async () => {
+    const h = await at('stopped');
+    made = 'preparing';
+    act(() => h.live.setSongs(moved));
+    await pass();
+    await act(async () => void fireEvent.click(button()));
+    await act(() => vi.advanceTimersByTimeAsync(5_100));
+    expect(says()).toContain('Preparing');
+    expect(says()).not.toContain(PLAYS);
+    h.send.mockClear();
+    await letGo(h);
+  });
+
+  it('ready after 4.5 seconds: it starts', async () => {
+    const h = await waiting();
+    await act(() => vi.advanceTimersByTimeAsync(3_900));
+    await isMade(h);
+    expect(h.p().play).toHaveBeenCalledTimes(1);
+  });
+
+  it('paused at 1:10 and let go: the next tap goes on from there', async () => {
+    const h = await waiting('paused');
+    await hide(true);
+    await hide(false);
+    await letGo(h);
+    expect(h.p().snapshot().positionMs).toBe(70_000);
+  });
+
+  it('somebody in the band counts: never by itself', async () => {
+    const h = await at('stopped');
+    h.live.regia.byBand.current = true;
+    made = 'preparing';
+    act(() => h.live.setSongs(moved));
+    await pass();
+    await tap(100);
+    expect(says()).not.toContain(PLAYS);
+    h.send.mockClear();
+    await letGo(h);
+  });
+
+  it('one tap on Preparing calls it off, without a hold, back to how it was', async () => {
+    const h = await waiting();
+    const before = button().textContent;
+    await pass();
+    await tap(100);
+    expect(says()).not.toContain(PLAYS);
+    expect(button().textContent).toBe(before);
+    await isMade(h);
+    expect(h.p().play).not.toHaveBeenCalled();
+    expect(says()).not.toContain(READY);
+  });
+
+  it('another song sounding: it is never cut, by the tap, the call-off or the file arriving', async () => {
+    const two = SONGS.map((s) => (s.id === 'r2' ? { ...s, key: '2' } : s));
+    const h = setup();
+    await pass();
+    act(() => h.live.setSongs(two));
+    await pass();
+    await tap(700);
+    expect(h.p().snapshot().status).toBe('playing');
+    made = 'preparing';
+    act(() => h.live.again());
+    await pass();
+    vi.mocked(h.p().play).mockClear();
+    await act(() => h.live.regia.play(1));
+    await pass();
+    await act(() => h.live.regia.play(1));
+    await pass();
+    expect(h.live.regia.kept).toBeNull();
+    expect(h.p().snapshot().status).toBe('playing');
+    await act(() => h.live.regia.play(1));
+    await isMade(h);
+    expect(h.p().play).not.toHaveBeenCalled();
+    expect(h.p().pause).not.toHaveBeenCalled();
+    expect(h.p().stop).not.toHaveBeenCalled();
+    expect(h.p().snapshot().status).toBe('playing');
+    expect(says()).toContain('Paper Boats is ready. Tap Play.');
+  });
+});
+
+describe('a count made elsewhere, on the phone that plays: never late, never from the top', () => {
+  const counted = async (after: number) => {
+    const h = await at('stopped');
+    made = 'preparing';
+    madeMock.mockImplementation(async () => null);
+    act(() => h.live.setSongs(moved));
+    await pass();
+    act(() => h.live.setCue(h.cueAt('r1')));
+    await act(() => vi.advanceTimersByTimeAsync(after));
+    madeMock.mockImplementation(async (ref: string) => `made:2:right:${ref}`);
+    await isMade(h);
+    return h;
+  };
+
+  it('16 seconds past bar 1: it says why and what to do, and stays silent', async () => {
+    const h = await counted(16_000);
+    expect(h.p().play).not.toHaveBeenCalled();
+    expect(says()).toContain(LATE);
+  });
+
+  it('past the end of the song: silent', async () => {
+    const h = await counted(200_000);
+    expect(h.p().play).not.toHaveBeenCalled();
+    expect(says()).toContain(LATE);
+  });
+
+  it('a file that is there, asked for past its end: silent, not from the top', async () => {
+    const h = await at('stopped');
+    act(() => h.live.setCue({ ...h.cueAt('r1'), zeroAt: performance.timeOrigin + performance.now() - 200_000 }));
+    await pass();
+    expect(h.p().play).not.toHaveBeenCalled();
+    expect(says()).toContain(LATE);
+  });
+
+  it('paused while the band went past the end: Play doesn’t start it from the top', async () => {
+    const h = await at('stopped');
+    await tap(700);
+    await act(() => h.live.regia.pause());
+    await act(() => vi.advanceTimersByTimeAsync(200_000));
+    vi.mocked(h.p().play).mockClear();
+    await act(() => h.live.regia.toggle());
+    await pass();
+    expect(h.p().play).not.toHaveBeenCalled();
+    expect(says()).toContain(LATE);
   });
 });
