@@ -124,6 +124,11 @@ test('what changes after a yes', async () => {
     await saveSheet(toni, sheet);
   };
   const samLines = () => sql<{ title: string; body: string | null }>(`select title, body from notifications where user_id = '${SAM}' and type = 'deputy_gig_changed' and data ->> 'kind' = 'details' and not coalesce(read, false)`);
+  await step('D0 Sam, asked again about the new day, is still on', async () => {
+    note(`  - the sub’s request after the move: ${JSON.stringify(sql(`select status from deputy_requests where event_id = '${EVENT}'`))}`);
+    // His yes on his own page is the two-people "quote" evening's; here only its outcome.
+    asToni(`UPDATE deputy_requests SET status = 'available' WHERE event_id = '${EVENT}';`);
+  });
   await step('D1 Toni writes the dress code, then the notes: Sam, the sub, reads one line with both', async () => {
     await forBand((s) => s.getByLabel(toni.t('Dress code, in your words')).fill('All black, no logos'));
     await onServer('the dress code', () => sql(`select dress_code from events where id = '${EVENT}'`), [{ dress_code: 'All black, no logos' }]);

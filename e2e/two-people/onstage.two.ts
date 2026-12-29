@@ -28,7 +28,7 @@ const dialog = (p: Person, name: string) => p.page.getByRole('dialog', { name: p
 
 /** 40 s of a soft tone: plays in any browser, and has no click of its own. */
 function tone(name: string, hz: number): string {
-  const rate = 22050, n = rate * 40;
+  const rate = 22050, n = rate * 180;
   const b = Buffer.alloc(44 + n * 2);
   b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
   b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28);
@@ -60,6 +60,12 @@ const closeSheet = async (p: Person, sheet: ReturnType<typeof dialog>) => {
   await sheet.getByRole('button', { name: p.t('Close'), exact: true }).click();
   await p.settle();
 };
+/** Play opens Playback over Live: back to Live, where Stop and the click's side are. It goes on playing. */
+const backToLive = async (p: Person) => {
+  const back = p.page.getByRole('dialog', { name: p.t('Playback'), exact: true }).getByRole('button', { name: p.t('Back to Live'), exact: true });
+  if (await back.waitFor({ timeout: 5_000 }).then(() => true, () => false)) await back.click();
+  await p.settle();
+};
 /** Every count number a phone shows in the next seconds. */
 const numbers = (page: Page) =>
   page.evaluate(
@@ -79,7 +85,7 @@ const numbers = (page: Page) =>
 const line = (p: Person) => p.page.locator('[data-line][data-follow-now]').filter({ visible: true }).first().getAttribute('data-line', { timeout: 1_000 }).catch(() => null);
 const chords = async (p: Person) => (await p.page.locator('[data-stage-song-body]').filter({ visible: true }).first().locator('.bw-chord').filter({ visible: true }).allInnerTexts()).map((c) => c.trim());
 
-const plugsOf = (user: string) => sql<{ picks: string[]; by: string }>(`select picks, case when set_by = user_id then 'self' else 'other' end as by from band_plug_ins where band_id = '${BAND_ID}' and user_id = '${user}'`);
+const plugsOf = (user: string) => sql<{ picks: string[]; by: string }>(`select picks, case when set_by::text = user_id::text then 'self' else 'other' end as by from band_plug_ins where band_id = '${BAND_ID}' and user_id = '${user}'`);
 const listOf = () => sql<{ id: string }>(`select x ->> 'id' as id from band_stage, jsonb_array_elements(inputs) x where band_id = '${BAND_ID}'`).map((r) => r.id);
 const channels = (user: string) => listOf().filter((id) => id.startsWith(`m.${user.slice(-8)}.`)).map((id) => id.split('.')[3]).sort();
 const takeOff = (user: string) =>
@@ -166,7 +172,7 @@ test('on stage and around it, on two and three phones', async () => {
     await expect(toni.page.getByTestId('song-editor').filter({ visible: true })).toHaveCount(0, { timeout: 60_000 });
     await onServer('the track', () => sql<{ a: boolean; b: boolean }>(`select audio_url is not null as a, backing_track as b from songs where band_id = '${BAND_ID}' and title = '${SONG}'`)[0], { a: true, b: true });
     asToni(`UPDATE songs SET key = 'G', track_plan = jsonb_build_object('v', 1, 'file', audio_url, 'bpm', 100, 'segments', jsonb_build_array(jsonb_build_object('at', 0, 'bpm', 100)), 'bar1', 0, 'from', 'hand',
-      'ok', jsonb_build_object('grid', true, 'sections', true, 'lyrics', false), 'sections', jsonb_build_array(jsonb_build_object('name', 'Verse 1', 'bars', 16, 'lines', '[]'::jsonb)), 'key', 'G', 'track', 1, 'click', 0.8)
+      'ok', jsonb_build_object('grid', true, 'sections', true, 'lyrics', false), 'sections', jsonb_build_array(jsonb_build_object('name', 'Verse 1', 'bars', 70, 'lines', '[]'::jsonb)), 'key', 'G', 'track', 1, 'click', 0.8)
       WHERE band_id = '${BAND_ID}' AND title = '${SONG}';`);
   });
   await step('K2 Toni runs playback with the click on the right; Marta follows', async () => {
@@ -184,6 +190,7 @@ test('on stage and around it, on two and three phones', async () => {
     await toni.settle();
     await expect(toni.page.getByRole('button', { name: toni.t('Click on the right. Tap for stereo.') }).filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
     await liveMain(toni.page).click();
+    await backToLive(toni);
     await expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(marta)]); return !!a && a === b; }, { timeout: 25_000 }).toBe(true);
     await stopLive(toni);
     expect(await chords(marta)).toContain('G');
@@ -204,6 +211,7 @@ test('on stage and around it, on two and three phones', async () => {
     await expect(liveMain(toni.page)).toBeEnabled({ timeout: 60_000 });
     await expect(toni.page.getByText(toni.t('Preparing “{title}” in {key}…', { title: SONG, key: 'A' }))).toHaveCount(0, { timeout: 90_000 });
     await liveMain(toni.page).click();
+    await backToLive(toni);
     await expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(marta)]); return !!a && a === b; }, { timeout: 25_000 }).toBe(true);
   });
   await step('K5 the click’s side, tapped back to stereo while it plays: nothing stops, Marta stays with him', async () => {
@@ -216,6 +224,7 @@ test('on stage and around it, on two and three phones', async () => {
     await expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(marta)]); return !!a && a === b; }, { timeout: 15_000 }).toBe(true);
     await stopLive(toni);
     await liveMain(toni.page).click();
+    await backToLive(toni);
     await expectPlaying(toni, 30_000);
     await stopLive(toni);
     note(`  - Marta’s big button: ${await liveMain(marta.page).getAttribute('data-state')}`);
@@ -237,7 +246,7 @@ test('on stage and around it, on two and three phones', async () => {
   });
   await step('P3 Marta opens the notice and answers', async () => {
     await marta.reopen();
-    await openNotice(marta, marta.t('{name} asks.', { name: 'Toni' }));
+    await openNotice(marta, marta.t('{name} asks.', { name: 'Toni Reyes' }));
     await marta.shot('asked-how-she-plugs-in');
     const choice = marta.page.getByRole('radio', { name: new RegExp(`^${marta.t('Acoustic, DI')}`) }).filter({ visible: true }).first();
     if (!(await choice.isVisible().catch(() => false))) await openRow(marta, MARTA);

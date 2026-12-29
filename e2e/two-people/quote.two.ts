@@ -235,12 +235,11 @@ test('from a quote to the stage', async () => {
     await onServer('accepted', () => [link().status, link().accepted_name], ['accepted', CLIENT]);
   });
   await step('Q7 Toni is told, the quote leads to the gig, and the two members are asked', async () => {
-    // It comes over Home (2.0: nothing comes up by itself anywhere else), and leads to the quote.
-    await toni.tab('Home');
-    const card = toni.page.getByTestId('finance-attention').filter({ visible: true }).last();
-    await expect(card).toContainText(toni.t('{name} accepted the quote', { name: CLIENT }), { ignoreCase: true });
-    await toni.shot('accepted-card');
-    await card.getByRole('button', { name: new RegExp(escapeRe(toni.t('Open the quote')), 'i') }).click();
+    // 2.0: Home has it as a row of what is Toni's to do, so no card comes over it; its notice leads to the quote.
+    await toni.reopen();
+    await expect(toni.page.getByTestId('your-turn').filter({ visible: true }).last()).toContainText(new RegExp(TITLE, 'i'), { timeout: 20_000 });
+    await toni.shot('accepted-on-home');
+    await openNotice(toni, toni.t('{name} accepted the quote', { name: CLIENT }));
     await expect(quotePage(toni)).toBeVisible();
     await expect(toni.page.getByText(new RegExp(escapeRe(toni.t('Accepted by {name}', { name: CLIENT })))).filter({ visible: true }).first()).toBeVisible();
     await toni.shot('accepted-quote');
