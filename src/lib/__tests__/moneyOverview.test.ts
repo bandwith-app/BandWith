@@ -5,7 +5,7 @@
  * them only when the rule changes.
  */
 import { describe, expect, it } from 'vitest';
-import { clientPayments, limitOverviewRows, moneyOverview, parseOverviewRows, type OverviewRows, joinOverviewRows, OVERVIEW_SPANS } from '@/lib/moneyOverview';
+import { yearParts, clientPayments, limitOverviewRows, moneyOverview, parseOverviewRows, type OverviewRows, joinOverviewRows, OVERVIEW_SPANS } from '@/lib/moneyOverview';
 import { moneyFlow } from '@/lib/moneyFlow';
 import { gigBandFund } from '@/lib/gigExpenses';
 
@@ -186,7 +186,7 @@ describe('musicians’ year totals', () => {
     expect(o.musicians.map((m) => m.name)).toEqual(['Leo M.', 'Marta C.', 'Jonah R.']);
     expect(o.musicians[0]).toMatchObject({ userId: 'leo', gigs: 3, total: 900, paid: 600, due: 300 });
     expect(o.musicians[1]).toMatchObject({ userId: 'marta', gigs: 2, total: 450.3, paid: 200.1, due: 250.2 });
-    expect(o.musicians[2]).toMatchObject({ userId: 'jonah', gigs: 1, total: 250, paid: 0, due: 0, comingUp: 0 });
+    expect(o.musicians[2]).toMatchObject({ userId: 'jonah', gigs: 1, total: 250, paid: 0, due: 0, comingUp: 0, unanswered: 250 });
     // The members, plus the booked subs (paid outside the app, so not in this list): the Musicians tile.
     const subs = rows.deputies.reduce((n, d) => n + d.fee * 100, 0);
     expect(Math.round(o.musicians.reduce((n, m) => n + m.total * 100, 0) + subs) / 100).toBe(o.totals.musicians);
@@ -210,6 +210,32 @@ describe('still owed, over New Year', () => {
     ['2027-01-01', { total: 300, due: 600, dueBefore: 600, comingUp: 300 }],
     ['2027-01-10', { total: 300, due: 850, dueBefore: 600, comingUp: 50 }],
   ])('on %s', (today, want) => expect(leo(today)).toMatchObject(want));
+  // Walk 9, G2: "2026 · $750" over "received $250 · still owed $250 · $500 coming up": next year's gigs were in it.
+  it.each(['2026-12-28', '2026-12-31', '2027-01-01', '2027-01-10', '2027-06-30'])('on %s the parts of the year add up to its total, and the band’s tiles to theirs', (today) => {
+    const year = moneyOverview(all, { year: Number(today.slice(0, 4)), today });
+    for (const m of year.musicians) {
+      const y = yearParts(m);
+      expect(m.paid + m.closed + y.sent + y.due + y.comingUp + m.unanswered).toBeCloseTo(m.total, 2);
+    }
+    expect(year.musicians.reduce((n, m) => n + m.total, 0)).toBeCloseTo(year.totals.musicians, 2);
+    expect(year.totals.collected + year.totals.toCollect).toBeCloseTo(year.totals.booked, 2);
+    expect(year.totals.booked - year.totals.musicians - year.totals.expenses).toBeCloseTo(year.totals.net, 2);
+  });
+  it.each([
+    ['2026-12-28', { sent: 0, due: 300, comingUp: 300 }, { dueBefore: 0, comingAfter: 300 }],
+    ['2027-01-01', { sent: 0, due: 0, comingUp: 300 }, { dueBefore: 600, comingAfter: 0 }],
+    ['2027-01-10', { sent: 0, due: 250, comingUp: 50 }, { dueBefore: 600, comingAfter: 0 }],
+  ])('on %s what is outside the year is on its own', (today, parts, outside) => {
+    expect(yearParts(leo(today)!)).toEqual(parts);
+    expect(leo(today)).toMatchObject(outside);
+  });
+  it('sent in December and not confirmed: in January it is of the year before', () => {
+    const sent = parseOverviewRows({ gigs: [g('uptown', '2026-12-22'), g('wedding', '2027-01-20')], payouts: [p('uptown', 300, { paid_at: '2026-12-30T10:00:00Z', paid_on: '2026-12-30', received_at: null }), p('wedding', 250)], deputies: [], expenses: [] });
+    const m = (today: string) => moneyOverview(sent, { year: Number(today.slice(0, 4)), today }).musicians[0];
+    const whole = m('2026-12-31').sent;
+    expect(m('2026-12-31').sentOther).toBe(0);
+    expect(m('2027-01-10')).toMatchObject({ total: 250, sent: whole, sentOther: whole });
+  });
   it('nobody is owed for a gig they never said yes to', () => expect(moneyOverview(all, { year: 2026, today: '2026-12-31' }).musicians.find((m) => m.userId === 'ava')).toMatchObject({ due: 0, comingUp: 0 }));
   it('someone with only last year’s debt is still in the list', () => {
     const past = { ...all, gigs: all.gigs.filter((x) => x.date < '2027') };

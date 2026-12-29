@@ -504,15 +504,28 @@ export interface MusicianYear {
   closed: number;
   /** Sent, not confirmed yet, whatever the gig's year: not in `paid`, and nothing left to pay. */
   sent: number;
+  /** The part of `sent` for gigs of other years. */
+  sentOther: number;
   /** Owed for the gigs played, whatever their year: the sum "You owe musicians" and their own My money say (F2, F14). */
   due: number;
   /** The part of `due` for gigs of the years before. */
   dueBefore: number;
   /** Their fees on the gigs still ahead, whatever the year: not owed yet. */
   comingUp: number;
+  /** The part of `comingUp` for gigs after the year. */
+  comingAfter: number;
+  /** In `total`, and nothing owed: their fees on the year's gigs they never said yes to. */
+  unanswered: number;
   /** Their fees on gigs in other currencies, per currency (180): never in `total`. */
   other: Record<string, number>;
 }
+
+/** What is open of the year alone (walk 9 G2): with `paid`, `closed` and `unanswered` it adds up to `total`. */
+export const yearParts = (m: MusicianYear): { sent: number; due: number; comingUp: number } => ({
+  sent: money(cents(m.sent) - cents(m.sentOther)),
+  due: money(cents(m.due) - cents(m.dueBefore)),
+  comingUp: money(cents(m.comingUp) - cents(m.comingAfter)),
+});
 
 /** The year's numbers of the gigs in one other currency (180). */
 export interface OtherCurrencyTotals {
@@ -689,9 +702,9 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
 
   // Per musician, on the year's gigs; their fees in other currencies apart (180).
   const currencyOfGig = new Map(yearGigs.map((g) => [g.id, otherOf(g)]));
-  const people = new Map<string, { name: string | null; gigs: number; total: number; paid: number; closed: number; sent: number; due: number; dueBefore: number; comingUp: number; other: Record<string, number> }>();
+  const people = new Map<string, { name: string | null; gigs: number; total: number; paid: number; closed: number; sent: number; sentOther: number; due: number; dueBefore: number; comingUp: number; comingAfter: number; unanswered: number; other: Record<string, number> }>();
   const person = (p: OverviewPayout) => {
-    const row = people.get(p.userId) ?? { name: null, gigs: 0, total: 0, paid: 0, closed: 0, sent: 0, due: 0, dueBefore: 0, comingUp: 0, other: {} };
+    const row = people.get(p.userId) ?? { name: null, gigs: 0, total: 0, paid: 0, closed: 0, sent: 0, sentOther: 0, due: 0, dueBefore: 0, comingUp: 0, comingAfter: 0, unanswered: 0, other: {} };
     row.name = row.name ?? p.name;
     people.set(p.userId, row);
     return row;
@@ -710,6 +723,7 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
       if (isClosedByAdmin(p)) row.closed += cents(p.fee);
       else if (isPaidOut(p)) row.paid += cents(p.fee);
       else if (isSentUnconfirmed(p)) row.sent += cents(p.fee);
+      else if (p.status !== 'confirmed') row.unanswered += cents(p.fee);
     }
   }
   // What is open is never cut by a year: owed for any gig played, coming up for any gig ahead, sent and not confirmed.
@@ -721,13 +735,21 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
       if (p.status !== 'confirmed') continue;
       if (g.date >= today) {
         // Someone only on next year's gigs is not in this year's list.
-        if (people.has(p.userId)) person(p).comingUp += cents(p.fee);
+        const row = people.get(p.userId);
+        if (row) {
+          row.comingUp += cents(p.fee);
+          if (g.date > `${year}-12-31`) row.comingAfter += cents(p.fee);
+        }
         continue;
       }
       const row = person(p);
       row.due += cents(p.fee);
       if (g.date < `${year}-01-01`) row.dueBefore += cents(p.fee);
-    } else if (!yearIds.has(g.id) && isSentUnconfirmed(p)) person(p).sent += cents(p.fee);
+    } else if (!yearIds.has(g.id) && isSentUnconfirmed(p)) {
+      const row = person(p);
+      row.sent += cents(p.fee);
+      row.sentOther += cents(p.fee);
+    }
   }
   const musicians: MusicianYear[] = [...people.entries()]
     .map(([userId, r]) => ({
@@ -738,9 +760,12 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
       paid: money(r.paid),
       closed: money(r.closed),
       sent: money(r.sent),
+      sentOther: money(r.sentOther),
       due: money(r.due),
       dueBefore: money(r.dueBefore),
       comingUp: money(r.comingUp),
+      comingAfter: money(r.comingAfter),
+      unanswered: money(r.unanswered),
       other: Object.fromEntries(Object.entries(r.other).map(([k, c]) => [k, money(c)])),
     }))
     .sort((a, b) => b.total - a.total || (a.name ?? '').localeCompare(b.name ?? '') || a.userId.localeCompare(b.userId));

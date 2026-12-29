@@ -12,6 +12,7 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 import { anyCents } from '@/lib/moneyTogether';
 import { invoiceNumber } from '@/lib/invoice';
 import { getLocale } from '@/lib/i18n';
+import { yearParts } from '@/lib/moneyOverview';
 import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine, OwingClient, UnsettledGig, OverviewTotals } from '@/lib/moneyOverview';
 import { DotAmount } from '@/app/components/strong/DotAmount';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
@@ -397,31 +398,47 @@ export const musicianAmount = (m: MusicianYear): string => {
   return onlyOther(m) ? other : overviewMoney(m.total);
 };
 const otherAmounts = (m: MusicianYear) => (Object.keys(m.other ?? {}).length > 0 ? sumsByCurrency(Object.entries(m.other).map(([currency, amount]) => ({ amount, currency }))) : '');
-const onlyOther = (m: MusicianYear) => !!otherAmounts(m) && m.total === 0 && m.paid === 0 && m.due === 0 && m.sent === 0;
+const onlyOther = (m: MusicianYear) => !!otherAmounts(m) && m.total === 0;
 
 /** One total per currency (180): the fees on gigs in other currencies apart. */
 export const musiciansTotal = (musicians: MusicianYear[]): string =>
   sumsByCurrency(musicians.flatMap((m) => [{ amount: m.total, currency: null }, ...Object.entries(m.other ?? {}).map(([currency, amount]) => ({ amount, currency }))]));
 
-/** Under the name: received, sent and not confirmed, still owed; what an admin closed and the other currencies apart. */
+/**
+ * Under the name: the parts of the year's total, which add up to it (walk 9 G2: next year's gigs were in "coming up").
+ * What is open of another year has its own line, and so do what an admin closed and the other currencies.
+ */
 export const MusicianMoneyLines: React.FC<{ m: MusicianYear; year: number }> = ({ m, year }) => {
   const t = useT();
   const other = otherAmounts(m);
   const only = onlyOther(m);
+  const y = yearParts(m);
+  const outside = m.dueBefore > 0 || m.sentOther > 0 || m.comingAfter > 0;
   return (
     <>
-      {!only && (
-        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-          {m.sent > 0
-            ? t('Received {paid} · sent {sent} · still owed {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
-            : t('Received {paid} · still owed {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
-          {/* The gigs still ahead aren't owed yet (F14). */}
-          {m.comingUp > 0 && ` · ${t('{amount} coming up', { amount: overviewMoney(m.comingUp) })}`}
+      {!only && !(m.total === 0 && outside) && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-year">
+          {y.sent > 0
+            ? t('Received {paid} · sent {sent} · still owed {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(y.sent), due: overviewMoney(y.due) })
+            : t('Received {paid} · still owed {due}', { paid: overviewMoney(m.paid), due: overviewMoney(y.due) })}
+          {/* The gigs still ahead aren't owed yet (F14), nor the ones they never said yes to. */}
+          {y.comingUp > 0 && ` · ${t('{amount} coming up', { amount: overviewMoney(y.comingUp) })}`}
+          {m.unanswered > 0 && ` · ${t('{amount} with no answer yet', { amount: overviewMoney(m.unanswered) })}`}
         </p>
       )}
       {m.dueBefore > 0 && (
         <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-before">
-          {t('{amount} of what is owed is from before {year}', { amount: overviewMoney(m.dueBefore), year })}
+          {t('{amount} still owed from before {year}', { amount: overviewMoney(m.dueBefore), year })}
+        </p>
+      )}
+      {m.sentOther > 0 && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-sent-other">
+          {t('{amount} sent for gigs of other years, not received yet', { amount: overviewMoney(m.sentOther) })}
+        </p>
+      )}
+      {m.comingAfter > 0 && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-after">
+          {t('{amount} coming up after {year}', { amount: overviewMoney(m.comingAfter), year })}
         </p>
       )}
       {m.closed > 0 && (
