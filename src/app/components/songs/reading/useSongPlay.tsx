@@ -5,7 +5,7 @@ import { StageClickFrame } from '@/app/components/dashboard/StageClick';
 import { useFollowTempo, type FollowTempo, type StageFollowPlayhead } from '@/app/components/dashboard/StageFollow';
 import { usePracticeSong } from '@/app/components/ui/usePracticeSong';
 import { useFlag } from '@/lib/appFlags';
-import { holdPlayer, onPlayerChange, onPlayerEnded, pausePlayer, playerClock, playerState, playTrack, primePlayer, rewindPlayer, seekTo, stopPlayer, togglePlay } from '@/lib/audioPlayer';
+import { holdPlayer, onPlayerChange, onPlayerEnded, pausePlayer, playerClock, playerSource, playerState, playTrack, primePlayer, rewindPlayer, seekTo, stopPlayer, togglePlay } from '@/lib/audioPlayer';
 import { countInPlan, type CountInState } from '@/lib/countIn';
 import { barForCell, barForLine, barForSection } from '@/lib/followTempo';
 import { haptic } from '@/lib/haptics';
@@ -25,6 +25,8 @@ import { nextSeq } from '@/lib/stageLive';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { countRight, readyCount, stopCount } from '@/lib/track/countRight';
+import { startLead } from '@/lib/trackLead';
+import { leadOf, startsLate } from '@/lib/trackStart';
 import { clickLevel } from '@/lib/track/playing';
 import { useSongOnScreen } from '@/lib/songPage/onScreen';
 import { isFile, isOutside, songFor, sourcesOf, type PlaySource } from '@/lib/songPage/sources';
@@ -377,9 +379,12 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     const fileAt = plan ? plan.startAt - (bar > 0 ? 0 : (downbeat ?? 0)) : 0;
     // What the file plays before bar 1 is longer than the count: it is the count.
     if (!plan || fileAt < nowMs() + 100) {
-      if (plan && split && source === 'track' && bar === 0) countOnRight(plan.count, nowMs() + (downbeat ?? 0));
+      // Told now: on Android it is heard a moment later, and the count with it.
+      const lead = plan && startsLate() ? (leadOf() ?? 0) : undefined;
+      if (plan && split && source === 'track' && bar === 0) countOnRight(plan.count, nowMs() + (lead ?? 0) + (downbeat ?? 0));
       setGoing(true);
-      togglePlay(true);
+      if (lead == null) togglePlay(true);
+      else togglePlay(true, lead);
       return;
     }
     if (split && source === 'track') countOnRight(plan.count, plan.startAt);
@@ -460,14 +465,28 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
   React.useEffect(() => {
     if (!run) return;
     fileStarted.current = false;
+    // Android: how long before its moment the file is told to play (lib/trackStart).
+    let lead: number | undefined;
+    let over = false;
     const go = () => {
       if (run.fileAt == null || fileStarted.current) return;
       fileStarted.current = true;
       setGoing(true);
-      togglePlay(true);
+      if (lead == null) togglePlay(true);
+      else togglePlay(true, lead);
     };
     const now = nowMs();
-    const a = run.fileAt != null ? window.setTimeout(go, Math.max(0, run.fileAt - now)) : undefined;
+    let a: number | undefined;
+    const arm = () => {
+      if (run.fileAt != null) a = window.setTimeout(go, Math.max(0, run.fileAt - (lead ?? 0) - nowMs()));
+    };
+    if (run.fileAt != null && startsLate()) {
+      void startLead(playerSource(), run.fileAt - now).then((ms) => {
+        if (over) return;
+        lead = ms;
+        arm();
+      });
+    } else arm();
     // Both at the same moment, when the song starts with its file: whichever timer comes first, the count
     // never goes before the file was told to play (its going takes the file's timer with it).
     const b = window.setTimeout(() => {
@@ -475,6 +494,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       setRun((r) => (r === run ? null : r));
     }, Math.max(0, run.startAt - now));
     return () => {
+      over = true;
       window.clearTimeout(a);
       window.clearTimeout(b);
     };

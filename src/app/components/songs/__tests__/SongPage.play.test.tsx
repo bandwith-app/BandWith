@@ -45,6 +45,8 @@ const audio = vi.hoisted(() => {
   };
   return {
     log: [] as string[],
+    /** Each time a file was told to play. */
+    told: [] as { at: number; lead?: number }[],
     /** What the next file does when it loads. */
     next: { duration: 100 } as { duration: number; error?: string; retry?: boolean; previous?: string; /** Its length is known, its sound isn't here yet. */ slow?: boolean; /** The error is for lack of signal. */ noSignal?: boolean },
     get: () => s,
@@ -58,6 +60,7 @@ const audio = vi.hoisted(() => {
     reset() {
       s = none;
       this.log.length = 0;
+      this.told.length = 0;
       this.next = { duration: 100 };
     },
     listeners,
@@ -94,6 +97,7 @@ vi.mock('@/lib/audioPlayer', async () => {
     usePlayer: () => useSyncExternalStore(sub, audio.get, audio.get),
     usePlayerStatus: () => useSyncExternalStore(sub, () => audio.get().status),
     playerState: audio.get,
+    playerSource: () => null,
     onPlayerChange: sub,
     onPlayerEnded: (l: (id: string) => void) => {
       audio.ended.add(l);
@@ -113,9 +117,10 @@ vi.mock('@/lib/audioPlayer', async () => {
       audio.log.push('hold');
       if (audio.get().status === 'playing' || audio.get().status === 'loading') audio.set({ status: 'paused' });
     },
-    togglePlay: () => {
+    togglePlay: (_asLoaded?: boolean, lead?: number) => {
       const on = audio.get().status !== 'playing' && audio.get().status !== 'loading';
       audio.log.push(on ? 'play' : 'pause');
+      if (on) audio.told.push({ at: performance.now(), lead });
       if (on && audio.next.slow) {
         audio.next.slow = false;
         audio.set({ status: 'loading' });
@@ -247,6 +252,30 @@ describe('a recording and a backing track (335)', () => {
     wait(COUNTED);
     await flush();
     expect(audio.get().ref).toBe(TAKE);
+  });
+  // Android's sound comes out a moment after it is asked for (12-29): counted in, the file is told that much before.
+  it('on Android the file is told to play before the count’s end by the time its sound takes', async () => {
+    const toldAfter = async (ua: string) => {
+      const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua);
+      localStorage.setItem('bw.trackStart', JSON.stringify({ default: [150] }));
+      audio.reset();
+      show({ song: alone });
+      wait(450);
+      const from = performance.now();
+      tap(page().querySelector('[data-play]')!);
+      await flush();
+      for (let i = 0; i < 6000 && !audio.told.length; i++) await act(async () => void (await vi.advanceTimersByTimeAsync(1)));
+      const told = audio.told[0];
+      cleanup();
+      agent.mockRestore();
+      return { ms: told.at - from, lead: told.lead };
+    };
+    const ipad = await toldAfter('Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15');
+    const android = await toldAfter('Mozilla/5.0 (Linux; Android 15; SM-S931U) Chrome/130 Mobile Safari/537.36');
+    expect(ipad.lead).toBeUndefined();
+    expect(android.lead).toBe(150);
+    expect(ipad.ms - android.ms).toBeGreaterThan(140);
+    expect(ipad.ms - android.ms).toBeLessThan(160);
   });
   // Run 12, iPad on its side: 4, 3, 2, 1 and nothing. The count's own end came a millisecond before the file's start, and took it away.
   it('the count’s end comes a moment before the file’s start: the song starts all the same, once', async () => {

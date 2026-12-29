@@ -5,6 +5,7 @@ import { transferHttpStatus } from './fileTransferError';
 import { Capacitor } from '@capacitor/core';
 import { deviceSoundUrl } from './deviceSound';
 import { savedAudioUrl, standInAudio } from './regiaAudio';
+import { measureStart, settle } from './trackStart';
 import { PLAYER_DIR as CACHE_DIR } from './savedAudioEvent';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from './previousRecording';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
@@ -488,7 +489,7 @@ export function changeAtNextPlay(): void {
 }
 
 /** `asLoaded`: the file in the player as it is (a count ending: it was counted in for this one). */
-export function togglePlay(asLoaded?: boolean): void {
+export function togglePlay(asLoaded?: boolean, lead?: number): void {
   const a = audio;
   // A recording that couldn't load has nothing to play (the error says why).
   if (!a || !state.track || state.status === 'error') return;
@@ -508,8 +509,13 @@ export function togglePlay(asLoaded?: boolean): void {
   if (!a.paused) return a.pause();
   // Asked for, and nothing from its link yet.
   if (linkPending(token)) set({ status: 'loading' });
+  // Counted in on Android: told to play `lead` ms before its moment (lib/trackStart).
+  const measured = lead == null ? null : measureStart(a);
   // Refused: paused. Its file can't play: the error stays. Another song or recording since: not its answer.
-  void a.play().catch(() => token === loadToken && take === takes && state.status !== 'error' && set({ status: 'paused' }));
+  void a.play()?.then(
+    () => void (measured && token === loadToken && settle(a, lead!, measured)),
+    () => token === loadToken && take === takes && state.status !== 'error' && set({ status: 'paused' }),
+  );
 }
 
 /**
@@ -528,6 +534,9 @@ export function playerClock(): { trackId: string; position: number; playing: boo
     stalled: audio.seeking || (!!waiting && audio.currentTime <= waiting.at),
   };
 }
+
+/** The file in the player, for a silent start beside it (lib/trackStart). */
+export const playerSource = (): string | null => audio?.getAttribute('src') ?? null;
 
 export function seekTo(seconds: number): void {
   if (audio && Number.isFinite(seconds)) audio.currentTime = Math.max(0, seconds);

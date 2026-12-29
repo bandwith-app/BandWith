@@ -30,6 +30,7 @@
  *   (#296 round 7). With no session they stay until a sign-in or sign-out
  *   deletes them (#296 round 6).
  */
+import { measureStart, settle } from './trackStart';
 import { Capacitor } from '@capacitor/core';
 import { transferHttpStatus } from './fileTransferError';
 import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
@@ -1221,7 +1222,10 @@ export interface RegiaPlayerSnapshot {
 export interface RegiaPlayer {
   /** Load a file; resolves once it can play (false: it can't). */
   load(url: string): Promise<boolean>;
-  play(): Promise<boolean>;
+  /** `lead`: told to play this long before its moment (lib/trackStart): measured, and put in place. */
+  play(lead?: number): Promise<boolean>;
+  /** The file in it, for a silent start beside it. */
+  source?(): string | null;
   pause(): void;
   /** Live v2: jump to a position (ms) in the loaded file (the shared playhead says where the song is). */
   seek?(ms: number): void;
@@ -1340,11 +1344,13 @@ export function createRegiaPlayer(): RegiaPlayer {
         audio.load();
       });
     },
-    async play() {
+    async play(lead) {
       if (disposed) return false;
       try {
         if (status === 'ended') audio.currentTime = 0;
+        const measured = lead == null ? null : measureStart(audio);
         await audio.play();
+        if (measured) void settle(audio, lead!, measured);
         return true;
       } catch {
         setStatus('paused');
@@ -1358,6 +1364,7 @@ export function createRegiaPlayer(): RegiaPlayer {
       taken = false;
       emit();
     },
+    source: () => audio.getAttribute('src'),
     seek(ms: number) {
       if (disposed || !Number.isFinite(ms)) return;
       try {
