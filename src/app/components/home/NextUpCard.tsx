@@ -67,7 +67,8 @@ export interface NextUpEvent {
 const Tag: React.FC<{ children: React.ReactNode; solid?: boolean }> = ({ children, solid }) => (
   <span
     className={cn(
-      'inline-flex items-center h-7 px-3 rounded-full bw-label-sm whitespace-nowrap',
+      // As tall as its words, as the band's chip beside it: "Deine Gage $300" with the phone's larger text.
+      'inline-flex items-center min-h-7 max-w-full px-3 py-1 rounded-[14px] bw-label-sm',
       solid ? 'bg-[var(--nu-fg)] text-[var(--nu-bg)]' : INK_SOFT,
     )}
   >

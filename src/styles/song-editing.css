@@ -472,7 +472,7 @@
 }
 
 /* Four numbers on one line: less room at their sides. */
-.bw-song-editing [data-numbers] div:has(> input) { padding-inline: 8px; }
+.bw-song-editing [data-numbers] div:has(> :is(input, [data-hint-field])) { padding-inline: 8px; }
 
 [data-track] input[type="range"] {
   -webkit-appearance: none;

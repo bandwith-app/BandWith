@@ -107,6 +107,17 @@ describe('words that are never cut', () => {
     // "SOUNDCHECK" whole, on a second line.
     expect(css).toMatch(/\.bw-large-text \[data-time-label\] \{[^}]*white-space: normal;[^}]*overflow: visible;/);
   });
+  // Tenth walk H3, H4, German at 320 with the text at 200%.
+  it('large text: a toast’s buttons are under its words with the whole width, a pill that only says something wraps, a song’s numbers have the room of the narrow line', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    expect(css).toMatch(/\.bw-large-text \[data-toast-act\] > \[data-toast-buttons\] \{\s*flex: 1 1 100%;\s*max-width: 100%;/);
+    // Not only the buttons among them ("SCHRITT 1 VON …" pushed the tour's X off the card).
+    expect(css).toMatch(/\.bw-large-text :is\(button, span\)\[data-chip\] \{\s*height: auto;/);
+    expect(css).toMatch(/\.bw-large-text :is\(button, span\)\[data-chip\] \.truncate \{\s*white-space: normal;/);
+    // With the text enlarged the field is one box further in (HintField): the rule didn't reach it, and "3:30" broke in two.
+    expect(readFileSync('src/styles/song-editing.css', 'utf8')).toMatch(/\[data-numbers\] div:has\(> :is\(input, \[data-hint-field\]\)\) \{ padding-inline: 8px; \}/);
+  });
   it('no rule of ours makes a change anywhere a new look at the whole page (528 songs, a slow phone: half a second each)', async () => {
     const { readFileSync, readdirSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string; readdirSync: (p: string, how?: { recursive: true }) => string[] };
     const files = readdirSync('src/styles').filter((f) => f.endsWith('.css'));

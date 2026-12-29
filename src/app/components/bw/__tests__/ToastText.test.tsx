@@ -41,6 +41,11 @@ describe('ToastActions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(undo).toHaveBeenCalledTimes(1);
   });
+  it('as tall as their words, on two lines too ("Notiz hinzufügen", walk 10 H4)', () => {
+    const { container } = render(<ToastActions toast={{ action: { label: 'Rückgängig', onClick: () => {} }, more: { label: 'Notiz hinzufügen', onClick: () => {} } }} close={() => {}} />);
+    expect(container.querySelector('[data-toast-buttons]')).not.toBeNull();
+    for (const b of screen.getAllByRole('button')) expect(b.className).toMatch(/(?=.*\bmin-h-8\b)(?=.*\bpy-1\b)(?=.*overflow-wrap:break-word)/);
+  });
   it('nothing to do: no buttons', () => {
     const { container } = render(<ToastActions toast={{}} close={() => {}} />);
     expect(container.innerHTML).toBe('');

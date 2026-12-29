@@ -11,11 +11,13 @@ import { useLargeText } from '@/lib/textScale';
 export const HintField: React.FC<{ hint?: string; className?: string; children: React.ReactElement<{ className?: string }> }> = ({ hint, className, children }) => {
   const large = useLargeText();
   if (!large || !hint) return children;
+  // "3:30" is one thing: never "3:" over "30".
+  const number = /^[\d:.,/]+$/.test(hint);
   return (
     <span data-hint-field="" className={cn('grid min-w-0', className)}>
       {children}
       {/* The field's own letters and padding, without its box. The same words are its placeholder: read once. */}
-      <span aria-hidden data-field-hint="" className={cn(children.props.className, '!text-muted-foreground')}>
+      <span aria-hidden data-field-hint="" className={cn(children.props.className, '!text-muted-foreground')} style={number ? { whiteSpace: 'nowrap' } : undefined}>
         {hint}
       </span>
     </span>

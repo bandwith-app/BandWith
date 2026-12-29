@@ -174,6 +174,11 @@
   .bw-large-text [data-toast-act] > button:first-of-type {
     margin-inline-start: auto;
   }
+  /* Two of them: the toast's whole width, not half ("Notiz hinzufügen" ran out of its pill at 320). */
+  .bw-large-text [data-toast-act] > [data-toast-buttons] {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
 
   /* ── Repertoire ── the song being learned: its length goes under its name where the two don't fit in a line. */
   .bw-large-text [data-learning-line] {
@@ -643,7 +648,7 @@
     white-space: normal;
     text-align: left;
   }
-  .bw-large-text button[data-chip] {
+  .bw-large-text :is(button, span)[data-chip] {
     height: auto;
     min-height: 28px;
     max-width: 100%;
@@ -657,7 +662,7 @@
   .bw-large-text .overflow-x-auto > button[data-chip] {
     flex-shrink: 0;
   }
-  .bw-large-text button[data-chip] .truncate {
+  .bw-large-text :is(button, span)[data-chip] .truncate {
     white-space: normal;
     overflow: visible;
     max-width: none;
