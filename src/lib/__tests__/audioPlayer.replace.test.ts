@@ -76,3 +76,23 @@ describe('pausePlayer: another song starts at its own BPM', () => {
     expect(renderHook(() => usePlayer()).result.current.status).toBe('idle');
   });
 });
+
+// Walk 11 M4: a recording that lasts no time played nothing and said nothing.
+describe('a recording of 0 seconds', () => {
+  it('Play says there is nothing to hear in it, and there is no link to open', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'duration', 'get').mockImplementation(() => 0);
+    await playTrack(track, 'sb://song-files/old.mp3');
+    const audio = (HTMLMediaElement.prototype.play as unknown as { mock: { contexts: HTMLMediaElement[] } }).mock.contexts[0];
+    audio.dispatchEvent(new Event('durationchange'));
+    audio.dispatchEvent(new Event('ended'));
+    expect(renderHook(() => usePlayer()).result.current).toMatchObject({ status: 'error', error: 'There is nothing to hear in this recording.', sourceUrl: null });
+  });
+
+  // Walk 11: "Open the link" was offered under an uploaded file, which has none.
+  it('an uploaded file that cannot play offers no link; a link does', async () => {
+    await playTrack(track, 'sb://song-files/old.mp3');
+    expect(renderHook(() => usePlayer()).result.current.sourceUrl).toBeNull();
+    await playTrack(track, 'https://files.example/theirs.mp3');
+    expect(renderHook(() => usePlayer()).result.current.sourceUrl).toBe('https://files.example/old.mp3');
+  });
+});

@@ -101,6 +101,7 @@ export const validateSongFile = (file: Pick<File, 'name' | 'type' | 'size'>): st
   const kind = classifySongFile(file);
   if (!kind) return t('Use an audio file (MP3, M4A, WAV…) or a chart (PDF or image).');
   if (!songFileContentType(file)) return unsupportedTypeMessage();
+  if (!file.size) return t('{name} is empty.', { name: file.name });
   const max = kind === 'audio' ? SONG_AUDIO_MAX_BYTES : SONG_CHART_MAX_BYTES;
   if (file.size > max) {
     const mb = Math.round(max / 1024 / 1024);

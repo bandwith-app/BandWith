@@ -44,6 +44,7 @@ import {
   ListChecks,
 } from '@/app/components/icons';
 import { closePracticePage, keyInPractice, openPracticeReader, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
+import { useFollowSongFiles } from '@/lib/useFollowSongFiles';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 import { haptic } from '@/lib/haptics';
 import {
@@ -78,7 +79,8 @@ import { dismissAppToastSaying, showAppToast } from '@/lib/appToast';
 import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { PasteListSheet } from '@/app/components/songs/PasteListSheet';
-import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT, type AnalyzedSongList } from '@/lib/songListImport';
+import { looksBinary } from '@/lib/lrc';
+import { analyzeSongList, decodeSongListBytes, NotTextError, SONG_LIST_ACCEPT, type AnalyzedSongList } from '@/lib/songListImport';
 import { SongChecklistSheet } from '@/app/components/songs/SongChecklistSheet';
 import { useConfirm } from '@/app/components/bw/Sheets';
 import type { Song, Setlist, SetlistSong, SetlistState } from '@/lib/services/songs';
@@ -575,6 +577,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   if (editorBandRef.current.id === bandNow.id) editorBandRef.current = bandNow;
   /** Songs of the editor that aren't in the list: of its band after a change, or just added from its picker. */
   const [editorOwnSongs, setEditorOwnSongs] = useState<Song[]>([]);
+  // A file removed or replaced, or a song deleted, here or by a bandmate, stops if it sounds.
+  useFollowSongFiles(selectedBand?.id, listOf.current.songs === selectedBand?.id ? songs : null);
   const songsById = useMemo(() => new Map([...editorOwnSongs, ...shownSongs].map((s) => [s.id, s])), [editorOwnSongs, shownSongs]);
   const lastBandRef = useRef(selectedBand?.id);
   useEffect(() => {
@@ -1029,8 +1033,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     return null;
   };
 
+  const notASongList = () => t('This can’t be read as a song list. Use a text or CSV file.');
+
   const readPastedList = (text: string): string | null => {
     if (!selectedBand?.id || !isAdmin) return null;
+    if (looksBinary(text)) return notASongList();
     const problem = previewList(text, '', selectedBand.id);
     if (!problem) setPasteOpen(false);
     return problem?.text ?? null;
@@ -1049,7 +1056,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       const problem = previewList(decodeSongListBytes(await file.arrayBuffer()), file.name, selectedBand.id);
       if (problem) setImportStatus(problem.text, problem.error);
     } catch (err) {
-      setImportStatus(errorText(err, t('Could not read that file')), true);
+      setImportStatus(err instanceof NotTextError ? notASongList() : errorText(err, t('Could not read that file')), true);
     } finally {
       setImporting(false);
     }
