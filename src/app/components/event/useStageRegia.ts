@@ -406,6 +406,21 @@ export function useStageRegia({
     [on, songs, here, howOf],
   );
   const mixes = usePreparer(jobs);
+  /**
+   * A Play tapped (or counted in by who leads: `cue`) while its file is still being made: kept, said beside Play, and
+   * started once when the file is there. Never lost, never twice.
+   */
+  const [kept, setKept] = useState<{ row: string; then: 'play' | 'now' | 'toggle' | 'cue' } | null>(null);
+  /** Where this row's file is: `ready` also when it has nothing to make. */
+  const mixOf = (row: string) => {
+    const s = songs.find((x) => x.id === row);
+    const how = on && s ? howRef.current(s) : null;
+    return !s?.audio || !how || !mustBeMade(how) ? ('ready' as const) : mixes.state({ ref: s.audio, how });
+  };
+  const mixOfRef = useRef(mixOf);
+  mixOfRef.current = mixOf;
+  /** Not made yet, and on its way (one that failed says why instead, at once). */
+  const inTheMaking = useCallback((row: string | undefined) => !!row && ['preparing', 'later'].includes(mixOfRef.current(row)), []);
   /** Someone else's Regia (what plays on the band's stage now). */
   const [remote, setRemote] = useState<{ state: RegiaState; receivedAt: number } | null>(null);
   const remoteRef = useRef(remote);
@@ -437,7 +452,7 @@ export function useStageRegia({
   /** A Play still on its way (its file, then its moment), and how it loads it. */
   const startingRef = useRef<{ op: number; id: string; sign: string | null; keep: number } | null>(null);
   /** The loaded song's file on its way in again, to sound as it is asked for now: from where it was. */
-  const swapRef = useRef<{ op: number; id: string; sign: string; at: number; done: Promise<boolean> } | null>(null);
+  const swapRef = useRef<{ op: number; id: string; sign: string; at: number; was: RegiaPlayerSnapshot['status']; done: Promise<boolean> } | null>(null);
   const [error, setError] = useState<RegiaError | null>(null);
   /** A song's recording is on its way into the player: its link asked for, or its file. */
   const [opening, setOpening] = useState(false);
@@ -687,6 +702,7 @@ export function useStageRegia({
     giveBack();
     setLoadedId(null);
     setOpening(false);
+    setKept(null);
     setSnap(IDLE);
   }, [giveBack]);
 
@@ -877,6 +893,8 @@ export function useStageRegia({
       const stale = fileRef.current === song.id && soundRef.current?.sign !== sign;
       const keep = stale && at == null && ['paused', 'ready', 'playing'].includes(before.status) ? before.positionMs : at == null ? onWay : 0;
       startingRef.current = { op, id: song.id, sign, keep };
+      // This is the start: nothing else waits.
+      setKept(null);
       giveBack();
       dryRef.current = null;
       setError(null);
@@ -911,7 +929,9 @@ export function useStageRegia({
           await player.stop(0);
           if (!current()) return false;
           player.unload();
-          setError({ kind: 'mix', title: song.title });
+          // Counted in by who leads before its file is made: it joins in when it is.
+          if (at != null && inTheMaking(row)) setKept({ row, then: 'cue' });
+          else setError({ kind: 'mix', title: song.title });
           publish({ on: true, playing: false, positionMs: 0, durationMs: null });
           return false;
         }
@@ -950,7 +970,7 @@ export function useStageRegia({
       if (ok && current()) callRef.current = null;
       return ok;
     },
-    [publish, giveBack, takeSound, setStandIn, holdsSound, notLoaded],
+    [publish, giveBack, takeSound, setStandIn, holdsSound, notLoaded, inTheMaking],
   );
 
   /** `start`, and no longer on its way however it ended. */
@@ -981,7 +1001,8 @@ export function useStageRegia({
     const at = going ? going.at : was.status === 'ended' ? 0 : was.positionMs;
     const op = ++playOp.current;
     const current = () => playOp.current === op && playerRef.current === player;
-    const me = { op, id: song.id, sign, at, done: Promise.resolve(false) };
+    // What the bar goes on saying meanwhile: the file as it was left.
+    const me = { op, id: song.id, sign, at, was: going ? going.was : was.status, done: Promise.resolve(false) };
     swapRef.current = me;
     fileRef.current = null;
     setError(null);
@@ -1182,11 +1203,16 @@ export function useStageRegia({
         askLead({ index: i, now });
         return;
       }
-      cueRef.current = null;
       ctx.current.select(i);
+      if (inTheMaking(song.id)) {
+        setError(null);
+        setKept({ row: song.id, then: now ? 'now' : 'play' });
+        return;
+      }
+      cueRef.current = null;
       await start({ id: song.id, songId: song.songId, title: song.title, audio: song.audio });
     },
-    [on, start, askLead],
+    [on, start, askLead, inTheMaking],
   );
 
   /** The song that didn't load, asked for again: at its place when it follows the band's playhead. */
@@ -1244,6 +1270,13 @@ export function useStageRegia({
       askLead({ index: Math.max(0, list.findIndex((x) => x.id === cur)) });
       return;
     }
+    if (inTheMaking(cur ?? undefined)) {
+      setError(null);
+      // Left paused: it goes on from there once it is made. Else it starts as any Play.
+      const midway = s === 'paused' || (s === 'ready' && player.snapshot().positionMs > 0);
+      setKept({ row: cur!, then: loadedRef.current?.id === cur && midway ? 'toggle' : 'play' });
+      return;
+    }
     // Its file is on the way in again, or sounds otherwise than asked: that first, at its place.
     const row = list.find((x) => x.id === cur);
     const coming = swapRef.current?.op === playOp.current && swapRef.current.id === cur;
@@ -1259,10 +1292,11 @@ export function useStageRegia({
     }
     const i = Math.max(0, list.findIndex((x) => x.id === cur));
     await play(i);
-  }, [on, play, askLead, setStandIn, backInSync, dropTaken, passed, loadAgain]);
+  }, [on, play, askLead, setStandIn, backInSync, dropTaken, passed, loadAgain, inTheMaking]);
 
   /** Pause this device's file; silent, it stays so and is paused where the band is. */
   const pause = useCallback(() => {
+    setKept(null);
     const player = playerRef.current;
     if (!player) return;
     const tk = takenRef.current;
@@ -1302,6 +1336,7 @@ export function useStageRegia({
     // A song still loading doesn't start after Stop either.
     playOp.current += 1;
     setOpening(false);
+    setKept(null);
     cueRef.current = null;
     giveBack();
     await playerRef.current?.stop();
@@ -1320,6 +1355,7 @@ export function useStageRegia({
     if (soundRef.current?.id === from) holdsSound({ ...soundRef.current, id: to });
     if (askedRef.current?.[0].id === from) askedRef.current = [{ ...askedRef.current[0], id: to }, askedRef.current[1], askedRef.current[2]];
     setLoadedId(to);
+    setKept((h) => (h?.row === from ? { ...h, row: to } : h));
     if (mineRef.current?.on) publish({ on: true });
   }, [putBack, publish, setStandIn, holdsSound]);
 
@@ -1552,15 +1588,40 @@ export function useStageRegia({
     if ('extra' in wait) return void playExtra(wait.extra);
     const i = ctx.current.songs.findIndex((s) => !!s.id && s.id === wait.row);
     if (i < 0) setError({ kind: 'changed' });
-    else if (wait.now || !startWith.current?.(i)) void play(i, wait.now);
-  }, [leads, on, play, playExtra]);
+    // (Not made yet: it waits for its file first, never a count over silence.)
+    else if (wait.now || inTheMaking(wait.row) || !startWith.current?.(i)) void play(i, wait.now);
+  }, [leads, on, play, playExtra, inTheMaking]);
+
+  // The Play that waited for its file: once, as it was asked.
+  const keptMix = kept ? mixOf(kept.row) : null;
+  useEffect(() => {
+    if (!kept || keptMix === 'preparing' || keptMix === 'later') return;
+    setKept(null);
+    // It couldn't be made: the bar says why, and nothing starts by surprise later.
+    if (keptMix !== 'ready') return;
+    const i = ctx.current.songs.findIndex((s) => s.id === kept.row);
+    if (i < 0) return;
+    if (kept.then === 'cue') {
+      // Where the band is by now; nothing if it has stopped meanwhile.
+      if (askedRef.current?.[0].id === kept.row && cueRef.current?.songId === kept.row) void start(...askedRef.current);
+    } else if (kept.then === 'toggle') void toggle();
+    else if (kept.then === 'now' || !startWith.current?.(i)) void play(i, kept.then === 'now');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when its file is there
+  }, [kept, keptMix]);
+  // The band went on to another song, or another phone leads: that Play is over.
+  useEffect(() => {
+    setKept((h) => (h && currentId && h.row !== currentId ? null : h));
+  }, [currentId]);
+  useEffect(() => {
+    if (!leads) setKept((h) => (h && h.then !== 'cue' ? null : h));
+  }, [leads]);
 
   const readiness: RegiaReadiness = useMemo(() => regiaReadiness(songs, cached), [songs, cached]);
   const otherRegia = remote && remote.state.on ? remote : null;
   const thereRow = otherRegia ? rowHere(otherRegia.state.songId) : null;
   const playingThere = useMemo(() => (otherRegia && thereRow !== otherRegia.state.songId ? { ...otherRegia, state: { ...otherRegia.state, songId: thereRow } } : otherRegia), [otherRegia, thereRow]);
 
-  const front: (typeof songs)[number] | undefined = songs.find((s) => s.id === loadedId) ?? songs[here];
+  const front: (typeof songs)[number] | undefined = (kept ? songs.find((s) => s.id === kept.row) : undefined) ?? songs.find((s) => s.id === loadedId) ?? songs[here];
   const frontHow = on && front ? howOf(front) : null;
   const frontJob = front && frontHow && mustBeMade(frontHow) ? { ref: front.audio!, songId: front.songId ?? front.id, how: frontHow } : null;
   const said = frontJob ? mixes.state(frontJob) : 'ready';
@@ -1603,6 +1664,9 @@ export function useStageRegia({
   useEffect(() => {
     if (!mix) setError((e) => (e?.kind === 'mix' ? null : e));
   }, [!mix]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Read again with nothing asked for: silent, and the bar says what it said, so a tap is a Play, not lost.
+  const swap = swapRef.current?.op === playOp.current ? swapRef.current : null;
 
   return {
     /** This device can be the Regia (an admin in Stage mode of a band gig). */
@@ -1658,7 +1722,9 @@ export function useStageRegia({
     /** The output isn't fit for a gig: the device's speaker, or Bluetooth. */
     outputWarning: outputWarning(output),
     /** The player on this device. */
-    status: opening ? ('loading' as const) : status,
+    status: swap ? (swap.was === 'paused' || swap.was === 'ended' ? swap.was : ('ready' as const)) : opening ? ('loading' as const) : status,
+    /** The row whose Play waits for its file (it starts by itself); Stop takes it back. */
+    kept: kept?.row ?? null,
     /** It plays for the band with no sound here (a call, the cable, no signal): `toggle` brings it back in its place. */
     silenced: silenced && !opening,
     /** Silent, streamed: Back in sync is under way (`going`), or the signal is too weak for it now (`weak`). */

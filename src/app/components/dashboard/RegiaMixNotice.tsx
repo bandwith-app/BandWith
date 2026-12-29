@@ -35,6 +35,7 @@ export const RegiaMixNotice: React.FC<{ regia: StageRegia; className?: string }>
         <>
           <p role={m.state === 'preparing' ? 'status' : 'alert'} className="flex-1 min-w-[14ch] bw-body-sm text-white [overflow-wrap:anywhere]">
             {mixSays(m, t)}
+            {m.state === 'preparing' && regia.kept && <> {t('It plays as soon as it’s ready.')}</>}
           </p>
           {m.state === 'failed' && (
             <button type="button" className={BUTTON} onClick={tap(() => regia.retryMix())}>
