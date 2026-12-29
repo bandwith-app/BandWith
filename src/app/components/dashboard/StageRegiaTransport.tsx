@@ -72,8 +72,11 @@ export const playForAll = (regia: StageRegia, sync: RegiaSync | undefined, i: nu
   if (!sync?.play(i)) void regia.play(i);
 };
 
+/** The file left part way through, to go on from there: paused, or read again since (stereo, the key) at its place. */
+export const leftPaused = (regia: StageRegia) => regia.status === 'paused' || (regia.status === 'ready' && regia.positionMs > 0);
+
 /** Something plays: Stop answers. (Paused, only beside its own song; ended, nothing is left to stop.) */
-export const canStop = (regia: StageRegia, sync: RegiaSync | undefined, cued: boolean) => regia.status === 'playing' || (regia.status === 'paused' && !cued) || (!!sync?.stop && (!!sync.songId || !!sync.counting));
+export const canStop = (regia: StageRegia, sync: RegiaSync | undefined, cued: boolean) => !!regia.kept || regia.status === 'playing' || (leftPaused(regia) && !cued) || (!!sync?.stop && (!!sync.songId || !!sync.counting));
 
 /** Ends what plays: the band's playhead with the recording; for who doesn't lead, only the recording here. */
 export const stopAll = (regia: StageRegia, sync: RegiaSync | undefined) => {
@@ -164,7 +167,7 @@ export const RegiaTransport: React.FC<{
     playForAll(regia, sync, on);
     onSent?.();
   };
-  const fileAlone = regia.status === 'paused' && at.here;
+  const fileAlone = leftPaused(regia) && at.here;
   // Its file isn't made yet: Play waits, and the line over the bar says so and offers the file as it is.
   const waits = state.kind === 'play' && regia.waits?.(on);
   const preparing = waits && regia.mix?.state === 'preparing';
@@ -182,7 +185,7 @@ export const RegiaTransport: React.FC<{
         canNext={canNext}
         onPrev={onPrev}
         onNext={onNext}
-        onPlay={waits ? () => void regia.play(on) : state.kind === 'silent' || fileAlone ? () => void regia.toggle() : send}
+        onPlay={state.kind === 'silent' || fileAlone ? () => void regia.toggle() : waits ? () => void regia.play(on) : send}
         onPause={at.synced && sync?.pause ? sync.pause : () => void regia.toggle()}
         onResume={() => sync?.paused?.resume()}
         place={sync?.paused?.place || undefined}

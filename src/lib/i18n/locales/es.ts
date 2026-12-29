@@ -10592,6 +10592,7 @@ const dict: Dictionary = {
   "{played} of {total} song played": "{played} de {total} canción tocada",
   "{selected} of {total} musician selected": "{selected} de {total} músico elegido",
   "{done} of {total} line": "{done} de {total} línea",
+  "It plays as soon as it’s ready.": "Suena en cuanto esté listo.",
 };
 
 export default dict;
