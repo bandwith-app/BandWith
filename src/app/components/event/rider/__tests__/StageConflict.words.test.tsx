@@ -41,6 +41,12 @@ describe('the stage conflict says what differs', () => {
     expect(said(plot)).toEqual({ theirs: 'Added: Keys · Without Bass', mine: 'Added: Power drop (2)' });
   });
 
+  it('the gig’s first save: what each added to the suggestion, nothing said to be gone', () => {
+    const riser: PlotItem = { id: 'z', kind: 'riser', x: 0.5, y: 0.2, widthM: 2, depthM: 2 };
+    const [plot] = sides(stage(BASE), stage([...BASE, riser]), stage([...BASE, player('k', 'Keys')]));
+    expect(said(plot)).toEqual({ theirs: 'Added: Riser (2 × 2 m)', mine: 'Added: Keys' });
+  });
+
   it('only positions differ: how many things moved, and which', () => {
     const [plot] = sides(stage(BASE), stage([player('d', 'Drums', 0.8, 0.1), BASE[1]]), stage([BASE[0], player('b', 'Bass', 0.6, 0.7)]));
     expect(said(plot)).toEqual({ theirs: '1 thing moved: Drums', mine: '1 thing moved: Bass' });

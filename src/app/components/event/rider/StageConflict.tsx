@@ -107,7 +107,7 @@ export const StageConflictSheet: React.FC<{
   const rows = c
     ? STAGE_FIELDS.filter((f) => !sameSection(f, c.mine[f], c.theirs[f])).flatMap((f) => {
         const said = isListed(f)
-          ? stageSides(f, c.firstSave ? null : c.from ?? null, c.theirs, c.mine, units, t)
+          ? stageSides(f, c.from ?? null, c.theirs, c.mine, units, t)
           : { theirs: summary(f, c.theirs, t), mine: summary(f, c.mine, t) };
         return said && said.theirs !== said.mine ? [{ f, ...said }] : [];
       })

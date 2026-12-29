@@ -7,7 +7,7 @@ import { asKept, type StageField } from './stageMerge';
 import { detailOf, type MicStand } from './inputDetails';
 import { presetName, type PlotItem, type StageData } from './stagePlot';
 import { stageSizeIn, type StageUnits } from './stageUnits';
-import { powerText, riserText } from './showSchedule';
+import { powerText, riserSize } from './showSchedule';
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -45,7 +45,7 @@ function itemEntry(i: PlotItem, all: PlotItem[], prefix: string, units: StageUni
   const more = [
     i.label && i.kind !== 'player' && i.label !== kindName(i, t) ? kindName(i, t) : '',
     i.kind === 'player' && i.label && i.instrument ? presetName(i.instrument, t) : '',
-    i.kind === 'riser' ? riserText(i, units, t) : '',
+    i.kind === 'riser' ? riserSize(i, units) : '',
     i.kind === 'power' ? powerText(i) : '',
     i.lead ? t('Lead vocal') : '',
     i.sings ? t('Sings') : '',
@@ -154,11 +154,13 @@ function inFull(side: Entry[], other: Entry[], t: T): string {
 
 /**
  * Both sides of one section. null: nothing that can be read differs. `from`: the stage my editor opened with,
- * null when there is none to read against (offline, or a first save from a suggestion).
+ * null when there is none to read against (offline).
  */
 export function stageSides(f: ListedField, from: StageData | null, theirs: StageData, mine: StageData, units: StageUnits, t: T): { theirs: string; mine: string } | null {
   // As each would read once stored, or a dragged item's rounding would read as a move.
-  const [base, a, b] = [from && asKept(from), asKept(theirs), asKept(mine)];
+  const [was, a, b] = [from && asKept(from), asKept(theirs), asKept(mine)];
+  // A suggestion's layouts are not always the stored ones: with none in common, there is nothing to read against.
+  const base = was && (!was.plots.length || !a.plots.length || was.plots.some((p) => a.plots.some((q) => q.id === p.id))) ? was : null;
   const side = (s: StageData, other: StageData) => {
     const ref = base ?? other;
     return words(f, compare(entries(f, s, ref, units, t), entries(f, ref, s, units, t)), t) || t('As it was');

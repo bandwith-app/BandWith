@@ -63,9 +63,8 @@ export interface StageConflict {
   /** When theirs was saved, if the server says. */
   at?: string | null;
   byMe: boolean;
-  /** The stage my editor opened with, to say what each side changed; none for a first save from a suggestion. */
+  /** The stage my editor opened with, to say what each side changed. */
   from?: StageData | null;
-  firstSave?: boolean;
   /** What this screen tried to save. */
   mine: StageData;
   /** What is stored now. */
