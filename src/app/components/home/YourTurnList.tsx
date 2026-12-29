@@ -408,7 +408,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return {
         icon: <Calendar />,
         title: item.title || t('Untitled Event'),
-        kind: item.days <= 0 ? t('This residency ends tonight: extend?') : t('This residency ends in {n} days: extend?', { n: item.days }),
+        kind: item.days <= 0 ? t('This residency ends tonight: extend?') : item.days === 1 ? t('This residency ends tomorrow: extend?') : t('This residency ends in {n} days: extend?', { n: item.days }),
         meta: shortDate(item.last),
         tone: 'gig',
         action: t('Extend'),

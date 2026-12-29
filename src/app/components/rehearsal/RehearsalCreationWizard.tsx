@@ -1982,7 +1982,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           onToggle={() => toggleEditSection('roster')}
           stepNumber="03"
           title={t('Band roster')}
-          summary={lineupUnread ? t('Not loaded') : t('{selected} of {total} musicians selected', { selected: selectedCount, total: totalAvailable })}
+          summary={lineupUnread ? t('Not loaded') : totalAvailable === 1 ? t('{selected} of {total} musician selected', { selected: selectedCount, total: 1 }) : t('{selected} of {total} musicians selected', { selected: selectedCount, total: totalAvailable })}
           hasWarning={lineupUnread}
         >
           {lineupUnread ? (

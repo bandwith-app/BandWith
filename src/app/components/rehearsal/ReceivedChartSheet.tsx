@@ -200,7 +200,7 @@ export const ReceivedChartSheet: React.FC = () => {
           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
             <span className={LIST_TITLE}>{c.title}</span>
             <span className="bw-body-sm text-sheet-foreground/70">
-              {[chartSummary(c), t('{count} bars', { count: chartBarCount(c) })].filter(Boolean).join(' · ')}
+              {[chartSummary(c), chartBarCount(c) === 1 ? t('1 bar') : t('{count} bars', { count: chartBarCount(c) })].filter(Boolean).join(' · ')}
             </span>
             <span className="bw-body-sm text-sheet-foreground/70 truncate">{chartSource(c, t)}</span>
             <WrittenForNote chart={c} className="text-sheet-foreground/70" />

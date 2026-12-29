@@ -134,7 +134,7 @@ const OfflineMembersRowInner: React.FC<{
         >
           <Wifi className={cn('w-5 h-5 shrink-0', all ? 'text-success' : 'text-muted-foreground')} aria-hidden />
           <span className="flex flex-col gap-0.5 flex-1 min-w-0">
-            <span className="bw-body-md">{t('Offline: {n} of {m} members ready', { n: counts.ready, m: counts.total })}</span>
+            <span className="bw-body-md">{counts.total === 1 ? t('Offline: {n} of {m} member ready', { n: counts.ready, m: 1 }) : t('Offline: {n} of {m} members ready', { n: counts.ready, m: counts.total })}</span>
             <span className="bw-body-sm text-muted-foreground">
               {all ? t('Everyone has the setlist on their phone.') : t('Who has the setlist on their phone for no signal.')}
             </span>

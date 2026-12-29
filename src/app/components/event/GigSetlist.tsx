@@ -157,7 +157,7 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
     const options = rows.length === 0 ? null : <OptionsButton label={t('Setlist options')} disabled={exporting} onClick={() => setOptionsOpen(true)} />;
 
     const body = (
-      <section className="flex flex-col gap-3" aria-label={t('Setlist order ({count} songs)', { count: rows.length })}>
+      <section className="flex flex-col gap-3" aria-label={rows.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: rows.length })}>
         <SetlistSummary drawn={drawn} strong={!laptop && canDraw(drawn) && rows.length > 0} rows={rows.length} total={total} canEdit={!!isAdmin} />
         {canKey && !keyChanged && <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>}
         <SetlistSongs<Row>

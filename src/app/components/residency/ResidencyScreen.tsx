@@ -225,6 +225,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
           <p className="bw-label-md">
             {daysUntil(today, lastNight) <= 0
               ? t('This residency ends tonight: extend?')
+              : daysUntil(today, lastNight) === 1
+              ? t('This residency ends tomorrow: extend?')
               : t('This residency ends in {n} days: extend?', { n: daysUntil(today, lastNight) })}
           </p>
           <PillButton variant="dark" size="sm" fullWidth={false} onClick={() => setSheet('extend')}>

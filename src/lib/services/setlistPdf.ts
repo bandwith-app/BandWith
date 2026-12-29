@@ -148,7 +148,7 @@ export function generateSetlistPdf(opts: {
       ctx!.fillStyle = MUTED;
       ctx!.font = `400 26px ${MONO}`;
       ctx!.textAlign = 'right';
-      ctx!.fillText([t('{count} songs', { count: inSet.length }), setTime ? formatHoursMinutes(setTime) : ''].filter(Boolean).join(' · '), W - M, y + 44);
+      ctx!.fillText([inSet.length === 1 ? t('1 song') : t('{count} songs', { count: inSet.length }), setTime ? formatHoursMinutes(setTime) : ''].filter(Boolean).join(' · '), W - M, y + 44);
       ctx!.textAlign = 'left';
       y += 70;
     }

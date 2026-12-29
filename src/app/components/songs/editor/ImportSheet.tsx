@@ -286,7 +286,7 @@ export const ImportSheet: React.FC<{
             {times && canTime && row('times', t('Lyrics timing'), t('When each line starts'), !!timesFor.timed)}
             {times && (takeTimes || timesFor.cut) && <LineTimesNotes tone="light" times={times} song={timesFor} fits={fits && !on.words} bpm={bpm} onBpm={setBpm} />}
             {timesLost && <p className="bw-body-sm text-muted-foreground">{t('This file’s times can’t be used: only the words come in.')}</p>}
-            {bars && row('chart', t('Chart, by bars'), [t('{count} bars', { count: chartBarCount(bars) }), chartSummary(bars)].filter(Boolean).join(' · '), !!chart)}
+            {bars && row('chart', t('Chart, by bars'), [chartBarCount(bars) === 1 ? t('1 bar') : t('{count} bars', { count: chartBarCount(bars) }), chartSummary(bars)].filter(Boolean).join(' · '), !!chart)}
             <WrittenForNote chart={bars} />
             {found.score && row('score', t('Score'), mine ? t('A page to read') : t('A page for the whole band'), hasScore)}
             {found.parts && row('parts', t('Digital score'), [found.parts.parts.length === 1 ? t('1 part') : t('{n} parts', { n: found.parts.parts.length }), t('Next, who plays what')].join(' · '), !!withParts?.has)}

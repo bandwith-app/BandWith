@@ -837,7 +837,7 @@ const QuoteWizardForm: React.FC<
       clockRange(q.eventTimeStart, q.eventTimeEnd),
       q.venueName, q.venueAddress, q.venueCity,
       q.musicians?.map((m) => m.name).join(', '),
-      q.numberOfSets && t('{count} sets', { count: q.numberOfSets }),
+      q.numberOfSets && (q.numberOfSets === 1 ? t('{count} set', { count: 1 }) : t('{count} sets', { count: q.numberOfSets })),
       q.setDuration && t('{count} min', { count: q.setDuration }),
       ...(q.customItems ?? []).map((i) => [i.name || i.description, money(i.price ?? i.amount)].filter(Boolean).join(' ')),
       money(q.baseFee),
@@ -3058,7 +3058,7 @@ const QuoteWizardForm: React.FC<
                 const isSelected =
                   selectedPackageId === pkg.id || (!selectedPackageId && performanceType === pkg.performanceType);
                 return (
-                  <Chip key={pkg.id} selected={isSelected} onClick={() => selectFlatPackage(pkg)} title={t('{count} musicians', { count: pkg.musiciansCount })}>
+                  <Chip key={pkg.id} selected={isSelected} onClick={() => selectFlatPackage(pkg)} title={pkg.musiciansCount === 1 ? t('{count} musician', { count: 1 }) : t('{count} musicians', { count: pkg.musiciansCount })}>
                     {builtinText(pkg.name)}
                     <span className="opacity-60">
                       {currencySymbol}
@@ -3719,7 +3719,7 @@ const QuoteWizardForm: React.FC<
               .sort((a, b) => a - b)
               .map(days => (
                 <option key={days} value={days}>
-                  {days === bandValidityDays ? t('{count} days · yours', { count: days }) : t('{count} days', { count: days })}
+                  {days === 1 ? (days === bandValidityDays ? t('{count} day · yours', { count: 1 }) : t('{count} day', { count: 1 })) : days === bandValidityDays ? t('{count} days · yours', { count: days }) : t('{count} days', { count: days })}
                 </option>
               ))}
           </SelectPill>
@@ -4891,7 +4891,7 @@ const QuoteWizardForm: React.FC<
       portal
       footer={
         <div className="flex flex-col gap-2">
-          <PillButton spoken={t('Renew for {count} days', { count: validityDays })}
+          <PillButton spoken={validityDays === 1 ? t('Renew for {count} day', { count: 1 }) : t('Renew for {count} days', { count: validityDays })}
             onClick={() => {
               renewAnsweredRef.current = true;
               setValidityPicked(true);
@@ -4916,7 +4916,12 @@ const QuoteWizardForm: React.FC<
       }
     >
       <p className="bw-body-md text-muted-foreground">
-        {t('This quote expired on {date}. Renew it for {count} days?', {
+        {validityDays === 1
+          ? t('This quote expired on {date}. Renew it for {count} day?', {
+          date: dateName(new Date(`${validUntilDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }),
+          count: validityDays,
+        })
+          : t('This quote expired on {date}. Renew it for {count} days?', {
           date: dateName(new Date(`${validUntilDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }),
           count: validityDays,
         })}

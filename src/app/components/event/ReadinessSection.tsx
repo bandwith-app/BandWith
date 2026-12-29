@@ -40,7 +40,7 @@ export function readinessItemLabel(item: ReadinessItem, t: T): string {
       return [count ?? t('Lineup'), ...subs, lineupNo(item, t)].filter(Boolean).join(' · ');
     }
     case 'setlist':
-      return c && c.total > 0 ? t('Setlist · {count} songs', { count: c.total }) : t('No setlist yet');
+      return c?.total === 1 ? t('Setlist · {count} song', { count: 1 }) : c && c.total > 0 ? t('Setlist · {count} songs', { count: c.total }) : t('No setlist yet');
     case 'tasks':
       return t('To-dos · {done} of {total} done', { done: c?.done ?? 0, total: c?.total ?? 0 });
     case 'deposit':
@@ -48,6 +48,8 @@ export function readinessItemLabel(item: ReadinessItem, t: T): string {
     case 'lyrics':
       return item.done
         ? t('Lyrics & charts · every song covered')
+        : c?.total === 1
+        ? t('Lyrics & charts · {done} of {total} song', { done: c.done, total: 1 })
         : t('Lyrics & charts · {done} of {total} songs', { done: c?.done ?? 0, total: c?.total ?? 0 });
     case 'rider':
       return item.state === 'changed'

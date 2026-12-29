@@ -1008,7 +1008,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const list = analyzeSongList(text, songs);
     if (list.songs.length === 0) {
       return list.duplicates.length > 0
-        ? { text: t('All {count} songs are already in your library.', { count: list.duplicates.length }), error: false }
+        ? { text: list.duplicates.length === 1 ? t('1 song is already in your library.') : t('All {count} songs are already in your library.', { count: list.duplicates.length }), error: false }
         : { text: t('No songs found. Use one song per line or a CSV with a “title” column.'), error: true };
     }
     setNotice(null);
