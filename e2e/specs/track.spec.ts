@@ -298,6 +298,55 @@ for (const lang of ['en', 'it', 'es', 'fr', 'de', 'pt'] as const)
     });
   });
 
+/** Every button and field of the page can be brought whole under the thumb; the names of those that can't. */
+async function outOfReach(app: App, track: ReturnType<App['page']['locator']>) {
+  const out: string[] = [];
+  for (const it of await track.locator('button, select, input, [role="tab"]').filter({ visible: true }).all()) {
+    if (await it.isDisabled()) continue;
+    // A switch or a slider is pressed by its row.
+    await it.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
+    if (!(await inReach(it))) out.push((await it.getAttribute('aria-label')) || (await it.innerText()) || (await it.evaluate((el) => el.outerHTML.slice(0, 80))));
+  }
+  return out;
+}
+for (const lang of ['de', 'fr'] as const)
+  test.describe(`large text at 320 in ${lang}`, () => {
+    test.use({ lang });
+    test('Track: nothing cut, every button in reach, on every step', async ({ app }) => {
+      test.slow();
+      await serveTrack(app);
+      await app.page.setViewportSize({ width: 320, height: 640 });
+      await edit(app, 'Ferry Lights');
+      const track = await openTrack(app);
+      await largeText(app);
+      const look = async (what: string) => {
+        await app.settle();
+        expect.soft(await cut(track), `${what}: cut`).toEqual([]);
+        expect.soft(await brokenWords(track.locator('[data-track]')), `${what}: broken words`).toEqual([]);
+        expect.soft(await outOfReach(app, track), `${what}: out of reach`).toEqual([]);
+      };
+      const step = async (name: string) => {
+        await track.locator(`[data-step="${name}"]`).click();
+      };
+      // What is under the head has room to be read: more than half of the screen.
+      const room = await track.locator('[data-track]').evaluate((el) => (el.closest('.overflow-y-auto') as HTMLElement).clientHeight);
+      expect.soft(room, 'room under the head').toBeGreaterThan(320);
+      await step('tempo');
+      await look('tempo');
+      await step('sections');
+      await look('sections');
+      await step('lyrics');
+      await look('lyrics');
+      await track.locator('[data-row]').first().click();
+      await look('lyrics, a line open');
+      await step('sound');
+      await look('sound');
+      await track.getByRole('tab', { name: app.t('Click on the right'), exact: true }).click();
+      await track.getByRole('button', { name: app.t('Volume'), exact: true }).click();
+      await look('sound, click on the right and volumes');
+    });
+  });
+
 test.describe('as a member', () => {
   test.use({ role: 'member' });
   test('no Track box on the song page', async ({ app }) => {
