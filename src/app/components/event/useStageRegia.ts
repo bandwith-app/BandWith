@@ -26,6 +26,8 @@ import { useClickTrack } from '@/app/components/songs/track/useClickTrack';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from '@/lib/previousRecording';
 import { audioStart } from '@/lib/playSequence';
 import { followStartOutput, startLead } from '@/lib/trackLead';
+import { learnStarts } from '@/lib/track/countRight';
+import { setTrackClock } from '@/lib/trackStatus';
 import { startsLate } from '@/lib/trackStart';
 import { stopPlayer } from '@/lib/audioPlayer';
 import { App } from '@capacitor/app';
@@ -546,6 +548,15 @@ export function useStageRegia({
   const askedRef = useRef<[song: StartSong, at?: number, from?: number] | null>(null);
   /** Live v2: the cue the file plays on, while it does (sent with the state: the band reads it on the shared clock). */
   const cueRef = useRef<RegiaCue | null>(null);
+  // Try-out builds only: the status line reads the file against the shared playhead.
+  if (import.meta.env.VITE_TRACK_STATUS === '1') {
+    setTrackClock(() => {
+      const cue = cueRef.current;
+      const file = playerRef.current?.snapshot();
+      if (!cue || file?.status !== 'playing' || fileRef.current !== cue.songId) return null;
+      return { position: file.positionMs, want: clockNow() - cue.zeroAt };
+    });
+  }
 
   /** No sound here (a call, the cable, no signal): the song goes on for the band, silent here until it is back. */
   const takenRef = useRef<Taken | null>(null);
@@ -1042,7 +1053,7 @@ export function useStageRegia({
       let lead: number | undefined;
       if (at != null) {
         if (startsLate()) {
-          lead = await startLead(player.source?.() ?? null, audioStart(at, clockNow(), from).waitMs);
+          lead = await startLead();
           if (!current()) return false;
         }
         const ahead = lead ?? 0;
@@ -1486,6 +1497,7 @@ export function useStageRegia({
   }, [putBack, publish, setStandIn, holdsSound]);
 
   useEffect(() => (on ? followStartOutput() : undefined), [on]);
+  useEffect(() => (on ? learnStarts() : undefined), [on]);
 
   // Live v2: the file follows the shared playhead (Play counted in, Sync here, Stop).
   const cueKey = cue ? `${cue.songId}:${Math.round(cue.zeroAt)}:${cue.startAt != null ? Math.round(cue.startAt) : ''}` : null;

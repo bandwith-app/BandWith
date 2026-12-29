@@ -42,7 +42,7 @@ import { barPlace, PRACTICE_CLIENT, recordingPlayhead, songEndsAt, waitingPlayhe
 import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stageClick';
 import { sectionLabel } from '@/lib/songFormat';
 import { nextSeq } from '@/lib/stageLive';
-import { firstBarBpm } from '@/lib/tempoMap';
+import { firstBarBpm, saidBpm } from '@/lib/tempoMap';
 import { usePracticeSong } from './usePracticeSong';
 import { cn } from './utils';
 import { NoteText } from '@/app/components/ui/Accidentals';
@@ -301,7 +301,7 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
     tempoOffered && ((countState?.on && counting) || (bars === 0 && !running)) ? (
       <PracticeCountInStrip
         state={countState?.on && counting ? countState : null}
-        bpm={countBpm}
+        bpm={saidBpm(countBpm, countSong?.bpm)}
         bars={bars}
         accent={PRACTICE_ACCENT}
         onStop={() =>

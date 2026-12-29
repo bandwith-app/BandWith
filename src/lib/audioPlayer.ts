@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { deviceSoundUrl } from './deviceSound';
 import { savedAudioUrl, standInAudio } from './regiaAudio';
 import { measureStart, settle } from './trackStart';
+import { noteStart } from './trackStatus';
 import { PLAYER_DIR as CACHE_DIR } from './savedAudioEvent';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from './previousRecording';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
@@ -530,6 +531,8 @@ export function togglePlay(asLoaded?: boolean, lead?: number): void {
   if (!a.paused) return a.pause();
   // Asked for, and nothing from its link yet.
   if (linkPending(token)) set({ status: 'loading' });
+  // Try-out builds only.
+  if (import.meta.env.VITE_TRACK_STATUS === '1') noteStart(a, lead);
   // Counted in on Android: told to play `lead` ms before its moment (lib/trackStart).
   const measured = lead == null ? null : measureStart(a);
   // Refused: paused. Its file can't play: the error stays. Another song or recording since: not its answer.
@@ -556,9 +559,6 @@ export function playerClock(): { trackId: string; position: number; playing: boo
     stalled: audio.seeking || (!!waiting && audio.currentTime <= waiting.at),
   };
 }
-
-/** The file in the player, for a silent start beside it (lib/trackStart). */
-export const playerSource = (): string | null => audio?.getAttribute('src') ?? null;
 
 export function seekTo(seconds: number): void {
   if (audio && Number.isFinite(seconds)) audio.currentTime = Math.max(0, seconds);

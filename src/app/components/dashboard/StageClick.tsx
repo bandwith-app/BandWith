@@ -1,6 +1,7 @@
 import React from 'react';
 import { Capacitor } from '@capacitor/core';
 import { clickBeatAt, clickForSong, type ClickFollow, type ClickState } from '@/lib/stageClick';
+import { firstBarBpm } from '@/lib/tempoMap';
 import { songMeter } from '@/lib/meter';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
@@ -125,7 +126,20 @@ export interface StageClickControls {
  */
 export function useStageClickUi(
   click: StageClickControls | undefined,
-  song: { id?: string; bpm?: number | null; timeSignature?: string | null; chart?: { time?: string; sections?: { bars: { text?: string }[] }[] } | null } | null | undefined,
+  song:
+    | {
+        id?: string;
+        bpm?: number | null;
+        timeSignature?: string | null;
+        chart?: { time?: string; sections?: { label?: string | null; bars: { text?: string }[] }[] } | null;
+        /** The order played, and the recording's own tempo: what bar 1 is counted at. */
+        arrangement?: unknown;
+        tempoMap?: unknown;
+        audio?: string | null;
+        firstDownbeatMs?: number | null;
+      }
+    | null
+    | undefined,
 ) {
   const state = click?.state ?? null;
   const running = !!state?.on && !!song && (state.songId == null || state.songId === song.id);
@@ -139,7 +153,8 @@ export function useStageClickUi(
     if (!click) return;
     if (running && !click.mine) return setHidden((h) => !h);
     if (running) return click.setOn(false);
-    if (song?.bpm) click.setOn(true, clickForSong(song.bpm, songMeter(song)));
+    // At the tempo the count uses: the song's BPM may be the recording's, rounded.
+    if (song?.bpm) click.setOn(true, clickForSong(firstBarBpm(song, { marks: true }) ?? song.bpm, songMeter(song)));
   };
   const onDone = () => {
     if (state) setDone(state.seq);

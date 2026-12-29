@@ -43,6 +43,7 @@ import { sessionUserId } from './sessionUser';
 import { clearMadeFiles, madeSpace, removeMadeFiles } from './track/store';
 import { folderOf, noteSavedAudio, replacedAudio, savedAudioBands } from './savedAudioBands';
 import { playThroughSilentSwitch } from '@/lib/playbackSession';
+import { noteStart } from './trackStatus';
 
 /** Older builds' folder (one for everybody, no owner): moved to its account at the first launch (#296 round 6). */
 const DIR = 'regia-audio';
@@ -1227,8 +1228,6 @@ export interface RegiaPlayer {
   load(url: string): Promise<boolean>;
   /** `lead`: told to play this long before its moment (lib/trackStart): measured, and put in place. */
   play(lead?: number): Promise<boolean>;
-  /** The file in it, for a silent start beside it. */
-  source?(): string | null;
   pause(): void;
   /** Live v2: jump to a position (ms) in the loaded file (the shared playhead says where the song is). */
   seek?(ms: number): void;
@@ -1344,6 +1343,8 @@ export function createRegiaPlayer(): RegiaPlayer {
       if (disposed) return false;
       // iOS 17+: media plays as "playback" (the silent switch doesn't mute it). On Play, not before: it stops other apps' music.
       playThroughSilentSwitch();
+      // Try-out builds only. Outside the try: the bundler keeps dead code inside one.
+      if (import.meta.env.VITE_TRACK_STATUS === '1') noteStart(audio, lead);
       try {
         if (status === 'ended') audio.currentTime = 0;
         const measured = lead == null ? null : measureStart(audio);
@@ -1362,7 +1363,6 @@ export function createRegiaPlayer(): RegiaPlayer {
       taken = false;
       emit();
     },
-    source: () => audio.getAttribute('src'),
     seek(ms: number) {
       if (disposed || !Number.isFinite(ms)) return;
       try {
