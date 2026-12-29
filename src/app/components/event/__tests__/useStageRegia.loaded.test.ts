@@ -44,7 +44,7 @@ vi.mock('@/lib/track/live', async (original) => ({
   // Split: the click on the right. A song's "key" here is how many semitones tonight moves it.
   playsInLive: (s: { key?: string }, split: boolean) => (split || s.key ? { plan: { key: 'C', ok: { grid: false }, click: 0, track: 1 }, shift: Number(s.key ?? 0), split, meter: { time: '4/4' } } : null),
 }));
-vi.mock('@/lib/track/prepare', () => ({ usePreparer: () => ({ state: () => made, retry: () => {} }) }));
+vi.mock('@/lib/track/prepare', () => ({ usePreparer: () => ({ state: () => made, retry: () => {}, full: () => false }) }));
 vi.mock('@/app/components/songs/track/useClickTrack', () => ({ useClickTrack: () => true }));
 vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'admin-1' }));
 vi.mock('@/lib/audioPlayer', () => ({ stopPlayer: () => stopPlayerMock() }));

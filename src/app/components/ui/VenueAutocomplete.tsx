@@ -94,6 +94,15 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
   // The field was left (98): places found after that wait for it, never opening over what the user went on to.
   const leftRef = useRef(false);
 
+  // The page closes: a search still waiting or on its way is called off.
+  useEffect(
+    () => () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      abortControllerRef.current?.abort();
+    },
+    [],
+  );
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
