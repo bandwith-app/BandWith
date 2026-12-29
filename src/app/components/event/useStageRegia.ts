@@ -255,7 +255,7 @@ const letGo = (src: PlayableAudio | null) => {
  * sound together), or refused, the previous recording saved here (`why`). With none, the link has GIVE_UP_MS (`slow`).
  * A link that answers later changes nothing. Null: nobody waits for it any more (`current`).
  */
-async function loadRecording(player: RegiaPlayer, ref: string, songId: string, current: () => boolean, how: Playing | null, patience: number): Promise<{ ok: boolean; local: boolean; why?: PreviousWhy; slow?: boolean; mix?: boolean } | null> {
+export async function loadRecording(player: RegiaPlayer, ref: string, songId: string, current: () => boolean, how: Playing | null, patience: number): Promise<{ ok: boolean; local: boolean; why?: PreviousWhy; slow?: boolean; mix?: boolean } | null> {
   if (how) {
     // Made ahead, when the setlist opens. Another key or the click not there in time: nothing plays, never the file as
     // it is by itself. A level alone: the file as it is, never silence.
@@ -381,6 +381,10 @@ export function useStageRegia({
   const split = on && paidClick && outputNow() === 'split';
   /** Songs played as their file is, because it was asked for. */
   const [asItIsFor, setAsItIsFor] = useState<ReadonlySet<string>>(() => new Set());
+  // “Play in …” holds for this time on stage only.
+  useEffect(() => {
+    if (!open) setAsItIsFor((was) => (was.size ? new Set() : was));
+  }, [open]);
   const howOf = useCallback((s: LiveTrackSong & { id?: string; songId?: string }) => (s.audio && !asItIsFor.has(s.songId ?? s.id ?? '') ? playsInLive(s, split) : null), [asItIsFor, split]);
   const howRef = useRef(howOf);
   howRef.current = howOf;

@@ -27,6 +27,8 @@ export interface Preparer {
   want(jobs: MixJob[]): void;
   state(job: Pick<MixJob, 'ref' | 'how'>): MixState;
   retry(job: Pick<MixJob, 'ref' | 'how'>): void;
+  /** Every one that failed, again: the internet is back. */
+  again(): void;
   stop(): void;
 }
 
@@ -67,6 +69,11 @@ export function preparer(changed: () => void, makeIt: Make = make): Preparer {
       changed();
       next();
     },
+    again() {
+      for (const [sign, state] of states) if (state === 'failed') states.delete(sign);
+      changed();
+      next();
+    },
     stop: drop,
   };
 }
@@ -80,5 +87,9 @@ export function usePreparer(jobs: MixJob[]): Preparer {
     its.want(jobs);
   }, [its, signs]); // eslint-disable-line react-hooks/exhaustive-deps -- the signs say which jobs
   React.useEffect(() => () => its.stop(), [its]);
+  React.useEffect(() => {
+    window.addEventListener('online', its.again);
+    return () => window.removeEventListener('online', its.again);
+  }, [its]);
   return its;
 }

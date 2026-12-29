@@ -91,6 +91,11 @@ export function monoOf(s: Pick<TrackSound, 'buffer' | 'click'>): Float32Array {
 /** One file at a time in memory: a song in full is tens of MB. */
 let kept: { key: string; sound: Promise<TrackSound | null> } | null = null;
 
+/** Lets go of the file kept in memory; whoever still shows it keeps its own. */
+export const forgetTrack = () => {
+  kept = null;
+};
+
 /** `key`: which file; `source`: the picked file, or its stored address. */
 export function readTrack(key: string, source: File | string): Promise<TrackSound | null> {
   if (kept?.key === key) return kept.sound;

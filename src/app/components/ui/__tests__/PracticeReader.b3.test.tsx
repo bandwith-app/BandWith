@@ -94,6 +94,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+import { playTrack } from '@/lib/audioPlayer';
 import { LyricsViewer } from '../LyricsViewer';
 import { closeLyrics, openLyrics, type LyricsDoc } from '@/lib/lyrics';
 import { __resetCountInPrefs } from '@/lib/countInPrefs';
@@ -367,5 +368,15 @@ describe('49 YouTube stays visible next to the lyrics; 50 Spotify has its own pl
     act(() => openLyrics(doc({}, { video: 'https://youtu.be/dQw4w9WgXcQ' })));
     act(() => player.set({ track: { id: 'song-1', title: 'Ferry Lights' }, ref: FERRY, status: 'playing', position: 12, duration: 192 }));
     expect(within(reader()).queryByTitle('Video · Ferry Lights')).toBeNull();
+  });
+});
+
+describe('Practice started from the reader', () => {
+  it('tells the player the song and its key in this setlist', () => {
+    render(<LyricsViewer />);
+    const played = { song: { id: 'song-1', audio_url: FERRY }, setKey: 'G' };
+    act(() => openLyrics(doc({}, { played } as Partial<LyricsDoc>)));
+    fireEvent.click(screen.getByRole('button', { name: /^Practice:/ }));
+    expect(vi.mocked(playTrack)).toHaveBeenLastCalledWith(expect.objectContaining(played), FERRY);
   });
 });

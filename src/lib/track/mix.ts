@@ -3,13 +3,16 @@
  * a click on the right. Made on the device from the file as it is; the file is never changed. Everyone else hears it as it is.
  * The other key is keyChange's: the click never goes through it.
  */
+import { deviceAccount, onDeviceAccountLeaves, sameAccount } from '@/lib/deviceAccount';
 import { KeyChangeError, pitched, type KeyChangeOptions } from '@/lib/keyChange';
 import { msOfTicks } from '@/lib/syncLines';
 import type { Meter } from '@/lib/meter';
 import { clockOf, ticksPerBeat, type TrackPlan } from './plan';
 import { CLICK } from './countRight';
+import { LONGEST_MS } from './longest';
 import { clicksIn, mustBeMade, signOf, type Playing } from './playing';
-import { decodeTrack, musicSide, type TrackSound } from './sound';
+import { secondsOf } from '@/lib/audioLength';
+import { decodeTrack, forgetTrack, musicSide, type TrackSound } from './sound';
 import { keepFile, keptFile } from './store';
 
 export { pitched };
@@ -32,13 +35,20 @@ export function clickTrack(p: Pick<TrackPlan, 'bpm' | 'bar1' | 'segments'>, m: M
 
 /** Why a file couldn't be made: said in plain words where Play is. */
 export type MixFailure = 'unsupported' | 'failed' | 'long';
-/** Longer than this, changing its key takes more memory than a phone gives a page. */
-export const LONGEST_MS = 7 * 60_000;
+export { LONGEST_MS };
 
 /** One in memory: a song in full is tens of MB, the others are kept on the device (store.ts). */
 const made = new Map<string, Promise<Blob | null>>();
 const failures = new Map<string, MixFailure>();
 export const whyNot = (ref: string, how: Playing): MixFailure | null => failures.get(signOf(ref, how)) ?? null;
+
+/** A song in full takes hundreds of MB while it is made: two at once (the setlist's next one and a Play) is one too many. */
+let turn: Promise<unknown> = Promise.resolve();
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const mine = turn.then(job);
+  turn = mine.catch(() => {});
+  return mine;
+}
 
 /** The file as it has to sound; null: it couldn't be made (whyNot). `bytes`: how to read it. */
 export function mixed(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playing, signal?: AbortSignal): Promise<Blob | null> {
@@ -46,18 +56,29 @@ export function mixed(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playi
   const was = made.get(sign);
   if (was) return was;
   failures.delete(sign);
+  const account = deviceAccount();
   const job: Promise<Blob | null> = (async () => {
     const kept = mustBeMade(how) ? await keptFile(sign) : null;
     if (kept) return kept;
-    const sound = await decodeTrack(await bytes());
-    if (!sound) throw new KeyChangeError('unsupported', 'the file can’t be read here');
-    if (how.shift && sound.ms > LONGEST_MS) {
-      failures.set(sign, 'long');
-      return null;
-    }
-    const blob = await mixOf(sound, how, { signal });
-    if (mustBeMade(how)) await keepFile(sign, blob);
-    return blob;
+    const read = await bytes();
+    return inTurn(async () => {
+      // Given up on while it waited its turn.
+      if (signal?.aborted) return null;
+      const long = () => {
+        failures.set(sign, 'long');
+        return null;
+      };
+      // Said before the file takes its memory.
+      if (how.shift && ((await secondsOf(read).catch(() => null)) ?? 0) > LONGEST_MS / 1000) return long();
+      // The one the Track page read is of no use here.
+      forgetTrack();
+      const sound = await decodeTrack(read);
+      if (!sound) throw new KeyChangeError('unsupported', 'the file can’t be read here');
+      if (how.shift && sound.ms > LONGEST_MS) return long();
+      const blob = await mixOf(sound, how, { signal });
+      if (mustBeMade(how)) await keepFile(sign, blob, account);
+      return blob;
+    });
   })().catch((e) => {
     // Given up on: nothing went wrong.
     if (!signal?.aborted) failures.set(sign, e instanceof KeyChangeError ? e.reason : 'failed');
@@ -75,12 +96,20 @@ let shown: { sign: string; url: string } | null = null;
 export async function mixedUrl(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playing, signal?: AbortSignal): Promise<string | null> {
   const sign = signOf(ref, how);
   if (shown?.sign === sign) return shown.url;
+  const stillHere = sameAccount();
   const blob = await mixed(ref, bytes, how, signal);
-  if (!blob) return null;
+  if (!blob || !stillHere()) return null;
   if (shown) URL.revokeObjectURL(shown.url);
   shown = { sign, url: URL.createObjectURL(blob) };
   return shown.url;
 }
+// With its account: the next one starts with none in memory either.
+onDeviceAccountLeaves(() => {
+  made.clear();
+  failures.clear();
+  if (shown) URL.revokeObjectURL(shown.url);
+  shown = null;
+});
 
 export async function mixOf(sound: TrackSound, how: Playing, change?: KeyChangeOptions): Promise<Blob> {
   const rate = sound.buffer.sampleRate;

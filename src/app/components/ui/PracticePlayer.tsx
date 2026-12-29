@@ -122,7 +122,7 @@ export const PracticePlayerBar: React.FC<{ player: PlayerState; queue?: Practice
         />
         {queue && <QueueButton dir="next" queue={queue} />}
         <span className={cn('flex-1 min-w-0 bw-label-sm tabular-nums', error ? 'normal-case [overflow-wrap:anywhere]' : 'truncate')} role={error ? 'alert' : undefined}>
-          {error ? player.error : busy ? t('Loading…') : `${playerClockText(player.position)} / ${playerClockText(player.duration)}`}
+          {error ? player.error : busy ? (player.preparing ? t('Preparing…') : t('Loading…')) : `${playerClockText(player.position)} / ${playerClockText(player.duration)}`}
         </span>
         <IconButton label={t('Close the player')} size="sm" icon={<X />} onClick={stopPlayer} />
       </div>
@@ -130,6 +130,13 @@ export const PracticePlayerBar: React.FC<{ player: PlayerState; queue?: Practice
         <div className="max-w-3xl mx-auto w-full">
           <PillButton size="md" variant="dark" fullWidth={false} onClick={retryPlayer}>
             {t('Try again')}
+          </PillButton>
+        </div>
+      )}
+      {error && player.other && (
+        <div className="max-w-3xl mx-auto w-full">
+          <PillButton size="md" variant="dark" fullWidth={false} onClick={player.other.play}>
+            {player.other.label}
           </PillButton>
         </div>
       )}

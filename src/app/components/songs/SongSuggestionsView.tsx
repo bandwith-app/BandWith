@@ -32,7 +32,7 @@ import { retapLabel } from '@/lib/lineTimingCarry';
 import { lineTimesNotSaved, sendKeptLineTimes } from '@/lib/services/suggestedLineTimes';
 import { useAskBeforeUnload, useUnsavedGuard } from '@/lib/unsavedGuard';
 import { openLyrics } from '@/lib/lyrics';
-import { playTrack } from '@/lib/audioPlayer';
+import { playTrack, usePlayer } from '@/lib/audioPlayer';
 import { openSongResource } from '@/lib/services/songFiles';
 import type { Song } from '@/lib/services/songs';
 import {
@@ -77,7 +77,9 @@ import { VersionReview } from './VersionReview';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 
-type SongRow = Pick<Song, 'id' | 'band_id' | 'title' | 'artist' | 'key' | 'bpm' | 'duration_seconds' | 'status' | 'lyrics' | 'notes' | 'audio_url' | 'chart_url' | 'youtube_url' | 'genre' | 'chord_chart' | 'band_marks' | 'time_signature' | 'created_at' | 'updated_at' | 'priority'>;
+const SUGGESTED_COLUMNS = 'id, band_id, title, artist, key, bpm, duration_seconds, status, lyrics, notes, audio_url, chart_url, youtube_url, genre, chord_chart, band_marks, time_signature, created_at, updated_at, priority';
+
+type SongRow = Pick<Song, 'id' | 'band_id' | 'title' | 'artist' | 'key' | 'bpm' | 'duration_seconds' | 'status' | 'lyrics' | 'notes' | 'audio_url' | 'chart_url' | 'youtube_url' | 'genre' | 'chord_chart' | 'band_marks' | 'time_signature' | 'created_at' | 'updated_at' | 'priority' | 'backing_track' | 'track_plan'>;
 
 /**
  * Suggestions from members (108). Admins: the band's suggestions, to accept,
@@ -169,14 +171,14 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
     const chunks: string[][] = [];
     for (let i = 0; i < ids.length; i += SONG_CHUNK) chunks.push(ids.slice(i, i + SONG_CHUNK));
     const results = await Promise.all(
-      chunks.map((chunk) =>
-        supabase
-          .from('songs')
-          .select('id, band_id, title, artist, key, bpm, duration_seconds, status, lyrics, notes, audio_url, chart_url, youtube_url, genre, chord_chart, band_marks, time_signature, created_at, updated_at, priority')
-          .in('id', chunk),
-      ),
+      chunks.map(async (chunk) => {
+        const read = (more: string) => supabase.from('songs').select(`${SUGGESTED_COLUMNS}${more}`).in('id', chunk);
+        // What says its key when played; a database without the plan yet (360) is read without it.
+        const res = await read(', backing_track, track_plan');
+        return res.error && /track_plan/.test(String(res.error.message)) ? read('') : res;
+      }),
     );
-    const rows = results.flatMap((r) => (r.error ? [] : ((r.data || []) as SongRow[])));
+    const rows = results.flatMap((r) => (r.error ? [] : ((r.data || []) as unknown as SongRow[])));
     setSongs((prev) => ({ ...prev, ...Object.fromEntries(rows.map((r) => [r.id, r])) }));
     setSongReads((prev) => {
       const failed = { ...prev.failed };
@@ -1227,6 +1229,7 @@ const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec) 
 const NewSongSummary: React.FC<{ song?: SongRow; gone: boolean }> = ({ song, gone }) => {
   const t = useT();
   const [playError, setPlayError] = React.useState<string | null>(null);
+  const player = usePlayer();
   if (!song) return gone ? <p className="bw-body-sm text-muted-foreground">{t('This song is no longer in the repertoire.')}</p> : null;
   const facts = [
     song.artist,
@@ -1238,7 +1241,7 @@ const NewSongSummary: React.FC<{ song?: SongRow; gone: boolean }> = ({ song, gon
   const play = async () => {
     setPlayError(null);
     try {
-      await playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id }, song.audio_url!);
+      await playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id, song }, song.audio_url!);
     } catch (e) {
       setPlayError(userMessage(e, t('Could not play the recording.')));
     }
@@ -1286,6 +1289,8 @@ const NewSongSummary: React.FC<{ song?: SongRow; gone: boolean }> = ({ song, gon
           ))}
         </ul>
       )}
+      {player.track?.id === song.id && player.preparing && <p role="status" className="bw-body-sm text-muted-foreground">{t('Preparing…')}</p>}
+      {player.track?.id === song.id && player.status === 'error' && <FormError>{player.error}</FormError>}
       {playError && <FormError>{playError}</FormError>}
       {song.notes?.trim() && <p className="bw-body-sm whitespace-pre-wrap [overflow-wrap:anywhere]"><LinkedText text={song.notes} /></p>}
     </Card>

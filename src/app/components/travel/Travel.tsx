@@ -34,6 +34,7 @@ export const TravelStartForm: React.FC<{ onDone?: () => void }> = ({ onDone }) =
         <label htmlFor={id} className="bw-label-sm text-muted-foreground">{t('Address')}</label>
         <VenueAutocomplete
           inputId={id}
+          ownAddress
           value={text}
           heading={t('Addresses')}
           placeholder={t('Your street and city')}
