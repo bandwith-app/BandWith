@@ -73,7 +73,8 @@ export interface HubLayoutProps {
   detailOpen?: boolean;
   /** Two columns: the list is still being read, so what opens beside it isn't known yet. */
   waiting?: boolean;
-  onCloseDetail?: () => void;
+  /** `goingOn`: a row, a tab or the bar was tapped through the dimmed list, and is pressed next. */
+  onCloseDetail?: (goingOn?: boolean) => void;
   /**
    * Another tab closes the open detail first (default). A page whose detail
    * may hold unsaved changes passes false and closes it itself, guarded.
@@ -347,7 +348,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
               // of only closing the detail and needing a second tap.
               // What does something (Send, Mark as signed, Delete) is never pressed through it.
               const under = elementUnderScrim(e.currentTarget, e.clientX, e.clientY);
-              onCloseDetail?.();
+              onCloseDetail?.(!!under);
               under?.click();
             }}
             className="bw-hub-scrim fixed inset-0 z-[104] bg-black/50 cursor-default"

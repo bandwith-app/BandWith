@@ -428,7 +428,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
   /** Something tapped in the list beside it: the setlist's song gives its place (it plays on, in the small player). */
   const leaveSetPage = (after: () => void) => {
-    if (!setPage) return after();
+    if (!setPage) {
+      // Its setlist is still being read: it doesn't come over what was tapped meanwhile.
+      if (cameFor?.setlistId) setCameFor(null);
+      return after();
+    }
     runGuarded(() => {
       closeSetPage();
       setCameFor(null);
@@ -3561,11 +3565,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           closeDetailOnTab={false}
           onTab={(k) => {
             if (k === viewMode) return;
-            guardEditor(() => {
+            guardEditor(() => leaveSetPage(() => {
               if (editingSetlistId) closeSetlistEditor();
               setOpenSongId(null);
               setViewMode(k as ViewMode);
-            });
+            }));
           }}
           extra={extra}
           primary={repCta ? addButton : undefined}
@@ -3574,10 +3578,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           // own (z-74) and must not get the hub's scrim over them.
           // A song opened in its setlist (from a gig), or still being read, is beside the list too.
           detailOpen={(addOnPage && showAddSong) || !!editingSetlistId || !!setPage || !!waitingFor || (viewMode === 'songs' && !!openSong) || (hubShell === 'rail' && !!suggestionsScreen)}
-          onCloseDetail={() => {
+          onCloseDetail={(goingOn) => {
             if (addOnPage && showAddSong) runGuarded(() => setShowAddSong(false));
             else if (hubShell === 'rail' && suggestionsScreen) closeSongSuggestions();
-            else if (setPage || waitingFor) closeSongPage();
+            // Closing it goes back to where it was asked for (a gig, Home): not when another row or tab was tapped,
+            // which takes its place by itself (leaveSetPage).
+            else if (setPage || waitingFor) {
+              if (!goingOn) closeSongPage();
+            }
             else if (openSongId) setOpenSongId(null);
             else requestCloseSetlistEditor();
           }}

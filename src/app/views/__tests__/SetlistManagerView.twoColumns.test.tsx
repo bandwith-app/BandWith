@@ -3,7 +3,7 @@
  * a setlist: the one being learned first. Shown by itself it plays nothing, takes no focus, is no step of Back.
  */
 import React from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const now = vi.hoisted(() => ({ shell: 'rail' as 'rail' | 'top', band: { id: 'band-1', name: 'Velvet Static', members: [] } }));
@@ -32,11 +32,11 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { SetlistManagerView } from '../SetlistManagerView';
-import { practiceSession } from '@/lib/practiceSession';
+import { __resetPracticeSession, practiceSession } from '@/lib/practiceSession';
 import { handleBackFromStack } from '@/lib/backStack';
 import { askSpot, clearSpot, spotGoneLine } from '@/lib/spotlight';
 import { SITE_SETLIST_EVENT } from '@/lib/siteSetlist';
-import { REPERTOIRE_LIST } from '@/lib/songEdit';
+import { REPERTOIRE_LIST, openSongAt, takeSongTarget } from '@/lib/songEdit';
 
 vi.setConfig({ testTimeout: 20_000 });
 const songs = [song('s1', 'Superstition'), song('s2', 'Ferry Lights'), song('s3', 'Valerie', 'learning')];
@@ -51,6 +51,9 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  takeSongTarget();
+  __resetPracticeSession();
+  delete (document as { elementFromPoint?: unknown }).elementFromPoint;
   now.shell = 'rail';
   now.band = { id: 'band-1', name: 'Velvet Static', members: [] };
   localStorage.clear();
@@ -241,4 +244,62 @@ it('Repertoire asked for with a song in its editor: the song is beside the list,
   await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull());
   await shows('Superstition words');
   expect(marked()).toContain('Superstition');
+});
+
+describe('upright, over the dimmed list: a song opened from a gig (Dec 29)', () => {
+  const back = vi.fn();
+  const scrim = () => document.querySelector<HTMLElement>('.bw-hub-scrim');
+  const row = (title: string) => [...document.querySelectorAll<HTMLElement>('.bw-hub-list [data-hub-row]')].find((r) => r.textContent!.includes(title))!;
+  const tapOver = (el: Element | null) => {
+    (document as { elementFromPoint?: unknown }).elementFromPoint = () => el;
+    fireEvent.click(scrim()!);
+  };
+  const fromGig = () => {
+    back.mockClear();
+    now.shell = 'top';
+    openSongAt({ id: 's2', page: true, title: 'Ferry Lights', setlistId: 'sl-1', back });
+    render(<SetlistManagerView onClose={() => {}} />);
+  };
+  const reading = () => screen.findByTestId('song-reading');
+
+  it('another song tapped opens, and the gig’s Back is not pressed', async () => {
+    fromGig();
+    await waitFor(async () => expect((await reading()).textContent).toContain('Ferry Lights words'));
+    tapOver(row('Superstition'));
+    await waitFor(async () => expect((await reading()).textContent).toContain('Superstition words'));
+    expect(back).not.toHaveBeenCalled();
+    expect(scrim()).toBeTruthy();
+  });
+
+  it('beside the rows it closes, back to the gig', async () => {
+    fromGig();
+    await waitFor(async () => expect((await reading()).textContent).toContain('Ferry Lights words'));
+    tapOver(null);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('another tab: its list, with nothing over it', async () => {
+    fromGig();
+    await waitFor(async () => expect((await reading()).textContent).toContain('Ferry Lights words'));
+    tapOver(screen.getByRole('tab', { name: /^Setlists/ }));
+    await waitFor(() => expect(scrim()).toBeNull());
+    expect(back).not.toHaveBeenCalled();
+    expect(row('Wedding set')).toBeTruthy();
+  });
+
+  it('its setlist still being read: the song tapped meanwhile opens and stays', async () => {
+    let read!: () => void;
+    const answer = svc.getSetlist.getMockImplementation()!;
+    svc.getSetlist.mockImplementation(async (id: string) => {
+      await new Promise<void>((r) => (read = r));
+      return answer(id);
+    });
+    fromGig();
+    await waitFor(() => expect(scrim() && row('Superstition')).toBeTruthy());
+    tapOver(row('Superstition'));
+    await waitFor(async () => expect((await reading()).textContent).toContain('Superstition words'));
+    await act(async () => read());
+    expect((await reading()).textContent).toContain('Superstition words');
+    expect(back).not.toHaveBeenCalled();
+  });
 });
