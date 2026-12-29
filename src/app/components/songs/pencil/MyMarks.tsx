@@ -1,7 +1,8 @@
 import React from 'react';
 import { useT } from '@/lib/i18n';
-import { numbered } from '@/lib/songPage/anchors';
+import { numbered, staffName } from '@/lib/songPage/anchors';
 import { keepScroll, lettersOf, spotsOf, wordsOf } from '@/lib/songPage/drawnWords';
+import type { Added } from '@/lib/songPage/freehand';
 import { widthOf } from '@/lib/songPage/inkWidth';
 import { useMyMarks } from '@/lib/songPage/myMarks';
 import { rowsOf, type NoteSpot, type Rect, type Shape } from '@/lib/songPage/noteShapes';
@@ -60,7 +61,7 @@ export const ScoreMarks: React.FC<{ host: HTMLElement; boxes: unknown; notes: No
   const rev = React.useMemo(() => ({ boxes, notes, later }), [boxes, notes, later]);
   const spots = React.useMemo((): NoteSpot[] => {
     if (part === null) return [];
-    const keys = numbered(notes.map((n) => `n|${part}|${barName(cells[n.measure] ?? '', n.measure, follows)}|${n.t}${n.staff ? `s${n.staff}` : ''}`));
+    const keys = numbered(notes.map((n) => `n|${part}|${barName(cells[n.measure] ?? '', n.measure, follows)}|${n.t}${staffName(n.staff, n.added)}`));
     return notes.map((n, i) => {
       const top = Math.min(n.lines[0], n.ink[0]);
       return { a: keys[i], r: new DOMRect(n.x, top, n.w, Math.max(n.lines[1], n.ink[1]) - top), x: n.x, w: n.w, y: n.y, h: n.h, lines: n.lines, ink: n.ink };
@@ -180,7 +181,9 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
     const ends = view === 'chart' ? [...root.querySelectorAll('[data-cell]')].map((c) => { const row = c.querySelector(':scope > .flex-1'); const pad = row ? parseFloat(getComputedStyle(row).paddingRight) || 0 : 0; return row && pad > fontOf(row) * 0.4 ? Math.round(pad) : 0; }) : [];
     // And under the bar, in the same cell, the strip with "2×" or "D.S. al Coda".
     const feet = view === 'chart' ? [...root.querySelectorAll('[data-cell]')].map((c) => (c.querySelector(':scope > .flex-1') ? parseFloat(getComputedStyle(c).paddingBottom) || 0 : 0)) : [];
-    const next: PencilPage = { view, places: spotsOf(root, lyrics).map(({ a, r }, i) => ({ a, r: local(r), ...(ends[i] ? { end: ends[i] } : {}), ...(feet[i] ? { foot: feet[i] } : {}) })), notes, printed, width: root.clientWidth || o.width, part, parts, px, wide: widthOf(px) };
+    // Bars with a staff put over a tab, in this key only.
+    const added = view === 'score' ? [...root.querySelectorAll<HTMLElement>('[data-cell]')].map((c) => (c.dataset.added ? (JSON.parse(c.dataset.added) as Added[]) : undefined)) : [];
+    const next: PencilPage = { view, places: spotsOf(root, lyrics).map(({ a, r }, i) => ({ a, r: { ...local(r), ...(added[i] ? { added: added[i] } : {}) }, ...(ends[i] ? { end: ends[i] } : {}), ...(feet[i] ? { foot: feet[i] } : {}) })), notes, printed, width: root.clientWidth || o.width, part, parts, px, wide: widthOf(px) };
     setPage((was) => (was && JSON.stringify(was) === JSON.stringify(next) ? was : next));
   }, [root, lyrics, view, rev, px, notes, part, parts, needs, written]);
 

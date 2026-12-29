@@ -148,11 +148,11 @@ function one(src: PencilMark, page: PencilPage, from: number, to: number, under:
   if (k === 'text' && src.d && !moved) return { ...base, shapes: loose(page, src, a, page.view !== 'words') };
   return { ...base, shapes: onPlaces(k, src.t, page, from, to, under) };
 }
-function noted({ m: src, from, to }: Held<PencilMark>, page: PencilPage): Drawn {
+function noted({ m: src, from, to, oneStaff }: Held<PencilMark>, page: PencilPage): Drawn {
   const k = src.k as Kind;
   const base = { src, k, t: src.t, from, to, on: 'note' as const };
   const a = staffRoom(page.notes[from]);
-  if (k === 'draw') return { ...base, shapes: [], pts: laid(src.d ?? '', a, staffRoom(page.notes[to])) };
+  if (k === 'draw') return { ...base, shapes: [], pts: laid(src.d ?? '', a, staffRoom(page.notes[to]), oneStaff) };
   if (k === 'text' && src.d) return { ...base, shapes: loose(page, src, a, false) };
   return { ...base, shapes: shapesOf(k, page.notes, from, to, page.printed, page.width, src.t) };
 }

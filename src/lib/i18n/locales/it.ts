@@ -8951,6 +8951,8 @@ const dict: Dictionary = {
   "The backing track stays in {key}.": "La base resta in {key}.",
   "Notes in {key}": "Note in {key}",
   "Notes in {key}, as in the file": "Note in {key}, come nel file",
+  "Some chords don’t fit the strings in this key: the tab leaves out doubled notes.": "In questa tonalità alcuni accordi non stanno sulle corde: la tablatura lascia fuori le note doppie.",
+  "The ? in the tab marks what these strings can’t play in this key: read the notes.": "Dove la tablatura mostra ?, in questa tonalità le corde non ci arrivano: leggi le note.",
   "Notes in concert {key}": "Note reali in {key}",
   "Notes in concert {key}, as in the file": "Note in {key} reali, come nel file",
   "Pages in {key}": "Pagine in {key}",
