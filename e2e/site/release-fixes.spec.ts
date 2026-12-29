@@ -29,6 +29,21 @@ async function open(browser: Browser, url: string, o: { width?: number; height?:
 
 test.beforeEach(({}, info) => { test.skip(info.project.name !== 'site-desktop', 'each test opens its own screen'); });
 
+/** The numbers each phone of the demo shows in a count-in, in order. */
+async function countsOf(page: Page): Promise<() => Promise<Record<string, string>>> {
+  await page.evaluate(() => {
+    const seen: Record<string, string> = {};
+    (window as unknown as { __counts: typeof seen }).__counts = seen;
+    const demo = document.querySelector('[data-stage-demo]')!;
+    const read = () => demo.querySelectorAll('[data-sd-count]').forEach((n) => {
+      const who = n.closest('[data-sd-member]')?.getAttribute('data-sd-member') ?? 'leo';
+      if (!(seen[who] ?? '').endsWith(n.textContent!)) seen[who] = (seen[who] ?? '') + n.textContent;
+    });
+    new MutationObserver(read).observe(demo, { subtree: true, childList: true, characterData: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { __counts: Record<string, string> }).__counts);
+}
+
 test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
   const phone = (page: Page, who: string) => page.locator(who === 'leo' ? '[data-sd-leader] .sdp' : `[data-sd-member="${who}"] .sdp`);
 
@@ -71,12 +86,13 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
     await expect(demo.locator('.sds__m')).toContainText('Count-in · 100 BPM');
     const stop = demo.locator('[data-act="stop"]');
     await expect(stop).toBeDisabled();
+    const said = await countsOf(page);
     await play.click();
     await expect(demo.locator('[data-sd-count]')).toHaveCount(4);
     await expect(demo.locator('[data-sd-log] li').first()).toContainText('on every phone');
-    // It runs to Go and clears by itself (5 beats at 100 BPM); then the song plays: Stop, in its own place, is held to end it.
-    await expect(demo.locator('[data-sd-count] .is-go')).toHaveCount(4, { timeout: 6000 });
+    // 1 2 3 4 at 100 BPM, then it clears by itself and the song plays: Stop, in its own place, is held to end it.
     await expect(demo.locator('[data-sd-count]')).toHaveCount(0, { timeout: 6000 });
+    expect(await said()).toEqual({ leo: '1234', sara: '1234', nico: '1234', tom: '1234' });
     await expect(play).toHaveCount(0);
     await expect(demo.locator('.sdp__going')).toHaveText('Playing');
     // A tap by mistake ends nothing, and the log says what to do.
@@ -105,7 +121,7 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
     await expect(demo.locator('[data-sd-count]')).toHaveCount(3);
     await demo.locator('[data-sd-wifi]').click();
     await expect(demo.locator('[data-sd-count]')).toHaveCount(4);
-    const shown = await demo.locator('[data-sd-count] b').allTextContents();
+    const shown = await demo.locator('[data-sd-count]').allTextContents();
     expect(new Set(shown).size, shown.join(' ')).toBe(1);
     // Another song ends it.
     await demo.locator('[data-act="next"]').click();
@@ -154,9 +170,13 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
       await demo.locator('[data-act="click"]').click();
       await demo.locator('[data-act="opts"]').click();
       await phone(page, 'sara').locator('[data-act="mnext"]').click();
+      const said = await countsOf(page);
       await demo.locator('[data-act="play"]').click();
-      await expect(demo.locator('[data-sd-count] .is-go').first()).toHaveText(lang === 'it' ? 'Via' : 'Ya', { timeout: 6000 });
+      // The number is in the middle button's place, named in the page's language.
+      await expect(demo.locator('.sdp__count').first()).toHaveAttribute('aria-label', lang === 'it' ? 'Conteggio' : 'Cuenta');
       await expect(demo.locator('[data-sd-count]')).toHaveCount(0, { timeout: 6000 });
+      // Without the venue Wi‑Fi (above): the phone apps count, Tom's web app shows nothing.
+      expect(await said()).toEqual({ leo: '1234', sara: '1234', nico: '1234' });
       await demo.locator('[data-act="stop"]').click();
       await demo.locator('[data-act="stop"]').click({ delay: 1000 });
       await expect(demo.locator('[data-act="play"]')).toHaveCount(1);

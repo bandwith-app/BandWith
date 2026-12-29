@@ -28,6 +28,7 @@ vi.mock('@/lib/audioPlayer', async (importOriginal) => ({
   usePlayer: () => ({ track: { id: 'song-1', title: 'Superstition' }, ref: loaded.ref, status: loaded.status, position: 30, duration: 200, error: null, sourceUrl: null }),
 }));
 
+import { playsFromSong } from '@/lib/track/live';
 import { SongPage, type SongPageProps } from '../SongPage';
 import type { Song } from '@/lib/services/songs';
 
@@ -59,7 +60,9 @@ describe('Practice and the recording in the mini player', () => {
     render(<SongPage {...p} />);
     // Block 3: the recording is a row of the page's Files, with its own Play.
     fireEvent.click(within(screen.getByRole('list', { name: 'Files' })).getByRole('button', { name: /^Play · / }));
-    expect(p.onPlay).toHaveBeenCalledWith(song);
+    // With the key the setlist plays it in (none here); a recording with nothing set in Track is the file as it is.
+    expect(p.onPlay).toHaveBeenCalledWith(song, undefined);
+    expect(playsFromSong(song.audio_url!, song, undefined, false)).toBeNull();
     loaded.status = 'playing';
   });
 
@@ -68,7 +71,9 @@ describe('Practice and the recording in the mini player', () => {
     const p = props();
     render(<SongPage {...p} />);
     fireEvent.click(screen.getByRole('button', { name: /^Practice/ }));
-    expect(p.onPlay).toHaveBeenCalledWith(song);
+    // With the key the setlist plays it in (none here); a recording with nothing set in Track is the file as it is.
+    expect(p.onPlay).toHaveBeenCalledWith(song, undefined);
+    expect(playsFromSong(song.audio_url!, song, undefined, false)).toBeNull();
   });
 
   it('its own recording is playing: Practice leaves it where it is', () => {
