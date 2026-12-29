@@ -211,7 +211,7 @@ export const AnalyticsPayoutsCard: React.FC<{
       <PayoutSheet
         open={!!askingGig}
         onClose={() => setAsking(null)}
-        who={askingGig ? t('{count} musicians', { count: askingGig.payouts.length }) : ''}
+        who={askingGig ? (askingGig.payouts.length === 1 ? t('{count} musician', { count: 1 }) : t('{count} musicians', { count: askingGig.payouts.length })) : ''}
         amount={askingGig ? gigMoney(askingGig.total, askingGig.currency) : ''}
         lines={askingGig?.payouts.map((p) => ({ name: people[p.userId]?.name ?? t('Member'), amount: p.fee }))}
         formatAmount={(n) => gigMoney(n, askingGig?.currency)}

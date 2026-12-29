@@ -10,6 +10,8 @@ import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { useErrorInView } from '@/app/components/bw/useErrorInView';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Download } from '@/app/components/icons';
+import { adminsToTell, adminsToldText } from '@/lib/adminsToTell';
+import { useOptionalBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import { EVERY_DAY, moneyByCurrency, moneyIn, openTotals, playedTotal, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type FormatMoney, type StatementRow } from '@/lib/payouts';
@@ -229,6 +231,9 @@ export const MyMoneySheet: React.FC<{
     };
   }, [open, rows, today, userId]);
 
+  // I3: who that reaches, by the gig's band.
+  const myBands = useOptionalBand()?.bands;
+  const told = (eventId: string) => adminsToTell(myBands, bandOf[eventId] ?? bandId, userId);
   /** "I haven't received this": the band's admins are told (254). */
   const flag = async (eventId: string) => {
     if (flagging) return;
@@ -388,13 +393,14 @@ export const MyMoneySheet: React.FC<{
                             onFlag={notes ? (id) => void flag(id) : undefined}
                             flagging={flagging}
                             noFlag={(id) => !!bands?.find((b) => b.id === bandOf[id])?.former}
+                            alone={(id) => told(id) === 'nobody'}
                             focusEventId={focusEventId}
                             bandOf={bandNameOf}
                           />
                         )}
                         {flagDone && (
                           <p className="bw-body-sm text-foreground" role="status">
-                            {t('Done. The band’s admins were told.')}
+                            {adminsToldText(t, told(flagDone), '')}
                           </p>
                         )}
                         {!online && listed.length > 0 && !confirmError && (

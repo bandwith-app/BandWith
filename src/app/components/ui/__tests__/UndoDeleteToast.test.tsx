@@ -29,6 +29,8 @@ describe('UndoDeleteToast (U2.5)', () => {
     const d = song();
     act(() => scheduleDelete(d));
     expect(screen.getByRole('status').textContent).toContain('Deleted “Paper Boats”');
+    // With the phone's larger text Undo goes under the words, as in every other toast (large-text.css).
+    expect(screen.getByRole('status').hasAttribute('data-toast-act')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(d.restore).toHaveBeenCalledTimes(1);
     gone(() => screen.queryByRole('button', { name: 'Undo' }));

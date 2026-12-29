@@ -64,4 +64,13 @@ describe('a name inside its day', () => {
     act(() => stop());
     drawn.mockRestore();
   });
+  // Tenth walk H2: beside a gig, the one date of a weekly rehearsal I can't make was only a gray ring.
+  it('says which of the day’s events I can’t make', () => {
+    cleanup();
+    const jam = { ...ev('r', 'Weekly rehearsal', 12), status: 'REHEARSAL', eventType: 'rehearsal', myAnswer: 'in', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 }, onNight: { [on(12)]: { goingCount: 1, bookedUserIds: [], myAnswer: 'out' } } } as unknown as EventData;
+    const all = [events[1], jam];
+    render(<EventsView eventFilter="ALL" setEventFilter={vi.fn()} eventSearch="" setEventSearch={vi.fn()} eventView="calendar" groupedEvents={[]} allEvents={all} rawEvents={all} onEventClick={vi.fn()} isAdmin monthPane={{ host }} />);
+    expect(day('Matinee').textContent).toMatch(/Weekly rehearsal, You can't make it/);
+    expect(day('Matinee').textContent).not.toMatch(/Matinee, You can't/);
+  });
 });

@@ -122,7 +122,7 @@ export function draftValueText(k: DraftField, d: SongDraft, t: T): string {
     case 'backingTrack':
       return d.backingTrack ? t('Yes') : t('No');
     case 'chart':
-      return d.chart ? t('{n} sections', { n: d.chart.sections.length }) : t('None');
+      return d.chart ? d.chart.sections.length === 1 ? t('{n} section', { n: 1 }) : t('{n} sections', { n: d.chart.sections.length }) : t('None');
     case 'marks':
       return marksText(d.marks ?? null, t) || t('None');
     case 'audio':

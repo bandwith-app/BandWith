@@ -43,6 +43,7 @@ describe('WhatsNewCards', () => {
     render(<WhatsNewCards items={ITEMS} onClose={onClose} />);
     expect(card()).toHaveTextContent('Add songs faster');
     expect(card()).toHaveTextContent('New · 1 of 2');
+    expect(screen.getByRole('button', { name: 'Close What’s new' })).toHaveClass('shrink-0');
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(card()).toHaveTextContent('Yes and No always in reach');
     // No Academy guide behind this one: no link.

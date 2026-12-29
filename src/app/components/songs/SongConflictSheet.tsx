@@ -43,7 +43,7 @@ export const SongConflictSheet: React.FC<{
     }
     if (k === 'chart') {
       const c = v as SongChart | null;
-      return c ? [t('Chord chart'), chartSummary(c), t('{n} sections', { n: c.sections.length })].filter(Boolean).join(' · ') : t('None', { context: 'chart' });
+      return c ? [t('Chord chart'), chartSummary(c), c.sections.length === 1 ? t('{n} section', { n: 1 }) : t('{n} sections', { n: c.sections.length })].filter(Boolean).join(' · ') : t('None', { context: 'chart' });
     }
     if (k === 'marks') return marksText(v as BandMarks | null, t) || t('None');
     if (k === 'status') return v === 'ready' ? t('Ready') : v === 'learning' ? t('Learning') : t('Suggested');

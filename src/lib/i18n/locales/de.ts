@@ -2,6 +2,10 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  "Done. The other admins were told.": "Erledigt. Die anderen Admins wurden informiert.",
+  "If you can make it after all, say so here: the other admins will be told.": "Wenn du doch kannst, sag es hier: Die anderen Admins werden informiert.",
+  "If you can make it after all, say so here.": "Wenn du doch kannst, sag es hier.",
+  "{name} still has this link, and it now shows this quote.": "{name} hat diesen Link noch, und er zeigt jetzt dieses Angebot.",
   "Free weekend": "Freies Wochenende",
   "To be there for the doors": "Um zum Einlass da zu sein",
   // Rider & stage: positions, room, plugging in
@@ -10569,6 +10573,25 @@ const dict: Dictionary = {
   "No internet, and this song isn't saved on this device. Once you're back online, open its Options, then Files, and tap “Save on this device”.": "Kein Internet, und dieser Song ist nicht auf diesem Gerät gespeichert. Sobald du wieder online bist, öffne seine Optionen, dann Dateien, und tippe auf „Auf dem Gerät speichern“.",
   "None yet. Save a song from its Options, under Files, or all the songs of a setlist from the setlist.": "Noch keine. Speichere einen Song über seine Optionen, unter Dateien, oder alle Songs einer Setlist in der Setlist.",
   "No internet, and this song isn’t saved on this device: the setlist goes on without its sound.": "Kein Internet, und dieser Song ist nicht auf diesem Gerät gespeichert: Die Setlist läuft ohne seinen Ton weiter.",
+  "This residency ends tomorrow: extend?": "Diese Residency endet morgen: verlängern?",
+  "{n} section": "{n} Teil",
+  "Free in band calendars · {n} member": "Frei in Kalendern · {n} Mitglied",
+  "Lyrics & charts · {done} of {total} song": "Texte & Charts · {done} von {total} Song",
+  "{count} day · yours": "{count} Tag · deins",
+  "Renew for {count} day": "Um {count} Tag verlängern",
+  "This quote expired on {date}. Renew it for {count} day?": "Dieses Angebot ist am {date} abgelaufen. Um {count} Tag verlängern?",
+  "{n} line with its time: it lights up by itself.": "{n} Zeile mit ihrer Zeit: Sie leuchtet von selbst.",
+  "Offline: {n} of {m} member ready": "Offline: {n} von {m} Mitglied bereit",
+  "{count} channel with details": "{count} Kanal mit Details",
+  "Your Bandleader plan covers {count} band.": "Dein Bandleader-Tarif deckt {count} Band ab.",
+  "1 song is already in your library.": "1 Song ist schon in deiner Bibliothek.",
+  "Plays {count} bar: {order}": "{count} Takt gespielt: {order}",
+  "The same bars come back. With repeat signs it’s {short} bar, not {long}.": "Dieselben Takte kommen wieder. Mit Wiederholungszeichen ist es {short} Takt statt {long}.",
+  "{bars} bar of 4/4. Left out: {before} s before, {after} s after.": "{bars} Takt im 4/4. Ausgelassen: {before} s davor, {after} s danach.",
+  "Tap|line": "Tap",
+  "{played} of {total} song played": "{played} von {total} Song gespielt",
+  "{selected} of {total} musician selected": "{selected} von {total} Musikern ausgewählt",
+  "{done} of {total} line": "{done} von {total} Zeile",
 };
 
 export default dict;

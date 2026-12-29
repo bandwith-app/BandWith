@@ -27,7 +27,9 @@ function summary(f: StageField, s: StageData, t: T): string {
     case 'inputs':
       return s.inputs.length ? `${t('{count} CH', { count: s.inputs.length })}: ${s.inputs.map((c) => c.source).filter(Boolean).join(', ')}` : '—';
     case 'inputDetails':
-      return t('{count} channels with details', { count: Object.keys(s.inputDetails ?? {}).length });
+      return Object.keys(s.inputDetails ?? {}).length === 1
+        ? t('{count} channel with details', { count: 1 })
+        : t('{count} channels with details', { count: Object.keys(s.inputDetails ?? {}).length });
     case 'monitorMixes':
       return (s.monitorMixes ?? []).map((m) => [m.who, m.wants].filter(Boolean).join(': ') || m.kind).join(', ') || '—';
     case 'mixer':

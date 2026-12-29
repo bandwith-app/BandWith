@@ -84,6 +84,9 @@ describe('GuidedTour', () => {
     expect(card).toHaveAttribute('aria-modal', 'false');
     expect(card).toHaveAccessibleName('Home shows what needs you');
     expect(screen.getByText('Step 1 of 5')).toBeInTheDocument();
+    // Walk 10 H3: large text on a small phone: the step's words give way, never the X (it was half off the screen).
+    expect(screen.getByText('Step 1 of 5').closest('[data-chip]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Close tour' })).toHaveClass('shrink-0');
     // Placed above the bar, not over the screen.
     expect(card).toHaveAttribute('data-tour-side', 'above');
     // Portaled to <body>, outside any hub.

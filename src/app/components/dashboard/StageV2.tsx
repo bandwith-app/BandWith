@@ -87,7 +87,7 @@ export const StageV2SectionBar: React.FC<{ follow: FollowTempo; accent: string; 
     <div
       data-section-bar
       role="img"
-      aria-label={label ? t('Section {n} of {total}: {name}', { n: at + 1, total: sections.length, name: label }) : t('{n} sections', { n: sections.length })}
+      aria-label={label ? t('Section {n} of {total}: {name}', { n: at + 1, total: sections.length, name: label }) : sections.length === 1 ? t('{n} section', { n: 1 }) : t('{n} sections', { n: sections.length })}
       className={cn('flex gap-1 h-1', className)}
     >
       {sections.map((s, i) => (

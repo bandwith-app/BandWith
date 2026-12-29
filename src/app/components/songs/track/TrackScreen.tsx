@@ -294,7 +294,7 @@ const MarkingTap: React.FC<{ track: Track; marking: ReturnType<typeof useMarking
         }}
         className="w-full min-h-28 [@media(max-height:500px)]:min-h-20 px-3 py-2 rounded-[28px] bg-foreground text-background flex flex-col items-center justify-center gap-1 select-none touch-none active:scale-[0.98] transition-transform"
       >
-        <span className="bw-h2">{t('Tap')}</span>
+        <span className="bw-h2">{t('Tap', { context: 'line' })}</span>
         <span className="bw-body-sm [.bw-large-text_&]:sr-only">{t('when the line starts. It lands on the beat')}</span>
       </button>
       )}

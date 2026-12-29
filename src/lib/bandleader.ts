@@ -102,7 +102,9 @@ export function bandleaderAdvice(offer: BandleaderOffer | null | undefined): Ban
       kind: 'payer',
       text: offer.cap
         ? t('Your Bandleader plan covers {count} of {cap} bands.', { count: covered, cap: offer.cap })
-        : t('Your Bandleader plan covers {count} bands.', { count: covered }),
+        : covered === 1
+          ? t('Your Bandleader plan covers {count} band.', { count: 1 })
+          : t('Your Bandleader plan covers {count} bands.', { count: covered }),
     };
   }
   const need = offer.bands.filter((b) => b.needsPro);

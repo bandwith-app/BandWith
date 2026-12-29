@@ -2,6 +2,10 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  "Done. The other admins were told.": "Fatto. Gli altri admin sono stati avvisati.",
+  "If you can make it after all, say so here: the other admins will be told.": "Se alla fine puoi, dillo qui: gli altri admin saranno avvisati.",
+  "If you can make it after all, say so here.": "Se alla fine puoi, dillo qui.",
+  "{name} still has this link, and it now shows this quote.": "{name} ha ancora questo link, che ora mostra questo preventivo.",
   "Free weekend": "Weekend libero",
   "To be there for the doors": "Per esserci all’apertura",
   // Rider & stage: positions, room, plugging in
@@ -411,7 +415,7 @@ const dict: Dictionary = {
   "Continuing your changes from {date}": "Stai riprendendo le tue modifiche del {date}",
   "Continue your changes": "Riprendi le modifiche",
   "You have unsaved changes from {date}.": "Hai modifiche non salvate del {date}.",
-  "Show {n} more": "Mostrane altre {n}",
+  "Show {n} more": "Mostra {n} in più",
   "Open it": "Aprila",
   "(rounded)": "(arrotondato)",
   "Continuing your draft from {date}": "Stai riprendendo la tua bozza del {date}",
@@ -533,7 +537,7 @@ const dict: Dictionary = {
   "Save: I can't make 1 night": "Salva: non posso 1 serata",
   "Save: I can't make {n} nights": "Salva: non posso {n} serate",
   "Part of a residency: see every night": "Fa parte delle serate fisse: vedi tutte le serate",
-  "+{n} more": "+{n} altre",
+  "+{n} more": "+{n} in più",
   "Then {dates}": "Poi {dates}",
   "Residency": "Serate fisse",
   "Times vary": "Orari diversi",
@@ -1930,7 +1934,7 @@ const dict: Dictionary = {
   "Band roster · {selected} of {total}": "Organico · {selected} su {total}",
   "Select all": "Seleziona tutti",
   "No band members yet.": "Ancora nessun membro nella band.",
-  "+ {count} more": "+ altri {count}",
+  "+ {count} more": "+ {count} in più",
   "Show less": "Mostra meno",
   "Search venue or studio…": "Cerca locale o sala…",
   "Venue cost": "Costo del locale",
@@ -3283,7 +3287,7 @@ const dict: Dictionary = {
   "{count} member + you": "{count} membro + tu",
   "{count} members + you": "{count} membri + tu",
   "admin": "admin",
-  "and {count} more": "e altri {count}",
+  "and {count} more": "e {count} in più",
   "new member": "nuovo membro",
 
   // Repertoire & setlists
@@ -5245,7 +5249,7 @@ const dict: Dictionary = {
   "This file type is not supported.": "Questo tipo di file non è supportato.",
   "This score has lyrics but no chord symbols. To use its lyrics, open a song’s Edit › Paste or import lyrics › From file.": "Questo spartito ha il testo ma nessuna sigla di accordo. Per usarne il testo, apri Modifica di un brano › Incolla o importa il testo › Da file.",
   "Upcoming gigs that play it: {gigs}.": "Prossimi gig che lo suonano: {gigs}.",
-  "{count} more": "altri {count}",
+  "{count} more": "{count} in più",
   "“{title}” is already in your library. Save again to add a second copy.": "“{title}” è già nella tua libreria. Salva di nuovo per aggiungerne una seconda copia.",
   // Shell, rehearsal summary, tax country (audit fixes)
   "My calendar": "Il mio calendario",
@@ -6315,7 +6319,7 @@ const dict: Dictionary = {
   // U2.5 · Undo instead of confirm
   "Upcoming gigs that use it: {gigs}.": "Prossimi gig che lo usano: {gigs}.",
   "Deleted “{name}”": "Eliminato “{name}”",
-  "+{count} more": "+{count} altri",
+  "+{count} more": "+{count} in più",
   "Couldn’t delete “{name}”. It’s back.": "Impossibile eliminare “{name}”. È tornato al suo posto.",
   "count-in": "conteggio",
   "drum fill": "fill di batteria",
@@ -10570,6 +10574,25 @@ const dict: Dictionary = {
   "No internet, and this song isn't saved on this device. Once you're back online, open its Options, then Files, and tap “Save on this device”.": "Niente internet, e questo brano non è salvato su questo dispositivo. Quando torni online, apri le sue Opzioni, poi File, e tocca “Salva sul dispositivo”.",
   "None yet. Save a song from its Options, under Files, or all the songs of a setlist from the setlist.": "Ancora nessuna. Salva un brano dalle sue Opzioni, in File, o tutti i brani di una scaletta dalla scaletta.",
   "No internet, and this song isn’t saved on this device: the setlist goes on without its sound.": "Niente internet, e questo brano non è salvato su questo dispositivo: la scaletta va avanti senza il suo audio.",
+  "This residency ends tomorrow: extend?": "Le serate fisse finiscono domani: prolungare?",
+  "{n} section": "{n} sezione",
+  "Free in band calendars · {n} member": "Liberi nei calendari · {n} membro",
+  "Lyrics & charts · {done} of {total} song": "Testi e accordi · {done} su {total} brano",
+  "{count} day · yours": "{count} giorno · il tuo",
+  "Renew for {count} day": "Rinnova per {count} giorno",
+  "This quote expired on {date}. Renew it for {count} day?": "Questo preventivo è scaduto il {date}. Rinnovarlo per {count} giorno?",
+  "{n} line with its time: it lights up by itself.": "{n} riga con il suo tempo: si accende da sola.",
+  "Offline: {n} of {m} member ready": "Offline: {n} su {m} pronti",
+  "{count} channel with details": "{count} canale con dettagli",
+  "Your Bandleader plan covers {count} band.": "Il tuo piano Bandleader copre {count} band.",
+  "1 song is already in your library.": "1 brano è già nella tua libreria.",
+  "Plays {count} bar: {order}": "Si suona {count} battuta: {order}",
+  "The same bars come back. With repeat signs it’s {short} bar, not {long}.": "Le stesse battute ritornano. Con i ritornelli è {short} battuta, non {long}.",
+  "{bars} bar of 4/4. Left out: {before} s before, {after} s after.": "{bars} battuta in 4/4. Esclusi: {before} s prima, {after} s dopo.",
+  "Tap|line": "Tap",
+  "{played} of {total} song played": "{played} su {total} brano suonato",
+  "{selected} of {total} musician selected": "{selected} su {total} musicista selezionato",
+  "{done} of {total} line": "{done} su {total} riga",
 };
 
 export default dict;

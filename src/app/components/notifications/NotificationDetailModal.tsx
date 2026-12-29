@@ -736,8 +736,10 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     if (!at.date) return {};
     const place = ev?.venueName || ev?.venueCity || (n.data?.venue as string | undefined);
     const moved = movedSinceNotice(n.data, at) && n.data?.event_date;
-    const old = isDateReask(n) && !moved ? n.data?.old_date : moved ? n.data?.event_date : null;
-    const was = typeof old === 'string' && old.slice(0, 10) !== at.date.slice(0, 10) ? t('Was {date}', { date: holdDay(old.slice(0, 10)) }) : undefined;
+    // Asked again after a yes comes as an invitation: it says the day it was too.
+    const again = isDateReask(n) || String(n.data?.reask) === 'true';
+    const old = again && !moved ? reaskWas(n.data).day : moved ? n.data?.event_date : null;
+    const was = typeof old === 'string' && old && old.slice(0, 10) !== at.date.slice(0, 10) ? t('Was {date}', { date: holdDay(old.slice(0, 10)) }) : undefined;
     const also = state.kind === 'ask' ? alsoOn(calendarEvents, { eventId, date: at.date, bandId: n.band_id }, t('Event')) : undefined;
     return { facts: [holdDay(at.date), clockRange(at.time, ev?.endTime), place].filter(Boolean).join(' · '), was, also, askDate: state.kind === 'ask' ? at.date : undefined, repeats: at.series?.repeats };
   };

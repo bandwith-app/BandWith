@@ -20,6 +20,7 @@ import { Card } from '@/app/components/bw/Screen';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { quoteStateText, quoteTurn, signalsOf } from '@/lib/quoteTurn';
+import { earlierClient } from '@/lib/earlierClient';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { PillButton } from '@/app/components/bw/Form';
 import { NamedLabel } from '@/app/components/bw/NamedLabel';
@@ -85,6 +86,8 @@ export interface QuoteClientLinkProps {
   onSend: (kind: QuoteMessageKind) => void;
   /** Bumped by the parent after the send sheet changed the link. */
   refreshKey?: number;
+  /** The client has not been told what is saved: the quote's own "Sent to" line names nobody. */
+  onNotTold?: (notTold: boolean) => void;
   /** The quote's status changed on the client's side (refresh the list). */
   onStatusSeen?: (status: string, how: { opening: boolean; byClient: boolean }) => void;
   onCreateGig?: () => void;
@@ -210,6 +213,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   onSend,
   refreshKey = 0,
   onStatusSeen,
+  onNotTold,
   onCreateGig,
   onOpenGig,
   creatingGig,
@@ -477,6 +481,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const untold = behind?.quoteId === quote.id ? behind.untold : NO_DIFFERENCE;
   const acceptedOther = behind?.quoteId === quote.id ? behind.accepted : NO_DIFFERENCE;
   const unannounced = !announced || untold.length > 0;
+  // I2: read below, once where the quote stands is known.
+  const notTold = useRef(false);
+  useEffect(() => onNotTold?.(notTold.current));
   // The question kept as a draft has the prices of when it was written: untouched, it is written again;
   // with the person's own words in it, it stays and it is said.
   const linkLang = useLocaleReady((link?.lang ?? 'en') as Locale);
@@ -941,6 +948,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     quote.status === 'ACCEPTED' && gigLoad.data === undefined ? { ...known, gig: 'unknown' } : known,
   );
   const tone = turn.group === 'turn' ? 'bg-accent' : turn.group === 'booked' ? 'bg-foreground' : turn.group === 'waiting' ? 'bg-accent-quote' : 'bg-muted-foreground/60';
+  // I2: the link another person was given, still the one that opens this quote.
+  const earlier = !final && link && !link.revoked_at ? earlierClient(quote.id, link.token, quote.clientName || '') : null;
+  notTold.current = !final && (!!known.changed || !!known.newClient || !!earlier);
   const stateLabel = (
     <h2 className="flex items-baseline gap-2 bw-label-sm text-muted-foreground" data-testid="quote-state">
       <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', top && tone === 'bg-accent-quote' ? 'bg-current' : tone)} />
@@ -1299,6 +1309,15 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           </>,
           stands,
         )}
+        {earlier && (
+          <Card className="gap-2 items-start">
+            <p className="bw-body-md">{t('{name} still has this link, and it now shows this quote.', { name: earlier })}</p>
+            <PillButton size="md" variant="outline" fullWidth={false} data-testid="quote-earlier-new-link" onClick={() => setConfirm('rotate')}>
+              {t('New link')}
+            </PillButton>
+            {confirm === 'rotate' && confirmCard}
+          </Card>
+        )}
         {(!top || steps || (asking && writing && !revoked) || (turn.state === 'gig_apart' && !!onOpenGig)) && (
           <div className="rounded-[24px]" data-spot-around="" {...(top ? {} : stands)}>
             <Card className="gap-3">
@@ -1411,7 +1430,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
             </PillButton>
           )}
         </div>
-        {!revoked && confirmCard}
+        {!revoked && !(earlier && confirm === 'rotate') && confirmCard}
       </FoldCard>
       <TellClientSheet
         open={!!tellClient}

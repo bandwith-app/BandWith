@@ -282,7 +282,7 @@ export const RehearsalSummaryDialog: React.FC<{
             {formatSpan(summary.durationS, t)}
           </span>
           <span className="bw-label-md text-white/80">
-            {t('{played} of {total} songs played', { played: summary.played.length, total: summary.total })}
+            {summary.total === 1 ? t('{played} of {total} song played', { played: summary.played.length, total: 1 }) : t('{played} of {total} songs played', { played: summary.played.length, total: summary.total })}
           </span>
         </div>
         <ol aria-label={t('Songs played')} className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4">
@@ -353,7 +353,7 @@ export const RehearsalSessionCard: React.FC<{ state: SessionState; status: Sessi
         <span className="bw-label-sm text-muted-foreground">{statusLabel(status, t)}</span>
       </span>
       <span className="bw-body-sm text-muted-foreground">
-        {t('{played} of {total} songs played', { played: summary.played.length, total: summary.total })}
+        {summary.total === 1 ? t('{played} of {total} song played', { played: summary.played.length, total: 1 }) : t('{played} of {total} songs played', { played: summary.played.length, total: summary.total })}
         {summary.played.length > 0 ? ` · ${summary.played.map((s) => s.title).join(', ')}` : ''}
       </span>
     </div>

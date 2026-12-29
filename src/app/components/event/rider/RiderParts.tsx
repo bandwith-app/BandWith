@@ -297,7 +297,7 @@ export const RiderStageCard: React.FC<{
         <span className="flex-1 min-w-0 flex flex-col gap-1">
           <span className="bw-label-xs text-muted-foreground">{t('RIDER & STAGE')}</span>
           <span className="bw-h3 truncate">
-            {[rider ? t('Rider v{version}', { version: rider.version }) : null, inputs ? t('{count} inputs', { count: inputs }) : null]
+            {[rider ? t('Rider v{version}', { version: rider.version }) : null, inputs ? (inputs === 1 ? t('1 input') : t('{count} inputs', { count: inputs })) : null]
               .filter(Boolean)
               .join(' · ') || t('Set up the stage')}
           </span>

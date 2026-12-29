@@ -1022,7 +1022,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       settings.currency || 'EUR',
       `${taxName} ${settings.default_vat_rate}%`,
       t('Deposit {percent}%', { percent: settings.default_deposit_rate }),
-      t('{count} days', { count: settings.default_validity_days ?? 30 }),
+      settings.default_validity_days === 1 ? t('{count} day', { count: 1 }) : t('{count} days', { count: settings.default_validity_days ?? 30 }),
     ].filter(Boolean).join(' · '),
     branding: [settings.signer_name, missing.bank ? '' : settings.bank_name || t('Bank account'), settings.contact_email].filter(Boolean).join(' · ') || t('Logo, signature, bank account, contacts'),
   };

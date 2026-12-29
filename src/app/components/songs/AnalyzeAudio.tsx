@@ -239,7 +239,7 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
             {grid && (
               <p className="bw-body-sm text-muted-foreground" role="status">
                 {grid.edgesMs.length
-                  ? t('{bars} bars of 4/4. Left out: {before} s before, {after} s after.', {
+                  ? t((grid.edgesMs.length - 1) / 4 === 1 ? '{bars} bar of 4/4. Left out: {before} s before, {after} s after.' : '{bars} bars of 4/4. Left out: {before} s before, {after} s after.', {
                       bars: (grid.edgesMs.length - 1) / 4,
                       before: (grid.leftOut.beforeMs / 1000).toFixed(1),
                       after: (grid.leftOut.afterMs / 1000).toFixed(1),
