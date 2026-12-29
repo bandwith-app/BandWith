@@ -342,6 +342,84 @@ describe('useStageRegia: the file taken off its song from another phone', () => 
   });
 });
 
+describe('useStageRegia: the file taken off while its start is under way', () => {
+  const NEW = 'sb://song-files/b/audio/new.mp3';
+  const changed = (how: string) => [{ ...SONGS[0], audio: how === 'removed' ? undefined : NEW }, ...SONGS.slice(1)];
+  const at = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  /** Counted in (by who leads: this device or another), three seconds before bar 1. */
+  const counted = async () => {
+    const h = setup();
+    act(() => h.result.current.turnOn());
+    const zero = performance.timeOrigin + performance.now() + 3_000;
+    const cue = { songId: 'r1', zeroAt: zero, leaderZeroAt: zero, clock: 'c' };
+    h.rerender({ cue });
+    const p = withSeek(h.players[0]);
+    await at(500);
+    expect(p.play).not.toHaveBeenCalled();
+    return { ...h, p, cue };
+  };
+
+  it.each(['removed', 'replaced'])('%s during the count-in: the counted song still sounds', async (how) => {
+    const h = await counted();
+    h.rerender({ cue: h.cue, songs: changed(how) });
+    await at(4_000);
+    expect(h.p.play).toHaveBeenCalledTimes(1);
+    expect(h.p.loaded).toEqual([FILE]);
+    expect(h.result.current.status).toBe('playing');
+    expect(h.result.current.error).toBeNull();
+  });
+
+  it.each(['removed', 'replaced'])('%s, and the playhead set again before bar 1: the file counted in still sounds', async (how) => {
+    const h = await counted();
+    h.rerender({ cue: h.cue, songs: changed(how) });
+    await at(100);
+    h.rerender({ cue: { ...h.cue, zeroAt: h.cue.zeroAt + 1_000, leaderZeroAt: h.cue.zeroAt + 1_000 }, songs: changed(how) });
+    await at(5_000);
+    expect(h.result.current.status).toBe('playing');
+    expect(h.p.loaded).toEqual([FILE]);
+  });
+
+  it.each(['removed', 'replaced'])('%s while the file is still loading after Play: it sounds', async (how) => {
+    const h = setup();
+    act(() => h.result.current.turnOn());
+    const load = h.players[0].load;
+    let come = () => {};
+    h.players[0].load = vi.fn(async (...a: Parameters<typeof load>) => {
+      await new Promise<void>((r) => (come = r));
+      return load(...a);
+    });
+    act(() => void h.result.current.play(0));
+    await at(100);
+    h.rerender({ songs: changed(how) });
+    await at(100);
+    await act(async () => come());
+    await at(100);
+    expect(h.players[0].play).toHaveBeenCalledTimes(1);
+    expect(h.players[0].loaded).toEqual([FILE]);
+    expect(h.result.current.status).toBe('playing');
+  });
+
+  it('removed during the count-in, then Stop: Play does not send it again', async () => {
+    const h = await counted();
+    h.rerender({ cue: h.cue, songs: changed('removed') });
+    await at(100);
+    await act(() => h.result.current.stop());
+    h.rerender({ cue: null, songs: changed('removed') });
+    await at(5_000);
+    vi.mocked(h.p.play).mockClear();
+    await act(() => h.result.current.toggle());
+    await at(100);
+    expect(h.p.play).not.toHaveBeenCalled();
+    expect(h.result.current.error).toMatchObject({ kind: 'no-audio' });
+  });
+});
+
 describe('useStageRegia: a recording of 0 seconds', () => {
   it('Play says there is nothing to hear in it', async () => {
     const h = setup();

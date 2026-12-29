@@ -44,7 +44,8 @@ import {
   ListChecks,
 } from '@/app/components/icons';
 import { closePracticePage, keyInPractice, openPracticeReader, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
-import { useFollowSongFiles } from '@/lib/useFollowSongFiles';
+import { keepNewer, useFollowSongFiles } from '@/lib/useFollowSongFiles';
+import { songFilesChanged } from '@/lib/takenOffFiles';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 import { haptic } from '@/lib/haptics';
 import {
@@ -741,7 +742,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
 
     if (songsRes.data) {
-      setSongs(withoutDeleted('song', songsRes.data));
+      const got = withoutDeleted('song', songsRes.data);
+      setSongs((prev) => keepNewer(prev, got));
       setSongsFor(bandId);
       listOf.current.songs = bandId;
       copyRows.current.songs = undefined;
@@ -852,6 +854,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       // Not in the list of a band chosen since.
       restore: () => {
         deletedHere(song.id, false);
+        // Its files are its own again, also with this screen gone.
+        songFilesChanged(song.id, [], [song.audio_url, song.other_audio_url].filter(Boolean) as string[]);
         if (bandIdRef.current === song.band_id) setSongs((prev) => putBack(prev, song, index));
       },
     });

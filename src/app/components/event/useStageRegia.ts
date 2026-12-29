@@ -1443,6 +1443,8 @@ export function useStageRegia({
     player.pause();
   }, [takeSound]);
 
+  /** Stops asked so far: a start that was under way is over (a file removed meanwhile is let go then). */
+  const [halts, setHalts] = useState(0);
   /** The file stops here; what waits for another song than `only` (a playhead that stopped) goes on waiting. */
   const halt = useCallback(
     async (only?: string | null) => {
@@ -1457,6 +1459,7 @@ export function useStageRegia({
       cueRef.current = null;
       giveBack();
       await playerRef.current?.stop();
+      setHalts((n) => n + 1);
     },
     [giveBack, forgetKept, setKept],
   );
@@ -1511,6 +1514,14 @@ export function useStageRegia({
       return;
     }
     const song = ctx.current.songs.find((s) => s.id === next.songId);
+    // Its file removed or replaced while its start is under way, and the playhead set again: that file, at the new moment.
+    const pending = startingRef.current;
+    const under = pending && pending.op === playOp.current && pending.id === next.songId ? askedRef.current : null;
+    if (song && under && under[0].audio !== song.audio) {
+      cueRef.current = next;
+      void start(under[0], next.zeroAt, next.startAt);
+      return;
+    }
     // A song with no file: the band plays on the count-in alone (no error card every time).
     if (!song?.id || !song.audio) {
       // Its file removed from another phone while it plays: it goes on to its end, or to Stop.
@@ -1824,22 +1835,25 @@ export function useStageRegia({
     if (!wantedSign) return;
     const pending = startingRef.current;
     if (pending && pending.op === playOp.current) {
-      if (pending.id === loadedId && pending.sign !== wantedSign && askedRef.current) void start(...askedRef.current);
+      // Asked again for another key or click. Not for another file: the one asked for is the one that sounds.
+      const asked = askedRef.current;
+      if (pending.id === loadedId && pending.sign !== wantedSign && asked && asked[0].audio === held!.audio) void start(...asked);
       return;
     }
     if (takenRef.current || !made) return;
     const flying = swapRef.current?.op === playOp.current ? swapRef.current : null;
     if (flying ? flying.sign !== wantedSign : otherwise && (status === 'paused' || status === 'ready')) void loadAgain();
   }, [wantedSign, otherwise, made, status, loadedId, start, loadAgain]);
-  // Removed from its song meanwhile: what sounds goes on; at rest, the file is let go, so Play can't send it again.
+  // Removed from its song meanwhile: what sounds, or is on its way (counted in, loading), goes on; at rest, the
+  // file is let go, so Play can't send it again.
   const removed = on && !!held && !held.audio && fileRef.current === loadedId;
   useEffect(() => {
-    if (!removed || status === 'playing' || status === 'loading') return;
+    if (!removed || status === 'playing' || status === 'loading' || startingRef.current?.op === playOp.current) return;
     playOp.current += 1;
     fileRef.current = null;
     playerRef.current?.unload();
     publish({ on: true, playing: false, positionMs: 0, durationMs: null });
-  }, [removed, status, publish]);
+  }, [removed, status, publish, halts]);
   // The click goes on the right while the song in front has its own there, or the one sounding still does.
   const clickRight = !!(songs[here] && howOf(songs[here])?.split);
   const clickThere = clickRight || (status === 'playing' && !!sound?.split);

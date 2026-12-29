@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { looksBinary } from '../lrc';
 import { pastedLyrics, readSongFile } from '../songImport';
+import { looksBinary } from '../lrc';
 import { decodeSongListBytes, NotTextError, parseSongList } from '../songListImport';
 import { validateSongFile } from '../services/songFiles';
 import { bandFileProblem } from '../services/bandFiles';
@@ -57,5 +57,57 @@ describe('a sheet header above the words', () => {
   it.each(['Key: the door is under the stair\nAnd no one knows', 'Song: sing it to me\nOne more time', 'First line\nKey: G\nLast line'])('a line that is sung stays: %s', (words) => {
     expect(pastedLyrics(words, names).lyrics).toContain(words.split('\n')[0]);
     expect(pastedLyrics(words, names).lyrics!.split('\n')).toHaveLength(words.split('\n').length);
+  });
+});
+
+// Second round: what a person can type is never refused.
+describe('words that open like a file', () => {
+  it.each(['RIFF 1:\nE  G  A\n\nsome invented words here', 'RIFF\nE5 G5\n\nwords of my own', 'RIFF RAFF\nPaper Kites\nLow Tide\n', 'RIFF two\nWAVE goodbye', 'ID3 is not this', 'OggS and fLaC\nGIF89a', '%PDF- my song', '%PDF-1.7 is my song', 'PK for short'])('%j', async (text) => {
+    expect(looksBinary(text)).toBe(false);
+    expect(() => decodeSongListBytes(new TextEncoder().encode(text).buffer as ArrayBuffer)).not.toThrow();
+    await expect(readSongFile(new TextEncoder().encode(text), 'x.txt', names)).resolves.toBeTruthy();
+  });
+
+  it.each([['a wav', 'RIFF\x24\x08\x01\x00WAVEfmt \x10\x00\x00\x00'], ['a webp', 'RIFF\x24\x08\x01\x00WEBPVP8 ']])('%s is still refused', (_k, opening) => {
+    expect(() => decodeSongListBytes(bytes(opening).buffer as ArrayBuffer)).toThrow(NotTextError);
+  });
+
+  it('NUL bytes only at the end of a list are padding', () => {
+    const got = decodeSongListBytes(new TextEncoder().encode('Alpha\nBeta\nGamma\n' + '\0'.repeat(200)).buffer as ArrayBuffer);
+    expect(parseSongList(got).map((x) => x.title)).toEqual(['Alpha', 'Beta', 'Gamma']);
+  });
+});
+
+// Header lines are facts only when that is sure.
+describe('lines at the top that look like a header', () => {
+  const read = (text: string) => readSongFile(new TextEncoder().encode(text), 'x.txt', names);
+
+  it.each([
+    'Artist: you paint the sky\nSong: you sing the rain\nthen we go',
+    'Artist: You paint the sky\nSong: You sing the rain\nThen we go',
+    'Song: a little one for you\n\nwalking on the invented shore',
+    'Song: You Are The One I Wait For\n\nwalking on the invented shore',
+    'Artist: you paint the sky\n\nSong of mine',
+  ])('%j: all words', async (text) => {
+    const got = await read(text);
+    expect(got.title).toBeUndefined();
+    expect(got.artist).toBeUndefined();
+    expect(got.leftOut).toBeUndefined();
+    expect(got.lyrics).toContain(text.split('\n')[0]);
+    expect(pastedLyrics(text, names).lyrics).toContain(text.split('\n')[0]);
+  });
+
+  it('a plain header: title and artist taken', async () => {
+    const got = await read('Title: Harbor\nArtist: The Invented Kites\n\nfirst invented line');
+    expect(got).toMatchObject({ title: 'Harbor', artist: 'The Invented Kites', lyrics: 'first invented line', leftOut: ['Title: Harbor', 'Artist: The Invented Kites'] });
+  });
+
+  it('a tempo the app does not take is not a tempo; "am" is Am', async () => {
+    const got = await read('Tempo: 999\nKey: am\n\ninvented words');
+    expect(got.bpm).toBeUndefined();
+    expect(got.key).toBe('Am');
+    expect((await read('Key: bb minor\nBPM: 40\n\nwords')).key).toBe('Bbm');
+    expect((await read('Key: G\nBPM: 40\n\nwords')).bpm).toBe(40);
+    expect((await read('Key: G\nBPM: 241\n\nwords')).bpm).toBeUndefined();
   });
 });

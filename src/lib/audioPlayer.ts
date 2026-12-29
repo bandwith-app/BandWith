@@ -141,6 +141,7 @@ const SHARE_DRIVE = () =>
 const SHARE_ONEDRIVE = () =>
   t("Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
 const NOTHING_IN_IT = () => t('There is nothing to hear in this recording.');
+const TAKEN_OFF = () => t('This recording was changed or removed. Open the song to hear the current one.');
 const NOT_SAVED = () => t("No internet, and this song isn't saved on this device. Once you're back online, open its Options, then Files, and tap “Save on this device”.");
 const SLOW = () => t('The recording isn’t loading. The connection may be too weak.');
 const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
@@ -271,7 +272,7 @@ const element = (): HTMLAudioElement => {
   });
   audio.addEventListener('error', () => {
     // Nothing in the element yet: it is about the file before.
-    if (!state.track || fetching || state.error === NOTHING_IN_IT()) return;
+    if (!state.track || fetching || state.error === NOTHING_IN_IT() || state.error === TAKEN_OFF()) return;
     const src = audio!.currentSrc || audio!.src;
     const token = loadToken;
     if (linkPending(token)) {
@@ -330,7 +331,6 @@ async function mixedFor(ref: string, saved: string | null, how: Playing): Promis
 
 /** Start playing a song's recording (a stored-file ref or an https link), `at` this second (Resume). */
 export async function playTrack(track: PlayerTrack, ref: string, at = 0, asItIs = false): Promise<void> {
-  if (isTakenOff(track.id, ref)) return;
   making?.abort();
   const a = element();
   const token = ++loadToken;
@@ -343,8 +343,14 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0, asItIs 
   linkOver();
   dropCopy();
   waiting = null;
-  fetching = true;
   held = false;
+  // Asked by a screen that still has a file taken off its song: never that one, and never a Play that does nothing.
+  if (isTakenOff(track.id, ref)) {
+    fetching = false;
+    set({ ...NOTHING, track, ref, status: 'error', error: TAKEN_OFF() });
+    return;
+  }
+  fetching = true;
   set({ ...NOTHING, track, ref, status: 'loading', position: at });
   const saved = await savedAudioUrl(ref);
   if (token !== loadToken) {

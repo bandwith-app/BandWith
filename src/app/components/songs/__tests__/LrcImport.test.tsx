@@ -205,3 +205,12 @@ describe('second review, 12-22', () => {
   });
 });
 
+
+describe('lines left out of a text file picked in Quick Add', () => {
+  it('are said, as in the paste sheets', async () => {
+    render(<AddSongSheet open onClose={() => {}} bandId="band-1" isAdmin onSaved={() => {}} />);
+    const text = 'Title: Harbor\nArtist: The Invented Kites\n\nfirst invented line';
+    fireEvent.change(document.querySelector('[data-quick-add-file]') as HTMLInputElement, { target: { files: [new File([text], 'harbor.txt', { type: 'text/plain' })] } });
+    expect(await screen.findByText('Left out, not part of the words: Title: Harbor · Artist: The Invented Kites')).toBeTruthy();
+  });
+});
