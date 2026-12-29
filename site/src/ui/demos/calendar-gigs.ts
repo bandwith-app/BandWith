@@ -69,7 +69,7 @@ type Fold = 'who' | 'needs';
 interface S { nudge: boolean; pick: boolean; venue: string | null; open: Fold | null; needs: string[]; picked: string[]; fees: Record<string, number>; tbd: boolean; day: number | null; created: boolean; answers: Record<string, Answer> }
 /** Plain text into markup: every character that means something in HTML. */
 export const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-/** What this gig needs: both on to start with, as in the app. */
+/** What this gig needs, by its kind: a wedding asks for both, as in the app. */
 const NEEDS = ['Rider & stage', 'Contract'];
 const initial = (): S => ({ nudge: false, pick: true, venue: null, open: null, needs: [...NEEDS], picked: presetIds(ROSTER.length), fees: Object.fromEntries(ROSTER.map((m) => [m.id, m.fee])), tbd: false, day: null, created: false, answers: {} });
 
@@ -167,10 +167,10 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
   };
 
   const needsFold = () => {
-    const left = NEEDS.filter((n) => !s.needs.includes(n));
-    return fold('needs', 'What this gig needs', left.length ? `Not needed: ${esc(left.join(', '))}` : 'Everything the band usually prepares', '',
+    const kept = NEEDS.filter((n) => s.needs.includes(n));
+    return fold('needs', 'What this gig needs', kept.length ? esc(kept.join(', ')) : 'No rider, no contract', '',
       `<div class="cgp__pre" role="group" aria-label="What does this gig need?">${NEEDS.map((n, i) => `<button type="button" data-k="n-${i}" data-act="need" data-i="${i}" aria-pressed="${s.needs.includes(n)}">${esc(n)}</button>`).join('')}</div>` +
-      `<p class="cgp__hint">Turn off what you don’t use. You can add it later.</p>`);
+      `<p class="cgp__hint">The rider tells the venue what you need on stage. Your next gig of this kind starts the same way.</p>`);
   };
 
   /** One page, as in the app: the day, the times, the place, the name, who plays; the rest waits below. */

@@ -210,7 +210,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217, 178 → 223, 221 → 223, 173 → 229, 221 → 231, 209 → 300.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217, 178 → 223, 221 → 223, 173 → 229, 221 → 231, 209 → 300, 209 → 362.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209, 217 → 218, 190 → 219, 191 → 219, 180 → 219. A row can be true out of order;
@@ -234,7 +234,7 @@ flag AS (SELECT CASE WHEN to_regclass('public.app_flags') IS NULL THEN '{}'::tex
                      ELSE xpath('//key/text()', query_to_xml('SELECT key FROM public.app_flags', true, false, ''))::text[] END AS keys),
 marker(m, f, txt) AS (VALUES
   ('209', 'bw_rider_view', '''monitor_mixes'', s.monitor_mixes,'),
-  ('209', 'bw_rider_view', 'WHEN b.settings ->> ''stage_units'' IN (''metric'', ''imperial'') THEN b.settings ->> ''stage_units'''),
+  -- (209's stage_units line is gone from bw_rider_view: 362 rewrites it, its proof is 362's own marker below)
   ('209', 'bw_trg_event_copy_band_stage', 'OR jsonb_array_length(b.monitor_mixes) > 0)'),
   -- an earlier 209 swallowed a failed copy in silence: the final one warns
   ('209', 'bw_trg_event_copy_band_stage', 'RAISE WARNING ''bw_trg_event_copy_band_stage: %'', SQLERRM;'),
@@ -751,6 +751,8 @@ marker(m, f, txt) AS (VALUES
   -- 361: how everyone plugs in; the notice goes with the answer
   ('361', 'bw_set_plug_in', 'IF coalesce(p_done, true) THEN'),
   ('361', 'bw_ask_plug_in', 'Answer in the updated BandWith app.'),
+  -- an earlier 361 left out who asks: the final notice carries it
+  ('361', 'bw_ask_plug_in', '''by_name'', v_who'),
   -- 362 (2.1): one rule for a band's stage units; its line in the venue's two pages.
   ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text')
 ),
