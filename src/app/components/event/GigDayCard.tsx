@@ -35,7 +35,7 @@ export const GigDayCard: React.FC<{
   /** Inside a card already (a sub's gig): no card of its own. */
   bare?: boolean;
   /** Who plays it, with a start of theirs: until this time it is the large one. */
-  leave?: { at: Date; step: DayStep; how: string; onOpen: () => void } | null;
+  leave?: { at: Date; step: DayTime; how: string; onOpen: () => void } | null;
   /** The way there is the page's button at the bottom. */
   noDirections?: boolean;
 }> = ({ date, times, venueTimes, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare, leave, noDirections }) => {

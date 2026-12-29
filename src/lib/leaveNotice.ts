@@ -15,6 +15,7 @@ import { durationLabel } from '@/lib/gigDuration';
 import { daySteps } from '@/lib/gigDaySteps';
 import { dateName, t, useLocale } from '@/lib/i18n';
 import { leaveFor, type Leave } from '@/lib/leaveBy';
+import { getEventStage } from '@/lib/services/eventStage';
 import { upcomingOccurrences } from '@/lib/livePack';
 import { placeToReach } from '@/lib/placeToReach';
 import { isDemoMode } from '@/lib/supabase';
@@ -186,7 +187,7 @@ export const leaveClock = (leave: Leave): string =>
 
 const from = (leave: Leave) => {
   const time = clockLabel(leave.step.time);
-  return leave.step.key === 'loadIn' ? t('Load-in {time}', { time }) : leave.step.key === 'soundcheck' ? t('Soundcheck {time}', { time }) : t('Show {time}', { time });
+  return leave.step.key === 'loadIn' ? t('Load-in {time}', { time }) : leave.step.key === 'soundcheck' ? t('Soundcheck {time}', { time }) : leave.step.key === 'doors' ? t('Doors {time}', { time }) : t('Show {time}', { time });
 };
 
 export function noticeFor({ id, title, leave, drive, night }: NoticeGig, now: Date): Notice | null {
@@ -316,7 +317,11 @@ export function useLeaveNotices(events: ListedGig[], userId: string | null | und
           const travel = await travelTo(g.to, userId);
           if (!still() || travelStart(userId)?.label !== start.label) return;
           if (!travel) unread.add(noticeId(g.id));
-          const leave = leaveFor(g.steps, travel?.minutes, spare);
+          // Neither load-in nor soundcheck: the doors, where written, are what to be there for.
+          const bare = !g.steps.some((s) => s.key === 'loadIn' || s.key === 'soundcheck');
+          const doors = bare && travel?.minutes ? (await getEventStage(g.id).catch(() => null))?.data?.data.showInfo?.doors : undefined;
+          if (!still()) return;
+          const leave = leaveFor(g.steps, travel?.minutes, spare, doors);
           const notice = leave && travel?.minutes ? noticeFor({ id: g.id, title: g.title, leave, drive: travel.minutes, night: g.night }, new Date()) : null;
           if (notice) notices.push(notice);
         }

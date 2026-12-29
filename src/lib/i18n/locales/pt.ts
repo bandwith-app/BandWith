@@ -2,6 +2,8 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  "Free weekend": "Fim de semana livre",
+  "To be there for the doors": "Para estar lá na abertura das portas",
   // Rider & stage: positions, room, plugging in
   "Show the count": "Mostrar a contagem",
   "Off: listen to it, or watch the drummer.": "Desligado: ouça ou olhe para a bateria.",
