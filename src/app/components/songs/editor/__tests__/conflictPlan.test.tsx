@@ -267,3 +267,14 @@ it('a backing track picked after the plan was made on the recording: no plan nam
   expect(files.upload).toHaveBeenCalledTimes(2);
   noDeadFile();
 });
+
+it('the recording taken off again before Save: the song keeps the plan it had, and no name only this phone knows', async () => {
+  await prepare('audio');
+  tab('Details');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove the recording' }));
+  await pressSave();
+  await waitFor(() => expect(onDone).toHaveBeenCalled());
+  expect(db.row!.artist).toBe('June Calloway');
+  expect(db.row!.track_plan ?? null).toBeNull();
+  noDeadFile();
+});

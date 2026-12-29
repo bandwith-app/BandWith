@@ -367,7 +367,9 @@ export function useSongEdit({
       };
       let result: Awaited<ReturnType<typeof saveSongDraft>>;
       try {
-        const toWrite: SongDraft = timesWithFiles(draft, { ...draft, audio: await up(draft.audio), track: await up(draft.track, true), score: await up(draft.score), pages: null, lyrics: changed.includes('lyrics') ? normalizeLyrics(keeps ? withoutEmptyNames(draft.lyrics) : draft.lyrics) : draft.lyrics });
+        const written = timesWithFiles(draft, { ...draft, audio: await up(draft.audio), track: await up(draft.track, true), score: await up(draft.score), pages: null, lyrics: changed.includes('lyrics') ? normalizeLyrics(keeps ? withoutEmptyNames(draft.lyrics) : draft.lyrics) : draft.lyrics });
+        // A plan made on a file picked here and taken off again: the song keeps the one it had, never a name only this phone knows.
+        const toWrite: SongDraft = planLost(written) ? { ...written, plan: draftOf(loaded).plan } : written;
         if (pages) pageFiles = await sendPageFiles(loaded.band_id, loaded.id, pages);
         const chordsLabel = t('Chords');
         const send = () => saveSongDraft(loaded, toWrite, chordsLabel, asEdited);
