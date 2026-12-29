@@ -72,6 +72,8 @@ export function planFor(d: SongDraft, grid: FoundGrid | null, had: boolean, cloc
     file,
     sections: fits ? was!.sections : (timed ?? cut.sections),
     skip: fits ? was!.skip : cut.skip,
+    tapped: fits && !otherFile ? was!.tapped : undefined,
+    partsTapped: fits && !otherFile ? was!.partsTapped : undefined,
     over: (fits && was!.over) || clock.timing?.over,
     ok: {
       grid: file ? (otherFile || stale ? had : !!was?.ok.grid) : !!Number(d.bpm),

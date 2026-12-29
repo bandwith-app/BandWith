@@ -10556,6 +10556,12 @@ const dict: Dictionary = {
   "Save without the track": "Ohne Playback speichern",
   "Save without the file": "Ohne Datei speichern",
   "To make the words follow, add a backing track.": "Damit der Text mitläuft, füge ein Playback hinzu.",
+  "Stop marking and lose your taps?": "Aufhören und deine Tipps verlieren?",
+  "Keep tapping": "Weitertippen",
+  "Do they follow now?": "Läuft er jetzt mit?",
+  "You placed every line. Play it to check.": "Du hast jede Zeile gesetzt. Spiel ab und prüf es.",
+  "Do the sections match now?": "Passen die Teile jetzt?",
+  "You placed every part.": "Du hast alle Teile gesetzt.",
 };
 
 export default dict;

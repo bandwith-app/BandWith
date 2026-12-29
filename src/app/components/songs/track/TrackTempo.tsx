@@ -402,7 +402,7 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
         </ol>
         {hasFile && open === 0 && <Small>{t('You can also drag the 1 on the track to the first beat.')}</Small>}
         {hasFile && (
-          <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} disabled={!canAdd} onClick={addChange}>
+          <PillButton size="md" variant="outline" fullWidth={false} className="self-start max-w-full h-auto min-h-11 py-2 !whitespace-normal" icon={<Plus className="w-4 h-4" />} disabled={!canAdd} onClick={addChange}>
             {t('Tempo change at bar {n}', { n: hereBar + 1 })}
           </PillButton>
         )}
@@ -489,7 +489,7 @@ export const Sides: React.FC<{ song: string; off?: boolean }> = ({ song, off }) 
   const side = (name: string, what: string, how: string, dim?: boolean) => (
     <div className={cn(CARD, 'px-4 py-3 flex flex-col gap-1', dim && 'opacity-70')}>
       <Label>{name}</Label>
-      <span className="bw-body-lg font-medium truncate">{what}</span>
+      <span className="bw-body-lg font-medium break-words">{what}</span>
       <span className="bw-body-sm text-muted-foreground">{how}</span>
     </div>
   );

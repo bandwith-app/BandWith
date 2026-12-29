@@ -58,7 +58,7 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
     const kept = plan.ok.lyrics ? linesStay(plan.sections, sections, track.meter) : null;
     if (kept) return track.put({ sections: kept });
     if (plan.ok.lyrics) setLost(true);
-    track.put({ sections, ok: { ...plan.ok, lyrics: false } });
+    track.put({ sections, tapped: undefined, ok: { ...plan.ok, lyrics: false } });
   };
   const edit = (k: number, change: Partial<PlanSection>) => write(plan.sections.map((s, i) => (i === k ? { ...s, ...change } : s)));
 
@@ -85,11 +85,27 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
 
   // More than a bar of ring-out short, or past the end: nobody can say they match.
   const off = hasFile && Math.abs(total - len) > 1;
-  const title = off ? (total < len ? t('The sections end before the track') : t('The sections run past the track')) : plan.ok.sections ? t('The sections match') : t('Do the sections match?');
+  /** Named by ear: no longer a guess, only to be checked. */
+  const placed = !off && !plan.ok.sections && !!plan.partsTapped;
+  const title = off ? (total < len ? t('The sections end before the track') : t('The sections run past the track')) : plan.ok.sections ? t('The sections match') : placed ? t('Do the sections match now?') : t('Do the sections match?');
+  const match = !plan.ok.sections && (
+    <PillButton
+      variant={off ? 'outline' : 'primary'}
+      onClick={() => {
+        track.put({ ok: { ...plan.ok, sections: true, lyrics: plan.ok.lyrics || !track.lines.length } });
+        track.done();
+        if (track.lines.length) track.setTab('lyrics');
+        else onDone();
+      }}
+    >
+      {off ? t('Keep anyway') : t('They match')}
+    </PillButton>
+  );
 
   return (
     <>
-      <Head title={title}>{fits}</Head>
+      <Head title={title}>{placed ? `${t('You placed every part.')} ${fits}` : fits}</Head>
+      {placed && match}
       {lost && !plan.ok.lyrics && <p role="status" className="bw-body-md">{t('Check the lyrics again: their places changed.')}</p>}
       <div className="flex flex-wrap gap-2">
         <PillButton
@@ -113,16 +129,16 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
           const on = k === sel;
           const name = sectionLabel(s.name, t);
           return (
-            <li key={k} data-section={k} className={cn(CARD, 'pl-1 pr-2 py-1 border-2 flex items-center gap-1', on ? 'border-foreground' : 'border-transparent')}>
+            <li key={k} data-section={k} className={cn(CARD, 'pl-1 pr-2 py-1 border-2 flex flex-wrap items-center justify-end gap-1', on ? 'border-foreground' : 'border-transparent')}>
               <button type="button" onClick={() => track.pick(k)} aria-label={t('{section}, bar {n}', { section: name, n: starts[k] + 1 })} className="w-11 h-11 shrink-0 bw-label-md tabular-nums text-muted-foreground">
                 {starts[k] + 1}
               </button>
               {on ? (
-                <select aria-label={t('Section name')} value={s.name} onChange={(e) => edit(k, { name: e.target.value })} className="flex-1 min-w-0 h-11 bg-transparent bw-body-lg font-medium outline-none">
+                <select aria-label={t('Section name')} value={s.name} onChange={(e) => edit(k, { name: e.target.value })} className="flex-1 min-w-[8rem] h-11 bg-transparent bw-body-lg font-medium outline-none">
                   {[...new Set([s.name, ...NAMES])].map((n) => <option key={n} value={n}>{sectionLabel(n, t)}</option>)}
                 </select>
               ) : (
-                <button type="button" onClick={() => track.pick(k)} className="flex-1 min-w-0 h-11 text-left bw-body-lg font-medium truncate">{name}</button>
+                <button type="button" onClick={() => track.pick(k)} className="flex-1 min-w-[8rem] min-h-11 text-left bw-body-lg font-medium break-words">{name}</button>
               )}
               <IconButton label={t('{section}: one bar less', { section: name })} icon={<Minus />} size="sm" disabled={s.bars < 2} onClick={() => edit(k, { bars: s.bars - 1 })} />
               <span className="min-w-16 text-center bw-body-md tabular-nums">{bars(s.bars)}</span>
@@ -138,7 +154,7 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
                     const gone = [...(plan.skip ?? []), ...s.lines.map((l) => l.i)].sort((a, b) => a - b);
                     // The file doesn't play it: what comes after is earlier in it, and is looked at again.
                     if (plan.ok.lyrics && k < plan.sections.length - 1) setLost(true);
-                    track.put({ sections: plan.sections.filter((_, i) => i !== k), ...(gone.length ? { skip: gone } : {}), ...(k < plan.sections.length - 1 ? { ok: { ...plan.ok, lyrics: false } } : {}) });
+                    track.put({ sections: plan.sections.filter((_, i) => i !== k), ...(gone.length ? { skip: gone } : {}), ...(k < plan.sections.length - 1 ? { tapped: undefined, ok: { ...plan.ok, lyrics: false } } : {}) });
                     track.setSel(Math.max(0, k - 1));
                   }}
                 />
@@ -147,19 +163,7 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
           );
         })}
       </ol>
-      {!plan.ok.sections && (
-        <PillButton
-          variant={off ? 'outline' : 'primary'}
-          onClick={() => {
-            track.put({ ok: { ...plan.ok, sections: true, lyrics: plan.ok.lyrics || !track.lines.length } });
-            track.done();
-            if (track.lines.length) track.setTab('lyrics');
-            else onDone();
-          }}
-        >
-          {off ? t('Keep anyway') : t('They match')}
-        </PillButton>
-      )}
+      {!placed && match}
     </>
   );
 };

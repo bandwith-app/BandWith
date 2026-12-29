@@ -7439,8 +7439,9 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         onOpenPlan={() => {
           setIsControlDeckOpen(false);
           const overQuote = !!document.querySelector('[data-bw-quote-share]');
+          const overTrack = !!document.querySelector('[data-track]');
           openSettings('plan', {
-            back: overQuote ? t('Back to the quote') : showAnalytics ? t('Back to {name}', { name: t('Analytics') }) : null,
+            back: overQuote ? t('Back to the quote') : overTrack ? t('Back to {name}', { name: t('Track') }) : showAnalytics ? t('Back to {name}', { name: t('Analytics') }) : null,
           });
         }}
         admin={planLimitAdmin}

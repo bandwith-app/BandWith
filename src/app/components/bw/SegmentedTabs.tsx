@@ -41,6 +41,8 @@ export interface SegmentedTabsProps<V extends string> {
   /** Each tab's panel id, when the tabs drive panels (aria-controls). */
   panelId?: (value: V) => string;
   className?: string;
+  /** `fit`: on two lines rather than a tab out of sight, under a finger too (the Track page's steps). */
+  wrap?: boolean;
 }
 
 /**
@@ -63,6 +65,7 @@ export function SegmentedTabs<V extends string>({
   variant = 'segmented',
   panelId,
   className,
+  wrap = false,
 }: SegmentedTabsProps<V>) {
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const move = (from: number, dir: 1 | -1 | 'home' | 'end') => {
@@ -78,7 +81,7 @@ export function SegmentedTabs<V extends string>({
   const fit = variant === 'fit';
   const mouse = useMediaQuery('(hover: hover) and (pointer: fine)');
   const large = useLargeText();
-  const lines = mouse || large;
+  const lines = wrap || mouse || large;
   // A row that scrolls: the one selected is in sight, however it was picked.
   const row = React.useRef<HTMLDivElement | null>(null);
   const at = chips || fit ? tabs.findIndex((x) => x.value === value) : -1;

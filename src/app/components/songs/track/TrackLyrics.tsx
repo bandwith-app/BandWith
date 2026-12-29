@@ -56,11 +56,28 @@ export const TrackLyrics: React.FC<{ track: Track; onDone: () => void }> = ({ tr
     { by: num, text: t('Bar'), sign: '+', label: t('One bar later') },
   ];
 
+  /** Every line was tapped: no longer a guess, only to be checked. */
+  const placed = !plan.ok.lyrics && all.length > 0 && all.every((l) => plan.tapped?.includes(l.i));
+  const follow = (
+    <PillButton
+      variant={placed ? 'primary' : 'outline'}
+      onClick={() => {
+        track.put({ ok: { grid: true, sections: true, lyrics: true } });
+        track.done();
+        onDone();
+      }}
+    >
+      {t('They follow')}
+    </PillButton>
+  );
+
   return (
     <>
-      <Head title={plan.ok.lyrics ? t('The lyrics follow') : t('Do the lyrics follow?')}>{plan.ok.lyrics ? t('Tap a line to move it, or do one section again by ear.') : t('These places are a guess. Play it once and tap each line as it starts.')}</Head>
+      <Head title={plan.ok.lyrics ? t('The lyrics follow') : placed ? t('Do they follow now?') : t('Do the lyrics follow?')}>{plan.ok.lyrics ? t('Tap a line to move it, or do one section again by ear.') : placed ? t('You placed every line. Play it to check.') : t('These places are a guess. Play it once and tap each line as it starts.')}</Head>
+      {placed && follow}
       {!plan.ok.lyrics && (
         <PillButton
+          variant={placed ? 'outline' : 'primary'}
           onClick={() => {
             const k = plan.sections.findIndex((s) => s.lines.length > 0);
             track.setSel(k);
@@ -128,18 +145,7 @@ export const TrackLyrics: React.FC<{ track: Track; onDone: () => void }> = ({ tr
           <PillButton size="sm" variant="outline" fullWidth={false} onClick={putBack}>{t('Put back')}</PillButton>
         </div>
       )}
-      {!plan.ok.lyrics && (
-        <PillButton
-          variant="outline"
-          onClick={() => {
-            track.put({ ok: { grid: true, sections: true, lyrics: true } });
-            track.done();
-            onDone();
-          }}
-        >
-          {t('They follow')}
-        </PillButton>
-      )}
+      {!plan.ok.lyrics && !placed && follow}
     </>
   );
 };
