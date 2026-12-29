@@ -119,13 +119,21 @@ const dateOnly = (value?: string | null): string | null => {
   return value.includes('T') ? value.slice(0, 10) : value;
 };
 
+/** A rider whose gig has been played: done, sent or not. Nothing left to send. */
+export const riderDone = (c: { type?: Contract['type']; event_date?: string | null }, today = todayLocal()): boolean => {
+  const event = dateOnly(c.event_date);
+  return c.type === 'rider' && !!event && event < today;
+};
+
 /**
  * Status to display. Signed stays signed. A document is shown as expired when
  * its status says so, when its "valid until" date has passed, or when the event
- * date has passed while it was still unsigned. Display only: nothing is written.
+ * date has passed while it was still unsigned. A rider's gig that was played is
+ * no expiry: it did its job (riderDone). Display only: nothing is written.
  */
-export const effectiveStatus = (c: Pick<Contract, 'status' | 'expires_at' | 'event_date'>, today = todayLocal()): ContractStatus => {
+export const effectiveStatus = (c: Pick<Contract, 'status' | 'expires_at' | 'event_date'> & { type?: Contract['type'] }, today = todayLocal()): ContractStatus => {
   if (c.status === 'signed' || c.status === 'expired') return c.status;
+  if (riderDone(c, today)) return c.status;
   const expires = dateOnly(c.expires_at);
   if (expires && expires < today) return 'expired';
   const event = dateOnly(c.event_date);

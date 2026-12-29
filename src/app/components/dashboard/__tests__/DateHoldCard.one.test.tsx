@@ -15,6 +15,9 @@ const hold = { eventId: 'e1', bandId: 'b1', bandName: 'Velvet Static', date: '20
 const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
 
 beforeEach(() => { answerDateHold.mockReset(); answerDateHold.mockResolvedValue({ error: null }); });
+// Before the night asked about: one that is over asks nothing.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T12:00:00') }));
+afterEach(() => void vi.useRealTimers());
 afterEach(() => { cleanup(); resetDeferredDeletes(); resetRowAnswers(); });
 
 describe.each(['row', 'card'] as const)('as a %s', (as) => {
@@ -66,4 +69,13 @@ it('the sheet: the day is the large thing, and until it is answered one button i
   fireEvent.click(screen.getByRole('button', { name: "I can't" }));
   await waitFor(() => expect(pressed("I can't")).toBe('true'));
   expect(lime()).toEqual([]);
+});
+
+// Walk 11, L1: the server gives a hold for hours after its night.
+it.each(['row', 'card'] as const)('a night that is over, as a %s: it says so, with nothing to answer', (as) => {
+  vi.setSystemTime(new Date('2026-12-01T09:00:00'));
+  render(<DateHoldCard as={as} domId="d" hold={{ ...hold, myAnswer: as === 'card' ? 'free' : null }} onNote={() => {}} />);
+  expect(screen.getByText('This date has passed.')).toBeTruthy();
+  for (const name of ["I'm free", "I can't", 'Add a note']) expect(screen.queryByRole('button', { name })).toBeNull();
+  expect(screen.queryByText(/We'll tell you/)).toBeNull();
 });

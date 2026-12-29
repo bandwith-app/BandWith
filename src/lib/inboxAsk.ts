@@ -10,7 +10,8 @@ import { isResidencyInvite } from '@/lib/inviteWhen';
 import { isPollOver } from '@/lib/pollDates';
 import { isPollVotingClosed, type RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { pollStillAsks } from '@/lib/pollAsks';
-import type { DateHold } from '@/lib/dateHolds';
+import { isHoldOver, type DateHold } from '@/lib/dateHolds';
+import { isGigOver } from '@/lib/gigTiming';
 
 export interface AskNotice {
   id: string;
@@ -18,6 +19,7 @@ export interface AskNotice {
   read: boolean;
   read_at?: string | null;
   created_at: string;
+  band_id?: string | null;
   data?: Record<string, unknown> | null;
 }
 
@@ -38,7 +40,7 @@ export type RowState =
 export interface AskFacts {
   userId?: string | null;
   /** The event as this phone has it. */
-  event?: { date?: string; status?: string; cancelled?: boolean; is_recurring?: boolean } | null;
+  event?: { date?: string; time?: string | null; timeSet?: boolean; endTime?: string | null; band_id?: string | null; status?: string; cancelled?: boolean; is_recurring?: boolean } | null;
   /** The viewer's answer on the event, when known. */
   mine?: AnswerSeen | null;
   /** The possible date: null when it is over, undefined while not read. */
@@ -49,6 +51,8 @@ export interface AskFacts {
   voting?: boolean;
   /** YYYY-MM-DD. */
   today: string;
+  /** The moment, for a show still on after midnight; absent: noon of `today`. */
+  now?: Date;
 }
 
 export const isDateReask = (n: Pick<AskNotice, 'type' | 'data'>): boolean =>
@@ -61,7 +65,11 @@ export const pollIdOf = (n: Pick<AskNotice, 'type' | 'data'>): string | null =>
 
 export const eventIdOf = (n: Pick<AskNotice, 'data'>): string | null => (n.data?.event_id ? String(n.data.event_id) : null);
 
-const pastDay = (date: unknown, today: string): boolean => typeof date === 'string' && date.length >= 10 && date.slice(0, 10) < today;
+/** Its day is before today and it is not still on (past midnight, or on its band's clock). */
+const passed = (date: unknown, f: AskFacts, of: { start?: unknown; end?: unknown; band?: unknown } = {}): boolean =>
+  typeof date === 'string' && date.length >= 10 && date.slice(0, 10) < f.today
+  && isGigOver({ date: date.slice(0, 10), start: str(of.start), end: str(of.end), band: str(of.band) }, f.now ?? new Date(`${f.today}T12:00:00`));
+const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 
 export function rowState(n: AskNotice, f: AskFacts): RowState {
   // The one list of what can ask: the server is asked for these rows by it too.
@@ -82,9 +90,11 @@ export function rowState(n: AskNotice, f: AskFacts): RowState {
   const eventId = eventIdOf(n);
   if (isHoldNotice(n)) {
     if (!eventId) return { kind: 'news' };
+    // Over for the server hours after it is for the band: no question about it meanwhile.
+    if (f.hold && f.hold.date < f.today && isHoldOver(f.hold, f.now ?? new Date(`${f.today}T12:00:00`))) return { kind: 'over', why: 'past' };
     if (f.hold?.myAnswer) return { kind: 'answered', answer: f.hold.myAnswer === 'free' ? 'yes' : 'no', possible: true, eventId };
     if (f.hold) return { kind: 'ask', ask: 'possible', via: 'hold', eventId };
-    if (pastDay(n.data?.event_date, f.today)) return { kind: 'over', why: 'past' };
+    if (passed(n.data?.event_date, f, { start: n.data?.event_time, band: n.band_id })) return { kind: 'over', why: 'past' };
     // The date was taken, not freed: the gig is on, and its own invitation asks.
     if (f.event && !f.event.cancelled && f.event.status && f.event.status !== 'QUOTE') return { kind: 'over', why: 'gone' };
     if (f.hold === null) return { kind: 'over', why: 'free' };
@@ -95,8 +105,10 @@ export function rowState(n: AskNotice, f: AskFacts): RowState {
   if (n.type === 'event_invite' || reask) {
     const possible = !!n.data?.tentative || f.event?.status === 'QUOTE';
     if (f.event?.cancelled) return { kind: 'over', why: 'cancelled' };
-    const date = f.event?.date ?? n.data?.event_date;
-    if (!f.event?.is_recurring && !isResidencyInvite(n.data) && pastDay(date, f.today)) return { kind: 'over', why: 'past' };
+    const ev = f.event;
+    const date = ev?.date ?? n.data?.event_date;
+    const of = ev?.date ? { start: ev.timeSet === false ? undefined : ev.time, end: ev.endTime, band: ev.band_id ?? n.band_id } : { start: n.data?.event_time, band: n.band_id };
+    if (!f.event?.is_recurring && !isResidencyInvite(n.data) && passed(date, f, of)) return { kind: 'over', why: 'past' };
     const said = answeredAlready(n.created_at, f.mine);
     // A new date after a no: that no was for the old one.
     if (said) return { kind: 'answered', answer: said, possible, ...(eventId ? { eventId } : {}) };

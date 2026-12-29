@@ -195,6 +195,9 @@ describe('contract PDF', () => {
     expect(effectiveStatus({ status: 'draft', expires_at: '2026-11-09T00:00:00Z', event_date: '2027-01-01' }, '2026-11-10')).toBe('expired');
     expect(effectiveStatus({ status: 'signed', event_date: '2026-01-01' }, '2026-11-10')).toBe('signed');
     expect(effectiveStatus({ status: 'draft', event_date: '2026-12-01' }, '2026-11-10')).toBe('draft');
+    // A rider's gig was played: it did its job (walk 11, L4). One past its own "valid until" before the gig is expired.
+    expect(effectiveStatus({ type: 'rider', status: 'sent', event_date: '2026-01-01', expires_at: '2025-12-20' }, '2026-11-10')).toBe('sent');
+    expect(effectiveStatus({ type: 'rider', status: 'sent', event_date: '2026-12-01', expires_at: '2026-11-01' }, '2026-11-10')).toBe('expired');
   });
 
   it('builds file name, message and mailto', () => {

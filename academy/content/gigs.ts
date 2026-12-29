@@ -324,7 +324,7 @@ const gigs: AreaModule = {
           title: 'Times',
           items: [
             '**Starts** and **Ends** frame the show. An end time earlier than the start means the show runs past midnight: 9 PM to 2 AM is one gig that ends the next morning.',
-            'A gig stays upcoming until its day is over, or, past midnight, until the show really ends: on Home, in the Calendar list and on its own page. The past events archive goes by the date.',
+            'A gig stays upcoming until its day is over, or, past midnight, until the show really ends: on Home, in the Calendar list and on its own page. With a band in another time zone, its day is over only when it is over there too.',
             '**Load-in (optional)** and **Soundcheck (optional)** are call times. They appear on the gig as **Load-in** and **Soundcheck**, on the member’s Home card and on the song screen. Nothing is invented: a time nobody set reads **TBD**.',
             'A time that isn’t written yet opens near where it is likely, going by the show time, with four quick times around it: check it before you save.',
           ],
@@ -1676,7 +1676,7 @@ const gigs: AreaModule = {
           ],
         },
         { type: 'p', text: 'A gig saved in another currency than the band’s is never added into these figures: a line under them lists what came in and what is still to collect in each other currency.' },
-        { type: 'p', text: 'A gig becomes past when its day is over. This archive goes by the date: a show that ends after midnight stays upcoming on Home, in the Calendar list and on its own page until it really ends.' },
+        { type: 'p', text: 'A gig becomes past when its day is over, or, past midnight, when the show really ends: until then it is on Home, in the Calendar list and on its own page, not here. A gig with no fee never says **Client unpaid**.' },
       ],
     },
     {
@@ -1806,7 +1806,7 @@ const gigs: AreaModule = {
     { q: 'Why can’t I create a gig?', a: 'Only band admins create gigs. As a member you can log a personal gig or propose a rehearsal from **Create**.', roles: ['member'] },
     { q: 'Can members see what the band is paid?', a: 'No. Members see only their own fee. The band fee, client, deposit and other musicians’ fees never reach their app.', roles: ['admin', 'member'] },
     { q: 'Why did a gig disappear from my calendar?', a: 'An admin took you off the lineup, or deleted the gig. A gig turned back into a quote also leaves members’ calendars. A gig you declined does not disappear: it stays in the list in gray, with **You can\'t make it**. A gig canceled after you declined it goes too.', roles: ['member'] },
-    { q: 'My show ends at 2 am. Will it show as past at midnight?', a: 'No. A gig whose end time is earlier than its start runs past midnight and stays upcoming on Home, in the Calendar list and on its own page until the show ends. Only the past events archive goes by the date.' },
+    { q: 'My show ends at 2 am. Will it show as past at midnight?', a: 'No. A gig whose end time is earlier than its start runs past midnight and stays upcoming on Home, in the Calendar list and on its own page until the show ends. The past events archive gets it then.' },
     { q: 'How do I confirm the date before the fee is agreed?', a: 'On a new gig, tap **Who plays** and turn on **Fee to be discussed (TBD)**. The gig is confirmed and invitations say the fee is to be discussed. Set the fees later with the pencil on the fee card (**Edit fee**).', roles: ['admin'] },
     { q: 'Can I duplicate a gig?', a: 'Not at the moment. Create a new gig and load the same setlist from **Start from a saved setlist** and the same to-dos from a list, under **Or use a list**. To keep the to-dos of the first gig as a list, tap **Save as a list** on its page.', roles: ['admin'] },
     { q: 'How do I cancel a gig?', a: 'Open the gig, tap **Options**, then **Cancel gig**, and confirm. The lineup is told, and the gig keeps its money and notes; **Undo** or **Put the gig back** sets it on again. Put back on a new date, everyone is asked again. **Delete this gig** removes it with everything instead. If it is going back to negotiation, use **Revert to quote** (also in **Options**).', roles: ['admin'] },

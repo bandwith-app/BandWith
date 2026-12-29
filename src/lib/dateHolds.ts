@@ -1,3 +1,4 @@
+import { isGigOver } from '@/lib/gigTiming';
 import { supabase } from '@/lib/supabase';
 import { parseLocalDate } from '@/lib/dates';
 import { dateName } from '@/lib/i18n';
@@ -111,6 +112,10 @@ export function holdDay(date: string): string {
   if (isNaN(d.getTime())) return date;
   return dateName(d, { weekday: 'short', day: 'numeric', month: 'short' });
 }
+
+/** Its night is over: nothing to keep free any more (the server drops it hours later, 178). */
+export const isHoldOver = (hold: Pick<DateHold, 'date' | 'startTime' | 'endTime' | 'bandId'>, now?: Date): boolean =>
+  isGigOver({ date: hold.date, start: hold.startTime, end: hold.endTime, band: hold.bandId }, now);
 
 /** Holds by date, soonest first. */
 export function sortHolds(holds: DateHold[]): DateHold[] {

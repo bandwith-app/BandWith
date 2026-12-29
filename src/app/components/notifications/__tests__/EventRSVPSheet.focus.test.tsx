@@ -6,7 +6,7 @@
  * bell.
  */
 import React, { useState } from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -24,6 +24,9 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { EventRSVPSheet } from '../EventRSVPSheet';
 import type { Notification } from '@/lib/services/notifications';
 
+// Before the night asked about: one that is over asks nothing.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-23T12:00:00') }));
+afterEach(() => void vi.useRealTimers());
 afterEach(cleanup);
 
 const invite = {

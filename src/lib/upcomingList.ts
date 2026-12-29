@@ -7,13 +7,14 @@
  * 89: one row per event (or per date of a repeating one), never one per
  *     title, day and time: two lessons at 5 PM in two studios are two rows.
  */
-import { gigEndsAt, isGigOver, runsLate } from './gigTiming';
+import { gigEndsAt, gigNow, isGigOver, runsLate } from './gigTiming';
 
 /** The fields the lists read, in the database shape or the app's (EventItem / EventData). */
 export interface UpcomingRow {
   id?: unknown;
   eventId?: unknown;
   occurrence_of?: unknown;
+  band_id?: string | null;
   event_date?: string | null;
   date?: string | null;
   start_time?: string | null;
@@ -49,8 +50,14 @@ export function notOver(e: UpcomingRow, now: Date = new Date()): boolean {
  */
 export const stillOn = (e: UpcomingRow, now: Date = new Date()): boolean => notOver(e, now) || runsLate(rowTimes(e), now);
 
-/** The row's day and written times, for gigTiming. */
-export const rowTimes = (e: UpcomingRow) => ({ date: rowDay(e), start: e.start_time ?? e.time ?? null, end: e.end_time ?? e.endTime ?? null });
+/** The row's day, written times and band, for gigTiming. */
+export const rowTimes = (e: UpcomingRow) => ({ date: rowDay(e), start: e.start_time ?? e.time ?? null, end: e.end_time ?? e.endTime ?? null, band: e.band_id ?? null });
+
+/** Its day is today: a gig over on the phone's clock and not on the band's is still tonight's. */
+export const isToday = (e: UpcomingRow, now: Date = new Date()): boolean => !!rowDay(e) && rowDay(e) === ymd(gigNow(rowTimes(e), now));
+
+/** Its day is gone and it isn't still on. */
+export const isOver = (e: UpcomingRow, now: Date = new Date()): boolean => !notOver(e, now);
 
 /** Began on an earlier day and is still on now (after midnight: before its end, or running late). */
 export const endsAfterMidnightNow = (e: UpcomingRow, now: Date = new Date()): boolean => {
@@ -73,7 +80,7 @@ export const byFirstCall = (now: Date = new Date()) => (a: UpcomingRow, b: Upcom
   const day = (e: UpcomingRow) => rowDay(e) || '9999-99-99';
   const done = (e: UpcomingRow) => {
     const ends = gigEndsAt(rowDay(e), e.start_time ?? e.time, e.end_time ?? e.endTime);
-    return ends && now >= ends ? 1 : 0;
+    return ends && gigNow(rowTimes(e), now) >= ends ? 1 : 0;
   };
   const call = (e: UpcomingRow) => firstCall(e)?.time.slice(0, 5).padStart(5, '0') ?? '99:99';
   return day(a).localeCompare(day(b)) || done(a) - done(b) || call(a).localeCompare(call(b));

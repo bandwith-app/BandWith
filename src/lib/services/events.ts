@@ -1078,7 +1078,7 @@ export const getMemberPersonalStats = async (
     // Query user's event_memberships
     let query = supabase
       .from('event_members')
-      .select(`event_id, status, events!inner(band_id, status, event_type, created_by, currency, ${NIGHT_COLUMNS})`)
+      .select(`event_id, status, events!inner(status, event_type, created_by, currency, ${NIGHT_COLUMNS})`)
       .eq('user_id', userId);
 
     if (year) {

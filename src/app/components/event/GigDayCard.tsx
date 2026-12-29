@@ -39,9 +39,12 @@ export const GigDayCard: React.FC<{
   leave?: { at: Date; step: DayTime; how: string; onOpen: () => void } | null;
   /** The way there is the page's button at the bottom. */
   noDirections?: boolean;
-}> = ({ date, times, venueTimes, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare, leave, noDirections }) => {
+  /** The time its day goes by (gigNow): not the phone's while the gig is still on for its band. */
+  clock?: (now: Date) => Date;
+}> = ({ date, times, venueTimes, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare, leave, noDirections, clock }) => {
   const t = useT();
-  const [now, setNow] = useState(() => new Date());
+  const [phoneNow, setNow] = useState(() => new Date());
+  const now = clock ? clock(phoneNow) : phoneNow;
   useEffect(() => {
     const tick = () => setNow(new Date());
     const id = window.setInterval(tick, 30_000);

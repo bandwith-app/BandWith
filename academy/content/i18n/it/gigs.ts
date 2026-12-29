@@ -315,7 +315,7 @@ const gigs: AreaText = {
           title: "Orari",
           items: [
             "**Inizia** e **Termina** delimitano lo show. Un orario di fine prima dell’inizio significa che lo show va oltre la mezzanotte: dalle 21:00 alle 02:00 è un unico gig che finisce la mattina dopo.",
-            "Un gig resta in arrivo finché il suo giorno non è finito o, dopo mezzanotte, finché lo show non finisce davvero: nella Home, nell’elenco del Calendario e nella sua pagina. L’archivio degli eventi passati va per data.",
+            "Un gig resta in arrivo finché il suo giorno non è finito o, dopo mezzanotte, finché lo show non finisce davvero: nella Home, nell’elenco del Calendario e nella sua pagina. Se la band è in un altro fuso orario, il suo giorno è finito solo quando è finito anche lì.",
             "**Carico (facolt.)** e **Soundcheck (facolt.)** sono orari di ritrovo. Compaiono sul gig come **Carico** e **Soundcheck**, sulla scheda Home del membro e nella schermata del brano. Niente viene inventato: un orario che nessuno ha impostato dice **Da def.**.",
             "Un orario non ancora scritto si apre vicino a quello probabile, partendo dall’ora dello show, con quattro orari rapidi intorno: controllalo prima di salvare.",
           ],
@@ -1667,7 +1667,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "Un gig salvato in una valuta diversa da quella della band non viene mai sommato a queste cifre: una riga sotto mostra cosa è entrato e cosa resta da incassare in ogni altra valuta." },
-        { type: "p", text: "Un gig diventa passato quando il suo giorno è finito. Questo archivio va per data: uno show che finisce dopo mezzanotte resta in arrivo nella Home, nell’elenco del Calendario e nella sua pagina finché non finisce davvero." },
+        { type: "p", text: "Un gig diventa passato quando il suo giorno è finito o, dopo mezzanotte, quando lo show finisce davvero: fino ad allora è nella Home, nell’elenco del Calendario e nella sua pagina, non qui. Un gig senza compenso non dice mai **Non pagato dal cliente**." },
       ],
     },
     {
@@ -1797,7 +1797,7 @@ const gigs: AreaText = {
     { q: "Perché non riesco a creare un gig?", a: "Solo gli admin della band creano i gig. Come membro puoi registrare un gig personale o proporre una prova da **Crea**.", roles: ["member"] },
     { q: "I membri vedono quanto viene pagata la band?", a: "No. I membri vedono solo il proprio compenso. Il compenso della band, il cliente, l’acconto e i compensi degli altri musicisti non arrivano mai sulla loro app.", roles: ["admin", "member"] },
     { q: "Perché un gig è sparito dal mio calendario?", a: "Un admin ti ha tolto dalla formazione, oppure ha eliminato il gig. Anche un gig tornato preventivo esce dai calendari dei membri. Un gig che hai rifiutato non sparisce: resta nell’elenco in grigio, con **Non ci sei**. Se dopo il tuo no il gig viene annullato, esce anche quello.", roles: ["member"] },
-    { q: "Il mio show finisce alle 2 di notte. A mezzanotte risulterà passato?", a: "No. Un gig con l’orario di fine prima di quello di inizio va oltre la mezzanotte e resta in arrivo nella Home, nell’elenco del Calendario e nella sua pagina finché lo show non finisce. Solo l’archivio degli eventi passati va per data." },
+    { q: "Il mio show finisce alle 2 di notte. A mezzanotte risulterà passato?", a: "No. Un gig con l’orario di fine prima di quello di inizio va oltre la mezzanotte e resta in arrivo nella Home, nell’elenco del Calendario e nella sua pagina finché lo show non finisce. Entra nell’archivio degli eventi passati solo allora." },
     { q: "Come confermo la data prima di concordare il compenso?", a: "In un nuovo gig, tocca **Chi suona** e attiva **Compenso da definire**. Il gig è confermato e gli inviti dicono che il compenso è da definire. I compensi li metti dopo con la matita sulla scheda del compenso (**Modifica compenso**).", roles: ["admin"] },
     { q: "Posso duplicare un gig?", a: "Per ora no. Crea un nuovo gig e carica la stessa scaletta da **Parti da una scaletta salvata** e le stesse cose da fare da una checklist, sotto **Oppure usa una checklist**. Per tenere quelle del primo gig come checklist, tocca **Salva come checklist** nella sua pagina.", roles: ["admin"] },
     { q: "Come annullo un gig?", a: "Apri il gig, tocca **Opzioni**, poi **Annulla il gig**, e conferma. La formazione viene avvisata e il gig tiene soldi e note; **Annulla** o **Rimetti il gig** lo rimettono in programma. Rimesso in una nuova data, a tutti viene chiesto di nuovo. **Elimina questo gig** invece lo toglie con tutto. Se torna in trattativa, usa **Torna a preventivo** (sempre in **Opzioni**).", roles: ["admin"] },

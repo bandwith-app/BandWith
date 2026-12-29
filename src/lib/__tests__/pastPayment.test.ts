@@ -9,7 +9,10 @@ describe('past events: payment state', () => {
 
   it('admins see the client payment', () => {
     expect(pastPayState(gig('a', 'paid'), true, {})).toEqual({ kind: 'client', paid: true });
-    expect(pastPayState(gig('a'), true, {})).toEqual({ kind: 'client', paid: false });
+    expect(pastPayState({ ...gig('a'), price: '500' }, true, {})).toEqual({ kind: 'client', paid: false });
+    // No fee: nobody owes for it.
+    expect(pastPayState({ ...gig('a'), price: '0' }, true, {})).toBeNull();
+    expect(pastPayState(gig('a'), true, {})).toBeNull();
   });
 
   it('members see their own payout, never the client payment', () => {
@@ -58,5 +61,20 @@ describe('past events: payment state', () => {
     // Never over the price; nothing more after a cancelled gig.
     expect(clientPayments({ ...rows, gigs: [{ ...g, fee: 1600 }] }).map((p) => p.amount)).toEqual([1410, 190]);
     expect(clientPayments({ ...rows, gigs: [{ ...g, status: 'cancelled' }] }).map((p) => p.amount)).toEqual([1410]);
+  });
+});
+
+// Walk 11, L5: with no fee there is nothing to pay, and what did come in still counts.
+describe('a gig with a fee of 0', () => {
+  const free = { eventId: 'f', status: 'CONFIRMED', price: '0', date: '2026-05-02' };
+  const year = (e: Record<string, unknown>) => pastYearMoney([{ ...free, ...e }], { year: '2026', manages: () => true, ownFee: {}, ownPaid: {}, mainCurrency: 'USD' });
+  it('no word on it while nothing was marked; "Client paid" once it was', () => {
+    expect(pastPayState(free, true, {})).toBeNull();
+    expect(pastPayState({ ...free, paymentStatus: 'paid' }, true, {})).toEqual({ kind: 'client', paid: true });
+  });
+  it('what the client paid counts, marked paid or only its deposit, and nothing is left to collect', () => {
+    expect(year({ paymentStatus: 'paid', paidAmount: 300, keptAmount: 300 })).toMatchObject({ received: 300, toCollect: 0 });
+    expect(year({ depositPaid: true, depositAmount: 300, keptAmount: 300 })).toMatchObject({ received: 300, toCollect: 0 });
+    expect(year({})).toMatchObject({ received: 0, toCollect: 0 });
   });
 });

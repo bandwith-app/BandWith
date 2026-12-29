@@ -312,7 +312,7 @@ const gigs: AreaText = {
           title: "Horarios",
           items: [
             "**Empieza** y **Termina** enmarcan el show. Una hora de fin anterior a la de inicio significa que el show pasa de medianoche: de 21:00 a 02:00 es un solo concierto que termina a la mañana siguiente.",
-            "Un concierto sigue entre los próximos hasta que acaba su día o, si pasa de medianoche, hasta que el show termina de verdad: en Inicio, en la lista del Calendario y en su propia página. El archivo de eventos pasados se guía por la fecha.",
+            "Un concierto sigue entre los próximos hasta que acaba su día o, si pasa de medianoche, hasta que el show termina de verdad: en Inicio, en la lista del Calendario y en su propia página. Si la banda está en otra zona horaria, su día acaba solo cuando ha acabado también allí.",
             "**Montaje (opcional)** y **Prueba (opcional)** son horas de llegada. Aparecen en el concierto como **Montaje** y **Prueba**, y como **Prueba de sonido** en la tarjeta de Inicio del miembro y en el Live. No se inventa nada: una hora que nadie ha puesto dice **A def.**.",
             "Una hora aún sin escribir se abre cerca de la probable, según la hora del show, con cuatro horas rápidas alrededor: revísala antes de guardar.",
           ],
@@ -1659,7 +1659,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "Un concierto guardado en otra moneda distinta de la de la banda nunca se suma a estas cifras: una línea debajo indica lo cobrado y lo que queda por cobrar en cada otra moneda." },
-        { type: "p", text: "Un concierto pasa a ser pasado cuando acaba su día. Este archivo se guía por la fecha: un show que termina después de medianoche sigue entre los próximos en Inicio, en la lista del Calendario y en su propia página hasta que termina de verdad." },
+        { type: "p", text: "Un concierto pasa a ser pasado cuando acaba su día o, después de medianoche, cuando el show termina de verdad: hasta entonces está en Inicio, en la lista del Calendario y en su propia página, no aquí. Un concierto sin caché nunca dice **Sin pagar por el cliente**." },
       ],
     },
     {
@@ -1789,7 +1789,7 @@ const gigs: AreaText = {
     { q: "¿Por qué no puedo crear un concierto?", a: "Solo los admins de la banda crean conciertos. Como miembro, puedes apuntar un concierto personal o proponer un ensayo desde **Crear**.", roles: ["member"] },
     { q: "¿Los miembros pueden ver cuánto cobra la banda?", a: "No. Los miembros solo ven su propio caché. El caché de la banda, el cliente, el anticipo y los cachés de los demás músicos nunca llegan a su app.", roles: ["admin", "member"] },
     { q: "¿Por qué desapareció un concierto de mi calendario?", a: "Un admin te quitó de la formación o eliminó el concierto. Un concierto que vuelve a ser presupuesto también sale de los calendarios de los miembros. Un concierto que rechazaste no desaparece: se queda en la lista en gris, con **No puedes ir**. Si se cancela después de tu no, también sale.", roles: ["member"] },
-    { q: "Mi show acaba a las 2:00. ¿Aparecerá como pasado a medianoche?", a: "No. Un concierto cuya hora de fin es anterior a la de inicio pasa de medianoche y sigue entre los próximos en Inicio, en la lista del Calendario y en su propia página hasta que termina el show. Solo el archivo de eventos pasados se guía por la fecha." },
+    { q: "Mi show acaba a las 2:00. ¿Aparecerá como pasado a medianoche?", a: "No. Un concierto cuya hora de fin es anterior a la de inicio pasa de medianoche y sigue entre los próximos en Inicio, en la lista del Calendario y en su propia página hasta que termina el show. Entra en el archivo de eventos pasados solo entonces." },
     { q: "¿Cómo confirmo la fecha antes de acordar el caché?", a: "En un concierto nuevo, toca **Quién toca** y activa **Caché por definir**. El concierto queda confirmado y las invitaciones dicen que el caché está por hablar. Pon los cachés después con el lápiz de la tarjeta del caché (**Editar caché**).", roles: ["admin"] },
     { q: "¿Puedo duplicar un concierto?", a: "De momento no. Crea un concierto nuevo y carga la misma setlist desde **Empezar con una setlist guardada** y las mismas tareas desde una lista, en **O usa una lista**. Para conservar las tareas del primer concierto como lista, toca **Guardar como lista** en su página.", roles: ["admin"] },
     { q: "¿Cómo cancelo un concierto?", a: "Abre el concierto, toca **Opciones**, luego **Cancelar concierto**, y confirma. Se avisa a la formación y el concierto conserva su dinero y sus notas; **Deshacer** o **Recuperar el concierto** lo vuelve a poner en pie. Si vuelve con otra fecha, se pregunta de nuevo a todos. **Eliminar este concierto**, en cambio, lo quita con todo. Si vuelve a estar en negociación, usa **Volver a presupuesto** (también en **Opciones**).", roles: ["admin"] },

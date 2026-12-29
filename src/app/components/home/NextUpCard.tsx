@@ -25,6 +25,7 @@ import { leaveCard } from '@/app/components/strong/CardGrow';
 import { BigDate } from '@/app/components/strong/BigDate';
 import { NextStep } from '@/app/components/strong/NextStep';
 import { daySteps } from '@/lib/gigDaySteps';
+import { gigNow } from '@/lib/gigTiming';
 
 /**
  * Part U · Home A rev 2: the "Next up" card. The whole card is the event's
@@ -148,6 +149,7 @@ export const NextUpCard: React.FC<{
     onOpen();
   };
   const card = useCardOpen(open);
+  const ownTimes = { date: event.date, start: event.start_time, end: event.end_time, band: event.band_id };
   // One large thing on the card: its day, or on the day what comes next. The same on Home's right side.
   const strong = valid;
   const steps = strong && isToday && !until && !late ? daySteps(event.date, { loadIn: event.load_in_time, soundcheck: event.soundcheck_time, show: event.start_time, end: event.end_time }) : [];
@@ -204,7 +206,7 @@ export const NextUpCard: React.FC<{
             )}
           </div>
           )}
-          {strong && (steps.length > 0 ? <NextStep steps={steps} rehearsal={isRehearsal} personal={kind === 'personal'} /> : <BigDate date={event.date} size={84} />)}
+          {strong && (steps.length > 0 ? <NextStep steps={steps} rehearsal={isRehearsal} personal={kind === 'personal'} clock={(at) => gigNow(ownTimes, at)} /> : <BigDate date={event.date} size={84} of={ownTimes} />)}
           <FitText as="h3" text={event.title || t('Untitled Event')} sizes={day ? DAY_TITLE : strong ? STRONG_TITLE : FIT.display} maxLines={2} wholeWords className="bw-display-lg uppercase leading-[0.95]" data-day-title={day ? '' : undefined} style={day ? ({ '--longest': longestWord(event.title || t('Untitled Event')) } as React.CSSProperties) : undefined} />
         </div>
         {valid && !strong && (

@@ -508,6 +508,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
       poll: pollId ? polls[pollId] : undefined,
       voting: !!pollId && voting.has(pollId),
       today: todayIso,
+      now,
     });
     // Sent, the calendar not read again yet: it never asks again for a moment.
     const mine = state.kind === 'ask' ? givenFor(given, state.eventId) : undefined;

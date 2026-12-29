@@ -79,7 +79,7 @@ describe('yourTurn', () => {
     } };
     expect(yourTurn(base(waiting))).toMatchObject([{ kind: 'rsvp', possible: true, event: { id: 'e4', title: 'Jazz Club Night', date: '2026-12-12' } }]);
     // Over, or called off: nobody waits for it any more.
-    expect(yourTurn(base({ ...waiting, today: '2026-12-20' }))).toEqual([]);
+    expect(yourTurn(base({ ...waiting, today: '2026-12-20', now: new Date('2026-12-20T12:00:00') }))).toEqual([]);
     expect(yourTurn(base({ ...waiting, possible: [{ ...jazz, status: 'cancelled' }] }))).toEqual([]);
     // Asked as a possible gig already (a member): once.
     expect(yourTurn(base({ ...waiting, holds: [{ eventId: 'e4', date: '2026-12-12', myAnswer: null }] })).map((i) => i.kind)).toEqual(['hold']);

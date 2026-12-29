@@ -34,7 +34,7 @@ export const StepHead: React.FC<{ says: string; time: string; aside?: string; si
  * how long, then what comes after it. Only times
  * somebody set.
  */
-export const NextStep: React.FC<{ steps: DayStep[]; rehearsal?: boolean; personal?: boolean }> = ({ steps, rehearsal, personal }) => {
+export const NextStep: React.FC<{ steps: DayStep[]; rehearsal?: boolean; personal?: boolean; /** The time its day goes by (gigNow). */ clock?: (now: Date) => Date }> = ({ steps, rehearsal, personal, clock }) => {
   const t = useT();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -46,7 +46,7 @@ export const NextStep: React.FC<{ steps: DayStep[]; rehearsal?: boolean; persona
       document.removeEventListener('visibilitychange', tick);
     };
   }, []);
-  const moment = dayMoment(steps, now);
+  const moment = dayMoment(steps, clock ? clock(now) : now);
   if (!moment) return null;
   const label: Record<DayStep['key'], string> = {
     loadIn: personal ? t('CALL') : t('Load-in'),

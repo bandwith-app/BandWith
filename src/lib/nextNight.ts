@@ -14,8 +14,8 @@ export interface NightRow extends UpcomingRow {
   recurrence_rule?: unknown;
 }
 
-/** What nextNight reads. */
-export const NIGHT_COLUMNS = 'event_date, start_time, end_time, is_recurring, recurrence_rule';
+/** What nextNight reads (the band for its clock, gigTiming). */
+export const NIGHT_COLUMNS = 'band_id, event_date, start_time, end_time, is_recurring, recurrence_rule';
 
 /** A day alone ("2027-01-09") is that day at noon. */
 const asNow = (at: Date | string): Date => (typeof at === 'string' ? new Date(`${at.slice(0, 10)}T12:00:00`) : at);

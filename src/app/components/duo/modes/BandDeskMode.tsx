@@ -5,6 +5,7 @@ import { cn } from '@/app/components/ui/utils';
 import { money } from '@/lib/currency';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { gigNow } from '@/lib/gigTiming';
 import { useRailSnapshot } from '@/lib/railActions';
 import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import type { EventItem } from '@/app/data/events';
@@ -26,6 +27,8 @@ export interface DeskGig {
   title: string;
   /** YYYY-MM-DD */
   date: string;
+  /** Whose it is (band id): its day goes by that band's clock too. */
+  band?: string | null;
   venue?: string | null;
   city?: string | null;
   loadIn?: string | null;
@@ -46,6 +49,7 @@ export function deskGigFromEvent(e: EventItem): DeskGig {
     id: e.eventId ?? String(e.id),
     title: e.title,
     date: e.date,
+    band: e.band_id ?? null,
     venue: e.venueName || e.location || null,
     city: e.venueName ? e.venueCity ?? null : null,
     loadIn: e.loadInTime ?? null,
@@ -143,7 +147,7 @@ export const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loadin
       </div>
     );
   }
-  const when = relativeDays(daysFromToday(gig.date));
+  const when = relativeDays(daysFromToday(gig.date, gigNow({ date: gig.date, start: gig.start, band: gig.band })));
   const times = [
     { label: t('Load-in'), value: clockText(gig.loadIn) },
     { label: t('Soundcheck'), value: clockText(gig.soundcheck) },

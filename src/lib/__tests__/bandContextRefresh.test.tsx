@@ -35,6 +35,7 @@ vi.mock('../appResume', () => ({
 }));
 
 import { BandProvider, useBand } from '../BandContext';
+import { isGigOver } from '../gigTiming';
 import { getOfflineItem } from '../offline/storage';
 import { LAST_BAND_PREFIX } from '../deviceAccount';
 
@@ -191,4 +192,15 @@ describe('a band just joined', () => {
     await act(async () => late({ data: [one], error: null }));
     expect(screen.getByTestId('bands').textContent).toBe('2');
   });
+});
+
+// Walk 11, L3: a gig is over on its band's clock too (gigTiming).
+it('the bands’ time zones are known to the gigs as soon as the bands are', async () => {
+  h.getBands.mockResolvedValueOnce({ data: [{ id: 'b1', name: 'Band', user_role: 'admin', time_zone: 'Pacific/Honolulu', members: [] }], error: null });
+  render(<BandProvider><Roster /></BandProvider>);
+  const gig = { date: '2026-12-12', band: 'b1' };
+  // 9 AM of the 13th in London, still 11 PM of the 12th in Honolulu.
+  const now = new Date('2026-12-13T09:00:00Z');
+  await waitFor(() => expect(isGigOver(gig, now)).toBe(false));
+  expect(isGigOver({ ...gig, band: 'another' }, now)).toBe(true);
 });

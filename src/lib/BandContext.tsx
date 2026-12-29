@@ -11,6 +11,7 @@ import { subscribeToNotifications } from './services/notifications';
 import { bandsUnchanged, isRosterChange } from './bandMembership';
 import { flushDeletes } from './deferredDelete';
 import { LAST_BAND_PREFIX } from './deviceAccount';
+import { setBandZones } from './gigTiming';
 
 export type MemberRole = 'admin' | 'member';
 
@@ -111,6 +112,8 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
   const answeredRef = useRef(0);
   const bandsRef = useRef(bands);
   bandsRef.current = bands;
+  // Before the dates below are drawn: whether a gig is over goes by its band's clock too (gigTiming).
+  useMemo(() => setBandZones(bands), [bands]);
   /**
    * Account whose band list is known (fetched, or read from its cache, or the
    * fetch failed for good). Until it matches the signed-in user, `loading`

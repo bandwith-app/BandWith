@@ -84,6 +84,7 @@ import {
   fetchBandName,
   formatContractDate,
   isRider,
+  riderDone,
   isValidEmail,
   linkedGig,
   linkedGigDates,
@@ -420,9 +421,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     return matchesSearch && matchesTab;
   });
 
-  /** Whose turn it is with each document: to send or put right, waiting for the client, done (signed, or a rider that went out). */
+  /** Whose turn it is with each document: to send or put right, waiting for the client, done (signed, or a rider that went out or whose gig was played). */
   const placeOf = (c: Contract): DocPlace => {
     const status = effectiveStatus(c, today);
+    if (!movedTo(c) && riderDone(c, today)) return 'done';
     if (movedTo(c) || (status !== 'signed' && (status === 'draft' || status === 'expired' || changedAfterSending(c)))) return 'turn';
     return status === 'signed' || isRider(c) ? 'done' : 'waiting';
   };
@@ -1601,11 +1603,14 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       ...(contract.status !== 'signed'
         ? [
             { key: 'edit', label: t('Edit'), icon: <Pencil />, onSelect: () => openEdit(contract) },
-            {
-              key: 'send', label: changedAfterSending(contract) ? t('Send again') : contract.sent_at ? t('Resend to client') : t('Send to client'),
-              icon: <Send />,
-              onSelect: () => openSend(contract),
-            },
+            // Its gig was played: nobody is waiting for this rider.
+            ...(riderDone(contract, today)
+              ? []
+              : [{
+                  key: 'send', label: changedAfterSending(contract) ? t('Send again') : contract.sent_at ? t('Resend to client') : t('Send to client'),
+                  icon: <Send />,
+                  onSelect: () => openSend(contract),
+                }]),
             ...(rider
               ? [
                   { key: 'share-link', label: t('Share web link'), icon: <Link />, onSelect: () => handleShareRiderLink(contract) },
@@ -1835,7 +1840,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       );
     return (
         <div className="flex flex-wrap gap-2 min-w-0 pb-2" data-testid="doc-actions">
-          {open && next !== 'send' && send(false)}
+          {open && next !== 'send' && !riderDone(c, today) && send(false)}
           {open && next !== 'edit' && edit(false)}
           {open && !isRider(c) && next !== 'sign' && sign(false)}
           {open && isRider(c) && (

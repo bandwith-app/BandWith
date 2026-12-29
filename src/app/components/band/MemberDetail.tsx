@@ -197,7 +197,7 @@ export const MemberDetail: React.FC<{
       }
       const { data: events } = await supabase
         .from('events')
-        .select(`id, band_id, title, event_type, status, ${NIGHT_COLUMNS}`)
+        .select(`id, title, event_type, status, ${NIGHT_COLUMNS}`)
         .in('id', ids)
         .eq('band_id', bandId)
         .or(toCome())

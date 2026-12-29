@@ -20,7 +20,7 @@ import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
 import type { OwingClient } from './moneyOverview';
 import type { SubAsk } from './subHome';
-import { hasPlayed, playedFrom } from './gigTiming';
+import { hasPlayed, isGigOver, playedAt } from './gigTiming';
 import { isPollOver, isVoteClosedByServer, pollDatesLeft } from './pollDates';
 import { HOME_STAGES, SOON_DAYS, TURN_ORDER, type HomeStage, type TurnSlot } from './turnOrder';
 import { quoteShow, quoteTurn, type QuoteSignals, type QuoteStateKey, type QuoteTurn } from './quoteTurn';
@@ -160,7 +160,7 @@ export interface YourTurnInput {
   lineups?: Record<string, { name: string; userId?: string; status?: string; cantNights?: readonly string[] }[]>;
   /** Gigs not confirmed yet, which `events` leaves out: only the person's own answer is taken from them. */
   possible?: YourTurnInput['events'];
-  holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; goTo?: string; time?: string }>;
+  holds?: Array<{ eventId: string; date: string; startTime?: string | null; endTime?: string | null; bandId?: string; myAnswer: string | null; bandName?: string; place?: string; goTo?: string; time?: string }>;
   payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[]; locked?: boolean; currency?: string }>;
   /** Payouts sent and not confirmed (payoutsAwaiting): a member's own; for an admin, the musicians'. */
   awaiting?: Array<{ eventId: string; title?: string | null; date?: string | null; userId: string; fee: number; paidAt: string; overdue: boolean; currency?: string; flaggedAt?: string; name?: string }>;
@@ -211,6 +211,9 @@ export interface YourTurnInput {
 
 const day = (raw?: string | null) => (raw ? String(raw).slice(0, 10) : '');
 const eventDay = (e: YourTurnInput['events'][number]) => day(e.event_date || e.date);
+/** Its day is gone, and it isn't still on (past midnight, or on its band's clock). */
+const gone = (e: YourTurnInput['events'][number], today: string, now: Date) =>
+  !!eventDay(e) && eventDay(e) < today && isGigOver({ date: eventDay(e), start: e.start_time, end: e.end_time, band: e.band_id }, now);
 const typeOf = (e: YourTurnInput['events'][number]): TurnEvent['type'] => {
   const t = String(e.event_type || e.eventType || '').toLowerCase();
   if (t === 'rehearsal' || String(e.status || '').toLowerCase() === 'rehearsal') return 'rehearsal';
@@ -257,7 +260,7 @@ type Shows = Pick<YourTurnInput, 'quoteSignals' | 'events' | 'lastNight'>;
 function owingShow(c: OwingClient, input: Shows) {
   const s = c.quoteId ? input.quoteSignals?.[c.quoteId] : null;
   const e = [...input.events, ...(input.lastNight ?? [])].find((x) => (x.eventId || x.id) === c.eventId);
-  return { date: c.gigDate, ...(s?.gigEnd && s.gigDate === c.gigDate ? { start: s.gigStart, end: s.gigEnd } : { start: e?.start_time, end: e?.end_time }) };
+  return { date: c.gigDate, band: e?.band_id, ...(s?.gigEnd && s.gigDate === c.gigDate ? { start: s.gigStart, end: s.gigEnd } : { start: e?.start_time, end: e?.end_time }) };
 }
 
 /** To collect, but its show may still be on: its own hours, or noon of the next day when nobody wrote them. */
@@ -269,7 +272,7 @@ export function mayStillPlay(c: OwingClient, input: Shows & Pick<YourTurnInput, 
 export function nextTurnChange(now: Date, input: Shows & Pick<YourTurnInput, 'owing' | 'quotes' | 'polls' | 'elsewhere'>): Date {
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   return [...(input.owing ?? []).map((c) => owingShow(c, input)), ...(input.quotes ?? []).map((q) => quoteShow(q, input.quoteSignals?.[q.id]))]
-    .map(playedFrom)
+    .map((show) => playedAt(show, now))
     // Closed from the moment after its deadline.
     .concat([...(input.polls ?? []), ...(input.elsewhere?.polls ?? [])].map((p) => (p.status === 'polling' && p.vote_deadline ? new Date(+new Date(p.vote_deadline) + 1) : null)))
     .reduce<Date>((first, at) => (at && at > now && at < first ? at : first), midnight);
@@ -334,8 +337,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     const id = String(e.occurrence_of || e.eventId || e.id || '');
     if (!id || id.includes('-occ-') || seen.has(id)) continue;
     if (String(e.status || '').toLowerCase() === 'cancelled') continue;
-    const d = eventDay(e);
-    if (d && d < today) continue;
+    if (gone(e, today, now)) continue;
     seen.add(id);
     upcoming.push({ id, e });
   }
@@ -357,7 +359,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     // The other bands' too, under their name: only this one's have a band's work on them (line-ups, a series to extend).
     const others = (input.elsewhere?.events ?? [])
       .map((e) => ({ id: String(e.eventId || e.id || ''), e, bandName: e.bandName }))
-      .filter(({ id, e }) => !!id && !seen.has(id) && !!seen.add(id) && !['cancelled', 'canceled'].includes(String(e.status || '').toLowerCase()) && !(eventDay(e) && eventDay(e) < today));
+      .filter(({ id, e }) => !!id && !seen.has(id) && !!seen.add(id) && !['cancelled', 'canceled'].includes(String(e.status || '').toLowerCase()) && !gone(e, today, now));
     for (const { id, e, bandName } of [...upcoming.map((u) => ({ ...u, bandName: '' })), ...others]) {
       const me = input.lineups?.[id]?.find((m) => m.userId === userId);
       if (me?.status !== 'pending') continue;
@@ -386,7 +388,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   for (const e of [...(input.possible ?? []).map((x) => ({ ...x, bandName: '' })), ...(input.elsewhere?.possible ?? [])].sort((a, b) => eventDay(a).localeCompare(eventDay(b)))) {
     const id = String(e.eventId || e.id || '');
     const d = eventDay(e);
-    if (!userId || !id || seen.has(id) || (d && d < today) || ['cancelled', 'canceled'].includes(String(e.status || '').toLowerCase())) continue;
+    if (!userId || !id || seen.has(id) || gone(e, today, now) || ['cancelled', 'canceled'].includes(String(e.status || '').toLowerCase())) continue;
     if (input.lineups?.[id]?.find((m) => m.userId === userId)?.status !== 'pending' || input.holds?.some((h) => h.eventId === id)) continue;
     seen.add(id);
     const sid = seriesOf(e);
@@ -436,7 +438,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
 
   // Possible gigs to keep free, not answered yet (not once the date is confirmed).
   for (const h of input.holds ?? []) {
-    if (h.myAnswer || input.confirmedEventIds?.has(h.eventId)) continue;
+    if (h.myAnswer || input.confirmedEventIds?.has(h.eventId) || (h.date && isGigOver({ date: h.date, start: h.startTime, end: h.endTime, band: h.bandId }, now))) continue;
     items.push({
       kind: 'hold',
       id: `hold-${h.eventId}`,

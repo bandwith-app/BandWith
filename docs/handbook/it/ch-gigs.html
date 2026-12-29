@@ -165,7 +165,7 @@
   <h3 id="art-gig-times-and-venue" data-roles="admin,member">Orari, locale e logistica</h3>
   <ul>
     <li><b class="ui">Starts</b> ed <b class="ui">Ends</b> delimitano lo spettacolo; una fine precedente all'inizio significa che si supera la mezzanotte (21:00–02:00 è un solo gig che finisce la mattina dopo).</li>
-    <li>Un gig resta in arrivo fino a fine giornata o, oltre la mezzanotte, fino alla fine reale dello spettacolo: nella Home, nell'elenco del Calendar e nella sua pagina. L'archivio degli eventi passati segue la data.</li>
+    <li>Un gig resta in arrivo fino a fine giornata o, oltre la mezzanotte, fino alla fine reale dello spettacolo: nella Home, nell'elenco del Calendar e nella sua pagina. Se la band è in un altro fuso orario, il suo giorno è finito solo quando è finito anche lì.</li>
     <li><b class="ui">Load-in (optional)</b> e <b class="ui">Soundcheck (optional)</b> sono convocazioni: appaiono come <b class="ui">Load-in</b> e <b class="ui">Soundcheck</b> nel gig, nella scheda Home del membro e nella schermata del brano. Nulla viene inventato: un orario non impostato è <b class="ui">TBD</b>.</li>
     <li>Un orario non ancora scritto si apre vicino a quello probabile, partendo dall’ora dello show, con quattro orari rapidi intorno: va controllato prima di salvare.</li>
     <li><b class="ui">Place</b> su un gig nuovo, <b class="ui">Venue / location</b> su uno già creato: si sceglie un suggerimento, con un solo tocco anche a tastiera aperta. Un luogo con nome compila locale e via; un indirizzo semplice diventa il locale. Si compilano anche città, regione, CAP e paese.</li>
@@ -807,7 +807,7 @@
     <div data-role="member"><b class="ui">Received in {year}</b> somma i propri compensi quando il pagamento è arrivato ed è confermato con <b class="ui">Received</b>; un pagamento inviato e non confermato resta da incassare, come i compensi non pagati degli anni prima; <b class="ui">Received</b> / <b class="ui">Owed</b> dicono se il proprio compenso è stato inviato. I preventivi non compaiono.</div>
   </div>
   <p>Un gig salvato in un'altra valuta rispetto a quella della band non viene mai sommato: una riga sotto le cifre mostra a parte ogni altra valuta.</p>
-  <p>Un gig diventa passato a fine giornata. L'archivio segue la data: uno spettacolo che finisce dopo mezzanotte resta in arrivo nella Home, nell'elenco del Calendar e nella sua pagina finché non finisce davvero.</p>
+  <p>Un gig diventa passato a fine giornata o, oltre la mezzanotte, quando lo spettacolo finisce davvero: fino ad allora è nella Home, nell'elenco del Calendar e nella sua pagina, non qui. Un gig senza compenso non dice mai <b class="ui">Client unpaid</b>.</p>
 
   <h3 id="art-gig-on-home" data-roles="admin,member">I gig nella Home</h3>
   <ul>
