@@ -193,3 +193,29 @@ test.describe('a long gig page', () => {
     await expect(eventDetail(app)).toBeHidden();
   });
 });
+
+// Walk 8, C: on a phone SAVE PLOT left the page down in the input list, the saved plot out of sight.
+test('@smoke after SAVE PLOT the saved plot is on screen', async ({ app }) => {
+  await openEvent(app, SEED.wedding);
+  await openRiderStage(app);
+  await app.page.getByRole('button', { name: app.t('Edit the stage plot'), exact: true }).filter({ visible: true }).first().click();
+  const save = app.page.getByRole('button', { name: app.t('SAVE PLOT'), exact: true }).filter({ visible: true }).first();
+  await save.scrollIntoViewIfNeeded();
+  await save.click();
+  await expect(save).toHaveCount(0);
+  await app.settle();
+  await expect(app.page.getByRole('button', { name: app.t('Edit the stage plot'), exact: true }).filter({ visible: true }).first()).toBeInViewport();
+});
+
+// Walk 8, C: at 360 the stage's unit went to a line of its own, under the name.
+test('at 360 the stage size and its unit stay on one line', async ({ app }) => {
+  await app.page.setViewportSize({ width: 360, height: 740 });
+  await openEvent(app, SEED.wedding);
+  test.skip(await isWide(app), 'a phone');
+  await openRiderStage(app);
+  await app.page.getByRole('button', { name: app.t('Edit the stage plot'), exact: true }).filter({ visible: true }).first().click();
+  const depth = app.page.getByRole('textbox', { name: app.t('Stage depth ({unit})', { unit: 'ft' }), exact: true });
+  const unit = depth.locator('xpath=following-sibling::span[1]');
+  const [a, b] = [(await depth.boundingBox())!, (await unit.boundingBox())!];
+  expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThan(8);
+});

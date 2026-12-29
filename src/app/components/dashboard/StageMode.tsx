@@ -60,7 +60,7 @@ import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
 import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, placeText, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
 import { wallNow } from '@/lib/liveAudio';
-import { CountInButton, CountInSheet, StageCountInOverlay, useBandCountsIn, useCountInUi, type StageCountInControls } from './StageCountIn';
+import { CountInButton, CountInSheet, StageCountInOverlay, useBandCountsIn, useCountInUi, useCountsInAgain, type StageCountInControls } from './StageCountIn';
 import { StageOptionsSheet } from './StageOptions';
 import { countInAgain, CountInRoomArea } from './countInRoom';
 import { useKeepAwake } from '@/lib/posture';
@@ -207,6 +207,12 @@ export interface StageLiveControls {
   takeLead?: () => void;
   /** The followed leader's first name (C-4). */
   leaderName?: string | null;
+  /** The followed leader's app id (walk 8, C2: a new lead reads who counts again). */
+  leaderId?: string | null;
+  /** Goes up each time an admin says who counts changed. */
+  countsInSaid?: number;
+  /** Says to the phones in Live that who counts changed. */
+  tellCountsIn?: () => void;
   /** This phone's lead was taken by another admin (C-3): by whom, and when (Date.now ms). */
   leadTaken?: { name: string | null; at: number } | null;
   /** The leader may also save (setlist, band settings): an admin, not a member named stage manager. Absent: as `isLeader`. */
@@ -552,7 +558,8 @@ const StageScreen: React.FC<StageModeProps> = ({
   );
   // Count-in (plan §6): the leader's button by the click, the countdown on every phone.
   // Who counts it (the band's choice): the app, or somebody in the band; then Play is pressed on the one.
-  const [countsIn, setCountsIn, countsInFailed] = useBandCountsIn(bandId);
+  const [countSheet, setCountSheet] = useState(false);
+  const [countsIn, setCountsIn, countsInFailed] = useBandCountsIn(bandId, live?.tellCountsIn);
   const byBand = !!live?.v2 && countsIn === 'band';
   const regiaPlaying = (!!regia?.on && regia.status === 'playing') || !!regia?.nowPlaying?.state.playing;
   // Case 68: counted in at the tempo of the first section played (an intro left out of the order doesn't set it).
@@ -568,7 +575,8 @@ const StageScreen: React.FC<StageModeProps> = ({
   const countUi = useCountInUi({ countIn: live?.countIn, click, playhead: live?.playhead, song: countInSong, isLeader: !!live?.isLeader, regiaPlaying, regiaOn: !!regia?.anywhere, byBand, v2: !!live?.v2 });
   // This song starts as Play is pressed: Play says so. (A count in the track is the track's.)
   const onTheOne = byBand && countUi.available && !(countInSong?.backingTrack && countInSong.countInBars === 0);
-  const [countSheet, setCountSheet] = useState(false);
+  // Whoever is in Live already learns who counts: with the sheet, a new lead, or the leader's word (walk 8, C2).
+  useCountsInAgain(bandId, `${countSheet}|${live?.isLeader}|${live?.leaderId}|${live?.countsInSaid}`, countUi.counting);
   const countStopping = countUi.counting && countUi.mine;
   const countButton =
     countUi.available || countStopping ? <CountInButton counting={countStopping} onPress={countStopping ? countUi.stop : countUi.start} play={!!live?.v2} byBand={byBand} /> : null;
@@ -1495,7 +1503,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         onResume={resumeSong}
         place={pausedAt}
         byBand={byBand}
-        playHint={onTheOne ? t('Press on the one') : undefined}
+        onTheOne={onTheOne ? t('Press on the one') : undefined}
         // As on the stage manager's screen: Stop always in the same place, held.
         beside={live.isLeader ? <StopButton counting={countUi.counting} off={!songOn} onStop={stopSong} main={transport.kind === 'going'} /> : regiaOn ? <RegiaStop regia={regia!} sync={regiaSync} /> : undefined}
         play={live.isLeader ? { label: t('Play', { context: 'live' }), spoken: byBand ? t('Play: the song starts at once') : t('Play: count in the band, then the song starts') } : undefined}

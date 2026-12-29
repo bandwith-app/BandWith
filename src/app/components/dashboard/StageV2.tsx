@@ -428,6 +428,8 @@ export const StageV2Transport: React.FC<{
   onTake?: () => void;
   /** Under Play, when it starts another song than the one on screen: which. */
   playHint?: string;
+  /** Somebody in the band counts: said on a line of its own over the bar, whole at every width (walk 8, C3). */
+  onTheOne?: string;
   /** Play in one line: "Play", the stage manager's "Play in sync", and all it says out loud. */
   play?: { label: string; spoken: string };
   /** The longest thing Play says in this bar ("Play in sync"): its room whatever it says now, on two lines where the bar is not wide (PLAY_WRAPS). */
@@ -446,7 +448,7 @@ export const StageV2Transport: React.FC<{
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ byBand, state, canPrev, canNext, onPrev, onNext, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, playRoom, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
+}> = ({ byBand, onTheOne, state, canPrev, canNext, onPrev, onNext, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, playRoom, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
   const t = useT();
   const playWraps = !!(beside && onOptions && playRoom);
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
@@ -487,6 +489,12 @@ export const StageV2Transport: React.FC<{
         pointed.current = false;
       }}
     >
+      {/* Its room stays while the song goes: nothing above the bar moves. */}
+      {onTheOne && (
+        <p data-on-the-one className={cn('bw-button-sm text-[14px] @min-[440px]:text-[16px] text-center text-balance text-white/80 px-2 pb-2', state.kind !== 'play' && 'invisible')} style={MONO}>
+          {onTheOne}
+        </p>
+      )}
       <div
         className={cn(
           'grid gap-2 items-stretch',

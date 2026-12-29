@@ -195,7 +195,8 @@ export const RegiaTransport: React.FC<{
         }}
         playRoom={t('Play in sync')}
         // One line; but for a song that isn't the one on screen (in Live, its track over): then which one.
-        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : sync?.onTheOne && !fileAlone ? t('Press on the one') : undefined}
+        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : undefined}
+        onTheOne={on === index && sync?.onTheOne && !fileAlone ? t('Press on the one') : undefined}
         beside={<RegiaStop regia={regia} sync={sync} cued={cued} main={state.kind === 'going'} />}
         prevAs={
           lost && (!at.synced || sync?.pause) ? (

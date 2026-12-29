@@ -63,6 +63,8 @@ import { FOLLOWING, PEEK_MS, expirePeek, followAgain, hold, isFollowing, isHeld,
 
 /** The broadcast 191's bw_stage_new_band_key sends on the stage topic. */
 const STAGE_KEY_BROADCAST = 'stage-key';
+/** An admin changed who counts in: a hint only, each phone reads it itself. Older apps ignore it. */
+const COUNTS_IN_EVENT = 'counts-in';
 import { COUNTIN_EVENT, COUNTIN_LEAD_MS, countInBleWire, countInWindow, parseCountInBle, parseCountInState, stopCountIn, type CountInState } from '@/lib/countIn';
 
 /** Round trips measured when a click starts; the fastest sets the offset. */
@@ -287,6 +289,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   }, []);
   /** The client id of the leader followed (C-4: "Following Maya"). */
   const [leaderId, setLeaderId] = useState<string | null>(null);
+  const [countsInSaid, setCountsInSaid] = useState(0);
+  const tellCountsIn = useCallback(() => void channelRef.current?.send({ type: 'broadcast', event: COUNTS_IN_EVENT, payload: {} }), []);
   /** This phone's lead was taken by another admin: who and when (the old leader is told). */
   const [leadTaken, setLeadTaken] = useState<{ by: string; at: number } | null>(null);
   const auth = useOptionalAuth();
@@ -1292,6 +1296,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         const state = parsePlayheadState(msg?.payload);
         if (state) receivePlayhead(state, true);
       })
+      .on('broadcast', { event: COUNTS_IN_EVENT }, () => setCountsInSaid((n) => n + 1))
       .on('broadcast', { event: COUNTIN_EVENT }, (msg: { payload?: unknown }) => {
         const state = parseCountInState(msg?.payload);
         if (state) receiveCountIn(state);
@@ -2461,6 +2466,9 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     takeLead,
     /** The followed leader's first name, when known (C-4). */
     leaderName: leaderId ? names[leaderId] ?? null : null,
+    leaderId,
+    countsInSaid,
+    tellCountsIn,
     /** This phone's lead was taken: by whom (first name) and when (C-3). */
     leadTaken: leadTakenShown,
     /** The leader may also save to the setlist and the band's settings (an admin; not a member named stage manager). */

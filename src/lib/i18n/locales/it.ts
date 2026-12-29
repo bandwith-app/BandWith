@@ -3649,6 +3649,7 @@ const dict: Dictionary = {
   "Client / venue *": "Cliente / locale *",
   "Valid until": "Valido fino al",
   "Requirements & notes": "Requisiti e note",
+  "Requirements & notes aren’t in your PDF. An admin’s PDF has them.": "Il tuo PDF è senza requisiti e note. In quello di un admin ci sono.",
   "Notes & terms": "Note e condizioni",
   "Use standard rider": "Usa rider standard",
   "Use standard terms": "Usa condizioni tipo",
