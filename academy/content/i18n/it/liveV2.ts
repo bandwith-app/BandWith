@@ -448,6 +448,8 @@ export const liveV2Texts: AreaText['articles'] = [
           "Il conteggio usa il tempo della battuta 1. Se la base conta già da sola, l’app lo dice sotto **Conteggio**: **Usa quel conteggio** non ci mette sopra altri click.",
           "Un brano senza cambi di tempo suona a un solo BPM.",
           "I cambi di tempo non si usano mentre la band suona un proprio ordine delle sezioni (vedi [[live-v2-arrangement]]).",
+          "Con Pro, l’app può anche suonare il click a parte, su un lato, a tempo con la base. La base così com’è resta gratuita.",
+          "Una base più lunga di 7 minuti non può cambiare tonalità.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Traccia, su Tempo: il tempo trovato nel file, la battuta 1 e i pulsanti per ascoltarla." },

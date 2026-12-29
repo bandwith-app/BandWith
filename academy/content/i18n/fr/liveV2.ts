@@ -448,6 +448,8 @@ export const liveV2Texts: AreaText['articles'] = [
           "Le décompte utilise le tempo de la mesure 1. Si la bande-son compte déjà seule, l’app le dit sous **Décompte** : **Utiliser ce décompte** n’ajoute aucun clic par-dessus.",
           "Un morceau sans changement de tempo se joue à un seul BPM.",
           "Les changements de tempo ne servent pas quand le groupe joue son propre ordre de sections (voir [[live-v2-arrangement]]).",
+          "Avec Pro, l’app peut aussi jouer le clic à part, sur un côté, en rythme avec la bande-son. La bande-son telle quelle reste gratuite.",
+          "Une bande-son de plus de 7 minutes ne peut pas changer de tonalité.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Piste, sur Tempo : le tempo trouvé dans le fichier, la mesure 1 et les boutons pour l’écouter." },

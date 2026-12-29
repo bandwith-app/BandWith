@@ -448,6 +448,8 @@ export const liveV2Texts: AreaText['articles'] = [
           "Das Einzählen nutzt das Tempo von Takt 1. Zählt das Playback selbst ein, sagt die App das unter **Einzählen**: **Dieses Einzählen nehmen** legt keine Klicks darüber.",
           "Ein Song ohne Tempowechsel läuft mit einem BPM.",
           "Die Tempowechsel gelten nicht, solange die Band ihre eigene Reihenfolge der Teile spielt (siehe [[live-v2-arrangement]]).",
+          "Mit Pro kann die App den Klick auch getrennt spielen, auf einer Seite, im Takt mit dem Playback. Das Playback so, wie es ist, bleibt kostenlos.",
+          "Ein Playback über 7 Minuten kann die Tonart nicht wechseln.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Track, bei Tempo: das in der Datei gefundene Tempo, Takt 1 und die Knöpfe zum Anhören." },

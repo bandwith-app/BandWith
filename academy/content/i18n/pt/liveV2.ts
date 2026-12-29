@@ -448,6 +448,8 @@ export const liveV2Texts: AreaText['articles'] = [
           "A contagem usa o andamento do compasso 1. Se o playback já conta sozinho, o app diz em **Contagem**: **Usar essa contagem** não põe cliques por cima.",
           "Uma música sem mudanças de andamento toca em um só BPM.",
           "As mudanças de andamento não são usadas enquanto a banda toca sua própria ordem de seções (veja [[live-v2-arrangement]]).",
+          "Com o Pro, o app também pode tocar o clique à parte, em um lado, no tempo do playback. O playback como ele é continua grátis.",
+          "Um playback com mais de 7 minutos não pode mudar de tom.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Faixa, em Andamento: o andamento encontrado no arquivo, o compasso 1 e os botões para ouvir." },
