@@ -15,11 +15,13 @@ import { useSaveAction } from '@/lib/saveAction';
 import { LineupStatusTag } from '@/app/components/event/LineupSoFar';
 import { supabase } from '@/lib/supabase';
 import { getMemberStats } from '@/lib/services/memberStats';
-import { NIGHT_COLUMNS, toCome } from '@/lib/nextNight';
+import { dayBefore, NIGHT_COLUMNS, toCome } from '@/lib/nextNight';
 import { stillOwed, type MemberStats } from '@/lib/memberStats';
 import { statementTotals } from '@/lib/payouts';
 import { getMemberStatement } from '@/lib/services/payouts';
 import { memberNext, type MemberNextItem } from '@/lib/memberNext';
+import { withNights } from '@/lib/oneNight';
+import { listNightAnswers } from '@/lib/services/nightAnswers';
 import { getActiveSymbol, money } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
@@ -202,7 +204,12 @@ export const MemberDetail: React.FC<{
         .order('event_date', { ascending: true })
         .limit(200);
       if (cancelled) return;
-      setNext(memberNext(rows || [], events || [], { bandId, today: new Date() }));
+      const repeats = (events || []).filter((e: { is_recurring?: boolean | null }) => e.is_recurring);
+      const nights = await listNightAnswers(repeats.map((e: { id: string }) => e.id), dayBefore(new Date()));
+      if (cancelled) return;
+      const starts = new Map(repeats.map((e: { id: string; start_time?: string | null }) => [e.id, e.start_time ?? null]));
+      const theirs = (rows || []).map((r) => withNights({ [r.event_id]: [{ ...r, userId: member.user_id }] }, nights.data ?? [], (id) => starts.get(id))[r.event_id][0]);
+      setNext(memberNext(theirs, events || [], { bandId, today: new Date() }));
     })();
     return () => {
       cancelled = true;

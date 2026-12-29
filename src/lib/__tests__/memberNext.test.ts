@@ -42,6 +42,15 @@ describe('memberNext', () => {
     expect(r.map((x) => `${x.eventId} ${x.day}`)).toEqual(['rehearsal 2026-12-11', 'wedding 2026-12-12', 'weekly 2026-12-15']);
   });
 
+  it('a night they can\'t make is passed over: the next one they can (355)', () => {
+    const weekly = ev('weekly', '2026-11-03', { event_type: 'rehearsal', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } });
+    const day = (cantNights: string[], rule = {}) => memberNext([{ event_id: 'weekly', status: 'confirmed', cantNights }], [{ ...weekly, recurrence_rule: { frequency: 'weekly', interval: 1, ...rule } }], { bandId: 'b1', today }).map((x) => x.day);
+    expect(day(['2026-12-15'])).toEqual(['2026-12-22']);
+    expect(day(['2026-12-22'])).toEqual(['2026-12-15']);
+    // None left they can make.
+    expect(day(['2026-12-15'], { until: '2026-12-15' })).toEqual([]);
+  });
+
   it('skips events the member is not on, and honours the limit', () => {
     expect(memberNext([], events, { bandId: 'b1', today })).toEqual([]);
     expect(memberNext(rows, events, { bandId: 'b1', today, limit: 5 })).toHaveLength(4);
