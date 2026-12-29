@@ -5,6 +5,7 @@
  * It never gives back the original key in place of the one asked: when the new
  * key can't be made it throws KeyChangeError, and the caller says so.
  */
+import { release } from './release';
 import type { FromWorker, ToWorker } from './serve';
 
 /** `unsupported`: this device can't change the key at all. `failed`: it went wrong this time. */
@@ -28,6 +29,12 @@ export interface KeyChangeOptions {
   signal?: AbortSignal;
   /** 0 to 1, after every piece. */
   onProgress?: (part: number) => void;
+  /**
+   * Takes each piece as it is made, in order, `at` being its first sample. The whole answer is then never held:
+   * the promise gives no arrays. Not called for 0 semitones, which gives the recording's own. A piece is emptied
+   * as soon as this returns: copy what is kept.
+   */
+  onPiece?: (piece: Float32Array[], at: number) => void;
   /** Seconds rendered at a time. */
   pieceSeconds?: number;
   /** For tests. */
@@ -51,7 +58,7 @@ export async function pitched(
   b: AudioBuffer,
   semitones: number,
   only?: number,
-  { signal, onProgress, pieceSeconds = PIECE_SECONDS, spawn }: KeyChangeOptions = {},
+  { signal, onProgress, onPiece, pieceSeconds = PIECE_SECONDS, spawn }: KeyChangeOptions = {},
 ): Promise<Float32Array[]> {
   const channels =
     only != null
@@ -67,7 +74,7 @@ export async function pitched(
   let out: Float32Array[];
   let worker: KeyWorker;
   try {
-    out = channels.map(() => new Float32Array(b.length));
+    out = onPiece ? [] : channels.map(() => new Float32Array(b.length));
     worker = (spawn ?? spawnWorker)();
   } catch (e) {
     throw new KeyChangeError('failed', e instanceof Error ? e.message : String(e));
@@ -93,8 +100,11 @@ export async function pitched(
           const input = channels.map((c) => c.slice(data.from, data.from + data.length));
           worker.postMessage({ type: 'piece', input }, input.map((c) => c.buffer as ArrayBuffer));
         } else if (data.type === 'out') {
-          data.output.forEach((c, i) => out[i].set(c, data.at));
-          onProgress?.((data.at + data.output[0].length) / b.length);
+          if (onPiece) onPiece(data.output, data.at);
+          else data.output.forEach((c, i) => out[i].set(c, data.at));
+          const done = data.at + data.output[0].length;
+          release(...data.output);
+          onProgress?.(done / b.length);
         } else if (data.type === 'done') {
           resolve(out);
         } else {

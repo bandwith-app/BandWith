@@ -10481,7 +10481,7 @@ const dict: Dictionary = {
   "Preparing the click for “{title}”…": "Preparo il click di “{title}”…",
   "This device can’t change a track’s key.": "Questo dispositivo non può cambiare la tonalità di una base.",
   "“{title}” is too long to change its key on this device.": "“{title}” è troppo lungo per cambiargli tonalità su questo dispositivo.",
-  "Longer than 7 minutes: its key can’t be changed on a phone. Use a file already in the key you play.": "Dura più di 7 minuti: su un telefono non si può cambiare la tonalità. Usa un file già nella tonalità in cui suonate.",
+  "Longer than 7 minutes: its key can’t be changed. Use a file already in the key you play.": "Dura più di 7 minuti: non si può cambiare la tonalità. Usa un file già nella tonalità in cui suonate.",
   "“{title}” couldn’t be prepared.": "Non è stato possibile preparare “{title}”.",
   "Play in {key}": "Suona in {key}",
   "Play without the click": "Suona senza click",

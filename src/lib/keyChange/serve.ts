@@ -3,6 +3,7 @@
  * file at a time, so only one piece is ever copied and held here.
  */
 import { createStretcher, type Stretcher } from './engine';
+import { release } from './release';
 
 export type ToWorker =
   | { type: 'start'; channels: number; length: number; sampleRate: number; semitones: number; piece: number }
@@ -33,6 +34,7 @@ export function serve(post: (message: FromWorker, transfer?: ArrayBuffer[]) => v
       } else {
         const frames = Math.min(piece, length - at);
         const output = stretcher.render(message.input, frames);
+        release(...message.input);
         post({ type: 'out', at, output }, output.map((c) => c.buffer as ArrayBuffer));
         at += frames;
         next();
