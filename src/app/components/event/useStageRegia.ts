@@ -218,7 +218,7 @@ export type RegiaError =
 /** The song in front waits for its file, or it couldn't be made. */
 export interface RegiaMix {
   title: string;
-  state: Exclude<MixState, 'ready'>;
+  state: Exclude<MixState, 'ready' | 'later'>;
   /** The file's own key, when the key is what changes; null: only the click. */
   key: string | null;
 }
@@ -903,6 +903,8 @@ export function useStageRegia({
         // Put back in the setlist while it loaded: on its new row.
         const row = rowRef.current(song.id)!;
         if (got.mix) {
+          // It was said ready and its file isn't there: made again, and Play waits.
+          void mixes.check();
           // The song before goes too: Play must not bring it back under this title.
           await player.stop(0);
           if (!current()) return false;
@@ -1559,7 +1561,9 @@ export function useStageRegia({
   const front: (typeof songs)[number] | undefined = songs.find((s) => s.id === loadedId) ?? songs[here];
   const frontHow = on && front ? howOf(front) : null;
   const frontJob = front && frontHow && mustBeMade(frontHow) ? { ref: front.audio!, songId: front.songId ?? front.id, how: frontHow } : null;
-  const frontState = frontJob ? mixes.state(frontJob) : 'ready';
+  const said = frontJob ? mixes.state(frontJob) : 'ready';
+  // In front now: it is being made.
+  const frontState = said === 'later' ? 'preparing' : said;
   const mix: RegiaMix | null = front && frontJob && frontState !== 'ready' ? { title: front.title, state: frontState, key: frontHow!.shift ? frontHow!.plan!.key : null } : null;
   /** This song's file isn't made yet: Play waits. */
   const waits = (i: number) => {
@@ -1627,6 +1631,8 @@ export function useStageRegia({
     tryAgain,
     mix,
     waits,
+    /** Not every track of this setlist fits on the device at once. */
+    tracksDontFit: on && mixes.full(),
     /** The file as it is, for this song, because it was asked for. */
     playAsItIs: () => {
       const id = front?.songId ?? front?.id;

@@ -10563,6 +10563,9 @@ const dict: Dictionary = {
   "You placed every line. Play it to check.": "Hai posizionato ogni riga. Ascolta per controllare.",
   "Do the sections match now?": "Adesso le sezioni tornano?",
   "You placed every part.": "Hai posizionato tutte le parti.",
+  "Audio ready {ready}/{total} · not all tracks fit at once": "Audio pronto {ready}/{total} · le tracce non ci stanno tutte",
+  "This device can’t hold every track at once. The rest are made as the gig goes on: if one isn’t ready, Play waits, or you play it as it is.": "Su questo dispositivo non ci stanno tutte le tracce insieme. Le altre si preparano durante il gig: se una non è pronta, Play aspetta, oppure la suoni così com’è.",
+  "Tracks are made as the gig goes on": "Le tracce si preparano durante il gig",
 };
 
 export default dict;

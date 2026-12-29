@@ -52,10 +52,14 @@ interface Job {
   waiting: number;
   /** Somebody asked with no way to give up. */
   kept: boolean;
+  made?: boolean;
 }
 const made = new Map<string, Job>();
 const failures = new Map<string, MixFailure>();
 export const whyNot = (ref: string, how: Playing): MixFailure | null => failures.get(signOf(ref, how)) ?? null;
+
+/** The one in memory is this, and it is made. */
+export const inMemory = (ref: string, how: Playing): boolean => made.get(signOf(ref, how))?.made === true;
 
 /** A song in full takes hundreds of MB while it is made: two at once (the setlist's next one and a Play) is one too many. */
 let turn: Promise<unknown> = Promise.resolve();
@@ -113,7 +117,10 @@ export function mixed(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playi
     while (made.size > 1) made.delete(made.keys().next().value!);
     const its = job;
     // Not made (no signal, say): tried again the next time.
-    void its.blob.then((b) => !b && made.get(sign) === its && made.delete(sign));
+    void its.blob.then((b) => {
+      if (b) its.made = true;
+      else if (made.get(sign) === its) made.delete(sign);
+    });
   }
   const its = job;
   if (!signal) {
