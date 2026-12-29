@@ -10545,6 +10545,12 @@ const dict: Dictionary = {
   "{next} in {n} bars": "{next} en {n} compases",
   "This song couldn’t be prepared in the band’s key.": "No se ha podido preparar esta canción en la tonalidad de la banda.",
   "The click couldn’t be prepared.": "No se ha podido preparar el clic.",
+  "Stop marking and lose your taps?": "¿Dejar de marcar y perder tus toques?",
+  "Keep tapping": "Seguir",
+  "Do they follow now?": "¿Ahora te sigue?",
+  "You placed every line. Play it to check.": "Has colocado todas las líneas. Ponla para comprobarlo.",
+  "Do the sections match now?": "¿Ahora coinciden las secciones?",
+  "You placed every part.": "Has colocado todas las partes.",
 };
 
 export default dict;

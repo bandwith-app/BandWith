@@ -1,4 +1,6 @@
 import { test, expect, type App } from '../fixtures';
+import { brokenWords, cutText, largeText } from '../support/largeText';
+import { setBandPlan, switchPlansOn } from '../support/plans';
 import { nearTheEnd, openSetlist, playing, pressPlay, serveTrack, setlistOf } from '../support/practice';
 import { editOpenSong, openSongMenus, openRepertoire, openSong, openTrack, pagePlay, saveSongSection, songEditor, songPage } from '../support/songs';
 
@@ -162,6 +164,139 @@ test('in a setlist: Stop after a song, and the next one waits for Play; Continue
     await app.editDb(() => {});
   }
 });
+
+/** Whole on the screen and on top, without scrolling the page: what a thumb can reach while the song plays. */
+const inReach = (it: ReturnType<App['page']['locator']>) =>
+  it.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const on = (y: number) => el.contains(document.elementFromPoint(r.left + r.width / 2, y));
+    return r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight + 0.5 && r.left >= -0.5 && r.right <= window.innerWidth + 0.5 && on(r.top + 3) && on(r.bottom - 3);
+  });
+/** The words cut on the page. Not the timeline’s: its blocks are as long as their bars, and it zooms and scrolls. */
+async function cut(track: ReturnType<App['page']['locator']>) {
+  await track.locator('[data-timeline]').evaluateAll((all) => all.forEach((el) => ((el as HTMLElement).style.visibility = 'hidden')));
+  return cutText(track);
+}
+/** No file: the bars at the song’s tempo, so there is nothing to listen to first. */
+async function bare(app: App) {
+  await app.editDb((db) => {
+    Object.assign(db.songs.find((s) => s.title === 'Paper Boats')!, { audio_url: null, bpm: 96 });
+  });
+  await edit(app, 'Paper Boats');
+  return openTrack(app);
+}
+const SIZES = [
+  { w: 390, h: 844, large: false },
+  { w: 320, h: 568, large: false },
+  { w: 844, h: 390, large: false },
+  { w: 667, h: 375, large: false },
+  { w: 390, h: 844, large: true },
+  { w: 320, h: 640, large: true },
+  { w: 844, h: 390, large: true },
+];
+
+/** Both ways of marking by ear, at the size the page is: what is asked and every button in reach. */
+async function marking(app: App, track: ReturnType<App['page']['locator']>, at: string) {
+  await track.locator('[data-step="sections"]').click();
+  await say(app, track, 'Tap them while it plays').click();
+  await app.settle();
+  const reach = async (name: string, it: ReturnType<App['page']['locator']>) => expect.soft(await inReach(it), `${at}: ${name}`).toBe(true);
+  const button = (key: string) => say(app, track, key);
+  await reach('the question', track.locator('[data-ask]'));
+  await reach('Start again', button('Start again'));
+  await reach('Cancel', button('Cancel'));
+  const name = track.locator('[data-names] button').first();
+  await name.scrollIntoViewIfNeeded();
+  await reach('a part name', name);
+  await name.click();
+  await reach('One back', button('One back'));
+  await reach('Done', button('Done'));
+  await button('Stop marking').click();
+  await app.page.getByRole('button', { name: app.t('Stop marking'), exact: true }).last().click();
+  await track.locator('[data-step="lyrics"]').click();
+  await say(app, track, 'Tap along').click();
+  await app.settle();
+  await reach('the line to tap', track.locator('[data-ask]'));
+  await reach('Tap', track.locator('[data-tap]'));
+  await reach('Start again', button('Start again'));
+  await reach('Cancel', button('Cancel'));
+  expect.soft(await cut(track), `${at}: words cut while tapping`).toEqual([]);
+  await button('Cancel').click();
+}
+
+test('@smoke marking by ear: the line, Tap and the ways out are always in reach', async ({ app }) => {
+  const track = await bare(app);
+  await marking(app, track, 'this device');
+});
+
+for (const { w, h, large } of SIZES)
+  test(`marking by ear at ${w}×${h}${large ? ', large text' : ''}: everything in reach`, async ({ app }) => {
+    const track = await bare(app);
+    await app.page.setViewportSize({ width: w, height: h });
+    if (large) await largeText(app);
+    await marking(app, track, `${w}×${h}`);
+  });
+
+test('leaving the marking with taps not saved asks first', async ({ app }) => {
+  const track = await bare(app);
+  await track.locator('[data-step="lyrics"]').click();
+  await say(app, track, 'Tap along').click();
+  await track.locator('[data-tap]').click();
+  for (const way of ['Stop marking', 'Cancel']) {
+    await say(app, track, way).click();
+    const ask = app.page.getByRole('dialog').filter({ hasText: app.t('Stop marking and lose your taps?') });
+    await expect(ask).toBeVisible();
+    await ask.getByRole('button', { name: app.t('Keep tapping'), exact: true }).last().click();
+    await expect(track.locator('[data-tap]')).toBeVisible();
+  }
+  await say(app, track, 'Stop marking').click();
+  await app.page.getByRole('dialog').filter({ hasText: app.t('Stop marking and lose your taps?') }).getByRole('button', { name: app.t('Stop marking'), exact: true }).click();
+  await expect(track.locator('[data-tap]')).toHaveCount(0);
+});
+
+test('Free: See your plan opens in front, and closing it comes back to Track', async ({ app }) => {
+  await app.editDb((db, me) => {
+    switchPlansOn(db);
+    db.plan_limits.push({ plan: 'free', key: 'click_track', value: 0 });
+    setBandPlan(db, me, null);
+  });
+  await serveTrack(app);
+  await edit(app, 'Ferry Lights');
+  const page = await openTrack(app);
+  await page.locator('[data-step="sound"]').click();
+  await page.getByRole('tab', { name: app.t('Click on the right'), exact: true }).click();
+  await app.page.getByRole('button', { name: app.t('See your plan'), exact: true }).click();
+  const plan = app.page.getByTestId('plan-section').filter({ visible: true }).first();
+  await expect(plan).toBeVisible();
+  await expect.poll(() => inReach(plan.locator('h1, h2, h3, p').first()), 'the plan is in front').toBe(true);
+  await app.page.getByRole('button', { name: app.t('Back to {name}', { name: app.t('Track') }), exact: true }).click();
+  await expect(plan).toHaveCount(0);
+  await expect(page.locator('[data-track]')).toHaveAttribute('data-track', 'sound');
+});
+
+for (const lang of ['en', 'it', 'es', 'fr', 'de', 'pt'] as const)
+  test.describe(`at 320 in ${lang}`, () => {
+    test.use({ lang });
+    test('Track: nothing cut, on any step', async ({ app }) => {
+      test.slow();
+      await serveTrack(app);
+      await app.page.setViewportSize({ width: 320, height: 640 });
+      await edit(app, 'Ferry Lights');
+      const track = await openTrack(app);
+      for (const step of ['tempo', 'sections', 'lyrics', 'sound']) {
+        const tab = track.locator(`[data-step="${step}"]`);
+        if (!(await tab.count())) continue;
+        await tab.click();
+        await app.settle();
+        expect.soft(await cut(track), `${step}: cut`).toEqual([]);
+        expect.soft(await brokenWords(track), `${step}: broken words`).toEqual([]);
+      }
+      await track.locator('[data-step="sound"]').click();
+      await track.getByRole('tab', { name: app.t('Click on the right'), exact: true }).click();
+      await app.settle();
+      expect.soft(await cut(track), 'click on the right: cut').toEqual([]);
+    });
+  });
 
 test.describe('as a member', () => {
   test.use({ role: 'member' });

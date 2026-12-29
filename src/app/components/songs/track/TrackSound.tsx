@@ -39,12 +39,13 @@ export const TrackSound: React.FC<{ track: Track }> = ({ track }) => {
       </label>
     );
   };
-  const semitones = `${shift > 0 ? '+' : '−'}${Math.abs(shift)}`;
+  /** Too long to change its key: nothing says it plays higher or lower. */
+  const long = !!shift && sound.ms > LONGEST_MS;
   return (
     <>
       <div className="flex flex-col gap-2">
         <Label>{t('What you hear')}</Label>
-        <SegmentedTabs label={t('What you hear')} value={out} onChange={(v) => track.chooseOutput(v)} tabs={[{ value: 'stereo', label: t('As it is') }, { value: 'split', label: t('Click on the right') }]} />
+        <SegmentedTabs label={t('What you hear')} value={out} onChange={(v) => track.chooseOutput(v)} tabs={[{ value: 'stereo', label: t('As it is'), name: true }, { value: 'split', label: t('Click on the right'), name: true }]} />
         {out === 'split' ? <Sides song={draft.title} off={!sound.click && !plan.ok.grid} /> : <Small>{sound.click ? (sound.click.side === 'left' ? t('This file has its own click, on the left. You hear it as it is.') : t('This file has its own click, on the right. You hear it as it is.')) : track.paid ? t('The backing track, with no click.') : t('The backing track. The click comes with Pro.')}</Small>}
         <Small>{t('Only for you, on this device.')}</Small>
       </div>
@@ -63,7 +64,7 @@ export const TrackSound: React.FC<{ track: Track }> = ({ track }) => {
       </div>
       <div className="flex items-end gap-3">
         <KeyField label={t('This file is in')} value={plan.key} onChange={(key) => track.put({ key })} className="w-32" />
-        <p className="flex-1 min-w-0 pb-3 bw-body-md" data-shift>
+        {!long && <p className="flex-1 min-w-0 pb-3 bw-body-md" data-shift>
           {!plan.key || !draft.key
             ? t('Say the key of the song and of this file: a key change then moves the backing track.')
             : !shift
@@ -71,10 +72,10 @@ export const TrackSound: React.FC<{ track: Track }> = ({ track }) => {
               : Math.abs(shift) === 1
                 ? (shift > 0 ? t('The song is in {key}: the backing track plays {n} semitone higher. The click and the recording stay as they are.', { key: draft.key, n: Math.abs(shift) }) : t('The song is in {key}: the backing track plays {n} semitone lower. The click and the recording stay as they are.', { key: draft.key, n: Math.abs(shift) }))
                 : (shift > 0 ? t('The song is in {key}: the backing track plays {n} semitones higher. The click and the recording stay as they are.', { key: draft.key, n: Math.abs(shift) }) : t('The song is in {key}: the backing track plays {n} semitones lower. The click and the recording stay as they are.', { key: draft.key, n: Math.abs(shift) }))}
-        </p>
+        </p>}
       </div>
-      {!!shift && sound.ms > LONGEST_MS && <Small>{t('Longer than 7 minutes: its key can’t be changed. Use a file already in the key you play.')}</Small>}
-      {Math.abs(shift) > FAR && <Small>{t('That far, voices and drums start to sound artificial. A file recorded in {key} sounds better.', { key: transposeKey(plan.key, shift) })}</Small>}
+      {long && !track.keyFailed && <Small>{t('Longer than 7 minutes: its key can’t be changed. Use a file already in the key you play.')}</Small>}
+      {!long && Math.abs(shift) > FAR && <Small>{t('That far, voices and drums start to sound artificial. A file recorded in {key} sounds better.', { key: transposeKey(plan.key, shift) })}</Small>}
     </>
   );
 };

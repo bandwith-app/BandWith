@@ -53,6 +53,9 @@ export interface TrackPlan {
   key: string;
   /** What the song's columns held when this was saved: newer ones are never written over (madeOf). */
   made?: Made;
+  /** Lines a tap has placed (tapLines order), and the parts named by ear: no longer a guess. */
+  tapped?: number[];
+  partsTapped?: boolean;
   /** How loud, 0 to 1. */
   track: number;
   click: number;
