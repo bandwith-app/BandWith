@@ -97,6 +97,15 @@ describe('an invitation whose night is over', () => {
     says({ event_date: day(3) });
     expect(await inv.invitePrompt('jazz', 'marta', notice(day(-3)))).toBe('ask');
   });
+  // Review of walk 11: at the start the check can run before the bands are loaded, so before their zones are known.
+  it('its day gone on this phone, the band not loaded yet: neither asked nor closed; loaded, by the band’s clock', async () => {
+    const { setBandZones } = await import('@/lib/gigTiming');
+    says({ event_date: day(-1), band_id: 'b1' });
+    expect(await inv.invitePrompt('jazz', 'marta', notice(day(-1)))).toBe('waiting');
+    setBandZones([{ id: 'b1', time_zone: null }]);
+    expect(await inv.invitePrompt('jazz', 'marta', notice(day(-1)))).toBe('settled');
+    setBandZones([]);
+  });
   it('a repeating rehearsal and a residency are asked as before', async () => {
     says({ event_date: day(-30), is_recurring: true });
     expect(await inv.invitePrompt('jazz', 'marta', notice(day(-30)))).toBe('ask');

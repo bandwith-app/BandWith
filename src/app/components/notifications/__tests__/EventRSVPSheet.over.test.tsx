@@ -17,16 +17,19 @@ vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confi
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
 
 import { EventRSVPSheet } from '../EventRSVPSheet';
+import { setBandZones } from '@/lib/gigTiming';
 import type { Notification } from '@/lib/services/notifications';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 20, 0, 30) });
   eventRow.mockReset();
   updated.mockReset();
+  setBandZones([{ id: 'b1' }]);
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  setBandZones([]);
 });
 
 const invite = (data: Record<string, unknown> = {}) => ({
@@ -77,6 +80,16 @@ describe('a night that is over', () => {
 });
 
 describe('still asked', () => {
+  // Review of walk 11: with the bands not read yet the band's clock isn't known, and its night may still be on.
+  it('a night just gone on this phone, its band not read yet; two days later it is over whatever the band', () => {
+    setBandZones([]);
+    open(invite({ event_date: '2026-12-19' }), mine({ date: '2026-12-19' }));
+    expect(asked()).toBe(true);
+    cleanup();
+    vi.setSystemTime(new Date(2026, 11, 21, 12));
+    open(invite(), mine());
+    expect(asked()).toBe(false);
+  });
   it('a gig moved ahead since the notice', async () => {
     eventRow.mockResolvedValue({ data: { event_date: '2027-01-08', start_time: '20:00:00', is_recurring: false }, error: null });
     open(invite());

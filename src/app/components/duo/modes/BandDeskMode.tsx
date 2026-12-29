@@ -34,6 +34,7 @@ export interface DeskGig {
   loadIn?: string | null;
   soundcheck?: string | null;
   start?: string | null;
+  end?: string | null;
   /** Names, where no `facts` are given. */
   lineup?: string[];
   /** Shown to admins only. */
@@ -55,6 +56,7 @@ export function deskGigFromEvent(e: EventItem): DeskGig {
     loadIn: e.loadInTime ?? null,
     soundcheck: e.soundcheckTime ?? null,
     start: e.time || null,
+    end: e.endTime ?? null,
     lineup: e.members ?? [],
     fee: fee !== null && Number.isFinite(fee) && fee > 0 ? fee : null,
   };
@@ -147,7 +149,7 @@ export const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loadin
       </div>
     );
   }
-  const when = relativeDays(daysFromToday(gig.date, gigNow({ date: gig.date, start: gig.start, band: gig.band })));
+  const when = relativeDays(daysFromToday(gig.date, gigNow({ date: gig.date, start: gig.start, end: gig.end, band: gig.band })));
   const times = [
     { label: t('Load-in'), value: clockText(gig.loadIn) },
     { label: t('Soundcheck'), value: clockText(gig.soundcheck) },

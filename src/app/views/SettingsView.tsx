@@ -1,4 +1,5 @@
 import { TravelStartForm } from '@/app/components/travel/Travel';
+import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { useTravelStart } from '@/lib/travel';
 import { useSystemBack } from '@/lib/backStack';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
@@ -201,6 +202,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [activeSection, setActiveSection] = useState<SettingsSection | null>(
     isKnownSection(initialSection) ? initialSection : null
   );
+
+  // Back on Settings after something opened over it: the same section.
+  useLeftOpen('settings', 'section', activeSection, setActiveSection, { inList: true });
 
   // iPhone Duo, open (Figma "Duo · 09"): the list stays on the leading page
   // and the section you are changing is on the trailing page, so one is
@@ -1031,6 +1035,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       ref={layerRef}
       onScroll={(e) => { if (twoPane || !activeSection) listTop.current = e.currentTarget.scrollTop; }}
       {...slideUp}
+      {...leftScroll('settings', twoPane ? 'list' : activeSection ?? 'list')}
       className={cn(layerClass, (twoPane || laptop) && 'bw-pane-hub')}
       style={layerStyle}
     >

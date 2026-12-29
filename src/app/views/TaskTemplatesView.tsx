@@ -1,4 +1,5 @@
 import { changeCopy, keptRead } from '@/lib/offline/keptCopy';
+import { leftScroll } from '@/app/nav/leftOpen';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
@@ -459,6 +460,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      {...leftScroll('templates', 'list')}
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     >

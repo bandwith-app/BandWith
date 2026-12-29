@@ -264,7 +264,7 @@ const chatOverBoth = () => {
 };
 
 /** The open hub `id` is beneath something: a page over it, or the detail (beside it on two columns, unless that keeps another aside or is a chat over both). */
-export function hubCovered(nav: Nav, top: Place, id: LayerId): boolean {
+export function hubCovered(nav: Pick<Nav, 'twoPane'>, top: Place, id: LayerId): boolean {
   if (top.over) return top.over.id !== id;
   return top.hub?.id === id && !!top.detail
     && (!nav.twoPane.current || !!top.aside || (top.detail.id === 'chat' && chatOverBoth()));

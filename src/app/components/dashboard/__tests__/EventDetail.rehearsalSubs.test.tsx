@@ -70,6 +70,8 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+declare const process: { env: Record<string, string | undefined> };
+import { setBandZones } from '@/lib/gigTiming';
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
 
@@ -120,6 +122,30 @@ describe('190: rehearsals for this gig', () => {
     expect(tile.textContent).toContain('Jan 13');
     fireEvent.click(tile);
     expect(open).toHaveBeenCalledWith('evt-w', '2099-01-13');
+  });
+
+  // Review of walk 11, 7: from Madrid, past midnight, tonight's rehearsal in New York hasn't begun.
+  it('a rehearsal of tonight, on the band’s clock, is still there; once over, it isn’t', async () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'Europe/Madrid';
+    setBandZones([{ id: 'band-1', time_zone: 'America/New_York' }]);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      mocks.rehearsals.mockReturnValue({ rehearsals: [{ id: 'evt-r1', title: 'Rehearsal', date: '2099-01-12', time: '19:00', end: '22:00', subs: [] }], loading: false, error: false, reload: vi.fn() } as never);
+      const page = () => render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin={false} currentUserId="u-2" />);
+      vi.setSystemTime(new Date(2099, 0, 13, 0, 30));
+      page();
+      expect((await screen.findAllByTestId('gig-rehearsal')).length).toBeGreaterThan(0);
+      cleanup();
+      vi.setSystemTime(new Date(2099, 0, 13, 6, 30));
+      page();
+      await screen.findAllByText('Rooftop Session');
+      expect(screen.queryByTestId('gig-rehearsal')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      setBandZones([]);
+      process.env.TZ = zone;
+    }
   });
 
   it('a member of a gig with none reads nothing about them', async () => {

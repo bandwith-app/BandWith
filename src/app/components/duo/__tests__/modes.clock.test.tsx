@@ -8,9 +8,13 @@ vi.mock('@/lib/haptics', () => ({
 
 import { setLocalePref as setLocale } from '@/lib/i18n';
 import { computePosture, updatePosture, SETTLE_MS } from '@/lib/posture';
+import { setBandZones } from '@/lib/gigTiming';
 import { BandDeskMode } from '../modes/BandDeskMode';
+
 import { PlannerMode } from '../modes/PlannerMode';
 import { FindADateMode } from '../modes/FindADateMode';
+
+declare const process: { env: Record<string, string | undefined> };
 
 // The Laptop-pose modes show times on the language's clock (Part U · U1.8):
 // English "5 PM" / "6:30 PM", every other language "17:00".
@@ -59,6 +63,29 @@ describe('Laptop modes: times on the language clock', () => {
     render(<BandDeskMode nextGig={gig} isAdmin actionItems={[]} />);
     expect(screen.getByText('17:00')).toBeInTheDocument();
     expect(screen.getByText('18:30')).toBeInTheDocument();
+  });
+
+  // Review of walk 11: its words went by the phone's day before the show had begun, and the end wasn't handed over.
+  it('Band desk: past midnight on the phone, the gig of tonight there is "Today" until it ends', () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'Europe/Madrid';
+    setBandZones([{ id: 'ny', time_zone: 'America/New_York' }]);
+    try {
+      setLocale('en');
+      tabletop();
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const tonight = { title: 'Pier Party', date: '2026-11-21', start: '22:00', end: '02:00', band: 'ny' };
+      for (const [h, m, word] of [[0, 30, /· Today$/], [8, 0, /· Yesterday$/]] as const) {
+        vi.setSystemTime(new Date(2026, 10, 22, h, m));
+        render(<BandDeskMode nextGig={tonight} isAdmin actionItems={[]} />);
+        expect(screen.getAllByText(word).length).toBeGreaterThan(0);
+        cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+      setBandZones([]);
+      process.env.TZ = zone;
+    }
   });
 
   it('Planner agenda line', () => {

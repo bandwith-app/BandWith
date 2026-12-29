@@ -3,7 +3,7 @@
  * Re-check of #742 (R4): a gig or rehearsal saved offline (or on a slow network) invites its
  * lineup once it syncs: once, after the lineup, never a past or cancelled one.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { fakeDb, type FakeDb } from '@/lib/__tests__/fakeDb';
 
 const server = vi.hoisted(() => ({ db: null as unknown as FakeDb }));
@@ -83,6 +83,28 @@ describe('R4: invites after an offline save syncs', () => {
     await create(over);
     await q.processSyncQueue();
     expect(told()).toEqual([]);
+  });
+
+  // Review of walk 11, 7: the phone's date alone dropped it, and nobody was told.
+  describe('written with no signal, sent past midnight', () => {
+    const ymd = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const said: string[] = [];
+    const listen = (e: Event) => void said.push((e as CustomEvent).detail.message);
+    beforeEach(() => { said.length = 0; window.addEventListener('bw:toast', listen); });
+    afterEach(() => window.removeEventListener('bw:toast', listen));
+
+    it('the day may still be on where the band is: they are invited', async () => {
+      await create({ event_date: ymd(-1) });
+      await q.processSyncQueue();
+      expect(told()).toEqual(['nina', 'sam']);
+      expect(said).toEqual([]);
+    });
+    it('really over: nobody is, and who wrote it is told', async () => {
+      await create({ event_date: ymd(-3) });
+      await q.processSyncQueue();
+      expect(told()).toEqual([]);
+      expect(said).toEqual(['Nobody was notified about "Club night": its date has passed.']);
+    });
   });
 
   it('who has answered meanwhile is left out', async () => {

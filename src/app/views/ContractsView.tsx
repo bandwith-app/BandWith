@@ -1,4 +1,5 @@
 import { keptRead } from '@/lib/offline/keptCopy';
+import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { useFormBandName } from '@/app/components/bw/FormTitle';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
@@ -35,7 +36,7 @@ import {
 } from '@/app/components/icons';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
-import { parseLocalDate, todayLocal } from '@/lib/dates';
+import { parseLocalDate } from '@/lib/dates';
 import { shareLink, openFile } from '@/lib/nativeFiles';
 import { showAppToast } from '@/lib/appToast';
 import { openSongResource } from '@/lib/services/songFiles';
@@ -49,6 +50,7 @@ import {
   gigOnNight,
   gigWithClient,
   gigMovedTo,
+  withGigHours,
   moveDateInTextChecked,
   relinkGig,
   riderOfGig,
@@ -84,6 +86,7 @@ import {
   fetchBandName,
   formatContractDate,
   isRider,
+  gigPlayed,
   riderDone,
   isValidEmail,
   linkedGig,
@@ -385,7 +388,9 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const latest = React.useRef<Contract[]>([]);
   latest.current = contracts;
 
-  const today = todayLocal();
+  const now = new Date();
+  /** With the hours of its gig: past midnight a show still on isn't over. */
+  const timed = (c: Contract): Contract => withGigHours(c, gigDates);
   /** A gig's date on its chip: with no year when it is this season's, so its name has the room. */
   const chipDay = (iso: string) => {
     const day = parseLocalDate(iso.slice(0, 10));
@@ -424,8 +429,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
   /** Whose turn it is with each document: to send or put right, waiting for the client, done (signed, or a rider that went out or whose gig was played). */
   const placeOf = (c: Contract): DocPlace => {
-    const status = effectiveStatus(c, today);
-    if (!movedTo(c) && riderDone(c, today)) return 'done';
+    const status = effectiveStatus(timed(c), now);
+    if (!movedTo(c) && riderDone(timed(c), now)) return 'done';
     if (movedTo(c) || (status !== 'signed' && (status === 'draft' || status === 'expired' || changedAfterSending(c)))) return 'turn';
     return status === 'signed' || isRider(c) ? 'done' : 'waiting';
   };
@@ -441,6 +446,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     scope: `${bandId} ${selectedTab}`,
   });
   useRestingTouch(!!restingId, () => setViewingId(restingId));
+  // Back on this page after something opened over it: the same document, on the same tab and search.
+  useLeftOpen('contracts', 'document', viewingId, setViewingId, { scope: bandId });
+  useLeftOpen('contracts', 'tab', selectedTab, setSelectedTab, { inList: true });
+  useLeftOpen('contracts', 'search', searchQuery, setSearchQuery, { inList: true });
+  useLeftOpen('contracts', 'done', doneShown, setDoneShown, { inList: true });
   const shownId = restingId ?? viewingId;
   const viewingContract = contracts.find((c) => c.id === shownId) ?? null;
   const sendingContract = contracts.find((c) => c.id === sendingId) ?? null;
@@ -1608,8 +1618,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       ...(contract.status !== 'signed'
         ? [
             { key: 'edit', label: t('Edit'), icon: <Pencil />, onSelect: () => openEdit(contract) },
-            // Its gig was played: nobody is waiting for this rider.
-            ...(riderDone(contract, today)
+            // Its gig was played: the client isn't waiting for it. Edited to a date to come, it can go out again.
+            ...(gigPlayed(timed(contract), now)
               ? []
               : [{
                   key: 'send', label: changedAfterSending(contract) ? t('Send again') : contract.sent_at ? t('Resend to client') : t('Send to client'),
@@ -1721,7 +1731,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               </PillButton>
             )}
             {notice && <p role="status" className="bw-body-sm text-success">{notice}</p>}
-            <ContractProgress contract={c} today={today} light={light} />
+            <ContractProgress contract={timed(c)} now={now} light={light} />
             {changesCard(c, light)}
             {apartCard(c.content ?? '', apartOfDoc(c), light)}
             {/* 12-20 #170: the gig moved away from the document's date. */}
@@ -1812,7 +1822,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   // (de "UNTERSCHRIEBENE KOPIE ANHÄNGEN") instead of running out of a 320 px phone.
   /** The next step in the thumb's reach (`next`), or the other actions, in the page under where it stands (`more`). */
   const docActions = (c: Contract, light: boolean, part: 'next' | 'more') => {
-    const next = nextStep(c, today);
+    const next = nextStep(timed(c), now);
     const big = { className: WRAP };
     const small = { size: 'md' as const, variant: 'outline' as const, fullWidth: false, className: cn(WRAP_MD, 'flex-1 basis-auto', light ? undefined : SHEET_OUTLINE) };
     const icon = (Icon: typeof Send, isNext: boolean) => <Icon className={cn('shrink-0', isNext ? 'w-[18px] h-[18px]' : 'w-4 h-4')} />;
@@ -1845,7 +1855,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       );
     return (
         <div className="flex flex-wrap gap-2 min-w-0 pb-2" data-testid="doc-actions">
-          {open && next !== 'send' && !riderDone(c, today) && send(false)}
+          {open && next !== 'send' && !gigPlayed(timed(c), now) && send(false)}
           {open && next !== 'edit' && edit(false)}
           {open && !isRider(c) && next !== 'sign' && sign(false)}
           {open && isRider(c) && (
@@ -1910,7 +1920,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           <ul id={place === 'done' ? 'docs-done-list' : undefined} className="isolate rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border" aria-label={t('Documents ({count})', { count: docs.length })}>
             {docs.map((contract) => {
               const rider = isRider(contract);
-              const status = effectiveStatus(contract, today);
+              const status = effectiveStatus(timed(contract), now);
               const showEventName =
                 !!contract.event_name && !sameText(contract.event_name, contract.title) && !sameText(contract.event_name, contract.client_name);
               const on = contract.event_date ? parseLocalDate(contract.event_date.slice(0, 10)) : null;
@@ -1925,7 +1935,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               const moved = movedTo(contract);
               const rowBusy = isBusy(contract.id);
               const open = !!hubShell && shownId === contract.id;
-              const next = place === 'done' ? null : nextStep(contract, today);
+              const next = place === 'done' ? null : nextStep(timed(contract), now);
               const step =
                 next === 'send'
                   ? { label: changedAfterSending(contract) ? t('Send again') : contract.sent_at ? t('Resend') : t('Send'), run: () => openSend(contract) }
@@ -1951,7 +1961,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                       {/* The title is written first, for who listens: it tells one row from the next. The day and the state are seen before it. */}
                       <span className="flex-1 basis-32 min-w-0 flex flex-col gap-1">
                         <span role="heading" aria-level={3} className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:anywhere]')}>{contract.title}</span>
-                        <span className="order-first"><StatusLine contract={contract} status={status} words={statusWords(contract, today, t)} /></span>
+                        <span className="order-first"><StatusLine contract={contract} status={status} words={statusWords(timed(contract), now, t)} /></span>
                         <span><MetaLine text={meta} className="bw-label-sm text-muted-foreground" /></span>
                         {moved && (
                           <span className="flex items-start gap-1.5 bw-body-sm font-medium">
@@ -1966,7 +1976,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                           <>
                             <span className="bw-label-xs text-muted-foreground">{dateName(gigDay, { month: 'short' })}</span>
                             <span className={ROW_TITLE}>{gigDay.getDate()}</span>
-                            {gigDay.getFullYear() !== parseLocalDate(today).getFullYear() && <span className="bw-label-xs text-muted-foreground">{gigDay.getFullYear()}</span>}
+                            {gigDay.getFullYear() !== now.getFullYear() && <span className="bw-label-xs text-muted-foreground">{gigDay.getFullYear()}</span>}
                           </>
                         ) : rider ? (
                           <ScrollText className="w-[22px] h-[22px] mt-1" aria-hidden />
@@ -2480,7 +2490,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       <BwSheet
         open={!hubShell && !!viewingContract}
         onClose={() => setViewingId(null)}
-        overline={viewingContract ? statusLabel(effectiveStatus(viewingContract, today), viewingContract) : undefined}
+        overline={viewingContract ? statusLabel(effectiveStatus(timed(viewingContract), now), viewingContract) : undefined}
         title={viewingContract?.title ?? ''}
         zIndex={110}
         footer={
@@ -2571,6 +2581,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             key={viewingContract.id}
             {...paneMotion(beside)}
             {...besideList(beside)}
+            {...leftScroll('contracts', `document ${viewingContract.id}`)}
             className="bw-pane-detail bw-doc-detail fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden outline-none"
             style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
             ref={docRef}
@@ -2580,18 +2591,18 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             data-testid="doc-detail"
           >
             {beside ? (
-              <PaneHead title={viewingContract.title} facts={statusLabel(effectiveStatus(viewingContract, today), viewingContract)} />
+              <PaneHead title={viewingContract.title} facts={statusLabel(effectiveStatus(timed(viewingContract), now), viewingContract)} />
             ) : (
               <ScreenHeader
                 pane
                 onBack={() => setViewingId(null)}
-                overline={statusLabel(effectiveStatus(viewingContract, today), viewingContract)}
+                overline={statusLabel(effectiveStatus(timed(viewingContract), now), viewingContract)}
                 title={viewingContract.title}
                 titleSize="h1"
               />
             )}
             <div className="bw-pane-col flex-1 px-4 pt-2 pb-4 w-full">{docInfo(viewingContract, true)}</div>
-            {nextStep(viewingContract, today) && (
+            {nextStep(timed(viewingContract), now) && (
               <div ref={pageBar} className="bw-sticky-cta bw-pane-col sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                 {docActions(viewingContract, true, 'next')}
               </div>
@@ -2607,6 +2618,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       <>
         <HubLayout
           data-testid="contracts-hub"
+          hub="contracts"
           title={t('Contracts & docs')}
           overline={bandName || undefined}
           onBack={onBack}
@@ -2663,6 +2675,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
       data-testid="contracts-hub"
+      {...leftScroll('contracts', `list ${selectedTab}`)}
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
       style={{
         overscrollBehaviorX: 'none',

@@ -37,6 +37,7 @@ const Members: React.FC<{ closeDetailOnTab?: boolean }> = ({ closeDetailOnTab })
   const [open, setOpen] = React.useState<string | null>(null);
   return (
     <HubLayout
+      hub="gear"
       data-testid="members-hub"
       title="Band members"
       onBack={() => {}}
@@ -55,7 +56,7 @@ const Members: React.FC<{ closeDetailOnTab?: boolean }> = ({ closeDetailOnTab })
 };
 
 const Page: React.FC<Partial<React.ComponentProps<typeof HubLayout>>> = (props) => (
-  <HubLayout data-testid="members-hub" title="Gear" onBack={() => {}} primary={(variant) => <PillButton variant={variant}>Add</PillButton>} {...props}>
+  <HubLayout hub="gear" data-testid="members-hub" title="Gear" onBack={() => {}} primary={(variant) => <PillButton variant={variant}>Add</PillButton>} {...props}>
     <button type="button" data-hub-row>One</button>
     <button type="button" data-hub-row>Two</button>
   </HubLayout>
@@ -216,7 +217,7 @@ describe('whose page it is', () => {
   ])('%s: chosen before the tabs, the search and the filters it decides', (_n, window) => {
     Object.assign(layout, window);
     render(
-      <HubLayout title="Repertoire" onBack={() => {}} lead={<button>My songs</button>} tabs={TABS} tab="all" onTab={() => {}} search={{ value: '', onChange: () => {}, placeholder: 'Search songs' }} extra={<div>Filters</div>}>
+      <HubLayout hub="repertoire" title="Repertoire" onBack={() => {}} lead={<button>My songs</button>} tabs={TABS} tab="all" onTab={() => {}} search={{ value: '', onChange: () => {}, placeholder: 'Search songs' }} extra={<div>Filters</div>}>
         <p>List</p>
       </HubLayout>,
     );

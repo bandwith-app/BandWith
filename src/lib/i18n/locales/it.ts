@@ -1204,6 +1204,7 @@ const dict: Dictionary = {
   "Cancel date": "Annulla data",
   "Cancel {name}?": "Annullare {name}?",
   "Nobody is told.": "Nessuno viene avvisato.",
+  "Nobody was notified about \"{title}\": its date has passed.": "Nessuno ha ricevuto la notifica di “{title}”: la data è passata.",
   "Told: {who}.": "Avvisati: {who}.",
   "{n} musicians": "{n} musicisti",
   "1 sub": "1 sostituto",

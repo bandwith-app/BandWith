@@ -77,4 +77,27 @@ describe('dates I said no to', () => {
     fireEvent.click(row);
     expect(onEventClick).toHaveBeenCalledTimes(1);
   });
+
+  it('the search finds one of tonight past midnight, until it ends (review of walk 11, 7)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const no = { ...ev(2, 'Harborview Late', '2026-11-21'), time: '22:00', endTime: '02:00' };
+      const found = (h: number) => {
+        vi.setSystemTime(new Date(2026, 10, 22, h, 30));
+        render(
+          <EventsView
+            eventFilter="ALL" setEventFilter={() => {}} eventSearch="harborview" setEventSearch={() => {}} eventView="list" groupedEvents={[]}
+            allEvents={[]} rawEvents={[]} declinedEvents={[]} saidNoTo={[no]} onEventClick={onEventClick} currentUserId="me"
+          />,
+        );
+        act(() => { window.dispatchEvent(new Event('bw:open-event-search')); });
+        const there = within(screen.getByRole('dialog', { name: 'Search events' })).queryByRole('button', { name: /Harborview Late/ });
+        cleanup();
+        return !!there;
+      };
+      expect([found(0), found(3)]).toEqual([true, false]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -1,4 +1,5 @@
 import { LinkedText } from '@/app/components/ui/LinkedText';
+import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { changeCopy, keptRead } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
@@ -567,6 +568,20 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as what is open or in the list changes
   }, [restingItem, openItemId, items, beside, itemsBeside, dirty, saving]);
+  // Back on Gear after something opened over it: the same tab, kit and item.
+  useLeftOpen('gear', 'tab', tabPicked.current || tab !== 'next' ? tab : null, (was) => {
+    tabPicked.current = true;
+    setTab(was);
+  }, { scope: bandId, inList: true });
+  useLeftOpen('gear', 'search', searchQuery, setSearchQuery, { inList: true });
+  useLeftOpen('gear', 'category', selectedCategory, setSelectedCategory, { scope: bandId, inList: true });
+  useLeftOpen('gear', 'kit', openKitId, setOpenKitId, { scope: bandId });
+  useLeftOpen('gear', 'item', byItself ? null : openItemId, (id) => {
+    const item = items.find((i) => i.id === id);
+    if (!item) return;
+    setByItself(null);
+    showItem(item);
+  }, { scope: bandId, ready: !loading && !loadError });
   // On a tablet the item is a pane (the sheet handles its own Back). Beside its list it is not a step of Back:
   // only what was opened over something else, or has changes to lose.
   useSystemBack(!!hubShell && !!editing && !detailInFront && (!itemsBeside || isNew || dirty), () => requestClose());
@@ -734,6 +749,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
             {...paneMotion(beside)}
             {...besideList(beside)}
             // Above an open kit (z-100), which it can be opened from.
+            {...leftScroll('gear', `item ${editing === 'new' ? 'new' : editing.id}`)}
             className="bw-pane-detail bw-gear-item-detail fixed inset-0 z-[102] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
             style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
             role={itemsBeside && !isNew ? 'region' : 'dialog'}
@@ -791,6 +807,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
             key={`view-${viewing.id}`}
             {...paneMotion(beside)}
             {...besideList(beside)}
+            {...leftScroll('gear', `item ${viewing.id}`)}
             className="bw-pane-detail bw-gear-item-detail fixed inset-0 z-[102] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
             style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
             role={itemsBeside ? 'region' : 'dialog'}
@@ -1046,6 +1063,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         onClose={requestClose}
         overline={t('Gear')}
         title={formTitle}
+        scrolls={editing && editing !== 'new' ? leftScroll('gear', `item ${editing.id}`) : undefined}
         // Above an open kit (z-100), which it is opened from on the iPad.
         zIndex={105}
         footer={
@@ -1062,6 +1080,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         onClose={() => setViewing(null)}
         overline={t('Gear')}
         title={viewing?.name ?? ''}
+        scrolls={viewing ? leftScroll('gear', `item ${viewing.id}`) : undefined}
         zIndex={105}
         footer={
           <PillButton variant="outline" onClick={() => setViewing(null)}>
@@ -1152,6 +1171,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       <>
         <HubLayout
           data-testid="gear-hub"
+          hub="gear"
           title={t('Gear')}
           overline={bandName}
           context={
@@ -1224,6 +1244,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      {...leftScroll('gear', `list ${tab}`)}
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
     >
       <ScreenHeader

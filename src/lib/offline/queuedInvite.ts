@@ -5,7 +5,9 @@
  * are fixed (inviteIds), so a second run adds nothing.
  */
 import { supabase } from '@/lib/supabase';
-import { todayLocal } from '@/lib/dates';
+import { showAppToast } from '@/lib/appToast';
+import { t } from '@/lib/i18n';
+import { isSurelyOver } from '@/lib/gigTiming';
 import { inviteFees, readFees } from '@/lib/eventInvites';
 import { saveEventLineup, type LineupRow } from '@/lib/services/eventMemberMoney';
 import { notifyEventMembersCreated } from '@/lib/services/notifications';
@@ -38,18 +40,22 @@ export async function saveQueuedLineup(eventId: string, rows: LineupRow[], actor
   if (saveError) throw saveError;
 }
 
+/** What was written with no signal and only went out once its day was gone: nobody is notified of it, and that is said. */
+export const tellNobodyTold = (title: string | null | undefined): void => {
+  showAppToast(t('Nobody was notified about "{title}": its date has passed.', { title: title || t('Untitled event') }), 'error');
+};
+
 export async function sendQueuedInvite(eventId: string, invite: QueuedInvite): Promise<void> {
   const { data: row, error } = await supabase
     .from('events')
-    .select('title, event_date, start_time, venue_name, status, is_recurring')
+    .select('title, band_id, event_date, start_time, end_time, venue_name, status, is_recurring')
     .eq('id', eventId)
     .maybeSingle();
   if (error) throw error;
   if (!row) return;
-  const ev = row as { title?: string | null; event_date: string; start_time?: string | null; venue_name?: string | null; status?: string | null; is_recurring?: boolean | null };
-  // Never for one cancelled, a draft, or over.
+  const ev = row as { title?: string | null; band_id?: string | null; event_date: string; start_time?: string | null; end_time?: string | null; venue_name?: string | null; status?: string | null; is_recurring?: boolean | null };
+  // Never for one cancelled or a draft.
   if (ev.status === 'cancelled' || ev.status === 'draft') return;
-  if (!ev.is_recurring && ev.event_date < todayLocal()) return;
   const { data, error: lineupError } = await supabase.from('event_members').select('user_id, status').eq('event_id', eventId);
   if (lineupError) throw lineupError;
   const lineup = (data || []) as { user_id: string; status?: string | null }[];
@@ -58,6 +64,8 @@ export async function sendQueuedInvite(eventId: string, invite: QueuedInvite): P
     .map((r) => r.user_id);
   // An empty list is the whole band to the notifier.
   if (to.length === 0 && !(invite.wholeBand && lineup.length === 0)) return;
+  // Nor for one over (on its band's clock): it was written in time and went too late, so who wrote it is told.
+  if (!ev.is_recurring && isSurelyOver({ date: ev.event_date, start: ev.start_time, end: ev.end_time, band: ev.band_id ?? invite.bandId })) return tellNobodyTold(ev.title);
   // The fees as they are now: one changed since would contradict "Your fee changed" (#742 T3).
   const fees = await readFees(eventId);
   const sent = await notifyEventMembersCreated(

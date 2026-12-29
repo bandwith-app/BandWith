@@ -1,4 +1,5 @@
 import React from 'react';
+import { leftScroll } from '@/app/nav/leftOpen';
 import { LinkedText } from '@/app/components/ui/LinkedText';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, FileMusic, FileText, HelpCircle, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
@@ -785,6 +786,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       <div
         ref={body}
         data-song-body
+        {...leftScroll('repertoire', `words ${p.song.id} ${read.tab}`)}
         data-swipeable={!!set || undefined}
         {...(set ? swipe.props : {})}
         data-dock={over ? (short ? 'side' : 'bottom') : undefined}

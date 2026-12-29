@@ -24,6 +24,12 @@ describe('the events of the other bands', () => {
     expect(otherBandEvents(list, null, names, TODAY)).toEqual([]);
   });
 
+  it('one of last night still on past midnight stays on that night, until it ends', () => {
+    const weekly = ev('w', { event_date: '2026-11-08', start_time: '22:00', end_time: '02:00', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } });
+    const on = (h: number) => otherBandEvents([weekly], 'b1', names, new Date(2026, 10, 16, h, 30))[0].event_date;
+    expect([on(0), on(3)]).toEqual(['2026-11-15', '2026-11-22']);
+  });
+
   it('a rehearsal every week is on its next date', () => {
     const weekly = ev('w', { event_type: 'rehearsal', event_date: '2026-11-04', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } });
     expect(otherBandEvents([weekly], 'b1', names, TODAY)[0].event_date).toBe('2026-11-18');
