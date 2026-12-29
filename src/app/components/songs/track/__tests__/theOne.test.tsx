@@ -7,8 +7,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { songMeter, type Meter } from '@/lib/meter';
 import { onBars } from '@/lib/track/grid';
-import { changesIn, temposOf, withTempos, type TrackPlan } from '@/lib/track/plan';
+import { firstBarBpm } from '@/lib/tempoMap';
+import { changesIn, placeText, planColumns, temposOf, withTempos, type TrackPlan } from '@/lib/track/plan';
 import { TrackTempo } from '../TrackTempo';
+import { TrackTimeline } from '../TrackTimeline';
 import type { Track } from '../useTrack';
 
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), confirm: vi.fn() } }));
@@ -302,6 +304,73 @@ describe('moving the 1 confirms nothing', () => {
     expect(x.plan.ok).toEqual(was.ok);
     x.undo();
     expect(x.plan).toBe(was);
+  });
+});
+
+describe('an edit keeps what is before the 1', () => {
+  const plan = () => ({ segments: at([300, 120], [2300, 100], [16_300, 140]), marks: [300, 2300, 16_300] });
+  const row = (i: number) => fireEvent.click(document.querySelector(`[data-tempo="${i}"] button`)!);
+  /** The 1 dragged past the change at 0:02.3, one edit, the 1 back. */
+  const past = (edit: (x: ReturnType<typeof live>) => void) => {
+    const x = live(plan());
+    x.drag(2800);
+    edit(x);
+    const after = speeds(x.plan);
+    x.drag(300);
+    return { after, x };
+  };
+  it('a change removed', () => {
+    const { after, x } = past((t) => {
+      row(1);
+      t.press('Remove');
+    });
+    expect(after).toEqual([100]);
+    expect(starts(x.plan)).toEqual([300, 2300]);
+    expect(speeds(x.plan)).toEqual([120, 100]);
+    expect(x.plan.segments).toEqual(at([300, 120], [2300, 100]));
+  });
+  it('the BPM from bar 1 nudged: it is the passed change’s own tempo', () => {
+    const { after, x } = past((t) => {
+      row(0);
+      t.press('Faster by 1');
+    });
+    expect(after).toEqual([101, 140]);
+    // The change after keeps its bar, a little earlier in the file now.
+    expect(starts(x.plan)).toEqual([300, 2300, 16_166]);
+    expect(speeds(x.plan)).toEqual([120, 101, 140]);
+    expect(x.plan.segments[0]).toEqual({ at: 300, bpm: 120 });
+  });
+});
+
+describe('two changes are never one', () => {
+  // Changes at 0:02.3 and 0:04.7, the 1 moved three beats later: both fall before the second bar line after it.
+  const plan = () => ({ bar1: 1800, segments: at([300, 120], [2300, 100], [4700, 140]), marks: [1800, 2300, 4700] });
+  it('a change inside bar 1 is not called bar 2', () => {
+    const p = track(plan()).plan;
+    const tempos = temposOf(p, meter);
+    expect(tempos.map((x) => x.bar)).toEqual([0, 0, 1]);
+    expect(placeText(tempos[1].tick, meter, ((k: string, v?: Record<string, unknown>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v![n]))) as never)).toBe('Bar 1, beat 2');
+  });
+  it('their flags on the drawing have keys of their own', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const base = track({ ...plan(), segments: at([300, 120], [4300, 100], [4700, 140]), marks: [1800, 4300, 4700] });
+    const t = {
+      ...base, tab: 'tempo', starts: [], all: [], lines: [], sel: 0, ear: null,
+      sound: { ms: 60_000, click: null, stereo: false, peaks: new Float32Array(0) },
+    } as unknown as Track;
+    const { container } = render(<TrackTimeline track={t} />);
+    expect(container.querySelectorAll('[data-flag]')).toHaveLength(2);
+    expect(errors.mock.calls.flat().join(' ')).not.toContain('same key');
+    errors.mockRestore();
+  });
+});
+
+describe('a 1 a hair before a change', () => {
+  it('one tempo in the list and in the count-in', () => {
+    const p = { ...track({ bar1: 2300, segments: at([300, 120], [2300.4, 100]), marks: [2300, 2300.4] }).plan, file: 'https://x.test/a.wav', ok: { grid: true, sections: false, lyrics: false }, track: 1, click: 1, key: '' } as TrackPlan;
+    const saved = planColumns({ audio_url: p.file, bpm: 120, time_signature: '4/4' } as never, {}, p);
+    const said = firstBarBpm({ bpm: 120, tempoMap: saved.tempo_map, audio: p.file, firstDownbeatMs: saved.first_downbeat_ms as number }, { marks: true });
+    expect(said).toBe(temposOf(p, meter)[0].bpm);
   });
 });
 

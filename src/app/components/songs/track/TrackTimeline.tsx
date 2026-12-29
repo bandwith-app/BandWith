@@ -114,8 +114,8 @@ export const TrackTimeline: React.FC<{ track: Track }> = ({ track }) => {
               </span>
             );
           })}
-          {tab === 'tempo' && !track.ear && temposOf(plan, meter).slice(1).map((c) => (
-            <span key={c.bar} aria-hidden data-flag className="absolute top-14 bottom-0 border-l-2 border-foreground pointer-events-none z-10" style={{ left: x(c.ms) }}>
+          {tab === 'tempo' && !track.ear && temposOf(plan, meter).slice(1).map((c, i) => (
+            <span key={i} aria-hidden data-flag className="absolute top-14 bottom-0 border-l-2 border-foreground pointer-events-none z-10" style={{ left: x(c.ms) }}>
               <span className="absolute left-0 top-1 h-6 px-2 rounded-r-[8px] bg-foreground text-background flex items-center bw-label-md tabular-nums">{bpmNumber(Math.round(c.bpm))}</span>
             </span>
           ))}

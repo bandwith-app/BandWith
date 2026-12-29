@@ -9,7 +9,7 @@ import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { scaledTime } from '@/lib/songClock';
 import { accentClash, findGrid, heardOf, sameTempo, type FoundGrid } from '@/lib/track/grid';
-import { bar1Step, barsIn, beatNote, bpmNumber, changesIn, placeText, temposOf, tempoLabel, withTempos, type Tempo, type TrackPlan } from '@/lib/track/plan';
+import { bar1Step, barsIn, beatNote, bpmNumber, changesIn, marksBefore, placeText, temposOf, tempoLabel, withTempos, type Tempo, type TrackPlan } from '@/lib/track/plan';
 import { sectionsFrom } from '@/lib/track/sections';
 import { CARD, Head, Label, Small, Steps } from './parts';
 import { TimeField } from './TimeField';
@@ -62,10 +62,20 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
 
   /** By hand: what was read in the file is not what it says any more. */
   const byHand = (p: Partial<TrackPlan>) => track.put({ from: 'hand', ...p });
-  const setTempos = (list: Tempo[]) => byHand(withTempos(list, track.cur.current.bar1, meter));
+  /** An edit keeps what is before the 1. */
+  const written = (list: Tempo[]) => withTempos(list, track.cur.current.bar1, meter, marksBefore(track.cur.current));
+  const setTempos = (list: Tempo[]) => byHand(written(list));
   const setBpm = (i: number, value: number) => {
     const bpm = inRange(value);
-    setTempos(temposOf(track.cur.current, meter).map((x, k) => (k === i ? { ...x, bpm, segs: [{ at: x.ms, bpm }] } : x)));
+    const passed = marksBefore(track.cur.current);
+    setTempos(
+      temposOf(track.cur.current, meter).map((x, k) => {
+        if (k !== i) return x;
+        // With the 1 past a change, the tempo from bar 1 is that change's: it is the one set, and what came before stays.
+        const from = !i && passed.length ? Math.max(...passed) : x.ms;
+        return { ...x, bpm, segs: [...(from < x.ms ? x.segs.filter((s) => s.at < from - 0.5) : []), { at: from, bpm }] };
+      }),
+    );
     if (!hasFile) edit.setDraft((d) => ({ ...d, bpm: String(Math.round(bpm)) }));
   };
   /** The 1 can be anywhere in the first half of the file. */
@@ -268,7 +278,7 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
     const list = temposOf(track.cur.current, meter);
     // A change to the same tempo is no change.
     const kept = list.filter((x, i) => !i || x.segs.length > 1 || Math.abs(x.bpm - list[i - 1].bpm) >= 0.3);
-    track.put({ ...(kept.length < list.length ? withTempos(kept, track.cur.current.bar1, meter) : {}), ok: { ...track.cur.current.ok, grid: true } });
+    track.put({ ...(kept.length < list.length ? written(kept) : {}), ok: { ...track.cur.current.ok, grid: true } });
     if (JSON.stringify(track.cur.current.sections) === ownSections.current) track.put({ sections: sectionsAt(track.cur.current) });
     if (writeBpm) edit.setDraft((d) => ({ ...d, bpm: String(Math.round(real)) }));
     track.setPreview(null);
