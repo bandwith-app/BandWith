@@ -12,6 +12,8 @@ export interface TimePickerProps {
   onChange: (value: string) => void;
   /** Where the wheel of an empty time opens (lib/timeSuggest): 8 PM without it. */
   opensOn?: string;
+  /** The quick buttons under the wheel; without them the usual show times. */
+  quickTimes?: readonly string[];
   className?: string;
   disabled?: boolean;
   allowEmpty?: boolean;
@@ -158,6 +160,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   id,
   overline,
   opensOn,
+  quickTimes = TIME_SHORTCUTS,
 }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -300,7 +303,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
       {/* Quick picks (Figma Selector SM, Accent = current) */}
       {showShortcuts && (
         <div className="flex flex-wrap items-center gap-2">
-          {TIME_SHORTCUTS.map(time => (
+          {quickTimes.map(time => (
             <PickerChip key={time} selected={displayTime === time} onClick={() => onChange(time)}>
               {clockLabel(time)}
             </PickerChip>

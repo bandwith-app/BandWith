@@ -51,3 +51,18 @@ export function suggestTime(field: SuggestedTime, known: KnownTimes): string | u
       return at(known.end) === undefined ? clock(show + (known.minutes || USUAL)) : clock(at(known.end)!);
   }
 }
+
+/** Minutes from the likely time: what comes before the show stays near it, a curfew runs later. */
+const AROUND: Record<SuggestedTime, readonly number[]> = {
+  loadIn: [-60, -30, 0, 60],
+  soundcheck: [-60, -30, 0, 30],
+  doors: [-60, -30, 0, 30],
+  end: [-30, 0, 30, 60],
+  curfew: [-30, 0, 30, 90],
+};
+
+/** For a TimePicker: where its wheel opens and its four quick buttons; empty with nothing to go by. */
+export function likelyTime(field: SuggestedTime, known: KnownTimes): { opensOn?: string; quickTimes?: string[] } {
+  const opensOn = suggestTime(field, known);
+  return opensOn ? { opensOn, quickTimes: AROUND[field].map((d) => clock(at(opensOn)! + d)) } : {};
+}
