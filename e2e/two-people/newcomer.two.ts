@@ -82,7 +82,8 @@ test('a new person joins, and the band asks and answers', async () => {
       if (kind === 'band') await chat(from);
       else {
         await openEvent(from, GIG);
-        await btn(from, 'EVENT CHAT').first().click();
+        // The admin's page has a button, a member's a tile: the same words.
+        await from.page.getByRole('button', { name: new RegExp(`^${from.t('Event chat')}$`, 'i') }).filter({ visible: true }).first().click();
         await expect(from.page.getByRole('textbox', { name: from.t('Message') })).toBeVisible({ timeout: 20_000 });
         await from.settle();
       }
@@ -133,12 +134,22 @@ test('a new person joins, and the band asks and answers', async () => {
     for (const p of [toni, marta]) {
       await p.reopen();
       await openEvent(p, GIG);
-      const line = eventDetail(p).getByRole('heading', { name: /^Lineup · \d+\/\d+$/i }).filter({ visible: true }).first();
-      await line.scrollIntoViewIfNeeded();
-      await p.shot('lineup-count');
-      // Who can't is named, with the answer beside.
-      await expect(eventDetail(p).getByRole('region', { name: p.t('Lineup'), exact: true })).toContainText(/Nora Lane[\s\S]*(declined|can.t)/i);
-      lines.push((await line.innerText()).toLowerCase());
+      if (p === toni) {
+        const head = eventDetail(p).getByRole('heading', { name: /^Lineup · \d+\/\d+$/i }).filter({ visible: true }).first();
+        await head.scrollIntoViewIfNeeded();
+        await p.shot('lineup-count');
+        // Who can't is named, with the answer beside.
+        await expect(eventDetail(p).getByRole('region', { name: p.t('Lineup'), exact: true })).toContainText(/Nora Lane[\s\S]*(declined|can.t)/i);
+        lines.push((await head.innerText()).match(/\d+\D+\d+/)![0].match(/\d+/g)!.join('/'));
+      } else {
+        // Who plays reads it on a tile: "1 of 3 going".
+        const tile = eventDetail(p).getByRole('button', { name: /^Lineup \d+ of \d+ going/i }).filter({ visible: true }).first();
+        lines.push((await tile.innerText()).match(/\d+/g)!.join('/'));
+        await tile.click();
+        await p.settle();
+        await p.shot('lineup-count');
+        await expect(p.page.getByRole('dialog').filter({ hasText: 'Nora Lane' }).last()).toContainText(/Nora Lane[\s\S]*(declined|can.t|out)/i);
+      }
     }
     expect(lines[0]).toBe(lines[1]);
   });

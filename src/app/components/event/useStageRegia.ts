@@ -221,6 +221,8 @@ export interface RegiaMix {
   state: Exclude<MixState, 'ready' | 'later'>;
   /** The file's own key, when the key is what changes; null: only the click. */
   key: string | null;
+  /** The key being made, when the key is what changes. */
+  to?: string;
 }
 
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
@@ -1564,7 +1566,7 @@ export function useStageRegia({
   const said = frontJob ? mixes.state(frontJob) : 'ready';
   // In front now: it is being made.
   const frontState = said === 'later' ? 'preparing' : said;
-  const mix: RegiaMix | null = front && frontJob && frontState !== 'ready' ? { title: front.title, state: frontState, key: frontHow!.shift ? frontHow!.plan!.key : null } : null;
+  const mix: RegiaMix | null = front && frontJob && frontState !== 'ready' ? { title: front.title, state: frontState, key: frontHow!.shift ? frontHow!.plan!.key : null, to: frontHow!.shift ? front.key : undefined } : null;
   /** This song's file isn't made yet: Play waits. */
   const waits = (i: number) => {
     const s = songs[i];

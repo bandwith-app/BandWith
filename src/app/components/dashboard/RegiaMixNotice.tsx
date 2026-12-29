@@ -11,7 +11,7 @@ import { useT } from '@/lib/i18n';
 const mixSays = (m: RegiaMix, t: ReturnType<typeof useT>) =>
   m.state === 'preparing'
     ? m.key
-      ? t('Preparing “{title}” in {key}…', { title: m.title, key: m.key })
+      ? t('Preparing “{title}” in {key}…', { title: m.title, key: m.to ?? m.key })
       : t('Preparing the click for “{title}”…', { title: m.title })
     : m.state === 'unsupported'
       ? t('This device can’t change a track’s key.')

@@ -70,7 +70,8 @@ export async function addSounds(app: App, recording: string, track: string) {
   const tempo = writing(app).locator('[data-editor-step="tempo"]');
   await tempo.scrollIntoViewIfNeeded();
   await app.settle();
-  await choose(app, () => inEditor(app, 'Add a backing track').click(), track);
+  // 2.1: a row with its line under the name.
+  await choose(app, () => writing(app).getByRole('button', { name: starts(app.t('Add a backing track')) }).filter({ visible: true }).first().click(), track);
   await expect(writing(app).getByTestId('slot-track')).toBeVisible();
 }
 /** Its pages: a PDF and a photo, and where each part starts on them (336). */
