@@ -55,6 +55,9 @@ export const inLiveMode = (): boolean => onStageNow() || (typeof document !== 'u
  */
 export type Quiet = 'silent' | 'muted' | 'normal';
 
+/** Android: notifications without sound (Quiet Live). The same id is in BwMessagingService.java. */
+export const QUIET_CHANNEL = 'bandwith_quiet';
+
 const sounds = new Set<object>();
 const quietListeners = new Set<() => void>();
 const told = () => quietListeners.forEach((l) => l());
