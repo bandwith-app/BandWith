@@ -43,14 +43,16 @@ export function restWidths(osmd: Osmd): Map<number, number> {
   return out;
 }
 
-type Mark = { getCategory: () => string; section: string; x: number; minBottomY?: number };
-type Stave = { x: number; getModifiers: () => Mark[]; getModifierXShift: (i: number) => number };
+type Mark = { getCategory: () => string; section: string; x: number; minBottomY?: number; shift_y: number; font: { size: number } };
+type Stave = { x: number; getYForTopText: (line: number) => number; getYForLine: (line: number) => number; getModifiers: () => Mark[]; getModifierXShift: (i: number) => number };
 type Measure = NonNullable<Osmd['GraphicSheet']['MeasureList'][number][number]>;
 type Line = Measure['ParentStaffLine'];
-/** A name's frame: how high it is, the air over what is there, and how far over the staff it stands with nothing under it: a rest's, clear of the count, and a bar of notes', as the engraver has it. */
-const FRAME = { height: 1.7, air: 0.5, rest: -1.665, notes: -0.465 };
+/** A name's frame: how high it is, the air over what is there, and how far over the staff a rest's stands, clear of the count. */
+const FRAME = { height: 1.7, air: 0.5, rest: -1.665 };
+/** Where the engraver draws a name with nothing under it (its StaveSection.draw): over a tab, whose lines are wider apart, higher than over notes. */
+const plainBottom = (stave: Stave, { font, shift_y }: Mark) => (stave.getYForTopText(3) + 19 + 0.135 * font.size + shift_y - stave.getYForLine(0)) / PX;
 /** A name on its line, in units: where it stands, and the lowest its frame may come. */
-interface Name { mark: Mark; by: number; left: number; right: number; kind: 'long' | 'rest' | 'notes'; bottom: number }
+interface Name { mark: Mark; by: number; left: number; right: number; kind: 'long' | 'rest' | 'notes'; plain: number; bottom: number }
 
 const touch = (a: Name, b: Name, air: number) => a.left < b.right + air && b.left < a.right + air && Math.abs(a.bottom - b.bottom) < FRAME.height + air;
 
@@ -81,15 +83,16 @@ function level(osmd: Osmd, before: Map<Line, number[]>): void {
     const [a, z] = kind === 'long' ? [Math.min(left, start), Math.max(right, start + m.PositionAndShape.Size.width)] : [left, right];
     const sky = Math.min(0, ...(before.get(line) ?? []).slice(Math.max(0, Math.floor(a * rules.SamplingUnit)), Math.ceil(z * rules.SamplingUnit) + 1));
     // Moved back, it may stand over the clef and the key, which the engraver doesn't count: as high as a rest's.
-    const bottom = Math.min(kind === 'notes' && left === at ? FRAME.notes : FRAME.rest, sky < 0 ? sky - FRAME.air : 0);
-    lines.set(line, [...(lines.get(line) ?? []), { mark, by: left - at, left, right, kind, bottom }]);
+    const plain = plainBottom(stave, mark);
+    const bottom = Math.min(plain, kind === 'notes' && left === at ? 0 : FRAME.rest, sky < 0 ? sky - FRAME.air : 0);
+    lines.set(line, [...(lines.get(line) ?? []), { mark, by: left - at, left, right, kind, plain, bottom }]);
   }
   const first = osmd.GraphicSheet.MeasureList.flat().find((m) => m?.ParentStaffLine)?.ParentStaffLine;
   lines.forEach((names, line) => {
     const sky = line.SkyBottomLineCalculator;
     const keep = (n: Name) => sky.updateSkyLineInRange(n.left, n.right, n.bottom - FRAME.height);
     // Over bars of notes alone the engraver's own places stay, unless a name leaves the page, or lies on another or on what is under it.
-    const placed = names.map((n) => ({ ...n, bottom: n.mark.minBottomY === undefined ? FRAME.notes : n.mark.minBottomY / PX }));
+    const placed = names.map((n) => ({ ...n, bottom: Math.min(n.plain, (n.mark.minBottomY ?? 0) / PX) }));
     if (names.every((n, i) => n.kind === 'notes' && !n.by && n.bottom + FRAME.air > placed[i].bottom - 0.01) && !placed.some((n, i) => placed.slice(i + 1).some((o) => touch(n, o, 0)))) {
       // The first line's are cut at the top of the page when nothing else there is as high.
       if (line === first) placed.forEach(keep);

@@ -2,6 +2,8 @@
  * Where a pencil mark is held.
  * "line words|occurrence|word": a word of the song. "c|section:bar": a bar, on the chart and on everyone's score.
  * "n|part|section:bar|time": a note of one part, by its time in the bar, so it stays there in any key, size or screen.
+ * On the part's second staff "s1" follows, and so on; "s0+": on the notes put over that staff, a tab, in a key it can't be played in whole.
+ * In a key without them it is on the same note of the tab.
  * A bar played more than once, written in full, adds which time ("1:3:2"); without it, every time.
  * "p|page|x,y": a point of a PDF's page or of a photo, as parts of its width and height (paperMarks.tsx); `f` is the file.
  * `to` is the other end of a stroke, `d` a drawn line.
@@ -15,9 +17,14 @@ export const barOfNote = (a: string) => a.replace(/^n\|[^|]*\|([^|]*)\|.*$/, 'c|
 export const partOf = (a: string) => a.match(/^n\|([^|]*)\|/)?.[1];
 /** Bars written in full: the first time gets its number too, when there is a second. */
 export function numbered(keys: string[]): string[] { const more = new Set(keys.filter((k) => CELL.exec(k)?.[3]).map(everyTime).map((k) => barOfNote(k))); return keys.map((k) => (CELL.exec(k)?.[3] || !more.has(barOfNote(k)) ? k : k.replace(CELL, '$1$2:1'))); }
+/** A note's staff, as its place says it. */
+export const staffName = (staff: number, added = false) => (added ? `s${staff}+` : staff ? `s${staff}` : '');
+/** On the notes put over a tab: the same note on the tab. */
+const onTab = (a: string) => a.replace(/(?:s0|(s\d+))\+$/, '$1');
+const staffOf = (a: string) => a.replace(/^.*\|[\d.]+/, '');
 const at = (a: string, p: Place) => p.a === a || everyTime(p.a) === a;
 
-export interface Held<M extends Mark = Mark> { m: M; /** Indexes in the places shown. */ from: number; to: number; /** Its note is gone: it stands on the bar. */ bar?: boolean }
+export interface Held<M extends Mark = Mark> { m: M; /** Indexes in the places shown. */ from: number; to: number; /** Its note is gone: it stands on the bar. */ bar?: boolean; /** Over two staves, and one of them isn't here. */ oneStaff?: boolean }
 export interface Shown<M extends Mark = Mark> { held: Held<M>[]; bars: Held<M>[]; /** Its place is gone. */ lost: M[]; /** It belongs to one time only, and the bar is written once here. */ once: M[] }
 /** What shows on this page. `notes` and `bars`: the places on it; `parts`: the score's. */
 export function show<M extends Mark>(marks: M[], notes: Place[], bars: Place[], part: string | null, parts: string[]): Shown<M> {
@@ -27,9 +34,11 @@ export function show<M extends Mark>(marks: M[], notes: Place[], bars: Place[], 
     if (m.a.startsWith('c|')) { onBar(m, m.a, false); continue; }
     const p = partOf(m.a); if (p === undefined || part === null) continue;
     if (p !== part) { if (!parts.includes(p)) out.lost.push(m); continue; }
-    const is = notes.flatMap((n, i) => (at(m.a, n) ? [i] : []));
+    const here = (a: string) => (notes.some((n) => at(a, n)) ? a : onTab(a));
+    const a = here(m.a), to = m.to && here(m.to), is = notes.flatMap((n, i) => (at(a, n) ? [i] : []));
+    const oneStaff = !!m.to && !!to && staffOf(m.a) !== staffOf(m.to) && staffOf(a) === staffOf(to);
     if (!is.length) { onBar(m, barOfNote(m.a), true); continue; }
-    for (const from of is) { const e = m.to ? notes.findIndex((n, i) => i >= from && at(m.to!, n)) : from; out.held.push({ m, from, to: e < 0 ? from : e }); }
+    for (const from of is) { const e = to ? notes.findIndex((n, i) => i >= from && at(to, n)) : from; out.held.push({ m, from, to: e < 0 ? from : e, ...(oneStaff ? { oneStaff } : {}) }); }
   }
   return out;
 }

@@ -14,9 +14,11 @@ export interface Neck {
   /** The open strings in semitones, from string 1. */
   open: readonly number[];
   frets: number;
-  /** A banjo's short string: it starts at the neck's fifth fret, and its frets are counted from the nut all the same. */
+  /** A banjo's short string: it starts at the neck's fifth fret, and its frets are counted from the nut all the same: the sixth is a semitone over the open string. */
   short?: number;
 }
+/** Where a banjo's short string starts. */
+const PEG = 5;
 
 /** Frets one hand covers, from its first finger to its last. Higher up the neck they are closer. */
 const reach = (first: number) => (first >= 5 ? 4 : 3);
@@ -41,7 +43,9 @@ export function playable(shape: readonly Fretted[], stretch = 0): boolean {
   return !f.length || (span(shape) <= Math.max(reach(Math.min(...f)), stretch) && fingers(shape) <= 4);
 }
 
-const pitchOf = (n: Fretted, neck: Neck) => neck.open[n.string - 1] + n.fret;
+const pitchOf = (n: Fretted, neck: Neck) => neck.open[n.string - 1] + (n.string === neck.short && n.fret ? n.fret - PEG : n.fret);
+/** The fret for a pitch on a string; under 0, it isn't there. */
+const fretFor = (pitch: number, string: number, neck: Neck) => { const up = pitch - neck.open[string - 1]; return string === neck.short && up > 0 ? up + PEG : up; };
 const mod = (n: number) => ((n % 12) + 12) % 12;
 
 /**
@@ -50,23 +54,22 @@ const mod = (n: number) => ((n % 12) + 12) % 12;
  * `held`: what already rings under them. `hand`: the fret the hand was at.
  */
 export function shapeFor(notes: readonly ToPlace[], by: number, neck: Neck, held: readonly Fretted[] = [], hand?: number): (Fretted | null)[] {
-  // The short string: open, or past where it starts, for a note that was there already. Its frets don't tell a pitch, so that note stays on it.
-  const there = (n: Fretted, was: Fretted) => {
-    const kept = was.string === neck.short && was.fret > 5;
-    return n.string === neck.short ? (n.fret ? kept && n.fret > 5 : !kept) : !kept;
-  };
+  // The short string: open, or past where it starts for a note that was there already.
+  const there = (n: Fretted, was: Fretted) => n.string !== neck.short || !n.fret || (n.fret > PEG && was.string === neck.short && was.fret > PEG);
   const on = (n: ToPlace, was: ToPlace) => n.fret >= 0 && n.fret <= neck.frets && (!was.only || was.only.includes(n.string)) && (!neck.short || there(n, was));
-  const along = notes.map((n) => ({ string: n.string, fret: n.fret + by }));
+  const along = notes.map((n) => ({ string: n.string, fret: n.string === neck.short ? fretFor(pitchOf(n, neck) + by, n.string, neck) : n.fret + by }));
   // The file's own fingering, moved along the neck: what the player knows. Up, always, while the neck lasts. One we wouldn't
   // call playable is still theirs.
   if (along.every((n, i) => on(n, notes[i])) && (by > 0 || playable([...along, ...held], span(notes)) || !playable(notes))) return along;
 
   const targets = notes.map((n) => pitchOf(n, neck) + by);
   const places = notes.map((n, i) =>
-    neck.open.map((open, s): Fretted => ({ string: s + 1, fret: n.string === neck.short && s + 1 === n.string ? n.fret + by : targets[i] - open })).filter((p) => on(p, n) && !held.some((h) => h.string === p.string)),
+    neck.open.map((_, s): Fretted => ({ string: s + 1, fret: fretFor(targets[i], s + 1, neck) })).filter((p) => on(p, n) && !held.some((h) => h.string === p.string)),
   );
   const first = pressed(notes);
   const want = Math.max(1, hand ?? (first.length ? Math.min(...first) + by : 1));
+  /** The short string sounds higher than the first. */
+  const place = (string: number) => (string === neck.short ? 0 : string);
   const skipped = (shape: readonly Fretted[]) => (shape.length ? Math.max(...shape.map((n) => n.string)) - Math.min(...shape.map((n) => n.string)) + 1 - shape.length : 0);
   const gaps = skipped(notes);
   const top = targets.indexOf(Math.max(...targets));
@@ -79,9 +82,10 @@ export function shapeFor(notes: readonly ToPlace[], by: number, neck: Neck, held
     const at = down.length ? Math.min(...down) : want;
     const cost =
       span(put) * 2 + fingers(put) + Math.abs(at - want) * 0.5 +
-      (at > 4 && put.some((n) => n.fret === 0) ? 6 : 0) +
+      // A banjo's short string rings open wherever the hand is.
+      (at > 4 && put.some((n) => n.fret === 0 && n.string !== neck.short) ? 6 : 0) +
       Math.max(0, skipped(put) - gaps) * 3 +
-      shape.reduce((n, p, i) => n + (p ? Math.abs(p.string - notes[i].string) * 2 : 0), 0) +
+      shape.reduce((n, p, i) => n + (p ? Math.abs(place(p.string) - place(notes[i].string)) * 2 : 0), 0) +
       (shape[top] ? 0 : 30) + (shape[bottom] ? 0 : 20);
     if (!best || cost < best.cost) best = { cost, shape };
   };
@@ -215,7 +219,9 @@ export function placeTab(sheet: Sheet, lib: Pick<Lib, 'MidiInstrument' | 'NoteHe
   }
   played.forEach((notes, staff) => {
     const open = openOf(staff, notes, harmonic);
-    necks.set(staff, { open, frets, short: open.length === 5 && open[4] > open[3] ? 5 : undefined });
+    // Some files count its frets from its own peg: then it is a string like the others.
+    const own = usual(notes.filter((n) => n.StringNumberTab === 5 && n.FretNumber > 0 && !harmonic(n)).map((n) => n.halfTone - n.FretNumber)) === usual(notes.filter((n) => n.StringNumberTab === 5 && !n.FretNumber).map((n) => n.halfTone));
+    necks.set(staff, { open, frets, short: open.length === 5 && open[4] > open[3] && !own ? 5 : undefined });
   });
 
   /** The chord's shape, with the strings its notes may go on: `by` what is placed, by what is wished too, or by neither. */
@@ -229,7 +235,7 @@ export function placeTab(sheet: Sheet, lib: Pick<Lib, 'MidiInstrument' | 'NoteHe
       let only: number[] | undefined;
       if (chain.notes.length > 1) {
         const before = bound === 'free' ? undefined : (placed.get(chain.notes.find((m) => placed.get(m)) ?? n)?.string ?? (bound === 'wished' ? wish.get(n) : undefined));
-        const fits = (chain.fits ??= neck.open.map((_, s) => s + 1).filter((s) => chain.notes.every((m) => { const f = pitchOf({ string: m.StringNumberTab, fret: m.FretNumber }, neck) + by - neck.open[s - 1]; return f >= 0 && f <= neck.frets; })));
+        const fits = (chain.fits ??= neck.open.map((_, s) => s + 1).filter((s) => chain.notes.every((m) => { const f = fretFor(pitchOf({ string: m.StringNumberTab, fret: m.FretNumber }, neck) + by, s, neck); return f >= 0 && f <= neck.frets; })));
         only = before ? [before] : fits.length ? fits : undefined;
       }
       if (only || !one.has(key(n))) one.set(key(n), { ...at, only: only ?? one.get(key(n))?.only });

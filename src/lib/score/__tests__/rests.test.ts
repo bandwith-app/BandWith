@@ -113,6 +113,20 @@ it.each(Object.entries(LINES))('every pair of names apart, all of them on the pa
     });
   }
 }, 30_000);
+it('over a tab on top, alone or first of a full score: every pair apart, none cut', async () => {
+  const bars = Object.values({ ...LINES, close: [A, short('Pre-Chorus'), short('Chorus'), A, short('Verse'), short('Pre-Chorus'), short('Chorus'), A] });
+  const partOf = (xml: string) => /<part id[\s\S]*<\/part>/.exec(xml)![0];
+  const under = (b: Bar[]) => tabFile(b, { tabOnly: true }).replace('</part-list>', '<score-part id="P2"><part-name>Voice</part-name></score-part></part-list>')
+    .replace('</score-partwise>', `${partOf(tabFile(b.map((x) => ({ ...x, mark: undefined })))).replace('id="P1"', 'id="P2"')}</score-partwise>`);
+  for (const b of bars) for (const file of [tabFile(b, { tabOnly: true }), under(b)]) for (const width of [320, 390, 600, 820, 1180]) {
+    const { frames } = await drawn(width, renderWithRests, file);
+    expect(frames).toHaveLength(b.filter((x) => x.mark).length);
+    frames.forEach((f, i) => {
+      expect(f.top, `top at ${width}`).toBeGreaterThanOrEqual(1);
+      frames.slice(i + 1).forEach((g, k) => expect(f.right <= g.left || g.right <= f.left || f.bottom <= g.top || g.bottom <= f.top, `names ${i} and ${i + 1 + k} at ${width}`).toBe(true));
+    });
+  }
+}, 30_000);
 it('names over bars of notes alone, right as they are, stay the engraver’s own', async () => {
   const file = tabFile([A, { ...A, mark: 'Verse' }, { ...A, mark: 'Bridge' }, A, { ...A, mark: 'Tag' }]);
   const own = await drawn(390, (o) => o.render(), file);

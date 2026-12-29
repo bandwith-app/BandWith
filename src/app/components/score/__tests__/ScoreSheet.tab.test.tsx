@@ -58,11 +58,12 @@ it('nothing but a tab, and one note its strings don’t have: the tab stays, wit
   expect(s.texts().filter((x) => x === '?')).toHaveLength(1);
   expect(s.box.querySelectorAll('.vf-tabnote')).toHaveLength(3);
   expect(s.texts()).toContain('2');
-  expect(s.says()).toBe('The ? in the tab marks what these strings can’t play in this key: read the notes.');
+  // The notes are on the page a moment before the words.
+  await waitFor(() => expect(s.says()).toBe('The ? in the tab marks what these strings can’t play in this key: read the notes.'));
   await s.to(0);
   await waitFor(() => expect(s.box.querySelectorAll('.vf-notehead')).toHaveLength(0));
   expect(s.texts()).toEqual(expect.arrayContaining(['0', '3', '2']));
-  expect(s.says()).toBe('');
+  await waitFor(() => expect(s.says()).toBe(''));
 });
 it('from its notes back to its tab alone with a tap, as on an iPhone: the score is there every time', async () => {
   // Without act, which draws between one state and the next: a phone doesn't.
@@ -104,8 +105,41 @@ it('the whole score: the part with only a tab gets its notes, the others stay', 
   await s.to(-2);
   await waitFor(() => expect(s.box.querySelectorAll('.vf-notehead')).toHaveLength(2));
   expect(s.texts().filter((x) => x === '?')).toHaveLength(2);
-  expect(s.says()).toBe('The ? in the tab marks what these strings can’t play in this key: read the notes.');
+  await waitFor(() => expect(s.says()).toBe('The ? in the tab marks what these strings can’t play in this key: read the notes.'));
 });
+it('the full score: every note, and every bar’s room, knows its own staff whichever part gets notes over its tab', async () => {
+  const rect = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function (this: Element) { return this.closest('.vf-stavenote, .vf-tabnote') ? new DOMRect(10, 10, 8, 8) : rect.call(this); };
+  try {
+    const OK = play(FMAJ7), LOW = play('0 x x x x x');
+    const three = (acoustic: typeof OK, bass: string) => {
+      const files = [tabFile([acoustic], { tabOnly: true }), tabFile([OK]), tabFile([play(bass)], { tabOnly: true, on: 'bass' })];
+      const parts = files.map((f, i) => /<part id[\s\S]*<\/part>/.exec(f)![0].replace('id="P1"', `id="P${i + 1}"`)).join('');
+      return files[0].replace(/<part-list>[\s\S]*$/, `<part-list>${['Acoustic', 'Voice', 'Bass'].map((n, i) => `<score-part id="P${i + 1}"><part-name>${n}</part-name></score-part>`).join('')}</part-list>${parts}</score-partwise>`);
+    };
+    for (const [acoustic, bass, lower] of [[OK, '0 x x x', '0 1 2 3+ 3'], [LOW, '3 x x x', '0+ 0 1 2 3'], [LOW, '0 x x x', '0+ 0 1 2 3+ 3'], [OK, '3 x x x', '0 1 2 3']] as const) {
+      const xml = three(acoustic, bass);
+      let seen: { staves: string; added: number } | null = null;
+      const over: NonNullable<React.ComponentProps<typeof ScoreSheet>['over']> = (boxes, _, notes) => {
+        const byTop = [...new Map(notes.map((n) => [n.lines[0], `${n.staff}${n.added ? '+' : ''}`]))].sort((a, b) => a[0] - b[0]);
+        seen = { staves: byTop.map((x) => x[1]).join(' '), added: boxes[0]?.added?.length ?? 0 };
+        for (const s of boxes[0]?.added ?? []) expect(s.at < s.to && s.to < boxes[0].height).toBe(true);
+        return null;
+      };
+      const ui = (by: number) => <ScoreSheet xml={xml} label="Porch Light" size={24} semitones={by} names over={over} />;
+      const { rerender } = render(ui(0));
+      const until = (staves: string) => waitFor(() => expect(seen).toEqual({ staves, added: staves.split('+').length - 1 }), { timeout: 10_000 });
+      await until('0 1 2 3');
+      rerender(ui(-1));
+      await until(lower);
+      rerender(ui(0));
+      await until('0 1 2 3');
+      cleanup();
+    }
+  } finally {
+    Element.prototype.getBoundingClientRect = rect;
+  }
+}, 30_000);
 it('a key its strings can’t play all of, and back: the score never goes away, and the bar on top of the screen, or the one being played, stays there', async () => {
   // Every line of the page somewhere, as a browser has it: the page scrolls, the score is 100 px down it.
   const rect = Element.prototype.getBoundingClientRect;

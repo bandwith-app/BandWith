@@ -277,6 +277,15 @@ describe('a banjo’s short string', () => {
     }
     expect(shapeFor([{ string: 5, fret: 9 }], -2, banjo)).toEqual([{ string: 5, fret: 7 }]);
   });
+  it('its fretted notes go down to the open string, and to the others when it has no more', () => {
+    expect(shapeFor([{ string: 5, fret: 7 }], -2, banjo)).toEqual([{ string: 5, fret: 0 }]);
+    expect(shapeFor([{ string: 5, fret: 9 }], -5, banjo)).toEqual([{ string: 1, fret: 4 }]);
+    for (let fret = 6; fret <= 12; fret++) for (let by = -12; by <= 5; by++) {
+      const [p] = shapeFor([{ string: 5, fret }], by, banjo);
+      const pitch = 67 + fret - 5 + by;
+      expect(p && banjo.open[p.string - 1] + (p.string === 5 && p.fret ? p.fret - 5 : p.fret), `fret ${fret} by ${by}`).toBe(pitch);
+    }
+  });
   it('is known from the file’s tuning', async () => {
     const { shapes } = await drawn([play('0 x x x x'), play('0 0 0 0 0')], 2, { tabOnly: true, open: [67, 50, 55, 59, 62] });
     expect(shapes.map((s) => s.split(' ')[1])).toEqual(['x', 'x']);

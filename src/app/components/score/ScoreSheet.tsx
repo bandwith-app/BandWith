@@ -5,6 +5,7 @@ import { namedChords, teachChords } from '@/lib/score/labels';
 import { placeTab, tabWithNotes, type TabGaps } from '@/lib/score/frets';
 import { renderWithRests } from '@/lib/score/rests';
 import { BarsDrawnContext } from '@/lib/songPage/drawnCell';
+import type { Added } from '@/lib/songPage/freehand';
 import { cn } from '@/app/components/ui/utils';
 
 /**
@@ -38,6 +39,8 @@ export interface Box {
   top: number;
   width: number;
   height: number;
+  /** The staves put over a tab in this key, from the top of the box. */
+  added?: Added[];
   /** A bar inside a rest of several: which one, and of how many. */
   rest?: [number, number];
 }
@@ -52,8 +55,37 @@ export const inkOptions = (ink: string) => ({
   defaultColorChordSymbol: ink,
 });
 
+/** Which staff of its file each one drawn is; `added`: of notes put over that one, a tab (`tabWithNotes`). */
+export interface OwnStaff { staff: number; added?: true }
+export function ownStaves(osmd: Osmd, withNotes: string): OwnStaff[] {
+  const ids = withNotes.split(' ');
+  let before = 0;
+  return osmd.Sheet.Instruments.flatMap((part) => {
+    const all = part.Staves.length;
+    const own = ids.includes(part.IdString) ? all / 2 : all;
+    const first = before;
+    before += own;
+    return Array.from({ length: all }, (_, i): OwnStaff => (own < all && i < own ? { staff: first + i, added: true } : { staff: first + (i % own) }));
+  });
+}
+/** The five lines, in the engraver's units. */
+const LINES = 4;
+/** The staves put over a tab, among those of a bar: `top`, in units from the top of its box, which stands 2 over the first. */
+function addedIn(staves: { top: number; own?: OwnStaff }[], k: number): Added[] {
+  return staves.flatMap(({ top, own }, i) => {
+    if (!own?.added || staves[i - 1]?.own?.added) return [];
+    // As many tabs under them.
+    const count = staves.slice(i).findIndex((s) => !s.own?.added);
+    const [first, last] = [staves[i + count], staves[i + 2 * count - 1]];
+    if (!first || !last) return [];
+    // Halfway to the staff over it; on top, everything over it (chord names too) is its own.
+    const reach = i ? (top - staves[i - 1].top - LINES) / 2 : 1000;
+    return [{ at: (top + 2) * k, to: (first.top + 2) * k, size: (last.top - first.top + LINES * 1.25) * k, reach: reach * k }];
+  });
+}
+
 /** Where each measure was drawn. In a rest of several bars, each bar is the whole rest. */
-export function measureBoxes(osmd: Osmd): Box[] {
+export function measureBoxes(osmd: Osmd, own: OwnStaff[] = []): Box[] {
   const out: Box[] = [];
   const list = osmd.GraphicSheet?.MeasureList ?? [];
   const k = UNIT * osmd.Zoom;
@@ -61,7 +93,8 @@ export function measureBoxes(osmd: Osmd): Box[] {
   let left = 0;
   let bars = 0;
   list.forEach((staves, measure) => {
-    const drawn = staves.filter((s) => s?.PositionAndShape && s.isVisible?.() !== false);
+    const seen = staves.flatMap((m, i) => (m?.PositionAndShape && m.isVisible?.() !== false ? [{ m, own: own[i] }] : []));
+    const drawn = seen.map((s) => s.m);
     const first = drawn[0];
     const last = drawn[drawn.length - 1];
     if (left > 0 && rest) {
@@ -72,8 +105,10 @@ export function measureBoxes(osmd: Osmd): Box[] {
     if (!first || !last) return;
     const a = first.PositionAndShape;
     const y = a.AbsolutePosition.y;
-    const box = {
+    const added = own.some((s) => s.added) ? addedIn(seen.map((s) => ({ top: s.m.PositionAndShape.AbsolutePosition.y - y, own: s.own })), k) : [];
+    const box: Box = {
       measure,
+      ...(added.length ? { added } : {}),
       left: a.AbsolutePosition.x * k,
       width: a.Size.width * k,
       // Room for the notes above and below the five lines.
@@ -112,7 +147,8 @@ export function roomyBoxes(boxes: Box[], drawn: { names: Drawn[]; notes: Drawn[]
     above = top + height;
     return line.map((b) => {
       const by = b.left === left ? Math.min(5, left) : 0;
-      return { ...b, left: b.left - by, width: b.width + by, top: up, height: down - up };
+      const added = b.added?.map((s) => ({ ...s, at: s.at + b.top - up, to: s.to + b.top - up }));
+      return { ...b, left: b.left - by, width: b.width + by, top: up, height: down - up, ...(added ? { added } : {}) };
     });
   });
 }
@@ -132,7 +168,9 @@ function drawnIn(host: HTMLElement): { names: Drawn[]; notes: Drawn[] } {
 /** One moment of a bar on one staff, a note, a chord or a rest: `t` from the start of its bar, in whole notes. */
 export interface NoteBox {
   measure: number;
+  /** The staff in its file; `added`: on the notes put over it, a tab, in this key. */
   staff: number;
+  added?: true;
   t: number;
   /** The heads. */
   x: number;
@@ -144,7 +182,7 @@ export interface NoteBox {
   ink: [number, number];
 }
 /** Where each note was drawn, in playing order. */
-export function measureNotes(osmd: Osmd, host: HTMLElement): NoteBox[] {
+export function measureNotes(osmd: Osmd, host: HTMLElement, own: OwnStaff[] = []): NoteBox[] {
   const out: NoteBox[] = [];
   const o = host.getBoundingClientRect();
   const k = UNIT * osmd.Zoom;
@@ -168,7 +206,7 @@ export function measureNotes(osmd: Osmd, host: HTMLElement): NoteBox[] {
             const x = Math.min(was?.x ?? Infinity, r.left - o.left);
             const top = Math.min(was?.y ?? Infinity, r.top - o.top);
             seen.set(t, {
-              measure, staff, t, x, y: top,
+              measure, ...(own[staff] ?? { staff }), t, x, y: top,
               w: Math.max(was ? was.x + was.w : 0, r.right - o.left) - x,
               h: Math.max(was ? was.y + was.h : 0, r.bottom - o.top) - top,
               lines: [y, y + 4 * k],
@@ -384,10 +422,10 @@ export const ScoreSheet: React.FC<{
       el.replaceChildren(loaded.el);
       el.style.minHeight = '';
       el.querySelectorAll('svg').forEach((svg) => svg.setAttribute('aria-hidden', 'true'));
-      // The notes put over a part's tab are not in its file: what is written on the tab stays on the tab.
-      const ours = loaded.withNotes && o.Sheet.Instruments.length === 1 ? o.Sheet.Staves.length / 2 : 0;
-      if (wantsNotes) setNotes(measureNotes(o, el).map((n) => (ours ? { ...n, staff: (n.staff + ours) % (ours * 2) } : n)));
-      const next = roomyBoxes(measureBoxes(o), drawnIn(el));
+      // The notes put over a part's tab are not in its file: what is written on a staff stays on that staff.
+      const own = ownStaves(o, loaded.withNotes);
+      if (wantsNotes) setNotes(measureNotes(o, el, own));
+      const next = roomyBoxes(measureBoxes(o, own), drawnIn(el));
       drawn.current = { boxes: next, by: semitones };
       setBoxes(next);
     } catch {
@@ -440,6 +478,7 @@ export const ScoreSheet: React.FC<{
           data-cell={cells.get(b.measure)?.split(' ')[0] || undefined}
           data-cells={cells.get(b.measure)?.includes(' ') ? cells.get(b.measure) : undefined}
           data-measure={b.measure}
+          data-added={b.added && JSON.stringify(b.added)}
           // The bars of a long rest lie one on the other: held, it is its first bar.
           className={cn('absolute rounded-[6px]', b.rest && b.rest[0] > 1 && 'pointer-events-none')}
           style={{ left: b.left, top: b.top, width: b.width, height: b.height }}
