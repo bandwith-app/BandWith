@@ -267,10 +267,23 @@ test('on stage and around it, on two and three phones', async () => {
     await expect(liveMain(toni.page)).toHaveAttribute('data-state', /going|pause/);
     await expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(marta)]); return !!a && a === b; }, { timeout: 15_000 }).toBe(true);
     await stopLive(toni);
+    // One tap. Its file (stereo, in A) may still be making: the screen says so and it plays by itself.
+    const bar = async (when: string) => {
+      const at = liveMain(toni.page);
+      const dock = toni.page.locator('.bw-regia-dock').filter({ visible: true }).first();
+      const words = (await dock.innerText({ timeout: 2_000 }).catch(() => '')).replace(/\s+/g, ' ');
+      note(`  - K5 ${when}: ${await at.getAttribute('data-state')} "${await at.getAttribute('aria-label')}" | ${words}`);
+    };
+    await bar('before the tap');
     await liveMain(toni.page).click();
+    await bar('right after the tap');
     await backToLive(toni);
     await backToLive(toni);
-    await expect(liveMain(toni.page)).toHaveAttribute('data-state', /going|pause/, { timeout: 30_000 });
+    for (const wait of [0, 10, 20]) {
+      await toni.page.waitForTimeout(wait * 1_000);
+      await bar(`${wait} s on`);
+    }
+    await expect(liveMain(toni.page), 'one tap on Play').toHaveAttribute('data-state', /going|pause/, { timeout: 120_000 });
     await stopLive(toni);
     note(`  - Marta’s big button: ${await liveMain(marta.page).getAttribute('data-state')}`);
   });

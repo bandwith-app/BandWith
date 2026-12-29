@@ -291,6 +291,30 @@ describe.each(Object.entries(CHANGES))('the first tap on Play after %s', (_, { c
   });
 });
 
+// The two phones' K5: the side is tapped back to stereo while the song in the other key plays; Stop; Play.
+describe('stereo tapped while it plays, then Stop, then Play', () => {
+  it.each(['made before the Play', 'made after it'])('%s: one start', async (when) => {
+    const h = setup();
+    await pass();
+    act(() => h.live.setSongs(moved));
+    await pass();
+    await tap(700);
+    expect(h.p().snapshot().status).toBe('playing');
+    if (when === 'made after it') made = 'preparing';
+    act(() => h.live.regia.stereo!());
+    await pass();
+    act(() => h.live.setCue(null));
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    await pass();
+    vi.mocked(h.p().play).mockClear();
+    await tap(700);
+    if (when === 'made after it') await isMade(h);
+    expect(h.p().loaded[h.p().loaded.length - 1]).toContain('made:2:stereo');
+    expect(h.p().play).toHaveBeenCalledTimes(1);
+    expect(h.p().snapshot().status).toBe('playing');
+  });
+});
+
 describe('a Play kept until its file is made', () => {
   const waiting = async () => {
     const h = await at('stopped');
