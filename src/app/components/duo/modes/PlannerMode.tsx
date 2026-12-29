@@ -35,6 +35,8 @@ export interface PlannerEvent {
   hold?: boolean;
   /** A cancelled gig: reads CANCELLED, not counted, the day is free. */
   cancelled?: boolean;
+  /** One date of a repeating rehearsal I can't make (355): said, neutral, not counted, the day is free. */
+  out?: boolean;
   /** People in several bands: whose event it is (name and dot on its agenda row). */
   band?: BandMark;
 }
@@ -102,7 +104,7 @@ export function monthStats(events: PlannerEvent[], month: Date, currency?: strin
   const m = month.getMonth();
   const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
   const inMonth = events.filter((e) => e.date.startsWith(prefix));
-  const busy = new Set(events.filter((e) => !e.cancelled).map((e) => e.date.slice(0, 10)));
+  const busy = new Set(events.filter((e) => !e.cancelled && !e.out).map((e) => e.date.slice(0, 10)));
   let freeWeekends = 0;
   const last = new Date(y, m + 1, 0).getDate();
   for (let d = 1; d <= last; d++) {
@@ -121,7 +123,7 @@ export function monthStats(events: PlannerEvent[], month: Date, currency?: strin
   }
   return {
     gigs: inMonth.filter((e) => e.kind === 'gig' && !e.draft && !e.hold).length,
-    rehearsals: inMonth.filter((e) => e.kind === 'rehearsal' && !e.draft).length,
+    rehearsals: inMonth.filter((e) => e.kind === 'rehearsal' && !e.draft && !e.out).length,
     fees: fees / 100,
     otherFees: Object.fromEntries(Object.entries(otherFees).map(([k, c]) => [k, c / 100])),
     freeWeekends,
@@ -252,9 +254,9 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
               const i = wk * 7 + j;
               if (!d) return <span key={`pad-${i}`} aria-hidden />;
               const list = byDay.get(d) ?? [];
-              const kinds = KIND_ORDER.filter((k) => list.some((e) => e.kind === k && !e.hold)).slice(0, 3);
-              // A date on hold: a neutral dot (no event colour).
-              const held = kinds.length < 3 && list.some((e) => e.hold);
+              const kinds = KIND_ORDER.filter((k) => list.some((e) => e.kind === k && !e.hold && !e.out)).slice(0, 3);
+              // A date on hold, or one I can't make: a neutral dot (no event colour).
+              const held = kinds.length < 3 && list.some((e) => e.hold || e.out);
               const isSel = d === selected;
               const isToday = d === today;
               return (
@@ -263,7 +265,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   type="button"
                   role="gridcell"
                   aria-selected={isSel}
-                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}${list.length && list.every((e) => e.cancelled) ? `, ${t('CANCELED')}` : ''}`}
+                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}${list.length && list.every((e) => e.cancelled) ? `, ${t('CANCELED')}` : ''}${list.length && list.every((e) => e.out) ? `, ${t("You can't make it")}` : ''}`}
                   onClick={() => select(d)}
                   className={cn(
                     'h-full max-h-11 self-center rounded-[12px] flex flex-col items-center justify-center gap-0.5 cursor-pointer',
@@ -330,7 +332,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   }}
                   className="w-full min-h-14 flex items-center gap-3 rounded-[16px] bg-muted px-3 py-2 text-left cursor-pointer disabled:cursor-default"
                 >
-                  <span className={e.hold ? 'saturate-0 opacity-70' : e.draft ? 'saturate-[0.3] opacity-70' : undefined}>
+                  <span className={e.hold || e.out ? 'saturate-0 opacity-70' : e.draft ? 'saturate-[0.3] opacity-70' : undefined}>
                     <EventMark kind={e.kind} size={24} />
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col">
@@ -339,7 +341,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm">
                         {e.band && <BandDot color={e.band.color} size={8} />}
                         <span className="text-muted-foreground truncate">
-                          {[e.cancelled ? t('CANCELED') : null, e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time) || (e.kind === 'past' ? null : t('Time TBD')), e.venue].filter(Boolean).join(' · ')}
+                          {[e.cancelled ? t('CANCELED') : e.out ? t("You can't make it") : null, e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time) || (e.kind === 'past' ? null : t('Time TBD')), e.venue].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                     )}
