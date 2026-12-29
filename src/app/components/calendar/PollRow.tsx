@@ -13,6 +13,7 @@ import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { dateName, useT } from '@/lib/i18n';
 import { personName } from '@/lib/personName';
 import { canVoteInPoll } from '@/lib/pollPermissions';
+import { isPollOver, pollDatesLeft } from '@/lib/pollDates';
 import { isPollVotingClosed, pollAnsweredCount, type RehearsalPoll } from '@/lib/services/rehearsalPolls';
 
 export type PollStep = 'vote' | 'lock' | 'change' | 'open' | 'build';
@@ -20,13 +21,16 @@ export type PollStep = 'vote' | 'lock' | 'change' | 'open' | 'build';
 /** The one thing the viewer can do next with this poll. */
 export function pollStep(poll: RehearsalPoll, userId: string, isAdmin: boolean): PollStep {
   if (poll.status === 'proposed') return isAdmin ? 'build' : 'open';
+  // Nothing left to vote or lock in: an admin opens it to delete it.
+  if (isPollOver(poll)) return 'open';
   const closed = isPollVotingClosed(poll);
   const mine = poll.declined_all || poll.options?.some((o) => o.has_voted);
   const canVote = canVoteInPoll(poll, userId) && !closed;
   if (canVote && !mine) return 'vote';
-  const anyVote = poll.options?.some((o) => (o.vote_count || 0) > 0);
+  const anyVote = pollDatesLeft(poll.options).some((o) => (o.vote_count || 0) > 0);
   const everyone = pollAnsweredCount(poll) >= (poll.total_members_count || 1);
-  if (isAdmin && anyVote && (closed || everyone)) return 'lock';
+  // Closed with no votes too: it waits on the admins alone.
+  if (isAdmin && (closed || (anyVote && everyone))) return 'lock';
   return canVote ? 'change' : 'open';
 }
 
@@ -48,7 +52,7 @@ export const PollRow: React.FC<{
   };
 
   const picked = (poll.options ?? []).filter((o) => o.has_voted).map((o) => day(o.proposed_date));
-  const top = [...(poll.options ?? [])].sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0))[0];
+  const top = pollDatesLeft(poll.options).sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0))[0];
   const proposed = poll.status === 'proposed';
   const answered = t('{answered} of {total} answered', { answered: pollAnsweredCount(poll), total: poll.total_members_count || 1 });
 
@@ -65,8 +69,8 @@ export const PollRow: React.FC<{
     : step === 'vote'
       ? [answered]
       : step === 'lock'
-        ? [top ? `${t('Top pick')} ${day(top.proposed_date)}` : null, answered]
-        : [mine ?? (isPollVotingClosed(poll) ? t('Voting closed') : t('Not invited')), answered];
+        ? [top?.vote_count ? `${t('Top pick')} ${day(top.proposed_date)}` : t('Voting closed'), answered]
+        : [isPollOver(poll) ? t('All the dates have passed') : mine ?? (isPollVotingClosed(poll) ? t('Voting closed') : t('Not invited')), answered];
 
   const action = step === 'vote' ? t('Vote') : step === 'lock' ? t('Lock in') : step === 'build' ? t('Build poll') : step === 'change' ? t('Change') : t('Open', { context: 'verb' });
   const main = step === 'vote' || step === 'lock' || step === 'build';

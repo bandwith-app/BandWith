@@ -1,4 +1,5 @@
-import { getRehearsalPoll, isPollVotingClosed, type RehearsalPoll } from '@/lib/services/rehearsalPolls';
+import { getRehearsalPoll, type RehearsalPoll } from '@/lib/services/rehearsalPolls';
+import { isPollOver, isVoteClosedByServer } from '@/lib/pollDates';
 import { canVoteInPoll } from '@/lib/pollPermissions';
 import { unreadPollNotificationIds } from '@/lib/notificationRouting';
 
@@ -6,7 +7,7 @@ import { unreadPollNotificationIds } from '@/lib/notificationRouting';
  * Does a poll's notification still wait for my answer? (Owner, Dec 22: opened
  * is not answered.) Read from the poll as the server has it, never from a tap
  * not saved yet. A proposal waits until an admin acts on it, a poll until I
- * vote or say "None work". `null`: declined, expired or deleted.
+ * vote or say "None work", or its last date has passed. `null`: declined, expired or deleted.
  */
 export function pollStillAsks(
   type: string | null | undefined,
@@ -16,9 +17,7 @@ export function pollStillAsks(
   if (!poll) return false;
   if (poll.status === 'proposed') return true;
   if (type === 'rehearsal_proposal' || poll.status !== 'polling') return false;
-  // Closed only by the server's own deadline: worked out here, it can be hours off (time zones).
-  const closed = !!poll.vote_deadline && isPollVotingClosed(poll);
-  return canVoteInPoll(poll, userId) && !closed && !poll.declined_all && !poll.options?.some((o) => o.has_voted);
+  return canVoteInPoll(poll, userId) && !isVoteClosedByServer(poll) && !isPollOver(poll) && !poll.declined_all && !poll.options?.some((o) => o.has_voted);
 }
 
 /** The unread notifications of this poll with nothing left to answer. */

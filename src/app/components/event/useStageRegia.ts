@@ -25,6 +25,8 @@ import { mustBeMade, outputNow, setOutput as setTrackOutput, signOf, type Playin
 import { useClickTrack } from '@/app/components/songs/track/useClickTrack';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from '@/lib/previousRecording';
 import { audioStart } from '@/lib/playSequence';
+import { followStartOutput, startLead } from '@/lib/trackLead';
+import { startsLate } from '@/lib/trackStart';
 import { stopPlayer } from '@/lib/audioPlayer';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -1027,14 +1029,21 @@ export function useStageRegia({
       }
       // Asked for by hand: the previous recording plays, it is not held any more.
       if (standInRef.current?.held) setStandIn({ ...standInRef.current, held: false });
+      // Android: the sound comes out a moment after it is asked for, so it is asked that much before (lib/trackStart).
+      let lead: number | undefined;
       if (at != null) {
+        if (startsLate()) {
+          lead = await startLead(player.source?.() ?? null, audioStart(at, clockNow(), from).waitMs);
+          if (!current()) return false;
+        }
+        const ahead = lead ?? 0;
         // On the shared playhead: wait for the moment, or start late from where the song is.
         const { waitMs, seekMs } = audioStart(at, clockNow(), from);
         // Into the middle of the file: there already when its bar comes.
         if (from != null && waitMs > 0) player.seek?.(seekMs);
-        if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+        if (waitMs > ahead) await new Promise((r) => setTimeout(r, waitMs - ahead));
         if (!current()) return false;
-        player.seek?.(audioStart(at, clockNow(), from).seekMs);
+        player.seek?.(audioStart(at, clockNow() + ahead, from).seekMs);
       }
       // The band is past its end: a file asked there would start again from the top.
       const long = player.snapshot().durationMs;
@@ -1045,7 +1054,7 @@ export function useStageRegia({
       }
       // From here it sounds: what changes now waits for the next Play.
       startingRef.current = null;
-      const ok = await player.play();
+      const ok = await (lead == null ? player.play() : player.play(lead));
       // The band is on its way and the sound isn't there to have: a call since the count.
       if (!ok && at != null && current()) takeSound(player, 'pause');
       if (ok && current()) callRef.current = null;
@@ -1463,6 +1472,8 @@ export function useStageRegia({
     if (keptRef.current?.row === from) setKept({ ...keptRef.current, row: to });
     if (mineRef.current?.on) publish({ on: true });
   }, [putBack, publish, setStandIn, holdsSound]);
+
+  useEffect(() => (on ? followStartOutput() : undefined), [on]);
 
   // Live v2: the file follows the shared playhead (Play counted in, Sync here, Stop).
   const cueKey = cue ? `${cue.songId}:${Math.round(cue.zeroAt)}:${cue.startAt != null ? Math.round(cue.startAt) : ''}` : null;

@@ -475,7 +475,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "**Nenhuma destas datas** apaga os seus votos e avisa o admin que nenhuma data funciona. Votar depois em uma data substitui essa resposta. Se não der para enviar, os votos ficam como estavam, com **Tentar de novo**.",
+          text: "**Nenhuma destas datas** apaga os seus votos nas datas que ainda não passaram e avisa o admin que nenhuma data funciona. Votar depois em uma data substitui essa resposta. Se não der para enviar, os votos ficam como estavam, com **Tentar de novo**.",
         },
         {
           type: "list",
@@ -1015,8 +1015,8 @@ const together: AreaText = {
     { term: "Enquete de ensaio", definition: "Os dias em que a banda vota antes de um admin escolher um.", see: "create-a-rehearsal-poll" },
     { term: "Quem vota", definition: "Os membros chamados a votar numa enquete. Deixar alguém de fora cria uma lista de convidados.", see: "poll-who-votes-and-deadline" },
     { term: "Votar até", definition: "O dia e o horário em que a enquete para de aceitar votos. Depois disso, a enquete mostra Votação encerrada.", see: "poll-who-votes-and-deadline" },
-    { term: "Favorita", definition: "A data da enquete com mais votos até agora.", see: "vote-in-a-rehearsal-poll" },
-    { term: "Nenhuma destas datas", definition: "Uma resposta em uma enquete: nenhum dia oferecido funciona. Apaga os seus votos e avisa o admin.", see: "vote-in-a-rehearsal-poll" },
+    { term: "Favorita", definition: "A data da enquete que ainda não passou com mais votos até agora.", see: "vote-in-a-rehearsal-poll" },
+    { term: "Nenhuma destas datas", definition: "Uma resposta em uma enquete: nenhum dia oferecido funciona. Apaga os seus votos nas datas que ainda não passaram e avisa o admin.", see: "vote-in-a-rehearsal-poll" },
     { term: "Fixar", definition: "Escolher a data vencedora de uma enquete, o que cria o ensaio.", see: "lock-in-a-poll-date" },
     { term: "Número de livres", definition: "Quantos membros não têm nada no calendário num horário, por exemplo “4 de 5 livres”. Só aparece o número.", see: "create-a-rehearsal-poll" },
     { term: "Músicas de um ensaio", definition: "As músicas a trabalhar naquele dia. Na página do ensaio, o título diz o dia, como **MÚSICAS DE AMANHÃ**.", see: "rehearsal-songs-and-prep-tasks" },

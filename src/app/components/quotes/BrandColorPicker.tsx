@@ -27,7 +27,7 @@ export function BrandColorPicker({ value, onChange }: { value?: string | null; o
         className="relative w-11 h-11 rounded-full shrink-0 flex items-center justify-center ring-offset-2 ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{
           background: color ?? `linear-gradient(135deg, ${BW_INK} 0 50%, ${BW_LIME} 50% 100%)`,
-          boxShadow: on ? `0 0 0 2px var(--background), 0 0 0 4px ${color ?? BW_INK}` : 'inset 0 0 0 1px rgba(0,0,0,0.12)',
+          boxShadow: on ? `0 0 0 2px var(--card), 0 0 0 4px ${color ?? BW_INK}` : 'inset 0 0 0 1px rgba(0,0,0,0.12)',
         }}
       >
         {on && <Check className="w-4 h-4" style={{ color: color ? brandTheme(color).action.fg : BW_LIME }} aria-hidden />}

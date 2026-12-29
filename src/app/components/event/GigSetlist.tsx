@@ -183,7 +183,7 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
       const buttons = (
         <>
           {play && (
-            <PillButton className="flex-1 min-w-0 whitespace-nowrap" size={head ? 'md' : 'lg'} fullWidth={false} variant={head ? 'outline' : 'primary'} spoken={t('Play setlist')} icon={<Play className="w-[18px] h-[18px]" />} onClick={() => { haptic.tap(); onOpenSong!(ordered[0].songId!, true); }}>
+            <PillButton className={head ? 'flex-auto min-w-fit' : 'flex-1 min-w-0 whitespace-nowrap'} size={head ? 'md' : 'lg'} fullWidth={false} variant={head ? 'outline' : 'primary'} spoken={t('Play setlist')} icon={<Play className="w-[18px] h-[18px]" />} onClick={() => { haptic.tap(); onOpenSong!(ordered[0].songId!, true); }}>
               {head ? t('Play setlist') : (
                 // One row at the foot: where it is narrow (a small phone, larger text), the short word.
                 <>
@@ -194,7 +194,7 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
             </PillButton>
           )}
           {onEdit && (
-            <PillButton className={play && !head ? 'shrink-0' : 'flex-1'} size={head ? 'md' : 'lg'} fullWidth={false} variant="outline" spoken={editName} icon={<Pencil className="w-[18px] h-[18px]" />} onClick={onEdit}>
+            <PillButton className={head ? 'flex-auto min-w-fit' : play ? 'shrink-0' : 'flex-1'} size={head ? 'md' : 'lg'} fullWidth={false} variant="outline" spoken={editName} icon={<Pencil className="w-[18px] h-[18px]" />} onClick={onEdit}>
               {t('Edit')}
             </PillButton>
           )}

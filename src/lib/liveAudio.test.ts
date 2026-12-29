@@ -178,3 +178,18 @@ describe('liveAudio', () => {
     stop();
   });
 });
+
+// Chrome (Android too): the output timestamp is already what is leaving the device, the latency already in it.
+describe('an engine whose timestamp counts the output latency', () => {
+  const engine = (stamp: number, latency: number) => ({ currentTime: 10, getOutputTimestamp: () => ({ contextTime: stamp, performanceTime: 5000 }), outputLatency: latency }) as never;
+  const wall = performance.timeOrigin + 5000;
+
+  it('does not take it off twice', () => {
+    // 0.2 s of output (Bluetooth): 9.8 is heard now.
+    expect(contextTimeAt(engine(9.8, 0.2), wall + 250, wall)).toBeCloseTo(10.05, 5);
+  });
+
+  it('leaves alone a timestamp that stood still while the sound was away', () => {
+    expect(contextTimeAt(engine(2, 0.02), wall + 250, wall)).toBeCloseTo(10.23, 5);
+  });
+});

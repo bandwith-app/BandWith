@@ -827,7 +827,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // The day's Live comes at its minute (liveTime below); with nothing on today, an hour is enough.
   const onToday = upcomingGigsAndRehearsals[0] ? String((upcomingGigsAndRehearsals[0] as any).event_date || (upcomingGigsAndRehearsals[0] as any).date || '').slice(0, 10) <= toLocalDateString(new Date()) : false;
   const minute = useNowUntil((at) => new Date(at.getTime() + (onToday ? 30_000 : 3_600_000)));
-  const now = useNowUntil((at) => nextTurnChange(at, { ...shows, owing, quotes: turnQuotes }));
+  const now = useNowUntil((at) => nextTurnChange(at, { ...shows, owing, quotes: turnQuotes, polls: activePolls, elsewhere: elsewhere ?? undefined }));
   const todayIso = toLocalDateString(now);
   const moneyDay = useRef(todayIso);
   useEffect(() => {

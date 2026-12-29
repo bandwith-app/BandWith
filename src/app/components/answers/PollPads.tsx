@@ -6,6 +6,7 @@ import { haptic } from '@/lib/haptics';
 import { dateName, useT } from '@/lib/i18n';
 import { clockRange } from '@/lib/clock';
 import { canVoteInPoll } from '@/lib/pollPermissions';
+import { isPollOver, pollDatesLeft } from '@/lib/pollDates';
 import { isPollVotingClosed, type RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { useOptimisticPollVotes } from '@/app/hooks/useOptimisticPollVotes';
 
@@ -16,7 +17,8 @@ const WIDE_PILL = 'min-w-0 px-4 whitespace-normal leading-tight h-auto min-h-11 
 /**
  * A rehearsal poll's dates, on the row that asks (Home's Your turn, the inbox).
  * Tap every date that works: each is saved as it is tapped, and tapped again it
- * is taken back. "Done" puts the row away.
+ * is taken back. "Done" puts the row away. Passed dates are not offered, and a
+ * vote given on one stays.
  */
 export const PollPads: React.FC<{
   poll: RehearsalPoll;
@@ -36,11 +38,12 @@ export const PollPads: React.FC<{
     onSent: onUpdated,
     onFailed: () => onShowToast?.(t('Failed to update vote. Please try again.'), 'error'),
   });
+  if (isPollOver(poll)) return <p className="bw-body-sm text-muted-foreground">{t('All the dates have passed')}</p>;
   const closed = isPollVotingClosed(poll);
   if (closed || !canVoteInPoll(poll, userId)) {
     return <p className="bw-body-sm text-muted-foreground">{closed ? t('Voting has closed. An admin will lock in a date.') : t("You're not on this poll's invite list, so you can't vote.")}</p>;
   }
-  const options = [...(poll.options ?? [])].sort((a, b) => `${a.proposed_date} ${a.start_time ?? ''}`.localeCompare(`${b.proposed_date} ${b.start_time ?? ''}`));
+  const options = pollDatesLeft(poll.options).sort((a, b) => `${a.proposed_date} ${a.start_time ?? ''}`.localeCompare(`${b.proposed_date} ${b.start_time ?? ''}`));
   const shown = options.length > ON_ROW ? options.slice(0, ON_ROW - 1) : options;
   const none = !!poll.declined_all;
   // "Wed" says it all for this month's dates; any later one: "Wed Dec".

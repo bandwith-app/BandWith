@@ -1,5 +1,6 @@
 /** Remind, and what each one said about a possible date (350), with the database's rules. */
 import { isQuoteStageEvent } from '@/lib/dateHoldRules';
+import { pollDatesLeft } from '@/lib/pollDates';
 import type { Row } from './seed';
 
 type Table = (name: string) => Row[];
@@ -14,7 +15,7 @@ function unanswered(table: Table, kind: string, id: string, today: string): stri
   const members = (band: unknown) => table('band_members').filter((m) => m.band_id === band && m.is_active !== false);
   if (kind === 'poll') {
     const p = table('rehearsal_polls').find((x) => x.id === id);
-    if (p?.status !== 'polling') return [];
+    if (p?.status !== 'polling' || !pollDatesLeft(table('rehearsal_poll_options').filter((o) => o.poll_id === id), today).length) return [];
     const asked: string[] = p.invited_user_ids ?? [];
     const by = (name: string) => table(name).filter((v) => v.poll_id === id).map((v) => v.user_id);
     const done = [...by('rehearsal_poll_votes'), ...by('rehearsal_poll_unavailable')];

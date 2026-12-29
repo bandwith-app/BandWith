@@ -12,6 +12,7 @@ import { personName } from '@/lib/personName';
 import { t } from '@/lib/i18n';
 import { builtinText } from '@/lib/i18n/builtins';
 import { pollNotifyTargets } from '@/lib/pollPermissions';
+import { isPollOver } from '@/lib/pollDates';
 import { isProposalExpired } from '@/lib/proposalExpiry';
 import { inviteRowId } from '@/lib/inviteIds';
 import { dropLockedInNotice, keepLockedInNotice, leaveLockedInNotice, lockedInMade } from '@/lib/offline/lockedInNotice';
@@ -669,7 +670,7 @@ export async function tellPollNow(p: KeptPoll): Promise<{ error: unknown }> {
     if (saveError) return { error: saveError };
     dates = p.slots;
   }
-  if (dates.every((d) => d.proposed_date < todayLocal())) return { error: null };
+  if (isPollOver({ options: dates })) return { error: null };
   if (p.forEventId) {
     const { error: linkError } = await linkPollToGig(p.pollId, p.forEventId);
     if (linkError) return { error: linkError };
@@ -1101,18 +1102,21 @@ export const clearPollUnavailable = async (
 };
 
 /**
- * Clear all votes by a user on a poll ("None of these work" toggle).
+ * Clear a user's votes on these dates of a poll ("None of these work" toggle).
  */
 export const clearUserVotesForPoll = async (
   pollId: string,
-  userId: string
+  userId: string,
+  optionIds: string[]
 ): Promise<{ error: Error | null }> => {
+  if (optionIds.length === 0) return { error: null };
   try {
     const { error } = await supabase
       .from('rehearsal_poll_votes')
       .delete()
       .eq('poll_id', pollId)
-      .eq('user_id', userId);
+      .eq('user_id', userId)
+      .in('option_id', optionIds);
 
     if (error) throw error;
     return { error: null };
@@ -1123,13 +1127,15 @@ export const clearUserVotesForPoll = async (
 };
 
 /**
- * "None of these work": clears the member's votes and stores the answer, so
+ * "None of these work": clears the member's votes on `optionIds` (the dates
+ * still to come: a vote on a passed one stays) and stores the answer, so
  * the admin sees it and it is still there next time (102). `stored` is false
  * on a database before 102, where only the votes are cleared.
  */
 export const markPollUnavailable = async (
   pollId: string,
-  userId: string
+  userId: string,
+  optionIds: string[]
 ): Promise<{ stored: boolean; error: Error | null }> => {
   // Case 274: the answer first, the votes after it. A failure on the way leaves the votes as
   // they were (the answer stored is taken back), never no votes and no answer.
@@ -1141,7 +1147,7 @@ export const markPollUnavailable = async (
     console.error('Failed to store "none work":', error);
     return { stored: false, error };
   }
-  const { error: clearError } = await clearUserVotesForPoll(pollId, userId);
+  const { error: clearError } = await clearUserVotesForPoll(pollId, userId, optionIds);
   if (clearError) {
     if (!missing) await clearPollUnavailable(pollId, userId);
     return { stored: false, error: clearError };

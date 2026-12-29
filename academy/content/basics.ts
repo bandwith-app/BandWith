@@ -545,7 +545,7 @@ const basics: AreaModule = {
             ["**You're owed {amount}**", "Members", "**Open** shows your own payout"],
             ["**{amount} sent to you**", "Members an admin has paid", "**Confirm** opens your payout, where you tap **Received**"],
             ["**Pick a rehearsal date**", "Everyone invited to a poll who hasn't voted yet", "Every date that works for you, then **Done**. Or **None of these dates**"],
-            ["**Lock in a rehearsal date**", "Admins, once votes are in and nothing is left for them to vote", "**Lock in** opens the poll"],
+            ["**Lock in a rehearsal date**", "Admins, once votes are in and nothing is left for them to vote, or when the vote has closed", "**Lock in** opens the poll"],
             ["**Rehearsal proposal**", "Admins", "**Build poll** opens the poll builder"],
             ["**{count} to-dos**", "Whoever was given to-dos on a gig or rehearsal: one line per event, with the to-do itself when there is only one, and when it is due", "**Open** opens the event at the to-do"],
             ["**{name} hasn't answered**", "Admins, for band events in the next 14 days", "**Open** opens the event"],

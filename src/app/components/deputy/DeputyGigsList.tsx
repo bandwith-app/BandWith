@@ -37,6 +37,7 @@ import {
 import { sendOrKeep, waitingAction } from '@/lib/offline/keptActions';
 import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { clockLabel, clockRange } from '@/lib/clock';
+import { isPollDatePassed } from '@/lib/pollDates';
 import { answerSubPoll, getRehearsalExtras, listSubPolls, type SubPoll } from '@/lib/services/rehearsalSubs';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -620,6 +621,7 @@ function DeputySetlist({ songs, title }: { songs: DeputySetlistSong[]; title?: s
 /**
  * 285: a poll for the gig's rehearsal asks its booked subs too: tap the dates
  * you can make, send. Nothing shows when no poll is open or it can't be read.
+ * A passed date is not offered; what was said of it stays in the answer.
  */
 function SubPolls({ token }: { token: string }) {
   const t = useT();
@@ -627,7 +629,7 @@ function SubPolls({ token }: { token: string }) {
   React.useEffect(() => {
     let live = true;
     void listSubPolls(token).then(({ data }) => {
-      if (live) setPolls(data);
+      if (live) setPolls(data.map((p) => ({ ...p, options: p.options.filter((o) => !isPollDatePassed({ proposed_date: o.date })) })).filter((p) => p.options.length > 0));
     });
     return () => {
       live = false;

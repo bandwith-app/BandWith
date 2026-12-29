@@ -475,7 +475,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "**Keiner dieser Termine** löscht deine Stimmen und sagt dem Admin, dass dir kein Termin passt. Stimmst du später doch für einen, ersetzt das die Antwort. Kann es nicht gesendet werden, bleiben deine Stimmen, wie sie waren, mit **Erneut versuchen**.",
+          text: "**Keiner dieser Termine** löscht deine Stimmen für die noch kommenden Termine und sagt dem Admin, dass dir kein Termin passt. Stimmst du später doch für einen, ersetzt das die Antwort. Kann es nicht gesendet werden, bleiben deine Stimmen, wie sie waren, mit **Erneut versuchen**.",
         },
         {
           type: "list",
@@ -1015,8 +1015,8 @@ const together: AreaText = {
     { term: "Probenumfrage", definition: "Die Tage, über die die Band abstimmt, bevor ein Admin einen auswählt.", see: "create-a-rehearsal-poll" },
     { term: "Wer abstimmt", definition: "Die Mitglieder, die über eine Umfrage abstimmen sollen. Schließt du jemanden aus, entsteht eine Einladungsliste.", see: "poll-who-votes-and-deadline" },
     { term: "Abstimmen bis", definition: "Der Tag und die Uhrzeit, ab denen eine Umfrage keine Stimmen mehr annimmt. Danach zeigt sie „Umfrage beendet“.", see: "poll-who-votes-and-deadline" },
-    { term: "Favorit", definition: "Der Termin der Umfrage mit den bisher meisten Stimmen.", see: "vote-in-a-rehearsal-poll" },
-    { term: "Keiner dieser Termine", definition: "Eine Antwort bei einer Umfrage: Kein Tag passt dir. Sie löscht deine Stimmen und informiert den Admin.", see: "vote-in-a-rehearsal-poll" },
+    { term: "Favorit", definition: "Der noch kommende Termin der Umfrage mit den bisher meisten Stimmen.", see: "vote-in-a-rehearsal-poll" },
+    { term: "Keiner dieser Termine", definition: "Eine Antwort bei einer Umfrage: Kein Tag passt dir. Sie löscht deine Stimmen für die noch kommenden Termine und informiert den Admin.", see: "vote-in-a-rehearsal-poll" },
     { term: "Festlegen", definition: "Den Gewinnertermin einer Umfrage wählen; dabei entsteht die Probe.", see: "lock-in-a-poll-date" },
     { term: "Freie Mitglieder", definition: "Wie viele Mitglieder zu einer Zeit nichts anderes im Kalender haben, zum Beispiel „4 von 5 frei“. Angezeigt wird nur die Zahl.", see: "create-a-rehearsal-poll" },
     { term: "Songs einer Probe", definition: "Die Songs, an denen ihr an dem Tag arbeitet. Auf der Seite der Probe nennt ihr Titel den Tag, wie **SONGS FÜR MORGEN**.", see: "rehearsal-songs-and-prep-tasks" },

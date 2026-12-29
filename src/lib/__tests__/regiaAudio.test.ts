@@ -364,6 +364,27 @@ describe('Regia audio on a phone (native)', () => {
   });
 });
 
+describe('an M4A on an iPhone or iPad', () => {
+  it('its copy on the device plays: iOS is told what it is', async () => {
+    native.platform = 'ios';
+    const made = vi.fn((_b: Blob) => 'blob:m4a');
+    const was = URL.createObjectURL;
+    URL.createObjectURL = made as never;
+    const m4a = Uint8Array.from({ length: 4 << 20 }, (_, i) => 'ftypM4A '.charCodeAt(i - 4) || 0);
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, arrayBuffer: async () => m4a.slice().buffer })));
+    served = () => m4a;
+    try {
+      expect(await downloadAudio(DRIVE)).toEqual({ ok: true });
+      expect(await playableUrl(DRIVE, 's1')).toEqual({ url: 'blob:m4a', local: true });
+      expect(made.mock.calls[0][0].type).toBe('audio/mp4');
+    } finally {
+      native.platform = 'android';
+      URL.createObjectURL = was;
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('audit 06 #2: sign-out leaves no private recording on this device', () => {
   const audioResponse = () => ({
     ok: true,

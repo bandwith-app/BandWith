@@ -23,7 +23,9 @@ export default defineConfig({
   // the shards set E2E_SKIP_LIFECYCLES=1.
   testIgnore: process.env.E2E_SKIP_LIFECYCLES ? /xstate-lifecycles\.spec\.ts$/ : undefined,
   outputDir: './.results',
-  timeout: 60_000,
+  // A slow GitHub machine takes up to twice the usual: 218 tests sat between 45 and 60 s on Dec 29, 2026.
+  // Each step still has to answer within `expect.timeout`.
+  timeout: CI ? 120_000 : 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
   forbidOnly: CI,

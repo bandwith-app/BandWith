@@ -1609,7 +1609,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           const iAmBusy = myBusyDays.has(dateKeyStr);
           if (iAmBusy && hasEvents) style = { ...style, textDecoration: 'line-through', textDecorationThickness: 2 };
           if (iAmBusy && !hasEvents) {
-            style = { ...style, backgroundColor: 'transparent', color: 'var(--muted-foreground)', textDecoration: 'line-through' };
+            style = { ...style, backgroundColor: 'transparent', color: 'var(--muted-fg)', textDecoration: 'line-through' };
             // The outline is a box-shadow, like the selection ring: selected, the ring shows instead.
             if (!isSelected) style.boxShadow = 'inset 0 0 0 1.5px var(--border)';
           }

@@ -482,7 +482,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: '**None of these dates** clears your votes and tells the admin that no date suits you. Voting for a date later replaces that answer. If it can’t be sent, your votes stay as they were, with **Try again**.',
+          text: '**None of these dates** clears your votes for the dates still to come and tells the admin that no date suits you. Voting for a date later replaces that answer. If it can’t be sent, your votes stay as they were, with **Try again**.',
         },
         {
           type: 'list',
@@ -1022,8 +1022,8 @@ const together: AreaModule = {
     { term: 'Rehearsal poll', definition: 'The days the band votes on before an admin picks one.', see: 'create-a-rehearsal-poll' },
     { term: 'Who votes', definition: 'The members asked to vote on a poll. Leaving someone out makes an invite list.', see: 'poll-who-votes-and-deadline' },
     { term: 'Vote by', definition: 'The day and time a poll stops taking votes. After it the poll shows Voting closed.', see: 'poll-who-votes-and-deadline' },
-    { term: 'Top pick', definition: 'The poll date with the most votes so far.', see: 'vote-in-a-rehearsal-poll' },
-    { term: 'None of these dates', definition: 'A poll answer: no day offered suits you. It clears your votes and tells the admin.', see: 'vote-in-a-rehearsal-poll' },
+    { term: 'Top pick', definition: 'The poll date still to come with the most votes so far.', see: 'vote-in-a-rehearsal-poll' },
+    { term: 'None of these dates', definition: 'A poll answer: no day offered suits you. It clears your votes for the dates still to come and tells the admin.', see: 'vote-in-a-rehearsal-poll' },
     { term: 'Lock in', definition: 'Choosing the winning date of a poll, which creates the rehearsal.', see: 'lock-in-a-poll-date' },
     { term: 'Free count', definition: 'How many members have nothing else in their calendars at a time, for example "4 of 5 free". Only the number is shown.', see: 'create-a-rehearsal-poll' },
     { term: 'Songs of a rehearsal', definition: 'The songs to work on that day. On the rehearsal’s page their title says the day, like **SONGS FOR TOMORROW**.', see: 'rehearsal-songs-and-prep-tasks' },

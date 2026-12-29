@@ -27,7 +27,7 @@ One list for everything that waits on the person. A row goes by its stage, then 
 12. `payout`: Payouts due after a show
 13. `unconfirmed`: Payouts sent that nobody confirmed
 14. `vote`: A rehearsal poll to answer
-15. `lock`: A poll with answers: a date to lock in
+15. `lock`: A poll with answers, or with its vote closed: a date to lock in
 16. `proposal`: A rehearsal proposed by a member
 17. `todo`: To-dos given to you, one row per event
 18. `quoteBalance`: The balance of a quote whose show was played

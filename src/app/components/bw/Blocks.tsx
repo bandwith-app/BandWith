@@ -46,26 +46,29 @@ interface StepPadProps {
   onCard?: boolean;
   onClick?: () => void;
   disabled?: boolean;
+  /** Its day is over: read, not tapped. No surface of its own, so it doesn't look like a pad. */
+  passed?: boolean;
 }
 
 /** The pads of a poll, everywhere: three to a row, fewer with large text. */
 export const STEP_PADS = 'grid grid-cols-3 gap-2 [.bw-large-text_&]:grid-cols-[repeat(auto-fill,minmax(min(100%,calc(5.25rem*var(--bw-text-scale))),1fr))]';
 
 /** A step-sequencer pad: one option of a rehearsal poll. */
-export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], selected, onCard, onClick, disabled }) => {
+export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], selected, onCard, onClick, disabled, passed }) => {
   // Part U · U1.4: selected = the inverse surface with a check, never lime.
-  const fg = selected ? 'var(--surface-inverse-fg)' : 'var(--fg)';
-  const bg = selected ? 'var(--surface-inverse)' : onCard ? 'transparent' : 'var(--muted)';
-  const dotOn = selected ? 'currentColor' : 'var(--dot-on)';
-  const dotOff = selected ? 'color-mix(in srgb, currentColor 22%, transparent)' : 'var(--dot-off)';
+  const lit = selected && !passed;
+  const fg = passed ? 'var(--muted-fg)' : lit ? 'var(--surface-inverse-fg)' : 'var(--fg)';
+  const bg = passed ? 'transparent' : lit ? 'var(--surface-inverse)' : onCard ? 'transparent' : 'var(--muted)';
+  const dotOn = lit || passed ? 'currentColor' : 'var(--dot-on)';
+  const dotOff = lit || passed ? 'color-mix(in srgb, currentColor 22%, transparent)' : 'var(--dot-off)';
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabled || passed}
       aria-pressed={!!selected}
       className="@container flex-1 min-w-0 flex flex-col gap-1.5 rounded-[16px] px-3 py-2.5 text-left cursor-pointer active:scale-[0.97] transition-[transform,background-color] disabled:cursor-default"
-      style={{ backgroundColor: bg, color: fg, ...(onCard ? { boxShadow: `inset 0 0 0 1.5px ${selected ? 'transparent' : 'color-mix(in srgb, var(--fg) 40%, transparent)'}` } : {}) }}
+      style={{ backgroundColor: bg, color: fg, ...(onCard && !passed ? { boxShadow: `inset 0 0 0 1.5px ${lit ? 'transparent' : 'color-mix(in srgb, var(--fg) 40%, transparent)'}` } : {}) }}
     >
       <span className="flex items-center justify-between">
         <span className="bw-label-sm">{day}</span>
@@ -76,6 +79,7 @@ export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], s
         )}
       </span>
       <span className="bw-num">{date}</span>
+      {passed && <span className="sr-only">{t('This date has passed')}</span>}
       {time && (() => {
         // Two 12-hour times don't fit side by side on a phone: the end goes under
         // the start. On the narrowest pads only the start is there (container query).

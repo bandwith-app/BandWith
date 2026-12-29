@@ -1275,12 +1275,9 @@
     }
   }
 
-  /* ── The count-in: the number is as big as its strip already, and no bigger, or its top is cut away. The first chord too. ── */
+  /* ── The count-in: the number is as big as its strip already, and no bigger (40px: stage.css), or its top is cut away. ── */
   .bw-large-text .bw-countin-number {
-    font-size: calc(var(--countin-num) / var(--bw-text-scale));
-  }
-  .bw-large-text .bw-countin-first > :last-child {
-    font-size: min(calc(var(--countin-num) * 0.38), calc(100cqi / (var(--countin-chars, 1) * 0.66) / var(--bw-text-scale)));
+    font-size: calc(40px / var(--bw-text-scale));
   }
 
   /* ── Live, a song open on a phone upright or on the Duo (closed, open, as a book): a rehearsal's Start, timer and Mark left the words no room

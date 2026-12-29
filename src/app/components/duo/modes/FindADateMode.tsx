@@ -3,6 +3,7 @@ import { STEP_PADS, StepPad } from '@/app/components/bw';
 import { Check, Lock } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
+import { isPollDatePassed, isPollOver, pollDatesLeft } from '@/lib/pollDates';
 import { isPollVotingClosed, type RehearsalPoll, type RehearsalPollOption } from '@/lib/services/rehearsalPolls';
 import { FoldSplit } from '../FoldSplit';
 import { DeckButton, DeckHeading, ModeEmpty, clockText, dayLabel, initialsOf } from './shared';
@@ -59,10 +60,10 @@ export interface FindADateModeProps {
 const sortOptions = (options: RehearsalPollOption[]) =>
   [...options].sort((a, b) => a.proposed_date.localeCompare(b.proposed_date) || a.start_time.localeCompare(b.start_time));
 
-/** The option with most votes (earliest wins ties); null when nobody voted. Exported for tests. */
+/** The option still to come with most votes (earliest wins ties); null when none has one. Exported for tests. */
 export function bestOption(options: RehearsalPollOption[]): RehearsalPollOption | null {
   let best: RehearsalPollOption | null = null;
-  for (const o of sortOptions(options)) {
+  for (const o of sortOptions(pollDatesLeft(options))) {
     const n = o.vote_count ?? o.votes?.length ?? 0;
     if (n > 0 && (!best || n > (best.vote_count ?? best.votes?.length ?? 0))) best = o;
   }
@@ -135,7 +136,8 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
   const isOpen = !!poll && !['proposed', 'confirmed', 'cancelled', 'expired'].includes(poll.status);
   const canVote = isOpen && allowedToVote;
   // After the vote-by deadline (117) votes are closed; an admin can still lock in.
-  const votingClosed = isOpen && isPollVotingClosed(poll);
+  const over = isOpen && isPollOver(poll);
+  const votingClosed = over || (isOpen && isPollVotingClosed(poll));
 
   const showNoneWork = allowedToVote && !votingClosed && !!onNoneWork;
 
@@ -171,7 +173,7 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
                     <th
                       key={o.id}
                       scope="col"
-                      className={cn('rounded-[12px] px-1 py-1.5 text-center align-bottom', isBest && 'bg-accent text-accent-foreground')}
+                      className={cn('rounded-[12px] px-1 py-1.5 text-center align-bottom', isBest && 'bg-accent text-accent-foreground', isPollDatePassed(o) && 'text-muted-foreground')}
                     >
                       <span className="block bw-label-xs uppercase">{dayLabel(o.proposed_date, { weekday: 'short' })}</span>
                       <span className="block bw-num">{dayLabel(o.proposed_date, { day: 'numeric' })}</span>
@@ -220,6 +222,7 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
       <DeckHeading trailing={best ? <span className="bw-label-md">{t('Best: {day}', { day: dayLabel(best.proposed_date) })}</span> : undefined}>
         {votingClosed ? t('Voting closed') : t('Your vote')}
       </DeckHeading>
+      {over && <p className="bw-body-sm text-muted-foreground">{t('All the dates have passed')}</p>}
       {notice}
       {!poll || options.length === 0 ? (
         <ModeEmpty title={loading ? t('Loading…') : t('Nothing to vote on')} className="py-2" />
@@ -233,6 +236,7 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
               time={timeRange(o)}
               votes={rows.map((m) => votedBy.get(o.id)?.has(m.id) ?? false)}
               selected={!!o.has_voted}
+              passed={isPollDatePassed(o)}
               disabled={!canVote || votingClosed || votingOptionId === o.id}
               onClick={() => {
                 haptic.tap();
@@ -252,7 +256,7 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
             )}
             {poll && onDetails && (
               <DeckButton tone="outline" onClick={() => { haptic.tap(); onDetails(); }}>
-                {isAdmin ? t('Details · Lock in') : t('Details')}
+                {isAdmin && !over ? t('Details · Lock in') : t('Details')}
               </DeckButton>
             )}
           </div>

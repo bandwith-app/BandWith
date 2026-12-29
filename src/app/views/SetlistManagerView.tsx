@@ -428,7 +428,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
   /** Something tapped in the list beside it: the setlist's song gives its place (it plays on, in the small player). */
   const leaveSetPage = (after: () => void) => {
-    if (!setPage) return after();
+    if (!setPage) {
+      // Its setlist is still being read: it doesn't come over what was tapped meanwhile.
+      if (cameFor?.setlistId) setCameFor(null);
+      return after();
+    }
     runGuarded(() => {
       closeSetPage();
       setCameFor(null);
@@ -2321,10 +2325,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   /** All of them, mine or a band's. First on the page: it decides everything under it (HubLayout's `lead`; in landscape over the list). */
   const goPlace = (to: Place, bandId?: string) =>
-    guardEditor(() => {
-      if (to === 'all') places?.refresh();
-      places?.go(to, { bandId });
-    });
+    guardEditor(() =>
+      leaveSetPage(() => {
+        if (to === 'all') places?.refresh();
+        places?.go(to, { bandId });
+      }),
+    );
   const whoseSongs = places && places.band !== undefined ? <PlaceChips places={places} onPick={goPlace} /> : null;
   // Members suggest changes; admins review them (108).
   const hasSuggestions = viewMode === 'songs' && !all && !mine && (isAdmin ? pendingSuggestions > 0 : true);
@@ -3561,21 +3567,27 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           closeDetailOnTab={false}
           onTab={(k) => {
             if (k === viewMode) return;
-            guardEditor(() => {
+            guardEditor(() => leaveSetPage(() => {
               if (editingSetlistId) closeSetlistEditor();
               setOpenSongId(null);
               setViewMode(k as ViewMode);
-            });
+            }));
           }}
           extra={extra}
           primary={repCta ? addButton : undefined}
           waiting={loading}
           // Two columns: the suggestions are the detail too (12-20 case 2). Elsewhere they cover the hub on their
           // own (z-74) and must not get the hub's scrim over them.
-          detailOpen={(addOnPage && showAddSong) || !!editingSetlistId || (viewMode === 'songs' && !!openSong) || (hubShell === 'rail' && !!suggestionsScreen)}
-          onCloseDetail={() => {
+          // A song opened in its setlist (from a gig), or still being read, is beside the list too.
+          detailOpen={(addOnPage && showAddSong) || !!editingSetlistId || !!setPage || !!waitingFor || (viewMode === 'songs' && !!openSong) || (hubShell === 'rail' && !!suggestionsScreen)}
+          onCloseDetail={(goingOn) => {
             if (addOnPage && showAddSong) runGuarded(() => setShowAddSong(false));
             else if (hubShell === 'rail' && suggestionsScreen) closeSongSuggestions();
+            // Closing it goes back to where it was asked for (a gig, Home): not when another row or tab was tapped,
+            // which takes its place by itself (leaveSetPage).
+            else if (setPage || waitingFor) {
+              if (!goingOn) closeSongPage();
+            }
             else if (openSongId) setOpenSongId(null);
             else requestCloseSetlistEditor();
           }}

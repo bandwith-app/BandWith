@@ -9,8 +9,10 @@
  * after the last write, whatever it shows then). A failed write throws the
  * overlay away: the pads show the poll as fetched again. With no signal the
  * answers are kept (`keep`, the offline queue sends them) and stay shown.
+ * A vote given on a date that has passed since is never touched.
  */
 import type { Held } from '@/lib/heldWrites';
+import { isPollDatePassed, pollDatesLeft } from '@/lib/pollDates';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 
 export type PollLike = Pick<RehearsalPoll, 'id' | 'options' | 'unavailable' | 'declined_all'>;
@@ -24,7 +26,8 @@ export interface VoteOverlay {
 /** One server write: a vote set on or off, "None work", or that answer dropped. */
 export type VoteStep =
   | { kind: 'vote'; optionId: string; voted: boolean }
-  | { kind: 'none' }
+  /** `optionIds`: the dates whose votes it takes back. */
+  | { kind: 'none'; optionIds: string[] }
   | { kind: 'undecline' };
 
 export type VoteWriter = (step: VoteStep) => Promise<{ error: unknown }>;
@@ -54,6 +57,9 @@ const sameOverlay = (a: VoteOverlay, b: VoteOverlay): boolean => {
   const ids = new Set([...Object.keys(a.votes), ...Object.keys(b.votes)]);
   return a.declined === b.declined && [...ids].every((id) => a.votes[id] === b.votes[id]);
 };
+
+/** The dates "None of these work" takes the vote back from. */
+export const clearedDates = (o: VoteOverlay): string[] => Object.keys(o.votes).filter((id) => !o.votes[id]);
 
 /** The fetched poll already shows every tapped answer. */
 export const overlayMatches = (poll: PollLike, o: VoteOverlay): boolean => {
@@ -153,6 +159,8 @@ export class PollVoteSync {
   }
 
   toggle(poll: PollLike, optionId: string) {
+    const option = (poll.options || []).find((o) => o.id === optionId);
+    if (option && isPollDatePassed(option)) return;
     this.seed(poll);
     const next = !this.shown(poll, optionId);
     // Voting for a date drops "None work" (as setPollVote does on the server).
@@ -164,7 +172,7 @@ export class PollVoteSync {
   noneWork(poll: PollLike) {
     this.seed(poll);
     const votes = { ...this.desired.votes };
-    for (const o of poll.options || []) votes[o.id] = false;
+    for (const o of pollDatesLeft(poll.options)) votes[o.id] = false;
     this.desired = { votes, declined: true };
     this.changed();
     void this.run();
@@ -194,7 +202,7 @@ export class PollVoteSync {
     const c = this.confirmed;
     if (!c) return null;
     const d = this.desired;
-    if (d.declined === true && !c.declined) return { kind: 'none' };
+    if (d.declined === true && !c.declined) return { kind: 'none', optionIds: clearedDates(d) };
     for (const [optionId, voted] of Object.entries(d.votes)) {
       if ((c.votes[optionId] ?? false) !== voted) return { kind: 'vote', optionId, voted };
     }
@@ -205,7 +213,7 @@ export class PollVoteSync {
   private applyStep(step: VoteStep) {
     const c = this.confirmed!;
     if (step.kind === 'none') {
-      for (const k of Object.keys(c.votes)) c.votes[k] = false;
+      for (const k of step.optionIds) c.votes[k] = false;
       c.declined = true;
     } else if (step.kind === 'vote') {
       c.votes[step.optionId] = step.voted;

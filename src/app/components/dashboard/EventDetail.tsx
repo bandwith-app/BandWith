@@ -1332,6 +1332,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // pinned at the top instead, like Rider & stage's, so Back is always in
   // reach (coming back from Rider & stage lands mid-page).
   const [topBarPinned, setTopBarPinned] = useState(false);
+  /** Its name has gone under that bar: the bar says it. */
+  const [nameUnderBar, setNameUnderBar] = useState(false);
+  /** Words of the hero are passing under the bar, of the same color: over how many px they fade, instead of being cut. */
+  const [heroFade, setHeroFade] = useState(0);
   /** The name in that bar: its last size first. */
   const [barLast, ...barSizes] = useBarSizes([13, 18, 16, 14]);
   // Phones: the pinned bar's jump row (Overview · Setlist · Rider & stage ·
@@ -1376,6 +1380,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setHeroUnderBar(bottom > barHeight);
     const scroller = heroRef.current?.parentElement;
     setTopBarPinned((scroller?.scrollTop ?? 0) > 2);
+    const barEnd = pinnedRef.current?.getBoundingClientRect().bottom ?? 0;
+    const name = heroRef.current?.querySelector('h1')?.getBoundingClientRect();
+    setNameUnderBar(!!pinnedRef.current && !!name && name.bottom <= barEnd);
+    // The sheet stands 32 px over the hero's end: never a shade of the bar over it.
+    setHeroFade(pinnedRef.current ? Math.round(Math.min(16, Math.max(0, bottom - 32 - barEnd))) : 0);
     if (scroller) {
       const lock = jumpLockRef.current;
       if (lock) {
@@ -1426,6 +1435,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     }
   }, [armJumpRest]);
   handleScrollRef.current = handleScroll;
+  // The bar has just come: what is under it is known only now, and the page may not scroll again.
+  React.useLayoutEffect(() => {
+    if (topBarPinned) handleScrollRef.current();
+  }, [topBarPinned]);
   // A locked chip whose section went away (role or event change): follow the page now.
   useEffect(() => {
     const lock = jumpLockRef.current;
@@ -4804,7 +4817,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             >
               <div data-ed-bar className="flex items-center justify-between gap-3 h-11 -mt-1">
                 <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" onClick={onClose} offlineMark />
-                {!heroUnderBar && <FitText as="span" aria-hidden data-testid="ed-pinned-name" text={event.title} sizes={barSizes} thenLines={[{ size: barLast, lines: 3 }]} wholeWords className="flex-1 bw-h3" />}
+                {(!heroUnderBar || nameUnderBar) && <FitText as="span" aria-hidden data-testid="ed-pinned-name" text={event.title} sizes={barSizes} thenLines={[{ size: barLast, lines: 3 }]} wholeWords className="flex-1 bw-h3" />}
                 {topBarActions(true)}
               </div>
               {jumpTargets.length > 0 && (
@@ -4831,6 +4844,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </nav>
               )}
             </div>
+            {heroUnderBar && heroFade > 0 && (
+              <div
+                aria-hidden
+                data-testid="ed-hero-fade"
+                className="pointer-events-none absolute inset-x-0 top-full"
+                style={{ height: heroFade, backgroundImage: `linear-gradient(to bottom, ${theme.accentColor}, transparent)` }}
+              />
+            )}
           </div>
         )}
         <div
@@ -5168,7 +5189,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   // with no room there, a row of their own under it, filled.
                   <div data-gig-setlist-head className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <h2 className="bw-h1 grow-[999] min-w-0">{t('SETLIST · {count}', { count: shownSongs })}</h2>
-                    <div className="grow flex items-center gap-2">
+                    <div className="grow flex flex-wrap items-center gap-2">
                       {setlistEditorShown
                         ? !setlistDraft.dirty && gigSetlist.actions({ onDone: () => setSetlistViewOnly(true), head: true })
                         : setlistActions(true)}

@@ -46,7 +46,7 @@ export function useOptimisticPollVotes<P extends PollLike | null>(
             trackSend<{ error: unknown }>(actionKey('poll_vote', { pollId }), step.kind === 'vote'
               ? setPollVote(pollId, step.optionId, userId, step.voted)
               : step.kind === 'none'
-                ? markPollUnavailable(pollId, userId)
+                ? markPollUnavailable(pollId, userId, step.optionIds)
                 : clearPollUnavailable(pollId, userId)),
             Date.now() + SEND_CUTOFF_MS,
           );

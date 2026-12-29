@@ -23,7 +23,7 @@ const KIND: Record<TurnSlot, string> = {
   payout: 'Payouts due after a show',
   unconfirmed: 'Payouts sent that nobody confirmed',
   vote: 'A rehearsal poll to answer',
-  lock: 'A poll with answers: a date to lock in',
+  lock: 'A poll with answers, or with its vote closed: a date to lock in',
   proposal: 'A rehearsal proposed by a member',
   todo: 'To-dos given to you, one row per event',
   quoteBalance: 'The balance of a quote whose show was played',

@@ -320,7 +320,7 @@ export const TodoEditor = React.forwardRef<TodoEditorHandle, TodoEditorProps>(({
     if (onToggle)
       return (
         <button type="button" role="checkbox" aria-checked={!!row.done} data-todo-main data-spot-focus onClick={() => onToggle(row.id)} className={cls}>
-          <DotCheckbox checked={!!row.done} activeColor={activeColor} inactiveColor="var(--muted-foreground)" />
+          <DotCheckbox checked={!!row.done} activeColor={activeColor} />
           {words}
         </button>
       );

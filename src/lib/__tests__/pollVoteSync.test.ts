@@ -10,7 +10,7 @@ const makePoll = (voted: Record<string, boolean> = {}, declined = false): PollLi
   options: ['a', 'b', 'c'].map((id) => ({
     id,
     poll_id: 'p1',
-    proposed_date: '2026-12-01',
+    proposed_date: '2099-12-01',
     start_time: '20:00',
     created_at: '',
     has_voted: !!voted[id],
@@ -173,7 +173,7 @@ describe('PollVoteSync', () => {
     expect(sync.overlay).toEqual({ votes: { a: false, b: false, c: false }, declined: true });
     calls[0].resolve();
     await flush();
-    expect(calls.map((c) => c.step)).toEqual([{ kind: 'none' }]);
+    expect(calls.map((c) => c.step)).toEqual([{ kind: 'none', optionIds: ['a', 'b', 'c'] }]);
   });
 
   it('a date tapped after "None work" drops that answer with the vote', async () => {
@@ -196,7 +196,7 @@ describe('PollVoteSync', () => {
     sync.toggle(poll, 'a'); // off again
     calls[0].resolve();
     await flush();
-    expect(calls.map((c) => c.step)).toEqual([{ kind: 'none' }, { kind: 'undecline' }]);
+    expect(calls.map((c) => c.step)).toEqual([{ kind: 'none', optionIds: ['a', 'b', 'c'] }, { kind: 'undecline' }]);
   });
 
   it('expire drops the overlay only once the writes are done', async () => {

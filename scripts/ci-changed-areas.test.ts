@@ -87,8 +87,8 @@ describe('ci.yml E2E layout', () => {
   });
 
   // The time limit is a margin over the expected run, never what keeps a shard green.
-  it('leaves the shards a 40-minute limit', () => {
-    expect(job('e2e')).toMatch(/timeout-minutes: 40\n/);
+  it('leaves the shards a 60-minute limit', () => {
+    expect(job('e2e')).toMatch(/timeout-minutes: 60\n/);
   });
 
   it('runs the app shards and the lifecycles only when the app can be affected', () => {

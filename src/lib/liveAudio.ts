@@ -88,17 +88,24 @@ export function unlockAudio(): void {
   if (c && c.state !== 'running') void c.resume().catch(() => {});
 }
 
-/** A wall-clock time (ms) on the AudioContext's clock (s), output latency included. */
+/** A timestamp this far behind the clock is stale (just resumed), not a long way out: no output is that far. */
+const STALE_S = 0.5;
+
+/**
+ * A wall-clock time (ms) on the AudioContext's clock (s), output latency included. Chrome's output timestamp is
+ * already what is leaving the device: the latency taken off it again made every click sound early by a whole
+ * output delay (12-29). Other engines' timestamp doesn't count it: the earlier of the two holds for both.
+ */
 export function contextTimeAt(c: Pick<AudioContext, 'currentTime' | 'getOutputTimestamp'> & { outputLatency?: number }, wallMs: number, now = wallNow()): number {
-  let base = c.currentTime;
-  let baseWall = now;
+  const latency = typeof c.outputLatency === 'number' && Number.isFinite(c.outputLatency) ? c.outputLatency : 0;
+  /** What is heard now, on the context's clock. */
+  let heard = c.currentTime - latency;
   const ts = typeof c.getOutputTimestamp === 'function' ? c.getOutputTimestamp() : null;
   if (ts && typeof ts.contextTime === 'number' && typeof ts.performanceTime === 'number' && ts.performanceTime > 0) {
-    base = ts.contextTime;
-    baseWall = performance.timeOrigin + ts.performanceTime;
+    const out = ts.contextTime + (now - performance.timeOrigin - ts.performanceTime) / 1000;
+    if (out < heard && heard - out < STALE_S) heard = out;
   }
-  const latency = typeof c.outputLatency === 'number' && Number.isFinite(c.outputLatency) ? c.outputLatency : 0;
-  return base + (wallMs - baseWall) / 1000 - latency;
+  return heard + (wallMs - now) / 1000;
 }
 
 /** The track goes out on the left and the click on the right (track/playing.ts): counts and clicks go with the click, never to the PA. */
