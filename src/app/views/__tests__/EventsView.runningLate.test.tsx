@@ -17,8 +17,8 @@ const ev = (id: string, title: string, over: Record<string, unknown>) =>
 const gig = ev('g', 'Barn Wedding', { date: '2099-03-01' });
 const weekly = ev('r', 'Basement Jam', { date: '2099-02-15', is_recurring: true, recurrence_rule: { frequency: 'weekly' }, event_type: 'rehearsal', status: 'REHEARSAL', color: 'rehearsal' });
 
-const view = () =>
-  render(<EventsView eventFilter="ALL" setEventFilter={() => {}} eventSearch="" setEventSearch={() => {}} eventView="calendar" groupedEvents={[]} allEvents={[gig, weekly]} rawEvents={[gig, weekly]} onEventClick={() => {}} currentUserId="me" isAdmin />);
+const view = (jam = weekly) =>
+  render(<EventsView eventFilter="ALL" setEventFilter={() => {}} eventSearch="" setEventSearch={() => {}} eventView="calendar" groupedEvents={[]} allEvents={[gig, jam]} rawEvents={[gig, jam]} onEventClick={() => {}} currentUserId="me" isAdmin />);
 
 afterEach(() => {
   cleanup();
@@ -40,5 +40,11 @@ describe('Upcoming while the night runs late', () => {
     view();
     expect(screen.queryByText('Barn Wedding')).toBeNull();
     expect(screen.getAllByText('Basement Jam').length).toBe(1);
+  });
+  it('355: last night’s says who couldn’t make that night, next week’s that everyone is in', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2099, 2, 2, 0, 50));
+    view({ ...weekly, members: ['ME', 'LM'], goingCount: 2, onNight: { '2099-03-01': { goingCount: 1, bookedUserIds: ['me'], myAnswer: 'in' } } } as EventData);
+    expect(screen.getAllByTestId('date-going').map((x) => x.textContent?.match(/\d/)?.[0])).toEqual(['1', '2']);
   });
 });

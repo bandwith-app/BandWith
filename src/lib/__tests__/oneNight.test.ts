@@ -1,6 +1,6 @@
 // Second walk C1: "I can't" on one date of a repeating rehearsal took me off all of them.
 import { describe, expect, it } from 'vitest';
-import { cantThatNight, givenFor, itemOnNight, membersOn, nightAsked, nightGivenText, nightKey, nightsOf, ofNightKey, withMine, withNights, type NightRow } from '../oneNight';
+import { cantThatNight, givenFor, itemOnNight, membersOn, nightAsked, nightGivenText, nightKey, nightsOf, ofNightKey, withMine, withNights, type NightRow, myNight } from '../oneNight';
 import { myAnswerOf } from '@/app/components/calendar/DateRow';
 import { markedText, saidYesOn } from '../dropOut';
 import { daysBetween } from '../services/busyDays';
@@ -65,6 +65,16 @@ describe('the night a no is asked about', () => {
   it('the words name the date', () => {
     expect(nightGivenText('no', '2027-01-05', { told: true })).toBe("You can't make Tue, Jan 5, only that date. The band's admins will be told.");
     expect(nightGivenText('yes', '2027-01-05', {})).toBe("You're in on Tue, Jan 5 too");
+  });
+});
+
+describe('the date a rehearsal has for me', () => {
+  const ev = { date: '2026-12-29', ...weekly, onNight: { '2027-01-05': { goingCount: 1, bookedUserIds: [], myAnswer: 'out' as const }, '2027-01-19': { goingCount: 1, bookedUserIds: [], myAnswer: 'in' as const } } };
+  it('the one shown, or the next I can make when I can\'t make that one', () => {
+    expect(myNight(ev, '2027-01-05')).toBe('2027-01-12');
+    expect(myNight(ev, '2027-01-19')).toBe('2027-01-19');
+    expect(myNight(undefined, '2027-01-05')).toBe('2027-01-05');
+    expect(myNight({ ...ev, recurrence_rule: { ...weekly.recurrence_rule, until: '2027-01-05' } }, '2027-01-05')).toBeUndefined();
   });
 });
 

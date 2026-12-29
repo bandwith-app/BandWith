@@ -129,7 +129,7 @@ import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, nextDayOf, skippedDates } from '@/lib/recurrenceSkips';
 import { seriesSeen } from '@/lib/inviteWhen';
 import { mayOpen, movedFromDay, movedNights, ownNights, seriesUpcomingDates } from '@/lib/series';
-import { cantNightText, cantOn, cantThatNight, nightAsked, shortNight, type Nightly } from '@/lib/oneNight';
+import { cantNightText, cantOn, cantThatNight, myNight, nightAsked, shortNight, type Nightly } from '@/lib/oneNight';
 import { waitingNights } from '@/lib/services/nightAnswers';
 import { MAX_TIMES, readSeriesEnd } from '@/lib/seriesEnds';
 import { clockLabel, clockRange } from '@/lib/clock';
@@ -330,7 +330,7 @@ interface EventDetailProps {
   /** Opens another gig (the balance sheet's deposit step may have made a new one). */
   onOpenEvent?: (eventId: string) => void;
   /** A rehearsal for this gig: Back from it is this gig again. */
-  onOpenRehearsal?: (eventId: string) => void;
+  onOpenRehearsal?: (eventId: string, date?: string) => void;
   /**
    * Show readiness "No contract yet" / "Contract not signed yet": opens
    * Contracts & docs, with a new contract for this gig when it has none.
@@ -1951,7 +1951,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   const placeAsked = placeToReach({ venue: event.venueName || event.location?.split(',')[0], address: event.venueAddress || event.location?.split(',').slice(1).join(','), city: event.venueCity });
   // To a rehearsal too, for who has said where they start from: nobody is asked it there.
-  const rehearsalTrip = isRehearsal && !isPersonalGig && !gigCancelled && !isPast && userResponse !== 'declined';
+  const rehearsalTrip = isRehearsal && !isPersonalGig && !gigCancelled && !isPast && userResponse !== 'declined' && !nightOut;
   // Another gig of mine earlier that day: this one isn't left for from home.
   const otherFirst = !isRehearsal && playsEarlier(allEvents ?? [], event.eventId, event.date, gigSteps.find((s) => s.key !== 'end')?.at, new Date());
   const trip = useTrip(memberGig || rehearsalTrip ? placeAsked : '', gigSteps, isRehearsal, otherFirst);
@@ -3068,7 +3068,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const memberButton = memberGig && isGigDay ? dayButton(gigSteps, dayNow, { directions: hasValidLocation, live: canStage }) : null;
   // Alone before, with its songs; together from half an hour before the rehearsal, or as soon as somebody starts it.
   const sessionOn = rehearsalSession.status === 'live' || rehearsalSession.status === 'paused';
-  const together = isGigDay && (!isRehearsal || sessionOn || (rehearsalSession.status !== 'ended' && rehearsingNow(gigSteps, dayNow)));
+  // Not on a night I can't make: until somebody starts it, its songs are to go over alone.
+  const together = isGigDay && (!isRehearsal || sessionOn || (!nightOut && rehearsalSession.status !== 'ended' && rehearsingNow(gigSteps, dayNow)));
   const firstSong = setlistSongs.find((s) => !!s.songId)?.songId;
   const practice = canStage && openSongPage && firstSong ? () => { haptic.tap(); openSongPage(firstSong, true); } : undefined;
   const primary: EventPrimary | null = gigCancelled || cancelledDate || setlistUnsaved ? null : memberGig ? (memberButton ? { kind: memberButton } : null) : eventPrimary({
@@ -3096,7 +3097,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // bottom, as on every other device (2.0: on the day a play sign with no words was all there was).
   // The quiet one at the top: Live all the day of a gig, Rehearse at a rehearsal; before that Practice, with songs to go over.
   // Who plays it has it all the day of a gig too: the leader may have opened it already, and this page does not listen.
-  const headDoes = !canStage || notForMe || primary?.kind === 'live' || primary?.kind === 'practice' ? null : together || late ? 'live' : practice ? 'practice' : null;
+  const headDoes = !canStage || notForMe || primary?.kind === 'live' || primary?.kind === 'practice' ? null : together || (late && !nightOut) ? 'live' : practice ? 'practice' : null;
   const headRun = headDoes === 'live'
     ? () => {
         haptic.medium();
@@ -3405,7 +3406,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // What the tiles above don't say.
   const bandRest = memberGig ? bandRows.filter((r) => r.key === 'guests' || r.key === 'setting' || (r.key === 'arrival' && !showsWayIn)) : [];
   const hasBandCard = bandRest.length > 0 || !!event.notes?.trim();
-  const toRehearse = memberGig ? gigRehearsals.filter((r) => (dayView ? r.date === todayYmd : r.date >= todayYmd)) : [];
+  // One that repeats: on the next night I can make.
+  const myRehearsals = gigRehearsals.flatMap((r) => { const date = myNight(allEvents?.find((e) => e.eventId === r.id), r.date); return date ? [{ ...r, date }] : []; });
+  const toRehearse = memberGig ? myRehearsals.filter((r) => (dayView ? r.date === todayYmd : r.date >= todayYmd)) : [];
   const evening = (gigSteps.find((s) => s.key === 'show')?.at.getHours() ?? 0) >= 17;
   const feeTile = myFeeNotRead ? t('Not loaded') : feeShownValue;
   const memberTiles = memberGig ? (
@@ -3428,7 +3431,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       )}
       {onTheWay && <GettingThereTile wide={!(trip.otherFirst && trip.start)} trip={trip} onOpen={() => setTripOpen(true)} />}
       {showsWayIn && <GettingInCard how={howIn} contact={dayContact} />}
-      {toRehearse.map((r) => <GigRehearsalTile key={r.id} rehearsal={r} today={todayYmd} onOpen={onOpenRehearsal ? () => onOpenRehearsal(r.id) : undefined} />)}
+      {toRehearse.map((r) => <GigRehearsalTile key={r.id} rehearsal={r} today={todayYmd} onOpen={onOpenRehearsal ? () => onOpenRehearsal(r.id, r.date) : undefined} />)}
       {dayView && <HomeLabel className="mt-4 mb-1 [&:has(+nav:empty)]:hidden">{evening ? t('Tonight') : t('Today')}</HomeLabel>}
       {/* A notice about the sets, the dress code or the meal lights the tiles, unless the notes have a card. */}
       <nav aria-label={t('Details')} data-testid="detail-tiles" {...(hasBandCard ? {} : spot('notes'))} data-spot-around className={cn('grid gap-2 grid-cols-2 empty:hidden', tab ? '@min-[700px]:grid-cols-3' : '[&>*:first-child:nth-last-child(odd)]:col-span-2')}>
@@ -4319,6 +4322,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             moved={moved.filter((m) => m.date >= todayYmd)}
             onOpenOwn={onOpenEvent}
             mayOpenOwn={(id) => mayOpen(nightsICanOpen, id)}
+            cant={lineupNights?.find((m) => m.userId === currentUserId)?.cantNights}
             currentDate={occurrenceDate(event.date) ?? undefined}
             timeLabel={clockRange(event.time, event.endTime)}
             canManage={canEditOverview}

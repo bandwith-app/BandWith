@@ -117,6 +117,12 @@ export function nextICan(event: Repeating, mine: Nightly | null | undefined, day
   return on;
 }
 
+/** The day a rehearsal has for me, of one shown on `day`: the next I can make, when I can't make that one; undefined: none is left. */
+export function myNight(item: (Repeating & { onNight?: Record<string, OnNight> }) | null | undefined, day: string): string | undefined {
+  const cantNights = Object.entries(item?.onNight ?? {}).filter(([, on]) => on.myAnswer === 'out').map(([night]) => night);
+  return item && cantOn({ cantNights }, day) ? nextICan(item, { cantNights }, day) : day;
+}
+
 /** "Mon, Jan 5" in the person's language. */
 export const nightName = (night: string): string => dateName(parseLocalDate(dayOf(night)), { weekday: 'short', month: 'short', day: 'numeric' });
 /** "Jan 5": beside a name, or on a small button. */

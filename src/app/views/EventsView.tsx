@@ -746,7 +746,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     // or cancelled dates on their own (owner request Dec 15: a weekly
     // rehearsal with no end made 24 identical cards). lib/series.
     const upcoming: SeriesEntry<EventData>[] = [
-      ...lastNight,
+      ...lastNight.map((e) => itemOnNight(e)),
       ...collapseSeries(shownEvents, todayStr, undefined, [...rawEvents, ...saidNoTo, ...everyNight]).map((e) => itemOnNight(e)),
     ];
 

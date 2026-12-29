@@ -324,6 +324,20 @@ describe('a show that runs late locks nobody out', () => {
     expect(screen.queryAllByRole('button', { name: 'Rehearse' })).toHaveLength(1);
     expect(screen.queryByText('PAST REHEARSAL')).toBeNull();
   });
+
+  it('355: the night of a rehearsal I can\'t make has no Rehearse and no time to leave, the one I can has both', async () => {
+    setTravelStart({ label: '118 Kent Ave' }, 'me');
+    at(21, 20, 45);
+    const on = { eventType: 'rehearsal', status: 'REHEARSAL', time: '21:00', endTime: '23:30', loadInTime: undefined, soundcheckTime: undefined, is_recurring: true, recurrence_rule: { frequency: 'weekly' } } as Partial<EventData>;
+    const { rerender } = render(page({ ...on, title: 'Basement Jam' }));
+    await flush();
+    expect(screen.queryAllByRole('button', { name: 'Rehearse' }).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('leave-line')).not.toBeNull();
+    rerender(page({ ...on, title: 'Basement Jam' }, { nightOut: true, lineupNights: [{ userId: 'me', cantNights: ['2026-11-21'] }] }));
+    await flush();
+    expect(screen.queryAllByRole('button', { name: 'Rehearse' })).toHaveLength(0);
+    expect(screen.queryByTestId('leave-line')).toBeNull();
+  });
 });
 
 describe('at the venue the night comes first', () => {
