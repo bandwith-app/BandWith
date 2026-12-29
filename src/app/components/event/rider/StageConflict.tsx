@@ -5,6 +5,8 @@ import { ActionError } from '@/app/components/bw/SaveStatus';
 import { useT } from '@/lib/i18n';
 import type { StageData } from '@/lib/stagePlot';
 import { isListed, stageSides } from '@/lib/stageSides';
+import { asKept } from '@/lib/stageMerge';
+import { notShownText, savedAgo } from '@/lib/notShown';
 import type { StageUnits } from '@/lib/stageUnits';
 import { STAGE_FIELDS, sameSection, type StageConflict, type StageField } from './useEventStage';
 
@@ -39,15 +41,6 @@ function summary(f: StageField, s: StageData, t: T): string {
     default:
       return '';
   }
-}
-
-/** "5m ago": when theirs was saved, if the app knows. */
-function savedAgo(at: string | null | undefined, t: T): string {
-  const then = at ? Date.parse(at) : NaN;
-  if (Number.isNaN(then)) return '';
-  const mins = Math.max(1, Math.floor((Date.now() - then) / 60_000));
-  if (mins < 60) return t('{count}m ago', { count: mins });
-  return mins < 1440 ? t('{count}h ago', { count: Math.floor(mins / 60) }) : t('{count}d ago', { count: Math.floor(mins / 1440) });
 }
 
 function sectionLabel(f: StageField, t: T): string {
@@ -103,16 +96,19 @@ export const StageConflictSheet: React.FC<{
   const who = c ? (c.byMe ? t('Other screen') : !c.by ? t('Venue') : c.byName ? firstName(c.byName) : t('Other admin')) : '';
   // A suggestion saved as it was: nothing of mine to put over theirs.
   const nothingMine = c?.mineChanged?.length === 0;
-  // Only what reads differently: two equal sides would ask to choose between nothing.
+  // Every section that differs as stored is named: the choice decides it, whether or not it can be said.
+  const [kept, keptTheirs] = c ? [asKept(c.mine), asKept(c.theirs)] : [null, null];
   const rows = c
-    ? STAGE_FIELDS.filter((f) => !sameSection(f, c.mine[f], c.theirs[f])).flatMap((f) => {
+    ? STAGE_FIELDS.filter((f) => !sameSection(f, kept![f], keptTheirs![f])).map((f) => {
         const said = isListed(f)
           ? stageSides(f, c.from ?? null, c.theirs, c.mine, units, t)
           : { theirs: summary(f, c.theirs, t), mine: summary(f, c.mine, t) };
-        return said && said.theirs !== said.mine ? [{ f, ...said }] : [];
+        return { f, said: said && said.theirs !== said.mine ? said : null };
       })
     : [];
   const when = savedAgo(c?.at, t);
+  // Who saved theirs, by name; the venue and my other screen have none to say.
+  const notShown = c ? notShownText(!c.byMe && c.byName ? firstName(c.byName) : null, c.at, t) : '';
   return (
     <BwSheet
       open={!!c}
@@ -147,20 +143,26 @@ export const StageConflictSheet: React.FC<{
         </p>
         {both && (
           <ul className="flex flex-col gap-2" aria-label={t('What differs')}>
-            {rows.length === 0 && <li className="bw-body-sm">{t('Both look the same: either one is fine.')}</li>}
-            {rows.map(({ f, theirs, mine }) => {
+            {rows.length === 0 && <li className="bw-body-sm">{notShown}</li>}
+            {rows.map(({ f, said }) => {
               const mineTaken = !c!.mineChanged || c!.mineChanged.includes(f);
               return (
                 <li key={f} className="rounded-[16px] bg-foreground/[0.06] p-3 flex flex-col gap-1.5 min-w-0">
                   <span className="bw-label-xs text-muted-foreground">{sectionLabel(f, t).toUpperCase()}</span>
-                  <span className="bw-body-sm break-words">
-                    <span className="bw-label-xs mr-1.5">{who.toUpperCase()}{when && <span className="text-muted-foreground"> · {when}</span>}</span>
-                    {theirs}
-                  </span>
-                  <span className="bw-body-sm break-words">
-                    <span className="bw-label-xs mr-1.5">{t('YOURS')}</span>
-                    {mine}
-                  </span>
+                  {said ? (
+                    <>
+                      <span className="bw-body-sm break-words">
+                        <span className="bw-label-xs mr-1.5">{who.toUpperCase()}{when && <span className="text-muted-foreground"> · {when}</span>}</span>
+                        {said.theirs}
+                      </span>
+                      <span className="bw-body-sm break-words">
+                        <span className="bw-label-xs mr-1.5">{t('YOURS')}</span>
+                        {said.mine}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="bw-body-sm break-words">{notShown}</span>
+                  )}
                   {!mineTaken && <span className="bw-body-sm text-muted-foreground">{t("You didn't change this: theirs stays.")}</span>}
                 </li>
               );

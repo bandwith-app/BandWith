@@ -1,5 +1,6 @@
 import React from 'react';
 import { fileNameOf, SongConflictSheet } from './SongConflictSheet';
+import { withPicked } from '@/lib/songSides';
 import { OfflineFileSheet, withoutSays } from './editor/offline';
 export { fileNameOf };
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
@@ -385,7 +386,7 @@ export function useSongEdit({
           const back = (slot: FileSlot, picked: FileSlot) => (slot.ref && uploaded.includes(slot.ref) ? picked : slot);
           const kept = result.conflict.draft;
           const sameFile = <T extends { on: string | null }>(now: T | null | undefined, was: T | null | undefined): T | null => (now && was ? { ...now, on: was.on } : (now ?? null));
-          const open = { ...result.conflict, draft: { ...kept, audio: back(kept.audio, draft.audio), track: back(kept.track, draft.track), score: back(kept.score, draft.score), pages: draft.pages, clock: sameFile(kept.clock, draft.clock), lines: sameFile(kept.lines, draft.lines), parts: sameFile(kept.parts, draft.parts) } };
+          const open = { ...result.conflict, conflicts: withPicked(result.conflict.conflicts, uploaded, draft), draft: { ...kept, audio: back(kept.audio, draft.audio), track: back(kept.track, draft.track), score: back(kept.score, draft.score), pages: draft.pages, clock: sameFile(kept.clock, draft.clock), lines: sameFile(kept.lines, draft.lines), parts: sameFile(kept.parts, draft.parts) } };
           conflictRef.current = open;
           setConflict(open);
           return null;

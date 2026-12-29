@@ -10600,10 +10600,18 @@ const dict: Dictionary = {
   "As it was": "Wie zuvor",
   "New order: {list}": "Neue Reihenfolge: {list}",
   "{name}: {x}% from the left, {y}% from the back": "{name}: {x} % von links, {y} % von hinten",
-  "Both look the same: either one is fine.": "Beide sehen gleich aus: Beides ist in Ordnung.",
   "Sings": "Singt",
   "{title} is ready. Tap Play.": "{title} ist bereit. Tippe auf Play.",
   "“{title}” was ready too late to join, so its track isn’t playing. Start the song again to hear it.": "„{title}“ war zu spät bereit, um einzusteigen: Der Track läuft nicht. Starte den Song neu, um ihn zu hören.",
+  "They differ in ways not shown here.": "Sie unterscheiden sich in Punkten, die hier nicht zu sehen sind.",
+  "{name} saved theirs {when}.": "{name} hat die eigene Version {when} gespeichert.",
+  "Theirs was saved {when}.": "Die andere Version wurde {when} gespeichert.",
+  "{name} saved theirs.": "{name} hat die eigene Version gespeichert.",
+  "Lines placed: {n}": "Platzierte Zeilen: {n}",
+  "Tapped: {n}": "Von Hand getippt: {n}",
+  "Lines left out: {n}": "Ausgelassene Zeilen: {n}",
+  "Confirmed: {list}": "Bestätigt: {list}",
+  "Line {n}: {place}": "Zeile {n}: {place}",
 };
 
 export default dict;

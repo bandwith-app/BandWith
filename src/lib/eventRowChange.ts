@@ -32,6 +32,8 @@ export interface RowClash {
   theirs: EventRow;
   /** A repeating event: its date is the first of the series, whatever date it was opened on. */
   series?: boolean;
+  /** When theirs was saved, if read. */
+  at?: string;
 }
 
 const UNITS: Record<string, readonly string[]> = {
@@ -181,7 +183,8 @@ export function compareRow({ updates, opened }: RowEdit, current: EventRow): { w
     if ('is_recurring' in updates) write.is_recurring = updates.is_recurring;
     write.recurrence_rule = wholeRule(current.recurrence_rule, 'recurrence_rule' in updates ? updates.recurrence_rule : opened.recurrence_rule);
   }
-  return { write, clashes };
+  const at = typeof current.updated_at === 'string' ? { at: current.updated_at } : {};
+  return { write, clashes: clashes.map((c) => ({ ...c, ...at })) };
 }
 
 /**
@@ -194,7 +197,8 @@ export function movedClashes(edit: RowEdit, current: EventRow, to: string): RowC
   const mine = { event_date: to, ...pick(edit.opened, times), ...pick(edit.updates, times) };
   const theirs = { ...shown(current, times), event_date: to };
   const moved = times.some((c) => !same(c, edit.opened, current)) && times.some((c) => !same(c, mine, current));
-  return moved ? [{ unit: 'when', mine, theirs }, ...clashes] : clashes;
+  const at = typeof current.updated_at === 'string' ? { at: current.updated_at } : {};
+  return moved ? [{ unit: 'when', mine, theirs, ...at }, ...clashes] : clashes;
 }
 
 /** The stored rule with this repeat and this end; the dates deleted there stay deleted. */

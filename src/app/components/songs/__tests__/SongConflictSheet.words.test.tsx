@@ -34,6 +34,6 @@ describe('the song conflict', () => {
 
   it('a picked file with the name of the stored one says its size', () => {
     const [m, t] = boxes('audio', { file: new File(['x'.repeat(2_500_000)], 'take.mp3'), link: '', ref: null }, { file: null, link: '', ref: 'https://x.test/a/take.mp3' });
-    expect([m, t]).toEqual(['take.mp3 · 2.5 MB', 'take.mp3']);
+    expect([m, t]).toEqual(['take.mp3 · 2.5 MB', 'take.mp3 · Toni']);
   });
 });
