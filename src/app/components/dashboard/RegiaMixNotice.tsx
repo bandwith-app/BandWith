@@ -1,6 +1,7 @@
 /**
  * Beside Play, on the device that plays the gig: a file in another key, or with its click, that isn't made yet or
- * couldn't be; and the click on the right, one tap from stereo. The file as it is plays only when asked for here.
+ * couldn't be; and the click on the right, one tap from stereo. A song that
+ * sounds is never cut: what changed starts at its next Play. The file as it is plays only when asked for here.
  */
 import React from 'react';
 import type { RegiaMix, StageRegia } from '@/app/components/event/useStageRegia';
@@ -23,7 +24,7 @@ const BUTTON = 'min-h-11 px-4 rounded-full border border-white/40 text-white bw-
 export const RegiaMixNotice: React.FC<{ regia: StageRegia; className?: string }> = ({ regia, className }) => {
   const t = useT();
   const m = regia.mix;
-  if (!m && !regia.stereo) return null;
+  if (!m && !regia.stereo && !regia.nextPlay) return null;
   const tap = (act: () => void) => () => {
     haptic.tap();
     act();
@@ -44,6 +45,11 @@ export const RegiaMixNotice: React.FC<{ regia: StageRegia; className?: string }>
             {m.key ? t('Play in {key}', { key: m.key }) : t('Play without the click')}
           </button>
         </>
+      )}
+      {!m && regia.nextPlay && (
+        <p role="status" className="bw-body-sm text-white">
+          {regia.nextPlay === 'stereo' ? t('Stereo from the next Play.') : t('The change starts at the next Play.')}
+        </p>
       )}
       {!m && regia.stereo && (
         <button type="button" className={BUTTON} aria-label={t('Click on the right. Tap for stereo.')} onClick={tap(() => regia.stereo?.())}>

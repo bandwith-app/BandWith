@@ -216,13 +216,18 @@ export const GigKitSection: React.FC<{
     );
   }
   if (!data)
-    // Reading it: an admin always has this tile, so it keeps its place; a member's waits for a kit.
-    return !tile || (!canEdit && !loadError) ? null : (
+    // Reading it: an admin always has this tile, so it keeps its place; a member's waits for a kit. What is already
+    // at the venue came with the gig: said whatever becomes of the kit.
+    return !tile ? null : (
+      // The kit's tile and its sheet first and flat, as in the tile once read: the same elements go on.
       <>
-        <DetailTile testId="tile-kit" label={t('Gear kit')} value={loadError ? t('Not loaded') : null} warn={loadError} onOpen={() => setOpen(true)} />
-        <BwSheet portal open={open && loadError} onClose={() => setOpen(false)} title={t('Gear kit')} zIndex={110}>
-          {failed}
-        </BwSheet>
+        {(canEdit || loadError) && <DetailTile testId="tile-kit" label={t('Gear kit')} value={loadError ? t('Not loaded') : null} warn={loadError} onOpen={() => setOpen(true)} />}
+        {(canEdit || loadError) && (
+          <BwSheet portal open={open && loadError} onClose={() => setOpen(false)} title={t('Gear kit')} zIndex={110}>
+            {failed}
+          </BwSheet>
+        )}
+        {there && <DetailTile testId="tile-there" label={t('Already there')} value={there} />}
       </>
     );
   // Every day the same: "You bring" is my own gear only (an item once, whichever kit it is in); everything

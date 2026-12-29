@@ -10506,6 +10506,8 @@ const dict: Dictionary = {
   "Play without the click": "Jouer sans clic",
   "Click on the right. Tap for stereo.": "Clic à droite. Touche pour la stéréo.",
   "Click on the right": "Clic à droite",
+  "Stereo from the next Play.": "Stéréo au prochain Play.",
+  "The change starts at the next Play.": "Le changement commence au prochain Play.",
   "Preparing…": "Préparation…",
   "3 short checks, by ear": "3 petites vérifications, à l’oreille",
   "Optional. Needs no file.": "Facultatif. Aucun fichier nécessaire.",
