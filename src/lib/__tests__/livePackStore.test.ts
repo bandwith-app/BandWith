@@ -168,6 +168,7 @@ import {
   occurrenceNotesFromPack,
   bandChartFromPacks,
 } from '../livePackStore';
+import { forgetPlans, setPlanUser } from '../usePlan';
 import { bandChartFile, isPackReady, unavailablePackFiles, type LivePack } from '../livePack';
 import { supabase } from '../supabase';
 import { packFilePath } from '../livePackFiles';
@@ -1266,6 +1267,20 @@ describe('round 8 (review #273)', () => {
   });
 
   describe('2: no longer in the lineup (bw_live_pack_keep)', () => {
+    it('signed out, or another account in by then: nothing is asked about the last one\u2019s gigs', async () => {
+      songsOk();
+      await refreshPack({ userId: me, event: gig() });
+      for (const leave of [() => forgetPlans(), () => setPlanUser('someone-else')]) {
+        leave();
+        asked.length = 0;
+        expect(await sweepGonePacks(me)).toEqual([]);
+        expect(asked).toEqual([]);
+      }
+      setPlanUser(me);
+      await sweepGonePacks(me);
+      expect(asked.map((q) => q.table)).toContain('events');
+    });
+
     for (const downloads of [true, false]) {
       it(`removed from the rehearsal: pack, my notes and the Bluetooth key go (live_pack ${downloads ? 'on' : 'off'})`, async () => {
         const reh = gig({ event_type: 'rehearsal' });

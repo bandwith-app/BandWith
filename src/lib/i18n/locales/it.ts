@@ -10593,6 +10593,14 @@ const dict: Dictionary = {
   "{played} of {total} song played": "{played} su {total} brano suonato",
   "{selected} of {total} musician selected": "{selected} su {total} musicista selezionato",
   "{done} of {total} line": "{done} su {total} riga",
+  "Added: {list}": "Aggiunto: {list}",
+  "1 thing moved: {list}": "1 cosa spostata: {list}",
+  "{count} things moved: {list}": "{count} cose spostate: {list}",
+  "As it was": "Come prima",
+  "New order: {list}": "Nuovo ordine: {list}",
+  "{name}: {x}% from the left, {y}% from the back": "{name}: {x}% da sinistra, {y}% dal fondo",
+  "Both look the same: either one is fine.": "Si leggono uguali: va bene una o l’altra.",
+  "Sings": "Canta",
 };
 
 export default dict;

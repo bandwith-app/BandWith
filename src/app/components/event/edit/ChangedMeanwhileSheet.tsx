@@ -21,6 +21,7 @@ export const ClashVersions: React.FC<{ clash: RowClash }> = ({ clash }) => {
           {unitText(clash.unit, clash[side], t)}
         </p>
       ))}
+      {unitText(clash.unit, clash.mine, t) === unitText(clash.unit, clash.theirs, t) && <p className="bw-body-sm opacity-70">{t('Both look the same: either one is fine.')}</p>}
     </div>
   );
 };

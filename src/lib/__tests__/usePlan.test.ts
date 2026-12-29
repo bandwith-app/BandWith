@@ -128,6 +128,17 @@ describe('usePlan: one account’s plan never shows to the next', () => {
     expect(knownPlan('b1')).toBeNull();
   });
 
+  it('after sign-out nothing is asked for; the next account is asked at once', async () => {
+    rpc.mockResolvedValue({ data: { enforced: true, plan: 'pro', limits: {} }, error: null });
+    forgetPlans();
+    expect(await fetchBandPlan('b1')).toBeNull();
+    expect(await invalidatePlan('b1')).toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
+    setPlanUser('u2');
+    expect((await fetchBandPlan('b1'))?.plan).toBe('pro');
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
   it('the same account keeps its last answer for the next launch (offline)', async () => {
     setPlanUser('admin-1');
     rpc.mockResolvedValue({ data: { enforced: true, plan: 'pro', limits: {} }, error: null });
