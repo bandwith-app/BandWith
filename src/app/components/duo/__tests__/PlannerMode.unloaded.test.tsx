@@ -74,3 +74,16 @@ describe('Planner: Who’s free (109)', () => {
     expect(screen.queryByRole('button', { name: "Who's free" })).toBeNull();
   });
 });
+
+// Eighth walk A4: "1 REHEARSALS".
+describe('Planner: one of each is singular', () => {
+  const ev = (id: string, kind: 'gig' | 'rehearsal') => ({ id, kind, date: '2026-11-07', title: id, time: '20:00' }) as never;
+  it('says Gig, Rehearsal and Free weekend for one', () => {
+    setLocale('en');
+    tabletop();
+    // Every weekend of November taken but the last.
+    const busy = ['2026-11-07', '2026-11-14', '2026-11-21'].map((date, i) => ({ id: `b${i}`, kind: 'personal', date, title: 'x' }) as never);
+    render(<PlannerMode events={[ev('g', 'gig'), ev('r', 'rehearsal'), ...busy]} isAdmin selectedDate="2026-11-07" />);
+    for (const word of ['Gig', 'Rehearsal', 'Free weekend']) expect(screen.getByText(word)).toBeTruthy();
+  });
+});
