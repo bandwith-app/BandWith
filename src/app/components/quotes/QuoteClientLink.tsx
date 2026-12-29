@@ -1329,7 +1329,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               {top && settle && <div className="flex flex-col gap-1.5">{settle}</div>}
               {steps?.body}
               {top && turn.state === 'gig_apart' && onOpenGig && <OpenGigButton onClick={onOpenGig} />}
-              {status === 'accepted' && !answeredInApp && !markedBy && (
+              {/* Not beside "Contract signed", nor while it isn't known yet: the two contradicted each other. */}
+              {status === 'accepted' && !answeredInApp && !markedBy && !(onPrepareContract && contractGig && (contractLoad.data === undefined || contractLoad.data === 'signed')) && (
                 <p className="bw-body-sm text-muted-foreground">{t('A recorded acceptance, not a signature: formal signing stays in Contracts.')}</p>
               )}
               {asking && replyForm}
