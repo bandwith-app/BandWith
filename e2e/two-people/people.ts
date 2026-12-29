@@ -117,17 +117,21 @@ async function phone(who: string, o: Phone, email: string | null, url = '/'): Pr
   });
   await dress(await context.newPage());
   await p.page.goto(url);
-  if (!email) return { p, close: () => browser.close() };
-  await p.page.getByRole('button', { name: t('Sign in'), exact: true }).first().click();
-  await p.page.getByLabel(t('Email'), { exact: true }).first().fill(email);
+  if (email) await signIn(p, email);
+  return { p, close: () => browser.close() };
+}
+
+/** From the signed-out app: in, with an account of this server. */
+export async function signIn(p: Person, email: string) {
+  await p.page.getByRole('button', { name: p.t('Sign in'), exact: true }).first().click();
+  await p.page.getByLabel(p.t('Email'), { exact: true }).first().fill(email);
   await p.page.locator('input[type="password"]').first().fill('two-people-local');
-  await p.page.getByRole('button', { name: t('Sign in'), exact: true }).last().click();
-  await expect(p.page.getByRole('button', { name: t('Home'), exact: true }).first()).toBeVisible({ timeout: 40_000 }).catch(async (e) => {
+  await p.page.getByRole('button', { name: p.t('Sign in'), exact: true }).last().click();
+  await expect(p.page.getByRole('button', { name: p.t('Home'), exact: true }).first()).toBeVisible({ timeout: 40_000 }).catch(async (e) => {
     await p.shot('sign-in-failed');
     throw e;
   });
   await settle(p.page);
-  return { p, close: () => browser.close() };
 }
 
 /** Steps of the script: each is tried, photographed on both phones and written down; a failure does not stop the others. */

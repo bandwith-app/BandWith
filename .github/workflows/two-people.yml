@@ -19,7 +19,8 @@ jobs:
         # One server each: the parts run side by side.
         # band, evening, quote, twobands, late: whole days with three people (App 2.0).
         # songs: a band's week on its songs, its database new too (325 to 337).
-        part: [rehearse, stage, newcomer, band, evening, quote, twobands, late, songs]
+        # onstage, changes: 2.1, what only two accounts show (who counts in, plugging in, a date refused or moved).
+        part: [rehearse, stage, newcomer, band, evening, quote, twobands, late, songs, onstage, changes]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
