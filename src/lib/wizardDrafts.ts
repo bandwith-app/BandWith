@@ -60,9 +60,8 @@ const writeAll = (list: EventDraft[]): boolean => {
   return stored;
 };
 
-/** The ones online, of whoever isn't in: the typed form (the client, the fee) is not left to the next person. */
-export function forgetSentDrafts(): void {
-  const me = deviceAccount();
+/** The ones online, of whoever isn't in (`me`): the typed form (the client, the fee) is not left to the next person. */
+export function forgetSentDrafts(me: string | null | undefined = deviceAccount()): void {
   const all = readAll();
   const stay = all.filter((d) => !d.synced || (!!me && d.userId === me));
   if (stay.length < all.length) writeAll(stay);
@@ -141,6 +140,8 @@ async function deleteRemote(id: string): Promise<boolean> {
 
 /** Ids deleted while offline, removed from the cloud on the next sync. */
 const TOMB = 'bw-event-drafts-deleted-v1';
+/** What waits here to be sent: kept by a sign-out that fails too (signOutWipe). */
+export const UNSENT_DRAFT_KEYS: readonly string[] = [KEY, TOMB];
 const readTomb = (): string[] => {
   try {
     const v = JSON.parse(localStorage.getItem(TOMB) || '[]');
