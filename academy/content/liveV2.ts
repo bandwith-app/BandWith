@@ -416,7 +416,7 @@ export const liveV2Articles: Article[] = [
         title: "Find the tempo",
         items: [
           "Open the song's page and tap **Edit song**. In **Details**, under **Track**, tap **Make the words follow**. The first time, the app listens to the file on your device: it takes a few seconds, more for a long song.",
-          "**Track** opens on **Tempo**, with the song drawn on its bars. Tap **Play** with **Click** on. Do the clicks fall on the beat? Then tap **In time**.",
+          "**Track** opens on **Tempo**, with the song drawn on its bars. Tap **Play** with **Click** on. The app can get it wrong: does the high click fall on the first beat of each bar? Then tap **In time**. If not, **Not in time** takes you to the 1.",
           "They don't? Open the tempo's row and tap **Half** or **Double**, or tap along on **Tap**. **Find it again** listens to the file once more.",
           "When the file can be counted in more than one way, you choose: **Use** takes one, **Keep** leaves what there is, and each has its button to hear it. When the song says another BPM than the file, the app asks which one is right: **Track tempo** or **Song tempo**.",
           "With a file in stereo the app may then offer a click on one side: **Add click** or **Keep stereo**. Tap **Save** at the top of the song: all of it is saved with it.",
@@ -432,8 +432,7 @@ export const liveV2Articles: Article[] = [
         title: "Set bar 1",
         items: [
           "On **Tempo**, the 1 on the drawing of the song is bar 1: where the count ends and the music is counted from. Drag it to the first beat.",
-          "Or open the tempo's row: **Bar 1, by a beat** and **Bar 1, by a touch** move it with − and +. **Hear bar 1** plays it with the click.",
-          "Does the band come in before bar 1? Set **Pickup**: the number of beats before bar 1.",
+          "Under the answer, **Move the 1** moves it a beat at a time with − and +, **By a touch** a little, and the line says where bar 1 starts. **Hear bar 1** plays it with the click.",
         ],
       },
       {
@@ -558,7 +557,7 @@ export const liveV2Articles: Article[] = [
         type: "steps",
         title: "All of them early or late",
         items: [
-          "Do all the lines come in a touch early or late? Then bar 1 is off: on **Tempo**, drag the 1, or move it with **Bar 1, by a touch** (see [[live-v2-tempo-map]]).",
+          "Do all the lines come in a touch early or late? Then bar 1 is off: on **Tempo**, drag the 1, or move it with **By a touch** under **Move the 1** (see [[live-v2-tempo-map]]).",
           "The lines move with the bars.",
         ],
       },

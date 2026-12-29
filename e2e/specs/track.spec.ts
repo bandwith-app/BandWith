@@ -109,6 +109,38 @@ test('@smoke a backing track: the tempo found and heard, the sections and the ly
   await expect(songPage(app).locator('[data-play="playing"]')).toHaveCount(0);
 });
 
+test('@smoke “Not in time” brings the moving of the 1 into sight, in hand', async ({ app }) => {
+  // The song says the file's tempo: nothing is asked before the answer.
+  await app.editDb((db) => {
+    db.songs.find((s) => s.title === 'Paper Boats')!.bpm = 120;
+  });
+  const editor = await edit(app, 'Paper Boats');
+  const [picker] = await Promise.all([app.page.waitForEvent('filechooser'), editor.getByRole('button', { name: new RegExp(`^${app.t('Add a backing track')}`) }).click()]);
+  await picker.setFiles({ name: 'paper-boats-track.wav', mimeType: 'audio/wav', buffer: bandTrack() });
+  await expect(editor.getByTestId('slot-track')).toBeVisible();
+  const track = await openTrack(app);
+  await expect(track.locator('[data-can-be-wrong]')).toBeVisible();
+  // Where Pickup was, without opening anything.
+  await expect(track.locator('[data-move-one]')).toBeVisible();
+  await say(app, track, 'Not in time').click();
+  const one = track.locator('[data-move-one]');
+  await expect(one).toBeFocused();
+  // Its first control whole on the screen, not under the head.
+  const later = one.getByRole('button', { name: app.t('One beat later'), exact: true });
+  await expect(later).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => inReach(later)).toBe(true);
+  await app.check('Track: moving the 1');
+  // The BPM, the other answer, in sight under it.
+  await expect(track.getByRole('button', { name: app.t('Slower by 1'), exact: true })).toBeInViewport({ ratio: 1 });
+  // No tap is silent, and the click that plays moves with it.
+  const at = one.locator('[aria-live]').first();
+  const was = await at.innerText();
+  await track.getByRole('button', { name: app.t('Play'), exact: true }).first().click();
+  await later.click();
+  await expect(at).not.toHaveText(was);
+  await expect(later).toBeInViewport({ ratio: 1 });
+});
+
 test('@smoke no file at all: the bars at the song’s tempo, sections and lyrics on them', async ({ app }) => {
   await app.editDb((db) => {
     Object.assign(db.songs.find((s) => s.title === 'Paper Boats')!, { audio_url: null, bpm: 96 });

@@ -17,6 +17,8 @@ every screen, in the messages the band gets and in the Academy.
 | rider | rider | Rider | rider | fiche technique | rider |
 | lineup | formazione | Besetzung | formación | formation | formação |
 | playback (runs the tracks and moves everyone's screen) | regia | Regie | cabina | régie | cabine |
+| the 1 (where bar 1 starts: what is moved, the flag on Track's timeline) | l’uno (m.) | die 1 | el 1 | le 1 | o 1 |
+| pickup (how early the band comes in; never moves the 1, not on Track) | levare | Auftakt | anacrusa | levée | anacruse |
 | band leader | Leader | Bandleader | Líder | Leader | Líder |
 | fee | compenso | Gage | caché | cachet | cachê |
 | input, channel (stage) | canale | Kanal | canal | voie | canal |

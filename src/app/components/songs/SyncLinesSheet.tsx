@@ -449,7 +449,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     <>
       <p className="bw-body-sm text-muted-foreground">{t('Play the track and tap when each line starts. The band’s screens then follow the lines where they’re sung.')}</p>
       {firstDownbeatMs == null && !tempo && (
-        <p className="bw-body-sm text-muted-foreground">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Where the song starts first.')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Tempo changes first.')}</p>
       )}
     </>
   );
