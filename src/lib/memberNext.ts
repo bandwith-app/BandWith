@@ -4,9 +4,10 @@
  * Logistics only (title, day, start, part): no fee, no client.
  */
 import { nextNight, type NightRow } from './nextNight';
+import { cantOn, nextICan, type Nightly } from './oneNight';
 import { lineupStatus, type LineupStatus } from './lineupSoFar';
 
-export interface MemberNextRow {
+export interface MemberNextRow extends Nightly {
   event_id: string;
   status?: string | null;
   role?: string | null;
@@ -46,7 +47,9 @@ export function memberNext(
   for (const e of events) {
     const row = answerOf.get(e.id);
     if (!row || e.band_id !== opts.bandId) continue;
-    const day = nextNight(e, opts.today);
+    const next = nextNight(e, opts.today);
+    // Of a rehearsal that repeats, the next night they can make (355).
+    const day = cantOn(row, next) ? nextICan({ date: e.event_date, is_recurring: e.is_recurring, recurrence_rule: e.recurrence_rule }, row, next!) : next;
     if (!day) continue;
     const status = (e.status || '').toLowerCase();
     if (CANCELLED.has(status)) continue;

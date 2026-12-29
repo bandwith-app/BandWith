@@ -1,5 +1,4 @@
 import type { AreaText } from '../../types';
-import { DOCS_SWITCHES } from '../../switches';
 
 const basics: AreaText = {
   area: {
@@ -280,19 +279,13 @@ const basics: AreaText = {
           type: "list",
           title: "Dans cette version",
           items: [
-            "**Un nouveau look, et d’abord ta prochaine étape**: Toute l’app est redessinée, avec la prochaine chose à faire bien en vue. L’accueil commence par ce qui t’attend, puis montre ta prochaine date (voir [[home-screen]]).",
-            "**Mes morceaux, un répertoire rien qu’à toi**: Tes morceaux et tes setlists : tu es seul à les voir, et ils restent les mêmes quand tu changes de groupe. Apporte des morceaux de tes groupes, et suggère les tiens à un groupe quand ils sont prêts (voir [[my-songs]]).",
-            "**Ouvre un morceau et joue**: Les paroles, la grille ou la partition, à ta taille et dans ta tonalité. Jouer lance le décompte et la page suit le morceau. Ce que tu écris avec Mon crayon, tu es seul à le voir (voir [[read-a-song]]).",
-            "**Écris le morceau comme tu le joues**: Pour les admins : des indications comme Stop ou Monter, des rythmes et de courtes phrases au-dessus des mesures, et des couleurs sur un écran plus grand. Une partition peut réunir des pages PDF et des photos, dans l’ordre que tu veux (voir [[chord-editor]]).",
-            "**Un seul Play, et tout le monde suit**: L’admin touche Play : chaque écran fait le décompte et suit le morceau. Une setlist peut avoir sa propre tonalité pour un morceau, et Jouer la setlist la fait défiler avant le concert (voir [[stage-mode]]).",
-            "**Ton groupe, même sans réseau**: Les concerts, les morceaux, les setlists et les pages déjà vues s’ouvrent quand même. Ce que tu changes attend sur ton appareil jusqu’au retour du réseau. Hors ligne et synchro montre si tes 7 prochains jours sont prêts (voir [[offline-mode]]).",
-            // Digital scores: listed while the docs switch is on.
-            ...(DOCS_SWITCHES.scores ? ["**Des partitions, une partie par personne**: Chacun lit sa partie d’une partition MusicXML, et pendant que tu joues elle peut suivre le morceau (voir [[read-a-digital-score]])."] : []),
-            "**Qui doit quoi, une ligne chacun**: Pour les admins : Argent liste les clients qui te doivent et les musiciens à payer. Un paiement passe à Reçu seulement quand le musicien le dit (voir [[analytics]]).",
-            "**Les devis, selon à qui c’est le tour**: Pour les admins : à toi, au client ou terminé, chacun avec le bouton de l’étape suivante (voir [[quotes-overview]]).",
-            "**Trouve un remplaçant depuis le concert**: Pour les admins : quand quelqu’un ne peut pas, les remplaçants du groupe sont à un toucher de son nom, le même instrument d’abord (voir [[find-a-deputy]]).",
-            "**Apporte ta setlist depuis notre site**: Tu en as fait une avec le créateur de setlists gratuit de bandwith.fun ? Touches-y Bring it to BandWith : ses morceaux et la setlist peuvent aller droit dans ton groupe (voir [[build-a-setlist]]).",
-            "**Rejoindre est plus rapide**: Qui rejoint le groupe confirme son e-mail avec un code à 6 chiffres, et Coller le code le saisit en un toucher (voir [[confirm-your-email]]).",
+            "**Les paroles suivent la bande-son**: Pour les admins : ajoute une bande-son et touche Faire suivre les paroles. Change la tonalité du morceau et la bande-son suit. Avec Pro, le clic joue à part, d’un côté (voir [[song-live-settings]]).",
+            "**Un décompte comme à la batterie**: Le décompte est maintenant 1 2 3 4. Tu entres après le 4. L’admin qui mène choisit qui donne le départ : l’app ou quelqu’un du groupe (voir [[count-in]]).",
+            "**Plan de scène et patch**: Pour les admins : dessine la place de chacun, ou touche Suggérer les places. Chaque musicien répond à Comment tu te branches ?, et le patch s’écrit tout seul (voir [[input-list-for-the-engineer]]).",
+            "**Une fiche du groupe, prête à partager**: Pour les admins : garde ta scène habituelle dans la fiche technique du groupe et partage-la. Un nouveau concert demande fiche et contrat selon son type, et retient tes choix (voir [[band-rider]]).",
+            "**Ta part du concert, en un coup d’œil**: Si tu joues un concert, sa page dit ce que tu joues, ton cachet et quoi apporter, à quelle distance c’est et quand partir. Portes et couvre-feu s’affichent si le concert en a (voir [[gig-workspace]]).",
+            "**Qui est libre, dans le Calendrier**: Le Calendrier s’ouvre sur le mois, avec Qui est libre et tes prochaines dates dessous. Pas là plusieurs jours ? Marque-les d’un coup (voir [[calendar-overview]]).",
+            "**Une date où tu ne peux pas**: Tu peux dire non à une seule date d’une répétition hebdomadaire et rester là pour les autres (voir [[answer-a-rehearsal-invite]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Les nouveaux comptes ont la visite guidée à la place : pour eux, tout est nouveau." },

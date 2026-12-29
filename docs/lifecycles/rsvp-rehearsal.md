@@ -4,13 +4,14 @@
 
 A member answers a rehearsal, changes the answer, and a past rehearsal is read-only.
 
-Starts as **member**. States 9/9 and transitions 12/12 covered by 6 generated paths (8 Playwright tests).
+Starts as **member**. States 12/12 and transitions 17/17 covered by 8 generated paths (10 Playwright tests).
 
 ```mermaid
 stateDiagram-v2
   [*] --> start
   start --> invited : INVITED
   start --> maybePrompt : OLD_MAYBE
+  start --> inEveryWeek : EVERY_WEEK
   start --> past : PAST_REHEARSAL
   invited --> going : GOING
   invited --> out : CANT
@@ -21,6 +22,10 @@ stateDiagram-v2
   changing --> changing : SAME_ANSWER
   changing --> out : CANT
   out --> backIn : CHANGE_MIND
+  inEveryWeek --> whichDates : CANT_ASKED
+  whichDates --> outOneNight : ONLY_THIS_DATE
+  whichDates --> out : ALL_DATES
+  outOneNight --> inEveryWeek : CAN_AFTER_ALL
   backIn --> [*]
   past --> [*]
 ```
@@ -37,6 +42,9 @@ stateDiagram-v2
 | `changing` | I'm in (chosen) and I can't again. *(RsvpChoiceCard.tsx (editing))* |
 | `out` | The rehearsal closes with "You can't make it. The band's admins will be told." and Undo, stays in the member's calendar as a quiet row ("You can't make it"), and ten seconds later the answer is saved as declined and the admins are told. *(AuthenticatedApp.tsx handleEventDecline and sendDecline; lib/rowAnswer.ts; lib/declinedDates.ts)* |
 | `backIn` | The row says "You're in" with Undo, then takes its color back; the answer is saved as confirmed. *(AuthenticatedApp.tsx changeMind; EventsView.tsx renderDeclined)* |
+| `inEveryWeek` | A rehearsal that repeats, on its next date: "You're in" with Change. *(EventDetail.tsx heroAnswer)* |
+| `whichDates` | "Which dates can't you make?" with "Only {date}" first and "All dates". *(WhichDatesSheet.tsx; AuthenticatedApp.tsx nightToAsk)* |
+| `outOneNight` | The page stays open with "You can't make {date}" and "I can make it"; ten seconds later that date is saved as declined (355) and the admins are told once. The answer for the other dates is still confirmed. *(AuthenticatedApp.tsx answerNight; lib/oneNight.ts; migration 355 bw_answer_night)* |
 | `past` | A past rehearsal with an unanswered invite: no I'm in / I can't. *(EventDetail.tsx showRehearsalRsvp needs !isPast)* |
 
 ## Events
@@ -45,6 +53,11 @@ stateDiagram-v2
 | --- | --- |
 | `INVITED` | The member's answer to "Weekly rehearsal" is pending; open it from the calendar. |
 | `OLD_MAYBE` | The member's answer to "Weekly rehearsal" is a legacy "maybe"; open it. |
+| `EVERY_WEEK` | "Weekly rehearsal" repeats every week and the member is in; open it from the calendar. |
+| `CANT_ASKED` | Options → Drop out of this rehearsal (or Change → I can't). |
+| `ONLY_THIS_DATE` | Tap "Only {date}". |
+| `ALL_DATES` | Tap "All dates". |
+| `CAN_AFTER_ALL` | Tap "I can make it" on the page. |
 | `PAST_REHEARSAL` | "Weekly rehearsal" was two days ago and the member never answered; open it. |
 | `GOING` | Tap I'm in. |
 | `CANT` | Tap I can't. |
@@ -57,6 +70,8 @@ stateDiagram-v2
 
 | Test | Profiles |
 | --- | --- |
+| RSVP (rehearsal): EVERY_WEEK → CANT_ASKED → ALL_DATES | phone-portrait |
+| RSVP (rehearsal): EVERY_WEEK → CANT_ASKED → ONLY_THIS_DATE → CAN_AFTER_ALL | phone-portrait |
 | RSVP (rehearsal): INVITED → CANT → CHANGE_MIND | phone-portrait |
 | RSVP (rehearsal): INVITED → GOING → REOPEN → CHANGE → CANT | phone-portrait, ipad-landscape, duo-laptop |
 | RSVP (rehearsal): INVITED → GOING → REOPEN → CHANGE → SAME_ANSWER | phone-portrait |

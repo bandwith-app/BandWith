@@ -129,6 +129,8 @@ import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, nextDayOf, skippedDates } from '@/lib/recurrenceSkips';
 import { seriesSeen } from '@/lib/inviteWhen';
 import { mayOpen, movedFromDay, movedNights, ownNights, seriesUpcomingDates } from '@/lib/series';
+import { cantNightText, cantOn, cantThatNight, myNight, nightAsked, shortNight, type Nightly } from '@/lib/oneNight';
+import { waitingNights } from '@/lib/services/nightAnswers';
 import { MAX_TIMES, readSeriesEnd } from '@/lib/seriesEnds';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
@@ -282,6 +284,11 @@ interface EventDetailProps {
   canRespond?: boolean;
   /** The viewer's answer given with no signal, still waiting on this phone (C-14). */
   rsvpWaiting?: 'confirmed' | 'declined' | null;
+  /** The lineup's nights somebody can't make, of a rehearsal that repeats (355). */
+  lineupNights?: readonly (Nightly & { userId: string })[];
+  /** This date is one I can't make, in for the others; and the way back. */
+  nightOut?: boolean;
+  onNightIn?: () => void;
   onEdit?: () => void;
   /** Start a rehearsal for this gig, filled in with its band, subs and songs (190). */
   onAddRehearsal?: () => void;
@@ -323,7 +330,7 @@ interface EventDetailProps {
   /** Opens another gig (the balance sheet's deposit step may have made a new one). */
   onOpenEvent?: (eventId: string) => void;
   /** A rehearsal for this gig: Back from it is this gig again. */
-  onOpenRehearsal?: (eventId: string) => void;
+  onOpenRehearsal?: (eventId: string, date?: string) => void;
   /**
    * Show readiness "No contract yet" / "Contract not signed yet": opens
    * Contracts & docs, with a new contract for this gig when it has none.
@@ -532,6 +539,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   userResponse = 'accepted',
   onAccept,
   rsvpWaiting,
+  lineupNights,
+  nightOut = false,
+  onNightIn,
   onDecline,
   onRespond,
   canRespond,
@@ -1478,12 +1488,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const isBandGig = !isRehearsal && !isPersonalGig && !!event.band_id;
   // D-15: the booked subs count in the band fund after the gig too, when the payouts happen.
   const canSeeSubs = isAdmin && isBandGig;
+  const nightShown = occurrenceDate(event.date);
+  const cantThen = (lineupNights ?? []).filter((m) => cantOn(m, nightShown)).map((m) => m.userId).join();
   const resolvedMembers: ResolvedMember[] = useMemo(
-    () => withCovers(
+    () => cantThatNight(cantThen ? cantThen.split(',') : [], nightShown, withCovers(
       myYesCounts ? (dbMembers || []).map((m) => (m.userId === currentUserId ? { ...m, status: 'confirmed' as const } : m)) : dbMembers || [],
       canSeeSubs ? coveredByDeputies(deputyRequests) : bandCovers,
-    ),
-    [dbMembers, myYesCounts, currentUserId, canSeeSubs, deputyRequests, bandCovers],
+    )),
+    [cantThen, nightShown, dbMembers, myYesCounts, currentUserId, canSeeSubs, deputyRequests, bandCovers],
   );
   // A possible gig (admins): one list, each person's word is their answer about the date.
   const dateAnswers = useDateHoldAnswersRead(event.eventId, isQuote && isAdmin);
@@ -1939,7 +1951,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   const placeAsked = placeToReach({ venue: event.venueName || event.location?.split(',')[0], address: event.venueAddress || event.location?.split(',').slice(1).join(','), city: event.venueCity });
   // To a rehearsal too, for who has said where they start from: nobody is asked it there.
-  const rehearsalTrip = isRehearsal && !isPersonalGig && !gigCancelled && !isPast && userResponse !== 'declined';
+  const rehearsalTrip = isRehearsal && !isPersonalGig && !gigCancelled && !isPast && userResponse !== 'declined' && !nightOut;
   // Another gig of mine earlier that day: this one isn't left for from home.
   const otherFirst = !isRehearsal && playsEarlier(allEvents ?? [], event.eventId, event.date, gigSteps.find((s) => s.key !== 'end')?.at, new Date());
   const trip = useTrip(memberGig || rehearsalTrip ? placeAsked : '', gigSteps, isRehearsal, otherFirst);
@@ -2015,6 +2027,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const canDropOut =
     !isAdmin && !isPersonalGig && !isPast && !gigCancelled && !cancelledDate && !!onDecline && userResponse !== 'declined' && canRespond !== false &&
     (isRehearsal || !(isPending && !!onAccept));
+  // One that repeats asks which dates, and that is the question.
+  const askDrop = () => (!nightOut && nightAsked(event, event.date, todayLocal()) && isRehearsal ? void handleDecline() : setAsk('drop'));
   const deleteRowLabel = isPast
     ? t('Remove from archive')
     : isPersonalGig || eventType === 'gig'
@@ -2061,7 +2075,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       label: isRehearsal ? t('Drop out of this rehearsal') : t('Drop out of this gig'),
       icon: <LogOut />,
       danger: true,
-      onSelect: () => setAsk('drop'),
+      onSelect: askDrop,
     });
   }
   const insideNow = (): GigInside => ({
@@ -3015,9 +3029,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     (!!onRespond || (!!onAccept && !!onDecline));
   // An answer still to give sits in a bar fixed to the bottom of the event
   // (P3, 28 Nov): on a phone the card under the hero needed a scroll.
-  const rehearsalPending = showRehearsalRsvp && (userResponse === 'pending' || userResponse === 'maybe');
+  const rehearsalPending = showRehearsalRsvp && !nightOut && (userResponse === 'pending' || userResponse === 'maybe');
   // An answer still waiting on this phone is said as sending, never as saved.
-  const sendingAnswer = rsvpWaiting
+  const sendingAnswer = nightOut
+    ? !online && waitingNights(currentUserId).some((r) => r.event_id === event.eventId && r.night === nightShown) ? t('{answer} · sends when you’re online', { answer: cantNightText(nightShown!) }) : null
+    : rsvpWaiting
     ? t('{answer} · sends when you’re online', { answer: rsvpWaiting === 'confirmed' ? t("I'm in") : t("I can't") })
     : null;
   // Case 77: a band gig I said yes to shows my answer (the page stays open on it), admins who
@@ -3052,7 +3068,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const memberButton = memberGig && isGigDay ? dayButton(gigSteps, dayNow, { directions: hasValidLocation, live: canStage }) : null;
   // Alone before, with its songs; together from half an hour before the rehearsal, or as soon as somebody starts it.
   const sessionOn = rehearsalSession.status === 'live' || rehearsalSession.status === 'paused';
-  const together = isGigDay && (!isRehearsal || sessionOn || (rehearsalSession.status !== 'ended' && rehearsingNow(gigSteps, dayNow)));
+  // Not on a night I can't make: until somebody starts it, its songs are to go over alone.
+  const together = isGigDay && (!isRehearsal || sessionOn || (!nightOut && rehearsalSession.status !== 'ended' && rehearsingNow(gigSteps, dayNow)));
   const firstSong = setlistSongs.find((s) => !!s.songId)?.songId;
   const practice = canStage && openSongPage && firstSong ? () => { haptic.tap(); openSongPage(firstSong, true); } : undefined;
   const primary: EventPrimary | null = gigCancelled || cancelledDate || setlistUnsaved ? null : memberGig ? (memberButton ? { kind: memberButton } : null) : eventPrimary({
@@ -3080,7 +3097,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // bottom, as on every other device (2.0: on the day a play sign with no words was all there was).
   // The quiet one at the top: Live all the day of a gig, Rehearse at a rehearsal; before that Practice, with songs to go over.
   // Who plays it has it all the day of a gig too: the leader may have opened it already, and this page does not listen.
-  const headDoes = !canStage || notForMe || primary?.kind === 'live' || primary?.kind === 'practice' ? null : together || late ? 'live' : practice ? 'practice' : null;
+  const headDoes = !canStage || notForMe || primary?.kind === 'live' || primary?.kind === 'practice' ? null : together || (late && !nightOut) ? 'live' : practice ? 'practice' : null;
   const headRun = headDoes === 'live'
     ? () => {
         haptic.medium();
@@ -3389,7 +3406,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // What the tiles above don't say.
   const bandRest = memberGig ? bandRows.filter((r) => r.key === 'guests' || r.key === 'setting' || (r.key === 'arrival' && !showsWayIn)) : [];
   const hasBandCard = bandRest.length > 0 || !!event.notes?.trim();
-  const toRehearse = memberGig ? gigRehearsals.filter((r) => (dayView ? r.date === todayYmd : r.date >= todayYmd)) : [];
+  // One that repeats: on the next night I can make.
+  const myRehearsals = gigRehearsals.flatMap((r) => { const date = myNight(allEvents?.find((e) => e.eventId === r.id), r.date); return date ? [{ ...r, date }] : []; });
+  const toRehearse = memberGig ? myRehearsals.filter((r) => (dayView ? r.date === todayYmd : r.date >= todayYmd)) : [];
   const evening = (gigSteps.find((s) => s.key === 'show')?.at.getHours() ?? 0) >= 17;
   const feeTile = myFeeNotRead ? t('Not loaded') : feeShownValue;
   const memberTiles = memberGig ? (
@@ -3412,7 +3431,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       )}
       {onTheWay && <GettingThereTile wide={!(trip.otherFirst && trip.start)} trip={trip} onOpen={() => setTripOpen(true)} />}
       {showsWayIn && <GettingInCard how={howIn} contact={dayContact} />}
-      {toRehearse.map((r) => <GigRehearsalTile key={r.id} rehearsal={r} today={todayYmd} onOpen={onOpenRehearsal ? () => onOpenRehearsal(r.id) : undefined} />)}
+      {toRehearse.map((r) => <GigRehearsalTile key={r.id} rehearsal={r} today={todayYmd} onOpen={onOpenRehearsal ? () => onOpenRehearsal(r.id, r.date) : undefined} />)}
       {dayView && <HomeLabel className="mt-4 mb-1 [&:has(+nav:empty)]:hidden">{evening ? t('Tonight') : t('Today')}</HomeLabel>}
       {/* A notice about the sets, the dress code or the meal lights the tiles, unless the notes have a card. */}
       <nav aria-label={t('Details')} data-testid="detail-tiles" {...(hasBandCard ? {} : spot('notes'))} data-spot-around className={cn('grid gap-2 grid-cols-2 empty:hidden', tab ? '@min-[700px]:grid-cols-3' : '[&>*:first-child:nth-last-child(odd)]:col-span-2')}>
@@ -4303,6 +4322,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             moved={moved.filter((m) => m.date >= todayYmd)}
             onOpenOwn={onOpenEvent}
             mayOpenOwn={(id) => mayOpen(nightsICanOpen, id)}
+            cant={lineupNights?.find((m) => m.userId === currentUserId)?.cantNights}
             currentDate={occurrenceDate(event.date) ?? undefined}
             timeLabel={clockRange(event.time, event.endTime)}
             canManage={canEditOverview}
@@ -4465,18 +4485,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const heroAnswer = answerBesideHours && (
     <span {...spot('answer')} className="inline-flex flex-wrap items-center gap-x-3 gap-y-2">
       <span id={`ed-answer-${event.id}`} data-testid="rsvp-answer" className="bw-label-sm inline-flex items-center gap-1">
-        {userResponse === 'accepted' && <Check className="w-3 h-3 shrink-0" aria-hidden />}
-        {userResponse === 'accepted' ? t("You're in") : t("You can't make it")}
+        {!nightOut && userResponse === 'accepted' && <Check className="w-3 h-3 shrink-0" aria-hidden />}
+        {nightOut ? t("You can't make {date}", { date: shortNight(event.date) }) : userResponse === 'accepted' ? t("You're in") : t("You can't make it")}
       </span>
       <button
         type="button"
         ref={changeAnswerRef}
-        aria-expanded={changingAnswer}
+        aria-expanded={nightOut ? undefined : changingAnswer}
         aria-describedby={`ed-answer-${event.id}`}
-        onClick={() => setChangingAnswer((v) => !v)}
+        onClick={() => (nightOut ? onNightIn?.() : setChangingAnswer((v) => !v))}
         className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
       >
-        {t('Change')}
+        {nightOut ? t('I can make it') : t('Change')}
       </button>
     </span>
   );
@@ -5061,7 +5081,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
               {/* ─── RSVP (rehearsal, once answered: one line with Change) ─── */}
-              {showRehearsalRsvp && !rehearsalPending && (!answerBesideHours || changingAnswer) && (
+              {showRehearsalRsvp && !rehearsalPending && (!answerBesideHours || (changingAnswer && !nightOut)) && (
                 <div role="group" aria-label={t('Are you coming?')} {...(answerBesideHours ? {} : spot('answer'))}>
                   <RsvpChoiceCard
                     key={String(answerBesideHours)}
@@ -5072,6 +5092,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     onChoose={handleRespond}
                     caption={rsvpCaption}
                     repeats={answersSeries}
+                    nightOut={nightOut ? { text: cantNightText(event.date), onIn: onNightIn } : undefined}
                   />
                 </div>
               )}

@@ -1902,7 +1902,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'band-rider',
-      how: 'Open the web demo. Open the **Band** page, then **Prices & quotes**, then **Travel & sound**. Under **Rider & stage**, tap **OPEN BAND RIDER**: Velvet Static’s usual stage, on one screen.',
+      how: 'Open the web demo. Open the **Band** page, then **Riders & stage**, then **Band rider**: Velvet Static’s usual stage, on one screen.',
       role: 'admin',
       viewport: 'phone',
     },

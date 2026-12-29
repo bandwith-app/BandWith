@@ -1,5 +1,4 @@
 import type { AreaText } from '../../types';
-import { DOCS_SWITCHES } from '../../switches';
 
 const basics: AreaText = {
   area: {
@@ -280,19 +279,13 @@ const basics: AreaText = {
           type: "list",
           title: "Nesta versão",
           items: [
-            "**Um visual novo, e primeiro o seu próximo passo**: O app inteiro foi redesenhado, com a próxima coisa a fazer à vista. A tela Início começa com o que espera por você e depois mostra a sua próxima data (veja [[home-screen]]).",
-            "**Minhas músicas, um repertório só seu**: Suas músicas e setlists: só você vê, e elas continuam iguais quando você troca de banda. Traga músicas das suas bandas e sugira as suas a uma banda quando estiverem prontas (veja [[my-songs]]).",
-            "**Abra uma música e toque**: A letra, a grade ou a partitura, no seu tamanho e no seu tom. Tocar faz a contagem e a página acompanha a música. O que você escreve com Meu lápis, só você vê (veja [[read-a-song]]).",
-            "**Escreva a música do jeito que vocês tocam**: Para admins: sinais como Parar ou Crescer, ritmos e frases curtas sobre os compassos, e cores em uma tela maior. Uma partitura pode ter páginas de PDF e fotos, na ordem que você escolher (veja [[chord-editor]]).",
-            "**Um só Play, e todo mundo acompanha**: O admin toca em Play: cada tela faz a contagem e acompanha a música. Uma setlist pode ter o próprio tom para uma música, e Tocar a setlist passa por ela antes do show (veja [[stage-mode]]).",
-            "**Sua banda, mesmo sem sinal**: Shows, músicas, setlists e as páginas que você já viu abrem do mesmo jeito. O que você muda espera no aparelho até a conexão voltar. Offline e sincronia mostra se os seus próximos 7 dias estão prontos (veja [[offline-mode]]).",
-            // Digital scores: listed while the docs switch is on.
-            ...(DOCS_SWITCHES.scores ? ["**Partituras, uma parte para cada um**: Cada um lê a sua parte de uma partitura MusicXML, e enquanto você toca ela pode acompanhar a música (veja [[read-a-digital-score]])."] : []),
-            "**Quem deve o quê, uma linha cada**: Para admins: Dinheiro lista os clientes que devem e os músicos a pagar. Um pagamento vira Recebido só quando o músico confirma (veja [[analytics]]).",
-            "**Orçamentos, por de quem é a vez**: Para admins: sua vez, vez do cliente ou concluído, cada um com o botão do próximo passo (veja [[quotes-overview]]).",
-            "**Ache um substituto direto no show**: Para admins: quando alguém não pode, os substitutos da banda ficam a um toque do nome, primeiro os do mesmo instrumento (veja [[find-a-deputy]]).",
-            "**Traga sua setlist do nosso site**: Fez uma com o criador de setlists gratuito do bandwith.fun? Toque lá em Bring it to BandWith: as músicas e a setlist podem ir direto para a sua banda (veja [[build-a-setlist]]).",
-            "**Entrar ficou mais rápido**: Quem entra na banda confirma o e-mail com um código de 6 dígitos, e Colar código preenche com um toque (veja [[confirm-your-email]]).",
+            "**A letra acompanha o playback**: Para admins: adicione um playback e toque em Fazer a letra acompanhar. Mude o tom da música e o playback muda junto. Com o Pro, o clique toca à parte, de um lado (veja [[song-live-settings]]).",
+            "**Uma contagem como a do baterista**: A contagem agora é 1 2 3 4. Você entra depois do 4. O admin que conduz escolhe quem faz a contagem: o app ou alguém da banda (veja [[count-in]]).",
+            "**Mapa de palco e lista de canais**: Para admins: desenhe onde cada um fica, ou toque em Sugerir posições. Cada músico responde a Como você se conecta?, e a lista de canais se escreve sozinha (veja [[input-list-for-the-engineer]]).",
+            "**Um rider da banda, pronto para enviar**: Para admins: guarde o palco de sempre no rider da banda e envie. Um show novo pede rider e contrato conforme o tipo, e lembra o que você muda (veja [[band-rider]]).",
+            "**Sua parte no show, num olhar**: Se você toca num show, a página dele diz o que você toca, seu cachê e o que levar, a que distância fica e quando sair. Portas e hora limite aparecem se o show tiver (veja [[gig-workspace]]).",
+            "**Quem está livre, no Calendário**: O Calendário abre no mês, com Quem está livre e suas próximas datas abaixo. Fora por vários dias? Marque todos de uma vez (veja [[calendar-overview]]).",
+            "**Uma data em que você não pode**: Você pode dizer não a uma só data de um ensaio semanal e continuar nas outras (veja [[answer-a-rehearsal-invite]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Contas novas recebem o tour guiado no lugar: para elas tudo é novo." },

@@ -20,9 +20,12 @@ describe('what I said yes to on the days I mark', () => {
     const no = [gig('ask', { myAnswer: 'ask' }), gig('out', { myAnswer: 'out' }), gig('run', { myAnswer: undefined }), gig('off', { status: 'CANCELLED' }), gig('own', { band_id: null }), gig('other', { date: '2099-01-03' })];
     expect(saidYesOn([D], { events: no, holds: [hold({ myAnswer: null }), hold({ myAnswer: 'busy' })], subs: [sub({ status: 'pending' })] })).toEqual([]);
   });
-  it('a weekly rehearsal is once, and says its answer is for every date', () => {
-    const weekly = gig('w', { date: '2098-12-05', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } });
-    expect(saidYesOn(daysBetween(D, '2099-01-15'), { events: [weekly] })).toMatchObject([{ id: 'w', date: D, repeats: true }]);
+  it('a weekly rehearsal: each of its nights on its own; its last, or months of it, once and for every date', () => {
+    const rule = { frequency: 'weekly', interval: 1 };
+    const weekly = gig('w', { date: '2098-12-05', is_recurring: true, recurrence_rule: rule });
+    expect(saidYesOn(daysBetween(D, '2099-01-15'), { events: [weekly] })).toMatchObject([{ id: `w@${D}`, date: D, night: true }, { id: 'w@2099-01-09', night: true }]);
+    expect(saidYesOn(daysBetween(D, '2099-05-15'), { events: [weekly] })).toMatchObject([{ id: 'w', date: D, repeats: true }]);
+    expect(saidYesOn([D], { events: [gig('w', { date: '2098-12-05', is_recurring: true, recurrence_rule: { ...rule, until: D } })] })).toMatchObject([{ id: 'w', date: D, repeats: true }]);
   });
 });
 

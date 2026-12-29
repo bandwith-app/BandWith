@@ -111,6 +111,17 @@ describe('190: rehearsals for this gig', () => {
     expect(screen.queryByRole('button', { name: 'Add a rehearsal' })).toBeNull();
   });
 
+  it('355: a rehearsal that repeats is on the next night I can make', async () => {
+    const open = vi.fn();
+    mocks.rehearsals.mockReturnValue({ rehearsals: [{ id: 'evt-w', title: 'Weekly', date: '2099-01-06', time: '19:00', subs: [] }], loading: false, error: false, reload: vi.fn() });
+    const weekly = { ...rehearsal, eventId: 'evt-w', date: '2099-01-06', is_recurring: true, recurrence_rule: { frequency: 'weekly' }, onNight: { '2099-01-06': { goingCount: 1, bookedUserIds: [], myAnswer: 'out' as const } } } as EventData;
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin={false} currentUserId="u-2" allEvents={[gig, weekly]} onOpenRehearsal={open} />);
+    const tile = await screen.findByTestId('gig-rehearsal');
+    expect(tile.textContent).toContain('Jan 13');
+    fireEvent.click(tile);
+    expect(open).toHaveBeenCalledWith('evt-w', '2099-01-13');
+  });
+
   it('a member of a gig with none reads nothing about them', async () => {
     mocks.rehearsals.mockReturnValue({ rehearsals: [], loading: false, error: false, reload: vi.fn() });
     render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin={false} currentUserId="u-2" />);

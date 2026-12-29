@@ -41,6 +41,8 @@ import { yourTurn } from '@/lib/yourTurn';
 import { setLocalePref } from '@/lib/i18n';
 
 const LINE = 'It repeats: your answer is for all its dates.';
+/** Before a no, which is asked for one date or all (355). */
+const ASK = 'It repeats: you can say no to one date at a time.';
 const rule = { frequency: 'weekly', interval: 1 };
 const series = { repeats: true as const, anchor: '2026-12-01', rule };
 beforeEach(() => { db.saved = []; });
@@ -50,21 +52,35 @@ describe('before the answer, and after it', () => {
   const pair = (over: object = {}) => <AnswerPair ask="booked" subject="Weekly rehearsal" onAnswer={() => {}} onUndo={() => {}} {...over} />;
   it('Home and the inbox: under the two answers, and still beside "You said you can\'t"', () => {
     const { rerender } = render(pair({ repeats: true }));
-    expect(screen.getByText(LINE)).toBeTruthy();
+    expect(screen.getByText(ASK)).toBeTruthy();
     rerender(pair({ repeats: true, given: { answer: 'no', state: 'waiting', dueAt: Date.now() + 9000 } }));
     expect(screen.getByText("You said you can't")).toBeTruthy();
     expect(screen.getByText(LINE)).toBeTruthy();
+    rerender(pair({ repeats: true, given: { answer: 'no', state: 'waiting', dueAt: Date.now() + 9000, night: '2027-01-05' } }));
+    expect(screen.getByText("You can't make Jan 5")).toBeTruthy();
+    expect(screen.getByText('Only this date: you’re in for the others.')).toBeTruthy();
     rerender(pair());
-    expect(screen.queryByText(LINE)).toBeNull();
+    expect(screen.queryByText(/It repeats/)).toBeNull();
   });
 
   it('the event’s page: with the question, once answered, and on Change', () => {
     const { rerender } = render(<RsvpChoiceCard repeats variant="bar" title="Are you coming?" current="pending" onChoose={async () => {}} />);
-    expect(screen.getByText(LINE)).toBeTruthy();
+    expect(screen.getByText(ASK)).toBeTruthy();
     rerender(<RsvpChoiceCard repeats title="Are you coming?" current="accepted" onChoose={async () => {}} />);
-    expect(screen.getByText(LINE)).toBeTruthy();
+    expect(screen.getByText(ASK)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    expect(screen.getByText(ASK)).toBeTruthy();
+    cleanup();
+    render(<RsvpChoiceCard repeats title="Are you coming?" current="declined" onChoose={async () => {}} />);
     expect(screen.getByText(LINE)).toBeTruthy();
+  });
+
+  it('the event’s page on a date I can’t make: said, with the way back', () => {
+    const onIn = vi.fn();
+    render(<RsvpChoiceCard repeats title="Are you coming?" current="accepted" onChoose={async () => {}} nightOut={{ text: "Can't on Jan 5", onIn }} />);
+    expect(screen.getByTestId('rsvp-answer').textContent).toBe("Can't on Jan 5");
+    fireEvent.click(screen.getByRole('button', { name: 'I can make it' }));
+    expect(onIn).toHaveBeenCalledOnce();
   });
 
   it('Calendar: a date I said no to', async () => {

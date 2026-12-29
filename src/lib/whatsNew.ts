@@ -127,6 +127,63 @@ export const MAX_LINES = 6;
  */
 export const RELEASES: WhatsNewRelease[] = [
   {
+    // 2.1. shippedAt: set on release day.
+    id: '2027-01-app-2-1',
+    shippedAt: null,
+    items: [
+      {
+        id: 'words-follow',
+        title: 'Words that follow the track',
+        body: 'For admins: add a backing track and tap Make the words follow. Change the song’s key and the track changes with it. With Pro, the click plays apart, on one side.',
+        article: 'song-live-settings',
+        bandOnly: true,
+      },
+      {
+        id: 'count-1234',
+        title: 'A count-in like a drummer’s',
+        body: 'The count is now 1 2 3 4. You come in after 4. The admin who leads picks who counts in: the app, or someone in the band.',
+        article: 'count-in',
+        flag: 'live_v2',
+        bandOnly: true,
+      },
+      {
+        id: 'stage-inputs',
+        title: 'Your stage plot and input list',
+        body: 'For admins: draw where everyone stands, or tap Suggest positions. Each musician answers How do you plug in?, and the input list writes itself.',
+        article: 'input-list-for-the-engineer',
+        bandOnly: true,
+      },
+      {
+        id: 'rider-ready',
+        title: 'One band rider, ready to share',
+        body: 'For admins: keep your usual stage as the band rider and share it. A new gig asks for a rider and a contract by its kind, and remembers what you change.',
+        article: 'band-rider',
+        bandOnly: true,
+      },
+      {
+        id: 'gig-day',
+        title: 'Your part of the gig, at a glance',
+        body: 'If you play a gig, its page says what you play, your fee and what to bring, how far it is and when to leave. Doors and curfew show when the gig has them.',
+        article: 'gig-workspace',
+        bandOnly: true,
+      },
+      {
+        id: 'whos-free',
+        title: 'Who’s free, on the Calendar',
+        body: 'The Calendar opens on the month, with Who’s free and your next dates under it. Away for several days? Mark them all at once.',
+        article: 'calendar-overview',
+        bandOnly: true,
+      },
+      {
+        id: 'one-night',
+        title: 'One date you can’t make',
+        body: 'You can say no to one date of a weekly rehearsal and stay in for the others.',
+        article: 'answer-a-rehearsal-invite',
+        bandOnly: true,
+      },
+    ],
+  },
+  {
     // App 2.0: everything people on 1.1.0 haven't seen (1.2.0 never came out alone).
     id: '2027-01-app-2',
     shippedAt: '2026-12-28',

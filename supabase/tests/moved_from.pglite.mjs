@@ -3,7 +3,7 @@
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node moved_from.pglite.mjs <repo> [357 | /dev/null] [355]
 //
-// The third argument is feat/one-night's 355, when it isn't in the repository yet: every order with it and 356 is tried.
+// The third argument is another 355 than the repository's: every order with it and 356 is tried.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const real = Date.now.bind(Date);
@@ -225,6 +225,9 @@ if (MIG !== '/dev/null') {
   await run(M195);
   ok((await check()).length > 0, '195 run again takes the lines off: the check says so');
   await run(`${dir}/${readdirSync(dir).find((f) => f.startsWith('350_'))}`);
+  // 355 is in the repository's own order by now: 195 took its lines off too.
+  const oneIn = (await q(`SELECT to_regprocedure('public.bw_355_lines()') IS NOT NULL AS yes`))[0].yes;
+  if (oneIn) await run(ONE);
   await run(M356);
   await run(MIG);
   same(await check(), [], 'and 357 after it puts them back');
@@ -240,6 +243,7 @@ if (MIG !== '/dev/null') {
   const off = await move(S, '2027-03-09', '2027-03-10');
   ok(!off.error, 'and a night still moves');
   if (ONE && existsSync(ONE)) {
+    if (oneIn) await db.exec(undoOf(ONE));
     const bare = await schemaOf(db);
     await run(ONE);
     const one = await schemaOf(db);

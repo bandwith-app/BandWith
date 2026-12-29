@@ -13,6 +13,7 @@ import { FIND_SUB } from '@/app/components/event/EventSpots';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 import { coverOf, withCovers, type CoveredBy } from '@/lib/covers';
 import { hasLeft, leftLine, leftWord } from '@/lib/lineupAbsent';
+import { shortNight } from '@/lib/oneNight';
 import { useGigReadinessState, type GigReadinessState, type ReadinessGig } from '@/app/hooks/useGigReadiness';
 import { nextStepOf, stepCopy, type GetStartedStep } from './GetStarted';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
@@ -317,7 +318,7 @@ export const DayNews: React.FC<{ changes: DayChanges; above: ChangesAbove | null
       {list.length > 0 ? (
         <ul className={LIST}>
           {list.map((c) => (
-            <Row key={c.row.id} icon={CHANGE_ICON[c.kind]} title={changeWords(c, t)} line={[c.title, ago(c.row.created_at, t)].filter(Boolean).join(' · ')} onOpen={() => changes.onOpen(c)} />
+            <Row key={c.row.id} icon={CHANGE_ICON[c.kind]} title={changeWords(c, t)} line={[c.title, c.night && shortNight(c.night), ago(c.row.created_at, t)].filter(Boolean).join(' · ')} onOpen={() => changes.onOpen(c)} />
           ))}
         </ul>
       ) : (

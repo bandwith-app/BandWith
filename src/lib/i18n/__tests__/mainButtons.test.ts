@@ -21,6 +21,7 @@ const KEPT: Record<string, string> = {
   'Yes, still to collect': 'one of two answers about money: each says itself in full',
   'Save and open': 'one of two answers, beside "Open without them": it saves, and then opens Live',
   'Only this date': 'one of the answers to "which dates?"',
+  'Only {date}': 'the same, about one date: it says which',
   'I can make it': 'an answer, as a person says it',
   'Save draft': 'two words; French has no shorter one',
   '{price} a year · save {pct}%': 'takes money: the price stays on it',

@@ -35,6 +35,15 @@ const quote = (id: string, extra: Partial<TurnQuote> = {}): TurnQuote => ({
 });
 
 describe('yourTurn', () => {
+  it('a no to the next date of a rehearsal, the others still to answer (355): asked on the next one I can make', () => {
+    const weekly = { event_type: 'rehearsal', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } };
+    const at = (cantNights: string[], rule = weekly.recurrence_rule as Record<string, unknown>) =>
+      yourTurn(base({ events: [gig('r', '2026-12-01', { ...weekly, recurrence_rule: rule })], lineups: { r: [{ name: 'Me', userId: ME, status: 'pending', cantNights }] } })).filter((i) => i.kind === 'rsvp').map((i) => (i as { event: { date: string | null } }).event.date);
+    expect(at([])).toEqual(['2026-12-01']);
+    expect(at(['2026-12-01', '2026-12-08'])).toEqual(['2026-12-15']);
+    expect(at(['2026-12-01'], { frequency: 'weekly', interval: 1, until: '2026-12-01' })).toEqual([]);
+  });
+
   it('a gig made with no signal waits for nobody’s answer until it is sent (walk 2)', () => {
     const lineup = [{ name: 'Me', userId: ME, status: 'confirmed' }, { name: 'Gian Ferro', userId: 'u2', status: 'pending' }];
     const items = yourTurn(base({ events: [gig('offline_1', '2026-12-05'), gig('e2', '2026-12-06')], lineups: { offline_1: lineup, e2: lineup } }));

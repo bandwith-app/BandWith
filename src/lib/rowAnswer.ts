@@ -17,6 +17,7 @@
 import { useSyncExternalStore } from 'react';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import type { ToHold } from '@/lib/heldWrites';
+import { ofNightKey } from '@/lib/oneNight';
 import { flushDelete, isDeleting, scheduleDelete, undoDelete, UNDO_MS } from '@/lib/deferredDelete';
 
 export type RowAnswer = 'yes' | 'no';
@@ -27,6 +28,8 @@ export interface GivenAnswer {
   state: 'waiting' | 'sending' | 'sent';
   /** Date.now() when it is sent. */
   dueAt: number;
+  /** For that night only, of a rehearsal that repeats (355). */
+  night?: string;
 }
 
 /** How long a sent answer keeps its row off a list not read again yet. */
@@ -50,7 +53,8 @@ function put(eventId: string, next: GivenAnswer | null) {
  */
 export function giveAnswer(eventId: string, answer: RowAnswer, send: () => Promise<void>, keep?: ToHold): void {
   if (isDeleting(keyOf(eventId))) return;
-  const mine: GivenAnswer = { answer, state: 'waiting', dueAt: Date.now() + UNDO_MS };
+  const night = ofNightKey(eventId)?.night;
+  const mine: GivenAnswer = { answer, state: 'waiting', dueAt: Date.now() + UNDO_MS, ...(night ? { night } : {}) };
   put(eventId, mine);
   scheduleDelete({
     key: keyOf(eventId),
@@ -80,8 +84,11 @@ export function giveAnswer(eventId: string, answer: RowAnswer, send: () => Promi
   });
 }
 
+/** The answer's own id: the event's, or that of its night an answer was given for (a row asks by its event). */
+export const givenId = (id: string): string => (given[id] ? id : Object.keys(given).find((k) => ofNightKey(k)?.eventId === id) ?? id);
+
 /** Takes it back: true when it had not been sent. */
-export const undoAnswer = (eventId: string): boolean => undoDelete(keyOf(eventId));
+export const undoAnswer = (id: string): boolean => undoDelete(keyOf(givenId(id)));
 
 /** Sends it now: the page it is about is opening. */
 export const sendAnswerNow = (eventId: string): Promise<void> => flushDelete(keyOf(eventId));

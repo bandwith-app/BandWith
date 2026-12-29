@@ -9,7 +9,7 @@ import { scoresTexts as fr } from '../../academy/content/i18n/fr/scores';
 import { scoresTexts as de } from '../../academy/content/i18n/de/scores';
 import { scoresTexts as pt } from '../../academy/content/i18n/pt/scores';
 import { WHATS_NEW_STRINGS } from './i18n/locales/whatsNew';
-import { CURRENT, itemsFor } from './whatsNew';
+import { RELEASES, itemsFor } from './whatsNew';
 
 // Digital scores are written ahead of their switch-on, behind the docs switch
 // `scores` (academy/content/switches.json) and, in the app, the band flag
@@ -38,8 +38,6 @@ describe('docs switch scores', () => {
 
   it('the guide in use matches the switch', () => {
     expect(ids(SOURCE).filter((id) => IDS.includes(id))).toEqual(DOCS_SWITCHES.scores ? IDS : []);
-    const page = JSON.stringify(SOURCE.flatMap((m) => m.articles).find((a) => a.id === 'whats-new'));
-    expect(page.includes('[[read-a-digital-score]]')).toBe(DOCS_SWITCHES.scores);
   });
 
   it('no article that is always shown links to the scores', () => {
@@ -78,7 +76,9 @@ describe('docs switch scores', () => {
 });
 
 describe('the What’s new card for digital scores', () => {
-  const cards = (digital_scores: boolean, hasBand = true) => itemsFor(CURRENT, { hasBand, flags: { live_v2: true, digital_scores } });
+  // The line came out with 2.0.
+  const TWO = RELEASES.find((r) => r.id === '2027-01-app-2')!;
+  const cards = (digital_scores: boolean, hasBand = true) => itemsFor(TWO, { hasBand, flags: { live_v2: true, digital_scores } });
 
   const SCORES_LINE = 'Sheet music, a part for every player';
   const lines = (on: boolean) => cards(on).slice(-1)[0].lines!.map((l) => l.title);

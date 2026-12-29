@@ -1,5 +1,4 @@
 import type { AreaModule } from './types';
-import { DOCS_SWITCHES } from './switches';
 
 /**
  * Getting started & settings: first run, sign-in, bands, the app shell,
@@ -287,19 +286,13 @@ const basics: AreaModule = {
           type: "list",
           title: "In this version",
           items: [
-            "**A new look, and your next step first**: The whole app is redrawn, with the next thing to do in plain sight. Home starts with what waits on you, then shows your next date (see [[home-screen]]).",
-            "**My songs, a repertoire of your own**: Your own songs and setlists: only you see them, and they stay the same when you switch band. Bring songs from your bands, and suggest yours to a band when they’re ready (see [[my-songs]]).",
-            "**Open a song and play**: The words, the chart or the score, at your size and in your key. Play counts you in and the page follows the song. What you write with My pencil, only you see (see [[read-a-song]]).",
-            "**Write a song the way you play it**: For admins: signs such as Stop or Build, rhythms and short phrases over the bars, and colors on a bigger screen. A score can be PDF pages and photos, in the order you choose (see [[chord-editor]]).",
-            "**One Play, and everybody follows**: While you play, the admin taps Play: every screen counts in and follows the song. A setlist can have its own key for a song, and Play setlist runs through it before the gig (see [[stage-mode]]).",
-            "**Your band, with no signal**: Gigs, songs, setlists and the pages you’ve already seen still open. What you change waits on your device until you’re back online. Offline & sync shows if your next 7 days are ready (see [[offline-mode]]).",
-            // Digital scores: listed while the docs switch is on.
-            ...(DOCS_SWITCHES.scores ? ["**Sheet music, a part for every player**: Each player reads their own part of a MusicXML score, and it can follow the song while you play (see [[read-a-digital-score]])."] : []),
-            "**Who owes what, in one line each**: For admins: Money lists the clients who owe you and the musicians you owe. A payout reads Received only when the musician says so (see [[analytics]]).",
-            "**Quotes, by whose turn it is**: For admins: yours, the client’s or done, each with the button of its next step (see [[quotes-overview]]).",
-            "**Find a sub from the gig**: For admins: when someone can’t make it, the band’s subs are one tap from their name, the same instrument first (see [[find-a-deputy]]).",
-            "**Bring your setlist from our website**: Made one with the free setlist maker on bandwith.fun? Tap Bring it to BandWith there: its songs and setlist can go straight into your band (see [[build-a-setlist]]).",
-            "**Joining is quicker**: New bandmates confirm their email with a 6-digit code, and Paste code puts it in with one tap (see [[confirm-your-email]]).",
+            "**Words that follow the track**: For admins: add a backing track and tap Make the words follow. Change the song’s key and the track changes with it. With Pro, the click plays apart, on one side (see [[song-live-settings]]).",
+            "**A count-in like a drummer’s**: The count is now 1 2 3 4. You come in after 4. The admin who leads picks who counts in: the app, or someone in the band (see [[count-in]]).",
+            "**Your stage plot and input list**: For admins: draw where everyone stands, or tap Suggest positions. Each musician answers How do you plug in?, and the input list writes itself (see [[input-list-for-the-engineer]]).",
+            "**One band rider, ready to share**: For admins: keep your usual stage as the band rider and share it. A new gig asks for a rider and a contract by its kind, and remembers what you change (see [[band-rider]]).",
+            "**Your part of the gig, at a glance**: If you play a gig, its page says what you play, your fee and what to bring, how far it is and when to leave. Doors and curfew show when the gig has them (see [[gig-workspace]]).",
+            "**Who’s free, on the Calendar**: The Calendar opens on the month, with Who’s free and your next dates under it. Away for several days? Mark them all at once (see [[calendar-overview]]).",
+            "**One date you can’t make**: You can say no to one date of a weekly rehearsal and stay in for the others (see [[answer-a-rehearsal-invite]]).",
           ],
         },
         { type: "note", tone: "tip", text: "New accounts get the guided tour instead: for them everything is new." },

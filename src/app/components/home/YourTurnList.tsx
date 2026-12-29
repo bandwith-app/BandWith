@@ -12,6 +12,7 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { holdDay } from '@/lib/dateHolds';
+import { givenFor } from '@/lib/oneNight';
 import type { TurnEvent, TurnItem } from '@/lib/yourTurn';
 import { quoteStateText, quoteStepLabel, type QuoteTurn } from '@/lib/quoteTurn';
 import type { OwingClient } from '@/lib/moneyOverview';
@@ -605,13 +606,13 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
         <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0 flex flex-col gap-2.5">
           {/* Asked once: every other row has it as soon as there is a start. */}
           {askStart && <TravelLine askOnly to={goTo} className="text-muted-foreground -mb-1" />}
-          {night && row.ask && given[row.ask.eventId]?.answer !== 'no' && <AlsoOn {...night} />}
+          {night && row.ask && givenFor(given, row.ask.eventId)?.answer !== 'no' && <AlsoOn {...night} />}
           {row.ask ? (
             <AnswerPair
               strong
               ask={row.ask.kind}
               subject={row.subject ?? row.title}
-              given={given[row.ask.eventId]}
+              given={givenFor(given, row.ask.eventId)}
               onAnswer={row.ask.onAnswer}
               onUndo={() => undoAnswer(row.ask!.eventId)}
               onNote={row.ask.onNote}

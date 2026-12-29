@@ -3,6 +3,13 @@ import { Play, Truck, Volume2, LogOut } from '@/app/components/icons';
 // Event types
 export type EventStatus = 'CONFIRMED' | 'TENTATIVE' | 'DRAFT' | 'QUOTE' | 'REHEARSAL';
 
+/** What a list of dates says of a rehearsal on one of its nights (lib/oneNight). */
+export interface OnNight {
+  goingCount: number;
+  bookedUserIds: string[];
+  myAnswer?: 'in' | 'out' | 'ask';
+}
+
 export interface EventItem {
   id: number;
   band_id?: string;
@@ -22,6 +29,8 @@ export interface EventItem {
   memberUserIds?: string[];
   /** How many of them said yes. */
   goingCount?: number;
+  /** A repeating rehearsal's nights somebody can't make (355): what is different on each (lib/oneNight). */
+  onNight?: Record<string, OnNight>;
   /** The viewer's own answer, when they are on its lineup. */
   myAnswer?: 'in' | 'out' | 'ask';
 /** The lineup without those who declined: who the date books in "Who's free" (final audit #15). */

@@ -27,6 +27,8 @@ export interface SeriesUpcomingDatesProps {
   onOpenOwn?: (eventId: string) => void;
   /** A night of its own that isn't mine to open reads as a plain line. */
   mayOpenOwn?: (eventId: string) => boolean;
+  /** Those I can't make, in for the others (355). */
+  cant?: readonly string[];
   /** The date this page is open on, marked in the list. */
   currentDate?: string;
   /** "7 PM–10 PM". */
@@ -49,6 +51,7 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
   moved = [],
   onOpenOwn,
   mayOpenOwn,
+  cant,
   currentDate,
   timeLabel,
   canManage,
@@ -82,6 +85,7 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
           const here = !night?.from && day === currentDate;
           const time = night?.time ? [night.time, night.endTime].filter((x): x is string => !!x).map((x) => clockLabel(x)).join('–') : timeLabel;
           const from = night?.from ?? moved.find((m) => m.eventId === night?.eventId)?.from;
+          const out = !night && !!cant?.includes(day) ? t("You can't make it") : '';
           const plain = !!night && !!mayOpenOwn && !mayOpenOwn(night.eventId);
           const Line = plain ? 'div' : 'button';
           return (
@@ -93,7 +97,7 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
                   : {
                       type: 'button' as const,
                       'aria-current': here ? ('date' as const) : undefined,
-                      'aria-label': here ? t('{date}, open now', { date: label }) : t('Open {date}', { date: label }),
+                      'aria-label': [here ? t('{date}, open now', { date: label }) : t('Open {date}', { date: label }), out].filter(Boolean).join(', '),
                       onClick: () => !here && (night ? onOpenOwn?.(night.eventId) : onOpenDate(day)),
                     })}
               >
@@ -101,6 +105,7 @@ export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
                 <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3">
                   <span className={cn('bw-body-sm whitespace-nowrap', here && 'font-semibold')}>{label}</span>
                   {time && <span className="bw-label-xs text-muted-foreground whitespace-nowrap">{time}</span>}
+                  {out && <span className="bw-label-xs">{out}</span>}
                   {from && <span className="bw-label-xs text-muted-foreground whitespace-nowrap">{t('Moved from {date}', { date: seriesDayLabel(from) })}</span>}
                 </span>
                 {here ? (

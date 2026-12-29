@@ -173,10 +173,9 @@ span.sdl__x { border-color: transparent; }
 @keyframes flash1 { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sdp.beat::after, .sdp.beat1::after { opacity: .5; animation: none !important; } }
 
-/* The count-in: a strip on top with a big number, Go in lime; the song stays readable under it. It lets taps through. */
-.sdp__count { position: absolute; inset: 0 0 auto; z-index: 4; display: grid; place-items: center; height: 36cqw; border-radius: 0 0 7cqw 7cqw; background: #242424; box-shadow: inset 0 -1cqw 0 rgba(213,251,70,.5); pointer-events: none; }
-.sdp__count b { font-family: var(--font-display); font-weight: 700; font-size: 32cqw; line-height: 1; letter-spacing: -0.04em; text-transform: uppercase; color: #fff; }
-.sdp__count b.is-go { font-size: 28cqw; color: var(--lime); }
+/* The count-in: 1 2 3 4 where the middle button was; the song stays readable above it. */
+.sdp__count { border-radius: 6cqw; background: #242424; }
+.sdp__count b { font-family: var(--font-display); font-weight: 700; font-size: 9cqw; line-height: 1; color: var(--lime); }
 
 /* Hint until someone plays with it: Play, and Next. */
 .sd.is-hint .sdp--lead .sdp__play { animation: hintRing 1.6s var(--ease) infinite; }

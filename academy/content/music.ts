@@ -2688,7 +2688,7 @@ const music: AreaModule = {
     },
     {
       id: "song-live-fields",
-      how: "As admin, Repertoire › Harbor Lights › Edit song › Make the words follow. Pick 6/8 and 2 bars, then scroll so BPM is at the top.",
+      how: "As admin, Repertoire › Ferry Lights › Edit song. Under Track, pick a 2 bars count-in, then scroll so BPM is at the top.",
       role: "admin",
       viewport: "phone",
     },

@@ -1,4 +1,5 @@
 import React from 'react';
+import { playsFromSong } from '@/lib/track/live';
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
@@ -85,7 +86,10 @@ describe('SongPage (Part U · U2.4)', () => {
     const p = props();
     render(<SongPage {...p} />);
     fireEvent.click(screen.getByRole('button', { name: /^Practice/ }));
-    expect(p.onPlay).toHaveBeenCalledWith(song);
+    // With the key the setlist plays it in: none here.
+    expect(p.onPlay).toHaveBeenCalledWith(song, undefined);
+    // A recording with nothing set in Track plays as the file it is, as before.
+    expect(playsFromSong(song.audio_url!, song, undefined, false)).toBeNull();
     expect(lyricsSpy).toHaveBeenCalledWith(expect.objectContaining({ songId: 'song-1', title: 'Superstition', bandId: 'band-1' }));
   });
 

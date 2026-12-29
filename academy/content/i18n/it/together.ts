@@ -130,7 +130,7 @@ const together: AreaText = {
           title: "Chi viene avvisato",
           items: [
             "Una nuova data o un nuovo orario di inizio chiedono di nuovo: chi aveva detto sì torna a «nessuna risposta» e riceve “Prova spostata” con la domanda. Chi aveva rifiutato riceve solo la nuova data.",
-            "Una prova che si ripete ha una sola risposta per membro per tutta la serie: spostare la serie (un altro giorno o orario di inizio) chiede di nuovo a tutti; spostare **Solo questa data** chiede di nuovo solo per quella data, e la serie mantiene le sue risposte.",
+            "Una prova che si ripete ha una sola risposta per membro per tutta la serie: spostare la serie (un altro giorno o orario di inizio) chiede di nuovo a tutti; spostare **Solo questa data** chiede di nuovo solo per quella data, e la serie mantiene le sue risposte. Un membro può anche dire di no a una sola data ([[answer-a-rehearsal-invite]]).",
             "Un nuovo orario di fine o un nuovo luogo mandano a chi partecipa alla prova una notifica e una push “Prova aggiornata”.",
             "I membri che aggiungi all’organico ricevono l’invito “Nuova prova”.",
           ],
@@ -229,7 +229,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Tutte le date di una serie condividono la stessa prova: un organico, una risposta per membro, una scaletta. Due cose si possono fare su una sola data: annullarla (**Annulla questa data**, vedi [[delete-a-rehearsal]]) e cambiarla: quando cambi il titolo, la data, un orario, il luogo, le note o il costo, **Quali date cambiare?** propone **Questa data** o **Tutte le date**. Una data cambiata da sola diventa una prova a sé. Formazione e brani valgono per tutte le date.",
+          text: "Tutte le date di una serie condividono la stessa prova: un organico, una risposta per membro, una scaletta. Due cose si possono fare su una sola data: annullarla (**Annulla questa data**, vedi [[delete-a-rehearsal]]) e cambiarla: quando cambi il titolo, la data, un orario, il luogo, le note o il costo, **Quali date cambiare?** propone **Questa data** o **Tutte le date**. Una data cambiata da sola diventa una prova a sé. Formazione e brani valgono per tutte le date. Ogni membro può comunque dire di no a una sola data ([[answer-a-rehearsal-invite]]).",
         },
       ],
     },
@@ -303,6 +303,7 @@ const together: AreaText = {
             "In **Ti ritiri?**, tocca **Conferma**. Gli admin della band vengono avvisati.",
           ],
         },
+        { type: "p", text: "Se la prova si ripete, **Non posso** e **Ritirati da questa prova** chiedono **A quali date non puoi?** Tocca **Solo …** per quella data soltanto: per le altre ci sei, la band vede **Non può …** accanto al tuo nome, e **Posso esserci** su quella data annulla il no. **Tutte le date** ti toglie da tutte." },
         { type: "note", tone: "tip", text: "Dopo **Non posso** o un ritiro, la data resta nel tuo Calendario, in grigio, con **Non ci sei**. Se alla fine puoi venire, tocca lì **Posso esserci**: gli admin della band vengono avvisati." },
         {
           type: "devices",
