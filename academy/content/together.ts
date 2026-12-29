@@ -137,7 +137,7 @@ const together: AreaModule = {
           title: 'Who is told',
           items: [
             'A new date or start time asks again: everyone who said yes goes back to not answered and gets "Rehearsal moved" with the question. Who declined is only told the new date.',
-            'A repeating rehearsal has one answer per member for the whole series: moving the series (another day or start time) asks everyone again; moving **Only this date** asks again only for that date, and the series keeps its answers.',
+            'A repeating rehearsal has one answer per member for the whole series: moving the series (another day or start time) asks everyone again; moving **Only this date** asks again only for that date, and the series keeps its answers. A member can also say no to one date alone ([[answer-a-rehearsal-invite]]).',
             'A new end time or a new place sends a "Rehearsal updated" notification and push to the people on the rehearsal.',
             'Members you add to the roster get the "New Rehearsal" invite.',
           ],
@@ -236,7 +236,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'warning',
-          text: 'All dates of a series share the same rehearsal: one roster, one answer per member, one setlist. Two things can be done to one date alone: canceling it (**Cancel this date**, see [[delete-a-rehearsal]]) and changing it: when you change the title, the date, a time, the place, the notes or the cost, **Change which dates?** offers **This date** or **All dates**. A date changed on its own becomes a rehearsal of its own. Lineup and songs are for all dates.',
+          text: 'All dates of a series share the same rehearsal: one roster, one answer per member, one setlist. Two things can be done to one date alone: canceling it (**Cancel this date**, see [[delete-a-rehearsal]]) and changing it: when you change the title, the date, a time, the place, the notes or the cost, **Change which dates?** offers **This date** or **All dates**. A date changed on its own becomes a rehearsal of its own. Lineup and songs are for all dates. Each member can still say no to one date alone ([[answer-a-rehearsal-invite]]).',
         },
       ],
     },
@@ -310,6 +310,7 @@ const together: AreaModule = {
             'At **Drop out?**, tap **Confirm drop**. The band’s admins are notified.',
           ],
         },
+        { type: 'p', text: 'On a rehearsal that repeats, **I can\'t** and **Drop out of this rehearsal** ask **Which dates can’t you make?** Tap **Only …** for that date alone: you stay in for the others, the band sees **Can\'t on …** next to your name, and **I can make it** on that date takes it back. **All dates** takes you off every one.' },
         { type: 'note', tone: 'tip', text: 'After **I can\'t** or dropping out, the date stays in your Calendar, in gray, with **You can\'t make it**. If you can come after all, tap **I can make it** there: the band\'s admins are told.' },
         {
           type: 'devices',

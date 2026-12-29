@@ -13,6 +13,7 @@
  * Pure: no React, no fetching, no strings (the row formats them).
  */
 import { placeToReach } from '@/lib/placeToReach';
+import { cantOn, nextICan } from './oneNight';
 import { isQuoteExpired } from './quoteExpiry';
 import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
@@ -131,6 +132,8 @@ export interface YourTurnInput {
     occurrence_of?: string | null;
     title?: string | null;
     event_date?: string | null;
+    /** Another band's rehearsal that repeats: when it began (lib/otherBands). */
+    first_date?: string | null;
     date?: string | null;
     event_type?: string | null;
     eventType?: string | null;
@@ -152,7 +155,7 @@ export interface YourTurnInput {
   }>;
   /** Last night's, no longer in `events`: when each ended. */
   lastNight?: YourTurnInput['events'];
-  lineups?: Record<string, { name: string; userId?: string; status?: string }[]>;
+  lineups?: Record<string, { name: string; userId?: string; status?: string; cantNights?: readonly string[] }[]>;
   /** Gigs not confirmed yet, which `events` leaves out: only the person's own answer is taken from them. */
   possible?: YourTurnInput['events'];
   holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; goTo?: string; time?: string }>;
@@ -359,12 +362,15 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
         if (askedSeries.has(sid)) continue;
         askedSeries.add(sid);
       }
+      // A no to its next night, and the others still to answer (355): asked on the first they can make.
+      const on = cantOn(me, eventDay(e)) ? nextICan({ date: e.first_date ?? eventDay(e), is_recurring: true, recurrence_rule: e.recurrence_rule }, me, eventDay(e)) : eventDay(e);
+      if (on === undefined) continue;
       items.push({
         kind: 'rsvp',
         id: `rsvp-${id}`,
-        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...whenWhere(e), ...(e.is_recurring && e.recurrence_rule ? { repeats: true } : {}), ...(sid ? { seriesId: sid } : {}), ...(e.band_id ? { bandId: e.band_id } : {}) },
+        event: { id, title: e.title || '', date: on || null, type: typeOf(e), ...whenWhere(e), ...(e.is_recurring && e.recurrence_rule ? { repeats: true } : {}), ...(sid ? { seriesId: sid } : {}), ...(e.band_id ? { bandId: e.band_id } : {}) },
         ...(bandName ? { bandName } : {}),
-        sortKey: eventDay(e) || '9999',
+        sortKey: on || '9999',
       });
     }
   }

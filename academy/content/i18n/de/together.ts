@@ -130,7 +130,7 @@ const together: AreaText = {
           title: "Wer es erfährt",
           items: [
             "Ein neues Datum oder ein neuer Beginn fragt erneut: Wer zugesagt hat, steht wieder auf „keine Antwort“ und bekommt „Probe verschoben“ mit der Frage. Wer abgesagt hat, erfährt nur den neuen Termin.",
-            "Eine wiederkehrende Probe hat eine Antwort pro Mitglied für die ganze Serie: Die Serie verschieben (anderer Tag oder Beginn) fragt alle erneut; **Nur diesen Termin** verschieben fragt nur für diesen Termin erneut, und die Serie behält ihre Antworten.",
+            "Eine wiederkehrende Probe hat eine Antwort pro Mitglied für die ganze Serie: Die Serie verschieben (anderer Tag oder Beginn) fragt alle erneut; **Nur diesen Termin** verschieben fragt nur für diesen Termin erneut, und die Serie behält ihre Antworten. Ein Mitglied kann auch nur einen einzelnen Termin absagen ([[answer-a-rehearsal-invite]]).",
             "Ein neues Ende oder ein neuer Ort schickt den Personen in der Probe die Mitteilung „Probe aktualisiert“ und eine Push-Mitteilung.",
             "Mitglieder, die du zur Besetzung hinzufügst, bekommen die Einladung „Neue Probe“.",
           ],
@@ -229,7 +229,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Alle Termine einer Serie gehören zur selben Probe: eine Besetzung, eine Antwort pro Mitglied, eine Setlist. Zwei Dinge gehen für einen einzelnen Termin: ihn absagen (**Diesen Termin absagen**, siehe [[delete-a-rehearsal]]) und ihn ändern: Änderst du den Titel, das Datum, eine Uhrzeit, den Ort, die Notizen oder die Kosten, bietet **Welche Termine ändern?** **Dieser Termin** oder **Alle Termine** an. Ein einzeln geänderter Termin wird zu einer eigenen Probe. Besetzung und Songs gelten für alle Termine.",
+          text: "Alle Termine einer Serie gehören zur selben Probe: eine Besetzung, eine Antwort pro Mitglied, eine Setlist. Zwei Dinge gehen für einen einzelnen Termin: ihn absagen (**Diesen Termin absagen**, siehe [[delete-a-rehearsal]]) und ihn ändern: Änderst du den Titel, das Datum, eine Uhrzeit, den Ort, die Notizen oder die Kosten, bietet **Welche Termine ändern?** **Dieser Termin** oder **Alle Termine** an. Ein einzeln geänderter Termin wird zu einer eigenen Probe. Besetzung und Songs gelten für alle Termine. Jedes Mitglied kann trotzdem einen einzelnen Termin absagen ([[answer-a-rehearsal-invite]]).",
         },
       ],
     },
@@ -303,6 +303,7 @@ const together: AreaText = {
             "Tippe bei **Aussteigen?** auf **Bestätigen**. Die Admins der Band werden informiert.",
           ],
         },
+        { type: "p", text: "Bei einer Probe, die sich wiederholt, fragen **Ich kann nicht** und **Aus dieser Probe aussteigen** nach: **An welchen Terminen kannst du nicht?** Tippe auf **Nur am …** für diesen einen Termin: Bei den anderen bist du dabei, die Band sieht **Kann am … nicht** neben deinem Namen, und **Ich kann doch** an diesem Termin nimmt es zurück. **Alle Termine** nimmt dich aus allen heraus." },
         { type: "note", tone: "tip", text: "Nach **Ich kann nicht** oder einer Absage bleibt der Termin grau in deinem Kalender, mit **Du kannst nicht**. Kannst du doch, tippe dort auf **Ich kann doch**: Die Admins der Band werden informiert." },
         {
           type: "devices",

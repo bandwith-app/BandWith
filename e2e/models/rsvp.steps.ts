@@ -8,7 +8,7 @@ import { stepsFor, type Ctx } from './steps.ts';
 const ME = '10000001-0000-4000-8000-000000000001';
 
 /** Opens the app with Leo's answer to `title` set (and, optionally, the event moved). */
-async function seedAnswer(app: App, title: string, status: string, moveDays: number | null = null) {
+async function seedAnswer(app: App, title: string, status: string, moveDays: number | null = null, weekly = false) {
   // openWith runs the mutation's source in the page: the values go in as literals.
   const body = `(db, ids) => {
     const ev = ids.byTitle(${JSON.stringify(title)});
@@ -21,6 +21,7 @@ async function seedAnswer(app: App, title: string, status: string, moveDays: num
       d.setUTCDate(d.getUTCDate() + ${JSON.stringify(moveDays)});
       ev.event_date = d.toISOString().slice(0, 10);
     }
+    if (${JSON.stringify(weekly)}) { ev.is_recurring = true; ev.recurrence_rule = { frequency: 'weekly', interval: 1 }; }
     // Somebody to tell: Marta runs the band (as a member, Leo leaves it with no admin).
     const marta = ids.byName('Marta C.');
     for (const m of db.band_members) if (m.user_id === marta.id) m.role = 'admin';
@@ -66,7 +67,9 @@ async function answeredGoing(app: App, title: string, toast: string) {
 
 async function answeredOut(app: App, title: string) {
   // App 2.0: the page closes at once, Undo stays for ten seconds, then the answer is sent.
-  await expect(app.page.getByText(app.t("You can't make it. The band's admins will be told.")).first()).toBeVisible();
+  const said = app.page.getByText(app.t("You can't make it. The band's admins will be told."));
+  // One that repeats, out of all of it.
+  await expect(said.or(app.page.getByText(app.t("You can't make any of its dates. The band's admins will be told."))).first()).toBeVisible();
   await expect(eventDetail(app)).toBeHidden();
   await expect(quietRow(app, title)).toContainText(app.t("You can't make it"));
   await expect.poll(() => myStatus(app, title), { timeout: 20_000 }).toBe('declined');
@@ -190,6 +193,8 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
 });
 
 const REH = SEED.rehearsalTomorrow;
+/** Which dates a no is for, on one that repeats (355); tomorrow is Nov 17. */
+const whichDates = (app: App) => app.page.getByRole('dialog', { name: app.t('Which dates can’t you make?') });
 
 export const rsvpRehearsalSteps = stepsFor(rsvpRehearsal, {
   boot: async () => {},
@@ -218,6 +223,21 @@ export const rsvpRehearsalSteps = stepsFor(rsvpRehearsal, {
     },
     out: ({ app }) => answeredOut(app, REH),
     backIn: ({ app }) => answeredBackIn(app, REH),
+    inEveryWeek: async ({ app }) => {
+      await expect(myAnswer(app)).toBeVisible();
+      await expect(pageBtn(app, 'I can make it')).toHaveCount(0);
+    },
+    whichDates: async ({ app }) => {
+      await expect(whichDates(app).getByRole('button', { name: /17/ })).toBeVisible();
+      await expect(whichDates(app).getByRole('button', { name: app.t('All dates'), exact: true })).toBeVisible();
+      await app.check('which dates?');
+    },
+    outOneNight: async ({ app }) => {
+      await expect(eventDetail(app).getByTestId('rsvp-answer').filter({ hasText: /17/, visible: true }).first()).toBeVisible();
+      await expect(pageBtn(app, 'I can make it').filter({ visible: true }).first()).toBeVisible();
+      expect(await myStatus(app, REH), 'in for the others').toBe('confirmed');
+      await app.check('out for one date');
+    },
     past: async ({ app }) => {
       await expect(eventDetail(app)).toBeVisible();
       await expect(app.page.getByRole('radio')).toHaveCount(0);
@@ -234,6 +254,14 @@ export const rsvpRehearsalSteps = stepsFor(rsvpRehearsal, {
       await seedAnswer(app, REH, 'maybe');
       await openEvent(app, REH);
     },
+    EVERY_WEEK: async ({ app }) => {
+      await seedAnswer(app, REH, 'confirmed', null, true);
+      await openEvent(app, REH);
+    },
+    CANT_ASKED: async ({ app }) => eventOption(app, 'Drop out of this rehearsal'),
+    ONLY_THIS_DATE: async ({ app }) => whichDates(app).getByRole('button', { name: /17/ }).click(),
+    ALL_DATES: async ({ app }) => whichDates(app).getByRole('button', { name: app.t('All dates'), exact: true }).click(),
+    CAN_AFTER_ALL: async ({ app }) => pageBtn(app, 'I can make it').filter({ visible: true }).first().click(),
     PAST_REHEARSAL: async ({ app }) => {
       await seedAnswer(app, REH, 'pending', -2);
       await openPastEvent(app, REH);

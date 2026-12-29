@@ -53,7 +53,7 @@
   <p class="steps-title">Chi viene avvisato</p>
   <ul>
     <li>Una nuova data o un nuovo orario di inizio richiedono una nuova risposta: chi aveva detto sì torna senza risposta e riceve <b class="ui">Rehearsal moved</b> con la domanda. Chi aveva rifiutato viene solo informato della nuova data.</li>
-    <li>Una prova che si ripete ha una sola risposta per membro per tutta la serie: spostando la serie (altro giorno o altro orario di inizio) si chiede di nuovo a tutti; spostando <b class="ui">Only this date</b> si chiede di nuovo solo per quella data e la serie conserva le sue risposte.</li>
+    <li>Una prova che si ripete ha una sola risposta per membro per tutta la serie: spostando la serie (altro giorno o altro orario di inizio) si chiede di nuovo a tutti; spostando <b class="ui">Only this date</b> si chiede di nuovo solo per quella data e la serie conserva le sue risposte. Un membro può anche dire di no a una sola data (<a data-ref="answer-a-rehearsal-invite">Rispondere all'invito</a>).</li>
     <li>Un nuovo orario di fine o un nuovo luogo inviano una notifica <b class="ui">Rehearsal updated</b> con push ai partecipanti.</li>
     <li>I membri aggiunti all'organico ricevono l'invito <b class="ui">New Rehearsal</b>.</li>
   </ul>
@@ -86,7 +86,7 @@
       <tr><td><b class="ui">Monthly</b></td><td><b class="ui">MONTHLY</b></td></tr>
     </tbody>
   </table>
-  <aside class="note warning">Tutte le date di una serie condividono la stessa prova: un organico, una risposta per membro, una scaletta. Due cose si possono fare su una sola data: annullarla (<b class="ui">Cancel this date</b>, vedi <a data-ref="delete-a-rehearsal">Eliminare (annullare) una prova</a>) e cambiarla: quando si cambiano titolo, data, orario, luogo, note o costo, <b class="ui">Change which dates?</b> propone <b class="ui">This date</b> o <b class="ui">All dates</b>. Una data cambiata da sola diventa una prova a sé. Formazione e scaletta valgono per tutte le date.</aside>
+  <aside class="note warning">Tutte le date di una serie condividono la stessa prova: un organico, una risposta per membro, una scaletta. Due cose si possono fare su una sola data: annullarla (<b class="ui">Cancel this date</b>, vedi <a data-ref="delete-a-rehearsal">Eliminare (annullare) una prova</a>) e cambiarla: quando si cambiano titolo, data, orario, luogo, note o costo, <b class="ui">Change which dates?</b> propone <b class="ui">This date</b> o <b class="ui">All dates</b>. Una data cambiata da sola diventa una prova a sé. Formazione e scaletta valgono per tutte le date. Ogni membro può comunque dire di no a una sola data (<a data-ref="answer-a-rehearsal-invite">Rispondere all'invito</a>).</aside>
 
   <h2>La pagina della prova e le risposte</h2>
 
@@ -117,6 +117,7 @@
     <li>Sulla sua pagina, <b class="ui">Are you coming?</b> è nella barra in basso, con <b class="ui">I'm in</b> e <b class="ui">I can't</b>; dice entro quando rispondere, così l'admin può confermare la sala.</li>
     <li>Per cambiarla, toccare <b class="ui">Change</b> accanto a <b class="ui">Your answer</b> e scegliere di nuovo. Se l'app dice che gli admin non sono ancora avvisati, la risposta è salvata: toccare <b class="ui">Try again</b> per mandare l'avviso.</li>
     <li>Per ritirarsi: <b class="ui">Options</b> (il pulsante … in alto) → <b class="ui">Drop out of this rehearsal</b>; in <b class="ui">Drop out?</b>, <b class="ui">Confirm drop</b>. Gli admin della band vengono avvisati.</li>
+    <li>Se la prova si ripete, <b class="ui">I can't</b> e <b class="ui">Drop out of this rehearsal</b> chiedono <b class="ui">Which dates can’t you make?</b>: <b class="ui">Only …</b> vale solo per quella data (per le altre il membro c'è, e la band vede <b class="ui">Can't on …</b> accanto al nome; <b class="ui">I can make it</b> annulla il no), <b class="ui">All dates</b> per tutte.</li>
   </ol>
   <aside class="note tip">Dopo <b class="ui">I can't</b> o un ritiro, la data resta nel Calendario del membro, in grigio, con <b class="ui">You can't make it</b>. Per venire comunque, toccare lì <b class="ui">I can make it</b>: gli admin della band vengono avvisati.</aside>
   <div class="devnote" data-devices="duoClosed,duoBook,duoLand">Su un telefono a doppio schermo <b class="ui">Options</b> è nella barra laterale con le altre azioni dell'intestazione.</div>

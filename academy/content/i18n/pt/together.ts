@@ -130,7 +130,7 @@ const together: AreaText = {
           title: "Quem é avisado",
           items: [
             "Uma nova data ou horário de início pergunta de novo: quem disse sim volta a «sem resposta» e recebe “Ensaio remarcado” com a pergunta. Quem recusou só recebe a nova data.",
-            "Um ensaio que se repete tem uma só resposta por membro para toda a série: mover a série (outro dia ou horário de início) pergunta de novo a todos; mover **Só esta data** pergunta de novo só para essa data, e a série mantém as respostas.",
+            "Um ensaio que se repete tem uma só resposta por membro para toda a série: mover a série (outro dia ou horário de início) pergunta de novo a todos; mover **Só esta data** pergunta de novo só para essa data, e a série mantém as respostas. Um membro também pode dizer não a uma só data ([[answer-a-rehearsal-invite]]).",
             "Um novo horário de término ou um novo lugar enviam uma notificação “Ensaio atualizado” e um push às pessoas do ensaio.",
             "Os membros que você adiciona ao elenco recebem o convite “Novo ensaio”.",
           ],
@@ -229,7 +229,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Todas as datas de uma série compartilham o mesmo ensaio: um elenco, uma resposta por membro, uma setlist. Duas coisas podem ser feitas com uma data só: cancelá-la (**Cancelar esta data**, veja [[delete-a-rehearsal]]) e alterá-la: ao mudar o título, a data, um horário, o local, as notas ou o custo, **Quais datas alterar?** oferece **Esta data** ou **Todas as datas**. Uma data alterada sozinha vira um ensaio próprio. A formação e as músicas valem para todas as datas.",
+          text: "Todas as datas de uma série compartilham o mesmo ensaio: um elenco, uma resposta por membro, uma setlist. Duas coisas podem ser feitas com uma data só: cancelá-la (**Cancelar esta data**, veja [[delete-a-rehearsal]]) e alterá-la: ao mudar o título, a data, um horário, o local, as notas ou o custo, **Quais datas alterar?** oferece **Esta data** ou **Todas as datas**. Uma data alterada sozinha vira um ensaio próprio. A formação e as músicas valem para todas as datas. Mesmo assim, cada membro pode dizer não a uma só data ([[answer-a-rehearsal-invite]]).",
         },
       ],
     },
@@ -303,6 +303,7 @@ const together: AreaText = {
             "Em **Desistir?**, toque em **Confirmar**. Os admins da banda são avisados.",
           ],
         },
+        { type: "p", text: "Num ensaio que se repete, **Não posso** e **Desistir deste ensaio** perguntam **Quais datas você não pode?** Toque em **Só …** para aquela data apenas: nas outras você continua dentro, a banda vê **Não pode em …** ao lado do seu nome, e **Posso ir** naquela data desfaz. **Todas as datas** tira você de todas." },
         { type: "note", tone: "tip", text: "Depois de **Não posso** ou de sair, a data continua no seu Calendário, em cinza, com **Você não pode ir**. Se der para ir, toque ali em **Posso ir**: os admins da banda são avisados." },
         {
           type: "devices",

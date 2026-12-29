@@ -69,7 +69,8 @@ import { invitePay, nightTimesDiffer, readInviteNights, type InviteNight } from 
 import { notificationTypeLine } from '@/lib/notificationTypeLine';
 import { useUntoldAnswers } from '@/app/hooks/useUntoldAnswers';
 import { bodyAfterName, noticeName } from '@/lib/noticeName';
-import { everyDateLine } from '@/lib/everyDate';
+import { oneDateLine } from '@/lib/everyDate';
+import { givenFor } from '@/lib/oneNight';
 import { useAuth } from '@/lib/AuthContext';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { useGigCurrency } from '@/app/hooks/useGigCurrency';
@@ -503,8 +504,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
       today: todayIso,
     });
     // Sent, the calendar not read again yet: it never asks again for a moment.
-    const sent = state.kind === 'ask' && given[state.eventId]?.state === 'sent' ? given[state.eventId] : null;
-    return sent && state.kind === 'ask' ? { kind: 'answered', answer: sent.answer, possible: state.ask === 'possible', eventId: state.eventId } : state;
+    const mine = state.kind === 'ask' ? givenFor(given, state.eventId) : undefined;
+    const sent = mine?.state === 'sent' ? mine : null;
+    return sent && state.kind === 'ask' ? { kind: 'answered', answer: sent.night ? 'yes' : sent.answer, possible: state.ask === 'possible', eventId: state.eventId } : state;
   };
   // One question, one row. UX audit B-16: what still asks is on top, whatever its age, opened or not;
   // "Mark all read" and "Clear" (#229) leave it.
@@ -786,7 +788,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         repeats={state.kind === 'ask' && repeats}
         unread={isNew(notif) && state.kind !== 'over'}
         waiting={waiting}
-        given={state.kind === 'ask' ? given[state.eventId] : undefined}
+        given={state.kind === 'ask' ? givenFor(given, state.eventId) : undefined}
         onOpen={gone(notif)?.own ? undefined : () => openRow(notif, state)}
         onAnswer={(answer) => {
           if (state.kind !== 'ask') return;
@@ -1218,7 +1220,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const detailRepeats = !!detailNotif && (detailState?.kind === 'ask' || detailState?.kind === 'answered') && factsOf(detailNotif, detailState).repeats;
   const renderDetailCta = () => (detailRepeats ? (
     <div className="flex flex-col gap-3">
-      <p className="bw-body-sm">{everyDateLine()}</p>
+      <p className="bw-body-sm">{oneDateLine()}</p>
       {detailCta()}
     </div>
   ) : detailCta());

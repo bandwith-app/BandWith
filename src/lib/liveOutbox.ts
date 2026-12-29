@@ -9,6 +9,7 @@
  */
 import { isNoAnswer, isOfflineError, isServerUnreachable } from './offline/networkErrors';
 import type { NoteAnchor, PersonalNote } from './personalNotes';
+import type { NightAnswer } from './services/nightAnswers';
 import type { PencilMark } from './songPage/pencil';
 import { OUTBOX_EVENT, readOutbox, writeOutbox } from './rehearsalNotesOutbox';
 import { whileSending } from './sendingNow';
@@ -68,6 +69,8 @@ export type LiveOp = (
   | { kind: 'delete'; key: string; what: DeletedWhat; ids: string[]; title: string; seen?: string | null; uses?: DeletedUses; anyway?: true; since?: UsedSince; todo?: DeletedTodo; token?: string }
   /** "I'm free" / "I can't" on a possible date, for the day and time its row showed. */
   | { kind: 'date'; key: string; hold: { eventId: string; date: string; startTime: string | null; endTime: string | null }; answer: 'free' | 'busy'; token?: string }
+  /** One night of a repeating rehearsal: can't, or can after all (355). */
+  | { kind: 'night'; key: string; night: NightAnswer; token?: string }
 ) &
   LiveOpTries & {
     /** The page it was made on sends it, or offers its Undo: nobody else does while that page is open (heldWrites.ts). */
@@ -108,6 +111,7 @@ const keyOfOp = (op: LiveOp): string => {
     case 'tap':
     case 'delete':
     case 'date':
+    case 'night':
       return `${op.kind}:${op.key}`;
   }
 };
@@ -476,6 +480,7 @@ export interface LiveOutboxApi {
   setKey: (op: Extract<LiveOp, { kind: 'setKey' }>, userId: string) => Res;
   delete: (op: Extract<LiveOp, { kind: 'delete' }>, userId: string) => Res;
   date: (op: Extract<LiveOp, { kind: 'date' }>, userId: string) => Res;
+  night: (op: Extract<LiveOp, { kind: 'night' }>, userId: string) => Res;
   /** Is `userId` the account signed in now? Not: the flush stops, the change waits. */
   isSessionUser?: (userId: string) => Promise<boolean>;
 }
@@ -498,6 +503,8 @@ const send = (api: LiveOutboxApi, op: LiveOp, userId: string): Res => {
       return api.delete(op, userId);
     case 'date':
       return api.date(op, userId);
+    case 'night':
+      return api.night(op, userId);
     case 'tap':
       // The offline queue's (never picked: `isWaitingOp`).
       return Promise.resolve({ error: null });

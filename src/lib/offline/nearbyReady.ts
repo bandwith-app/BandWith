@@ -3,6 +3,7 @@
  * their Live opens with no signal on this device: the songs with my notes and files, and, for who
  * leads the stage, the recordings to play.
  */
+import { itemOnNight, type OnNight } from '@/lib/oneNight';
 import { noteSavedAudio } from '../savedAudioBands';
 import { bandChartFile, estimatePackBytes, isPackReady, linkedScores, packFileList, LIVE_PACK_WINDOW_DAYS, packAutoFor, packRowFromItem, songFromRow, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
 import { chooseThisEvent, packAllowed, readChoice } from '@/lib/livePackConsent';
@@ -23,6 +24,7 @@ export interface NearbyItem extends LivePackItem {
   stageManagerUserId?: string;
   memberUserIds?: string[];
   bookedUserIds?: string[];
+  onNight?: Record<string, OnNight>;
 }
 export interface NearbyDate {
   eventId: string;
@@ -47,7 +49,7 @@ export interface Readiness {
 export function nearbyDates(events: readonly NearbyItem[], userId: string, isAdminOf: (bandId?: string) => boolean, now = new Date()): NearbyDate[] {
   const today = localToday(now);
   const out = new Map<string, NearbyDate>();
-  for (const e of upcomingOccurrences([...events], now)) {
+  for (const e of upcomingOccurrences([...events], now).map((on) => itemOnNight(on))) {
     const date = (e.date || '').slice(0, 10);
     if (!e.eventId || !e.band_id || e.eventId.startsWith('offline_')) continue;
     if (!packAutoFor(e) || !(inPrefetchWindow(date, today, LIVE_PACK_WINDOW_DAYS) || endsAfterMidnightNow(e as UpcomingRow, now))) continue;

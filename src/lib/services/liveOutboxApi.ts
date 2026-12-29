@@ -14,6 +14,7 @@ import { flushLiveOutbox, isDefiniteRefusal, queueLiveOp, readLiveOutbox, readRe
 import { causeOf, isOfflineError } from '../offline/networkErrors';
 import { showAppToast } from '../appToast';
 import { answerDateHold, DATE_HOLDS_CHANGED } from '../dateHolds';
+import { NIGHTS_CHANGED, othersOpenText, refusedNightText, sendNight } from './nightAnswers';
 import { t } from '../i18n';
 import { removeQueuedMutations } from '../offline/syncQueue';
 import { isRefusal } from '../saveAction';
@@ -194,6 +195,18 @@ export const liveOutboxApi: LiveOutboxApi = {
     showAppToast(refusedDateText(res) ?? t("Couldn't save your answer. Try again."), refusedDateText(res) ? 'info' : 'error');
     // The lists show it as it is, once it has left here.
     setTimeout(() => window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED)), 0);
+    return { error: null };
+  },
+
+  // "I can't" on one night of a repeating rehearsal (355): the rehearsal changed since, it is said.
+  async night(op, userId) {
+    const other = await notOwner(userId);
+    if (other) return { error: other };
+    const res = await sendNight(op.night, userId);
+    if (res.unsent || res.error) return { error: causeOf(res.unsent ?? res.error) };
+    const why = refusedNightText(res.result) ?? (res.othersOpen ? othersOpenText() : null);
+    if (why) showAppToast(why, 'info');
+    setTimeout(() => window.dispatchEvent(new CustomEvent(NIGHTS_CHANGED)), 0);
     return { error: null };
   },
 };
