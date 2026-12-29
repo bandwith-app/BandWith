@@ -2,10 +2,17 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { declaredDelayMs } from '@/lib/liveAudio';
-import { sample, STATUS_MS, statusLines } from '@/lib/trackStatus';
+import { currentAudioOutput, onAudioOutputChange } from '@/lib/audioOutput';
+import { noteOutput, sample, STATUS_MS, statusLines } from '@/lib/trackStatus';
 
 export default function TrackStatusLine() {
   const [lines, setLines] = React.useState(() => statusLines(declaredDelayMs()));
+  React.useEffect(() => {
+    void currentAudioOutput()
+      .then((o) => o && noteOutput(o.kind))
+      .catch(() => {});
+    return onAudioOutputChange((o) => noteOutput(o.kind));
+  }, []);
   React.useEffect(() => {
     const timer = setInterval(() => {
       sample();

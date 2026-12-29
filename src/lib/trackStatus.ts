@@ -4,8 +4,6 @@
  * call sits behind that switch, so no other build holds any of this. It reads; it changes no timing, and what it
  * knows stays in memory, for the screen.
  */
-import { currentAudioOutput } from './audioOutput';
-
 /** Read every this often by the line. */
 export const STATUS_MS = 250;
 /** A start settles in this long: what is off before isn't counted. */
@@ -38,6 +36,7 @@ interface Where {
 let notes: StartNote[] = [];
 let element: unknown = null;
 let asked: boolean | null = null;
+let output = '?';
 let clock: (() => Where | null) | null = null;
 let from: number | null = null;
 let last: Where | null = null;
@@ -53,19 +52,19 @@ export const noteKnown = (known: number) => {
 
 const KINDS: Record<string, string> = { speaker: 'speaker', wired: 'cable', usb: 'cable', hdmi: 'cable', bluetooth: 'bt', airplay: 'airplay' };
 
+/** Where the sound goes now, told by the line (this module is read by the players: it asks the phone nothing). */
+export const noteOutput = (kind: string) => {
+  output = KINDS[kind] ?? kind;
+};
+
 /** The file is told to play. */
 export function noteStart(el: unknown, lead: number | undefined): void {
-  const note: StartNote = { output: '?', first: asked, lead: lead ?? null, measured: null, odd: false, gap: null, worst: null, stalls: 0, lost: 0 };
+  const note: StartNote = { output, first: asked, lead: lead ?? null, measured: null, odd: false, gap: null, worst: null, stalls: 0, lost: 0 };
   asked = null;
   element = el;
   from = null;
   last = null;
   notes = [...notes, note].slice(-3);
-  void currentAudioOutput()
-    .then((o) => {
-      if (o) note.output = KINDS[o.kind] ?? o.kind;
-    })
-    .catch(() => {});
 }
 
 export function noteMeasured(el: unknown, ms: number, usual: boolean): void {
@@ -115,6 +114,7 @@ export function resetTrackStatus(): void {
   notes = [];
   element = null;
   asked = null;
+  output = '?';
   clock = null;
   from = null;
   last = null;

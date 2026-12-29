@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, act } from '@testing-library/react';
 
 const output = vi.hoisted(() => ({ kind: 'bluetooth', name: 'Buds' }));
-vi.mock('@/lib/audioOutput', () => ({ currentAudioOutput: vi.fn(async () => output) }));
+vi.mock('@/lib/audioOutput', () => ({ currentAudioOutput: vi.fn(async () => output), onAudioOutputChange: () => () => {} }));
 
 import TrackStatusLine from '../TrackStatusLine';
 import { noteKnown, noteMeasured, noteStart, resetTrackStatus, setTrackClock } from '@/lib/trackStatus';
@@ -41,6 +41,7 @@ afterEach(() => {
 describe('the try-out status line', () => {
   it('says the output, the start and how far the file is, the worst after it settled and each stall', async () => {
     render(<TrackStatusLine />);
+    await act(async () => {});
     expect(line()).toBe('delay - · no start yet');
     const el = await play(140, 0);
     noteMeasured(el, 165.4, true);
@@ -57,6 +58,7 @@ describe('the try-out status line', () => {
 
   it('keeps the last three starts, the newest first; the screen takes no touch', async () => {
     render(<TrackStatusLine />);
+    await act(async () => {});
     for (const lead of [0, 90, 120, 140]) await play(lead, lead ? 1 : 0);
     run(250);
     const rows = [...screen.getByTestId('bw-track-status').children].map((c) => c.textContent);
@@ -67,6 +69,7 @@ describe('the try-out status line', () => {
 
   it('a Sync here moves our clock: no stall; nothing playing: the last figures stay', async () => {
     render(<TrackStatusLine />);
+    await act(async () => {});
     await play(undefined, 1);
     run(1500);
     want += 8_000;
