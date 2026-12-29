@@ -18,7 +18,7 @@ const BIG: Big[] = [
   ['Home starts with what waits for you', 'An answer to give, a payment to confirm, a quote to chase. Then your next date, with its times, its place and who’s coming.',
     'home', [0, 0.62], 'The app’s new Home: what waits for you, then the next gig with its times and address', '/app/', 'See the whole app'],
   ['A gig is one page', 'Times, setlist, lineup, gear, rider and money, with what’s still open before the show.',
-    'gig', [0, 0.62], 'A gig in the app: the date, the venue, the times, the setlist and the lineup', '/features/calendar-gigs/', 'Calendar and gigs'],
+    'gig', [0.14, 0.98], 'A gig in the app: the date, the venue, the times, the setlist and the lineup', '/features/calendar-gigs/', 'Calendar and gigs'],
   ['Open a song and play', 'The words, the chart or the score, at your size and in your key. Tap Play: it counts you in, and the page follows the song.',
     'song', [0, 0.62], 'A song in the app with its lyrics and chords, in the player’s own key', '/features/songs/', 'Songs and setlists'],
   ['Live has four clear buttons', 'Prev, Play, Stop and Next. The leader taps Play and every screen counts in. Hold Stop to end the song for everyone.',
