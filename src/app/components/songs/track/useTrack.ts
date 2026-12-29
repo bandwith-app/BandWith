@@ -6,7 +6,7 @@ import { haptic } from '@/lib/haptics';
 import { msOfTicks, ticksOfMs } from '@/lib/syncLines';
 import { Deck } from '@/lib/track/deck';
 import { barLength, type FoundGrid } from '@/lib/track/grid';
-import { clickTrack, pitched } from '@/lib/track/mix';
+import { clickTrack, LONGEST_MS, pitched } from '@/lib/track/mix';
 import { barsIn, barsOf, clockOf, lineTicks, meterFor, shiftFor, startsOf, ticksPerBeat, type TrackPlan } from '@/lib/track/plan';
 import { outputAsked, outputNow, setOutput, setOutputAsked, type Output } from '@/lib/track/playing';
 import { trackLines } from '@/lib/track/sections';
@@ -114,7 +114,7 @@ export function useTrack({ edit, file, plan, onPlan }: TrackArgs) {
     return () => deck.close();
   }, [deck]);
   /** The other key couldn't be made: said, and the file's own key plays only when asked. */
-  const [keyFailed, setKeyFailed] = React.useState<'unsupported' | 'failed' | null>(null);
+  const [keyFailed, setKeyFailed] = React.useState<'unsupported' | 'failed' | 'long' | null>(null);
   const [asItIsAsked, setAsItIsAsked] = React.useState(false);
   const semitones = file && !asItIsAsked ? shift : 0;
   React.useEffect(() => {
@@ -125,6 +125,8 @@ export function useTrack({ edit, file, plan, onPlan }: TrackArgs) {
     const run = new AbortController();
     setBusy(true);
     setKeyFailed(null);
+    // More than a phone holds: said, never tried.
+    if (semitones && sound.ms > LONGEST_MS) return setKeyFailed('long');
     void pitched(sound.buffer, semitones, musicSide(sound), { signal: run.signal }).then(
       (channels) => {
         if (run.signal.aborted) return;

@@ -6,6 +6,7 @@ import { KeyField } from '@/app/components/songs/KeyField';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { DB_MIN, dbOf, levelOf } from '@/lib/track/plan';
+import { LONGEST_MS } from '@/lib/track/mix';
 import { transposeKey } from '@/lib/transpose';
 import { CARD, Label, Small } from './parts';
 import { Sides } from './TrackTempo';
@@ -72,6 +73,7 @@ export const TrackSound: React.FC<{ track: Track }> = ({ track }) => {
                 : (shift > 0 ? t('The song is in {key}: the backing track plays {n} semitones higher. The click and the recording stay as they are.', { key: draft.key, n: Math.abs(shift) }) : t('The song is in {key}: the backing track plays {n} semitones lower. The click and the recording stay as they are.', { key: draft.key, n: Math.abs(shift) }))}
         </p>
       </div>
+      {!!shift && sound.ms > LONGEST_MS && <Small>{t('Longer than 7 minutes: its key can’t be changed on a phone. Use a file already in the key you play.')}</Small>}
       {Math.abs(shift) > FAR && <Small>{t('That far, voices and drums start to sound artificial. A file recorded in {key} sounds better.', { key: transposeKey(plan.key, shift) })}</Small>}
     </>
   );

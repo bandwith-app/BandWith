@@ -41,6 +41,15 @@ export async function keptFile(sign: string): Promise<Blob | null> {
   }
 }
 
+/** They go with the recordings saved here: at sign-out, and when those are removed. */
+export async function clearMadeFiles(): Promise<void> {
+  try {
+    await ask((await files('readwrite')).clear());
+  } catch {
+    // No store here: nothing is kept.
+  }
+}
+
 /** The oldest go when there is too much. A device that can't keep it keeps it for this visit only (mix.ts). */
 export async function keepFile(sign: string, blob: Blob): Promise<void> {
   try {

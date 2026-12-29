@@ -189,6 +189,7 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/components/bw/BesidePane.tsx': 'the right column of a hub page, a region beside its list',
   '/src/app/components/ui/ErrorBoundary.tsx': 'error page in place of the app',
   '/src/app/components/ui/LayerBoundary.tsx': 'error page in place of the page that did not draw',
+  '/src/app/components/dashboard/RegiaMixNotice.tsx': 'inline words beside Play (role status or alert), not a floating layer',
   '/src/app/components/pages/PageSheet.tsx': 'a page of a score, on paper: page content, not a layer',
   '/src/app/components/dashboard/StageClick.tsx': 'aria-hidden click flash of Stage mode, no controls',
   '/src/app/components/bw/AnchoredMenu.tsx': 'aria-hidden backdrop of a row menu: a tap outside closes the menu, no controls',

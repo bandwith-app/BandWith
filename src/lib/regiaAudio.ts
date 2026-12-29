@@ -791,6 +791,7 @@ async function adoptLegacy(me: string, alive: () => boolean): Promise<boolean> {
  * only once the deletion is confirmed; otherwise the next launch finishes it.
  */
 export async function clearDownloadedAudio(): Promise<void> {
+  void import('./track/store').then((m) => m.clearMadeFiles()).catch(() => {});
   stopDownloads();
   try {
     localStorage.setItem(CLEARED_KEY, `${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -1165,6 +1166,7 @@ export async function removeSavedAudio(ref: string): Promise<boolean> {
 
 /** Takes every recording of the signed-in account off this device (Settings). Downloads on their way stop. */
 export async function removeAllSavedAudio(): Promise<void> {
+  void import('./track/store').then((m) => m.clearMadeFiles()).catch(() => {});
   const me = await sessionUserId();
   if (!me) return;
   stopDownloads();
