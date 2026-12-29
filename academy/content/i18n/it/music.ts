@@ -343,7 +343,7 @@ const music: AreaText = {
           items: [
             "La ricerca guarda nei brani della band e nei tuoi, e li mostra in due gruppi, così sai sempre di chi è un brano. In **Tutto** ogni brano è una riga sola.",
             "Suoni in più band? In alto tocca il nome di una band per vedere i suoi brani, o **Tutto** per vedere ogni brano una volta sola, tuoi e loro. Il resto dell’app resta sulla band attuale.",
-            "Quando prendi le modifiche della band, i suoi segni arrivano con le sue parole; quando suggerisci la tua versione, i tuoi segni restano nella tua canzone.",
+            "Quando prendi le modifiche della band, i suoi segni arrivano con le sue parole; quando suggerisci la tua versione, i tuoi segni restano nel tuo brano.",
           ],
         },
         { type: "note", tone: "privacy", text: "Una band non vede mai cosa c’è in **I miei brani**. Vede un brano solo quando lo suggerisci o lo aggiungi." },
@@ -1959,7 +1959,7 @@ const music: AreaText = {
           items: [
             "Con **2 battute** impostate sul brano, la prima battuta conta a metà tempo e la seconda a tempo.",
             "Un brano che parte prima del movimento 1 conta fino alla sua prima nota. Con **Prima nota sul tempo 4** leggi 1 2 3 ed entri sul 4.",
-            "Se qualcuno della band conta ad alta voce, il leader apre le opzioni del conteggio e sceglie **Qualcuno della band** sotto **Chi dà l'attacco**. Poi premi **Play** sull’uno: il brano parte subito su ogni telefono, senza numeri. **L’app** torna a 1 2 3 4.",
+            "Se qualcuno della band conta ad alta voce, il leader apre le opzioni del conteggio e sceglie **Qualcuno della band** sotto **Chi dà l’attacco**. Poi premi **Play** sull’uno: il brano parte subito su ogni telefono, senza numeri. **L’app** torna a 1 2 3 4.",
             "Quando finisce il conteggio, il brano parte dalla battuta 1 su ogni telefono (dopo **Riprendi**, dalla battuta in cui era in pausa) e l’evidenziazione si muove con la band (vedi [[follow-the-tempo]]). Se la luce del tempo è in corso, continua a tempo. Il conteggio non avvia mai la luce del tempo da solo.",
           ],
         },
@@ -1990,7 +1990,7 @@ const music: AreaText = {
             "Su ogni telefono servono il Bluetooth acceso e il gig aperto una volta con internet prima della serata: vedi [[stage-bluetooth-sync]]. In un browser il conteggio ha bisogno di internet.",
             "Un telefono che si collega a metà conteggio entra sul movimento giusto, mai dall’inizio. Se si collega troppo tardi, non mostra niente.",
             "Se il leader esce dalla portata durante il conteggio, il conteggio va avanti da solo fino alla fine e il brano parte. Un conteggio ancora sullo schermo dopo 10 secondi fuori portata sparisce.",
-            "Ogni telefono deve avere l’ultima versione di BandWith. Un telefono con una versione precedente continua a seguire i brani e la spia del tempo via Bluetooth, ma senza internet non mostra il conteggio; se è il leader ad avere una versione precedente, non lo mostra nessuno.",
+            "Ogni telefono deve avere l’ultima versione di BandWith. Un telefono con una versione precedente continua a seguire i brani e la luce del tempo via Bluetooth, ma senza internet non mostra il conteggio; se è il leader ad avere una versione precedente, non lo mostra nessuno.",
             "Se il leader perde internet a metà conteggio, **Stop** non arriva a un membro che è ancora online: quel telefono conta fino alla fine.",
           ],
         },
@@ -2008,7 +2008,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Avvia e ferma il conteggio per tutta la band, e sceglie chi dà l'attacco: l'app o qualcuno della band." },
+            { role: "admin", text: "Avvia e ferma il conteggio per tutta la band, e sceglie chi dà l’attacco: l’app o qualcuno della band." },
             { role: "member", text: "Lo vede sul telefono, può spegnere i numeri lì, e sceglie la vibrazione o un click in cuffia per il proprio dispositivo." },
           ],
         },
@@ -2199,7 +2199,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Il conteggio passa via Bluetooth solo tra telefoni con l’ultima versione di BandWith: un telefono con una versione precedente continua a seguire i brani e la spia del tempo, e senza internet non mostra il conteggio. Vedi [[count-in]].",
+          text: "Il conteggio passa via Bluetooth solo tra telefoni con l’ultima versione di BandWith: un telefono con una versione precedente continua a seguire i brani e la luce del tempo, e senza internet non mostra il conteggio. Vedi [[count-in]].",
         },
         {
           type: "note",

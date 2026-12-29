@@ -195,7 +195,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Salvar rascunho** está sempre no alto, no celular, no tablet e no computador, e salva na hora." },
-        { type: "p", text: "O que você digita num novo orçamento também fica neste aparelho, até você salvar ou descartar: se o app fechar, um **Novo orçamento** simples abre de novo como você deixou, com **Continuando seu rascunho de** dia e **Recomeçar** para começar um novo do zero: o rascunho antigo não é apagado, fica esperando com os outros. Um orçamento iniciado a partir de um dia do calendário, de um cliente, de um título ou de uma lista de tarefas nunca abre num rascunho antigo nem sobrescreve nenhum: se já houver um rascunho esperando, o novo orçamento é guardado como outro rascunho. Um aviso dá o nome do rascunho esperando mais recente (o evento; se não, o cliente; se não, **Novo orçamento**) e diz **Você tem um rascunho não salvo de** dia, com **Abrir**; se houver outros, eles ficam atrás de um só botão, **Mostrar mais 2** (com o seu número) (se você digitou algo, antes pergunta se quer salvar ou descartar). O rascunho abre como você o deixou, sem o dia nem a lista de tarefas com que você tinha acabado de começar. Um rascunho começado com sua própria lista de tarefas a mantém, e salvá-lo adiciona a lista se o orçamento tiver data. **Salvar rascunho** e **Descartar** afetam só o rascunho do orçamento na tela, e **Recomeçar** não apaga nada. Sair de um orçamento com mudanças para outra tela (uma notificação, o menu, a Caixa de entrada) faz a mesma pergunta antes." },
+        { type: "p", text: "O que você digita num novo orçamento também fica neste dispositivo, até você salvar ou descartar: se o app fechar, um **Novo orçamento** simples abre de novo como você deixou, com **Continuando seu rascunho de** dia e **Recomeçar** para começar um novo do zero: o rascunho antigo não é apagado, fica esperando com os outros. Um orçamento iniciado a partir de um dia do calendário, de um cliente, de um título ou de uma lista de tarefas nunca abre num rascunho antigo nem sobrescreve nenhum: se já houver um rascunho esperando, o novo orçamento é guardado como outro rascunho. Um aviso dá o nome do rascunho esperando mais recente (o evento; se não, o cliente; se não, **Novo orçamento**) e diz **Você tem um rascunho não salvo de** dia, com **Abrir**; se houver outros, eles ficam atrás de um só botão, **Mostrar mais 2** (com o seu número) (se você digitou algo, antes pergunta se quer salvar ou descartar). O rascunho abre como você o deixou, sem o dia nem a lista de tarefas com que você tinha acabado de começar. Um rascunho começado com sua própria lista de tarefas a mantém, e salvá-lo adiciona a lista se o orçamento tiver data. **Salvar rascunho** e **Descartar** afetam só o rascunho do orçamento na tela, e **Recomeçar** não apaga nada. Sair de um orçamento com mudanças para outra tela (uma notificação, o menu, a Caixa de entrada) faz a mesma pergunta antes." },
         { type: "note", tone: "privacy", text: "Um rascunho de orçamento não é enviado ao cliente, e os membros não podem abri-lo. Um rascunho com data dá a eles só o cartão pedindo para deixar a data livre, com o dia, a hora e o local; um rascunho sem data não avisa a banda até você escolher uma. Veja [[ask-lineup-availability]]." },
       ],
     },
@@ -310,7 +310,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["phone", "tablet"], text: "Nos apps de celular e tablet, **Abrir PDF** abre o arquivo no visualizador do aparelho: o visualizador de PDF do próprio sistema. De lá você salva, compartilha ou imprime." },
+            { devices: ["phone", "tablet"], text: "Nos apps de celular e tablet, **Abrir PDF** abre o arquivo no visualizador do dispositivo: o visualizador de PDF do próprio sistema. De lá você salva, compartilha ou imprime." },
             { devices: ["web"], text: "No computador o botão é **Baixar PDF** e salva o arquivo no computador; não há painel de compartilhamento do sistema, então **Compartilhar o PDF** também baixa o arquivo." },
             { devices: ["tablet"], text: "Na tela de criação do tablet, **Prévia** fica abaixo do PDF; o **Enviar** dela manda o link por e-mail na hora: veja [[send-quote-by-email]]." },
           ],
@@ -801,7 +801,7 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Exportar ou imprimir",
-          items: ["Toque no contrato e depois em **PDF** (ou em **⋯** > **Baixar PDF**; nos apps de celular e tablet o item é **Abrir PDF**). Nos apps de celular e tablet o PDF abre no visualizador do aparelho (o visualizador de PDF do próprio sistema): de lá você salva, compartilha ou imprime. No computador ele é baixado: imprima a partir do arquivo salvo."],
+          items: ["Toque no contrato e depois em **PDF** (ou em **⋯** > **Baixar PDF**; nos apps de celular e tablet o item é **Abrir PDF**). Nos apps de celular e tablet o PDF abre no visualizador do dispositivo (o visualizador de PDF do próprio sistema): de lá você salva, compartilha ou imprime. No computador ele é baixado: imprima a partir do arquivo salvo."],
         },
         {
           type: "steps",
@@ -817,7 +817,7 @@ const business: AreaText = {
           title: "Excluir",
           items: ["Toque em **⋯** > **Excluir** e confirme. “O documento é excluído para toda a banda. As cópias já enviadas ao cliente não são afetadas.”"],
         },
-        { type: "note", tone: "tip", text: "Sem sinal você ainda lê os contratos já carregados neste aparelho. Enviar precisa de conexão: **Para enviar é preciso internet: você está offline. O documento fica aqui, pronto para enviar.**" },
+        { type: "note", tone: "tip", text: "Sem sinal você ainda lê os contratos já carregados neste dispositivo. Enviar precisa de conexão: **Para enviar é preciso internet: você está offline. O documento fica aqui, pronto para enviar.**" },
         { type: "note", tone: "tip", text: "Um contrato assinado vinculado a um show conta como feito na preparação do show; veja [[show-readiness]]." },
       ],
     },
@@ -1335,7 +1335,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Uma tarefa digitada e ainda não adicionada também é salva. Para mudar uma lista, toque nela (ou em **⋯** > **Editar**). Toque numa tarefa para corrigir as palavras, as pessoas ou o dia, para marcá-la como **Obrigatória** ou para removê-la com a lixeira. Mantenha uma tarefa pressionada e arraste para mudar a ordem (ou foque a alça e use as setas). Depois, toque em **Salvar**. Se nada mudou, o botão é **Escolher show**. **⋯** > **Duplicar** copia a lista." },
         { type: "note", tone: "warning", text: "**Excluir** remove a lista para toda a banda, na hora e sem perguntar. **Desfazer** a traz de volta por dez segundos. Os eventos que a usaram mantêm suas tarefas." },
-        { type: "p", text: "Fechar uma lista com mudanças não salvas pergunta antes: **Salvar esta lista?** se for nova, **Salvar as alterações?** se você estiver editando. O que você digita também fica neste aparelho até você salvar ou descartar: se o app fechar, está lá quando você abrir a lista de novo." },
+        { type: "p", text: "Fechar uma lista com mudanças não salvas pergunta antes: **Salvar esta lista?** se for nova, **Salvar as alterações?** se você estiver editando. O que você digita também fica neste dispositivo até você salvar ou descartar: se o app fechar, está lá quando você abrir a lista de novo." },
       ],
     },
     {

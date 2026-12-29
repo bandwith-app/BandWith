@@ -596,7 +596,7 @@ const music: AreaText = {
           type: "steps",
           title: "Positions d’accords pour guitare",
           items: [
-            "Touche **Positions**, au-dessus des paroles. Sur un téléphone, tu peux aussi toucher un accord dans **Paroles et accords**, ou sa mesure dans **Grille**, puis **Dessiner sa position**. Il y a une carte par accord du morceau. Les flèches passent par les positions que l’appli connaît ; **Dessiner** crée la tienne.",
+            "Touche **Positions**, au-dessus des paroles. Sur un téléphone, tu peux aussi toucher un accord dans **Paroles et accords**, ou sa mesure dans **Grille**, puis **Dessiner sa position**. Il y a une carte par accord du morceau. Les flèches passent par les positions que l’app connaît ; **Dessiner** crée la tienne.",
             "Active **Les montrer dans le morceau** et tout le groupe les voit avec les accords. Sinon, chacun peut quand même toucher un accord, au-dessus des paroles ou dans la grille, pour voir sa position.",
             "**Dessiner** est sur chaque carte : touche là où vont les doigts, et au-dessus d’une corde pour dire si elle est à vide ou non jouée. **À partir de la case** monte le long du manche. **Utiliser** garde ta position.",
           ],
@@ -1869,7 +1869,7 @@ const music: AreaText = {
           items: [
             "La lumière du tempo est uniquement visuelle : il n’y a pas de son. Elle ne bloque pas les touchers à l’écran.",
             "Le nombre de temps par mesure vient de la **Mesure** du morceau, sinon de sa grille d’accords, sinon 4/4. En 6/8 et 12/8, il clignote sur les temps pointés. Pour décompter le groupe, voir [[count-in]].",
-            "Un morceau sans BPM ne peut pas lancer la lumière de tempo (**Pas de BPM pour ce morceau**). Ajoute le BPM dans l’éditeur du morceau, dans **Détails**.",
+            "Un morceau sans BPM ne peut pas lancer la lumière du tempo (**Pas de BPM pour ce morceau**). Ajoute le BPM dans l’éditeur du morceau, dans **Détails**.",
             "Passer à un autre morceau masque la lumière du tempo du morceau précédent.",
             "Quand le leader ferme l’écran, la lumière du tempo du groupe s’arrête sur tous les téléphones, par internet et en Bluetooth.",
             "Les téléphones restent synchronisés à environ 20–40 ms près : parfait pour un décompte et une référence de tempo, pas pour un clic dans les oreillettes.",
@@ -1891,10 +1891,10 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Sur la page du morceau, touche **Modifier**. Dans **Détails**, règle le **BPM** (**Tap** le prend de toi) et la **Mesure** : 4/4, 3/4, 6/8, ou l’une des autres : 2/4, 5/4, 9/8, 12/8, 5/8 et 7/8.",
-            "Sur scène, vous jouez par-dessus un fichier ? Sous **Piste**, touche **Ajouter une bande-son** : elle est à côté de l’enregistrement, qui reste pour travailler. Avec **Jouer par-dessus** activé, **Lecture** lance la bande. Ou touche **Jouer par-dessus l’enregistrement**.",
+            "Sur scène, vous jouez par-dessus un fichier ? Sous **Piste**, touche **Ajouter une bande** : elle est à côté de l’enregistrement, qui reste pour travailler. Avec **Jouer par-dessus** activé, **Lecture** lance la bande. Ou touche **Jouer par-dessus l’enregistrement**.",
             "Touche **Faire suivre les paroles** : **Piste** s’ouvre, où tu vérifies le tempo et la mesure 1, les sections et l’entrée de chaque ligne. Un morceau sans fichier a ses mesures à son tempo.",
             "Le groupe entre avant la mesure 1 ? Règle **Levée** dans **Tempo** : le nombre de temps avant la mesure 1.",
-            "Sous **Décompte**, choisis **1 mesure** ou **2 mesures**, ou **Déjà dans la bande** quand la bande-son compte seule. Deux mesures conviennent aux morceaux lents : la première compte à mi-tempo.",
+            "Sous **Décompte**, choisis **1 mesure** ou **2 mesures**, ou **Déjà dans la bande** quand la bande compte seule. Deux mesures conviennent aux morceaux lents : la première compte à mi-tempo.",
             "Touche **Enregistrer** en haut : tout ce qui est ici est enregistré avec le morceau.",
           ],
         },
@@ -1914,7 +1914,7 @@ const music: AreaText = {
             { role: "member", text: "Voit le résultat à l’écran. Ne peut pas le changer." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "L’éditeur du morceau, Détails : le BPM et la mesure, puis Piste avec la bande-son, Tempo, sections, paroles et le décompte." },
+        { type: "shot", id: "song-live-fields", caption: "L’éditeur du morceau, Détails : le BPM et la mesure, puis Piste avec la bande, Tempo, sections, paroles et le décompte." },
       ],
     },
     {
@@ -1955,7 +1955,7 @@ const music: AreaText = {
           items: [
             "Avec **2 mesures** réglé sur le morceau, la première mesure compte à mi-tempo et la seconde à tempo.",
             "Un morceau qui commence avant le temps 1 compte jusqu’à sa première note. Avec **Première note sur le temps 4**, tu lis 1 2 3 et tu entres sur le 4.",
-            "Si quelqu’un du groupe compte à voix haute, le leader ouvre les options du décompte et choisit **Quelqu'un du groupe** sous **Qui donne le départ**. Puis il appuie sur **Play** sur le un : le morceau démarre aussitôt sur chaque téléphone, sans chiffres. **L’app** revient à 1 2 3 4.",
+            "Si quelqu’un du groupe compte à voix haute, le leader ouvre les options du décompte et choisit **Quelqu’un du groupe** sous **Qui donne le départ**. Puis il appuie sur **Play** sur le un : le morceau démarre aussitôt sur chaque téléphone, sans chiffres. **L’app** revient à 1 2 3 4.",
             "À la fin du décompte, le morceau démarre à la mesure 1 sur chaque téléphone (après **Reprendre**, à la mesure où il était en pause) et le surlignage avance avec le groupe (voir [[follow-the-tempo]]). Si la lumière du tempo tourne, elle continue en mesure. Le décompte ne lance jamais la lumière du tempo tout seul.",
           ],
         },
@@ -1973,7 +1973,7 @@ const music: AreaText = {
           type: "list",
           title: "Bandes et morceaux sans BPM",
           items: [
-            "Un morceau joué par-dessus une bande-son se compte comme les autres : **Play** est là, et la bande démarre alignée sur la mesure 1 du groupe. Avec **Déjà dans la bande**, l’app n’ajoute pas ses propres clics.",
+            "Un morceau joué par-dessus une bande se compte comme les autres : **Play** est là, et la bande démarre alignée sur la mesure 1 du groupe. Avec **Déjà dans la bande**, l’app n’ajoute pas ses propres clics.",
             "Pendant que la régie lit l’audio des morceaux, **Play** est toujours là : le fichier de la régie démarre avec le groupe, après le décompte.",
             "Un morceau sans BPM ne peut pas être décompté : le bouton de celui qui mène affiche **Tu mènes**. Ajoute le BPM dans l’éditeur du morceau, dans **Détails**.",
           ],
@@ -1986,7 +1986,7 @@ const music: AreaText = {
             "Chaque téléphone a besoin du Bluetooth activé et d’avoir ouvert le concert une fois avec internet avant : voir [[stage-bluetooth-sync]]. Dans un navigateur, le décompte a besoin d’internet.",
             "Un téléphone qui se connecte au milieu d’un décompte le rejoint sur le bon temps, jamais depuis le début. S’il se connecte trop tard, il n’affiche rien.",
             "Si le leader sort de portée pendant le décompte, il continue seul jusqu’au bout et le morceau démarre. Un décompte encore affiché après 10 secondes hors de portée disparaît.",
-            "Chaque téléphone doit avoir la dernière version de BandWith. Un téléphone avec une version plus ancienne continue de suivre les morceaux et le témoin de tempo en Bluetooth, mais sans internet il n’affiche pas le décompte ; si c’est le leader, aucun téléphone ne l’affiche.",
+            "Chaque téléphone doit avoir la dernière version de BandWith. Un téléphone avec une version plus ancienne continue de suivre les morceaux et la lumière du tempo en Bluetooth, mais sans internet il n’affiche pas le décompte ; si c’est le leader, aucun téléphone ne l’affiche.",
             "Si le leader perd internet au milieu d’un décompte, **Arrêter** n’atteint pas un membre encore en ligne : ce téléphone compte jusqu’au bout.",
           ],
         },
@@ -2004,7 +2004,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Lance et arrête le décompte pour tout le groupe, et choisit qui donne le départ : l’app ou quelqu'un du groupe." },
+            { role: "admin", text: "Lance et arrête le décompte pour tout le groupe, et choisit qui donne le départ : l’app ou quelqu’un du groupe." },
             { role: "member", text: "Le voit sur son téléphone, peut y désactiver les chiffres, et choisit la vibration ou un clic au casque pour son propre appareil." },
           ],
         },
@@ -2195,7 +2195,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Le décompte passe par Bluetooth seulement entre téléphones avec la dernière version de BandWith : un téléphone avec une version plus ancienne continue de suivre les morceaux et le témoin de tempo, et sans internet n’affiche pas le décompte. Voir [[count-in]].",
+          text: "Le décompte passe par Bluetooth seulement entre téléphones avec la dernière version de BandWith : un téléphone avec une version plus ancienne continue de suivre les morceaux et la lumière du tempo, et sans internet n’affiche pas le décompte. Voir [[count-in]].",
         },
         {
           type: "note",

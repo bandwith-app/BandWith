@@ -219,7 +219,7 @@ export const plansTexts: AreaText['articles'] = [
         title: "La tarjeta Bandleader en Plan",
         items: [
           "Una línea que compara con lo que necesitas: cuando solo una banda necesita Pro, dice que Pro en esa banda cuesta menos.",
-          "**Bandas que diriges**: cada banda con una línea, por ejemplo **Cubierta por tu plan Bandleader.**, **En Free, en un límite de Free.**, o **En Pro, lo paga otro administrador.** con el día en que puede unirse.",
+          "**Bandas que diriges**: cada banda con una línea, por ejemplo **Cubierta por tu plan Bandleader.**, **En Free, en un límite de Free.**, o **En Pro, lo paga otro admin.** con el día en que puede unirse.",
         ],
       },
       {

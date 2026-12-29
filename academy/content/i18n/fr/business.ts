@@ -76,7 +76,7 @@ const business: AreaText = {
             ["Sets en plus et options", "**Formation**, les options de ton catalogue, un toucher chacune. Celles par personne suivent la taille de la formation ; celles au km suivent la distance."],
             ["Lignes personnalisées", "**Formation**, **Demande personnalisée** : écris **Nom de la demande**, **Prix** et **Quantité**, puis touche **Ajouter** ; touche la nouvelle pastille pour la changer ou utilise **Retirer**. Ou dans **Déplacement, son et hôtel**, sous **Sets choisis et lignes personnalisées** : **Ajouter une ligne** ajoute une ligne vide, au prix de 0 : écris **Nom de la ligne**, **Quantité** et **Prix**. **Retirer la ligne** la supprime."],
             ["Son et lumière", "**Déplacement, son et hôtel**, **Production son et lumière** : **Inclus dans la base** ou **Frais à part**, niveau **Sono standard**, **Sono pro** ou **Sono client**, et **Frais de production**."],
-            ["Trajet", "Quand tu choisis **Lieu**, l’appli calcule la distance aller depuis ta base et l’affiche dans la ligne **Trajet**. **À déf.** efface la distance. Dans **Déplacement, son et hôtel**, sous **Trajet et transport**, choisis **Inclus**, **Frais à part** ou **Par le client**, et ajuste la distance ou **Frais de trajet**. Là, **Depuis la base du groupe :** dit d’où part la distance, et **Changer** ouvre **Trajet et son** dans ta grille tarifaire pour la déplacer."],
+            ["Trajet", "Quand tu choisis **Lieu**, l’app calcule la distance aller depuis ta base et l’affiche dans la ligne **Trajet**. **À déf.** efface la distance. Dans **Déplacement, son et hôtel**, sous **Trajet et transport**, choisis **Inclus**, **Frais à part** ou **Par le client**, et ajuste la distance ou **Frais de trajet**. Là, **Depuis la base du groupe :** dit d’où part la distance, et **Changer** ouvre **Trajet et son** dans ta grille tarifaire pour la déplacer."],
             ["Hébergement", "**Hôtel et hébergement** : **Inclus**, **Frais à part**, **Hôtel client** ou **Pas besoin**, avec les **Chambres**, les **Nuits** et le prix **Par chambre et par nuit** : l’hôtel coûte chambres × nuits × ce prix (5 chambres × 3 nuits × 40 $ = 600 $). Avec **Inclus** ou **Hôtel client**, le devis l’indique."],
           ],
         },
@@ -100,7 +100,7 @@ const business: AreaText = {
           type: "steps",
           title: "Facturation",
           items: [
-            "Dans le nouveau devis, sous **Plus d’outils**, ouvre **Prix et remise**, **TVA** ou **Acompte**. Aux États-Unis, l’appli dit **Taxe de vente** au lieu de TVA, ici et dans les champs ci-dessous.",
+            "Dans le nouveau devis, sous **Plus d’outils**, ouvre **Prix et remise**, **TVA** ou **Acompte**. Aux États-Unis, l’app dit **Taxe de vente** au lieu de TVA, ici et dans les champs ci-dessous.",
             "Sous **Remise sur la formule**, choisis **Aucun**, **% remise** ou **{currency} remise**, puis saisis le **Montant de la remise**.",
             "Change le **Taux de TVA** si ce devis en demande un autre, ou active **Exonéré de TVA** (« Devis à 0 % de TVA »). À 0 % sans l’exonération, le client ne voit aucune ligne de TVA.",
             "Règle le pourcentage d’**Acompte** (**Acompte de réservation**), ou **Aucun**.",
@@ -188,7 +188,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans un nouveau devis, touche **Enregistrer le brouillon** en haut. Ou reviens en arrière : l’appli demande **Enregistrer ce devis comme brouillon ?**",
+            "Dans un nouveau devis, touche **Enregistrer le brouillon** en haut. Ou reviens en arrière : l’app demande **Enregistrer ce devis comme brouillon ?**",
             "Là, **Enregistrer le brouillon** le garde, **Abandonner** jette ce que tu as écrit, et **Continuer à modifier** revient au devis.",
             "Tu retrouves le brouillon dans **Brouillons** sur l’accueil (affiché **Concert possible**, **Devis pas encore envoyé**), dans **Brouillons** sur la page Devis, et à son jour dans le calendrier.",
             "Touche-le, puis **Envoyer** quand il est prêt.",
@@ -209,7 +209,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Dans la page **Groupe**, touche **Tarifs et devis** : il y a cinq parties, et chacune s’ouvre en la touchant. Depuis l’écran de partage d’un devis, **Image et paiement** l’ouvre aussi. Si tes devis n’ont pas encore de coordonnées bancaires ou de signature, une ligne en haut le dit, et **Ajouter** t’y emmène." },
-        { type: "p", text: "En bas, **Exemple de devis** chiffre un exemple de concert avec tes valeurs pendant que tu les changes. Touche **Enregistrer** pour les garder. Si tu fermes sans enregistrer, l’appli demande d’abord. Si quelqu’un d’autre enregistre les tarifs pendant que tu modifies, **Les prix ont changé ailleurs.** le dit et garde tes changements ; **Comparer** montre ce qui a changé." },
+        { type: "p", text: "En bas, **Exemple de devis** chiffre un exemple de concert avec tes valeurs pendant que tu les changes. Touche **Enregistrer** pour les garder. Si tu fermes sans enregistrer, l’app demande d’abord. Si quelqu’un d’autre enregistre les tarifs pendant que tu modifies, **Les prix ont changé ailleurs.** le dit et garde tes changements ; **Comparer** montre ce qui a changé." },
         {
           type: "table",
           head: ["Onglet", "Ce que tu règles"],
@@ -446,7 +446,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert. Chaque étape donne son résultat : « Devis accepté. Le concert est confirmé. » seulement quand c’est le cas ; si le concert n’a pas pu être confirmé (la date a été annulée entre-temps, par exemple), le devis indique le concert comme **Pas encore confirmé**, avec **Réessayer**. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ou de refuser. Tu ne reçois pas de notification, puisque c’est toi ; les autres admins reçoivent **Devis accepté** et, une fois le concert confirmé, sa formation reçoit **Concert confirmé** et les autres membres **Date confirmée** avec le jour, l’heure et le lieu (jamais le prix ni le client) : une notification chacun. Tu as touché le mauvais ? Le message propose **Annuler**, et le devis aussi, pendant 10 minutes, tant que tu ne quittes pas les devis. Pour changer un devis que le client a accepté, touche **Options** › **Modifier ce devis** : on lui demande d’abord ([[edit-duplicate-delete-quote]]). Pour un autre événement, **Faire une copie** ouvre un nouveau devis avec les mêmes informations." },
-        { type: "p", text: "Ces boutons apparaissent sur les devis **Envoyé**, **Vu** ou **En discussion**. Sur un **Brouillon** envoyé en dehors de l’appli, touche d’abord **Options**, puis **Marquer comme envoyé** : cela change seulement l’état, n’envoie rien, et **Annuler** dans le message qui suit le remet en brouillon." },
+        { type: "p", text: "Ces boutons apparaissent sur les devis **Envoyé**, **Vu** ou **En discussion**. Sur un **Brouillon** envoyé en dehors de l’app, touche d’abord **Options**, puis **Marquer comme envoyé** : cela change seulement l’état, n’envoie rien, et **Annuler** dans le message qui suit le remet en brouillon." },
       ],
     },
     {
@@ -623,7 +623,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Tu peux modifier les devis **Brouillon**, **Envoyé**, **Vu** ou **En discussion**. Si le client a déjà le lien, sa page passe à la nouvelle version : « La page du client affiche maintenant la version {n}. » Ensuite **Envoyer la mise à jour** s’ouvre tout seul : touche **Envoyer**, sous **La mise à jour** (l’e-mail dit que le devis a été mis à jour), ou envoie-la autrement. Si un e-mail vient de lui partir, l’écran dit quand celui-ci part et l’envoie tout seul." },
         { type: "p", text: "Si le client n’est pas encore au courant d’un changement, l’accueil indique **Modifié, client pas prévenu** sous **À toi**, et le devis dit ce que le client a et ce que dit maintenant le tien. À l’un ou l’autre endroit, touche **Envoyer**." },
-        { type: "p", text: "Un devis accepté change avec le oui du client : touche **Options** › **Modifier ce devis**, change ce qu’il faut, puis **Enregistrer**. L’app dit ce qui change et combien ça coûte maintenant : **Demander** pose la question sur la page du client, **Déjà d’accord** note un oui donné par téléphone. C’est toujours le même devis et le même concert. Tant qu’il n’a pas dit oui, le devis, le concert et l’argent reçu restent comme il les a acceptés." },
+        { type: "p", text: "Un devis accepté change avec le oui du client : touche **Options** › **Modifier ce devis**, change ce qu’il faut, puis **Enregistrer**. L’app dit ce qui change et combien ça coûte maintenant : **Demander** pose la question sur la page du client, **Déjà d’accord** enregistre un oui donné par téléphone. C’est toujours le même devis et le même concert. Tant qu’il n’a pas dit oui, le devis, le concert et l’argent reçu restent tels qu’il les a acceptés." },
         { type: "p", text: "Si le client choisit une option, accepte ou refuse pendant que tu modifies le devis, il te le dit, par exemple « Maya Chen a choisi Premium pendant que tu le modifiais. Le total est maintenant de $6,200. » **Recharger le devis** l’ouvre tel qu’il est maintenant (tes changements attendent sur cet appareil, dans **Reprendre tes modifications**) ; **Continuer à modifier** poursuit ta modification, avec une note qui prévient qu’en enregistrant, c’est ta version du devis qui reste, pas le choix du client. Si quelqu’un de ton groupe a marqué le devis comme accepté ou refusé, l’avis le dit au lieu de nommer le client." },
         {
           type: "steps",

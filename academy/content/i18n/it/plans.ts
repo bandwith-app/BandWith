@@ -163,7 +163,7 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "choose-a-plan",
     title: "Scegliere Pro o Bandleader",
-    summary: "Paga un piano sul web o nelle app per telefono e tablet, cambialo o annullalo.",
+    summary: "Paga un piano sul web o nelle app per telefono e tablet, cambialo o disdicilo.",
     roles: ["admin"],
     kind: "task",
     keywords: ["comprare", "pagare", "abbonarsi", "passare a pro", "mensile", "annuale", "ogni anno", "annullare", "gestisci pagamento", "gestisci abbonamento", "ripristina acquisti", "fattura", "ricevuta"],

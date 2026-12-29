@@ -61,7 +61,7 @@ export const scoresTexts: AreaText['articles'] = [
       { type: "steps", items: [
         "Öffne auf dem Song-Bildschirm deine Stimme.",
         "Tippe auf **Alle springen zu…**.",
-        "Wähle einen Buchstaben oder gib eine **Taktnummer** ein und tippe auf den Knopf: Alle Stimmen springen dorthin.",
+        "Wähle einen Buchstaben oder gib eine **Taktnummer** ein und tippe auf den Button: Alle Stimmen springen dorthin.",
       ] },
       { type: "list", title: "Gut zu wissen", items: [
         "Nur wer die Band leitet, sieht **Alle springen zu…**.",

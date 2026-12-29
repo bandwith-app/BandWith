@@ -545,7 +545,7 @@ const gigs: AreaText = {
           title: "Ce qui est public",
           items: [
             "Sur la carte et sur la page : le titre public, la date et l’heure de début, le lieu (ou seulement la ville) et le nom de ton groupe.",
-            "Jamais : cachets, acomptes et paiements, notes, le client, l’adresse, les heures d’installation et de balance, la formation, la setlist, le dress code.",
+            "Jamais : cachets, acomptes et paiements, notes, le client, l’adresse, les heures d’arrivée et de balance, la formation, la setlist, le dress code.",
             "Un mariage, un événement privé ou d’entreprise commence avec **Afficher le lieu** désactivé.",
           ],
         },
@@ -604,7 +604,7 @@ const gigs: AreaText = {
           items: [
             "La page contient ce qui te concerne, dans cet ordre : les horaires, les répétitions pour ce concert, puis **Tu joues**, **Ton cachet**, **S’y rendre**, **Tenue**, **Tu apportes** et **Repas**. Ce que personne n’a écrit n’y est pas.",
             "**S’y rendre** dit quand partir. Écris une fois d’où tu pars et choisis ta **Marge** : toi seul le vois, sur cet appareil. Le temps est en voiture, sans trafic.",
-            "Si un horaire, le jour ou le lieu a changé depuis la dernière ouverture du concert sur cet appareil, le haut de la page le dit, avec ce que c’était avant. **Fermer** l’enlève.",
+            "Si un horaire, le jour ou la salle a changé depuis la dernière ouverture du concert sur cet appareil, le haut de la page le dit, avec ce que c’était avant. **Fermer** l’enlève.",
             "**Le groupe** contient la formation, la fiche technique, le chat et **Ta réponse**, d’où tu peux te retirer.",
             "Le jour même, elle commence par **Pars avant**, puis le prochain horaire, et dit comment entrer et qui appeler. **Live** est en haut de la page toute la journée. Les jours d’avant, il est dans **Options**.",
           ],
@@ -731,7 +731,7 @@ const gigs: AreaText = {
             "Si le concert n’a pas encore de fiche, touche **CRÉER LA FICHE** en bas (sur une tablette, c’est sous **Fiche technique**). Les boutons pour l’envoyer apparaissent ensuite.",
             "Sous **Plan de scène**, touche **MODIFIER**. Sous le plan, la première rangée de pastilles (**Ajouter un musicien**) ajoute un instrument : chant, guitare, basse, claviers, batterie, percussions, sax ou trompette. La deuxième rangée (**Ajouter du matériel**) ajoute **Autre musicien**, un retour, une enceinte ou un boîtier DI, ainsi qu’un praticable, une arrivée électrique, un pied de micro ou un récepteur in-ear ([[stage-plot-risers-and-power]]). Maintiens le doigt sur un emplacement vide pour obtenir les mêmes choix à cet endroit.",
             "Maintiens un élément jusqu’à ce qu’il se soulève, puis fais-le glisser ; un balayage rapide fait toujours défiler la page. Touche un élément pour changer sa **Légende**, marquer le **Lead** ou le retirer. Au clavier : Tab jusqu’à l’élément, Entrée pour le modifier, flèches pour le déplacer. Règle **Nom de la configuration** et la largeur et la profondeur de la scène, dans les [[stage-units|unités de la scène]] du groupe, puis **ENREGISTRER LE PLAN**. La place que prend chacun apparaît sous lui : quand la scène est trop petite, une ligne sous le plan le dit, par exemple **Pas assez de place :** avec ceux qui sont serrés. Après avoir déplacé des personnes à la main, **Suggérer les places** remet chacun à sa place selon l’instrument, avec **Annuler**. **+ NOUVELLE CONFIGURATION** et **SUPPRIMER LA CONFIGURATION** gèrent plusieurs configurations. Une nouvelle commence comme une copie avec son propre nom (Trio, puis Trio 2), modifiable. Avec des modifications non enregistrées, **+ NOUVELLE CONFIGURATION** et les onglets des autres demandent d’abord (**Enregistrer les modifications ?**) ; pendant la modification, un onglet ouvre cette configuration. Après **SUPPRIMER LA CONFIGURATION**, touche **Annuler** pour la remettre.",
-            "La liste des canaux s’écrit toute seule selon le branchement de chaque musicien ([[input-list-for-the-engineer]]), dans l’ordre de la console. Retirer un musicien du plan retire ses canaux.",
+            "Le patch s’écrit tout seul selon le branchement de chaque musicien ([[input-list-for-the-engineer]]), dans l’ordre de la console. Retirer un musicien du plan retire ses voies.",
             "À côté de **Patch**, touche **MODIFIER LA LISTE** pour peaufiner : **AJOUTER UNE VOIE**, change **SOURCE**, **MICRO / DI** et **Qui**, règle le pied, le 48V et les notes de chaque voie pour l’ingé son ([[input-list-for-the-engineer]]), fais glisser pour réordonner, puis **ENREGISTRER LA LISTE**. Sur une nouvelle voie, **MICRO / DI** est vide et affiche en gris le micro habituel, SM58 : touche :check: à droite du champ pour l’utiliser, ou saisis le tien. Tes changements restent quand tu enregistres de nouveau le plan. **CRÉER D'APRÈS LA FORMATION** dans l’éditeur repart des instruments de la formation.",
             "S’il n’y a pas encore de voies, touche **CRÉER D'APRÈS LA FORMATION** sous **Patch**. Si la formation change ensuite, la liste propose **METTRE À JOUR D'APRÈS LA FORMATION** ou **GARDER CETTE LISTE**. Si tu as modifié la liste à la main, BandWith demande d’abord (**Refaire le patch ?**), car tes changements seraient remplacés.",
             "À côté de **Qui apporte quoi**, touche **MODIFIER**, remplis **LE GROUPE APPORTE** et **LA SALLE FOURNIT** (un élément par ligne), coche **La salle a validé** quand c’est réglé, et touche **ENREGISTRER**. Si l’enregistrement échoue, ton texte reste dans la feuille avec **Non enregistré. Ton texte est là.** et **Réessayer**.",
@@ -783,15 +783,15 @@ const gigs: AreaText = {
       keywords: ["patch", "input list", "liste des voies", "patch list", "pied de micro", "alimentation fantôme", "48v", "micro statique", "csv", "console", "ingé son", "ingénieur du son", "façade", "foh"],
       related: ["rider-and-stage", "stage-units", "contracts-and-docs"],
       body: [
-        { type: "p", text: "La liste des canaux vient du branchement de chaque musicien. Outre la source, le micro ou la DI et qui en joue, chaque canal indique le pied nécessaire, s’il faut l’alimentation fantôme 48V et ce que l’ingénieur doit savoir. Ce qu’un admin change à la main reste quand quelqu’un choisit à nouveau." },
+        { type: "p", text: "Le patch vient du branchement de chaque musicien. Outre la source, le micro ou la DI et qui en joue, chaque voie indique le pied nécessaire, s’il faut l’alimentation fantôme 48V et ce que l’ingénieur doit savoir. Ce qu’un admin change à la main reste quand quelqu’un choisit à nouveau." },
         {
           type: "steps",
           title: "Dire comment tu te branches",
           items: [
-            "Ouvre **FICHE TECHNIQUE & SCÈNE** sur un concert, ou la fiche technique du groupe ([[band-rider]]) : **Comment chacun se branche** est au-dessus de la liste des canaux.",
-            "Touche ton nom et choisis ton installation sous **Comment tu te branches ?**, par exemple un ampli repris au micro ou un pédalier. Le batteur choisit son kit, le chanteur ce qu’il chante. Chaque choix indique le nombre de canaux.",
-            "Les admins peuvent choisir pour qui n’a pas répondu, ou toucher **Demander** à côté de son nom : il reçoit un avis, et la question attend dans À toi, sur l’Accueil. Ce qu’un musicien a choisi pour lui, lui seul le change.",
-            "Les canaux s’écrivent tout seuls. Les admins ajoutent ceux que personne ne joue sous **Autres canaux** : **Bandes son**, **Clic**, **Micro talkback** ou **Réserve**.",
+            "Ouvre **FICHE TECHNIQUE & SCÈNE** sur un concert, ou la fiche technique du groupe ([[band-rider]]) : **Comment chacun se branche** est au-dessus du patch.",
+            "Touche ton nom et choisis ton matériel sous **Comment tu te branches ?**, par exemple un ampli repris au micro ou un pedalboard. Le batteur choisit son kit, le chanteur ce qu’il chante. Chaque choix indique le nombre de voies.",
+            "Les admins peuvent choisir pour qui n’a pas répondu, ou toucher **Demander** à côté de son nom : une notification part, et la question attend dans À toi, sur l’Accueil. Ce qu’un musicien a choisi pour lui, lui seul le change.",
+            "Les voies s’écrivent toutes seules. Les admins ajoutent celles que personne ne joue sous **Autres voies** : **Bandes**, **Clic**, **Micro talkback** ou **Réserve**.",
           ],
         },
         {
@@ -939,7 +939,7 @@ const gigs: AreaText = {
             "Ouvre le concert et touche **OUVRIR** à côté de **FICHE TECHNIQUE & SCÈNE**.",
             "À côté de **JOUR J**, touche **MODIFIER**.",
             "Saisis le **Nom du contact**, le **Rôle (ex. leader)** et le **Téléphone** : la personne que la salle appelle ce jour-là.",
-            "Si le concert en a, règle **Ouverture des portes** et **Couvre-feu**. Les heures d’installation, de balance et de concert viennent du concert lui-même ([[gig-times-and-venue]]).",
+            "Si le concert en a, règle **Ouverture des portes** et **Couvre-feu**. Les heures d’arrivée, de balance et de concert viennent du concert lui-même ([[gig-times-and-venue]]).",
             "Touche **ENREGISTRER**.",
           ],
         },
@@ -966,7 +966,7 @@ const gigs: AreaText = {
           items: [
             "La version et celle qu’elle remplace, par exemple v3 · remplace la v2, pour que la salle sache quelle feuille est la bonne.",
             "Qui appeler le jour J : nom, rôle et téléphone.",
-            "Installation, balance et concert, plus l’ouverture des portes et le couvre-feu quand le concert les a. L’anglais utilise l’horloge sur 12 heures ; les autres langues sur 24 heures.",
+            "Arrivée, balance et concert, plus l’ouverture des portes et le couvre-feu quand le concert les a. L’anglais utilise l’horloge sur 12 heures ; les autres langues sur 24 heures.",
             "Le plan de la disposition principale, avec praticables, arrivées électriques, pieds, récepteurs in-ear, numéros de voie, JARDIN et COUR ([[stage-plot-risers-and-power]]).",
             "Les retours et l’électricité d’un coup d’œil, par exemple 3 retours · 1 récepteur in-ear et 2 arrivées · 4 prises, 20 A.",
             "Les mix retours à côté du plan : qui entend quoi ([[monitor-mixes]]).",
@@ -1069,7 +1069,7 @@ const gigs: AreaText = {
           items: [
             "Sur la fiche du groupe, **Concerts à venir** liste ceux qui diffèrent, avec le nombre de différences de chacun, puis combien sont identiques.",
             "Touche un concert pour voir ce qui diffère. S’il y en a plusieurs, ils viennent l’un après l’autre.",
-            "Touche **Prendre la fiche** pour remplacer la scène de ce concert, ou **Garder ses écarts** pour le laisser tel quel.",
+            "Touche **Prendre la fiche** pour remplacer la scène de ce concert, ou **Garder ses changements** pour le laisser tel quel.",
           ],
         },
         {
@@ -1232,7 +1232,7 @@ const gigs: AreaText = {
           items: [
             "Ouvre le concert et touche **ARGENT** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
             "La feuille, marquée **Admins seulement**, montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant encore à verser, et **CACHETS · {sent} ENVOYÉS · {paid} SUR {total} REÇUS** : « envoyés » attendent le **Reçu** du musicien, « reçus » l’ont déjà.",
-            "Juste sous le cachet, **Le client** indique **Payé** ou **Pas encore payé**. Quand l’argent arrive, ouvre **SOLDE FINAL** si le concert vient d’un devis accepté ([[final-balance]]), ou touche **Marquer comme payé** s’il n’a pas de devis (**Annuler** revient en arrière). Seule une partie est arrivée ? **Noter un paiement** prend le montant, et la feuille dit ce qu’il reste à encaisser.",
+            "Juste sous le cachet, **Le client** indique **Payé** ou **Pas encore payé**. Quand l’argent arrive, ouvre **SOLDE FINAL** si le concert vient d’un devis accepté ([[final-balance]]), ou touche **Marquer comme payé** s’il n’a pas de devis (**Annuler** revient en arrière). Seule une partie est arrivée ? **Enregistrer un paiement** prend le montant, et la feuille dit ce qu’il reste à encaisser.",
             "Les musiciens sont payés après le client. Avant le concert, le panneau indique **PARTS BLOQUÉES** tant que le client n’a pas tout payé. Après, il dit « Le client n’a pas encore payé. Note le paiement, puis paie le groupe. »",
             "Touche **Marquer comme envoyé** à côté d’un musicien encore à payer : le bouton apparaît une fois que le client a payé. Le panneau demande comment et quand ([[how-a-musician-was-paid]]).",
             "La ligne indique alors, par exemple, Envoyé · Zelle · 6 déc., avec **Pas encore reçu** en dessous. Elle passe à Reçu quand le musicien touche **Reçu**.",
@@ -1404,7 +1404,7 @@ const gigs: AreaText = {
           items: [
             "Touche la ligne pour ouvrir le concert : quand, où, **Ton cachet**, qui d’autre joue et la setlist.",
             "Si tu as déjà quelque chose ce jour-là, l’app le dit avant que tu répondes.",
-            "Au-dessus de la réponse, touche **C’est à combien ?** et écris d’où tu pars : ensuite, chaque concert qui attend ta réponse affiche le temps et la distance, en voiture et sans circulation. L’adresse est enregistrée uniquement sur ton appareil et le groupe ne la voit pas ; pour calculer l’itinéraire, elle est envoyée à Google ou à OpenStreetMap.",
+            "Au-dessus de la réponse, touche **C’est loin ?** et écris d’où tu pars : ensuite, chaque concert qui attend ta réponse affiche le temps et la distance, en voiture et sans trafic. L’adresse est enregistrée uniquement sur ton appareil et le groupe ne la voit pas ; pour calculer l’itinéraire, elle est envoyée à Google ou à OpenStreetMap.",
             "Dans la barre du bas, **Tu viens ?**, touche **Je viens** ou **Je ne peux pas**.",
           ],
         },
@@ -1558,7 +1558,7 @@ const gigs: AreaText = {
             "Dans **Tu viens ?**, le remplaçant répond **Je viens**, **Pas encore sûr** ou **Je ne peux pas**, avec un message au groupe facultatif. La page qui s’ouvre depuis le lien a les trois mêmes réponses.",
             "L’état indique ensuite **La place est à toi**, **Tu confirmeras plus tard** ou **Tu as dit que tu ne pouvais pas**. **Modifier ta réponse** permet de la changer.",
             "Si le groupe change ensuite la date, les horaires ou la salle, la demande affiche **Quelque chose a changé** avec les anciennes et nouvelles valeurs, et propose **Toujours OK**. Le remplaçant est prévenu aussi : un push dans l’app, ou un email sans compte.",
-            "La veille du concert, un remplaçant qui a dit oui reçoit un rappel avec l’installation, l’heure de début et le lieu (par email sans compte).",
+            "La veille du concert, un remplaçant qui a dit oui reçoit un rappel avec l’arrivée, l’heure de début et le lieu (par email sans compte).",
             "Un concert supprimé affiche **Concert annulé** ; une demande retirée, **Demande retirée** ; un concert terminé, **Concert terminé**.",
           ],
         },
@@ -1729,7 +1729,7 @@ const gigs: AreaText = {
             ["Quelqu’un te confie une tâche", "La personne qui la reçoit ; sur un devis, les membres seulement une fois qu’il est confirmé", "« Une tâche pour toi » avec la tâche et le concert, ou « 3 tâches pour toi » quand plusieurs arrivent ensemble. Push."],
             ["Le concert est annulé, ou un concert à venir est supprimé", "Chaque personne de la formation qui n’a pas refusé, les autres admins du groupe et les remplaçants sollicités", "« Concert annulé ». Push. Un remplaçant sans compte reçoit un email."],
             ["Un concert annulé est rétabli", "Chaque personne de la formation qui n’a pas refusé, les autres admins du groupe et les remplaçants sollicités", "« Concert rétabli ». Push. Un remplaçant sans compte reçoit un email."],
-            ["La veille du concert, à partir de 10:00 dans le fuseau horaire du groupe", "Ceux de la formation qui n’ont pas dit non, et les remplaçants qui ont dit oui", "« Demain : Rooftop Session » avec l’installation, l’heure de début et le lieu (The Roof, Brooklyn). Push. Un remplaçant sans compte le reçoit par email. Une fois par date ; les répétitions en reçoivent un aussi ([[rehearsal-and-chat-notifications]])."],
+            ["La veille du concert, à partir de 10:00 dans le fuseau horaire du groupe", "Ceux de la formation qui n’ont pas dit non, et les remplaçants qui ont dit oui", "« Demain : Rooftop Session » avec l’arrivée, l’heure de début et le lieu (The Roof, Brooklyn). Push. Un remplaçant sans compte le reçoit par email. Une fois par date ; les répétitions en reçoivent un aussi ([[rehearsal-and-chat-notifications]])."],
             ["Un concert perso est en conflit et tu touches PRÉVIENS", "Les admins de ce groupe", "« Conflit d’agenda » : tu es pris ailleurs."],
           ],
         },

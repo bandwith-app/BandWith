@@ -321,7 +321,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Encuentra la propuesta en Inicio, en **Te toca**, en el **Calendario**, junto a tu próxima fecha (**Propuesta de ensayo**, con quien la pidió) o en su aviso.",
+            "Encuentra la propuesta en Inicio, en **Te toca**, en el **Calendario**, junto a tu próxima fecha (**Propuesta de ensayo**, con quien la pidió) o en su notificación.",
             "Toca **Crear encuesta**. **Pregunta a la banda** se abre con el tema como nombre, la nota y los días preferidos ya elegidos.",
             "Revisa los días y publica como en [[create-a-rehearsal-poll]].",
             "O abre la propuesta y toca **Rechazar**. En **¿Rechazar esta propuesta?**, añade un motivo si quieres y toca **Rechazar**. Se avisa a quien la propuso, con tu motivo.",

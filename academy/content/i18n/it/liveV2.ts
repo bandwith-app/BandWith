@@ -152,7 +152,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Play** c’è su ogni brano con un BPM, anche con una base o mentre la regia riproduce l’audio. Il file della regia parte allineato alla battuta 1 della band, e al centro leggi **Traccia + band** mentre quella traccia suona.",
           "Un brano senza BPM non può avere il conteggio: il pulsante dice **Guidi tu** e la band ti segue comunque da un brano all’altro. Per aggiungere il BPM vedi [[song-live-settings]].",
-          "Chi dà l'attacco, l'app o qualcuno della band, si imposta nelle opzioni del conteggio (vedi [[count-in]]).",
+          "Chi dà l’attacco, l’app o qualcuno della band, si imposta nelle opzioni del conteggio (vedi [[count-in]]).",
         ],
       },
       {
@@ -404,7 +404,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Con un file sul brano (la registrazione o una base), l’app può ascoltarlo e trovare il BPM, dov’è la battuta 1 e ogni accelerazione o rallentamento. Evidenziazione, accordi, spia del tempo e conteggio lo seguono poi battuta per battuta su ogni telefono.",
+        text: "Con un file sul brano (la registrazione o una base), l’app può ascoltarlo e trovare il BPM, dov’è la battuta 1 e ogni accelerazione o rallentamento. Evidenziazione, accordi, luce del tempo e conteggio lo seguono poi battuta per battuta su ogni telefono.",
       },
       {
         type: "steps",

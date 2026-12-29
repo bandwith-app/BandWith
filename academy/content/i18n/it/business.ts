@@ -840,7 +840,7 @@ const business: AreaText = {
             "Non è pronto? Tocca **Salva per dopo**. In un rider salvato, **Link web** (**⋯** > **Condividi link web**) condivide una pagina in sola lettura per il locale.",
           ],
         },
-        { type: "p", text: "Il **PDF** di un rider stampa il tech pack ([[tech-pack-and-day-of-show]]), lo stesso documento del PDF del rider dal gig: la pianta del palco, la input list e chi porta cosa del suo gig oppure, quando il gig non ne ha di salvati o il rider non ha un gig, del tuo **Rider della band**. Il formato segue la band: US Letter per una band degli Stati Uniti, A4 altrove." },
+        { type: "p", text: "Il **PDF** di un rider stampa il tech pack ([[tech-pack-and-day-of-show]]), lo stesso documento del PDF del rider dal gig: la pianta del palco, l’input list e chi porta cosa del suo gig oppure, quando il gig non ne ha di salvati o il rider non ha un gig, del tuo **Rider della band**. Il formato segue la band: US Letter per una band degli Stati Uniti, A4 altrove." },
         { type: "p", text: "Una volta condiviso, il rider mostra **Inviato**. Dopo una modifica, tocca **⋯** > **Nuova versione**: il rider torna **Bozza** come versione successiva, e lo condividi di nuovo perché il locale la veda." },
         { type: "p", text: "I rider non hanno **Segna come firmato**." },
       ],

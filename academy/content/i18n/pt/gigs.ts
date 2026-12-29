@@ -115,7 +115,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "A busca do cabeçalho é o botão **Buscar** da barra lateral. Com o aparelho aberto, a busca fica na página da esquerda e o evento escolhido abre na da direita." },
+            { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "A busca do cabeçalho é o botão **Buscar** da barra lateral. Com o dispositivo aberto, a busca fica na página da esquerda e o evento escolhido abre na da direita." },
             { devices: ["tablet"], text: "O evento escolhido abre ao lado da lista e continua destacado nos resultados." },
             { devices: ["android"], text: "O Voltar primeiro esconde o teclado e depois fecha a busca. Um evento aberto a partir dos resultados fecha antes, e você volta aos resultados." },
           ],
@@ -708,7 +708,7 @@ const gigs: AreaText = {
             { role: "member", text: "Vê a prévia e a setlist inteira, com **Tocar a setlist** e **Exportar setlist em PDF**. Não pode mudá-la. Sem setlist: **O admin da banda ainda não anexou uma setlist.**" },
           ],
         },
-        { type: "note", tone: "tip", text: "Num local sem sinal as músicas continuam lá. Os apps de celular e tablet guardam as músicas e setlists da banda, então vale até para um show que você nunca abriu; na web, vale para o que você abriu com internet. Sem sinal, as mudanças de setlist feitas nesta página esperam no aparelho e são enviadas depois." },
+        { type: "note", tone: "tip", text: "Num local sem sinal as músicas continuam lá. Os apps de celular e tablet guardam as músicas e setlists da banda, então vale até para um show que você nunca abriu; na web, vale para o que você abriu com internet. Sem sinal, as mudanças de setlist feitas nesta página esperam no dispositivo e são enviadas depois." },
         { type: "p", text: "Para montar setlists do zero, com sets e setlists salvas, veja [[build-a-setlist]]." },
       ],
     },
@@ -790,8 +790,8 @@ const gigs: AreaText = {
           items: [
             "Abra **RIDER E PALCO** num show, ou o rider da banda ([[band-rider]]): **Como cada um se conecta** fica acima da lista de canais.",
             "Toque no seu nome e escolha seu equipamento em **Como você se conecta?**, como um amplificador com microfone ou uma pedaleira. O baterista escolhe o kit, o cantor o que canta. Cada opção diz quantos canais usa.",
-            "Admins podem escolher por quem não respondeu, ou tocar em **Perguntar** ao lado do nome: a pessoa recebe um aviso, e a pergunta espera em Sua vez, na tela inicial. O que um músico escolheu para si, só ele muda.",
-            "Os canais se escrevem sozinhos. Admins adicionam os que ninguém toca em **Mais canais**: **Trilhas de apoio**, **Clique**, **Mic de talkback** ou **Reserva**.",
+            "Admins podem escolher por quem não respondeu, ou tocar em **Perguntar** ao lado do nome: a pessoa recebe uma notificação, e a pergunta espera em Sua vez, no Início. O que um músico escolheu para si, só ele muda.",
+            "Os canais se escrevem sozinhos. Admins adicionam os que ninguém toca em **Mais canais**: **Playbacks**, **Clique**, **Mic de talkback** ou **Reserva**.",
           ],
         },
         {
@@ -939,7 +939,7 @@ const gigs: AreaText = {
             "Abra o show e toque em **ABRIR** ao lado de **RIDER E PALCO**.",
             "Ao lado de **DIA DO SHOW**, toque em **EDITAR**.",
             "Digite o **Nome do contato**, a **Função (ex.: líder)** e o **Telefone**: a pessoa para quem o local liga no dia.",
-            "Se o show os tiver, defina **Abertura das portas** e **Hora limite**. Os horários de carga, passagem de som e show vêm do próprio show ([[gig-times-and-venue]]).",
+            "Se o show os tiver, defina **Abertura das portas** e **Hora limite**. Os horários de montagem, passagem de som e show vêm do próprio show ([[gig-times-and-venue]]).",
             "Toque em **SALVAR**.",
           ],
         },
@@ -966,7 +966,7 @@ const gigs: AreaText = {
           items: [
             "A versão e a que ela substitui, por exemplo v3 · substitui a v2, para o local saber qual folha vale.",
             "Para quem ligar no dia: nome, função e telefone.",
-            "Carga, passagem de som e show, mais abertura das portas e hora limite quando o show os tem. O inglês usa relógio de 12 horas; os outros idiomas, de 24.",
+            "Montagem, passagem de som e show, mais abertura das portas e hora limite quando o show os tem. O inglês usa relógio de 12 horas; os outros idiomas, de 24.",
             "O mapa de palco do layout principal, com praticáveis, pontos de energia, pedestais, bodypacks in-ear, números de canal, LD e LE ([[stage-plot-risers-and-power]]).",
             "Monitores e energia de relance, por exemplo 3 monitores de chão · 1 bodypack in-ear e 2 pontos de energia · 4 tomadas, 20 A.",
             "Os mixes de monitor ao lado do mapa: quem ouve o quê ([[monitor-mixes]]).",
@@ -1041,7 +1041,7 @@ const gigs: AreaText = {
           items: [
             "Na página **Banda**, toque em **Riders e palco**, depois em **Rider da banda** em **Para todo show**. (Também está em **Preços e orçamentos** › **Viagem e som**: **ABRIR RIDER DA BANDA**.)",
             "Monte como o rider de um show: o mapa de palco, a lista de canais, os mixes de monitor e quem leva o quê ([[rider-and-stage]], [[monitor-mixes]]). Se ainda não há nada salvo, o BandWith sugere um palco a partir dos membros da banda: confira e salve.",
-            "Ao lado de **HOSPITALIDADE E NOTAS**, toque em **EDITAR** e escreva os pedidos de sempre: refeições, camarim, estacionamento, carga. Toque em **SALVAR**. Um novo documento de rider para um show começa com esse texto.",
+            "Ao lado de **HOSPITALIDADE E NOTAS**, toque em **EDITAR** e escreva os pedidos de sempre: refeições, camarim, estacionamento, montagem. Toque em **SALVAR**. Um novo documento de rider para um show começa com esse texto.",
           ],
         },
         {
@@ -1076,10 +1076,10 @@ const gigs: AreaText = {
           type: "steps",
           title: "Enviar o rider da banda (admins)",
           items: [
-            "Toque em **Enviar rider** no fim do rider da banda.",
-            "**Ver antes** o mostra como a casa o recebe.",
-            "**Enviar o PDF** cria um arquivo, para uma casa com quem você ainda está conversando.",
-            "**Enviar para um show** abre o rider daquele show, com o link que a casa pode responder.",
+            "Toque em **Compartilhar rider** no fim do rider da banda.",
+            "**Ver antes** o mostra como o local o recebe.",
+            "**Enviar o PDF** cria um arquivo, para um local com quem você ainda está conversando.",
+            "**Enviar para um show** abre o rider daquele show, com o link a que o local pode responder.",
           ],
         },
         {
@@ -1088,7 +1088,7 @@ const gigs: AreaText = {
           items: [
             "O dia do show continua igual.",
             "O acordo do local recomeça: o palco mudou, então o local precisa ver.",
-            "Um rider já enviado nunca é alterado. Vira a versão seguinte, como a v4, para enviar de novo e a casa ver.",
+            "Um rider já enviado nunca é alterado. Vira a versão seguinte, como a v4, para enviar de novo e o local ver.",
             "Só o palco muda. O texto do documento de rider do show fica como está.",
           ],
         },
@@ -1100,7 +1100,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Um rider que você já enviou nunca muda sozinho: o local sempre responde à versão que viu." },
-        { type: "shot", id: "band-rider", caption: "O rider da banda: o palco de sempre, numa só tela, com Enviar rider embaixo." },
+        { type: "shot", id: "band-rider", caption: "O rider da banda: o palco de sempre, numa só tela, com Compartilhar rider embaixo." },
       ],
     },
     {
@@ -1759,10 +1759,10 @@ const gigs: AreaText = {
           type: "list",
           title: "Offline",
           items: [
-            "Criar ou editar um show ou ensaio offline salva no aparelho com **Salvo offline · Sincroniza quando conectar**. O card mostra **Sinc.** até chegar ao servidor, junto com setlist, tarefas, formação e rider.",
-            "Os rascunhos de shows ficam no aparelho e funcionam offline.",
+            "Criar ou editar um show ou ensaio offline salva no dispositivo com **Salvo offline · Sincroniza quando conectar**. O card mostra **Sinc.** até chegar ao servidor, junto com setlist, tarefas, formação e rider.",
+            "Os rascunhos de shows ficam no dispositivo e funcionam offline.",
             "Num local sem sinal as músicas estão lá: nos apps de celular e tablet, até de um show que você nunca abriu. Formação, rider, mapa de palco e tarefas já abertos podem ser lidos de novo.",
-            "Mudanças de setlist feitas na página do show, mudanças no mapa de palco, uma despesa nova, **Cancelar show** e excluir um show também esperam no aparelho e são enviados uma só vez quando o sinal volta.",
+            "Mudanças de setlist feitas na página do show, mudanças no mapa de palco, uma despesa nova, **Cancelar show** e excluir um show também esperam no dispositivo e são enviados uma só vez quando o sinal volta.",
             "Se nesse meio-tempo alguém mudou o cachê, a setlist, o palco ou o mesmo campo do show, ou mexeu num show que você excluiu ou cancelou offline, sua mudança não é salva por cima. Você a encontra em **Banda** › **Configurações** › **Offline e sincronia** e decide ali.",
           ],
         },
@@ -1770,7 +1770,7 @@ const gigs: AreaText = {
     },
     {
       id: "calendar-on-tablet-and-duo",
-      title: "O calendário no iPad e em aparelhos de duas telas",
+      title: "O calendário no iPad e em dispositivos de duas telas",
       summary: "Dois painéis no tablet, e o planejador, as páginas e a barra lateral nos celulares de duas telas.",
       roles: ["admin", "member"],
       kind: "reference",
@@ -1786,7 +1786,7 @@ const gigs: AreaText = {
             { devices: ["duoClosed"], text: "Voltar, **Buscar**, **Abrir o Live** e **Opções** ficam na barra lateral em vez de em cada tela." },
           ],
         },
-        { type: "note", tone: "tip", text: "Todas as telas cabem em todas as posições. Se um painel abrir sobre um show com o aparelho aberto, o show passa para a página da esquerda e o painel ocupa a da direita." },
+        { type: "note", tone: "tip", text: "Todas as telas cabem em todas as posições. Se um painel abrir sobre um show com o dispositivo aberto, o show passa para a página da esquerda e o painel ocupa a da direita." },
       ],
     },
   ],
@@ -1827,7 +1827,7 @@ const gigs: AreaText = {
     { term: "Rascunho", definition: "Um show, ensaio ou orçamento inacabado que você salvou. Só quem escreveu vê.", see: "gig-drafts" },
     { term: "Possível show", definition: "Uma data que pedem para você deixar livre enquanto o show ainda é um orçamento. Responder não é aceitar um show.", see: "answer-a-gig-invitation" },
     { term: "Contagem de livres", definition: "Quantos membros da banda não têm outro compromisso num dia ou horário, mostrado como uma cor e “4 de 5 livres”.", see: "free-slots-and-conflicts" },
-    { term: "Planejador", definition: "O calendário num aparelho de duas telas na posição notebook: o mês em cima, a agenda do dia embaixo.", see: "calendar-on-tablet-and-duo" },
+    { term: "Planejador", definition: "O calendário num dispositivo de duas telas na posição notebook: o mês em cima, a agenda do dia embaixo.", see: "calendar-on-tablet-and-duo" },
   ],
 };
 

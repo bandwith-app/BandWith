@@ -847,7 +847,7 @@ const people: AreaText = {
             'A contagem no alto diz em que ponto você está, até “Todos os 13 carregados”.',
           ],
         },
-        { type: 'p', text: 'Quem toca no show e os admins da banda marcam a mesma lista e veem as marcas uns dos outros. Sem sinal, as marcas ficam no seu aparelho, com **Aguardando sinal**, e saem quando ele volta.' },
+        { type: 'p', text: 'Quem toca no show e os admins da banda marcam a mesma lista e veem as marcas uns dos outros. Sem sinal, as marcas ficam no seu dispositivo, com **Aguardando sinal**, e saem quando ele volta.' },
         {
           type: 'roles',
           rows: [

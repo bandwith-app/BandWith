@@ -604,7 +604,7 @@ const gigs: AreaText = {
           items: [
             "Die Seite zeigt, was dich betrifft, in dieser Reihenfolge: die Zeiten, die Proben dafür, dann **Du spielst**, **Deine Gage**, **Anfahrt**, **Dresscode**, **Du bringst mit** und **Essen**. Was niemand eingetragen hat, steht nicht da.",
             "**Anfahrt** sagt, wann du losmusst. Gib einmal deinen Startpunkt ein und wähle deinen **Puffer**: Das siehst nur du, auf diesem Gerät. Die Zeit gilt mit dem Auto, ohne Verkehr.",
-            "Hat sich eine Zeit, der Tag oder der Ort geändert, seit du den Gig zuletzt auf diesem Gerät geöffnet hast, steht es oben auf der Seite, mit dem alten Wert. **Schließen** nimmt es weg.",
+            "Hat sich eine Zeit, der Tag oder die Location geändert, seit du den Gig zuletzt auf diesem Gerät geöffnet hast, steht es oben auf der Seite, mit dem alten Wert. **Schließen** nimmt es weg.",
             "**Die Band** hat die Besetzung, den Rider, den Chat und **Deine Antwort**, wo du absagen kannst.",
             "Am Tag selbst beginnt sie mit **Losfahren bis**, dann der nächsten Zeit, und sagt, wie du reinkommst und wen du anrufst. **Live** steht den ganzen Tag oben auf der Seite. An den Tagen davor findest du es unter **Optionen**.",
           ],
@@ -722,7 +722,7 @@ const gigs: AreaText = {
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Jeder Band-Gig hat einen Abschnitt **RIDER & BÜHNE**. Tippe auf **ÖFFNEN**, um Rider, Bühnenplan, Kanalliste und „Wer bringt was“ zu sehen. Die Rider aller kommenden Gigs stehen auf der Seite **Band** unter **Rider & Bühne**: Dort führt der Button unten Admins zum nächsten, bei dem etwas zu tun ist; darüber steht, welcher: **Vorbereiten**, **Link teilen** oder **Antwort ansehen**." },
-        { type: "p", text: "Ein neuer Gig beginnt mit dem Band-Rider, wenn die Band einen hat ([[band-rider]]); ein Solo-Gig beginnt mit dem Setup seines Musikers. Wer was auf der Bühne hört, steht unter [[monitor-mixes]]. Eine neue Zeichnung aus dem Line-up stellt jeden an seinen üblichen Platz, mit Symbol und Namen, und einen Wedge direkt vor jede Person, außer wer in den Monitor-Mixes der Band In-Ear hört. Wen du hinzufügst, bringt einen mit und nimmt ihn beim Entfernen wieder weg." },
+        { type: "p", text: "Ein neuer Gig beginnt mit dem Band-Rider, wenn die Band einen hat ([[band-rider]]); ein Solo-Gig beginnt mit dem Setup seines Musikers. Wer was auf der Bühne hört, steht unter [[monitor-mixes]]. Eine neue Zeichnung aus der Besetzung stellt jeden an seinen üblichen Platz, mit Symbol und Namen, und einen Wedge direkt vor jede Person, außer wer in den Monitor-Mixes der Band In-Ear hört. Wen du hinzufügst, bringt einen mit und nimmt ihn beim Entfernen wieder weg." },
         {
           type: "steps",
           title: "Einrichten (Admins)",
@@ -753,7 +753,7 @@ const gigs: AreaText = {
           items: [
             "Die Location öffnet den Link im Browser, ohne Konto.",
             "Die Seite zeigt den Rider, Zeiten und Location des Gigs, den Bühnenplan, die Kanalliste (mit Stativ, 48V und Notizen jedes Kanals) und „Wer bringt was“, wenn verfügbar in der Sprache der Location. Maße und Strom stehen in den Bühneneinheiten der Band.",
-            "Dort stehen auch, wen man an dem Tag anruft, Einlass und Sperrstunde, wenn der Gig sie hat, und Knöpfe zum Laden von PDF und CSV ([[venue-rider-page]]).",
+            "Dort stehen auch, wen man an dem Tag anruft, Einlass und Sperrstunde, wenn der Gig sie hat, und Buttons zum Herunterladen von PDF und CSV ([[venue-rider-page]]).",
             "Die Location kann gleich dort antworten, **Passt so** oder **Änderungen nötig**, und du siehst es im Gig ([[venue-answers-the-rider]]). Die Zustimmung gilt für die Version, die die Location gesehen hat: Änderst du danach den Plan, die Kanäle oder wer was mitbringt, zeigt der Gig **Geändert, nachdem die Location zugestimmt hat**; tippe unten auf **Senden**, unter „Die neue Version, an“ und dem Namen der Location (am Tablet **Neue Version senden** im Hinweis).",
             "Sie zeigt nie den Kunden oder irgendeine Gage.",
           ],
@@ -790,8 +790,8 @@ const gigs: AreaText = {
           items: [
             "Öffne **RIDER & BÜHNE** bei einem Gig oder den Band-Rider ([[band-rider]]): **Wie sich alle anschließen** steht über der Kanalliste.",
             "Tippe auf deinen Namen und wähle dein Setup unter **Wie schließt du dich an?**, etwa Amp mit Mikro oder Pedalboard. Wer Schlagzeug spielt, wählt sein Kit, wer singt, was er singt. Jede Wahl sagt, wie viele Kanäle sie braucht.",
-            "Admins können für die wählen, die nicht geantwortet haben, oder neben dem Namen auf **Fragen** tippen: die Person bekommt eine Nachricht, und die Frage wartet unter Du bist dran auf der Startseite. Was jemand für sich gewählt hat, ändert nur er selbst.",
-            "Die Kanäle schreiben sich selbst. Admins ergänzen unter **Weitere Kanäle**, was niemand spielt: **Backing-Tracks**, **Klick**, **Talkback-Mikro** oder **Reserve**.",
+            "Admins können für die wählen, die nicht geantwortet haben, oder neben dem Namen auf **Fragen** tippen: die Person bekommt eine Mitteilung, und die Frage wartet unter Du bist dran auf der Startseite. Was jemand für sich gewählt hat, kann sonst niemand ändern.",
+            "Die Kanäle schreiben sich selbst. Admins ergänzen unter **Weitere Kanäle**, was niemand spielt: **Playbacks**, **Klick**, **Talkback-Mikro** oder **Reserve**.",
           ],
         },
         {
@@ -1069,7 +1069,7 @@ const gigs: AreaText = {
           items: [
             "Im Band-Rider listet **Kommende Gigs** die abweichenden mit der Zahl ihrer Unterschiede, dann wie viele gleich sind.",
             "Tippe einen Gig an, um die Unterschiede zu sehen. Bei mehreren kommen sie nacheinander.",
-            "Tippe **Band-Rider nutzen**, um die Bühne dieses Gigs zu ersetzen, oder **Änderungen behalten**, um ihn zu lassen.",
+            "Tippe auf **Band-Rider nutzen**, um die Bühne dieses Gigs zu ersetzen, oder **Änderungen behalten**, um ihn zu lassen.",
           ],
         },
         {
