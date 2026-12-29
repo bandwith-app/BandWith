@@ -187,6 +187,9 @@ let failedFrom: number | null = null;
 let retried = false;
 // A file taken off its song: the setlist goes on with the one it has now.
 onFilesTakenOff(({ songId, gone, now }) => {
+  // The reader opened to practice it starts the new one too.
+  const doc = currentLyricsDoc();
+  if (doc?.songId === songId && doc.practice?.audio && gone.includes(doc.practice.audio)) openLyrics({ ...doc, practice: { ...doc.practice, audio: now ?? undefined }, autoStart: false });
   if (!session?.songs.some((s) => s.id === songId && s.audio_url && gone.includes(s.audio_url))) return;
   session = { ...session, songs: session.songs.map((s) => (s.id === songId && s.audio_url && gone.includes(s.audio_url) ? { ...s, audio_url: now } : s)) };
   emit();

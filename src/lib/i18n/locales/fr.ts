@@ -7249,6 +7249,7 @@ const dict: Dictionary = {
   "This can’t be read as a song list. Use a text or CSV file.": "Impossible de le lire comme une liste de morceaux. Utilise un fichier texte ou CSV.",
   "This kind of file can’t be shared. Use a PDF, a picture, an MP3, M4A, AAC or WAV recording, a text file or a Word document.": "Ce type de fichier ne peut pas être partagé. Utilise un PDF, une image, un enregistrement MP3, M4A, AAC ou WAV, un fichier texte ou un document Word.",
   "There is nothing to hear in this recording.": "Il n’y a rien à entendre dans cet enregistrement.",
+  "This recording was changed or removed. Open the song to hear the current one.": "Cet enregistrement a été modifié ou retiré. Ouvrez le morceau pour écouter l’actuel.",
   "{name} didn’t open. Check your connection and try again.": "{name} ne s’est pas ouvert. Vérifie ta connexion et réessaie.",
   "{name} wasn’t added. Check your connection and try again.": "{name} n’a pas été ajouté. Vérifie ta connexion et réessaie.",
   "We couldn’t confirm {name} was added. Check the list before adding it again.": "Impossible de confirmer que {name} a été ajouté. Vérifie la liste avant de l’ajouter à nouveau.",

@@ -7,7 +7,9 @@ vi.mock('../services/songFiles', () => ({ resolveSongFileUrl: async (ref: string
 
 import { renderHook } from '@testing-library/react';
 import { playerState, playTrack, stopPlayer } from '../audioPlayer';
-import { forgetTakenOff } from '../takenOffFiles';
+import { closeLyrics, currentLyricsDoc, openLyrics } from '../lyrics';
+import '../practiceSession';
+import { forgetTakenOff, songFilesChanged } from '../takenOffFiles';
 import { useFollowSongFiles } from '../useFollowSongFiles';
 
 const song = { id: 's1', title: 'Ferry Lights', audio_url: 'take.mp3', other_audio_url: null as string | null };
@@ -47,8 +49,10 @@ describe('the file that sounds is taken off its song', () => {
     read(rows as Songs);
     expect(playerState().track).toBeNull();
     expect(paused).toBe(true);
+    // A screen that still has it asks for it: nothing sounds, and it is said (never a Play that does nothing).
     await playTrack({ id: 's1', title: 'Ferry Lights' }, 'take.mp3');
-    expect(playerState().track).toBeNull();
+    expect(paused).toBe(true);
+    expect(playerState()).toMatchObject({ status: 'error', error: 'This recording was changed or removed. Open the song to hear the current one.' });
   });
 
   it('put back (Undo of the delete): it plays again', async () => {
@@ -59,11 +63,44 @@ describe('the file that sounds is taken off its song', () => {
     expect(playerState().status).toBe('playing');
   });
 
+  it('seen there again by a screen opened afresh: its mark is gone', async () => {
+    const read = await listen();
+    read([other]);
+    read(null, null);
+    read([song, other]);
+    await playTrack({ id: 's1', title: 'Ferry Lights' }, 'take.mp3');
+    expect(playerState().status).toBe('playing');
+  });
+
+  it('an older answer that comes after a newer save puts nothing back and stops nothing', async () => {
+    const at = (audio_url: string, day: number) => [{ ...song, audio_url, updated_at: `2026-03-0${day}T10:00:00.000000+00:00` }, other] as Songs;
+    const read = await listen(at('take.mp3', 1));
+    read(at('new.mp3', 2));
+    await playTrack({ id: 's1', title: 'Ferry Lights' }, 'new.mp3');
+    read(at('take.mp3', 1));
+    expect(playerState()).toMatchObject({ status: 'playing', ref: 'new.mp3' });
+    // Removed by a later save: that one counts.
+    read(at('', 3));
+    expect(playerState().track).toBeNull();
+  });
+
   it('a track added, another song changed, another band on screen: it goes on', async () => {
     const read = await listen();
     read([{ ...song, audio_url: 'track.mp3', other_audio_url: 'take.mp3' }, { ...other, audio_url: 'x.mp3' }]);
     read(null, null);
     read([], 'band-2');
     expect(playerState().status).toBe('playing');
+  });
+});
+
+// The reader opened to practice keeps the recording it was opened with.
+describe('the reader’s recording replaced on its song', () => {
+  it('its Start takes the new one; removed, there is none to start', () => {
+    openLyrics({ songId: 's1', title: 'Ferry Lights', lyrics: '', practice: { audio: 'take.mp3', bpm: 90 } } as never);
+    songFilesChanged('s1', ['take.mp3'], ['new.mp3'], 'new.mp3');
+    expect(currentLyricsDoc()?.practice).toMatchObject({ audio: 'new.mp3', bpm: 90 });
+    songFilesChanged('s1', ['new.mp3'], [], null);
+    expect(currentLyricsDoc()?.practice?.audio).toBeFalsy();
+    closeLyrics();
   });
 });

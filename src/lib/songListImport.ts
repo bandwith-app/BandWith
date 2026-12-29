@@ -658,8 +658,10 @@ export const decodeSongListBytes = (buf: ArrayBuffer): string => {
   if (b[0] === 0xff && b[1] === 0xfe) text = new TextDecoder('utf-16le').decode(b.subarray(2));
   else if (b[0] === 0xfe && b[1] === 0xff) text = new TextDecoder('utf-16be').decode(b.subarray(2));
   else {
-    // No BOM: UTF-16 still shows as NULs on every other byte.
-    const head = b.subarray(0, Math.min(b.length, 400));
+    // No BOM: UTF-16 still shows as NULs on every other byte. Zeros padding the end say nothing about that.
+    let end = b.length;
+    while (end && !b[end - 1]) end--;
+    const head = b.subarray(0, Math.min(end, 400));
     let oddNul = 0;
     let evenNul = 0;
     head.forEach((x, i) => {

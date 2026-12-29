@@ -7,6 +7,7 @@
  * `# Section` headers, blank lines between stanzas and ChordPro-style inline
  * chords (`[Am]words`). Nothing is ever looked up on a site or an API.
  */
+import { MAX_BPM, MIN_BPM } from './tempo';
 import { keyLabel, type SongChart } from './ireal';
 import { isChordToken, sungVowels, ROW_MARK } from './lyrics';
 import { readChordNotation } from './chordNotation';
@@ -295,9 +296,19 @@ const SHEET_HEADER: { field: 'title' | 'artist' | 'key' | 'bpm' | null; re: RegE
   { field: null, re: /^time(?: signature)?\s*:\s*\d{1,2}\/\d{1,2}$/i },
 ];
 
+/** A name, not a sung phrase: it starts big (or in a script with no capitals), is short and ends with no stop. */
+const likeAName = (value: string) => /^["'“‘(¿¡]?[\p{Lu}\p{Lt}\p{Lo}\p{N}]/u.test(value) && value.split(/\s+/).length <= 8 && !/[.,;:!…]$/.test(value);
+
+/** "am" is Am, "Bb minor" is Bbm, "C major" is C. */
+const keyAsWritten = (value: string): string => {
+  const [, note, sign, mode] = value.match(/^([a-g])([#b♯♭]?)\s?(\S*)$/i)!;
+  return `${note.toUpperCase()}${sign === 'B' ? 'b' : sign}${mode === 'M' || /^maj/i.test(mode) ? '' : mode && 'm'}`;
+};
+
 /**
  * The header at the very top, taken for what it says and left out of the words. Two lines or more, or
- * one with a blank line under it: a single line run into the words may well be sung.
+ * one with a blank line under it: a single line run into the words may well be sung. A title or an artist
+ * only when it can't be anything else, else every line stays: words are never lost to a guess.
  */
 function sheetHeader(text: string): { rest: string; says: Pick<ImportedSong, 'title' | 'artist' | 'key' | 'bpm'>; lines: string[] } {
   const all = text.split(/\r\n?|\n/);
@@ -305,15 +316,24 @@ function sheetHeader(text: string): { rest: string; says: Pick<ImportedSong, 'ti
   while (from < all.length && !all[from].trim()) from++;
   const says: Record<string, string | number> = {};
   const lines: string[] = [];
+  const names: string[] = [];
   let at = from;
   for (; at < all.length; at++) {
     const line = all[at].trim();
     const found = SHEET_HEADER.find((h) => h.re.test(line));
     if (!found) break;
-    if (found.field) says[found.field] = found.field === 'bpm' ? Number(line.match(found.re)![1]) : line.match(found.re)![1].trim();
+    const value = line.match(found.re)![1]?.trim();
+    if (found.field === 'title' || found.field === 'artist') {
+      names.push(value);
+      says[found.field] = value;
+    } else if (found.field === 'key') says.key = keyAsWritten(value);
+    else if (found.field === 'bpm' && Number(value) >= MIN_BPM && Number(value) <= MAX_BPM) says.bpm = Number(value);
     lines.push(line);
   }
-  if (!lines.length || (lines.length === 1 && all[at]?.trim())) return { rest: text, says: {}, lines: [] };
+  const apart = !all[at]?.trim();
+  // "Title:" is only ever a label; "Song:" or "Artist:" by itself may be how a verse begins.
+  const unsure = names.length > 0 && (!apart || !names.every(likeAName) || (lines.length === 1 && !/^title/i.test(lines[0])));
+  if (!lines.length || unsure || (lines.length === 1 && !apart)) return { rest: text, says: {}, lines: [] };
   while (at < all.length && !all[at].trim()) at++;
   return { rest: all.slice(at).join('\n'), says, lines };
 }
@@ -354,7 +374,7 @@ export async function readSongFile(bytes: Uint8Array, fileName: string, names: S
   }
   if (!['cho', 'chordpro', 'chopro', 'pro', 'crd', 'txt', 'text', 'lrc', ''].includes(e)) throw new Error('unsupported');
   if (bytes.length > 1024 * 1024) throw new Error('too-large');
-  const text = decodeText(bytes);
+  const text = decodeText(bytes).replace(/\x00+$/, '');
   if (looksBinary(text)) throw new Error('unsupported');
   if (!text.trim()) throw new Error('empty');
   if (e === 'lrc' || looksLikeLrc(text)) {
