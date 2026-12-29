@@ -60,7 +60,11 @@ interface Options {
 export interface StageConflict {
   by: string | null;
   byName: string | null;
+  /** When theirs was saved, if the server says. */
+  at?: string | null;
   byMe: boolean;
+  /** The stage my editor opened with, to say what each side changed. */
+  from?: StageData | null;
   /** What this screen tried to save. */
   mine: StageData;
   /** What is stored now. */
@@ -388,6 +392,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         setConflict({
           by: res.by,
           byName: res.byName,
+          at: res.at,
           byMe: !!res.by && res.by === me,
           mine: next,
           theirs: res.theirs,

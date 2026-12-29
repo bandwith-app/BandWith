@@ -10597,6 +10597,14 @@ const dict: Dictionary = {
   "{selected} of {total} musician selected": "{selected} de {total} músico selecionado",
   "{done} of {total} line": "{done} de {total} linha",
   "It plays as soon as it’s ready.": "Toca assim que estiver pronto.",
+  "Added: {list}": "Adicionado: {list}",
+  "1 thing moved: {list}": "1 coisa movida: {list}",
+  "{count} things moved: {list}": "{count} coisas movidas: {list}",
+  "As it was": "Como estava",
+  "New order: {list}": "Nova ordem: {list}",
+  "{name}: {x}% from the left, {y}% from the back": "{name}: {x}% da esquerda, {y}% do fundo",
+  "Both look the same: either one is fine.": "As duas estão iguais: qualquer uma serve.",
+  "Sings": "Canta",
 };
 
 export default dict;

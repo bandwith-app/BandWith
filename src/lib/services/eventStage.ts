@@ -165,7 +165,7 @@ const keepStored = (eventId: string, bandId: string, data: StageData, now: Pick<
 export type StageSaveResult =
   | { status: 'saved'; revision: number | null; agreedResetAt?: string | null; venueAgreed?: boolean }
   /** Someone changed the stage since it was loaded: nothing was written. `by` null: the venue's answer. */
-  | { status: 'conflict'; theirs: StageData; revision: number | null; by: string | null; byName: string | null; agreedResetAt: string | null }
+  | { status: 'conflict'; theirs: StageData; revision: number | null; by: string | null; byName: string | null; at?: string | null; agreedResetAt: string | null }
   | { status: 'failed'; error: Error };
 
 /**
@@ -221,6 +221,7 @@ export async function saveEventStageChecked(
     revision: revisionOf(res.stage),
     by: res.by ?? null,
     byName: res.by_name ?? null,
+    at: typeof res.stage?.updated_at === 'string' ? res.stage.updated_at : null,
     agreedResetAt: at(res.stage),
   };
 }

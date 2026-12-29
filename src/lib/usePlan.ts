@@ -21,6 +21,8 @@ const TTL_MS = 10 * 60_000;
 const PREFIX = 'bw-plan:';
 /** The signed-in account; without one nothing is kept on the device. */
 let planUser: string | null = null;
+/** Signed out, until an account is named again. */
+let signedOut = false;
 /** Bumped when the account changes: an answer asked for the previous one is dropped. */
 let generation = 0;
 const storeKey = (bandId: string) => (planUser ? `${PREFIX}${planUser}:${bandId}` : null);
@@ -69,6 +71,7 @@ const resetMemory = () => {
  */
 export function setPlanUser(userId: string | null | undefined): void {
   const next = userId || null;
+  if (next) signedOut = false;
   dropStored(next);
   if (next === planUser) return;
   planUser = next;
@@ -77,10 +80,17 @@ export function setPlanUser(userId: string | null | undefined): void {
 
 /** Sign-out: no plan of any account stays on the device. */
 export function forgetPlans(): void {
+  signedOut = true;
   planUser = null;
   dropStored(null);
   resetMemory();
 }
+
+/**
+ * Is this account's session over (signed out, or another account in)? What is
+ * about it is then not asked for. No account named yet counts as not over.
+ */
+export const sessionOver = (userId?: string | null): boolean => signedOut || (!!userId && !!planUser && userId !== planUser);
 
 /** The account these plans are of (planArrival keeps its notes by it too). */
 export const planAccount = (): string | null => planUser;
@@ -90,6 +100,8 @@ export const knownPlan = (bandId: string | null | undefined): Entitlements | nul
   !bandId ? null : cache.get(bandId)?.ent ?? readStored(bandId);
 
 export async function fetchBandPlan(bandId: string, force = false): Promise<Entitlements | null> {
+  // Signed out: the server would only refuse, and nothing of the band is asked for.
+  if (signedOut) return null;
   const hit = cache.get(bandId);
   if (!force && hit && Date.now() - hit.at < TTL_MS) return hit.ent;
   // Forced (a payment, a refusal): one already out was asked before that, its answer may be the old plan.
@@ -165,6 +177,7 @@ export function usePlan(bandId: string | null | undefined): Entitlements | null 
 
 /** Test helper. */
 export const __resetPlanCache = () => {
+  signedOut = false;
   cache.clear();
   inflight.clear();
   answered.clear();

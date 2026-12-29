@@ -927,6 +927,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         }}
       />
       <StageConflictSheet
+        units={state.units}
         conflict={state.conflict}
         busy={busy === 'conflict'}
         error={!!mineFailed && mineFailed === state.conflict ? `${t('Could not save the changes.')} ${t('Check your connection and try again.')}` : null}
