@@ -1006,6 +1006,7 @@ const StageScreen: React.FC<StageModeProps> = ({
   const playSong = flip(countUi.start);
   // In Resume's count-in: back to paused, in the same place (countUi.stop).
   const stopSong = flip(() => {
+    regia?.dropKept?.();
     if (countUi.counting) countUi.stop();
     if (!countUi.counting || !canPause) follow.stop();
   });

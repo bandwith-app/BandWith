@@ -10604,7 +10604,9 @@ const dict: Dictionary = {
   "Both look the same: either one is fine.": "Si leggono uguali: va bene una o l’altra.",
   "Sings": "Canta",
   "{title} is ready. Tap Play.": "{title} è pronto. Tocca Play.",
-  "“{title}” was ready too late to join, so its track isn’t playing. Start the song again to hear it.": "“{title}” è stato pronto troppo tardi per agganciarsi, quindi la base non suona. Fai ripartire il brano per sentirla.",
+  "Tap Play when it’s ready.": "Tocca Play quando è pronto.",
+  "“{title}” is already under way: its track isn’t playing.": "“{title}” è già partito: la sua base non sta suonando.",
+  "Start the song again to hear it.": "Fai ripartire il brano per sentirla.",
 };
 
 export default dict;

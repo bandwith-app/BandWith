@@ -63,7 +63,7 @@ vi.mock('@/lib/audioPlayer', () => ({ stopPlayer: () => stopPlayerMock() }));
 
 import { useStageRegia, type RegiaCue, type RegiaSong } from '../useStageRegia';
 import type { StageRegiaBridge } from '../useStageLive';
-import { RegiaTransport, type RegiaSync } from '@/app/components/dashboard/StageRegiaTransport';
+import { playForAll, RegiaTransport, type RegiaSync } from '@/app/components/dashboard/StageRegiaTransport';
 import type { StageSong } from '@/app/components/dashboard/StageMode';
 import type { RegiaPlayer, RegiaPlayerSnapshot } from '@/lib/regiaAudio';
 
@@ -111,7 +111,8 @@ const SONGS: RegiaSong[] = [
 const moved = SONGS.map((s) => (s.id === 'r1' ? { ...s, key: '2' } : s));
 
 /** Live on the phone that plays the gig: its bar, and its own Play (the playhead starts, the cue comes back). */
-function setup() {
+/** `moves`: select does what Live's does, so another song's playhead stops when the leader moves. */
+function setup({ moves = false } = {}) {
   const players: ReturnType<typeof fakePlayer>[] = [];
   const createPlayer = () => {
     const p = Object.assign(fakePlayer(), { seek: vi.fn() });
@@ -121,29 +122,37 @@ function setup() {
   };
   const bridge: { current: StageRegiaBridge } = { current: {} };
   const send = vi.fn();
-  const live = { regia: null as unknown as ReturnType<typeof useStageRegia>, plays: 0, counted: true, leads: true, setSongs: (_: RegiaSong[]) => {}, setCue: (_: RegiaCue | null) => {}, again: () => {} };
+  const live = { sync: undefined as unknown as RegiaSync, regia: null as unknown as ReturnType<typeof useStageRegia>, plays: 0, counted: true, leads: true, setSongs: (_: RegiaSong[]) => {}, setCue: (_: RegiaCue | null) => {}, again: () => {} };
   const now = () => performance.timeOrigin + performance.now();
   const cueAt = (songId: string, ms = 100): RegiaCue => ({ songId, zeroAt: now() + ms, leaderZeroAt: now() + ms, clock: 'c' });
   function Live() {
     const [songs, setSongs] = React.useState(SONGS);
     const [cue, setCue] = React.useState<RegiaCue | null>(null);
+    const [current, setCurrent] = React.useState('r1');
+    const select = (i: number) => {
+      if (!moves) return;
+      setCurrent(songs[i].id!);
+      setCue((c) => (c && c.songId !== songs[i].id ? null : c));
+    };
     const [, setDrawn] = React.useState(0);
-    const regia = useStageRegia({ eventId: 'gig-1', setlistId: 'list-1', open: true, isAdmin: true, myName: 'Anna', clientId: 'me', send, bridge, songs, currentId: 'r1', select: () => {}, jumpTo: () => {}, createPlayer, cue, leads: live.leads });
+    const regia = useStageRegia({ eventId: 'gig-1', setlistId: 'list-1', open: true, isAdmin: true, myName: 'Anna', clientId: 'me', send, bridge, songs, currentId: current, select, jumpTo: () => {}, createPlayer, cue, leads: live.leads });
     const sync: RegiaSync = {
       play: (i) => {
         if (!live.counted) return false;
         live.plays += 1;
+        select(i);
         setCue(cueAt(songs[i].id!));
         return true;
       },
       stop: () => setCue(null),
-      songId: cue?.songId ?? null,
+      // (As Live: the song and its file both over, nothing left to stop.)
+      songId: regia.status === 'ended' ? null : cue?.songId ?? null,
     };
     React.useLayoutEffect(() => {
       regia.startWith.current = sync.play;
     });
-    Object.assign(live, { regia, setSongs, setCue, again: () => setDrawn((n) => n + 1) });
-    return <RegiaTransport regia={regia} sync={sync} songs={songs as unknown as StageSong[]} index={0} canPrev={false} canNext onPrev={() => {}} onNext={() => {}} accent="#fff" />;
+    Object.assign(live, { sync, regia, setSongs, setCue, again: () => setDrawn((n) => n + 1) });
+    return <RegiaTransport regia={regia} sync={sync} songs={songs as unknown as StageSong[]} index={songs.findIndex((s) => s.id === current)} canPrev={false} canNext onPrev={() => {}} onNext={() => select(1)} accent="#fff" />;
   }
   render(<Live />);
   act(() => live.regia.turnOn());
@@ -439,7 +448,7 @@ describe('the leader’s Play, on the phone that plays, before its file is made'
 
 // 12-29 (review of join-2-1): a kept Play must never start music nobody wants any more.
 const READY = 'Harbor Lights is ready. Tap Play.';
-const LATE = '“Harbor Lights” was ready too late to join, so its track isn’t playing. Start the song again to hear it.';
+const LATE = '“Harbor Lights” is already under way: its track isn’t playing.';
 const PLAYS = 'It plays as soon as it’s ready.';
 const says = () => document.body.textContent!;
 const hide = (hidden: boolean) =>
@@ -651,5 +660,192 @@ describe('a count made elsewhere, on the phone that plays: never late, never fro
     await pass();
     expect(h.p().play).not.toHaveBeenCalled();
     expect(says()).toContain(LATE);
+  });
+});
+
+// 12-29 (second review): one song after the other, the most ordinary road of a gig. Play on B while A's playhead is on.
+describe('from song A to song B, whose file may not be made yet', () => {
+  const two = SONGS.map((s) => (s.id === 'r2' ? { ...s, key: '2' } : s));
+  const B_READY = 'Paper Boats is ready. Tap Play.';
+  const says = () => document.body.textContent!;
+  const playing = (h: H) => h.p().snapshot().status === 'playing';
+  const onB = (h: H) => h.p().loaded[h.p().loaded.length - 1].includes('audio/2.mp3');
+
+  type A = 'sounding' | 'over' | 'paused';
+  const onA = async (a: A, b: 'made' | 'not made') => {
+    const h = setup({ moves: true });
+    await pass();
+    act(() => h.live.setSongs(two));
+    await pass();
+    await tap(700);
+    expect(playing(h)).toBe(true);
+    if (a === 'over') await act(async () => h.p().set({ status: 'ended', positionMs: 180_000 }));
+    if (a === 'paused') await act(() => h.live.regia.pause());
+    await pass();
+    if (b === 'not made') {
+      made = 'preparing';
+      act(() => h.live.again());
+      await pass();
+    }
+    vi.mocked(h.p().play).mockClear();
+    h.live.plays = 0;
+    return h;
+  };
+  /** Play on B, as each road does it. */
+  const ROADS = {
+    'from the bar': async (h: H) => {
+      await act(async () => void fireEvent.click(document.querySelector<HTMLButtonElement>('[aria-label="Next song"]')!));
+      await pass();
+      await tap(100);
+    },
+    'from its row': async (h: H) => {
+      await act(async () => playForAll(h.live.regia, h.live.sync, 1));
+      await act(() => vi.advanceTimersByTimeAsync(100));
+    },
+    'from “Next: B”': async (h: H) => {
+      await tap(100);
+    },
+  };
+  const cases = (['sounding', 'over', 'paused'] as const).flatMap((a) =>
+    (Object.keys(ROADS) as (keyof typeof ROADS)[]).filter((r) => r !== 'from “Next: B”' || a === 'over').flatMap((road) => (['the app', 'the band'] as const).map((counts) => [a, road, counts] as const)),
+  );
+
+  describe.each(cases)('A %s, Play on B %s, %s counts', (a, road, counts) => {
+    const start = async (b: 'made' | 'not made') => {
+      const h = await onA(a, b);
+      h.live.regia.byBand.current = counts === 'the band';
+      await ROADS[road](h);
+      return h;
+    };
+    const oneStart = (h: H) => {
+      expect(onB(h)).toBe(true);
+      expect(playing(h)).toBe(true);
+      expect(h.p().play).toHaveBeenCalledTimes(1);
+    };
+
+    it('B made: it plays', async () => {
+      const h = await start('made');
+      await pass();
+      oneStart(h);
+    });
+
+    it('B made within 5 seconds: it starts by itself only when the app counts', async () => {
+      const h = await start('not made');
+      expect(says()).toContain(counts === 'the app' ? 'It plays as soon as it’s ready.' : 'Tap Play when it’s ready.');
+      expect(playing(h)).toBe(false);
+      await isMade(h);
+      if (counts === 'the app') return oneStart(h);
+      expect(h.p().play).not.toHaveBeenCalled();
+      expect(says()).toContain(B_READY);
+      await tap(700);
+      oneStart(h);
+    });
+
+    it('B made after 5 seconds: it says ready, and the next tap plays', async () => {
+      const h = await start('not made');
+      await act(() => vi.advanceTimersByTimeAsync(6_000));
+      await isMade(h);
+      expect(h.p().play).not.toHaveBeenCalled();
+      expect(says()).toContain(B_READY);
+      await tap(700);
+      oneStart(h);
+    });
+  });
+
+  it('two people, the playback runner not leading: Play takes the lead, then the same rule', async () => {
+    const h = await onA('sounding', 'not made');
+    h.live.leads = false;
+    act(() => h.live.again());
+    await act(async () => void (await h.live.regia.play(1)));
+    expect(h.live.regia.leadAsk).toBe(1);
+    h.live.leads = true;
+    act(() => h.live.again());
+    await pass();
+    await isMade(h);
+    expect(onB(h) && playing(h)).toBe(true);
+    expect(h.p().play).toHaveBeenCalledTimes(1);
+  });
+
+  // Who leads is another phone: A's playhead stops, then B's count arrives here.
+  describe.each(['sounding', 'over', 'paused'] as const)('two people, the leader on another phone, A %s', (a) => {
+    it.each([
+      ['made at once', 0, true],
+      ['made within 15 seconds of bar 1', 8_000, true],
+      ['made later', 17_000, false],
+    ])('B %s', async (_, after, joins) => {
+      const h = await onA(a, after ? 'not made' : 'made');
+      h.live.leads = false;
+      if (after) madeMock.mockImplementation(async () => null);
+      act(() => h.live.setCue(null));
+      await pass();
+      act(() => h.live.setCue(h.cueAt('r2')));
+      if (after) {
+        await act(() => vi.advanceTimersByTimeAsync(after));
+        madeMock.mockImplementation(async (ref: string) => `made:2:right:${ref}`);
+        await isMade(h);
+      } else await pass();
+      expect(h.p().play).toHaveBeenCalledTimes(joins ? 1 : 0);
+      if (!joins) {
+        expect(says()).toContain('“Paper Boats” is already under way: its track isn’t playing.');
+        expect(says()).not.toContain('Start the song again');
+      }
+    });
+  });
+
+  it.each(['stopAll', 'the leader’s Stop'])('a Stop pressed (%s) still takes back the kept Play', async (how) => {
+    const h = await onA('sounding', 'not made');
+    await ROADS['from its row'](h);
+    if (how === 'stopAll') await act(async () => void (await h.live.regia.stop()));
+    else act(() => h.live.regia.dropKept());
+    await isMade(h);
+    expect(h.p().play).not.toHaveBeenCalled();
+    expect(says()).not.toContain(B_READY);
+  });
+});
+
+describe('a tap on “Preparing…” always does something that shows', () => {
+  const says = () => document.body.textContent!;
+  const waiting = async () => {
+    const h = await at('stopped');
+    made = 'preparing';
+    act(() => h.live.setSongs(moved));
+    await pass();
+    await tap(100);
+    return h;
+  };
+
+  it('once the promise is gone, a tap asks again: the line is back, and it plays', async () => {
+    const h = await waiting();
+    await act(() => vi.advanceTimersByTimeAsync(6_000));
+    expect(says()).not.toContain('It plays as soon as it’s ready.');
+    expect(says()).toContain('Tap Play when it’s ready.');
+    await tap(100);
+    expect(says()).toContain('It plays as soon as it’s ready.');
+    await isMade(h);
+    expect(h.p().play).toHaveBeenCalledTimes(1);
+  });
+
+  it('the band counts: a tap keeps it, never drops it, and the line shows again', async () => {
+    const h = await at('stopped');
+    h.live.regia.byBand.current = true;
+    made = 'preparing';
+    act(() => h.live.setSongs(moved));
+    await pass();
+    await tap(700);
+    const line = () => document.querySelector('[data-kept-line]');
+    const first = line();
+    expect(first?.textContent).toBe('Tap Play when it’s ready.');
+    await tap(700);
+    expect(line()).not.toBe(first);
+    expect(h.live.regia.kept).toBe('r1');
+    await isMade(h);
+    expect(says()).toContain('Harbor Lights is ready. Tap Play.');
+  });
+
+  it('a count made elsewhere, too late: the leader is told to start it again', async () => {
+    const h = await at('stopped');
+    act(() => h.live.setCue({ ...h.cueAt('r1'), zeroAt: performance.timeOrigin + performance.now() - 200_000 }));
+    await pass();
+    expect(says()).toContain('“Harbor Lights” is already under way: its track isn’t playing. Start the song again to hear it.');
   });
 });

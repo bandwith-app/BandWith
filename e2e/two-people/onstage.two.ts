@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { eventDetail, intoLive, liveOptions, openEvent } from '../support/flows';
 import { openHub, hubRow } from '../support/hub';
-import { expectPlaying, expectSong, liveMain, liveTransport, stopLive } from '../support/live';
+import { backToSong, expectPlaying, expectSong, liveMain, liveTransport, openSetlistView, stopLive } from '../support/live';
 import { openRepertoire, openSong, openSongOptions, songPage } from '../support/songs';
 import { asToni, BAND_ID, diary, notices, onServer, OUT, person, signIn, sql, type Person } from './people';
 import { addSounds, openSet, starts, writing, inEditor } from './songDay';
@@ -295,6 +295,45 @@ test('on stage and around it, on two and three phones', async () => {
     } else note('  - K5 ready within 5 s: it played by itself');
     await stopLive(toni);
     note(`  - Marta’s big button: ${await liveMain(marta.page).getAttribute('data-state')}`);
+  });
+
+  // One song after the other: Play on B, its key just changed, while A plays (second review, 12-29: it was lost).
+  await step('K6 A plays, then Play on the next song whose key was just changed: it plays, or says it is ready', async () => {
+    const NEXT = 'Last Train';
+    const next = `band_id = '${BAND_ID}' AND title = '${NEXT}'`;
+    asToni(`UPDATE songs n SET audio_url = a.audio_url, backing_track = true, key = 'G', bpm = a.bpm, track_plan = a.track_plan FROM songs a WHERE n.${next.replace(' AND ', ' AND n.')} AND a.band_id = n.band_id AND a.title = '${SONG}';`);
+    await inLive(marta);
+    await inLive(toni);
+    await ready();
+    await liveMain(toni.page).click();
+    await backToLive(toni);
+    await expect(liveMain(toni.page), 'A sounds').toHaveAttribute('data-state', /going|pause/, { timeout: 15_000 });
+    await openSetlistView(toni);
+    const row = toni.page.getByRole('listitem').filter({ hasText: NEXT, visible: true }).last();
+    asToni(`UPDATE setlist_songs SET key = 'A' WHERE setlist_id = '${LIST}' AND song_id = (SELECT id FROM songs WHERE ${next});`);
+    await expect.poll(() => row.innerText(), { message: 'the new key is on the row', intervals: [200], timeout: 30_000 }).toMatch(/(^|[\s·])A($|[\s·])/);
+    await row.getByRole('button', { name: toni.t('Play {title}', { title: NEXT }), exact: true }).click();
+    await backToLive(toni);
+    await backToSong(toni);
+    const bar = async (when: string) => {
+      const dock = toni.page.locator('.bw-regia-dock').filter({ visible: true }).first();
+      const words = (await dock.innerText({ timeout: 2_000 }).catch(() => '')).replace(/\s+/g, ' ');
+      note(`  - K6 ${when}: ${await liveMain(toni.page).getAttribute('data-state')} | ${words}`);
+    };
+    await bar('after the tap on the row');
+    await expectSong(toni.page, NEXT);
+    const ready2 = toni.page.getByText(toni.t('{title} is ready. Tap Play.', { title: NEXT })).filter({ visible: true }).first();
+    const goes = async () => /going|pause/.test((await liveMain(toni.page).getAttribute('data-state')) ?? '');
+    await expect.poll(async () => (await goes()) || (await ready2.isVisible()), { timeout: 180_000, message: 'the Play is not lost: it plays, or says it is ready' }).toBe(true);
+    await bar('its file is there');
+    if (!(await goes())) {
+      note('  - K6 took over 5 s: said ready, the second tap plays');
+      await liveMain(toni.page).click();
+      await backToLive(toni);
+      await expect(liveMain(toni.page), 'the tap on the ready song').toHaveAttribute('data-state', /going|pause/, { timeout: 10_000 });
+    } else note('  - K6 it played by itself');
+    await expectSong(marta.page, NEXT);
+    await stopLive(toni);
   });
 
   // ------------------------------------------------------------ how everyone plugs in

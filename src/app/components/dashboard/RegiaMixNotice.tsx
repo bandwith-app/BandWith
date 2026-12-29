@@ -35,7 +35,15 @@ export const RegiaMixNotice: React.FC<{ regia: StageRegia; className?: string }>
         <>
           <p role={m.state === 'preparing' ? 'status' : 'alert'} className="flex-1 min-w-[14ch] bw-body-sm text-white [overflow-wrap:anywhere]">
             {mixSays(m, t)}
-            {m.state === 'preparing' && regia.keptPlays && <> {t('It plays as soon as it’s ready.')}</>}
+            {m.state === 'preparing' && regia.kept && (
+              <>
+                {' '}
+                {/* A new one at every tap, so each tap is seen. */}
+                <span key={regia.keptAsks} data-kept-line className="animate-in fade-in duration-700">
+                  {regia.keptPlays ? t('It plays as soon as it’s ready.') : t('Tap Play when it’s ready.')}
+                </span>
+              </>
+            )}
           </p>
           {m.state === 'failed' && (
             <button type="button" className={BUTTON} onClick={tap(() => regia.retryMix())}>
@@ -51,7 +59,7 @@ export const RegiaMixNotice: React.FC<{ regia: StageRegia; className?: string }>
         <p role="status" className="bw-body-sm text-white [overflow-wrap:anywhere]">
           {regia.over.why === 'ready'
             ? t('{title} is ready. Tap Play.', { title: regia.over.title })
-            : t('“{title}” was ready too late to join, so its track isn’t playing. Start the song again to hear it.', { title: regia.over.title })}
+            : `${t('“{title}” is already under way: its track isn’t playing.', { title: regia.over.title })}${regia.over.canRestart ? ` ${t('Start the song again to hear it.')}` : ''}`}
         </p>
       )}
       {!m && regia.nextPlay && (
