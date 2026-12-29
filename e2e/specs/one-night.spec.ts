@@ -25,6 +25,7 @@ test.describe('a member who can’t make one Tuesday', () => {
   test.use({ role: 'member' });
 
   test('drops out of that date only: asked once, back by a tap, and Home shows the next one', async ({ app }) => {
+    test.slow(); // a whole road, two answers and four screens: 50 to 60 s on a busy runner
     await weekly(app);
     await openEvent(app, SEED.rehearsalTomorrow);
     const page = eventDetail(app);
