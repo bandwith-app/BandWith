@@ -42,7 +42,7 @@ const forTheDoors = (leave: Leave | null, t: T): string => (leave?.step.key === 
 /* ─── What changed since this phone last showed it ─── */
 
 /** "Load-in 3 PM / Changed from 4 PM", until it is closed. */
-export const GigChangedCard: React.FC<{ changes: GigChange[]; onGotIt: () => void }> = ({ changes, onGotIt }) => {
+export const GigChangedCard: React.FC<{ changes: GigChange[]; onGotIt?: () => void }> = ({ changes, onGotIt }) => {
   const t = useT();
   if (changes.length === 0) return null;
   // 359: what is for the band is said with its name, "Dress code · Suits".
@@ -63,9 +63,11 @@ export const GigChangedCard: React.FC<{ changes: GigChange[]; onGotIt: () => voi
           );
         })}
       </ul>
-      <PillButton size="sm" variant="outline" fullWidth={false} className="min-h-11 shrink-0" onClick={onGotIt}>
-        {t('Close')}
-      </PillButton>
+      {onGotIt && (
+        <PillButton size="sm" variant="outline" fullWidth={false} className="min-h-11 shrink-0" onClick={onGotIt}>
+          {t('Close')}
+        </PillButton>
+      )}
     </section>
   );
 };

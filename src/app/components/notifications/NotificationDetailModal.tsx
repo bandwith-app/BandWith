@@ -1,4 +1,5 @@
 import { goneNotice } from '@/lib/leftBandNotice';
+import { reaskWas } from '@/lib/askedAgain';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
@@ -225,7 +226,11 @@ const reaskDates = (n: NotificationData, moved?: InviteWhen): { now: string; was
   const at = moved ? moved.time : n.data?.event_time;
   const time = typeof at === 'string' && at ? clockLabel(at) : '';
   const now = [day(date) || t('Date TBD'), time].filter(Boolean).join(' · ');
-  const was = !moved ? day(n.data?.old_date) : day(n.data?.event_date) !== day(date) ? day(n.data?.event_date) : '';
+  // What it was: the day where it changed, the time where that did (only the time moved: the time alone).
+  const before = !moved ? reaskWas(n.data) : { day: String(n.data?.event_date ?? '').slice(0, 10), time: String(n.data?.event_time ?? '').slice(0, 5) };
+  const newDay = typeof date === 'string' ? date.slice(0, 10) : '';
+  const newTime = typeof at === 'string' ? at.slice(0, 5) : '';
+  const was = [before.day && before.day !== newDay ? day(before.day) : '', before.time && newTime && before.time !== newTime ? clockLabel(before.time) : ''].filter(Boolean).join(' · ');
   return { now, was: was || null };
 };
 

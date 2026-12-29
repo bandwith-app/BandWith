@@ -8463,6 +8463,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             // One instance per event: switching gigs (Duo two-pane) must not
             // carry over "Confirm delete", sheets or the previous setlist.
             key={`event-detail-${selectedEvent.eventId ?? selectedEvent.id}`}
+            notices={realNotifications}
             event={pageEvent!}
             // Over the gig, which stays with its edits beneath (review H2).
             onOpenResidency={(seriesId: string) => nav.openHub('residency', { seriesId, bandId: selectedEvent.band_id }, { over: true })}

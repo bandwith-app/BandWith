@@ -105,6 +105,15 @@ describe('76: a new date after a no is answered from the notice', () => {
   });
 });
 
+// Eighth walk A5: only the time moved, and the question never said what it was.
+describe('asked again, only the time moved', () => {
+  it('the question says the old time', () => {
+    const later = { ...reask, data: { ...reask.data, event_date: '2027-01-22', event_time: '21:00', old_time: '20:00' } };
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={later} notifications={[]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} />);
+    expect(screen.getByTestId('reask-answer').textContent).toContain('Was 8 PM');
+  });
+});
+
 describe('298: an answer waiting on this phone shows as sending', () => {
   it('the list puts it under Sending with the answer; a tap opens the answer to change, its page says it sends when online', () => {
     const onOpenRSVP = vi.fn();
