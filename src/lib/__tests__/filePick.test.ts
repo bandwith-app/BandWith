@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({ platform: 'web' }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => h.platform, isNativePlatform: () => h.platform !== 'web' } }));
 
-import { mayBeOneOf, onApple, pickerAccept } from '@/lib/filePick';
+import { looksLikeText, onApple, pickerAccept } from '@/lib/filePick';
 import { CHAT_FILE_ACCEPT } from '@/lib/chatFiles';
 
 const MUSICXML = '.musicxml,.mxl,.xml';
@@ -43,10 +43,9 @@ describe('what a file picker offers', () => {
     expect(pickerAccept('application/pdf,image/*')).toBe('application/pdf,image/*');
   });
 
-  it('the name is checked after the choice, one with no ending is read', () => {
-    expect(mayBeOneOf('Set.csv', ['csv', 'txt'])).toBe(true);
-    expect(mayBeOneOf('Scan.pdf', ['csv', 'txt'])).toBe(false);
-    expect(mayBeOneOf('from drive', ['csv', 'txt'])).toBe(true);
+  it('what is inside says whether a file is words, whatever its name', () => {
+    expect(looksLikeText('Superstition - Stevie Wonder\r\nSeptember\t A\n')).toBe(true);
+    for (const other of ['%PDF-1.4 ...', 'PK\x03\x04word', '\x89PNG\r\n\x1a\n\x00\x00', 'ID3\x03\x00']) expect(looksLikeText(other)).toBe(false);
   });
 
   it('every file input of the app asks the one helper', () => {

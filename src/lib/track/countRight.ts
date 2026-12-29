@@ -9,7 +9,6 @@ let countContext: AudioContext | null = null;
 let counting: OscillatorNode[] = [];
 /** In the tap on Play: a phone lets the page sound later only so. */
 export function readyCount(): void {
-  playThroughSilentSwitch();
   countContext ??= new AudioContext();
   void countContext.resume();
 }
@@ -26,6 +25,7 @@ export function stopCount(): void {
 /** Heard on the right, where the click goes. `inMs`: from now. */
 export function countRight(beats: { inMs: number; one: boolean }[], level: number): void {
   stopCount();
+  if (beats.length) playThroughSilentSwitch();
   readyCount();
   const c = countContext!;
   const pan = c.createStereoPanner();

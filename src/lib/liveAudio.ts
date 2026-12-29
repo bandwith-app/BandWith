@@ -85,7 +85,6 @@ export function audioContext(): AudioContext | null {
 
 /** Call from a tap: browsers start audio only after a user gesture. */
 export function unlockAudio(): void {
-  playThroughSilentSwitch();
   const c = audioContext();
   unlocked = !!c;
   if (c && c.state !== 'running') void c.resume().catch(() => {});
@@ -191,6 +190,8 @@ function playSound(c: AudioContext, when: number, sound: LiveSound): () => void 
  * returned function is called (which also silences what was scheduled).
  */
 export function startAudioScheduler(due: (from: number, to: number) => ScheduledSound[]): () => void {
+  // Only started when a count or a click is to be heard: from here it takes the sound, silent switch or not.
+  playThroughSilentSwitch();
   const c = audioContext();
   if (!c) return () => {};
   const done = new Map<string, { at: number; stop: () => void }>();
