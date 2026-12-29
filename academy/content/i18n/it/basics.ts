@@ -552,7 +552,7 @@ const basics: AreaText = {
           title: "Come funziona Tocca a te",
           items: [
             "L’etichetta dice **Tocca a te · {count}**. Prima quello che riguarda oggi, domani o dopodomani. Poi quello che una band ti chiede come sostituto, perché il primo che dice sì prende il gig, poi le risposte che gli altri aspettano, le tue cose da fare (quelle di oggi sono in cima), i soldi e il resto. Dopo una risposta, **Annulla** resta lì per 10 secondi.",
-            "Un telefono mostra le prime 5 righe; tocca **altri {count}** per vedere il resto.",
+            "Un telefono mostra le prime 5 righe; tocca **{count} in più** per vedere il resto.",
             "Quando non c’è niente in attesa, la Home dice **Sei in pari con tutto** e **Al momento non serve niente da te**.",
             "**Da studiare · Vedi tutto** sotto la lista apre la pagina **Da studiare** ([[stage-mode]]).",
           ],
