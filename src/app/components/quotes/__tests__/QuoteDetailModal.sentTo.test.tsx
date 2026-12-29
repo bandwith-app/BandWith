@@ -94,7 +94,15 @@ describe('I2: a client changed and not told yet', () => {
     render(<QuoteDetailModal quote={quote} onClose={vi.fn()} />);
     expect(await screen.findByText('Anna Cole still has this link, and it now shows this quote.')).toBeTruthy();
     expect(document.body.textContent).not.toContain('Sent to maria.lopez');
+    // Review of join-2-1, 6: asked from the fold below, the question opened in the card high above it.
+    const fold = screen.getByTestId('quote-link-tools');
+    fireEvent.click(within(fold).getByRole('button', { name: /The client’s link/ }));
+    fireEvent.click(within(fold).getByRole('button', { name: 'New link' }));
+    expect(fold.contains(await screen.findByRole('alertdialog'))).toBe(true);
+    fireEvent.click(within(fold).getByRole('button', { name: 'Cancel' }));
+
     fireEvent.click(screen.getByTestId('quote-earlier-new-link'));
+    expect(fold.contains(await screen.findByRole('alertdialog'))).toBe(false);
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'New link' }));
     await waitFor(() => expect(mocks.rotate).toHaveBeenCalledWith(id));
   });

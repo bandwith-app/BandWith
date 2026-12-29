@@ -185,7 +185,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         kind: [item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : moved.length ? t('Something changed') : t('Are you in?'), item.bandName].filter(Boolean).join(' · '),
         title: item.event.title || t('Untitled Event'),
         // Answered as it is: the day, the time and the place are on the row.
-        meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place, was ? t('Was {date}', { date: was }) : ''].filter(Boolean).join(' · '),
+        meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place, was ? (moved.some((c) => c.key === 'date') ? t('Was {date}', { date: was }) : t('Was {time}', { time: was })) : ''].filter(Boolean).join(' · '),
         // Not confirmed yet: the calendar's color for it, on every row that asks.
         tone: item.possible ? 'quote' : eventTone(item.event.type),
         action: t('Answer'),

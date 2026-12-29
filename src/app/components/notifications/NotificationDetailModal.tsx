@@ -218,7 +218,7 @@ const formatEventDate = (dateStr: string): string => {
 };
 
 /** The notice's new day and time, and the day it was ("Sat, Jan 23 · 9 PM", "Fri, Jan 22"). */
-const reaskDates = (n: NotificationData, moved?: InviteWhen): { now: string; was: string | null } => {
+const reaskDates = (n: NotificationData, moved?: InviteWhen): { now: string; was: string | null; timeOnly: boolean } => {
   const day = (d: unknown) =>
     typeof d === 'string' && d ? dateName(parseLocalDate(d.slice(0, 10)), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
   // Moved again since the notice (review of #734, H1): the event's day and time, "Was" the notice's.
@@ -230,8 +230,9 @@ const reaskDates = (n: NotificationData, moved?: InviteWhen): { now: string; was
   const before = !moved ? reaskWas(n.data) : { day: String(n.data?.event_date ?? '').slice(0, 10), time: String(n.data?.event_time ?? '').slice(0, 5) };
   const newDay = typeof date === 'string' ? date.slice(0, 10) : '';
   const newTime = typeof at === 'string' ? at.slice(0, 5) : '';
-  const was = [before.day && before.day !== newDay ? day(before.day) : '', before.time && newTime && before.time !== newTime ? clockLabel(before.time) : ''].filter(Boolean).join(' · ');
-  return { now, was: was || null };
+  const dayWas = before.day && before.day !== newDay ? day(before.day) : '';
+  const was = [dayWas, before.time && newTime && before.time !== newTime ? clockLabel(before.time) : ''].filter(Boolean).join(' · ');
+  return { now, was: was || null, timeOnly: !dayWas };
 };
 
 const cleanNotificationTitle = (title?: string): string => {
@@ -1254,7 +1255,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   {/* What is asked: beside its two answers at every text size. */}
                   <div className="flex items-baseline justify-between gap-3 min-w-0">
                     <span className="bw-label-md text-foreground min-w-0">{reaskWhen.now}</span>
-                    {reaskWhen.was && <span className="bw-body-sm text-muted-foreground shrink-0">{t('Was {date}', { date: reaskWhen.was })}</span>}
+                    {reaskWhen.was && <span className="bw-body-sm text-muted-foreground shrink-0">{reaskWhen.timeOnly ? t('Was {time}', { time: reaskWhen.was }) : t('Was {date}', { date: reaskWhen.was })}</span>}
                   </div>
                   <div className="flex items-center gap-3">
                     <PillButton

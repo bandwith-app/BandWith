@@ -1,6 +1,7 @@
+import { setLocalePref } from '@/lib/i18n';
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, cleanup, screen, within, waitFor, fireEvent } from '@testing-library/react';
+import { render, cleanup, screen, act, within, waitFor, fireEvent } from '@testing-library/react';
 
 // Eighth walk A5: asked again because the gig moved, what changed is on the page and in the question before
 // the answer; never to somebody who was never in.
@@ -79,5 +80,26 @@ describe('asked again for a moved gig', () => {
     expect(screen.queryByTestId('gig-changed')).toBeNull();
     rerender(<EventDetail {...base} event={gig} userResponse="pending" notices={[asked({ old_date: '2099-12-12', old_time: '21:00' })]} />);
     expect(screen.queryByTestId('answer-was')).toBeNull();
+  });
+});
+
+// Tenth walk J2: Spanish said "Era el 20:30", the words for a date before a time.
+describe('J2: "was" of a time alone, in Spanish', () => {
+  afterEach(() => act(async () => { await setLocalePref('en'); }));
+  it('on the answer card', async () => {
+    await act(async () => { await setLocalePref('es'); });
+    render(<EventDetail {...base} event={gig} userResponse="pending" notices={[asked({ old_date: '2099-12-12', old_time: '20:00' })]} />);
+    expect(screen.getByTestId('answer-was').textContent).toContain('Antes: ');
+    expect(screen.getByTestId('answer-was').textContent).not.toContain('Era el');
+  });
+});
+
+// Tenth walk J4: a rehearsal with no place read "TBD · 2 h" in its studio cost: the placeholder taken as the room's name.
+describe('J4: the studio cost of a rehearsal with no place', () => {
+  it('says Room', () => {
+    const rehearsal = { ...gig, status: 'REHEARSAL', title: 'Run-through', location: 'TBD', time: '19:00', endTime: '21:00', price: '0' } as unknown as EventData;
+    render(<EventDetail {...base} isAdmin event={rehearsal} />);
+    expect(document.body.textContent).toContain('Room · 2 h');
+    expect(document.body.textContent).not.toContain('TBD · 2 h');
   });
 });

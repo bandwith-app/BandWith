@@ -2,6 +2,7 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  "Was {time}": "Vorher {time}",
   "Done. The other admins were told.": "Erledigt. Die anderen Admins wurden informiert.",
   "If you can make it after all, say so here: the other admins will be told.": "Wenn du doch kannst, sag es hier: Die anderen Admins werden informiert.",
   "If you can make it after all, say so here.": "Wenn du doch kannst, sag es hier.",
@@ -10588,7 +10589,7 @@ const dict: Dictionary = {
   "Plays {count} bar: {order}": "{count} Takt gespielt: {order}",
   "The same bars come back. With repeat signs it’s {short} bar, not {long}.": "Dieselben Takte kommen wieder. Mit Wiederholungszeichen ist es {short} Takt statt {long}.",
   "{bars} bar of 4/4. Left out: {before} s before, {after} s after.": "{bars} Takt im 4/4. Ausgelassen: {before} s davor, {after} s danach.",
-  "Tap|line": "Tap",
+  "Tap|line": "Tippen",
   "{played} of {total} song played": "{played} von {total} Song gespielt",
   "{selected} of {total} musician selected": "{selected} von {total} Musikern ausgewählt",
   "{done} of {total} line": "{done} von {total} Zeile",
