@@ -46,12 +46,47 @@ export function halfLineAtFoot(body: Element): number {
   return from <= top + (bottom - top) / 2 ? 0 : Math.max(0, Math.ceil(bottom - from));
 }
 
+/** The part of a line of words that is under its letters. */
+const UNDER_LETTERS = 0.2;
+/** What the band is on, lit by Follow (StageFollow): never hidden, wherever it is. */
+const PLAYED = '[data-line]:is([data-follow-now], [data-follow-row])';
+
+/**
+ * On stage only what misleads goes: chords over the fold whose words can't be read. Bars, words with no chords and a
+ * line that only loses the room under its letters stay as they are, and so does everything while the band is there.
+ */
+export function chordsAloneAtFoot(box: Element): number {
+  const { top: edge, bottom } = box.getBoundingClientRect();
+  const lines = [...box.querySelectorAll('[data-line]')];
+  let from = bottom;
+  lines.forEach((el, i) => {
+    const at = el.getBoundingClientRect();
+    if (at.top >= bottom || at.bottom <= edge) return;
+    const next = lines[i + 1];
+    if (el.hasAttribute('data-chord-row')) {
+      if (!next || next.closest('section') !== el.closest('section') || next.querySelector('[data-chord]')) return;
+      const words = rowsOf(next)[0];
+      if (words && words.bottom - (words.bottom - words.top) * UNDER_LETTERS > bottom) from = Math.min(from, at.top);
+      return;
+    }
+    const word = el.querySelector('.bw-chord-word')?.getBoundingClientRect().height;
+    if (!word || at.bottom <= bottom) return;
+    const chords = [...el.querySelectorAll('[data-chord]')].map((c) => c.getBoundingClientRect());
+    const row = rowsOf(el).find((r) => r.top < bottom && r.bottom - word * UNDER_LETTERS > bottom);
+    if (row && chords.some((c) => c.top < bottom && c.bottom > row.top + 1 && c.top < row.bottom - 1)) from = Math.min(from, row.top);
+  });
+  if (from >= bottom) return 0;
+  if ([...box.querySelectorAll(PLAYED)].some((el) => { const r = el.getBoundingClientRect(); return r.bottom > from && r.top < bottom; })) return 0;
+  // The song's title is pinned over the first lines. Most of what can be read is one row: it stays.
+  const top = Math.max(edge, box.querySelector('[data-v2-title-row]')?.getBoundingClientRect().bottom ?? edge);
+  return from <= top + (bottom - top) / 2 ? 0 : Math.ceil(bottom - from);
+}
 /**
  * Half folded, the page ends at the fold and the menu is right after it: the chords of a line were over the fold and
  * its words under the menu. Such a line waits, whole, for the page to move. Nothing changes place, and a finger there
- * still moves the page (a mask, not a clip: song-reading.css).
+ * still moves the page (a mask, not a clip: song-reading.css, and index.css for Live). `stage`: the song in Live.
  */
-export function useWholeLines(body: React.RefObject<HTMLElement | null>, on: boolean, what: string): void {
+export function useWholeLines(body: React.RefObject<HTMLElement | null>, on: boolean, what: string, stage = false): void {
   React.useLayoutEffect(() => {
     const el = body.current;
     if (!on || !el) return;
@@ -63,13 +98,18 @@ export function useWholeLines(body: React.RefObject<HTMLElement | null>, on: boo
       if (foot) el.style.setProperty('--half-line', `${foot}px`);
       else el.style.removeProperty('--half-line');
     };
-    const see = () => put(halfLineAtFoot(el));
-    const stop = watchSize([el, el.querySelector('[data-slide]')], see);
+    const see = () => put(stage ? chordsAloneAtFoot(el) : halfLineAtFoot(el));
+    // On stage all that is over the song too (its title, my notes): when that grows, the song is lower.
+    const stop = watchSize([el, stage ? el.firstElementChild : el.querySelector('[data-slide]')], see);
     el.addEventListener('scroll', see, { passive: true });
+    // The light moves with no scroll too (a hand has just moved the page): drawn together with it.
+    const light = stage && typeof MutationObserver !== 'undefined' ? new MutationObserver(see) : null;
+    light?.observe(el, { subtree: true, attributes: true, attributeFilter: ['data-follow-now', 'data-follow-row'] });
     return () => {
       stop();
+      light?.disconnect();
       el.removeEventListener('scroll', see);
       put(0);
     };
-  }, [body, on, what]);
+  }, [body, on, what, stage]);
 }

@@ -8,6 +8,7 @@ import { liveSets, setlistLine } from '@/lib/setlistAware';
 import { followsNow } from '@/lib/followsNow';
 import { transportState } from '@/lib/liveTransport';
 import { useKeepReading } from './useKeepReading';
+import { useWholeLines } from '@/lib/songPage/wholeLines';
 import { usePedals, usePedalsRest, useSwipeNav } from './useSwipeNav';
 import { undoLive, type Step } from '@/lib/swipeNav';
 import { nowMs } from '@/lib/stageClick';
@@ -1136,6 +1137,8 @@ const StageScreen: React.FC<StageModeProps> = ({
   useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, swiped);
   // The Duo folded like a laptop: the same finger on the half the song is on.
   useSwipeNav(uprightHalf, !!laptopSong && !!live && uprightThere, swiped);
+  // Never the chords of a line over the fold with its words under it.
+  useWholeLines(uprightHalf, !!laptopSong && uprightThere, `${lyricsRow}|${lyricsSong?.title}|${shownView}|${lyricsSize.size}|${semitones}`, true);
   useKeepReading(!!laptopSong, `${lyricsRow}|${lyricsSong?.title}|${shownView}`, showLyrics && !songPlays, () => {
     if (laptopSong) return uprightHalf.current;
     const body = lyricsRef.current;

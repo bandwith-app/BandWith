@@ -197,3 +197,80 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     await context.setOffline(false);
   });
 });
+
+// Seen in the guide's picture of 2.1: the chorus's F G C over the fold, and their words under it.
+test.describe('Live in Laptop pose, a line at the fold', () => {
+  test.use({ autoOpen: false });
+
+  /** As drawn right now: chords whose words can't be read under them (the line being played aside), and whether that line is hidden. */
+  const atFold = (app: App) =>
+    app.page.evaluate(() => {
+      const display = document.querySelector('.bw-fold-display')!;
+      const bottom = display.getBoundingClientRect().bottom;
+      const w = window as unknown as { __fold: () => { alone: string[]; playedHidden: boolean } };
+      w.__fold = () => {
+        const end = bottom - (display.hasAttribute('data-half-line') ? parseFloat(getComputedStyle(display).getPropertyValue('--half-line')) : 0);
+        const played = '[data-follow-now], [data-follow-row]';
+        const alone = [...display.querySelectorAll('[data-line] [data-chord]')].filter((c) => {
+          const chord = c.querySelector('.bw-chord')?.getBoundingClientRect();
+          const words = c.querySelector('.bw-chord-word')?.getBoundingClientRect();
+          return !!chord && !!words && !c.closest('[data-line]')!.matches(played) && chord.top + 2 < end && words.bottom - words.height * 0.2 > end + 1;
+        });
+        const lit = [...display.querySelectorAll('[data-line]')].filter((l) => l.matches(played)).map((l) => l.getBoundingClientRect());
+        return { alone: alone.map((c) => c.textContent ?? ''), playedHidden: end < bottom && lit.some((r) => r.bottom > end + 1 && r.top < bottom) };
+      };
+      return w.__fold();
+    });
+
+  async function openChords(app: App) {
+    await openWith(app, (db) => {
+      const parts = ['Verse 1', 'Chorus', 'Verse 2', 'Outro'];
+      const lines = '[C]Walking down to Canal [F]Street with the band\n[G]The train is running [C]late and the lights are low and [Am]nobody on the platform [F]wants to go home\n[F]Hold on [G]tight\n[F]Hold on, the [C]night';
+      const song = db.songs.find((s) => s.title === 'Superstition')!;
+      const bars = ['C', 'F', 'G', 'C'].map((c) => ({ chords: [c] }));
+      Object.assign(song, { bpm: 200, time_signature: '4/4', line_timing: null, lyrics: parts.map((p) => `# ${p}\n${lines}`).join('\n'), chord_chart: { v: 1, source: 'ireal', title: 'Superstition', time: '4/4', sections: parts.map((label) => ({ label, bars })) } });
+    });
+    await app.page.evaluate(() => localStorage.setItem('bw-song-view', 'chords'));
+    await openEvent(app, SEED.gigToday);
+    await intoLive(app);
+    const display = app.page.locator('.bw-fold-display');
+    await expect(display.locator('[data-line] [data-chord]').first()).toBeVisible();
+    await app.settle();
+    return display;
+  }
+
+  test('@laptop its chords are never over the fold without their words, and a finger there still moves the song', async ({ app }) => {
+    const display = await openChords(app);
+    const bottom = await display.evaluate((el) => el.getBoundingClientRect().bottom);
+    let waited = 0;
+    for (let y = 0; y <= 300; y += 20) {
+      await display.evaluate((el, top) => el.scrollTo({ top }), y);
+      await expect.poll(async () => (await atFold(app)).alone, { message: `scrolled ${y}px`, timeout: 2_000 }).toEqual([]);
+      if (!(await display.evaluate((el) => el.hasAttribute('data-half-line')))) continue;
+      waited += 1;
+      expect(await app.page.evaluate((at) => !!document.elementFromPoint(100, at)?.closest('.bw-fold-display'), bottom - 2)).toBe(true);
+    }
+    expect(waited, 'some lines did wait').toBeGreaterThan(0);
+    await app.check('laptop song with its chords, scrolled');
+  });
+
+  test('@laptop while the song goes by itself too, and the line being played is always there', async ({ app }) => {
+    test.slow();
+    const display = await openChords(app);
+    await atFold(app);
+    await liveTransport(app.page).getByRole('button', { name: app.t(PLAY) }).click();
+    await app.page.evaluate(() => {
+      const w = window as unknown as { __fold: () => { alone: string[]; playedHidden: boolean }; __bad: string[] };
+      w.__bad = [];
+      const look = () => {
+        const s = w.__fold();
+        if (s.alone.length || s.playedHidden) w.__bad.push(JSON.stringify(s));
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await expect(display.locator('[data-line="1:3"][data-follow-now]')).toBeVisible({ timeout: 30_000 });
+    expect(await app.page.evaluate(() => (window as unknown as { __bad: string[] }).__bad)).toEqual([]);
+    await app.check('laptop song with its chords, playing');
+  });
+});
