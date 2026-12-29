@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { DeputyGigsList } from '../DeputyGigsList';
 import type { DeputyGig } from '@/lib/services/deputies';
 
@@ -58,5 +58,18 @@ describe('the answers on a low screen', () => {
 
   it('a third or less, stay in reach at the bottom', () => {
     expect(bar(100, 390).className).toMatch(/(^|\s)sticky(\s|$)/);
+  });
+
+  // Tenth walk J3: the bar stuck again as the message lost the focus, away from the finger on its way to it.
+  it('after the message they stick again only once the tap is over', () => {
+    vi.useFakeTimers();
+    const answers = bar(100, 390);
+    const message = document.querySelector('textarea')!;
+    fireEvent.focusIn(message);
+    fireEvent.focusOut(message);
+    expect(answers.className).not.toMatch(/(^|\s)sticky(\s|$)/);
+    act(() => void vi.advanceTimersByTime(400));
+    expect(answers.className).toMatch(/(^|\s)sticky(\s|$)/);
+    vi.useRealTimers();
   });
 });
