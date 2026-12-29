@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { deviceAccount, isDeviceAccount } from './deviceAccount';
 import { supabase } from './supabase';
 
 /**
@@ -10,6 +11,8 @@ import { supabase } from './supabase';
  * Drafts are kept on the device (localStorage, works offline) and synced to
  * the `event_drafts` table (migration 069), so they follow the user to their
  * other devices. Without that table the drafts simply stay on the device.
+ * An account that leaves the device takes away the ones it has online; one not
+ * sent yet waits here for its next sign-in.
  */
 
 export interface EventDraft {
@@ -57,6 +60,20 @@ const writeAll = (list: EventDraft[]): boolean => {
   return stored;
 };
 
+/** The ones online, of whoever isn't in: the typed form (the client, the fee) is not left to the next person. */
+export function forgetSentDrafts(): void {
+  const me = deviceAccount();
+  const all = readAll();
+  const stay = all.filter((d) => !d.synced || (!!me && d.userId === me));
+  if (stay.length < all.length) writeAll(stay);
+}
+/** A deleted account: its unsent ones too. */
+export function forgetDraftsOf(userId: string): void {
+  const all = readAll();
+  const stay = all.filter((d) => d.userId !== userId);
+  if (stay.length < all.length) writeAll(stay);
+}
+
 export const newDraftId = () => `draft-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
 export function listEventDrafts(userId: string | null | undefined, bandId?: string | null): EventDraft[] {
@@ -95,6 +112,8 @@ const markSynced = (id: string, savedAt: string) => {
   } catch {
     /* best effort */
   }
+  // Sent as its account was leaving: nothing of it waits here any more.
+  if (!isDeviceAccount(all[i].userId)) forgetSentDrafts();
 };
 
 async function pushRemote(d: EventDraft): Promise<void> {
@@ -163,6 +182,8 @@ async function runSync(userId: string): Promise<void> {
       if (isMissingTable(error)) remoteMissing = true;
       return;
     }
+    // Signed out while they came: they stay online.
+    if (!isDeviceAccount(userId)) return;
     const remote = new Map<string, EventDraft>();
     for (const r of data || []) {
       remote.set(r.id, {

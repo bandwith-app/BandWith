@@ -7,7 +7,6 @@ const m = vi.hoisted(() => ({
   seconds: 60,
   decoded: 0,
   url: null as string | null,
-  cleared: vi.fn(async () => {}),
 }));
 vi.mock('./sound', () => ({
   forgetTrack: () => {},
@@ -23,7 +22,7 @@ vi.mock('./sound', () => ({
 }));
 vi.mock('@/lib/audioLength', () => ({ secondsOf: async () => m.seconds, LONG_S: 900 }));
 vi.mock('@/lib/keyChange', () => ({ KeyChangeError: class extends Error {}, pitched: async () => [new Float32Array(10)] }));
-vi.mock('./store', () => ({ keepFile: async () => {}, keptFile: async () => null, clearMadeFiles: m.cleared }));
+vi.mock('./store', () => ({ keepFile: async () => {}, keptFile: async () => null }));
 
 import { lyricsHash } from '@/lib/lineTiming';
 import { songMeter } from '@/lib/meter';
@@ -119,14 +118,5 @@ describe('a tempo change starts at a bar, not at a time of day', () => {
         expect(text).not.toContain("t('Starts at')");
       }
     }
-  });
-});
-
-describe('made files leave with the recordings', () => {
-  it('sign-out and “remove all” clear them', async () => {
-    const { clearDownloadedAudio, removeAllSavedAudio } = await import('@/lib/regiaAudio');
-    await clearDownloadedAudio().catch(() => {});
-    await removeAllSavedAudio().catch(() => {});
-    await vi.waitFor(() => expect(m.cleared).toHaveBeenCalledTimes(2));
   });
 });

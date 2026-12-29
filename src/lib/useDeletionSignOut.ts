@@ -6,6 +6,7 @@ import { supabase } from './supabase';
 import { clearDeviceSession, deletionSignOutStep, onAccountBeingDeleted } from './deletionSignOut';
 import { discardAccountWrites } from './accountWrites';
 import { clearOfflineCache } from './offline/storage';
+import { forgetLeftBehind } from './leftBehind';
 import { markLeaving } from './leftDevice';
 import { clearStageCache } from './stageBleNative';
 
@@ -38,6 +39,7 @@ export const clearThisDevice = (gone: string | null): Promise<void> =>
       setTravelStart(null, gone);
       forgetLeaveNotice(gone);
       forgetGigsSeen(gone);
+      forgetLeftBehind();
     },
     clearStageCache: () => {
       void markLeaving(); // the setlists' files: removed at the reload's start (leftDevice)

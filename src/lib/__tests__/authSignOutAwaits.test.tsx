@@ -10,7 +10,7 @@ import { render, act, waitFor } from '@testing-library/react';
  */
 const U = 'aaaaaaaa-1111-4111-8111-111111111111';
 const LIST = `bw:rehearsal_notes_rejected:${U}`;
-const q = vi.hoisted(() => ({ pending: [] as unknown[], put: [] as string[] }));
+const q = vi.hoisted(() => ({ pending: [] as unknown[], put: [] as string[], told: null as null | ((event: string, session: unknown) => void) }));
 const chain: Record<string, unknown> = {};
 for (const m of ['select', 'eq', 'update', 'insert', 'upsert']) chain[m] = () => chain;
 chain.single = async () => ({ data: { id: U, email: 'a@example.test', full_name: 'A' }, error: null });
@@ -20,7 +20,10 @@ vi.mock('../supabase', () => ({
     from: () => chain,
     rpc: async () => ({ data: null, error: null }),
     auth: {
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      onAuthStateChange: (told: (event: string, session: unknown) => void) => {
+        q.told = told;
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      },
       getSession: async () => ({ data: { session: null } }),
       signOut: async () => ({ error: null }),
     },
@@ -37,7 +40,7 @@ vi.mock('../supabase', () => ({
   RECOVERY_FLAG: 'bw_recovery',
 }));
 vi.mock('../services/presence', () => ({ cleanupPresence: () => {} }));
-vi.mock('../stageBleNative', () => ({ clearStageCache: () => {} }));
+vi.mock('../stageBleNative', () => ({ clearStageCache: () => {}, setStageCacheUser: () => {} }));
 // With #287's exports too, so this survives that merge.
 vi.mock('../services/pushNotifications', () => ({
   unregisterPushToken: async () => {},
@@ -126,6 +129,34 @@ describe('#296 round 8: sign-out is awaited end to end', () => {
     });
     expect(localStorage.getItem(LIST)).toBeNull();
     expect(localStorage.getItem(`bw:rehearsal_notes_rejected:${V}`)).toBe('[{"id":"y"}]');
+  });
+
+  // Dec 28: these had no account's name on them, and stayed for whoever came next.
+  it.each([
+    ['the button', async (auth: ReturnType<typeof useAuth>) => void (await auth.signOut())],
+    ['a session that ends by itself', async () => q.told!('SIGNED_OUT', null)],
+    ['another account in, with no sign-out', async () => q.told!('SIGNED_IN', { user: { id: 'bbbbbbbb-2222-4222-8222-222222222222' } })],
+  ])('what is left with no name on it goes: %s', async (_, leave) => {
+    let auth!: ReturnType<typeof useAuth>;
+    const Probe = () => {
+      auth = useAuth();
+      return null;
+    };
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(auth.user?.id).toBe(U));
+    const kept = () => ['bw.places.lastPick', 'bw-doc-lang-v1', 'bw-paid-price:e1'].filter((k) => localStorage.getItem(k) !== null);
+    localStorage.setItem('bw.places.lastPick', '{"lat":40.7,"lng":-73.9}');
+    localStorage.setItem('bw-doc-lang-v1', '{"emma@example.com":"es"}');
+    localStorage.setItem('bw-paid-price:e1', '500/800');
+    // The same account told again (a token renewed): nothing goes.
+    await act(async () => q.told!('TOKEN_REFRESHED', { user: { id: U } }));
+    expect(kept()).toHaveLength(3);
+    await act(async () => leave(auth));
+    expect(kept()).toEqual([]);
   });
 
   // Final audit M4: a copy put back undid what a pass still sending had written meanwhile. The clear

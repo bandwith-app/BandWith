@@ -3,6 +3,7 @@
  * a click on the right. Made on the device from the file as it is; the file is never changed. Everyone else hears it as it is.
  * The other key is keyChange's: the click never goes through it.
  */
+import { deviceAccount, onDeviceAccountLeaves, sameAccount } from '@/lib/deviceAccount';
 import { KeyChangeError, pitched, type KeyChangeOptions } from '@/lib/keyChange';
 import { msOfTicks } from '@/lib/syncLines';
 import type { Meter } from '@/lib/meter';
@@ -55,6 +56,7 @@ export function mixed(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playi
   const was = made.get(sign);
   if (was) return was;
   failures.delete(sign);
+  const account = deviceAccount();
   const job: Promise<Blob | null> = (async () => {
     const kept = mustBeMade(how) ? await keptFile(sign) : null;
     if (kept) return kept;
@@ -74,7 +76,7 @@ export function mixed(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playi
       if (!sound) throw new KeyChangeError('unsupported', 'the file can’t be read here');
       if (how.shift && sound.ms > LONGEST_MS) return long();
       const blob = await mixOf(sound, how, { signal });
-      if (mustBeMade(how)) await keepFile(sign, blob);
+      if (mustBeMade(how)) await keepFile(sign, blob, account);
       return blob;
     });
   })().catch((e) => {
@@ -94,12 +96,20 @@ let shown: { sign: string; url: string } | null = null;
 export async function mixedUrl(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playing, signal?: AbortSignal): Promise<string | null> {
   const sign = signOf(ref, how);
   if (shown?.sign === sign) return shown.url;
+  const stillHere = sameAccount();
   const blob = await mixed(ref, bytes, how, signal);
-  if (!blob) return null;
+  if (!blob || !stillHere()) return null;
   if (shown) URL.revokeObjectURL(shown.url);
   shown = { sign, url: URL.createObjectURL(blob) };
   return shown.url;
 }
+// With its account: the next one starts with none in memory either.
+onDeviceAccountLeaves(() => {
+  made.clear();
+  failures.clear();
+  if (shown) URL.revokeObjectURL(shown.url);
+  shown = null;
+});
 
 export async function mixOf(sound: TrackSound, how: Playing, change?: KeyChangeOptions): Promise<Blob> {
   const rate = sound.buffer.sampleRate;
