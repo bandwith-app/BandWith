@@ -612,8 +612,6 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
           {!large && <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />}
         </button>
         <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0 flex flex-col gap-2.5">
-          {/* Asked once: every other row has it as soon as there is a start. */}
-          {askStart && <TravelLine askOnly to={goTo} className="text-muted-foreground -mb-1" />}
           {night && row.ask && givenFor(given, row.ask.eventId)?.answer !== 'no' && <AlsoOn {...night} />}
           {row.ask ? (
             <AnswerPair
@@ -629,6 +627,9 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
           ) : (
             row.body
           )}
+          {/* Under the answer, the next step: over it, it pushed the two buttons under the menu. Asked once: every other row
+              has it as soon as there is a start. */}
+          {askStart && <TravelLine askOnly to={goTo} className="text-muted-foreground -my-1" />}
         </div>
       </li>
     );

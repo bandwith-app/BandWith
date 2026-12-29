@@ -47,6 +47,7 @@ globalThis.ResizeObserver = class {
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
+import { setDeviceAccount } from '@/lib/deviceAccount';
 import * as posture from '@/lib/posture';
 
 const ev = (over: Partial<EventData> = {}): EventData => ({
@@ -86,6 +87,23 @@ describe('EventDetail answer bar', () => {
     expect(within(b!).getByRole('button', { name: "I can't" })).toBeTruthy();
     // Only once: no second card in the page.
     expect(screen.getAllByRole('button', { name: "I'm in" })).toHaveLength(1);
+  });
+
+  // Seen in the pictures of 2.1: over the two answers it pushed them down.
+  it('how far it is, is asked by the place, or on its day after the answers: never over them', () => {
+    setDeviceAccount('u-1');
+    const { unmount } = render(<EventDetail {...base} event={ev()} userResponse="pending" />);
+    const line = screen.getByRole('button', { name: 'How far is it?' });
+    expect(bar()!.contains(line)).toBe(false);
+    expect(line.closest('[data-place-row]')).not.toBeNull();
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    unmount();
+    render(<EventDetail {...base} event={ev({ date: today, time: '23:58' })} userResponse="pending" />);
+    const after = within(bar()!).getByRole('button', { name: 'How far is it?' });
+    expect(within(bar()!).getByRole('button', { name: "I can't" }).compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'How far is it?' })).toHaveLength(1);
+    setDeviceAccount(null);
   });
 
   it('on the Deck of the Duo in laptop pose the sheet is what scrolls: the bar is in it', () => {
