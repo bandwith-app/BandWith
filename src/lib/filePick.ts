@@ -38,8 +38,5 @@ export function pickerAccept(accept: string): string | undefined {
   return all.join(',');
 }
 
-/** True when the name says it is one of these (a name with no ending is read and checked by what's inside). */
-export function mayBeOneOf(name: string, exts: string[]): boolean {
-  const ext = /\.([a-z0-9]{1,8})$/i.exec(name)?.[1]?.toLowerCase();
-  return !ext || exts.includes(ext);
-}
+/** Is this decoded file words, and not a PDF, a picture, a recording or an office file read as text? */
+export const looksLikeText = (text: string): boolean => !/^(%PDF|PK\x03\x04)/.test(text) && !/[\x00-\x08\x0e-\x1a\x1c-\x1f]/.test(text.slice(0, 8000));

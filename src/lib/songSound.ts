@@ -7,6 +7,7 @@
  */
 import { countInPlan } from './countIn';
 import { audioContext, playClick, unlockAudio } from './liveAudio';
+import { playThroughSilentSwitch } from './playbackSession';
 import { tickMs, type Meter } from './meter';
 import { planPlay, type PlaySong } from './playSequence';
 import { bpmAt, msForBeats, type TempoSegment } from './tempoMap';
@@ -115,6 +116,7 @@ export interface Playing {
 /** Sounds a plan. Call it in the tap itself. Null: no sound on this device. `onEnd`: it came to its end by itself. */
 export function playSong(plan: SoundPlan, buffer: AudioBuffer | null, onEnd: () => void): Playing | null {
   unlockAudio();
+  playThroughSilentSwitch();
   const c = audioContext();
   if (!c) return null;
   const t0 = c.currentTime + 0.12;

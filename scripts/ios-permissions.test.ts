@@ -21,6 +21,8 @@ vi.mock('@capacitor/core', async (orig) => {
 });
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 
+const { pickerAccept } = await import('../src/lib/filePick');
+
 const ROOT = path.resolve(__dirname, '..');
 const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
 const LANGS = ['en', 'it', 'es', 'fr', 'de', 'pt'];
@@ -43,19 +45,34 @@ export function keysFor(accept: string | undefined): string[] {
 }
 
 /** `accept={…}` that is not a plain text, by its source, with what it is on iOS. */
+const songFiles = () => import('../src/lib/services/songFiles');
 const EXPRESSIONS: Record<string, () => Promise<string | undefined>> = {
-  'songFileAccept()': async () => (await import('../src/lib/services/songFiles')).songFileAccept(),
+  'songFileAccept()': async () => (await songFiles()).songFileAccept(),
   // QuickAddSong: songFileAccept() with nothing added while there is no filter.
-  'fileAccept === undefined ? undefined : `${fileAccept},${SONG_FILE_ACCEPT}`': async () => (await import('../src/lib/services/songFiles')).songFileAccept(),
-  "Capacitor.getPlatform() === 'ios' ? undefined : SONG_FILE_ACCEPT": async () => undefined,
-  // The editor's Import (2.0): no filter on iOS either. A suggestion has no score files.
-  "Capacitor.getPlatform() === 'ios' ? undefined : [suggesting ? '' : songFileAccept(), SONG_FILE_ACCEPT].filter(Boolean).join(',')": async () => undefined,
+  'fileAccept === undefined ? undefined : pickerAccept(`${fileAccept},${SONG_FILE_ACCEPT}`)': async () => pickerAccept((await songFiles()).songFileAccept() ?? ''),
+  SONG_FILE_ACCEPT: async () => (await songFiles()).SONG_FILE_ACCEPT,
+  // The editor's Import (2.0). A suggestion has no score files.
+  "[suggesting ? '' : songFileAccept(), SONG_FILE_ACCEPT].filter(Boolean).join(',')": async () => {
+    const { songFileAccept, SONG_FILE_ACCEPT } = await songFiles();
+    return [songFileAccept(), SONG_FILE_ACCEPT].filter(Boolean).join(',');
+  },
   CHAT_FILE_ACCEPT: async () => (await import('../src/lib/chatFiles')).CHAT_FILE_ACCEPT,
   BAND_FILE_ACCEPT: async () => (await import('../src/lib/services/bandFiles')).BAND_FILE_ACCEPT,
-  // Tempo changes' click track or MIDI file: one input, either kind.
-  clockAccept: async () => 'audio/*,.mid,.midi,audio/midi,audio/x-midi',
   SONG_LIST_ACCEPT: async () => (await import('../src/lib/songListImport')).SONG_LIST_ACCEPT,
 };
+
+/** What an input's `accept` comes to on iOS: pickerAccept() is the app's own, the rest is listed above. */
+async function onIos(expression: string): Promise<string | undefined> {
+  const wrapped = /^pickerAccept\(([\s\S]*)\)$/.exec(expression)?.[1];
+  if (wrapped !== undefined) {
+    const inner = await onIos(wrapped);
+    return inner === undefined ? undefined : pickerAccept(inner);
+  }
+  const plain = /^'([^']*)'$/.exec(expression)?.[1];
+  if (plain !== undefined) return plain;
+  expect(Object.keys(EXPRESSIONS), 'say in EXPRESSIONS what this accept is on iOS').toContain(expression);
+  return EXPRESSIONS[expression]();
+}
 
 const sources = (dir: string): string[] =>
   readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((d) => {
@@ -162,10 +179,7 @@ describe('iOS permission texts', () => {
   });
 
   it.each(INPUTS.map((i) => [i.at, i] as const))('%s has a text for all it can open', async (_, input) => {
-    if (input.expression) {
-      expect(Object.keys(EXPRESSIONS), 'say in EXPRESSIONS what this accept is on iOS').toContain(input.expression);
-    }
-    const accept = input.expression ? await EXPRESSIONS[input.expression]() : input.accept;
+    const accept = input.expression ? await onIos(input.expression) : input.accept;
     for (const key of keysFor(accept)) hasText(key);
   });
 

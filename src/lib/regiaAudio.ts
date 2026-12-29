@@ -1281,7 +1281,6 @@ export function createRegiaPlayer(): RegiaPlayer {
     if (status !== 'idle') setStatus('error');
   });
 
-  playThroughSilentSwitch();
 
   // iOS ignores element volume: there the stop is immediate (Stop needs a hold anyway).
   const canFade = (() => {
@@ -1343,6 +1342,8 @@ export function createRegiaPlayer(): RegiaPlayer {
     },
     async play(lead) {
       if (disposed) return false;
+      // iOS 17+: media plays as "playback" (the silent switch doesn't mute it). On Play, not before: it stops other apps' music.
+      playThroughSilentSwitch();
       try {
         if (status === 'ended') audio.currentTime = 0;
         const measured = lead == null ? null : measureStart(audio);

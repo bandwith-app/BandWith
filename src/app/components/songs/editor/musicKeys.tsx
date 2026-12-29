@@ -1,7 +1,6 @@
 /** What the bar's Rhythm and Phrase panels share: the figures on their keys, and the sound of a tap. */
 import React from 'react';
 import { cn } from '@/app/components/ui/utils';
-import { playThroughSilentSwitch } from '@/lib/playbackSession';
 
 /** A note as it is written, for its button. `len`: ticks, 12 to the quarter. */
 export const Glyph: React.FC<{ len: number }> = ({ len }) => (
@@ -36,7 +35,6 @@ export const KEYS = 'grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5
 let ac: AudioContext | null = null;
 /** Plays notes (`m`: the key of a piano; none, a drum) from a tap. Returns what stops them. */
 export const sound = (list: { t: number; d: number; m?: number; g?: number }[], low: boolean) => {
-  playThroughSilentSwitch();
   try { ac ??= new AudioContext(); void ac.resume(); } catch { return () => {}; }
   const out = ac.createGain(); out.connect(ac.destination); const at = ac.currentTime + 0.06;
   for (const n of list) {

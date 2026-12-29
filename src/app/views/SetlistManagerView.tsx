@@ -167,7 +167,7 @@ import { enqueueMutation, getPendingMutations, removeQueuedMutations, type Offli
 import { WaitingChangesTag, OPEN_NOT_SAVED_EVENT } from '@/app/components/event/WaitingChangesTag';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { useAlive } from '@/lib/useAlive';
-import { mayBeOneOf, pickerAccept } from '@/lib/filePick';
+import { looksLikeText, pickerAccept } from '@/lib/filePick';
 
 const NO_ASKS: VersionAsk[] = [];
 /** Readiness dots: 16 per row, one dot per song (scaled down past 48 songs). */
@@ -1057,14 +1057,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       setImportStatus(t('That file is too large for a song list (max 2 MB).'), true);
       return;
     }
-    // A phone offers every file (filePick.ts): a PDF read as text would become a list of nonsense.
-    if (!mayBeOneOf(file.name, ['csv', 'tsv', 'txt'])) {
-      setImportStatus(t('Pick a song list exported from Excel, Numbers or Google Sheets (CSV), or a plain text list with one song per line, like “Superstition - Stevie Wonder”.'), true);
-      return;
-    }
     setImporting(true);
     try {
-      const problem = previewList(decodeSongListBytes(await file.arrayBuffer()), file.name, selectedBand.id);
+      // A phone offers every file (filePick.ts): a PDF or a picture read as text would become a list of nonsense.
+      const text = decodeSongListBytes(await file.arrayBuffer());
+      const problem = looksLikeText(text)
+        ? previewList(text, file.name, selectedBand.id)
+        : { text: t('Pick a song list exported from Excel, Numbers or Google Sheets (CSV), or a plain text list with one song per line, like “Superstition - Stevie Wonder”.'), error: true };
       if (problem) setImportStatus(problem.text, problem.error);
     } catch (err) {
       setImportStatus(err instanceof NotTextError ? notASongList() : errorText(err, t('Could not read that file')), true);

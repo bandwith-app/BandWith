@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { readable } from '@/lib/fileName';
 import { t } from '@/lib/i18n';
 import { isInternalAppUrl } from '@/lib/internalUrl';
 
@@ -15,8 +16,7 @@ const blobToBase64 = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob);
   });
 
-/** A name as a phone or a computer can keep it: accents, other scripts and emoji stay; only what a file system refuses goes. */
-export const safeFileName = (name: string) => name.normalize('NFC').replace(/[/\\:*?"<>|\u0000-\u001f\u007f]+/g, '_').replace(/^[.\s]+/, '').trim() || 'document';
+export const safeName = (name: string) => readable(name).replace(/[^\w.\- ]+/g, '_').trim() || 'document';
 
 const isCancel = (err: unknown) => {
   const e = err as { name?: string; message?: string } | undefined;
@@ -28,7 +28,7 @@ export const downloadBlobOnWeb = (blob: Blob, fileName: string) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = safeFileName(fileName);
+  a.download = safeName(fileName);
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -47,7 +47,7 @@ export const shareFile = async (
   fileName: string,
   opts: { title?: string; text?: string; dialogTitle?: string } = {}
 ): Promise<FileShareResult> => {
-  const name = safeFileName(fileName);
+  const name = safeName(fileName);
 
   if (Capacitor.isNativePlatform()) {
     const [{ Filesystem, Directory }, { Share }] = await Promise.all([
@@ -96,17 +96,38 @@ const nativeOpener = (): FileOpener => {
 
 const MIME_BY_EXT: Record<string, string> = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', aif: 'audio/aiff', aiff: 'audio/aiff', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', heic: 'image/heic', webp: 'image/webp', txt: 'text/plain' };
 
-/** Opens a file already in the app's cache in the system viewer; the share sheet when there is none for it. */
+/** The ending a file's own first bytes call for, among those a viewer opens; '' when they don't say. */
+export const extByContent = (head: string): string =>
+  head.startsWith('%PDF') ? 'pdf'
+    : head.startsWith('\x89PNG') ? 'png'
+      : head.startsWith('\xff\xd8\xff') ? 'jpg'
+        : head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP' ? 'webp'
+          : /^.{4}ftyp(heic|heix|mif1)/s.test(head) ? 'heic'
+            : '';
+
+export const knownExt = (name: string): string => {
+  const ext = /\.([a-z0-9]{1,8})$/i.exec(name)?.[1].toLowerCase() ?? '';
+  return ext in MIME_BY_EXT ? ext : '';
+};
+
+/**
+ * Opens a file already in the app's cache in the system viewer; the share sheet when its ending names no type
+ * a viewer takes, or there is no viewer.
+ */
 export const openCached = async (uri: string, name: string): Promise<void> => {
-  try {
-    await nativeOpener().open({ path: uri, mimeType: MIME_BY_EXT[name.split('.').pop()?.toLowerCase() ?? ''] });
-  } catch (err) {
-    console.warn('[nativeFiles] Open failed, using the share sheet:', err);
-    const { Share } = await import('@capacitor/share');
-    await Share.share({ title: name, files: [uri] }).catch((e) => {
-      if (!isCancel(e)) throw e;
-    });
+  const mimeType = MIME_BY_EXT[knownExt(name)];
+  if (mimeType) {
+    try {
+      await nativeOpener().open({ path: uri, mimeType });
+      return;
+    } catch (err) {
+      console.warn('[nativeFiles] Open failed, using the share sheet:', err);
+    }
   }
+  const { Share } = await import('@capacitor/share');
+  await Share.share({ title: name, files: [uri] }).catch((e) => {
+    if (!isCancel(e)) throw e;
+  });
 };
 
 export type FileOpenResult = 'opened' | 'downloaded' | FileShareResult;
@@ -126,7 +147,7 @@ export type FileOpenResult = 'opened' | 'downloaded' | FileShareResult;
  * text: on Android the partner saw "nothing happens".
  */
 export const openFile = async (blob: Blob, fileName: string, opts: { dialogTitle?: string } = {}): Promise<FileOpenResult> => {
-  const name = safeFileName(fileName);
+  const name = safeName(fileName);
   if (!Capacitor.isNativePlatform()) {
     downloadBlobOnWeb(blob, name);
     return 'downloaded';

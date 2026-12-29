@@ -60,6 +60,9 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         bridge?.registerPluginInstance(StoreManagePlugin())
         bridge?.registerPluginInstance(MailPlugin())
         bridge?.registerPluginInstance(NoticesPlugin())
+        for name in [UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardWillHideNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(keyboardChanged(_:)), name: name, object: nil)
+        }
         // Capacitor installs its own user content controller while building
         // the web view, so ours is added here, once that is done.
         guard let controller = webView?.configuration.userContentController else { return }
@@ -83,12 +86,34 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         hasAppeared = true
     }
 
-    /// An iPad window: the StatusBar plugin moves the web view down by the screen's status bar on every size change,
-    /// which leaves a black strip above the page. It is put back to fill the window.
+    /// The on-screen keyboard, in screen points, while it is up.
+    private var keyboardFrame: CGRect?
+
+    @objc private func keyboardChanged(_ note: Notification) {
+        keyboardFrame = note.name == UIResponder.keyboardWillHideNotification
+            ? nil : note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+        // The Keyboard plugin resizes a moment later, with a height it may have kept from another window size.
+        if keyboardFrame != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.fillWindow() }
+        }
+    }
+
+    /// An iPad window: the StatusBar plugin resets the web view on every size change, moved down by the screen's
+    /// status bar (a black strip above the page) and as tall as the window, under a keyboard that stayed up. The
+    /// offset goes, and with a docked keyboard up the bottom edge is the keyboard's top, as the Keyboard plugin means it.
     private func fillWindow() {
         guard traitCollection.userInterfaceIdiom == .pad, let web = webView, let window = web.window,
-              web.frame != window.bounds else { return }
-        web.frame = window.bounds
+              let screen = window.windowScene?.screen else { return }
+        var bottom = web.frame.maxY
+        // A docked keyboard only (a floating one covers nothing for good): as wide as the window or wider, and
+        // reaching its bottom. Not the screen's width: in a window iPadOS can report the keyboard cut to the window.
+        if let keyboard = keyboardFrame, keyboard.width >= window.bounds.width,
+           window.convert(keyboard, from: screen.coordinateSpace).maxY >= window.bounds.maxY - 1 {
+            let top = window.convert(keyboard, from: screen.coordinateSpace).minY
+            if top > 0 { bottom = min(window.bounds.maxY, top) }
+        }
+        let frame = CGRect(x: web.frame.minX, y: 0, width: web.frame.width, height: bottom)
+        if web.frame != frame { web.frame = frame }
     }
 
     /// The room the window's close and resize buttons take at the top, in an iPad window; 0 full screen and elsewhere.
