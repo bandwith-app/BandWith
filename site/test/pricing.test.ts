@@ -37,7 +37,8 @@ describe('pricing page', () => {
   });
 
   it('the principle and the members: free music, stage, people and money; members never pay', () => {
-    expect(doc.querySelector('.prhead__title')?.textContent).toBe('Pay only to work with clients.');
+    expect(doc.querySelector('.prhead__title')?.textContent).toBe('Free to play. Pay for clients and a separate click.');
+    expect(doc.querySelector('.prhead__lead')?.textContent).toMatch(/with your backing track as it is/);
     const names = [...doc.querySelectorAll('.prnever__list b')].map((e) => e.textContent);
     expect(names).toEqual(expect.arrayContaining(['Music', 'The stage', 'People', 'Money']));
     expect(PLAN_ANSWERS.find((q) => /Who pays/.test(q.q))?.a).toMatch(/Members and subs never pay/);
@@ -235,6 +236,8 @@ describe('what the page promises is what the app does (walk 12-28)', () => {
   it('the click beside a backing track comes with the paid plans; the track as it is stays free (360, click_track)', () => {
     expect(COMPARE.find(([row]) => /click on the right/.test(row))!.slice(1)).toEqual(['No', 'Yes', 'Yes']);
     expect(NEVER_PAID.find((n) => n.name === 'The stage')!.line).toMatch(/backing track as it is stays free/);
+    expect(PLANS.find((p) => p.id === 'pro')!.facts).toContain('Backing track on the left, click on the right');
+    expect(PLANS.find((p) => p.id === 'free')!.unit).toBe('Every tool but the separate click');
     expect(PLANS.find((p) => p.id === 'free')!.facts.find((f) => /Playback/.test(f))).toBe('Live, Playback and offline packs, with your backing tracks as they are');
   });
   it('no reminder before a renewal is promised: nothing of ours sends one (G9)', () => {

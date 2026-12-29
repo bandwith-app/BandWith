@@ -47,7 +47,7 @@ const SIGNAL = `<div class="gtx"><p class="big">Gigs, songs, setlists and the pa
 const qa = (): [string, string][] => [
   ['What is new in BandWith 2.0?', 'BandWith 2.0 redraws the whole app around the next thing to do. Home starts with what waits for you, a gig is one page, songs open ready to play, Live has four clear buttons and Money says who owes whom. Gigs and setlists also open with no signal. The update is free.'],
   ['How do I update to BandWith 2.0?', updateV2()],
-  ['Does 2.0 cost anything?', 'No. The update is free and the Free plan keeps every tool. Pro and Bandleader, for bands that work with clients every month, start on January 1, 2027: <a href="/pricing/">the plans are here</a>.'],
+  ['Does 2.0 cost anything?', 'No. The update is free, on every plan. Pro and Bandleader, for bands that work with clients every month, start on January 1, 2027: <a href="/pricing/">the plans are here</a>.'],
   ['Which languages is it in?', 'The app and its guide, the Academy, are in English, Italian, Spanish, French, German and Portuguese.'],
 ];
 

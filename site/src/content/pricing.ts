@@ -10,7 +10,7 @@
  * plan_limits rows and Paddle's prices are what the app enforces and charges;
  * this page only describes them.
  *
- * Rules: the principle first (you pay only to work with clients); members and
+ * Rules: the principle first (free to play; you pay for clients and the separate click); members and
  * deputies never pay; Bandleader only for a person who runs two or more bands;
  * nothing is ever deleted going back to Free; no device brand names (phone,
  * tablet, computer).
@@ -72,7 +72,7 @@ export const PLANS: Plan[] = [
     name: 'Free',
     who: 'For every band that rehearses, plays its dates and keeps its books.',
     cost: { amount: F.free.price, per: 'forever' },
-    unit: 'Every tool in the app',
+    unit: 'Every tool but the separate click',
     facts: [
       'Songs, lyrics, chords, setlists and rehearsals, no limit',
       'Live, Playback and offline packs, with your backing tracks as they are',
@@ -93,6 +93,7 @@ export const PLANS: Plan[] = [
     facts: [
       'Everything in Free',
       'Unlimited client events: quotes, contracts, balances, invoices and receipts',
+      'Backing track on the left, click on the right',
       'No “Made with BandWith” on what clients and venues see',
       `Up to ${F.pro_.admins} admins`,
       `${F.pro_.storage} of storage`,
