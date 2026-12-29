@@ -83,6 +83,9 @@ export function audioContext(): AudioContext | null {
   return ctx;
 }
 
+/** The output delay the phone declares, ms; null until the sound runs. For the try-out status line: it starts nothing. */
+export const declaredDelayMs = (): number | null => (ctx?.state === 'running' && typeof ctx.outputLatency === 'number' ? Math.round(ctx.outputLatency * 1000) : null);
+
 /** Call from a tap: browsers start audio only after a user gesture. */
 export function unlockAudio(): void {
   const c = audioContext();

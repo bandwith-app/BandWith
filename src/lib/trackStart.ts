@@ -7,6 +7,7 @@
  * Android only: iPhone and iPad start in time as they are, and nothing here touches them.
  */
 import { Capacitor } from '@capacitor/core';
+import { noteMeasured } from './trackStatus';
 
 const KEY = 'bw.trackStart';
 /** A longer lead would be a fault, not a start. */
@@ -192,6 +193,7 @@ export async function settle(el: HTMLMediaElement, lead: number, measured: () =>
   const on = output;
   const got = await measured();
   if (!got) return;
+  if (import.meta.env.VITE_TRACK_STATUS === '1') noteMeasured(el, got.ms, got.usual);
   // Not of this output if the sound moved meanwhile.
   if (got.usual && on === output) {
     remember(got.ms, on);

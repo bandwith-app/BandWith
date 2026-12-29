@@ -100,6 +100,10 @@ import { clockLabel } from '@/lib/clock';
 import { useAppOffline } from '@/lib/offline/useAppOffline';
 import { watchSize } from '@/lib/watchSize';
 import { AtRehearsal } from '@/lib/atRehearsal';
+import { lazyScreen } from '@/app/components/ui/lazyLayer';
+
+// Try-out builds only (lib/trackStatus): no other build holds the line or its file.
+const TrackStatusLine = import.meta.env.VITE_TRACK_STATUS === '1' ? lazyScreen(() => import('./TrackStatusLine')) : null;
 
 export interface StageStep {
   label: string;
@@ -505,8 +509,6 @@ const StageScreen: React.FC<StageModeProps> = ({
   // Visual metronome: shows while a click runs on the current song.
   const click = live?.click;
   const currentSong = songs[Math.max(0, current)];
-  const clickUi = useStageClickUi(click, currentSong);
-  const { state: clickState, running: clickRunning, hidden: clickHidden, show: showClick, press: pressClick } = clickUi;
   // Follow the tempo (StageFollow): the switch, the strip, the lit bar / line.
   // Live v2 (S3): an arrangement saved here plays on this phone at once (the
   // band's get it through the setlist's realtime and the live pack).
@@ -572,6 +574,9 @@ const StageScreen: React.FC<StageModeProps> = ({
     [asSaved],
   );
   const countInSong = useMemo(() => (currentSong ? toCountIn(currentSong) : currentSong), [currentSong, toCountIn]);
+  // The click started by hand takes its tempo from the same song as the count: the order played here.
+  const clickUi = useStageClickUi(click, countInSong);
+  const { state: clickState, running: clickRunning, hidden: clickHidden, show: showClick, press: pressClick } = clickUi;
   const countUi = useCountInUi({ countIn: live?.countIn, click, playhead: live?.playhead, song: countInSong, isLeader: !!live?.isLeader, regiaPlaying, regiaOn: !!regia?.anywhere, byBand, v2: !!live?.v2 });
   // This song starts as Play is pressed: Play says so. (A count in the track is the track's.)
   const onTheOne = byBand && countUi.available && !(countInSong?.backingTrack && countInSong.countInBars === 0);
@@ -2957,5 +2962,10 @@ const SongNotesScope: React.FC<{ song: StageSong; bandId: string; still: boolean
 export const StageMode: React.FC<StageModeProps> = (props) => (
   <AtRehearsal.Provider value={props.kind === 'rehearsal'}>
     <StageScreen {...props} />
+    {TrackStatusLine && (
+      <React.Suspense fallback={null}>
+        <TrackStatusLine />
+      </React.Suspense>
+    )}
   </AtRehearsal.Provider>
 );

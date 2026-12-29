@@ -52,6 +52,9 @@ export default defineConfig(({ mode }) => ({
   define: {
     'import.meta.env.VITE_ANDROID_PUSH': JSON.stringify(androidPush),
     'import.meta.env.VITE_WEB_BUILD': JSON.stringify(webBuild),
+    // The status line of try-out builds (src/lib/trackStatus.ts): from the command's own environment only, never
+    // from a .env file, so no other build holds it.
+    'import.meta.env.VITE_TRACK_STATUS': JSON.stringify(process.env.VITE_TRACK_STATUS === '1' ? '1' : ''),
   },
   plugins: [
     // The React and Tailwind plugins are both required for Make, even if

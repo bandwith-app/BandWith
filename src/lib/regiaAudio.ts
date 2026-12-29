@@ -43,6 +43,7 @@ import { sessionUserId } from './sessionUser';
 import { clearMadeFiles, madeSpace, removeMadeFiles } from './track/store';
 import { folderOf, noteSavedAudio, replacedAudio, savedAudioBands } from './savedAudioBands';
 import { playThroughSilentSwitch } from '@/lib/playbackSession';
+import { noteStart } from './trackStatus';
 
 /** Older builds' folder (one for everybody, no owner): moved to its account at the first launch (#296 round 6). */
 const DIR = 'regia-audio';
@@ -1344,6 +1345,8 @@ export function createRegiaPlayer(): RegiaPlayer {
       if (disposed) return false;
       // iOS 17+: media plays as "playback" (the silent switch doesn't mute it). On Play, not before: it stops other apps' music.
       playThroughSilentSwitch();
+      // Try-out builds only. Outside the try: the bundler keeps dead code inside one.
+      if (import.meta.env.VITE_TRACK_STATUS === '1') noteStart(audio, lead);
       try {
         if (status === 'ended') audio.currentTime = 0;
         const measured = lead == null ? null : measureStart(audio);

@@ -50,6 +50,9 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+# The status line (src/lib/trackStatus.ts) is for try-outs: the version for everybody never has it.
+[ -n "$TEST" ] || unset VITE_TRACK_STATUS
+
 TAG="$(scripts/android-version-code.sh --tag "$VERSION")" || exit 1
 VERSION="${TAG#android-v}"
 KEYSTORE="${BW_ANDROID_KEYSTORE:-$HOME/Developer/BandWith-keys/bandwith-release.jks}"
