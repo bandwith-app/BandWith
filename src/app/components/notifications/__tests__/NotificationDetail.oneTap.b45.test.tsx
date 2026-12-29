@@ -114,6 +114,18 @@ describe('asked again, only the time moved', () => {
   });
 });
 
+// Two real people, 2.1: after a yes, a moved gig's question looked like a first invitation.
+describe('asked again after a yes: the row says the day it was', () => {
+  const again = {
+    ...invite, id: 'n3', title: 'New date: Jazz Club Night',
+    data: { ...invite.data, event_date: '2027-01-15', reask: 'true', old_date: '2027-01-12', reask_day_was: '2027-01-12' },
+  };
+  it('in the list, beside the new day', () => {
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[again]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} />);
+    expect(document.querySelector('[data-inbox-row]')!.textContent).toContain('Was Tue, Jan 12');
+  });
+});
+
 describe('298: an answer waiting on this phone shows as sending', () => {
   it('the list puts it under Sending with the answer; a tap opens the answer to change, its page says it sends when online', () => {
     const onOpenRSVP = vi.fn();
