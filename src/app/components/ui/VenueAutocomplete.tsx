@@ -34,6 +34,8 @@ export interface VenueAutocompleteProps {
   heading?: string;
   /** id for the input, so an external <label htmlFor> can point at it. */
   inputId?: string;
+  /** What is looked for is a person's own address: not kept as the place picked last. */
+  ownAddress?: boolean;
   /** Under the field and over the places found (the "Keep" offer): read and tapped while typing. A tap closes the list. */
   below?: React.ReactNode;
 }
@@ -50,6 +52,7 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
   required = false,
   heading,
   inputId,
+  ownAddress = false,
   below,
 }) => {
   const t = useT();
@@ -192,7 +195,7 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
     }
     if (pick !== pickRef.current || typedHere) return;
     sessionTokenRef.current = undefined;
-    rememberPickedPlace(selectedPlace);
+    if (!ownAddress) rememberPickedPlace(selectedPlace);
     onChange(venueFields(selectedPlace).location);
     setAnnounce(t('Venue chosen: {name}', { name: venueFields(selectedPlace).location }));
     // The form fills its other fields from the pick (Address, city…): not

@@ -2,8 +2,8 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const { calc, search } = vi.hoisted(() => ({ calc: vi.fn(), search: vi.fn(async () => []) }));
-vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: calc, searchVenues: search, getGooglePlaceDetails: vi.fn(), rememberPickedPlace: vi.fn(), venueFields: vi.fn() }));
+const { calc, search, remember } = vi.hoisted(() => ({ calc: vi.fn(), search: vi.fn(async (): Promise<unknown[]> => []), remember: vi.fn() }));
+vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: calc, searchVenues: search, getGooglePlaceDetails: vi.fn(), rememberPickedPlace: remember, venueFields: (p: { name: string }) => ({ location: p.name }) }));
 vi.mock('@/lib/supabase', () => ({ isDemoMode: false, supabase: {} }));
 import { TravelLine } from '@/app/components/travel/Travel';
 import { setDeviceAccount } from '@/lib/deviceAccount';
@@ -29,6 +29,18 @@ describe('how far, beside "Are you in?"', () => {
     expect(await screen.findByText('45 min by car · 38 km')).toBeTruthy();
     expect(travelStart('me')).toEqual({ label: '118 Kent Ave, Brooklyn' });
     expect(row).not.toHaveBeenCalled();
+  });
+  // Dec 28: it went into the place picked last, which goes to Google with the next searches.
+  it('an address picked from the list is not kept as the place picked last', async () => {
+    search.mockResolvedValue([{ name: '118 Kent Ave', fullAddress: '118 Kent Ave, Brooklyn', latitude: 40.72, longitude: -73.96 }]);
+    render(<TravelLine to="Harbor Hall, Beacon" />);
+    fireEvent.click(screen.getByRole('button', { name: 'How far is it?' }));
+    fireEvent.change(await screen.findByLabelText('Address'), { target: { value: '118 Kent' } });
+    fireEvent.click(await screen.findByRole('option'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    expect(travelStart('me')).toMatchObject({ label: '118 Kent Ave, Brooklyn', lat: 40.72 });
+    expect(remember).not.toHaveBeenCalled();
+    search.mockResolvedValue([]);
   });
   it('nothing where the place is not known, or nobody is signed in', () => {
     const { rerender } = render(<TravelLine to="" />);

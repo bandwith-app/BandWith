@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { transferHttpStatus } from './fileTransferError';
 import { Capacitor } from '@capacitor/core';
 import { savedAudioUrl, standInAudio } from './regiaAudio';
+import { PLAYER_DIR as CACHE_DIR } from './savedAudioEvent';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from './previousRecording';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { mayBeOggOpus, needsRewrap, playableSound } from './oggOpus';
@@ -133,7 +134,6 @@ const WEB_DRIVE = () =>
 
 // ── Native copy of a Drive file ────────────────────────────────────────────
 
-const CACHE_DIR = 'bw-player';
 /** The copy on the device of what's loaded (one at a time). */
 let copy: string | null = null;
 /** What an app closed while it played left there is gone. */

@@ -35,9 +35,10 @@ import { transferHttpStatus } from './fileTransferError';
 import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { mayBeOggOpus, needsRewrap, playableSound } from './oggOpus';
 import { downloadWhole, isMissing, isPart, sizeOnServer, sweepParts } from './nativeDownload';
-import { SAVED_AUDIO_CHANGED } from './savedAudioEvent';
+import { PLAYER_DIR, SAVED_AUDIO_CHANGED } from './savedAudioEvent';
 import { noteRoomMade } from './deviceRoom';
 import { sessionUserId } from './sessionUser';
+import { clearMadeFiles, removeMadeFiles } from './track/store';
 import { folderOf, noteSavedAudio, replacedAudio, savedAudioBands } from './savedAudioBands';
 
 /** Older builds' folder (one for everybody, no owner): moved to its account at the first launch (#296 round 6). */
@@ -638,7 +639,17 @@ const exclusive = <T>(run: () => Promise<T>): Promise<T> => {
  * folders or keys: never the whole place, so nothing another account put
  * there meanwhile goes. Every deletion is checked; an error keeps it pending.
  */
-async function purge({ users, legacy }: Pending, me: string | null): Promise<Purged> {
+async function purge(tried: Pending, me: string | null): Promise<Purged> {
+  // A sign-out's: the files made from them (another key, the click on the right), and what the player had here.
+  const left = tried.legacy && !(await clearMadeFiles(me));
+  const done = await purgeRecordings(tried, me);
+  if (tried.legacy && Capacitor.isNativePlatform() && !(await sessionUserId())) {
+    await fs().then(({ Directory }) => removeNative(PLAYER_DIR, Directory.Cache)).catch(() => false);
+  }
+  return { ...done, legacy: done.legacy || left };
+}
+
+async function purgeRecordings({ users, legacy }: Pending, me: string | null): Promise<Purged> {
   const others = users.filter((u) => u !== me);
   const kept = me && users.includes(me) ? [me] : [];
   if (Capacitor.isNativePlatform()) {
@@ -831,6 +842,8 @@ export async function finishPendingAudioCleanup(): Promise<void> {
   const me = await sessionUserId();
   // Other accounts still listed (a deletion that never finished): not this account's to keep (#296 round 8).
   if (me) for (const u of readList(OWNERS_KEY)) if (u !== me) addPending(u);
+  // Whoever is in keeps only their own.
+  if (me) await clearMadeFiles(me);
   await exclusive(async () => {
     const pending = readPending();
     if (pending) settlePending(pending, await purge(pending, me));
@@ -865,6 +878,7 @@ export async function legacyAudioSignedIn(): Promise<void> {
   if (store.get(LEGACY_KEY) === 'unclaimed') addPending(null, true);
   // Other accounts' recordings still listed here (#296 round 8, Claude r7): this account never keeps them.
   const me = await sessionUserId();
+  if (me) await clearMadeFiles(me);
   const others = me ? readList(OWNERS_KEY).filter((u) => u !== me) : [];
   for (const u of others) addPending(u);
   await exclusive(async () => {
@@ -1168,6 +1182,7 @@ export async function removeAllSavedAudio(): Promise<void> {
   const me = await sessionUserId();
   if (!me) return;
   stopDownloads();
+  await removeMadeFiles().catch(() => undefined);
   await exclusive(async () => {
     if (Capacitor.isNativePlatform()) {
       const { Directory } = await fs();
