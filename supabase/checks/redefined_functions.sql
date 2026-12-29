@@ -197,6 +197,8 @@ FROM (VALUES
   ('bw_plan_ending_text', '347', '164', 'WHEN ''body.founding'' THEN'),
   ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),
   ('bw_sub_email_moot', '350', '292', 'WHERE q.id = v.request_id AND q.closed_reason IS NULL AND q.status = ''pending'' AND q.yes_before IS NOT NULL)) AND NOT EXISTS ('),
+  -- 359 changes this one last: its row goes before the lines of 350.
+  ('bw_trg_deputy_gig_changed', '359', '086, 290, 298, 341, 350', '-- 359: a new name or new notes are told by bw_trg_event_band_notice, to the subs too.'),
   ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'PERFORM public.bw_deputy_reask(NEW.id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time));'),
   ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'IF public.bw_answer_kept(NEW.id, r.id) THEN -- 350'),
   ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'OLD.start_time := (public.bw_answers_mark(NEW.id) #>> ''{was,start}'')::time;'),
@@ -226,7 +228,6 @@ FROM (VALUES
   ('bw_event_private', '338', '078', '''paid_amount'', e.paid_amount,'),
   ('bw_money_overview', '338', '212', '-- 338: what had been paid then; null: the price.'),
   -- 359: For the band on a sub's link; and a sub's quiet line has one writer. False: run 359 again.
-  ('bw_trg_deputy_gig_changed', '359', '086, 290, 298, 341, 350', '-- 359: a new name or new notes are told by bw_trg_event_band_notice, to the subs too.'),
   ('bw_deputy_request_extras', '359', '253, 298', 'jsonb_build_object(''for_band'', ('),
   ('bw_create_gig_series', '359', '250, 260', 'nullif(p_series -> ''for_band'', ''null''::jsonb)'),
   ('bw_series_add_nights', '359', '250, 259', 'THEN nullif(ARRAY(SELECT jsonb_array_elements_text(s.for_band -> ''on_site'')), ''{}'') END'),
