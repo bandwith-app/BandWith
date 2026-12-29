@@ -214,6 +214,24 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   useLayoutEffect(() => {
     if (plotShown) plotHead.current?.scrollIntoView?.({ block: 'nearest' });
   }, [plotShown]);
+  // EDIT low on a phone opened the editor below the fold (walk 8): it comes into view with the focus, its card's
+  // top under the header, or the drawing itself where the two don't both fit. A drawing in sight doesn't move.
+  const [plotOpened, setPlotOpened] = useState(0);
+  useLayoutEffect(() => {
+    const card = plotHead.current?.parentElement;
+    const drawing = card?.querySelector<HTMLElement>('[data-drawn]');
+    if (!plotOpened || !card) return;
+    card.focus({ preventScroll: true });
+    if (!drawing) return;
+    const header = parseFloat(getComputedStyle(plotHead.current!).scrollMarginTop) || 0;
+    const at = drawing.getBoundingClientRect();
+    if (at.top >= header && at.bottom <= window.innerHeight) return;
+    if (at.bottom - card.getBoundingClientRect().top <= window.innerHeight - header) plotHead.current!.scrollIntoView?.({ block: 'start' });
+    else {
+      drawing.style.scrollMarginTop = `${header}px`;
+      drawing.scrollIntoView?.({ block: 'start' });
+    }
+  }, [plotOpened]);
   // The question whose "Use mine" did not save (said inside its sheet).
   const [mineFailed, setMineFailed] = useState<object | null>(null);
   // Back in the stored stage (Use mine wrote it, or someone else did): the
@@ -604,6 +622,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       ? () => {
           setDeleted(null);
           setEditingPlot(plot ?? { id: newId(), name: t('Full band'), ...defaultStageSize(state.units), items: [] });
+          setPlotOpened((n) => n + 1);
         }
       : undefined;
   const plotMeta = plot ? stageSizeIn(plot, state.units) : undefined;
@@ -642,7 +661,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   /** The band rider on one page: its parts are rows of one card. */
   const folded = !!template && !fold;
   const plotCard = (
-    <section className={cn('relative flex flex-col gap-3', !folded && 'rounded-[24px] p-4 bg-card')} aria-label={t('Stage plot')}>
+    <section tabIndex={-1} className={cn('relative flex flex-col gap-3 outline-none', !folded && 'rounded-[24px] p-4 bg-card')} aria-label={t('Stage plot')}>
       {/* Where the card starts, always laid out: with one layout left the head below is empty, and so hidden,
           and a hidden box can't be scrolled to. The margins keep it clear of the fixed header, with room for
           the head and the Undo under it. */}
