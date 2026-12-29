@@ -1,4 +1,5 @@
 import { test, expect, type App } from '../fixtures';
+import { textZoom } from '../support/textZoom';
 import { editOpenSong, editorPart, openRepertoire, openSong, openSongMenus, pagePlay, songEditor, songPage } from '../support/songs';
 
 /**
@@ -112,7 +113,7 @@ test('@laptop the song page keeps its words and controls off the fold', async ({
 /** Chords drawn over the fold whose words are not, whole. */
 const chordsAlone = (app: App) =>
   songPage(app).locator('[data-song-body]').evaluate((body) => {
-    const cut = Number(/inset\(0(?:px)? 0(?:px)? ([\d.]+)px/.exec(getComputedStyle(body).clipPath)?.[1] ?? 0);
+    const cut = body.hasAttribute('data-half-line') ? parseFloat(getComputedStyle(body).getPropertyValue('--half-line')) : 0;
     const end = body.getBoundingClientRect().bottom - cut;
     return [...body.querySelectorAll('[data-line] [data-chord]')]
       .filter((c) => {
@@ -133,9 +134,41 @@ test('@laptop a line’s chords are never over the fold without their words', as
   await app.settle();
   expect(await chordsAlone(app), 'as it opens').toEqual([]);
   await app.check('song page in Laptop pose, with its chords');
+  // The strip left empty is still the song: a finger there scrolls it, or swipes to the next one.
+  const touched = () => body.evaluate((el) => !!document.elementFromPoint(100, el.getBoundingClientRect().bottom - 2)?.closest('[data-song-body]'));
+  expect(await touched(), 'a finger just over the fold').toBe(true);
   for (const y of [15, 30, 45, 60, 90, 140]) {
     await body.evaluate((el, top) => el.scrollTo({ top }), y);
     await app.settle();
     expect(await chordsAlone(app), `scrolled ${y}px`).toEqual([]);
+    expect(await touched(), `a finger just over the fold, scrolled ${y}px`).toBe(true);
   }
+});
+
+test.describe('with larger text', () => {
+  test.use({ autoOpen: false });
+  test('@laptop a line’s chords are never over the fold without their words', async ({ app }) => {
+    await textZoom(app.page, 2);
+    await app.open();
+    await openRepertoire(app);
+    await openSong(app, 'Paper Boats');
+    const chords = songPage(app).getByRole('button', { name: app.t('Chords'), exact: true }).first();
+    if ((await chords.getAttribute('aria-pressed')) !== 'true') await chords.click();
+    const body = songPage(app).locator('[data-song-body]');
+    for (const y of [0, 30, 60, 90, 140, 200]) {
+      await body.evaluate((el, top) => el.scrollTo({ top }), y);
+      await app.settle();
+      expect(await chordsAlone(app), `scrolled ${y}px`).toEqual([]);
+    }
+    // The title grows when the song is already there (a longer name, larger text): the song has less room, and is cut again where it now ends.
+    await body.evaluate((el) => el.scrollTo({ top: 0 }));
+    const end = () => body.evaluate((el) => el.clientHeight);
+    const before = await end();
+    for (const more of [13, 29, 47]) {
+      await songPage(app).getByRole('heading', { level: 1 }).evaluate((h, px) => { (h as HTMLElement).style.paddingBottom = `${px}px`; }, more);
+      await app.settle();
+      expect(await end()).toBeLessThan(before);
+      expect(await chordsAlone(app), `the title ${more}px taller`).toEqual([]);
+    }
+  });
 });
