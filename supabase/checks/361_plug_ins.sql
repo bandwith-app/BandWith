@@ -18,4 +18,7 @@ SELECT 'a personal place keeps no answers and no asks (325)',
        (SELECT count(*) = 2 FROM pg_trigger WHERE tgname = 'aa_bw_personal_band' AND tgrelid IN ('public.band_plug_ins'::regclass, 'public.band_plug_asks'::regclass) AND tgenabled <> 'D')
 UNION ALL
 SELECT 'twelve instruments each, at most',
-       coalesce(strpos(pg_get_functiondef(to_regprocedure('public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb, boolean)')), 'Twelve instruments at most') > 0, false);
+       coalesce(strpos(pg_get_functiondef(to_regprocedure('public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb, boolean)')), 'Twelve instruments at most') > 0, false)
+UNION ALL
+SELECT 'an admin puts on the list what somebody chose, and the choice stays theirs',
+       coalesce(strpos(pg_get_functiondef(to_regprocedure('public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb, boolean)')), '-- 361: their answer stays theirs') > 0, false);

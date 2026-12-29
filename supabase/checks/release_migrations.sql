@@ -762,6 +762,8 @@ marker(m, f, txt) AS (VALUES
   ('361', 'bw_ask_plug_in', '''by_name'', v_who'),
   -- and it took any number of instruments
   ('361', 'bw_set_plug_in', 'RAISE EXCEPTION ''Twelve instruments at most'''),
+  -- and an admin couldn't put on the list the channels of who had chosen their own
+  ('361', 'bw_set_plug_in', 'IF v_theirs IS NOT NULL THEN RETURN ''ok''; END IF; -- 361: their answer stays theirs'),
   -- 362 (2.1): one rule for a band's stage units; its line in the venue's two pages.
   ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text')
 ),

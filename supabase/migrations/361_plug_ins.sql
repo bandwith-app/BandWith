@@ -9,7 +9,8 @@
 --  1. band_plug_ins: the answers, one per member and instrument. Members read
 --     the band's; nobody writes the table, only bw_set_plug_in does.
 --  2. bw_set_plug_in: a member sets their own, any time. An admin sets who
---     hasn't answered; an answer given by the member stays theirs ('theirs').
+--     hasn't answered; an answer given by the member stays theirs ('theirs'
+--     for another choice; the same one only puts its channels on the list).
 --     With the answer goes the band rider's list as the app made it, over the
 --     version it read (p_seen; 'stale': read it again). A member may change
 --     their own channels only, by their ids ("m.<end of their id>.<…>"):
@@ -88,6 +89,7 @@ DECLARE
   v_me uuid := auth.uid();
   v_admin boolean;
   v_mine text := 'm.' || lower(right(p_user_id::text, 8)) || '.%';
+  v_theirs text[];
   s public.band_stage%ROWTYPE;
 BEGIN
   IF v_me IS NULL OR NOT public.bw_is_band_member(p_band_id, v_me) OR NOT public.bw_is_band_member(p_band_id, p_user_id) THEN
@@ -96,13 +98,15 @@ BEGIN
   v_admin := public.bw_is_band_admin(p_band_id, v_me);
   IF v_me <> p_user_id THEN
     IF NOT v_admin THEN RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501'; END IF;
-    IF EXISTS (SELECT 1 FROM public.band_plug_ins x WHERE x.band_id = p_band_id AND x.user_id = p_user_id AND x.instrument = p_instrument AND x.set_by = 'self') THEN
-      RETURN 'theirs';
-    END IF;
   END IF;
 
-  -- Two at once count one after the other.
+  -- Two at once go one after the other: an answer given meanwhile is seen here.
   PERFORM pg_advisory_xact_lock(hashtextextended('bw_plug_in:' || p_band_id || ':' || p_user_id, 0));
+  IF v_me <> p_user_id THEN
+    SELECT x.picks INTO v_theirs FROM public.band_plug_ins x WHERE x.band_id = p_band_id AND x.user_id = p_user_id AND x.instrument = p_instrument AND x.set_by = 'self';
+    -- The same choice ("Add to the list"): the list below, the answer as they left it.
+    IF v_theirs IS NOT NULL AND NOT coalesce(p_picks @> v_theirs AND p_picks <@ v_theirs, false) THEN RETURN 'theirs'; END IF;
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM public.band_plug_ins x WHERE x.band_id = p_band_id AND x.user_id = p_user_id AND x.instrument = p_instrument)
      AND (SELECT count(*) FROM public.band_plug_ins x WHERE x.band_id = p_band_id AND x.user_id = p_user_id) >= 12 THEN
     RAISE EXCEPTION 'Twelve instruments at most' USING ERRCODE = '22023'; -- 361
@@ -129,6 +133,7 @@ BEGIN
     END IF;
     UPDATE public.band_stage b SET inputs = p_inputs, input_details = p_details WHERE b.band_id = p_band_id;
   END IF;
+  IF v_theirs IS NOT NULL THEN RETURN 'ok'; END IF; -- 361: their answer stays theirs
 
   INSERT INTO public.band_plug_ins (band_id, user_id, instrument, picks, set_by)
   VALUES (p_band_id, p_user_id, p_instrument, p_picks, CASE WHEN v_me = p_user_id THEN 'self' ELSE 'admin' END)

@@ -178,9 +178,9 @@
 360 #825 feat/track-words 82bd55fc
 # Until 361 the app shows nothing of how everyone plugs in.
 # until then: col band_plug_asks., col band_plug_asks.asked_at, col band_plug_asks.band_id, col band_plug_asks.user_id
-# until then: col band_plug_ins., col band_plug_ins.band_id, col band_plug_ins.instrument, col band_plug_ins.picks, col band_plug_ins.set_by, col band_plug_ins.user_id
+# until then: col band_plug_ins., col band_plug_ins.band_id, col band_plug_ins.instrument, col band_plug_ins.picks, col band_plug_ins.set_by, col band_plug_ins.updated_at, col band_plug_ins.user_id
 # until then: rpc bw_ask_plug_in, rpc bw_set_plug_in
-361 #825 feat/db-review-7 f81aa76d
+361 #825 feat/plugin-list 3be844a7
 # Until 362 the app and the venue read feet or meters as before.
 # until then: rpc bw_my_stage_units
 362 #825 feat/db-review-7 e6cd6fc5

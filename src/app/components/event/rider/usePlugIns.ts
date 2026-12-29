@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LineupPlayer } from '@/lib/stagePlot';
-import { partsOf, type Part } from '@/lib/plugIn';
+import { partsOf, type Part, type Plugs } from '@/lib/plugIn';
 import { askPlugIn, getBandPlugs, NO_PLUGS, savePick, withPlugs, type BandPlugs, type PickResult } from '@/lib/services/plugIns';
 
 /** What the band's members said about how they plug in. Null: not read (yet). */
@@ -51,22 +51,40 @@ export function usePlugIns({ bandId, lineup, userId, onStage }: { bandId: string
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const latest = useRef(full);
   latest.current = full;
+  /** By person and instrument: what was there before the picks still on their way, and how many were made. */
+  const waiting = useRef(new Map<string, { saved?: Plugs[string]; n: number }>());
   const pick = useCallback(
     (part: Part, picks: string[]) => {
       const own = part.userId === userId;
       const before = latest.current;
-      const old = before.find((p) => p.id === part.userId)?.plugs;
-      const put = (plugs: LineupPlayer['plugs']) => change((d) => ({ ...d, plugs: new Map(d.plugs).set(part.userId!, plugs ?? {}) }));
-      put({ ...old, [part.key]: { picks, by: own ? 'self' : 'admin' } });
+      const old = before.find((p) => p.id === part.userId)?.plugs?.[part.key];
+      // Their own choice, put on the list by an admin: it stays theirs (361).
+      const theirs = old?.by === 'self' && old.picks.length === picks.length && picks.every((x) => old.picks.includes(x));
+      const next: Plugs[string] = { picks, by: own || theirs ? 'self' : 'admin' };
+      // This instrument alone: what was picked for the others since stays.
+      const put = (plug?: Plugs[string]) =>
+        change((d) => {
+          const { [part.key]: _, ...others } = d.plugs.get(part.userId!) ?? {};
+          return { ...d, plugs: new Map(d.plugs).set(part.userId!, plug ? { ...others, [part.key]: plug } : others) };
+        });
+      const id = `${part.userId}:${part.key}`;
+      const mine = waiting.current.get(id) ?? { saved: old, n: 0 };
+      const n = ++mine.n;
+      waiting.current.set(id, mine);
+      put(next);
       const job = queue.current.then(async () => {
         const res = await savePick(bandId, before, part, picks, own).catch((): PickResult => ({ result: 'failed' }));
         if (res.result === 'ok') {
+          mine.saved = next;
           if (res.stage) onStage?.(res.stage);
-        } else {
-          put(old);
-          // They answered meanwhile: theirs shows.
-          if (res.result === 'theirs') reload();
         }
+        // A later pick of the same instrument says what shows.
+        if (mine.n === n) {
+          waiting.current.delete(id);
+          put(mine.saved);
+        }
+        // They answered meanwhile: theirs shows.
+        if (res.result === 'theirs') reload();
         return res.result;
       });
       queue.current = job;
