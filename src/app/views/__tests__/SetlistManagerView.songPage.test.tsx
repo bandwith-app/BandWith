@@ -194,6 +194,12 @@ describe('from the setlist', () => {
     expect(await under()).toBe(false);
   });
 
+  it('what comes after a song isn’t on its row: chosen once, in My setup', async () => {
+    await openSet();
+    expect(screen.getByText('Tap a key to change it only here.')).toBeTruthy();
+    expect(screen.queryAllByRole('button', { name: /^(Continue|Stop)/ })).toEqual([]);
+  });
+
   it('Play setlist: its first song starts', async () => {
     await openSet();
     fireEvent.click(screen.getByRole('button', { name: 'Play setlist' }));

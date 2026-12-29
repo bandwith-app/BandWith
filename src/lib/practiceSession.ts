@@ -33,7 +33,6 @@ import { openMarks } from './songPage/bandMarks';
 import { currentLyricsDoc, onLyricsChange, openLyrics, type LyricsDoc } from './lyrics';
 import { practiceSongOf } from './practiceFollow';
 import type { SongView } from './songFormat';
-import { passage, passageKey } from './track/passages';
 import { onFilesTakenOff, takingOff } from './takenOffFiles';
 
 /** A song row as Practice reads it (songs columns). */
@@ -383,13 +382,7 @@ export function startPractice(
  */
 export function practiceStep(delta: 1 | -1, opts: { auto?: boolean; /** The song has just ended. */ ended?: boolean } = {}): boolean {
   if (!session) return false;
-  if (opts.ended && session.page) {
-    const { rowId, id } = session.songs[session.index];
-    const chosen = passage(passageKey(session.setlistId, rowId ?? id));
-    if (chosen === undefined && !setlistGoesOn()) return false;
-    // Stop: the next song is ready, and waits for Play.
-    if (chosen === false) opts = {};
-  }
+  if (opts.ended && session.page && !setlistGoesOn()) return false;
   const reader = !session.name || readerOnSession();
   const next = songAt(session, delta, reader);
   if (next === null) {

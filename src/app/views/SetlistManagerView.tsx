@@ -4,7 +4,6 @@ import { LearningCard, SetlistDisplay, songRow, SongWords } from '@/app/componen
 import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { Selector } from '@/app/components/bw/Form';
-import { passage, passageKey, setPassage } from '@/lib/track/passages';
 import { ActionAbout } from '@/app/components/bw/BottomAction';
 import { canDraw, songShape } from '@/lib/songShape';
 import { useBandMarks } from '@/lib/useBandMarks';
@@ -417,8 +416,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const practice = usePracticeSession();
   const [setPageOpen, setSetPageOpen] = useState(false);
   const [goesOn, setGoesOn] = useState(setlistGoesOn);
-  /** Stop or Continue after a song was changed: the setlist is drawn again. */
-  const [passages, setPassages] = useState(0);
   const setPage = setPageOpen && practice?.page ? practice : null;
   /** The setlist's page goes over what is open, but never over its own song: Resume brings back both, the song first. */
   const songInFront = useRef(false);
@@ -2228,7 +2225,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       return s ? { id: s.id, title: s.title, key: ownKeyOf(s), inSet: ownKeyOf(s) ? playedKeyOf(list[i].setKey, ownKeyOf(s)!) : null, bpm: s.bpm } : null;
     };
     const { rowId, id } = list[index] ?? {};
-    const its = passageKey(setlistId, rowId ?? id);
     return {
       name,
       index,
@@ -2242,16 +2238,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       go: (dir, start) => void practiceStep(dir, { auto: start }),
       ended: () => void practiceStep(1, { auto: true, ended: true }),
       start: setPage.start ?? null,
-      goesOn: passage(its) ?? goesOn,
+      goesOn,
       setGoesOn: (on) => {
-        // For every setlist here; this song had a choice of its own, and it is the one being changed.
-        setPassage(its, null);
         setSetlistGoesOn(on);
         setGoesOn(on);
-        setPassages((n) => n + 1);
       },
     };
-  }, [setPage, songsById, goesOn, passages, isAdmin, look, t]);
+  }, [setPage, songsById, goesOn, isAdmin, look, t]);
 
   // One song large, the others flat under it. Beside filters, only over the whole list.
   const learning = viewMode === 'songs' && !all && !mine && !searchQuery && (!hubShell || songFilter === 'all') ? shownSongs.filter((x) => x.status === 'learning') : [];
@@ -3384,7 +3377,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         <EmptyState title={t('Setlist is empty')}>{editMode ? t('Tap Add songs to build your set.') : undefined}</EmptyState>
                       )}
                       {songPages && canEditThis && !editMode && editorRows.length > 0 && !(laptop && running) && !(strongSet && keyChanged) && (
-                        <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here. Under it, what comes after the song in Practice: Stop, or Continue with the next.')}</p>
+                        <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>
                       )}
                       {/* The sets as blocks and their rows, the same as in a gig. */}
                       <SetlistSongs<EditorItem>
@@ -3411,17 +3404,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         // Reading, the key is at the end of the row, where a tap changes it for the band's admins.
                         keyAtEnd={songPages}
                         onKey={canEditThis ? (item) => setKeyRow({ rowId: item.rowId!, songId: item.songId, setlistId: editingSetlistId, name: editingSetlistName.trim() || t('Setlist') }) : undefined}
-                        after={songPages && canEditThis ? (item) => {
-                          if (editorRows[editorRows.length - 1]?.item.uid === item.uid) return null;
-                          const its = passageKey(editingSetlistId, item.rowId ?? item.songId);
-                          const on = passage(its) ?? goesOn;
-                          const title = songsById.get(item.songId)?.title ?? '';
-                          return (
-                            <Selector selected={false} action ariaLabel={on ? t('Continue after {song}', { song: title }) : t('Stop after {song}', { song: title })} onClick={() => { setPassage(its, !on); setPassages((n) => n + 1); }}>
-                              {on ? t('Continue') : t('Stop', { context: 'setlist' })}
-                            </Selector>
-                          );
-                        } : undefined}
                         marker={(item) => item.uid === practicedRow ? (
                           <span className="min-w-5 shrink-0 -mx-1 w-7 h-7 rounded-full bg-accent text-accent-foreground flex items-center justify-center" data-testid="practiced-row">
                             {practicePlays ? <Volume2 className="w-4 h-4" aria-hidden /> : <Pause className="w-4 h-4" aria-hidden />}

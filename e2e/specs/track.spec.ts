@@ -173,27 +173,28 @@ test('a cut version: a section taken out takes its lines with it, and Undo bring
   await expect(track.locator('[data-skipped]')).toHaveCount(0);
 });
 
-test('in a setlist: Stop after a song, and the next one waits for Play; Continue, and it starts', async ({ app }) => {
+test('in a setlist: a song ends and the next one starts; off in My setup, it doesn’t', async ({ app }) => {
   test.slow();
   await serveTrack(app);
   await setlistOf(app, 'Rooftop set', ['Ferry Lights', 'Valerie'], (of) => {
     of('Valerie').audio_url = of('Ferry Lights').audio_url;
   });
-  for (const goesOn of [false, true]) {
+  for (const goesOn of [true, false]) {
+    if (!goesOn) await app.page.evaluate(() => localStorage.setItem('bw-setlist-goes-on', 'off'));
     const panel = await openSetlist(app, 'Rooftop set');
-    const after = panel.getByRole('button', { name: app.t(goesOn ? 'Continue after {song}' : 'Stop after {song}', { song: 'Ferry Lights' }), exact: true });
-    const other = panel.getByRole('button', { name: app.t(goesOn ? 'Stop after {song}' : 'Continue after {song}', { song: 'Ferry Lights' }), exact: true });
-    await expect(after.or(other)).toBeVisible();
-    if (await other.count()) await other.click();
-    await expect(after).toBeVisible();
-    await app.check(`Setlist: ${goesOn ? 'Continue' : 'Stop'} after a song`);
+    // Chosen once, in My setup, for every setlist: not on each song's row (Antonio, Dec 29).
+    await expect(panel.getByRole('button', { name: /^(Continue|Stop)/ })).toHaveCount(0);
     await panel.getByRole('button', { name: app.t('Play setlist'), exact: true }).click();
     await playing(app);
     await nearTheEnd(app);
-    await expect(songPage(app).locator('[data-set-place]').first()).toContainText(app.t('{n} of {total}', { n: 2, total: 2 }), { timeout: 20_000 });
-    if (goesOn) await playing(app);
-    else {
+    const place = songPage(app).locator('[data-set-place]').first();
+    if (goesOn) {
+      await expect(place).toContainText(app.t('{n} of {total}', { n: 2, total: 2 }), { timeout: 20_000 });
+      await playing(app);
+    } else {
+      await expect(pagePlay(app)).not.toHaveAttribute('data-play', 'playing', { timeout: 20_000 });
       await app.page.waitForTimeout(3000);
+      await expect(place).toContainText(app.t('{n} of {total}', { n: 1, total: 2 }));
       await expect(pagePlay(app)).not.toHaveAttribute('data-play', 'playing');
     }
     await app.editDb(() => {});
