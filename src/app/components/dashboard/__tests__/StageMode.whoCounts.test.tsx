@@ -77,7 +77,8 @@ describe('somebody in the band counts', () => {
     byBand();
     vi.mocked(getCountsIn).mockResolvedValue('band');
     render(page(live().controls));
-    expect(screen.getAllByRole('button', { name: PLAY })[0]).toHaveTextContent('Press on the one');
+    // On a line of its own over the bar, never squeezed into the button (walk 8, C3).
+    expect(screen.getByText('Press on the one').closest('button')).toBeNull();
     cleanup();
     render(page(live({ index: 1 }).controls));
     expect(screen.queryByText('Press on the one')).toBeNull();

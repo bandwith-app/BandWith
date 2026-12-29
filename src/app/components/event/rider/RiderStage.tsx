@@ -703,7 +703,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             if (plotDirty) setPlotAsk({ kind: 'new' });
             else void newLayout(base, savedPlot ?? editingPlot ?? undefined);
           }}
-          onSave={() => void savePlot()}
+          onSave={() => void savePlot().then((saved) => saved && showPlot())}
         />
       ) : plot ? (
         layout === 'stack' ? (
@@ -1307,7 +1307,7 @@ const PlotEditor: React.FC<{
           value={plot.name}
           maxLength={30}
           onChange={(e) => onChange({ ...plot, name: e.target.value })}
-          className={cn(input, 'flex-1 min-w-[120px]')}
+          className={cn(input, 'flex-1 min-w-[96px]')}
         />
         <input
           aria-label={t('Stage width ({unit})', { unit })}

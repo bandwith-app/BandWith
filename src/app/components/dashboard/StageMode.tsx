@@ -1503,7 +1503,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         onResume={resumeSong}
         place={pausedAt}
         byBand={byBand}
-        playHint={onTheOne ? t('Press on the one') : undefined}
+        onTheOne={onTheOne ? t('Press on the one') : undefined}
         // As on the stage manager's screen: Stop always in the same place, held.
         beside={live.isLeader ? <StopButton counting={countUi.counting} off={!songOn} onStop={stopSong} main={transport.kind === 'going'} /> : regiaOn ? <RegiaStop regia={regia!} sync={regiaSync} /> : undefined}
         play={live.isLeader ? { label: t('Play', { context: 'live' }), spoken: byBand ? t('Play: the song starts at once') : t('Play: count in the band, then the song starts') } : undefined}
