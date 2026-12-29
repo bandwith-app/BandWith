@@ -59,10 +59,10 @@ RETURNS TABLE (fn text, was text, now text)
 LANGUAGE sql IMMUTABLE SET search_path TO 'public'
 AS $f$
   VALUES
-    ('public.bw_trg_stage_manager_notify()', $a$  -- 259: today where the band is.
+    ('public.bw_trg_stage_manager_notify()', $a$  IF v_date IS NOT NULL AND v_date < (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date THEN RETURN NEW; END IF;
 $a$, $b$  -- 358: called off, played or a draft: nothing to run.
   IF lower(coalesce(NEW.status::text, '')) IN ('cancelled', 'canceled', 'completed', 'draft') THEN RETURN NEW; END IF;
-  -- 259: today where the band is.
+  IF v_date IS NOT NULL AND v_date < (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date THEN RETURN NEW; END IF;
 $b$),
     ('public.bw_trg_stage_manager_notify()', $a$'Sei lo stage manager di ' || v_title$a$, $b$'La regia è tua: ' || v_title$b$),
     ('public.bw_trg_stage_manager_notify()', $a$'Eres el stage manager de ' || v_title$a$, $b$'Llevas la cabina: ' || v_title$b$),

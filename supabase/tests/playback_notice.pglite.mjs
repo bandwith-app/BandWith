@@ -58,6 +58,9 @@ await db.exec(readFileSync(file('259_band_today_former_members'), 'utf8'));
 await name(MAYA);
 ok((await titles(MAYA))[0]?.title === "You're the stage manager for Rooftop Session", 'before 358: the old words');
 
+// Production's body has no "259" comment (Dec 29 dry run): 358 holds on to code, never to a comment. The chain runs the repo's body.
+await db.exec(`DO $d$ BEGIN EXECUTE replace(pg_get_functiondef('public.bw_trg_stage_manager_notify()'::regprocedure), E'  -- 259: today where the band is.\\n', ''); END $d$`);
+ok(!(await db.query(`SELECT pg_get_functiondef('public.bw_trg_stage_manager_notify()'::regprocedure) d`)).rows[0].d.includes('-- 259'), "the body as production has it");
 for (const run of ['358 runs', '358 runs again']) {
   try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, run); } catch (e) { ok(false, `${run}: ${e.message}`); }
 }
