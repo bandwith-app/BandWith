@@ -6,8 +6,8 @@ import { curve, thin, type Pt } from './paperMarks';
  * So it grows with the text and goes with its words when they move.
  */
 export interface Room { left: number; top: number; width: number; height: number; /** A score's bar: the staves of notes put over a tab in this key only, top down. */ added?: Added[] }
-/** `at` its top and `to` the top of the tab under it, in the room; `size` from there to the last of its lines; `reach` how far over that tab is still the tab's. */
-export interface Added { at: number; to: number; size: number; reach: number }
+/** `part` the part's id in the file, `at` its top and `to` the top of the tab under it, in the room; `size` from there to the last of its lines; `reach` how far over that tab is still the tab's. */
+export interface Added { part: string; at: number; to: number; size: number; reach: number }
 type XY = [number, number];
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const around = (a: Room, z: Room) => { const x = Math.min(a.left, z.left), y = Math.min(a.top, z.top); return { x, y, w: Math.max(a.left + a.width, z.left + z.width) - x, h: Math.max(a.top + a.height, z.top + z.height) - y }; };
@@ -44,25 +44,27 @@ export const farFrom = (l: XY[], x: number, y: number) => l.reduce((best, [bx, b
  * A few words written in an empty spot. Held by the nearest word, bar or note; `d` is where they start (left, middle), from its corner.
  * By a word or a note one unit is its height, so they grow with it. In a bar they are parts of its width and height: a bar is wider on one part than on another.
  * A bar is as tall as its file has it: words by a staff stay by it when another is put between them. On one of those staves they are by the same place
- * of the tab, with a "1" after: there in the keys that have that staff, on the tab in the others.
+ * of the tab, with their part's id after: there in the keys that have that staff, on the tab in the others.
  */
 export function spotFrom([x, y]: XY, r: Room, bar: boolean): string {
   const added = (bar && r.added) || [];
-  let gone = 0, down = y - r.top, on = false;
+  let gone = 0, down = y - r.top, on: Added | undefined;
   for (const s of added) {
     if (down < s.at - s.reach) break;
-    if (down < s.to - Math.min(s.reach, (s.to - s.at - s.size) / 2)) { down = Math.min(down, s.at + s.size); on = true; break; }
+    if (down < s.to - Math.min(s.reach, (s.to - s.at - s.size) / 2)) { down = Math.min(down, s.at + s.size); on = s; break; }
     gone += s.to - s.at;
   }
   // Finer than the rest: a full score's bar is tall.
   const tall = r.height - folded(added), part = (down - gone) / (tall || 1);
-  return `${r2((x - r.left) / ((bar ? r.width : r.height) || 1))},${added.length ? Math.round(part * 1e4) / 1e4 : r2(part)}${on ? ',1' : ''}`;
+  return `${r2((x - r.left) / ((bar ? r.width : r.height) || 1))},${added.length ? Math.round(part * 1e4) / 1e4 : r2(part)}${on ? `,${on.part}` : ''}`;
 }
 export function spotIn(d: string, r: Room, bar: boolean): XY {
-  const [x, part, on] = d.split(',').map(Number), added = (bar && r.added) || [];
-  const y = part * (r.height - folded(added));
-  let down = y, last = 0;
-  for (const s of added) { if (down < s.at - s.reach - 0.1) break; last = s.to - s.at; down += last; }
-  return [r.left + x * (bar ? r.width : r.height), r.top + down - (on ? last : 0)];
+  const [px, py, ...rest] = d.split(','), part = rest.join(','), added = (bar && r.added) || [];
+  let down = Number(py) * (r.height - folded(added));
+  // On a staff that is here too: only those over it move it down. By any other: every one put over its place does.
+  const own = part ? added.findIndex((s) => s.part === part) : -1;
+  if (own >= 0) down += folded(added.slice(0, own));
+  else for (const s of added) { if (down < s.at - s.reach - 0.1) break; down += s.to - s.at; }
+  return [r.left + Number(px) * (bar ? r.width : r.height), r.top + down];
 }
 const folded = (added: Added[]) => added.reduce((n, s) => n + s.to - s.at, 0);
