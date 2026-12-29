@@ -143,7 +143,7 @@ const music: AreaText = {
             ["**Titel**", "**Details**", "Der Name des Songs. Pflicht."],
             ["**Künstler**", "**Details**", "Steht überall unter dem Titel und hilft, Doppelte zu erkennen."],
             ["**Tonart**", "**Details**", "Wird aus den Dur- und Molltonarten gewählt. Um die Akkorde mitzunehmen, nimm **Transponieren**: siehe [[transpose-and-tempo]]."],
-            ["**BPM**", "**Details**", "Das Tempo. Tippe **Tap** im Takt des Songs, um es zu finden; die beiden Buttons daneben halbieren oder verdoppeln es."],
+            ["**BPM**", "**Details**", "Das Tempo. Tippe auf **Tap** im Takt des Songs, um es zu finden; die beiden Buttons daneben halbieren oder verdoppeln es."],
             ["**Dauer**", "**Details**", "Minuten und Sekunden, als 3:30 oder 330 getippt. Zählt für die Gesamtdauer der Setlists. Bleibt sie leer, übernimmt sie die Dauer der Aufnahme, die du hinzufügst."],
             ["Der Text", "**Details**, **Text & Akkorde**", "**Songtext suchen** öffnet eine Websuche, **Songtext einfügen** holt das Kopierte herein. Geschrieben und korrigiert wird in **Text & Akkorde**: siehe [[lyrics-and-chords-format]]."],
             ["Die Akkorde", "**Details**, **Text & Akkorde**, **Chart**", "**Akkorde importieren** liest eine Datei oder das Kopierte (siehe [[import-chords-and-lyrics]]). Von Hand kommen sie auf die Wörter oder in die Takte: siehe [[chord-editor]]."],
@@ -1007,7 +1007,7 @@ const music: AreaText = {
           items: [
             "Bei mehreren Quellen wechselt **Hören** im Menü zwischen ihnen: **Aufnahme**, **Playback**, **YouTube**, **Spotify** oder **Ohne Ton**.",
             "**Ohne Ton** folgt dem BPM-Wert, mit Einzähler. Das YouTube-Video und Spotify laufen in ihrem eigenen Player; die Markierung folgt ihnen nicht.",
-            "Ein Dropbox-Freigabelink läuft wie eine hochgeladene Datei, ein Google-Drive-Link in den Apps für Telefon und Tablet ebenso, im Browser nicht. Ein OneDrive-Link läuft vielleicht nicht, und die App sagt, wie du ihn freigibst.",
+            "Ein Dropbox-Freigabelink läuft wie eine hochgeladene Datei, ein Google-Drive-Link in den Apps für Handy und Tablet ebenso, im Browser nicht. Ein OneDrive-Link läuft vielleicht nicht, und die App sagt, wie du ihn freigibst.",
             "Um die Aufnahme ohne Internet zu hören, tippe unter **Optionen**, **Dateien** auf **Auf dem Gerät speichern** oder bei einer Setlist auf **Audio laden** für alle ihre Songs.",
           ],
         },
@@ -1890,9 +1890,9 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Auf der Seite des Songs tippe **Song ändern**. Unter **Details** stell **BPM** ein (**Tap** nimmt es von dir) und die **Taktart**: 4/4, 3/4, 6/8 oder eine der anderen: 2/4, 5/4, 9/8, 12/8, 5/8 und 7/8.",
-            "Spielt ihr auf der Bühne zu einer Datei? Bei **Track** tippe **Playback hinzufügen**: es liegt neben der Aufnahme, die zum Üben bleibt. Mit **Dazu spielen** an startet **Abspielen** das Playback. Oder tippe **Zur Aufnahme spielen**.",
-            "Tippe **Text mitlaufen lassen**: **Track** öffnet sich, dort prüfst du Tempo und Takt 1, die Teile und wo jede Zeile einsetzt. Ein Song ohne Datei hat seine Takte in seinem Tempo.",
+            "Auf der Seite des Songs tippe auf **Song ändern**. Unter **Details** stell **BPM** ein (**Tap** nimmt es von dir) und die **Taktart**: 4/4, 3/4, 6/8 oder eine der anderen: 2/4, 5/4, 9/8, 12/8, 5/8 und 7/8.",
+            "Spielt ihr auf der Bühne zu einer Datei? Bei **Track** tippe auf **Playback hinzufügen**: es liegt neben der Aufnahme, die zum Üben bleibt. Mit **Dazu spielen** an startet **Abspielen** das Playback. Oder tippe auf **Zur Aufnahme spielen**.",
+            "Tippe auf **Text mitlaufen lassen**: **Track** öffnet sich, dort prüfst du Tempo und Takt 1, die Teile und wo jede Zeile einsetzt. Ein Song ohne Datei hat seine Takte in seinem Tempo.",
             "Setzt die Band vor Takt 1 ein? Stell bei **Tempo** **Auftakt** ein: die Zahl der Schläge vor Takt 1.",
             "Unter **Einzählen** wähle **1 Takt** oder **2 Takte**, oder **Schon im Playback**, wenn das Playback selbst einzählt. Zwei Takte passen zu langsamen Songs: der erste zählt halbe Zeit.",
             "Tippe oben auf **Speichern**: alles hier wird mit dem Song gespeichert.",
@@ -1920,7 +1920,7 @@ const music: AreaText = {
     {
       id: "count-in",
       title: "Die Band einzählen",
-      summary: "Der Leader tippt Play und jedes Telefon zählt 1 2 3 4 im Songtempo. Die Band setzt nach der 4 ein.",
+      summary: "Der Leader tippt Play und jedes Handy zählt 1 2 3 4 im Songtempo. Die Band setzt nach der 4 ein.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Einzählen", "Countdown", "Anzählen", "1 2 3 4", "zusammen anfangen", "Eins", "Vibration", "Metronom", "Count-in"],
@@ -1932,7 +1932,7 @@ const music: AreaText = {
           items: [
             "Geh auf dem Song-Bildschirm zum Song.",
             "Tippe auf **Play**, die mittlere Taste unten. Unter dem Songtitel liest du das Tempo des Einzählens, zum Beispiel „Einzählen · 100 BPM“.",
-            "Nach 1,5 Sekunden zählt jedes Telefon auf dem Songbildschirm im Songtempo, in der Leiste unten: die Zahl nimmt den Platz des mittleren Knopfs ein. Nichts verdeckt den Song, und seine erste Zeile leuchtet schon.",
+            "Nach 1,5 Sekunden zählt jedes Handy auf dem Song-Bildschirm im Songtempo, in der Leiste unten: die Zahl nimmt den Platz des mittleren Buttons ein. Nichts verdeckt den Song, und seine erste Zeile leuchtet schon.",
             "Die Band setzt nach der letzten Zahl ein: auf der Eins gibt es nichts mehr zu lesen. Auf dem letzten Schlag zeigt der Bildschirm **Erster Akkord** mit dem Akkord zum Beginnen. Danach folgt jeder Bildschirm dem Song ab Takt 1.",
             "Um ihn vor dem Ende zu stoppen, tippe auf **Stopp** neben der mittleren Taste: Beim Einzählen genügt ein Tipp. Er stoppt auf jedem Handy.",
           ],
@@ -1946,7 +1946,7 @@ const music: AreaText = {
             ["2/4", "1 2"],
             ["5/4", "1 2 3 4 5"],
             ["6/8, 12/8", "Die punktierten Schläge: 1 2 im 6/8, 1 2 3 4 im 12/8."],
-            ["5/8, 7/8", "Die Schläge gruppiert wie im Chart. Im 7/8 als 2+2+3: 1 2 3, die letzte länger."],
+            ["5/8, 7/8", "Die Schläge gruppiert wie im Akkordchart. Im 7/8 als 2+2+3: 1 2 3, die letzte länger."],
           ],
         },
         {
@@ -1955,7 +1955,7 @@ const music: AreaText = {
           items: [
             "Mit **2 Takte** im Song zählt der erste Takt im halben Tempo und der zweite im Tempo.",
             "Ein Song, der vor Schlag 1 beginnt, zählt bis zu seinem ersten Ton. Mit **Erster Ton auf Schlag 4** liest du 1 2 3 und setzt auf der 4 ein.",
-            "Zählt jemand aus der Band laut, öffnet der Leader die Optionen zum Einzählen und wählt unter **Wer einzählt** **Jemand aus der Band**. Dann drückt er **Play** auf der Eins: der Song startet sofort auf jedem Telefon, ohne Zahlen. **Die App** bringt 1 2 3 4 zurück.",
+            "Zählt jemand aus der Band laut, öffnet der Leader die Optionen zum Einzählen und wählt unter **Wer einzählt** **Jemand aus der Band**. Dann drückt er **Play** auf der Eins: der Song startet sofort auf jedem Handy, ohne Zahlen. **Die App** bringt 1 2 3 4 zurück.",
             "Wenn das Einzählen endet, startet der Song auf jedem Handy ab Takt 1 (nach **Fortsetzen** ab dem Takt, in dem er pausiert wurde), und die Markierung läuft mit der Band mit (siehe [[follow-the-tempo]]). Läuft das Taktlicht, läuft es im Takt weiter. Das Einzählen startet das Taktlicht nie von selbst.",
           ],
         },
@@ -1982,19 +1982,19 @@ const music: AreaText = {
           type: "list",
           title: "Ohne Internet",
           items: [
-            "In den Apps für Telefon und Tablet läuft das Einzählen auch über Bluetooth: jedes mit dem des Leaders verbundene Telefon zeigt dieselbe Zahl auf demselben Schlag. **Stopp** beendet es überall.",
+            "In den Apps für Handy und Tablet läuft das Einzählen auch über Bluetooth: jedes mit dem des Leaders verbundene Handy zeigt dieselbe Zahl auf demselben Schlag. **Stopp** beendet es überall.",
             "Jedes Handy braucht eingeschaltetes Bluetooth und muss den Gig vorher einmal mit Internet geöffnet haben: siehe [[stage-bluetooth-sync]]. Im Browser braucht das Einzählen Internet.",
             "Ein Handy, das sich mitten im Einzählen verbindet, steigt auf dem richtigen Schlag ein, nie von vorn. Verbindet es sich zu spät, zeigt es nichts.",
             "Gerät der Leader beim Einzählen außer Reichweite, läuft es allein zu Ende und der Song beginnt. Ein Einzählen, das nach 10 Sekunden außer Reichweite noch da ist, verschwindet.",
-            "Jedes Telefon braucht die neueste Version von BandWith. Ein Telefon mit älterer Version folgt über Bluetooth weiter den Songs und dem Taktlicht, zeigt ohne Internet aber kein Einzählen; hat der Leader die ältere Version, zeigt es keines.",
-            "Verliert der Leader mitten im Einzählen das Internet, erreicht **Stopp** ein Mitglied, das noch online ist, nicht: dieses Telefon zählt zu Ende.",
+            "Jedes Handy braucht die neueste Version von BandWith. Ein Handy mit älterer Version folgt über Bluetooth weiter den Songs und dem Taktlicht, zeigt ohne Internet aber kein Einzählen; hat der Leader die ältere Version, zeigt es keines.",
+            "Verliert der Leader mitten im Einzählen das Internet, erreicht **Stopp** ein Mitglied, das noch online ist, nicht: dieses Handy zählt zu Ende.",
           ],
         },
         {
           type: "list",
           title: "Gut zu wissen",
           items: [
-            "Ein Telefon, das die Nachricht spät bekommt, steigt auf dem richtigen Schlag ins Einzählen ein.",
+            "Ein Handy, das die Nachricht spät bekommt, steigt auf dem richtigen Schlag ins Einzählen ein.",
             "Ein Wechsel zu einem anderen Song oder das Schließen des Bildschirms beendet ein noch laufendes Einzählen auf jedem Handy.",
             "Die Handys bleiben auf etwa 20–40 ms genau im Takt.",
             "Wer die Zahlen nicht will, schaltet **Einzähler anzeigen** in den Optionen zum Einzählen aus.",
@@ -2005,10 +2005,10 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Startet und stoppt das Einzählen für die ganze Band und legt fest, wer einzählt: die App oder jemand aus der Band." },
-            { role: "member", text: "Sieht es auf dem Telefon, kann dort die Zahlen ausschalten und wählt Vibration oder Klick im Kopfhörer für das eigene Gerät." },
+            { role: "member", text: "Sieht es auf dem Handy, kann dort die Zahlen ausschalten und wählt Vibration oder Klick im Kopfhörer für das eigene Gerät." },
           ],
         },
-        { type: "shot", id: "stage-count-in", caption: "Das Einzählen auf jedem Telefon: der Song mit leuchtender erster Zeile, die Zahl in der Leiste unten und daneben **Stopp** des Leaders." },
+        { type: "shot", id: "stage-count-in", caption: "Das Einzählen auf jedem Handy: der Song mit leuchtender erster Zeile, die Zahl in der Leiste unten und daneben **Stopp** des Leaders." },
       ],
     },
     {
@@ -2184,7 +2184,7 @@ const music: AreaText = {
             "Sagt eine Zeile, dass der Leader noch nicht bestätigt ist oder dass die Band geändert hat, wer leiten darf, siehe [[follow-in-stage-mode]].",
           ],
         },
-        { type: "p", text: "Das Einzählen läuft nur zwischen Telefonen mit der neuesten Version von BandWith über Bluetooth: ein Telefon mit älterer Version folgt weiter den Songs und dem Taktlicht und zeigt ohne Internet kein Einzählen. Siehe [[count-in]]." },
+        { type: "p", text: "Das Einzählen läuft nur zwischen Handys mit der neuesten Version von BandWith über Bluetooth: ein Handy mit älterer Version folgt weiter den Songs und dem Taktlicht und zeigt ohne Internet kein Einzählen. Siehe [[count-in]]." },
         { type: "note", tone: "privacy", text: "Jeder Gig hat seinen eigenen geheimen Schlüssel, den nur die aktiven Mitglieder der Band bekommen. Nur Handys mit dem Schlüssel finden den Leader und akzeptieren seine Nachrichten." },
         {
           type: "devices",
@@ -2510,7 +2510,7 @@ const music: AreaText = {
     { term: "Offline-Setlist", definition: "Die Kopie der Setlist eines Gigs oder einer Probe, die für Orte ohne Empfang auf deinem Handy bleibt: Songtexte, Akkorde, Gesangsstimmen und deine eigenen Notizen.", see: "live-mode-offline" },
     { term: "Gesangsstimme", definition: "Wer eine Zeile oder ein paar Wörter singt: Hauptstimme, Zweite Stimme, Chor, Alle oder Gesprochen, jede mit eigenem Aussehen.", see: "voice-parts" },
     { term: "Meine Stimme", definition: "Die Wahl über dem Text eines Songs, die die Zeilen, die du singst, hell hält und die anderen etwas abblendet. Alle zeigt jede Zeile gleich. Wird auf jedem Gerät gemerkt.", see: "highlight-my-part" },
-    { term: "Einzählen", definition: "Die Zahlen auf jedem Telefon, im Tempo und in der Taktart des Songs, bevor die Band einsetzt: 1 2 3 4 im 4/4.", see: "count-in" },
+    { term: "Einzählen", definition: "Die Zahlen auf jedem Handy, im Tempo und in der Taktart des Songs, bevor die Band einsetzt: 1 2 3 4 im 4/4.", see: "count-in" },
     { term: "Mitlaufende Markierung", definition: "Beim Spielen leuchten der Akkord für jetzt und die Zeile, die gerade gesungen wird, im Takt mit dem Leader. Am Anfang an; jedes Gerät kann sie in den Optionen ausblenden.", see: "follow-the-tempo" },
   ],
 };

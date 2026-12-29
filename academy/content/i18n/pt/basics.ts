@@ -224,7 +224,7 @@ const basics: AreaText = {
             "Digite o **Nome da banda** (pelo menos 2 caracteres).",
             "Se o app pedir, digite **Seu nome**, o que os colegas de banda vão ler. Se já souber, ele não pede.",
             "Em **O que você toca?**, toque em pelo menos um instrumento. **Outro…** é para um que não está na lista.",
-            "**Foto e moeda** pode esperar: a moeda já vem escolhida conforme onde está o aparelho. Toque na linha para mudá-la ou para adicionar a foto ou o logo da banda.",
+            "**Foto e moeda** pode esperar: a moeda já vem escolhida conforme onde está o dispositivo. Toque na linha para mudá-la ou para adicionar a foto ou o logo da banda.",
             "Toque em **Criar banda**. Se faltar algo, a página diz o quê e leva você até lá. Depois a tela Início se abre.",
           ],
         },
@@ -282,8 +282,8 @@ const basics: AreaText = {
             "**A letra acompanha o playback**: Para admins: adicione um playback e toque em Fazer a letra acompanhar. Mude o tom da música e o playback muda junto. Com o Pro, o clique toca à parte, de um lado (veja [[song-live-settings]]).",
             "**Uma contagem como a do baterista**: A contagem agora é 1 2 3 4. Você entra depois do 4. O admin que conduz escolhe quem faz a contagem: o app ou alguém da banda (veja [[count-in]]).",
             "**Mapa de palco e lista de canais**: Para admins: desenhe onde cada um fica, ou toque em Sugerir posições. Cada músico responde a Como você se conecta?, e a lista de canais se escreve sozinha (veja [[input-list-for-the-engineer]]).",
-            "**Um rider da banda, pronto para enviar**: Para admins: guarde o palco de sempre no rider da banda e envie. Um show novo pede rider e contrato conforme o tipo, e lembra o que você muda (veja [[band-rider]]).",
-            "**Sua parte no show, num olhar**: Se você toca num show, a página dele diz o que você toca, seu cachê e o que levar, a que distância fica e quando sair. Portas e hora limite aparecem se o show tiver (veja [[gig-workspace]]).",
+            "**Um rider da banda, pronto para compartilhar**: Para admins: guarde o palco de sempre no rider da banda e compartilhe. Um show novo pede rider e contrato conforme o tipo, e lembra o que você muda (veja [[band-rider]]).",
+            "**Sua parte no show, num relance**: Se você toca num show, a página dele diz o que você toca, seu cachê e o que levar, a que distância fica e quando sair. Portas e hora limite aparecem se o show tiver (veja [[gig-workspace]]).",
             "**Quem está livre, no Calendário**: O Calendário abre no mês, com Quem está livre e suas próximas datas abaixo. Fora por vários dias? Marque todos de uma vez (veja [[calendar-overview]]).",
             "**Uma data em que você não pode**: Você pode dizer não a uma só data de um ensaio semanal e continuar nas outras (veja [[answer-a-rehearsal-invite]]).",
           ],
@@ -419,7 +419,7 @@ const basics: AreaText = {
           items: [
             "Abra **Trocar banda** e toque em **Nova banda**, ou na página **Banda** toque em **Nova banda** (“Toca em outro projeto?”).",
             "Digite o **Nome da banda** e escolha o que você toca nela: o que o seu perfil diz já vem escolhido.",
-            "**Foto e moeda** abre a foto da banda e a moeda dela, já escolhida conforme onde está o aparelho. A cidade e a bio ficam em **Banda** › **Dados da banda**.",
+            "**Foto e moeda** abre a foto da banda e a moeda dela, já escolhida conforme onde está o dispositivo. A cidade e a bio ficam em **Banda** › **Dados da banda**.",
             "Toque em **Criar banda**. Você é o admin da nova banda, que começa com o plano **Free**, e o app passa para ela.",
             "Se sua conta já tem tantas bandas Free quanto o plano permite, no lugar do formulário abre **Sem espaço para outra banda Free**.",
           ],
@@ -706,7 +706,7 @@ const basics: AreaText = {
             "Quando um cliente aceita um orçamento, os admins veem um cartão verde-limão na próxima vez que abrem o app: **ORÇAMENTO ACEITO**, o que aconteceu (por exemplo “Emma Parker aceitou o orçamento”), o valor, o show e o número do orçamento.",
             "Toque em **Abrir o orçamento** para ir direto, ou em **Mais tarde** para fechar o cartão e deixar a notificação na caixa de avisos.",
             "Várias de uma vez dividem um único cartão, **Enquanto você estava fora**: toque numa linha para abri-la. Acima de quatro, o cartão diz quantas mais estão nos avisos.",
-            "Cada cartão aparece uma vez por pessoa em cada aparelho, e não aparece se você já leu a notificação nos avisos. As outras novidades, como o cliente abrir o orçamento ou mandar uma mensagem, ou outro admin registrar um pagamento, ficam só nos avisos.",
+            "Cada cartão aparece uma vez por pessoa em cada dispositivo, e não aparece se você já leu a notificação nos avisos. As outras novidades, como o cliente abrir o orçamento ou mandar uma mensagem, ou outro admin registrar um pagamento, ficam só nos avisos.",
           ],
         },
         {
@@ -753,7 +753,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Suas bandas, shows, músicas e setlists continuam disponíveis sem conexão: o app mostra o que carregou por último neste dispositivo. Uma faixa abaixo da barra de status diz **Offline · você vê a cópia salva**. Depois que o app carregou com conexão, ela diz de quando: **Offline · atualizado 19:05** (ou **ontem 19:05**, ou a data). Numa rede sem internet por trás, diz **Sem internet · atualizado 19:05**. Quando o sinal volta, tudo se atualiza sozinho." },
         { type: "p", text: "Páginas que você já abriu podem ser lidas de novo: a formação, o rider, o palco, as tarefas, os ensaios e as despesas de um show, as últimas mensagens de uma conversa, suas notificações, os membros da banda, os substitutos, o equipamento, as listas de tarefas, os contratos e as enquetes de ensaio, e para substitutos os shows deles. Uma página guardada diz de quando é, por exemplo **Cópia salva: 19:05**. Uma página que você não abre há 60 dias não é mantida. Nos apps de celular e tablet, músicas e setlists ficam guardadas mesmo que você nunca as tenha aberto; na web, abra o Repertório uma vez com conexão. Início, Calendário, fluxo de dinheiro e a lista de arquivos da banda também mostram a última cópia; abrir um arquivo da banda precisa de conexão." },
-        { type: "list", title: "Espera no seu aparelho e depois é enviado", items: [
+        { type: "list", title: "Espera no seu dispositivo e depois é enviado", items: [
             "Um show ou ensaio novo, e as mudanças neles. O app diz **Salvo offline · Sincroniza quando conectar**.",
             "Suas respostas a convites e seus votos em datas de ensaio.",
             "Mensagens, fotos e arquivos do chat: uma mensagem diz **Aguardando conexão**.",
@@ -763,12 +763,12 @@ const basics: AreaText = {
         { type: "p", text: "A faixa conta o que está esperando, por exemplo **Você está offline · 2 alterações aguardando sinal**: toque nela para ver a lista. Quando a conexão volta, tudo é enviado e a faixa diz **Online de novo · enviando 2 alterações** e depois **Online de novo · tudo em dia**. Se algo não sai, ela diz **Ainda não enviado: 1 alteração**: toque em **Enviar agora** para tentar de novo na hora, ou no texto para ver a lista. Se você já estava online, essa faixa aparece depois de meio minuto." },
         { type: "p", text: "Nada é descartado sem avisar você. Se o servidor recusa uma mudança, ou outra pessoa mudou a mesma coisa nesse meio-tempo, você vê **Não salvo** e decide: por exemplo **Excluir mesmo assim** para um show, uma música, uma setlist ou uma tarefa que outra pessoa mudou, **Usar o meu** ou **Manter a deles** para uma despesa corrigida por dois admins, **Tentar de novo** para o que não foi concluído. Você também encontra isso em **Banda** › **Configurações** › **Offline e sincronia**." },
         { type: "list", title: "Precisa de conexão", items: [
-            "Salvar um orçamento (offline ele fica no aparelho como rascunho) e enviar orçamentos, contratos e pedidos de saldo.",
+            "Salvar um orçamento (offline ele fica no dispositivo como rascunho) e enviar orçamentos, contratos e pedidos de saldo.",
             "Pagamentos: marcar um cachê como pago ou recebido. Mudar ou remover uma despesa já salva, e adicionar uma a um show criado offline.",
             "Convidar pessoas, criar uma enquete ou uma residência, fixar a data de um ensaio, marcar um dia como ocupado.",
             "Adicionar uma música no meio de um show, marcar uma tarefa no cartão do ensaio, excluir uma única data de um ensaio que se repete.",
             "Adicionar um arquivo a uma música.",
-            "Criar uma conta ou uma banda, aceitar ou recusar um convite, entrar pela primeira vez num aparelho.",
+            "Criar uma conta ou uma banda, aceitar ou recusar um convite, entrar pela primeira vez num dispositivo.",
           ] },
         { type: "note", tone: "tip", text: "Ao sair da conta, as mudanças pendentes são enviadas primeiro, o que pode levar alguns segundos. Para ter certeza, saia só quando a faixa disser que está tudo em dia. Para tocar sem sinal, veja [[live-mode-offline]]." },
       ],
@@ -885,7 +885,7 @@ const basics: AreaText = {
           title: "Google Agenda (Android e web)",
           items: [
             "Em **Sincronizar calendário**, toque em **Google Agenda**.",
-            "O Google Agenda abre com o link já preenchido: confirme para adicionar. Depois ele aparece em todos os aparelhos com essa conta Google.",
+            "O Google Agenda abre com o link já preenchido: confirme para adicionar. Depois ele aparece em todos os dispositivos com essa conta Google.",
           ],
         },
         {
@@ -1209,7 +1209,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "No celular, você vê uma tela de cada vez com a barra de abas embaixo. Os painéis sobem da parte de baixo; você os fecha com o botão de fechar, deslizando para baixo ou com Voltar no Android." },
         { type: "p", text: "Se você girar o celular, o layout continua o de celular: em paisagem, um celular nunca é largo o bastante para dois painéis. A barra de abas some enquanto o teclado está aberto, para não cobrir o que você digita." },
-        { type: "p", text: "Enquanto o BandWith está aberto na sua frente, a tela nunca apaga, em nenhuma página e em nenhum aparelho. Em segundo plano ela apaga como sempre. No computador ou no navegador, a bateria fraca ainda pode apagá-la." },
+        { type: "p", text: "Enquanto o BandWith está aberto na sua frente, a tela nunca apaga, em nenhuma página e em nenhum dispositivo. Em segundo plano ela apaga como sempre. No computador ou no navegador, a bateria fraca ainda pode apagá-la." },
         { type: "p", text: "No iPhone e no iPad, instale o BandWith pela App Store: procure BandWith ou use o botão Apple em bandwith.fun/get. Entre com sua conta: suas bandas, músicas e plano estão no servidor." },
         { type: "p", text: "Quando há uma versão mais nova na loja, uma folha diz **Saiu uma nova versão do BandWith**, com **Atualizar** e **Mais tarde**. Nada se perde ao atualizar." },
       ],
@@ -1403,7 +1403,7 @@ const basics: AreaText = {
     { q: "Abri o convite, mas ele diz que é para outro endereço.", a: "Você está conectado com outra conta. Toque em **Sair**, abra o convite de novo e entre ou se cadastre com o endereço para o qual ele foi enviado. Veja [[accept-a-band-invite]]." },
     { q: "Como eu troco de banda?", a: "Na tela Início, toque em **Trocar banda** abaixo do nome da banda e escolha a banda. Membros que estão em uma banda só não têm o botão. Veja [[several-bands]]." },
     { q: "Posso excluir minha conta se administro uma banda?", a: "Sim. Se você for o único admin de uma banda com outros membros, passe a banda para um deles antes: o app oferece isso antes de você excluir. Veja [[delete-your-account]].", roles: ["admin"] },
-    { q: "O BandWith funciona sem conexão?", a: "Sim. Suas bandas, shows, músicas e setlists continuam disponíveis, as páginas já abertas podem ser lidas de novo e muito do que você faz espera no aparelho e é enviado quando a conexão volta. Pagamentos, envios a clientes, convites e contas novas precisam de conexão. Veja [[offline-mode]]." },
+    { q: "O BandWith funciona sem conexão?", a: "Sim. Suas bandas, shows, músicas e setlists continuam disponíveis, as páginas já abertas podem ser lidas de novo e muito do que você faz espera no dispositivo e é enviado quando a conexão volta. Pagamentos, envios a clientes, convites e contas novas precisam de conexão. Veja [[offline-mode]]." },
   ],
 
   glossary: [

@@ -1853,7 +1853,7 @@ const music: AreaText = {
             { role: "member", text: "Ve el resultado mientras toca. No puede cambiarlo." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "El editor de la canción, Detalles: el BPM y el compás, y luego Pista con la pista, Tempo, secciones, letra y la cuenta." },
+        { type: "shot", id: "song-live-fields", caption: "El editor de la canción, Detalles: el BPM y el compás, y luego Pista con su archivo, Tempo, secciones, letra y la cuenta." },
       ],
     },
     {
@@ -1885,7 +1885,7 @@ const music: AreaText = {
             ["2/4", "1 2"],
             ["5/4", "1 2 3 4 5"],
             ["6/8, 12/8", "Los pulsos con puntillo: 1 2 en 6/8, 1 2 3 4 en 12/8."],
-            ["5/8, 7/8", "Los pulsos agrupados como en el cifrado. En 7/8 como 2+2+3: 1 2 3, el último más largo."],
+            ["5/8, 7/8", "Los pulsos agrupados como en el cuadro de acordes. En 7/8 como 2+2+3: 1 2 3, el último más largo."],
           ],
         },
         {
@@ -2319,7 +2319,7 @@ const music: AreaText = {
           type: "list",
           title: "Qué ves",
           items: [
-            "Una barra arriba cuenta todo lo que espera en este dispositivo, por ejemplo **Sin conexión · 2 cambios esperando señal** (con uno solo, **Sin conexión · 1 cambio esperando señal**). Si no hay nada pendiente, dice cuándo se actualizó la app por última vez, por ejemplo «Sin conexión · actualizado 19:05», o **Sin conexión · ves la copia guardada** cuando no puede saberlo. Mientras tocas ni aparece ni desaparece, así nada se mueve mientras tocas: está encima de la canción solo si ya estaba al abrirla. Si se va la señal en pleno concierto, la pantalla lo dice con su propia etiqueta.",
+            "Una barra arriba cuenta todo lo que espera en este dispositivo, por ejemplo **Sin conexión · 2 cambios esperando señal** (con uno solo, **Sin conexión · 1 cambio esperando señal**). Si no hay nada pendiente, dice cuándo se actualizó la app por última vez, por ejemplo «Sin conexión · actualizado 19:05», o **Sin conexión · ves la copia guardada** cuando no puede saberlo. Mientras tocas ni aparece ni desaparece, para que nada se mueva: está encima de la canción solo si ya estaba al abrirla. Si se va la señal en pleno concierto, la pantalla lo dice con su propia etiqueta.",
             "La barra cuenta estos cambios junto con los conciertos y ensayos creados o editados sin señal (consulta [[offline-mode]]). Los mensajes de chat no entran en el número: cada mensaje dice **Esperando conexión** o **No enviado** en su chat.",
             "Una etiqueta cuenta solo la parte de escenario y ensayos, por ejemplo **2 cambios esperando señal**: si también espera un cambio en un concierto, el número de la barra es mayor. En la pantalla de la canción la etiqueta está en la setlist (toca la franja), debajo del título; la propia franja dice «Sin conexión · contenido de …» con la hora en que las canciones se guardaron en el dispositivo. En la página del concierto o del ensayo está debajo de la setlist, en la fila de sin conexión.",
             "Cuando el líder arrastra una canción sin señal, el estado dice **Guardado en este dispositivo**, y luego **Guardado** cuando llega a la setlist de la banda.",

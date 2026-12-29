@@ -106,8 +106,8 @@ const music: AreaText = {
           type: "list",
           title: "Bom saber",
           items: [
-            "Se você fechar antes de salvar, o que escreveu não se perde: fica neste aparelho, e **Adicionar música** traz de volta, com **Recomeçar** para esvaziar a página. Um arquivo escolhido não é guardado, por isso o app pergunta antes.",
-            "Sem sinal, a música é adicionada neste aparelho e enviada depois. Os arquivos precisam de conexão: adicione quando o sinal voltar.",
+            "Se você fechar antes de salvar, o que escreveu não se perde: fica neste dispositivo, e **Adicionar música** traz de volta, com **Recomeçar** para esvaziar a página. Um arquivo escolhido não é guardado, por isso o app pergunta antes.",
+            "Sem sinal, a música é adicionada neste dispositivo e enviada depois. Os arquivos precisam de conexão: adicione quando o sinal voltar.",
             "Os outros da banda recebem uma única push. As músicas que chegam juntas são um só aviso, não um para cada.",
           ],
         },
@@ -239,7 +239,7 @@ const music: AreaText = {
           type: "list",
           title: "Bom saber",
           items: [
-            "Se você fechar o editor sem salvar, nada se perde: as mudanças ficam neste aparelho e voltam na próxima vez que você abrir, com **Descartar** para descartá-las. Se escolheu um arquivo que ainda não foi enviado, o app pergunta antes.",
+            "Se você fechar o editor sem salvar, nada se perde: as mudanças ficam neste dispositivo e voltam na próxima vez que você abrir, com **Descartar** para descartá-las. Se escolheu um arquivo que ainda não foi enviado, o app pergunta antes.",
             "Sem sinal, **Salvar** funciona do mesmo jeito: as mudanças são enviadas depois. Um arquivo precisa de conexão. Se o servidor recusar, o editor continua aberto com as suas mudanças e diz “Não foi salvo. Nada se perdeu.”",
             "Se outro admin salvou a mesma música enquanto você editava, as alterações dele são mantidas. Se os dois mudaram a mesma coisa, o editor pergunta, por exemplo “Marta alterou estas notas”: mostra **A sua** e **De Marta**, e depois **Manter as duas** (nas notas da banda: primeiro as dela, depois as suas), **Usar a minha** ou **Usar a de Marta**. Nada se perde.",
             "O que as telas precisam está em **Detalhes**: o **Compasso** e, em **Faixa**, o arquivo, o andamento e a contagem: veja [[song-live-settings]].",
@@ -324,7 +324,7 @@ const music: AreaText = {
             "Uma música com mais de uma versão diz embaixo do título qual você está lendo. Toque nela para ver as outras e o que muda.",
             "A sua versão está em outro tom? O número ao lado diz a quantos semitons ela está do tom da banda: **D +2**.",
             "Salvar a sua versão nunca muda a música de uma banda. Quando ela é diferente, perguntamos se a banda também deve tê-la: um admin a atualiza, um membro a sugere aos admins. **Só a minha versão** encerra a pergunta para essa música; em **Versões** o botão continua.",
-            "A pergunta também aparece sem sinal. Sua resposta fica no aparelho e segue quando você voltar a ficar online. Se a música da banda mudou nesse meio-tempo, nada é enviado, e você fica sabendo.",
+            "A pergunta também aparece sem sinal. Sua resposta fica no dispositivo e segue quando você voltar a ficar online. Se a música da banda mudou nesse meio-tempo, nada é enviado, e você fica sabendo.",
             "Quando você e a banda mudaram a mesma parte, **Versões** avisa. Toque nessa linha para escolher uma das duas.",
           ],
         },
@@ -415,7 +415,7 @@ const music: AreaText = {
             "No repertório, toque na música: a página abre na letra, na grade por compassos ou na partitura.",
             "Toque na página para abrir o menu, depois em **Letra**, **Grade** ou **Partitura** para mudar a vista, e em **Acordes** para mostrar ou esconder os acordes sobre a letra.",
             "**Tamanho** muda o tamanho do texto. **Ajustado** deixa uma música curta tão grande quanto a tela permite; uma longa rola no seu tamanho. Toque em um acorde, sobre a letra ou na grade, para ver a posição no violão.",
-            "**Meu tom** muda os acordes só para você, neste aparelho. A música da banda continua no tom dela.",
+            "**Meu tom** muda os acordes só para você, neste dispositivo. A música da banda continua no tom dela.",
           ],
         },
         {
@@ -424,7 +424,7 @@ const music: AreaText = {
           rows: [
             ["**Letra**", "A letra, com os acordes em cima quando **Acordes** está ligado."],
             ["**Grade**", "Os acordes compasso a compasso, ou os de cada seção em quadros."],
-            ["**Partitura**", "A foto ou o PDF enviado. Se o seu aparelho não mostra um PDF na página, toque em **Abrir a partitura**."],
+            ["**Partitura**", "A foto ou o PDF enviado. Se o seu dispositivo não mostra um PDF na página, toque em **Abrir a partitura**."],
           ],
         },
         {
@@ -436,7 +436,7 @@ const music: AreaText = {
             "Abaixo, o que você ouve e vê enquanto a música toca: **Destaque em movimento**, **Contagem**, **Som da contagem** e **Vibração da contagem**. Depois as suas notas: **Adicionar nota** e **Adicionar arquivo** (veja [[my-notes-and-files]]).",
           ],
         },
-        { type: "p", text: "De **Para praticar**, a página da música abre na hora. Sem internet, ela mostra a cópia guardada neste aparelho; se a música não estiver lá, ela avisa, com **Tentar de novo**." },
+        { type: "p", text: "De **Para praticar**, a página da música abre na hora. Sem internet, ela mostra a cópia guardada neste dispositivo; se a música não estiver lá, ela avisa, com **Tentar de novo**." },
         {
           type: "devices",
           rows: [
@@ -539,7 +539,7 @@ const music: AreaText = {
           head: ["Onde", "O que muda", "Quem"],
           rows: [
             ["**Transpor**, no editor da música", "O tom, a grade e os acordes sobre a letra, para todos, depois de salvar.", "Admins"],
-            ["**Meu tom**, na página da música", "Só o que a sua tela mostra, guardado neste aparelho. Para a banda a música continua no tom dela.", "Todos"],
+            ["**Meu tom**, na página da música", "Só o que a sua tela mostra, guardado neste dispositivo. Para a banda a música continua no tom dela.", "Todos"],
             ["**Tom nesta setlist**", "O tom em que a banda toca só naquela setlist: veja [[setlist-key]].", "Admins"],
           ],
         },
@@ -666,7 +666,7 @@ const music: AreaText = {
           type: "list",
           title: "Onde você as vê",
           items: [
-            "Na página da música, no palco e no monitor de chão de um aparelho de tela dupla.",
+            "Na página da música, no palco e no monitor de chão de um dispositivo de tela dupla.",
             "As partes que a música usa aparecem com quem canta cada uma, por exemplo “Coro · Sam, Alex”: embaixo da última linha na página da música, no alto enquanto você toca. Elas só aparecem quando a música tem partes.",
             "Sem sinal também: as partes vão junto com a setlist no seu celular ([[live-mode-offline]]).",
             "Uma nota de ensaio numa linha mostra a parte, por exemplo “Coro · linha 3”.",
@@ -829,7 +829,7 @@ const music: AreaText = {
             "Ao colar, as linhas vazias separam as seções; os acordes sobre a letra ou entre [colchetes] ficam com ela. Uma letra sem nomes de seção é dividida em estrofes, pré-refrões e refrões.",
             "O que a página deixou em volta da letra (créditos, links, botões) é retirado, e a prévia diz o quê.",
             "Um arquivo .lrc também traz o momento de cada linha, para uma gravação: importe-o em **Letra e acordes**. Aí cada linha se acende sozinha. Os tempos precisam do BPM da música: se faltar, o app pede.",
-            "Do iReal Pro no seu aparelho: Compartilhar › Exportar › MusicXML, salve em Arquivos e depois **Escolher um arquivo**.",
+            "Do iReal Pro no seu dispositivo: Compartilhar › Exportar › MusicXML, salve em Arquivos e depois **Escolher um arquivo**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Só a sua banda vê as letras e as grades que você importa. Importe só o que você tem o direito de usar." },
@@ -1099,7 +1099,7 @@ const music: AreaText = {
           items: [
             "O marcador é **Amarelo**, **Azul** ou **Violeta**. **Respirar** aparece se você canta; os outros têm **Stop** no lugar.",
             "Quando um admin corrige a letra, suas marcas continuam nas palavras delas. Se uma palavra ou um compasso não existe mais, o lápis diz quantas marcas havia ali, com **Apagar**.",
-            "Suas marcas ficam na sua conta: você as encontra nos seus outros aparelhos, mesmo sem sinal. Enquanto toca, você as lê; desligando **Minhas notas**, elas se escondem.",
+            "Suas marcas ficam na sua conta: você as encontra nos seus outros dispositivos, mesmo sem sinal. Enquanto toca, você as lê; desligando **Minhas notas**, elas se escondem.",
             "Mais a dizer? Um texto mais longo continua em uma nota: veja [[my-notes-and-files]].",
             "O lápis também escreve nas páginas de um PDF ou de fotos: toque antes em **Partitura**. Uma marca fica na página dela, mesmo se um admin mudar a ordem. Se a página for removida, o lápis diz quantas marcas havia nela.",
           ],
@@ -1757,7 +1757,7 @@ const music: AreaText = {
     },
     {
       id: "lead-stage-mode",
-      title: "Liderar a banda",
+      title: "Conduzir a banda",
       summary: "Como admin, comece cada música com Play, leve a banda para outra música, mude a ordem e pule uma música hoje.",
       roles: ["admin"],
       kind: "task",
@@ -1830,8 +1830,8 @@ const music: AreaText = {
             "Se aparecer **O app do líder está desatualizado: peça para atualizar**, você continua seguindo: o líder só precisa da versão mais recente do BandWith.",
             "Se aparecer **A banda mudou quem pode conduzir: conecte-se à internet uma vez para seguir o líder.**, conecte-se uma vez (Wi-Fi ou dados móveis) com a tela da música aberta: o celular recebe a mudança e volta a seguir o líder.",
             "Se aparecer **Líder ainda não verificado: conecte-se à internet uma vez para confirmar.**, você está seguindo, mas seu telefone ainda não consegue confirmar que o líder é admin da banda: conecte-se uma vez (Wi-Fi ou dados) com a tela da música aberta. Até lá, a contagem não chega a você sem internet.",
-            "Se aparecer **Líder ainda não verificado: peça ao líder para se conectar à internet uma vez.**, você está seguindo, mas o telefone do líder não ficou online desde a nova proteção: o líder se conecta uma vez com a tela da música aberta. Até lá, a contagem não chega a você sem internet.",
-            "Se você lidera e aparecer **Celulares com o app atualizado ainda não conseguem verificar você: conecte-se à internet uma vez com esta tela aberta.**, sem internet só os celulares com versões anteriores do BandWith podem seguir você: conecte-se uma vez (Wi-Fi ou dados móveis) com a tela da música aberta e os celulares da banda vão poder confirmar que é você.",
+            "Se aparecer **Líder ainda não verificado: peça ao líder para se conectar à internet uma vez.**, você está seguindo, mas o celular do líder não ficou online desde a nova proteção: o líder se conecta uma vez com a tela da música aberta. Até lá, a contagem não chega a você sem internet.",
+            "Se você conduz e aparecer **Celulares com o app atualizado ainda não conseguem verificar você: conecte-se à internet uma vez com esta tela aberta.**, sem internet só os celulares com versões anteriores do BandWith podem seguir você: conecte-se uma vez (Wi-Fi ou dados móveis) com a tela da música aberta e os celulares da banda vão poder confirmar que é você.",
             "Se você conduz e aparecer **Você não é mais admin desta banda: outro admin precisa conduzir.**, seu papel na banda mudou: os celulares com a última versão do BandWith não seguem você. Peça a um admin para entrar e conduzir.",
             "Versões anteriores do app: quando o papel de um admin muda (vira membro ou sai da banda), um show cujos líderes já estavam verificados espera até um admin com a versão mais recente abri-lo online uma vez. Até lá, os celulares com a versão mais recente mostram **A banda mudou quem pode conduzir: conecte-se à internet uma vez para seguir o líder.** para esse show e não seguem ninguém sem internet. Shows que ninguém liderou ainda com a versão mais recente não mudam.",
           ],
@@ -1946,7 +1946,7 @@ const music: AreaText = {
             ["2/4", "1 2"],
             ["5/4", "1 2 3 4 5"],
             ["6/8, 12/8", "Os tempos pontuados: 1 2 em 6/8, 1 2 3 4 em 12/8."],
-            ["5/8, 7/8", "Os tempos agrupados como na cifra. Em 7/8 como 2+2+3: 1 2 3, o último mais longo."],
+            ["5/8, 7/8", "Os tempos agrupados como na grade de acordes. Em 7/8 como 2+2+3: 1 2 3, o último mais longo."],
           ],
         },
         {
@@ -2005,7 +2005,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Inicia e para a contagem para a banda toda, e escolhe quem faz a contagem: o app ou alguém da banda." },
-            { role: "member", text: "Vê no celular, pode desligar os números ali, e escolhe vibração ou clique nos fones para o próprio aparelho." },
+            { role: "member", text: "Vê no celular, pode desligar os números ali, e escolhe vibração ou clique nos fones para o próprio dispositivo." },
           ],
         },
         { type: "shot", id: "stage-count-in", caption: "A contagem em cada celular: a música com a primeira linha acesa, o número na barra de baixo e, ao lado, o **Parar** do líder." },
@@ -2076,7 +2076,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "O notebook ou o tablet de um admin, ligado na mesa de som, é a cabine: o único aparelho que toca o áudio das músicas. Quando ele toca uma música, todas as telas que estão na música passam para essa música, mesmo fora da ordem da setlist. Os celulares dos membros nunca tocam som.",
+          text: "O notebook ou o tablet de um admin, ligado na mesa de som, é a cabine: o único dispositivo que toca o áudio das músicas. Quando ele toca uma música, todas as telas que estão na música passam para essa música, mesmo fora da ordem da setlist. Os celulares dos membros nunca tocam som.",
         },
         {
           type: "p",
@@ -2087,9 +2087,9 @@ const music: AreaText = {
           title: "Antes do show",
           items: [
             "Dê a cada música uma **Gravação** (um arquivo de áudio) no editor dela, em **Detalhes** › **Arquivos**. As que não têm ainda movem a banda, mas nada toca.",
-            "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e silencie-o: toque em **Permitir** ou **Como** na linha acima do player, ou ative o Não perturbe no computador. Um alarme ainda toca: desligue os seus para a noite. Depois peça para ligarem duas vezes para o aparelho, antes de a banda começar.",
-            "Nos dias antes, com internet, abra o show ou o ensaio: embaixo da setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Com **Só com Wi-Fi** ativado, espera o Wi-Fi. Os arquivos ficam no aparelho e não vão para o backup do celular.",
-            "Abra o show com internet, abra a tela da música e toque em **Opções** › **Cabine: áudio daqui** (a primeira linha). O aparelho baixa o áudio da noite: uma linha mostra o andamento, e na setlist cada música que ainda falta avisa, com o anel em volta do **Play** dela se enchendo enquanto chega.",
+            "Ligue o dispositivo na mesa (veja as dicas de cabo abaixo) e silencie-o: toque em **Permitir** ou **Como** na linha acima do player, ou ative o Não perturbe no computador. Um alarme ainda toca: desligue os seus para a noite. Depois peça para ligarem duas vezes para o dispositivo, antes de a banda começar.",
+            "Nos dias antes, com internet, abra o show ou o ensaio: embaixo da setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Com **Só com Wi-Fi** ativado, espera o Wi-Fi. Os arquivos ficam no dispositivo e não vão para o backup do celular.",
+            "Abra o show com internet, abra a tela da música e toque em **Opções** › **Cabine: áudio daqui** (a primeira linha). O dispositivo baixa o áudio da noite: uma linha mostra o andamento, e na setlist cada música que ainda falta avisa, com o anel em volta do **Play** dela se enchendo enquanto chega.",
             "Espere até **Áudio pronto** contar todas as músicas (por exemplo 11/11): a partir daí ele toca sem internet. Se uma música não baixar, a cabine avisa (veja abaixo).",
           ],
         },
@@ -2105,7 +2105,7 @@ const music: AreaText = {
             "**Parar** fica sempre ao lado do botão grande, e apagado quando nada toca. Enquanto uma música toca, segure **Parar**: um toque sem querer não corta a música. Durante a contagem basta um toque. Se segurar for difícil, em **Opções** há **Parar a música para todos**, com um toque. Se outra pessoa conduz a banda, o seu **Parar** só para a gravação. No show o botão grande diz **Tocando** enquanto isso; no ensaio ele diz **Pausar**, depois **Retomar** e **Do início**, como sempre.",
             "Uma música **Sem áudio** não tem **Play** na linha: a banda toca ao vivo, e **Tocar em sincronia** dá a contagem para todos do mesmo jeito. Uma música que não dá para tocar aqui tem um aviso nesse lugar: toque nele para ler o motivo.",
             "Para uma música que não está na setlist, toque em **Tocar uma música fora da setlist** (embaixo da setlist e em **Opções**) e escolha no repertório. Ela entra na setlist logo depois da música atual, para todos.",
-            "Para passar a cabine, o outro admin toca em **Cabine: áudio daqui** no próprio aparelho e depois em **Assumir**: o seu áudio para. **Desativar** encerra a cabine no seu aparelho. Enquanto uma música toca, é preciso segurar **Desativar** (**Segure para desativar**), como **Parar**. Sair da tela enquanto o áudio toca (**Sair do Live** ou **Sair do ensaio**, Voltar ou outra aba) pergunta antes **Parar o áudio da banda?**: **Ficar** deixa tocando, **Parar e sair** para.",
+            "Para passar a cabine, o outro admin toca em **Cabine: áudio daqui** no próprio dispositivo e depois em **Assumir**: o seu áudio para. **Desativar** encerra a cabine no seu dispositivo. Enquanto uma música toca, é preciso segurar **Desativar** (**Segure para desativar**), como **Parar**. Sair da tela enquanto o áudio toca (**Sair do Live** ou **Sair do ensaio**, Voltar ou outra aba) pergunta antes **Parar o áudio da banda?**: **Ficar** deixa tocando, **Parar e sair** para.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "A tela da cabine: a setlist à esquerda com um Play em cada música, Paper Boats preparada à direita, e Tocar em sincronia." },
@@ -2128,7 +2128,7 @@ const music: AreaText = {
           rows: [
             ["O link não leva a um arquivo de áudio", "A gravação da música é um link que abre uma página, não o arquivo. No Google Drive, compartilhe o arquivo como “Qualquer pessoa com o link”, ou envie o arquivo para a música."],
             ["Sem internet", "Conecte-se: a música baixa sozinha assim que você voltar a ficar online."],
-            ["Este aparelho não consegue tocar este arquivo", "Use um arquivo MP3, M4A ou WAV."],
+            ["Este dispositivo não consegue tocar este arquivo", "Use um arquivo MP3, M4A ou WAV."],
             ["O download parou", "Toque em **Tentar de novo**."],
           ],
         },
@@ -2139,14 +2139,14 @@ const music: AreaText = {
             "Notebooks, tablets e celulares com entrada de fone: um cabo P2 (3,5 mm) na entrada da mesa, por exemplo de P2 para dois P10 (6,3 mm) ou para dois RCA.",
             "Tablets e celulares sem entrada de fone (USB-C ou Lightning): um adaptador de USB-C (ou Lightning) para 3,5 mm, e depois o mesmo cabo. Para carregar ao mesmo tempo, use um adaptador com porta USB-C de carga (PD).",
             "Mesas com entrada USB (muitas mesas digitais): um cabo USB-C leva o som direto para dentro. O mesmo vale para uma interface de áudio USB class compliant.",
-            "Nunca Bluetooth: chega atrasado e pode falhar. O app avisa quando o som vai por Bluetooth ou sai pelo alto-falante do aparelho.",
-            "Deixe o volume do aparelho quase no máximo e ajuste o nível na mesa.",
+            "Nunca Bluetooth: chega atrasado e pode falhar. O app avisa quando o som vai por Bluetooth ou sai pelo alto-falante do dispositivo.",
+            "Deixe o volume do dispositivo quase no máximo e ajuste o nível na mesa.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Se o cabo se soltar, o som pode parar ou passar para o alto-falante do aparelho. O app mostra um aviso na hora: ligue o cabo de novo. Depois de uma chamada, de um cabo solto ou de um sinal fraco, a música continua para a banda: se a faixa não voltar sozinha, toque em **Voltar ao tempo** e ela toca de onde a banda está.",
+          text: "Se o cabo se soltar, o som pode parar ou passar para o alto-falante do dispositivo. O app mostra um aviso na hora: ligue o cabo de novo. Depois de uma chamada, de um cabo solto ou de um sinal fraco, a música continua para a banda: se a faixa não voltar sozinha, toque em **Voltar ao tempo** e ela toca de onde a banda está.",
         },
         {
           type: "devices",
@@ -2259,9 +2259,9 @@ const music: AreaText = {
           items: [
             "Abra o show ou o ensaio como sempre e toque em **Live** (num ensaio, **Ensaiar**) na página dele, ou no Início no dia do evento. Ele abre a partir da cópia no seu dispositivo.",
             "Uma etiqueta no alto diz **Offline · conteúdo de …**, com a hora em que a cópia foi salva.",
-            "Nos apps de celular e tablet, um show que você nunca abriu também funciona: o app o monta com as músicas da banda guardadas no aparelho, com letras e cifras. Suas notas e arquivos não estão nessa cópia.",
+            "Nos apps de celular e tablet, um show que você nunca abriu também funciona: o app o monta com as músicas da banda guardadas no dispositivo, com letras e acordes. Suas notas e arquivos não estão nessa cópia.",
             "As mudanças de música do líder continuam chegando por Bluetooth: veja [[stage-bluetooth-sync]].",
-            "As notas e mudanças que você faz esperam no seu aparelho e saem quando o sinal voltar: veja [[changes-without-signal]].",
+            "As notas e mudanças que você faz esperam no seu dispositivo e saem quando o sinal voltar: veja [[changes-without-signal]].",
           ],
         },
         {
@@ -2307,9 +2307,9 @@ const music: AreaText = {
           items: [
             "Abra **Banda**, toque em **Configurações** e depois em **Offline e sincronia**.",
             "Ligue o **Download automático** para receber sozinho todas as setlists dos seus próximos 7 dias, com os arquivos. Desligue para receber a pergunta a cada show.",
-            "Ative **Só com Wi-Fi** se o que é baixado sozinho deve esperar o Wi-Fi: as setlists com seus arquivos, as gravações, as músicas e os arquivos e gravações que chegam ao abrir um show. Dados móveis, um ponto de acesso pessoal e um Wi-Fi que o aparelho marca como limitado não contam como Wi-Fi. Abrir um show com dados móveis ainda salva a letra, os acordes e as notas (poucos KB). O que você pede na mão sempre chega. No navegador nenhum arquivo é baixado com antecedência; quando ele não sabe dizer se você está no Wi-Fi, **Baixar o que falta** pergunta antes.",
+            "Ative **Só com Wi-Fi** se o que é baixado sozinho deve esperar o Wi-Fi: as setlists com seus arquivos, as gravações, as músicas e os arquivos e gravações que chegam ao abrir um show. Dados móveis, um ponto de acesso pessoal e um Wi-Fi que o dispositivo marca como limitado não contam como Wi-Fi. Abrir um show com dados móveis ainda salva a letra, os acordes e as notas (poucos KB). O que você pede na mão sempre chega. No navegador nenhum arquivo é baixado com antecedência; quando ele não sabe dizer se você está no Wi-Fi, **Baixar o que falta** pergunta antes.",
             "Para liberar o espaço, toque em **Apagar tudo** e de novo em **Apagar tudo** para confirmar. As setlists voltam quando você abre o show com sinal. **Gravações** mostra o áudio das músicas salvo neste dispositivo; **Apagar gravações** remove só daqui.",
-            "**Seus próximos 7 dias** lista os shows e ensaios que vêm aí, cada um com o que está neste aparelho: por exemplo **Pronto sem sinal**, **Músicas ainda não baixadas** ou **Ainda sem setlist**. Toque em **Baixar o que falta** para pegar o resto: o tamanho aproximado fica embaixo do botão. Com **Só com Wi-Fi** ativado e sem um Wi-Fi certo, pergunta antes: **Baixar agora** ou **Esperar**.",
+            "**Seus próximos 7 dias** lista os shows e ensaios que vêm aí, cada um com o que está neste dispositivo: por exemplo **Pronto sem sinal**, **Músicas ainda não baixadas** ou **Ainda sem setlist**. Toque em **Baixar o que falta** para pegar o resto: o tamanho aproximado fica embaixo do botão. Com **Só com Wi-Fi** ativado e sem um Wi-Fi certo, pergunta antes: **Baixar agora** ou **Esperar**.",
           ],
         },
         {
@@ -2318,7 +2318,7 @@ const music: AreaText = {
             "O **Download automático** segue a sua conta em todos os dispositivos. **Só com Wi-Fi** e o que está guardado valem só para este dispositivo.",
             "O texto de uma setlist é pequeno. Os seus próprios arquivos nas músicas ocupam a maior parte do espaço.",
             "O Repertório também abre sem sinal. Os apps de celular e tablet mantêm sozinhos em dia as músicas, letras e setlists das suas bandas, mesmo com o **Download automático** desligado; na web você encontra o que foi carregado da última vez neste dispositivo.",
-            "Admins podem mudar uma música ou uma setlist sem sinal: a mudança fica no aparelho e chega à banda quando o sinal volta.",
+            "Admins podem mudar uma música ou uma setlist sem sinal: a mudança fica no dispositivo e chega à banda quando o sinal volta.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Banda › Configurações › Offline e sincronia: Download automático, Só com Wi-Fi e Espaço usado." },
@@ -2360,7 +2360,7 @@ const music: AreaText = {
     {
       id: "changes-without-signal",
       title: "Mudanças feitas sem sinal",
-      summary: "O que você muda sem sinal espera no seu aparelho e é enviado sozinho quando o sinal volta.",
+      summary: "O que você muda sem sinal espera no seu dispositivo e é enviado sozinho quando o sinal volta.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["mudanças offline", "alterações offline", "aguardando sinal", "enviar agora", "sincronizar", "fila", "pendente", "caixa de saída"],
@@ -2368,11 +2368,11 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Sem sinal você pode continuar trabalhando, no palco e no resto do app. O que você escreve é salvo na hora no aparelho e enviado assim que o sinal voltar.",
+          text: "Sem sinal você pode continuar trabalhando, no palco e no resto do app. O que você escreve é salvo na hora no dispositivo e enviado assim que o sinal voltar.",
         },
         {
           type: "list",
-          title: "O que espera no seu aparelho",
+          title: "O que espera no seu dispositivo",
           items: [
             "As suas próprias notas numa música ([[my-notes-and-files]]).",
             "Uma **Nota para a banda** e sugestões de alteração numa música.",
@@ -2387,7 +2387,7 @@ const music: AreaText = {
           type: "list",
           title: "O que você vê",
           items: [
-            "Uma barra no alto conta tudo o que espera neste dispositivo, por exemplo **Você está offline · 2 alterações aguardando sinal** (com uma só, **Você está offline · 1 alteração aguardando sinal**). Sem nada esperando, ela diz quando o app foi atualizado pela última vez, por exemplo “Offline · atualizado 19:05”, ou **Offline · você vê a cópia salva** quando não dá para saber. Enquanto você toca, ela não aparece nem some, para nada se mexer enquanto você toca: fica por cima da música só se já estava lá ao abrir. Se o sinal cair no meio do show, a tela avisa com a própria etiqueta.",
+            "Uma barra no alto conta tudo o que espera neste dispositivo, por exemplo **Você está offline · 2 alterações aguardando sinal** (com uma só, **Você está offline · 1 alteração aguardando sinal**). Sem nada esperando, ela diz quando o app foi atualizado pela última vez, por exemplo “Offline · atualizado 19:05”, ou **Offline · você vê a cópia salva** quando não dá para saber. Enquanto você toca, ela não aparece nem some, para nada se mexer: fica por cima da música só se já estava lá ao abrir. Se o sinal cair no meio do show, a tela avisa com a própria etiqueta.",
             "A barra conta essas mudanças junto com shows e ensaios criados ou alterados sem sinal (veja [[offline-mode]]). As mensagens de chat não entram no número: cada mensagem diz **Aguardando conexão** ou **Não enviada** no seu chat.",
             "Uma etiqueta conta só a parte do palco e dos ensaios, por exemplo **2 alterações aguardando sinal**: se uma alteração de show também espera, o número da barra é maior. Na tela da música a etiqueta fica na setlist (toque na faixa), abaixo do título; a própria faixa diz “Offline · conteúdo de …” com a hora em que as músicas foram salvas no dispositivo. Na página do show ou do ensaio ela fica abaixo da setlist, na linha do offline.",
             "Depois que o líder arrasta uma música sem sinal, o status diz **Salvo neste dispositivo** e depois **Salvo** quando chega à setlist da banda.",

@@ -615,7 +615,7 @@ const people: AreaText = {
             ["Solo cambian el título o las notas", "Sustituto que dijo que sí o «aún no lo sé»", "Un sustituto vinculado recibe una línea discreta en el buzón, sin push. Un sustituto sin cuenta lee las notas en el enlace de respuesta, en **Notas de la banda**"],
             ["Se cancela el concierto", "Sustituto vinculado", "«… se ha cancelado»"],
             ["Se cancela el concierto", "Sustituto sin cuenta, con un email guardado", "Un email «… se ha cancelado»"],
-            ["El día antes del concierto, desde las 10:00", "Sustituto que dijo que sí", "«Mañana: …» con la carga, la hora de inicio y el lugar. Un push, o un email si no tiene cuenta"],
+            ["El día antes del concierto, desde las 10:00", "Sustituto que dijo que sí", "«Mañana: …» con el montaje, la hora de inicio y el lugar. Un push, o un email si no tiene cuenta"],
             ["El admin cancela la solicitud", "Sustituto vinculado", "«… ya no te necesita»"],
             ["Se retira una solicitud que respondió, o se le quita del concierto", "Sustituto sin cuenta, con un correo guardado", "Un correo que dice que la banda ya no le necesita"],
             ["Nuestro correo a un sustituto no se puede enviar", "Todos los admins activos", "«No pudimos enviar un email a {name}», con el mensaje listo para que lo envíes"],

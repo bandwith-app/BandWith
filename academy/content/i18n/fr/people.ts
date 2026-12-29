@@ -360,7 +360,7 @@ const people: AreaText = {
           rows: [
             { role: "admin", text: "Ajoute, modifie et supprime les remplaçants ; voit leur téléphone, leur e-mail, leur cachet habituel et leurs notes ; envoie, suit et annule les demandes ; dissocie le compte d’un remplaçant." },
             { role: "member", text: "Ne voit ni la liste des remplaçants ni les demandes. Un membre qui ouvre un lien de remplaçant de son propre groupe voit « Tu fais déjà partie de {band} »." },
-            { role: "deputy", text: "Ne voit que ses propres demandes : nom du groupe, titre du concert, date, horaires d’installation, de balance et de concert, salle et ville, rôle et cachet proposé. L’adresse n’apparaît qu’après un oui. Une fois engagé : la setlist de ce concert et les répétitions prévues pour lui." },
+            { role: "deputy", text: "Ne voit que ses propres demandes : nom du groupe, titre du concert, date, horaires d’arrivée, de balance et de concert, salle et ville, rôle et cachet proposé. L’adresse n’apparaît qu’après un oui. Une fois engagé : la setlist de ce concert et les répétitions prévues pour lui." },
           ],
         },
         { type: "note", tone: "privacy", text: "Un remplaçant ne voit jamais le client, le prix du concert, les cachets des autres musiciens, le chat ni quoi que ce soit d’autre dans le groupe. Exceptions : une fois engagé, il voit la setlist de ce concert et les répétitions prévues pour lui." },
@@ -469,7 +469,7 @@ const people: AreaText = {
           type: "list",
           title: "Ce que voit le remplaçant",
           items: [
-            "« {band} cherche un remplaçant pour cette date. » avec la date, les horaires d’installation, de balance et de concert, la salle, la ville, le rôle et le cachet proposé, et « Le concert revient au premier remplaçant qui dit oui. »",
+            "« {band} cherche un remplaçant pour cette date. » avec la date, les horaires d’arrivée, de balance et de concert, la salle, la ville, le rôle et le cachet proposé, et « Le concert revient au premier remplaçant qui dit oui. »",
             "Trois réponses : **Je viens**, **Pas encore sûr**, **Je ne peux pas**, et **Message au groupe (facultatif)**.",
             "Après un oui : « La place est à toi. », la setlist de ce concert, l’adresse, **Ouvrir dans Plans** et **Ajouter à ton agenda** (**Calendrier Apple · Outlook**, **Google Agenda**, ou **S'abonner · se met à jour tout seul**).",
             "**Modifier ta réponse** reste disponible jusqu’au concert.",
@@ -547,7 +547,7 @@ const people: AreaText = {
           title: "Chaque demande",
           items: [
             "Le titre du concert et le groupe, avec un statut : **En attente de ta réponse**, **La place est à toi**, **Tu confirmeras plus tard**, **Tu as dit que tu ne pouvais pas**, **Déjà couvert**, **Demande retirée**, **Concert annulé** ou **Concert terminé**.",
-            "Date, installation, balance, concert, salle, ville, rôle et **Cachet proposé**. L’adresse apparaît après un oui.",
+            "Date, arrivée, balance, concert, salle, ville, rôle et **Cachet proposé**. L’adresse apparaît après un oui.",
             "Pour répondre : **Je viens**, **Pas encore sûr** ou **Je ne peux pas**, avec un message facultatif. Plus tard, **Modifier ta réponse**.",
             "Si le concert a changé : **Quelque chose a changé**, puis **Toujours OK** ou **Je ne peux plus**.",
             "Après un oui : **Itinéraire**, **Ajouter au calendrier**, **Google Agenda** et **M'abonner à mes concerts**.",
@@ -618,7 +618,7 @@ const people: AreaText = {
             ["Seuls le titre ou les notes changent", "Remplaçant qui a dit oui ou « pas encore sûr »", "Un remplaçant relié reçoit une ligne discrète dans les alertes, sans push. Un remplaçant sans compte lit les notes sur le lien de réponse, sous **Notes du groupe**"],
             ["Le concert est annulé", "Remplaçant relié", "« {gig} est annulé »"],
             ["Le concert est annulé", "Remplaçant sans compte, avec un email enregistré", "Un email « {gig} est annulé »"],
-            ["La veille du concert, à partir de 10:00", "Remplaçant qui a dit oui", "« Demain : {gig} » avec l’installation, l’heure de début et le lieu. Un push, ou un email sans compte"],
+            ["La veille du concert, à partir de 10:00", "Remplaçant qui a dit oui", "« Demain : {gig} » avec l’arrivée, l’heure de début et le lieu. Un push, ou un email sans compte"],
             ["L’admin annule la demande", "Remplaçant relié", "« {band} n’a plus besoin de toi »"],
             ["Une demande à laquelle il a répondu est retirée, ou il est retiré du concert", "Remplaçant sans compte, avec un e-mail enregistré", "Un e-mail qui dit que le groupe n’a plus besoin de lui"],
             ["Notre e-mail à un remplaçant ne part pas", "Tous les admins actifs", "« Nous n’avons pas pu envoyer d’e-mail à {name} », avec le message prêt à envoyer"],
@@ -896,7 +896,7 @@ const people: AreaText = {
           type: "table",
           head: ["Données", "Remplaçant"],
           rows: [
-            ["Détails du concert", "Seulement pour les concerts qu’on lui a demandé de jouer : nom du groupe, titre, date, horaires d’installation, de balance et de concert, salle et ville. L’adresse seulement après un oui"],
+            ["Détails du concert", "Seulement pour les concerts qu’on lui a demandé de jouer : nom du groupe, titre, date, horaires d’arrivée, de balance et de concert, salle et ville. L’adresse seulement après un oui"],
             ["Son propre cachet", "Le cachet proposé dans chaque demande"],
             ["Autres cachets, devis, finances, tarifs", "Non"],
             ["Formation, autres setlists, répertoire, contrats, chat, matériel", "Non. Une fois engagé : la setlist de ce concert et les répétitions prévues pour lui"],

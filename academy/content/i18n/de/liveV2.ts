@@ -242,7 +242,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Während die Band einen Song spielt, leuchtet der Akkord, der jetzt dran ist, auf seinem Schlag auf, im Akkord-Chart und in den Akkorden über dem Text. Der Takt, in dem er steht, bleibt leicht hervorgehoben. Die Zeile, die gerade gesungen wird, ist eingefärbt, mit einem schmalen Balken an ihrem linken Rand, damit du deine Stelle auf einen Blick findest. Auf dem Bildschirm verschiebt sich nichts und nichts ändert seine Größe.",
+        text: "Während die Band einen Song spielt, leuchtet der Akkord, der jetzt dran ist, auf seinem Schlag auf, im Akkordchart und in den Akkorden über dem Text. Der Takt, in dem er steht, bleibt leicht hervorgehoben. Die Zeile, die gerade gesungen wird, ist eingefärbt, mit einem schmalen Balken an ihrem linken Rand, damit du deine Stelle auf einen Blick findest. Auf dem Bildschirm verschiebt sich nichts und nichts ändert seine Größe.",
       },
       { type: "shot", id: "live-v2-chords-lit", caption: "G leuchtet auf seinem Schlag in der Akkordzeile der Strophe, die Zeile leicht hervorgehoben und die gesungene Zeile eingefärbt, mit dem Balken am Rand." },
       {
@@ -404,23 +404,23 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Mit einer Datei am Song (Aufnahme oder Playback) kann die App sie anhören und BPM, Takt 1 und jedes Anziehen oder Bremsen finden. Markierung, Akkorde, Taktlicht und Einzählen folgen ihr dann auf jedem Telefon Takt für Takt.",
+        text: "Mit einer Datei am Song (Aufnahme oder Playback) kann die App sie anhören und BPM, Takt 1 und jedes Anziehen oder Bremsen finden. Markierung, Akkorde, Taktlicht und Einzählen folgen ihr dann auf jedem Handy Takt für Takt.",
       },
       {
         type: "steps",
         title: "Das Tempo finden",
         items: [
-          "Öffne die Seite des Songs und tippe **Song ändern**. Unter **Details**, bei **Track**, tippe **Text mitlaufen lassen**. Beim ersten Mal hört die App die Datei auf deinem Gerät an: ein paar Sekunden, bei langen Songs länger.",
-          "**Track** öffnet sich bei **Tempo**, mit dem Song auf seinen Takten gezeichnet. Tippe **Abspielen** mit eingeschaltetem **Klick**. Fallen die Klicks auf den Schlag? Dann tippe **Im Tempo**.",
-          "Tun sie nicht? Öffne die Tempozeile und tippe **Halb** oder **Doppelt**, oder klopfe das Tempo auf **Tap**. **Neu suchen** hört die Datei noch einmal an.",
-          "Lässt sich die Datei auf mehrere Arten zählen, wählst du: **Nehmen** übernimmt eine, **Behalten** lässt, was da ist, und jede hat ihren Knopf zum Anhören. Nennt der Song ein anderes BPM als die Datei, fragt die App, welches stimmt: **Playback-Tempo** oder **Song-Tempo**.",
+          "Öffne die Seite des Songs und tippe auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**. Beim ersten Mal hört die App die Datei auf deinem Gerät an: ein paar Sekunden, bei langen Songs länger.",
+          "**Track** öffnet sich bei **Tempo**, mit dem Song auf seinen Takten gezeichnet. Tippe auf **Abspielen** mit eingeschaltetem **Klick**. Fallen die Klicks auf den Schlag? Dann tippe auf **Im Tempo**.",
+          "Tun sie nicht? Öffne die Tempozeile und tippe auf **Halb** oder **Doppelt**, oder klopfe das Tempo auf **Tap**. **Neu suchen** hört die Datei noch einmal an.",
+          "Lässt sich die Datei auf mehrere Arten zählen, wählst du: **Nehmen** übernimmt eine, **Behalten** lässt, was da ist, und jede hat ihren Button zum Anhören. Nennt der Song ein anderes BPM als die Datei, fragt die App, welches stimmt: **Playback-Tempo** oder **Song-Tempo**.",
           "Bei einer Stereodatei kann die App dann einen Klick auf einer Seite anbieten: **Klick hinzufügen** oder **Stereo lassen**. Tippe oben im Song auf **Speichern**: alles wird mit ihm gespeichert.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "Ein YouTube-, Spotify- oder anderer Link lässt sich nicht anhören. Füge die Datei unter **Details** mit **Playback hinzufügen** hinzu, oder tippe **Zur Aufnahme spielen**, wenn der Song eine hat. Ohne Datei öffnet sich **Track** trotzdem, über **Song in Takten zählen**: die Takte laufen im Songtempo.",
+        text: "Ein YouTube-, Spotify- oder anderer Link lässt sich nicht anhören. Füge die Datei unter **Details** mit **Playback hinzufügen** hinzu, oder tippe auf **Zur Aufnahme spielen**, wenn der Song eine hat. Ohne Datei öffnet sich **Track** trotzdem, über **Song in Takten zählen**: die Takte laufen im Songtempo.",
       },
       {
         type: "steps",
@@ -435,7 +435,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Tempowechsel",
         items: [
-          "Zum Hinzufügen spiele ab oder tippe an der Stelle auf die Zeichnung des Songs, dann auf den Knopf, der dort einen Tempowechsel setzt. Jeder Wechsel hat seine Zeile mit Starttakt und Tempo. **Wechsel anhören** spielt ihn mit Klick, **Entfernen** nimmt ihn weg.",
+          "Zum Hinzufügen spiele ab oder tippe an der Stelle auf die Zeichnung des Songs, dann auf den Button, der dort einen Tempowechsel setzt. Jeder Wechsel hat seine Zeile mit Starttakt und Tempo. **Wechsel anhören** spielt ihn mit Klick, **Entfernen** nimmt ihn weg.",
           "Die App folgt der Datei, hört aber vielleicht ein Bremsen nur auf den letzten Schlägen nicht: füge diesen Wechsel von Hand hinzu.",
           "Wurde die Datei mit Klick gemacht? Unter **Exaktes Tempo aus deiner DAW** liest **Klickspur** den Klick allein und **MIDI-Datei** eine Standard-MIDI-Datei mit dem Tempo: beides ist exakt. Exportiere sie aus demselben Projekt wie die Datei.",
         ],
@@ -452,7 +452,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Ein Playback über 7 Minuten kann die Tonart nicht wechseln.",
         ],
       },
-      { type: "shot", id: "live-v2-bar1-found", caption: "Track, bei Tempo: das in der Datei gefundene Tempo, Takt 1 und die Knöpfe zum Anhören." },
+      { type: "shot", id: "live-v2-bar1-found", caption: "Track, bei Tempo: das in der Datei gefundene Tempo, Takt 1 und die Buttons zum Anhören." },
       {
         type: "note",
         tone: "privacy",
@@ -478,10 +478,10 @@ export const liveV2Texts: AreaText['articles'] = [
         head: ["Prüfung", "Bereit, wenn", "Wie ein Admin es behebt"],
         rows: [
           ["**Tempo**", "Der Song hat ein BPM. Ohne können die Bildschirme ihm nicht folgen.", "„Setz das Tempo: tippe es ein oder nimm es aus der Aufnahme.“ öffnet das **BPM** in **Details**."],
-          ["**Takt 1**", "Der Song hat keine Datei zum Dazuspielen, oder Takt 1 ist in **Track** gesetzt (siehe [[live-v2-tempo-map]]). Ohne ihn können Track und Bildschirme um das Einzählen versetzt sein.", "“Leg Tempo und Takt 1 fest, unter Track.” führt zu **Details**, bei **Track**: tippe **Text mitlaufen lassen**."],
-          ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text wird nur der Text angezeigt. Ist nichts geschrieben, ist das nur ein Hinweis: Track und Taktlicht laufen trotzdem, und der Song zählt nicht als nicht bereit.", "Nichts zu beheben. Damit Akkorde leuchten, schreib sie über den Text oder in Zeilen, oder importiere ein Akkord-Chart."],
-          ["**Text-Timing**", "In **Track** geprüft (siehe [[live-v2-sync-lines]]) oder aus der Songlänge geschätzt (nur zur Information). Eine neue oder geänderte Zeile muss vielleicht neu geprüft werden: das ist zu beheben, etwa “Zeile 9 · Tippe ihre Zeit noch einmal”.", "“Prüf, wo der Songtext einsetzt, unter Track.” führt zu **Text mitlaufen lassen**, dann **Songtext**."],
-          ["**Track-Länge**", "Der Track ist nicht viel kürzer als der Text, oder seine Teile in **Track** sagen, was er spielt (siehe [[live-v2-track-sections]]). Sonst würde eine gekürzte Version, etwa ein Medley, den ganzen Text auf weniger Zeit verteilen.", "“Prüf die Teile, unter Track.” führt zu **Text mitlaufen lassen**, dann **Teile**."],
+          ["**Takt 1**", "Der Song hat keine Datei zum Dazuspielen, oder Takt 1 ist in **Track** gesetzt (siehe [[live-v2-tempo-map]]). Ohne ihn können Playback und Bildschirme um das Einzählen versetzt sein.", "„Leg Tempo und Takt 1 fest, unter Track.“ führt zu **Details**, bei **Track**: tippe auf **Text mitlaufen lassen**."],
+          ["**Akkorde**", "Der Song hat ein Akkordchart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text wird nur der Text angezeigt. Ist nichts geschrieben, ist das nur ein Hinweis: Track und Taktlicht laufen trotzdem, und der Song zählt nicht als nicht bereit.", "Nichts zu beheben. Damit Akkorde leuchten, schreib sie über den Text oder in Zeilen, oder importiere ein Akkordchart."],
+          ["**Text-Timing**", "In **Track** geprüft (siehe [[live-v2-sync-lines]]) oder aus der Songlänge geschätzt (nur zur Information). Eine neue oder geänderte Zeile muss vielleicht neu geprüft werden: das ist zu beheben, etwa „Zeile 9 · Tippe ihre Zeit noch einmal“.", "„Prüf, wo der Songtext einsetzt, unter Track.“ führt zu **Text mitlaufen lassen**, dann **Songtext**."],
+          ["**Track-Länge**", "Der Track ist nicht viel kürzer als der Text, oder seine Teile in **Track** sagen, was er spielt (siehe [[live-v2-track-sections]]). Sonst würde eine gekürzte Version, etwa ein Medley, den ganzen Text auf weniger Zeit verteilen.", "„Prüf die Teile, unter Track.“ führt zu **Text mitlaufen lassen**, dann auf **Teile**."],
         ],
       },
       { type: "shot", id: "live-v2-ready-song", caption: "Spielbereit bei einem Song, dessen Track noch keinen Takt 1 hat: jede Prüfung, und wie ein Admin sie behebt." },
@@ -518,26 +518,26 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Den Songtext öffnen",
         items: [
-          "Öffne die Seite des Songs und tippe **Song ändern**. Unter **Details**, bei **Track**, tippe **Text mitlaufen lassen**.",
-          "Tippe **Songtext**. Die Überschrift fragt **Läuft der Songtext mit?** Ein Punkt auf einem Reiter heißt, dort ist noch etwas zu prüfen.",
+          "Öffne die Seite des Songs und tippe auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**.",
+          "Tippe auf **Songtext**. Die Überschrift fragt **Läuft der Songtext mit?** Ein Punkt auf einem Reiter heißt, dort ist noch etwas zu prüfen.",
         ],
       },
       {
         type: "steps",
         title: "Anhören und eine Zeile verschieben",
         items: [
-          "Tippe **Abspielen**: jede Zeile leuchtet auf ihrem Takt.",
+          "Tippe auf **Abspielen**: jede Zeile leuchtet auf ihrem Takt.",
           "Kommt eine Zeile zu früh oder zu spät? Tippe sie an und verschiebe sie mit − und +, um einen Schlag oder Takt. **Anhören** spielt von kurz davor.",
-          "Wenn die Zeilen dort einsetzen, wo sie gesungen werden, tippe **Läuft mit**, dann oben im Song **Speichern**.",
+          "Wenn die Zeilen dort einsetzen, wo sie gesungen werden, tippe auf **Läuft mit**, dann oben im Song auf **Speichern**.",
         ],
       },
-      { type: "shot", id: "live-v2-sync-lines", caption: "Track, bei Songtext: die Zeilen auf ihren Takten, mit den Knöpfen zum Verschieben und Anhören." },
+      { type: "shot", id: "live-v2-sync-lines", caption: "Track, bei Songtext: die Zeilen auf ihren Takten, mit den Buttons zum Verschieben und Anhören." },
       {
         type: "steps",
         title: "Einen Teil nach Gehör neu setzen",
         items: [
           "Tippe bei einem Teil auf **Nach Gehör**: er spielt, und du siehst die nächste anzutippende Zeile.",
-          "Tippe den großen Knopf **Tap**, wenn jede Zeile beginnt. **Eins zurück** nimmt den letzten zurück.",
+          "Tippe auf den großen Button **Tap**, wenn jede Zeile beginnt. **Eins zurück** nimmt den letzten zurück.",
           "Nach der letzten Zeile des Teils endet das Markieren, und der Teil spielt noch einmal zum Anhören.",
         ],
       },
@@ -580,17 +580,17 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Eine Datei, die Teile überspringt (Kurzfassung, Medley-Stück), passt nicht zum Song, wie er notiert ist. **Spielbereit** sagt dann “Der Track wirkt viel kürzer als der Text (eine gekürzte Version?).” In **Track** bei **Teile** sagst du, was die Datei spielt: die Bildschirme folgen ihr auf jedem Telefon Takt für Takt.",
+        text: "Eine Datei, die Teile überspringt (Kurzfassung, Medley-Stück), passt nicht zum Song, wie er notiert ist. **Spielbereit** sagt dann „Der Track wirkt viel kürzer als der Text (eine gekürzte Version?).“ In **Track** bei **Teile** sagst du, was die Datei spielt: die Bildschirme folgen ihr auf jedem Handy Takt für Takt.",
       },
       {
         type: "steps",
         title: "Die Teile abgleichen",
         items: [
-          "Öffne die Seite des Songs und tippe **Song ändern**. Unter **Details**, bei **Track**, tippe **Text mitlaufen lassen**, dann **Teile**.",
+          "Öffne die Seite des Songs und tippe auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**, dann auf **Teile**.",
           "Jeder Teil hat seine Takte: − und + machen ihn kürzer oder länger. Tippe einen Teil an, um ihn umzubenennen oder mit dem Papierkorb zu entfernen, wenn die Datei ihn überspringt.",
-          "Zum Teilen spiele ab oder tippe an diesem Takt auf die Zeichnung, dann auf den Knopf, der dort einen Teil beginnt.",
-          "Oder tippe **Beim Abspielen antippen**: die Datei spielt, und du tippst **Tap**, wenn jeder Teil beginnt. **Eins zurück** nimmt zurück, **Fertig** behält das Markierte.",
-          "Tippe **Sie stimmen**, dann oben im Song **Speichern**.",
+          "Zum Teilen spiele ab oder tippe an diesem Takt auf die Zeichnung, dann auf den Button, der dort einen Teil beginnt.",
+          "Oder tippe auf **Beim Abspielen antippen**: die Datei spielt, und du tippst auf **Tap**, wenn jeder Teil beginnt. **Eins zurück** nimmt zurück, **Fertig** behält das Markierte.",
+          "Tippe auf **Sie stimmen**, dann oben im Song auf **Speichern**.",
         ],
       },
       { type: "shot", id: "live-v2-track-sections", caption: "Track, bei Teile: die Teile nacheinander, jeder in Takten." },
@@ -602,7 +602,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Die Zeilen eines entfernten Teils fallen weg: **Songtext** sagt wie viele, mit **Zurücksetzen**.",
           "**Rückgängig**, oben in **Track**, nimmt die letzte Änderung zurück.",
           "Die Teile gehören zu einer Datei. Legst du eine andere an den Song, prüfe sie erneut.",
-          "Eine Reihenfolge, die die Band auf dem Songbildschirm setzt, oder **Wie notiert** dort, geht vor den Teilen der Datei. Dann spielt das Abspielgerät keine Datei (siehe [[live-v2-arrangement]]).",
+          "Eine Reihenfolge, die die Band auf dem Song-Bildschirm setzt, oder **Wie notiert** dort, hat Vorrang vor den Teilen der Datei. Dann spielt das Abspielgerät keine Datei (siehe [[live-v2-arrangement]]).",
         ],
       },
       {

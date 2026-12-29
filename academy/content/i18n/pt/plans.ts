@@ -41,7 +41,7 @@ export const plansTexts: AreaText['articles'] = [
         title: "Nunca tem limite, em nenhum plano",
         items: [
           "Músicas, setlists, a tela da música e a Cabine.",
-          "Setlists guardadas no aparelho para quando não há sinal.",
+          "Setlists guardadas no dispositivo para quando não há sinal.",
           "Membros e substitutos.",
           "Ensaios, enquetes, chat, listas de tarefas e equipamento.",
           "Cachês, pagamentos aos músicos, o resumo do dinheiro, as exportações e os documentos de fim de ano.",
@@ -91,7 +91,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Tudo o que está acima." },
-          { role: "member", text: "O nome do plano e “Sua banda está no … O admin cuida do plano: você nunca paga pela banda.” Sem medidores, preços nem botões. Um membro que paga pela banda lê “Pago por ti.” e tem **Gerenciar pagamento** ou **Gerenciar assinatura**." },
+          { role: "member", text: "O nome do plano e “Sua banda está no … O admin cuida do plano: você nunca paga pela banda.” Sem medidores, preços nem botões. Um membro que paga pela banda lê “Pago por você.” e tem **Gerenciar pagamento** ou **Gerenciar assinatura**." },
         ],
       },
       { type: "p", text: "O mesmo cartão está na página **Banda**. Antes de os planos começarem, os admins também veem na tela Início um cartão com o dia em que eles começam. Toque nele para abrir o plano, ou toque no X para escondê-lo." },
@@ -182,7 +182,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "devices",
         rows: [
           { devices: ["web"], text: "O pagamento é um checkout seguro no navegador. Os recibos chegam por e-mail." },
-          { devices: ["phone", "tablet"], text: "O pagamento passa pela sua conta da App Store ou do Google Play. Abaixo dos botões: quando o plano se renova, **Termos de Serviço**, **Política de Privacidade** e **Restaurar compras** (para um plano comprado em outro aparelho com a mesma conta da loja)." },
+          { devices: ["phone", "tablet"], text: "O pagamento passa pela sua conta da App Store ou do Google Play. Abaixo dos botões: quando o plano se renova, **Termos de Serviço**, **Política de Privacidade** e **Restaurar compras** (para um plano comprado em outro dispositivo com a mesma conta da loja)." },
         ],
       },
       {
@@ -219,7 +219,7 @@ export const plansTexts: AreaText['articles'] = [
         title: "O cartão Bandleader em Plano",
         items: [
           "Uma linha que compara com o que você precisa: quando só uma banda precisa do Pro, ela diz que o Pro nessa banda custa menos.",
-          "**Bandas que você administra**: cada banda com uma linha, por exemplo **Coberta pelo seu plano Bandleader.**, **No Free, num limite do Free.** ou **No Pro, pago por outro administrador.** com o dia em que ela pode entrar.",
+          "**Bandas que você administra**: cada banda com uma linha, por exemplo **Coberta pelo seu plano Bandleader.**, **No Free, num limite do Free.** ou **No Pro, pago por outro admin.** com o dia em que ela pode entrar.",
         ],
       },
       {

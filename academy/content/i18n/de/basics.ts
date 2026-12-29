@@ -280,10 +280,10 @@ const basics: AreaText = {
           title: "In dieser Version",
           items: [
             "**Der Text folgt dem Playback**: Für Admins: Füg ein Playback hinzu und tipp auf Text mitlaufen lassen. Änderst du die Tonart des Songs, ändert sich das Playback mit. Mit Pro läuft der Klick getrennt, auf einer Seite (siehe [[song-live-settings]]).",
-            "**Einzählen wie am Schlagzeug**: Gezählt wird jetzt 1 2 3 4. Du setzt nach der 4 ein. Der Admin, der führt, wählt, wer einzählt: die App oder jemand aus der Band (siehe [[count-in]]).",
-            "**Bühnenplan und Kanalliste**: Für Admins: Zeichne, wo alle stehen, oder tipp auf Positionen vorschlagen. Jeder beantwortet Wie schließt du dich an?, und die Kanalliste schreibt sich selbst (siehe [[input-list-for-the-engineer]]).",
+            "**Einzählen wie am Schlagzeug**: Gezählt wird jetzt 1 2 3 4. Du setzt nach der 4 ein. Wer als Admin leitet, wählt, wer einzählt: die App oder jemand aus der Band (siehe [[count-in]]).",
+            "**Bühnenplan und Kanalliste**: Für Admins: Zeichne, wo alle stehen, oder tipp auf Positionen vorschlagen. Alle beantworten Wie schließt du dich an?, und die Kanalliste schreibt sich selbst (siehe [[input-list-for-the-engineer]]).",
             "**Ein Band-Rider, bereit zum Teilen**: Für Admins: Halte eure übliche Bühne im Band-Rider fest und teil ihn. Ein neuer Gig fragt je nach Art nach Rider und Vertrag und merkt sich, was du änderst (siehe [[band-rider]]).",
-            "**Dein Teil vom Gig, auf einen Blick**: Spielst du bei einem Gig, zeigt seine Seite, was du spielst, deine Gage und was du mitbringst, wie weit es ist und wann du losfährst. Einlass und Sperrstunde stehen da, wenn es sie gibt (siehe [[gig-workspace]]).",
+            "**Dein Part beim Gig, auf einen Blick**: Spielst du bei einem Gig, zeigt seine Seite, was du spielst, deine Gage und was du mitbringst, wie weit es ist und wann du losfährst. Einlass und Sperrstunde stehen da, wenn es sie gibt (siehe [[gig-workspace]]).",
             "**Wer Zeit hat, im Kalender**: Der Kalender öffnet mit dem Monat, darunter Wer Zeit hat und deine nächsten Termine. Mehrere Tage weg? Markier sie alle auf einmal (siehe [[calendar-overview]]).",
             "**Ein Termin, an dem du nicht kannst**: Du kannst einen einzelnen Termin einer wöchentlichen Probe absagen und bleibst bei den anderen dabei (siehe [[answer-a-rehearsal-invite]]).",
           ],
@@ -572,7 +572,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Mitglieder sehen auf Start nie die Gagen anderer, Angebotssummen oder die Einnahmen der Band. Ihre Geld-Karten zählen nur ihre eigenen Gagen." },
         { type: "p", text: "Keine Termine in Sicht? Unter **Als Nächstes** sehen Admins **Keine anstehenden Termine** mit **Neuer Gig** und **Neues Angebot** (die Mitglieder werden gebeten, sich den Termin freizuhalten, während du auf den Kunden wartest); Mitglieder sehen **Noch keine Termine mit dir**: Ein Admin nimmt sie in die Besetzung jedes Termins auf." },
-        { type: "p", text: "Eine neue Band ohne Pläne zeigt ihrem Admin **Loslegen** mit drei Schritten: **Füge eure Songs hinzu**, **Lade die Band ein** und **Füge den ersten Termin hinzu**; tippe auf einen Schritt, um ihn zu erledigen. Die Schritte verschwinden, sobald die Band Songs und ein zweites Mitglied hat oder einen ersten Termin. **Lade die Band ein** bleibt auf Home, bis eine zweite Person dabei ist; **Nicht jetzt** legt es weg, und es kommt einmal wieder, eine Woche später." },
+        { type: "p", text: "Eine neue Band ohne Pläne zeigt ihrem Admin **Loslegen** mit drei Schritten: **Füge eure Songs hinzu**, **Lade die Band ein** und **Füge den ersten Termin hinzu**; tippe auf einen Schritt, um ihn zu erledigen. Die Schritte verschwinden, sobald die Band Songs und ein zweites Mitglied hat oder einen ersten Termin. **Lade die Band ein** bleibt auf Start, bis eine zweite Person dabei ist; **Nicht jetzt** legt es weg, und es kommt einmal wieder, eine Woche später." },
         {
           type: "devices",
           rows: [

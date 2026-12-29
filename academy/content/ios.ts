@@ -176,7 +176,7 @@ export const PLAN_EDITS: Record<string, Record<Lang, Edit>> = {
     es: ['Un miembro que paga por la banda lee «Lo pagas tú.» y tiene **Gestionar el pago** o **Gestionar suscripción**.', 'Un miembro que paga por la banda en el App Store lee «Lo pagas tú.» y tiene **Gestionar suscripción**.'],
     fr: ['Un membre qui paie pour le groupe lit « Payé par toi. » et a **Gérer le paiement** ou **Gérer l’abonnement**.', 'Un membre qui paie pour le groupe sur l’App Store lit « Payé par toi. » et a **Gérer l’abonnement**.'],
     de: ['Ein Mitglied, das für die Band zahlt, liest „Von dir bezahlt.“ und bekommt **Zahlung verwalten** oder **Abo verwalten**.', 'Ein Mitglied, das für die Band im App Store zahlt, liest „Von dir bezahlt.“ und bekommt **Abo verwalten**.'],
-    pt: ['Um membro que paga pela banda lê “Pago por ti.” e tem **Gerenciar pagamento** ou **Gerenciar assinatura**.', 'Um membro que paga pela banda na App Store lê “Pago por ti.” e tem **Gerenciar assinatura**.'],
+    pt: ['Um membro que paga pela banda lê “Pago por você.” e tem **Gerenciar pagamento** ou **Gerenciar assinatura**.', 'Um membro que paga pela banda na App Store lê “Pago por você.” e tem **Gerenciar assinatura**.'],
   },
   'choose-a-plan/summary': {
     en: ['on the web or in the phone and tablet apps', 'in the app'],

@@ -152,7 +152,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Play** est là sur tout morceau avec un BPM, aussi avec une bande ou pendant que la régie joue l’audio. Le fichier de la régie démarre calé sur la mesure 1 du groupe, et au milieu tu lis **Piste + groupe** pendant que cette piste joue.",
           "Un morceau sans BPM ne peut pas avoir de décompte : le bouton indique **Tu mènes** et le groupe te suit quand même d’un morceau à l’autre. Pour ajouter le BPM, voir [[song-live-settings]].",
-          "Qui donne le départ, l’app ou quelqu'un du groupe, se règle dans les options du décompte (voir [[count-in]]).",
+          "Qui donne le départ, l’app ou quelqu’un du groupe, se règle dans les options du décompte (voir [[count-in]]).",
         ],
       },
       {
@@ -404,7 +404,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Avec un fichier sur le morceau (son enregistrement ou une bande-son), l’app peut l’écouter et trouver le BPM, la mesure 1 et chaque accélération ou ralentissement. La surbrillance, les accords, le témoin de tempo et le décompte le suivent alors mesure par mesure sur chaque téléphone.",
+        text: "Avec un fichier sur le morceau (son enregistrement ou une bande), l’app peut l’écouter et trouver le BPM, la mesure 1 et chaque accélération ou ralentissement. La surbrillance, les accords, la lumière du tempo et le décompte le suivent alors mesure par mesure sur chaque téléphone.",
       },
       {
         type: "steps",
@@ -420,7 +420,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Un lien YouTube, Spotify ou autre ne peut pas être écouté. Ajoute le fichier dans **Détails** avec **Ajouter une bande-son**, ou touche **Jouer par-dessus l’enregistrement** quand le morceau en a un. Sans fichier, **Piste** s’ouvre quand même, avec **Compter le morceau en mesures** : les mesures vont au tempo du morceau.",
+        text: "Un lien YouTube, Spotify ou autre ne peut pas être écouté. Ajoute le fichier dans **Détails** avec **Ajouter une bande**, ou touche **Jouer par-dessus l’enregistrement** quand le morceau en a un. Sans fichier, **Piste** s’ouvre quand même, avec **Compter le morceau en mesures** : les mesures vont au tempo du morceau.",
       },
       {
         type: "steps",
@@ -445,11 +445,11 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Bon à savoir",
         items: [
           "Les mesures, la mesure 1 et les changements de tempo appartiennent à ce fichier. Mets un autre fichier sur le morceau et la ligne **Faire suivre les paroles** te demande de revérifier le tempo.",
-          "Le décompte utilise le tempo de la mesure 1. Si la bande-son compte déjà seule, l’app le dit sous **Décompte** : **Utiliser ce décompte** n’ajoute aucun clic par-dessus.",
+          "Le décompte utilise le tempo de la mesure 1. Si la bande compte déjà seule, l’app le dit sous **Décompte** : **Utiliser ce décompte** n’ajoute aucun clic par-dessus.",
           "Un morceau sans changement de tempo se joue à un seul BPM.",
           "Les changements de tempo ne servent pas quand le groupe joue son propre ordre de sections (voir [[live-v2-arrangement]]).",
-          "Avec Pro, l’app peut aussi jouer le clic à part, sur un côté, en rythme avec la bande-son. La bande-son telle quelle reste gratuite.",
-          "Une bande-son de plus de 7 minutes ne peut pas changer de tonalité.",
+          "Avec Pro, l’app peut aussi jouer le clic à part, sur un côté, en rythme avec la bande. La bande telle quelle reste gratuite.",
+          "Une bande de plus de 7 minutes ne peut pas changer de tonalité.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Piste, sur Tempo : le tempo trouvé dans le fichier, la mesure 1 et les boutons pour l’écouter." },
@@ -478,10 +478,10 @@ export const liveV2Texts: AreaText['articles'] = [
         head: ["Vérification", "Prêt quand", "Comment un admin le règle"],
         rows: [
           ["**Tempo**", "Le morceau a un BPM. Sans lui, les écrans ne peuvent pas le suivre.", "« Règle le tempo : tape-le ou prends-le de l’enregistrement. » ouvre le **BPM** dans **Détails**."],
-          ["**Mesure 1**", "Le morceau n’a pas de fichier par-dessus lequel jouer, ou la mesure 1 est réglée dans **Piste** (voir [[live-v2-tempo-map]]). Sans elle, la bande et les écrans peuvent être décalés de tout le décompte.", "“Règle le tempo et la mesure 1, dans Piste.” mène à **Détails**, sous **Piste** : touche **Faire suivre les paroles**."],
+          ["**Mesure 1**", "Le morceau n’a pas de fichier par-dessus lequel jouer, ou la mesure 1 est réglée dans **Piste** (voir [[live-v2-tempo-map]]). Sans elle, la bande et les écrans peuvent être décalés de tout le décompte.", "« Règle le tempo et la mesure 1, dans Piste. » mène à **Détails**, sous **Piste** : touche **Faire suivre les paroles**."],
           ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, seules les paroles s’affichent. Sans rien d’écrit, c’est une simple information : la piste et la lumière du tempo fonctionnent quand même, et le morceau ne compte pas parmi ceux qui ne sont pas prêts.", "Rien à régler. Pour que les accords s’allument, écris-les au-dessus des paroles ou en lignes, ou importe une grille d’accords."],
-          ["**Synchro des paroles**", "Vérifié dans **Piste** (voir [[live-v2-sync-lines]]), ou estimé d’après la durée du morceau (à titre d’information). Une ligne nouvelle ou modifiée peut demander qu’on revérifie sa place : c’est à corriger, par exemple “Ligne 9 · Retape son temps”.", "“Vérifie où entrent les paroles, dans Piste.” mène à **Faire suivre les paroles**, puis **Paroles**."],
-          ["**Durée de la piste**", "La piste n’est pas bien plus courte que les paroles, ou ses sections dans **Piste** disent ce qu’elle joue (voir [[live-v2-track-sections]]). Sinon une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps.", "“Vérifie les sections, dans Piste.” mène à **Faire suivre les paroles**, puis **Sections**."],
+          ["**Synchro des paroles**", "Vérifié dans **Piste** (voir [[live-v2-sync-lines]]), ou estimé d’après la durée du morceau (à titre d’information). Une ligne nouvelle ou modifiée peut demander qu’on revérifie sa place : c’est à corriger, par exemple « Ligne 9 · Retape son temps ».", "« Vérifie où entrent les paroles, dans Piste. » mène à **Faire suivre les paroles**, puis **Paroles**."],
+          ["**Durée de la piste**", "La piste n’est pas bien plus courte que les paroles, ou ses sections dans **Piste** disent ce qu’elle joue (voir [[live-v2-track-sections]]). Sinon une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps.", "« Vérifie les sections, dans Piste. » mène à **Faire suivre les paroles**, puis **Sections**."],
         ],
       },
       { type: "shot", id: "live-v2-ready-song", caption: "Prêt à jouer sur un morceau dont la piste n’a pas encore de mesure 1 : chaque vérification, et comment un admin la règle." },
@@ -580,7 +580,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Un fichier qui saute des sections (version courte, extrait de medley) ne correspond pas au morceau tel qu’il est écrit. **Prêts à jouer** dit alors “La piste semble bien plus courte que les paroles (une version coupée ?).” Dans **Piste**, sur **Sections**, indique ce que joue le fichier : les écrans le suivent sur chaque téléphone, mesure par mesure.",
+        text: "Un fichier qui saute des sections (version courte, extrait de medley) ne correspond pas au morceau tel qu’il est écrit. **Prêts à jouer** dit alors « La piste semble bien plus courte que les paroles (une version coupée ?). » Dans **Piste**, sur **Sections**, indique ce que joue le fichier : les écrans le suivent sur chaque téléphone, mesure par mesure.",
       },
       {
         type: "steps",

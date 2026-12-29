@@ -21,11 +21,11 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "La franja de arriba",
         items: [
           "Arriba, en pequeño, quién guía: **Diriges tú** para el admin, **Siguiendo** y el nombre del líder para un miembro. Debajo, el lugar de la canción en la setlist y su título, por ejemplo 04/12 Superstition. Una canción saltada esta noche aparece tachada.",
-          "Bajo el título, la tonalidad y los BPM, luego **Siguiente** y el título de la siguiente canción, o **Última canción**. Para el admin que dirige, los BPM son los de la cuenta, por ejemplo “Cuenta · 100 BPM”. Las canciones saltadas esta noche se quedan fuera, y cada canción conserva su número.",
+          "Bajo el título, la tonalidad y los BPM, luego **Siguiente** y el título de la siguiente canción, o **Última canción**. Para el admin que dirige, los BPM son los de la cuenta, por ejemplo «Cuenta · 100 BPM». Las canciones saltadas esta noche se quedan fuera, y cada canción conserva su número.",
           "Una barra fina con un tramo por cada sección de la canción. Mientras la banda toca, la sección que suena está encendida.",
           "Toca la franja para abrir la setlist. Mientras la lees sigues al líder.",
           "A la derecha hay dos botones redondos: **Opciones** y X (**Salir de Live**; en un ensayo, **Salir del ensayo**). En una pantalla muy estrecha solo está **Opciones**, con la salida dentro.",
-          "Sin internet, una etiqueta dice **Desconectado**, **Sin conexión · banda por Bluetooth**, o “Sin conexión · contenido de …” con la hora en que las canciones se guardaron en el dispositivo.",
+          "Sin internet, una etiqueta dice **Desconectado**, **Sin conexión · banda por Bluetooth**, o «Sin conexión · contenido de …» con la hora en que las canciones se guardaron en el dispositivo.",
         ],
       },
       {
@@ -71,7 +71,7 @@ export const liveV2Texts: AreaText['articles'] = [
           { devices: ["phone", "phoneLand", "duoClosed"], text: "La franja, la canción y los botones, como se describe arriba." },
           {
             devices: ["tablet", "web", "duoBook"],
-            text: "En una pantalla ancha en horizontal y en un móvil de doble pantalla abierto como libro, una columna junto a la canción tiene el local, **Setlist** con todas las canciones (la actual resaltada, la siguiente con un contorno, **A continuación** y su entrada), el acorde que toca ahora y el siguiente en grande, por dónde va la banda (“Estrofa 1 · Compás 7”) y un mapa de las secciones. Toca una canción de la columna para ir a ella. Una fila de título sobre la canción dice **Diriges tú**, **Siguiendo**, **Mirando** o **Por tu cuenta**. **Opciones** pasa al final de la fila de abajo.",
+            text: "En una pantalla ancha en horizontal y en un móvil de doble pantalla abierto como libro, una columna junto a la canción tiene el local, **Setlist** con todas las canciones (la actual resaltada, la siguiente con un contorno, **A continuación** y su entrada), el acorde que toca ahora y el siguiente en grande, por dónde va la banda («Estrofa 1 · Compás 7») y un mapa de las secciones. Toca una canción de la columna para ir a ella. Una fila de título sobre la canción dice **Diriges tú**, **Siguiendo**, **Mirando** o **Por tu cuenta**. **Opciones** pasa al final de la fila de abajo.",
           },
           {
             devices: ["tablet"],
@@ -142,7 +142,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Empezar una canción",
         items: [
           "Ve a la canción con **Siguiente**, **Anterior** o desde la setlist.",
-          "Toca **Play**. Bajo el título de la canción lees el tempo de la cuenta, por ejemplo “Cuenta · 100 BPM”.",
+          "Toca **Play**. Bajo el título de la canción lees el tempo de la cuenta, por ejemplo «Cuenta · 100 BPM».",
           "Mira la cuenta: corre en todos los teléfonos. En su último tiempo la pantalla muestra **Primer acorde** con el acorde con el que empezar.",
           "Toca: la canción empieza en el compás 1 para todos. Para pararla para toda la banda, mantén pulsado **Detener**, junto al botón del centro: un toque por error no corta la canción. Durante la cuenta basta un toque. En un ensayo el botón del centro es **Pausa**, luego **Reanudar** desde ese compás o **Desde el principio** (ver [[stage-mode]]).",
         ],
@@ -249,7 +249,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         items: [
           "Los acordes escritos como una fila al principio de una sección, por ejemplo ♪ [Am] [F] [C] [G], son la progresión de esa sección: se repiten compás a compás bajo las líneas cantadas, y la fila queda iluminada suavemente mientras suena. Las barras (|) o un espacio más ancho marcan los compases; sin ellos, cada acorde es un compás.",
-          "Una fila sin nada cantado después, como una intro o un solo, toca sus compases tantas veces como dice su “x2”, “(x3)” o “repeat”. Palabras como “to top” o “D.C.” se muestran, no se tocan.",
+          "Una fila sin nada cantado después, como una intro o un solo, toca sus compases tantas veces como dice su «x2», «(x3)» o «repeat». Palabras como «to top» o «D.C.» se muestran, no se tocan.",
           "Una sección escrita sin acordes propios, como una segunda estrofa, toca la fila de la última sección del mismo tipo. Su acorde aparece en **Acordes grandes** y junto a la canción en pantallas anchas; en la otra sección no se ilumina nada.",
           "El siguiente acorde se marca con un contorno un poco antes, para que veas venir el cambio. Una repetición del acorde que suena no se marca.",
           "Elige la antelación en **Opciones**, en **Mostrar el siguiente acorde**: **No**, **½ tiempo** o **1 tiempo**. Empieza en **½ tiempo**.",
@@ -327,7 +327,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         items: [
           "El tono y el BPM de la canción siguiente.",
-          "Su entrada, cuando la canción tiene una: quién empieza, cómo (cuenta, redoble de batería, un acorde, nota sola, pad, la pista o entrada libre), en qué acorde, durante cuántos compases y tiempos, y una nota breve. Por ejemplo “Empieza Sam: redoble de batería · en Em7 · 1 compás”.",
+          "Su entrada, cuando la canción tiene una: quién empieza, cómo (cuenta, redoble de batería, un acorde, nota sola, pad, la pista o entrada libre), en qué acorde, durante cuántos compases y tiempos, y una nota breve. Por ejemplo «Empieza Sam: redoble de batería · en Em7 · 1 compás».",
           "Cuando la entrada te nombra a ti, por tu cuenta o por el instrumento que tocas, la tarjeta se rellena con el color de resaltado y dice **Empiezas tú**.",
           "La setlist de un concierto puede llevar su propia entrada para una canción. Gana a la de la canción, detalle por detalle.",
           "En el último tiempo de la cuenta, **Primer acorde** muestra el acorde de la entrada, o si no el primer acorde de la canción.",
@@ -372,7 +372,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         items: [
           "**Como está escrito** devuelve el orden a la canción tal como está escrita. Toca **Guardar** para dejarlo así.",
-          "El orden de esta noche gana al de la canción, entero. La hoja dice cuál está en uso: “Esta noche tiene su propio orden.” o “La canción tiene su propio orden.”",
+          "El orden de esta noche gana al de la canción, entero. La hoja dice cuál está en uso: «Esta noche tiene su propio orden.» o «La canción tiene su propio orden.»",
           "La fila está en una canción con al menos dos secciones.",
           "Una canción que se toca con pista de acompañamiento mantiene el orden de la grabación: la fila dice **Como la grabación** y la hoja no tiene nada que cambiar.",
           "En un ensayo no hay **Solo esta noche**: el orden se guarda en la canción.",
@@ -396,7 +396,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-tempo-map",
     title: "Encontrar el tempo de una grabación, su compás 1 y sus cambios",
-    summary: "Como administrador, deja que la app escuche el archivo de la canción: en Pista encuentra el BPM, el compás 1 y los cambios de tempo, para que cada pantalla la siga compás a compás.",
+    summary: "Como admin, deja que la app escuche el archivo de la canción: en Pista encuentra el BPM, el compás 1 y los cambios de tempo, para que cada pantalla la siga compás a compás.",
     roles: ["admin"],
     kind: "task",
     keywords: ["mapa de tempo", "cambio de tempo", "pista de acompañamiento", "secuencia", "pista de clic", "clic", "midi", "daw", "compás 1", "primer tiempo fuerte", "ritardando"],
@@ -478,10 +478,10 @@ export const liveV2Texts: AreaText['articles'] = [
         head: ["Comprobación", "Lista cuando", "Cómo lo arregla un admin"],
         rows: [
           ["**Tempo**", "La canción tiene un BPM. Sin él, las pantallas no pueden seguirla.", "«Fija el tempo: márcalo con toques o tómalo de la grabación.» abre el **BPM** en **Detalles**."],
-          ["**Compás 1**", "La canción no tiene un archivo sobre el que tocar, o el compás 1 está puesto en **Pista** (ver [[live-v2-tempo-map]]). Sin él, la pista y las pantallas pueden quedar desfasadas toda la cuenta.", "“Pon el tempo y el compás 1, en Pista.” lleva a **Detalles**, en **Pista**: toca **Haz que la letra siga**."],
-          ["**Acordes**", "La canción tiene una tabla de acordes, acordes sobre la letra o filas de acordes (ver [[live-v2-chords-on-the-beat]]). Con solo la letra, se ve solo la letra. Sin nada escrito es solo información: la pista y la luz del pulso funcionan igualmente, y la canción no cuenta como no lista.", "Nada que arreglar. Para que se enciendan los acordes mientras tocas, escríbelos sobre la letra o en filas, o importa una tabla de acordes."],
-          ["**Tiempos de la letra**", "Revisado en **Pista** (ver [[live-v2-sync-lines]]), o estimado por la duración de la canción (solo informativo). Una línea nueva o cambiada puede necesitar que se revise su sitio: es algo que arreglar, por ejemplo “Línea 9 · Vuelve a marcar su tiempo”.", "“Revisa dónde entra la letra, en Pista.” lleva a **Haz que la letra siga** y luego **Letra**."],
-          ["**Duración de la pista**", "La pista no es mucho más corta que la letra, o sus secciones en **Pista** dicen lo que suena (ver [[live-v2-track-sections]]). Si no, una versión recortada, como un medley, repartiría toda la letra en menos tiempo.", "“Revisa las secciones, en Pista.” lleva a **Haz que la letra siga** y luego **Secciones**."],
+          ["**Compás 1**", "La canción no tiene un archivo sobre el que tocar, o el compás 1 está puesto en **Pista** (ver [[live-v2-tempo-map]]). Sin él, la pista y las pantallas pueden quedar desfasadas toda la cuenta.", "«Pon el tempo y el compás 1, en Pista.» lleva a **Detalles**, en **Pista**: toca **Haz que la letra siga**."],
+          ["**Acordes**", "La canción tiene un cuadro de acordes, acordes sobre la letra o filas de acordes (ver [[live-v2-chords-on-the-beat]]). Con solo la letra, se ve solo la letra. Sin nada escrito es solo información: la pista y la luz del pulso funcionan igualmente, y la canción no cuenta como no lista.", "Nada que arreglar. Para que se enciendan los acordes mientras tocas, escríbelos sobre la letra o en filas, o importa un cuadro de acordes."],
+          ["**Tiempos de la letra**", "Revisado en **Pista** (ver [[live-v2-sync-lines]]), o estimado por la duración de la canción (solo informativo). Una línea nueva o cambiada puede necesitar que se revise su sitio: es algo que arreglar, por ejemplo «Línea 9 · Vuelve a marcar su tiempo».", "«Revisa dónde entra la letra, en Pista.» lleva a **Haz que la letra siga** y luego **Letra**."],
+          ["**Duración de la pista**", "La pista no es mucho más corta que la letra, o sus secciones en **Pista** dicen lo que suena (ver [[live-v2-track-sections]]). Si no, una versión recortada, como un medley, repartiría toda la letra en menos tiempo.", "«Revisa las secciones, en Pista.» lleva a **Haz que la letra siga** y luego **Secciones**."],
         ],
       },
       { type: "shot", id: "live-v2-ready-song", caption: "Lista para tocar en una canción cuya pista aún no tiene compás 1: cada comprobación, y cómo la arregla un admin." },
@@ -489,7 +489,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "En una setlist",
         items: [
-          "La setlist de un concierto o de un ensayo muestra una línea como “3 canciones no están listas para tocar”. Tócala para ver esas canciones y lo que le falta a cada una.",
+          "La setlist de un concierto o de un ensayo muestra una línea como «3 canciones no están listas para tocar». Tócala para ver esas canciones y lo que le falta a cada una.",
           "Cuando todas las canciones están listas, la línea dice **Todas las canciones están listas para tocar**.",
         ],
       },
@@ -497,14 +497,14 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Los admins ven cómo arreglar cada punto, y cada arreglo abre el editor de la canción en ese paso. Los miembros solo ven el estado, con **Avisar al administrador** para enviar al admin lo que falta. En una setlist leen «Tus admins pueden arreglarlos antes del concierto.»",
+        text: "Los admins ven cómo arreglar cada punto, y cada arreglo abre el editor de la canción en ese paso. Los miembros solo ven el estado, con **Avisar al admin** para enviar al admin lo que falta. En una setlist leen «Tus admins pueden arreglarlos antes del concierto.»",
       },
     ],
   },
   {
     id: "live-v2-sync-lines",
     title: "Tiempos de la letra: revisa dónde entra cada línea",
-    summary: "Como administrador, mira dónde cae cada línea de la letra sobre los compases de la canción y corrígela a mano o de oído, para que las pantallas sigan las palabras donde se cantan.",
+    summary: "Como admin, mira dónde cae cada línea de la letra sobre los compases de la canción y corrígela a mano o de oído, para que las pantallas sigan las palabras donde se cantan.",
     roles: ["admin"],
     kind: "task",
     keywords: ["sincronizar líneas", "marca al ritmo", "compases por línea", "tiempos de las líneas", "letra", "deshacer", "atrás 5 s", "estimadas", "letra cambiada"],
@@ -572,7 +572,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-track-sections",
     title: "Secciones: haz que encajen con el archivo, también si está recortado",
-    summary: "Como administrador, comprueba que las secciones encajen compás a compás con el archivo de la canción y quita lo que salta una versión corta o un trozo de medley.",
+    summary: "Como admin, comprueba que las secciones encajen compás a compás con el archivo de la canción y quita lo que salta una versión corta o un trozo de medley.",
     roles: ["admin"],
     kind: "task",
     keywords: ["secciones de esta pista", "versión recortada", "versión corta", "medley", "pista de acompañamiento", "pista más corta", "como está escrito"],
@@ -580,7 +580,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Un archivo que salta secciones (una versión corta, un trozo de medley) no coincide con la canción como está escrita. **Listas para tocar** dice entonces “La pista parece mucho más corta que la letra (¿una versión recortada?).” En **Pista**, en **Secciones**, di qué suena en el archivo: las pantallas lo siguen en todos los teléfonos, compás a compás.",
+        text: "Un archivo que salta secciones (una versión corta, un trozo de medley) no coincide con la canción como está escrita. **Listas para tocar** dice entonces «La pista parece mucho más corta que la letra (¿una versión recortada?).» En **Pista**, en **Secciones**, di qué suena en el archivo: las pantallas lo siguen en todos los teléfonos, compás a compás.",
       },
       {
         type: "steps",
@@ -609,7 +609,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Ajusta las secciones en el editor de la canción, en **Pista**." },
-          { role: "member", text: "Las sigue mientras toca. Ve si el paso está hecho, con **Avisar al administrador**." },
+          { role: "member", text: "Las sigue mientras toca. Ve si el paso está hecho, con **Avisar al admin**." },
         ],
       },
     ],

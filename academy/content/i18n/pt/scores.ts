@@ -21,7 +21,7 @@ export const scoresTexts: AreaText['articles'] = [
         "Enquanto você toca, quando a música é acompanhada (veja [[follow-the-tempo]]), o compasso tocado se acende na sua parte. Numa pausa longa, você vê a contagem dos compassos.",
         "Se os compassos da partitura não são os que a música segue, a partitura fica parada.",
         "Sem sinal: com **Download automático** ativado, os apps de celular e tablet guardam as partituras das setlists da banda. Prepare o show enquanto há internet e a sua parte abre no local. Com **Só com Wi-Fi** ativado, elas esperam o Wi-Fi. Na web, abra a partitura uma vez com conexão.",
-        "**Banda** › **Configurações** › **Offline e sincronia** mostra o espaço que as partituras ocupam neste aparelho.",
+        "**Banda** › **Configurações** › **Offline e sincronia** mostra o espaço que as partituras ocupam neste dispositivo.",
       ] },
     ],
   },
@@ -52,7 +52,7 @@ export const scoresTexts: AreaText['articles'] = [
   {
     id: "lead-with-a-digital-score",
     title: "Levar todos a um compasso da partitura",
-    summary: "Quem comanda a banda pode levar todas as partes a uma letra ou a um número de compasso.",
+    summary: "Quem conduz a banda pode levar todas as partes a uma letra ou a um número de compasso.",
     roles: ["admin","member"],
     kind: "task",
     keywords: ["salto","número do compasso","letra","levar todos","comandar","partitura"],
@@ -64,7 +64,7 @@ export const scoresTexts: AreaText['articles'] = [
         "Escolha uma letra ou digite um **Número do compasso** e toque no botão para ir: a parte de todos vai para lá.",
       ] },
       { type: "list", title: "Bom saber", items: [
-        "Só quem comanda a banda vê **Levar todos para…**.",
+        "Só quem conduz a banda vê **Levar todos para…**.",
         "Funciona quando a partitura acompanha a música.",
       ] },
     ],
