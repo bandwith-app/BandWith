@@ -14,7 +14,7 @@ afterEach(cleanup);
 describe('Settings, what the saved audio takes', () => {
   it('says the made files’ size and offers to delete them, also with no recording saved', async () => {
     render(<SavedRecordings userId="me" />);
-    expect(await screen.findByText(/^Files made for the gig \(another key, click\): [\d.,]+ MB$/)).toBeTruthy();
+    expect(await screen.findByText(/^Made from your backing tracks \(another key, click\): [\d.,]+ MB$/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Delete recordings' })).toBeTruthy();
   });
 });

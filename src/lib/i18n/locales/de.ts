@@ -7028,7 +7028,7 @@ const dict: Dictionary = {
   "None yet. Save a song from its Audio tab, or all the songs of a setlist from the setlist.": "Noch keine. Speichere einen Song in seinem Tab Audio oder alle Songs einer Setlist in der Setlist.",
   "1 recording · {size} MB": "1 Aufnahme · {size} MB",
   "{n} recordings · {size} MB": "{n} Aufnahmen · {size} MB",
-  "Files made for the gig (another key, click): {size} MB": "Für den Gig erstellte Dateien (andere Tonart, Klick): {size} MB",
+  "Made from your backing tracks (another key, click): {size} MB": "Aus euren Playbacks erstellt (andere Tonart, Klick): {size} MB",
   "Delete all saved recordings?": "Alle gespeicherten Aufnahmen löschen?",
   "Only from this device: they stay in the band’s songs.": "Nur von diesem Gerät: In den Songs der Band bleiben sie.",
   "Delete recordings": "Aufnahmen löschen",

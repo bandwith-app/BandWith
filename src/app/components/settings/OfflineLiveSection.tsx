@@ -87,7 +87,7 @@ export const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
           }
         />
       </div>
-      {!!kept?.made && <p className="bw-body-sm text-muted-foreground">{t('Files made for the gig (another key, click): {size} MB', { size: localDecimal(packSizeMb(kept.made)) })}</p>}
+      {!!kept?.made && <p className="bw-body-sm text-muted-foreground">{t('Made from your backing tracks (another key, click): {size} MB', { size: localDecimal(packSizeMb(kept.made)) })}</p>}
       {kept && (kept.count > 0 || !!kept.made) &&
         (confirming ? (
           <div className="flex flex-col gap-2" role="group" aria-label={t('Delete all saved recordings?')}>

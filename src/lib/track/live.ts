@@ -3,6 +3,8 @@ import { asSongChart, keyLabel, songKeyOf, type SongChart } from '@/lib/ireal';
 import { playedKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { meterFor, planAgainst, shiftFor } from './plan';
 import { asItIs, type Playing } from './playing';
+import type { PlayedSong } from './playedSong';
+export type { PlayedSong };
 
 export interface LiveTrackSong {
   audio?: string | null;
@@ -24,19 +26,6 @@ export function playsInLive(song: LiveTrackSong, split: boolean): Playing | null
   // The click only on a tempo somebody confirmed: any other song plays in stereo, never its track on one side.
   const how: Playing = { plan: its, shift: song.backingTrack !== false ? shiftFor(its.key, song.key ?? keyLabel(song.chart?.key)) : 0, meter: meterFor(song), split: split && its.ok.grid && its.click > 0 };
   return asItIs(how) ? null : how;
-}
-
-/** A song as any screen holds it (its row), to say in which key its file is played. */
-export interface PlayedSong {
-  audio_url?: string | null;
-  backing_track?: boolean | null;
-  track_plan?: unknown;
-  key?: string | null;
-  chord_chart?: unknown;
-  time_signature?: string | null;
-  tempo_map?: unknown;
-  first_downbeat_ms?: unknown;
-  line_timing?: unknown;
 }
 
 /**
