@@ -162,32 +162,32 @@
 # Until 360, a song with a Track page can't be saved: it goes in before the app too.
 # until then: col songs.track_plan
 345 #820 feat/owner-bands-bandleader 0d7f5166
-346 #825 fix/people-walk 92781e55
-347 #825 fix/people-walk 92781e55
-348 #825 fix/people-walk 92781e55
-350 #825 fix/people-walk 92781e55
-351 #825 fix/people-walk 92781e55
-352 #825 fix/people-walk 92781e55
-353 #825 fix/people-walk 92781e55
-354 #825 fix/people-walk 92781e55
-355 #825 feat/one-night c7565b4f
-356 #825 fix/people-walk 92781e55
-357 #825 fix/people-walk 92781e55
-358 #825 feat/db-review-7 f81aa76d
-359 #825 feat/db-review-7 f81aa76d
-360 #825 feat/track-words 82bd55fc
+346 #825 fix/people-walk 9641aabc
+347 #825 fix/people-walk 9641aabc
+348 #825 fix/people-walk 9641aabc
+350 #825 fix/people-walk 9641aabc
+351 #825 fix/people-walk 9641aabc
+352 #825 fix/people-walk 9641aabc
+353 #825 fix/people-walk 9641aabc
+354 #825 fix/people-walk 9641aabc
+355 #825 fix/people-walk 9641aabc
+356 #825 fix/people-walk 9641aabc
+357 #825 fix/people-walk 9641aabc
+358 #825 fix/people-walk 9641aabc
+359 #825 fix/people-walk 9641aabc
+360 #825 fix/people-walk 9641aabc
 # Until 361 the app shows nothing of how everyone plugs in.
 # until then: col band_plug_asks., col band_plug_asks.asked_at, col band_plug_asks.band_id, col band_plug_asks.user_id
 # until then: col band_plug_ins., col band_plug_ins.band_id, col band_plug_ins.instrument, col band_plug_ins.picks, col band_plug_ins.set_by, col band_plug_ins.updated_at, col band_plug_ins.user_id
 # until then: rpc bw_ask_plug_in, rpc bw_set_plug_in
-361 #825 feat/plugin-list 3be844a7
+361 #825 fix/people-walk 9641aabc
 # Until 362 the app and the venue read feet or meters as before.
 # until then: rpc bw_my_stage_units
-362 #825 feat/db-review-7 e6cd6fc5
+362 #825 fix/people-walk 9641aabc
 # Until 363 the choice of who counts in isn't saved: the app counts.
 # until then: col bands.count_in_by
-363 #825 feat/count-words ef578a66
+363 #825 fix/people-walk 9641aabc
 # Until 364 what a kind of gig goes without stays on each device.
 # until then: col bands.gig_not_needed
-364 #825 feat/db-review-7 f81aa76d
+364 #825 fix/people-walk 9641aabc
 # == second half: release day (checklist, step 5): nothing in this release
