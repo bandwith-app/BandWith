@@ -465,6 +465,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       )}
     </section>
   );
+  // 075: only admins read them, so a member's PDF has none: said before it is shared (walk 8, C1).
+  const noTerms = !isAdmin && !draft && (rider || riderUnread) ? (
+    <span className="bw-body-sm text-muted-foreground">{t('Requirements & notes aren’t in your PDF. An admin’s PDF has them.')}</span>
+  ) : null;
   const riderCard = template ? (
     null
   ) : layout === 'board' && (rider || !riderUnread) ? (
@@ -481,6 +485,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           </span>
           {/* The venue's note with its answer on the rider page (plan R8). */}
           {!draft && riderAnswerNote(rider) && <span className="bw-body-sm text-muted-foreground break-words">{riderAnswerNote(rider)}</span>}
+          {noTerms}
         </span>
         <span className="flex items-center gap-2 shrink-0">
           {draft ? (
@@ -547,6 +552,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                   {t('CREATE RIDER')}
                 </PillButton>
               ))}
+            {noTerms}
             {!draft && (rider || riderUnread) && (
               <PillButton
                 variant={isAdmin ? 'outline' : 'dark'}

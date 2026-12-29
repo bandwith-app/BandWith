@@ -11,7 +11,7 @@ import { starterStage, isStageEmpty, type LineupPlayer, type StageData } from '@
 import { bandRiderFromGig, gigFromBandRider, hasBandRider, riderChanges, type BandRider, type RiderSection } from '@/lib/bandRider';
 import { getBandStage, getBandTerms, saveBandStage } from '@/lib/services/bandStage';
 import { getEventRider, getEventStage, newRiderVersion, riderShareLink, saveEventStageChecked, type EventRider } from '@/lib/services/eventStage';
-import { buildContractPdfReady, contractFileName, createContract, fetchBandName, standardTerms, markRiderSent, type Contract } from '@/lib/services/contracts';
+import { buildContractPdfReady, contractFileName, createContract, fetchBandName, standardTerms, markRiderSent, listContracts, type Contract } from '@/lib/services/contracts';
 import { shareFile, shareLink } from '@/lib/nativeFiles';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { fetchBandPlan } from '@/lib/usePlan';
@@ -625,6 +625,19 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   const shareRiderPdf = useCallback(async (): Promise<void> => {
     if (!bandId) return;
     setError(null);
+    // "Requirements & notes": what the venue's link holds, the rider's own text, else the band's. Only admins read it
+    // (075): a member's PDF goes without, and the card says so.
+    let content: string | undefined;
+    if (isAdmin) {
+      const linked = rider ?? (riderRead || !eventId ? null : (await getEventRider(eventId)).data);
+      if (linked) {
+        const list = await keptRead('contracts', bandId, () => listContracts(bandId)).catch(() => null);
+        const own = list?.data?.find((c) => c.id === linked.id);
+        // Never a PDF that silently lacks them.
+        if (!own) return setError(`${t('Could not create the PDF.')} ${t('Check your connection and try again.')}`);
+        content = own.content ?? undefined;
+      } else content = bandTerms || undefined;
+    }
     const doc: Contract = {
       id: rider?.id || 'stage',
       band_id: bandId,
@@ -636,6 +649,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       event_date: eventDate || null,
       client_name: venueName || null,
       version: rider?.version,
+      content,
       created_at: new Date().toISOString(),
     };
     try {
@@ -650,7 +664,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       console.warn('[rider] PDF:', e);
       setError(t('Could not create the PDF.'));
     }
-  }, [bandId, eventId, eventTitle, eventDate, venueName, isAdmin, rider, shown, units, times, markSent, t]);
+  }, [bandId, eventId, eventTitle, eventDate, venueName, isAdmin, rider, riderRead, bandTerms, shown, units, times, markSent, t]);
 
   // Case 259: changed after the venue agreed, and nobody has answered since.
   const changedAfterAgreed = stageChangedAfterAgreed({ saved, agreedResetAt, venueAgreed: stage?.venueAgreed }, rider);
