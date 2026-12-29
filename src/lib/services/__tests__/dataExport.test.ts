@@ -54,6 +54,9 @@ beforeEach(() => {
   delete results['rpc:bw_payout_receipts'];
   results['rpc:bw_my_space'] = { data: null, error: null };
   delete results['rpc:bw_my_kept_nights'];
+  results.event_night_answers = { data: [], error: null };
+  results.band_plug_ins = { data: [], error: null };
+  results.band_plug_asks = { data: [], error: null };
 });
 
 describe('buildMyDataExport', () => {
@@ -167,6 +170,45 @@ describe('buildMyDataExport', () => {
     expect(await buildMyDataExport()).toMatchObject({ mySongs: [], mySetlists: [] });
     results['rpc:bw_my_space'] = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.bw_my_space(p_create) in the schema cache' } };
     expect(await buildMyDataExport()).toMatchObject({ mySongs: [], mySetlists: [] });
+  });
+
+  it('their answers for one date of a rehearsal (355) are in the export', async () => {
+    const answers = [{ event_id: 'r1', night: '2026-12-08', answer: 'out', answered_at: '2026-12-01T18:00:00Z' }];
+    results.event_night_answers = { data: answers, error: null };
+    expect((await buildMyDataExport()).oneNightAnswers).toEqual(answers);
+    expect(calls.event_night_answers).toContainEqual(['eq', 'user_id', 'u1']);
+    // An answer with no list, or a database before 355: empty, and the export still works.
+    results.event_night_answers = { data: null, error: null };
+    expect((await buildMyDataExport()).oneNightAnswers).toEqual([]);
+    results.event_night_answers = { data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.event_night_answers' in the schema cache" } };
+    expect((await buildMyDataExport()).oneNightAnswers).toEqual([]);
+    results.event_night_answers = { data: null, error: { code: '500', message: 'boom' } };
+    await expect(buildMyDataExport()).rejects.toThrow(/answers for one date: boom/);
+  });
+
+  it('how they plug in (361), and the bands that asked them: their own rows only', async () => {
+    const plugIns = [{ band_id: 'b1', instrument: 'guitar', picks: ['amp', 'stereo'], set_by: 'self', updated_at: '2026-12-20T10:00:00Z' }];
+    const asks = [{ band_id: 'b1', asked_at: '2026-12-19T10:00:00Z' }];
+    results.band_plug_ins = { data: plugIns, error: null };
+    results.band_plug_asks = { data: asks, error: null };
+    const out = await buildMyDataExport();
+    expect(out.plugIns).toEqual(plugIns);
+    expect(out.plugInAsks).toEqual(asks);
+    // The band's rows are readable by every member: only theirs are asked for.
+    expect(calls.band_plug_ins).toContainEqual(['eq', 'user_id', 'u1']);
+    expect(calls.band_plug_asks).toContainEqual(['eq', 'user_id', 'u1']);
+    results.band_plug_ins = { data: null, error: { code: '500', message: 'boom' } };
+    await expect(buildMyDataExport()).rejects.toThrow(/how you plug in: boom/);
+    results.band_plug_ins = { data: [], error: null };
+    results.band_plug_asks = { data: null, error: { code: '500', message: 'boom' } };
+    await expect(buildMyDataExport()).rejects.toThrow(/who asked how you plug in: boom/);
+  });
+
+  it('a database before 361 has neither: empty lists, the export still works', async () => {
+    const missing = (table: string) => ({ data: null, error: { code: 'PGRST205', message: `Could not find the table 'public.${table}' in the schema cache` } });
+    results.band_plug_ins = missing('band_plug_ins');
+    results.band_plug_asks = missing('band_plug_asks');
+    expect(await buildMyDataExport()).toMatchObject({ plugIns: [], plugInAsks: [] });
   });
 
   it('requires a signed-in user', async () => {
