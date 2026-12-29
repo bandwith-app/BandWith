@@ -12,6 +12,7 @@ vi.mock('../regiaAudio', () => ({
 }));
 
 import { keptOnSignOut, wipeAfterFailedSignOut } from '../signOutWipe';
+import { __resetDeviceAccount, setDeviceAccount } from '../deviceAccount';
 import { supabase } from '../supabase';
 import { ANALYTICS_CONSENT_KEY, ANALYTICS_CONSENT_VERSION_KEY } from '../appAnalytics';
 import { CRASH_REPORTS_KEY } from '../crashReports';
@@ -37,6 +38,19 @@ describe('a sign-out that failed: wiped, but not what sign-out keeps', () => {
     expect(localStorage.getItem(`bw:${UID}:global:songs`)).toBeNull();
     expect(localStorage.getItem(`bw:rehearsal_notes_rejected:${UID}`)).toContain('Outro: four bars');
     expect(localStorage.getItem('bw-regia-audio:cleanup-pending')).not.toBeNull();
+  });
+
+  // Dec 28: the wipe took them all, and a gig typed with no signal was lost.
+  it('new gig drafts: the ones not sent stay for their account, and so do the deletions not sent; the ones online go', async () => {
+    const draft = (id: string, synced?: boolean) => ({ id, userId: UID, bandId: null, title: id, savedAt: '2026-12-28T10:00:00Z', state: { client: 'Emma' }, ...(synced ? { synced } : {}) });
+    localStorage.setItem('bw-event-drafts-v1', JSON.stringify([draft('sent', true), draft('unsent')]));
+    localStorage.setItem('bw-event-drafts-deleted-v1', '["gone"]');
+    // Its session would not end here: still nothing of what is online stays.
+    setDeviceAccount(UID);
+    await wipeAfterFailedSignOut();
+    __resetDeviceAccount();
+    expect(JSON.parse(localStorage.getItem('bw-event-drafts-v1') ?? '[]')).toEqual([draft('unsent')]);
+    expect(localStorage.getItem('bw-event-drafts-deleted-v1')).toBe('["gone"]');
   });
 
   it('#277: the crash-report switch and the analytics answer with its version survive a failed sign-out', async () => {

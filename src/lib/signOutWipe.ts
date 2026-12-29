@@ -20,6 +20,7 @@
  *   Stage outboxes), per account, sent at its next sign-in; the offline
  *   queue where it is stored (IndexedDB first), and never the anonymous or
  *   legacy queue, which the next account would adopt.
+ * - the new gig drafts not sent yet, and the deletions of drafts not sent.
  * From its start to the reload the app shows only "Signing out…"
  * (signOutWipeState, round 12): no sign-in while a sync pass for the account
  * that left may still be running.
@@ -31,6 +32,7 @@ import { PRIVACY_CHOICE_KEYS } from './privacyChoices';
 import { settleRefusedNotes } from './rehearsalNotesOutbox';
 import { markSignOutWipe } from './signOutWipeState';
 import { supabase } from './supabase';
+import { forgetSentDrafts, UNSENT_DRAFT_KEYS } from './wizardDrafts';
 
 const KEEP_COPY_292 = ['bw:live_refused:', 'bw:rehearsal_notes_rejected:', 'bw:chat_outbox:'] as const;
 export const keptOnSignOut = (): readonly string[] =>
@@ -81,6 +83,7 @@ const kept = (k: string) =>
   // A rehearsal's session, a poll's songs: not saved yet, for their account's next sign-in.
   unsavedOwner(k) !== null ||
   PENDING_KEYS.some((p) => k.startsWith(p)) ||
+  UNSENT_DRAFT_KEYS.includes(k) ||
   keptOnSignOut().some((p) => k.startsWith(p));
 
 /** The entries sign-out keeps (localStorage), read now. */
@@ -176,6 +179,8 @@ export async function wipeAfterFailedSignOut(): Promise<void> {
     () => <T>(fn: () => Promise<T>) => fn(),
   );
   await held(async () => {
+    // New gig drafts: the ones online go, the ones not sent wait for their account.
+    forgetSentDrafts(null);
     // Kept entries, read before the offline cache is cleared (before #292 it clears every bw: key).
     const keep = snapshot(kept);
     // Each account's unsent changes are never taken out, as in AuthContext's sign-out: read, cleared
