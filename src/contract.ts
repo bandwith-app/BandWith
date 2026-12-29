@@ -7,6 +7,7 @@
 // on the server for it. Opening it marks the contract as Viewed for the band;
 // `&preview=1` (the band checking its own link) does not.
 
+import { readable } from '@/lib/fileName';
 import { CONTRACT_STRINGS, fill, pickContractLang, type ContractStrings } from './contract/strings';
 import './styles/geist-mono.css';
 import { iconNode } from './app/components/icons/glyphs';
@@ -117,7 +118,7 @@ function saveBlob(blob: Blob, name: string) {
 }
 
 /** The file name the band's own PDF gets (contractFileName), without loading the app's services first. */
-const fileName = (v: ContractView) => `${(v.title || '').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 80) || 'Contract'}.pdf`;
+const fileName = (v: ContractView) => `${readable(v.title || '').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 80) || 'Contract'}.pdf`;
 
 /** The contract's PDF, made here in the reader's language (loaded only when asked for). */
 async function downloadPdf(v: ContractView, status: HTMLElement, button: HTMLButtonElement) {

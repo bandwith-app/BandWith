@@ -26,7 +26,7 @@ export const factsOfGig = (gig: GigLike, terms: Pick<QuoteTerms, 'client'> | nul
   return {
     date: gig.event_date?.slice(0, 10) ?? '',
     venue: (gig.venue_name ?? '').trim(),
-    email: (gig.client_email ?? '').trim(),
+    email: (full.client_email ?? '').trim(),
     ...(terms !== undefined ? { client: contractClient(full), contact: (full.client_name ?? '').trim() } : {}),
   };
 };

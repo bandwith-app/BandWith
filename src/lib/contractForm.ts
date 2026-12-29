@@ -55,9 +55,11 @@ export const contractClient = (who: Pick<GigLike, 'client_name' | 'client_compan
  * the quote: taken from there while it is still the same person. A gig made from a quote has a copy of it, which
  * stays behind when another person is typed on the gig: not theirs. Any other company of the gig wins.
  */
-export const gigWithClient = <G extends Pick<GigLike, 'client_name' | 'client_company'>>(gig: G, terms?: Pick<QuoteTerms, 'client'> | null): G => {
+export const gigWithClient = <G extends Pick<GigLike, 'client_name' | 'client_company'> & { client_email?: string | null }>(gig: G, terms?: Pick<QuoteTerms, 'client'> | null): G => {
   const quoted = terms?.client;
   const own = (gig.client_name ?? '').trim();
+  // Ninth walk F3: a gig born without the email (confirmed from a sent quote) finds it on the quote, for the same person.
+  if (quoted?.client_email && !(gig.client_email ?? '').trim() && (!own || same(own, quoted.client_name ?? ''))) gig = { ...gig, client_email: quoted.client_email };
   const company = (gig.client_company ?? '').trim();
   if (!quoted?.client_company) return gig;
   if (own && !same(own, quoted.client_name ?? '')) return company && same(company, quoted.client_company) ? { ...gig, client_company: null } : gig;
@@ -109,7 +111,7 @@ export interface QuoteTerms {
   /** The clause the text gets for it. Left out by a draft kept from before it was here. */
   cancelClause?: string;
   /** Who the quote is for. */
-  client?: Pick<GigLike, 'client_name' | 'client_company'>;
+  client?: Pick<GigLike, 'client_name' | 'client_company'> & { client_email?: string | null };
   /** The quote's price or deposit is not the one the client accepted (2.0): said before the contract leaves, never put back by itself. */
   apart?: { quoteId: string; lines: QuoteDifference[] };
   /** The contract's "Notes & terms": the quote's money and cancellation, then the standard clauses that don't touch them. */
@@ -211,7 +213,7 @@ export const quoteContractTerms = (q: Partial<Quote>, received?: number | null):
     cancel.clause,
     ...CLAUSES_BESIDE_QUOTE.map((line) => t(line)),
   ].filter(Boolean);
-  return { fee, deposit, whenWhere, cancellation: cancel.label, cancelClause: cancel.clause, client: { client_name: q.clientName ?? null, client_company: q.clientCompany ?? null }, notes: lines.join('\n\n') };
+  return { fee, deposit, whenWhere, cancellation: cancel.label, cancelClause: cancel.clause, client: { client_name: q.clientName ?? null, client_company: q.clientCompany ?? null, client_email: q.clientEmail?.trim() || null }, notes: lines.join('\n\n') };
 };
 
 // ───────────────────────────── #168 changed after sending ─────────────────────────────

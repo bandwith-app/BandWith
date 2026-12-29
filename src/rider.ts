@@ -5,6 +5,7 @@
 // as seen for the band; `&preview=1` (the band checking its own link)
 // does not.
 
+import { readable } from '@/lib/fileName';
 import { asStageData, channelLabel, channelNumbers, mixBadge, mixBadgeSide, type PlotItem, type StageData, type StagePlot } from './lib/stagePlot';
 import { placePlotText, type PlotMarkBox, type PlotTextPlaces, type Rect } from './lib/plotText';
 import { stageSizeIn, unitsFromLocale, type StageUnits } from './lib/stageUnits';
@@ -673,7 +674,7 @@ function render(v: View | null, offline = false) {
   oneMain();
 }
 
-const fileBase = (v: View) => (v.event_title || v.title).trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 60) || 'Rider';
+const fileBase = (v: View) => readable(v.event_title || v.title).trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 60) || 'Rider';
 
 function saveBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);

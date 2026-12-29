@@ -241,3 +241,11 @@ describe('TimesRow with more than four times', () => {
     expect(row.style.getPropertyValue('--day-col')).toBe('74px');
   });
 });
+
+// Ninth walk F6: Portuguese "ABERTURA DAS PORTAS" was cut on a computer.
+describe('TimesRow labels', () => {
+  it('a long one wraps, never cut', () => {
+    const { container } = render(<TimesRow beside times={[{ key: 'doors', label: 'Abertura das portas', value: '7:00 PM' }]} />);
+    expect(container.querySelector('[data-time-label]')!.className).not.toContain('truncate');
+  });
+});

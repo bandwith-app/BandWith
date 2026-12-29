@@ -159,3 +159,34 @@ describe('top share icon (262)', () => {
     window.removeEventListener(APP_TOAST_EVENT, on);
   });
 });
+
+// Ninth walk F2: the header's Back dropped unsaved stage plot changes without asking.
+describe('header Back on Rider & stage', () => {
+  const stage: StageData = { plots: [{ id: 'p1', name: 'Full band', widthM: 6, depthM: 4, items: [] }], inputs: [], mixer: '', bandBrings: [], venueProvides: [], venueAgreed: false };
+  const state = {
+    stage, rider: null, isSuggestion: false, lineup: [], loading: false, error: null,
+    save: vi.fn(async () => true), createRider: vi.fn(), shareRiderPdf: vi.fn(), shareRiderLink: vi.fn(),
+  } as unknown as EventStageState;
+  const open = () => {
+    const onClose = vi.fn();
+    render(<RiderStageScreen state={state} isAdmin eventTitle="Harbor Lights" people={[]} canEditPlot onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit the stage plot' }));
+    return onClose;
+  };
+
+  it('a change in the plot: it asks, and Discard leaves', async () => {
+    const onClose = open();
+    fireEvent.change(screen.getByLabelText('Layout name'), { target: { value: 'Full band XL' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    const q = await asked();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(within(q).getByRole('button', { name: /Discard/ }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it('nothing changed: Back just leaves', () => {
+    const onClose = open();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});

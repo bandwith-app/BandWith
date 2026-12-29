@@ -697,7 +697,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // accepting it confirms the gig as quoted. The quote stays saved.
         let hold: { data: string | null; error: Error | null; confirmed?: boolean; lineupError?: Error | null; gigFound?: boolean } = gigConfirmed
           ? { data: null, error: null, confirmed: true }
-          : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup, (baseline.musicians || []).map((m) => m.userId));
+          : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup, (baseline.musicians || []).map((m) => m.userId), baseline);
         // A gig whose lineup failed to go on earlier gets it with this save (the roster as saved).
         if (lineupOwed(existing.id) && !hold.error) {
           const failed = hold.data && !lineupEdit ? await putQuoteLineupOnGig(hold.data, appMusiciansToDb(saved.musicians)) : null;

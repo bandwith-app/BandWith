@@ -21,6 +21,7 @@
  * (it leaves the other currencies out the same way, bandCurrencyRows). Only
  * payments in the band's currency count toward the 1099-NEC check.
  */
+import { readable } from '@/lib/fileName';
 import { bandCountry, irsMileageRate, type BandPlace } from '@/lib/gigExpenses';
 import { isAmericanTimeZone } from '@/lib/stageUnits';
 import { payoutDay, type PayoutMethod } from '@/lib/payouts';
@@ -571,6 +572,6 @@ export function yearEndCsv(pack: YearEndPack, l: ExportLabels, currency: string,
 
 /** "Velvet_Static_income_2026.csv" */
 export const exportFileName = (bandName: string, what: 'income' | 'expenses' | 'payouts' | 'year_end', year: number): string => {
-  const band = bandName.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Band';
+  const band = readable(bandName).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Band';
   return `${band}_${what}_${year}.csv`;
 };

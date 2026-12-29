@@ -1,4 +1,5 @@
 /** The coming gigs with how each one's rider stands, for the Riders & stage page (2.0). */
+import { isGigType } from '@/lib/gigKind';
 import { supabase } from '../supabase';
 import { byNextNight, toCome } from '@/lib/nextNight';
 import { t } from '@/lib/i18n';
@@ -32,7 +33,7 @@ export async function listRiderGigs(bandId: string, at: Date | string = new Date
   if (res.error && /not_needed/.test(res.error.message ?? '')) res = await read(OLD_COLUMNS);
   if (res.error) return { data: [], error: res.error };
   // Riders are a confirmed gig's: not a rehearsal's, nor a quote's.
-  const confirmed = (res.data as any[]).filter((e) => (e.event_type || 'gig') === 'gig' && !['cancelled', 'canceled', 'tentative', 'quote', 'draft'].includes(String(e.status || '').toLowerCase()));
+  const confirmed = (res.data as any[]).filter((e) => isGigType(e.event_type) && !['cancelled', 'canceled', 'tentative', 'quote', 'draft'].includes(String(e.status || '').toLowerCase()));
   const gigs = byNextNight(confirmed, at).slice(0, RIDER_GIGS);
   const riders = await Promise.all(gigs.map((e) => getEventRider(String(e.id))));
   const failed = riders.find((r) => r.error)?.error;

@@ -39,6 +39,7 @@ vi.mock('@/lib/supabase', () => {
     return b;
   };
   const rpc = async (name: string, args: { p_event_id: string; p_rows: Row[] }) => {
+    if (name === 'bw_event_private') return { data: db.events.map((e) => ({ event_id: e.id, private: { client_email: e.client_email, client_phone: e.client_phone, client_company: e.client_company } })), error: null };
     if (name !== 'bw_save_event_lineup') throw new Error(name);
     for (const r of args.p_rows) {
       const cur = db.event_members.find((m) => m.event_id === args.p_event_id && m.user_id === r.user_id);
@@ -92,6 +93,20 @@ describe('syncQuoteHoldEvent', () => {
     });
     // No lineup given: the lineup is left as it is.
     expect(db.event_members).toHaveLength(2);
+  });
+
+  // Ninth walk F3: the gig carries who to reach, for the contract.
+  const reach = { clientEmail: 'jordan@example.com', clientPhone: '718 555 0142', clientCompany: 'Lee Events' };
+
+  it('the client’s email, phone and company go on the gig on hold', async () => {
+    await quotes.syncQuoteHoldEvent(QUOTE, { ...edited, ...reach });
+    expect(db.events[0]).toMatchObject({ client_email: 'jordan@example.com', client_phone: '718 555 0142', client_company: 'Lee Events' });
+  });
+
+  it('a corrected email follows the quote; one typed on the gig stays; an empty one erases nothing', async () => {
+    Object.assign(db.events[0], { client_email: 'jordan@example.com', client_phone: '917 555 0100', client_company: 'Lee Events' });
+    await quotes.syncQuoteHoldEvent(QUOTE, { ...edited, ...reach, clientEmail: 'jordan.lee@example.com', clientCompany: '' }, null, null, reach);
+    expect(db.events[0]).toMatchObject({ client_email: 'jordan.lee@example.com', client_phone: '917 555 0100', client_company: 'Lee Events' });
   });
 
   it('a musician replaced leaves the event, the new one joins, fees follow the quote', async () => {

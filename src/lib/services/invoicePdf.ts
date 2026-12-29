@@ -10,6 +10,7 @@
  * fiscal invoice exists (Italy) the page says it is not one.
  * Admins only: the balance comes from quote_links (RLS, 099).
  */
+import { readable } from '@/lib/fileName';
 import { getLocale, intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
 import { dayIn } from '@/lib/dayName';
 import { currencySymbol } from '@/lib/currency';
@@ -275,6 +276,6 @@ export const buildInvoicePdfReady = async (input: InvoicePdfInput): Promise<Blob
 export const invoiceFileName = (kind: InvoiceKind, inv: ClientInvoice | null | undefined, eventTitle: string, lang: string): string => {
   const word = kind === 'receipt' ? 'Receipt' : 'Invoice';
   const number = invoiceNumber(kind, inv, lang);
-  const what = number ?? (eventTitle.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Balance');
+  const what = number ?? (readable(eventTitle).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Balance');
   return `${word}_${what}.pdf`;
 };

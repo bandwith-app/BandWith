@@ -1,4 +1,5 @@
 import { quoteConditionRows } from '@/lib/quoteConditions';
+import { readable } from '@/lib/fileName';
 import { Quote, QuotePackageOption } from '@/app/data/quotes';
 import { builtinText } from '@/lib/i18n/builtins';
 import { isTbdVenue } from '@/lib/venueTbd';
@@ -1265,9 +1266,9 @@ export async function generateQuotePdf(
   const pageDataUrls = pages.map((p) => p.dataUrl);
   const title = [translate(lang, 'Event Quote'), quote.quoteNumber, bandName, quote.clientName].filter(Boolean).join(' · ');
   const pdfBlob = buildPdfBlobFromJpegDataUrls(pageDataUrls, { title, lang, text: pages.map((p) => p.text) });
-  const safeBand = (bandName || 'Band').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const safeClient = (quote.clientName || 'Client').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const docWord = translate(lang, 'Quote').normalize('NFD').replace(/[^a-zA-Z0-9_-]/g, '');
+  const safeBand = readable(bandName || 'Band').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeClient = readable(quote.clientName || 'Client').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const docWord = readable(translate(lang, 'Quote')).replace(/[^a-zA-Z0-9_-]/g, '');
   const fileName = `${docWord || 'Quote'}_${safeBand}_${safeClient}.pdf`;
   const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
 

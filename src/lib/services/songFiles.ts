@@ -6,6 +6,7 @@
  * Songs store a reference `sb://song-files/<path>`; the app turns it into a
  * short-lived signed URL when someone plays or opens the file.
  */
+import { readable } from '@/lib/fileName';
 import { directAudioUrl, googleDriveFileId } from '@/lib/recordingLinks';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
@@ -159,8 +160,7 @@ export const isBrokenLink = (ref?: string | null): boolean => {
 };
 
 export const safeName = (name: string) =>
-  name
-    .normalize('NFKD')
+  readable(name)
     .replace(/[^\w.-]+/g, '-')
     .replace(/-+/g, '-')
     .slice(-80) || 'file';
