@@ -255,7 +255,7 @@ test('leaving the marking with taps not saved asks first', async ({ app }) => {
 });
 
 test('Free: See your plan opens in front, and closing it comes back to Track', async ({ app }) => {
-  await app.editDb((db, me) => {
+  await app.editDb((db, { me }) => {
     switchPlansOn(db);
     db.plan_limits.push({ plan: 'free', key: 'click_track', value: 0 });
     setBandPlan(db, me, null);
