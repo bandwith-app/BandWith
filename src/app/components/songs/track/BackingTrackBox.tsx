@@ -25,6 +25,9 @@ function bar1Had(clock: SongClock, d: SongDraft): number | null {
   return clock.time.bar1 ?? clock.time.segments[0]?.at ?? (clock.timing ? 0 : null);
 }
 
+/** Somebody set where bar 1 falls in this file. Lines alone are counted from its start, which nobody checked. */
+export const bar1Set = (clock: Pick<SongClock, 'time'>): boolean => clock.time.bar1 != null || clock.time.segments.length > 0;
+
 /** What the song already had of its tempo, in this file. */
 function gridHad(clock: SongClock, d: SongDraft): FoundGrid | null {
   const { segments, source } = clock.time;
@@ -72,7 +75,7 @@ export function planFor(d: SongDraft, grid: FoundGrid | null, had: boolean, cloc
     ok: {
       grid: file ? (otherFile || stale ? had : !!was?.ok.grid) : !!Number(d.bpm),
       sections: fits && !otherFile && !!was?.ok.sections,
-      lyrics: (fits && !otherFile && !!was?.ok.lyrics) || (!!timed && !!clock.timing && !clock.timing.retap?.length),
+      lyrics: (fits && !otherFile && !!was?.ok.lyrics) || (!!timed && !!clock.timing && !clock.timing.retap?.length && (had || !file)),
     },
   } as TrackPlan;
 }
@@ -138,7 +141,7 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
         if (grid && bar1 != null) grid = onBar1(grid, bar1);
       }
       if (playedFile(latest.current)?.id !== slot?.id) return;
-      const next = planFor(latest.current, grid, !!before, clock, sound ?? null);
+      const next = planFor(latest.current, grid, !!before && bar1Set(clock), clock, sound ?? null);
       setDraft((d) => ({ ...d, plan: next }));
     }
     setOpen(true);

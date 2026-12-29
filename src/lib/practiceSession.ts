@@ -148,6 +148,8 @@ export function practiceDocOf(
     notes: song.notes,
     // Follow the tempo: the line and the chord follow the recording, or the song's BPM.
     practice: practiceSongOf(song),
+    // What the reader's own Play tells the player.
+    played: { song, ...(song.setKey ? { setKey: song.setKey } : {}) },
     score: song.chart_url || null,
     video: song.youtube_url || null,
     spotify: spotifyLink(song.spotify_id),
@@ -285,7 +287,7 @@ function show(
 }
 
 const playSong = (song: PracticeSongRow) =>
-  void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id }, song.audio_url!);
+  void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id, song, setKey: song.setKey }, song.audio_url!);
 
 /** The page of the setlist's song, asked for by the mini player or by Resume: the Repertoire opens it (takePracticePage). */
 export const PRACTICE_PAGE = 'bw:practice-page';

@@ -45,9 +45,9 @@ export async function packsSpace(packs: LivePack[]): Promise<number> {
 }
 
 /** The song recordings saved on this device (a song's Audio tab, a setlist), and taking them all off. */
-const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
+export const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
   const t = useT();
-  const [kept, setKept] = useState<{ count: number; bytes: number } | null>(null);
+  const [kept, setKept] = useState<{ count: number; bytes: number; made?: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const alive = useAlive();
@@ -87,7 +87,8 @@ const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
           }
         />
       </div>
-      {kept && kept.count > 0 &&
+      {!!kept?.made && <p className="bw-body-sm text-muted-foreground">{t('Made from your backing tracks (another key, click): {size} MB', { size: localDecimal(packSizeMb(kept.made)) })}</p>}
+      {kept && (kept.count > 0 || !!kept.made) &&
         (confirming ? (
           <div className="flex flex-col gap-2" role="group" aria-label={t('Delete all saved recordings?')}>
             <p className="bw-body-md">{t('Delete all saved recordings?')}</p>

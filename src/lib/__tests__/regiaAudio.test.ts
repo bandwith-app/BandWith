@@ -973,6 +973,62 @@ describe('#296 round 8: sign-out, the legacy move, a full storage and other acco
   });
 });
 
+// Dec 28: the files made on the device (track/store) follow the recordings' own rules.
+describe('the files made on the device go with the recordings', () => {
+  const MADE = 'bw-track-made';
+  const made = () => [...(idbData.get(MADE)?.keys() ?? [])];
+  const web = () => {
+    idbData.clear();
+    const idb = fakeIndexedDb();
+    Object.defineProperty(globalThis, 'indexedDB', { value: idb, configurable: true, writable: true });
+    idbData.set(MADE, new Map([['admin-1/song', {}], ['admin-2/song', {}]]));
+    return idb;
+  };
+  beforeEach(() => {
+    localStorage.clear();
+    files.clear();
+    auth.user = 'admin-1';
+  });
+
+  it.each([['web', false], ['phone', true]])('%s: a sign-out takes them', async (_, on) => {
+    native.on = on;
+    web();
+    auth.user = null;
+    await clearDownloadedAudio();
+    expect(made()).toEqual([]);
+  });
+
+  it('they would not go: marked, and the next launch ends it, whoever is in keeps theirs', async () => {
+    native.on = false;
+    const idb = web();
+    idb.failDelete = true;
+    auth.user = null;
+    await clearDownloadedAudio();
+    expect(localStorage.getItem('bw-regia-audio:cleanup-pending')).not.toBeNull();
+    idb.failDelete = false;
+    auth.user = 'admin-2';
+    await finishPendingAudioCleanup();
+    expect(made()).toEqual(['admin-2/song']);
+    expect(localStorage.getItem('bw-regia-audio:cleanup-pending')).toBeNull();
+  });
+
+  it('another account signs in with no sign-out between: the ones of whoever was here go', async () => {
+    native.on = false;
+    web();
+    auth.user = 'admin-2';
+    await legacyAudioSignedIn();
+    expect(made()).toEqual(['admin-2/song']);
+  });
+
+  it('phone: what the player had brought down when the app was closed goes too', async () => {
+    native.on = true;
+    files.set('CACHE:bw-player/drive-1', new Uint8Array(4));
+    auth.user = null;
+    await clearDownloadedAudio();
+    expect([...files.keys()]).toEqual([]);
+  });
+});
+
 describe('looksLikeAudio', () => {
   const b = (...x: number[]) => new Uint8Array(x);
   it.each([

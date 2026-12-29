@@ -297,6 +297,8 @@ export interface LyricsDoc {
   songKey?: string | null;
   /** The key the setlist being practiced plays it in, when it has its own (330). */
   setKey?: string | null;
+  /** The song as practiced, for the player: its key there. */
+  played?: { song: import('./track/playedSong').PlayedSong; setKey?: string | null };
   /** songs.notes: the band's notes on the song (accepted "Note for the band" suggestions), read-only. */
   notes?: string | null;
   /**

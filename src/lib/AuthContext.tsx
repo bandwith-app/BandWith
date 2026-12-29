@@ -18,6 +18,7 @@ import { callbackProblem, callbackProblemText, callbackUrlError, markLaunchUrlHa
 import { Capacitor } from '@capacitor/core';
 import { cleanupPresence } from './services/presence';
 import { clearOfflineCache as clearOfflineCacheOf, getOfflineItem, setOfflineItem, getCacheKey } from './offline/storage';
+import { forgetLeftBehind } from './leftBehind';
 import { finishLeaving, markLeaving, unmarkLeaving } from './leftDevice';
 import { clearStageCache, setStageCacheUser } from './stageBleNative';
 import { forgetPlans, setPlanUser } from './usePlan';
@@ -369,6 +370,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // The band plans on the device are per account (Codex review F17): gone with the session.
       if (event === 'SIGNED_OUT') forgetPlans();
       else setPlanUser(session?.user?.id);
+      // What was kept with nobody's name on it: gone with whoever was in, sign-out or not.
+      if (event === 'SIGNED_OUT' || (before && session?.user && session.user.id !== before)) forgetLeftBehind();
 
       // Quick sign-in keeps the refresh token, which Supabase rotates.
       if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session && Capacitor.isNativePlatform()) {
@@ -570,6 +573,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (!keepDeviceSession) setTravelStart(null, user?.id);
       forgetLeaveNotice(user?.id);
       forgetGigsSeen(user?.id);
+      forgetLeftBehind();
       // The band's private recordings downloaded for Stage go too, downloads on their way included
       // (audit 06 #2). Awaited: the app navigates as soon as this returns (#296 B4); 3 s at most.
       await Promise.race([

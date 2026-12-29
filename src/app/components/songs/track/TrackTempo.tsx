@@ -364,7 +364,7 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
                   <div className="px-4 pb-3 divide-y divide-border border-t border-border">
                     {i > 0 && (
                       <Steps
-                        what={t('Starts at')}
+                        what={t('From bar')}
                         value={whole(x) ? x.bar + 1 : '–'}
                         less={t('One bar earlier')}
                         more={t('One bar later')}

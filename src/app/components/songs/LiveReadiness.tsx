@@ -79,6 +79,8 @@ const checkStatus = (t: Translate, c: ReadinessCheck): string => {
       return t('Close to the length of the sections marked on the track.');
     case 'unknown':
       return t('No length to compare.');
+    case 'longKey':
+      return t('Longer than 7 minutes: its key can’t be changed. Use a file already in the key you play.');
     case 'trackShorter':
       return t('The track looks much shorter than the lyrics (a cut version?).');
   }
@@ -97,7 +99,7 @@ const checkFix = (t: Translate, c: ReadinessCheck): string | null => {
     case 'lines':
       return t('Check where the lyrics come in, in Track.');
     case 'length':
-      return t('Check the sections, in Track.');
+      return c.detail === 'longKey' ? null : t('Check the sections, in Track.');
     default:
       return null;
   }

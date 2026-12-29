@@ -15,6 +15,9 @@
  * Copy lives with the UI (LiveReadiness.tsx): here only keys and details.
  * Admins see the fixes, members the status (decision D5). Pure.
  */
+import { keyLabel } from './ireal';
+import { playsInLive } from './track/live';
+import { LONGEST_MS } from './track/longest';
 import { bar1For } from './trackBar1';
 import { asSongChart, type SongChart } from './ireal';
 import { asLineTiming, validLineTiming } from './lineTiming';
@@ -44,6 +47,9 @@ export interface ReadinessSong {
   trackPlan?: unknown;
   /** Its PDF or photos (songs.chart_url): Live shows the pages. */
   pages?: string | null;
+  /** The key it is played in, to see whether its track can be moved there. */
+  key?: string | null;
+  backingTrack?: boolean;
 }
 
 export type ReadinessKey = 'tempo' | 'bar1' | 'chords' | 'lines' | 'length';
@@ -72,7 +78,9 @@ export type ReadinessDetail =
   | 'matches'
   | 'sections'
   | 'unknown'
-  | 'trackShorter';
+  | 'trackShorter'
+  /** Another key tonight, and too long to be moved there. */
+  | 'longKey';
 
 export interface ReadinessCheck {
   key: ReadinessKey;
@@ -164,7 +172,10 @@ export function liveReadiness(song: ReadinessSong): Readiness {
   else checks.push({ key: 'lines', status: 'info', detail: song.durationSeconds && song.durationSeconds > 0 ? 'estimated' : 'guessed' });
 
   const written = track && song.durationSeconds && song.durationSeconds > 0 ? writtenMs(song, sections) : null;
+  const moved = playsInLive({ ...song, key: song.key ?? keyLabel(song.chart?.key) }, false);
   if (!track) checks.push({ key: 'length', status: 'ok', detail: 'noTrack' });
+  // Said here, before anybody is on stage (track/mix.LONGEST_MS).
+  else if (moved?.shift && (song.durationSeconds ?? 0) * 1000 > LONGEST_MS) checks.push({ key: 'length', status: 'fix', detail: 'longKey' });
   // Somebody listened to the track and said its sections are the song's.
   else if (planPlayed(song.trackPlan, song.audio, song)?.file) checks.push({ key: 'length', status: 'ok', detail: 'sections' });
   else if (written == null) checks.push({ key: 'length', status: 'ok', detail: 'unknown' });
@@ -192,6 +203,8 @@ export interface SongRowLike {
   track_arrangement?: unknown;
   track_plan?: unknown;
   chart_url?: string | null;
+  key?: string | null;
+  backing_track?: boolean | null;
 }
 
 export const readinessOfSong = (s: SongRowLike) =>
@@ -208,6 +221,8 @@ export const readinessOfSong = (s: SongRowLike) =>
     trackArrangement: s.track_arrangement,
     trackPlan: s.track_plan,
     pages: s.chart_url,
+    key: s.key ?? undefined,
+    backingTrack: s.backing_track ?? undefined,
   });
 
 /** A setlist song as live mode loads it (livePack.LiveSong): its length is "m:ss". */
@@ -229,6 +244,7 @@ export interface LiveSongLike {
   trackArrangement?: unknown;
   score?: string | null;
   trackPlan?: unknown;
+  backingTrack?: boolean;
 }
 
 const seconds = (d: string | undefined) => {
@@ -250,6 +266,8 @@ export const readinessOfLiveSong = (s: LiveSongLike) =>
     trackArrangement: s.trackArrangement,
     trackPlan: s.trackPlan,
     pages: s.score,
+    key: s.key,
+    backingTrack: s.backingTrack,
   });
 
 /** No words, no chords, no score and no pages: Live has nothing to show (not a blocker, a band may play by ear). */

@@ -104,7 +104,7 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
           )}
           {!ear && track.keyFailed && (
             <div role="alert" className="px-4 pt-3 flex flex-wrap items-center gap-3">
-              <p className="flex-1 min-w-[16ch] bw-body-md">{track.keyFailed === 'unsupported' ? t('This device can’t change a track’s key.') : t('The key couldn’t be changed.')}</p>
+              <p className="flex-1 min-w-[16ch] bw-body-md">{track.keyFailed === 'long' ? t('Longer than 7 minutes: its key can’t be changed. Use a file already in the key you play.') : track.keyFailed === 'unsupported' ? t('This device can’t change a track’s key.') : t('The key couldn’t be changed.')}</p>
               <PillButton size="md" variant="outline" fullWidth={false} onClick={track.playAsItIs}>{t('Play in {key}', { key: plan.key })}</PillButton>
             </div>
           )}
@@ -134,7 +134,7 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
 };
 
 /** Marking by ear: what a tap says, and what is done with all of them. */
-function useMarking(track: Track) {
+export function useMarking(track: Track) {
   const { ear, plan, starts, num, perBeat } = track;
   const tickNow = () => ticksOfMs(track.deckNow(), clockOf(plan, track.meter));
   const endSections = (at: number[], names: string[]) => {
