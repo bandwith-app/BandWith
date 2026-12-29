@@ -13,6 +13,7 @@ import { BottomAction } from '@/app/components/bw/BottomAction';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
+import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { BandRiderScreen } from '@/app/components/event/rider/BandRider';
 import { RiderStageScreen } from '@/app/components/event/rider/RiderStage';
 import { InputListScreen } from '@/app/components/event/rider/InputListScreen';
@@ -100,6 +101,12 @@ export const RidersView: React.FC<{
   useEffect(() => {
     if (plugInAsked) setListOpen(true);
   }, [plugInAsked]);
+  // Its sheets are not pages of the navigation: whatever a notification opens would stay behind them.
+  useCloseOnNavigate(listOpen || bandOpen || !!openGig, () => {
+    setListOpen(false);
+    setBandOpen(false);
+    setOpenGig(null);
+  });
   const today = todayLocal();
   const laptop = useLaptopPose();
 

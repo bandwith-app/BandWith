@@ -50,7 +50,7 @@ const DESTINATIONS: Record<NotificationTarget['screen'] | 'notice' | 'newGig', D
   plan: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub, .bw-pane-detail, .fixed.inset-0').filter({ has: app.page.getByTestId('plan-section') })).last() }],
   home: [{ detail: () => ({}), page: home }],
   // How they plug in: the band's input list over Riders & stage.
-  plugIn: [{ detail: () => ({}), page: (app) => vis(app.page.getByTestId('plug-ins')).last() }],
+  plugIn: [{ detail: () => ({}), page: (app) => vis(app.page.getByTestId('plug-ins')).last(), backs: 2 }],
   notice: [{ detail: (i) => ({ noticeId: i.notice }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: NOTICE }).last(), backs: 2 }],
   // Not a notification: "Add a gig" in the quiet band email, same handler.
   newGig: [{ detail: () => ({}), page: (app) => vis(app.page.locator('[data-wizard-type="gig"]')).last() }],
@@ -349,6 +349,16 @@ for (const tag of ['', ' @duo-book'])
     expect(await inFront(chat), 'the chat stays in front of the gig saved in part').toBe(true);
     await app.page.evaluate(() => localStorage.removeItem('bw-e2e-rpc-faults'));
   });
+
+/** Riders & stage opens its band rider and input list as sheets over itself: a notice opens in front of them too. */
+test('a notification over the band rider opens in front of it', async ({ app }) => {
+  const i = await idsOf(app);
+  await openHubPage(app, 'Riders & stage');
+  await app.page.getByTestId('band-riders').getByRole('button', { name: new RegExp(`^${app.t('Band rider')}`) }).click();
+  await app.settle();
+  await push(app, { screen: 'event', eventId: i.wedding });
+  await expect.poll(() => inFront(eventDetail(app).filter({ hasText: SEED.wedding })), { message: 'the gig is in front' }).toBe(true);
+});
 
 test('Live: every notification asks; Stay keeps Live as it is and leaves it unread, Leave reads it', async ({ app }) => {
   test.setTimeout(120_000);
