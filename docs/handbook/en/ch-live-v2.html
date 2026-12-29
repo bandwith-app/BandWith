@@ -82,7 +82,7 @@
   <ul>
     <li><b class="ui">Play</b> is there on every song with a BPM, also with a backing track or while playback runs the audio. Its file starts lined up with the band's bar 1, and in the middle you read <b class="ui">Track + band</b> while that track plays.</li>
     <li>A song with no BPM can't be counted in: the button says <b class="ui">Leading</b> and the band still follows you from song to song. To add the BPM see <a data-ref="song-live-settings">Set a song up for the count-in</a>.</li>
-    <li>How the band counts is set in the count-in options (see <a data-ref="count-in">Count the band in</a>).</li>
+    <li>Who counts the band in, the app or someone in the band, is set in the count-in options (see <a data-ref="count-in">Count the band in</a>).</li>
   </ul>
   <p class="steps-title">Move the band to a point of the song</p>
   <ol class="steps">
@@ -193,41 +193,40 @@
     <div data-role="admin">Sets the order from <b class="ui">Options</b>.</div>
     <div data-role="member">Follows the order on the screen. There is no <b class="ui">Arrangement</b> row in <b class="ui">Options</b>.</div>
   </div>
-  <aside class="note tip">When the song's recording is a cut and its song parts are marked (see <a data-ref="live-v2-track-sections">Mark the song parts a cut recording plays</a>), the screens follow those sections and the playback device still plays the file. An order of your own, or <b class="ui">As written</b>, wins over them: then no file plays.</aside>
+  <aside class="note tip">When the song's recording is a cut and its song parts are marked (see <a data-ref="live-v2-track-sections">Sections: match them to the file, also a cut version</a>), the screens follow those sections and the playback device still plays the file. An order of your own, or <b class="ui">As written</b>, wins over them: then no file plays.</aside>
 
   <h3 id="art-live-v2-tempo-map" data-roles="admin">Find the tempo of a recording, its bar 1 and its changes</h3>
-  <p>With a recording on the song, the app can listen to it and find its BPM, where bar 1 is and every speed-up or slow-down. The highlight, the chords, the beat light and the count-in then follow the recording bar by bar on every phone.</p>
+  <p>With a file on the song (its recording, or a backing track), the app can listen to it and find its BPM, where bar 1 is and every speed-up or slow-down. The highlight, the chords, the beat light and the count-in then follow it bar by bar on every phone.</p>
   <p class="steps-title">Find the tempo</p>
   <ol class="steps">
-    <li>Open the song's page and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, open <b class="ui">Tempo &amp; track</b>.</li>
-    <li>Tap <b class="ui">Find the tempo</b>. The app listens on your device, also to a file you just picked: it takes a few seconds, more for a long song.</li>
-    <li>Tap <b class="ui">Listen</b>: the recording plays with a click. The clicks don't fall on the beat? Tap <b class="ui">Half</b> or <b class="ui">Double</b>, or tap along on <b class="ui">Tap</b>.</li>
-    <li>When a recording can be counted in more than one way, or the song has a tempo already, the app shows what to choose from, at most three, each with its button to hear it. <b class="ui">Use</b> takes one, <b class="ui">Keep</b> leaves what the song has: nothing changes before that.</li>
-    <li>Tap <b class="ui">Save</b> at the top: all of it is saved with the song.</li>
+    <li>Open the song's page and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, under <b class="ui">Track</b>, tap <b class="ui">Make the words follow</b>. The first time, the app listens to the file on your device: it takes a few seconds, more for a long song.</li>
+    <li><b class="ui">Track</b> opens on <b class="ui">Tempo</b>, with the song drawn on its bars. Tap <b class="ui">Play</b> with <b class="ui">Click</b> on. Do the clicks fall on the beat? Then tap <b class="ui">In time</b>.</li>
+    <li>They don't? Open the tempo's row and tap <b class="ui">Half</b> or <b class="ui">Double</b>, or tap along on <b class="ui">Tap</b>. <b class="ui">Find it again</b> listens to the file once more.</li>
+    <li>When the file can be counted in more than one way, you choose: <b class="ui">Use</b> takes one, <b class="ui">Keep</b> leaves what there is, and each has its button to hear it. When the song says another BPM than the file, the app asks which one is right: <b class="ui">Track tempo</b> or <b class="ui">Song tempo</b>.</li>
+    <li>With a file in stereo the app may then offer a click on one side: <b class="ui">Add click</b> or <b class="ui">Keep stereo</b>. Tap <b class="ui">Save</b> at the top of the song: all of it is saved with it.</li>
   </ol>
-  <aside class="note tip">A YouTube, Spotify or other link can't be listened to. Add the recording as a file in <b class="ui">Details</b>, or use <b class="ui">Tap</b>.</aside>
+  <aside class="note tip">A YouTube, Spotify or other link can't be listened to. Add the file in <b class="ui">Details</b> with <b class="ui">Add a backing track</b>, or tap <b class="ui">Play over the recording</b> when the song has one. With no file, <b class="ui">Track</b> still opens, with <b class="ui">Count the song in bars</b>: the bars go at the song's tempo.</aside>
   <p class="steps-title">Set bar 1</p>
   <ol class="steps">
-    <li>Under <b class="ui">Where the song starts</b> you see the recording with a 1 on it. That is bar 1: where the count ends and the music is counted from.</li>
-    <li>Drag the 1, or move it a beat at a time with − and +.</li>
-    <li>Tap <b class="ui">Hear bar 1</b> to hear it with the click. While it plays, you can also tap <b class="ui">This is the 1</b> right on it.</li>
+    <li>On <b class="ui">Tempo</b>, the 1 on the drawing of the song is bar 1: where the count ends and the music is counted from. Drag it to the first beat.</li>
+    <li>Or open the tempo's row: <b class="ui">Bar 1, by a beat</b> and <b class="ui">Bar 1, by a touch</b> move it with − and +. <b class="ui">Hear bar 1</b> plays it with the click.</li>
+    <li>Does the band come in before bar 1? Set <b class="ui">Pickup</b>: the number of beats before bar 1.</li>
   </ol>
   <p class="steps-title">Tempo changes</p>
   <ul>
-    <li>Under <b class="ui">Tempo changes</b> each line says from when, and how fast. <b class="ui">Hear the change</b> plays the first one with the click.</li>
-    <li>The pencil corrects a line, the bin takes it out, <b class="ui">Add a change</b> adds one. The app follows the song, but it may not hear one that slows down only in its last few beats: add that change by hand.</li>
-    <li>Was the recording made with a click? <b class="ui">Click track</b> reads the click on its own and <b class="ui">MIDI file</b> a standard MIDI file with the tempo: both are exact. Export them from the same start as the recording.</li>
+    <li>To add one, play or tap the song's drawing at the place, then tap the button that adds a tempo change at that bar. Each change has its row, with the bar it starts at and how fast. <b class="ui">Hear the change</b> plays it with the click, <b class="ui">Remove</b> takes it out.</li>
+    <li>The app follows the file, but it may not hear one that slows down only in its last few beats: add that change by hand.</li>
+    <li>Was the file made with a click? Under <b class="ui">Exact tempo from your DAW</b>, <b class="ui">Click track</b> reads the click on its own and <b class="ui">MIDI file</b> a standard MIDI file with the tempo: both are exact. Export them from the same project as the file.</li>
   </ul>
   <p class="steps-title">Good to know</p>
   <ul>
-    <li>The tempo of the recording, its bar 1 and its changes belong to that file. Change the song's recording and they are not used for the new one: find them again.</li>
-    <li>Does the song's BPM differ from the recording's? The app says so, and the words follow the recording. Choose which of the two to use.</li>
-    <li>The count-in uses the tempo of bar 1. If the recording counts in by itself, the app says it under <b class="ui">Count-in</b>: <b class="ui">Use that count</b> adds no clicks over it.</li>
-    <li>A song with no tempo changes plays at one BPM. A section named with a tempo, for example “Bridge = 92”, plays at 92.</li>
-    <li>The tempo changes are not used for a song with its own order of sections (see <a data-ref="live-v2-arrangement">Change the order a song's sections are played in</a>). With the song parts marked on a cut recording they are (see <a data-ref="live-v2-track-sections">Mark the song parts a cut recording plays</a>).</li>
+    <li>The bars, bar 1 and the tempo changes belong to that file. Put another file on the song and the <b class="ui">Make the words follow</b> row asks you to check the tempo again.</li>
+    <li>The count-in uses the tempo of bar 1. If the backing track counts in by itself, the app says it under <b class="ui">Count-in</b>: <b class="ui">Use that count</b> adds no clicks over it.</li>
+    <li>A song with no tempo changes plays at one BPM.</li>
+    <li>The tempo changes are not used while the band plays its own order of sections (see <a data-ref="live-v2-arrangement">Change the order a song's sections are played in</a>).</li>
   </ul>
-  <figure class="shot" data-shot="live-v2-bar1-found" data-device="phone"><figcaption><b class="ui">Tempo &amp; track</b> with the tempo found in the recording: the BPM, bar 1 and where it changes.</figcaption></figure>
-  <aside class="note privacy">The recording is listened to on your device. The click track and the MIDI file you pick are read there too, and are not uploaded.</aside>
+  <figure class="shot" data-shot="live-v2-bar1-found" data-device="phone"><figcaption>Track, on Tempo: the tempo found in the file, bar 1 and the buttons to hear it.</figcaption></figure>
+  <aside class="note privacy">The file is listened to on your device. The click track and the MIDI file you pick are read there too, and are not uploaded.</aside>
 
   <h3 id="art-live-v2-ready-for-live" data-roles="admin,member">Ready to play: what a song needs before the gig</h3>
   <p>Before the gig, BandWith checks what the screens need to follow each song with the band. In the song's menu, the <b class="ui">Ready to play</b> row shows a check, or how many things there are to fix. Tap it to see the list. For an admin, each fix is a button that opens the song's editor at that step.</p>
@@ -235,10 +234,10 @@
     <thead><tr><th>Check</th><th>Ready when</th><th>How an admin fixes it</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Tempo</b></td><td>The song has a BPM. Without one, the screens can’t follow it.</td><td>“Set the tempo: tap it or take it from the recording.” opens the <b class="ui">BPM</b> in <b class="ui">Details</b>.</td></tr>
-      <tr><td><b class="ui">Bar 1</b></td><td>The song has no track, or bar 1 is set in its track (see <a data-ref="live-v2-tempo-map">Find the tempo of a recording, its bar 1 and its changes</a>). Without it, the track and the screens can be off by the count-in.</td><td><b class="ui">“Set where bar 1 is, under Where the song starts.”</b> opens <b class="ui">Where the song starts</b>. The app can find it in the track.</td></tr>
+      <tr><td><b class="ui">Bar 1</b></td><td>The song has no file to play over, or bar 1 is set in <b class="ui">Track</b> (see <a data-ref="live-v2-tempo-map">Find the tempo of a recording, its bar 1 and its changes</a>). Without it, the track and the screens can be off by the count-in.</td><td>“Set the tempo and bar 1, in Track.” leads to <b class="ui">Details</b>, under <b class="ui">Track</b>: tap <b class="ui">Make the words follow</b>.</td></tr>
       <tr><td><b class="ui">Chords</b></td><td>The song has a chord chart, chords over the words or chord rows. With words only, only the words show. With nothing written, it's information only: the track and the beat light still play, and the song isn't counted as not ready.</td><td>Nothing to fix. To light chords while you play, write them over the words or in rows, or import a chord chart.</td></tr>
-      <tr><td><b class="ui">Lyrics timing</b></td><td>Timed (see <a data-ref="live-v2-sync-lines">Lyrics timing: tap where each line starts</a>), or estimated from the song's length (information only). Editing the words keeps the timing of every line still there (a word fixed keeps it all); a line that is new needs its time tapped again: that is a fix, for example “Line 9 · Tap its time again”.</td><td><b class="ui">“Time the lyrics again, under Lyrics timing.”</b> opens <b class="ui">Lyrics timing</b>.</td></tr>
-      <tr><td><b class="ui">Track length</b></td><td>The track is not much shorter than the lyrics, or the song parts it plays are marked (see <a data-ref="live-v2-track-sections">Mark the song parts a cut recording plays</a>). Otherwise a cut version, such as a medley, would spread the whole lyrics over less time.</td><td><b class="ui">“Mark the song parts this track plays, under Song parts on the recording.”</b> opens <b class="ui">Song parts on the recording</b>.</td></tr>
+      <tr><td><b class="ui">Lyrics timing</b></td><td>Checked in <b class="ui">Track</b> (see <a data-ref="live-v2-sync-lines">Lyrics timing: check where each line comes in</a>), or estimated from the song's length (information only). A new or changed line may need its place checked again: that is a fix, for example “Line 9 · Tap its time again”.</td><td>“Check where the lyrics come in, in Track.” leads to <b class="ui">Make the words follow</b>, then <b class="ui">Lyrics</b>.</td></tr>
+      <tr><td><b class="ui">Track length</b></td><td>The track is not much shorter than the lyrics, or its sections in <b class="ui">Track</b> say what it plays (see <a data-ref="live-v2-track-sections">Sections: match them to the file, also a cut version</a>). Otherwise a cut version, such as a medley, would spread the whole lyrics over less time.</td><td>“Check the sections, in Track.” leads to <b class="ui">Make the words follow</b>, then <b class="ui">Sections</b>.</td></tr>
     </tbody>
   </table>
   <figure class="shot" data-shot="live-v2-ready-song" data-device="phone"><figcaption>Ready to play on a song whose track has no bar 1 yet: each check, and the fix an admin sees.</figcaption></figure>
@@ -250,63 +249,61 @@
   <figure class="shot" data-shot="live-v2-ready-setlist" data-device="phone"><figcaption>Tonight's setlist: the line under the songs says one song isn't ready to play.</figcaption></figure>
   <aside class="note tip">Admins see how to fix each check, and each fix opens the song's editor at that step. Members see the status only, with <b class="ui">Tell the admin</b> to send the admin what is missing. On a setlist they read “Your admins can fix these before the gig.”</aside>
 
-  <h3 id="art-live-v2-sync-lines" data-roles="admin">Lyrics timing: tap where each line starts</h3>
-  <p>The app places the lines from the song's length until you time them. Timing takes one listen: tap when each line starts, and the screens follow the lines where they’re sung. The sections and their chord rows follow the lines too, so a long verse or a short chorus plays the bars it really has.</p>
-  <p class="steps-title">Open Lyrics timing</p>
+  <h3 id="art-live-v2-sync-lines" data-roles="admin">Lyrics timing: check where each line comes in</h3>
+  <p><b class="ui">Track</b> places every line on the bars, from the chords and the sections. Listen once and correct what comes in early or late: the screens then follow the lines where they're sung.</p>
+  <p class="steps-title">Open the lyrics</p>
   <ol class="steps">
-    <li>Open the song's page and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, open <b class="ui">Tempo &amp; track</b>: the row is at its end.</li>
-    <li>Tap <b class="ui">Lyrics timing</b>. The row shows what is saved: <b class="ui">Estimated from the song’s length.</b>, <b class="ui">Synced: tapped along with the track</b>, <b class="ui">Synced: bars per line</b> or <b class="ui">Synced: times from a .lrc file</b> (see <a data-ref="import-chords-and-lyrics">Import chords and lyrics into a song</a>).</li>
+    <li>Open the song's page and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, under <b class="ui">Track</b>, tap <b class="ui">Make the words follow</b>.</li>
+    <li>Tap <b class="ui">Lyrics</b>. The heading asks <b class="ui">Do the lyrics follow?</b> A dot on a tab means there is still something to check there.</li>
   </ol>
-  <p class="steps-title">Tap along with the track</p>
+  <p class="steps-title">Listen and move a line</p>
   <ol class="steps">
-    <li>Tap <b class="ui">Play</b>. On the big button you see the next line to tap. On a dual-screen device folded like a laptop, the lines are on the upper half and the buttons on the lower half, under your hands.</li>
-    <li>Tap the button as each line starts. A chord row with nothing sung after it, such as an intro or a solo, is tapped when its chords start; a row with sung lines after it starts with them.</li>
-    <li>Tapped too early? <b class="ui">Undo</b> takes the last tap back. Lost your place? <b class="ui">Back 5 s</b> moves the track back and drops the lines tapped after that point. <b class="ui">Start over</b> clears them all.</li>
-    <li>When every line is tapped, tap <b class="ui">Done</b>, then <b class="ui">Save</b> at the top of the song.</li>
-    <li>Need a break? Close it (X, Back or a tap outside): it asks, for example, “Save 12 lines?”. <b class="ui">Save</b>, under <b class="ui">You finish it later</b>, keeps your taps on this device, and opening <b class="ui">Lyrics timing</b> again picks up at the next line. <b class="ui">Keep going</b> stays, <b class="ui">Discard</b> drops them.</li>
+    <li>Tap <b class="ui">Play</b>: each line lights up on its bar.</li>
+    <li>A line comes early or late? Tap it, then move it with − and +, a beat or a bar at a time. <b class="ui">Hear it</b> plays from just before it.</li>
+    <li>When the lines come in where they're sung, tap <b class="ui">They follow</b>, then <b class="ui">Save</b> at the top of the song.</li>
   </ol>
-  <figure class="shot" data-shot="live-v2-sync-lines" data-device="phone"><figcaption>Lyrics timing while the track plays: three lines tapped, the next one on the big button.</figcaption></figure>
-  <p class="steps-title">Move all the lines together</p>
+  <figure class="shot" data-shot="live-v2-sync-lines" data-device="phone"><figcaption>Track, on Lyrics: the lines on their bars, with the buttons to move one and to hear it.</figcaption></figure>
+  <p class="steps-title">Do one section again by ear</p>
   <ol class="steps">
-    <li>The lines light a touch too early or too late, all of them? Open <b class="ui">Lyrics timing</b> on a song timed on its track: under the buttons there is <b class="ui">Move all lines</b>.</li>
-    <li>Tap <b class="ui">Play</b>, or a line of the list to start just before it. <b class="ui">Lit now</b> shows the line that would light at that moment.</li>
-    <li>Tap 0.1 s or 0.5 s under <b class="ui">Earlier</b> or <b class="ui">Later</b> until it is right, then tap <b class="ui">Done</b> and save the song.</li>
+    <li>Tap <b class="ui">By ear</b> on a section: it plays, and you see the next line to tap.</li>
+    <li>Tap the big <b class="ui">Tap</b> button as each line starts. <b class="ui">One back</b> takes the last tap back.</li>
+    <li>After the section's last line the marking ends, and the section plays again so you can listen.</li>
   </ol>
-  <p class="steps-title">No track: bars per line</p>
+  <p class="steps-title">All of them early or late</p>
   <ol class="steps">
-    <li>Without a recording, with one this device can’t play, or in <b class="ui">Bars per line</b>, each line has − and + to say how many bars it lasts, from bar 1. It starts from the app estimate.</li>
-    <li>Tap <b class="ui">Done</b> and save the song. <b class="ui">Use the estimate</b> removes a saved timing.</li>
+    <li>Do all the lines come in a touch early or late? Then bar 1 is off: on <b class="ui">Tempo</b>, drag the 1, or move it with <b class="ui">Bar 1, by a touch</b> (see <a data-ref="live-v2-tempo-map">Find the tempo of a recording, its bar 1 and its changes</a>).</li>
+    <li>The lines move with the bars.</li>
   </ol>
   <p class="steps-title">Two voices at once</p>
   <ol class="steps">
-    <li>When two singers overlap, in <b class="ui">Bars per line</b> turn on <b class="ui">Together</b> between their two lines (it’s there when neighboring lines have different voices, marked in the lyrics). Both stay lit until the next line or a solo starts, each with its own chords.</li>
-    <li>Tap <b class="ui">Done</b> and save the song. Where the lines start doesn't change.</li>
+    <li>When two singers overlap, turn on <b class="ui">Together</b> between their two lines (it's there when neighboring lines have different voices, marked in the lyrics). Both stay lit until the next line starts.</li>
+    <li>Tap <b class="ui">Save</b> at the top of the song.</li>
   </ol>
-  <aside class="note tip">The timing counts from bar 1 and follows the tempo changes, so set bar 1 under <b class="ui">Where the song starts</b> first when the track has a count-in. A tempo change later keeps the timing, and so does editing the words: when you save them the app says “Saved. Timing kept”, or names the new lines to tap again. The step needs the lyrics: without them it says <b class="ui">“Write the lyrics first.”</b></aside>
-  <aside class="note tip">A recording cut to some sections (see <a data-ref="live-v2-track-sections">Mark the song parts a cut recording plays</a>) can't be tapped along: use <b class="ui">Bars per line</b>. Lines tapped before its song parts were marked need timing again.</aside>
+  <aside class="note tip">Change the words later and the <b class="ui">Make the words follow</b> row says <b class="ui">The lyrics changed: check them</b>. A song with no words shows <b class="ui">Add the lyrics to the song and they land on the bars here.</b></aside>
+  <aside class="note tip">Does the file skip part of the song? Take that section out on <b class="ui">Sections</b> (see <a data-ref="live-v2-track-sections">Sections: match them to the file, also a cut version</a>): its lines are left out, and <b class="ui">Put back</b> brings them back.</aside>
 
-  <h3 id="art-live-v2-track-sections" data-roles="admin">Mark the song parts a cut recording plays</h3>
-  <p>A recording that skips sections (a short version, a piece of a medley) doesn't match the song as written. <b class="ui">Ready to play</b> then says <b class="ui">The track looks much shorter than the lyrics (a cut version?).</b> Mark the song parts the recording plays, in its order: the screens follow them on every phone, and the playback device still plays the file, lined up bar by bar.</p>
-  <p class="steps-title">Mark the song parts</p>
+  <h3 id="art-live-v2-track-sections" data-roles="admin">Sections: match them to the file, also a cut version</h3>
+  <p>A file that skips sections (a short version, a piece of a medley) doesn't match the song as written. <b class="ui">Ready to play</b> then says “The track looks much shorter than the lyrics (a cut version?).” In <b class="ui">Track</b>, on <b class="ui">Sections</b>, say what the file plays: the screens follow it on every phone, bar by bar.</p>
+  <p class="steps-title">Match the sections</p>
   <ol class="steps">
-    <li>Open the song's page and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, open <b class="ui">Tempo &amp; track</b>: the row is at its end.</li>
-    <li>Tap <b class="ui">Song parts on the recording</b> (<b class="ui">Song parts on the track</b> when you play with a track). The row shows <b class="ui">As written</b> or the sections marked.</li>
-    <li>Under <b class="ui">Order</b>, take out with × the sections the recording skips, and move the others with the arrows into the recording's order.</li>
-    <li>Under <b class="ui">Add a section</b>, tap a section's name to add it at the end, for example a chorus the recording plays once more.</li>
-    <li>Tap <b class="ui">Done</b>, then <b class="ui">Save</b> at the top of the song.</li>
+    <li>Open the song's page and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, under <b class="ui">Track</b>, tap <b class="ui">Make the words follow</b>, then <b class="ui">Sections</b>.</li>
+    <li>Each section has its bars: − and + make it shorter or longer. Tap a section to rename it, or to take it out with the bin when the file skips it.</li>
+    <li>To cut one in two, play or tap the song's drawing at that bar, then tap the button that starts a section there.</li>
+    <li>Or tap <b class="ui">Tap them while it plays</b>: the file plays, and you tap <b class="ui">Tap</b> as each section starts. <b class="ui">One back</b> takes a tap back, <b class="ui">Done</b> keeps what you marked.</li>
+    <li>Tap <b class="ui">They match</b>, then <b class="ui">Save</b> at the top of the song.</li>
   </ol>
-  <figure class="shot" data-shot="live-v2-track-sections" data-device="phone"><figcaption><b class="ui">Song parts on the recording</b>: the order the recording plays, <b class="ui">Add a section</b>, <b class="ui">As written</b> and <b class="ui">Done</b>.</figcaption></figure>
+  <figure class="shot" data-shot="live-v2-track-sections" data-device="phone"><figcaption>Track, on Sections: the sections one after the other, each in bars.</figcaption></figure>
   <p class="steps-title">Good to know</p>
   <ul>
-    <li>The row is there for a song with an uploaded recording and at least two sections.</li>
-    <li>The sections are marked for one recording. Change the song's recording and they are not used until you mark them again.</li>
-    <li><b class="ui">As written</b> clears them: the recording plays the song as written.</li>
-    <li>The tempo changes and bar 1 belong to the recording, so they still apply.</li>
-    <li>An order the band sets on the song screen, or <b class="ui">As written</b> there, wins over the recording's sections. Then the playback device plays no file (see <a data-ref="live-v2-arrangement">Change the order a song's sections are played in</a>).</li>
-    <li>A recording cut to some sections can't be tapped along in <b class="ui">Lyrics timing</b>: use <b class="ui">Bars per line</b>.</li>
+    <li>Under the heading the app says whether the bars add up to the file.</li>
+    <li>The lines of a section you take out are left out: <b class="ui">Lyrics</b> says how many, with <b class="ui">Put back</b>.</li>
+    <li><b class="ui">Undo</b>, at the top of <b class="ui">Track</b>, takes the last change back.</li>
+    <li>The sections belong to one file. Put another file on the song and check them again.</li>
+    <li>An order the band sets on the song screen, or <b class="ui">As written</b> there, wins over the file's sections. Then the playback device plays no file (see <a data-ref="live-v2-arrangement">Change the order a song's sections are played in</a>).</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Marks the song parts in the song's editor, under <b class="ui">Tempo &amp; track</b>.</div>
+    <div data-role="admin">Matches the sections in the song's editor, in <b class="ui">Track</b>.</div>
     <div data-role="member">Follows them while playing. Sees whether the step is done, with <b class="ui">Tell the admin</b>.</div>
   </div>
+
 </section>

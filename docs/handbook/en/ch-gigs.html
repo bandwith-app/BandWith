@@ -390,13 +390,13 @@
 
   <h3 id="art-rider-and-stage" data-roles="admin,member">Rider and stage plot</h3>
   <p>Every band gig has <b class="ui">RIDER &amp; STAGE</b>: <b class="ui">OPEN</b> shows the rider, the stage plot, the input list and who brings what. The riders of all the gigs coming up are on the <b class="ui">Band</b> page, under <b class="ui">Riders &amp; stage</b>: there the button at the bottom takes admins to the next one to deal with, named over it: <b class="ui">Prepare</b>, <b class="ui">Share link</b> or <b class="ui">See answer</b>.</p>
-  <p>A new gig starts from the <a data-ref="band-rider">band rider</a>, when the band has one. Who hears what on stage is in the <a data-ref="monitor-mixes">monitor mixes</a>. A new drawing made from the lineup has a wedge just in front of each musician, except who is on in-ears in the band’s monitor mixes. A musician you add brings one, and takes it along when removed.</p>
+  <p>A new gig starts from the <a data-ref="band-rider">band rider</a>, when the band has one. Who hears what on stage is in the <a data-ref="monitor-mixes">monitor mixes</a>. A new drawing made from the lineup puts everyone at their usual place, with an icon and a name, and has a wedge just in front of each musician, except who is on in-ears in the band’s monitor mixes. A musician you add brings one, and takes it along when removed.</p>
   <p class="steps-title">Set it up (admins)</p>
   <ol class="steps">
     <li>If the gig has no rider yet, tap <b class="ui">CREATE RIDER</b> at the bottom (on a tablet it is under <b class="ui">Technical rider</b>). The buttons to send it come after this.</li>
     <li><b class="ui">Stage plot</b> → <b class="ui">EDIT</b>. Under the plot, the first row of chips (<b class="ui">Add a musician</b>) adds an instrument: vocals, guitar, bass, keys, drums, percussion, sax or trumpet. The second (<b class="ui">Add gear</b>) adds <b class="ui">Other musician</b>, a wedge, a speaker or a DI box, and a riser, a power drop, a mic stand or an IEM pack (<a data-ref="stage-plot-risers-and-power">risers, power and in-ears</a>). Holding an empty spot gives the same choices right there.</li>
-    <li>Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. A tap on an item changes its short code and caption, or removes it. An <b class="ui">Other musician</b> starts with no code: the field shows ?? in gray until one is typed. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set <b class="ui">Layout name</b> and the stage’s width and depth, in the band’s <a data-ref="stage-units">stage units</a>, and tap <b class="ui">SAVE PLOT</b>. <b class="ui">+ NEW LAYOUT</b> and <b class="ui">DELETE LAYOUT</b> manage several layouts. A new layout starts as a copy with a name of its own (Trio, then Trio 2), which you can change. With changes not saved yet, <b class="ui">+ NEW LAYOUT</b> and the other layouts’ tabs ask first (<b class="ui">Save your changes?</b>); while you edit, a tab opens that layout. After <b class="ui">DELETE LAYOUT</b>, tap <b class="ui">Undo</b> to put it back.</li>
-    <li>Saving the plot fills the input list for you: each instrument adds its usual channels in desk order (drums: Kick, Snare, OH L and OH R; bass: one DI channel; a DI box: its own line). Removing an item removes its channels.</li>
+    <li>Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. A tap on an item changes its <b class="ui">Caption</b>, marks the <b class="ui">Lead</b> or removes it. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set <b class="ui">Layout name</b> and the stage’s width and depth, in the band’s <a data-ref="stage-units">stage units</a>, then <b class="ui">SAVE PLOT</b>. The room each one takes shows under them: when the stage is too small, a line under the plot says so, such as <b class="ui">Not enough room:</b> with who is close. After moving people by hand, <b class="ui">Suggest positions</b> puts everyone back by instrument, with <b class="ui">Undo</b>. <b class="ui">+ NEW LAYOUT</b> and <b class="ui">DELETE LAYOUT</b> manage several layouts. A new layout starts as a copy with a name of its own, which can be changed. With changes not saved yet, <b class="ui">+ NEW LAYOUT</b> and the other layouts’ tabs ask first (<b class="ui">Save your changes?</b>). After <b class="ui">DELETE LAYOUT</b>, <b class="ui">Undo</b> puts it back.</li>
+    <li>The input list writes itself from how each musician plugs in (<a data-ref="input-list-for-the-engineer">input list for the sound engineer</a>), in desk order. Removing a musician from the plot removes their channels.</li>
     <li>Next to <b class="ui">Input list</b>, <b class="ui">EDIT LIST</b> to fine-tune: <b class="ui">ADD CHANNEL</b>, change <b class="ui">SOURCE</b>, <b class="ui">MIC / DI</b> and <b class="ui">Who</b>, set each channel’s stand, 48V and notes (<a data-ref="input-list-for-the-engineer">input list for the sound engineer</a>), drag to reorder, <b class="ui">SAVE LIST</b>. A new channel’s <b class="ui">MIC / DI</b> is empty and shows the usual mic, SM58, in gray: ✓ at the right of the field uses it, or type your own. These changes stay when the plot is saved again. <b class="ui">BUILD FROM LINEUP</b> in the editor starts again from the lineup’s instruments.</li>
     <li>With no channels yet, <b class="ui">BUILD FROM LINEUP</b> under <b class="ui">Input list</b> creates the list. If the lineup changes later, the list offers <b class="ui">UPDATE FROM LINEUP</b> or <b class="ui">KEEP THIS LIST</b>; if the list was edited by hand, BandWith asks first (<b class="ui">Rebuild the input list?</b>), because those changes would be replaced.</li>
     <li>Next to <b class="ui">Who brings what</b>, <b class="ui">EDIT</b>: check the list suggested from the lineup, fill in <b class="ui">BAND BRINGS</b> and <b class="ui">VENUE PROVIDES</b> (one item per line), tick <b class="ui">The venue agreed to this</b> once it is settled, <b class="ui">SAVE</b>. If the save fails, your text stays in the sheet with <b class="ui">Not saved. Your text is here.</b> and <b class="ui">Try again</b>.</li>
@@ -416,18 +416,41 @@
   <aside class="note tip">With no signal, the rider and stage plot you have already opened stay readable, and admins can still change them: <b class="ui">Saved on this device, sent when you’re back online.</b> If another admin changed the same stage meanwhile, open it and pick what to keep. Share the rider once your changes have been sent.</aside>
 
   <h3 id="art-input-list-for-the-engineer" data-roles="admin,member">Input list for the sound engineer</h3>
-  <p>Besides the source, the mic or DI and who plays it, each channel says which stand it needs, whether it needs 48V phantom power and anything the engineer should know.</p>
+  <p>The input list is made from how each musician plugs in. Besides the source, the mic or DI and who plays it, each channel says which stand it needs, whether it needs 48V phantom power and anything the engineer should know. What an admin changes by hand stays when someone picks again.</p>
+  <p class="steps-title">Say how you plug in</p>
+  <ol class="steps">
+    <li>Open <b class="ui">RIDER &amp; STAGE</b> on a gig, or the band rider (<a data-ref="band-rider">The band rider: one rider for every new gig</a>): <b class="ui">How everyone plugs in</b> is over the input list.</li>
+    <li>Tap your name and pick your setup under <b class="ui">How do you plug in?</b>, such as an amp with a mic or a pedalboard. A drummer picks their kit, a singer what they sing. Each choice says how many channels it takes.</li>
+    <li>Admins can choose for who hasn’t answered, or tap <b class="ui">Ask</b> next to their name: they get a notice, and the question waits under Your turn on Home. What a musician picked for themselves, only they change.</li>
+    <li>The channels write themselves. Admins add the ones nobody plays under <b class="ui">More channels</b>: <b class="ui">Backing tracks</b>, <b class="ui">Click</b>, <b class="ui">Talkback mic</b> or <b class="ui">Spare</b>.</li>
+  </ol>
   <p class="steps-title">Fill in the details (admins)</p>
   <ol class="steps">
-    <li><b class="ui">OPEN</b> next to <b class="ui">RIDER &amp; STAGE</b>, then <b class="ui">EDIT LIST</b> next to <b class="ui">Input list</b>, and tap a channel.</li>
-    <li>Under <b class="ui">STAND</b>: <b class="ui">Tall</b>, <b class="ui">Short</b>, <b class="ui">Clip</b> or <b class="ui">None</b>.</li>
-    <li><b class="ui">48V phantom power</b> for a condenser mic or an active DI.</li>
-    <li>Under <b class="ui">NOTES</b>, up to 60 characters for the engineer, such as where the mic goes; then <b class="ui">SAVE LIST</b>.</li>
+    <li>Open the gig, tap <b class="ui">OPEN</b> next to <b class="ui">RIDER &amp; STAGE</b>, then <b class="ui">EDIT LIST</b> next to <b class="ui">Input list</b>.</li>
+    <li>Tap the pencil on a channel to open it.</li>
+    <li>Under <b class="ui">STAND</b>, pick <b class="ui">Tall</b>, <b class="ui">Short</b>, <b class="ui">Clip</b> or <b class="ui">None</b>.</li>
+    <li>Turn on <b class="ui">48V</b> (phantom power) for a condenser mic or an active DI.</li>
+    <li>Under <b class="ui">NOTES</b>, write up to 60 characters for the engineer, such as where the mic goes.</li>
+    <li>Tap <b class="ui">SAVE LIST</b>.</li>
   </ol>
+  <p class="steps-title">What BandWith fills in for you</p>
   <ul>
-    <li>BandWith suggests a stand that suits the source (a clip for snare and toms, a short stand for the kick and the amps, none for a DI, a tall stand for the rest) and 48V for well-known condenser mics (C414, KM184, SM81, Beta 91A and the like) and active DIs. A channel keeps only what was changed. The mic itself is only suggested: in a new channel <b class="ui">MIC / DI</b> stays empty, with SM58 in gray and a ✓ at the right of the field to accept it.</li>
-    <li><b class="ui">CSV</b> under <b class="ui">Input list</b> sends a file named after the gig, one row per channel (channel, source, mic or DI, stand, 48V, who, notes), for a spreadsheet or the console.</li>
-    <li>The details show on the gig (stand under the source, a 48V badge, the note in small type), in the rider PDF (stand and 48V columns, notes under the source) and on the venue’s page, in its language.</li>
+    <li>A stand that suits the source: a clip for snare and toms, a short stand for the kick and the amps, none for a DI, a tall stand for the rest.</li>
+    <li>48V for well-known condenser mics (C414, KM184, SM81, Beta 91A and the like) and for active DIs.</li>
+    <li>Change any of them: a channel keeps only what you changed and follows the defaults for the rest.</li>
+    <li>The mic itself is only suggested: in a new channel <b class="ui">MIC / DI</b> stays empty, with SM58 in gray and a :check: at the right of the field to accept it.</li>
+  </ul>
+  <p class="steps-title">Send it to the console</p>
+  <ol class="steps">
+    <li>Open <b class="ui">RIDER &amp; STAGE</b> on the gig.</li>
+    <li>Under <b class="ui">Input list</b>, tap <b class="ui">CSV</b>.</li>
+    <li>Send the file the usual way, or save it. It is named after the gig and has one row per channel: channel, source, mic or DI, stand, 48V, who and notes. The engineer opens it in a spreadsheet or loads it at the console.</li>
+  </ol>
+  <p class="steps-title">Where the details show</p>
+  <ul>
+    <li>On the gig: the stand under each source, a 48V badge and the note in small type.</li>
+    <li>In the rider PDF: a stand column and a 48V column, with the notes under the source.</li>
+    <li>On the venue’s page, in the venue’s language when available.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Sets the stand, 48V and notes of every channel, and exports the CSV.</div>
@@ -442,6 +465,7 @@
     <li>A band that invoices from the United States gets feet, any other country meters; with no country yet, a band that prices in US dollars gets feet.</li>
     <li>An admin can choose: on the <b class="ui">Band</b> page, <b class="ui">Prices &amp; quotes</b> → <b class="ui">Travel &amp; sound</b> → <b class="ui">Rider &amp; stage</b>, <b class="ui">Stage units</b>: <b class="ui">Feet · 120 V</b> or <b class="ui">Meters · 230 V</b>, then <b class="ui">Save</b>.</li>
     <li>Switching moves nothing: the plot keeps its size, only the numbers read and typed change, and a whole number of feet stays whole after saving.</li>
+    <li>A gig’s mileage follows the same units: miles with feet, kilometers with meters (<a data-ref="gig-expenses-and-mileage">expenses and mileage</a>).</li>
   </ul>
 
   <h3 id="art-stage-plot-risers-and-power" data-roles="admin,member">Risers, power and in-ears on the stage plot</h3>
@@ -472,10 +496,10 @@
   <ol class="steps">
     <li><b class="ui">OPEN</b> next to <b class="ui">RIDER &amp; STAGE</b>, then <b class="ui">EDIT</b> next to <b class="ui">DAY OF SHOW</b>.</li>
     <li><b class="ui">Contact name</b>, <b class="ui">Role (e.g. Band leader)</b> and <b class="ui">Phone</b>: the person the venue calls on the day.</li>
-    <li><b class="ui">Doors</b> and <b class="ui">Curfew</b>; load-in, soundcheck and show times come from the gig itself. Then <b class="ui">SAVE</b>.</li>
+    <li>If the gig has them, <b class="ui">Doors</b> and <b class="ui">Curfew</b>; load-in, soundcheck and show times come from the gig itself. Then <b class="ui">SAVE</b>.</li>
   </ol>
   <ul>
-    <li>The card shows the contact’s name, role and phone with a round button that calls the number, and <b class="ui">Doors</b> and <b class="ui">Curfew</b>. The whole band sees it once something is filled in; only admins edit it.</li>
+    <li>The card shows the contact’s name, role and phone with a round button that calls the number, and <b class="ui">Doors</b> and <b class="ui">Curfew</b> when the gig has them. The whole band sees it once something is filled in; only admins edit it.</li>
     <li><b class="ui">PDF</b> or <b class="ui">Share rider PDF</b> on <b class="ui">RIDER &amp; STAGE</b> sends the tech pack; sharing it counts as sent, like the link.</li>
   </ul>
   <p class="steps-title">What is on page 1</p>
@@ -492,7 +516,7 @@
   <h3 id="art-venue-rider-page" data-roles="admin,member">The venue’s rider page</h3>
   <p>The rider link opens a web page for the venue: no account, no app. It shows the same things as the tech pack PDF, in the venue’s language when available. Sizes and power are in the band’s <a data-ref="stage-units">stage units</a>, whatever the venue’s phone is set to.</p>
   <ul>
-    <li>At the top: the band, the gig, the date and the venue; the version and the one it replaces, such as v3 · replaces v2; <b class="ui">Day of show</b> with the contact’s name, role and phone and a button that calls the number; <b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Doors</b>, <b class="ui">Show</b> and <b class="ui">Curfew</b>.</li>
+    <li>At the top: the band, the gig, the date and the venue; the version and the one it replaces, such as v3 · replaces v2; <b class="ui">Day of show</b> with the contact’s name, role and phone and a button that calls the number; <b class="ui">Load-in</b>, <b class="ui">Soundcheck</b> and <b class="ui">Show</b>, plus <b class="ui">Doors</b> and <b class="ui">Curfew</b> when the gig has them.</li>
     <li><b class="ui">Stage plot</b>: risers to scale with their size, power drops with outlets and amps, mic stands, IEM packs and each musician’s channel numbers, with <b class="ui">SR</b> and <b class="ui">SL</b> for the sides; <b class="ui">Monitors</b> and <b class="ui">Power</b> summed up under the plot. On a phone, a name or a number with no free place on the drawing is written right under it.</li>
     <li><b class="ui">Input list</b>: every channel with its mic or DI, stand, 48V and notes. <b class="ui">Monitor mixes</b>: who hears what, with each mix’s number on the plot. Then <b class="ui">Who brings what</b> and the rider’s requirements and notes.</li>
     <li><b class="ui">Looks good</b> or <b class="ui">Needs changes</b> answers the band (<a data-ref="venue-answers-the-rider">the venue answers the rider</a>).</li>
@@ -503,40 +527,52 @@
   <figure class="shot" data-shot="rider-venue-page" data-device="phone"><figcaption>The venue’s page for a wedding: version, who to call, the times and the stage plot.</figcaption></figure>
 
   <h3 id="art-band-rider" data-roles="admin,member">The band rider: one rider for every new gig</h3>
-  <p>Most gigs need the same stage. The band rider holds the band’s usual stage plot, input list, monitor mixes, who brings what and hospitality notes. Each new gig gets its own copy, so a change on one gig never touches another.</p>
+  <p>Most gigs need the same stage. The band rider holds your usual stage plot, input list, monitor mixes, who brings what and hospitality notes. Each new gig gets its own copy, so a change on one gig never touches another.</p>
   <p class="steps-title">Set it up (admins)</p>
   <ol class="steps">
-    <li>The <b class="ui">Band</b> page → <b class="ui">Prices &amp; quotes</b> → <b class="ui">Travel &amp; sound</b>.</li>
-    <li>Under <b class="ui">Rider &amp; stage</b>, in <b class="ui">Band rider</b>, tap <b class="ui">OPEN BAND RIDER</b>.</li>
-    <li>It is built like the rider of a gig: the stage plot, the input list, the <a data-ref="monitor-mixes">monitor mixes</a> and who brings what. With nothing saved yet, BandWith suggests a stage from the band’s members, to check and save.</li>
-    <li><b class="ui">EDIT</b> next to <b class="ui">HOSPITALITY &amp; NOTES</b> holds the usual requests (meals, green room, parking, load-in), then <b class="ui">SAVE</b>. A new rider document for a gig starts with this text.</li>
+    <li>On the <b class="ui">Band</b> page, tap <b class="ui">Riders &amp; stage</b>, then <b class="ui">Band rider</b> under <b class="ui">For every gig</b>. (It is also in <b class="ui">Prices &amp; quotes</b> › <b class="ui">Travel &amp; sound</b>: <b class="ui">OPEN BAND RIDER</b>.)</li>
+    <li>Build it like the rider of a gig: the stage plot, the input list, the monitor mixes and who brings what (<a data-ref="rider-and-stage">Rider and stage plot</a>, <a data-ref="monitor-mixes">Monitor mixes: who hears what</a>). With nothing saved yet, BandWith suggests a stage from the band’s members: check it and save it.</li>
+    <li>Next to <b class="ui">HOSPITALITY &amp; NOTES</b>, tap <b class="ui">EDIT</b> and write your usual requests: meals, green room, parking, load-in. Tap <b class="ui">SAVE</b>. A new rider document for a gig starts with this text.</li>
   </ol>
-  <p class="steps-title">Or start from a gig already set up (admins)</p>
-  <ul>
-    <li>On the gig’s <b class="ui">RIDER &amp; STAGE</b>, the <b class="ui">BAND RIDER</b> card has <b class="ui">SAVE AS BAND RIDER</b>. When the band already has a rider, BandWith asks <b class="ui">Replace the band rider?</b> and <b class="ui">REPLACE</b> confirms.</li>
-  </ul>
+  <p class="steps-title">Or start from a gig you already set up (admins)</p>
+  <ol class="steps">
+    <li>Open the gig and tap <b class="ui">OPEN</b> next to <b class="ui">RIDER &amp; STAGE</b>.</li>
+    <li>On the <b class="ui">BAND RIDER</b> card, tap <b class="ui">SAVE AS BAND RIDER</b>.</li>
+    <li>If the band already has a rider, BandWith asks <b class="ui">Replace the band rider?</b> Tap <b class="ui">REPLACE</b>.</li>
+  </ol>
   <p class="steps-title">What happens on a new gig</p>
   <ul>
-    <li>A new band gig gets a copy of the band rider the moment it is created; rehearsals and personal gigs get none. A gig with no stage saved yet shows the band rider as its suggestion.</li>
-    <li>On the gig, the <b class="ui">BAND RIDER</b> card says <b class="ui">Same as the band rider</b>, or how the gig differs, such as <b class="ui">2 changes for this gig</b>, with the parts that changed.</li>
+    <li>A new band gig gets a copy of the band rider the moment you create it. Rehearsals and personal gigs get none.</li>
+    <li>A gig with no stage saved yet shows the band rider as its suggestion: check it and save it.</li>
+    <li>On the gig, the <b class="ui">BAND RIDER</b> card says <b class="ui">Same as the band rider</b>, or how the gig differs, such as <b class="ui">2 differences from the band rider</b>, with the parts that differ.</li>
     <li>The day of show, the rider document and the venue’s agreement belong to one gig: they are not in the band rider.</li>
   </ul>
-  <p class="steps-title">Send a change to the gigs coming up (admins)</p>
+  <p class="steps-title">Bring a coming gig up to the band rider (admins)</p>
   <ol class="steps">
-    <li>After a change to the band rider, <b class="ui">UPDATE GIGS COMING UP</b> at the top of it lists the upcoming gigs whose copy differs, one at a time, with what differs.</li>
-    <li><b class="ui">Update</b> replaces that gig’s stage with the band rider; <b class="ui">SKIP</b> leaves it as it is. A summary closes the round, then <b class="ui">DONE</b>.</li>
+    <li>On the band rider, <b class="ui">Coming gigs</b> lists the ones that differ, with how many differences each has, then how many are the same.</li>
+    <li>Tap a gig to see what differs. With more than one, they come one after another.</li>
+    <li>Tap <b class="ui">Use the band rider</b> to replace that gig’s stage, or <b class="ui">Keep its changes</b> to leave it as it is.</li>
   </ol>
+  <p class="steps-title">Send the band rider (admins)</p>
+  <ol class="steps">
+    <li>Tap <b class="ui">Share rider</b> at the bottom of the band rider.</li>
+    <li><b class="ui">See it first</b> shows it as the venue gets it.</li>
+    <li><b class="ui">Send the PDF</b> makes a file, for a venue you’re still talking to.</li>
+    <li><b class="ui">Send it for a gig</b> opens that gig’s rider, with the link the venue can answer.</li>
+  </ol>
+  <p class="steps-title">What using the band rider does to a gig</p>
   <ul>
-    <li>The gig’s day of show stays. The venue’s agreement starts again: the stage changed, so the venue has to see it.</li>
-    <li>A rider already sent is never edited in place: it becomes the next version, such as v4, as a draft, to share again.</li>
-    <li>Only the stage is updated; the text of the gig’s rider document stays as it is.</li>
+    <li>The gig’s day of show stays.</li>
+    <li>The venue’s agreement starts again: the stage changed, so the venue has to see it.</li>
+    <li>A rider already sent is never edited in place. It becomes the next version, such as v4, to send again so the venue sees it.</li>
+    <li>Only the stage changes. The text of the gig’s rider document stays as it is.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Edits the band rider, saves a gig’s rider as the band rider and updates the gigs coming up.</div>
+    <div data-role="admin">Edits the band rider, shares it, saves a gig’s rider as the band rider and brings coming gigs up to it.</div>
     <div data-role="member">Sees each gig’s rider read-only, as before. Only admins change the band rider.</div>
   </div>
-  <aside class="note tip">A rider already sent never changes on its own: the venue always answers the version it saw.</aside>
-  <figure class="shot" data-shot="band-rider" data-device="phone"><figcaption>The band rider in Prices &amp; quotes: the usual stage plot, with Update gigs coming up at the top.</figcaption></figure>
+  <aside class="note tip">A rider you already sent never changes on its own: the venue always answers the version it saw.</aside>
+  <figure class="shot" data-shot="band-rider" data-device="phone"><figcaption>The band rider: the usual stage, on one screen, with Share rider at the bottom.</figcaption></figure>
 
   <h3 id="art-monitor-mixes" data-roles="admin,member">Monitor mixes: who hears what</h3>
   <p>The monitor mixes tell the engineer who hears what: one line per wedge mix or in-ear mix, with who it is for and what they want in it. The mix numbers show on the stage plot, in the tech pack and on the venue’s page.</p>
@@ -616,7 +652,7 @@
   <ol class="steps">
     <li><b class="ui">MONEY</b> on the fee card (on iPad, the <b class="ui">MONEY</b> tab), then <b class="ui">Add expense</b>.</li>
     <li>The kind: <b class="ui">Mileage</b>, <b class="ui">Rental</b>, <b class="ui">Commission</b>, <b class="ui">Parking &amp; tolls</b>, <b class="ui">Food</b>, <b class="ui">Gear</b> or <b class="ui">Other</b>.</li>
-    <li><b class="ui">Mileage</b>: the <b class="ui">Miles</b> and the <b class="ui">Rate per mile</b> (<b class="ui">Kilometers</b> and <b class="ui">Rate per km</b> outside the US). <b class="ui">Commission</b>: a percent of the gig fee. The rest: the <b class="ui">Amount</b>.</li>
+    <li><b class="ui">Mileage</b>: the <b class="ui">Miles</b> and the <b class="ui">Rate per mile</b> (<b class="ui">Kilometers</b> and <b class="ui">Rate per km</b> when the band’s <a data-ref="stage-units">units</a> are meters). <b class="ui">Commission</b>: a percent of the gig fee. The rest: the <b class="ui">Amount</b>.</li>
     <li>A <b class="ui">Note (optional)</b>, then <b class="ui">Add</b>.</li>
   </ol>
   <ul>

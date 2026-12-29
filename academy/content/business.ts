@@ -1240,7 +1240,7 @@ const business: AreaModule = {
           title: 'What these marks are',
           items: [
             'BandWith keeps only a yes or a no for the W-9: never the form, a tax ID or an address.',
-            'A band counts as a US band by the country it invoices from, or by its currency when no country is set. Other bands get the totals only.',
+            'A band counts as a US band by the country it invoices from, or, when no country is set, by an American time zone. The currency doesn’t count. Other bands get the totals only.',
             'They are reminders for your own bookkeeping. BandWith files nothing and gives no tax advice: check with your accountant.',
           ],
         },

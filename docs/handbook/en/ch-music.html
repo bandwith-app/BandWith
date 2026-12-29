@@ -82,7 +82,7 @@
       <tr><td><b class="ui">YouTube video</b>, <b class="ui">Spotify</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>Links the band opens from the song's <b class="ui">Options</b>.</td></tr>
       <tr><td><b class="ui">Score</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>PDFs or photos, up to 20 MB each. Their pages can follow the song: see <a data-ref="score-pages">A score’s pages</a>.</td></tr>
       <tr><td><b class="ui">Band note</b></td><td><b class="ui">Details</b></td><td>Arrangement ideas, key changes. Everyone in the band reads it above the music. In <b class="ui">My songs</b> it is <b class="ui">Song note</b>, and only you read it.</td></tr>
-      <tr><td><b class="ui">Tempo &amp; track</b></td><td><b class="ui">Details</b></td><td>The time signature, the count-in and what the screens need to follow it: see <a data-ref="song-live-settings">set a song up for the count-in</a>.</td></tr>
+      <tr><td><b class="ui">Track</b></td><td><b class="ui">Details</b></td><td>The file to play over, its tempo, sections and lyrics, and the count-in: see <a data-ref="song-live-settings">set a song up for the count-in</a>.</td></tr>
       <tr><td><b class="ui">Status &amp; genre</b></td><td><b class="ui">Details</b> › <b class="ui">More tools</b></td><td><b class="ui">Learning</b> or <b class="ui">Ready</b>, and the genres the library can be filtered by when you build a setlist.</td></tr>
     </tbody>
   </table>
@@ -135,7 +135,7 @@
   <ul>
     <li>With no signal, <b class="ui">Save</b> still works: the changes are sent later. A file needs a connection. If the save is refused, the editor stays open with your changes and says “Not saved. Nothing is lost.”</li>
     <li>If another admin saved the same song while you were editing, their changes are kept. If you both changed the same thing, the editor asks, for example “Marta changed these notes”: it shows <b class="ui">Yours</b> and <b class="ui">Marta’s</b>, then <b class="ui">Keep both</b> (for band notes: hers, then yours), <b class="ui">Use mine</b> or <b class="ui">Use Marta’s</b>. Nothing is lost.</li>
-    <li>What the screens need (the time signature, the count-in, where the song starts) is under <b class="ui">Tempo &amp; track</b>, in <b class="ui">Details</b>: see <a data-ref="song-live-settings">set a song up for the count-in</a>.</li>
+    <li>What the screens need is in <b class="ui">Details</b>: the <b class="ui">Time</b>, and under <b class="ui">Track</b> the file, its tempo and the count-in: see <a data-ref="song-live-settings">set a song up for the count-in</a>.</li>
   </ul>
   <p class="steps-title">Change a song's status</p>
   <ol class="steps">
@@ -306,7 +306,7 @@
     <li>In the editor's <b class="ui">Details</b>, tap <b class="ui">Tap</b> in time with the song. After two taps the BPM fills in.</li>
     <li>If the number is half or double the real tempo, tap <b class="ui">Half</b> or <b class="ui">Double</b>.</li>
   </ol>
-  <p>Does the song have a recording? <b class="ui">Find the tempo</b>, under <b class="ui">Tempo &amp; track</b>, takes the BPM from it, with every speed-up and slow-down: see <a data-ref="song-live-settings">set a song up for the count-in</a>.</p>
+  <p>A recording and no BPM yet? <b class="ui">Find the tempo</b>, in <b class="ui">Details</b>, takes it from the recording. For the bars and every speed-up and slow-down, open <b class="ui">Make the words follow</b>: see <a data-ref="song-live-settings">set a song up for the count-in</a>.</p>
 
   <h3 id="art-chord-editor" data-roles="admin">Edit a song's chords</h3>
   <p class="steps-title">On the words</p>
@@ -705,7 +705,7 @@
     <li>The member gets a push with the outcome and your reason.</li>
     <li>If the song changed after the suggestion, the screen warns that you are comparing with its current version. If someone saved the song after you opened the suggestion, accepting a change to the lyrics or chords accepts nothing: <b class="ui">The song changed meanwhile</b> shows both versions. Tap <b class="ui">Keep it</b> (the suggestion stays waiting) or <b class="ui">Use the suggestion</b> (<b class="ui">Use your version</b> when you were accepting with changes). If the band changed the chart after the suggestion was sent, <b class="ui">Accept</b> opens <b class="ui">The band’s chart changed</b> first, with the same choice: using the suggestion replaces the whole chart.</li>
     <li>A note for the band is added to the song's notes. A new key, tempo or length shows its values, and <b class="ui">Accept</b> sets them on the song. For a new tempo on a song with a tempo map or a recording, the button is <b class="ui">Apply in Song info</b> and the line above it says why: it opens <b class="ui">Song info</b> with the new values, to check them, and saving there accepts it.</li>
-    <li>Timed lines keep their times when you accept new words; if some need a new tap, the app names them, to do in <b class="ui">Tempo &amp; track</b>. Who sings each line stays as the band has it. With a member’s own version of a song a changed line can lose its singer: the screen says so before you accept.</li>
+    <li>Timed lines keep their times when you accept new words; if some need a new tap, the app names them, to do in <b class="ui">Track</b>. Who sings each line stays as the band has it. With a member’s own version of a song a changed line can lose its singer: the screen says so before you accept.</li>
     <li>A suggestion that includes a chord chart also replaces the song's chart.</li>
     <li>Reviewed suggestions stay on <b class="ui">Reviewed</b>. A long list shows the newest first: <b class="ui">Load older suggestions</b> at the bottom brings the rest.</li>
     <li>While the list loads, it says so. If it can't load, it says “Couldn’t load the suggestions” with <b class="ui">Try again</b>, never that there is nothing to review.</li>
@@ -1038,73 +1038,88 @@
   <h2>Count-in and Follow the tempo</h2>
 
   <h3 id="art-song-live-settings" data-roles="admin">Set a song up for the count-in</h3>
-  <p>Give a song its time signature, how long the count-in lasts, the beat the band comes in on, and whether a backing track starts it.</p>
   <ol class="steps">
-    <li>On the song's page, tap <b class="ui">Edit song</b>, then <b class="ui">Tempo &amp; track</b> in <b class="ui">Details</b>. <b class="ui">Find the tempo</b> takes the BPM from the recording; <b class="ui">Tap</b> takes it from you.</li>
-    <li>Pick the <b class="ui">Time signature</b>: 4/4, 3/4, 6/8, or one of the others: 2/4, 5/4, 9/8, 12/8, 5/8 and 7/8.</li>
-    <li>Under <b class="ui">Count-in</b>, pick <b class="ui">1 bar</b> or <b class="ui">2 bars</b>. Two bars suit slow songs: the first bar counts in half time.</li>
-    <li><b class="ui">Where the song starts</b> says where the band comes in. Under <b class="ui">The first note is on beat</b> tap a beat of the bar: 1 for most songs; in 4/4, 4 is one beat before bar 1.</li>
-    <li>Under <b class="ui">How you play it</b>, pick <b class="ui">With a track</b> if a backing track plays along, then <b class="ui">Add a backing track</b>: it sits beside the song's recording, which stays for practice. On stage the band follows the track's order, and the track starts lined up with bar 1 after the count-in.</li>
-    <li>With a recording there are also its bar 1, its tempo changes, the song parts and the lyrics timing. Tap <b class="ui">Save</b> at the top: everything here is saved with the song.</li>
+    <li>On the song's page, tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, set the <b class="ui">BPM</b> (<b class="ui">Tap</b> takes it from you) and the <b class="ui">Time</b>: 4/4, 3/4, 6/8, or one of the others: 2/4, 5/4, 9/8, 12/8, 5/8 and 7/8.</li>
+    <li>Playing over a file on stage? Under <b class="ui">Track</b>, tap <b class="ui">Add a backing track</b>: it sits beside the song's recording, which stays for practice. With <b class="ui">Play over it</b> on, <b class="ui">Play</b> starts the track. Or tap <b class="ui">Play over the recording</b>.</li>
+    <li>Tap <b class="ui">Make the words follow</b>: <b class="ui">Track</b> opens, where you check the tempo and bar 1, the sections and where each line comes in. A song with no file gets its bars at its tempo.</li>
+    <li>Does the band come in before bar 1? Set <b class="ui">Pickup</b> on <b class="ui">Tempo</b>: the number of beats before bar 1.</li>
+    <li>Under <b class="ui">Count-in</b>, pick <b class="ui">1 bar</b> or <b class="ui">2 bars</b>, or <b class="ui">Already in the track</b> when the backing track counts in by itself. Two bars suit slow songs: the first bar counts in half time.</li>
+    <li>Tap <b class="ui">Save</b> at the top: everything here is saved with the song.</li>
   </ol>
+  <p class="steps-title">Good to know</p>
   <ul>
     <li>With no time signature picked, the song uses its chord chart's (the editor says <b class="ui">From the chord chart.</b>), else 4/4.</li>
     <li>The beat light and the count-in follow the time signature: 6/8, 9/8 and 12/8 are counted in dotted beats, as musicians count them.</li>
     <li>The <b class="ui">BPM</b> is the beat you count: quarter notes in 4/4, 3/4, 5/8 or 7/8, the dotted beats in 6/8, 9/8 and 12/8. In /8 time the editor says which under the time signature. A song that takes 6/8 from its chord chart, with none picked here, keeps its BPM on every eighth note.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Sets the time signature, the count-in and the backing track for the band.</div>
+    <div data-role="admin">Sets the track, the time signature and the count-in for the band.</div>
     <div data-role="member">Sees the result while playing. Can't change it.</div>
   </div>
-  <!-- SCREENSHOT PLACEHOLDER: song-live-fields@phone (integrated pass) -->
+  <figure class="shot" data-shot="song-live-fields" data-device="phone"><figcaption>The song's editor, Details: the BPM and the time, then Track with the backing track, Tempo, sections, lyrics and the count-in.</figcaption></figure>
 
   <h3 id="art-count-in" data-roles="admin,member">Count the band in</h3>
-  <p>The leader taps Play and every phone shows the same countdown in the song's tempo, then GO where the band comes in.</p>
+  <p class="steps-title">Lead the count-in</p>
   <ol class="steps">
     <li>On the song screen, go to the song.</li>
     <li>Tap <b class="ui">Play</b>, the middle button at the bottom. Under the song's title you read the tempo of the count-in, for example “Count-in · 100 BPM”.</li>
-    <li>After 1.5 seconds, every phone on the song screen counts in the song's tempo, in a strip at the top: a big number on each beat and a line that fills bar by bar. The song stays readable under it, with its first line already lit. With no lyrics or chart to read, the number is bigger still.</li>
-    <li>The band comes in on <b class="ui">GO</b>. On the last beat the screen shows <b class="ui">First chord</b> with the chord to start on. The countdown goes away by itself and every screen follows the song from bar 1.</li>
+    <li>After 1.5 seconds, every phone on the song screen counts in the song's tempo, in the bar at the bottom: the number takes the middle button's place. Nothing covers the song, and its first line is already lit.</li>
+    <li>The band comes in after the last number: on the one there is nothing left to read. On the last beat the screen shows <b class="ui">First chord</b> with the chord to start on. Every screen then follows the song from bar 1.</li>
     <li>To stop it before the end, tap <b class="ui">Stop</b>, beside the middle button: during the count-in a tap is enough. It stops on every phone.</li>
   </ol>
   <table class="grid">
-    <thead><tr><th>Time signature</th><th>What the countdown shows</th></tr></thead>
+    <thead><tr><th>Time signature</th><th>What you see</th></tr></thead>
     <tbody>
-      <tr><td>4/4</td><td>4 3 2 1 GO</td></tr>
-      <tr><td>3/4</td><td>3 2 1 GO</td></tr>
-      <tr><td>2/4</td><td>2 1 GO</td></tr>
-      <tr><td>5/4</td><td>5 4 3 2 1 GO</td></tr>
-      <tr><td>6/8, 12/8</td><td>The dotted beats as big numbers (2 or 4), the eighth notes as small dots.</td></tr>
-      <tr><td>5/8, 7/8</td><td>The beats grouped as in the chart, for example 2+2+3: short, short, long.</td></tr>
+      <tr><td>4/4</td><td>1 2 3 4</td></tr>
+      <tr><td>3/4</td><td>1 2 3</td></tr>
+      <tr><td>2/4</td><td>1 2</td></tr>
+      <tr><td>5/4</td><td>1 2 3 4 5</td></tr>
+      <tr><td>6/8, 12/8</td><td>The dotted beats: 1 2 in 6/8, 1 2 3 4 in 12/8.</td></tr>
+      <tr><td>5/8, 7/8</td><td>The beats grouped as in the chart. In 7/8 as 2+2+3: 1 2 3, the last one longer.</td></tr>
     </tbody>
   </table>
+  <p class="steps-title">How it counts</p>
   <ul>
     <li>With <b class="ui">2 bars</b> set on the song, the first bar counts in half time and the second in time.</li>
-    <li>A song that starts before beat 1 (for example <b class="ui">First note on beat 4</b>) gets <b class="ui">GO</b> on its first note, not on 1.</li>
-    <li>The band counts down (4 3 2 1, the default) or up (1 2 3 4). The leader picks it under <b class="ui">For the whole band</b> in the count-in options, and every phone in the band counts that way.</li>
+    <li>A song that starts before beat 1 counts up to its first note. With <b class="ui">First note on beat 4</b> you read 1 2 3 and come in on 4.</li>
+    <li>If somebody in the band counts out loud, the leader opens the count-in options and picks <b class="ui">Someone in the band</b> under <b class="ui">Who counts in</b>. Then press <b class="ui">Play</b> on the one: the song starts right away on every phone, with no numbers. <b class="ui">The app</b> goes back to 1 2 3 4.</li>
     <li>As the count ends, the song starts from bar 1 on every phone (after <b class="ui">Resume</b>, from the bar where it was paused) and the highlight moves with the band (see <a data-ref="follow-the-tempo">Follow the tempo</a>). If the beat light is running, it goes on in time. The count-in never starts the beat light by itself.</li>
-    <li>Each phone has its own options, kept on the device: on the song screen, tap <b class="ui">Options</b>, then <b class="ui">Count-in</b> under <b class="ui">For rehearsals</b> (in the setlist, <b class="ui">Count-in</b> is in <b class="ui">Options</b> too). <b class="ui">Vibrate on every beat</b> is stronger on the first beat of the bar. <b class="ui">Sound in headphones</b> is <b class="ui">Off</b> or <b class="ui">Click</b>: the click plays in headphones or in-ear monitors only, unless <b class="ui">Also through the phone’s speaker</b> is on (in a browser it needs that switch to be heard at all).</li>
-    <li>A song set to <b class="ui">With a track</b> is counted in like any other: <b class="ui">Play</b> is there, and the track starts lined up with the band's bar 1.</li>
+  </ul>
+  <p class="steps-title">On your own phone (optional)</p>
+  <ul>
+    <li>On the song screen, tap <b class="ui">Options</b>, then <b class="ui">Count-in</b> under <b class="ui">For rehearsals</b>, to open the options. In the setlist (tap the strip), <b class="ui">Count-in</b> is in <b class="ui">Options</b> too. The options are kept on this device.</li>
+    <li><b class="ui">Show the count</b>: turn it off to listen to the count, or to watch the drummer.</li>
+    <li><b class="ui">Vibrate on every beat</b>: stronger on the first beat of the bar, for whoever can't look at the screen.</li>
+    <li><b class="ui">Sound in headphones</b>: <b class="ui">Off</b> or <b class="ui">Click</b>. The click plays in headphones or in-ear monitors only. To hear it out loud, turn on <b class="ui">Also through the phone’s speaker</b>; in a browser it needs that switch to be heard at all.</li>
+  </ul>
+  <p class="steps-title">Backing tracks and songs with no BPM</p>
+  <ul>
+    <li>A song played over a backing track is counted in like any other: <b class="ui">Play</b> is there, and the track starts lined up with the band's bar 1. With <b class="ui">Already in the track</b>, the app adds no clicks of its own.</li>
     <li>While playback runs the songs' audio, <b class="ui">Play</b> is still there: its file starts with the band, after the count.</li>
     <li>A song without a BPM can't be counted in: the leader's button says <b class="ui">Leading</b>. Add the BPM in the song's editor, in <b class="ui">Details</b>.</li>
-    <li>A phone that gets the message late joins on the right beat. Phones keep in time to about 20–40 ms. A member can close the countdown on their own screen with <b class="ui">Hide</b>.</li>
-    <li>A phone that shows the setlist when the count starts goes to the song by itself, if there are lyrics or a chart to read. A member on their own stays where they are, and the playback device keeps the setlist.</li>
-    <li>Moving to another song, or closing the screen, ends a count still running, on every phone.</li>
   </ul>
   <p class="steps-title">With no internet</p>
   <ul>
-    <li>In the iPhone, iPad and Android apps the count-in also goes over Bluetooth: every phone linked to the leader's shows the same countdown on the same beat. <b class="ui">Stop</b> ends it on every phone.</li>
-    <li>Every phone needs Bluetooth on and the gig opened once with internet beforehand (see <a data-ref="stage-bluetooth-sync">Playing without internet (Bluetooth)</a>). In a browser the count-in needs the internet.</li>
+    <li>In the phone and tablet apps the count-in also goes over Bluetooth: every phone linked to the leader's shows the same number on the same beat. <b class="ui">Stop</b> ends it on every phone.</li>
+    <li>Every phone needs Bluetooth on and the gig opened once with internet beforehand: see <a data-ref="stage-bluetooth-sync">Playing without internet (Bluetooth)</a>. In a browser the count-in needs the internet.</li>
     <li>A phone that links in the middle of a count joins on the right beat, never from the top. If it links too late, it shows nothing.</li>
-    <li>If the leader goes out of reach during the count, the countdown runs on to <b class="ui">GO</b> by itself. A count still on screen after 10 seconds out of reach goes away.</li>
-    <li>Every phone needs the latest version of BandWith. A phone on an older version keeps following the songs and the beat light over Bluetooth, but shows no countdown without internet; with the leader on an older version, no phone does.</li>
-    <li>If the leader loses the internet in the middle of a count, <b class="ui">Stop</b> doesn't reach a member who is still online: that phone counts on to <b class="ui">GO</b>.</li>
+    <li>If the leader goes out of reach during the count, it runs on to the end by itself and the song starts. A count still on screen after 10 seconds out of reach goes away.</li>
+    <li>Every phone needs the latest version of BandWith. A phone on an older version keeps following the songs and the beat light over Bluetooth, but shows no count without internet; with the leader on an older version, no phone does.</li>
+    <li>If the leader loses the internet in the middle of a count, <b class="ui">Stop</b> doesn't reach a member who is still online: that phone counts to the end.</li>
+  </ul>
+  <p class="steps-title">Good to know</p>
+  <ul>
+    <li>A phone that gets the message late joins the count on the right beat.</li>
+    <li>Moving to another song, or closing the screen, ends a count still running, on every phone.</li>
+    <li>Phones keep in time to about 20–40 ms.</li>
+    <li>A member who doesn't want the numbers turns off <b class="ui">Show the count</b> in the count-in options.</li>
+    <li>A phone that shows the setlist when the count starts goes to the song by itself, if there are lyrics or a chart to read. A member on their own stays where they are, and the playback device keeps the setlist.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Starts and stops the count-in for the whole band, and picks whether the band counts down or up.</div>
-    <div data-role="member">Sees it on their phone, can hide it there, and chooses vibration or a click in headphones for their own device.</div>
+    <div data-role="admin">Starts and stops the count-in for the whole band, and picks who counts in: the app or someone in the band.</div>
+    <div data-role="member">Sees it on their phone, can turn the numbers off there, and chooses vibration or a click in headphones for their own device.</div>
   </div>
-  <!-- SCREENSHOT PLACEHOLDER: stage-count-in@phone (integrated pass) -->
+  <figure class="shot" data-shot="stage-count-in" data-device="phone"><figcaption>The count-in on every phone: the song with its first line lit, the number in the bar at the bottom, and the leader's <b class="ui">Stop</b> beside it.</figcaption></figure>
 
   <h3 id="art-follow-the-tempo" data-roles="admin,member">Follow the tempo</h3>
   <p>While the band plays, the chord chart or the lyrics move with the song on every phone, in time with the leader's.</p>
@@ -1212,7 +1227,7 @@
     <li><b class="ui">This device's time and the leader's are far apart: set both to automatic date and time.</b> The leader's messages carry its time; one far ahead of this device's isn't followed, since a phone could fake it.</li>
     <li><b class="ui">This device can't follow the leader without internet.</b> (the leader sees <b class="ui">This device can't lead the band without internet.</b>): this device's Bluetooth can't do it.</li>
     <li>While a line says <b class="ui">Leader not verified yet: connect to the internet once to check it.</b> or <b class="ui">Leader not verified yet: ask the leader to connect to the internet once.</b>, the phone follows the songs but gets no count-in without internet. One trip online with the song screen open clears it: the member's phone for the first line, the leader's for the second.</li>
-    <li>The count-in goes over Bluetooth only between phones on the latest version of BandWith: a phone on an older version keeps following the songs and the beat light, and shows no countdown without internet (see <a data-ref="count-in">Count the band in</a>).</li>
+    <li>The count-in goes over Bluetooth only between phones on the latest version of BandWith: a phone on an older version keeps following the songs and the beat light, and shows no count without internet (see <a data-ref="count-in">Count the band in</a>).</li>
   </ul>
   <aside class="note privacy">Each gig has its own secret key, given only to the band's active members. Only phones with the key find the leader and accept its messages.</aside>
   <div class="devnote" data-devices="web">No Bluetooth sync, and admins don't see a browser as ready. Nothing is downloaded by itself, but a gig you opened while online is kept: it opens from that copy with no signal. A score over 5 MB waits until you tap <b class="ui">Download for offline</b> on the gig’s page.</div>

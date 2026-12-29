@@ -1225,7 +1225,7 @@ const business: AreaText = {
           title: "Qué son estas marcas",
           items: [
             "BandWith solo guarda un sí o un no para el W-9: nunca el formulario, un número fiscal ni una dirección.",
-            "Una banda cuenta como banda de EE. UU. por el país desde el que factura, o por su moneda cuando no hay país definido. Las demás bandas solo tienen los totales.",
+            "Una banda cuenta como estadounidense por el país desde el que factura o, si no hay ninguno, por un huso horario americano. La moneda no cuenta. Las demás bandas solo ven los totales.",
             "Son recordatorios para tus propias cuentas. BandWith no presenta nada y no da asesoramiento fiscal: consúltalo con tu gestor.",
           ],
         },

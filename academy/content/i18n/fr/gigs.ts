@@ -722,7 +722,7 @@ const gigs: AreaText = {
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Chaque concert du groupe a une section **FICHE TECHNIQUE & SCÈNE**. Touche **OUVRIR** pour voir la fiche technique, le plan de scène, le patch et qui apporte quoi. Les fiches de tous les concerts à venir sont sur la page **Groupe**, sous **Fiches techniques et scène** : le bouton du bas y mène les admins à la prochaine à traiter, dont le nom est au-dessus : **Préparer**, **Partager le lien** ou **Voir la réponse**." },
-        { type: "p", text: "Un nouveau concert part de la fiche technique du groupe, quand le groupe en a une ([[band-rider]]) ; un concert en solo part plutôt du matériel de son musicien. Pour savoir qui entend quoi sur scène, voir [[monitor-mixes]]. Un nouveau dessin fait à partir de la formation place un retour juste devant chaque musicien, sauf ceux qui sont en in-ear dans les mix de retour du groupe. Un musicien que tu ajoutes apporte le sien et l’emporte quand tu le retires." },
+        { type: "p", text: "Un nouveau concert part de la fiche du groupe, quand le groupe en a une ([[band-rider]]) ; un concert solo part du matériel de son musicien. Pour savoir qui entend quoi sur scène, voir [[monitor-mixes]]. Un nouveau dessin fait à partir de la formation met chacun à sa place habituelle, avec une icône et son nom, et un retour juste devant chaque musicien, sauf ceux en in-ears dans les mixes retour du groupe. Un musicien ajouté en apporte un, et l’emporte quand on le retire." },
         {
           type: "steps",
           title: "La préparer (admins)",
@@ -730,8 +730,8 @@ const gigs: AreaText = {
             "Ouvre le concert et touche **OUVRIR** à côté de **FICHE TECHNIQUE & SCÈNE**.",
             "Si le concert n’a pas encore de fiche, touche **CRÉER LA FICHE** en bas (sur une tablette, c’est sous **Fiche technique**). Les boutons pour l’envoyer apparaissent ensuite.",
             "Sous **Plan de scène**, touche **MODIFIER**. Sous le plan, la première rangée de pastilles (**Ajouter un musicien**) ajoute un instrument : chant, guitare, basse, claviers, batterie, percussions, sax ou trompette. La deuxième rangée (**Ajouter du matériel**) ajoute **Autre musicien**, un retour, une enceinte ou un boîtier DI, ainsi qu’un praticable, une arrivée électrique, un pied de micro ou un récepteur in-ear ([[stage-plot-risers-and-power]]). Maintiens le doigt sur un emplacement vide pour obtenir les mêmes choix à cet endroit.",
-            "Maintiens un élément jusqu’à ce qu’il se soulève, puis fais-le glisser et lâche-le ; un balayage rapide fait toujours défiler la page. Touche un élément pour changer son code court et sa légende, ou pour le retirer. Un **Autre musicien** commence sans code : le champ affiche ?? en gris jusqu’à ce que tu en saisisses un. Au clavier : Tab pour atteindre un élément, Entrée pour le modifier, flèches pour le déplacer. Indique le **Nom de la configuration** ainsi que la largeur et la profondeur de la scène, dans les [[stage-units|unités de scène]] de ton groupe, puis **ENREGISTRER LE PLAN**. **+ NOUVELLE CONFIGURATION** et **SUPPRIMER LA CONFIGURATION** gèrent plusieurs configurations. Une nouvelle configuration part d’une copie avec son propre nom (Trio, puis Trio 2), que tu peux changer. Avec des modifications pas encore enregistrées, **+ NOUVELLE CONFIGURATION** et les onglets des autres configurations demandent d’abord (**Enregistrer les modifications ?**) ; pendant la modification, un onglet ouvre cette configuration. Après **SUPPRIMER LA CONFIGURATION**, touche **Annuler** pour la remettre.",
-            "Enregistrer le plan remplit le patch pour toi : chaque instrument ajoute ses voies habituelles dans l’ordre de la console (batterie : grosse caisse, caisse claire, OH L et OH R ; basse : une voie DI ; un boîtier DI : sa propre ligne). Retirer un élément retire ses voies.",
+            "Maintiens un élément jusqu’à ce qu’il se soulève, puis fais-le glisser ; un balayage rapide fait toujours défiler la page. Touche un élément pour changer sa **Légende**, marquer le **Lead** ou le retirer. Au clavier : Tab jusqu’à l’élément, Entrée pour le modifier, flèches pour le déplacer. Règle **Nom de la configuration** et la largeur et la profondeur de la scène, dans les [[stage-units|unités de la scène]] du groupe, puis **ENREGISTRER LE PLAN**. La place que prend chacun apparaît sous lui : quand la scène est trop petite, une ligne sous le plan le dit, par exemple **Pas assez de place :** avec ceux qui sont serrés. Après avoir déplacé des personnes à la main, **Suggérer les places** remet chacun à sa place selon l’instrument, avec **Annuler**. **+ NOUVELLE CONFIGURATION** et **SUPPRIMER LA CONFIGURATION** gèrent plusieurs configurations. Une nouvelle commence comme une copie avec son propre nom (Trio, puis Trio 2), modifiable. Avec des modifications non enregistrées, **+ NOUVELLE CONFIGURATION** et les onglets des autres demandent d’abord (**Enregistrer les modifications ?**) ; pendant la modification, un onglet ouvre cette configuration. Après **SUPPRIMER LA CONFIGURATION**, touche **Annuler** pour la remettre.",
+            "La liste des canaux s’écrit toute seule selon le branchement de chaque musicien ([[input-list-for-the-engineer]]), dans l’ordre de la console. Retirer un musicien du plan retire ses canaux.",
             "À côté de **Patch**, touche **MODIFIER LA LISTE** pour peaufiner : **AJOUTER UNE VOIE**, change **SOURCE**, **MICRO / DI** et **Qui**, règle le pied, le 48V et les notes de chaque voie pour l’ingé son ([[input-list-for-the-engineer]]), fais glisser pour réordonner, puis **ENREGISTRER LA LISTE**. Sur une nouvelle voie, **MICRO / DI** est vide et affiche en gris le micro habituel, SM58 : touche :check: à droite du champ pour l’utiliser, ou saisis le tien. Tes changements restent quand tu enregistres de nouveau le plan. **CRÉER D'APRÈS LA FORMATION** dans l’éditeur repart des instruments de la formation.",
             "S’il n’y a pas encore de voies, touche **CRÉER D'APRÈS LA FORMATION** sous **Patch**. Si la formation change ensuite, la liste propose **METTRE À JOUR D'APRÈS LA FORMATION** ou **GARDER CETTE LISTE**. Si tu as modifié la liste à la main, BandWith demande d’abord (**Refaire le patch ?**), car tes changements seraient remplacés.",
             "À côté de **Qui apporte quoi**, touche **MODIFIER**, remplis **LE GROUPE APPORTE** et **LA SALLE FOURNIT** (un élément par ligne), coche **La salle a validé** quand c’est réglé, et touche **ENREGISTRER**. Si l’enregistrement échoue, ton texte reste dans la feuille avec **Non enregistré. Ton texte est là.** et **Réessayer**.",
@@ -753,7 +753,7 @@ const gigs: AreaText = {
           items: [
             "La salle ouvre le lien dans un navigateur, sans compte.",
             "La page montre la fiche technique, les horaires et la salle du concert, le plan de scène, le patch (avec le pied, le 48V et les notes de chaque voie) et qui apporte quoi, dans la langue de la salle quand elle est disponible. Les dimensions et l’alimentation électrique sont dans les unités de scène du groupe.",
-            "Elle indique aussi qui appeler le jour J, les heures d’ouverture des portes et de couvre-feu, et des boutons pour télécharger le PDF et le CSV ([[venue-rider-page]]).",
+            "On y trouve aussi qui appeler le jour même, l’ouverture des portes et le couvre-feu quand le concert les a, et des boutons pour télécharger le PDF et le CSV ([[venue-rider-page]]).",
             "La salle peut répondre sur place, **C’est bon** ou **À modifier**, et tu le vois dans le concert ([[venue-answers-the-rider]]). La validation vaut pour la version que la salle a vue : si tu changes ensuite le plan, les voies ou qui apporte quoi, le concert affiche **Modifié après la validation de la salle** ; touche **Envoyer** en bas, sous « La nouvelle version, à » et le nom de la salle (sur une tablette, **Envoyer la nouvelle version** dans l’avis).",
             "Elle ne montre jamais le client ni aucun cachet.",
           ],
@@ -783,7 +783,17 @@ const gigs: AreaText = {
       keywords: ["patch", "input list", "liste des voies", "patch list", "pied de micro", "alimentation fantôme", "48v", "micro statique", "csv", "console", "ingé son", "ingénieur du son", "façade", "foh"],
       related: ["rider-and-stage", "stage-units", "contracts-and-docs"],
       body: [
-        { type: "p", text: "En plus de la source, du micro ou de la DI et de qui joue, chaque voie du patch indique le pied qu’il lui faut, si elle a besoin de l’alimentation fantôme 48V et tout ce que l’ingé son doit savoir." },
+        { type: "p", text: "La liste des canaux vient du branchement de chaque musicien. Outre la source, le micro ou la DI et qui en joue, chaque canal indique le pied nécessaire, s’il faut l’alimentation fantôme 48V et ce que l’ingénieur doit savoir. Ce qu’un admin change à la main reste quand quelqu’un choisit à nouveau." },
+        {
+          type: "steps",
+          title: "Dire comment tu te branches",
+          items: [
+            "Ouvre **FICHE TECHNIQUE & SCÈNE** sur un concert, ou la fiche technique du groupe ([[band-rider]]) : **Comment chacun se branche** est au-dessus de la liste des canaux.",
+            "Touche ton nom et choisis ton installation sous **Comment tu te branches ?**, par exemple un ampli repris au micro ou un pédalier. Le batteur choisit son kit, le chanteur ce qu’il chante. Chaque choix indique le nombre de canaux.",
+            "Les admins peuvent choisir pour qui n’a pas répondu, ou toucher **Demander** à côté de son nom : il reçoit un avis, et la question attend dans À toi, sur l’Accueil. Ce qu’un musicien a choisi pour lui, lui seul le change.",
+            "Les canaux s’écrivent tout seuls. Les admins ajoutent ceux que personne ne joue sous **Autres canaux** : **Bandes son**, **Clic**, **Micro talkback** ou **Réserve**.",
+          ],
+        },
         {
           type: "steps",
           title: "Remplir les détails (admins)",
@@ -864,7 +874,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Changer d’unités ne déplace rien : le plan garde ses dimensions, seuls changent les nombres que tu lis et que tu saisis. Un nombre entier de pieds reste entier après l’enregistrement." },
-        { type: "p", text: "Miles ou kilomètres, c’est un choix à part : le kilométrage d’un concert suit le pays depuis lequel le groupe facture ; voir [[gig-expenses-and-mileage]]." },
+        { type: "p", text: "Le kilométrage d’un concert suit les mêmes unités : miles avec les pieds, kilomètres avec les mètres ; voir [[gig-expenses-and-mileage]]." },
       ],
     },
     {
@@ -929,7 +939,7 @@ const gigs: AreaText = {
             "Ouvre le concert et touche **OUVRIR** à côté de **FICHE TECHNIQUE & SCÈNE**.",
             "À côté de **JOUR J**, touche **MODIFIER**.",
             "Saisis le **Nom du contact**, le **Rôle (ex. leader)** et le **Téléphone** : la personne que la salle appelle ce jour-là.",
-            "Règle **Ouverture des portes** et **Couvre-feu**. Les heures d’arrivée, de balance et de concert viennent du concert lui-même ([[gig-times-and-venue]]).",
+            "Si le concert en a, règle **Ouverture des portes** et **Couvre-feu**. Les heures d’installation, de balance et de concert viennent du concert lui-même ([[gig-times-and-venue]]).",
             "Touche **ENREGISTRER**.",
           ],
         },
@@ -938,7 +948,7 @@ const gigs: AreaText = {
           title: "Ce que montre la carte",
           items: [
             "Le nom, le rôle et le téléphone du contact, avec un bouton rond qui appelle le numéro.",
-            "**Ouverture des portes** et **Couvre-feu**.",
+            "**Ouverture des portes** et **Couvre-feu**, quand le concert en a.",
             "Tout le groupe voit la carte dès qu’une information est remplie. Seuls les admins la modifient.",
           ],
         },
@@ -956,7 +966,7 @@ const gigs: AreaText = {
           items: [
             "La version et celle qu’elle remplace, par exemple v3 · remplace la v2, pour que la salle sache quelle feuille est la bonne.",
             "Qui appeler le jour J : nom, rôle et téléphone.",
-            "Arrivée, balance, ouverture des portes, concert et couvre-feu. En anglais, les heures sont sur 12 heures ; dans les autres langues, sur 24 heures.",
+            "Installation, balance et concert, plus l’ouverture des portes et le couvre-feu quand le concert les a. L’anglais utilise l’horloge sur 12 heures ; les autres langues sur 24 heures.",
             "Le plan de la disposition principale, avec praticables, arrivées électriques, pieds, récepteurs in-ear, numéros de voie, JARDIN et COUR ([[stage-plot-risers-and-power]]).",
             "Les retours et l’électricité d’un coup d’œil, par exemple 3 retours · 1 récepteur in-ear et 2 arrivées · 4 prises, 20 A.",
             "Les mix retours à côté du plan : qui entend quoi ([[monitor-mixes]]).",
@@ -986,7 +996,7 @@ const gigs: AreaText = {
             "Le groupe, le concert, la date et la salle.",
             "La version et celle qu’elle remplace, par exemple v3 · remplace la v2.",
             "**Jour J** : le nom, le rôle et le téléphone du contact, avec un bouton qui appelle le numéro depuis un téléphone.",
-            "**Chargement**, **Balances**, **Ouverture des portes**, **Concert** et **Couvre-feu**.",
+            "**Arrivée**, **Balance** et **Concert**, plus **Ouverture des portes** et **Couvre-feu** quand le concert les a.",
           ],
         },
         {
@@ -1029,9 +1039,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "La préparer (admins)",
           items: [
-            "Dans la page **Groupe**, touche **Tarifs et devis**.",
-            "Touche **Trajet et son**.",
-            "Sous **Fiche technique & scène**, dans **Fiche technique du groupe**, touche **OUVRIR LA FICHE DU GROUPE**.",
+            "Sur la page **Groupe**, touche **Fiches techniques et scène**, puis **Fiche technique du groupe** sous **Pour chaque concert**. (Elle est aussi dans **Tarifs et devis** › **Trajet et son** : **OUVRIR LA FICHE DU GROUPE**.)",
             "Construis-la comme la fiche d’un concert : le plan de scène, le patch, les mix retours et qui apporte quoi ([[rider-and-stage]], [[monitor-mixes]]). Tant que rien n’est enregistré, BandWith propose une scène d’après les membres du groupe : vérifie-la et enregistre-la.",
             "À côté de **ACCUEIL & NOTES**, touche **MODIFIER** et écris tes demandes habituelles : repas, loge, parking, chargement. Touche **ENREGISTRER**. Le document de fiche technique d’un nouveau concert commence par ce texte.",
           ],
@@ -1051,39 +1059,48 @@ const gigs: AreaText = {
           items: [
             "Un nouveau concert du groupe reçoit une copie de la fiche du groupe au moment où tu le crées. Les répétitions et les concerts perso n’en reçoivent pas.",
             "Un concert sans scène enregistrée propose la fiche du groupe : vérifie-la et enregistre-la.",
-            "Dans le concert, la carte **FICHE TECHNIQUE DU GROUPE** indique **Identique à la fiche du groupe**, ou ce qui diffère, par exemple **2 changements pour ce concert**, avec les parties qui ont changé.",
+            "Sur le concert, la carte **FICHE TECHNIQUE DU GROUPE** dit **Identique à la fiche du groupe**, ou en quoi le concert diffère, par exemple **2 différences avec la fiche du groupe**, avec les parties concernées.",
             "Le jour J, le document de fiche technique et l’accord de la salle appartiennent à un seul concert : ils ne sont pas dans la fiche du groupe.",
           ],
         },
         {
           type: "steps",
-          title: "Envoyer un changement aux concerts à venir (admins)",
+          title: "Aligner un concert à venir sur la fiche du groupe (admins)",
           items: [
-            "Change la fiche du groupe, puis touche **MAJ DES CONCERTS À VENIR** tout en haut.",
-            "BandWith montre les concerts à venir dont la copie diffère, un par un, avec ce qui diffère.",
-            "Touche **Mettre à jour** pour remplacer la scène de ce concert par la fiche du groupe, ou **PASSER** pour le laisser tel quel.",
-            "À la fin, un récapitulatif dit combien de concerts ont été mis à jour. Touche **TERMINÉ**.",
+            "Sur la fiche du groupe, **Concerts à venir** liste ceux qui diffèrent, avec le nombre de différences de chacun, puis combien sont identiques.",
+            "Touche un concert pour voir ce qui diffère. S’il y en a plusieurs, ils viennent l’un après l’autre.",
+            "Touche **Prendre la fiche** pour remplacer la scène de ce concert, ou **Garder ses écarts** pour le laisser tel quel.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Envoyer la fiche du groupe (admins)",
+          items: [
+            "Touche **Partager la fiche** en bas de la fiche du groupe.",
+            "**La voir d’abord** la montre comme la salle la reçoit.",
+            "**Envoyer le PDF** crée un fichier, pour une salle avec qui tu discutes encore.",
+            "**L’envoyer pour un concert** ouvre la fiche de ce concert, avec le lien auquel la salle peut répondre.",
           ],
         },
         {
           type: "list",
-          title: "Ce qu’une mise à jour fait à un concert",
+          title: "Ce que fait à un concert la reprise de la fiche du groupe",
           items: [
             "Le jour J du concert reste.",
             "L’accord de la salle repart de zéro : la scène a changé, la salle doit donc la revoir.",
-            "Une fiche déjà envoyée n’est jamais modifiée sur place. Elle devient la version suivante, par exemple la v4, en brouillon : partage-la de nouveau pour que la salle la voie.",
-            "Seule la scène est mise à jour. Le texte du document de fiche technique du concert reste tel quel.",
+            "Une fiche déjà envoyée n’est jamais modifiée. Elle devient la version suivante, comme la v4, à renvoyer pour que la salle la voie.",
+            "Seule la scène change. Le texte du document technique du concert reste tel quel.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifie la fiche du groupe, enregistre la fiche d’un concert comme fiche du groupe et met à jour les concerts à venir." },
+            { role: "admin", text: "Modifie la fiche du groupe, la partage, enregistre la fiche d’un concert comme fiche du groupe et y aligne les concerts à venir." },
             { role: "member", text: "Voit la fiche de chaque concert en lecture seule, comme avant. Seuls les admins changent la fiche du groupe." },
           ],
         },
         { type: "note", tone: "tip", text: "Une fiche déjà envoyée ne change jamais toute seule : la salle répond toujours à la version qu’elle a vue." },
-        { type: "shot", id: "band-rider", caption: "La fiche technique du groupe dans Tarifs et devis : le plan de scène habituel, avec la mise à jour des concerts à venir en haut." },
+        { type: "shot", id: "band-rider", caption: "La fiche technique du groupe : la scène habituelle, sur un seul écran, avec Partager la fiche en bas." },
       ],
     },
     {
@@ -1274,7 +1291,7 @@ const gigs: AreaText = {
             "Ouvre le concert et touche **ARGENT** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
             "Touche **Ajouter une dépense**.",
             "Choisis le type : **Kilométrage**, **Location**, **Commission**, **Parking et péages**, **Repas**, **Matériel** ou **Autre**.",
-            "Pour **Kilométrage**, saisis les **Miles** et vérifie le **Tarif par mile** (**Kilomètres** et **Tarif par km** hors des États-Unis). Pour **Commission**, saisis le pourcentage du cachet du concert. Pour le reste, saisis le **Montant**.",
+            "Pour **Kilométrage**, saisis les **Miles** et vérifie le **Tarif par mile** (**Kilomètres** et **Tarif par km** quand les [[stage-units|unités]] du groupe sont les mètres). Pour **Commission**, saisis le pourcentage du cachet. Pour le reste, saisis le **Montant**.",
             "Ajoute une **Description (facultative)** et touche **Ajouter**.",
           ],
         },

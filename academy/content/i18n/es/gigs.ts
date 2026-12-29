@@ -717,7 +717,7 @@ const gigs: AreaText = {
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Cada concierto de la banda tiene una sección **RIDER Y ESCENARIO**. Toca **ABRIR** para ver el rider, el plano de escenario, la lista de canales y quién trae qué. Los riders de todos los conciertos que vienen están en la página **Banda**, en **Riders y escenario**: ahí el botón de abajo lleva a los admins al próximo pendiente, con su nombre encima: **Preparar**, **Compartir enlace** o **Ver la respuesta**." },
-        { type: "p", text: "Un concierto nuevo parte del rider de tu banda, cuando la banda tiene uno ([[band-rider]]); un concierto en solitario parte del equipo de su músico. Para saber quién oye qué en el escenario, consulta [[monitor-mixes]]. Un dibujo nuevo hecho a partir de la formación tiene un monitor justo delante de cada músico, salvo quien va con in-ear en las mezclas de monitor de la banda. Un músico que añades trae el suyo y se lo lleva cuando lo quitas." },
+        { type: "p", text: "Un concierto nuevo parte del rider de la banda, cuando la banda tiene uno ([[band-rider]]); un concierto en solitario parte del equipo de su músico. Para quién oye qué en el escenario, ver [[monitor-mixes]]. Un dibujo nuevo hecho con la formación pone a cada uno en su sitio habitual, con un icono y su nombre, y un monitor de suelo justo delante de cada músico, salvo de quien va con in-ears en las mezclas de monitor de la banda. Un músico que añades trae uno, y se lo lleva al quitarlo." },
         {
           type: "steps",
           title: "Prepáralo (admins)",
@@ -725,8 +725,8 @@ const gigs: AreaText = {
             "Abre el concierto y toca **ABRIR** junto a **RIDER Y ESCENARIO**.",
             "Si el concierto aún no tiene rider, toca **CREAR RIDER** abajo (en una tablet está en **Rider técnico**). Los botones para enviarlo aparecen después.",
             "En **Plano de escenario**, toca **EDITAR**. Bajo el plano, la primera fila de botones (**Añadir un músico**) añade un instrumento: voz, guitarra, bajo, teclados, batería, percusión, saxo o trompeta. La segunda fila (**Añadir equipo**) añade **Otro músico**, un monitor, un altavoz o una caja DI, y una tarima, una toma de corriente, un pie de micro o una petaca in-ear ([[stage-plot-risers-and-power]]). Mantén pulsado un sitio vacío para tener esas mismas opciones ahí mismo.",
-            "Mantén pulsado un elemento hasta que se levante, arrástralo y suéltalo; un deslizamiento rápido sigue desplazando la página. Toca un elemento para cambiar su código corto y su texto, o para quitarlo. **Otro músico** empieza sin código: el campo muestra ?? en gris hasta que escribes uno. Con teclado: Tab para llegar a un elemento, Intro para editarlo, flechas para moverlo. Fija el **Nombre de la disposición** y el ancho y el fondo del escenario, en las [[stage-units|unidades del escenario]] de tu banda, y toca **GUARDAR PLANO**. **+ NUEVA DISPOSICIÓN** y **ELIMINAR DISPOSICIÓN** gestionan varias disposiciones. Una disposición nueva empieza como copia con un nombre propio (Trio, luego Trio 2), que puedes cambiar. Con cambios sin guardar, **+ NUEVA DISPOSICIÓN** y las pestañas de las otras disposiciones preguntan antes (**¿Guardar los cambios?**); mientras editas, una pestaña abre esa disposición. Tras **ELIMINAR DISPOSICIÓN**, toca **Deshacer** para recuperarla.",
-            "Al guardar el plano se rellena sola la lista de canales: cada instrumento añade sus canales habituales en el orden de la mesa (batería: bombo, caja, OH L y OH R; bajo: un canal DI; una caja DI: su propia línea). Al quitar un elemento se quitan sus canales.",
+            "Mantén pulsado un elemento hasta que se levante, arrástralo y suéltalo; un deslizamiento rápido sigue moviendo la página. Toca un elemento para cambiar su **Leyenda**, marcar el **Principal** o quitarlo. Con teclado: Tab hasta el elemento, Intro para editarlo, flechas para moverlo. Pon **Nombre de la disposición** y el ancho y fondo del escenario, en las [[stage-units|unidades del escenario]] de la banda, y luego **GUARDAR PLANO**. Debajo de cada uno se ve el espacio que ocupa: cuando el escenario es demasiado pequeño, una línea bajo el plano lo dice, como **Falta espacio:** con quién está apretado. Tras mover a la gente a mano, **Sugerir posiciones** devuelve a todos a su sitio según el instrumento, con **Deshacer**. **+ NUEVA DISPOSICIÓN** y **ELIMINAR DISPOSICIÓN** gestionan varias disposiciones. Una nueva empieza como copia con su propio nombre (Trio, luego Trio 2), que puedes cambiar. Con cambios sin guardar, **+ NUEVA DISPOSICIÓN** y las pestañas de las otras preguntan antes (**¿Guardar los cambios?**); mientras editas, una pestaña abre esa disposición. Tras **ELIMINAR DISPOSICIÓN**, toca **Deshacer** para recuperarla.",
+            "La lista de canales se escribe sola según cómo se conecta cada músico ([[input-list-for-the-engineer]]), en orden de mesa. Quitar a un músico del plano quita sus canales.",
             "Junto a **Lista de canales**, toca **EDITAR LISTA** para afinarla: **AÑADIR CANAL**, cambia **FUENTE**, **MIC / DI** y **Quién**, fija el pie, los 48V y las notas de cada canal para el técnico ([[input-list-for-the-engineer]]), arrastra para reordenar y toca **GUARDAR LISTA**. En un canal nuevo, **MIC / DI** está vacío y muestra en gris el micro habitual, SM58: toca :check: a la derecha del campo para usarlo, o escribe el tuyo. Tus cambios se mantienen cuando vuelves a guardar el plano. **CREAR DESDE LA FORMACIÓN** en el editor vuelve a empezar la lista con los instrumentos de la formación.",
             "Si aún no hay canales, toca **CREAR DESDE LA FORMACIÓN** en **Lista de canales**. Si después cambia la formación, la lista ofrece **ACTUALIZAR DESDE LA FORMACIÓN** o **MANTENER ESTA LISTA**. Si editaste la lista a mano, BandWith pregunta antes (**¿Rehacer la lista de canales?**), porque tus cambios se sustituirían.",
             "Junto a **Quién trae qué**, toca **EDITAR**, escribe **LA BANDA TRAE** y **EL LOCAL PONE** (uno por línea), marca **El local lo ha aceptado** cuando esté cerrado y toca **GUARDAR**. Si no se guarda, tu texto sigue en la hoja con **No guardado. Tu texto sigue aquí.** y **Reintentar**.",
@@ -748,7 +748,7 @@ const gigs: AreaText = {
           items: [
             "El local abre el enlace en un navegador, sin cuenta.",
             "Muestra el rider, los horarios y el lugar del concierto, el plano de escenario, la lista de canales (con el pie, los 48V y las notas de cada canal) y quién trae qué, en el idioma del local cuando está disponible. Las medidas y la corriente van en las unidades del escenario de la banda.",
-            "También tiene a quién llamar el día del show, las horas de apertura de puertas y la hora límite, y botones para descargar el PDF y el CSV ([[venue-rider-page]]).",
+            "También están a quién llamar ese día, las horas de apertura de puertas y límite cuando el concierto las tiene, y botones para descargar el PDF y el CSV ([[venue-rider-page]]).",
             "El local puede responder ahí mismo, **Todo bien** o **Hay que cambiar algo**, y tú lo ves en el concierto ([[venue-answers-the-rider]]). El acuerdo vale para la versión que vio el local: si luego cambias el plano, los canales o quién lleva qué, el concierto muestra **Cambiado después de que el local aceptara**; toca **Enviar** abajo, bajo «La nueva versión, a» y el nombre del local (en una tableta, **Enviar la nueva versión** en el aviso).",
             "Nunca muestra el cliente ni ningún caché.",
           ],
@@ -778,7 +778,17 @@ const gigs: AreaText = {
       keywords: ["lista de canales", "input list", "patch list", "pie de micro", "alimentación phantom", "48v", "condensador", "csv", "mesa", "técnico de sonido", "foh"],
       related: ["rider-and-stage", "stage-units", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Además de la fuente, el micro o la DI y quién lo toca, cada canal de la lista de canales dice qué pie necesita, si necesita alimentación phantom de 48V y cualquier cosa que el técnico deba saber." },
+        { type: "p", text: "La lista de canales sale de cómo se conecta cada músico. Además de la fuente, el micro o DI y quién la toca, cada canal dice qué pie necesita, si necesita alimentación phantom 48V y lo que debe saber el técnico. Lo que un administrador cambia a mano se queda cuando alguien vuelve a elegir." },
+        {
+          type: "steps",
+          title: "Di cómo te conectas",
+          items: [
+            "Abre **RIDER Y ESCENARIO** en un concierto, o el rider de la banda ([[band-rider]]): **Cómo se conecta cada uno** está encima de la lista de canales.",
+            "Toca tu nombre y elige tu equipo en **¿Cómo te conectas?**, como un ampli con micro o una pedalera. El batería elige su kit, el cantante lo que canta. Cada opción dice cuántos canales ocupa.",
+            "Los administradores pueden elegir por quien no ha contestado, o tocar **Preguntar** junto a su nombre: le llega un aviso, y la pregunta espera en Te toca, en Inicio. Lo que un músico eligió para sí solo lo cambia él.",
+            "Los canales se escriben solos. Los administradores añaden los que no toca nadie en **Más canales**: **Pistas**, **Clic**, **Micro talkback** o **Reserva**.",
+          ],
+        },
         {
           type: "steps",
           title: "Rellena los detalles (admins)",
@@ -859,7 +869,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Cambiar de unidades no mueve nada: el plano mantiene su tamaño y solo cambian los números que lees y escribes. Un número entero de pies sigue siendo entero después de guardar." },
-        { type: "p", text: "Las millas o los kilómetros son una elección aparte: el kilometraje de un concierto sigue el país desde el que factura la banda; consulta [[gig-expenses-and-mileage]]." },
+        { type: "p", text: "El kilometraje de un concierto sigue las mismas unidades: millas con pies, kilómetros con metros; ver [[gig-expenses-and-mileage]]." },
       ],
     },
     {
@@ -924,7 +934,7 @@ const gigs: AreaText = {
             "Abre el concierto y toca **ABRIR** junto a **RIDER Y ESCENARIO**.",
             "Junto a **DÍA DEL SHOW**, toca **EDITAR**.",
             "Escribe el **Nombre del contacto**, el **Rol (p. ej. líder)** y el **Teléfono**: la persona a la que llama el local ese día.",
-            "Fija **Apertura de puertas** y **Hora límite**. Los horarios de montaje, prueba de sonido y show salen del propio concierto ([[gig-times-and-venue]]).",
+            "Si el concierto las tiene, pon **Apertura de puertas** y **Hora límite**. Las horas de carga, prueba de sonido y show vienen del propio concierto ([[gig-times-and-venue]]).",
             "Toca **GUARDAR**.",
           ],
         },
@@ -933,7 +943,7 @@ const gigs: AreaText = {
           title: "Qué muestra la tarjeta",
           items: [
             "El nombre, el rol y el teléfono del contacto, con un botón redondo que llama al número.",
-            "**Apertura de puertas** y **Hora límite**.",
+            "**Apertura de puertas** y **Hora límite**, cuando el concierto las tiene.",
             "Toda la banda ve la tarjeta en cuanto hay algo rellenado. Solo la editan los admins.",
           ],
         },
@@ -951,7 +961,7 @@ const gigs: AreaText = {
           items: [
             "La versión y la que sustituye, por ejemplo v3 · sustituye a la v2, para que el local sepa cuál es la hoja vigente.",
             "A quién llamar ese día: nombre, rol y teléfono.",
-            "Montaje, prueba de sonido, apertura de puertas, show y hora límite. En inglés las horas van en formato de 12 horas; en los demás idiomas, de 24 horas.",
+            "Carga, prueba de sonido y show, más apertura de puertas y hora límite cuando el concierto las tiene. El inglés usa el reloj de 12 horas; los demás idiomas, el de 24.",
             "El plano de la disposición principal, con tarimas, tomas de corriente, pies, petacas in-ear, números de canal, DER e IZQ ([[stage-plot-risers-and-power]]).",
             "Monitores y corriente de un vistazo, por ejemplo 3 monitores de piso · 1 petaca in-ear y 2 tomas · 4 enchufes, 20 A.",
             "Las mezclas de monitores junto al plano: quién oye qué ([[monitor-mixes]]).",
@@ -981,7 +991,7 @@ const gigs: AreaText = {
             "La banda, el concierto, la fecha y el local.",
             "La versión y la que sustituye, por ejemplo v3 · sustituye a la v2.",
             "**Día del show**: el nombre, el rol y el teléfono del contacto, con un botón que llama al número desde un teléfono.",
-            "**Carga**, **Prueba de sonido**, **Apertura de puertas**, **Show** y **Hora límite**.",
+            "**Montaje**, **Prueba de sonido** y **Show**, más **Apertura de puertas** y **Hora límite** cuando el concierto las tiene.",
           ],
         },
         {
@@ -1024,9 +1034,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Prepáralo (admins)",
           items: [
-            "En la página **Banda**, toca **Precios y presupuestos**.",
-            "Toca **Viaje y sonido**.",
-            "En **Rider y escenario**, en **Rider de la banda**, toca **ABRIR RIDER DE LA BANDA**.",
+            "En la página **Banda**, toca **Riders y escenario** y luego **Rider de la banda** en **Para cada concierto**. (También está en **Precios y presupuestos** › **Viaje y sonido**: **ABRIR RIDER DE LA BANDA**.)",
             "Móntalo como el rider de un concierto: el plano de escenario, la lista de canales, las mezclas de monitores y quién trae qué ([[rider-and-stage]], [[monitor-mixes]]). Si aún no hay nada guardado, BandWith propone un escenario a partir de los miembros de la banda: revísalo y guárdalo.",
             "Junto a **HOSPITALIDAD Y NOTAS**, toca **EDITAR** y escribe lo que pides siempre: comidas, camerino, aparcamiento, carga. Toca **GUARDAR**. El documento de rider nuevo de un concierto empieza con este texto.",
           ],
@@ -1046,39 +1054,48 @@ const gigs: AreaText = {
           items: [
             "Un concierto nuevo de la banda recibe una copia del rider de la banda en el momento en que lo creas. Los ensayos y los conciertos personales no reciben ninguna.",
             "Un concierto que aún no tiene escenario guardado muestra el rider de la banda como propuesta: revísalo y guárdalo.",
-            "En el concierto, la tarjeta **RIDER DE LA BANDA** dice **Igual que el rider de la banda**, o en qué se diferencia el concierto, por ejemplo **2 cambios para este concierto**, con las partes que han cambiado.",
+            "En el concierto, la tarjeta **RIDER DE LA BANDA** dice **Igual que el rider de la banda**, o en qué se diferencia el concierto, como **2 diferencias con el rider de la banda**, con las partes que difieren.",
             "El día del show, el documento de rider y el acuerdo del local son de un solo concierto: no están en el rider de la banda.",
           ],
         },
         {
           type: "steps",
-          title: "Lleva un cambio a los próximos conciertos (admins)",
+          title: "Poner un próximo concierto al día con el rider de la banda (administradores)",
           items: [
-            "Cambia el rider de la banda y toca **ACTUALIZAR PRÓXIMOS CONCIERTOS**, arriba del todo.",
-            "BandWith muestra los próximos conciertos cuya copia es distinta, de uno en uno, con lo que cambia.",
-            "Toca **Actualizar** para sustituir el escenario de ese concierto por el rider de la banda, u **OMITIR** para dejarlo como está.",
-            "Al final, un resumen dice cuántos conciertos se han actualizado. Toca **LISTO**.",
+            "En el rider de la banda, **Próximos conciertos** muestra los que difieren, con cuántas diferencias tiene cada uno, y luego cuántos son iguales.",
+            "Toca un concierto para ver qué difiere. Si hay más de uno, llegan uno tras otro.",
+            "Toca **Usar el rider de la banda** para sustituir el escenario de ese concierto, o **Conservar cambios** para dejarlo como está.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Enviar el rider de la banda (administradores)",
+          items: [
+            "Toca **Compartir rider** al final del rider de la banda.",
+            "**Verlo antes** lo muestra como lo recibe el local.",
+            "**Enviar el PDF** crea un archivo, para un local con el que aún estás hablando.",
+            "**Enviarlo para un concierto** abre el rider de ese concierto, con el enlace que el local puede contestar.",
           ],
         },
         {
           type: "list",
-          title: "Qué le hace una actualización a un concierto",
+          title: "Qué hace en un concierto usar el rider de la banda",
           items: [
             "El día del show del concierto se queda.",
             "El acuerdo del local empieza de nuevo: el escenario ha cambiado, así que el local tiene que verlo.",
-            "Un rider ya enviado nunca se edita sobre la marcha. Pasa a ser la versión siguiente, por ejemplo la v4, como borrador: compártelo otra vez para que el local lo vea.",
-            "Solo se actualiza el escenario. El texto del documento de rider del concierto se queda como está.",
+            "Un rider ya enviado nunca se modifica. Pasa a ser la versión siguiente, como la v4, para volver a enviarla y que el local la vea.",
+            "Solo cambia el escenario. El texto del documento rider del concierto se queda como está.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita el rider de la banda, guarda el rider de un concierto como rider de la banda y actualiza los próximos conciertos." },
+            { role: "admin", text: "Edita el rider de la banda, lo comparte, guarda el rider de un concierto como rider de la banda y pone al día los próximos conciertos." },
             { role: "member", text: "Ve el rider de cada concierto en modo solo lectura, como antes. Solo los admins cambian el rider de la banda." },
           ],
         },
         { type: "note", tone: "tip", text: "Un rider que ya has enviado nunca cambia solo: el local siempre responde a la versión que vio." },
-        { type: "shot", id: "band-rider", caption: "El rider de la banda en Precios y presupuestos: el plano de escenario de siempre, con el botón para actualizar los próximos conciertos arriba." },
+        { type: "shot", id: "band-rider", caption: "El rider de la banda: el escenario habitual, en una sola pantalla, con Compartir rider abajo." },
       ],
     },
     {
@@ -1268,7 +1285,7 @@ const gigs: AreaText = {
             "Abre el concierto y toca **DINERO** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
             "Toca **Añadir gasto**.",
             "Elige el tipo: **Kilometraje**, **Alquiler**, **Comisión**, **Aparcamiento y peajes**, **Comida**, **Equipo** u **Otro**.",
-            "Para **Kilometraje**, escribe las **Millas** y revisa la **Tarifa por milla** (**Kilómetros** y **Tarifa por km** fuera de EE. UU.). Para **Comisión**, escribe el porcentaje del caché del concierto. Para el resto, escribe el **Importe**.",
+            "En **Kilometraje**, escribe las **Millas** y revisa la **Tarifa por milla** (**Kilómetros** y **Tarifa por km** cuando las [[stage-units|unidades]] de la banda son metros). En **Comisión**, escribe el porcentaje del caché del concierto. En el resto, escribe el **Importe**.",
             "Añade una **Descripción (opcional)** y toca **Añadir**.",
           ],
         },

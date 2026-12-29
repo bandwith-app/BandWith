@@ -722,7 +722,7 @@ const gigs: AreaText = {
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Todo show da banda tem uma seção **RIDER E PALCO**. Toque em **ABRIR** para ver o rider, o mapa de palco, a lista de canais e quem leva o quê. Os riders de todos os próximos shows ficam na página **Banda**, em **Riders e palco**: lá o botão de baixo leva os admins ao próximo a resolver, com o nome dele em cima: **Preparar**, **Compartilhar link** ou **Ver a resposta**." },
-        { type: "p", text: "Um show novo parte do rider da sua banda, quando a banda tem um ([[band-rider]]); um show solo parte do equipamento do próprio músico. Para quem ouve o quê no palco, veja [[monitor-mixes]]. Um desenho novo feito a partir da formação tem um monitor logo à frente de cada músico, menos quem usa in-ear nos mixes de monitor da banda. Um músico que você adiciona traz o dele e o leva quando é removido." },
+        { type: "p", text: "Um show novo começa pelo rider da banda, quando a banda tem um ([[band-rider]]); um show solo começa pelo equipamento do músico. Para quem ouve o quê no palco, veja [[monitor-mixes]]. Um desenho novo feito da formação põe cada um no lugar de sempre, com ícone e nome, e um monitor de chão logo à frente de cada músico, menos de quem usa in-ear nas mixagens de monitor da banda. Um músico que você adiciona traz um, e o leva quando é removido." },
         {
           type: "steps",
           title: "Preparar (admins)",
@@ -730,8 +730,8 @@ const gigs: AreaText = {
             "Abra o show e toque em **ABRIR** ao lado de **RIDER E PALCO**.",
             "Se o show ainda não tiver rider, toque em **CRIAR RIDER** embaixo (no tablet fica em **Rider técnico**). Os botões para enviá-lo aparecem depois.",
             "Em **Mapa de palco**, toque em **EDITAR**. Abaixo do mapa, a primeira linha de botões (**Adicionar um músico**) adiciona um instrumento: voz, guitarra, baixo, teclado, bateria, percussão, sax ou trompete. A segunda linha (**Adicionar equipamento**) adiciona **Outro músico**, um retorno, uma caixa de som ou uma caixa DI, e um praticável, um ponto de energia, um pedestal de microfone ou um bodypack in-ear ([[stage-plot-risers-and-power]]). Mantenha pressionado um espaço vazio para ter as mesmas opções ali mesmo.",
-            "Mantenha um item pressionado até ele se destacar, arraste e solte; um deslize rápido continua rolando a página. Toque num item para mudar o código curto e a legenda, ou para removê-lo. **Outro músico** começa sem código: o campo mostra ?? em cinza até você digitar um. Com teclado: Tab para chegar a um item, Enter para editá-lo, setas para movê-lo. Defina **Nome da disposição** e a largura e a profundidade do palco, nas [[stage-units|unidades do palco]] da sua banda, e toque em **SALVAR MAPA**. **+ NOVA DISPOSIÇÃO** e **EXCLUIR DISPOSIÇÃO** gerenciam várias disposições. Uma disposição nova começa como cópia com um nome próprio (Trio, depois Trio 2), que você pode mudar. Com alterações ainda não salvas, **+ NOVA DISPOSIÇÃO** e as abas das outras disposições perguntam antes (**Salvar as alterações?**); enquanto você edita, uma aba abre aquela disposição. Depois de **EXCLUIR DISPOSIÇÃO**, toque em **Desfazer** para trazê-la de volta.",
-            "Salvar o mapa preenche a lista de canais para você: cada instrumento adiciona os canais de costume na ordem da mesa (bateria: bumbo, caixa, OH E e OH D; baixo: um canal DI; uma caixa DI: a própria linha). Remover um item remove os canais dele.",
+            "Segure um item até ele levantar, arraste e solte; um deslizar rápido continua rolando a página. Toque num item para mudar a **Legenda**, marcar o **Principal** ou remover. Com teclado: Tab até o item, Enter para editar, setas para mover. Defina **Nome da disposição** e a largura e profundidade do palco, nas [[stage-units|unidades do palco]] da banda, depois **SALVAR MAPA**. Embaixo de cada um aparece o espaço que ocupa: quando o palco é pequeno demais, uma linha abaixo do mapa avisa, como **Falta espaço:** com quem está apertado. Depois de mover pessoas à mão, **Sugerir posições** devolve cada um ao lugar pelo instrumento, com **Desfazer**. **+ NOVA DISPOSIÇÃO** e **EXCLUIR DISPOSIÇÃO** cuidam de várias disposições. Uma nova começa como cópia com nome próprio (Trio, depois Trio 2), que você pode mudar. Com mudanças não salvas, **+ NOVA DISPOSIÇÃO** e as abas das outras perguntam antes (**Salvar as alterações?**); durante a edição, uma aba abre aquela disposição. Depois de **EXCLUIR DISPOSIÇÃO**, toque em **Desfazer** para trazê-la de volta.",
+            "A lista de canais se escreve sozinha conforme cada músico se conecta ([[input-list-for-the-engineer]]), na ordem da mesa. Remover um músico do mapa remove os canais dele.",
             "Ao lado de **Lista de canais**, toque em **EDITAR LISTA** para ajustar: **ADICIONAR CANAL**, mude **FONTE**, **MIC / DI** e **Quem**, defina o pedestal, o 48V e as notas de cada canal para o técnico ([[input-list-for-the-engineer]]), arraste para reordenar e toque em **SALVAR LISTA**. Num canal novo, **MIC / DI** fica vazio e mostra em cinza o microfone de sempre, SM58: toque em :check: à direita do campo para usá-lo, ou digite o seu. Suas alterações continuam quando você salva o mapa de novo. **CRIAR A PARTIR DA FORMAÇÃO** no editor recomeça a lista com os instrumentos da formação.",
             "Se ainda não há canais, toque em **CRIAR A PARTIR DA FORMAÇÃO** em **Lista de canais**. Se a formação mudar depois, a lista oferece **ATUALIZAR A PARTIR DA FORMAÇÃO** ou **MANTER ESTA LISTA**. Se você editou a lista à mão, o BandWith pergunta antes (**Refazer a lista de canais?**), porque suas alterações seriam substituídas.",
             "Ao lado de **Quem leva o quê**, toque em **EDITAR**, escreva **A BANDA LEVA** e **O LOCAL FORNECE** (um item por linha), marque **O local concordou** quando estiver acertado e toque em **SALVAR**. Se não salvar, seu texto fica na folha com **Não salvo. Seu texto está aqui.** e **Tentar de novo**.",
@@ -753,7 +753,7 @@ const gigs: AreaText = {
           items: [
             "O local abre o link num navegador, sem conta.",
             "Ela mostra o rider, os horários e o local do show, o mapa de palco, a lista de canais (com o pedestal, o 48V e as notas de cada canal) e quem leva o quê, no idioma do local quando disponível. As medidas e a energia aparecem nas unidades do palco da banda.",
-            "Ela também traz para quem ligar no dia do show, os horários de abertura das portas e a hora limite, e botões para baixar o PDF e o CSV ([[venue-rider-page]]).",
+            "Também há quem chamar no dia, os horários de abertura das portas e hora limite quando o show os tem, e botões para baixar o PDF e o CSV ([[venue-rider-page]]).",
             "O local pode responder ali mesmo, **Está bem** ou **Precisa de alterações**, e você vê a resposta no show ([[venue-answers-the-rider]]). A confirmação vale para a versão que o local viu: se depois você mudar o mapa, os canais ou quem leva o quê, o show mostra **Alterado depois que o local concordou**; toque em **Enviar** embaixo, sob “A nova versão, para” e o nome do local (no tablet, **Enviar a nova versão** no aviso).",
             "Ela nunca mostra o cliente nem nenhum cachê.",
           ],
@@ -783,7 +783,17 @@ const gigs: AreaText = {
       keywords: ["lista de canais", "input list", "patch list", "pedestal de microfone", "alimentação phantom", "48v", "condensador", "csv", "mesa de som", "técnico de som", "foh"],
       related: ["rider-and-stage", "stage-units", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Além da fonte, do microfone ou DI e de quem toca, cada canal da lista de canais diz de qual pedestal precisa, se precisa de alimentação phantom 48V e o que mais o técnico deve saber." },
+        { type: "p", text: "A lista de canais vem de como cada músico se conecta. Além da fonte, do microfone ou DI e de quem toca, cada canal diz que pedestal precisa, se precisa de phantom 48V e o que o técnico deve saber. O que um admin muda à mão fica quando alguém escolhe de novo." },
+        {
+          type: "steps",
+          title: "Diga como você se conecta",
+          items: [
+            "Abra **RIDER E PALCO** num show, ou o rider da banda ([[band-rider]]): **Como cada um se conecta** fica acima da lista de canais.",
+            "Toque no seu nome e escolha seu equipamento em **Como você se conecta?**, como um amplificador com microfone ou uma pedaleira. O baterista escolhe o kit, o cantor o que canta. Cada opção diz quantos canais usa.",
+            "Admins podem escolher por quem não respondeu, ou tocar em **Perguntar** ao lado do nome: a pessoa recebe um aviso, e a pergunta espera em Sua vez, na tela inicial. O que um músico escolheu para si, só ele muda.",
+            "Os canais se escrevem sozinhos. Admins adicionam os que ninguém toca em **Mais canais**: **Trilhas de apoio**, **Clique**, **Mic de talkback** ou **Reserva**.",
+          ],
+        },
         {
           type: "steps",
           title: "Preencher os detalhes (admins)",
@@ -864,7 +874,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Trocar as unidades não move nada: o mapa mantém o tamanho e só mudam os números que você lê e digita. Um número inteiro de pés continua inteiro depois de salvar." },
-        { type: "p", text: "Milhas ou quilômetros são uma escolha à parte: a quilometragem de um show segue o país de onde a banda fatura; veja [[gig-expenses-and-mileage]]." },
+        { type: "p", text: "A quilometragem de um show segue as mesmas unidades: milhas com pés, quilômetros com metros; veja [[gig-expenses-and-mileage]]." },
       ],
     },
     {
@@ -929,7 +939,7 @@ const gigs: AreaText = {
             "Abra o show e toque em **ABRIR** ao lado de **RIDER E PALCO**.",
             "Ao lado de **DIA DO SHOW**, toque em **EDITAR**.",
             "Digite o **Nome do contato**, a **Função (ex.: líder)** e o **Telefone**: a pessoa para quem o local liga no dia.",
-            "Defina **Abertura das portas** e **Hora limite**. Os horários de montagem, passagem de som e show vêm do próprio show ([[gig-times-and-venue]]).",
+            "Se o show os tiver, defina **Abertura das portas** e **Hora limite**. Os horários de carga, passagem de som e show vêm do próprio show ([[gig-times-and-venue]]).",
             "Toque em **SALVAR**.",
           ],
         },
@@ -938,7 +948,7 @@ const gigs: AreaText = {
           title: "O que o cartão mostra",
           items: [
             "O nome, a função e o telefone do contato, com um botão redondo que liga para o número.",
-            "**Abertura das portas** e **Hora limite**.",
+            "**Abertura das portas** e **Hora limite**, quando o show os tem.",
             "A banda toda vê o cartão assim que algo é preenchido. Só os admins editam.",
           ],
         },
@@ -956,7 +966,7 @@ const gigs: AreaText = {
           items: [
             "A versão e a que ela substitui, por exemplo v3 · substitui a v2, para o local saber qual folha vale.",
             "Para quem ligar no dia: nome, função e telefone.",
-            "Montagem, passagem de som, abertura das portas, show e hora limite. Em inglês os horários usam o relógio de 12 horas; nos outros idiomas, o de 24 horas.",
+            "Carga, passagem de som e show, mais abertura das portas e hora limite quando o show os tem. O inglês usa relógio de 12 horas; os outros idiomas, de 24.",
             "O mapa de palco do layout principal, com praticáveis, pontos de energia, pedestais, bodypacks in-ear, números de canal, LD e LE ([[stage-plot-risers-and-power]]).",
             "Monitores e energia de relance, por exemplo 3 monitores de chão · 1 bodypack in-ear e 2 pontos de energia · 4 tomadas, 20 A.",
             "Os mixes de monitor ao lado do mapa: quem ouve o quê ([[monitor-mixes]]).",
@@ -986,7 +996,7 @@ const gigs: AreaText = {
             "A banda, o show, a data e o local.",
             "A versão e a que ela substitui, por exemplo v3 · substitui a v2.",
             "**Dia do show**: o nome, a função e o telefone do contato, com um botão que liga para o número a partir de um celular.",
-            "**Carga**, **Passagem de som**, **Abertura das portas**, **Show** e **Hora limite**.",
+            "**Montagem**, **Passagem de som** e **Show**, mais **Abertura das portas** e **Hora limite** quando o show os tem.",
           ],
         },
         {
@@ -1029,9 +1039,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Preparar (admins)",
           items: [
-            "Na página **Banda**, toque em **Preços e orçamentos**.",
-            "Toque em **Viagem e som**.",
-            "Em **Rider e palco**, em **Rider da banda**, toque em **ABRIR RIDER DA BANDA**.",
+            "Na página **Banda**, toque em **Riders e palco**, depois em **Rider da banda** em **Para todo show**. (Também está em **Preços e orçamentos** › **Viagem e som**: **ABRIR RIDER DA BANDA**.)",
             "Monte como o rider de um show: o mapa de palco, a lista de canais, os mixes de monitor e quem leva o quê ([[rider-and-stage]], [[monitor-mixes]]). Se ainda não há nada salvo, o BandWith sugere um palco a partir dos membros da banda: confira e salve.",
             "Ao lado de **HOSPITALIDADE E NOTAS**, toque em **EDITAR** e escreva os pedidos de sempre: refeições, camarim, estacionamento, carga. Toque em **SALVAR**. Um novo documento de rider para um show começa com esse texto.",
           ],
@@ -1051,39 +1059,48 @@ const gigs: AreaText = {
           items: [
             "Um show novo da banda recebe uma cópia do rider da banda no momento em que você o cria. Ensaios e shows pessoais não recebem.",
             "Um show sem palco salvo mostra o rider da banda como sugestão: confira e salve.",
-            "No show, o cartão **RIDER DA BANDA** diz **Igual ao rider da banda**, ou em que o show difere, por exemplo **2 mudanças para este show**, com as partes que mudaram.",
+            "No show, o cartão **RIDER DA BANDA** diz **Igual ao rider da banda**, ou como o show difere, como **2 diferenças do rider da banda**, com as partes que diferem.",
             "O dia do show, o documento do rider e o acordo do local pertencem a um show só: não estão no rider da banda.",
           ],
         },
         {
           type: "steps",
-          title: "Levar uma mudança aos próximos shows (admins)",
+          title: "Atualizar um próximo show pelo rider da banda (admins)",
           items: [
-            "Mude o rider da banda e toque em **ATUALIZAR PRÓXIMOS SHOWS**, no alto dele.",
-            "O BandWith mostra os próximos shows cuja cópia é diferente, um de cada vez, com o que difere.",
-            "Toque em **Atualizar** para trocar o palco daquele show pelo rider da banda, ou em **PULAR** para deixar como está.",
-            "No fim, um resumo diz quantos shows foram atualizados. Toque em **PRONTO**.",
+            "No rider da banda, **Próximos shows** lista os que diferem, com quantas diferenças cada um tem, depois quantos são iguais.",
+            "Toque num show para ver o que difere. Se houver mais de um, eles vêm um após o outro.",
+            "Toque em **Usar o rider da banda** para substituir o palco daquele show, ou **Manter as mudanças** para deixá-lo como está.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Enviar o rider da banda (admins)",
+          items: [
+            "Toque em **Enviar rider** no fim do rider da banda.",
+            "**Ver antes** o mostra como a casa o recebe.",
+            "**Enviar o PDF** cria um arquivo, para uma casa com quem você ainda está conversando.",
+            "**Enviar para um show** abre o rider daquele show, com o link que a casa pode responder.",
           ],
         },
         {
           type: "list",
-          title: "O que uma atualização faz num show",
+          title: "O que usar o rider da banda faz num show",
           items: [
             "O dia do show continua igual.",
             "O acordo do local recomeça: o palco mudou, então o local precisa ver.",
-            "Um rider já enviado nunca é editado no lugar. Ele vira a versão seguinte, por exemplo v4, como rascunho: compartilhe de novo para o local ver.",
-            "Só o palco é atualizado. O texto do documento do rider do show fica como está.",
+            "Um rider já enviado nunca é alterado. Vira a versão seguinte, como a v4, para enviar de novo e a casa ver.",
+            "Só o palco muda. O texto do documento de rider do show fica como está.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita o rider da banda, salva o rider de um show como rider da banda e atualiza os próximos shows." },
+            { role: "admin", text: "Edita o rider da banda, envia, salva o rider de um show como rider da banda e atualiza os próximos shows." },
             { role: "member", text: "Vê o rider de cada show só para leitura, como antes. Só os admins mudam o rider da banda." },
           ],
         },
         { type: "note", tone: "tip", text: "Um rider que você já enviou nunca muda sozinho: o local sempre responde à versão que viu." },
-        { type: "shot", id: "band-rider", caption: "O rider da banda em Preços e orçamentos: o mapa de palco de sempre, com Atualizar próximos shows no alto." },
+        { type: "shot", id: "band-rider", caption: "O rider da banda: o palco de sempre, numa só tela, com Enviar rider embaixo." },
       ],
     },
     {
@@ -1274,7 +1291,7 @@ const gigs: AreaText = {
             "Abra o show e toque em **DINHEIRO** no cartão do cachê. (No tablet, abra a aba **DINHEIRO**.)",
             "Toque em **Adicionar despesa**.",
             "Escolha o tipo: **Quilometragem**, **Aluguel**, **Comissão**, **Estacionamento e pedágios**, **Comida**, **Equipamento** ou **Outro**.",
-            "Em **Quilometragem**, digite as **Milhas** e confira o **Valor por milha** (**Quilômetros** e **Valor por km** fora dos EUA). Em **Comissão**, digite a porcentagem do cachê do show. Nos demais, digite o **Valor**.",
+            "Em **Quilometragem**, digite as **Milhas** e confira o **Valor por milha** (**Quilômetros** e **Valor por km** quando as [[stage-units|unidades]] da banda são metros). Em **Comissão**, digite a porcentagem do cachê. No resto, digite o **Valor**.",
             "Adicione uma **Descrição (opcional)** e toque em **Adicionar**.",
           ],
         },

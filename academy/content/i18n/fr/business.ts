@@ -1232,7 +1232,7 @@ const business: AreaText = {
           title: "Ce que sont ces marques",
           items: [
             "BandWith ne garde qu’un oui ou un non pour le W-9 : jamais le formulaire, un numéro fiscal ni une adresse.",
-            "Un groupe compte comme américain d’après le pays depuis lequel il facture, ou d’après sa devise quand aucun pays n’est indiqué. Les autres groupes n’ont que les totaux.",
+            "Un groupe compte comme américain selon le pays depuis lequel il facture ou, à défaut, selon un fuseau horaire américain. La devise ne compte pas. Les autres groupes n’ont que les totaux.",
             "Ce sont des rappels pour ta propre comptabilité. BandWith ne déclare rien et ne donne aucun conseil fiscal : vérifie avec ton comptable.",
           ],
         },

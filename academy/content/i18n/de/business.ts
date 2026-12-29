@@ -1232,7 +1232,7 @@ const business: AreaText = {
           title: "Was diese Markierungen sind",
           items: [
             "BandWith speichert für das W-9 nur ein Ja oder Nein: nie das Formular, eine Steuernummer oder eine Adresse.",
-            "Als US-Band gilt eine Band nach dem Land, aus dem sie Rechnungen stellt, oder nach ihrer Währung, wenn kein Land festgelegt ist. Andere Bands bekommen nur die Summen.",
+            "Eine Band zählt als US-Band nach dem Land, aus dem sie abrechnet, oder ohne Land nach einer amerikanischen Zeitzone. Die Währung zählt nicht. Andere Bands sehen nur die Summen.",
             "Es sind Erinnerungen für deine eigene Buchhaltung. BandWith reicht nichts ein und gibt keine Steuerberatung: Sprich mit deinem Steuerberater.",
           ],
         },

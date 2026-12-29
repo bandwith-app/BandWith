@@ -1232,7 +1232,7 @@ const business: AreaText = {
           title: "Cosa sono questi segni",
           items: [
             "BandWith conserva solo un sì o un no per il W-9: mai il modulo, un codice fiscale o un indirizzo.",
-            "Una band conta come statunitense in base al paese da cui fattura, oppure alla valuta quando il paese non è impostato. Le altre band hanno solo i totali.",
+            "Una band conta come statunitense per il paese da cui fattura o, se non è impostato, per un fuso orario americano. La valuta non conta. Le altre band vedono solo i totali.",
             "Sono promemoria per la tua contabilità. BandWith non presenta nulla e non dà consulenza fiscale: verifica con il tuo commercialista.",
           ],
         },

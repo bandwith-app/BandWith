@@ -722,7 +722,7 @@ const gigs: AreaText = {
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Jeder Band-Gig hat einen Abschnitt **RIDER & BÜHNE**. Tippe auf **ÖFFNEN**, um Rider, Bühnenplan, Kanalliste und „Wer bringt was“ zu sehen. Die Rider aller kommenden Gigs stehen auf der Seite **Band** unter **Rider & Bühne**: Dort führt der Button unten Admins zum nächsten, bei dem etwas zu tun ist; darüber steht, welcher: **Vorbereiten**, **Link teilen** oder **Antwort ansehen**." },
-        { type: "p", text: "Ein neuer Gig startet mit deinem Band-Rider, wenn die Band einen hat ([[band-rider]]); ein Solo-Gig startet stattdessen mit dem eigenen Setup seines Musikers. Wer auf der Bühne was hört, steht in [[monitor-mixes]]. Eine neue, aus dem Line-up erstellte Zeichnung hat direkt vor jedem Musiker ein Wedge, außer vor denen, die laut den Monitormixen der Band In-Ears tragen. Ein hinzugefügter Musiker bringt eines mit und nimmt es beim Entfernen wieder mit." },
+        { type: "p", text: "Ein neuer Gig beginnt mit dem Band-Rider, wenn die Band einen hat ([[band-rider]]); ein Solo-Gig beginnt mit dem Setup seines Musikers. Wer was auf der Bühne hört, steht unter [[monitor-mixes]]. Eine neue Zeichnung aus dem Line-up stellt jeden an seinen üblichen Platz, mit Symbol und Namen, und einen Wedge direkt vor jede Person, außer wer in den Monitor-Mixes der Band In-Ear hört. Wen du hinzufügst, bringt einen mit und nimmt ihn beim Entfernen wieder weg." },
         {
           type: "steps",
           title: "Einrichten (Admins)",
@@ -730,8 +730,8 @@ const gigs: AreaText = {
             "Öffne den Gig und tippe neben **RIDER & BÜHNE** auf **ÖFFNEN**.",
             "Hat der Gig noch keinen Rider, tippe unten auf **RIDER ERSTELLEN** (auf einem Tablet steht es unter **Technical Rider**). Die Tasten zum Senden kommen danach.",
             "Tippe unter **Bühnenplan** auf **ÄNDERN**. Unter dem Plan fügt die erste Chip-Reihe (**Musiker:in hinzufügen**) ein Instrument hinzu: Gesang, Gitarre, Bass, Keys, Drums, Percussion, Saxofon oder Trompete. Die zweite Reihe (**Equipment hinzufügen**) fügt **Andere Musiker:in**, einen Monitor, einen Lautsprecher oder eine DI-Box hinzu, außerdem ein Podest, einen Stromanschluss, ein Mikrofonstativ oder einen In-Ear-Empfänger ([[stage-plot-risers-and-power]]). Halte eine freie Stelle gedrückt, um dieselbe Auswahl direkt dort zu bekommen.",
-            "Halte ein Element, bis es sich anhebt, zieh es und lass los; ein schnelles Wischen scrollt weiterhin die Seite. Tippe auf ein Element, um sein Kürzel und seine Beschriftung zu ändern oder es zu entfernen. **Andere Musiker:in** beginnt ohne Kürzel: Das Feld zeigt ?? in Grau, bis du eines eingibst. Mit der Tastatur: Tab zu einem Element, Eingabe zum Bearbeiten, Pfeiltasten zum Verschieben. Lege **Name der Aufstellung** sowie Breite und Tiefe der Bühne in den [[stage-units|Bühneneinheiten]] deiner Band fest und tippe dann auf **PLAN SICHERN**. Mit **+ NEUE AUFSTELLUNG** und **AUFSTELLUNG LÖSCHEN** verwaltest du mehrere Aufstellungen. Eine neue Aufstellung beginnt als Kopie mit eigenem Namen (Trio, dann Trio 2), den du ändern kannst. Mit noch nicht gespeicherten Änderungen fragen **+ NEUE AUFSTELLUNG** und die Tabs der anderen Aufstellungen zuerst (**Änderungen speichern?**); beim Bearbeiten öffnet ein Tab diese Aufstellung. Nach **AUFSTELLUNG LÖSCHEN** tippe auf **Rückgängig**, um sie zurückzuholen.",
-            "Beim Sichern des Plans wird die Kanalliste für dich gefüllt: Jedes Instrument fügt seine üblichen Kanäle in Pult-Reihenfolge hinzu (Drums: Kick, Snare, OH L und OH R; Bass: ein DI-Kanal; eine DI-Box: ihre eigene Leitung). Entfernst du ein Element, verschwinden seine Kanäle.",
+            "Halte ein Element, bis es sich hebt, zieh es und lass los; ein schnelles Wischen scrollt weiter die Seite. Tippe ein Element an, um seine **Beschriftung** zu ändern, **Lead** zu markieren oder es zu entfernen. Mit Tastatur: Tab zum Element, Enter zum Bearbeiten, Pfeiltasten zum Bewegen. Stell **Name der Aufstellung** sowie Breite und Tiefe der Bühne ein, in den [[stage-units|Bühneneinheiten]] der Band, dann **PLAN SICHERN**. Unter jedem siehst du seinen Platzbedarf: ist die Bühne zu klein, sagt es eine Zeile unter dem Plan, etwa **Zu wenig Platz:** mit denen, die eng stehen. Nach dem Verschieben von Hand stellt **Positionen vorschlagen** alle wieder nach Instrument auf, mit **Rückgängig**. **+ NEUE AUFSTELLUNG** und **AUFSTELLUNG LÖSCHEN** verwalten mehrere Aufstellungen. Eine neue beginnt als Kopie mit eigenem Namen (Trio, dann Trio 2), den du ändern kannst. Bei ungesicherten Änderungen fragen **+ NEUE AUFSTELLUNG** und die anderen Reiter zuerst (**Änderungen speichern?**); beim Bearbeiten öffnet ein Reiter diese Aufstellung. Nach **AUFSTELLUNG LÖSCHEN** holt **Rückgängig** sie zurück.",
+            "Die Kanalliste schreibt sich selbst danach, wie sich jede Person anschließt ([[input-list-for-the-engineer]]), in Pultreihenfolge. Wer vom Plan entfernt wird, nimmt seine Kanäle mit.",
             "Tippe neben **Kanalliste** auf **LISTE BEARBEITEN**, um nachzujustieren: **KANAL HINZUFÜGEN**, **QUELLE**, **MIKRO / DI** und **Wer** ändern, für jeden Kanal Stativ, 48V und Notizen für die Tontechnik festlegen ([[input-list-for-the-engineer]]), per Ziehen umsortieren, dann **LISTE SICHERN**. In einem neuen Kanal ist **MIKRO / DI** leer und zeigt das übliche Mikro, SM58, in Grau: Tippe auf :check: rechts im Feld, um es zu übernehmen, oder gib dein eigenes ein. Deine Änderungen bleiben erhalten, wenn du den Plan erneut sicherst. **AUS DER BESETZUNG ERSTELLEN** im Editor beginnt die Liste neu mit den Instrumenten der Besetzung.",
             "Gibt es noch keine Kanäle, tippe unter **Kanalliste** auf **AUS DER BESETZUNG ERSTELLEN**. Ändert sich die Besetzung später, bietet die Liste **AUS DER BESETZUNG AKTUALISIEREN** oder **DIESE LISTE BEHALTEN** an. Hast du die Liste von Hand bearbeitet, fragt BandWith vorher (**Kanalliste neu erstellen?**), weil deine Änderungen ersetzt würden.",
             "Tippe neben **Wer bringt was** auf **ÄNDERN**, schreib **BAND BRINGT** und **LOCATION STELLT** (eins pro Zeile), hak **Die Location hat zugestimmt** an, wenn es geklärt ist, und tippe auf **SICHERN**. Klappt das Speichern nicht, bleibt dein Text im Fenster, mit **Nicht gespeichert. Dein Text ist noch da.** und **Erneut versuchen**.",
@@ -753,7 +753,7 @@ const gigs: AreaText = {
           items: [
             "Die Location öffnet den Link im Browser, ohne Konto.",
             "Die Seite zeigt den Rider, Zeiten und Location des Gigs, den Bühnenplan, die Kanalliste (mit Stativ, 48V und Notizen jedes Kanals) und „Wer bringt was“, wenn verfügbar in der Sprache der Location. Maße und Strom stehen in den Bühneneinheiten der Band.",
-            "Sie zeigt auch, wen man am Showtag anruft, Einlass und Sperrstunde, und Buttons zum Herunterladen von PDF und CSV ([[venue-rider-page]]).",
+            "Dort stehen auch, wen man an dem Tag anruft, Einlass und Sperrstunde, wenn der Gig sie hat, und Knöpfe zum Laden von PDF und CSV ([[venue-rider-page]]).",
             "Die Location kann gleich dort antworten, **Passt so** oder **Änderungen nötig**, und du siehst es im Gig ([[venue-answers-the-rider]]). Die Zustimmung gilt für die Version, die die Location gesehen hat: Änderst du danach den Plan, die Kanäle oder wer was mitbringt, zeigt der Gig **Geändert, nachdem die Location zugestimmt hat**; tippe unten auf **Senden**, unter „Die neue Version, an“ und dem Namen der Location (am Tablet **Neue Version senden** im Hinweis).",
             "Sie zeigt nie den Kunden oder irgendeine Gage.",
           ],
@@ -783,7 +783,17 @@ const gigs: AreaText = {
       keywords: ["Kanalliste", "Input-Liste", "Patchliste", "Mikrofonstativ", "Phantomspeisung", "48v", "Kondensatormikrofon", "csv", "Mischpult", "Tontechniker", "FOH"],
       related: ["rider-and-stage", "stage-units", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Neben der Quelle, dem Mikro oder der DI und wer spielt, sagt jeder Kanal der Kanalliste, welches Stativ er braucht, ob er 48V-Phantomspeisung braucht und was die Tontechnik sonst wissen sollte." },
+        { type: "p", text: "Die Kanalliste entsteht daraus, wie sich jede Person anschließt. Neben Quelle, Mikro oder DI und wer sie spielt, sagt jeder Kanal, welches Stativ er braucht, ob 48V-Phantomspeisung nötig ist und was die Technik wissen muss. Was ein Admin von Hand ändert, bleibt, wenn jemand neu wählt." },
+        {
+          type: "steps",
+          title: "Sag, wie du dich anschließt",
+          items: [
+            "Öffne **RIDER & BÜHNE** bei einem Gig oder den Band-Rider ([[band-rider]]): **Wie sich alle anschließen** steht über der Kanalliste.",
+            "Tippe auf deinen Namen und wähle dein Setup unter **Wie schließt du dich an?**, etwa Amp mit Mikro oder Pedalboard. Wer Schlagzeug spielt, wählt sein Kit, wer singt, was er singt. Jede Wahl sagt, wie viele Kanäle sie braucht.",
+            "Admins können für die wählen, die nicht geantwortet haben, oder neben dem Namen auf **Fragen** tippen: die Person bekommt eine Nachricht, und die Frage wartet unter Du bist dran auf der Startseite. Was jemand für sich gewählt hat, ändert nur er selbst.",
+            "Die Kanäle schreiben sich selbst. Admins ergänzen unter **Weitere Kanäle**, was niemand spielt: **Backing-Tracks**, **Klick**, **Talkback-Mikro** oder **Reserve**.",
+          ],
+        },
         {
           type: "steps",
           title: "Die Details ausfüllen (Admins)",
@@ -864,7 +874,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Ein Wechsel der Einheiten verschiebt nichts: Der Plan behält seine Größe, es ändern sich nur die Zahlen, die du liest und eingibst. Eine ganze Zahl in Fuß bleibt nach dem Sichern ganz." },
-        { type: "p", text: "Meilen oder Kilometer sind eine eigene Wahl: Die Anfahrt eines Gigs folgt dem Land, aus dem die Band Rechnungen stellt; siehe [[gig-expenses-and-mileage]]." },
+        { type: "p", text: "Die Fahrtkosten eines Gigs folgen denselben Einheiten: Meilen bei Fuß, Kilometer bei Metern; siehe [[gig-expenses-and-mileage]]." },
       ],
     },
     {
@@ -929,7 +939,7 @@ const gigs: AreaText = {
             "Öffne den Gig und tippe neben **RIDER & BÜHNE** auf **ÖFFNEN**.",
             "Tippe neben **SHOWTAG** auf **ÄNDERN**.",
             "Gib **Name der Kontaktperson**, **Rolle (z. B. Bandleader)** und **Telefon** ein: die Person, die die Location am Showtag anruft.",
-            "Lege **Einlass** und **Sperrstunde** fest. Load-in, Soundcheck und Showzeiten kommen aus dem Gig selbst ([[gig-times-and-venue]]).",
+            "Hat der Gig sie, stell **Einlass** und **Sperrstunde** ein. Load-in, Soundcheck und Showzeiten kommen vom Gig selbst ([[gig-times-and-venue]]).",
             "Tippe auf **SICHERN**.",
           ],
         },
@@ -938,7 +948,7 @@ const gigs: AreaText = {
           title: "Was die Karte zeigt",
           items: [
             "Name, Rolle und Telefon der Kontaktperson, mit einem runden Button, der die Nummer anruft.",
-            "**Einlass** und **Sperrstunde**.",
+            "**Einlass** und **Sperrstunde**, wenn der Gig sie hat.",
             "Die ganze Band sieht die Karte, sobald etwas ausgefüllt ist. Nur Admins bearbeiten sie.",
           ],
         },
@@ -956,7 +966,7 @@ const gigs: AreaText = {
           items: [
             "Die Version und welche sie ersetzt, zum Beispiel v3 · ersetzt v2, damit die Location weiß, welches Blatt gilt.",
             "Wen man am Showtag anruft: Name, Rolle und Telefon.",
-            "Load-in, Soundcheck, Einlass, Show und Sperrstunde. Auf Englisch stehen die Zeiten im 12-Stunden-Format, in den anderen Sprachen im 24-Stunden-Format.",
+            "Load-in, Soundcheck und Show, dazu Einlass und Sperrstunde, wenn der Gig sie hat. Englisch nutzt die 12-Stunden-Uhr; die anderen Sprachen die 24-Stunden-Uhr.",
             "Der Bühnenplan des Hauptlayouts, mit Podesten, Stromanschlüssen, Stativen, In-Ear-Empfängern, Kanalnummern, BR und BL ([[stage-plot-risers-and-power]]).",
             "Monitore und Strom auf einen Blick, zum Beispiel 3 Wedges · 1 In-Ear-Empfänger und 2 Anschlüsse · 4 Steckdosen, 20 A.",
             "Die Monitor-Mixe neben dem Plan: wer was hört ([[monitor-mixes]]).",
@@ -986,7 +996,7 @@ const gigs: AreaText = {
             "Die Band, der Gig, das Datum und die Location.",
             "Die Version und welche sie ersetzt, zum Beispiel v3 · ersetzt v2.",
             "**Showtag**: Name, Rolle und Telefon der Kontaktperson, mit einem Button, der die Nummer vom Handy aus anruft.",
-            "**Get-in**, **Soundcheck**, **Einlass**, **Show** und **Sperrstunde**.",
+            "**Load-in**, **Soundcheck** und **Show**, dazu **Einlass** und **Sperrstunde**, wenn der Gig sie hat.",
           ],
         },
         {
@@ -1029,9 +1039,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Einrichten (Admins)",
           items: [
-            "Tippe auf der Seite **Band** auf **Preise & Angebote**.",
-            "Tippe auf **Anfahrt & Ton**.",
-            "Tippe unter **Rider & Bühne** bei **Band-Rider** auf **BAND-RIDER ÖFFNEN**.",
+            "Tippe auf der Seite **Band** auf **Rider & Bühne**, dann unter **Für jeden Gig** auf **Band-Rider**. (Er ist auch unter **Preise & Angebote** › **Anfahrt & Ton**: **BAND-RIDER ÖFFNEN**.)",
             "Bau ihn wie den Rider eines Gigs: Bühnenplan, Kanalliste, Monitor-Mixe und „Wer bringt was“ ([[rider-and-stage]], [[monitor-mixes]]). Ist noch nichts gesichert, schlägt BandWith eine Bühne aus den Mitgliedern der Band vor: Prüfe sie und sichere sie.",
             "Tippe neben **HOSPITALITY & NOTIZEN** auf **ÄNDERN** und schreib deine üblichen Wünsche: Essen, Backstage, Parken, Load-in. Tippe auf **SICHERN**. Ein neues Rider-Dokument für einen Gig beginnt mit diesem Text.",
           ],
@@ -1051,39 +1059,48 @@ const gigs: AreaText = {
           items: [
             "Ein neuer Band-Gig bekommt eine Kopie des Band-Riders, sobald du ihn erstellst. Proben und private Gigs bekommen keine.",
             "Ein Gig, für den noch keine Bühne gesichert ist, zeigt den Band-Rider als Vorschlag: Prüfe ihn und sichere ihn.",
-            "Im Gig sagt die Karte **BAND-RIDER** **Wie der Band-Rider** oder wie der Gig abweicht, zum Beispiel **2 Änderungen für diesen Gig**, mit den geänderten Teilen.",
+            "Beim Gig sagt die Karte **BAND-RIDER** **Wie der Band-Rider**, oder wie der Gig abweicht, etwa **2 Unterschiede zum Band-Rider**, mit den betroffenen Teilen.",
             "Der Showtag, das Rider-Dokument und die Zustimmung der Location gehören zu einem einzelnen Gig: Sie stehen nicht im Band-Rider.",
           ],
         },
         {
           type: "steps",
-          title: "Eine Änderung an die anstehenden Gigs weitergeben (Admins)",
+          title: "Einen kommenden Gig an den Band-Rider angleichen (Admins)",
           items: [
-            "Ändere den Band-Rider und tippe dann oben darin auf **ANSTEHENDE GIGS AKTUALISIEREN**.",
-            "BandWith zeigt die anstehenden Gigs, deren Kopie abweicht, einen nach dem anderen, mit dem, was abweicht.",
-            "Tippe auf **Aktualisieren**, um die Bühne dieses Gigs durch den Band-Rider zu ersetzen, oder auf **ÜBERSPRINGEN**, um ihn so zu lassen.",
-            "Am Ende sagt eine Zusammenfassung, wie viele Gigs aktualisiert wurden. Tippe auf **FERTIG**.",
+            "Im Band-Rider listet **Kommende Gigs** die abweichenden mit der Zahl ihrer Unterschiede, dann wie viele gleich sind.",
+            "Tippe einen Gig an, um die Unterschiede zu sehen. Bei mehreren kommen sie nacheinander.",
+            "Tippe **Band-Rider nutzen**, um die Bühne dieses Gigs zu ersetzen, oder **Änderungen behalten**, um ihn zu lassen.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Den Band-Rider senden (Admins)",
+          items: [
+            "Tippe unten im Band-Rider auf **Rider teilen**.",
+            "**Erst ansehen** zeigt ihn so, wie die Location ihn bekommt.",
+            "**PDF senden** erstellt eine Datei, für eine Location, mit der du noch sprichst.",
+            "**Für einen Gig senden** öffnet den Rider dieses Gigs mit dem Link, auf den die Location antworten kann.",
           ],
         },
         {
           type: "list",
-          title: "Was eine Aktualisierung mit einem Gig macht",
+          title: "Was das Nutzen des Band-Riders bei einem Gig bewirkt",
           items: [
             "Der Showtag des Gigs bleibt.",
             "Die Zustimmung der Location beginnt von vorn: Die Bühne hat sich geändert, also muss die Location sie sehen.",
-            "Ein schon gesendeter Rider wird nie an Ort und Stelle geändert. Er wird zur nächsten Version, zum Beispiel v4, als Entwurf: Teile ihn erneut, damit die Location ihn sieht.",
-            "Nur die Bühne wird aktualisiert. Der Text des Rider-Dokuments des Gigs bleibt, wie er ist.",
+            "Ein schon gesendeter Rider wird nie geändert. Er wird zur nächsten Version, etwa v4, die du erneut sendest, damit die Location sie sieht.",
+            "Nur die Bühne ändert sich. Der Text des Rider-Dokuments des Gigs bleibt.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Bearbeitet den Band-Rider, sichert den Rider eines Gigs als Band-Rider und aktualisiert die anstehenden Gigs." },
+            { role: "admin", text: "Bearbeitet den Band-Rider, teilt ihn, sichert den Rider eines Gigs als Band-Rider und gleicht kommende Gigs an." },
             { role: "member", text: "Sieht den Rider jedes Gigs wie bisher nur zum Lesen. Nur Admins ändern den Band-Rider." },
           ],
         },
         { type: "note", tone: "tip", text: "Ein Rider, den du schon gesendet hast, ändert sich nie von selbst: Die Location antwortet immer auf die Version, die sie gesehen hat." },
-        { type: "shot", id: "band-rider", caption: "Der Band-Rider in Preise & Angebote: der übliche Bühnenplan, oben mit „Anstehende Gigs aktualisieren“." },
+        { type: "shot", id: "band-rider", caption: "Der Band-Rider: die übliche Bühne auf einem Bildschirm, unten Rider teilen." },
       ],
     },
     {
@@ -1271,7 +1288,7 @@ const gigs: AreaText = {
             "Öffne den Gig und tippe auf der Gagenkarte auf **GELD**. (Auf einem Tablet öffne den Tab **GELD**.)",
             "Tippe auf **Ausgabe hinzufügen**.",
             "Wähle die Art: **Fahrtkosten**, **Miete**, **Provision**, **Parken und Maut**, **Essen**, **Equipment** oder **Sonstiges**.",
-            "Gib bei **Fahrtkosten** die **Meilen** ein und prüfe den **Satz pro Meile** (**Kilometer** und **Satz pro km** außerhalb der USA). Gib bei **Provision** den Prozentsatz der Gig-Gage ein. Beim Rest gibst du den **Betrag** ein.",
+            "Bei **Fahrtkosten** gib die **Meilen** ein und prüfe den **Satz pro Meile** (**Kilometer** und **Satz pro km**, wenn die [[stage-units|Einheiten]] der Band Meter sind). Bei **Provision** den Prozentsatz der Gage, sonst den **Betrag**.",
             "Füge eine **Beschreibung (optional)** hinzu und tippe auf **Hinzufügen**.",
           ],
         },

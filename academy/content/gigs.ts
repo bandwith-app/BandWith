@@ -731,7 +731,7 @@ const gigs: AreaModule = {
       related: ['band-rider', 'monitor-mixes', 'venue-answers-the-rider', 'stage-plot-risers-and-power', 'tech-pack-and-day-of-show', 'venue-rider-page', 'input-list-for-the-engineer', 'stage-units', 'gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
       body: [
         { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what. The riders of all the gigs coming up are on the **Band** page, under **Riders & stage**: there the button at the bottom takes admins to the next one to deal with, named over it: **Prepare**, **Share link** or **See answer**.' },
-        { type: 'p', text: 'A new gig starts from your band rider, when the band has one ([[band-rider]]); a solo gig starts from its musician’s own setup instead. For who hears what on stage, see [[monitor-mixes]]. A new drawing made from the lineup has a wedge just in front of each musician, except who is on in-ears in the band’s monitor mixes. A musician you add brings one, and takes it along when removed.' },
+        { type: 'p', text: 'A new gig starts from your band rider, when the band has one ([[band-rider]]); a solo gig starts from its musician’s own setup instead. For who hears what on stage, see [[monitor-mixes]]. A new drawing made from the lineup puts everyone at their usual place, with an icon and a name, and a wedge just in front of each musician, except who is on in-ears in the band’s monitor mixes. A musician you add brings one, and takes it along when removed.' },
         {
           type: 'steps',
           title: 'Set it up (admins)',
@@ -739,8 +739,8 @@ const gigs: AreaModule = {
             'Open the gig and tap **OPEN** next to **RIDER & STAGE**.',
             'If the gig has no rider yet, tap **CREATE RIDER** at the bottom (on a tablet it is under **Technical rider**). The buttons to send it come after this.',
             'Under **Stage plot**, tap **EDIT**. Under the plot, the first row of chips (**Add a musician**) adds an instrument: Vocals, Guitar, Bass, Keys, Drums, Percussion, Sax or Trumpet. The second row (**Add gear**) adds **Other musician**, a wedge, a speaker or a DI box, and a riser, a power drop, a mic stand or an IEM pack ([[stage-plot-risers-and-power]]). Hold an empty spot to get the same choices right there.',
-            'Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. Tap an item to change its short code and caption, or to remove it. An **Other musician** starts with no code: the field shows ?? in gray until you type one. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set **Layout name** and the stage’s width and depth, in your band’s [[stage-units|stage units]], then **SAVE PLOT**. **+ NEW LAYOUT** and **DELETE LAYOUT** manage several layouts. A new layout starts as a copy with a name of its own (Trio, then Trio 2), which you can change. With changes not saved yet, **+ NEW LAYOUT** and the other layouts’ tabs ask first (**Save your changes?**); while you edit, a tab opens that layout. After **DELETE LAYOUT**, tap **Undo** to put it back.',
-            'Saving the plot fills the input list for you: each instrument adds its usual channels in desk order (Drums: Kick, Snare, OH L and OH R; Bass: one DI channel; a DI box: its own line). Removing an item removes its channels.',
+            'Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. Tap an item to change its **Caption**, mark the **Lead** or remove it. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set **Layout name** and the stage’s width and depth, in your band’s [[stage-units|stage units]], then **SAVE PLOT**. The room each one takes shows under them: when the stage is too small, a line under the plot says so, such as **Not enough room:** with who is close. After moving people by hand, **Suggest positions** puts everyone back by instrument, with **Undo**. **+ NEW LAYOUT** and **DELETE LAYOUT** manage several layouts. A new layout starts as a copy with a name of its own (Trio, then Trio 2), which you can change. With changes not saved yet, **+ NEW LAYOUT** and the other layouts’ tabs ask first (**Save your changes?**); while you edit, a tab opens that layout. After **DELETE LAYOUT**, tap **Undo** to put it back.',
+            'The input list writes itself from how each musician plugs in ([[input-list-for-the-engineer]]), in desk order. Removing a musician from the plot removes their channels.',
             'Next to **Input list**, tap **EDIT LIST** to fine-tune: **ADD CHANNEL**, change **SOURCE**, **MIC / DI** and **Who**, set each channel’s stand, 48V and notes for the engineer ([[input-list-for-the-engineer]]), drag to reorder, then **SAVE LIST**. A new channel\'s **MIC / DI** is empty and shows the usual mic, SM58, in gray: tap :check: at the right of the field to use it, or type your own. Your changes stay when you save the plot again. **BUILD FROM LINEUP** in the editor starts the list again from the lineup’s instruments.',
             'With no channels yet, tap **BUILD FROM LINEUP** under **Input list**. If the lineup changes later, the list offers **UPDATE FROM LINEUP** or **KEEP THIS LIST**. When you edited the list by hand, BandWith asks first (**Rebuild the input list?**), because your changes would be replaced.',
             'Next to **Who brings what**, tap **EDIT**, write **BAND BRINGS** and **VENUE PROVIDES** (one per line), tick **The venue agreed to this** when it is settled, and tap **SAVE**. If the save fails, your text stays in the sheet with **Not saved. Your text is here.** and **Try again**.',
@@ -762,7 +762,7 @@ const gigs: AreaModule = {
           items: [
             'The venue opens the link in a browser, with no account.',
             'It shows the rider, the gig’s times and venue, the stage plot, the input list (with each channel’s stand, 48V and notes) and who brings what, in the venue’s language when available. Sizes and power are in the band’s stage units.',
-            'It also has who to call on the day, the doors and curfew times, and buttons to download the PDF and the CSV ([[venue-rider-page]]).',
+            'It also has who to call on the day, the doors and curfew times when the gig has them, and buttons to download the PDF and the CSV ([[venue-rider-page]]).',
             'The venue can answer right there, **Looks good** or **Needs changes**, and you see it on the gig ([[venue-answers-the-rider]]). An agreement holds for the version the venue saw: change the plot, the inputs or who brings what afterwards and the gig shows **Changed after the venue agreed**; tap **Send** at the bottom, under “The new version, to” and the venue’s name (on a tablet, **Send the new version** in the notice).',
             'It never shows the client or any fee.',
           ],
@@ -792,7 +792,17 @@ const gigs: AreaModule = {
       keywords: ['input list', 'channel list', 'patch list', 'mic stand', 'phantom power', '48v', 'condenser', 'csv', 'console', 'sound engineer', 'foh'],
       related: ['rider-and-stage', 'stage-units', 'contracts-and-docs'],
       body: [
-        { type: 'p', text: 'Besides the source, the mic or DI and who plays it, each channel of the input list says which stand it needs, whether it needs 48V phantom power and anything the engineer should know.' },
+        { type: 'p', text: 'The input list is made from how each musician plugs in. Besides the source, the mic or DI and who plays it, each channel says which stand it needs, whether it needs 48V phantom power and anything the engineer should know. What an admin changes by hand stays when someone picks again.' },
+        {
+          type: 'steps',
+          title: 'Say how you plug in',
+          items: [
+            'Open **RIDER & STAGE** on a gig, or the band rider ([[band-rider]]): **How everyone plugs in** is over the input list.',
+            'Tap your name and pick your setup under **How do you plug in?**, such as an amp with a mic or a pedalboard. A drummer picks their kit, a singer what they sing. Each choice says how many channels it takes.',
+            'Admins can choose for who hasn’t answered, or tap **Ask** next to their name: they get a notice, and the question waits under Your turn on Home. What a musician picked for themselves, only they change.',
+            'The channels write themselves. Admins add the ones nobody plays under **More channels**: **Backing tracks**, **Click**, **Talkback mic** or **Spare**.',
+          ],
+        },
         {
           type: 'steps',
           title: 'Fill in the details (admins)',
@@ -873,7 +883,7 @@ const gigs: AreaModule = {
           ],
         },
         { type: 'note', tone: 'tip', text: 'Switching units moves nothing: the plot keeps its size and only the numbers you read and type change. A whole number of feet stays whole after you save.' },
-        { type: 'p', text: 'Miles or kilometers are a separate choice: a gig’s mileage follows the country the band invoices from; see [[gig-expenses-and-mileage]].' },
+        { type: 'p', text: 'A gig’s mileage follows the same units: miles with feet, kilometers with meters; see [[gig-expenses-and-mileage]].' },
       ],
     },
     {
@@ -938,7 +948,7 @@ const gigs: AreaModule = {
             'Open the gig and tap **OPEN** next to **RIDER & STAGE**.',
             'Next to **DAY OF SHOW**, tap **EDIT**.',
             'Type the **Contact name**, the **Role (e.g. Band leader)** and the **Phone**: the person the venue calls on the day.',
-            'Set **Doors** and **Curfew**. Load-in, soundcheck and show times come from the gig itself ([[gig-times-and-venue]]).',
+            'If the gig has them, set **Doors** and **Curfew**. Load-in, soundcheck and show times come from the gig itself ([[gig-times-and-venue]]).',
             'Tap **SAVE**.',
           ],
         },
@@ -947,7 +957,7 @@ const gigs: AreaModule = {
           title: 'What the card shows',
           items: [
             'The contact’s name, role and phone, with a round button that calls the number.',
-            '**Doors** and **Curfew**.',
+            '**Doors** and **Curfew**, when the gig has them.',
             'The whole band sees the card once something is filled in. Only admins edit it.',
           ],
         },
@@ -965,7 +975,7 @@ const gigs: AreaModule = {
           items: [
             'The version and the one it replaces, such as v3 · replaces v2, so the venue knows which sheet is current.',
             'Who to call on the day: name, role and phone.',
-            'Load-in, soundcheck, doors, show and curfew. English uses the 12-hour clock; the other languages use the 24-hour clock.',
+            'Load-in, soundcheck and show, plus doors and curfew when the gig has them. English uses the 12-hour clock; the other languages use the 24-hour clock.',
             'The main layout’s stage plot, with risers, power drops, stands, IEM packs, channel numbers, SR and SL ([[stage-plot-risers-and-power]]).',
             'Monitors and power at a glance, such as 3 wedges · 1 IEM pack and 2 drops · 4 outlets, 20 A.',
             'The monitor mixes beside the plot: who hears what ([[monitor-mixes]]).',
@@ -995,7 +1005,7 @@ const gigs: AreaModule = {
             'The band, the gig, the date and the venue.',
             'The version and the one it replaces, such as v3 · replaces v2.',
             '**Day of show**: the contact’s name, role and phone, with a button that calls the number from a phone.',
-            '**Load-in**, **Soundcheck**, **Doors**, **Show** and **Curfew**.',
+            '**Load-in**, **Soundcheck** and **Show**, plus **Doors** and **Curfew** when the gig has them.',
           ],
         },
         {
@@ -1025,12 +1035,12 @@ const gigs: AreaModule = {
       ],
     },
     {
-      id: 'band-rider',
+      id: "band-rider",
       title: 'The band rider: one rider for every new gig',
       summary: 'Set up your usual stage plot, input list, monitor mixes and who brings what once. Every new gig starts from it.',
       roles: ['admin', 'member'],
       kind: 'task',
-      keywords: ['band rider', 'rider template', 'default rider', 'usual stage plot', 'copy the rider', 'update gigs', 'hospitality', 'save as band rider', 'changes for this gig'],
+      keywords: ['band rider', 'share rider', 'coming gigs', 'differences from the band rider', 'rider template', 'default rider', 'usual stage plot', 'copy the rider', 'hospitality', 'save as band rider'],
       related: ['rider-and-stage', 'monitor-mixes', 'venue-answers-the-rider', 'stage-units', 'tech-pack-and-day-of-show'],
       body: [
         { type: 'p', text: 'Most gigs need the same stage. The band rider holds your usual stage plot, input list, monitor mixes, who brings what and hospitality notes. Each new gig gets its own copy, so a change on one gig never touches another.' },
@@ -1038,9 +1048,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Set it up (admins)',
           items: [
-            'On the **Band** page, tap **Prices & quotes**.',
-            'Tap **Travel & sound**.',
-            'Under **Rider & stage**, in **Band rider**, tap **OPEN BAND RIDER**.',
+            'On the **Band** page, tap **Riders & stage**, then **Band rider** under **For every gig**. (It is also in **Prices & quotes** › **Travel & sound**: **OPEN BAND RIDER**.)',
             'Build it like the rider of a gig: the stage plot, the input list, the monitor mixes and who brings what ([[rider-and-stage]], [[monitor-mixes]]). With nothing saved yet, BandWith suggests a stage from the band’s members: check it and save it.',
             'Next to **HOSPITALITY & NOTES**, tap **EDIT** and write your usual requests: meals, green room, parking, load-in. Tap **SAVE**. A new rider document for a gig starts with this text.',
           ],
@@ -1060,39 +1068,48 @@ const gigs: AreaModule = {
           items: [
             'A new band gig gets a copy of the band rider the moment you create it. Rehearsals and personal gigs get none.',
             'A gig with no stage saved yet shows the band rider as its suggestion: check it and save it.',
-            'On the gig, the **BAND RIDER** card says **Same as the band rider**, or how the gig differs, such as **2 changes for this gig**, with the parts that changed.',
+            'On the gig, the **BAND RIDER** card says **Same as the band rider**, or how the gig differs, such as **2 differences from the band rider**, with the parts that differ.',
             'The day of show, the rider document and the venue’s agreement belong to one gig: they are not in the band rider.',
           ],
         },
         {
           type: 'steps',
-          title: 'Send a change to the gigs coming up (admins)',
+          title: 'Bring a coming gig up to the band rider (admins)',
           items: [
-            'Change the band rider, then tap **UPDATE GIGS COMING UP** at the top of it.',
-            'BandWith shows the upcoming gigs whose copy differs, one at a time, with what differs.',
-            'Tap **Update** to replace that gig’s stage with the band rider, or **SKIP** to leave it as it is.',
-            'At the end, a summary says how many gigs were updated. Tap **DONE**.',
+            'On the band rider, **Coming gigs** lists the ones that differ, with how many differences each has, then how many are the same.',
+            'Tap a gig to see what differs. With more than one, they come one after another.',
+            'Tap **Use the band rider** to replace that gig’s stage, or **Keep its changes** to leave it as it is.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Send the band rider (admins)',
+          items: [
+            'Tap **Share rider** at the bottom of the band rider.',
+            '**See it first** shows it as the venue gets it.',
+            '**Send the PDF** makes a file, for a venue you’re still talking to.',
+            '**Send it for a gig** opens that gig’s rider, with the link the venue can answer.',
           ],
         },
         {
           type: 'list',
-          title: 'What an update does to a gig',
+          title: 'What using the band rider does to a gig',
           items: [
             'The gig’s day of show stays.',
             'The venue’s agreement starts again: the stage changed, so the venue has to see it.',
-            'A rider already sent is never edited in place. It becomes the next version, such as v4, as a draft: share it again so the venue sees it.',
-            'Only the stage is updated. The text of the gig’s rider document stays as it is.',
+            'A rider already sent is never edited in place. It becomes the next version, such as v4, to send again so the venue sees it.',
+            'Only the stage changes. The text of the gig’s rider document stays as it is.',
           ],
         },
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: 'Edits the band rider, saves a gig’s rider as the band rider and updates the gigs coming up.' },
+            { role: 'admin', text: 'Edits the band rider, shares it, saves a gig’s rider as the band rider and brings coming gigs up to it.' },
             { role: 'member', text: 'Sees each gig’s rider read-only, as before. Only admins change the band rider.' },
           ],
         },
         { type: 'note', tone: 'tip', text: 'A rider you already sent never changes on its own: the venue always answers the version it saw.' },
-        { type: 'shot', id: 'band-rider', caption: 'The band rider in Prices & quotes: the usual stage plot, with Update gigs coming up at the top.' },
+        { type: 'shot', id: 'band-rider', caption: 'The band rider: the usual stage, on one screen, with Share rider at the bottom.' },
       ],
     },
     {
@@ -1283,7 +1300,7 @@ const gigs: AreaModule = {
             'Open the gig and tap **MONEY** on the fee card. (On a tablet, open the **MONEY** tab.)',
             'Tap **Add expense**.',
             'Pick the kind: **Mileage**, **Rental**, **Commission**, **Parking & tolls**, **Food**, **Gear** or **Other**.',
-            'For **Mileage**, type the **Miles** and check the **Rate per mile** (**Kilometers** and **Rate per km** outside the US). For **Commission**, type the percent of the gig fee. For the rest, type the **Amount**.',
+            'For **Mileage**, type the **Miles** and check the **Rate per mile** (**Kilometers** and **Rate per km** when your band’s [[stage-units|units]] are meters). For **Commission**, type the percent of the gig fee. For the rest, type the **Amount**.',
             'Add a **Description (optional)** and tap **Add**.',
           ],
         },
@@ -1885,7 +1902,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'band-rider',
-      how: 'Open the web demo. Open the **Band** page, then **Prices & quotes**, then **Travel & sound**. Under **Rider & stage**, tap **OPEN BAND RIDER**: Velvet Static’s usual stage, with **UPDATE GIGS COMING UP** at the top.',
+      how: 'Open the web demo. Open the **Band** page, then **Prices & quotes**, then **Travel & sound**. Under **Rider & stage**, tap **OPEN BAND RIDER**: Velvet Static’s usual stage, on one screen.',
       role: 'admin',
       viewport: 'phone',
     },
