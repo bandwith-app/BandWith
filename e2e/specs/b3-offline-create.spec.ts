@@ -72,6 +72,13 @@ test.describe('317: a song and a setlist made with no signal', () => {
     await expect(waiting(app, SETLIST)).toHaveCount(0, { timeout: 20_000 });
     await showList(app, 'Songs');
     await expect(waiting(app, SONG)).toHaveCount(0);
+    // Sent, and still on the screen: the lists are read again (walk 4-W: they were read before the send).
+    await app.settle();
+    await app.page.waitForTimeout(1500);
+    await expect(row(app, SONG)).toBeVisible();
+    await showList(app, 'Setlists');
+    await expect(row(app, SETLIST)).toBeVisible();
+    await showList(app, 'Songs');
     await shot(app, 'sent');
 
     const db = await app.readDb();

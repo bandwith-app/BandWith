@@ -1,3 +1,5 @@
+import { TravelStartForm } from '@/app/components/travel/Travel';
+import { useTravelStart } from '@/lib/travel';
 import { useSystemBack } from '@/lib/backStack';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { readLocalPref, loadNotificationPrefs, saveNotificationPref } from '@/lib/services/notificationPrefs';
@@ -17,6 +19,7 @@ import {
   Lock,
   Sun,
   Star,
+  MessageCircle,
   MessageSquare,
   Globe,
   Trash2,
@@ -25,6 +28,7 @@ import {
   Download,
   Smartphone,
   FileText,
+  MapPin,
   Navigation,
   Check,
   BookOpen,
@@ -54,22 +58,24 @@ import { useAppVersion } from '@/lib/appVersion';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { asFinishedDeletion, deleteMyAccount } from '@/lib/services/account';
 import { confirmDeletionWithApple, hasNativeAppleSignIn, tellMaybeInAppleAccount, usesAppleSignIn } from '@/lib/appleSignIn';
-import { deletionCheck, type DeletionCheck } from '@/lib/deletionCheck';
+import { deletionPaidLine, deletionCheck, type DeletionCheck } from '@/lib/deletionCheck';
+import { AccountOpenLines } from '@/app/components/band/OpenBeforeGoing';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { openStoreManage } from '@/lib/storeManage';
+import { fetchMySubscriptions } from '@/lib/mySubscriptions';
 import { personName } from '@/lib/personName';
 import { HandOverSheet } from '@/app/components/band/HandOverSheet';
 import { useAuth } from '@/lib/AuthContext';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
-import { checkPushPermissions, openNotificationSettings, subscribeToPush } from '@/lib/services/pushNotifications';
+import { askNotificationPermission, checkPushPermissions, openNotificationSettings } from '@/lib/services/pushNotifications';
 import { useTheme } from '@/lib/ThemeContext';
 import { cn } from '@/app/components/ui/utils';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { usePosture, useLaptopPoseEnabled, setLaptopPoseEnabled } from '@/lib/posture';
 import { setDistanceUnit, useDistanceUnit } from '@/lib/units';
-import { useT, useLocalePref, setLocalePref, getLocale, deviceLocale, formatList, LANGUAGES } from '@/lib/i18n';
+import { useT, useLocalePref, setLocalePref, getLocale, deviceLocale, formatList, languageName, LANGUAGES } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { appLockSupported, authenticateDevice, setAppLockEnabled, useAppLockEnabled } from '@/lib/appLock';
 import { analyticsAvailable, setAnalyticsConsent, useAnalyticsConsent, useAnalyticsConsentSaveFailed } from '@/lib/appAnalytics';
@@ -82,7 +88,7 @@ import { BlockedPeople } from '@/app/components/settings/BlockedPeople';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { saveErrorText } from '@/lib/offline/saveErrorText';
 
-type SettingsSection = 'notifications' | 'calendar' | 'offline' | 'plan' | 'appearance' | 'units' | 'privacy' | 'duo' | 'help' | 'about' | 'language';
+type SettingsSection = 'notifications' | 'calendar' | 'offline' | 'plan' | 'appearance' | 'units' | 'start' | 'privacy' | 'duo' | 'help' | 'about' | 'language';
 
 interface SettingsViewProps {
   onClose: () => void;
@@ -125,7 +131,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   // The installed phone app (push works there); false on the web (#230).
   const phoneApp = Capacitor.isNativePlatform();
   const localePref = useLocalePref();
-  const languageName = (id: string) => LANGUAGES.find((l) => l.id === id)?.name ?? 'English';
 
   // Paid plans (P3a): the band's plan, read from the server (bw_band_entitlements).
   const bandCtx = useOptionalBand();
@@ -143,6 +148,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const { foldable: postureDetected } = usePosture();
   const laptopPoseEnabled = useLaptopPoseEnabled();
   const distanceUnit = useDistanceUnit();
+  const { start: travelStart } = useTravelStart();
   const appLockAvailable = appLockSupported();
   const analyticsConsent = useAnalyticsConsent();
   // Storage full: the answer holds for this run only (a no stays a no), and the row says so.
@@ -174,15 +180,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     { id: 'notifications', label: t('Notifications'), hint: phoneApp ? t('Push and email') : t('Email notifications'), icon: Bell, group: 'account' },
     { id: 'calendar', label: t('Calendar sync'), hint: t('Your events in Apple or Google Calendar'), icon: Calendar, group: 'account' },
     // Stays while live_pack is off: what is on the device can still be seen and deleted.
-    { id: 'offline' as const, label: t('Offline & live'), hint: t('Setlists on this device for no signal'), icon: WifiOff, group: 'phone' as const },
+    { id: 'offline' as const, label: t('Offline & sync'), hint: t('Setlists on this device for no signal'), icon: WifiOff, group: 'phone' as const },
     ...(planBand ? [{ id: 'plan' as const, label: t('Plan'), hint: t('Your band’s plan'), value: planName(plan), icon: Crown }] : []),
     { id: 'appearance', label: t('Appearance'), hint: t('Light, dark or system'), value: themeLabel, icon: Sun, group: 'phone' },
     { id: 'units', label: t('Units'), hint: t('Distances in km or miles'), value: distanceUnit === 'mi' ? t('Miles') : t('Kilometres'), icon: Navigation, group: 'phone' },
+    { id: 'start', label: t('Where you start from'), hint: t('For the travel time to a gig'), value: travelStart ? undefined : t('Not set'), icon: MapPin, group: 'phone' },
     { id: 'privacy', label: t('Privacy & account'), hint: appLockAvailable ? t('App lock, gig privacy, export, delete account') : t('Gig privacy, export, delete account'), icon: Lock, group: 'account' },
     ...(postureDetected
       ? [{ id: 'duo' as const, label: t('iPhone Duo'), hint: t('Laptop pose'), value: laptopPoseEnabled ? t('On') : t('Off'), icon: Smartphone, group: 'phone' as const }]
       : []),
-    { id: 'language', label: t('Language'), value: languageName(getLocale()), icon: MessageSquare, group: 'phone' },
+    { id: 'language', label: t('Language'), value: LANGUAGES.find((l) => l.id === getLocale())?.name ?? 'English', icon: MessageSquare, group: 'phone' },
     { id: 'help', label: t('Help & support'), hint: t('Answers and what you can do in the app'), icon: Mail },
     { id: 'about', label: t('About'), hint: androidUpdate ? t('BandWith {version} is available', { version: androidUpdate.version }) : appVersion ? t('Version {version}', { version: appVersion }) : undefined, icon: Star },
   ];
@@ -246,6 +253,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   useSystemBack(!twoPane && !!activeSection && openedFromMenu, () => setActiveSection(null));
 
   const [pushEnabled, setPushEnabled] = useState(() => readLocalPref('push'));
+  const [chatEnabled, setChatEnabled] = useState(() => readLocalPref('chat'));
   const [emailEnabled, setEmailEnabled] = useState(() => readLocalPref('email'));
   const [productUpdatesEnabled, setProductUpdatesEnabled] = useState(() => readLocalPref('product_updates'));
   useEffect(() => {
@@ -253,6 +261,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     loadNotificationPrefs().then((prefs) => {
       if (cancelled || !prefs) return;
       if (prefs.push !== undefined) setPushEnabled(prefs.push);
+      if (prefs.chat !== undefined) setChatEnabled(prefs.chat);
       if (prefs.email !== undefined) setEmailEnabled(prefs.email);
       if (prefs.product_updates !== undefined) setProductUpdatesEnabled(prefs.product_updates);
     });
@@ -272,6 +281,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     saveNotificationPref('push', val).then(({ error }) => {
       if (error) {
         setPushEnabled(!val);
+        setNotifError(notifSaveError(error));
+      }
+    });
+  };
+
+  const handleToggleChat = (val: boolean) => {
+    setChatEnabled(val);
+    setNotifError(null);
+    saveNotificationPref('chat', val).then(({ error }) => {
+      if (error) {
+        setChatEnabled(!val);
         setNotifError(notifSaveError(error));
       }
     });
@@ -352,7 +372,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const devicePushOff = pushEnabled && (devicePush === 'denied' || devicePush === 'prompt');
   const fixDevicePush = () => {
     if (devicePush === 'prompt' && user?.id) {
-      void subscribeToPush(user.id).then(() => checkPushPermissions()).then(setDevicePush);
+      void askNotificationPermission(user.id).then(() => checkPushPermissions()).then(setDevicePush);
     } else {
       void openNotificationSettings().catch(() => {});
     }
@@ -382,6 +402,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       user.id,
       (m) => m.stage_name || personName(m.profile, t('Unknown')),
       (id) => fetchBandPlan(id, true),
+      fetchMySubscriptions,
     );
     setDeleteCheck(c);
     return c;
@@ -445,10 +466,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     switch (section) {
       case 'notifications': return t('Notifications');
       case 'calendar': return t('Calendar sync');
-      case 'offline': return t('Offline & live');
+      case 'offline': return t('Offline & sync');
       case 'plan': return t('Plan');
       case 'appearance': return t('Appearance');
       case 'units': return t('Units');
+      case 'start': return t('Where you start from');
       case 'privacy': return t('Privacy & account');
       case 'duo': return t('iPhone Duo');
       case 'help': return t('Help & support');
@@ -553,6 +575,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         ) : (
           <p className="bw-body-sm text-muted-foreground p-4">{t('Push works in the phone app.')}</p>
         )}
+        {/* Walk C10: a loud chat turned off by itself, never the invites and the reminders with it. */}
+        {phoneApp && (
+          <div className={ROW}>
+            <IconTile>
+              <MessageCircle />
+            </IconTile>
+            <RowText
+              title={t('Chat messages')}
+              hint={pushEnabled ? t('Mentions still notify you. New messages stay counted in the app.') : t('Off while push notifications are off')}
+            />
+            <Toggle
+              checked={pushEnabled && chatEnabled}
+              disabled={!pushEnabled}
+              onCheckedChange={handleToggleChat}
+              aria-label={t('Chat messages')}
+            />
+          </div>
+        )}
         <div className={ROW}>
           <IconTile>
             <Mail />
@@ -591,6 +631,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </p>
       )}
 
+      {phoneApp && (
+        <p className="bw-body-sm text-muted-foreground">
+          {t('To quiet only one chat, open its Options and tap Mute this chat.')}
+        </p>
+      )}
       {phoneApp && (
         <p className="bw-body-sm text-muted-foreground">
           {t('Urgent invites and polls always show a pop-up, even when push is off.')}
@@ -929,6 +974,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {section === 'plan' && <PlanSection />}
       {section === 'appearance' && renderAppearanceSection()}
       {section === 'units' && renderUnitsSection()}
+      {section === 'start' && <div className={cn(CARD, 'p-4')}><TravelStartForm /></div>}
       {section === 'privacy' && renderPrivacySection()}
       {section === 'duo' && renderDuoSection()}
       {section === 'help' && renderHelpSection()}
@@ -979,10 +1025,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const layerClass = (front ? 'fixed inset-0 z-[150]' : 'fixed inset-0 z-[70]') + ' bg-[var(--bg)] text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen';
   const layerStyle: React.CSSProperties = { overscrollBehaviorX: 'none', touchAction: 'pan-y' };
 
-  // Figma "Open · Settings / Privacy & account | Account / Delete – confirm":
-  // while you confirm, what will be deleted stays readable on the left.
-  const leadingSection: SettingsSection | null = twoPane && showDeleteConfirm ? 'privacy' : null;
-
   return (
     <>
     <motion.div
@@ -995,15 +1037,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* iPhone Duo as a laptop: the band's plan rests on the Display, the rows are on the Deck. */}
       {/* The page itself has the large title of every page (2.0); what is inside it the small one beside Back, and so
           when it lies over another page and Back says which ("Back to the quote"). */}
-      {!laptop && !backLabel && (twoPane ? leadingSection : activeSection) === null ? (
+      {!laptop && !backLabel && (twoPane || activeSection === null) ? (
         <ScreenHeader sticky collapseTitle={getSectionTitle(null)} onBack={handleBack} title={getSectionTitle(null)} className="max-w-[608px] mx-auto w-full" />
       ) : (
-        renderTopBar(twoPane ? getSectionTitle(leadingSection) : getSectionTitle(), true, laptop && !activeSection ? bandGroup : undefined)
+        renderTopBar(twoPane ? getSectionTitle(null) : getSectionTitle(), true, laptop && !activeSection ? bandGroup : undefined)
       )}
 
       {/* Content */}
       <div className="px-4 pt-3 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-3">
-        {renderSection(twoPane ? leadingSection : activeSection)}
+        {/* On two columns the list stays the list, under the delete question too: that one is a sheet, and the page it is about is beside. */}
+        {renderSection(twoPane ? null : activeSection)}
 
         {/* Footer */}
         <p className="bw-label-sm text-muted-foreground pt-1">{appVersion ? t('v{version} · Encrypted in transit and at rest', { version: appVersion }) : t('Encrypted in transit and at rest')}</p>
@@ -1060,6 +1103,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <p id="delete-account-desc" className="bw-body-md text-muted-foreground">
             {t("This can't be undone. Your profile, personal gigs and direct messages will be deleted. Your messages in band, gig and group chats stay, shown as from a former member.")}
           </p>
+          {showDeleteConfirm && !blocked && user?.id && <AccountOpenLines bands={bandsRef.current} userId={user.id} />}
           {blocked ? (
             <div className="flex flex-col gap-3" role="group" aria-label={t('Hand over first')}>
               {deleteCheck!.blockers.map((b) => (
@@ -1077,17 +1121,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             deleteCheck && (deleteCheck.paid.length > 0 || deleteCheck.alone.length > 0 || deleteCheck.planUnknown) && (
               <div className="flex flex-col gap-2">
                 {deleteCheck.paid.map((p) => (
-                  <div key={p.id} className="flex flex-col gap-2 rounded-2xl bg-field p-3">
-                    <p className="bw-body-md text-foreground">
-                      {p.source === 'paddle'
-                        ? t('Your Pro plan for {band} is canceled with your account. {band} goes back to Free.', { band: p.name })
-                        : p.source === 'apple'
-                          ? t('You pay for Pro on {band} through the App Store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
-                          : Capacitor.getPlatform() === 'ios'
-                            ? // An iOS app names no other platform's store (App Review 2.3.10).
-                              t('You pay for Pro on {band} through another app store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
-                            : t('You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })}
-                    </p>
+                  <div key={`${p.id}:${p.plan}:${p.source}`} className="flex flex-col gap-2 rounded-2xl bg-field p-3">
+                    <p className="bw-body-md text-foreground">{deletionPaidLine(p, Capacitor.getPlatform() === 'ios')}</p>
                     {p.source !== 'paddle' && (
                       <PillButton variant="outline" size="sm" onClick={() => void openStoreManage(p.source as 'apple' | 'google')}>
                         {t('Manage subscription')}
@@ -1095,7 +1130,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     )}
                   </div>
                 ))}
-                {deleteCheck.planUnknown && deleteCheck.paid.length === 0 && (
+                {deleteCheck.planUnknown && (
                   <p className="bw-body-sm text-muted-foreground">
                     {t('If you pay for Pro in an app store, cancel it there too: deleting your account doesn’t stop it.')}
                   </p>

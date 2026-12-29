@@ -1,6 +1,7 @@
 @import './fonts.css';
 @import './tailwind.css';
 @import './theme.css';
+@import './paper.css';
 
 /* Reduced motion: keep state changes, drop the movement. Motion-driven
    animations are handled by <MotionConfig reducedMotion="user"> in main.tsx. */
@@ -350,6 +351,15 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
    pages): what stays on top fills the Display, so all that scrolls is on the Deck. */
 [data-bw-posture="tabletop"] .bw-sheet-head {
   min-height: var(--bw-deck-top);
+}
+/* A list to tick before adding or deleting (bw-sheet-tall): the Deck alone showed half a song under its
+   title and buttons. It takes both halves: title and counts above the fold, the songs from the Deck down. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-rail-sheet.bw-sheet-tall:not(.inset-0) {
+  height: calc(100dvh - max(var(--bw-status-bottom, 0px), var(--safe-top, 0px)) - 8px);
+  max-height: none !important;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-sheet-tall .bw-checklist-top {
+  min-height: calc(var(--bw-deck-top) - 176px);
 }
 /* Toasts and alerts sit at the bottom of the Display, above the fold band. */
 [data-bw-posture="tabletop"] .bw-toast,
@@ -1338,6 +1348,17 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 /* A delete's Undo is up too: the other message sits above it, both can be tapped. */
 .bw-undo-toast ~ [data-bw-toast-live] .bw-toast {
   --bw-toast-bottom: calc(max(var(--content-bottom-clearance), var(--bw-answer-bar-h, 0px)) + 80px + var(--bw-toast-lift, 0px));
+}
+
+/* A phone on its side, in a song's editor or page: they cover the tab bar, so a message goes to the foot of the
+   screen (above the page's own bar, when it has one), not 136px up, on what is about to be tapped (walk 2-D5). */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root:has([data-testid="song-editor"], [data-testid="song-reading"]) .bw-toast {
+    --bw-toast-bottom: calc(max(var(--safe-bottom, 0px), var(--bw-answer-bar-h, 0px)) + 8px + var(--bw-toast-lift, 0px));
+  }
+  :root:has([data-testid="song-editor"], [data-testid="song-reading"]) .bw-undo-toast ~ [data-bw-toast-live] .bw-toast {
+    --bw-toast-bottom: calc(max(var(--safe-bottom, 0px), var(--bw-answer-bar-h, 0px)) + 80px + var(--bw-toast-lift, 0px));
+  }
 }
 
 /* The inbox on one page has no menu and no bar under it: its messages sit at its foot. */

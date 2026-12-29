@@ -17,9 +17,9 @@ describe("the sub's reply page shows the band's notes", () => {
   });
 
   it('shows them to a sub who said yes or maybe, as text, with their line breaks', () => {
-    expect(page).toMatch(/\(v\.status === 'available' \|\| v\.status === 'maybe'\) && v\.notes\?\.trim\(\)\) app\.append\(notesCard\(v\.notes\.trim\(\)\)\)/);
+    expect(page).toMatch(/if \(v\.status === 'available' \|\| v\.status === 'maybe'\) \{\s+const rows = subForBandRows\(v\.for_band, bandWords\(lang\), hhmm\);\s+const notes = v\.notes\?\.trim\(\) \?\? '';\s+if \(rows\.length > 0 \|\| notes\) app\.append\(notesCard\(rows, notes\)\);/);
     // Text, never HTML: accidentalNodes gives text nodes, and the app's own drawing for ♭ and ♯.
-    expect(page).toMatch(/h\('p', \{ class: 'notes' \}, \.\.\.accidentalNodes\(notes\)\)/);
+    expect(page).toMatch(/notes \? h\('p', \{ class: rows\.length > 0 \? 'notes after' : 'notes' \}, \.\.\.accidentalNodes\(notes\)\) : null/);
     expect(accidentalNodes('<b>Black</b> shirts').map((n) => n.nodeType)).toEqual([Node.TEXT_NODE]);
     expect(page).not.toMatch(/innerHTML\s*=\s*[^;]*notes/);
     expect(html).toMatch(/\.notes \{ white-space: pre-line;/);

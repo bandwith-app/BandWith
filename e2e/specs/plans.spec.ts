@@ -47,7 +47,7 @@ test.describe('Plan, switched on (demo)', () => {
       }),
     );
     await openPlan(app);
-    await expect(section(app)).toContainText(app.t('Every tool, with limits on how many.'));
+    await expect(section(app)).toContainText(app.t('Everything you need to play, with a few limits.'));
     const meters = section(app).getByRole('list', { name: app.t('What your band uses') });
     await expect(meters).toContainText(app.t('Client events this month'));
     await expect(meters).toContainText(app.t('Storage'));
@@ -104,7 +104,7 @@ test.describe('The plan card on the first level (owner 12-13)', () => {
     await expect(nav.getByRole('button', { name: new RegExp(`^${app.t('Plan')}\\b`) })).toHaveCount(0);
     await plan.click();
     await app.settle();
-    await expect(section(app)).toContainText(app.t('Every tool, with limits on how many.'));
+    await expect(section(app)).toContainText(app.t('Everything you need to play, with a few limits.'));
     await app.check('Plan card → Plan');
   });
 
@@ -266,7 +266,7 @@ test.describe('Bandleader (L5, plan §0.2)', () => {
   test('one band only, or a member: never offered', async ({ app }) => {
     await app.editDb((db) => switchPlansOn(db));
     await openPlan(app);
-    await expect(section(app)).toContainText(app.t('Every tool, with limits on how many.'));
+    await expect(section(app)).toContainText(app.t('Everything you need to play, with a few limits.'));
     await expect(app.page.getByTestId('plan-bandleader')).toHaveCount(0);
   });
 });
@@ -396,7 +396,7 @@ test.describe('Checkout on the web (L7, plan §9)', () => {
     await openPlan(app);
     await expect(checkout(app)).toContainText(app.t('Choose Pro for this band'));
     // What the plan gives (App Store 3.1.2(c)): no numbers while the server has no limit for admins.
-    await expect(checkout(app)).toContainText(app.t('Everything in Free, plus more room for client events, admins and storage.'));
+    await expect(checkout(app)).toContainText(app.t('Everything in Free, plus more room for client events, admins and storage, and the click apart from the backing track.'));
     expect(await checkout(app).innerText()).not.toMatch(/€|\$|£/);
     await app.check('Plan with the checkout');
     await checkout(app).getByRole('button', { name: app.t('Monthly') }).first().click();
@@ -412,7 +412,7 @@ test.describe('Checkout on the web (L7, plan §9)', () => {
     });
     await openPlan(app);
     await expect(checkout(app)).toContainText(
-      app.t('Everything in Free, plus unlimited client events, up to {admins} admins and {storage} GB of storage.', { admins: 3, storage: 10 }),
+      app.t('Everything in Free, plus unlimited client events, up to {admins} admins and {storage} GB of storage, and the click apart from the backing track.', { admins: 3, storage: 10 }),
     );
     await app.check('Plan with the checkout and its numbers');
   });

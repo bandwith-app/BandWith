@@ -63,6 +63,8 @@ export interface PastMoneyEvent extends PastPayEvent {
   depositPaid?: boolean;
   /** What the band recorded as received for the deposit (183, quote_links); null/absent: none typed. */
   depositReceivedAmount?: number | null;
+  /** What they paid besides it (quote_links.balance_sent), while the gig isn't marked paid. */
+  otherReceivedAmount?: number | null;
 }
 
 export interface PastYearMoney {
@@ -143,6 +145,7 @@ export function pastYearMoney(
       fee = cents(feeOf(e.price));
       const deposit = e.depositPaid ? cents(e.depositReceivedAmount ?? e.depositAmount) : 0;
       got = inHandCents({ ...e, fee: fee / 100 }, deposit);
+      if (!e.cancelled && String(e.paymentStatus ?? '').toLowerCase() !== 'paid') got = Math.min(fee, got + cents(e.otherReceivedAmount));
     } else {
       // My money lists no cancelled gig: neither does this.
       if (e.cancelled || !e.eventId || opts.ownFee[e.eventId] == null) continue;

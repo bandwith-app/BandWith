@@ -62,6 +62,8 @@ export interface NewResidency {
   night_fee?: number | null;
   currency?: string | null;
   notes?: string | null;
+  /** "For the band" (359): the gig columns every night is made with. */
+  for_band?: Record<string, unknown>;
 }
 
 /** Columns of gig_series members may read (night_fee is not one). */

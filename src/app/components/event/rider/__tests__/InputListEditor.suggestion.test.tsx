@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 const renderEditor = (onSave = vi.fn().mockResolvedValue(true)) => {
-  render(<InputListEditor eventTitle="Rooftop" inputs={[]} people={['Leo']} fromLineup={() => []} onCancel={vi.fn()} onSave={onSave} />);
+  render(<InputListEditor eventTitle="Rooftop" inputs={[]} people={['Leo']} fromLineup={() => ({ inputs: [], details: {} })} onCancel={vi.fn()} onSave={onSave} />);
   return { onSave };
 };
 const micField = () => screen.getByText('MIC / DI').closest('label')!.querySelector('input') as HTMLInputElement;

@@ -66,6 +66,8 @@ export type LiveSongExtras = {
   tempoMap?: Record<string, unknown>;
   /** Live-ready songs (215, D4): songs.track_arrangement, raw: the sections the track plays (arrangement.trackArrangementFor checks it against `audio`). */
   trackArrangement?: Record<string, unknown>;
+  /** songs.track_plan (360), raw: the song on its bars (track/plan.asPlan reads it). */
+  trackPlan?: Record<string, unknown>;
   /** songs.band_marks (333): the band's signs, styles and colors on it. */
   bandMarks?: BandMarks;
   /** songs.notes: the band's note on the song (shown in the setlist peek). */
@@ -99,7 +101,7 @@ export type LiveSong = LiveSongExtras & {
 /** The song columns live mode reads today. */
 export const BASE_SONG_COLUMNS = 'title, artist, duration_seconds, key, bpm, lyrics, chord_chart, audio_url, chart_url, updated_at';
 /** And the ones the other parts add (asked for, and dropped while a database doesn't have them yet). */
-export const EXTRA_SONG_COLUMNS = 'time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts, notes, first_downbeat_ms, start_cue, arrangement, tempo_map, track_arrangement, band_marks';
+export const EXTRA_SONG_COLUMNS = 'time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts, notes, first_downbeat_ms, start_cue, arrangement, tempo_map, track_arrangement, band_marks, track_plan';
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 const posNum = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined);
@@ -160,6 +162,8 @@ export function songFromRow(row: any, unknownTitle: string): LiveSong {
   if (tempo) out.tempoMap = tempo;
   const trackArr = obj(song.track_arrangement);
   if (trackArr) out.trackArrangement = trackArr;
+  const plan = obj(song.track_plan);
+  if (plan) out.trackPlan = plan;
   if (marks) out.bandMarks = marks;
   const notes = str(typeof song.notes === 'string' ? song.notes.trim() : undefined);
   if (notes) out.songNotes = notes;

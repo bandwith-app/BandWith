@@ -26,6 +26,7 @@ vi.mock('@/lib/supabase', () => {
       ilike: () => q,
       order: () => q,
       limit: () => q,
+      range: () => q,
       not: () => q,
       single: async () => answer(),
       maybeSingle: async () => answer(),

@@ -21,7 +21,7 @@ describe('StagePeekPill', () => {
     const follow = vi.fn();
     const stay = vi.fn();
     render(<StagePeekPill until={Date.now() + 8000} accentColor="#c6f432" onFollow={follow} onStay={stay} />);
-    const back = screen.getByRole('button', { name: /Back to live in 8 s/ });
+    const back = screen.getByRole('button', { name: /Back to the band in 8 s/ });
     act(() => vi.advanceTimersByTime(2_100));
     expect(back.textContent).toMatch(/6 s/);
     fireEvent.click(back);

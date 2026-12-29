@@ -39,6 +39,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/layout/ApkFarewell.tsx': 'dialog',
   '/src/app/components/layout/SwitchBandPopup.tsx': 'dialog',
   '/src/app/components/chat/DeleteChatSheet.tsx': 'dialog',
+  // A band invite asked for now: over whatever is open.
+  '/src/app/components/notifications/InviteCard.tsx': 'dialog',
   '/src/app/components/quotes/BandPricingModal.tsx': 'dialog',
   '/src/app/components/quotes/QuoteShareModal.tsx': 'dialog',
   // My money on its own page, over Money (or in its pane).
@@ -144,6 +146,8 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/rehearsal/RehearsalPollModal.tsx': 'modal',
   '/src/app/components/dashboard/RehearsalSession.tsx': 'modal',
   '/src/app/components/dashboard/StageMode.tsx': 'modal',
+  // Live stopped on this screen, in the place of Live (role="alertdialog").
+  '/src/app/components/dashboard/LiveBoundary.tsx': 'modal',
   '/src/app/components/deputy/DeputyGigsScreen.tsx': 'modal',
   '/src/app/components/event/rider/RiderStage.tsx': 'modal',
   '/src/app/components/notifications/EventRSVPSheet.tsx': 'modal',
@@ -152,9 +156,7 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/notifications/NotificationDetailModal.tsx': 'modal',
   '/src/app/components/gear/KitDetail.tsx': { pane: 'kit page: covers the gear hub on one page, beside the kit list on two' },
   '/src/app/components/notifications/UrgentNotificationPopup.tsx': 'modal',
-  '/src/app/components/notifications/PendingInvitesPrompt.tsx': { nonModal: 'band invite card: can arrive while a sheet is open' },
   '/src/app/components/notifications/JoinRequestsPrompt.tsx': { nonModal: 'join request card for admins: can arrive while a sheet is open' },
-  '/src/app/components/notifications/InviteLinkNotice.tsx': { nonModal: 'invite link card: can arrive while a sheet is open' },
   '/src/app/components/rehearsal/ProposalDeclinePanel.tsx': { inline: 'decline confirm inside the proposal' },
 };
 
@@ -179,12 +181,15 @@ const POPOVERS: Record<string, { inline: string; controls?: true }> = {
  */
 const LAYER_NAME = /(?:Modal|Sheet|Dialog|Popup|Prompt|Notice|Overlay|Drawer)\.tsx$/;
 const SAYS_WHAT_IT_IS =
-  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ConfirmSheet|ComposerShell)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
+  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ConfirmSheet|ComposerShell|InviteCard)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
 const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
+  '/src/app/components/ui/lazyLayer.tsx': 'the spinner while a page downloads (touches go through) and, instead of a page whose file never came, its error screen',
   '/src/app/AuthenticatedApp.tsx': 'the app background, and the demo-chat notice opened from the chat list page',
   '/src/app/auth/callback.tsx': 'sign-in callback page, before the app',
   '/src/app/components/bw/BesidePane.tsx': 'the right column of a hub page, a region beside its list',
   '/src/app/components/ui/ErrorBoundary.tsx': 'error page in place of the app',
+  '/src/app/components/ui/LayerBoundary.tsx': 'error page in place of the page that did not draw',
+  '/src/app/components/dashboard/RegiaMixNotice.tsx': 'inline words beside Play (role status or alert), not a floating layer',
   '/src/app/components/pages/PageSheet.tsx': 'a page of a score, on paper: page content, not a layer',
   '/src/app/components/dashboard/StageClick.tsx': 'aria-hidden click flash of Stage mode, no controls',
   '/src/app/components/bw/AnchoredMenu.tsx': 'aria-hidden backdrop of a row menu: a tap outside closes the menu, no controls',
@@ -197,7 +202,6 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/components/dashboard/expanded/ExpandedCardWrapper.tsx': 'hub page of a Home card',
   '/src/app/views/AnalyticsView.tsx': 'Analytics hub page',
   '/src/app/components/score/ScoreSheet.tsx': 'sheet music drawn inside the page, not a floating layer',
-  '/src/app/views/PastEventsView.tsx': 'past events hub page',
   '/src/app/views/RidersView.tsx': 'Riders & stage hub page, opened from the Band page',
   '/src/app/components/bw/HubLayout.tsx': 'tablet hub page (Members, Repertoire…), opened from the identity hub; its scrim closes the detail beside it',
 };

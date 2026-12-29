@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, gigTitle, openCreate, openEvent, pickGigDate, SEED } from '../support/flows';
+import { eventDetail, gigTitle, openCreate, openEvent, pickGigDate, SEED, intoLive } from '../support/flows';
 import { exitLive, liveTransport } from '../support/live';
 import { DUO_LAPTOP } from '../support/devices';
 import { openHub, openHubPage } from '../support/hub';
@@ -70,7 +70,7 @@ async function clockGoesAndComes(app: App) {
 test('@laptop Live after full screen: nothing of the gig\'s beside it, one Options, and its own way out', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
   await expect.poll(() => barButtons(app)).toContain('Options');
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
   await clockGoesAndComes(app);
   await shot(app, 'live-bar');

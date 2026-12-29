@@ -82,12 +82,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Starte mit deinem ersten Gig',
     pt: 'Comece pelo seu primeiro show',
   },
-  'Tap + for gigs, rehearsals, polls and quotes. A first gig takes about ten minutes.': {
-    it: 'Tocca + per gig, prove, sondaggi e preventivi. Un primo gig richiede circa dieci minuti.',
-    es: 'Toca + para conciertos, ensayos, encuestas y presupuestos. Un primer concierto lleva unos diez minutos.',
-    fr: 'Touche + pour les concerts, répétitions, sondages et devis. Un premier concert prend une dizaine de minutes.',
-    de: 'Tippe auf + für Gigs, Proben, Umfragen und Angebote. Ein erster Gig dauert etwa zehn Minuten.',
-    pt: 'Toque em + para shows, ensaios, enquetes e orçamentos. Um primeiro show leva uns dez minutos.',
+  'Tap + for gigs, rehearsals, polls and quotes. Pick a day and it’s in.': {
+    it: 'Tocca + per gig, prove, sondaggi e preventivi. Scegli un giorno ed è in calendario.',
+    es: 'Toca + para conciertos, ensayos, encuestas y presupuestos. Elige un día y ya está.',
+    fr: 'Touche + pour les concerts, répétitions, sondages et devis. Choisis un jour et c’est noté.',
+    de: 'Tippe auf + für Gigs, Proben, Umfragen und Angebote. Tag wählen, und er steht drin.',
+    pt: 'Toque em + para shows, ensaios, enquetes e orçamentos. Escolha um dia e pronto.',
   },
   'Create your first gig': {
     it: 'Crea il tuo primo gig',

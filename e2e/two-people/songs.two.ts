@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { escapeRe, openEvent } from '../support/flows';
+import { intoLive, escapeRe, openEvent } from '../support/flows';
 import { hubRow, openHub } from '../support/hub';
 import { backToSong, exitLive, expectPlaying, expectSong, expectStopped, liveMain, nextSong, openSetlistView, stopLive } from '../support/live';
 import { openSong, openSongMenus, openSongOptions, pagePlay, pickPlace, playOnPage, songPage, turnTo } from '../support/songs';
@@ -69,7 +69,8 @@ const liveBody = (p: Person) => p.page.locator('[data-stage-song-body]').filter(
 const liveChords = async (p: Person) => (await liveBody(p).locator('.bw-chord').filter({ visible: true }).allInnerTexts()).map((c) => c.trim());
 const live = async (p: Person, title: string) => {
   await openEvent(p, title);
-  await visible(p, 'Open Live').first().click();
+  // A rehearsal's button says Rehearse, and before it is time Live is in the page's Options.
+  await intoLive(p);
   await p.settle();
 };
 /** The calls of an app from before 2.0, made as this person: its address, its key, its session. */

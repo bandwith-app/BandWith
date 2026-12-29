@@ -29,11 +29,12 @@ afterEach(() => {
 });
 
 describe('the invite cards on two panes', () => {
-  it('all four carry bw-tab-float', () => {
+  it('every card that comes by itself carries bw-tab-float', () => {
     const cards = (file: string) =>
-      [...read(`src/app/components/notifications/${file}.tsx`).matchAll(/className="([^"]*bw-pane-float[^"]*)"/g)].map((m) => m[1]);
-    const all = [...cards('PendingInvitesPrompt'), ...cards('JoinRequestsPrompt'), ...cards('InviteLinkNotice')];
-    expect(all).toHaveLength(4);
+      [...read(`src/app/components/notifications/${file}.tsx`).matchAll(/["`]([^"`]*bw-pane-float[^"`]*)["`]/g)].map((m) => m[1]);
+    // InviteCard is the pending invite's and the link notice's; asked for, it is in front of everything (InviteCard.tsx).
+    const all = [...cards('InviteCard'), ...cards('JoinRequestsPrompt')];
+    expect(all).toHaveLength(2);
     for (const c of all) expect(c).toContain('bw-tab-float');
   });
 

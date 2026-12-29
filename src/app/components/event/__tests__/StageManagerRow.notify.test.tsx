@@ -18,7 +18,7 @@ describe('naming a stage manager says who is told', () => {
   it('before a pick: the member picked gets a notification; after: names them', async () => {
     const onAssign = vi.fn(async () => ({ error: null }));
     render(<StageManagerRow canAssign mine={false} current={null} choices={choices} online onAssign={onAssign} />);
-    fireEvent.click(screen.getByRole('button', { name: /Stage manager/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Playback/ }));
     expect(screen.getByTestId('stage-manager-next').textContent).toBe('The member you pick gets a notification.');
     fireEvent.click(screen.getByRole('radio', { name: 'Maya Brooks' }));
     await waitFor(() => expect(onAssign).toHaveBeenCalledWith('u-maya'));
@@ -27,7 +27,7 @@ describe('naming a stage manager says who is told', () => {
 
   it('offline: no promise of a notification, only "Needs internet to change."', () => {
     render(<StageManagerRow canAssign mine={false} current="u-maya" choices={choices} online={false} onAssign={async () => ({ error: null })} />);
-    fireEvent.click(screen.getByRole('button', { name: /Stage manager/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Playback/ }));
     expect(screen.queryByTestId('stage-manager-next')).toBeNull();
     expect(screen.getByText('Needs internet to change.')).toBeTruthy();
   });

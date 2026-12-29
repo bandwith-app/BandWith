@@ -1,3 +1,4 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import React, { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { DatePicker, getTodayStr } from '@/app/components/ui/DatePicker';
@@ -308,7 +309,7 @@ export const TodoEditor = React.forwardRef<TodoEditorHandle, TodoEditorProps>(({
     const isOpen = editable && open === row.id;
     const words = (
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span className={cn('bw-body-md [overflow-wrap:anywhere]', row.done && 'text-muted-foreground line-through')}>{row.title}</span>
+        <span className={cn('bw-body-md [overflow-wrap:anywhere]', row.done && 'text-muted-foreground line-through')}>{!editable && !onToggle ? <LinkedText text={row.title} /> : row.title}</span>
         {meta && (
           <span className={cn('bw-label-xs [overflow-wrap:anywhere]', row.required && !row.done ? 'text-foreground' : 'text-muted-foreground')}>{meta}</span>
         )}

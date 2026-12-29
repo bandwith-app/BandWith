@@ -11,7 +11,7 @@ vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: (table: string) => {
       const q: Record<string, unknown> = { then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: data[table], error: null }).then(ok) };
-      for (const m of ['select', 'eq', 'or', 'gte', 'lte', 'order', 'limit', 'in']) q[m] = () => q;
+      for (const m of ['select', 'eq', 'or', 'gte', 'lte', 'order', 'range', 'in']) q[m] = () => q;
       return q;
     },
   },

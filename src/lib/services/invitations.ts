@@ -1,15 +1,17 @@
 import { supabase } from '../supabase';
+import { noteNotifyMoment } from '@/lib/notifyAsk';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
 import { UserError } from '@/lib/userError';
 import { sendOnboardingInviteEmail } from './email';
 import type { InviteData } from '@/app/components/onboarding/JoinerInviteLanding';
 import { t } from '@/lib/i18n';
 import { APP_URL } from '@/lib/appUrl';
+import { invitesChanged } from '@/lib/inviteEvents';
 
 /**
  * Band invitations (table `band_invitations`, migration 044).
  *
- * - An invitation has a random UUID token. The invite link is `<app>/?invite=<token>`
+ * - An invitation has a random UUID token. The invite link is `<app>/invite?invite=<token>`; links sent before are `/?invite=<token>`
  *   and the token itself is the "invite code" people can paste.
  * - Joining always goes through the `bw_accept_invitation` RPC, which checks
  *   that the invitation email matches the signed-in account.
@@ -46,6 +48,7 @@ export function inviteTokenFromUrl(href: string): string | null {
 export type InviteErrorCode =
   | 'invite_not_found'
   | 'invite_expired'
+  | 'invite_used'
   | 'invite_email_mismatch'
   | 'join_request_exists'
   | 'join_request_not_found'
@@ -68,6 +71,8 @@ export function inviteErrorMessage(code: InviteErrorCode, email?: string): strin
       return t('That doesn’t look like an invite code. Paste the full code or the invite link.');
     case 'invite_not_found':
       return t('This invite isn’t valid any more. Ask your band admin for a new one.');
+    case 'invite_used':
+      return t('This invite was already used. Sign in with the account that joined, or ask your band admin for a new one.');
     case 'invite_expired':
       return t('This invite has expired. Ask your band admin for a new one.');
     case 'invite_email_mismatch':
@@ -161,6 +166,35 @@ export async function previewInvitation(token: string): Promise<InviteData> {
   return previewRowToInviteData(row);
 }
 
+/**
+ * What became of an invite that no longer opens (migration 348): used, declined, expired, or that whoever asks is in the
+ * band already (`bandId`, only then). Null when the server can't say (before 348, no answer): the old words hold.
+ */
+export interface InvitationState {
+  state: 'pending' | 'member' | 'accepted' | 'declined' | 'expired' | 'gone';
+  bandName: string | null;
+  bandId: string | null;
+  /** Declined, and it can still be opened again. */
+  canUndo: boolean;
+}
+
+export async function invitationState(token: string): Promise<InvitationState | null> {
+  try {
+    const { data, error } = await supabase.rpc('bw_invitation_state', { p_token: token });
+    const d = data as { state?: InvitationState['state']; band_name?: string; band_id?: string; can_undo?: boolean } | null;
+    if (error || !d || typeof d.state !== 'string') return null;
+    return { state: d.state, bandName: d.band_name ?? null, bandId: d.band_id ?? null, canUndo: d.can_undo === true };
+  } catch {
+    return null;
+  }
+}
+
+/** Takes a decline back while the invite would still be good (348). Throws InviteError. */
+export async function undeclineInvitation(token: string): Promise<void> {
+  const { error } = await supabase.rpc('bw_undecline_invitation', { p_token: token });
+  if (error) throw toInviteError(error);
+}
+
 /** Joins the band. Returns the band id. Throws InviteError. */
 export async function acceptInvitation(
   ref: { token: string } | { invitationId: string }
@@ -171,6 +205,7 @@ export async function acceptInvitation(
       : { p_token: null, p_invitation_id: ref.invitationId };
   const { data, error } = await supabase.rpc('bw_accept_invitation', params);
   if (error) throw toInviteError(error);
+  noteNotifyMoment();
   return data as string;
 }
 
@@ -201,6 +236,21 @@ export async function joinRequestStatus(requestId: string): Promise<JoinRequestS
   const row = data as { status: JoinRequestStatus; expires_at: string | null };
   if (row.status === 'pending' && row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) return 'expired';
   return row.status;
+}
+
+/**
+ * Whether this account's own request on an invite still waits (third walk P3). Whoever asked may read their own row
+ * (256), nobody else's: a request of another person is never said. Not read: false, and the invite asks as before.
+ */
+export async function askedToJoin(invitationId: string, userId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('band_join_requests')
+    .select('status, expires_at')
+    .eq('invitation_id', invitationId)
+    .eq('user_id', userId)
+    .eq('status', 'pending');
+  if (error) return false;
+  return ((data ?? []) as { expires_at: string | null }[]).some((r) => !r.expires_at || new Date(r.expires_at).getTime() > Date.now());
 }
 
 /** An admin approves or declines (checked on the server). Throws InviteError. */
@@ -278,8 +328,11 @@ export interface BandInvitation {
   inviteeName: string | null;
 }
 
-/** The invite link someone opens to join (same as the email's). */
-export const inviteLink = (token: string) => `${APP_URL}/?invite=${token}`;
+/**
+ * The invite link someone opens to join (same as the email's). Its own path, `/invite`, so that the phones can open the app
+ * for an invite and for nothing else (docs/release-checklist.md); the token stays in `?invite=`, which every app version reads.
+ */
+export const inviteLink = (token: string) => `${APP_URL}/invite?invite=${token}`;
 
 const missingFunction = (error: { code?: string; message?: string }) =>
   error.code === 'PGRST202' || error.code === '42883' || /could not find the function/i.test(error.message ?? '');
@@ -318,6 +371,7 @@ export async function listBandInvitations(bandId: string): Promise<{ invites: Ba
 export async function cancelInvitation(invitationId: string): Promise<void> {
   const { error } = await supabase.rpc('bw_cancel_invitation', { p_invitation_id: invitationId });
   if (error) throw error;
+  invitesChanged();
 }
 
 export type InviteToBandResult =
@@ -392,6 +446,7 @@ export async function inviteToBand(input: {
   });
   if (error) throw await inviteFunctionError(error);
   if (!data?.success) throw new Error(data?.error || 'Could not send the invite');
+  invitesChanged();
 
   const token: string | null = typeof data.token === 'string' ? data.token : null;
   const inviteUrl: string | null = data.inviteUrl ?? null;

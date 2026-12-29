@@ -58,10 +58,13 @@ import { inPlace, parsePlayheadState, PLAYHEAD_EVENT, stopPlayhead, type Playhea
 import type { LiveEvent, LiveEvents } from '@/lib/stageBleSync';
 import { STAGE_KEY_EVENT } from '@/lib/stageBleNative';
 import { useFlag } from '@/lib/appFlags';
-import { FOLLOWING, PEEK_MS, expirePeek, followAgain, isFollowing, peek, stayHere as stayHereState, touchPeek as touchPeekState, type FollowPeek } from '@/lib/followPeek';
+import { useAppOffline } from '@/lib/offline/useAppOffline';
+import { FOLLOWING, PEEK_MS, expirePeek, followAgain, hold, isFollowing, isHeld, peek, stayHere as stayHereState, touchPeek as touchPeekState, type FollowPeek } from '@/lib/followPeek';
 
 /** The broadcast 191's bw_stage_new_band_key sends on the stage topic. */
 const STAGE_KEY_BROADCAST = 'stage-key';
+/** An admin changed who counts in: a hint only, each phone reads it itself. Older apps ignore it. */
+const COUNTS_IN_EVENT = 'counts-in';
 import { COUNTIN_EVENT, COUNTIN_LEAD_MS, countInBleWire, countInWindow, parseCountInBle, parseCountInState, stopCountIn, type CountInState } from '@/lib/countIn';
 
 /** Round trips measured when a click starts; the fastest sets the offset. */
@@ -286,6 +289,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   }, []);
   /** The client id of the leader followed (C-4: "Following Maya"). */
   const [leaderId, setLeaderId] = useState<string | null>(null);
+  const [countsInSaid, setCountsInSaid] = useState(0);
+  const tellCountsIn = useCallback(() => void channelRef.current?.send({ type: 'broadcast', event: COUNTS_IN_EVENT, payload: {} }), []);
   /** This phone's lead was taken by another admin: who and when (the old leader is told). */
   const [leadTaken, setLeadTaken] = useState<{ by: string; at: number } | null>(null);
   const auth = useOptionalAuth();
@@ -378,6 +383,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   followingRef.current = following;
   /** A leader is on the channel or linked over Bluetooth (set where it is worked out, below). */
   const leaderHereRef = useRef(false);
+  /** This phone knows it has no signal, and doesn't follow over Bluetooth: nothing to come back to. */
+  const cutRef = useRef(false);
   /** …and says it is on another song than this phone's own place (set where it is worked out, below). */
   const leaderElsewhereRef = useRef(false);
   /** The playhead held came over the live channel (only admins send there), not over Bluetooth. */
@@ -1289,6 +1296,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         const state = parsePlayheadState(msg?.payload);
         if (state) receivePlayhead(state, true);
       })
+      .on('broadcast', { event: COUNTS_IN_EVENT }, () => setCountsInSaid((n) => n + 1))
       .on('broadcast', { event: COUNTIN_EVENT }, (msg: { payload?: unknown }) => {
         const state = parseCountInState(msg?.payload);
         if (state) receiveCountIn(state);
@@ -1800,7 +1808,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   }, [open, start]);
   // The place, kept at every change of song (a peek is not one). Only the change dates it:
   // opening Live again and again doesn't make an old place last.
-  const peeking = peekState.mode === 'peeking';
+  const peeking = peekState.mode === 'peeking' && !isHeld(peekState);
   // An admin reading on their own while another leads: the band's song. They may lead next time.
   const placeSong = isLeader && !leads && peekState.mode === 'own' && bandSong ? bandSong : songId;
   const orderKey = ordered.map((s) => s.id).join();
@@ -1954,6 +1962,10 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (count?.on && count.songId !== id && (leads || count.from === clientId)) setCountIn(stopCountIn(count));
       if (leads) {
         send({ songId: id, order });
+      } else if (peekRef.current.mode !== 'own' && (cutRef.current || (isHeld(peekRef.current) && !leaderHereRef.current))) {
+        // No signal here: the step stays, before the channel has noticed too (the walk of Dec 28, X1).
+        if (peekRef.current.mode === 'following') peekFromRef.current = ordered[index]?.id ?? null;
+        setPeekState(hold(peekRef.current));
       } else if (!leaderHereRef.current && peekRef.current.mode !== 'own') {
         // No leader on the channel or linked (offline, say): nobody to come back to, so
         // a step moves this phone on its own, like "Stay here"; Follow (one tap) once a leader is
@@ -2278,6 +2290,28 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const leaderOnline = connected && (rtLeaders.size > 0 || leadFresh);
   const leaderHere = !leads && (leaderOnline || bleLinked);
   leaderHereRef.current = leaderHere;
+  const appOffline = useAppOffline();
+  const cut = appOffline && !leads && !bleLinked;
+  cutRef.current = cut;
+  // Looking at another song as the signal goes: it stays there. Back, with a leader to follow: the 8 s start, and say so.
+  // Whoever touched nothing is following all along.
+  useEffect(() => {
+    if (peekState.mode !== 'peeking') return;
+    if (cut) setPeekState(hold(peekState));
+    else if (isHeld(peekState) && (leads || leaderHere)) setPeekState(peek(peekState, Date.now(), peekMs));
+  }, [cut, leads, leaderHere, peekState, peekMs, setPeekState]);
+  /**
+   * Nobody has led for as long as a quiet leader is still waited for: whoever may lead is asked to (E7).
+   * A blip of anybody's signal, or the leader opening Live again, is over before that.
+   */
+  const [leadOpen, setLeadOpen] = useState(false);
+  const mayTake = isLeader && standby;
+  useEffect(() => {
+    setLeadOpen(false);
+    if (!open || !mayTake || leaderHere) return;
+    const timer = setTimeout(() => setLeadOpen(true), LIVE_LEAD_FRESH_MS);
+    return () => clearTimeout(timer);
+  }, [open, mayTake, leaderHere]);
   /** A member back at their own song while the leader here is on another: never moved, told. */
   // Only from a leader still here: another one, silent, is on the first song.
   const songSaid = leaderHere && !!bandSong && !!bandSongFrom && rtLeaders.has(bandSongFrom);
@@ -2426,10 +2460,15 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     /** This phone leads now (may lead, and not on standby: C-3). */
     isLeader: leads,
     /** An admin's phone following another leader: it may Take the lead (C-3). */
-    canTakeLead: isLeader && standby,
+    canTakeLead: mayTake,
+    /** …and nobody leads, for long enough to say so. */
+    leadOpen: leadOpen && mayTake && !leaderHere,
     takeLead,
     /** The followed leader's first name, when known (C-4). */
     leaderName: leaderId ? names[leaderId] ?? null : null,
+    leaderId,
+    countsInSaid,
+    tellCountsIn,
     /** This phone's lead was taken: by whom (first name) and when (C-3). */
     leadTaken: leadTakenShown,
     /** The leader may also save to the setlist and the band's settings (an admin; not a member named stage manager). */

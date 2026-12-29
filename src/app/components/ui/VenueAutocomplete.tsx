@@ -34,6 +34,10 @@ export interface VenueAutocompleteProps {
   heading?: string;
   /** id for the input, so an external <label htmlFor> can point at it. */
   inputId?: string;
+  /** What is looked for is a person's own address: not kept as the place picked last. */
+  ownAddress?: boolean;
+  /** Under the field and over the places found (the "Keep" offer): read and tapped while typing. A tap closes the list. */
+  below?: React.ReactNode;
 }
 
 export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
@@ -48,6 +52,8 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
   required = false,
   heading,
   inputId,
+  ownAddress = false,
+  below,
 }) => {
   const t = useT();
   const [isOpen, setIsOpen] = useState(false);
@@ -87,6 +93,15 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
 
   // The field was left (98): places found after that wait for it, never opening over what the user went on to.
   const leftRef = useRef(false);
+
+  // The page closes: a search still waiting or on its way is called off.
+  useEffect(
+    () => () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      abortControllerRef.current?.abort();
+    },
+    [],
+  );
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -189,7 +204,7 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
     }
     if (pick !== pickRef.current || typedHere) return;
     sessionTokenRef.current = undefined;
-    rememberPickedPlace(selectedPlace);
+    if (!ownAddress) rememberPickedPlace(selectedPlace);
     onChange(venueFields(selectedPlace).location);
     setAnnounce(t('Venue chosen: {name}', { name: venueFields(selectedPlace).location }));
     // The form fills its other fields from the pick (Address, city…): not
@@ -221,6 +236,9 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
         e.preventDefault();
         if (highlightedIndex >= 0 && highlightedIndex < suggestions.length) {
           handleSelectPlace(suggestions[highlightedIndex]);
+        } else {
+          // What was typed is kept as it is: the list leaves, so what it covers (Save) can be reached.
+          setIsOpen(false);
         }
         break;
       case 'Escape':
@@ -283,6 +301,18 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
           )}
         </div>
       </div>
+
+      {below && (
+        <div
+          className="flex flex-col [&:not(:empty)]:pt-2"
+          onClick={() => {
+            leftRef.current = true;
+            setIsOpen(false);
+          }}
+        >
+          {below}
+        </div>
+      )}
 
       {/* Suggestions, as light or dark as the form */}
       {isOpen && suggestions.length > 0 && (

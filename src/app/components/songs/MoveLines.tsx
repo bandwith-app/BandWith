@@ -64,7 +64,7 @@ export const MoveLines: React.FC<{
       <p className="bw-label-md">{t('Move all lines')}</p>
       <p className="bw-body-sm text-muted-foreground">{t('Do the lines light too early or too late? Play the track and move them all together.')}</p>
       <div className="flex flex-col gap-1 border-l-2 border-foreground pl-3 min-h-12 justify-center">
-        <span className="bw-label-sm text-muted-foreground">{t('Lit in Live now')}</span>
+        <span className="bw-label-sm text-muted-foreground">{t('Lit now')}</span>
         <span className="bw-body [overflow-wrap:anywhere] flex flex-col" data-move-lit>
           {words.length ? words.map((l, i) => <span key={i}>{l.text}</span>) : '…'}
         </span>

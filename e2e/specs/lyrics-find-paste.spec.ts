@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import type { Page, TestInfo } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, intoLive } from '../support/flows';
 import { cutText, largeText } from '../support/largeText';
 import { becomeMember, secondDevice } from '../support/twoDevices';
 import { editorPart, openRepertoire, openSongEditor } from '../support/songs';
@@ -94,11 +94,15 @@ const recordLit = (page: Page) =>
     w.__lit = [];
     w.__go = 0;
     const frames: number[] = [];
+    let counted = false;
     const read = () => {
       const now = performance.timeOrigin + performance.now();
       frames.push(now);
       if (frames.length > 4) frames.shift();
-      if (!w.__go && document.querySelector('.bw-countin')?.getAttribute('data-stage') === 'go') w.__go = now;
+      // The one: the last number has just gone.
+      const counting = !!document.querySelector('[data-testid="countin-number"]');
+      if (!w.__go && counted && !counting) w.__go = now;
+      counted ||= counting;
       for (const l of document.querySelectorAll('[data-line][data-follow-now]')) {
         const text = (l.textContent ?? '').trim();
         if (text && w.__lit[w.__lit.length - 1]?.text !== text) w.__lit.push({ text, from: frames[0], to: now });
@@ -252,7 +256,7 @@ async function pickLrc(app: App, body = LRC, name = 'superstition.lrc') {
   const chosen = app.page.waitForEvent('filechooser');
   await sheet.getByRole('button', { name: app.t('Choose a file'), exact: true }).click();
   await (await chosen).setFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(body) });
-  await expect(sheet.locator('[data-line-times]')).toContainText(app.t('{n} lines with their times: Live lights them by itself.', { n: body.match(/^\[\d\d:\d\d\.\d\d\]./gm)!.length }));
+  await expect(sheet.locator('[data-line-times]')).toContainText(app.t('{n} lines with their times: they light up by themselves.', { n: body.match(/^\[\d\d:\d\d\.\d\d\]./gm)!.length }));
   return sheet;
 }
 const savedSong = async (app: App) => (await app.readDb()).songs.find((s) => s.title === 'Superstition')! as Record<string, unknown>;
@@ -278,7 +282,7 @@ test.describe('A .lrc file', () => {
 
     await app.open();
     await openEvent(app, SEED.gigToday);
-    await app.button('Open Live', { exact: true }).first().click();
+    await intoLive(app);
     await app.settle();
     await recordLit(app.page);
     await app.page.getByRole('button', { name: app.t('Play: count in the band, then the song starts'), exact: true }).filter({ visible: true }).last().click();
@@ -311,7 +315,7 @@ test.describe('A .lrc file', () => {
 
     const openLive = async (one: App) => {
       await openEvent(one, SEED.gigToday);
-      await one.button('Open Live', { exact: true }).first().click();
+      await intoLive(one);
       await one.settle();
     };
     await app.open();

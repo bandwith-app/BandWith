@@ -146,6 +146,13 @@ export type ChordRowPart = { kind: 'chord'; chord: string } | { kind: 'bar' } | 
 const REPEAT_NOTE = /^\(?(?:[x×]\s?\d{1,2}|\d{1,2}\s?[x×])\)?$/i;
 
 /**
+ * What a sheet writes among its chords that is neither a chord nor a bar: how
+ * many times ("x2", "(2x)", "(bis)"), "same again" ("%", "./."), beats ("/"),
+ * repeat bars ("|:", ":|") and dashes. Never a word, never put among the words.
+ */
+export const ROW_MARK = /^(?:\(?(?:[x×]\s?\d{1,2}|\d{1,2}\s?[x×])\)?|\(bis\)|%|\.\/\.|\/{1,4}|\|+:|:\|+|[-–—]+)$/i;
+
+/**
  * A line of chords only, with nothing to sing: "♪ [A] [E/A]  [D] | [E]  x2"
  * (songImport.ts writes the "♪"; it is a marker, never drawn). Every reader
  * of a lyric line goes through this one parse: the reader draws it as one
@@ -155,7 +162,7 @@ const REPEAT_NOTE = /^\(?(?:[x×]\s?\d{1,2}|\d{1,2}\s?[x×])\)?$/i;
  */
 export function chordRow(line: string): ChordRowPart[] | null {
   const body = line.replace(/^\s*♪/, '');
-  const re = /\[([^\]\s]{1,16})\]|\||(\s+)|([^\s[|]+|\[)/g;
+  const re = /\[([^\]\s]{1,16})\]|(\|+:|:\|+)|\||(\s+)|((?:(?!:\|)[^\s[|])+|\[)/g;
   const out: ChordRowPart[] = [];
   let chords = 0;
   let m: RegExpExecArray | null;
@@ -173,10 +180,13 @@ export function chordRow(line: string): ChordRowPart[] | null {
       if (out[out.length - 1]?.kind === 'gap') out.pop();
       if (out[out.length - 1]?.kind !== 'bar') out.push({ kind: 'bar' });
     } else if (m[2] !== undefined) {
+      if (out[out.length - 1]?.kind === 'gap') out.pop();
+      out.push({ kind: 'note', text: m[2] });
+    } else if (m[3] !== undefined) {
       // Two spaces between chords: the next bar. Single spaces just separate.
       const prev = out[out.length - 1];
-      if (m[2].length >= 2 && prev && prev.kind !== 'bar' && prev.kind !== 'gap') out.push({ kind: 'gap' });
-    } else if (REPEAT_NOTE.test(m[0])) {
+      if (m[3].length >= 2 && prev && prev.kind !== 'bar' && prev.kind !== 'gap') out.push({ kind: 'gap' });
+    } else if (ROW_MARK.test(m[0])) {
       if (out[out.length - 1]?.kind === 'gap') out.pop();
       out.push({ kind: 'note', text: m[0] });
     } else {
@@ -287,6 +297,8 @@ export interface LyricsDoc {
   songKey?: string | null;
   /** The key the setlist being practiced plays it in, when it has its own (330). */
   setKey?: string | null;
+  /** The song as practiced, for the player: its key there. */
+  played?: { song: import('./track/playedSong').PlayedSong; setKey?: string | null };
   /** songs.notes: the band's notes on the song (accepted "Note for the band" suggestions), read-only. */
   notes?: string | null;
   /**

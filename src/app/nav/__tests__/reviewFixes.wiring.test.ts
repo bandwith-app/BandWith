@@ -117,8 +117,8 @@ describe('review 2', () => {
 
   it('M1: Back closes a page over another before sheets beneath it', () => {
     const chain = block(app, 'backChainRef.current = (mode, asked = false) => {', '// 2. Modals');
-    expect(chain.indexOf('if (top.over && !onTop) {')).toBeGreaterThan(-1);
-    expect(chain.indexOf('if (top.over && !onTop) {')).toBeLessThan(chain.indexOf('// 1. Transient'));
+    expect(chain.indexOf('if (!onTop && closePageOnTop(nav))')).toBeGreaterThan(-1);
+    expect(chain.indexOf('if (!onTop && closePageOnTop(nav))')).toBeLessThan(chain.indexOf('// 1. Transient'));
   });
 
   it('M3: a gig asked for by id that can’t open stops the wait', () => {
@@ -143,16 +143,17 @@ describe('5, 32: an answer keeps the page I was on, with a line saying what happ
 describe('12-25: the gig page says what I answered', () => {
   it('"dropped out" only after a Going; a yes to a quote is not "You\'re in"', () => {
     expect(app.match(/t\('You dropped out of this event\.'\)/g)).toHaveLength(1); // answerDoneText's own
-    expect(app).toContain("answerDoneText('declined', told.previousStatus), told.bandId");
-    expect(app).toMatch(/eventTypeOf\(ev\) === 'quote' \? answerDoneText\('declined'\) : t\("You're in"\)/);
+    expect(app).toContain("answerDoneText('declined', told.previousStatus, told.bandId), told.bandId");
+    expect(app).toMatch(/eventTypeOf\(ev\) === 'quote' \? answerDoneText\('declined', undefined, told\.bandId\) : t\("You're in"\)/);
   });
 });
 
 describe('297: a band invite shows on Home on every screen', () => {
   it('Home’s next gig beside the list does not hide it; a page in the list column does', () => {
-    const rule = 'hidden={!!nav.top.hub || (!twoPane && !!nav.top.detail) || isCreateEventOpen}';
-    expect(block(app, '<PendingInvitesPrompt', '/>')).toContain(rule);
-    expect(block(app, '<JoinRequestsPrompt', '/>')).toContain(rule);
+    // Never beside a chat: somebody is writing there (walk L1).
+    expect(app).toContain("const cardsHidden = !!nav.top.hub || (!!nav.top.detail && (!twoPane || nav.top.detail.id === 'chat')) || isCreateEventOpen;");
+    expect(block(app, '<PendingInvitesPrompt', '/>')).toContain('hidden={cardsHidden}');
+    expect(block(app, '<JoinRequestsPrompt', '/>')).toContain('hidden={cardsHidden}');
   });
 });
 
@@ -172,7 +173,7 @@ describe('local e2e 12-21', () => {
     const fronts = app.slice(app.indexOf('closeFrontsRef.current = (sheet) => {'), app.indexOf('emitNavigate(nav.lit);'));
     for (const close of ['closeToPractise', 'closeBandFiles', 'closeLyricsToLeave', 'closeChordEditor', 'closeSuggestChange']) expect(fronts).toContain(`${close}();`);
     // They hold typed text (chords): a quote opened from Home or from its toast asks about it first.
-    const quoteOpens = [...app.matchAll(/(.{0,32})closeLayersFor\("card"\); setQuoteFocus\((?:quoteId(?:, turn)?|savedQuoteId)\)/g)].map((m) => m[1]);
+    const quoteOpens = [...app.matchAll(/(.{0,32})closeLayersFor\("card"\); setQuoteFocus\((?:quoteId(?:, turn, true)?|savedQuoteId)\)/g)].map((m) => m[1]);
     // The third, "Ask the client about the change" on a contract, has the contract's own form in front: that one asks
     // (leaveForm) before it says where to go, and asking here too would be the same question twice.
     const [fromContract, others] = [quoteOpens.filter((x) => x.includes('closeContracts(); ')), quoteOpens.filter((x) => !x.includes('closeContracts(); '))];

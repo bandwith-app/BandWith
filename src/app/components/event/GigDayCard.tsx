@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, Check, Clock, Pencil } from '@/app/components/icons';
+import { DAY_GRID, dayColumn } from '@/lib/dayColumns';
+import { ArrowUpRight, Check, ChevronRight, Clock, Pencil } from '@/app/components/icons';
 import { FitText } from '@/app/components/bw/FitText';
 import { StepHead } from '@/app/components/strong/NextStep';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
-import { dayMoment, daySteps, type DayStep } from '@/lib/gigDaySteps';
+import { dayMoment, daySteps, withVenueTimes, type DayStep, type DayTime } from '@/lib/gigDaySteps';
+import { leaveNow } from '@/lib/leaveBy';
 import { durationLabel } from '@/lib/gigDuration';
 import { useT } from '@/lib/i18n';
 import { spot } from '@/lib/spotlight';
@@ -20,6 +22,8 @@ const TITLE_SIZES = [36, 30, 24] as const;
 export const GigDayCard: React.FC<{
   date?: string;
   times: { loadIn?: string | null; soundcheck?: string | null; show?: string | null; end?: string | null };
+  /** The venue's own, only when somebody wrote them (Day of show). */
+  venueTimes?: { doors?: string; curfew?: string };
   /** "5 PM", as everywhere else on the page. */
   formatTime: (time: string) => string;
   /** Personal gigs say Call and Start, a band's gig Load in and Show. */
@@ -31,7 +35,11 @@ export const GigDayCard: React.FC<{
   onEditVenue?: () => void;
   /** Inside a card already (a sub's gig): no card of its own. */
   bare?: boolean;
-}> = ({ date, times, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare }) => {
+  /** Who plays it, with a start of theirs: until this time it is the large one. */
+  leave?: { at: Date; step: DayTime; how: string; onOpen: () => void } | null;
+  /** The way there is the page's button at the bottom. */
+  noDirections?: boolean;
+}> = ({ date, times, venueTimes, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare, leave, noDirections }) => {
   const t = useT();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -44,19 +52,30 @@ export const GigDayCard: React.FC<{
     };
   }, []);
 
-  const label: Record<DayStep['key'], string> = {
+  const label: Record<DayTime['key'], string> = {
+    doors: t('Doors').toLocaleUpperCase(),
+    curfew: t('Curfew').toLocaleUpperCase(),
     loadIn: personal ? t('CALL') : t('LOAD-IN'),
     soundcheck: t('SOUNDCHECK'),
     show: personal ? t('START') : t('SHOW'),
     end: t('END'),
   };
   const steps = daySteps(date, times);
+  const listed = withVenueTimes(date, steps, venueTimes ?? {});
   const moment = dayMoment(steps, now);
   // A time stays in one piece: "6:30" and "PM" never on two lines.
   const big = (time: string) => formatTime(time).replace(/ /g, '\u00a0');
   const inTime = (minutes: number) => t('in {time}', { time: durationLabel(minutes, t) });
   /** Large: what the time is, the time, and beside them in how long. The same head as on Home (strong/NextStep). */
-  const head = !moment
+  const toLeave = leave ? Math.floor((leave.at.getTime() - now.getTime()) / 60_000) : -1;
+  // Gone by and the first time still to come: "Leave now", with what they are late for.
+  const late = !!leave && leaveNow(leave, now);
+  const leaving = !!leave && (toLeave >= 0 || late);
+  const head = late
+    ? { says: t('Leave now'), time: leave.step.time, aside: label[leave.step.key] }
+    : leaving
+    ? { says: t('Leave by'), time: `${String(leave.at.getHours()).padStart(2, '0')}:${String(leave.at.getMinutes()).padStart(2, '0')}`, aside: toLeave > 0 ? inTime(toLeave) : t('Now') }
+    : !moment
     ? null
     : moment.kind === 'next'
       ? { says: label[moment.step.key], time: moment.step.time, aside: inTime(moment.minutes) }
@@ -66,12 +85,14 @@ export const GigDayCard: React.FC<{
   /** The same in one line of words, for who hears the page. */
   const title = !head
     ? t('No times yet')
-    : moment?.kind === 'on' && moment.until
+    : late
+    ? `${head.says}, ${head.aside} ${big(head.time)}`
+    : !leaving && moment?.kind === 'on' && moment.until
       ? `${head.says}, ${t('Until {time}', { time: big(moment.until.time) })}`
       : `${head.says} ${big(head.time)}${head.aside ? `, ${head.aside}` : ''}`;
   // A long name or address gets the whole line, with the way there under it.
   const long = !!venue && (venue.name.length > 26 || (venue.address?.length ?? 0) > 44);
-  const nextKey = moment?.kind === 'next' ? moment.step.key : null;
+  const nextKey = (late || !leaving) && moment?.kind === 'next' ? moment.step.key : null;
 
   return (
     <section
@@ -106,10 +127,19 @@ export const GigDayCard: React.FC<{
             {t('Set the time')}
           </PillButton>
         )}
-        {steps.length > 1 && (
+        {leaving && (
+          <button type="button" onClick={leave.onOpen} data-testid="leave-how" aria-label={`${leave.how}. ${t('Change how you get there')}`} className="-my-2.5 min-h-11 flex items-center gap-3 text-left cursor-pointer active:opacity-70">
+            <span className="flex-1 min-w-0 bw-body-md">{leave.how}</span>
+            <ChevronRight className="w-4 h-4 shrink-0" aria-hidden />
+          </button>
+        )}
+        {listed.length > 1 && (
           // The same width each, except a word that needs more ("SOUNDCHECK" on a 360 phone); what doesn't fit whole goes on the next line.
-          <ol className="flex flex-wrap gap-x-2 max-[359px]:gap-x-1 gap-y-3">
-            {steps.map((s) => {
+          <ol
+            className={cn('gap-x-2 max-[359px]:gap-x-1 gap-y-3', listed.length > 4 ? DAY_GRID : 'flex flex-wrap')}
+            style={listed.length > 4 ? ({ '--day-col': `${dayColumn(listed.flatMap((s) => [label[s.key], formatTime(s.time)]))}px` } as React.CSSProperties) : undefined}
+          >
+            {listed.map((s) => {
               const past = s.at <= now;
               return (
                 <li
@@ -149,7 +179,7 @@ export const GigDayCard: React.FC<{
             <Pencil className="w-4 h-4" aria-hidden />
           </button>
         )}
-        {venue ? (
+        {venue && noDirections ? null : venue ? (
           <PillButton size="md" fullWidth={false} variant="dark" className={cn('grow shrink-0 min-h-11', long && 'basis-full')} onClick={onDirections}>
             {t('Directions')}
             <ArrowUpRight className="w-4 h-4" aria-hidden />

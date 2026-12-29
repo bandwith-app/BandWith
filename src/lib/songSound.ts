@@ -5,7 +5,7 @@
  * The plans are pure; `playSong` sounds them on the app's one audio context, unlocked by the tap that
  * starts it (iOS), the click laid a little ahead as it goes, so a long song has it to the end.
  */
-import { countInPlan, type CountInStyle } from './countIn';
+import { countInPlan } from './countIn';
 import { audioContext, playClick, unlockAudio } from './liveAudio';
 import { tickMs, type Meter } from './meter';
 import { planPlay, type PlaySong } from './playSequence';
@@ -84,9 +84,9 @@ const FIRST_BARS = 4;
  * The start exactly as Live gives it (playSequence.planPlay): the count-in, the track where the song has one, bar 1
  * where it falls. The click goes on over the first bars, so the ear hears whether it is in the right place.
  */
-export function startPlan(song: Omit<PlaySong, 'id' | 'fileFromTop'>, beats: SongBeats, style: CountInStyle = 'down'): SoundPlan {
-  const plan = planPlay({ from: 'editor', song: { ...song, id: null, fileFromTop: true }, style, now: 0 });
-  // GO on bar 1 is bar 1's own click.
+export function startPlan(song: Omit<PlaySong, 'id' | 'fileFromTop'>, beats: SongBeats): SoundPlan {
+  const plan = planPlay({ from: 'editor', song: { ...song, id: null, fileFromTop: true }, now: 0 });
+  // The one is bar 1's own click.
   const counts = plan.countIn.on ? countInPlan(plan.countIn).events.map((e) => ({ at: plan.countIn.startAt + e.at, bar: e.go || e.downbeat })).filter((e) => e.at < plan.bar1At - 1) : [];
   const zero = plan.audio?.zeroAt ?? null;
   // The leader's moment for slow phones (COUNTIN_LEAD_MS) isn't waited for here.

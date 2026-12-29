@@ -9,9 +9,9 @@ import { render, screen, cleanup, act } from '@testing-library/react';
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
-vi.mock('@/lib/services/countInStyle', () => ({
-  getCountInStyle: vi.fn(async () => 'down'),
-  setCountInStyle: vi.fn(async () => ({ error: null })),
+vi.mock('@/lib/services/countsIn', () => ({
+  getCountsIn: vi.fn(async () => 'app'),
+  setCountsIn: vi.fn(async () => ({ error: null })),
 }));
 
 import { StageCountInOverlay } from '../StageCountIn';
@@ -32,11 +32,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function countdown(canStop: boolean, roomy = false) {
+function countdown(canStop: boolean) {
   vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] });
   const now = performance.timeOrigin + performance.now();
   const state = startCountIn({ from: 'leader', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now });
-  render(<StageCountInOverlay state={state} offset={0} title="Harbor Lights" accent="#d4ff3a" canStop={canStop} onStop={() => {}} roomy={roomy} />);
+  render(<StageCountInOverlay state={state} offset={0} title="Harbor Lights" accent="#d4ff3a" canStop={canStop} onStop={() => {}} />);
   act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 20));
   return screen.getByRole('dialog', { name: 'Count-in · Harbor Lights' });
 }
@@ -49,20 +49,16 @@ describe('Count-in in Laptop pose: the strip on the Display, the Deck free', () 
     expect(layer).toContainElement(screen.getByRole('button', { name: 'Stop the count-in' }));
   });
 
-  it('stage.css: the strip starts below the offline bar and never grows past the Display', async () => {
+  it('stage.css: the strip starts below the offline bar', async () => {
     const css = (await readStageCss()).replace(/\s+/g, ' ');
     const rule = (selector: string) => {
       const at = css.indexOf(`${selector} {`);
       expect(at, selector).toBeGreaterThan(-1);
       return css.slice(at, css.indexOf('}', at));
     };
-    // One rule for the strip and for its unseen copy, which keeps the room for it before Play.
-    const strip = rule(':root[data-bw-posture="tabletop"] :is(.bw-countin, .bw-countin-ahead)');
-    expect(strip).toContain('max-height: var(--bw-display-h)');
+    const strip = rule(':root[data-bw-posture="tabletop"] .bw-countin');
     // Below the offline bar while it shows, as the wedge's Display.
     expect(strip).toContain('var(--bw-stage-display-top');
-    // Nothing to read (the floor wedge): the count fills the Display.
-    expect(rule(':root[data-bw-posture="tabletop"] .bw-countin[data-roomy]')).toContain('height: var(--bw-display-h)');
     // The wedge's Display: at the bar's real bottom (the inset the bar pads by + its strip), not a fixed number.
     expect(rule(':root[data-bw-status-block] .bw-fold-split--stage .bw-fold-display')).toContain('padding-top: var(--bw-stage-display-top)');
     const top = rule(':root[data-bw-status-block]');

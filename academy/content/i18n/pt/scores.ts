@@ -4,7 +4,7 @@ export const scoresTexts: AreaText['articles'] = [
   {
     id: "read-a-digital-score",
     title: "Ler a sua parte numa partitura digital",
-    summary: "Abra uma música com partitura digital e veja a sua parte; no Live, o compasso tocado se acende.",
+    summary: "Abra uma música com partitura digital e veja a sua parte; enquanto você toca, o compasso tocado se acende.",
     roles: ["admin","member","deputy"],
     kind: "task",
     keywords: ["partitura","notas","partes","MusicXML","minha parte","ler música"],
@@ -18,10 +18,10 @@ export const scoresTexts: AreaText['articles'] = [
       { type: "list", title: "Acompanhar a banda", items: [
         "Na página da música também, sua parte anda com a música quando você toca em **Reproduzir**.",
         "Na sua parte, **Meu lápis** escreve em uma nota ou no compasso inteiro. Uma marca em uma nota fica naquela parte; uma em um compasso aparece na grade e em todas as partes. Veja [[my-pencil]].",
-        "No Live, enquanto a música é acompanhada (veja [[follow-the-tempo]]), o compasso tocado se acende na sua parte. Numa pausa longa, você vê a contagem dos compassos.",
+        "Enquanto você toca, quando a música é acompanhada (veja [[follow-the-tempo]]), o compasso tocado se acende na sua parte. Numa pausa longa, você vê a contagem dos compassos.",
         "Se os compassos da partitura não são os que a música segue, a partitura fica parada.",
         "Sem sinal: com **Download automático** ativado, os apps de celular e tablet guardam as partituras das setlists da banda. Prepare o show enquanto há internet e a sua parte abre no local. Com **Só com Wi-Fi** ativado, elas esperam o Wi-Fi. Na web, abra a partitura uma vez com conexão.",
-        "**Banda** › **Configurações** › **Offline e ao vivo** mostra o espaço que as partituras ocupam neste aparelho.",
+        "**Banda** › **Configurações** › **Offline e sincronia** mostra o espaço que as partituras ocupam neste dispositivo.",
       ] },
     ],
   },
@@ -52,19 +52,19 @@ export const scoresTexts: AreaText['articles'] = [
   {
     id: "lead-with-a-digital-score",
     title: "Levar todos a um compasso da partitura",
-    summary: "Quem comanda o Live pode levar todas as partes a uma letra ou a um número de compasso.",
+    summary: "Quem conduz a banda pode levar todas as partes a uma letra ou a um número de compasso.",
     roles: ["admin","member"],
     kind: "task",
     keywords: ["salto","número do compasso","letra","levar todos","comandar","partitura"],
     related: ["read-a-digital-score","follow-the-tempo"],
     body: [
       { type: "steps", items: [
-        "No Live, abra a sua parte da partitura.",
+        "Na tela da música, abra a sua parte da partitura.",
         "Toque em **Levar todos para…**.",
         "Escolha uma letra ou digite um **Número do compasso** e toque no botão para ir: a parte de todos vai para lá.",
       ] },
       { type: "list", title: "Bom saber", items: [
-        "Só quem comanda o Live vê **Levar todos para…**.",
+        "Só quem conduz a banda vê **Levar todos para…**.",
         "Funciona quando a partitura acompanha a música.",
       ] },
     ],

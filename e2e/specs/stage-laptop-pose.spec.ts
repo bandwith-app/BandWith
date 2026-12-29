@@ -1,8 +1,8 @@
 import type { BrowserContext, Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED, fullScreenOf } from '../support/flows';
+import { openEvent, eventDetail, SEED, fullScreenOf, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
-import { backToSong, liveTransport, openSetlistView, PLAY } from '../support/live';
+import { stageName, backToSong, liveTransport, openSetlistView, PLAY } from '../support/live';
 
 /**
  * Stage mode on the iPhone Duo in Laptop pose, with the device's real
@@ -14,15 +14,14 @@ import { backToSong, liveTransport, openSetlistView, PLAY } from '../support/liv
  * page the device's insets through the variables the app reads first
  * (--safe-area-inset-*, theme.css), as Capacitor does on Android.
  *
- * And the count-in: its ring and number were centred on the whole screen,
- * across the fold. In Laptop pose the countdown is whole on the Display and
- * Stop is on the Deck.
+ * And the count-in: 1 2 3 4 big beside the song's name on the Display, to read
+ * from the floor, and in the bar on the Deck, with Stop. Nothing on the fold.
  */
 
 /** What the iPhone Duo simulator reports in Laptop pose (11-24). */
 const DEVICE_INSETS = { top: 82, bottom: 34 };
 
-const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
+const stageDialog = (app: App) => app.page.getByRole('dialog', { name: stageName(app, SEED.gigToday) });
 const bar = (app: App, text: string) => app.page.getByRole('status').filter({ hasText: text });
 
 async function deviceInsets(app: App) {
@@ -81,7 +80,7 @@ async function openStage(app: App, context: BrowserContext, opts: { offline: boo
   await openWith(app, (db) => {
     const song = db.songs.find((s) => s.title === 'Superstition')!;
     song.lyrics = '[Verse]\n[Ebm]Neon on the corner, [Ab7]shoes across the floor';
-    // Slow, so the countdown stays up long enough to be measured.
+    // Slow, so the count stays up long enough to be measured.
     song.bpm = 40;
   });
   await openEvent(app, SEED.gigToday);
@@ -90,11 +89,15 @@ async function openStage(app: App, context: BrowserContext, opts: { offline: boo
   ).toBeAttached();
   await deviceInsets(app);
   if (opts.offline) await context.setOffline(true);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
   await expect(stageDialog(app)).toBeAttached();
   await app.settle();
 }
+
+/** The count on the upright half, beside the song's name, and the one in the bar on the Deck. */
+const upright = (app: App) => app.page.locator('.bw-fold-display [data-v2-title-row] [data-count-title]');
+const inBar = (app: App) => app.page.locator('.bw-fold-deck').getByTestId('countin-number');
 
 const box = async (el: Locator) => (await el.boundingBox())!;
 
@@ -134,39 +137,36 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     expect(name.y).toBeLessThan(DEVICE_INSETS.top / 2);
   });
 
-  test('@laptop the count-in strip sits whole on the Display, the song under it, and leaves the Deck and its Stop free', async ({ app, context, duo }) => {
+  test('@laptop the count is whole on the Display, beside the song’s name, and leaves the Deck and its Stop free', async ({ app, context, duo }) => {
     test.slow();
     const fold = duo!.foldBand!;
     const clock = duo!.regions.status!;
     await openStage(app, context, { offline: false });
     const deck = app.page.locator('.bw-fold-deck');
+    const songName = app.page.locator('.bw-fold-display [data-v2-title]');
+    const before = await box(songName);
     await liveTransport(app.page).getByRole('button', { name: app.t(PLAY) }).click();
-    const countdown = app.page.getByRole('dialog', { name: app.t('Count-in · {title}', { title: 'Superstition' }) });
-    await expect(countdown).toBeVisible();
-    const number = countdown.getByTestId('countin-number');
-    await expect(number).toHaveText(/^\d$/, { timeout: 8_000 });
+    await expect(upright(app)).toHaveText(/^\d$/, { timeout: 8_000 });
+    await expect(inBar(app)).toHaveText(/^\d$/);
+    // Nothing opens over the song, and its name stays where it was.
+    await expect(app.page.locator('.bw-countin')).toHaveCount(0);
+    const title = await box(songName);
+    expect(title.y, 'the song’s name doesn’t move').toBeCloseTo(before.y, 0);
 
-    const strip = await box(countdown);
-    const num = await box(number);
-    const title = await box(countdown.getByText('Superstition', { exact: true }));
-
-    // On the Display, whole: nothing on the fold, nothing above the screen's edge.
-    expect(strip.y + strip.height, 'the strip ends above the fold').toBeLessThanOrEqual(fold.top);
-    for (const [what, b] of [['the number', num], ['the song’s name', title]] as const) {
-      expect(b.y, `${what} is on screen`).toBeGreaterThanOrEqual(0);
-      expect(b.y + b.height, `${what} is inside the strip`).toBeLessThanOrEqual(strip.y + strip.height + 1);
-      // Clear of the clock block in the Display's corner: beside it, or below it.
-      expect(b.x + b.width <= clock.x || b.y >= clock.y + clock.h, `${what} is clear of the clock`).toBe(true);
-    }
+    const num = await box(upright(app));
+    expect(num.y, 'the number is on screen').toBeGreaterThanOrEqual(0);
+    expect(num.y + num.height, 'the number ends above the fold').toBeLessThanOrEqual(fold.top);
+    // Clear of the clock block in the Display's corner: beside it, or below it.
+    expect(num.x + num.width <= clock.x || num.y >= clock.y + clock.h, 'the number is clear of the clock').toBe(true);
+    expect(title.x + title.width, 'and of the song’s name').toBeLessThanOrEqual(num.x);
     // Big enough to read from the floor.
-    expect(await number.evaluate((n) => parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(64);
+    expect(await upright(app).evaluate((n) => parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(64);
 
     // One Stop, a real tap: the Deck's, below the fold.
     const tappable = (b: Element) => {
       const r = b.getBoundingClientRect();
       return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
     };
-    await expect(countdown.getByRole('button')).toHaveCount(0);
     const deckStop = deck.getByRole('button', { name: app.t('Stop the count-in'), exact: true });
     const stop = await box(deckStop);
     expect(stop.y, 'the Deck’s Stop is below the fold').toBeGreaterThanOrEqual(fold.bottom);
@@ -174,28 +174,26 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     expect(stop.y + stop.height, 'and above the screen’s bottom inset').toBeLessThanOrEqual(app.page.viewportSize()!.height - DEVICE_INSETS.bottom + 1);
     expect(await deckStop.evaluate(tappable), 'nothing covers the Deck’s Stop').toBe(true);
     await deckStop.click();
-    await expect(countdown).toHaveCount(0);
+    await expect(upright(app)).toHaveCount(0);
+    await expect(inBar(app)).toHaveCount(0);
     await app.check('laptop count-in stopped');
   });
 
-  test('@laptop no signal: the count-in starts below the offline bar and still ends above the fold', async ({ app, context, duo }) => {
+  test('@laptop no signal: the count is below the offline bar and still above the fold', async ({ app, context, duo }) => {
     test.slow();
     const fold = duo!.foldBand!;
     await openStage(app, context, { offline: true });
     const cached = app.t('You’re offline · showing saved info');
     await liveTransport(app.page).getByRole('button', { name: app.t(PLAY) }).click();
-    const countdown = app.page.getByRole('dialog', { name: app.t('Count-in · {title}', { title: 'Superstition' }) });
-    const number = countdown.getByTestId('countin-number');
-    await expect(number).toHaveText(/^\d$/, { timeout: 8_000 });
+    await expect(upright(app)).toHaveText(/^\d$/, { timeout: 8_000 });
     const offline = await box(bar(app, cached).first());
-    const strip = await box(countdown);
-    const num = await box(number);
-    const title = await box(countdown.getByText('Superstition', { exact: true }));
+    const num = await box(upright(app));
+    const title = await box(app.page.locator('.bw-fold-display [data-v2-title]'));
     expect(title.y, 'the song’s name is below the bar').toBeGreaterThanOrEqual(offline.y + offline.height);
     expect(num.y, 'the number is below the bar').toBeGreaterThanOrEqual(offline.y + offline.height);
-    expect(strip.y + strip.height, 'the strip ends above the fold').toBeLessThanOrEqual(fold.top);
+    expect(num.y + num.height, 'the number ends above the fold').toBeLessThanOrEqual(fold.top);
     await liveTransport(app.page).getByRole('button', { name: app.t('Stop the count-in'), exact: true }).click();
-    await expect(countdown).toHaveCount(0);
+    await expect(upright(app)).toHaveCount(0);
     await context.setOffline(false);
   });
 });

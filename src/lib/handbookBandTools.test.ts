@@ -59,7 +59,7 @@ describe('Handbook: app lock and the gig wizard', () => {
     const at = gigs.indexOf('id="art-create-a-gig"');
     const section = gigs.slice(at, gigs.indexOf('<h3', at + 10));
     expect(section).not.toMatch(/Step \d|Passo \d|four steps|quattro passi/);
-    for (const row of ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'Client', 'Kind of gig', 'Load-in and soundcheck', 'Setlist', 'To-dos & band notes', 'What this gig needs', 'Create gig']) {
+    for (const row of ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'For the band', 'Client', 'Kind of gig', 'Load-in and soundcheck', 'Setlist', 'To-dos', 'What this gig needs', 'Create gig']) {
       expect(app, row).toContain(`'${row}'`);
       expect(section, row).toContain(`<b class="ui">${row.replace(/&/g, '&amp;')}</b>`);
     }

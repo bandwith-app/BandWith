@@ -17,6 +17,9 @@ const svc = vi.hoisted(() => ({
   askToJoin: vi.fn(),
   decide: vi.fn(),
   invite: vi.fn(),
+  state: vi.fn(),
+  undecline: vi.fn(),
+  asked: vi.fn(),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/services/invitations', async (orig) => ({
@@ -28,7 +31,12 @@ vi.mock('@/lib/services/invitations', async (orig) => ({
   requestJoinWithInvite: svc.askToJoin,
   decideJoinRequest: svc.decide,
   inviteToBand: svc.invite,
+  invitationState: svc.state,
+  undeclineInvitation: svc.undecline,
+  askedToJoin: svc.asked,
 }));
+const band = vi.hoisted(() => ({ selected: null as null | { id: string } }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => (band.selected ? { selectedBand: band.selected, bands: [band.selected] } : undefined) }));
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'me', email: 'leo.work@example.com' }, profile: { id: 'me', full_name: 'Leo M.' }, refreshProfile: vi.fn() }),
 }));
@@ -36,10 +44,11 @@ vi.mock('@/lib/AuthContext', () => ({
 import { PendingInvitesPrompt } from '../PendingInvitesPrompt';
 import InviteLinkNotice from '../InviteLinkNotice';
 import { InviteNoticeActions } from '../InviteNoticeActions';
-import { AlreadyInBandError } from '@/lib/services/invitations';
+import { AlreadyInBandError, InviteError } from '@/lib/services/invitations';
 
 beforeEach(() => {
   for (const f of Object.values(svc)) f.mockReset();
+  svc.asked.mockResolvedValue(false);
   sessionStorage.clear();
 });
 afterEach(cleanup);
@@ -73,6 +82,24 @@ describe('205: an invite for another email', () => {
     expect(screen.getByText('An admin of Velvet Static approves it. You’ll get a notification.')).toBeTruthy();
   });
 
+  // Third walk P3: the same link again, after asking.
+  it('the request still waits: says so, with nothing to ask again', async () => {
+    svc.preview.mockResolvedValue({ id: 'inv-1', email: 'leo@example.com', band: { name: 'Velvet Static' } });
+    svc.asked.mockResolvedValue(true);
+    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={() => {}} />);
+    expect(await screen.findByText('Request sent, waiting for Velvet Static')).toBeTruthy();
+    expect(svc.asked).toHaveBeenCalledWith('inv-1', 'me');
+    expect(screen.queryByRole('button', { name: 'Ask to join with this email' })).toBeNull();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Close']);
+  });
+
+  it('no request of mine, or it can’t be read: asks, as before', async () => {
+    svc.preview.mockResolvedValue({ id: 'inv-1', email: 'leo@example.com', band: { name: 'Velvet Static' } });
+    svc.asked.mockResolvedValue(false);
+    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={() => {}} />);
+    expect(await screen.findByRole('button', { name: 'Ask to join with this email' })).toBeTruthy();
+  });
+
   it('an invite that can’t be opened has one Close', async () => {
     svc.preview.mockResolvedValue(null);
     render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={() => {}} />);
@@ -85,6 +112,108 @@ describe('205: an invite for another email', () => {
     render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={onSignOut} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
     expect(onSignOut).toHaveBeenCalled();
+  });
+});
+
+// Second walk, 2-A1: Accept tapped signed out, then Google (the page loads again) with an account that has a band.
+describe('accepted before signing in', () => {
+  const kept = (over: object) => localStorage.setItem('bw_invite', JSON.stringify({ token: 'tok-1', at: Date.now(), ...over }));
+  const mine = () => svc.preview.mockResolvedValue({ email: 'Leo.Work@example.com', band: { name: 'Velvet Static' } });
+  const show = () => {
+    const on = { onDone: vi.fn(), onJoined: vi.fn() };
+    const refresh = vi.fn();
+    window.addEventListener('bw:refresh-invites', refresh, { once: true });
+    render(<InviteLinkNotice token="tok-1" opened={false} onSignOut={() => {}} {...on} />);
+    return { ...on, refresh };
+  };
+  afterEach(() => localStorage.removeItem('bw_invite'));
+
+  it('joins, without asking again', async () => {
+    kept({ accepted: true });
+    mine();
+    svc.accept.mockResolvedValue('b1');
+    const on = show();
+    await waitFor(() => expect(on.onJoined).toHaveBeenCalledWith('b1'));
+    expect(svc.accept).toHaveBeenCalledWith({ token: 'tok-1' });
+    expect(on.onDone).toHaveBeenCalled();
+    expect(on.refresh).not.toHaveBeenCalled();
+  });
+
+  it('it didn’t work: the card with Join, which says why', async () => {
+    kept({ accepted: true });
+    mine();
+    svc.accept.mockRejectedValue(new InviteError('network'));
+    const on = show();
+    await waitFor(() => expect(on.refresh).toHaveBeenCalled());
+    expect(on.onJoined).not.toHaveBeenCalled();
+  });
+
+  it('only opened: the card asks', async () => {
+    kept({});
+    mine();
+    const on = show();
+    await waitFor(() => expect(on.refresh).toHaveBeenCalled());
+    expect(svc.accept).not.toHaveBeenCalled();
+  });
+});
+
+describe('a link that no longer opens, signed in', () => {
+  const was = (state: string, over: object = {}) => {
+    svc.preview.mockRejectedValue(new InviteError('invite_not_found'));
+    svc.state.mockResolvedValue({ state, bandName: 'Velvet Static', bandId: null, canUndo: false, ...over });
+  };
+
+  // Last walk Y2: an old link switched band under the person and closed the page they had open.
+  it('used by me: nothing changes by itself; "Open {band}" opens it, never "not valid"', async () => {
+    was('member', { bandId: 'b1' });
+    const onOpenBand = vi.fn();
+    const onDone = vi.fn();
+    render(<InviteLinkNotice token="tok-1" onDone={onDone} onOpenBand={onOpenBand} onSignOut={() => {}} />);
+    expect(await screen.findByText('You’re already in Velvet Static')).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(onOpenBand).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+    expect(screen.queryByText(/isn’t valid/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Velvet Static' }));
+    expect(onOpenBand).toHaveBeenCalledWith('b1');
+    expect(onDone).toHaveBeenCalled();
+  });
+
+  it('used by me, in that band already: Close only', async () => {
+    band.selected = { id: 'b1' };
+    was('member', { bandId: 'b1' });
+    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onOpenBand={vi.fn()} onSignOut={() => {}} />);
+    expect(await screen.findByText('You’re already in Velvet Static')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open Velvet Static' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+    band.selected = null;
+  });
+
+  it('used by somebody else: says used', async () => {
+    was('accepted');
+    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={() => {}} />);
+    expect(await screen.findByText('It was already used. Ask your band admin for a new one.')).toBeTruthy();
+  });
+
+  it('declined: it can be opened again', async () => {
+    was('declined', { canUndo: true });
+    svc.undecline.mockResolvedValue(undefined);
+    const onDone = vi.fn();
+    render(<InviteLinkNotice token="tok-1" onDone={onDone} onSignOut={() => {}} />);
+    const again = await screen.findByRole('button', { name: 'Open it again' });
+    svc.preview.mockResolvedValue({ email: 'leo.work@example.com', band: { name: 'Velvet Static' } });
+    fireEvent.click(again);
+    await waitFor(() => expect(svc.undecline).toHaveBeenCalledWith('tok-1'));
+    // Mine: the invite card has it now.
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+  });
+
+  it('kept from before and not good any more: not a word', async () => {
+    was('expired');
+    const onDone = vi.fn();
+    render(<InviteLinkNotice token="tok-1" opened={false} onDone={onDone} onSignOut={() => {}} />);
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

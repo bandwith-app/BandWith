@@ -75,7 +75,7 @@ const people: AreaText = {
             "Escribe al menos 3 caracteres de un nombre o de un email en el campo de búsqueda.",
             "Si la persona ya está en BandWith, aparece en **Encontrados en BandWith**. Si hay más de un nombre, toca el suyo y luego **Invitar a {name}** abajo.",
             "Si no se encuentra a nadie, escribe su email completo: el botón de abajo pasa a ser **Invitar a {email}**. Hasta que sabe a quién invitar se ve apagado y dice qué falta.",
-            "Para alguien nuevo en BandWith, la hoja muestra luego el **Código de invitación**. Toca **Compartir** para enviar el enlace y el código por cualquier app, o **Copiar código**.",
+            "Para alguien nuevo en BandWith, la hoja muestra luego el **Código de invitación**. Toca **Compartir** para enviar el enlace por cualquier app, o **Copiar código**.",
           ],
         },
         {
@@ -449,7 +449,7 @@ const people: AreaText = {
         },
         { type: "shot", id: "people-find-deputy", caption: "Buscar sustituto para un miembro que ha rechazado: cada sustituto con las formas de contactarle (Pedir en la app, WhatsApp, SMS o Email)." },
         { type: "note", tone: "tip", text: "«Ya enviado hace un momento.» significa que has tocado dos veces: la misma solicitud en la app sale como mucho una vez cada 2 minutos." },
-        { type: "note", tone: "tip", text: "¿Aún no hay sustitutos? La hoja ofrece **Añadir sustitutos**, que te lleva a la lista." },
+        { type: "note", tone: "tip", text: "¿Aún no hay sustitutos? La hoja ofrece **Añadir un sustituto**, sin salir del concierto." },
       ],
     },
     {
@@ -615,7 +615,7 @@ const people: AreaText = {
             ["Solo cambian el título o las notas", "Sustituto que dijo que sí o «aún no lo sé»", "Un sustituto vinculado recibe una línea discreta en el buzón, sin push. Un sustituto sin cuenta lee las notas en el enlace de respuesta, en **Notas de la banda**"],
             ["Se cancela el concierto", "Sustituto vinculado", "«… se ha cancelado»"],
             ["Se cancela el concierto", "Sustituto sin cuenta, con un email guardado", "Un email «… se ha cancelado»"],
-            ["El día antes del concierto, desde las 10:00", "Sustituto que dijo que sí", "«Mañana: …» con la carga, la hora de inicio y el lugar. Un push, o un email si no tiene cuenta"],
+            ["El día antes del concierto, desde las 10:00", "Sustituto que dijo que sí", "«Mañana: …» con el montaje, la hora de inicio y el lugar. Un push, o un email si no tiene cuenta"],
             ["El admin cancela la solicitud", "Sustituto vinculado", "«… ya no te necesita»"],
             ["Se retira una solicitud que respondió, o se le quita del concierto", "Sustituto sin cuenta, con un correo guardado", "Un correo que dice que la banda ya no le necesita"],
             ["Nuestro correo a un sustituto no se puede enviar", "Todos los admins activos", "«No pudimos enviar un email a {name}», con el mensaje listo para que lo envíes"],

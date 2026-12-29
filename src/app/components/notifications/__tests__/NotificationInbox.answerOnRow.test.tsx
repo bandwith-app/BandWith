@@ -61,6 +61,21 @@ describe('the inbox, answered on its rows', () => {
     expect(row().getByRole('button', { name: /^I'm in/ })).toBeTruthy();
   });
 
+  // Walk 10 H1: on Home the row moved with its Undo. Here a row that waits for it keeps its place and its day.
+  it('a no, to all of it or to one night: the row stays first, about the same day, until its Undo is over', () => {
+    const weekly = gig('e1', { is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } });
+    for (const id of ['e1', 'e1@2099-12-04']) {
+      inbox([invite('e1'), invite('e2', 'Wedding')], [weekly, gig('e2', { title: 'Wedding' })], { onAnswerRow: () => giveAnswer(id, 'no', async () => {}) });
+      const day = row().getAllByText(/Dec 4/)[0].textContent;
+      fireEvent.click(row().getByRole('button', { name: /^I can't: Holiday Party/ }));
+      expect(row().getByRole('button', { name: 'Undo: Holiday Party' })).toBeTruthy();
+      expect(row().getAllByText(/Dec 4/)[0].textContent).toBe(day);
+      cleanup();
+      resetDeferredDeletes();
+      resetRowAnswers();
+    }
+  });
+
   it('the name is the gig’s as it is now, never the notice’s old copy', () => {
     inbox([invite('e1', 'Old name')], [gig('e1', { title: 'New name' })]);
     expect(row().getByText('New name')).toBeTruthy();

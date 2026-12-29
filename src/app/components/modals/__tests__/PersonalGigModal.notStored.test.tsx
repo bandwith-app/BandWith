@@ -39,6 +39,17 @@ describe('PersonalGigModal: not stored on the device', () => {
     expect(screen.queryByText(/BW_NOT_STORED_ON_DEVICE/)).toBeNull();
   });
 
+  it('walk 9 G3: its error is at the top of the form, and the form goes to it', async () => {
+    m.online = false;
+    m.enqueue.mockRejectedValue(new Error('BW_NOT_STORED_ON_DEVICE'));
+    const seen = vi.fn();
+    const had = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) { seen(this.textContent); };
+    await submit(vi.fn());
+    Element.prototype.scrollIntoView = had;
+    expect(seen).toHaveBeenCalledWith(expect.stringContaining('Failed to save personal gig'));
+  });
+
   it('the online try loses the signal, the offline fallback is refused: an error, never an escaped rejection', async () => {
     m.online = true;
     m.create.mockResolvedValue({ data: null, error: new Error('TypeError: Failed to fetch') });

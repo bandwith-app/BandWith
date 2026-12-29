@@ -199,6 +199,7 @@ export const SongBandsSheet: React.FC<{
     <BwSheet
       open={open}
       onClose={() => !busy && onClose()}
+      leaveGuard={{ dirty: open && !!message.trim(), busy: !!busy }}
       overline={song.title}
       title={title}
       tone="light"

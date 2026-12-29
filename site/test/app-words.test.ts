@@ -49,7 +49,7 @@ const OTHER: Record<string, string> = {
   Go: 'the count-in’s last beat', Busy: 'more than one band', Out: 'who is not in', Check: 'the soundcheck, on a pad', Hold: 'a date kept, on a pad',
   Answer: 'the answer, not the button', Booked: 'money agreed for a gig', Unread: 'chat messages', Yours: 'your data',
   Set: 'a part of the show', Duo: 'the phone that folds', Confirmed: 'a rehearsal, not a gig', Active: 'a poll, not a rehearsal', On: 'the demo’s Wi‑Fi', Time: 'a gig’s hours, start and end', Waiting: 'one answer, on a pad',
-  'Pick a date': 'a step’s title',
+  'Pick a date': 'a step’s title', 'Getting in': 'signing in to the app, not the venue’s door', 'Start from': 'what a setlist starts with, not where somebody leaves from', 'Rehearse': 'a feature’s title, not the button',
   // The guides and their papers.
   More: 'a sum: plus', Contact: 'a field of the rider', 'Who reads it': 'a guide’s heading', 'How to send it': 'a guide’s heading', 'Pick one': 'a paper, in a guide',
   'Start here': 'a guide’s heading', Until: 'a field of the contract', From: 'who the paper is from', To: 'who the paper is for', Invoice: 'a paper asking for payment',

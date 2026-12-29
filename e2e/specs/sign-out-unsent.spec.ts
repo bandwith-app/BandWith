@@ -59,10 +59,10 @@ test('@smoke signing out with an unsent change asks first, and closing keeps me 
 
 /**
  * Changes the band refused (the note was gone, the setlist changed
- * meanwhile) are kept on the phone and shown in Settings › Offline & live:
+ * meanwhile) are kept on the phone and shown in Settings › Offline & sync:
  * copy what you need, then remove them. Never lost unseen.
  */
-test('@smoke refused changes show in Offline & live, with Copy and Remove', async ({ app }) => {
+test('@smoke refused changes show in Offline & sync, with Copy and Remove', async ({ app }) => {
   await app.page.evaluate((id) => {
     localStorage.setItem(
       `bw:live_refused:${id}`,
@@ -73,7 +73,7 @@ test('@smoke refused changes show in Offline & live, with Copy and Remove', asyn
     );
   }, DEMO_USER_ID);
   await openHubPage(app, 'Settings & account');
-  const section = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Offline & live'))}`) }).filter({ visible: true }).first();
+  const section = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Offline & sync'))}`) }).filter({ visible: true }).first();
   await section.scrollIntoViewIfNeeded();
   await section.click();
   await app.settle();
@@ -90,7 +90,7 @@ test('@smoke refused changes show in Offline & live, with Copy and Remove', asyn
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
   }
-  await app.check('refused changes in Offline & live');
+  await app.check('refused changes in Offline & sync');
 
   // Copied, or (clipboard blocked here) said so: never silent.
   await copy.click();

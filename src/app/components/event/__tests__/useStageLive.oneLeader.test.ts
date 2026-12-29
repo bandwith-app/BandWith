@@ -14,8 +14,14 @@ const phones: { key: string; topic: string; handlers: Handler[]; lead?: boolean 
 let lastKey = '';
 /** Clock skew of a phone's pongs (its clock minus the others'). */
 const skew: Record<string, number> = {};
+/** While set, what is sent waits here: two phones tapping at the same moment. */
+let crossing: (() => void)[] | null = null;
 const bus = {
   send(from: string, topic: string, event: string, payload: unknown) {
+    if (crossing) return void crossing.push(() => bus.deliver(from, topic, event, payload));
+    bus.deliver(from, topic, event, payload);
+  },
+  deliver(from: string, topic: string, event: string, payload: unknown) {
     // Answers to pings: the old event, and the one for members' pings on the clock topic (#283).
     if (event.includes('pong') && skew[from]) payload = { ...(payload as object), t1: (payload as { t1: number }).t1 + skew[from] };
     for (const p of phones)
@@ -201,6 +207,58 @@ describe('one Live leader at a time (C-3, C-4)', () => {
     act(() => vi.advanceTimersByTime(4_500));
     expect(member.result.current.leaderHere).toBe(true);
     expect(member.result.current.leaderName).toBe('Sam');
+  });
+
+  // E7 (the walk of Dec 27): the leader's phone dies, and who could take over read "Waiting for the leader".
+  it('the lead is open only once the leader has been away a while, never for a blip of the signal', () => {
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.go(1));
+    act(() => vi.advanceTimersByTime(4_500));
+    const sam = phone('Sam Ortiz');
+    const member = phone('Lee Park', false);
+    act(() => vi.advanceTimersByTime(6_000));
+    expect(sam.result.current.leadOpen).toBe(false);
+    act(() => maya.unmount());
+    act(() => vi.advanceTimersByTime(9_000));
+    expect(sam.result.current.leaderHere).toBe(false);
+    expect(sam.result.current.leadOpen).toBe(false);
+    // Back before the ten seconds are over: nobody was ever asked to take over.
+    const again = phone('Maya Chen');
+    act(() => vi.advanceTimersByTime(30_000));
+    expect([sam.result.current.leadOpen, again.result.current.leadOpen].filter(Boolean)).toHaveLength(0);
+    act(() => again.unmount());
+    act(() => vi.advanceTimersByTime(10_500));
+    expect(sam.result.current.leadOpen).toBe(true);
+    expect(member.result.current.leadOpen).toBe(false);
+    act(() => sam.result.current.takeLead());
+    expect(sam.result.current.leadOpen).toBe(false);
+  });
+
+  it('two take the lead at the same moment: one leads, the other follows and is told who, and the band agrees', () => {
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.go(1));
+    act(() => vi.advanceTimersByTime(4_500));
+    const sam = phone('Sam Ortiz');
+    const ana = phone('Ana Ruiz');
+    const member = phone('Lee Park', false);
+    act(() => vi.advanceTimersByTime(6_000));
+    act(() => maya.unmount());
+    act(() => vi.advanceTimersByTime(11_000));
+    crossing = [];
+    act(() => {
+      sam.result.current.takeLead();
+      ana.result.current.takeLead();
+    });
+    const sent = crossing;
+    crossing = null;
+    act(() => sent.forEach((go) => go()));
+    act(() => vi.advanceTimersByTime(9_000));
+    const [leader, other] = sam.result.current.isLeader ? [sam, ana] : [ana, sam];
+    expect(leader.result.current.isLeader).toBe(true);
+    expect(other.result.current.isLeader).toBe(false);
+    expect(other.result.current.leaderName).toBe(leader === sam ? 'Sam' : 'Ana');
+    act(() => leader.result.current.go(1));
+    expect([other, member].map((p) => p.result.current.index)).toEqual([2, 2]);
   });
 
   it('a member never gets Take the lead', () => {

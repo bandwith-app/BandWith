@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { contactsOverGig, type Reach } from '@/lib/quoteContacts';
 import { updateEvent } from '@/lib/services/events';
 import { tellPriceSaved } from '@/lib/paidAmount';
 import { dateName } from '@/lib/i18n';
@@ -35,7 +36,19 @@ export async function updateLinkedQuoteEvent(
   eventId: string,
   fields: Record<string, unknown>,
   when: { event_date: string | null | undefined; start_time: string | null; end_time: string | null },
+  /** The client's email, phone and company follow the quote with it (lib/quoteContacts). */
+  client?: { quoteId: string; now: Reach; before: Reach },
 ): Promise<{ error: Error | null; moved: boolean; heldBack: boolean }> {
+  let written = () => {};
+  if (client) {
+    try {
+      const contacts = await contactsOverGig(eventId, client.quoteId, client.now, client.before);
+      fields = { ...fields, ...contacts.patch };
+      written = contacts.done;
+    } catch (error) {
+      return { error: error as Error, moved: false, heldBack: false };
+    }
+  }
   const schedule = { ...(when.event_date ? { event_date: when.event_date } : {}), start_time: when.start_time, end_time: when.end_time };
   const { data: held, error: holdErr } = await supabase
     .from('events')
@@ -45,6 +58,7 @@ export async function updateLinkedQuoteEvent(
     .select('id');
   if (holdErr) return { error: holdErr as Error, moved: false, heldBack: false };
   if (Array.isArray(held) && held.length > 0) {
+    written();
     // A deposit can be in before the gig is confirmed (updateEvent below says it by itself).
     if (fields.fee !== undefined) tellPriceSaved(eventId);
     return { error: null, moved: true, heldBack: false };
@@ -53,6 +67,7 @@ export async function updateLinkedQuoteEvent(
   // Confirmed meanwhile: the rest follows the quote, the day and times stay.
   const { data: gig, error } = await updateEvent(eventId, fields as never);
   if (error) return { error, moved: false, heldBack: false };
+  written();
   const g = (gig ?? {}) as { event_date?: string | null; date?: string | null; start_time?: string | null; time?: string | null; end_time?: string | null };
   // Read as getQuoteGigSchedule (quoteLinks.ts) reads it; an empty value on either side is no difference.
   const gigDate = g.event_date || g.date || '';

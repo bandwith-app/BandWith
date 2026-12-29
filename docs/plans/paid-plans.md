@@ -70,7 +70,8 @@ The owner revised the plans on 2026-12-05. This section is the rule in force; wh
 - **Founding bands** (replaces the `min_members`/`active_days` rule of 164, 220): a band that **created at least one rehearsal or gig during the beta** (before the launch date), with no minimum of members; test bands are excluded by id (`plan_settings.founding_rules.exclude_band_ids`). They get Pro for the founding window; activating a paid plan **within the window** gives the founding price, kept while the subscription stays active (monthly ↔ annual keeps it; going back to Free ends it; a payment recovered in time keeps it). A payer who is admin of a founding band gets the founding Bandleader price. The partner band keeps Pro forever (not extended to other bands).
 - **The stage manager (Regia)** can be given by an admin to a member for one gig (219). Not a plan feature.
 - **Members are paid for real** (221, not a plan feature): see the M1 phase below.
-- **Renewal notice** 7 days before an annual renewal; cancellation in one step (store or Paddle portal).
+- **Renewal**: the day is always on the plan's page for who pays (347); no reminder of ours is promised (Paddle sends one only where the law asks for it, Google Play sends its own, Apple documents none for a plain yearly renewal). Cancellation in one step (store or Paddle portal).
+- **Two admins who both pay for one band** (347): the first one holds the band, the other waits behind it and takes over when the first ends. Each is told in Plan, the one that waits also on Home, and both by an inbox note once per paid period (`bw_two_payers_notices`, job `bw-two-payers`, daily 15:20 UTC). Nothing is canceled for them.
 - Members never see prices: "Ask your band admin".
 
 ### 0.5 Billing providers (decided 2026-12-05)
@@ -140,7 +141,7 @@ What bandwith.fun/pricing shows, and nothing else: the same values as `FIGURES` 
 ## 1. Summary and order of work
 
 - **Billing is per band.** One admin pays. Members and deputies never pay. **Bandleader** (was Maestro, §0) is one payer account covering several Pro bands.
-- **Free has every tool.** Limits are on quantity and customisation only. Each limit is a key with a value per plan, stored in the database.
+- **Free has every tool but the click apart from the backing track.** Limits are on quantity and customisation only. Each limit is a key with a value per plan, stored in the database.
 - **Everything is built switched off.** The global switch `plans_enforced` stays off until 1 January. While it is off, every band behaves exactly as today in the beta (everything unlimited, `IS_BETA` semantics).
 - **On 1 January the switch is flipped server-side, with no new release.** The app and the server read the same switch.
 - **The server enforces the limits** (RLS, triggers, RPC guards), not only the UI. An old build that does not know about plans still cannot go past a limit; it just gets a less friendly message (§7).
@@ -284,7 +285,7 @@ Nothing is ever deleted or hidden because of a plan.
 - Over a limit after a downgrade (Pro ended, trial ended, grant ended): existing rows stay readable and editable; only **adding** more is refused.
 - Admins over the limit: during the grace period (`plan_settings.grace_days`) nothing changes; after it, only the payer (or the band creator if there is no payer) keeps admin rights and the others become members. The app warns the band before. (Decided 2026-11-18, §13.)
 - Storage over the limit: files stay; new uploads are refused.
-- `past_due` from Paddle: Pro continues until Paddle's dunning ends (`subscription.canceled` or `past_due` beyond grace), then Free.
+- `past_due` from Paddle: Pro continues until Paddle's dunning ends (`subscription.canceled` or `past_due` beyond grace), then Free. The days count from the first refusal, once. In the App Store and on Google Play the last day is the store's own grace (347).
 
 ### 4.3 What is UI-only, and why
 
@@ -510,7 +511,7 @@ Built in P4, with these choices:
   - `subscription.created / activated / updated / resumed` → `billing_accounts` + `band_plans` (plan from the price ID, status, period end);
   - `subscription.past_due / paused / canceled` → status, grace;
   - `transaction.completed / payment_failed` → recorded for the payer's history;
-  - `adjustment.created` (refund, chargeback) → recorded; a full refund ends the plan.
+  - `adjustment.created` (refund, chargeback) → recorded; a full refund ends the plan. Paddle keeps the subscription running unless it is canceled too: until then it is known as refunded (347), the payer can't buy a second one, and the owner's evening email keeps it.
   Out-of-order events are resolved by `occurred_at`; the newest wins.
 - **Customer portal**: `paddle-portal` returns a Paddle customer-portal session URL for the payer (cancel, change card, invoices). No billing UI of our own.
 - **Test mode**: Paddle sandbox (separate API key and webhook secret in Supabase secrets with a `_SANDBOX` suffix; `Paddle.Environment.set('sandbox')` when the build or the switch says so). Sandbox test cards and Paddle's webhook simulator. Recorded, scrubbed events in `supabase/functions/paddle-webhook/fixtures/` and a `scripts/paddle-replay.sh` that posts them signed with a test secret to `supabase functions serve`.

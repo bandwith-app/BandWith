@@ -5,13 +5,13 @@ import { render, screen, cleanup, fireEvent, within, waitFor, act } from '@testi
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
-vi.mock('@/lib/services/countInStyle', () => ({
-  getCountInStyle: vi.fn(async () => 'down'),
-  setCountInStyle: vi.fn(async () => ({ error: null })),
+vi.mock('@/lib/services/countsIn', () => ({
+  getCountsIn: vi.fn(async () => 'app'),
+  setCountsIn: vi.fn(async () => ({ error: null })),
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
-import { __resetCountInStyles } from '../StageCountIn';
+import { __resetCountsIn } from '../StageCountIn';
 import { BIG_CHORDS_KEY } from '../StageV2';
 import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
 import { nowMs } from '@/lib/stageClick';
@@ -29,7 +29,7 @@ globalThis.ResizeObserver = class {
 afterEach(() => {
   cleanup();
   reportNetworkStatus(true);
-  __resetCountInStyles();
+  __resetCountsIn();
 });
 const size = (w: number, h: number) => {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
@@ -126,7 +126,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
   it('member peeking: "Back now · auto in N s" and Stay here on the strip', () => {
     const { controls } = live({ followMode: 'peeking', following: false, peekUntil: Date.now() + 6_000 });
     stage(controls);
-    const back = within(transport()).getByRole('button', { name: /^Back to live now/ });
+    const back = within(transport()).getByRole('button', { name: /^Back to the band now/ });
     expect(back).toHaveTextContent(/Auto in [56] s/);
     fireEvent.click(back);
     expect(controls.setFollowing).toHaveBeenCalledWith(true);
@@ -164,6 +164,12 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(running.playhead.set).not.toHaveBeenCalled();
     fireEvent.click(stop(), { detail: 0 });
     expect(running.playhead.set).toHaveBeenCalledWith(expect.objectContaining({ on: false }));
+    // A tap is answered: how Stop works, in the button itself.
+    fireEvent.pointerDown(stop());
+    fireEvent.pointerUp(stop());
+    // ("Stop" stays under it, unseen: it keeps the button's width.)
+    expect(stop().querySelector('[data-told]')).toHaveTextContent(/^Hold to stop$/);
+    expect(stop().querySelector('.invisible')).toHaveTextContent(/^Stop$/);
   });
 
   it('leader: Options has a Stop to tap, only while the song plays; a member has none', () => {
@@ -251,13 +257,13 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={leader.controls} regia={regia(false)} onClose={onClose} />);
     expect(screen.queryByText('Press Play: the band is counted in, then the song starts')).toBeNull();
     expect(screen.queryByLabelText('My notes')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Stage manager: play audio here' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Playback: run the tracks from here' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Options' }));
     expect(sheet.getByLabelText('My notes')).toBeTruthy();
     // Easy to find for the one who needs it: the first row (it was the last of a long list).
-    const way = sheet.getByRole('button', { name: 'Stage manager: play audio here' });
-    expect(way).toHaveTextContent('Stage managerPlay the band’s audio from this device');
+    const way = sheet.getByRole('button', { name: 'Playback: run the tracks from here' });
+    expect(way).toHaveTextContent('PlaybackPlay the band’s audio from this device');
     expect(document.querySelector('[data-v2-options-sheet]')!.firstElementChild).toContainElement(way);
     // "Note" picks a line on the song: the sheet gets out of the way.
     fireEvent.click(sheet.getByRole('button', { name: 'Add note' }));
@@ -285,7 +291,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     const { rerender } = render(view(false));
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     expect(screen.getByRole('dialog', { name: 'Options' })).toBeTruthy();
-    // "Stage manager: play audio here" turned it on: its full screen opens.
+    // "Playback: run the tracks from here" turned it on: its full screen opens.
     rerender(view(true));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Options' })).toBeNull());
   });
@@ -312,6 +318,16 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     // Online: nothing.
     stage(live().controls);
     expect(document.querySelector('[data-v2-offline]')).toBeNull();
+  });
+
+  // Walk 5, Z5: Bluetooth was on, nobody had joined it, and Live said the band was there.
+  it.each([
+    [0, 'Offline'],
+    [1, 'Offline · band via Bluetooth'],
+    [undefined, 'Offline · band via Bluetooth'],
+  ])('leading by Bluetooth with no signal, %s phones on it: %s', (bluetoothFollowers, says) => {
+    stage(live({ isLeader: true, connected: false, bluetooth: 'leading', bluetoothFollowers }).controls);
+    expect(document.querySelector('[data-v2-offline]')!.textContent).toBe(says);
   });
 
   it('the signal drops in the middle of a song: the Bluetooth line waits for the next one, and what goes away keeps its place', () => {
@@ -373,7 +389,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     const line = () => screen.queryByTestId('stage-ble-notice');
     const place = () => document.querySelector('[data-ble-notice-place]');
     const { rerender } = render(view({}));
-    expect(line()).toHaveTextContent('Not connected: ask the leader to open Live');
+    expect(line()).toHaveTextContent('Not connected: ask the leader to join');
     rerender(view({ bluetooth: 'outdated' }));
     expect(line()).toBeNull();
     expect(place()).toHaveClass('invisible');
@@ -681,6 +697,21 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     const stopped = foot();
     rerender(ui(live({}, playing(2_500)).controls));
     expect(foot()).toEqual(stopped);
+  });
+
+  // Second walk, 2-E E5: the song was over, and under the setlist it still said "Song ends in 1 bar" beside an empty NOW.
+  it.each([['on its side', 1194, 834, '[data-v2-rail]'], ['held upright', 744, 1133, '[data-v2-top-deck]']])('a tablet %s, the song over: no bar count and no empty NOW, and the setlist stays where it is', (_, w, h, box) => {
+    size(w, h);
+    const ui = (l: StageLiveControls) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={cued} bandId="band-1" live={l} onClose={onClose} />;
+    const { rerender } = render(ui(live({}, playing(2_500)).controls));
+    const at = () => document.querySelector(box) as HTMLElement;
+    const foot = () => [...at().lastElementChild!.children].map((c) => c.tagName);
+    const running = foot();
+    expect(at()).toHaveTextContent(/Bar \d/);
+    rerender(ui(live({}, playing(600_000)).controls));
+    expect(at()).not.toHaveTextContent(/Song ends in|Bar \d/);
+    expect(at().querySelector('[data-v2-now-next]')).toHaveClass('invisible');
+    if (box === '[data-v2-rail]') expect(foot()).toEqual(running);
   });
 
   it('a tablet held upright: the first chord holds the place of NOW, so Play moves no word', () => {

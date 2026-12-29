@@ -28,9 +28,9 @@ import {
  * phone apps without it (Bluetooth).
  */
 
-/** The count-in as the demo shows it: a strip on top, one bar of four, counting down, then Go; the song stays readable under it. */
-export const COUNT_STEPS = ['4', '3', '2', '1', 'Go'];
-const countHtml = (step: number) => `<div class="sdp__count" data-sd-count aria-hidden="true"><b${step === COUNT_STEPS.length - 1 ? ' class="is-go"' : ''}>${COUNT_STEPS[step]}</b></div>`;
+/** The count-in as the demo shows it: 1 2 3 4 in the bar at the bottom, in the middle button's place; the song starts on the next beat. */
+export const COUNT_STEPS = ['1', '2', '3', '4'];
+const countHtml = (step: number, cls = '') => `<span class="sdp__going sdp__count${cls}" role="status" aria-label="Count-in"><b data-sd-count aria-hidden="true">${COUNT_STEPS[step]}</b></span>`;
 
 /** The song on the screen: two sections of four lines, each line as wide as its words would be. */
 export const SONG_LINES = [[82, 64, 76, 58], [70, 88, 70, 52]];
@@ -100,11 +100,11 @@ function leaderHtml(s: StageState, ui: Ui) {
     `<div class="sdp__body">${ui.view === 'list' ? listHtml(s) : ui.view === 'opts' ? optionsHtml(s) : songHtml(s.playing ? ui.line : s.count ? 0 : -1)}</div>` +
     `<div class="sdp__bar sdp__bar--v2">` +
     `<button type="button" class="sdp__b" data-k="prev" data-act="prev" aria-label="Prev"${s.leaderSong ? '' : ' disabled'}>${ico('chevron-left')}</button>` +
-    (busy ? `<span class="sdp__going" role="status">${s.count ? 'Count-in' : 'Playing'}</span>`
+    (busy ? s.count ? countHtml(ui.step) : `<span class="sdp__going" role="status">Playing</span>`
       : `<button type="button" class="sdp__b sdp__play" data-k="play" data-act="play">${ico('play')}<b data-i18n-skip>Play</b></button>`) +
     `<button type="button" class="sdp__b sdp__stop${ui.held ? ' is-held' : ''}"${ui.held ? ` style="--held:${Math.round(ui.held - performance.now())}ms"` : ''} data-k="stop" data-act="stop" aria-label="${s.playing ? 'Hold to stop' : 'Stop'}"${busy ? '' : ' disabled'}><i></i></button>` +
     `<button type="button" class="sdp__b" data-k="next" data-act="next" aria-label="Next"${nextOf(s, s.leaderSong) < 0 ? ' disabled' : ''}>${ico('chevron-right')}</button>` +
-    `</div></div>` + (s.count ? countHtml(ui.step) : '');
+    `</div></div>`;
 }
 
 function memberHtml(s: StageState, m: Member, ui: Ui, secondsLeft: number) {
@@ -129,9 +129,9 @@ function memberHtml(s: StageState, m: Member, ui: Ui, secondsLeft: number) {
     `<p class="sdm__next">${nextLine(s, m.song)}</p>` +
     `<div class="sdp__bar sdp__bar--sm">` +
     `<button type="button" class="sdp__b" data-k="mp-${m.id}" data-act="mprev" data-m="${m.id}" aria-label="${m.name}: previous song">${ico('chevron-left')}</button>` +
-    mid +
+    (countInReaches(s, m) ? countHtml(ui.step, ' sdm__mid') : mid) +
     `<button type="button" class="sdp__b" data-k="mn-${m.id}" data-act="mnext" data-m="${m.id}" aria-label="${m.name}: next song">${ico('chevron-right')}</button>` +
-    `</div></div>` + (countInReaches(s, m) ? countHtml(ui.step) : '');
+    `</div></div>`;
 }
 
 export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
@@ -201,7 +201,7 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     restartBeat();
   };
 
-  /* ── Play: 4 3 2 1 Go on the song's beat, on every phone that gets it; then the song, line by line ── */
+  /* ── Play: 1 2 3 4 on the song's beat, on every phone that gets it; then the song, line by line ── */
   const stopCount = () => { window.clearInterval(countTimer); countTimer = 0; ui.step = 0; };
   const stopLines = () => { window.clearInterval(lineTimer); lineTimer = 0; ui.line = 0; };
   function startLines() {
@@ -223,10 +223,7 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
         render();
         return;
       }
-      root!.querySelectorAll<HTMLElement>('[data-sd-count] b').forEach((b) => {
-        b.textContent = COUNT_STEPS[ui.step];
-        b.classList.toggle('is-go', ui.step === COUNT_STEPS.length - 1);
-      });
+      root!.querySelectorAll<HTMLElement>('[data-sd-count]').forEach((b) => { b.textContent = COUNT_STEPS[ui.step]; });
     }, 60000 / SETLIST[s.leaderSong].bpm);
   }
 
@@ -360,7 +357,7 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     else if (act === 'strike') say(s.struck.includes(i) ? `${esc(SETLIST[i].title)} skipped tonight, for everyone` : `${esc(SETLIST[i].title)} is back in the set`);
     else if (act === 'click') say(!s.click ? 'Beat light off' : s.online ? `Beat light on · ${SETLIST[s.leaderSong].bpm} BPM on every phone` : `Beat light on · ${SETLIST[s.leaderSong].bpm} BPM over Bluetooth · the web app misses it`);
     else if (act === 'play') {
-      say(s.online ? 'Play · 4 3 2 1 on every phone, then the song' : 'Play · 4 3 2 1 over Bluetooth · the web app misses it');
+      say(s.online ? 'Play · 1 2 3 4 on every phone, then the song' : 'Play · 1 2 3 4 over Bluetooth · the web app misses it');
       if (s.count) demoComplete(root);
     }
     else if (act === 'follow') { endPeek(id); say(`${name(id)} follows the leader again`); }

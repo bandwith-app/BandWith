@@ -213,7 +213,7 @@ export const ScorePartsSheet: React.FC<{
               <section className="flex flex-col gap-1">
                 <h3 className="bw-body-lg font-medium">{t('Only a PDF or paper?')}</h3>
                 <p className="bw-body-md text-muted-foreground">
-                  {t('Add it to the song as a PDF: the band opens it there and in Live. It isn’t split into parts and doesn’t follow the band. For paper, scan the pages into one PDF first.')}
+                  {t('Add it to the song as a PDF: the band opens it there and while playing. It isn’t split into parts and doesn’t follow the band. For paper, scan the pages into one PDF first.')}
                 </p>
                 {onAddPdf && !song.chart_url && (
                   <PillButton size="md" variant="outline" fullWidth={false} className="self-start mt-2 text-foreground border-foreground/40" icon={<FileText className="w-4 h-4" />} onClick={onAddPdf}>

@@ -1,6 +1,7 @@
+import { AwayOnDates } from '@/app/components/event/AlsoThatDay';
 import React from 'react';
 import { PillButton } from '@/app/components/bw/Form';
-import { StepPad } from '@/app/components/bw/Blocks';
+import { STEP_PADS, StepPad } from '@/app/components/bw/Blocks';
 import { haptic } from '@/lib/haptics';
 import { dateName, useT } from '@/lib/i18n';
 import { clockRange } from '@/lib/clock';
@@ -10,7 +11,6 @@ import { useOptimisticPollVotes } from '@/app/hooks/useOptimisticPollVotes';
 
 /** Pads on the row; a poll with more dates has the rest in its sheet. */
 const ON_ROW = 6;
-const PADS = 'grid grid-cols-3 gap-2 [.bw-large-text_&]:grid-cols-[repeat(auto-fill,minmax(min(100%,calc(5.25rem*var(--bw-text-scale))),1fr))]';
 const WIDE_PILL = 'min-w-0 px-4 whitespace-normal leading-tight h-auto min-h-11 py-2';
 
 /**
@@ -54,7 +54,7 @@ export const PollPads: React.FC<{
   return (
     <div className="flex flex-col gap-2 min-w-0" data-card-ignore data-testid="poll-pads">
       <p className="bw-body-sm text-muted-foreground">{t('Tap every date that works')}</p>
-      <div className={PADS} role="group" aria-label={poll.title || t('Rehearsal poll')}>
+      <div className={STEP_PADS} role="group" aria-label={poll.title || t('Rehearsal poll')}>
         {shown.map((o) => {
           const d = new Date(`${o.proposed_date}T12:00:00`);
           return (
@@ -75,6 +75,7 @@ export const PollPads: React.FC<{
           </button>
         )}
       </div>
+      <AwayOnDates dates={options.map((o) => o.proposed_date)} />
       <div className="flex flex-wrap gap-2">
         <PillButton size="md" fullWidth={false} variant={none ? 'dark' : 'outline'} aria-pressed={none} className={`flex-[1_1_auto] ${WIDE_PILL}`} onClick={act(markNoneWork)}>
           {t('None of these dates')}
@@ -103,7 +104,7 @@ export const PollPadsComing: React.FC<{ label: string; name: string; onOpen: () 
   return (
     <div className="flex flex-col gap-2 min-w-0" data-card-ignore data-testid="poll-pads-coming">
       <p className="bw-body-sm text-muted-foreground">{t('Tap every date that works')}</p>
-      <div className={PADS} aria-hidden>
+      <div className={STEP_PADS} aria-hidden>
         {[0, 1, 2].map((i) => (
           <div key={i} className="min-w-0 flex rounded-[16px] bg-foreground/[0.06] [&>*]:invisible">
             <StepPad onCard disabled day="—" date={0} time="—" />

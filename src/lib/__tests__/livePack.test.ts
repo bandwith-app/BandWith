@@ -324,12 +324,13 @@ describe('prefetchCandidates', () => {
 });
 
 describe('prefetchCandidates past midnight', () => {
-  it('last night’s gig, still on, comes down until it ends; nothing older, nothing with no end', () => {
+  it('last night’s gig, still on, comes down until it ends; three hours late, with no end until 6', () => {
     const ev = (eventId: string, date: string, end_time?: string) => ({ eventId, bandId: 'b1', setlistId: 's', eventType: 'gig', date, row: { event_date: date, start_time: '22:00', end_time } });
     const list = [ev('on', '2026-11-20', '01:00'), ev('older', '2026-11-19', '01:00'), ev('no-end', '2026-11-20')];
     const at = (h: number, m: number) => prefetchCandidates(list, new Date(2026, 10, 21, h, m)).map((e) => e.eventId);
-    expect(at(0, 30)).toEqual(['on']);
-    expect(at(1, 0)).toEqual([]);
+    expect(at(0, 30)).toEqual(['on', 'no-end']);
+    expect(at(4, 0)).toEqual(['no-end']);
+    expect(at(6, 0)).toEqual([]);
   });
 });
 

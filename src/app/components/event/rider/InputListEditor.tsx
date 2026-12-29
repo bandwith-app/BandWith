@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { HintField } from '@/app/components/bw/HintField';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
@@ -18,6 +18,7 @@ import { Check, GripVertical, Pencil, Plus, Trash2, Users, X } from '@/app/compo
 import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { SuggestInput } from '@/app/components/bw/SuggestInput';
+import { useFocusTrap } from '@/lib/focusTrap';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
@@ -54,7 +55,7 @@ export const InputListEditor: React.FC<{
   /** First names on the lineup, offered for WHO. */
   people: string[];
   /** The channels of the gig's lineup (absent when its instruments give none). */
-  fromLineup?: () => InputChannel[];
+  fromLineup?: () => { inputs: InputChannel[]; details: InputDetails };
   onCancel: () => void;
   onSave: (inputs: InputChannel[], details: InputDetails) => Promise<boolean>;
 }> = ({ eventTitle, inputs: initial, details: initialDetails, people, fromLineup, onCancel, onSave }) => {
@@ -73,6 +74,9 @@ export const InputListEditor: React.FC<{
   const railBack = useRailBack(requestCancel, t('Close'), true, true);
   // Android Back and Escape close the editor, not the Rider & stage screen beneath.
   useSystemBack(true, requestCancel);
+  // The focus comes in with it, on the tablet's tab too, where no other layer holds it (walk 8).
+  const layer = useRef<HTMLDivElement>(null);
+  useFocusTrap(layer, true);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 6 } }),
@@ -107,11 +111,13 @@ export const InputListEditor: React.FC<{
   // (new gig), iOS WebKit would clip this full-screen editor to that box.
   return createPortal(
     <motion.div
+      ref={layer}
+      tabIndex={-1}
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 24 }}
       transition={springs.smooth}
-      className="bw-rail-sheet bw-picker fixed top-0 bottom-0 left-0 right-0 z-[130] bg-background text-foreground flex flex-col"
+      className="bw-rail-sheet bw-picker fixed top-0 bottom-0 left-0 right-0 z-[130] bg-background text-foreground flex flex-col outline-none"
       data-state="open"
       role="dialog"
       aria-modal="true"
@@ -178,7 +184,9 @@ export const InputListEditor: React.FC<{
             <button
               type="button"
               onClick={() => {
-                setList(fromLineup());
+                const made = fromLineup();
+                setList(made.inputs);
+                setDetails(made.details);
                 setEditing(null);
                 haptic.tap();
               }}

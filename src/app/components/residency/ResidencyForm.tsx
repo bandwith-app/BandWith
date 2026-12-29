@@ -17,6 +17,7 @@ import { todayLocal } from '@/lib/dates';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { DatePicker } from '@/app/components/ui/DatePicker';
 import { TimePicker } from '@/app/components/ui/TimePicker';
+import { KeepAddress, useVenueRetype } from '@/app/components/ui/KeepAddress';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
 import { createResidency, type CreatedResidency } from '@/lib/services/residency';
@@ -26,6 +27,7 @@ import { useRequestId } from '@/lib/useRequestId';
 import { residencyDates, residencyErrorText, residencySummary } from '@/lib/residency';
 import { getIsNetworkOnline, isOfflineError } from '@/lib/offline/useNetworkStatus';
 import { currencySymbol } from '@/lib/currency';
+import { forBandNewRow, type ForBandValues } from '@/lib/forBand';
 import { instrumentText } from '@/lib/instruments';
 import { shortWeekday, useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -53,16 +55,18 @@ export interface ResidencyFormProps {
   isAdmin?: boolean;
   /** "What does this gig need?" (307), as the gig wizard asks it: the same answer for every night. */
   needs?: React.ReactNode;
-  /** What was left out, in one line right above Create. */
-  leftOut?: React.ReactNode;
   /** The answer, saved on every night; null when nobody chose. */
   notNeeded?: readonly ReadinessKey[] | null;
+  /** "For the band" as typed in New gig (359): every night is made with it, its note too. */
+  forBand?: ForBandValues;
   /** Every night is created; `lineup` is who plays them (user ids). `needsNotSaved`: some still ask for everything. */
   onCreated: (created: CreatedResidency, lineup: string[], needsNotSaved?: boolean) => void;
   /** What one tap will create, as it is typed: the wizard's live preview shows it (Duo, Laptop pose). */
   onPreview?: (preview: ResidencyPreview) => void;
   /** What was typed before (the form closed with "One night" or Back, or a gig draft): the form opens with it. */
   initial?: ResidencyFormValue | null;
+  /** What New gig already says (venue, day, times): a form nothing was typed in opens with it. */
+  seed?: Partial<ResidencyFormValue>;
   /** What is typed, as it changes; null while nothing differs from a new form (Dec 20 feedback 98). */
   onChange?: (value: ResidencyFormValue | null) => void;
   /** The nights are being created; false only if they were not (created, the form closes). */
@@ -100,6 +104,16 @@ export interface ResidencyPreview {
 /** Monday first, as the calendars in the app. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
+/** What New gig says for the band, as the series keeps it; nothing typed: nothing sent. */
+const forSeries = (v: ForBandValues | undefined) => {
+  if (!v) return {};
+  const row = forBandNewRow(v);
+  return {
+    ...(v.notes.trim() ? { notes: v.notes.trim() } : {}),
+    ...(Object.values(row).some((x) => x != null) ? { for_band: row } : {}),
+  };
+};
+
 /** New gig's card: a white panel, a line between one field and the next. */
 const CARD = 'rounded-[24px] bg-card text-card-foreground flex flex-col divide-y divide-border [&>*]:p-4';
 
@@ -124,11 +138,12 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   onCreated,
   onPreview,
   initial,
+  seed,
   onChange,
   onSaving,
   needs,
-  leftOut,
   notNeeded,
+  forBand,
 }) => {
   const t = useT();
   const sym = currencySymbol(currency || 'USD');
@@ -149,6 +164,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
       defaultMemberIds && defaultMemberIds.length ? defaultMemberIds.filter((id) => members.some((m) => m.user_id === id)) : members.map((m) => m.user_id),
     fees: { ...(defaultFees || {}) },
     nightFee: '',
+    ...seed,
   }));
   const start = initial ?? fresh;
   const [venue, setVenue] = useState(start.venue);
@@ -164,6 +180,12 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   const [selected, setSelected] = useState<string[]>(start.selected);
   const [fees, setFees] = useState<Record<string, string>>(start.fees);
   const [nightFee, setNightFee] = useState(start.nightFee);
+  // Walk 7, F2: the address a venue's name came with.
+  const venuePlace = useVenueRetype({ venue, address: venueAddress ?? '', city: venueCity ?? '' });
+  const setPlace = (next: { address: string; city: string }) => {
+    setVenueAddress(next.address || null);
+    setVenueCity(next.city || null);
+  };
   // Dec 20 feedback 98: what is typed goes back to the gig wizard as it
   // changes, so "One night", Back or a reload never empty the form.
   const value: ResidencyFormValue = { venue, venueAddress, venueCity, weekdays, startTime, endTime, from, untilMode, until, count, selected, fees, nightFee };
@@ -232,6 +254,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
       count: untilMode === 'count' ? Number(count) : null,
       night_fee: isAdmin ? amount(nightFee) : null,
       currency: currency || 'USD',
+      ...forSeries(forBand),
     };
     const lineup = selected.map((id) => ({
       user_id: id,
@@ -270,17 +293,18 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
         <Section label={t('Venue')} htmlFor="residency-venue">
           <VenueAutocomplete
             inputId="residency-venue"
+            below={<KeepAddress offer={venuePlace.offer} onKeep={() => setPlace(venuePlace.keep())} />}
             value={venue}
             onChange={(v) => {
               setVenue(v);
-              setVenueAddress(null);
-              setVenueCity(null);
+              setPlace(venuePlace.retype({ venue, address: venueAddress ?? '', city: venueCity ?? '' }, v));
             }}
             onSelect={(place) => {
               const f = venueFields(place);
-              setVenue(f.location);
-              setVenueAddress(f.address || null);
-              setVenueCity(place.city?.trim() || null);
+              const came = { venue: f.location, address: f.address || '', city: place.city?.trim() || '' };
+              venuePlace.came(came);
+              setVenue(came.venue);
+              setPlace(came);
             }}
             placeholder={t('e.g. Blue Note')}
           />
@@ -316,7 +340,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
             ]}
           />
           {untilMode === 'date' ? (
-            <DatePicker id="residency-until" value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
+            <DatePicker id="residency-until" min={from || undefined} value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
           ) : (
             <PillField
               label={t('Number of nights')}
@@ -418,7 +442,6 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
             {error}
           </p>
         )}
-        {leftOut}
         <PillButton spoken={nights > 0 && !pattern.error ? t('Create {n} nights', { n: nights }) : t('Create residency')} variant="primary" disabled={!ready} loading={saving} onClick={create}>
           {t('Create')}
         </PillButton>

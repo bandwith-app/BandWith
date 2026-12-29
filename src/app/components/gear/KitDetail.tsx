@@ -5,6 +5,7 @@
  * A trailing-pane detail: full screen on phones, the right page on the Duo
  * open, beside the list on tablets.
  */
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import React from 'react';
 import { besideList, paneMotion } from '@/lib/restingPane';
 import { motion } from 'motion/react';
@@ -131,7 +132,7 @@ export const KitDetail: React.FC<{
             </ul>
           )}
 
-          {kit.notes && <p className="bw-body-sm text-muted-foreground whitespace-pre-line [overflow-wrap:anywhere] px-1">{kit.notes}</p>}
+          {kit.notes && <p className="bw-body-sm text-muted-foreground whitespace-pre-line [overflow-wrap:anywhere] px-1"><LinkedText text={kit.notes} /></p>}
         </div>
       </div>
 

@@ -3,7 +3,7 @@
  * date for US bands; the band fund takes the expenses out and can show a loss.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
 const addGigExpense = vi.fn(async (_row: Record<string, unknown>) => ({ error: null }));
 vi.mock('@/lib/services/transactions', () => ({ addGigExpense: (row: Record<string, unknown>) => addGigExpense(row) }));
@@ -17,7 +17,7 @@ describe('adding a gig expense', () => {
   it('mileage: the IRS rate of the gig date is prefilled; the row keeps distance, unit and rate', async () => {
     const onSaved = vi.fn();
     render(
-      <GigExpenseSheet open onClose={() => {}} onSaved={onSaved} bandId="b1" eventId="e1" date="2026-07-04" fee={3600} unit="mi" formatMoney={money} />,
+      <GigExpenseSheet open onClose={() => {}} onSaved={onSaved} bandId="b1" eventId="e1" date="2026-07-04" fee={3600} unit="mi" us formatMoney={money} />,
     );
     expect((screen.getByLabelText('Rate per mile') as HTMLInputElement).value).toBe('0.76');
     fireEvent.change(screen.getByLabelText('Miles'), { target: { value: '120' } });
@@ -26,6 +26,13 @@ describe('adding a gig expense', () => {
     expect(addGigExpense).toHaveBeenCalledWith(
       expect.objectContaining({ event_id: 'e1', type: 'expense', category: 'TRAVEL', amount: 91.2, distance: 120, distance_unit: 'mi', distance_rate: 0.76 }),
     );
+  });
+
+  it('miles without being a US band: no IRS rate and no IRS words', () => {
+    render(<GigExpenseSheet open onClose={() => {}} onSaved={() => {}} bandId="b1" eventId="e1" date="2026-07-04" fee={3600} unit="mi" formatMoney={money} />);
+    expect((screen.getByLabelText('Rate per mile') as HTMLInputElement).value).toBe('');
+    expect(screen.queryByText(/IRS/)).toBeNull();
+    cleanup();
   });
 
   it('commission: a percent of the gig fee', async () => {

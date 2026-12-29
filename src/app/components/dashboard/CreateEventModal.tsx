@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { likelyTime, type SuggestedTime } from '@/lib/timeSuggest';
+import { FormTitle } from '@/app/components/bw/FormTitle';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useNudge } from '@/app/components/bw/useNudge';
 import { MetaLine } from '@/app/components/ui/MetaLine';
@@ -37,6 +39,7 @@ import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { getEventAccentColor } from '@/app/components/ui/WizardAccentRail';
 import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContainer';
+import { KeepAddress, useVenueRetype } from '@/app/components/ui/KeepAddress';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
 import { TimePicker } from '@/app/components/ui/TimePicker';
@@ -49,8 +52,8 @@ import { FormTodos, useFormUndo } from '@/app/components/tasks/FormTodos';
 import { type FormTodo } from '@/lib/todos';
 import { stageUnitsFor } from '@/lib/stageUnits';
 import { showAppToast } from '@/lib/appToast';
-import { FORM_NEEDS, knownNotNeeded, lastNotNeeded, rememberNotNeeded } from '@/lib/gigNeeds';
-import { notNeededOf, notNeededWords, readinessName, type ReadinessKey } from '@/lib/readiness';
+import { FORM_NEEDS, knownNotNeeded, rememberNotNeeded, syncGigNeeds } from '@/lib/gigNeeds';
+import { notNeededOf, readinessName, type ReadinessKey } from '@/lib/readiness';
 import { CREATE_WIZARD_LAYOUT } from '@/lib/createWizardSteps';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { FormCard, FormRow, ROW_FIELD, ROW_LEAD, RowInput } from '@/app/components/bw/FormRow';
@@ -99,8 +102,11 @@ import { defaultGigLineup, lastGigLineup, rememberGigLineup } from '@/lib/gigDef
 import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
 import { durationLabel, longerThanWindow, performanceMinutes, windowMinutes } from '@/lib/gigDuration';
+import { ForBandFields } from '@/app/components/event/ForBand';
+import { NO_FOR_BAND, forBandNewRow, forBandSummary, type ForBandValues } from '@/lib/forBand';
 import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
 import { asksLineupAgain, reaskNote as reaskWords } from '@/lib/dateReask';
+import { parseLocalDate } from '@/lib/dates';
 import { newRowKey } from '@/lib/uuid';
 import { isOfflineEventId, waitingGigExtras } from '@/lib/offline/syncQueue';
 import { placeOf } from '@/lib/bandTab';
@@ -119,6 +125,15 @@ export interface BandMember {
 // 'pub' splits the legacy "Club / pub" chip (Figma). events.event_type is a
 // VARCHAR (see supabase/FIX_add_missing_event_columns.sql), so both values
 // persist as-is and existing 'club' events keep selecting the "Club" chip.
+/** The checks tapped in the form: needed or not. The others follow the kind of gig. */
+type NeedsPicked = Partial<Record<ReadinessKey, boolean>>;
+/** From a draft: the taps, or an older app's whole list. */
+const pickedFrom = (tapped: unknown, list: unknown): NeedsPicked =>
+  tapped && typeof tapped === 'object'
+    ? Object.fromEntries(FORM_NEEDS.flatMap((k) => { const v = (tapped as NeedsPicked)[k]; return typeof v === 'boolean' ? [[k, v]] : []; }))
+    : Array.isArray(list)
+      ? Object.fromEntries(FORM_NEEDS.map((k) => [k, !notNeededOf(list).includes(k)]))
+      : {};
 type EventType = 'gig' | 'wedding' | 'corporate' | 'private' | 'festival' | 'club' | 'pub' | 'other' | 'rehearsal';
 type PerformanceType = 'full_band' | 'duo' | 'trio' | 'solo' | 'dj_set' | 'acoustic' | 'karaoke';
 type SettingType = 'indoor' | 'outdoor';
@@ -702,6 +717,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   });
   /** The page as it opened: an edit saves only what differs from it (second audit E1). */
   const [openedDetails] = useState(details);
+  // Walk 7, F2: another venue typed doesn't keep this one's address.
+  const venuePlace = useVenueRetype(details);
   // The duration set by hand stays; until then it follows the start and end times.
   const [durationManual, setDurationManual] = useState(
     () => (editingEvent ? editingEvent.performanceMinutes != null : !!ds?.durationManual),
@@ -967,6 +984,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     };
   }, [isEditing, editingEventId]);
   const [notes, setNotes] = useState<string>(() => editingEvent?.notes || ds?.notes || '');
+  // A new gig's "For the band". A draft from before it: its notes and the length set by hand.
+  const [forBand, setForBand] = useState<ForBandValues>(() => ({
+    ...NO_FOR_BAND,
+    notes: ds?.notes || '',
+    minutes: ds?.durationManual && Number(ds?.details?.duration) > 0 ? String(ds!.details!.duration) : '',
+    ...(ds?.forBand ?? {}),
+  }));
+  const bandGigs = useMemo(() => (existingEvents ?? []).filter((e) => e.band_id === selectedBand?.id), [existingEvents, selectedBand?.id]);
   // The extra band fee isn't stored on its own: the event fee is members +
   // extra, so when editing it is what the saved fee has beyond the members.
   // "Fee TBD": confirm the date before the money is agreed (events.payment_status = 'tbd').
@@ -1173,32 +1198,30 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // Dec 20 feedback 97: a draft brings its rider & stage back.
     initial: ds ? { stage: (ds.riderStage as StageData | null | undefined) ?? null, riderWanted: !!ds.riderWanted } : null,
   });
-  // 307: what this gig needs. Starts as the band's last gig had it; from the first tap it is this gig's own.
-  const [needsPicked, setNeedsPicked] = useState<ReadinessKey[] | null>(() => (Array.isArray(ds?.notNeeded) ? notNeededOf(ds.notNeeded) : null));
+  // 307: what this gig needs. Starts from its kind (lib/gigNeeds); a tap is this gig's own, whatever kind is picked after.
+  const [needsPicked, setNeedsPicked] = useState<NeedsPicked>(() => pickedFrom(ds?.needsTapped, ds?.notNeeded));
   // A residency's own answer, for its nights only.
-  const [seriesPicked, setSeriesPicked] = useState<ReadinessKey[] | null>(() => (Array.isArray(ds?.seriesNotNeeded) ? notNeededOf(ds.seriesNotNeeded) : null));
-  const [needsLast, setNeedsLast] = useState<ReadinessKey[]>(() => knownNotNeeded(selectedBand?.id));
+  const [seriesPicked, setSeriesPicked] = useState<NeedsPicked>(() => pickedFrom(ds?.seriesNeedsTapped, ds?.seriesNotNeeded));
   const needsBandId = riderAllowed ? selectedBand?.id : undefined;
+  const [, needsRead] = useState(0);
   useEffect(() => {
     if (!needsBandId) return;
     let live = true;
-    setNeedsLast(knownNotNeeded(needsBandId));
-    void lastNotNeeded(needsBandId)
-      .catch(() => null)
-      .then((keys) => live && keys && setNeedsLast(keys));
+    void syncGigNeeds(needsBandId).then((ok) => live && ok && needsRead((n) => n + 1));
     return () => {
       live = false;
     };
   }, [needsBandId]);
-  // A rider being typed here is needed, whatever the last gig did: only a tap leaves it out.
+  const needsStart = knownNotNeeded(needsBandId, eventType);
+  const leftOutWith = (picked: NeedsPicked) => FORM_NEEDS.filter((k) => !(picked[k] ?? !needsStart.includes(k)));
+  // A rider being typed here is needed, whatever its kind: only a tap leaves it out.
   const riderTyped = draftStage.edited || draftStage.riderWanted;
-  const needsStart = seriesPicked ?? needsLast;
-  const notNeeded = needsPicked ?? (riderTyped ? needsStart.filter((k) => k !== 'rider') : needsStart);
+  const notNeeded = leftOutWith({ ...(riderTyped ? { rider: true } : {}), ...needsPicked });
   // A residency asks the same in its own form (over this one), for every night: a rider typed here isn't theirs.
-  const seriesNotNeeded = seriesPicked ?? needsPicked ?? needsLast;
+  const seriesNotNeeded = leftOutWith({ ...needsPicked, ...seriesPicked });
   const needsShown = riderAllowed && !residencyPreview;
   const riderOff = needsShown && notNeeded.includes('rider');
-  const renderNeeds = (shown = needsShown, out = notNeeded, pick: (keys: ReadinessKey[]) => void = setNeedsPicked) =>
+  const renderNeeds = (shown = needsShown, out = notNeeded, pick: React.Dispatch<React.SetStateAction<NeedsPicked>> = setNeedsPicked) =>
     shown && (
       <div className="flex flex-col gap-2" data-testid="gig-needs">
         <FieldLabel>{t('What does this gig need?')}</FieldLabel>
@@ -1206,21 +1229,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           {FORM_NEEDS.map((k) => {
             const on = !out.includes(k);
             return (
-              <Selector key={k} size="md" selected={on} onClick={() => pick(on ? [...out, k] : out.filter((x) => x !== k))}>
+              <Selector key={k} size="md" selected={on} onClick={() => pick((p) => ({ ...p, [k]: !on }))}>
                 {readinessName(k, t)}
               </Selector>
             );
           })}
         </div>
-        <p className="bw-body-sm text-muted-foreground">{t('Turn off what you don’t use. You can add it later.')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('The rider tells the venue what you need on stage. Your next gig of this kind starts the same way.')}</p>
       </div>
-    );
-  /** Right above Create: what was left out, in one line. */
-  const renderLeftOut = (shown = needsShown, out = notNeeded) =>
-    shown && out.length > 0 && (
-      <p className="bw-body-sm text-muted-foreground" data-testid="gig-left-out">
-        {t('Not needed: {items}', { items: notNeededWords(out, t) })}
-      </p>
     );
   // The rider & stage as edited here (not the suggestion shown before any edit).
   const editedStage = draftStage.edited ? draftStage.state.stage : null;
@@ -1253,7 +1269,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       details: {
         ...details,
         // Saved only when set by hand (247); otherwise the times say it.
-        duration: durationManual ? details.duration : null,
+        duration: isEditing && durationManual ? details.duration : null,
         title: fallbackTitle,
         time: details.startTime,
         // Final total audit #2: the money left alone keeps the saved fee (a
@@ -1295,7 +1311,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         ? [...tasks, { uid: newRowKey('t'), title: newTaskText.trim(), completed: false }]
         : tasks,
       _originalTaskIds: originalTaskIds,
-      notes,
+      notes: isEditing ? notes : forBand.notes,
+      ...(isEditing ? {} : { forBand }),
       feeTbd: modalCategory === 'gig' ? feeTbd : false,
       _wasFeeTbd: wasFeeTbd,
       status: modalCategory === 'quote' ? 'tentative' : 'confirmed',
@@ -1341,7 +1358,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     }
     doneRef.current = true;
     deleteEventDraft(draftIdRef.current);
-    if (needsShown) rememberNotNeeded(selectedBand?.id, notNeeded);
+    if (needsShown) rememberNotNeeded(selectedBand?.id, eventType, notNeeded);
     // The next gig starts from this lineup.
     if (!isEditing && modalCategory === 'gig' && selectedMembers.length > 0) rememberGigLineup(selectedBand?.id, selectedMembers);
     return true;
@@ -1358,20 +1375,23 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     setting,
     details,
     titleManuallyEdited,
-    durationManual,
+    durationManual: isEditing && durationManual,
     selectedMembers,
     memberFees,
     setlist,
     tasks,
     newTaskText,
-    notes,
+    // An older app opens the draft with these two.
+    notes: isEditing ? notes : forBand.notes,
+    ...(isEditing ? {} : { forBand }),
     extraBandFee,
     feeTbd,
     // Dec 20 feedback 97, 98: the rider & stage and the residency being typed.
     riderStage: editedStage,
     riderWanted: draftStage.riderWanted,
-    ...(needsPicked ? { notNeeded: needsPicked } : {}),
-    ...(seriesPicked ? { seriesNotNeeded: seriesPicked } : {}),
+    // The whole list too, for an older app.
+    ...(Object.keys(needsPicked).length ? { notNeeded, needsTapped: needsPicked } : {}),
+    ...(Object.keys(seriesPicked).length ? { seriesNotNeeded, seriesNeedsTapped: seriesPicked } : {}),
     residency: residencyValue,
   };
   const typedSnapshot = JSON.stringify({
@@ -1385,6 +1405,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     tasks: tasks.map((t: any) => [t.title, t.assignedTo ?? [], t.dueOffset ?? null, t.dueDate ?? null, !!t.required]),
     newTaskText: newTaskText.trim(),
     notes: notes.trim(),
+    forBand,
     extraBandFee,
     feeTbd,
     stage: editedStage,
@@ -1505,11 +1526,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (!onPossibleDate) return;
     const venue = details.venue === builtinText('TBD') ? '' : details.venue;
     const more =
-      lineupTouchedRef.current || setlist.length > 0 || tasks.length > 0 || notes.trim() || newTaskText.trim() || details.loadInTime || details.soundcheckTime || (extraBandFee && String(extraBandFee) !== '0');
+      lineupTouchedRef.current || setlist.length > 0 || tasks.length > 0 || notes.trim() || Object.values(forBandNewRow(forBand)).some((x) => x != null) || newTaskText.trim() || details.loadInTime || details.soundcheckTime || (extraBandFee && String(extraBandFee) !== '0');
     if (draftsEnabled && isDirty && more) persistDraft();
     else deleteEventDraft(draftIdRef.current);
     doneRef.current = true;
+    const band = forBandNewRow(forBand);
     onPossibleDate({
+      ...(Object.values(band).some((x) => x != null) ? { gigForBand: band } : {}),
       eventDate: details.date || undefined,
       eventTimeStart: details.startTime || undefined,
       eventTimeEnd: details.endTime || undefined,
@@ -1924,14 +1947,19 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       </div>
     );
 
+  const typeVenue = (val: string) => setDetails(prev => ({ ...prev, ...venuePlace.retype(prev, val) }));
+  const keepAddress = () => {
+    const kept = venuePlace.keep();
+    setDetails(prev => ({ ...prev, ...kept }));
+  };
   const selectPlace: React.ComponentProps<typeof VenueAutocomplete>['onSelect'] = place => {
     const { location, isNamedPlace } = venueFields(place);
+    // The street is the venue itself when the pick is just an address; no other place's city stays.
+    const came = { venue: location, address: isNamedPlace ? place.address || '' : '', city: place.city || '' };
+    venuePlace.came(came);
     setDetails(prev => ({
       ...prev,
-      venue: location,
-      // The street is the venue itself when the pick is just an address.
-      address: isNamedPlace ? place.address || '' : '',
-      ...(place.city ? { city: place.city } : {}),
+      ...came,
       ...(place.state ? { province: place.state } : {}),
       ...(place.postcode ? { zip: place.postcode } : {}),
       ...(place.country ? { country: place.country } : {}),
@@ -1944,9 +1972,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <MapPin className="w-5 h-5 absolute left-4 top-4 z-[1] pointer-events-none text-foreground" />
         <VenueAutocomplete
           value={details.venue}
-          onChange={val => setDetails(prev => ({ ...prev, venue: val }))}
+          onChange={typeVenue}
           onSelect={selectPlace}
           placeholder={placeholder}
+          below={<KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />}
           className="h-[52px] pl-12 pr-10 pb-0 rounded-full bg-field border border-border text-foreground text-lg font-medium normal-case placeholder:text-muted-foreground/60 focus:border-2 focus:border-foreground"
         />
       </div>
@@ -2055,6 +2084,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     return `${kindLabel} · ${dateName(d, { weekday: 'short', day: 'numeric', month: 'short' })}`;
   })();
 
+  // A gig's times not written yet: the wheel opens where each is likely (eighth walk A2).
+  const likely = (field: SuggestedTime) =>
+    likelyTime(field, { show: details.startTime, end: details.endTime, loadIn: details.loadInTime, soundcheck: details.soundcheckTime, minutes: details.duration });
+
   const renderTimeFields = () => (
     <div className="flex flex-col gap-4">
     <div className="grid grid-cols-2 gap-3">
@@ -2079,6 +2112,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         </FieldLabel>
         <TimePicker
           id="cem-end-time"
+          {...likely('end')}
           value={details.endTime}
           allowEmpty={endTimeOptional}
           emptyLabel={t('Add')}
@@ -2104,6 +2138,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <FieldLabel htmlFor="cem-loadin-time">{t('Load-in (optional)')}</FieldLabel>
         <TimePicker
           id="cem-loadin-time"
+          {...likely('loadIn')}
           value={details.loadInTime}
           onChange={val => setDetails(prev => ({ ...prev, loadInTime: val }))}
           accentColor={activeAccentColor}
@@ -2119,6 +2154,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <FieldLabel htmlFor="cem-soundcheck-time">{t('Soundcheck (optional)')}</FieldLabel>
         <TimePicker
           id="cem-soundcheck-time"
+          {...likely('soundcheck')}
           value={details.soundcheckTime}
           onChange={val => setDetails(prev => ({ ...prev, soundcheckTime: val }))}
           accentColor={activeAccentColor}
@@ -2311,18 +2347,26 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         isAdmin
         onPreview={setResidencyPreview}
         initial={residencyValue}
+        seed={{
+          venue: details.venue.trim(),
+          venueAddress: details.address || null,
+          venueCity: details.city || null,
+          ...(details.date ? { from: details.date, weekdays: [parseLocalDate(details.date).getDay()] } : {}),
+          ...(details.startTime ? { startTime: details.startTime } : {}),
+          endTime: details.endTime,
+        }}
         onChange={setResidencyValue}
         onSaving={setIsSaving}
+        forBand={forBand}
         needs={renderNeeds(riderAllowed, seriesNotNeeded, setSeriesPicked)}
-        leftOut={renderLeftOut(riderAllowed, seriesNotNeeded)}
-        notNeeded={riderAllowed && (seriesPicked || needsPicked || seriesNotNeeded.length > 0) ? seriesNotNeeded : null}
+        notNeeded={riderAllowed ? seriesNotNeeded : null}
         onCreated={(c, lineup, needsNotSaved) => {
           // Like a one-night gig: the next one starts from this lineup (member ids).
           rememberGigLineup(
             selectedBand.id,
             lineup.map((u) => MEMBERS.find((m) => m.user_id === u)?.id).filter((id): id is string => !!id),
           );
-          if (riderAllowed) rememberNotNeeded(selectedBand.id, seriesNotNeeded);
+          if (riderAllowed) rememberNotNeeded(selectedBand.id, eventType, seriesNotNeeded);
           onResidencyCreated?.(c);
           if (needsNotSaved) showAppToast(t('The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.'), 'error');
           // Review: created, so its autosaved draft goes (no "Draft" left on Home).
@@ -2356,8 +2400,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const renderTasksEditor = () => (
     <>
       {renderTodos()}
-
-      {renderNotesField(t('Band notes'), t('Any details, directions, or notes for the band...'))}
+      {/* A new gig's are in "For the band". */}
+      {isEditing && renderNotesField(t('Band notes'), t('Any details, directions, or notes for the band...'))}
     </>
   );
 
@@ -2383,16 +2427,17 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // 2.0: a gig is a day, a time and a place; its name writes itself. One page, no steps:
   // the lineup is the usual one, and everything else waits, closed, saying what it holds.
   const placeSet = !!details.venue.trim() && details.venue !== builtinText('TBD');
-  const pickVenue = (v: (typeof recentVenues)[number]) =>
+  const pickVenue = (v: (typeof recentVenues)[number]) => {
+    const came = { venue: v.name, address: v.address || '', city: v.city || '' };
+    venuePlace.came(came);
     setDetails(prev => ({
       ...prev,
-      venue: v.name,
-      address: v.address || '',
-      city: v.city || '',
+      ...came,
       province: '',
       zip: '',
       ...(v.country ? { country: v.country } : {}),
     }));
+  };
   // The gig in one card of rows, the same on a phone and in the columns of a tablet and a computer.
   const renderRows = () => (
       <FormCard testId="gig-rows">
@@ -2445,6 +2490,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           <FormRow label={t('Ends')} htmlFor="cem-end-time" side={<span className="bw-label-sm text-muted-foreground">{calculatedDurationBadge}</span>} cue="pick">
             <TimePicker
               id="cem-end-time"
+          {...likely('end')}
               value={details.endTime}
               onChange={val => setDetails(prev => ({ ...prev, endTime: val }))}
               accentColor={activeAccentColor}
@@ -2459,10 +2505,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <FormRow label={t('Place')} testId="gig-row-place" cue="type">
           <VenueAutocomplete
             value={details.venue}
-            onChange={val => setDetails(prev => ({ ...prev, venue: val }))}
+            onChange={typeVenue}
             onSelect={selectPlace}
             placeholder={t('Venue or address')}
             className={ROW_FIELD}
+            below={<KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />}
           />
           {placeSet && (details.address || details.city) && (
             <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{[details.address, details.city].filter(Boolean).join(', ')}</p>
@@ -2478,7 +2525,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               <Selector
                 size="sm"
                 selected={details.venue === builtinText('TBD')}
-                onClick={() => setDetails(prev => ({ ...prev, venue: builtinText('TBD'), address: '', city: '', province: '', zip: '' }))}
+                onClick={() => {
+                  venuePlace.came({ venue: '', address: '', city: '' });
+                  setDetails(prev => ({ ...prev, venue: builtinText('TBD'), address: '', city: '', province: '', zip: '' }));
+                }}
               >
                 {builtinText('TBD')}
               </Selector>
@@ -2514,6 +2564,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       <section className="flex flex-col gap-3">
         <HomeLabel>{t('Add only if you need it')}</HomeLabel>
         <FormCard testId="gig-extras">
+          <FoldCard bare testId="gig-for-band" title={t('For the band')} summary={forBandSummary(forBand, t)}>
+            <ForBandFields value={forBand} onChange={setForBand} gigs={bandGigs} window={windowMinutes(details.startTime, details.endTime)} />
+          </FoldCard>
           <FoldCard bare testId="gig-client" title={t('Client')} summary={details.clientName.trim() || t('None')}>
             {renderClientField()}
           </FoldCard>
@@ -2530,7 +2583,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             {renderEventTypeGrid()}
             {renderSettingField()}
             {renderGuestsField(t('Estimated guests'))}
-            {renderDurationField(t('Performance duration'))}
           </FoldCard>
           <FoldCard
             bare
@@ -2553,7 +2605,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           >
             {renderSetlistEditor()}
           </FoldCard>
-          {composerOn && riderAllowed && !riderOff && (
+          {composerOn && riderAllowed && needsPicked.rider !== false && (
             // Its stage plot needs the room: a sheet over the page, not a fold in a column.
             <div>
             <button
@@ -2572,8 +2624,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           <FoldCard
             bare
             testId="gig-todos"
-            title={t('To-dos & band notes')}
-            summary={[tasks.length > 0 ? tasksText(tasks.length) : null, notes.trim() || null].filter(Boolean).join(' · ') || t('None', { context: 'to-dos' })}
+            title={t('To-dos')}
+            summary={tasks.length > 0 ? tasksText(tasks.length) : t('None', { context: 'to-dos' })}
           >
             {renderTasksEditor()}
           </FoldCard>
@@ -2581,7 +2633,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             <FoldCard
               bare
               title={t('What this gig needs')}
-              summary={notNeeded.length > 0 ? <span data-testid="gig-left-out">{t('Not needed: {items}', { items: notNeededWords(notNeeded, t) })}</span> : t('Everything the band usually prepares')}
+              summary={<span data-testid="gig-needs-row">{notNeeded.length < FORM_NEEDS.length ? FORM_NEEDS.filter((k) => !notNeeded.includes(k)).map((k) => readinessName(k, t)).join(', ') : t('No rider, no contract')}</span>}
             >
               {renderNeeds()}
             </FoldCard>
@@ -2888,7 +2940,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const landscape = composerLayout.landscape;
     const preview = (
       <ComposerPreview
-        label={t('Live preview')}
+        label={t('Preview')}
         caption={t('As the band sees it')}
         className={cn('sticky top-0', landscape && 'min-h-[min(560px,calc(100dvh-140px))]')}
         footer={<div className="flex flex-col">{renderCreate()}</div>}
@@ -2967,7 +3019,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           <div className="h-14 px-4 flex items-center gap-3 bw-status-clear">
             {/* One way back at a time: with the residency form open on the Deck, only its own arrow (to one night). */}
             {!residencyPreview && <NavBackButton pane onClick={requestClose} />}
-            <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New gig')}</h2>
+            <FormTitle title={t('New gig')} />
             {draft && <span className="shrink-0 bw-label-sm text-muted-foreground">{t('Draft')}</span>}
           </div>
           {/* Laptop pose: the gig as it will be saved fills the rest of the Display. */}

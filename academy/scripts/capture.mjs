@@ -274,14 +274,14 @@ const PAPER_BOATS_LYRICS = `js:(() => { const e = [...document.querySelectorAll(
 const SONG_MENU = `js:(() => { [...document.querySelectorAll('[data-way-in][aria-expanded=false]')].find((e) => e.getBoundingClientRect().width > 0)?.click(); return true; })()`;
 const SONG_EDITOR = (title, part) => [TOOL('Repertoire'), 'wait:1500', SONG(title), 'wait:1200', SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Edit song',
   `until:!!document.querySelector('[data-testid="song-editor"]')`, 'wait:600', `clickin:[role=tablist][aria-label="Editor"]|${part}`, 'wait:800'];
-/** A song's Options at Ready for Live: a row of its own while something is missing, under More when the song is ready. */
+/** A song's Options at Ready to play: a row of its own while something is missing, under More when the song is ready. */
 const SONG_READY = [SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Options', 'wait:800', `js:(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(), of = (w) => [...d.querySelectorAll('button')].find((b) => b.innerText.trim().toLowerCase().startsWith(w));
-  if (!of('ready for live')) of('more')?.click(); return true; })()`, 'wait:600', 'click:Ready for Live'];
-/** Details' Tempo & track, open, with what a phone keeps under More tools (already open on a big screen). */
-const TEMPO = [`js:(() => { const e = document.querySelector('[data-testid="song-editor"]'), of = (w) => [...e.querySelectorAll('button')].find((b) => b.innerText.trim().toLowerCase().startsWith(w));
-  const tempo = of('tempo & track'); if (tempo?.getAttribute('aria-expanded') !== 'true') tempo?.click(); of('more tools')?.click(); return !!tempo; })()`, 'wait:800'];
-/** A row at the end of Tempo & track: Song parts on the recording (parts), Lyrics timing (timing). */
-const TIMING_ROW = (step) => `js:(() => { const b = document.querySelector('[data-testid="song-editor"] [data-editor-step=${step}] button'); b.scrollIntoView({ block: 'center' }); b.click(); return true; })()`;
+  if (!of('ready to play')) of('more')?.click(); return true; })()`, 'wait:600', 'click:Ready to play'];
+/** Track: the row under the song's file in Details ("Make the words follow"); it listens to the file, then opens its page. */
+const TRACK = [`js:(() => { const b = document.querySelector('[data-testid="song-editor"] [data-editor-step=parts] button'); b.scrollIntoView({ block: 'center' }); b.click(); return true; })()`,
+  `until:!!document.querySelector('[data-track]')`, 'wait:800'];
+/** One of Track's tabs: tempo, sections, lyrics, sound. */
+const TRACK_TAB = (tab) => [`js:(() => { document.querySelector('[role=dialog] [data-step=${tab}]').closest('button,[role=tab]').click(); return true; })()`, `until:!!document.querySelector('[data-track=${tab}]')`, 'wait:600'];
 /** A word of the lyrics, selected as a finger would: the voices go on it. */
 const SELECT_WORDS = (text) => `js:(() => { const a = document.querySelector('[data-testid="song-editor"] textarea[aria-label="Lyrics"]'), i = a.value.indexOf(${JSON.stringify(text)});
   a.scrollIntoView({ block: 'center' }); a.focus(); a.setSelectionRange(i, i + ${text.length}); document.dispatchEvent(new Event('selectionchange')); return i >= 0; })()`;
@@ -290,11 +290,10 @@ const TOP_CLICK = (label) => `js:(() => { const b = [...document.querySelectorAl
   return r.width > 0 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }); b.click(); return true; })()`;
 /** On a phone held upright the stage manager's setlist opens from the strip with the song (nothing to do on wider screens). */
 const OPEN_SETLIST = `js:(() => { [...document.querySelectorAll('button[aria-label$="Open the setlist"]')].filter((e) => e.getBoundingClientRect().width > 0).pop()?.click(); return true; })()`;
-/** Ferry Lights' editor at Tempo & track: the tempo and the steps on the recording. */
-const FERRY_FORM = ['seed:v2', 'seed:ferry', ...SONG_EDITOR('Ferry Lights', 'Details'), ...TEMPO];
-/** Sync lines' big button: tap the line it shows. */
-const TAP_LINE = `js:(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((e) => /^tap\\n/i.test(e.innerText)); b.click(); return b.innerText; })()`;
-const COUNT_2 = ['click:Play', `until:document.querySelector('[data-testid="countin-number"]')?.textContent === '2'`, 'wait:120', 'now'];
+/** Ferry Lights' editor, Details: the one demo song with a backing track and its bars. */
+const FERRY_FORM = ['seed:v2', 'seed:ferry', ...SONG_EDITOR('Ferry Lights', 'Details')];
+/** The count is 1 2 3 4: taken on beat 3, in the middle button's place. */
+const COUNT_3 = ['click:Play', `until:document.querySelector('[data-testid="countin-number"]')?.textContent === '3'`, 'wait:120', 'now'];
 /** Live's Options sheet: pick a song view, then close it. */
 const LIVE_VIEW = (view) => [TOP_CLICK('Options'), 'wait:800', `clickin:[data-v2-options-sheet]|${view}`, 'wait:400', TOP_CLICK('Close'), 'wait:800'];
 /** Live's setlist: a tap on the strip (or the top deck); on a wide screen the rail already shows it. */
@@ -307,9 +306,8 @@ const follow = (stage) => ['seed:v2', 'seed:live', 'member', ...stage.map((s) =>
 const offlineNotes = (openStage) => ['seed:v2', 'seed:live', 'member', 'push:event|Rooftop Session', 'offline', ...openStage, TOP_CLICK('Options'), 'wait:800',
   'click:Add note', 'wait:800', 'click:Continue', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Capo 2 on the last chorus', 'click:Save note', 'wait:1500',
   TOP_CLICK('Options'), 'wait:800', 'click:Add note', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Count in 4 before the bridge', 'click:Suggest to the band', 'wait:1000', 'click:Send suggestion', 'wait:2500'];
-// Harbor Lights' editor, Tempo & track: 6/8, a 2-bar count-in, the band in one beat early.
-const SONG_FORM = [...SONG_EDITOR('Harbor Lights', 'Details'), ...TEMPO,
-  'click:Time signature 6/8', 'click:2 bars', `js:(() => { document.querySelector('[data-editor-step=start] [role=group] button:nth-of-type(2)').click(); return true; })()`, 'wait:500'];
+// Ferry Lights' editor, Details: the BPM and the time, then Track with a two-bar count-in.
+const SONG_FORM = [...FERRY_FORM, 'click:2 bars', 'wait:500'];
 // Tablet and web keep the song list beside the song: clicking a row lower down leaves the list scrolled
 // to it, its header cut. This puts the list back at its top (its title folds away while a song is open, so no label to look for).
 const LIST_TOP = `js:(() => { const h = document.querySelector('[data-testid=repertoire-hub]') || document.querySelector('.bw-pane-hub'); if (!h) return false;
@@ -342,7 +340,7 @@ const RIDER_WIDE = ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200'
 /** "Mark as sent" for Lena P. (M1): her own method on top (PayPal, from the demo), and a note. */
 const PAY_LENA = ['click:Mark as sent: Lena P.', 'wait:1000', 'fill:[role=dialog] textarea, [role=dialog] input[maxlength="120"]|Sent after the show', 'wait:400'];
 /** The band rider (plan R6): the avatar, Prices & quotes, Travel & sound, OPEN BAND RIDER. */
-const BAND_RIDER = ['click:LM, Open', 'wait:1200', 'click:Prices & quotes', 'wait:1500', 'click:Travel & sound', 'wait:1000', 'click:OPEN BAND RIDER', 'wait:2000'];
+const BAND_RIDER = ['click:Band', 'wait:1200', 'click:Riders & stage', 'wait:1500', 'clickin:[data-testid=band-riders]|Band rider', 'wait:2000'];
 /** The new contract page, from "No contract yet" on Rooftop Session: on the day the checks are behind "3 things still open". */
 const GIG_CONTRACT = ['click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500',
   `js:(() => { const b = [...document.querySelectorAll('[data-testid=readiness-folded][aria-expanded=false]')].find((e) => e.getBoundingClientRect().width > 0); b?.click(); return true; })()`, 'wait:600', 'clickin:[aria-label="Show readiness"]|No contract yet', 'wait:2000'];
@@ -373,7 +371,7 @@ const RECIPES = {
   'my-money': [TOOL('Members'), 'wait:2000', 'click:Open Leo M.', 'wait:1500', 'click:My money', 'wait:1800'],
   'my-money@wide': ['click:Members', 'wait:1000', 'click:Open Leo M.', 'wait:1200', 'click:My money', 'wait:1500'],
   // ── Wave 3: band rider, monitor mixes, the venue's answer, invoice, money overview, exports ──
-  // Plan R6: Velvet Static's band rider, from Band › Prices & quotes › Travel & sound.
+  // Plan R6: Velvet Static's band rider, from Band › Riders & stage.
   'band-rider': BAND_RIDER,
   // Plan R7: the wedding's four mixes (three wedges, one in-ear).
   'rider-monitor-mixes': [...RIDER, 'top:Monitor mixes|150', 'wait:400'],
@@ -400,7 +398,8 @@ const RECIPES = {
   'music-reader': [TOOL('Repertoire'), 'wait:1500', SONG('Harbor Lights'), 'wait:1500'],
   // Weekly rehearsal (tomorrow) with songs, in Live mode on the current song.
   // Tomorrow's Weekly rehearsal from Upcoming (a tap on tomorrow's day cell misses it on the last day of a month).
-  'music-rehearsal-live': ['seed:v2', 'seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500'],
+  // The day before, the page's button is Practice: the rehearsal itself opens from Options.
+  'music-rehearsal-live': ['seed:v2', 'seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Options', 'wait:800', 'click:Rehearse', 'wait:1500'],
   'music-song-only': ['seed:v2', 'seed:live', ...STAGE],
   // The lyrics correction on Paper Boats, with Changes selected.
   // Scrolled to the review buttons (phone and foldable).
@@ -425,20 +424,21 @@ const RECIPES = {
   // The editor's words with a backing line selected: Voice, with Backing pressed.
   'voice-picker': ['seed:voices', ...SONG_EDITOR('Paper Boats', 'Lyrics & chords'), 'wait:300', SELECT_WORDS('(ooh, down the river)'), 'wait:1000'],
   'voice-picker@wide': ['seed:voices', ...SONG_EDITOR('Paper Boats', 'Lyrics & chords'), 'wait:300', SELECT_WORDS('(ooh, down the river)'), 'wait:1000', LIST_TOP],
-  'song-live-fields': [...SONG_FORM, 'top:BPM'],
+  // The Track section (the backing track, the count-in): on phone and tablet it sits below the form's top.
+  'song-live-fields': [...SONG_FORM, 'top:Track'],
   'song-live-fields@web': [...SONG_FORM, 'top:BPM', LIST_TOP],
-  'song-live-fields@tablet': [...SONG_FORM, 'top:BPM', LIST_TOP],
+  'song-live-fields@tablet': [...SONG_FORM, 'top:Track', LIST_TOP],
   // The leader's Count in on Paper Boats (96 BPM, 4/4), caught on beat 2.
-  'stage-count-in': ['seed:v2', 'seed:live', ...STAGE, ...COUNT_2],
-  'stage-count-in@wide': ['seed:v2', 'seed:live', ...STAGE_WIDE, ...COUNT_2],
+  'stage-count-in': ['seed:v2', 'seed:live', ...STAGE, ...COUNT_3],
+  'stage-count-in@wide': ['seed:v2', 'seed:live', ...STAGE_WIDE, ...COUNT_3],
   'stage-follow-tempo': follow(STAGE),
   'stage-follow-tempo@wide': follow(STAGE_WIDE),
   // The "setlist ready without signal" push, tapped by a member who was never asked.
   'live-pack-consent': ['seed:live', 'member', 'push:live-pack|Rooftop Session', 'wait:800'],
   'live-offline-ready': ['seed:live', 'seed:ready', 'seed:usd', 'push:event|Rooftop Session', 'click:Offline: 4 of 5 members ready', 'wait:600', CENTER('[role=group][aria-label=Offline]')],
-  // Two setlists kept (tonight's gig and tomorrow's rehearsal), then Band › App settings › Offline & live with Automatic download on.
+  // Two setlists kept (tonight's gig and tomorrow's rehearsal), then Band › App settings › Offline & sync with Automatic download on.
   'settings-offline-live': ['seed:live', 'seed:focus', 'member', 'push:event|Rooftop Session', 'click:Back', 'wait:800', 'push:event|Weekly rehearsal', 'click:Back', 'wait:800',
-    'click:Band', 'wait:1200', 'click:App settings', 'wait:1200', 'click:Offline & live', 'wait:1000', 'click:Automatic download', 'wait:800'],
+    'click:Band', 'wait:1200', 'click:App settings', 'wait:1200', 'click:Offline & sync', 'wait:1000', 'click:Automatic download', 'wait:800'],
   'stage-offline-banner': offlineNotes(['click:Open Live', 'wait:1500']),
   // Jazz Club Night is still a quote: the member's question on Home, answered; the admin's Who's free on the quote's event.
   // The question sits in Home's Your turn and is answered there: "You said you're free", with Undo and Add a note.
@@ -508,7 +508,7 @@ const RECIPES = {
   // The stage manager on tonight's gig: every song's audio loaded, September playing.
   // ── Live-ready release (Dec 6): the new Live, Ready for Live, Sync lines, Sections, bar 1, the full-screen stage manager ──
   // The stage manager's full screen (#457): every song's audio loaded, Paper Boats cued (not sent yet).
-  'stage-manager': ['seed:v2', 'seed:ferry', 'seed:audio', ...STAGE, TOP_CLICK('Options'), 'wait:800', 'click:Stage manager: play audio here',
+  'stage-manager': ['seed:v2', 'seed:ferry', 'seed:audio', ...STAGE, TOP_CLICK('Options'), 'wait:800', 'click:Playback: run the tracks from here',
     'until:/Audio ready (\\d+)\\/\\1\\b/i.test(document.body.innerText)', 'wait:600', OPEN_SETLIST, 'wait:800', 'click:Cue Paper Boats', 'wait:1200'],
   'live-v2-screen': ['seed:v2', 'seed:ferry', ...STAGE],
   // Ferry Lights played by the leader: the second line of the verse sung, G lit in the chord row.
@@ -517,10 +517,10 @@ const RECIPES = {
   'live-v2-ready-song@wide': ['seed:v2', 'seed:ferry', 'click:Repertoire', 'wait:800', SONG('Paper Boats'), 'wait:1200', LIST_TOP, ...SONG_READY, 'wait:1000'],
   'live-v2-ready-setlist': ['seed:v2', 'seed:ferry', 'click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', CENTER('[data-testid=setlist-live-readiness]'), 'wait:600'],
   'live-v2-ready-setlist@wide': ['seed:v2', 'seed:ferry', 'click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'click:Setlist', 'wait:1200', CENTER('[data-testid=setlist-live-readiness]'), 'wait:600'],
-  // Three lines tapped along with Ferry Lights' track, a bar apart from its bar 1.
-  'live-v2-sync-lines': [...FERRY_FORM, TIMING_ROW('timing'), 'wait:1500', 'click:Play', 'wait:1000', TAP_LINE, 'wait:4000', TAP_LINE, 'wait:3000', TAP_LINE, 'wait:1200'],
-  'live-v2-track-sections': [...FERRY_FORM, TIMING_ROW('parts'), 'wait:1500'],
-  'live-v2-bar1-found': ['seed:nobar1', ...FERRY_FORM, 'click:Find the tempo', `until:!!document.querySelector('[data-found], [data-choose]')`, 'wait:900'],
+  // Track on Ferry Lights: the lines on their bars, the sections, and the tempo found in a file with nothing written yet.
+  'live-v2-sync-lines': [...FERRY_FORM, ...TRACK, ...TRACK_TAB('lyrics')],
+  'live-v2-track-sections': [...FERRY_FORM, ...TRACK, ...TRACK_TAB('sections')],
+  'live-v2-bar1-found': ['seed:nobar1', ...FERRY_FORM, ...TRACK, ...TRACK_TAB('tempo')],
 };
 
 // Under "Wi-Fi only" the phone and tablet apps say one thing and a browser another (OfflineLiveSection):

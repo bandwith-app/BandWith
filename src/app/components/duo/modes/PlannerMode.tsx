@@ -3,7 +3,7 @@ import { BandDot, EventMark, type EventKind } from '@/app/components/bw';
 import type { BandMark } from '@/lib/bandColor';
 import { ChevronLeft, ChevronRight, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { currencySymbol, money, useCurrency } from '@/lib/currency';
+import { money, useCurrency } from '@/lib/currency';
 import { toLocalDateString, parseLocalDate } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import { useT, dateName, intlLocale } from '@/lib/i18n';
@@ -35,6 +35,8 @@ export interface PlannerEvent {
   hold?: boolean;
   /** A cancelled gig: reads CANCELLED, not counted, the day is free. */
   cancelled?: boolean;
+  /** One date of a repeating rehearsal I can't make (355): said, neutral, not counted, the day is free. */
+  out?: boolean;
   /** People in several bands: whose event it is (name and dot on its agenda row). */
   band?: BandMark;
 }
@@ -54,6 +56,8 @@ export interface PlannerModeProps {
   /** "I can't make this day", for today and later (82, 83). */
   isBusy?: (date: string) => boolean;
   onToggleBusy?: (date: string) => void;
+  /** A time away from that day on (walk C7). */
+  onAway?: (date: string) => void;
   /** "Who's free" on the selected day's week (109); left out with no band to count. */
   onWhoIsFree?: (date: string) => void;
   /** See FoldSplit. Default 70 (page level). */
@@ -100,7 +104,7 @@ export function monthStats(events: PlannerEvent[], month: Date, currency?: strin
   const m = month.getMonth();
   const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
   const inMonth = events.filter((e) => e.date.startsWith(prefix));
-  const busy = new Set(events.filter((e) => !e.cancelled).map((e) => e.date.slice(0, 10)));
+  const busy = new Set(events.filter((e) => !e.cancelled && !e.out).map((e) => e.date.slice(0, 10)));
   let freeWeekends = 0;
   const last = new Date(y, m + 1, 0).getDate();
   for (let d = 1; d <= last; d++) {
@@ -119,7 +123,7 @@ export function monthStats(events: PlannerEvent[], month: Date, currency?: strin
   }
   return {
     gigs: inMonth.filter((e) => e.kind === 'gig' && !e.draft && !e.hold).length,
-    rehearsals: inMonth.filter((e) => e.kind === 'rehearsal' && !e.draft).length,
+    rehearsals: inMonth.filter((e) => e.kind === 'rehearsal' && !e.draft && !e.out).length,
     fees: fees / 100,
     otherFees: Object.fromEntries(Object.entries(otherFees).map(([k, c]) => [k, c / 100])),
     freeWeekends,
@@ -150,6 +154,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   onProposeRehearsal,
   isBusy,
   onToggleBusy,
+  onAway,
   onWhoIsFree,
   zIndex,
   filters,
@@ -187,7 +192,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   const stats = useMemo(() => monthStats(events, month, bandCurrency), [events, month, bandCurrency]);
   /** A fee in its gig's own currency when that is not the band's (180). */
   const feeText = (v: number, cur: string | null) =>
-    cur ? `${currencySymbol(cur)}${v.toLocaleString(intlLocale(), { maximumFractionDigits: 0 })}` : money(v);
+    money(v, 'auto', cur);
   const cells = useMemo(() => monthCells(month), [month]);
   const agenda = byDay.get(selected) ?? [];
   const ahead = selected >= today;
@@ -205,13 +210,13 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   };
 
   const counts: { label: string; value: string }[] = [
-    { label: t('Gigs'), value: String(stats.gigs) },
-    { label: t('Rehearsals'), value: String(stats.rehearsals) },
+    { label: stats.gigs === 1 ? t('Gig') : t('Gigs'), value: String(stats.gigs) },
+    { label: stats.rehearsals === 1 ? t('Rehearsal') : t('Rehearsals'), value: String(stats.rehearsals) },
     // One figure per currency, the band's first, never one sum (review M4).
     ...(isAdmin
       ? [{ label: t('Fees'), value: [money(stats.fees), ...Object.entries(stats.otherFees).sort(([a], [b]) => a.localeCompare(b)).map(([c, v]) => feeText(v, c))].join(' · ') }]
       : []),
-    { label: t('Free weekends'), value: String(stats.freeWeekends) },
+    { label: stats.freeWeekends === 1 ? t('Free weekend') : t('Free weekends'), value: String(stats.freeWeekends) },
   ];
 
   const weeks = cells.length / 7;
@@ -249,9 +254,9 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
               const i = wk * 7 + j;
               if (!d) return <span key={`pad-${i}`} aria-hidden />;
               const list = byDay.get(d) ?? [];
-              const kinds = KIND_ORDER.filter((k) => list.some((e) => e.kind === k && !e.hold)).slice(0, 3);
-              // A date on hold: a neutral dot (no event colour).
-              const held = kinds.length < 3 && list.some((e) => e.hold);
+              const kinds = KIND_ORDER.filter((k) => list.some((e) => e.kind === k && !e.hold && !e.out)).slice(0, 3);
+              // A date on hold, or one I can't make: a neutral dot (no event colour).
+              const held = kinds.length < 3 && list.some((e) => e.hold || e.out);
               const isSel = d === selected;
               const isToday = d === today;
               return (
@@ -260,7 +265,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   type="button"
                   role="gridcell"
                   aria-selected={isSel}
-                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}${list.length && list.every((e) => e.cancelled) ? `, ${t('CANCELED')}` : ''}`}
+                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}${list.length && list.every((e) => e.cancelled) ? `, ${t('CANCELED')}` : ''}${list.length && list.every((e) => e.out) ? `, ${t("You can't make it")}` : ''}`}
                   onClick={() => select(d)}
                   className={cn(
                     'h-full max-h-11 self-center rounded-[12px] flex flex-col items-center justify-center gap-0.5 cursor-pointer',
@@ -327,7 +332,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   }}
                   className="w-full min-h-14 flex items-center gap-3 rounded-[16px] bg-muted px-3 py-2 text-left cursor-pointer disabled:cursor-default"
                 >
-                  <span className={e.hold ? 'saturate-0 opacity-70' : e.draft ? 'saturate-[0.3] opacity-70' : undefined}>
+                  <span className={e.hold || e.out ? 'saturate-0 opacity-70' : e.draft ? 'saturate-[0.3] opacity-70' : undefined}>
                     <EventMark kind={e.kind} size={24} />
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col">
@@ -336,7 +341,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm">
                         {e.band && <BandDot color={e.band.color} size={8} />}
                         <span className="text-muted-foreground truncate">
-                          {[e.cancelled ? t('CANCELED') : null, e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time) || (e.kind === 'past' ? null : t('Time TBD')), e.venue].filter(Boolean).join(' · ')}
+                          {[e.cancelled ? t('CANCELED') : e.out ? t("You can't make it") : null, e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time) || (e.kind === 'past' ? null : t('Time TBD')), e.venue].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                     )}
@@ -375,6 +380,11 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
         {ahead && onToggleBusy && (
           <DeckButton tone="outline" className={half} aria-pressed={busy} onClick={() => { haptic.tap(); onToggleBusy(selected); }}>
             {busy ? t("I'm free after all") : t("I can't make this day")}
+          </DeckButton>
+        )}
+        {ahead && onAway && (
+          <DeckButton tone="outline" className={half} onClick={() => { haptic.tap(); onAway(selected); }}>
+            {t('Away for longer')}
           </DeckButton>
         )}
         {onWhoIsFree && (

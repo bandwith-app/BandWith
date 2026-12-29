@@ -6,6 +6,7 @@ import { FormError, PillField } from '@/app/components/bw/Form';
 import { BwSheet, ScreenHeader } from '@/app/components/bw/Screen';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
+import { useErrorInView } from '@/app/components/bw/useErrorInView';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { FileText, Flag, Pencil, Plus, Trash2 } from '@/app/components/icons';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
@@ -268,13 +269,15 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     return Number.isNaN(d.getTime()) ? '' : dateName(d, { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
+  const errorInView = useErrorInView();
   return (
     <motion.div
+      ref={errorInView}
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-detail bw-pane-one bw-fold-form outline-none fixed inset-0 z-[74] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+      className="bw-pane-detail bw-pane-one bw-fold-form outline-none fixed inset-0 z-[74] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden scroll-pt-28 scroll-pb-32"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       role="dialog"
       aria-label={t('Band files')}

@@ -83,4 +83,15 @@ describe("the venue's answer on the rider card", () => {
     render(<RiderStageScreen state={state} isAdmin eventTitle="Hudson Valley Wedding" people={[]} canEditPlot={false} onClose={vi.fn()} />);
     expect(screen.getAllByText(/We only have two wedges\./).length).toBeGreaterThan(0);
   });
+
+  it('a member is told, by the PDF button, that theirs has no requirements & notes', () => {
+    const state = { stage: null, rider: sent, isSuggestion: false, lineup: [], loading: false, error: null, save: vi.fn(), createRider: vi.fn(), shareRiderPdf: vi.fn(), shareRiderLink: vi.fn() } as unknown as EventStageState;
+    const line = 'Requirements & notes aren’t in your PDF. An admin’s PDF has them.';
+    const page = (isAdmin: boolean) => <RiderStageScreen state={state} isAdmin={isAdmin} eventTitle="Hudson Valley Wedding" people={[]} canEditPlot={false} onClose={vi.fn()} />;
+    const { unmount } = render(page(false));
+    expect(screen.getAllByText(line).length).toBeGreaterThan(0);
+    unmount();
+    render(page(true));
+    expect(screen.queryByText(line)).toBeNull();
+  });
 });

@@ -11,14 +11,14 @@ import React from 'react';
 import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
-const role = { isAdmin: true, members: 1 };
+const role = { isAdmin: true, members: 1, admins: 1 };
 const kept = vi.hoisted(() => ({ drafts: [] as unknown[] }));
 vi.mock('@/lib/wizardDrafts', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useEventDrafts: () => kept.drafts }));
 vi.mock('@/lib/BandContext', async (orig) => ({
   ...(await orig<typeof import('@/lib/BandContext')>()),
   useBand: () => ({
     isAdmin: role.isAdmin,
-    selectedBand: { id: 'b1', name: 'Velvet Static', members: Array.from({ length: role.members }, (_, i) => ({ id: `m${i}` })) },
+    selectedBand: { id: 'b1', name: 'Velvet Static', members: Array.from({ length: role.members }, (_, i) => ({ id: `m${i}`, user_id: i === 0 ? 'u1' : `o${i}`, role: i < role.admins ? 'admin' : 'member' })) },
     bands: [],
   }),
   useOptionalBand: () => ({ isAdmin: role.isAdmin, selectedBand: { id: 'b1', name: 'Velvet Static' } }),
@@ -279,9 +279,21 @@ describe('who sees the drafts', () => {
     renderHome({ isAdmin: true, dashboardData: { upcomingEvents: [], recentQuotes: [] } });
     expect(screen.getByText(/Only you can see these/)).toBeTruthy();
   });
+  it('one admin: no word of other admins', () => {
+    role.members = 3;
+    renderHome({ isAdmin: true, dashboardData: { upcomingEvents: [], recentQuotes: [quote] } });
+    expect(screen.queryByText(/other admins/)).toBeNull();
+    expect(screen.getByText(/^Of a quote with a date/)).toBeTruthy();
+    expect(screen.queryByText(/Only you can see these/)).toBeNull();
+    role.members = 1;
+  });
   it('a quote is seen by the other admins too, and it says so', () => {
+    role.members = 3;
+    role.admins = 3;
     renderHome({ isAdmin: true, dashboardData: { upcomingEvents: [], recentQuotes: [quote] } });
     expect(screen.getByText(/The band’s other admins see the quotes too/)).toBeTruthy();
     expect(screen.queryByText(/Only you can see these/)).toBeNull();
+    role.members = 1;
+    role.admins = 1;
   });
 });

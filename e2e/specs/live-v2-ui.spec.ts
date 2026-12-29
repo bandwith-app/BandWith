@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, intoLive } from '../support/flows';
 import { holdStop, isLaptop, liveStop } from '../support/live';
 
 /**
@@ -82,7 +82,7 @@ async function openV2(app: App) {
   );
   await app.open();
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
 }
 
@@ -338,7 +338,7 @@ test.describe('Live v2 screen', () => {
     }
     expect.soft(await transportOverflow(transport), 'transport labels fit their buttons while playing').toEqual([]);
     if (process.env.V2_SHOTS) {
-      // After GO has faded (within a beat): the song as the band reads it.
+      // Past the first line: the song as the band reads it.
       await page.waitForTimeout(1500);
       await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-playing.png` });
     }
@@ -357,7 +357,7 @@ test.describe('Live v2 screen', () => {
       await transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') }).click();
       await expect(liveStop(app)).toBeEnabled({ timeout: 15_000 });
       await expect(page.locator('[data-v2-rail] [data-v2-now-next]')).toBeVisible({ timeout: 15_000 });
-      // The count-in is over and GO has faded.
+      // The count is over: the song is running.
       if (process.env.V2_SHOTS) await page.waitForTimeout(3000);
       if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-full.png` });
       await holdStop(app);
@@ -375,7 +375,7 @@ test.describe('Live v2 screen', () => {
     await expect(page.locator('[data-bw-stage]')).toHaveCount(0);
     await expect(page.locator('html')).not.toHaveAttribute('data-bw-stage-full', /.*/);
     await expect(page.locator('html')).not.toHaveAttribute('data-bw-live-v2', /.*/);
-    await expect(app.button('Open Live', { exact: true }).first()).toBeVisible();
+    await expect(app.button('Options', { exact: true }).first()).toBeVisible();
     // The list pane beside the event is back on two-pane layouts, the Duo rail too.
     if (info.project.name === 'ipad-landscape' || info.project.name === 'duo-book') await expect(page.getByText(app.t('Upcoming'), { exact: true }).first()).toBeVisible();
     if (info.project.name === 'duo-book' || info.project.name === 'duo-closed') await expect(page.locator('.bw-duo-rail').first()).toBeVisible();

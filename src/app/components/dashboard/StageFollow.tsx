@@ -66,6 +66,7 @@ import { useTranspose } from '@/app/components/ui/Transpose';
 import { isPinching } from '@/lib/songPage/usePinch';
 import { transposeChord } from '@/lib/transpose';
 import { songTempo } from '@/lib/tempoMap';
+import { planPlayed } from '@/lib/track/timeline';
 import '@/styles/follow.css';
 import { NoteText } from '@/app/components/ui/Accidentals';
 
@@ -102,6 +103,8 @@ export interface FollowSong {
   firstDownbeatMs?: number | null;
   /** D4: the sections the cut track plays (songs.track_arrangement, raw; for `audio` only). */
   trackArrangement?: unknown;
+  /** songs.track_plan (raw): the song on its bars. */
+  trackPlan?: unknown;
 }
 
 // ── The per-device switch ──────────────────────────────────────────────────
@@ -388,6 +391,7 @@ export function useFollowTempo(opts: {
             bpm: song.bpm,
             durationSeconds: secondsOf(song.duration),
             lineTiming: song.lineTiming,
+            trackPlan: planPlayed(song.trackPlan, song.audio, song),
             // Live v2 (S3): every phone follows the same arranged timeline.
             ...(v2
               ? {
@@ -836,7 +840,7 @@ export const FollowStrip: React.FC<{
 }> = ({ follow, accent, className, noStart, compact, noStatus }) => {
   const t = useT();
   const frame = useFrame(follow);
-  // The count-in strip says it is starting; a row here for those beats would push the song up when it goes at GO.
+  // The count-in strip says it is starting; a row here for those beats would push the song up when it goes.
   const countingIn = !!useCountInStrip();
   if (!follow.shown) return null;
   // Over a live v2 song only what needs a hand: a section being repeated (Let go) or a wait (Go on).

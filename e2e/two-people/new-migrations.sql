@@ -1,4 +1,4 @@
--- Stops the run when one of the migrations App 2.0 goes out with is not in: the journeys
+-- Stops the run when one of the migrations App 2.0 and 2.1 go out with is not in: the journeys
 -- would then try an app that nobody gets.
 \set ON_ERROR_STOP on
 DO $$
@@ -21,7 +21,13 @@ BEGIN
     ('335 songs.other_audio_url', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'songs' AND column_name = 'other_audio_url')),
     ('336 song_pages', to_regclass('public.song_pages') IS NOT NULL),
     ('336 its switch on', EXISTS (SELECT 1 FROM public.app_flags WHERE key = 'song_pages' AND enabled)),
-    ('337 song_notice_queue', to_regclass('public.song_notice_queue') IS NOT NULL)
+    ('337 song_notice_queue', to_regclass('public.song_notice_queue') IS NOT NULL),
+    ('360 songs.track_plan', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'songs' AND column_name = 'track_plan')),
+    ('361 band_plug_ins, band_plug_asks', to_regclass('public.band_plug_ins') IS NOT NULL AND to_regclass('public.band_plug_asks') IS NOT NULL),
+    ('361 bw_ask_plug_in, bw_set_plug_in', (SELECT count(DISTINCT proname) = 2 FROM pg_proc WHERE proname IN ('bw_ask_plug_in', 'bw_set_plug_in'))),
+    ('362 bw_my_stage_units', EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'bw_my_stage_units')),
+    ('363 bands.count_in_by', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bands' AND column_name = 'count_in_by')),
+    ('364 bands.gig_not_needed', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bands' AND column_name = 'gig_not_needed'))
   ) v(what, there) WHERE NOT there;
   IF missing IS NOT NULL THEN RAISE EXCEPTION 'Not in the database: %', missing; END IF;
 END $$;

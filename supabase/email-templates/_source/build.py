@@ -142,6 +142,16 @@ def fallback_link(url):
                       f'Paste this link into your browser:<br><a href="{url}" style="font-family:{MONO};font-size:12px;line-height:18px;color:#000000;text-decoration:underline;word-break:break-all;">{url}</a>')
 
 
+# Small, after the main button: the store pages (src/lib/storeBanner.ts). What it says holds whatever opens the link.
+APP_STORE = "https://apps.apple.com/app/id6833975020"
+PLAY_STORE = "https://play.google.com/store/apps/details?id=fun.bandwith.app"
+
+
+def store_links(text):
+    link = "color:#000000;text-decoration:underline;"
+    return info_block("Get the app", f'<a href="{APP_STORE}" style="{link}">iPhone and iPad</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="{PLAY_STORE}" style="{link}">Android</a><br>{text}')
+
+
 # Rule: LIME = band moments (joining, people, news). INK = account & security.
 # The code is what the app asks for on "Check your email" (src/lib/signupCode.ts:
 # SIGNUP_CODE_LENGTH digits = the project's "Email OTP length"). The link stays
@@ -156,6 +166,7 @@ def confirm_signup(variant="lime"):
                  "Copy this code and paste it in BandWith to finish creating your account.",
                  "Confirm with this link", "{{ .ConfirmationURL }}", code_box("{{ .Token }}", "Your BandWith code is")),
             info_card([
+                store_links("Or stay on the web: it&rsquo;s the same account."),
                 fallback_link("{{ .ConfirmationURL }}"),
                 info_block("Not you?",
                            "If you didn&rsquo;t sign up for BandWith, ignore this email. No account is created until the address is confirmed."),
@@ -244,6 +255,7 @@ def band_invite(variant="lime"):
                  "Accept invite", "{{InviteURL}}",
                  details([("Band", "{{BandName}}"), ("Your role", "{{Role}}"), ("Invited by", "{{InviterName}}")])),
             info_card([
+                store_links("Use {{To}} there and the invite is waiting."),
                 fallback_link("{{InviteURL}}"),
                 info_block("Not expecting this?",
                            "Ignore it &mdash; you won&rsquo;t join any band unless you accept. The invite expires in 7 days."),
@@ -263,6 +275,7 @@ def invite_reminder(variant="lime"):
                  "Accept invite", "{{InviteURL}}",
                  details([("Band", "{{BandName}}"), ("Your role", "{{Role}}"), ("Expires", "{{ExpiresInLabel}}")])),
             info_card([
+                store_links("Use {{To}} there and the invite is waiting."),
                 fallback_link("{{InviteURL}}"),
                 info_block("Not for you?",
                            "Ignore this email and the invite simply expires. Nothing else happens."),
@@ -325,6 +338,7 @@ def welcome(variant="lime"):
                     ("Add your first gig", "Date, venue and fee &mdash; everyone in the band sees it the moment you save."),
                     ("Bring the band in", "Invite members by email or share a link. Roles keep admins and members apart."),
                 ]),
+                store_links("Use {{To}} there: it&rsquo;s the same account."),
             ]),
             footer("You&rsquo;re getting this because you created a BandWith account with {{To}}.", APP),
         ],
@@ -741,7 +755,7 @@ def preview(html):
                 .replace("{{ .SiteURL }}", PUBLIC_URL)
                 .replace("{{ .Token }}", "482913"))
     for k, v in {"BandName": "The Night Shift", "InviterName": "Marco Rossi", "Role": "Drums",
-                 "InviteURL": PUBLIC_URL + "/?invite=k3x9q2…", "AppURL": PUBLIC_URL,
+                 "InviteURL": PUBLIC_URL + "/invite?invite=k3x9q2…", "AppURL": PUBLIC_URL,
                  "To": "alex@example.com", "ExpiresIn": "in 3 days", "ExpiresInLabel": "In 3 days",
                  "NewMemberName": "Alex Bianchi", "HeroName": "Alex Bianchi", "FirstName": "Alex", "NameSuffix": ", Alex", "IssueLabel": "November 2026",
                  "Preheader": "Setlists that time themselves, faster quotes and a calmer calendar.",
@@ -798,8 +812,11 @@ def write_ts_module():
         " * Unknown placeholders are left empty so a missing value never leaks `{{Key}}`.\n"
         " * Line breaks in a value become <br> (after escaping).\n"
         " */\n"
-        "export function renderEmail(name: EmailTemplateName, vars: Record<string, string>): { subject: string; html: string } {\n"
-        "  const t = EMAIL_TEMPLATES[name];\n"
+        "export function renderEmail(\n"
+        "  name: EmailTemplateName,\n"
+        "  vars: Record<string, string>,\n"
+        "  t: { subject: string; html: string } = EMAIL_TEMPLATES[name],\n"
+        "): { subject: string; html: string } {\n"
         "  const value = (key: string) => vars[key] ?? \"\";\n"
         "  // Optional blocks: <!--if:Key-->…<!--/if:Key--> stays only when Key has a value,\n"
         "  // <!--ifnot:Key-->…<!--/ifnot:Key--> only when it has none.\n"
@@ -814,13 +831,31 @@ def write_ts_module():
     )
 
 
+# The sign-in emails in the person's language (auth_words.py); reauthentication stays English.
+SIGN_IN_SUBJECTS = {
+    "confirm-signup": "Your BandWith code is {{ .Token }}",
+    "magic-link": "Your BandWith sign-in link",
+    "reset-password": "Reset your BandWith password",
+    "change-email": "Confirm your new email",
+}
+
+
 if __name__ == "__main__":
+    sys.path.insert(0, str(HERE))
+    from auth_words import localized, subject
+
     out = HERE / "out"
     out.mkdir(exist_ok=True)
     for name, fn in TEMPLATES.items():
         h = fn()
-        (out / f"{name}.html").write_text(real(h))
         (out / f"{name}.preview.html").write_text(preview(h))
+        if name in SIGN_IN_SUBJECTS:
+            # Pasted in the dashboard from the file beside this folder.
+            h = localized(h)
+            (HERE.parent / f"{name}.html").write_text(real(h))
+        (out / f"{name}.html").write_text(real(h))
+    (HERE.parent / "sign-in-subjects.txt").write_text("".join(
+        f"{name}.html\n{subject(english)}\n\n" for name, english in SIGN_IN_SUBJECTS.items()))
     if "--ts" in sys.argv:
         write_ts_module()
         print("wrote", TS_MODULE)

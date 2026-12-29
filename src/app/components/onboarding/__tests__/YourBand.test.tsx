@@ -14,6 +14,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: h.user, profile: null, signOut: vi.fn(async () => ({ error: null })) }) }));
 
 import { YourBand } from '../YourBand';
+import { yourBandTyped } from '@/lib/yourBandDraft';
 
 const saveBand = vi.fn(async (): Promise<{ ok: true } | { ok: false; error: string }> => ({ ok: true }));
 const on = { onBack: vi.fn(), onBandReady: vi.fn() };
@@ -60,6 +61,28 @@ describe('Your band', () => {
     fireEvent.change(screen.getByLabelText('Other instrument'), { target: { value: 'Banjo' } });
     await createIt();
     expect(on.onBandReady).toHaveBeenCalledWith({ fullName: 'Leo M.', instruments: ['Banjo'] });
+  });
+
+  it('the page loads again (or the phone closes the app): what was typed is still there, until the band is made', async () => {
+    h.user = { id: 'u1', email: 'a@example.com' };
+    show();
+    expect(yourBandTyped('u1')).toBeNull();
+    typeBand('The Late Trains');
+    fireEvent.click(screen.getByRole('button', { name: 'Guitar' }));
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Leo M.' } });
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    cleanup();
+    expect(yourBandTyped('u1')).not.toBeNull();
+    // Never somebody else's.
+    expect(yourBandTyped('u2')).toBeNull();
+    show();
+    expect(screen.getByLabelText('Band name')).toHaveValue('The Late Trains');
+    expect(screen.getByLabelText('Your name')).toHaveValue('Leo M.');
+    expect(screen.getByRole('button', { name: 'Guitar' })).toHaveAttribute('aria-pressed', 'true');
+    await createIt();
+    expect(on.onBandReady).toHaveBeenCalledWith({ fullName: 'Leo M.', instruments: ['guitar'] });
+    cleanup();
+    expect(yourBandTyped('u1')).toBeNull();
   });
 
   it('a band that could not be saved stays here, says so and tries again', async () => {

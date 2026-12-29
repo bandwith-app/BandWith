@@ -151,7 +151,7 @@ export const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loadin
   ].filter((time) => !!time.value);
   const place = [gig.venue, gig.city].filter(Boolean).join(', ');
   const kind = gig.kind ?? 'gig';
-  const fee = kind !== 'rehearsal' && isAdmin && gig.fee !== null && gig.fee !== undefined && gig.fee !== '' ? money(gig.fee, 0, gig.currency) : null;
+  const fee = kind !== 'rehearsal' && isAdmin && gig.fee !== null && gig.fee !== undefined && gig.fee !== '' ? money(gig.fee, 'auto', gig.currency) : null;
 
   return (
     // Hero card, edge to edge (Figma: hero cards run to the Display's edges).

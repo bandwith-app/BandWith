@@ -1,7 +1,8 @@
 /**
  * Writes docs/lifecycles: one page per lifecycle model (Mermaid state
  * diagram, what each state must show, what each event does, the generated
- * paths, known bugs and manual checks) and the README index.
+ * paths, known bugs and manual checks), the order of Home's "Your turn"
+ * and the README index.
  *
  *   pnpm e2e:models:docs           write the pages
  *   pnpm e2e:models:docs --check   fail when a page is out of date
@@ -14,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { MODELS } from './index.ts';
 import { generatePaths, runnable, transitionsOf, type EventSpec, type Lifecycle, type StateSpec } from './lifecycle.ts';
 import { coverageOf } from './coverage.ts';
+import { homeOrderPage } from './homeOrder.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DOCS = join(ROOT, 'docs', 'lifecycles');
@@ -102,6 +104,7 @@ function readme(): string {
   }
   const sum = (k: 'states' | 'transitions' | 'coveredStates' | 'coveredTransitions' | 'paths' | 'tests') => rows.reduce((a, r) => a + r[k], 0);
   out.push(`| **Total** | | ${sum('coveredStates')}/${sum('states')} | ${sum('coveredTransitions')}/${sum('transitions')} | ${sum('paths')} | ${sum('tests')} | ${rows.reduce((a, r) => a + r.knownBugs.length, 0)} |`, '');
+  out.push('Not a lifecycle, but kept here too: [the order of Home\'s "Your turn"](home-order.md).', '');
   out.push('## Where things live', '');
   out.push('- `e2e/models/lifecycle.ts`: the shared core (`defineLifecycle`, path generation, known bugs).');
   out.push('- `e2e/models/<name>.model.ts`: a model (pure: no Playwright), with the code / migration / Academy sources in its header.');
@@ -127,7 +130,7 @@ function readme(): string {
 }
 
 const check = process.argv.includes('--check');
-const files: [string, string][] = [[join(DOCS, 'README.md'), readme()], ...MODELS.map((m) => [join(DOCS, `${m.id}.md`), page(m)] as [string, string])];
+const files: [string, string][] = [[join(DOCS, 'README.md'), readme()], [join(DOCS, 'home-order.md'), homeOrderPage()], ...MODELS.map((m) => [join(DOCS, `${m.id}.md`), page(m)] as [string, string])];
 mkdirSync(DOCS, { recursive: true });
 let stale = 0;
 for (const [file, text] of files) {

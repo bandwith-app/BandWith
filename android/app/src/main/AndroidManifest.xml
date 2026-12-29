@@ -33,6 +33,15 @@
                 <data android:scheme="com.bandwith.app" android:host="auth" />
             </intent-filter>
 
+            <!-- A band invite: https://app.bandwith.fun/invite?invite=<token>, and no other address of the web app
+                 (sign-in, client pages, calendars stay in the browser). Verified by /.well-known/assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="app.bandwith.fun" android:path="/invite" />
+            </intent-filter>
+
             <!-- MusicXML chord charts opened from other apps ("Open with BandWith"): src/lib/chartInbox.ts -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -121,6 +130,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- "Tell me when to leave": the notice comes on the minute, only once the person allows "Alarms & reminders". -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- In-app updates of the tester APK (ApkUpdatePlugin): Android asks the user once
          ("Allow from this source") before BandWith may open the installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

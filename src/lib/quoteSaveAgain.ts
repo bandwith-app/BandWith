@@ -95,7 +95,7 @@ export async function finishEarlierQuoteSave(quoteId: string, q: Partial<AppQuot
   // Written for a gig that was there already: that gig is not the quote's to change.
   if (q.eventId) return { quote: saved.data, error: null, eventId: linked ?? q.eventId, miss: null };
   const lineup = appMusiciansToDb(q.musicians);
-  const held = await syncQuoteHoldEvent(quoteId, q, lineup, before.musicians?.map((m) => m.userId));
+  const held = await syncQuoteHoldEvent(quoteId, q, lineup, before.musicians?.map((m) => m.userId), before);
   if (held.data || held.confirmed) return { quote: saved.data, error: null, eventId: held.data ?? linked, miss: null };
   if (held.error) return { quote: saved.data, error: null, eventId: linked, miss: held.gigFound || linked ? 'lineup' : 'date' };
   if (!q.eventDate) return { quote: saved.data, error: null, eventId: null, miss: null };

@@ -35,7 +35,7 @@ const NOW = 1_795_000_000_123.4567;
 
 /** The heaviest count-in the app makes: an odd meter with its grouping, two bars, a pickup, counting up, the BPM per tick. */
 const heavy: CountInState = {
-  ...startCountIn({ from: LEADER, songId: SONG, bpm: 132.25, meter: meterOf('11/8', [3, 3, 3, 2], true), bars: 2, pickup: 3, style: 'up', now: NOW }),
+  ...startCountIn({ from: LEADER, songId: SONG, bpm: 132.25, meter: meterOf('11/8', [3, 3, 3, 2], true), bars: 2, pickup: 3, now: NOW }),
   seq: 4_000_000_003,
 };
 const plain: CountInState = startCountIn({ from: LEADER, songId: SONG, bpm: 120, meter: meterOf('4/4'), now: NOW });

@@ -31,7 +31,8 @@ describe('the list under the stage', () => {
   it('counts the equal ones and names the riser as everywhere else', () => {
     const { container } = render(<StagePlotView plot={plot} units="imperial" />);
     const said = [...container.querySelectorAll('[data-plot-under] > span')].map((e) => e.textContent);
-    expect(said).toEqual(['Riser 8 × 8 ft · 1 ft', 'DR Drums and all of the percussion', '2 × Power drop (2 × 20 A)']);
+    expect(said).toEqual(['Riser 8 × 8 ft · 1 ft', '2 × Power drop (2 × 20 A)']);
+    expect([...container.querySelectorAll('[data-plot-key] > li')].map((e) => e.textContent)).toEqual(['Drums and all of the percussion']);
   });
 
   it('a channel with no free place is read there beside its code, and only there; a monitor’s mix stays', () => {
@@ -54,8 +55,10 @@ describe('the list under the stage', () => {
       />,
     );
     const said = [...container.querySelectorAll('[data-plot-under] > span')].map((e) => e.textContent);
-    expect(said).toEqual(['BS Bass 1', 'KY Keys 4, 5', 'DI 2, 3']);
+    expect(said).toEqual(['DI 2, 3']);
+    // The musicians beside their icon.
+    expect([...container.querySelectorAll('[data-plot-key] > li')].map((e) => e.textContent)).toEqual(['Bass1', 'Keys4, 5']);
     const drawn = [...container.querySelectorAll('[data-held-size]:not(.invisible)')].map((e) => e.textContent);
-    expect(drawn).toEqual(['BS', 'KY', 'DI', 'M1']);
+    expect(drawn).toEqual(['DI', 'M1']);
   });
 });

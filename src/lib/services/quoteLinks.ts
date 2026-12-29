@@ -42,12 +42,26 @@ import { quoteTaxLabel } from '@/lib/quoteTax';
 import { lineupName } from '@/lib/clientText';
 import { chosenOption, hasProductionLine, quoteBandSize, quoteOccasion, quoteSets } from '@/lib/quoteFacts';
 import { quoteChanged } from '@/lib/quoteChanged';
+import { rememberEarlierClient } from '@/lib/earlierClient';
 import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { QUOTE_EMAIL_INTERVAL_MS, quoteEmailWaitMs } from '../../../supabase/functions/_shared/quote-email-claim';
 
 export type { ClientQuoteSnapshot, QuoteLinkStatus } from '@/quote/types';
 
+/** What the page of an accepted quote says now, in words of their language: sums and days ready to read. */
+export interface AcceptedNow {
+  paid: string | null;
+  full: boolean;
+  left: string | null;
+  leftBy: string | null;
+  /** Asked while nothing came in. */
+  deposit: string | null;
+  depositBy: string | null;
+}
+
 export type QuoteMessageKind = 'sent' | 'reminder' | 'updated';
+/** 352: a change of what they accepted: its total and, once something came in, what they paid and what is left of it. */
+export interface ChangeMessage { samePrice: boolean; paid: string | null; left: string | null; day: string | null }
 export type QuoteChannel = 'whatsapp' | 'sms' | 'email' | 'copy' | 'share';
 
 export interface QuoteLinkRow {
@@ -84,6 +98,8 @@ export interface QuoteLinkRow {
   /** The version their page shows, and (187) the one they accepted. */
   snapshot?: ClientQuoteSnapshot | null;
   accepted_snapshot?: ClientQuoteSnapshot | null;
+  /** 352: a change of the accepted quote, waiting for their yes or answered (absent before 352). */
+  change?: QuoteLinkChange | null;
 }
 
 export type QuoteActivityKind =
@@ -104,7 +120,21 @@ export type QuoteActivityKind =
   | 'balance_paid'
   | 'balance_reopened'
   | 'deposit_received'
-  | 'deposit_reopened';
+  | 'deposit_reopened'
+  | 'change_declined'
+  | 'change_withdrawn';
+
+/** 352: the change of an accepted quote the client was asked about: the last one, whatever came of it. */
+export interface QuoteLinkChange {
+  status: 'asked' | 'accepted' | 'declined' | 'withdrawn';
+  version: number;
+  snapshot: ClientQuoteSnapshot;
+  at: string;
+  answered_at?: string | null;
+  /** 'client', or who in the band recorded the answer. */
+  by?: string | null;
+  reason?: string | null;
+}
 
 export interface QuoteActivity {
   id: string;
@@ -471,7 +501,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
 /** The text that goes with the link (WhatsApp, SMS, copy), in the client's language. */
 export function clientLinkMessage(
   quote: Partial<Quote>,
-  opts: { bandName: string; url: string; lang: Locale; kind: QuoteMessageKind; total: string; signer?: string | null },
+  opts: { bandName: string; url: string; lang: Locale; kind: QuoteMessageKind; total: string; signer?: string | null; change?: ChangeMessage; now?: AcceptedNow },
 ): string {
   const tr = (s: string, vars?: TranslateVars) => translate(opts.lang, s, vars);
   const event = quoteOccasion(quote, opts.lang);
@@ -480,8 +510,30 @@ export function clientLinkMessage(
     : null;
   const what = event.isDate ? event.text : date ? `"${event.text}" · ${date}` : `"${event.text}"`;
   const first = (quote.clientName || '').trim().split(/\s+/)[0];
+  const c = opts.change;
+  // Accepted already: never offered to be accepted again.
+  const now = c ? undefined : opts.now;
   const lead =
-    opts.kind === 'reminder'
+    c
+      ? [
+          c.samePrice
+            ? tr('{band} asks to change the quote you accepted for {event}. The total stays {total}.', { band: opts.bandName, event: what, total: opts.total })
+            : tr('{band} asks to change the quote you accepted for {event}. With the change the total is {total}.', { band: opts.bandName, event: what, total: opts.total }),
+          c.day ? tr('The new date would be {date}.', { date: c.day }) : null,
+          c.paid && c.left ? tr('You already paid {paid}. With the change, {left} is left to pay.', { paid: c.paid, left: c.left }) : c.paid ? tr('You already paid {paid}. With the change, nothing is left to pay.', { paid: c.paid }) : null,
+        ].filter(Boolean).join(' ')
+      : now
+      ? [
+          tr('Here is the quote you accepted for {event}: {total}.', { event: what, total: opts.total }),
+          now.full
+            ? tr('It’s paid in full. Thank you!')
+            : [
+                now.paid ? tr('You already paid {paid}.', { paid: now.paid }) : null,
+                now.left ? (now.leftBy ? tr('The balance is {amount}, due by {date}.', { amount: now.left, date: now.leftBy }) : tr('The balance is {amount}.', { amount: now.left })) : null,
+                now.deposit ? (now.depositBy ? tr('The deposit that confirms the date is {amount}, due by {date}.', { amount: now.deposit, date: now.depositBy }) : tr('The deposit that confirms the date is {amount}.', { amount: now.deposit })) : null,
+              ].filter(Boolean).join(' '),
+        ].filter(Boolean).join(' ')
+      : opts.kind === 'reminder'
       ? tr('Just a reminder: your quote from {band} for {event} is waiting for your answer.', { band: opts.bandName, event: what })
       : opts.kind === 'updated'
         ? tr('{band} updated your quote for {event}. New total: {total}.', { band: opts.bandName, event: what, total: opts.total })
@@ -490,11 +542,25 @@ export function clientLinkMessage(
     first ? tr('Hi {name},', { name: first }) : tr('Hi there,'),
     '',
     lead,
-    tr('Open it here to accept it, decline it or ask a question:'),
+    c ? tr('Until you say yes, the quote stays as you accepted it. Say yes or no here:') : now ? tr('You can see it here:') : tr('Open it here to accept it, decline it or ask a question:'),
     opts.url,
     '',
     tr('Best regards,'),
     opts.signer || opts.bandName,
+  ].join('\n');
+}
+
+/** B10: tells the client there is an answer on their page, in their language. */
+export function replyNoticeMessage(quote: Partial<Quote>, opts: { bandName?: string | null; url: string; lang: Locale; to?: string | null }): string {
+  const tr = (s: string, vars?: TranslateVars) => translate(opts.lang, s, vars);
+  const event = quoteOccasion(quote, opts.lang).text;
+  const first = (opts.to || '').trim().split(/\s+/)[0];
+  return [
+    first ? tr('Hi {name},', { name: first }) : tr('Hi there,'),
+    '',
+    tr('We answered your message about {event}. You can read it and write back here:', { event }),
+    opts.url,
+    ...(opts.bandName ? ['', tr('Best regards,'), opts.bandName] : []),
   ].join('\n');
 }
 
@@ -634,6 +700,8 @@ const BALANCE_COLUMNS = 'balance, balance_version, balance_at, balance_sent_at, 
 const RECIPIENT_COLUMNS = 'recipient_name, recipient_email, deposit_received_amount';
 // 185: what the client was sent, read with a fallback before 185 is applied.
 const SENT_COLUMNS = 'balance_sent';
+// 352: the change the client is asked about.
+const CHANGE_COLUMNS = 'change';
 
 export interface QuoteContact {
   client_name: string | null;
@@ -695,7 +763,7 @@ export async function getQuoteLinkState(quoteId: string): Promise<Result<{ link:
     supabase.from('quote_activity').select(columns).eq('quote_id', quoteId).order('created_at', { ascending: true });
   const linkOf = (columns: string) => supabase.from('quote_links').select(columns).eq('quote_id', quoteId).maybeSingle();
   const [first, firstActivity] = await Promise.all([
-    linkOf(`${LINK_COLUMNS}, ${BALANCE_COLUMNS}, ${SENT_COLUMNS}, ${RECIPIENT_COLUMNS}`),
+    linkOf(`${LINK_COLUMNS}, ${BALANCE_COLUMNS}, ${SENT_COLUMNS}, ${RECIPIENT_COLUMNS}, ${CHANGE_COLUMNS}`),
     activityOf('id, kind, body, channel, version, created_at, link_id, actor_id'),
   ]);
   // Before 183 the timeline has no link_id: read it without.
@@ -704,18 +772,20 @@ export async function getQuoteLinkState(quoteId: string): Promise<Result<{ link:
     : firstActivity;
   // Before 183 / 185 / 168 the newer columns don't exist: drop the missing ones and read again.
   let link = first;
-  let optional = { recipient: true, sent: true, balance: true };
-  for (let i = 0; i < 3 && link.error; i++) {
+  let optional = { recipient: true, sent: true, balance: true, change: true };
+  for (let i = 0; i < 4 && link.error; i++) {
     const message = link.error.message || '';
-    if (optional.recipient && /recipient_/.test(message)) optional = { ...optional, recipient: false };
+    if (optional.change && /\bchange\b/.test(message)) optional = { ...optional, change: false };
+    else if (optional.recipient && /recipient_/.test(message)) optional = { ...optional, recipient: false };
     else if (optional.sent && /balance_sent/.test(message)) optional = { ...optional, sent: false };
-    else if (optional.balance && /balance/.test(message)) optional = { recipient: optional.recipient, sent: false, balance: false };
+    else if (optional.balance && /balance/.test(message)) optional = { ...optional, sent: false, balance: false };
     else break;
     link = await linkOf([
       LINK_COLUMNS,
       optional.balance ? BALANCE_COLUMNS : '',
       optional.sent ? SENT_COLUMNS : '',
       optional.recipient ? RECIPIENT_COLUMNS : '',
+      optional.change ? CHANGE_COLUMNS : '',
     ].filter(Boolean).join(', '));
   }
   if (link.error) return { data: null, error: asError(link.error) };
@@ -1273,18 +1343,20 @@ export function withAcceptedSchedule<T extends Partial<Quote>>(quote: T, accepte
  * then its PDF, in the language the client already got. Returns the new
  * version, or null when the quote has no sent link (nothing to do) or the
  * client already answered. `newRecipient`: the client changed (183), the
- * quote waits to be sent to the new one.
+ * quote waits to be sent to the new one. `wasFor`: the client's name before this save.
  */
 export async function republishClientQuote(
   quote: Quote,
   bandId: string,
   bandName: string,
+  wasFor?: string,
 ): Promise<Result<number> & { newRecipient?: boolean; previous?: number }> {
   const state = await getQuoteLinkState(quote.id);
   if (state.error) return { data: null, error: state.error };
   const link = state.data?.link;
   if (awaitingNewRecipient(link, state.data?.activity ?? [])) return { data: null, error: null, newRecipient: true };
   if (!link || link.status === 'draft' || link.status === 'accepted') return { data: null, error: null };
+  if (wasFor != null) rememberEarlierClient(quote.id, link.token, wasFor, quote.clientName || '');
   // Codex rev 2 #7: a package with an option that has no price is not published.
   const unpriced = unpricedProposalOption(quote);
   if (unpriced >= 0) {

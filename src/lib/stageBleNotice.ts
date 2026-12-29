@@ -101,10 +101,10 @@ export function stageBleNotice({ status, online, isLeader, followers, unsigned, 
     case 'connected':
       return { tone: 'ok', text: t("Connected to the leader's phone") };
     case 'searching':
-      return { tone: 'warn', text: t('Not connected: ask the leader to open Live') };
+      return { tone: 'warn', text: t('Not connected: ask the leader to join') };
     case 'leading':
-      if (unsigned) return { tone: 'warn', text: t("Phones on the latest app can't check you yet: connect to the internet once with Live open.") };
-      if (followers <= 0) return { tone: 'warn', text: t('No phones connected yet: ask the band to open Live') };
+      if (unsigned) return { tone: 'warn', text: t("Phones on the latest app can't check you yet: connect to the internet once with this screen open.") };
+      if (followers <= 0) return { tone: 'warn', text: t('No phones connected yet: ask the band to join') };
       return {
         tone: 'ok',
         text: followers === 1 ? t('1 phone connected to you') : t('{count} phones connected to you', { count: followers }),
@@ -161,11 +161,13 @@ export function followLabel({ following, leaderSeen, leaderHere, connected, blue
   // The leader's first name when known (audit 12-15 C-4: "Following leader" didn't say who).
   const who = leaderName?.trim() || null;
   if (!following) return who ? t('Follow {name}', { name: who }) : t('Follow leader');
-  if (!leaderSeen) return leaderHere ? t("Leader hasn't started yet") : t('Waiting for leader');
+  if (!leaderSeen) return leaderHere ? t("Leader hasn't started yet") : t('Waiting for the leader');
   // Linked to the leader's phone in any of its states (signed, an older app's, not checkable yet: #288).
   if (!connected && !bleLinked(bluetooth)) return t('Offline');
   // Online, and the leader's phone no longer on the channel nor linked: they
   // closed Live or their phone died (audit 12-15 C-6).
-  if (leaderHere === false) return who ? t('{name} left Live', { name: who }) : t('Leader left Live');
+  if (leaderHere === false) {
+    return who ? t('{name} left', { name: who }) : t('Leader left');
+  }
   return who ? t('Following {name}', { name: who }) : t('Following leader');
 }

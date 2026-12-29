@@ -8,6 +8,7 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { useT, intlLocale } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/currency';
+import { todayLocal } from '@/lib/dates';
 import { formatMoneyExact } from '@/lib/services/quoteMath';
 import { getBandPricing } from '@/lib/services/pricing';
 import { getMoneyOverviewRows } from '@/lib/services/moneyOverview';
@@ -48,12 +49,14 @@ export interface YearEndSheetProps {
   currency?: string | null;
   /** Today's year (tests pass a fixed one). */
   thisYear?: number;
+  /** bands.time_zone (216): says whether a band with no country is American. */
+  timeZone?: string | null;
   zIndex?: number;
 }
 
 type FileKind = 'income' | 'expenses' | 'payouts' | 'year_end';
 
-export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandId, bandName, currency, thisYear, zIndex }) => {
+export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandId, bandName, currency, thisYear, timeZone, zIndex }) => {
   const t = useT();
   const nowYear = thisYear ?? new Date().getFullYear();
   const [year, setYear] = useState(nowYear);
@@ -74,7 +77,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     if (open) setYear(nowYear);
   }, [open, nowYear]);
 
-  // The band: US or not (the country it invoices from, else its currency), and its W-9 ticks.
+  // The band: US or not (its country, else its time zone), and its W-9 ticks.
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -82,14 +85,14 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
       if (cancelled) return;
       const cur = pricing?.currency || currency || null;
       setBandCurrency(cur);
-      setUs(isUsBand({ country: pricing?.country ?? null, pricing_currency: cur }));
+      setUs(isUsBand({ country: pricing?.country ?? null, time_zone: timeZone }));
       setW9(flags.onFile);
       setW9Missing(flags.missing || !!flags.error);
     });
     return () => {
       cancelled = true;
     };
-  }, [open, bandId, currency]);
+  }, [open, bandId, currency, timeZone]);
 
   // The year's rows.
   useEffect(() => {
@@ -114,7 +117,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
   const money = (v: number) => formatMoneyExact(v, currencySymbol(code), intlLocale());
   const usPack = us && !w9Missing;
   // One total per currency (180): the band's currency; a gig in another one apart, in its own.
-  const pack = useMemo(() => (rows ? yearEndPack(rows, { year, us: usPack, w9, currency: code }) : null), [rows, year, usPack, w9, code]);
+  const pack = useMemo(() => (rows ? yearEndPack(rows, { year, us: usPack, w9, currency: code, today: todayLocal() }) : null), [rows, year, usPack, w9, code]);
   const moneyIn = (v: number, cur: string) => formatMoneyExact(v, currencySymbol(cur), intlLocale());
   const otherSums = (list: { currency: string; v: number }[]) => list.filter((o) => o.v > 0).map((o) => moneyIn(o.v, o.currency)).join(' · ');
   // Review M3: sent and not confirmed yet, one figure per currency (the band's first), never added together.
@@ -156,7 +159,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     deputy: t('Sub'),
     gigs: t('Gigs'),
     paidInYear: t('Received by musicians in {year}', { year: '{year}' }),
-    stillToPay: t('Still owed'),
+    stillToPay: t('Still owed for {year}', { year }),
     unconfirmed: t('Sent, not received yet'),
     closed: t('Closed by the admin'),
     agreed: t('Agreed (money sent to subs is not recorded)'),
@@ -321,7 +324,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                         {!onlyOther && (
                           <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
                             {member
-                              ? t('Received in {year} · still owed {due}', { year, due: money(p.due) })
+                              ? t('Received in {year} · {due} still owed for {year}', { year, due: money(p.due) })
                               : t('Agreed for {year}. BandWith does not record money sent to subs.', { year })}
                           </p>
                         )}

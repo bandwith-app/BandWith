@@ -155,6 +155,18 @@ describe('ResidencyScreen · cancel and names (E3)', () => {
     expect(onNotify).not.toHaveBeenCalled();
   });
 
+  // Third walk P2, the same mistake: only the admin asking is on Jan 8's lineup (Nina said no).
+  it('cancel a night: "they are told" only when somebody is', async () => {
+    renderPage();
+    await screen.findByText('Edit all upcoming nights');
+    fireEvent.click(within(nightRow(/Jan 8/)).getByRole('button', { name: 'Cancel this night' }));
+    const ask = await screen.findByRole('dialog', { name: 'Cancel this night?' });
+    expect(ask.textContent).toContain('Friday, January 8 is canceled. Nobody else is told. The other nights stay as they are.');
+    fireEvent.click(within(ask).getByRole('button', { name: 'Close' }));
+    fireEvent.click(within(nightRow(/Dec 25/)).getByRole('button', { name: 'Cancel this night' }));
+    expect((await screen.findByRole('dialog', { name: 'Cancel this night?' })).textContent).toContain('and they are told');
+  });
+
   it('#99 a cancelled night: the message has Undo, and the row offers Put it back', async () => {
     const onNotify = vi.fn();
     renderPage({ onNotify });

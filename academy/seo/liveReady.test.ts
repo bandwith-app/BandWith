@@ -79,7 +79,7 @@ describe('Live-ready release: features shown in the Academy and the handbook', (
 
   it("says that Play in sync counts the band in and starts everyone's screen (#460)", () => {
     const a = ARTICLES.get('stage-manager')!;
-    expect(textOf(a)).toMatch(/\*\*Play in sync\*\* works like \*\*Play\*\* in Live: the band is counted in/);
+    expect(textOf(a)).toMatch(/\*\*Play in sync\*\* works like \*\*Play\*\* on the song screen: the band is counted in/);
     for (const lang of ['it', 'en']) expect(section(lang, 'stage-manager'), lang).toMatch(lang === 'it' ? /count-in/ : /counted in/);
   });
 });

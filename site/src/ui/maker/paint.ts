@@ -18,6 +18,20 @@ export function paint(p: Page, scale = 2.5, snug = false): HTMLCanvasElement {
       if (snug) g.fillText(o.s, o.x, o.y, widthOf(o.s, o.size, o.bold)); else g.fillText(o.s, o.x, o.y);
       continue;
     }
+    if (o.k === 'glyph') {
+      g.save();
+      g.translate(o.x - o.size / 2, o.y - o.size / 2);
+      g.scale(o.size / 24, o.size / 24);
+      g.strokeStyle = css(o.ink);
+      g.setLineDash([]);
+      g.lineCap = g.lineJoin = 'round';
+      const line = (d: string, width: number) => { g.lineWidth = width; g.stroke(new Path2D(d)); };
+      if (o.spec.d) line(o.spec.d, 2);
+      if (o.spec.bold) line(o.spec.bold, 2 * (o.spec.boldScale ?? 2));
+      for (const [x, y, r] of o.spec.solid ?? []) line(`M${x} ${y}h0`, r * 2 + 2);
+      g.restore();
+      continue;
+    }
     g.beginPath();
     if (o.k === 'dot') g.arc(o.x, o.y, o.r, 0, Math.PI * 2);
     else if (o.k === 'poly') { o.at.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (o.at.length > 2) g.closePath(); }

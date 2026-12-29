@@ -10,7 +10,7 @@ vi.mock('@/lib/services/quotePdf', () => ({
       : Promise.resolve({ pageDataUrls: ['data:image/jpeg;base64,AA==', 'data:image/jpeg;base64,AA==', 'data:image/jpeg;base64,AA=='] });
   },
 }));
-vi.mock('@/lib/usePlan', () => ({ fetchBandPlan: () => Promise.resolve(null) }));
+vi.mock('@/lib/usePlan', () => ({ usePlan: () => null, fetchBandPlan: () => Promise.resolve(null) }));
 
 import { QuoteSendPreview } from '../QuoteSendPreview';
 import { DEFAULT_BAND_PRICING } from '@/lib/services/pricing';
@@ -80,4 +80,12 @@ it('with the phone’s text enlarged a travel fee to check stays beside Send, wh
   } finally {
     document.body.classList.remove('bw-large-text');
   }
+});
+
+// Ninth walk F5: "Outras formas" spilled out of its pill on a 390 phone.
+it('the two buttons go one under the other when their words do not fit side by side', () => {
+  render(<QuoteSendPreview {...base} quote={{}} onSend={vi.fn()} onShare={vi.fn()} />);
+  const [other, send] = [screen.getByRole('button', { name: 'Other ways' }), screen.getByRole('button', { name: 'Send to client' })];
+  expect(other.parentElement!.className).toContain('flex-wrap');
+  for (const b of [other, send]) expect(b.className).toContain('min-w-max');
 });

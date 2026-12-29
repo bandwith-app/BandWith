@@ -24,7 +24,7 @@ import { Pause, Play, Square } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { IconButton } from '@/app/components/bw/Screen';
 import { StageClickFrame } from '@/app/components/dashboard/StageClick';
-import { useBandCountInStyle, useCountInUi, type CountInSong, type StageCountInControls } from '@/app/components/dashboard/StageCountIn';
+import { useCountInUi, type CountInSong, type StageCountInControls } from '@/app/components/dashboard/StageCountIn';
 import { PracticeCountInStrip } from './PracticeCountIn';
 import { practiceBars, setPracticeCountIn, usePracticeCountIn } from '@/lib/practiceCountIn';
 import { useFollowTempo, type FollowTempo, type StageFollowPlayhead } from '@/app/components/dashboard/StageFollow';
@@ -189,8 +189,7 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   // No leader to tap Continue: a fermata or an ad lib bar doesn't wait (the recording goes on).
   const follow = useFollowTempo({ playhead, song: followSong, isLeader: false, chords: true, holds: false });
   const tempoOffered = !!ps && !recording && !!bpm && follow.available && follow.canFollow;
-  const [style] = useBandCountInStyle(tempoOffered ? (doc?.bandId ?? undefined) : undefined);
-  const countUi = useCountInUi({ countIn: tempoOffered ? countIn : undefined, playhead, song: countSong, isLeader: true, style, v2: true });
+  const countUi = useCountInUi({ countIn: tempoOffered ? countIn : undefined, playhead, song: countSong, isLeader: true, v2: true });
 
   const timeline = follow.ctx?.timeline ?? null;
   const stop = React.useCallback(() => {
@@ -221,7 +220,7 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
     // The first bar: the count-in the song starts with, its pickup too.
     if (state.bar === 0) return begin(n);
     // The song's BPM may have been changed meanwhile.
-    const plan = planResume({ from: PRACTICE_CLIENT, state: { ...state, bpm }, timeline, countInBars: n, style, now: nowMs(), prev: { countIn: countState } });
+    const plan = planResume({ from: PRACTICE_CLIENT, state: { ...state, bpm }, timeline, countInBars: n, now: nowMs(), prev: { countIn: countState } });
     if (!plan) return;
     pausePlayer();
     unlockAudio();

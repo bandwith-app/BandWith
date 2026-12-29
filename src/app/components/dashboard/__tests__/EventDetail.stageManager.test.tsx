@@ -84,7 +84,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const stage = () => screen.queryByRole('dialog', { name: 'Live: Rooftop Session' });
-const turnOn = () => screen.queryAllByRole('button', { name: 'Stage manager: play audio here' });
+const turnOn = () => screen.queryAllByRole('button', { name: 'Playback: run the tracks from here' });
 const openLive = async (props: { isAdmin: boolean; currentUserId: string }, event: EventData) => {
   render(<EventDetail onClose={vi.fn()} {...props} event={event} startInStage />);
   await waitFor(() => expect(stage()).not.toBeNull());
@@ -118,11 +118,12 @@ describe('Live: who can be the stage manager', () => {
 });
 
 describe('Gig page: naming the stage manager', () => {
-  const row = () => screen.queryByRole('group', { name: 'Stage manager' });
+  const row = () => screen.queryByRole('group', { name: 'Playback' });
   const page = async (props: { isAdmin: boolean; currentUserId: string }, event: EventData) => {
     const onEventUpdated = vi.fn();
     render(<EventDetail onClose={vi.fn()} onEventUpdated={onEventUpdated} {...props} event={event} />);
-    await waitFor(() => expect(screen.queryAllByText('Empire State of Mind').length).toBeGreaterThan(0));
+    // The songs' titles are on an admin's page; who plays it has them as one drawing.
+    await waitFor(() => expect(props.isAdmin ? screen.queryAllByText('Empire State of Mind').length : screen.queryAllByText(/\d songs?/).length).toBeGreaterThan(0));
     return { onEventUpdated };
   };
 
@@ -130,7 +131,7 @@ describe('Gig page: naming the stage manager', () => {
     const { onEventUpdated } = await page({ isAdmin: true, currentUserId: 'admin-1' }, gig());
     expect(row()).not.toBeNull();
     expect(within(row()!).getByText('Admins only')).toBeTruthy();
-    fireEvent.click(within(row()!).getByRole('button', { name: /Stage manager/ }));
+    fireEvent.click(within(row()!).getByRole('button', { name: /Playback/ }));
     // The band's members, not its admins (they always can).
     expect(within(row()!).queryByRole('radio', { name: 'Maya Chen' })).toBeNull();
     fireEvent.click(within(row()!).getByRole('radio', { name: 'Anna Ruiz' }));
@@ -142,7 +143,7 @@ describe('Gig page: naming the stage manager', () => {
   it('an admin takes it away: back to admins only', async () => {
     await page({ isAdmin: true, currentUserId: 'admin-1' }, gig({ stageManagerUserId: 'u-anna' }));
     expect(within(row()!).getAllByText('Anna Ruiz').length).toBeGreaterThan(0);
-    fireEvent.click(within(row()!).getByRole('button', { name: /Stage manager/ }));
+    fireEvent.click(within(row()!).getByRole('button', { name: /Playback/ }));
     fireEvent.click(within(row()!).getByRole('radio', { name: 'Admins only' }));
     await waitFor(() => expect(setMock).toHaveBeenCalledWith('evt-a', null));
   });
@@ -150,7 +151,7 @@ describe('Gig page: naming the stage manager', () => {
   it('a save that fails says so and keeps who it was', async () => {
     setMock.mockResolvedValue({ error: new Error('offline') });
     await page({ isAdmin: true, currentUserId: 'admin-1' }, gig());
-    fireEvent.click(within(row()!).getByRole('button', { name: /Stage manager/ }));
+    fireEvent.click(within(row()!).getByRole('button', { name: /Playback/ }));
     fireEvent.click(within(row()!).getByRole('radio', { name: 'Anna Ruiz' }));
     await waitFor(() => expect(within(row()!).getByRole('alert')).toBeTruthy());
     expect((within(row()!).getByRole('radio', { name: 'Admins only' }) as HTMLInputElement).getAttribute('aria-checked')).toBe('true');
@@ -159,7 +160,7 @@ describe('Gig page: naming the stage manager', () => {
   it('someone deleting their account cannot be named: the row says why', async () => {
     setMock.mockResolvedValue({ error: new Error('refused'), say: 'This person is deleting their account. Choose someone else.' });
     await page({ isAdmin: true, currentUserId: 'admin-1' }, gig());
-    fireEvent.click(within(row()!).getByRole('button', { name: /Stage manager/ }));
+    fireEvent.click(within(row()!).getByRole('button', { name: /Playback/ }));
     fireEvent.click(within(row()!).getByRole('radio', { name: 'Anna Ruiz' }));
     await waitFor(() => expect(within(row()!).getByRole('alert').textContent).toBe('This person is deleting their account. Choose someone else.'));
     expect((within(row()!).getByRole('radio', { name: 'Admins only' }) as HTMLInputElement).getAttribute('aria-checked')).toBe('true');
@@ -168,9 +169,9 @@ describe('Gig page: naming the stage manager', () => {
   it('the member named is told, and cannot change it', async () => {
     await page({ isAdmin: false, currentUserId: 'u-anna' }, gig({ stageManagerUserId: 'u-anna' }));
     expect(row()).not.toBeNull();
-    expect(within(row()!).getByText('You are the stage manager for this event')).toBeTruthy();
+    expect(within(row()!).getByText('You run playback for this one')).toBeTruthy();
     expect(within(row()!).queryByRole('radio')).toBeNull();
-    expect(within(row()!).queryByRole('button', { name: /Stage manager/ })).toBeNull();
+    expect(within(row()!).queryByRole('button', { name: /Playback/ })).toBeNull();
   });
 
   it('a member not named sees nothing about it', async () => {

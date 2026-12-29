@@ -12,6 +12,8 @@ import type { Change, ChangeKind, ChangesAbove } from '@/lib/whatChanged';
 import { FIND_SUB } from '@/app/components/event/EventSpots';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 import { coverOf, withCovers, type CoveredBy } from '@/lib/covers';
+import { hasLeft, leftLine, leftWord } from '@/lib/lineupAbsent';
+import { shortNight } from '@/lib/oneNight';
 import { useGigReadinessState, type GigReadinessState, type ReadinessGig } from '@/app/hooks/useGigReadiness';
 import { nextStepOf, stepCopy, type GetStartedStep } from './GetStarted';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
@@ -74,6 +76,8 @@ export interface DayPerson {
   name: string;
   userId?: string;
   status?: string;
+  /** No longer in the band (lineupLeft). */
+  left?: boolean;
   /** Who plays in their place, when they can't. */
   coveredBy?: CoveredBy | null;
 }
@@ -119,7 +123,7 @@ export const DayLineup: React.FC<{
             key={m.userId ?? i}
             icon={personInitials({ full_name: m.name })}
             title={m.userId === me ? t('You') : m.name}
-            line={is(m, 'declined') ? t('Can’t be there') : is(m, 'maybe') ? t('Maybe') : t('No answer yet')}
+            line={is(m, 'declined') ? (hasLeft(m) ? leftWord(t) : t('Can’t be there')) : is(m, 'maybe') ? t('Maybe') : t('No answer yet')}
             onOpen={() => onOpen({ kind: 'lineup', id: m.userId })}
             action={canFindSub && is(m, 'declined') && m.userId ? {
               label: t('Find a sub', { context: 'button' }),
@@ -284,7 +288,7 @@ function changeWords(c: Change, t: ReturnType<typeof useT>): string {
       const when = [d && !isNaN(d.getTime()) ? dateName(d, { weekday: 'short', month: 'short', day: 'numeric' }) : '', clockLabel(c.time)].filter(Boolean).join(' · ');
       return t('Moved to {when}', { when: when || t('TBD') });
     }
-    case 'out': return t('{name} can’t be there', { name });
+    case 'out': return hasLeft(c) ? leftLine([name], t) : t('{name} can’t be there', { name });
     case 'in': return t('{name} is in', { name });
     case 'cancelled': return t('It’s canceled');
     case 'confirmed': return t('It’s confirmed');
@@ -314,7 +318,7 @@ export const DayNews: React.FC<{ changes: DayChanges; above: ChangesAbove | null
       {list.length > 0 ? (
         <ul className={LIST}>
           {list.map((c) => (
-            <Row key={c.row.id} icon={CHANGE_ICON[c.kind]} title={changeWords(c, t)} line={[c.title, ago(c.row.created_at, t)].filter(Boolean).join(' · ')} onOpen={() => changes.onOpen(c)} />
+            <Row key={c.row.id} icon={CHANGE_ICON[c.kind]} title={changeWords(c, t)} line={[c.title, c.night && shortNight(c.night), ago(c.row.created_at, t)].filter(Boolean).join(' · ')} onOpen={() => changes.onOpen(c)} />
           ))}
         </ul>
       ) : (
@@ -333,7 +337,8 @@ export const DayFirstStep: React.FC<{ steps: GetStartedStep[]; main?: boolean }>
   const c = stepCopy(step, t);
   return (
     <section className="rounded-[32px] bg-card p-6 flex flex-col items-start gap-5" data-testid="day-first-step">
-      <span className="bw-label-sm text-muted-foreground">{t('Get started')} · {(at + 1).toLocaleString(intlLocale())}/{steps.length}</span>
+      {/* The step, not a count: how many are done is on the list beside it. */}
+      <span className="bw-label-sm text-muted-foreground">{t('Step {step} of {total}', { step: at + 1, total: steps.length })}</span>
       <div className="flex flex-col gap-2">
         <h2 className={cn(ROW_TITLE, 'text-[32px]')}>{c.title}</h2>
         <p className="bw-body-md text-muted-foreground">{c.hint}</p>

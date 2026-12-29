@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { liveTransport, openSetlistView } from '../support/live';
 import { openReadiness } from '../support/event';
-import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, openPollBuilder, quoteMore, quotePage, rehearsalPlace, SEED } from '../support/flows';
+import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, openPollBuilder, quoteMore, quotePage, rehearsalPlace, SEED, intoLive } from '../support/flows';
 import { howToStart, toYourBand } from '../support/arrival';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { DUO_KEYBOARD_DECK_H, focusedField, showKeyboard } from '../support/keyboard';
@@ -135,7 +135,7 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
 
   test('@laptop Stage mode: no setlist row rests on the fold', async ({ app }) => {
     await openEvent(app, SEED.gigToday);
-    await app.page.getByRole('button', { name: app.t('Open Live'), exact: true }).filter({ visible: true }).first().click();
+    await intoLive(app);
     // Laptop pose: the song on the upright half, the controls on the flat one, over
     // Stage mode, also when the gig was opened over a hub (search, Calendar).
     await expect(app.page.locator('.bw-fold-display')).toBeVisible();
@@ -286,6 +286,12 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     await leaveBand(app, true);
     const note = app.page.getByPlaceholder(app.t('e.g. I can bring my own amp')).filter({ visible: true }).first();
     await expect(note).toBeVisible({ timeout: 30_000 });
+    // A sub's first time: the welcome card comes a moment after the page. Closed before typing, or it
+    // is closed in the middle of it and takes the focus along (CI 12-28: the "field" read was the page).
+    const tour = app.page.getByRole('button', { name: app.t('Close tour'), exact: true });
+    await app.page.removeLocatorHandler(tour);
+    await tour.click();
+    await expect(tour).toBeHidden();
     await app.settle();
     // Where iOS's own focus scroll left it on the simulator: on the fold.
     await typeOnDeck(app, note, duo!.foldBand!, 418);

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const createResidency = vi.fn();
+import type React from 'react';
 vi.mock('@/lib/services/residency', () => ({ createResidency: (...a: unknown[]) => createResidency(...a) }));
 const setNightsNeeds = vi.fn();
 vi.mock('@/lib/services/nightsNeeds', () => ({ setNightsNeeds: (...a: unknown[]) => setNightsNeeds(...a) }));
@@ -22,12 +23,16 @@ vi.mock('@/app/components/ui/TimePicker', () => ({
   ),
 }));
 vi.mock('@/app/components/ui/VenueAutocomplete', () => ({
-  VenueAutocomplete: ({ inputId, value, onChange }: { inputId?: string; value: string; onChange: (v: string) => void }) => (
-    <input data-testid={inputId} value={value} onChange={(e) => onChange(e.target.value)} />
+  VenueAutocomplete: ({ inputId, value, onChange, below }: { inputId?: string; value: string; onChange: (v: string) => void; below?: React.ReactNode }) => (
+    <>
+      <input data-testid={inputId} value={value} onChange={(e) => onChange(e.target.value)} />
+      {below}
+    </>
   ),
 }));
 
 import { ResidencyForm } from '../ResidencyForm';
+import { NO_FOR_BAND, type ForBandValues } from '@/lib/forBand';
 
 const members = [
   { user_id: 'u-ada', name: 'Ada Admin', initials: 'AA', instrument: 'Vocals', role: 'admin' },
@@ -103,6 +108,28 @@ describe('ResidencyForm', () => {
     expect(createResidency.mock.calls[2][3]).not.toBe(first);
   });
 
+  // 359: what New gig says for the band goes to every night.
+  it('sends what New gig said for the band with the series, its note too; nothing said sends nothing', async () => {
+    createResidency.mockResolvedValue({ data: { series_id: 's1', event_ids: [], nights: 29, first: '2026-12-19', last: '2027-03-27' }, error: null });
+    const make = async (forBand: ForBandValues) => {
+      createResidency.mockClear();
+      const onCreated = vi.fn();
+      const view = render(<ResidencyForm bandId="b1" members={members} currentUserId="u-ada" currency="USD" defaultMemberIds={['u-ada']} forBand={forBand} onCreated={onCreated} />);
+      fill();
+      fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+      await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+      view.unmount();
+      return createResidency.mock.calls[0][1];
+    };
+    const series = await make({ ...NO_FOR_BAND, sets: 3, minutes: '45', dress: 'All black', meal: 'yes', mealTime: '19:15', mealPlace: 'Green room', arrival: 'Stage door on 3rd St', onSite: ['pa'], onSiteOther: 'Smoke machine', notes: 'Ask for Nora.' });
+    expect(series.notes).toBe('Ask for Nora.');
+    expect(series.for_band).toMatchObject({ set_count: 3, performance_minutes: 135, dress_code: 'All black', meal_included: true, meal_time: '19:15', meal_place: 'Green room', arrival_notes: 'Stage door on 3rd St', on_site: ['pa', 'Smoke machine'] });
+    expect(series.for_band).not.toHaveProperty('estimated_guests');
+    const bare = await make(NO_FOR_BAND);
+    expect(bare).not.toHaveProperty('for_band');
+    expect(bare).not.toHaveProperty('notes');
+  });
+
   it('tells the wizard what it will create, for the live preview', () => {
     const onPreview = vi.fn();
     render(<ResidencyForm bandId="b1" members={members} currentUserId="u-ada" currency="USD" defaultMemberIds={['u-ada', 'u-marta']} onCreated={vi.fn()} onPreview={onPreview} />);
@@ -170,9 +197,8 @@ describe('ResidencyForm', () => {
     createResidency.mockResolvedValue({ data: { series_id: 's', event_ids: ['n1', 'n2'], nights: 2, first: '', last: '' }, error: null });
     setNightsNeeds.mockResolvedValueOnce({ changed: ['n1', 'n2'], failed: [] }).mockResolvedValueOnce({ changed: ['n1'], failed: ['n2'] });
     const onCreated = vi.fn();
-    render(<ResidencyForm bandId="b1" members={members} onCreated={onCreated} notNeeded={['rider']} needs={<p>What does this gig need?</p>} leftOut={<p>Not needed: Rider & stage</p>} />);
+    render(<ResidencyForm bandId="b1" members={members} onCreated={onCreated} notNeeded={['rider']} needs={<p>What does this gig need?</p>} />);
     expect(screen.getByText('What does this gig need?')).toBeTruthy();
-    expect(screen.getByText('Not needed: Rider & stage')).toBeTruthy();
     fill();
     fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
@@ -202,5 +228,40 @@ describe('ResidencyForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
     await waitFor(() => expect(onSaving).toHaveBeenLastCalledWith(false));
     expect(screen.getByRole('alert').textContent).toBeTruthy();
+  });
+});
+
+// Walk 7, F5: "Repeats every week" opens on what New gig already says.
+describe('seeded from New gig', () => {
+  const seed = { venue: 'Riverstone Hall', venueAddress: '2 River Rd', venueCity: 'Beacon', weekdays: [6], from: '2026-12-19', startTime: '20:00', endTime: '23:30' };
+  it('opens filled in, counts as untouched, and what was typed before wins', () => {
+    const onChange = vi.fn();
+    const props = { bandId: 'band-1', members, currentUserId: 'u-ada', currency: 'USD', onCreated: vi.fn(), onChange };
+    const first = render(<ResidencyForm {...props} seed={seed} />);
+    expect(screen.getByTestId('residency-venue')).toHaveProperty('value', 'Riverstone Hall');
+    expect(screen.getByTestId('residency-start')).toHaveProperty('value', '20:00');
+    expect(screen.getByTestId('residency-end')).toHaveProperty('value', '23:30');
+    expect(screen.getByTestId('residency-from')).toHaveProperty('value', '2026-12-19');
+    expect(screen.getByRole('button', { name: /Sat/ }).getAttribute('aria-pressed')).toBe('true');
+    // Nothing kept: New gig changed afterwards still comes across.
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: 'Blue Note' } });
+    const kept = onChange.mock.lastCall![0];
+    expect(kept).toMatchObject({ venue: 'Blue Note', venueAddress: null, startTime: '20:00' });
+    first.unmount();
+    render(<ResidencyForm {...props} seed={seed} initial={kept} />);
+    expect(screen.getByTestId('residency-venue')).toHaveProperty('value', 'Blue Note');
+  });
+});
+
+// Walk 7, F2.
+describe('a venue typed over the seeded one', () => {
+  it('empties its address and offers it back', () => {
+    const onChange = vi.fn();
+    render(<ResidencyForm bandId="band-1" members={members} currentUserId="u-ada" currency="USD" onCreated={vi.fn()} onChange={onChange} seed={{ venue: 'Glenwood Manor', venueAddress: '14 Orchard Rd', venueCity: 'Rhinebeck' }} />);
+    fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: 'Riverstone Hall' } });
+    expect(onChange.mock.lastCall![0]).toMatchObject({ venueAddress: null, venueCity: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Keep 14 Orchard Rd' }));
+    expect(onChange.mock.lastCall![0]).toMatchObject({ venueAddress: '14 Orchard Rd', venueCity: 'Rhinebeck' });
   });
 });

@@ -6,10 +6,13 @@
  */
 import type { EditCard } from './eventOverviewEdit';
 
-let pending: { eventId: string; card: EditCard; at: number } | null = null;
+/** 'delete': the page asks to delete it (a night's "Cancel this date" in its series' list). */
+type Asked = EditCard | 'delete';
+
+let pending: { eventId: string; card: Asked; at: number } | null = null;
 const listeners = new Set<() => void>();
 
-export function requestEventEdit(eventId: string, card: EditCard): void {
+export function requestEventEdit(eventId: string, card: Asked): void {
   pending = { eventId, card, at: Date.now() };
   listeners.forEach((l) => l());
 }
@@ -23,7 +26,7 @@ export function subscribeEventEdit(listener: () => void): () => void {
 }
 
 /** The editor asked for this event, once (it is cleared). A request older than 10 s is dropped. */
-export function takeEventEdit(eventId: string | null | undefined): EditCard | null {
+export function takeEventEdit(eventId: string | null | undefined): Asked | null {
   if (!pending || !eventId || pending.eventId !== eventId) return null;
   const { card, at } = pending;
   pending = null;

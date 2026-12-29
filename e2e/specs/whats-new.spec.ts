@@ -73,13 +73,13 @@ test('@smoke an account from before the release sees What’s new once, card by 
     await press(app, app.t('Next'));
   }
   expect(titles).toEqual([
-    'A new look, and your next step first',
-    'My songs, a repertoire of your own',
-    'Open a song and play',
-    'Write a song the way you play it',
-    'One Play, and everybody follows',
-    'Your band, with no signal',
-    'Smaller things',
+    'Words that follow the track',
+    'A count-in like a drummer’s',
+    'Your stage plot and input list',
+    'One band rider, ready to share',
+    'Your part of the gig, at a glance',
+    'Who’s free, on the Calendar',
+    'One date you can’t make',
   ].map((title) => app.t(title)));
   await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
 
@@ -98,13 +98,13 @@ test('@smoke who closed the cards of the release before sees the new ones, once'
   const seen = await app.page.evaluate(() => {
     const key = Object.keys(localStorage).find((k) => k.startsWith('bw:whats-new:'))!;
     const now = localStorage.getItem(key);
-    localStorage.setItem(key, '2026-12-todos-gear');
+    localStorage.setItem(key, '2027-01-app-2');
     return now;
   });
-  expect(seen).not.toBe('2026-12-todos-gear');
+  expect(seen).not.toBe('2027-01-app-2');
   await app.page.reload();
   await cardsUp(app);
-  expect((await readCard(app))!.title).toBe(app.t('A new look, and your next step first'));
+  expect((await readCard(app))!.title).toBe(app.t('Words that follow the track'));
   await press(app, app.t('Skip'));
   await app.page.reload();
   await app.settle();
@@ -112,7 +112,8 @@ test('@smoke who closed the cards of the release before sees the new ones, once'
   await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
 });
 
-test('@smoke the guided tour comes first; What’s new waits until it is closed', async ({ app }) => {
+// Walk L2: "Later" on the tour opened the cards at once. One thing that isn't a question in a session.
+test('@smoke the guided tour comes first; What’s new doesn’t follow it in the same session', async ({ app }) => {
   await turnOn(app, { tour: true });
   await app.page.waitForFunction(() => !!document.querySelector('[data-guided-tour] [role="dialog"] h2'), null, { timeout: 30_000 });
   expect(await app.page.locator('[data-whats-new]').count()).toBe(0);
@@ -120,8 +121,8 @@ test('@smoke the guided tour comes first; What’s new waits until it is closed'
     const x = [...document.querySelectorAll<HTMLButtonElement>('[data-guided-tour] button')].find((b) => b.getAttribute('aria-label') === label);
     x?.click();
   }, app.t('Close tour'));
-  await cardsUp(app);
-  await press(app, app.t('Skip'));
+  await app.settle();
+  await app.page.waitForTimeout(1500);
   await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
 });
 

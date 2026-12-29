@@ -4,7 +4,7 @@ export const scoresTexts: AreaText['articles'] = [
   {
     id: "read-a-digital-score",
     title: "Deine Stimme in digitalen Noten lesen",
-    summary: "Öffne einen Song mit digitalen Noten und sieh deine Stimme; in Live leuchtet der gespielte Takt auf.",
+    summary: "Öffne einen Song mit digitalen Noten und sieh deine Stimme; beim Spielen leuchtet der aktuelle Takt auf.",
     roles: ["admin","member","deputy"],
     kind: "task",
     keywords: ["Noten","Partitur","Stimmen","MusicXML","meine Stimme","Noten lesen"],
@@ -18,10 +18,10 @@ export const scoresTexts: AreaText['articles'] = [
       { type: "list", title: "Der Band folgen", items: [
         "Auch auf der Songseite bewegt sich deine Stimme mit dem Song, wenn du auf **Abspielen** tippst.",
         "Auf deiner Stimme schreibt **Mein Stift** auf eine Note oder auf den ganzen Takt. Eine Markierung auf einer Note bleibt bei dieser Stimme; eine auf einem Takt steht auf dem Chart und in jeder Stimme. Siehe [[my-pencil]].",
-        "In Live leuchtet, während dem Song gefolgt wird (siehe [[follow-the-tempo]]), der gespielte Takt in deiner Stimme auf. In einer langen Pause siehst du die Takte mitgezählt.",
+        "Beim Spielen leuchtet, während dem Song gefolgt wird (siehe [[follow-the-tempo]]), der gespielte Takt in deiner Stimme auf. In einer langen Pause siehst du die Takte mitgezählt.",
         "Sind die Takte der Noten nicht die, denen der Song folgt, bleiben die Noten stehen.",
         "Ohne Empfang: Mit **Automatischer Download** an behalten die Apps für Handy und Tablet die Noten der Setlists deiner Band. Bereite den Gig mit Internet vor, dann öffnet sich deine Stimme in der Location. Ist **Nur über WLAN** an, warten sie auf WLAN. Im Web öffne die Noten einmal mit Verbindung.",
-        "**Band** › **Einstellungen** › **Offline & live** zeigt, wie viel Platz die Noten auf diesem Gerät brauchen.",
+        "**Band** › **Einstellungen** › **Offline & Sync** zeigt, wie viel Platz die Noten auf diesem Gerät brauchen.",
       ] },
     ],
   },
@@ -52,19 +52,19 @@ export const scoresTexts: AreaText['articles'] = [
   {
     id: "lead-with-a-digital-score",
     title: "Alle zu einem Takt in den Noten holen",
-    summary: "Wer Live leitet, kann alle Stimmen zu einem Buchstaben oder einer Taktnummer bringen.",
+    summary: "Wer die Band leitet, kann alle Stimmen zu einem Buchstaben oder einer Taktnummer bringen.",
     roles: ["admin","member"],
     kind: "task",
     keywords: ["Sprung","Taktnummer","Buchstabe","alle holen","leiten","Noten"],
     related: ["read-a-digital-score","follow-the-tempo"],
     body: [
       { type: "steps", items: [
-        "Öffne in Live deine Stimme.",
+        "Öffne auf dem Song-Bildschirm deine Stimme.",
         "Tippe auf **Alle springen zu…**.",
-        "Wähle einen Buchstaben oder gib eine **Taktnummer** ein und tippe auf den Knopf: Alle Stimmen springen dorthin.",
+        "Wähle einen Buchstaben oder gib eine **Taktnummer** ein und tippe auf den Button: Alle Stimmen springen dorthin.",
       ] },
       { type: "list", title: "Gut zu wissen", items: [
-        "Nur wer Live leitet, sieht **Alle springen zu…**.",
+        "Nur wer die Band leitet, sieht **Alle springen zu…**.",
         "Es geht, wenn die Noten dem Song folgen.",
       ] },
     ],

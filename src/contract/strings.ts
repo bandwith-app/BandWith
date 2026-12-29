@@ -17,7 +17,7 @@ const en = {
   offTitle: "This date has been called off.",
   offBody: "For anything about it, write to {band}.",
   nextTitle: 'What to do next',
-  nextBody: 'Read it, sign it and send it back to {band}.',
+  nextBody: "Read it and sign it. Then send the signed copy to {band}: reply to the message that brought you this link.",
   download: 'Download the PDF',
   loading: 'Loading…',
   invalidTitle: 'This link doesn’t work',
@@ -28,6 +28,14 @@ const en = {
   updatingTitle: '{band} is updating this contract',
   updatingBody: 'The band will send you the new version when it’s ready.',
   pdfFailed: 'Couldn’t create the PDF. Try again.',
+  // 352: writing to the band from the page (the words of /quote.html).
+  chatTitle: 'Questions or changes?',
+  chatBody: "Write to {band}. They get it at once, and get back to you.",
+  messageLabel: 'Your message',
+  send: 'Send message',
+  messageSent: "It’s sent. {band} will get back to you.",
+  messageFailed: 'Something went wrong. Please try again in a moment.',
+  tooMany: 'Too many messages for now. Please try again later.',
 };
 
 export type ContractStrings = typeof en;
@@ -44,7 +52,7 @@ const it: ContractStrings = {
   offTitle: "Questa data è stata annullata.",
   offBody: "Per qualsiasi cosa, scrivi a {band}.",
   nextTitle: 'Cosa fare ora',
-  nextBody: 'Leggilo, firmalo e rimandalo a {band}.',
+  nextBody: "Leggilo e firmalo. Poi manda la copia firmata a {band}: rispondi al messaggio che ti ha portato questo link.",
   download: 'Scarica il PDF',
   loading: 'Caricamento…',
   invalidTitle: 'Questo link non funziona',
@@ -55,6 +63,13 @@ const it: ContractStrings = {
   updatingTitle: '{band} sta aggiornando questo contratto',
   updatingBody: 'La band ti manderà la nuova versione appena è pronta.',
   pdfFailed: 'Impossibile creare il PDF. Riprova.',
+  chatTitle: 'Domande o modifiche?',
+  chatBody: "Scrivi a {band}. Lo riceve subito e ti risponde.",
+  messageLabel: 'Il tuo messaggio',
+  send: 'Invia messaggio',
+  messageSent: "Inviato. {band} ti risponderà.",
+  messageFailed: 'Qualcosa è andato storto. Riprova tra poco.',
+  tooMany: 'Troppi messaggi per ora. Riprova più tardi.',
 };
 
 const es: ContractStrings = {
@@ -69,7 +84,7 @@ const es: ContractStrings = {
   offTitle: "Esta fecha se ha cancelado.",
   offBody: "Para cualquier cosa, escribe a {band}.",
   nextTitle: 'Qué hacer ahora',
-  nextBody: 'Léelo, fírmalo y envíaselo de vuelta a {band}.',
+  nextBody: "Léelo y fírmalo. Después envía la copia firmada a {band}: responde al mensaje que te trajo este enlace.",
   download: 'Descargar el PDF',
   loading: 'Cargando…',
   invalidTitle: 'Este enlace no funciona',
@@ -80,6 +95,13 @@ const es: ContractStrings = {
   updatingTitle: '{band} está actualizando este contrato',
   updatingBody: 'La banda te enviará la nueva versión cuando esté lista.',
   pdfFailed: 'No se pudo crear el PDF. Inténtalo de nuevo.',
+  chatTitle: '¿Preguntas o cambios?',
+  chatBody: "Escribe a {band}. Lo recibe al momento y te contesta.",
+  messageLabel: 'Tu mensaje',
+  send: 'Enviar mensaje',
+  messageSent: "Enviado. {band} te contestará.",
+  messageFailed: 'Algo ha ido mal. Inténtalo de nuevo en un momento.',
+  tooMany: 'Demasiados mensajes por ahora. Inténtalo más tarde.',
 };
 
 const fr: ContractStrings = {
@@ -94,7 +116,7 @@ const fr: ContractStrings = {
   offTitle: "Cette date a été annulée.",
   offBody: "Pour toute question, écrivez à {band}.",
   nextTitle: 'Et maintenant',
-  nextBody: 'Lisez-le, signez-le et renvoyez-le à {band}.',
+  nextBody: "Lisez-le et signez-le. Envoyez ensuite la copie signée à {band} : répondez au message qui contenait ce lien.",
   download: 'Télécharger le PDF',
   loading: 'Chargement…',
   invalidTitle: 'Ce lien ne fonctionne pas',
@@ -105,6 +127,13 @@ const fr: ContractStrings = {
   updatingTitle: '{band} met ce contrat à jour',
   updatingBody: 'Le groupe vous enverra la nouvelle version dès qu’elle sera prête.',
   pdfFailed: 'Impossible de créer le PDF. Réessayez.',
+  chatTitle: 'Des questions ou des changements ?',
+  chatBody: "Écrivez à {band}. Le message arrive tout de suite, et la réponse vous parviendra.",
+  messageLabel: 'Votre message',
+  send: 'Envoyer le message',
+  messageSent: "C’est envoyé. {band} vous répondra.",
+  messageFailed: 'Un problème est survenu. Réessayez dans un instant.',
+  tooMany: 'Trop de messages pour le moment. Réessayez plus tard.',
 };
 
 const de: ContractStrings = {
@@ -119,7 +148,7 @@ const de: ContractStrings = {
   offTitle: "Dieser Termin wurde abgesagt.",
   offBody: "Bei Fragen dazu schreib {band}.",
   nextTitle: 'Wie es weitergeht',
-  nextBody: 'Lies ihn, unterschreib ihn und schick ihn an {band} zurück.',
+  nextBody: "Lies ihn und unterschreib ihn. Schick dann die unterschriebene Kopie an {band}: Antworte auf die Nachricht, mit der dieser Link kam.",
   download: 'PDF herunterladen',
   loading: 'Wird geladen…',
   invalidTitle: 'Dieser Link funktioniert nicht',
@@ -130,6 +159,13 @@ const de: ContractStrings = {
   updatingTitle: '{band} aktualisiert diesen Vertrag',
   updatingBody: 'Die Band schickt dir die neue Version, sobald sie fertig ist.',
   pdfFailed: 'Das PDF konnte nicht erstellt werden. Versuch es noch einmal.',
+  chatTitle: 'Fragen oder Änderungen?',
+  chatBody: "Schreib {band}. Die Nachricht kommt sofort an, und du bekommst eine Antwort.",
+  messageLabel: 'Deine Nachricht',
+  send: 'Nachricht senden',
+  messageSent: "Gesendet. {band} meldet sich bei dir.",
+  messageFailed: 'Etwas ist schiefgelaufen. Versuch es gleich noch einmal.',
+  tooMany: 'Gerade zu viele Nachrichten. Bitte versuch es später noch einmal.',
 };
 
 const pt: ContractStrings = {
@@ -144,7 +180,7 @@ const pt: ContractStrings = {
   offTitle: "Esta data foi cancelada.",
   offBody: "Para qualquer coisa, escreva para {band}.",
   nextTitle: 'O que fazer agora',
-  nextBody: 'Leia, assine e devolva para {band}.',
+  nextBody: "Leia e assine. Depois envie a cópia assinada para {band}: responda à mensagem que trouxe este link.",
   download: 'Baixar o PDF',
   loading: 'Carregando…',
   invalidTitle: 'Este link não funciona',
@@ -155,6 +191,13 @@ const pt: ContractStrings = {
   updatingTitle: '{band} está atualizando este contrato',
   updatingBody: 'A banda envia a nova versão para você quando ela estiver pronta.',
   pdfFailed: 'Não foi possível criar o PDF. Tente novamente.',
+  chatTitle: 'Perguntas ou alterações?',
+  chatBody: "Escreva para {band}. A mensagem chega na hora, e você recebe a resposta.",
+  messageLabel: 'Sua mensagem',
+  send: 'Enviar mensagem',
+  messageSent: "Enviado. {band} vai responder para você.",
+  messageFailed: 'Algo deu errado. Tente de novo daqui a pouco.',
+  tooMany: 'Muitas mensagens por enquanto. Tente de novo mais tarde.',
 };
 
 export const CONTRACT_STRINGS: Record<ContractLang, ContractStrings> = { en, it, es, fr, de, pt };

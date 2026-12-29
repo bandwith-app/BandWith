@@ -26,6 +26,8 @@ export interface ComingUpItem {
   onOpen: () => void;
   /** People in several bands: whose event it is. */
   band?: BandMark;
+  /** Not the band of this page: its name is written, not only its dot. */
+  nameBand?: boolean;
   /** 250: a night of a residency (the repeat icon before the line). */
   repeat?: boolean;
   /** One more fact on its own line ("● Client paid"). */
@@ -52,6 +54,7 @@ export const ComingUpList: React.FC<{
     <ul className={cn('@container rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border', className)} data-testid={testId}>
       {items.map((it) => {
         const d = it.date ? parseLocalDate(it.date) : null;
+        const named = bandNames || it.nameBand;
         const ok = !!d && !isNaN(d.getTime());
         return (
           <li key={it.key} data-coming-up-row data-date={it.date ? String(it.date).slice(0, 10) : undefined}>
@@ -72,8 +75,8 @@ export const ComingUpList: React.FC<{
                     {it.band && <BandDot color={it.band.color} size={8} />}
                     {it.repeat && <Repeat data-testid="coming-up-repeat" className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
                     {/* Home lists the active band's events, named in the header: the dot is enough to see, the name is read. */}
-                    {it.band && !bandNames && <span className="sr-only">{it.band.name}{it.meta ? ' · ' : ''}</span>}
-                    {(it.meta || (it.band && bandNames)) && <MetaLine data-part="meta" className="text-muted-foreground" text={[bandNames && it.band?.name, it.meta].filter(Boolean).join(' · ').replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')} />}
+                    {it.band && !named && <span className="sr-only">{it.band.name}{it.meta ? ' · ' : ''}</span>}
+                    {(it.meta || (it.band && named)) && <MetaLine data-part="meta" className="text-muted-foreground" text={[named && it.band?.name, it.meta].filter(Boolean).join(' · ').replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')} />}
                   </span>
                 )}
                 {it.note && <span className="flex items-center gap-1.5 bw-label-xs">{it.note}</span>}

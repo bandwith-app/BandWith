@@ -30,6 +30,8 @@ interface OfflineBannerProps {
   onOpenWaiting?: () => void;
   /** The page on screen: the bar, which pushes it down, comes and goes with the next one. */
   page?: string;
+  /** What the queue just sent ("Back online · 1 change sent"), and when. */
+  sent?: { words: string; at: number } | null;
   /** The words, said over the page while the bar waits for the next one; null: the bar says them now. */
   onSay?: (words: string | null) => void;
 }
@@ -51,6 +53,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   onOpenWaiting,
   page,
   onSay,
+  sent = null,
 }) => {
   const t = useT();
   const [showReconnected, setShowReconnected] = useState(false);
@@ -64,6 +67,15 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
       return () => clearTimeout(timer);
     }
   }, [isOnline, wasOffline]);
+
+  // What the queue just sent is this bar's news, in place of "up to date" (walk 3-T: it said both, the
+  // second in a message over the answers).
+  useEffect(() => {
+    if (!sent) return;
+    setShowReconnected(true);
+    const timer = setTimeout(() => setShowReconnected(false), 3500);
+    return () => clearTimeout(timer);
+  }, [sent]);
 
   // Online, and what waits stays (the server refuses it for now, or this device's storage is broken):
   // never a silent wait.
@@ -189,7 +201,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
       ? t('Back online · sending {changes}', { changes: changesOf(sendingNow) })
       : later > 0
         ? t('Back online · {changes} will be sent shortly', { changes: changesOf(later) })
-        : t('Back online · up to date');
+        : (sent?.words ?? t('Back online · up to date'));
 
   // The bar waits for the next page: its words are said now, over this one (Live says them itself).
   const state = !isOnline ? 'offline' : notLeaving ? 'stuck' : showReconnected ? 'online' : null;
@@ -197,17 +209,17 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   const say = useRef<(over: boolean) => void>(() => {});
   say.current = (over) => onSay?.(over ? words : null);
   // Each news once: by the bar, by Live or over the page.
-  const said = useRef<{ state: typeof state; over: boolean }>({ state: null, over: false });
+  const said = useRef<{ state: typeof state; over: boolean; sent?: number }>({ state: null, over: false });
   useEffect(() => {
     const was = said.current;
     if (visible || inLive) {
       if (was.over) say.current(false);
       said.current = { state, over: false };
-    } else if (state !== was.state) {
+    } else if (state !== was.state || (state === 'online' && sent?.at !== was.sent)) {
       if (state) say.current(true);
-      said.current = { state, over: !!state };
+      said.current = { state, over: !!state, sent: sent?.at };
     }
-  }, [visible, inLive, state]);
+  }, [visible, inLive, state, sent]);
 
   return (
     <AnimatePresence>

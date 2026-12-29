@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ isAdmin: true }));
+import { NO_FOR_BAND } from '@/lib/forBand';
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: { id: 'band-1', name: 'Testcento' }, bands: [], isAdmin: band.isAdmin }),
 }));
@@ -166,7 +167,7 @@ describe('the phone’s new gig: one page (2.0)', () => {
 
   it('everything else is there, closed, saying what it holds', () => {
     open(draftAt(0, 4));
-    for (const [name, holds] of [[/^Client/, 'None'], [/^Kind of gig/, 'Club'], [/^Load-in and soundcheck/, 'Not set'], [/^Setlist/, 'None'], [/^To-dos & band notes/, 'None']] as const) {
+    for (const [name, holds] of [[/^For the band/, 'Sets, dress code, meal, parking'], [/^Client/, 'None'], [/^Kind of gig/, 'Club'], [/^Load-in and soundcheck/, 'Not set'], [/^Setlist/, 'None'], [/^To-dos/, 'None']] as const) {
       const row = within(screen.getByTestId('gig-extras')).getByRole('button', { name });
       expect(row.getAttribute('aria-expanded')).toBe('false');
       expect(row.textContent).toContain(holds);
@@ -255,12 +256,25 @@ describe('only a possible date', () => {
     expect(drafts.del).toHaveBeenCalledWith('draft-1');
   });
 
+  it('sends "For the band" along, for the held date; nothing typed, nothing sent', () => {
+    const onPossibleDate = vi.fn();
+    const typed = draftAt(0, 4);
+    (typed.state as Record<string, unknown>).forBand = { ...NO_FOR_BAND, sets: 2, minutes: '45', dress: 'Suits', notes: 'Ask for Nora.' };
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} onPossibleDate={onPossibleDate} draft={typed as any} currentUserId="me" bandMembers={roster} />);
+    fireEvent.click(screen.getByTestId('gig-possible-date'));
+    expect(onPossibleDate.mock.calls[0][0].gigForBand).toMatchObject({ set_count: 2, performance_minutes: 90, dress_code: 'Suits', notes: 'Ask for Nora.' });
+    cleanup();
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} onPossibleDate={onPossibleDate} draft={draftAt(0, 4) as any} currentUserId="me" bandMembers={roster} />);
+    fireEvent.click(screen.getByTestId('gig-possible-date'));
+    expect(onPossibleDate.mock.calls[1][0]).not.toHaveProperty('gigForBand');
+  });
+
   it('keeps the gig as a draft when it holds what a quote has no place for', () => {
     drafts.del.mockClear();
     drafts.save.mockClear();
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} onPossibleDate={vi.fn()} currentUserId="me" bandMembers={roster} />);
-    fireEvent.click(screen.getByRole('button', { name: /^To-dos & band notes/ }));
-    fireEvent.change(screen.getByPlaceholderText('Any details, directions, or notes for the band...'), { target: { value: 'Bring the small PA' } });
+    fireEvent.click(screen.getByRole('button', { name: /^For the band/ }));
+    fireEvent.change(screen.getByLabelText('Notes for the band'), { target: { value: 'Bring the small PA' } });
     fireEvent.click(screen.getByTestId('gig-possible-date'));
     expect(drafts.save).toHaveBeenCalled();
     expect(drafts.del).not.toHaveBeenCalled();

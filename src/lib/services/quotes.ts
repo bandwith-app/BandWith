@@ -1,4 +1,6 @@
 import { chatsGone } from '@/lib/chatsGone';
+import { contactOfQuote, contactsOverGig, type Reach } from '@/lib/quoteContacts';
+import { readAllPages } from './allPages';
 import { supabase, getSafeUser } from '../supabase';
 import { onDeviceAccountLeaves } from '../deviceAccount';
 import type {
@@ -261,33 +263,38 @@ export const getQuotes = async (
   }
 ): Promise<{ data: Quote[] | null; error: Error | null }> => {
   try {
-    let query = supabase
-      .from('quotes')
-      .select('*, musicians:quote_musicians(*)')
-      .eq('band_id', bandId)
-      .order('created_at', { ascending: false });
+    const build = () => {
+      let query = supabase
+        .from('quotes')
+        .select('*, musicians:quote_musicians(*)')
+        .eq('band_id', bandId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false });
 
-    if (options?.status) {
-      if (Array.isArray(options.status)) {
-        query = query.in('status', options.status);
-      } else {
-        query = query.eq('status', options.status);
+      if (options?.status) {
+        if (Array.isArray(options.status)) {
+          query = query.in('status', options.status);
+        } else {
+          query = query.eq('status', options.status);
+        }
       }
-    }
 
-    if (options?.fromDate) {
-      query = query.gte('event_date', options.fromDate);
-    }
+      if (options?.fromDate) {
+        query = query.gte('event_date', options.fromDate);
+      }
 
-    if (options?.toDate) {
-      query = query.lte('event_date', options.toDate);
-    }
+      if (options?.toDate) {
+        query = query.lte('event_date', options.toDate);
+      }
 
-    if (options?.limit) {
-      query = query.limit(options.limit);
-    }
+      if (options?.limit) {
+        query = query.limit(options.limit);
+      }
+      return query;
+    };
 
-    const { data, error } = await query;
+    // Every page (walk N3): the list and its totals never stop at 1,000.
+    const { data, error } = options?.limit ? await build() : await readAllPages<any>((from, to) => build().range(from, to));
 
     if (error) throw error;
 
@@ -1095,6 +1102,8 @@ export const syncQuoteHoldEvent = async (
    * Not given: nobody leaves.
    */
   previousUserIds?: (string | null | undefined)[] | null,
+  /** The quote as it was, so a corrected email reaches the gig. */
+  before?: Reach | null,
 ): Promise<{ data: string | null; error: Error | null; confirmed?: boolean; gigFound?: boolean }> => {
   // Review 6 M1: with an error, whether the gig on hold was found first (an old one can be linked
   // only by events.quote_id): then its date is held, and no hold is owed.
@@ -1117,6 +1126,7 @@ export const syncQuoteHoldEvent = async (
     if (!eventId) return { data: null, error: null };
 
     const currency = String(q.currency || '');
+    const contacts = await contactsOverGig(eventId, quoteId, q, before);
     const { data: updated, error: upErr } = await supabase
       .from('events')
       .update({
@@ -1133,6 +1143,7 @@ export const syncQuoteHoldEvent = async (
         fee: q.total || 0,
         ...(/^[A-Za-z]{3}$/.test(currency) ? { currency: currency.toUpperCase() } : {}),
         client_name: q.clientName || null,
+        ...contacts.patch,
       })
       .eq('id', eventId)
       .eq('status', 'tentative')
@@ -1142,6 +1153,7 @@ export const syncQuoteHoldEvent = async (
     // theirs now; nothing more is changed or deleted.
     if (!Array.isArray(updated) || updated.length === 0) return { data: null, error: null, confirmed: true };
     tellPriceSaved(eventId);
+    contacts.done();
 
     if (Array.isArray(musicians)) {
       const { data: { user } } = await getSafeUser();
@@ -1238,6 +1250,7 @@ export const holdQuoteDate = async (
       fee: q.total || 0,
       ...(/^[A-Za-z]{3}$/.test(currency) ? { currency: currency.toUpperCase() } : {}),
       client_name: q.clientName || null,
+      ...contactOfQuote(q),
     } as Partial<Event>, Array.isArray(musicians) ? lineupFromQuoteMusicians(musicians) : undefined);
     if (!eventId || !mine) {
       // Not made or not linked (someone held it meanwhile, or refused): no date held without its quote.
@@ -1661,11 +1674,14 @@ export const getQuoteStats = async (
   error: Error | null;
 }> => {
   try {
-    const { data: quotes, error } = await supabase
-      .from('quotes')
-      .select('status, total, valid_until, currency, event_date')
-      .eq('band_id', bandId)
-      .neq('status', 'archived');
+    const { data: quotes, error } = await readAllPages<any>((from, to) =>
+      supabase
+        .from('quotes')
+        .select('id, status, total, valid_until, currency, event_date')
+        .eq('band_id', bandId)
+        .neq('status', 'archived')
+        .order('id')
+        .range(from, to));
 
     if (error) throw error;
 

@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { howToStart } from '../support/arrival';
-import { escapeRe } from '../support/flows';
+import { systemBack, escapeRe } from '../support/flows';
 
 /**
  * Dec 20 feedback, block 5 H3, the invitee's side and the first steps: 202, 205 and 220.
@@ -159,6 +159,13 @@ test('205: an invite for another email can be asked for with this one @smoke', a
   const db = (await app.readDb()) as Db;
   expect(db.band_join_requests).toMatchObject([{ band_id: BAND_ID, user_id: DEMO_USER_ID, status: 'pending' }]);
   expect(db.notifications.filter((n) => (n.data as { kind?: string } | null)?.kind === 'join_request')).toHaveLength(1);
+
+  // Third walk P3: the same link again says that it waits, with nothing to ask again.
+  await app.page.goto(`/?invite=${TOKEN}`);
+  const waits = app.page.getByRole('dialog').filter({ hasText: app.t('Request sent, waiting for {band}', { band: BAND }) });
+  await expect(waits).toBeVisible({ timeout: 30_000 });
+  await expect(waits.getByRole('button')).toHaveText([app.t('Close')]);
+  await shot(app, '205-again');
 });
 
 /** The computed layer of an invite card, and whether a press at its middle lands on it. */
@@ -174,7 +181,7 @@ const go = async (app: App, detail: Record<string, string>) => {
   await app.settle();
 };
 
-test('206: on two panes the join request card lies over the open gig, and under an open chat @smoke', async ({ app }) => {
+test('206: on two panes the join request card lies over the open gig, and steps aside for an open chat @smoke', async ({ app }) => {
   test.skip(!(await twoPane(app)), 'two panes only: on one pane an open gig hides the card');
   await app.editDb((db) => {
     const band = db.bands[0];
@@ -198,8 +205,31 @@ test('206: on two panes the join request card lies over the open gig, and under 
   const chat = db.chats.find((c) => c.band_id === db.bands[0].id)!;
   await go(app, { screen: 'chat', chatId: String(chat.id) });
   await expect(app.page.locator('.bw-chat-detail')).toBeVisible();
-  await expect.poll(async () => (await layer(request)).z).not.toBe('91');
-  await shot(app, '206-card-under-chat');
+  // Walk L1: hidden beside a chat (not half under it), and back once the chat is closed.
+  await expect(request).toBeHidden();
+  await shot(app, '206-card-beside-chat');
+  // The chat closed and the gig too (nothing new comes up over an open page): it was only waiting.
+  await systemBack(app);
+  await expect(app.page.locator('.bw-chat-detail')).toHaveCount(0);
+  await systemBack(app);
+  await expect(request).toBeVisible();
+});
+
+// Like the invite's own card (PendingInvitesPrompt): it is Home's, and on another tab it covered that tab's list.
+test('a join request’s card stays on Home: the Chat list is free, and the card is there on the way back @smoke @ipad-portrait', async ({ app }) => {
+  await app.editDb((db) => {
+    db.band_join_requests = [{
+      id: 'e2e00000-0000-4000-8000-0000000e1000', invitation_id: 'e2e00000-0000-4000-8000-0000000b1000', band_id: db.bands[0].id,
+      user_id: 'e2e00000-0000-4000-8000-0000000f1000', invited_email: 'sam.lee@example.com', accepted_email: 'sam.work@example.com',
+      status: 'pending', expires_at: new Date(Date.now() + 6 * 86_400_000).toISOString(), created_at: new Date().toISOString(),
+    }];
+  });
+  const request = app.page.getByRole('dialog').filter({ hasText: 'sam.work@example.com' });
+  await expect(request).toBeVisible({ timeout: 30_000 });
+  await app.tab('Chat');
+  await expect(request).toBeHidden();
+  await app.tab('Home');
+  await expect(request).toBeVisible();
 });
 
 test('203: on two panes the "This invite expired" card can be pressed @smoke', async ({ app }) => {
@@ -207,7 +237,7 @@ test('203: on two panes the "This invite expired" card can be pressed @smoke', a
   await go(app, { screen: 'invites', bandId: 'e2e00000-0000-4000-8000-00000000dead' });
   const expired = app.page.getByRole('dialog', { name: app.t('This invite expired') });
   await expect(expired).toBeVisible();
-  await expect.poll(() => layer(expired)).toEqual({ z: '91', onTop: true });
+  await expect.poll(() => layer(expired)).toMatchObject({ onTop: true });
   await shot(app, '203-two-pane');
   await expired.getByRole('button', { name: app.t('Close'), exact: true }).last().click({ timeout: 5000 });
   await expect(expired).toHaveCount(0);

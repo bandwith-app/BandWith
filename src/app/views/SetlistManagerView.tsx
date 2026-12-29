@@ -1,6 +1,9 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import { LearningCard, SetlistDisplay, songRow, SongWords } from '@/app/components/strong/SongRows';
 import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { Toggle } from '@/app/components/bw/Toggle';
+import { Selector } from '@/app/components/bw/Form';
+import { passage, passageKey, setPassage } from '@/lib/track/passages';
 import { ActionAbout } from '@/app/components/bw/BottomAction';
 import { canDraw, songShape } from '@/lib/songShape';
 import { useBandMarks } from '@/lib/useBandMarks';
@@ -38,6 +41,7 @@ import {
   Copy,
   Users,
   Lock,
+  ListChecks,
 } from '@/app/components/icons';
 import { closePracticePage, keyInPractice, openPracticeReader, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
@@ -65,7 +69,7 @@ import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor'
 import {
   getSong, getSongs, createSong, deleteSong, updateSong,
   getSetlists, getSetlist, createSetlist, deleteSetlist,
-  replaceSetlistSongs, bulkCreateSongs, deleteSongs, songsThere,
+  replaceSetlistSongs, duplicateSetlist, bulkCreateSongs, deleteSongs, songsThere,
   getSongUsage, getUpcomingGigsForSetlists, updateSetlist } from '@/lib/services/songs';
 import { deleteOp, stillGone, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
@@ -73,6 +77,7 @@ import { useAddToSetlist } from '@/app/components/songs/useAddToSetlist';
 import { dismissAppToastSaying, showAppToast } from '@/lib/appToast';
 import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { PasteListSheet } from '@/app/components/songs/PasteListSheet';
 import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT, type AnalyzedSongList } from '@/lib/songListImport';
 import { SongChecklistSheet } from '@/app/components/songs/SongChecklistSheet';
 import { useConfirm } from '@/app/components/bw/Sheets';
@@ -407,6 +412,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const practice = usePracticeSession();
   const [setPageOpen, setSetPageOpen] = useState(false);
   const [goesOn, setGoesOn] = useState(setlistGoesOn);
+  /** Stop or Continue after a song was changed: the setlist is drawn again. */
+  const [passages, setPassages] = useState(0);
   const setPage = setPageOpen && practice?.page ? practice : null;
   /** The setlist's page goes over what is open, but never over its own song: Resume brings back both, the song first. */
   const songInFront = useRef(false);
@@ -953,12 +960,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     return true;
   };
 
-  const handlePlaySong = async (song: Song, fromList = false) => {
+  const handlePlaySong = async (song: Song, fromList = false, setKey?: string | null) => {
     // A recording (uploaded file, Drive or any audio link) plays in the app's
     // mini player; only Spotify / YouTube open outside.
     if (song.audio_url) {
       if (fromList) playsFrom('songs', 'repertoire');
-      void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id }, song.audio_url);
+      void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id, song, setKey: setKey ?? (song as { setKey?: string | null }).setKey }, song.audio_url);
       return;
     }
     const opened = await openSongResource([
@@ -990,8 +997,40 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Imported songs come in as Learning, to be checked; "Ready to play" is the band saying they already play them.
   const [importAsReady, setImportAsReady] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  // "Paste a list": the text stays until its songs are in (or another band is opened).
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasted, setPasted] = useState({ band: '', text: '' });
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmNode, confirm] = useConfirm();
+
+  /** A list's text, from a file or pasted: its preview, or why there is none. */
+  const previewList = (text: string, fileName: string, bandId: string): { text: string; error: boolean } | null => {
+    const list = analyzeSongList(text, songs);
+    if (list.songs.length === 0) {
+      return list.duplicates.length > 0
+        ? { text: list.duplicates.length === 1 ? t('1 song is already in your library.') : t('All {count} songs are already in your library.', { count: list.duplicates.length }), error: false }
+        : { text: t('No songs found. Use one song per line or a CSV with a “title” column.'), error: true };
+    }
+    setNotice(null);
+    setImportAsReady(false);
+    setImportError(null);
+    const ids = list.songs.map((s) => {
+      const tried = importTried.get(triedKey(bandId, s));
+      if (tried && !songs.some((x) => x.id === tried)) return tried;
+      // That song is here, renamed since: this one is another song (and Undo must not touch that one).
+      importTried.delete(triedKey(bandId, s));
+      return newLocalId();
+    });
+    setImportPreview({ fileName, bandId, list, ids });
+    return null;
+  };
+
+  const readPastedList = (text: string): string | null => {
+    if (!selectedBand?.id || !isAdmin) return null;
+    const problem = previewList(text, '', selectedBand.id);
+    if (!problem) setPasteOpen(false);
+    return problem?.text ?? null;
+  };
 
   const handleImportList = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1003,28 +1042,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     setImporting(true);
     try {
-      const list = analyzeSongList(decodeSongListBytes(await file.arrayBuffer()), songs);
-      if (list.songs.length === 0) {
-        setImportStatus(
-          list.duplicates.length > 0
-            ? t('All {count} songs are already in your library.', { count: list.duplicates.length })
-            : t('No songs found. Use one song per line or a CSV with a “title” column.'),
-          list.duplicates.length === 0,
-        );
-        return;
-      }
-      setNotice(null);
-      setImportAsReady(false);
-      setImportError(null);
-      const bandId = selectedBand.id;
-      const ids = list.songs.map((s) => {
-        const tried = importTried.get(triedKey(bandId, s));
-        if (tried && !songs.some((x) => x.id === tried)) return tried;
-        // That song is here, renamed since: this one is another song (and Undo must not touch that one).
-        importTried.delete(triedKey(bandId, s));
-        return newLocalId();
-      });
-      setImportPreview({ fileName: file.name, bandId, list, ids });
+      const problem = previewList(decodeSongListBytes(await file.arrayBuffer()), file.name, selectedBand.id);
+      if (problem) setImportStatus(problem.text, problem.error);
     } catch (err) {
       setImportStatus(errorText(err, t('Could not read that file')), true);
     } finally {
@@ -1068,6 +1087,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     setImportError(null);
     setImportPreview(null);
+    // In: the pasted text has done its job.
+    if (!importPreview.fileName) setPasted({ band: '', text: '' });
     // After a retry, what is really in: the first try may have gone in, with what was ticked then. All of it is counted and undone.
     const sentIds = [...new Set([...triedIds, ...pickedIds])];
     const created = triedIds.length ? (await songsThere(sentIds)) ?? pickedIds : pickedIds;
@@ -1191,13 +1212,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** Nothing here with what was typed, or with the status chosen (found in the other place, that is shown instead). A list that didn't load says so. */
   const noMatch = viewMode === 'songs' ? (!!query || (!!statusFilter && shownSongs.length > 0)) && filteredSongs.length === 0 && elsewhere.length === 0 : !!query && filteredSetlists.length === 0;
 
+  // Counted as the tabs count, with what waits on this phone: one number, not two (walk 5).
   const stats = useMemo(() => {
-    const totalSongs = songs.length;
-    const totalDurationSeconds = songs.reduce((acc, song) => acc + (song.duration_seconds || 0), 0);
+    const totalSongs = shownSongs.length;
+    const totalDurationSeconds = shownSongs.reduce((acc, song) => acc + (song.duration_seconds || 0), 0);
     
-    const readySongs = songs.filter(s => s.status === 'ready').length;
-    const learningSongs = songs.filter(s => s.status === 'learning').length;
-    const suggestedSongs = songs.filter(s => (s as any).status === 'suggested').length;
+    const readySongs = shownSongs.filter(s => s.status === 'ready').length;
+    const learningSongs = shownSongs.filter(s => s.status === 'learning').length;
+    const suggestedSongs = shownSongs.filter(s => (s as any).status === 'suggested').length;
     
     return {
       totalSongs,
@@ -1205,9 +1227,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       ready: readySongs,
       learning: learningSongs,
       suggested: suggestedSongs,
-      totalSetlists: setlists.length
+      totalSetlists: shownSetlists.length
     };
-  }, [songs, setlists]);
+  }, [shownSongs, shownSetlists]);
 
   // ── Setlist Editor Logic ──
 
@@ -1883,6 +1905,28 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (data.band_id === bandIdRef.current) setSongs((prev) => (prev.some((x) => x.id === id) ? prev : [data, ...prev]));
     else if (data.band_id === editorBandRef.current.id) setEditorOwnSongs((prev) => [...prev, data]);
   };
+  /** A copy of the saved setlist, opened: next week's set starts from this one. */
+  const handleDuplicateSetlist = async () => {
+    const id = editingSetlistId;
+    if (!id) return;
+    setSetlistOptionsOpen(false);
+    if (navigator.onLine === false) {
+      setEditorError(t('You’re offline. Duplicating a setlist needs a connection.'));
+      return;
+    }
+    const name = t('{name} (copy)', { name: editingSetlistName.trim() });
+    const { data, error } = await duplicateSetlist(id, name);
+    if (error || !data) {
+      setEditorError(errorText(error, t('Could not duplicate the setlist')));
+      return;
+    }
+    setSetlists((prev) => [data, ...prev]);
+    closeSetlistEditor();
+    showAppToast(t('Setlist duplicated. You’re in the copy.'), 'success');
+    void openSetlistEditor(data.id, { name });
+    void fetchData();
+  };
+
   const openEditorPicker = (setUid: string | null) => {
     setEditorPickerSet(setUid);
     setEditorPickerOpen(true);
@@ -1997,7 +2041,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       return;
     }
     setOpenSongId(null);
-    startPractice(rows, index, { name: data.name?.trim() || t('Setlist'), setlistId: from.setlistId, page: true, back: from.back, gig: from.gig, start: from.start });
+    startPractice(rows, index, { name: data.name?.trim() || t('Setlist'), setlistId: from.setlistId, page: true, back: from.back, gig: from.gig,
+      // From an event's page it looked like the show starting (E5): it says it is only for this person, and waits.
+      start: from.start && 'tap' });
     setCameFor(null);
     setSetPageOpen(true);
   };
@@ -2076,8 +2122,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   ) : null;
 
   const setlistsHere = all ? allSetlists(places.lists, places.bands, places.mineId).length : 0;
+  // Walk 3-T T1: "All" is counted only once every place was read: with no signal it said 0, or a part.
+  const allUnread = all && (places.mineState !== 'read' || places.bands.some((b) => typeof places.lists[b.id] !== 'object'));
+  const songsInAll = !all || allUnread ? undefined : places.one.length;
+  const setlistsInAll = !all || allUnread ? undefined : setlistsHere;
   const repertoireLine = all ? (
-    places.one.length || setlistsHere
+    !allUnread && (places.one.length || setlistsHere)
       ? [
           severalBands ? t('{count} bands', { count: places.bands.length }) : null,
           places.one.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: places.one.length }),
@@ -2139,6 +2189,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       return s ? { id: s.id, title: s.title, key: ownKeyOf(s), inSet: ownKeyOf(s) ? playedKeyOf(list[i].setKey, ownKeyOf(s)!) : null, bpm: s.bpm } : null;
     };
     const { rowId, id } = list[index] ?? {};
+    const its = passageKey(setlistId, rowId ?? id);
     return {
       name,
       index,
@@ -2152,13 +2203,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       go: (dir, start) => void practiceStep(dir, { auto: start }),
       ended: () => void practiceStep(1, { auto: true, ended: true }),
       start: setPage.start ?? null,
-      goesOn,
+      goesOn: passage(its) ?? goesOn,
       setGoesOn: (on) => {
+        // For every setlist here; this song had a choice of its own, and it is the one being changed.
+        setPassage(its, null);
         setSetlistGoesOn(on);
         setGoesOn(on);
+        setPassages((n) => n + 1);
       },
     };
-  }, [setPage, songsById, goesOn, isAdmin, look, t]);
+  }, [setPage, songsById, goesOn, passages, isAdmin, look, t]);
 
   // One song large, the others flat under it. Beside filters, only over the whole list.
   const learning = viewMode === 'songs' && !all && !mine && !searchQuery && (!hubShell || songFilter === 'all') ? shownSongs.filter((x) => x.status === 'learning') : [];
@@ -2448,8 +2502,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               value={viewMode}
               onChange={setViewMode}
               tabs={[
-                { value: 'songs', label: t('Songs'), count: all ? places.one.length : songsNotRead ? undefined : shownSongs.length },
-                { value: 'setlists', label: t('Setlists'), count: all ? setlistsHere : setlistsNotRead ? undefined : shownSetlists.length },
+                { value: 'songs', label: t('Songs'), count: all ? songsInAll : songsNotRead ? undefined : shownSongs.length },
+                { value: 'setlists', label: t('Setlists'), count: all ? setlistsInAll : setlistsNotRead ? undefined : shownSetlists.length },
               ]}
             />
           )}
@@ -2532,7 +2586,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   <EmptyState
                     title={t('No songs in library')}
                     // Straight into the library: admins only (members suggest songs).
-                    actions={isAdmin ? [{ label: t('Import list (CSV/TXT)'), loading: importing, onClick: () => importInputRef.current?.click() }] : undefined}
+                    actions={isAdmin ? [{ label: t('Paste a list'), onClick: () => setPasteOpen(true) }, { label: t('Import list (CSV/TXT)'), loading: importing, onClick: () => importInputRef.current?.click() }] : undefined}
                   >
                     {t('Add your first song or import your song list.')}
                   </EmptyState>
@@ -2750,7 +2804,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         openAt={songOpenAt}
         onSpotDone={(lit) => (lit ? setSongSpot(null) : dropSongSpot())}
         spot={songSpot ? { id: songSpot.ask.id, fields: songSpot.ask.parts, n: songSpot.ask.at, ready: !!songSpot.ready } : null}
-        onPlay={(x) => void handlePlaySong(x)}
+        onPlay={(x, setKey) => void handlePlaySong(x, false, setKey)}
         onOpenChart={(x) => void handleOpenChart(x)}
         onSaved={(x) => {
           setSongs((prev) => prev.map((s) => (s.id === x.id ? { ...s, ...x } : s)));
@@ -2874,6 +2928,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         zIndex={101}
         actions={[
           ...(mine && places.bands.length ? [{ key: 'bring', label: t('Bring from a band'), hint: t('Songs or a whole setlist'), icon: <Copy />, more: true, onSelect: () => setBringOpen(true) }] : []),
+          { key: 'paste', label: t('Paste a list'), hint: t('One song a line, from a chat or your notes'), icon: <ListChecks />, onSelect: () => setPasteOpen(true) },
           { key: 'import', label: t('Import song list'), icon: <Upload />, disabled: importing, onSelect: () => importInputRef.current?.click() },
           ...(isAdmin && songs.length > 0
             ? [{ key: 'delete-many', label: t('Delete songs'), hint: t('Pick several and delete them at once'), icon: <Trash2 />, danger: true, onSelect: () => setBulkDeleteOpen(true) }]
@@ -2889,23 +2944,32 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           if (importError) void fetchData();
         }}
         title={t('Import song list')}
-        overline={importPreview?.fileName}
-        rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, artist: p.artist, songKey: p.key }))}
+        overline={importPreview ? importPreview.fileName || t('Pasted list') : undefined}
+        rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, artist: p.artist, songKey: p.key, off: p.doubt }))}
         initiallyChecked
         summary={
           importPreview && (
             <>
               <span className="bw-label-md">
-                {importPreview.list.songs.length === 1
-                  ? t('1 new song in this file.')
-                  : t('{count} new songs in this file.', { count: importPreview.list.songs.length })}
+                {/* What is ticked: a line left in doubt is not yet a new song. */}
+                {(() => {
+                  const sure = importPreview.list.songs.filter((s) => !s.doubt).length || importPreview.list.songs.length;
+                  return sure === 1 ? t('1 new song in this list.') : t('{count} new songs in this list.', { count: sure });
+                })()}
               </span>
               {importPreview.list.duplicates.length > 0 && (
                 <span>{t('{count} already in your library: left out.', { count: importPreview.list.duplicates.length })}</span>
               )}
+              {/* Which ones, so nothing seems to have gone missing. */}
+              {importPreview.list.duplicates.length > 0 && (
+                <span className="bw-body-sm [overflow-wrap:anywhere]" data-already-in>
+                  {importPreview.list.duplicates.slice(0, 8).join(' · ') + (importPreview.list.duplicates.length > 8 ? ` · +${importPreview.list.duplicates.length - 8}` : '')}
+                </span>
+              )}
+              {importPreview.list.chat && <span>{t('Chat dates, names and marks were removed.')}</span>}
               {importPreview.list.skipped.length > 0 && (
                 <span>
-                  {t('{count} lines skipped (too short or not a song): {lines}', {
+                  {t(importPreview.list.skipped.length === 1 ? '1 line skipped (too short or not a song): {lines}' : '{count} lines skipped (too short or not a song): {lines}', {
                     count: importPreview.list.skipped.length,
                     lines: importPreview.list.skipped.slice(0, 5).map((l) => `“${l}”`).join(', ') + (importPreview.list.skipped.length > 5 ? '…' : ''),
                   })}
@@ -2926,6 +2990,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         busy={bulkBusy}
         error={importError}
         onConfirm={(ids) => void confirmImport(ids)}
+        onEdit={(id, to) =>
+          setImportPreview((now) =>
+            now && { ...now, list: { ...now.list, songs: now.list.songs.map((song, i) => (String(i) === id ? { ...song, title: to.title, artist: to.artist || undefined, key: to.songKey || undefined } : song)) } },
+          )
+        }
+      />
+      <PasteListSheet
+        open={pasteOpen}
+        onClose={() => setPasteOpen(false)}
+        text={pasted.band === selectedBand?.id ? pasted.text : ''}
+        onText={(text) => setPasted({ band: selectedBand?.id ?? '', text })}
+        onRead={readPastedList}
       />
       <SongChecklistSheet
         open={bulkDeleteOpen}
@@ -2983,6 +3059,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           // Not while the setlist is being changed: the rehearsal takes the saved one.
           ...(onNewRehearsal && canEditThis && !editMode && !own && editorBandRef.current.id && editorRows.length > 0
             ? [{ key: 'rehearsal', label: t('New rehearsal'), icon: <Calendar />, onSelect: () => onNewRehearsal(editorBandRef.current.id!, editorRows.map((r) => r.item.songId), firstKeys(editorRows.map((r) => ({ song_id: r.item.songId, key: r.item.key })))) }]
+            : []),
+          // Of the setlist as saved: not while it is being changed.
+          ...(canEditThis && !editMode && !editorLoadFailed
+            ? [{ key: 'duplicate', label: t('Duplicate setlist'), icon: <Copy />, onSelect: () => void handleDuplicateSetlist() }]
             : []),
           {
             key: 'export',
@@ -3069,7 +3149,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           bandId={selectedBand.id}
           isAdmin={isAdmin}
           waiting={waitingSong}
-          onSaved={() => setWaitingSong(null)}
+          // Sent while it was open: saved in the library, read again.
+          onSaved={() => {
+            setWaitingSong(null);
+            void fetchData();
+          }}
           onKept={(_song, how) => {
             if (!how?.late) setWaitingSong(null);
           }}
@@ -3109,7 +3193,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         title={notesSong?.title || ''}
         zIndex={80}
       >
-        <p className="bw-body-md text-muted-foreground whitespace-pre-wrap [overflow-wrap:anywhere]">{notesSong?.notes?.trim()}</p>
+        <p className="bw-body-md text-muted-foreground whitespace-pre-wrap [overflow-wrap:anywhere]"><LinkedText text={notesSong?.notes?.trim()} /></p>
       </BwSheet>
 
       {/* New setlist (Figma Sheet, Style=Dark) */}
@@ -3254,12 +3338,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
-                      <SetlistSummary drawn={editorDrawn} strong={strongSet} rows={editorRows.length} total={editorTotals} said={songPages && !editMode && editorRows.length > 0} canEdit={canEditThis} />
+                      <SetlistSummary drawn={editorDrawn} strong={strongSet} rows={editorRows.length} total={editorTotals} said={songPages && !editMode && editorRows.length > 0} canEdit={canEditThis} opens={songPages} />
                       {editorItems.length === 0 && (
                         <EmptyState title={t('Setlist is empty')}>{editMode ? t('Tap Add songs to build your set.') : undefined}</EmptyState>
                       )}
                       {songPages && canEditThis && !editMode && editorRows.length > 0 && !(laptop && running) && !(strongSet && keyChanged) && (
-                        <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>
+                        <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here. Under it, what comes after the song in Practice: Stop, or Continue with the next.')}</p>
                       )}
                       {/* The sets as blocks and their rows, the same as in a gig. */}
                       <SetlistSongs<EditorItem>
@@ -3273,7 +3357,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         onNewSet={handleEditorNewSet}
                         onMoveSet={(uid, delta) => setEditorBlocks((prev) => moveSet(prev, uid, delta))}
                         onRemoveSet={removeEditorSet}
-                        // Reading it: a tap opens the song, with the setlist around it.
+                        // A tap opens the song, with the setlist around it; while editing too, as in a gig.
+                        openWhileEditing
                         onOpenSong={songPages ? (item) => {
                           const at = editorRows.findIndex((r) => r.item.uid === item.uid);
                           if (at >= 0) openSetAt(at);
@@ -3285,6 +3370,17 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         // Reading, the key is at the end of the row, where a tap changes it for the band's admins.
                         keyAtEnd={songPages}
                         onKey={canEditThis ? (item) => setKeyRow({ rowId: item.rowId!, songId: item.songId, setlistId: editingSetlistId, name: editingSetlistName.trim() || t('Setlist') }) : undefined}
+                        after={songPages && canEditThis ? (item) => {
+                          if (editorRows[editorRows.length - 1]?.item.uid === item.uid) return null;
+                          const its = passageKey(editingSetlistId, item.rowId ?? item.songId);
+                          const on = passage(its) ?? goesOn;
+                          const title = songsById.get(item.songId)?.title ?? '';
+                          return (
+                            <Selector selected={false} action ariaLabel={on ? t('Continue after {song}', { song: title }) : t('Stop after {song}', { song: title })} onClick={() => { setPassage(its, !on); setPassages((n) => n + 1); }}>
+                              {on ? t('Continue') : t('Stop', { context: 'setlist' })}
+                            </Selector>
+                          );
+                        } : undefined}
                         marker={(item) => item.uid === practicedRow ? (
                           <span className="min-w-5 shrink-0 -mx-1 w-7 h-7 rounded-full bg-accent text-accent-foreground flex items-center justify-center" data-testid="practiced-row">
                             {practicePlays ? <Volume2 className="w-4 h-4" aria-hidden /> : <Pause className="w-4 h-4" aria-hidden />}
@@ -3421,8 +3517,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   if (hubShell) {
     const repTabs: HubTab[] = [
-      { key: 'songs', label: t('Songs'), count: all ? places.one.length : songsNotRead ? undefined : shownSongs.length },
-      { key: 'setlists', label: t('Setlists'), count: all ? setlistsHere : setlistsNotRead ? undefined : shownSetlists.length },
+      { key: 'songs', label: t('Songs'), count: all ? songsInAll : songsNotRead ? undefined : shownSongs.length },
+      { key: 'setlists', label: t('Setlists'), count: all ? setlistsInAll : setlistsNotRead ? undefined : shownSetlists.length },
     ];
     const filters: { key: SongFilter; label: string; count?: number }[] = [
       { key: 'all', label: t('All') },

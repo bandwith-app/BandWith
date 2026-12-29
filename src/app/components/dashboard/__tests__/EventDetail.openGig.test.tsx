@@ -43,7 +43,7 @@ vi.mock('@/lib/nativeFiles', async (orig) => ({ ...(await orig<typeof import('@/
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }) }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => null, useBand: () => ({ selectedBand: null, bands: [] }) }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({
@@ -148,7 +148,8 @@ describe('Review 4 L1: AuthenticatedApp wiring (source)', () => {
   const detail = detailSource;
 
   it('AuthenticatedApp passes onOpenEvent to the gig page', () => {
-    expect(app).toMatch(/<EventDetail[\s\S]{0,1500}onOpenEvent=\{\(eventId\) => \{ void navigateToEvent\(eventId\); \}\}/);
+    // In front of the gig, so Back returns to it (walk 3 Q6); unsaved changes were asked about before the jump.
+    expect(app).toMatch(/<EventDetail[\s\S]{0,3000}onOpenEvent=\{\(eventId\) => \{ void navigateToEvent\(eventId, null, undefined, \{ again: false, ask:/);
   });
 
   it('the sheet closes only after the unsaved-changes question lets the jump happen', () => {

@@ -33,6 +33,9 @@ export const handleBackFromStack = (floor = 0): boolean => {
 /** The mark of the next handler to register: the floor of a page about to open. */
 export const backDepth = (): number => registered;
 
+/** A mark of its own, for what is mounted and registers nothing here (a form's guard): the floor of the next page is past it. */
+export const takeBackMark = (): number => registered++;
+
 /**
  * Registers `onBack` while `active` is true. Return true from it when it handled
  * the press (return false to let the next screen / the app handle it).

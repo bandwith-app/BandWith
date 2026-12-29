@@ -2,6 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import { escapeRe, leaveForm, SEED, systemBack, gigTitle } from '../support/flows';
 import { launchedOnCalendar, waitingInvite } from '../support/launchAsk';
 import { tabScreenUp } from '../support/tabs';
+import { stageName } from '../support/live';
 
 /**
  * The urgent pop-up (an unanswered gig invitation) never draws over an open
@@ -116,6 +117,9 @@ test('@smoke Home already asks it on a row: no pop-up over it', async ({ app }) 
 test('@smoke an urgent item that arrives while a sheet is open never flashes over it', async ({ app }) => {
   // A sheet opens before the urgent item arrives (a slow phone: the push opened it first). The page
   // counts every pop-up card added while it is open: not one may show, even for a frame.
+  // Without the queue's quiet time (walk L1: 800 ms before anything comes up by itself), so that
+  // "it was waiting" is still told apart from "it came late" by the time it shows in.
+  await app.page.addInitScript(() => { (window as unknown as { __bwAutoSettle?: number }).__bwAutoSettle = 0; });
   const { arrive } = await launchedOnCalendar(app);
   await app.page.evaluate(() => {
     const w = window as unknown as { __urgentOverSheet: number; __urgentAt?: number };
@@ -175,7 +179,7 @@ test('Stage mode keeps the stage: the urgent pop-up waits until Stage closes', a
   const open = app.page.getByRole('button', { name: app.t('Open Live'), exact: true }).first();
   await expect(open).toBeAttached();
   await open.evaluate((b) => (b as HTMLButtonElement).click());
-  const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
+  const stage = app.page.getByRole('dialog', { name: stageName(app, SEED.gigToday) });
   await expect(stage).toBeAttached();
   await expect(urgent(app)).toHaveCount(0);
   await app.check('Stage open, urgent pop-up waiting');

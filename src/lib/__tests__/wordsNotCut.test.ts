@@ -9,7 +9,7 @@ import payouts from '@/app/components/event/FeePayoutsContent.tsx?raw';
 import turn from '@/app/components/home/YourTurnList.tsx?raw';
 import nextUp from '@/app/components/home/NextUpCard.tsx?raw';
 import parts from '@/app/components/event/parts.tsx?raw';
-import pads from '@/app/components/answers/PollPads.tsx?raw';
+import pads from '@/app/components/bw/Blocks.tsx?raw';
 import header from '@/app/components/layout/Header.tsx?raw';
 import live from '@/app/components/dashboard/StageV2.tsx?raw';
 import thread from '@/app/components/chat/ChatDetailModal.tsx?raw';
@@ -106,6 +106,17 @@ describe('words that are never cut', () => {
     expect(css).toMatch(/\.bw-picker \.bw-h3\.truncate\[aria-live\] \{\s*white-space: normal;/);
     // "SOUNDCHECK" whole, on a second line.
     expect(css).toMatch(/\.bw-large-text \[data-time-label\] \{[^}]*white-space: normal;[^}]*overflow: visible;/);
+  });
+  // Tenth walk H3, H4, German at 320 with the text at 200%.
+  it('large text: a toast’s buttons are under its words with the whole width, a pill that only says something wraps, a song’s numbers have the room of the narrow line', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    expect(css).toMatch(/\.bw-large-text \[data-toast-act\] > \[data-toast-buttons\] \{\s*flex: 1 1 100%;\s*max-width: 100%;/);
+    // Not only the buttons among them ("SCHRITT 1 VON …" pushed the tour's X off the card).
+    expect(css).toMatch(/\.bw-large-text :is\(button, span\)\[data-chip\] \{\s*height: auto;/);
+    expect(css).toMatch(/\.bw-large-text :is\(button, span\)\[data-chip\] \.truncate \{\s*white-space: normal;/);
+    // With the text enlarged the field is one box further in (HintField): the rule didn't reach it, and "3:30" broke in two.
+    expect(readFileSync('src/styles/song-editing.css', 'utf8')).toMatch(/\[data-numbers\] div:has\(> :is\(input, \[data-hint-field\]\)\) \{ padding-inline: 8px; \}/);
   });
   it('no rule of ours makes a change anywhere a new look at the whole page (528 songs, a slow phone: half a second each)', async () => {
     const { readFileSync, readdirSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string; readdirSync: (p: string, how?: { recursive: true }) => string[] };

@@ -137,11 +137,11 @@ export const ArrangementSheet: React.FC<{
         ) : (
           <>
             {onTrack ? (
-              <p className={cn('bw-body-sm', quiet)}>{t('The sections this track plays, in its order. Live follows them and still plays the track.')}</p>
+              <p className={cn('bw-body-sm', quiet)}>{t('The sections this track plays, in its order. The screens follow them and the track still plays.')}</p>
             ) : (
               (songHas || gigHas || trackHas) && (
                 <p className={cn('bw-body-sm', quiet)}>
-                  {gigHas ? t('Tonight has its own order.') : songHas ? t('The song has its own order.') : t('The track plays its own sections: Live follows them.')}
+                  {gigHas ? t('Tonight has its own order.') : songHas ? t('The song has its own order.') : t('The track plays its own sections: the screens follow them.')}
                 </p>
               )
             )}

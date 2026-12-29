@@ -36,13 +36,15 @@ export interface AnswerNoticeInput {
   requestId?: string;
   /** The member's note (the RSVP sheet's), shown to the admins with the answer, or on its own. */
   note?: string;
+  /** The answer is for every date of a repeating rehearsal: the admins read so. */
+  allDates?: boolean;
 }
 
 /** The notice of an answer kept on this phone and sent now: its note goes with it (case 116). */
 export const answerNoticeInput = (r: QueuedRsvp, member: { name: string; userId: string; bandId?: string }): AnswerNoticeInput => ({
   bandId: r.bandId || member.bandId || '', eventId: r.eventId, title: r.title || '', eventType: r.eventType || 'gig', date: r.date || '',
   memberName: member.name, memberUserId: member.userId, status: r.status, previousStatus: r.previousStatus, requestId: r.requestId,
-  note: r.note,
+  note: r.note, ...(r.series?.repeats ? { allDates: true } : {}),
 });
 
 /** 'told': the admins have it (or there is nobody to tell); 'none': nothing changed; 'failed': not told. */
@@ -231,7 +233,7 @@ async function statusOrUnknown(eventId: string, memberUserId: string): Promise<s
 
 async function sendOnce(r: AnswerNoticeInput): Promise<Sent> {
   const note = r.note?.trim() || undefined;
-  const once = { answerRequest: r.requestId, ...(note ? { note } : {}) };
+  const once = { answerRequest: r.requestId, ...(note ? { note } : {}), ...(r.allDates ? { allDates: true } : {}) };
   // No event: nobody to tell. (No band given: answerRecipients reads the event's.)
   if (!r.eventId) return { kind: 'none' };
   // Never sent as another person (Try again pressed, or a send under way, as the account changed): kept for theirs.

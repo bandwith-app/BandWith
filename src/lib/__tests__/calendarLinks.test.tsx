@@ -382,3 +382,33 @@ describe('UNTIL has the value type of DTSTART', () => {
     );
   });
 });
+
+// A member's walk, C5: a gig nobody had said yes to looked booked in the phone's calendar.
+describe('a date not answered yet, in the member calendar', () => {
+  const asked: MemberFeedEvent = {
+    id: 'ev-9', type: 'gig', title: 'Rooftop Session', band_name: 'Velvet Static', event_date: '2026-12-05', start_time: '21:00:00', end_time: null, load_in_time: null, soundcheck_time: null,
+    venue_name: null, venue_city: null, venue_address: null, role: null, recurrence: null, updated_at: '2026-11-20T10:00:00Z', answer_needed: true,
+  };
+  const ics = (e: Partial<MemberFeedEvent>, lang = 'en') => (memberFeedCalendar([{ ...asked, ...e }], { lang, site: SITE, now: NOW }) as string).replace(/\r\n /g, '');
+  it('says so in its title, in the person’s language, and is tentative', () => {
+    expect(ics({})).toContain('SUMMARY:Answer needed: Rooftop Session · Velvet Static');
+    expect(ics({})).toContain('STATUS:TENTATIVE');
+    expect(ics({}, 'de')).toContain('SUMMARY:Antwort nötig: Rooftop Session');
+    for (const l of ['it', 'es', 'fr', 'pt']) expect(ics({}, l)).toMatch(/SUMMARY:.+: Rooftop Session/);
+  });
+  it('answered, or from a server that doesn’t say: a date like the others, the same entry and newer', () => {
+    for (const e of [{ answer_needed: false, updated_at: '2026-11-21T10:00:00Z' }, { answer_needed: undefined }]) {
+      expect(ics(e)).toContain('SUMMARY:Rooftop Session · Velvet Static');
+      expect(ics(e)).toContain('STATUS:CONFIRMED');
+      expect(ics(e)).toContain('UID:event-ev-9@bandwith');
+    }
+    const seq = (s: string) => Number(/SEQUENCE:(\d+)/.exec(s)![1]);
+    expect(seq(ics({ answer_needed: false, updated_at: '2026-11-21T10:00:00Z' }))).toBeGreaterThan(seq(ics({})));
+  });
+  it('a weekly rehearsal still asks; a gig that is over doesn’t, and still isn’t confirmed', () => {
+    expect(ics({ type: 'rehearsal', event_date: '2026-10-06', recurrence: { frequency: 'weekly', interval: 1 } })).toContain('SUMMARY:Answer needed: ');
+    const over = ics({ event_date: '2026-11-01' });
+    expect(over).toContain('SUMMARY:Rooftop Session');
+    expect(over).toContain('STATUS:TENTATIVE');
+  });
+});

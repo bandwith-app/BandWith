@@ -29,7 +29,7 @@ const noMixesColumn = (err: { code?: string; message?: string } | null): boolean
   !!err && (err.code === '42703' || err.code === 'PGRST204') && (err.message || '').includes(MIXES);
 
 /** `data` null: the band has no rider yet (its `terms` are always '': see getBandTerms). `available` false: database without 208. `mixes` false: without 209 (no monitor mixes). */
-export async function getBandStage(bandId: string): Promise<{ data: BandRider | null; error: Error | null; available: boolean; mixes: boolean }> {
+export async function getBandStage(bandId: string): Promise<{ data: BandRider | null; error: Error | null; available: boolean; mixes: boolean; /** The version read. */ updatedAt?: string }> {
   const read = (cols: string) => supabase.from('band_stage').select(cols).eq('band_id', bandId).maybeSingle();
   let { data, error } = await read(`${COLS}, ${MIXES}`);
   const mixes = !noMixesColumn(error);
@@ -38,7 +38,7 @@ export async function getBandStage(bandId: string): Promise<{ data: BandRider | 
     if (isMissing(error)) return { data: null, error: null, available: false, mixes: false };
     return { data: null, error: new Error(error.message), available: true, mixes };
   }
-  return { data: data ? asBandRider(data as any) : null, error: null, available: true, mixes };
+  return { data: data ? asBandRider(data as any) : null, error: null, available: true, mixes, updatedAt: (data as { updated_at?: string } | null)?.updated_at };
 }
 
 /** Saves the band rider's stage (admins). Its hospitality & notes are saved apart: saveBandTerms. */
@@ -91,7 +91,7 @@ export interface GigToUpdate {
 }
 
 /** Admins: the gigs from today on whose saved rider differs from the band rider, soonest first. */
-export async function listGigsToUpdate(bandId: string, band: BandRider): Promise<{ data: GigToUpdate[]; error: Error | null }> {
+export async function listGigsToUpdate(bandId: string, band: BandRider): Promise<{ data: GigToUpdate[]; /** The others: they are, or will start from, the band rider. */ same: number; error: Error | null }> {
   const { data: events, error } = await supabase
     .from('events')
     .select(`id, title, venue_name, event_type, status, ${NIGHT_COLUMNS}`)
@@ -99,17 +99,18 @@ export async function listGigsToUpdate(bandId: string, band: BandRider): Promise
     .or(toCome())
     .order('event_date', { ascending: true })
     .limit(500);
-  if (error) return { data: [], error: new Error(error.message) };
+  if (error) return { data: [], same: 0, error: new Error(error.message) };
   const gigs = byNextNight(((events ?? []) as any[]).filter((e) => e.event_type !== 'rehearsal' && !isCancelledStatus(e.status)));
   const ids = gigs.map((e) => String(e.id));
   const stages = await listEventStages(bandId, ids);
-  if (stages.error) return { data: [], error: stages.error };
+  if (stages.error) return { data: [], same: 0, error: stages.error };
   const differing = gigs
     .map((e) => ({ e, stage: stages.data.get(String(e.id)) }))
     .filter((x): x is { e: any; stage: StageData } => !!x.stage)
     .map((x) => ({ ...x, changes: riderChanges(band.stage, x.stage) }))
     .filter((x) => x.changes.length > 0);
-  if (differing.length === 0) return { data: [], error: null };
+  const same = gigs.length - differing.length;
+  if (differing.length === 0) return { data: [], same, error: null };
   // Contracts are admin-only: for anyone else this reads nothing and no gig shows a rider.
   const { data: docs } = await supabase
     .from('contracts')
@@ -120,6 +121,7 @@ export async function listGigsToUpdate(bandId: string, band: BandRider): Promise
   const riders = new Map<string, any>();
   for (const d of ((docs ?? []) as any[]).sort((a, b) => (a.version ?? 1) - (b.version ?? 1))) riders.set(String(d.event_id), d);
   return {
+    same,
     data: differing.map(({ e, stage, changes }) => {
       const r = riders.get(String(e.id));
       return {

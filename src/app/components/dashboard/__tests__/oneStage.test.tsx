@@ -182,7 +182,7 @@ describe('Live and the stage manager’s screen are one stage', () => {
     expect(root.querySelector('[data-regia-song]')!.nextElementSibling).toContainElement(alert);
     fireEvent.click(within(alert).getByRole('button'));
     // (The stage manager's screen is a dialog of the same name: the sheet is the last of them.)
-    expect(screen.getAllByRole('dialog', { name: 'Stage manager' }).pop()).toHaveTextContent('The sound is coming from this device’s speaker. Plug in the cable to the mixer.');
+    expect(screen.getAllByRole('dialog', { name: 'Playback' }).pop()).toHaveTextContent('The sound is coming from this device’s speaker. Plug in the cable to the mixer.');
   });
 
   // Whatever comes while someone reads halfway down: under the song, never at the top of what scrolls.
@@ -204,7 +204,7 @@ describe('Live and the stage manager’s screen are one stage', () => {
     expect(within(song).queryByRole('button', { name: /Try again|Play it by hand/ })).toBeNull();
     expect(song).not.toHaveTextContent(/previous recording/i);
     fireEvent.click(line);
-    const sheet = () => screen.getAllByRole('dialog', { name: 'Stage manager' }).pop()!;
+    const sheet = () => screen.getAllByRole('dialog', { name: 'Playback' }).pop()!;
     expect(sheet()).not.toBe(root);
     expect(sheet()).toHaveTextContent(whole);
     if (!button) return void expect(within(sheet()).queryByRole('button', { name: /Try again|Play it by hand/ })).toBeNull();

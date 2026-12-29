@@ -149,7 +149,7 @@ describe('signing out with changes not sent yet', () => {
 
   // Round 5 (Codex B1): Send now, and the band refused one: not signed out;
   // it says where the refused change is kept.
-  it('"Send now" with a change refused: stays signed in and points to Offline & live', async () => {
+  it('"Send now" with a change refused: stays signed in and points to Offline & sync', async () => {
     queueLiveOp('u-a', note('n1'));
     await renderApp();
     fireEvent.click(screen.getByText('sign me out'));
@@ -157,7 +157,7 @@ describe('signing out with changes not sent yet', () => {
     auth.refused = 1;
     fireEvent.click(await screen.findByRole('button', { name: /send now/i }));
     expect(await screen.findByText(/1 change was refused/i)).toBeTruthy();
-    expect(screen.getByText(/band › app settings › offline & live/i)).toBeTruthy();
+    expect(screen.getByText(/band › app settings › offline & sync/i)).toBeTruthy();
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 

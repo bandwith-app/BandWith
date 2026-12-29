@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openCreate, openEvent, SEED } from '../support/flows';
-import { openChatTab } from '../support/hub';
+import { escapeRe, openCreate, openEvent, SEED } from '../support/flows';
+import { hubRow, openChatTab, openHub } from '../support/hub';
 import { brokenTitles, cutText } from '../support/largeText';
 import { openRepertoire, openSong, openSongMenus, songPage } from '../support/songs';
 import { textZoom } from '../support/textZoom';
@@ -97,6 +97,24 @@ test('New personal gig: its name and its button whole', async ({ app }) => {
   expect(await form.locator('#personal-gig-title').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   expect(await cutText(form.getByRole('button', { name: app.t('Create personal gig') }))).toEqual([]);
 });
+
+// Third walk: on a small phone "Delete account?" broke inside the word.
+for (const lang of ['en', 'de'] as const) {
+  test.describe(`a small phone, ${lang}`, () => {
+    test.use({ lang });
+    test('Delete account?: the question whole', async ({ app }) => {
+      await app.page.setViewportSize({ width: 360, height: 780 });
+      await openHub(app);
+      await hubRow(app, 'Settings & account').click();
+      await app.settle();
+      await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Privacy & account'))}`) }).filter({ visible: true }).first().click();
+      await app.settle();
+      await app.page.getByRole('button', { name: app.t('Delete account'), exact: true }).filter({ visible: true }).first().click();
+      await expect(app.page.getByRole('dialog', { name: app.t('Delete account?') })).toBeVisible();
+      await wholeTitles(app);
+    });
+  });
+}
 
 test('New gig: its month, "3/5" whole inside each day', async ({ app }) => {
   await openCreate(app, 'New gig');

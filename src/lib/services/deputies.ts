@@ -1,3 +1,4 @@
+import type { SubForBand } from '@/lib/forBand';
 import { keptRead } from '../offline/keptCopy';
 import { supabase } from '@/lib/supabase';
 import { getLocale, t } from '@/lib/i18n';
@@ -8,7 +9,7 @@ import { deleteBandRow } from './deleteRow';
 import { nextNight } from '@/lib/nextNight';
 import { APP_URL } from '../appUrl';
 import type { Cover } from '../covers';
-import { coveredKey } from '@/lib/yourTurn';
+import { coveredKey, type AskedSub } from '@/lib/yourTurn';
 
 /**
  * Deputies: session musicians the band calls when a member can't play
@@ -91,6 +92,12 @@ export async function deleteDeputy(id: string, bandId?: string): Promise<{ error
   }
 }
 
+/** Plays the part to cover, as a main instrument or as a second one. */
+export function playsPart(d: Deputy, role: string | null | undefined): boolean {
+  const want = instrumentKeys(role);
+  return want.length === 0 || instrumentKeys(d.instrument).some((k) => want.includes(k));
+}
+
 /** Same instrument first ("Bass" matches "Bass · Backing vocals"). */
 export function rankDeputies(deputies: Deputy[], role: string | null | undefined): Deputy[] {
   const want = instrumentKeys(role);
@@ -146,6 +153,12 @@ export const deputyRequestsUnavailable = (e: { code?: string; message?: string }
     (/deputy_request/.test(e.message || '') && /exist|schema cache|function/i.test(e.message || '')));
 
 /** Creates the request (or reuses the open one for this deputy and gig). */
+/** A sub was asked, moved or called off on this device: cards that say who was asked read again (third walk Q5). */
+export const SUBS_CHANGED = 'bw:subs-changed';
+const subsChanged = (error: unknown) => {
+  if (!error && typeof window !== 'undefined') window.dispatchEvent(new Event(SUBS_CHANGED));
+};
+
 export async function openDeputyRequest(o: {
   eventId: string;
   deputyId: string;
@@ -161,6 +174,7 @@ export async function openDeputyRequest(o: {
     p_fee: o.fee ?? null,
   });
   const row = (Array.isArray(data) ? data[0] : data) as { id: string; token: string; status: DeputyRequestStatus } | null;
+  subsChanged(error);
   return { data: row, error };
 }
 
@@ -276,12 +290,26 @@ export const bookedSubs = (requests: Pick<DeputyRequest, 'id' | 'status' | 'depu
     .filter((r) => r.status === 'available')
     .map((r) => ({ id: r.id, name: r.deputy_name, role: r.role, fee: Math.max(0, Number(r.fee_offered) || 0) }));
 
-/** The places subs have said yes to on these gigs ("event:member"); null when it couldn't be read. */
-export async function listCoveredPlaces(eventIds: string[]): Promise<ReadonlySet<string> | null> {
-  if (eventIds.length === 0) return new Set();
-  const { data, error } = await supabase.from('deputy_requests').select('event_id, replaces_user_id').in('event_id', eventIds).eq('status', 'available');
+/** The places of these gigs, by "event:member": the ones a sub said yes to, and who was asked for the others and hasn't said. */
+export interface SubPlaces {
+  covered: ReadonlySet<string>;
+  asked: ReadonlyMap<string, readonly AskedSub[]>;
+}
+
+/** Null when it couldn't be read. */
+export async function listSubPlaces(eventIds: string[]): Promise<SubPlaces | null> {
+  const covered = new Set<string>();
+  const asked = new Map<string, AskedSub[]>();
+  if (eventIds.length === 0) return { covered, asked };
+  const { data, error } = await supabase.from('deputy_requests').select('event_id, replaces_user_id, deputy_name, status').in('event_id', eventIds).in('status', ['available', 'pending', 'maybe']);
   if (error) return null;
-  return new Set(((data || []) as { event_id: string; replaces_user_id: string | null }[]).flatMap((r) => (r.replaces_user_id ? [coveredKey(r.event_id, r.replaces_user_id)] : [])));
+  for (const r of (data || []) as { event_id: string; replaces_user_id: string | null; deputy_name: string; status: string }[]) {
+    if (!r.replaces_user_id) continue;
+    const place = coveredKey(r.event_id, r.replaces_user_id);
+    if (r.status === 'available') covered.add(place);
+    else asked.set(place, [...(asked.get(place) ?? []), { name: r.deputy_name, maybe: r.status === 'maybe' }]);
+  }
+  return { covered, asked };
 }
 
 /**
@@ -297,6 +325,7 @@ export async function moveDeputyRequest(o: { requestId: string; replacesUserId: 
     p_fee: o.fee ?? null,
   });
   const row = (Array.isArray(data) ? data[0] : data) as { id: string; token: string; status: DeputyRequestStatus } | null;
+  subsChanged(error);
   return { data: row, error };
 }
 
@@ -365,6 +394,7 @@ export async function cancelDeputyRequest(id: string) {
     .select('id');
   // A refusal the database answers with no row is not "cancelled" (rule: updates are read back).
   if (!error && Array.isArray(data) && data.length === 0) return { error: { message: 'Request not canceled', code: 'not_written' } };
+  subsChanged(error);
   return { error };
 }
 
@@ -539,17 +569,24 @@ export interface DeputyGig {
   event_cancelled: boolean;
   /** 291: a repeating rehearsal (event_date is its next date). */
   repeats?: { freq: 'weekly' | 'monthly'; every: number; until: string | null };
-  /** 291: asked again because the date or start changed since their no. */
+  /** 291: asked again because the date or start changed since their answer (350: a yes too). */
   new_date?: boolean;
+  /** 350: the same day, another start. */
+  new_time?: boolean;
   changes: DeputyChangeKey[];
   before: Partial<Record<DeputyChangeKey, string | null>>;
   closed: boolean;
   /** 253: another sub took the spot first ("Already covered"). */
   covered?: boolean;
+  /** On this device only: an answer given with no signal, not sent yet (walk 2-L1). */
+  waiting?: DeputyAnswer;
   /** 253: the gig's setlist, for the booked sub only. */
   setlist?: DeputySetlistSong[];
   /** 191: for a rehearsal, the gig it prepares (bw_deputy_request_rehearsal). */
   for_title?: string | null;
+  /** 298, 359: the band's notes and what who plays needs to know, after a yes or "not sure yet". */
+  notes?: string | null;
+  for_band?: SubForBand | null;
 }
 
 export interface DeputySetlistSong {

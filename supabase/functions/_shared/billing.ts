@@ -47,6 +47,8 @@ export interface BillingEvent {
    * of the subscription: one starting again after it is a new purchase.
    */
   end_reason?: string | null;
+  /** RevenueCat BILLING_ISSUE (347): the last day of the store's own grace; absent when the store gives none. */
+  grace_until?: string | null;
 }
 
 type Obj = Record<string, unknown>;
@@ -198,6 +200,7 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
   let sku = storeSku(str(e.product_id));
   let requested: string | null = null;
   let end_reason: string | null = null;
+  let grace_until: string | null = null;
   switch (type) {
     case "INITIAL_PURCHASE":
     case "RENEWAL":
@@ -216,13 +219,18 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
         end_reason = "CUSTOMER_SUPPORT";
       }
       else {
+        // 347: RevenueCat sends one also when the card is refused (BILLING_ERROR), next to its
+        // BILLING_ISSUE and in either order. Nobody cancelled: no end date, so the days of grace hold.
         status = live;
-        cancel_at = expires;
+        cancel_at = e.cancel_reason === "BILLING_ERROR" ? null : expires;
         keep = true;
       }
       break;
     case "BILLING_ISSUE":
       status = "past_due";
+      if (typeof e.grace_period_expiration_at_ms === "number" && e.grace_period_expiration_at_ms > (e.event_timestamp_ms as number)) {
+        grace_until = iso(e.grace_period_expiration_at_ms);
+      }
       break;
     case "SUBSCRIPTION_PAUSED":
       // 243 (F8): the pause is scheduled; access lasts until its EXPIRATION.
@@ -271,6 +279,7 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
       cancel_at,
       ...(keep ? { keep_status: true } : {}),
       ...(end_reason ? { end_reason } : {}),
+      ...(grace_until ? { grace_until } : {}),
     },
   };
 }
@@ -399,6 +408,32 @@ export async function transferEvents(
   return { events, errors };
 }
 
+/**
+ * paddle-checkout, `transaction_id` (347): Paddle's own transaction says it is paid, by this person, for this band,
+ * within the day (an old one, shown again, confirms nothing).
+ * The plan is not read here: what was bought is the price, and only the database maps prices (240).
+ */
+export function transactionPaid(body: unknown, ids: { bandId: string; userId: string }, now: number): boolean {
+  const d = isObj(body) && isObj(body.data) ? body.data : null;
+  const custom = d && isObj(d.custom_data) ? d.custom_data : null;
+  const age = now - Date.parse(str(d?.billed_at) ?? str(d?.created_at) ?? "");
+  return !!d && !!custom && age < 86_400_000 && (d.status === "paid" || d.status === "completed") && uuid(custom.payer_user_id) === uuid(ids.userId)
+    && uuid(custom.band_id) !== null && uuid(custom.band_id) === uuid(ids.bandId);
+}
+
+/** The price a transaction paid, to know which plan (billing_products). */
+export function transactionPlan(body: unknown, products: Record<string, Product>): Product["plan"] | null {
+  const d = isObj(body) && isObj(body.data) ? body.data : null;
+  const item = d && Array.isArray(d.items) && isObj(d.items[0]) ? d.items[0] : null;
+  const id = item && isObj(item.price) ? str(item.price.id) : null;
+  return id ? (Object.values(products).find((p) => p.paddle_price_id === id)?.plan ?? null) : null;
+}
+
+/** The subscription a transaction paid: Paddle names it a moment after the payment. */
+export function transactionSubscription(body: unknown): string | null {
+  return isObj(body) && isObj(body.data) ? str(body.data.subscription_id) : null;
+}
+
 /** RevenueCat sends the Authorization value set in its dashboard, as is. */
 export function revenueCatAuthorized(header: string | null, secret: string | undefined): boolean {
   if (!secret || secret.length < 24 || !header) return false;
@@ -475,29 +510,48 @@ export function portalCustomerIsCaller(customer: unknown, callerEmail: string | 
   return !!email && !!callerEmail && norm(callerEmail) !== "" && norm(email) === norm(callerEmail);
 }
 
+export type PaddleCancelFrom = "immediately" | "next_billing_period";
+
+/** What Paddle says of a subscription now: over or ending already, paused, or running. */
+export function paddleStanding(body: unknown): "over" | "paused" | "running" {
+  const d = isObj(body) && isObj(body.data) ? body.data : {};
+  if (d.status === "canceled" || (isObj(d.scheduled_change) && d.scheduled_change.action === "cancel")) return "over";
+  return d.status === "paused" ? "paused" : "running";
+}
+
 /**
  * delete-account (F7, 12-13): a deleted payer's live Paddle subscriptions end
  * at the period's end (Paddle keeps billing otherwise, and the account no
- * longer has anyone to manage it). Best effort: each subscription once, a
- * refusal or a network error is reported, never thrown; the period-end
- * backstop (241) bounds what a missed one costs.
+ * longer has anyone to manage it). 347: a paused one at once, the only way
+ * Paddle takes. A refusal is checked with Paddle before it counts as one: it
+ * can be canceled already (this runs again until the deletion is finished) or
+ * paused since. What still failed is reported, never thrown.
  */
 export async function cancelPaddleOnDeletion(
-  accounts: Array<{ provider_subscription_id: string | null }>,
-  cancel: (subscriptionId: string) => Promise<{ ok: boolean; status: number }>,
+  accounts: Array<{ provider_subscription_id: string | null; status?: string | null }>,
+  cancel: (subscriptionId: string, from: PaddleCancelFrom) => Promise<{ ok: boolean }>,
+  look: (subscriptionId: string) => Promise<unknown>,
 ): Promise<{ cancelled: string[]; failed: string[] }> {
-  const ids = [...new Set(accounts.map((a) => a.provider_subscription_id).filter((v): v is string => !!v))];
+  const paused = new Map<string, boolean>();
+  for (const a of accounts) if (a.provider_subscription_id) paused.set(a.provider_subscription_id, a.status === "paused");
   const cancelled: string[] = [];
   const failed: string[] = [];
-  for (const id of ids) {
+  for (const [id, stopped] of paused) {
+    let done = false;
     try {
-      ((await cancel(id)).ok ? cancelled : failed).push(id);
-    } catch {
-      failed.push(id);
-    }
+      done = (await cancel(id, stopped ? "immediately" : "next_billing_period")).ok;
+      if (!done) {
+        const now = paddleStanding(await look(id));
+        done = now === "over" || (now === "paused" && !stopped && (await cancel(id, "immediately")).ok);
+      }
+    } catch { /* no answer: failed */ }
+    (done ? cancelled : failed).push(id);
   }
   return { cancelled, failed };
 }
+
+/** 347: the word for the owner's alert (bw_billing_alerts tells it at the first one; billing-alert.ts says what to do). */
+export const CANCEL_FAILED = "PADDLE CANCEL FAILED";
 
 export interface PortalAccount {
   provider: string;

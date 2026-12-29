@@ -4,23 +4,28 @@ import { PillButton } from '@/app/components/bw';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
+import { QUOTE_CHANGED } from '@/lib/quoteChanged';
 import { depositCameIn, keptSaid, paidCents, type PaidGig } from '@/lib/paidAmount';
-import { depositReceivedOn, setKept } from '@/lib/services/gigPayment';
+import { receivedOnQuote, setKept } from '@/lib/services/gigPayment';
 import { AmountChoice, useAmountChoice } from './AmountChoice';
 import { tellPaidChanged } from './useMarkPaid';
 
-/** The deposit a quote recorded as received; null: none there, not read yet, or no quote asked about. */
-export function useDepositOnQuote(quoteId: string | null | undefined): number | null {
-  const [read, setRead] = useState<{ quoteId: string; amount: number | null } | null>(null);
+const NOTHING = { deposit: null, other: 0 };
+/** What a quote recorded as received, read again when a quote changes; nothing: none there, not read yet, or no quote asked about. */
+export function useReceivedOnQuote(quoteId: string | null | undefined): { deposit: number | null; other: number } {
+  const [read, setRead] = useState<{ quoteId: string; deposit: number | null; other: number } | null>(null);
   useEffect(() => {
     if (!quoteId) return;
     let live = true;
-    void depositReceivedOn(quoteId).then((amount) => live && setRead({ quoteId, amount }), () => undefined);
+    const get = () => void receivedOnQuote(quoteId).then((r) => live && setRead({ quoteId, ...r }), () => undefined);
+    get();
+    window.addEventListener(QUOTE_CHANGED, get);
     return () => {
       live = false;
+      window.removeEventListener(QUOTE_CHANGED, get);
     };
   }, [quoteId]);
-  return quoteId && read?.quoteId === quoteId ? read.amount : null;
+  return quoteId && read?.quoteId === quoteId ? read : NOTHING;
 }
 
 interface KeptProps {
@@ -43,7 +48,7 @@ export const KeptMoney: React.FC<Omit<KeptProps, 'received' | 'kept'> & { client
   const t = useT();
   const [open, setOpen] = useState(false);
   const paid = paidCents(client);
-  const onQuote = useDepositOnQuote(paid === null ? quoteId : null);
+  const onQuote = useReceivedOnQuote(paid === null ? quoteId : null).deposit;
   const props = { ...given, received: paid === null ? depositCameIn({ ...client, deposit: onQuote ?? client.deposit }) : paid / 100, kept: keptSaid(client) };
   const { received, kept, money } = props;
   if (received <= 0) return null;

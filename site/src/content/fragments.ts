@@ -14,7 +14,7 @@
  * - stage-offline: the gig's "Offline: {n} of {m} members ready" card with
  *   Remind (capture live-offline-ready). The five cells above it are ours:
  *   one cell per member, the one without the setlist left empty.
- * - stage-manager: the stage manager on a tablet or computer while a song plays
+ * - stage-manager: Playback on a tablet or computer while a song plays
  *   (StageRegiaFull.tsx): the setlist, the song that's on filled in lime, the next
  *   one outlined, the lengths on the titles' line, a round Play on every other row,
  *   and the bar's four equal places: Prev, Playing, Stop, Next. Under it, what
@@ -39,7 +39,7 @@ const MEMBERS = ['Leo', 'Sara', 'Nico', 'Tom'];
 
 export const FRAGMENTS: Record<string, Fragment> = {
   'stage-tempo': {
-    alt: 'Live while the band plays: the chord to play now is lit, the line being sung is tinted, and Up next names September in A♭ at 126 BPM',
+    alt: 'The song screen while the band plays: the chord to play now is lit, the line being sung is tinted, and Up next names September in A♭ at 126 BPM',
     html:
       `<div class="frag fr-card fr-tempo">` +
         `<p class="fr-m fr-tempo__top"><span>Harbor Lights · Verse 2</span><span>88 BPM</span></p>` +
@@ -60,7 +60,7 @@ export const FRAGMENTS: Record<string, Fragment> = {
       `</div>`,
   },
   'stage-manager': {
-    alt: 'The stage manager while a song plays: audio ready for 11 of 11 songs, Superstition on, September up next, a Play button on each of the other songs, Prev, Stop and Next, and Now playing on three phones',
+    alt: 'Playback while a song plays: audio ready for 11 of 11 songs, Superstition on, September up next, a Play button on each of the other songs, Prev, Stop and Next, and Now playing on three phones',
     html:
       `<div class="frag fr-card fr-mgr">` +
         `<div class="fr-m fr-mgr__top"><span>Audio ready 11/11</span><span class="fr-mgr__on"><i class="fr-dot"></i><span>Playing in sync</span></span></div>` +

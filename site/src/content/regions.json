@@ -3,24 +3,24 @@
 "shot": "calendar-month",
 "device": "phone",
 "region": [
-0.125,
-0.698
+0.105,
+0.775
 ]
 },
 "calendar-gigs/1": {
 "shot": "gig-workspace-admin",
 "device": "phone",
 "region": [
-0.285,
-0.63
+0.335,
+0.68
 ]
 },
 "calendar-gigs/2": {
 "shot": "gig-workspace-member",
 "device": "phone",
 "region": [
-0.595,
-0.83
+0.655,
+0.89
 ]
 },
 "calendar-gigs/3": {
@@ -35,8 +35,8 @@
 "shot": "calendar-month",
 "device": "phone",
 "region": [
-0.337,
-0.698
+0.105,
+0.48
 ]
 },
 "calendar-gigs/f1": {
@@ -51,8 +51,8 @@
 "shot": "gig-workspace-admin",
 "device": "phone",
 "region": [
-0.445,
-0.635
+0.455,
+0.645
 ]
 },
 "quotes-contracts/0": {
@@ -99,8 +99,8 @@
 "shot": "quote-hold-card",
 "device": "phone",
 "region": [
-0.195,
-0.375
+0.21,
+0.425
 ]
 },
 "quotes-contracts/f2": {
@@ -155,8 +155,8 @@
 "shot": "my-money",
 "device": "phone",
 "region": [
-0.15,
-0.6
+0.16,
+0.61
 ]
 },
 "money/f2": {
@@ -243,8 +243,8 @@
 "shot": "people-deputy-gigs",
 "device": "phone",
 "region": [
-0.57,
-0.93
+0.622,
+0.982
 ]
 },
 "people/3": {
@@ -267,8 +267,8 @@
 "shot": "people-deputy-gigs",
 "device": "phone",
 "region": [
-0.66,
-1
+0.635,
+0.975
 ]
 },
 "people/f2": {
@@ -363,8 +363,8 @@
 "shot": "music-setlist-editor",
 "device": "phone",
 "region": [
-0.15,
-0.74
+0.11,
+0.7
 ]
 },
 "songs/f0": {
@@ -379,8 +379,8 @@
 "shot": "music-setlist-editor",
 "device": "phone",
 "region": [
-0.15,
-0.5
+0.11,
+0.46
 ]
 },
 "songs/f2": {
@@ -411,8 +411,8 @@
 "shot": "stage-count-in",
 "device": "phone",
 "region": [
-0,
-0.42
+0.58,
+1
 ]
 },
 "stage/3": {
@@ -427,8 +427,8 @@
 "shot": "rider-stage-plot-extras",
 "device": "phone",
 "region": [
-0.24,
-0.7
+0.17,
+0.63
 ]
 },
 "stage-plot-rider/1": {
@@ -477,16 +477,16 @@
 "shot": "gig-workspace-admin",
 "device": "phone",
 "region": [
-0.44,
-0.82
+0.468,
+0.865
 ]
 },
 "privacy/1": {
 "shot": "gig-workspace-member",
 "device": "phone",
 "region": [
-0.39,
-0.77
+0.41,
+0.79
 ]
 },
 "privacy/2": {
@@ -509,8 +509,8 @@
 "shot": "quote-hold-card",
 "device": "phone",
 "region": [
-0.195,
-0.375
+0.21,
+0.425
 ]
 },
 "privacy/f1": {

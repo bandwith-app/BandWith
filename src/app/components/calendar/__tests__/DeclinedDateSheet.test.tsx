@@ -58,3 +58,14 @@ describe('DeclinedDateSheet', () => {
     expect(screen.queryByTestId('declined-date-actions')).toBeNull();
   });
 });
+
+describe('I3: an admin who said no', () => {
+  it('is never told "the band’s admins" will hear: the others, or nobody', async () => {
+    who.mockResolvedValue(null);
+    open({ tells: 'others' });
+    expect(await screen.findByText('If you can make it after all, say so here: the other admins will be told.')).toBeTruthy();
+    cleanup();
+    open({ tells: 'nobody' });
+    expect(await screen.findByText('If you can make it after all, say so here.')).toBeTruthy();
+  });
+});

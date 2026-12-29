@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, intoLive } from '../support/flows';
 
 /**
  * Live: a finger across the song goes to the next one. With real touch events (the browser's own input, not a
@@ -33,7 +33,7 @@ async function openLive(app: App) {
   );
   await app.open();
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
 }
 
@@ -72,5 +72,10 @@ test('@smoke Live: a finger sideways goes to the next song and back; up, down an
   await drag(x + 90, y, x - 90, y + 4);
   await expect(body.getByText(SECOND)).toBeVisible();
   await drag(x - 90, y, x + 90, y + 4);
+  await expect(body.getByText(FIRST)).toBeVisible();
+
+  // A finger that didn't mean it: Undo takes the band back.
+  await drag(x + 90, y, x - 90, y + 4);
+  await page.locator('[data-swipe-undo]').filter({ visible: true }).first().click();
   await expect(body.getByText(FIRST)).toBeVisible();
 });

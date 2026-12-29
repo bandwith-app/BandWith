@@ -6,6 +6,7 @@
  *   has no key, fails, the user is signed out, or in demo mode.
  */
 import { isDemoMode, supabase } from '@/lib/supabase';
+import { LAST_PICK_KEY } from '@/lib/deviceAccount';
 import { getLocale } from '@/lib/i18n';
 import { defaultRegion, type LatLng, type PlaceResult, type RouteResult, type Waypoint } from '@/lib/places';
 
@@ -26,14 +27,12 @@ export interface VenuePlace {
 // The function answered "no key": stop asking until the app restarts.
 let googleUnconfigured = false;
 
-const LAST_PICK_KEY = 'bw.places.lastPick';
-
 /** For tests. */
 export function _resetPlacesState() {
   googleUnconfigured = false;
 }
 
-/** Remembers where the last picked venue is, so the next search ranks nearby places first. */
+/** Remembers where the last picked venue is, so the next search ranks nearby places first. Never a person's own address. */
 export function rememberPickedPlace(place: VenuePlace) {
   if (typeof place.latitude !== 'number' || typeof place.longitude !== 'number') return;
   try {

@@ -2,8 +2,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, FileText, FileMusic, Loader2, Users } from '@/app/components/icons';
 import { ActionSheet, PillButton, type SheetAction } from '@/app/components/bw';
-import { PartName } from '@/app/components/ui/Accidentals';
-import { drawnPitches } from '@/lib/accidentalShapes';
+import { AccText, PartName } from '@/app/components/ui/Accidentals';
+import { drawnKey, drawnPitches } from '@/lib/accidentalShapes';
 import { cn } from '@/app/components/ui/utils';
 import { ScoreView } from '@/app/components/ui/ScoreView';
 import { useTranspose } from '@/app/components/ui/Transpose';
@@ -11,6 +11,7 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { useSheetTone } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { followedForm } from '@/lib/score/stage';
+import { foldSemitones, prefersFlats, transposeChart, transposeChord, transposeKey } from '@/lib/transpose';
 import { partXml } from '@/lib/score/parts';
 import { fileCells, link } from '@/lib/songPage/score';
 import { scoreText, type SongScore } from '@/lib/score/store';
@@ -67,7 +68,10 @@ export const ScorePane: React.FC<{
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
   const { digital } = song;
-  const { semitones } = useTranspose();
+  const { semitones: mineBy } = useTranspose();
+  /** The notes are the file's: moved by what the band moved the song (bandScore) and by the reader's own. */
+  const shift = digital.shift ?? 0;
+  const semitones = foldSemitones(mineBy + shift);
   const [open, setOpen] = React.useState(false);
   const tone = useSheetTone();
   const jump = React.useContext(ScoreJumpContext);
@@ -123,7 +127,14 @@ export const ScorePane: React.FC<{
   const paged = !!page;
   const plays = page?.bars ?? null;
   const said = page?.chords ?? null;
-  const linked = React.useMemo(() => (paged && text ? link(text, own, plays ?? 0, said) : null), [paged, text, own, plays, said]);
+  // Chords are written on the file in its own key: the song's are in the band's, and everything is moved once, as drawn.
+  const written = digital.form?.chart.key;
+  const linked = React.useMemo(() => {
+    if (!paged || !text) return null;
+    // Spelled as the file's key is written.
+    const flats = prefersFlats(written, -shift);
+    return link(text, own && shift ? transposeChart(own, -shift) : own, plays ?? 0, said && shift ? said.map((bar) => bar.map((c) => transposeChord(c, -shift, flats))) : said, digital.ownChords);
+  }, [paged, text, own, plays, said, shift, written, digital.ownChords]);
   const whole = React.useMemo(() => (linked?.follows ? fileCells(linked) : undefined), [linked]);
 
   // My pencil, on the song's page: on the notes of one part, or on the bars of the whole score.
@@ -164,8 +175,15 @@ export const ScorePane: React.FC<{
   const still = (e: React.SyntheticEvent) => e.stopPropagation();
   const choose = actions.length > 1 && !!shown;
   const takeAll = !!jump && !!form && !!drawn;
+  /** The notes on screen aren't in the key the song is read in: said beside their part, never silently. */
+  const inKey = digital.notesIn && shown && shown !== UPLOADED ? drawnKey(transposeKey(digital.notesIn, mineBy)) : null;
+  /** A part that transposes is written in another key signature: the key named is then the concert one. */
+  const concert = !!inKey && (shown === FULL ? digital.parts : digital.parts.filter((p) => p.id === shown)).some((p) => p.transpose % 12);
+  const sounding = !inKey ? '' : semitones
+    ? concert ? t('Notes in concert {key}', { key: inKey }) : t('Notes in {key}', { key: inKey })
+    : concert ? t('Notes in concert {key}, as in the file', { key: inKey }) : t('Notes in {key}, as in the file', { key: inKey });
   /** Which part this is: a tap changes it. */
-  const row = (choose || takeAll) && (
+  const row = (choose || takeAll || inKey) && (
     <div data-score-head className="flex flex-wrap items-center gap-2">
       {choose && (
         <button
@@ -185,6 +203,11 @@ export const ScorePane: React.FC<{
         <button type="button" onClick={() => setJumping(true)} aria-haspopup="dialog" className="min-h-11 px-4 rounded-full border border-current/30 bw-label-md normal-case">
           {t('Take everyone to…')}
         </button>
+      )}
+      {inKey && (
+        <p data-notes-key className={cn('bw-body-sm whitespace-nowrap', muted)}>
+          <AccText text={sounding} />
+        </p>
       )}
     </div>
   );

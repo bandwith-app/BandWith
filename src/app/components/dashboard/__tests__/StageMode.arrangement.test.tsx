@@ -187,7 +187,7 @@ describe('Stage mode, live v2: the admin changes the arrangement from Options (p
     expect(row).toHaveTextContent('Chorus · Verse');
     fireEvent.click(row);
     const sheet = within(screen.getByRole('dialog', { name: 'Arrangement' }));
-    expect(sheet.getByText('The track plays its own sections: Live follows them.')).toBeTruthy();
+    expect(sheet.getByText('The track plays its own sections: the screens follow them.')).toBeTruthy();
     fireEvent.click(sheet.getByRole('button', { name: 'As written' }));
     fireEvent.click(sheet.getByRole('button', { name: 'Save' }));
     await screen.findByRole('dialog', { name: 'Options' });

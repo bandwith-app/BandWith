@@ -18,7 +18,7 @@ const ROWS: [string, string, string][] = [
   ['Same song on every screen', 'Yes, over the internet, or Bluetooth in the phone app', 'Yes, over local Wi-Fi or Bluetooth, on Premium'],
   ['Page-turner pedals', 'Yes, from song to song, and from section to section while the band plays', 'Yes'],
   ['MIDI and lights', 'No', 'Yes, on Premium'],
-  ['Backing tracks and click', 'One device plays the songs’ audio. The click is only for the count-in', 'Multitracks, click tracks and vocal cues, on Premium'],
+  ['Backing tracks and click', 'One device plays the songs’ audio. With Pro, the click goes on the right', 'Multitracks, click tracks and vocal cues, on Premium'],
   ['Lyrics on a big screen', 'No', 'Yes, on Premium'],
   ['Dates and availability', 'One calendar for the band, with polls to pick a date', 'Sets have a date and a place. Availability isn’t on its list of features'],
   ['Quotes, contracts, invoices', 'Yes, without online payments', 'Not on its list of features'],

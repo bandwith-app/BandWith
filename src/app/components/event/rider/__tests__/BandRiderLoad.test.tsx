@@ -27,9 +27,9 @@ const page = (bandId = 'b1') => <BandRiderScreen bandId={bandId} bandName="The H
 const SUGGESTED = /A suggestion from your lineup, not saved yet/;
 const nothingToSave = () => {
   expect(screen.queryByText(SUGGESTED)).toBeNull();
-  expect(screen.queryByRole('button', { name: 'SAVE' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Edit hospitality & notes' })).toBeNull();
-  expect(screen.queryByText('STAGE PLOT')).toBeNull();
+  expect(screen.queryByText('Stage plot')).toBeNull();
 };
 
 beforeEach(() => {
@@ -62,7 +62,7 @@ describe('the band rider is edited only once it was read', () => {
     render(page());
     nothingToSave();
     await act(async () => { answer(read); });
-    expect(await screen.findByText('STAGE PLOT')).toBeTruthy();
+    expect(await screen.findByText('Stage plot')).toBeTruthy();
   });
 
   it('another band: the first one’s rider is gone while the second one is read', async () => {
@@ -79,7 +79,7 @@ describe('the band rider is edited only once it was read', () => {
     api.getBandTerms.mockResolvedValue({ data: '', error: null });
     render(page());
     expect(await screen.findByText(SUGGESTED)).toBeTruthy();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'SAVE' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
     expect(api.saveBandStage).toHaveBeenCalledTimes(1);
   });
 });
@@ -87,6 +87,7 @@ describe('the band rider is edited only once it was read', () => {
 describe('Hospitality & notes: typed text is asked about', () => {
   const type = async (text: string) => {
     render(page());
+    fireEvent.click(await screen.findByRole('button', { name: /^Hospitality & notes/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit hospitality & notes' }));
     const box = await screen.findByRole('textbox', { name: 'Hospitality & notes' });
     fireEvent.change(box, { target: { value: text } });

@@ -1,3 +1,4 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
@@ -14,11 +15,13 @@ import { useSaveAction } from '@/lib/saveAction';
 import { LineupStatusTag } from '@/app/components/event/LineupSoFar';
 import { supabase } from '@/lib/supabase';
 import { getMemberStats } from '@/lib/services/memberStats';
-import { NIGHT_COLUMNS, toCome } from '@/lib/nextNight';
+import { dayBefore, NIGHT_COLUMNS, toCome } from '@/lib/nextNight';
 import { stillOwed, type MemberStats } from '@/lib/memberStats';
 import { statementTotals } from '@/lib/payouts';
 import { getMemberStatement } from '@/lib/services/payouts';
 import { memberNext, type MemberNextItem } from '@/lib/memberNext';
+import { withNights } from '@/lib/oneNight';
+import { listNightAnswers } from '@/lib/services/nightAnswers';
 import { getActiveSymbol, money } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
@@ -140,6 +143,8 @@ export const MemberDetail: React.FC<{
 
   const [stats, setStats] = useState<MemberStats | null | undefined>(undefined);
   const [closed, setClosed] = useState(0);
+  // Owed and sent for the gigs of the years before: never cut by a year (F2).
+  const [before, setBefore] = useState({ owed: 0, sent: 0 });
   const [next, setNext] = useState<MemberNextItem[] | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [myMoneyOpen, setMyMoneyOpen] = useState(false);
@@ -150,8 +155,12 @@ export const MemberDetail: React.FC<{
     if (!canSeeMoney) return;
     const today = toLocalDateString(new Date());
     void (async () => {
-      const { data, error } = await getMemberStats(bandId, `${year}-01-01`, `${year}-12-31`, today);
-      const mine = error ? null : data.find((s) => s.user_id === member.user_id) ?? null;
+      const [{ data, error }, past] = await Promise.all([
+        getMemberStats(bandId, `${year}-01-01`, `${year}-12-31`, today),
+        getMemberStats(bandId, '2000-01-01', `${year - 1}-12-31`, today),
+      ]);
+      const mine = error || past.error ? null : data.find((s) => s.user_id === member.user_id) ?? null;
+      const old = past.data.find((s) => s.user_id === member.user_id);
       // The stats count what an admin closed as paid; their statement says which. "Received" is never said without it.
       let shut = 0;
       if (!cancelled && mine && mine.paid > 0) {
@@ -164,6 +173,7 @@ export const MemberDetail: React.FC<{
       }
       if (cancelled) return;
       setClosed(shut);
+      setBefore({ owed: old ? stillOwed(old) : 0, sent: old?.sent ?? 0 });
       setStats(mine);
     })().catch(() => !cancelled && setStats(null));
     return () => {
@@ -194,7 +204,12 @@ export const MemberDetail: React.FC<{
         .order('event_date', { ascending: true })
         .limit(200);
       if (cancelled) return;
-      setNext(memberNext(rows || [], events || [], { bandId, today: new Date() }));
+      const repeats = (events || []).filter((e: { is_recurring?: boolean | null }) => e.is_recurring);
+      const nights = await listNightAnswers(repeats.map((e: { id: string }) => e.id), dayBefore(new Date()));
+      if (cancelled) return;
+      const starts = new Map(repeats.map((e: { id: string; start_time?: string | null }) => [e.id, e.start_time ?? null]));
+      const theirs = (rows || []).map((r) => withNights({ [r.event_id]: [{ ...r, userId: member.user_id }] }, nights.data ?? [], (id) => starts.get(id))[r.event_id][0]);
+      setNext(memberNext(theirs, events || [], { bandId, today: new Date() }));
     })();
     return () => {
       cancelled = true;
@@ -214,8 +229,8 @@ export const MemberDetail: React.FC<{
   const gigs = stats ? stats.gigs_played + stats.gigs_upcoming : 0;
   // 223: `paid` is only payouts that are closed; money sent and not confirmed, and what an admin closed, have their own line.
   const paid = Math.max(0, Math.round(((stats?.paid ?? 0) - closed) * 100) / 100);
-  const sent = stats?.sent ?? 0;
-  const owed = stats ? stillOwed(stats) : 0;
+  const sent = (stats?.sent ?? 0) + before.sent;
+  const owed = (stats ? stillOwed(stats) : 0) + before.owed;
   const dayLabel = (day: string) =>
     dateName(new Date(`${day}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'short' });
   const kindVar = (type: string, status: string) =>
@@ -284,7 +299,7 @@ export const MemberDetail: React.FC<{
         {bio && (
           <section className="flex flex-col gap-1" aria-label={t('Bio')}>
             <h2 className="bw-label-sm uppercase text-muted-foreground">{t('Bio')}</h2>
-            <p className="bw-body-md whitespace-pre-line [overflow-wrap:anywhere]">{bio}</p>
+            <p className="bw-body-md whitespace-pre-line [overflow-wrap:anywhere]"><LinkedText text={bio} /></p>
           </section>
         )}
 
@@ -492,7 +507,7 @@ export const MemberDetail: React.FC<{
           userId={viewerId}
           name={name}
           today={toLocalDateString(new Date())}
-          formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
+          formatMoney={(n, cents) => moneyWithCents(n, getActiveSymbol(), intlLocale(), cents)}
         />
       )}
       {guard.sheet}

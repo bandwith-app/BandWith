@@ -164,7 +164,9 @@ export const EditorChart: React.FC<{
             </PillButton>
           }
         >
-          {t('The same bars come back. With repeat signs it’s {short} bars, not {long}.', { short: chartBarCount(fold), long: count })}
+          {chartBarCount(fold) === 1
+            ? t('The same bars come back. With repeat signs it’s {short} bar, not {long}.', { short: 1, long: count })
+            : t('The same bars come back. With repeat signs it’s {short} bars, not {long}.', { short: chartBarCount(fold), long: count })}
         </EditorNote>
       )}
       {/* One line where there is room: in Laptop pose and on a phone on its side the bars start higher. */}

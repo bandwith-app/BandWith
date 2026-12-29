@@ -11,6 +11,8 @@ import { brokenWords, cutText, largeText } from '../support/largeText';
 const ME = '10000001-0000-4000-8000-000000000001';
 const MARTA = '10000002-0000-4000-8000-000000000002';
 
+/** Tech Summit Afterparty, weeks away. */
+const TECH = '1000025d-0000-4000-8000-000000000605';
 type Row = Record<string, unknown>;
 const todo = (n: number, title: string, more: Row = {}): Row => {
   const at = new Date(Date.now() - (60 - n) * 60_000).toISOString();
@@ -99,8 +101,10 @@ test('@smoke across gigs: a row each, a late one says so, and one due after the 
   const list = await yourTurn(app);
   const row = (text: string) => list.getByRole('listitem').filter({ hasText: text });
   await expect(row('Send the invoice')).toContainText(app.t('Due {date}', { date: 'Nov 18' }));
-  // The late one first of them.
-  await expect(list.locator('[data-turn="todo"]').first()).toContainText('Print the charts');
+  // Today's gig's first, then the late one, then tomorrow's, ahead of those of dates still to come (docs/lifecycles/home-order.md).
+  await expect(list.locator('[data-turn="todo"]').nth(0)).toContainText('Send the invoice');
+  await expect(list.locator('[data-turn="todo"]').nth(1)).toContainText('Print the charts');
+  await expect(list.locator('[data-turn="todo"]').nth(2)).toContainText('Bring the new in-ear mixer');
   await expect(row('Print the charts')).toContainText(app.t('Was due {date}', { date: 'Nov 14' }));
   await expect(row(app.t('{count} to-dos', { count: 2 }))).toContainText(SEED.wedding);
   await row('Print the charts').scrollIntoViewIfNeeded();
@@ -201,7 +205,8 @@ test.describe('a member', () => {
 
   test('@smoke an answer still to give stays above the to-dos', async ({ app }) => {
     await app.editDb((db) => {
-      db.rehearsal_tasks.push(todo(1, 'Bring the PA'));
+      // One to-do on a date weeks away, one on today's (what is for today goes first).
+      db.rehearsal_tasks.push(todo(1, 'Bring the PA', { event_id: TECH }), todo(2, 'Charge the batteries'));
       for (const m of db.event_members) if (m.event_id === EVENT_IDS.wedding && m.user_id === ME) Object.assign(m, { status: 'pending', responded_at: null });
     });
     const list = await yourTurn(app);
@@ -209,8 +214,11 @@ test.describe('a member', () => {
     const rows = (await list.getByRole('listitem').allInnerTexts()).map((r) => r.toLowerCase());
     const answer = rows.findIndex((r) => r.includes(SEED.wedding.toLowerCase()));
     const mine = rows.findIndex((r) => r.includes('bring the pa'));
+    const today = rows.findIndex((r) => r.includes('charge the batteries'));
     expect(answer, rows.join(' | ')).toBeGreaterThanOrEqual(0);
     expect(mine, rows.join(' | ')).toBeGreaterThan(answer);
+    expect(today, rows.join(' | ')).toBeGreaterThanOrEqual(0);
+    expect(today, rows.join(' | ')).toBeLessThan(answer);
     await shot(app, 'todos-member');
   });
 });

@@ -8,8 +8,25 @@ import { useLocale } from './index';
  * the language the person reads the app in. One write per change, none when
  * the profile already says so.
  */
-export function useServerLocaleSync(userId: string | null | undefined, serverLang: string | null | undefined) {
+export function useServerLocaleSync(
+  userId: string | null | undefined,
+  serverLang: string | null | undefined,
+  /** The account's own data (auth user_metadata): the sign-in emails choose their language from it. */
+  account?: Record<string, unknown> | null,
+) {
   const locale = useLocale();
+  const accountLang = account ? String(account.language ?? '') : null;
+  const saved = useRef<{ userId: string; lang: string; over: string } | null>(null);
+  useEffect(() => {
+    if (!userId || accountLang === null) return;
+    const last = saved.current;
+    const has = last && last.userId === userId && last.over === accountLang ? last.lang : accountLang;
+    if (has === locale) return;
+    const entry = { userId, lang: locale, over: accountLang };
+    saved.current = entry;
+    const retry = () => { if (saved.current === entry) saved.current = null; };
+    void supabase.auth.updateUser({ data: { language: locale } }).then(({ error }) => { if (error) retry(); }, retry);
+  }, [userId, accountLang, locale]);
   // The last value written, and the profile value it was written over: the
   // profile in memory isn't read again after the write, so until it changes
   // the server holds what we sent (switching back to the profile's old

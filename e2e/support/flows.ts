@@ -202,9 +202,34 @@ export async function eventOption(app: App, row: string) {
   await expect(sheet).toBeHidden();
 }
 
+/** Options → "Cancel gig" → the question that names the gig (B2) → "Cancel gig". */
+export async function cancelGig(app: App, sheet: Locator, name: string) {
+  await sheet.locator('[data-action="cancel"]').click();
+  const ask = app.page.getByRole('dialog', { name: app.t('Cancel {name}?', { name }) }).last();
+  await ask.getByRole('button', { name: app.t('Cancel gig'), exact: true }).click();
+}
+
+/** A repeating rehearsal → Options → Delete → "Cancel this date" (its row names the date and who is told). */
+export async function cancelThisDate(app: App) {
+  await eventOption(app, 'Delete this rehearsal');
+  await datesQuestion(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Cancel this date'))}`) }).click();
+}
+export const datesQuestion = (app: App) => app.page.getByRole('dialog', { name: app.t('This date or all of them?') });
+
+/** Into the band's live screen: its button when it is time for it (Live, or Rehearse), else the page's Options. */
+export async function intoLive(app: App) {
+  await app.settle();
+  const names = ['Open Live', 'Rehearse'].map((x) => escapeRe(app.t(x))).join('|');
+  const button = app.page.getByRole('button', { name: new RegExp(`^(${names})$`) }).filter({ visible: true }).first();
+  if (await button.isVisible().catch(() => false)) return button.click();
+  const sheet = await openEventOptions(app);
+  await sheet.locator('[data-action="live"]').click();
+  await expect(sheet).toBeHidden();
+}
+
 /**
- * App 2.0: on a phone the Calendar opens on one week. Opens the whole month
- * (a no-op where the month is always there: wide screens, the Laptop's Planner).
+ * The Calendar opens on the whole month. On a phone on its side it is one week:
+ * this opens the month there (a no-op everywhere else).
  */
 export async function openMonth(app: App) {
   const toggle = app.page.getByTestId('toggle-month').filter({ visible: true }).first();

@@ -40,6 +40,10 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
 - [ ] Each new feature that can be turned off has its switch in `app_flags`.
 - [ ] **Paid plans on ⇒ flip the docs switch `plans` + regenerate the handbook PDF.** Only on the launch day of the plans (`docs/plans/paid-plans.md` §0.7 step 3): `"plans": true` in `academy/content/switches.json` and the expectation in `src/lib/docsPlans.test.ts`, then the prerender above and both handbook editions.
 - [ ] The release worktree is a clean checkout of the release commit, with the local-only files copied in: `ios/App/App/GoogleService-Info.plist` (without it, iPhone crashes are unreadable), `android/app/google-services.json` (without it, no push), `android/local.properties`, and `.env.production.local` with `VITE_REVENUECAT_IOS_KEY` and `VITE_REVENUECAT_ANDROID_KEY` (without them, no plan can be bought).
+- [ ] **Invites open the installed app** (`/invite?invite=…`, and on iPhone the older `/?invite=…` too; no other address of the web app does). Without the three below nothing breaks: the link opens in the browser, as before.
+  - Apple Developer › Identifiers › `app.bandwith.mobile`: **Associated Domains** is on. The provisioning profile is made again after that (Xcode does it by itself when it signs); without it the archive can't be signed.
+  - `public/.well-known/assetlinks.json` has the SHA-256 fingerprint of the **app signing key** of Google Play (Play Console › the app › App integrity › App signing; not the upload key). A fingerprint only: never a key or a keystore.
+  - Resend › Domains: click tracking is off for the sending domain. A rewritten link opens the browser.
 - [ ] Release notes: TestFlight "What to Test" and Google Play "What's new", in the six languages. They say to update the app on every device: an older app has no My songs, and it shows a song's first file only.
 
 ## 2 · Release
@@ -48,7 +52,7 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
 
 1. **Dry run** on the release commit. It runs every migration in one transaction, checks that everything the old apps and the new one ask the database for is there, and takes everything back:
    ```sh
-   node scripts/release-dry-run.mjs <release commit> <folder> b8dcfbee3 90ef06cf4 835006045
+   node scripts/release-dry-run.mjs <release commit> <folder> c5626da61 8646bf5bb b8dcfbee3 90ef06cf4 835006045
    npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f <folder>/release-dry-run-fingerprint.sql
    npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f <folder>/release-dry-run.sql
    npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f <folder>/release-dry-run-fingerprint.sql
@@ -56,10 +60,10 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
    Good: it answers `DRY RUN OK`, and the fingerprint is the same before and after. No error but no `DRY RUN OK` either is not good: stop. A lock it can't get in 5 seconds stops it, with nothing saved: run it again.
    - The fingerprint file goes first for a second reason: it proves that `db query` sends a file in one piece. "one_session" does not exist: stop, the dry run would save. Don't run it.
    - Only before the first migration. Stopped half way and going on another evening, both files say `STOPPED`, and rightly: there is no dry run then. Make a new backup, run `release_migrations.sql`, and go on from the first `false` of step 1's list.
-   - The last three commits are the apps still in use: 1.1.0 (Dec 23), Dec 19 and Dec 15 (Google Play 1.0.33).
+   - The commits after the folder are the apps still in use: 2.0.2, 2.0.0, 1.1.0 (Dec 23), Dec 19 and Dec 15 (Google Play 1.0.33).
    - While it runs, the tables it changes are locked: songs, setlists, bands and Storage wait. It is a few seconds, so at a quiet hour, and never during somebody's gig.
    - Once the migrations are in, the file to run is `release-dry-run-second-half.sql`, built by the same command: this release has no second half, so it applies nothing and only proves that everything is there. Each file stops if the database is anywhere else.
-   - It also prints the few new calls it can't check, because the app builds them while it runs. Read those in the code. For 2.0 they were read on Dec 26: the five calls of My songs match 326 and 327, the songs' files follow `other_audio_url` being there, and the others name tables and columns of before.
+   - It also prints the few new calls it can't check, because the app builds them while it runs. Read those in the code. For this release they are four, read on Dec 28. A song read again for its score asks for the columns of before. The list of suggested songs asks for `track_plan` (360) and the backing track too, and without 360 reads the list as before. The quotes' list asks for `quote_links.change` (352), and without it reads the list as before. The answer to "How do you plug in?" (`plugIns.ts`) is `bw_set_plug_in` (361) with its own eight values.
    - Before the real one, on this computer: `node scripts/release-dry-run-local.mjs <folder>`, from a folder with PGlite. It tries the same files on the whole schema in memory, and makes them fail on purpose.
 2. **Backup.** It runs by itself every night at 2:15 AM in New York (3:15 in summer). Make a fresh one right before step 1 and again right before step 5: run **Nightly DB backup** by hand, read "tables with data", then go. About 3 minutes:
    ```sh
@@ -101,7 +105,7 @@ Every command names the project (`--remote=…`, `--project-ref …`): the relea
 
 ```sh
 bw_apply() { f=$(ls supabase/migrations/$1_*.sql) && sed "s/^BEGIN;\$/BEGIN; SET LOCAL lock_timeout = '3s';/" "$f" > /tmp/bw-$1.sql && npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f /tmp/bw-$1.sql; }
-bw_apply 323
+bw_apply 345
 ```
 
 - At a quiet hour (early morning in New York). `lock_timeout`: a migration that finds a table busy stops instead of holding up the app: after 5 seconds, the files' own limit (3 where a file has none). It counts for each table: 325 takes about 60 of them one after another, and keeps those it has while it waits for the next. "canceling statement due to lock timeout" or "deadlock detected": nothing of it is saved. Wait a minute, run the same one again. Three times in a row: stop for the evening, the database is fine where it is.
@@ -115,27 +119,56 @@ bw_apply 323
 
 All of it in one evening, before the builds go to the stores, so that whoever reviews them finds a database that knows them.
 
-1. **First half**, in this order: 323, 325, 326, 327, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345
-   - It is the whole release: there is no second half. 320 is in since Dec 24.
-   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `323_told_once.sql`, `325_my_songs.sql`, `326_my_songs_links.sql`, `327_my_songs_proposals.sql`, `330_setlist_song_key.sql`, `331_song_page_prefs.sql`, `333_song_band_marks.sql`, `334_song_personal_marks.sql`, `335_song_two_files.sql`, `336_song_pages.sql`, `337_song_news_once.sql`, `338_paid_amount.sql`, `339_repeat_nights.sql`, `340_setlist_keys_saved_together.sql`, `341_notice_next_night.sql`, `342_client_wants_to_accept.sql`, `343_quote_sent_over_answer.sql`, `344_called_off_on_client_pages.sql`, `345_owner_bands_bandleader.sql`: every row `ok = true`. 332 has only its row.
+1. **First half**, in this order: 345, 346, 347, 348, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364
+   - It is the whole release: there is no second half. 323, 325, 326, 327 and 330 to 344 are in since 2.0: they are not run again.
+   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `345_owner_bands_bandleader.sql`, `346_score_anchor.sql`, `347_payments_told.sql`, `348_invite_said_no.sql`, `350_answers_reminded_and_kept.sql`, `351_notices_that_reach.sql`, `352_change_accepted_quote.sql`, `353_leaving_a_band.sql`, `354_calendar_answer_needed.sql`, `355_one_night.sql`, `356_past_night_alone.sql`, `357_moved_from.sql`, `358_playback_notice.sql`, `359_gig_for_the_band.sql`, `360_song_track_plan.sql`, `361_plug_ins.sql`, `362_stage_units.sql`, `363_who_counts_in.sql`, `364_gig_needs_by_kind.sql`: every row `ok = true`.
    - **Never run one of these again alone** later: 325, 326 and 327 write functions that a later one changes. If it happens, run all the ones after it again, in this order: run twice, each leaves things as they are.
+   - The whole order, where a shorter one stops half way or leaves an old body. For these, it goes instead of what the lines below say of each. `supabase/tests/run_again.pglite.mjs` reads the orders from here and tries them: the database is the same as before. All of them on the same evening, at a quiet hour: 341, 344 and 358 stop on a body they don't know, and then nothing of that file is in.
+     - **Run again: 187** → 266, 342, 344, 352
+     - **Run again: 209, 297** → 187, 266, 342, 344, 352, 362
+     - **Run again: 250** → 259, 260, 263, 341, 350, 351, 355, 358, 359
+     - **Run again: 253** → 264, 266, 288, 292, 291, 298, 290, 308, 323, 330, 337, 341, 342, 350, 351, 355, 356, 359
+     - **Run again: 257** → 259, 341, 350, 355, 358, 359
+     - **Run again: 259** → 341, 350, 355, 358, 359
+     - **Run again: 260** → 263, 351, 355, 359
+     - **Run again: 290** → 323, 341, 350, 355, 359
+     - **Run again: 298** → 290, 323, 330, 337, 341, 350, 351, 355, 356, 359
+   - The short orders in the lines below, for a file that is not in this list, are not enough by themselves: tried on Dec 28, only those of 196, 198, 215, 223, 266, 293, 302, 315, 323, 335, 339, 341, 350 and 354 give the same database again; the others stop or leave an old body. Before you run one of those again, write its whole order in the list above and run the suite until it passes.
    - **Never run 292 again alone** either: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
    - **Never run 170, 178, 198, 223 or 235 again alone** either: each writes back a body without 339's lines, and a rehearsal that repeats is seen only on its first date again (offline copies, Remind, member numbers). If it happens, run 339 again right after it, and read its check. 339 taken off with the undo in its header is put back the same way: run it again (the undo drops `event_member_nights`: the nights kept so far are gone, and members who had said no since read a lower number).
    - **Never run 086, 088, 195, 253, 259, 288, 290, 292, 298 or 323 again alone** either: each writes back a body without 341's lines, and a notice of a repeating rehearsal names its first date again. If it happens, run 341 again after it (and after the ones it asks for), and read its check.
    - **Never run 187, 264, 266, 292 or 293 again alone** either: each writes back a body without 342's lines. A final balance after an admin said the client had paid less than the deposit can't be sent, and the client's page says the whole deposit. The client who meets a gig on another date is no longer told to the admins, one who declines again and again tells them every time, and a first night taken out is named again. If it happens, run 342 again after it, and read its check.
-   - **Never run 187, 209 or 297 again alone** either: each writes back a body without 344's line, and the client's quote page, the rider or the contract no longer says that the gig was called off. If it happens, run 344 again after it (after 187, 342 too), and read its check.
-2. Three functions:
+   - **Never run 195 or 323 again alone** for another reason too: `bw_trg_events_skip_notice` loses 350's lines, and "only this date" on the same day is said as a new date. Nor **294**: who said "I can't" for a possible date would be told "Date confirmed" again. Nor **258, 259, 290, 291, 292 or 298**: a sub or a member who had said yes would stay booked for a day they never saw. If it happens, run 350 again after it (and after 341), then 351, 352, 356 and 357, and read its check. To take 350 off, take 352 off first, and 355 before both.
+   - **Never run 187, 209 or 297 again alone** either: each writes back a body without 344's line, and the client's quote page, the rider or the contract no longer says that the gig was called off. If it happens, don't run 344 by itself: with 352 in, it stops. The whole order is above.
+   - **Never run 164, 216, 241, 244, 280, 311, 313, 315 or 325 again alone** either: each writes back a body without 347's lines. A refused card gets new days of grace every week, who pays and isn't an admin stops seeing their plan, and somebody whose card was refused, or whose payment is on its way, can buy a second subscription. If it happens, run 347 again after it, and read its check.
+   - **Never run 168, 183, 187, 246, 258, 265, 294, 302 or 344 again alone** either: each writes back a body without 352's lines. The client's page no longer shows the change they are asked, the admins read "accepted the quote" without who recorded it or the night's other gig, a deposit with a zero too many goes in, and a date the client moved is told as a bandmate's. If it happens, run 352 again after it (after 351), and read its check. To take 344 off, take 352 off first.
+   - **Never run 207 or 338 again alone** either: each writes back a `bw_member_statement` without 353's line, and a member who left can't read their own statement. If it happens, run 353 again after it, and read its check.
+   - **Never run 165, 178, 182 or 233 again alone** either: each writes back a body without 354's line, and a date not answered yet reads as booked in the phone's calendar. If it happens, run 354 again after it, and read its check.
+   - **Never run 089, 090, 165, 170, 178, 182, 195, 198, 223, 233, 248, 261, 273, 288, 291, 301, 323, 339, 341, 350 or 354 again alone** for one more reason: each writes back a body without 355's lines, and who said "I can't" to one date of a repeating rehearsal is reminded of it, or finds it in their phone's calendar. If it happens, run 355 again last, and read its check. To take 354, 350, 341 or 339 off, take 355 off first: 355's lines call `bw_remind_day`, which goes away with 350, and the setlist kept on the phones would no longer go out.
+   - **Never run 131, 132, 195, 196, 291, 298 or 323 again alone** either: each writes back a body without 356's lines. Last week's rehearsal of a repeating one can't be changed on its own any more, its session and notes don't go with it, the band is told of a night gone by, or a sub hears that a rehearsal moved when only its cost changed. If it happens, run 356 again after it (after 341 and 350, where they are asked for too), and read its check.
+   - **Never run 195 again alone**, once more: a night moved to another day no longer says which date it left, and its old day reads "Date canceled", also after the whole series goes to another weekday. If it happens, run 357 last, and read its check.
+   - **Never run 257 or 259 again alone** for this too: the notice to who runs playback says "stage manager" and "In Live" again. If it happens, the whole order is above.
+   - **Never run 253 or 298 again alone** for this too: a sub's link loses For the band. If it happens, the whole order is above: after 253 alone, 359 stops.
+   - **Never run 290 or 298 again alone** for this too: after 298 a change of dress code, meal or parking tells nobody again, and after either a sub's unread line about it goes away when the notes change next. If it happens, the whole order is above.
+   - **Never run 250, 259 or 260 again alone** for this too: a residency's nights are made without For the band. If it happens, the whole order is above.
+   - **Never run 215, 235, 284, 326, 333 or 335 again alone** either: each writes back a body without 360's column, and a song's Track page no longer goes with its copies or reaches the offline copies. If it happens, run 360 again after it, and read its check.
+   - 360 has one row more, by hand with the service role (plan limits are not in the repository, 160): `plan_limits` free / click_track / 0. Without it every plan has the track's click. It goes in with 360; its check reads it.
+   - **Never run 209 or 297 again alone** for this too: the venue's rider or contract reads feet or meters by the old rule. If it happens, the whole order is above.
+2. Nine functions:
    - after 325: `owner-stats`. The one of before counts everybody's My songs as a band.
    - `send-email`, at any moment: the quiet-band reminder counts repeating dates and leaves out cancelled ones. The one of before works on the new database as today.
    - after 336: `delete-account`. The one of before leaves the added pages of a song in Storage.
+   - after 347: `send-email` (again if it went out before), `paddle-webhook`, `revenuecat-webhook`, `paddle-checkout`, `paddle-portal` and `delete-account`. The ones of before work on the new database, but a paused subscription, or a refunded one that still runs, isn't canceled with its account, and nobody is told of a payment that went wrong. The address is the secret `OWNER_ALERT_EMAIL` (without it, the reply address of the emails).
+   - `member-calendar`, at any moment: a date not answered yet reads "Answer needed" in the phone's calendar. Before 354 it writes what it wrote until today.
+   - `send-push`, at any moment: who turned off "Chat messages" gets no push for them (mentions still ring). Who has an older app gets them as today.
 3. Check:
    - `release_migrations.sql`: every row is `true` but 177.
    - `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/redefined_functions.sql`: every row `ok = true`. A `false` row means that an earlier body is live: run the migration it names again, and all the ones after it.
    - the dry run again, with `release-dry-run-second-half.sql`: OK, "every migration is in, and so is everything the apps ask for".
 
-**The database can stay like this for days.** Old apps work as before, and nobody sees anything new until step 5, but the notices: those of 323 (a gig made with its setlist tells once, hours and dates as the app writes them), from 327 on whose correction to a song is accepted is told once, not twice (with a new key, tempo or length applied by an admin still on 1.1.0, from 337), and from 337 the members are told of new songs, once for all that arrive together.
+**The database can stay like this for days.** Old apps work as before, and nobody sees anything new until step 5, but the notices: from 350 on, a sub who had said yes is asked again when the gig moves, and so is everyone who had said yes to a gig that is confirmed again on another day; who had said "I can't" about a possible date isn't told "Gig confirmed". From 351 "Gig confirmed" rings the phone too. From 353 the other admins hear it when somebody leaves with money still open.
 
-**It can also stop half way**, after any of them: old apps work the same. What can't happen is the 2.0 app out before 337. Before 338 it works as today: a paid gig is paid at its price of now. Before 339 too: a rehearsal that repeats counts once in the member numbers, and nobody is asked to download it after its first night. Before 340 a setlist's keys are written right after its songs, not together. Before 341 a notice of a repeating rehearsal names its first date, as today. Before 342 a client whose yes is refused because the gig moved is only told so on their page, and a quote saved with its lineup in the same instant as another admin's can write over their price; and a client who declines again with another reason tells every admin again. Before 343 a phone that still shows a quote as a draft can write "Sent" over the client's yes, as today. Before 344 the pages of a gig that was called off don't say so, as today: the client's quote page still says that the date is confirmed, or has the deposit as the step of now.
+**It can also stop half way**, after any of them: old apps work the same. What can't happen is the new app out before 357, or before 359: the new app names 359's columns in every read of a gig, so without them no gig opens, on web and on phones. 359 goes in before the web app too. What it asks for and doesn't find, without this half (the "until then" lines of `release-sources.txt`): the key a score was loaded in (346), the plans somebody pays for and a payment on its way (347), what became of an invite and a no taken back (348), Remind (350), a change of an accepted quote, a copy that takes its place and "Write to the band" on the contract (352), the pay of a band one has left (353). Without 355 "Only this date" isn't offered when somebody says they can't make a repeating rehearsal: the no is for all the dates, as today. Without 356 a cost or a note for last week's rehearsal of a repeating one isn't saved on that date alone: the app says so, and offers all the dates. Without 357 the old day of a rehearsal moved to another one says "Date canceled", as today. The rest of the app works without them, but those screens don't.
 
 **Way back**: leave the migrations in, old apps don't mind them. A function: section 3.
 
@@ -163,6 +196,7 @@ All of it in one evening, before the builds go to the stores, so that whoever re
 1. **Google Play: turn Managed publishing on first** (Play Console › Publishing overview; it has been off since Dec 10). With it off, the update goes live by itself as soon as Google approves it. Then upload the bundle and send it for review.
 2. **TestFlight**: add the build to **Team BandWith** only. **Amici** gets it in step 5. If the iOS version is new, Apple reviews its first build for Amici, which takes a day or more: send it for that review now, with automatic notification of testers off.
 3. The owner and the partner use it for real on their phones. The database is all in.
+4. **"Tell me when to leave" on a real Android phone**: turned on for the first time it asks for “Alarms & reminders” and stays off without it; allowed, the notice comes on the minute with the app closed, with the phone locked, and after a restart; permission taken away, the sheet says so and no notice comes.
 
 **Way back**: Google Play, remove the change from Publishing overview. TestFlight, remove the build from the group.
 
@@ -179,8 +213,10 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
    ```sh
    scripts/deploy-web.sh
    ```
+   Check: `curl -sI https://app.bandwith.fun/.well-known/apple-app-site-association` says 200 and `application/json`, `/.well-known/assetlinks.json` says 200, and `https://app.bandwith.fun/invite?invite=x` opens the app's page.
    Check: app.bandwith.fun opens and signs in; `/contract.html`, `/deputy.html?stop=x` and `/academy/` open.
-3. **Functions**: none left, `owner-stats`, `send-email` and `delete-account` went out in step 1.
+3. **Functions**: `owner-stats`, `send-email` and `delete-account` went out in step 1. Now `invite-member` (and `send-email` again, if the one of step 1 is from before `/invite`), then `npx supabase secrets set INVITE_PATH=/invite --project-ref elvlzpowkohjbhxjasvd`: the invites they send open the installed app. **Never before the web app is out**: the one of before answers `/invite` with a 404.
+   - The store links in the invite, reminder and welcome emails go out with `send-email`; those of the confirmation email when `confirm-signup.html` is pasted in the dashboard. Both need the owner's yes.
 4. **Google Play**: Publishing overview › Publish changes. **TestFlight**: add the build to **Amici**.
 5. Check, on a test band: bring a song to My songs, change it, propose it, say yes from a second account; add a photo to a song's score, open it on the other phone. Create a gig with a setlist: one notice.
 
@@ -230,6 +266,7 @@ npx vercel@latest rollback status
 
 - On the Hobby plan, rollback goes to the **previous** production deployment only. To go further back: `npx vercel@latest promote <older-deployment-url> --yes`.
 - **What stops with the build before this release** (1.1.0): My songs, the pages added to a score, the second file of a song, the band's signs and the pencil are not shown. Nothing of them is lost: they are there again with the next build. On a song with two files 1.1.0 plays the one in front, and can't replace it ("Not saved. Nothing is lost.").
+- **A build from before `/invite` answers it with a 404.** Rolling back to one: `npx supabase secrets unset INVITE_PATH --project-ref elvlzpowkohjbhxjasvd` right away, so new invites carry the old address. Those already out open again with the next build, so make it soon.
 - **After a rollback, Vercel stops moving the domains to new production deploys.** The next `scripts/deploy-web.sh` builds but does not go live: make it live with `npx vercel@latest promote <fixed-deployment-url> --yes`, or "Undo Rollback" in the dashboard.
 - **Web app shell worker (`/sw.js`, `src/sw/shellWorker.ts`).** It keeps the build's files so the web app opens offline. A rollback is safe: it fetches pages from the network first. If the worker itself misbehaves, deploy with the kill switch:
   ```sh

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { lastTabName } from '../support/tabs';
 import { test, expect } from '../fixtures';
 import { big, state } from '../support/liveBand';
-import { escapeRe, openEvent, SEED } from '../support/flows';
+import { escapeRe, openEvent, SEED, intoLive } from '../support/flows';
 import { hubRow, openHub } from '../support/hub';
 import { openRepertoire, openSong, openSongOptions, playOnPage, songPage } from '../support/songs';
 
@@ -52,7 +52,7 @@ test('@smoke scores off: song page, playing there and Live ask nothing of 320 an
   await app.page.reload();
   await app.settle();
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
   await expect(big(app.page)).toBeVisible();
   await expect(app.page.getByTestId('score-pane')).toHaveCount(0);

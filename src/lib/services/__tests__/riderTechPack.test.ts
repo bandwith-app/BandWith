@@ -232,3 +232,51 @@ describe('monitor mixes on the tech pack (R7)', () => {
   });
 });
 
+
+// The PDF puts the words where the screen does (placePlotText): a name under the circle of whoever stands in front
+// was printed across that circle.
+describe('the names on a crowded stage', () => {
+  const who = ['Gus', 'Nora', 'Priya', 'Marcus', 'Lena', 'Theo', 'Iris', 'Sam', 'Dana', 'Joel'];
+  const spots = [[0.5, 0.18], [0.5, 0.33], [0.3, 0.2], [0.3, 0.36], [0.7, 0.2], [0.7, 0.36], [0.15, 0.62], [0.15, 0.78], [0.85, 0.62], [0.85, 0.78]];
+  const crowded = asStageData({
+    plots: [{ id: 'ten', name: 'Ten piece', width_m: 7.3, depth_m: 4.9, items: who.map((label, i) => ({ id: `m${i}`, kind: 'player', code: 'VX', label, x: spots[i][0], y: spots[i][1] })) }],
+  } as any);
+
+  it('no name is over anybody’s circle, and every name is on the page', () => {
+    const page = pageStreams(ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage: crowded, times, stageUnits: 'imperial', now })))[0];
+    // A circle's first curve ends at its top: (centre x, centre y + radius), from (centre x + radius, centre y).
+    const circles = [...page.matchAll(/0 g ([\d.]+) ([\d.]+) m [\d.]+ [\d.]+ [\d.]+ [\d.]+ ([\d.]+) ([\d.]+) c/g)].map((m) => ({ x: Number(m[3]), y: Number(m[2]), r: Number(m[1]) - Number(m[3]) })).filter((c) => Math.abs(c.r - 12.5) < 0.02);
+    expect(circles).toHaveLength(10);
+    const over: string[] = [];
+    for (const name of who) {
+      const m = new RegExp(`/F1 7\\.5 Tf [\\d.]+ g ([\\d.]+) ([\\d.]+) Td \\(${name}\\)`).exec(page);
+      if (!m) {
+        // Read under the drawing instead, beside no circle.
+        expect(page).toContain(name);
+        continue;
+      }
+      const [left, base, w] = [Number(m[1]), Number(m[2]), name.length * 4];
+      for (const c of circles) {
+        const nx = Math.min(Math.max(c.x, left), left + w);
+        const ny = Math.min(Math.max(c.y, base), base + 5);
+        if (Math.hypot(nx - c.x, ny - c.y) < c.r - 1) over.push(`${name} at ${left},${base}`);
+      }
+    }
+    expect(over).toEqual([]);
+  });
+});
+
+// Seen in the pictures of 2.1: the outlet by the riser's corner had its words across the riser's edge, with room beside it.
+describe('an outlet’s words by a riser', () => {
+  it('are beside it, not on the riser', () => {
+    const byRiser = asStageData({
+      plots: [{ id: 'full', name: 'Full band', width_m: 7.3, depth_m: 4.9, items: [{ id: 'dr', kind: 'player', code: 'DR', label: 'Drums', x: 0.5, y: 0.24 }] }],
+      plot_extras: { full: [{ id: 'r', kind: 'riser', x: 0.5, y: 0.24, width_m: 2.44, depth_m: 2.44, height_m: 0.3 }, { id: 'p', kind: 'power', x: 0.34, y: 0.05, count: 2, amps: 20 }] },
+    } as any);
+    const page = pageStreams(ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage: byRiser, times, stageUnits: 'imperial', now })))[0];
+    const [rx, ry, rw, rh] = /0\.93 g 0\.45 G 1 w ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) re B/.exec(page)!.slice(1).map(Number);
+    const [x, y] = /([\d.]+) ([\d.]+) Td \(2 \xD7 20 A\)/.exec(page)!.slice(1).map(Number);
+    const wide = 24;
+    expect(x + wide > rx && x < rx + rw && y + 5 > ry && y < ry + rh, JSON.stringify({ x, y, rx, ry, rw, rh })).toBe(false);
+  });
+});

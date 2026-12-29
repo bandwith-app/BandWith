@@ -146,7 +146,7 @@ describe('channel pages', () => {
   // The approved mockup (2026-11-23, "Three up, then the spec sheet") is the Stage page.
   it('stage: the three panels and the three labels of the approved design', () => {
     const d = PAGES.stage.details;
-    expect(d.featured.map((f) => f.title)).toEqual(['The chord to play now', 'Ready before the gig', 'The stage manager plays the songs']);
+    expect(d.featured.map((f) => f.title)).toEqual(['The chord to play now', 'Ready before the gig', 'Playback plays the songs']);
     expect(d.featured.map((f) => ('fragment' in f.ui ? f.ui.fragment : ''))).toEqual(['stage-tempo', 'stage-offline', 'stage-manager']);
     expect(d.groups.map((g) => [g.label, g.items.length])).toEqual([['Keeping time', 2], ['On your own screen', 6], ['Running the set', 4]]);
   });

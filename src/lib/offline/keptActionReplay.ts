@@ -10,6 +10,7 @@ import { t } from '@/lib/i18n';
 import { sameUnit, type EventRow } from '@/lib/eventRowChange';
 import { money } from '@/lib/currency';
 import { mapEventStatus } from '@/lib/eventStatus';
+import { FOR_BAND_COLUMNS } from '@/lib/forBand';
 import { eventStartTime } from '@/lib/inviteWhen';
 import { deleteBandEvent, EventNotDeleted } from '@/lib/services/eventDelete';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
@@ -32,8 +33,9 @@ import { saveQueuedLineup, sendQueuedInvite } from './queuedInvite';
 import { sendQueuedRemoval } from './queuedRemoval';
 import { invitesSent } from '@/lib/eventInvites';
 import { realGigId } from './realGigIds';
+import { replaySubAnswer, replaySubDates, type KeptSubAnswer, type KeptSubDates } from './subAnswers';
 
-export const KEPT_ACTIONS = ['poll_vote', 'add_expense', 'cancel_gig', 'save_stage', 'tell_locked_in', 'tell_lineup', 'tell_poll', 'share_version'] as const;
+export const KEPT_ACTIONS = ['poll_vote', 'add_expense', 'cancel_gig', 'save_stage', 'tell_locked_in', 'tell_lineup', 'tell_poll', 'share_version', 'sub_answer', 'sub_dates'] as const;
 export type KeptActionType = (typeof KEPT_ACTIONS)[number];
 /** What someone is to be told of a save already made (lockedInNotice.ts, lineupNotice.ts, pollNotice.ts): nothing to keep in "Not saved". */
 export type KeptNoticeType = 'tell_locked_in' | 'tell_lineup' | 'tell_poll';
@@ -97,6 +99,7 @@ export const actionKey = (type: string, payload: unknown): string | null => {
   const p = (payload ?? {}) as { pollId?: string; eventId?: string; requestId?: string; row?: { id?: string }; songId?: string; bandId?: string };
   if (type === 'poll_vote' || type === 'tell_locked_in' || type === 'tell_poll') return `${type}:${p.pollId}`;
   if (type === 'tell_lineup') return p.requestId ?? null;
+  if (type === 'sub_answer' || type === 'sub_dates') return `${type}:${p.requestId}`;
   if (type === 'add_expense') return `${type}:${p.row?.id}`;
   if (type === 'share_version') return `${type}:${p.songId}:${p.bandId}`;
   if (type === 'cancel_gig' || type === 'save_stage' || type === 'delete_event') return `${type}:${p.eventId && realGigId(p.eventId)}`;
@@ -142,7 +145,7 @@ let tellLate: ((ctx: never, deleted: boolean) => void) | null = null;
 export const setGigOffTeller = (fn: TellSubs | null, late: typeof tellLate = null): void => { tellSubs = fn; tellLate = late; };
 
 const WHEN_AND_WHERE = ['event_date', 'start_time', 'venue_name', 'venue_address'];
-const ROW = 'id, status, event_type, quote_id, setlist_id, title, event_date, date, start_time, time, end_time, load_in_time, soundcheck_time, venue_name, venue_address, venue_city, notes, indoor_outdoor, estimated_guests, performance_minutes, not_needed, dress_code';
+const ROW = 'id, status, event_type, quote_id, setlist_id, title, event_date, date, start_time, time, end_time, load_in_time, soundcheck_time, venue_name, venue_address, venue_city, notes, indoor_outdoor, estimated_guests, performance_minutes, not_needed, dress_code, set_count, meal_included, meal_time, meal_place, arrival_notes, on_site';
 
 /** Where the gig stands on the server; null: it can't be asked. */
 export async function gigStanding(eventId: string): Promise<'on' | 'cancelled' | 'gone' | null> {
@@ -218,7 +221,7 @@ async function withSubsTold(ctx: unknown, off: () => Promise<void>): Promise<voi
 
 export async function replayDelete(p: KeptDelete): Promise<KeptOutcome> {
   // Gone already (an earlier send, or another admin): done.
-  const row = await gigNow(p, ['title', ...WHEN_AND_WHERE, 'venue_city', 'end_time', 'load_in_time', 'soundcheck_time', 'notes', 'indoor_outdoor', 'estimated_guests', 'performance_minutes', 'not_needed', 'dress_code']);
+  const row = await gigNow(p, ['title', ...WHEN_AND_WHERE, 'venue_city', 'end_time', 'load_in_time', 'soundcheck_time', 'notes', 'indoor_outdoor', 'estimated_guests', 'performance_minutes', 'not_needed', 'dress_code', ...FOR_BAND_COLUMNS]);
   if (!row) {
     await surelyGone(p);
     if (p.sent && p.subs) tellLate?.(p.subs as never, true);
@@ -318,6 +321,10 @@ const expenseWords = (now: Transaction, mine: Record<string, unknown>): string =
 
 export async function replayKeptAction(type: KeptActionType, payload: unknown): Promise<KeptOutcome> {
   switch (type) {
+    case 'sub_answer':
+      return replaySubAnswer(payload as KeptSubAnswer);
+    case 'sub_dates':
+      return replaySubDates(payload as KeptSubDates);
     case 'poll_vote':
       return replayVotes(payload as KeptPollVote);
     case 'add_expense': {

@@ -56,6 +56,21 @@ describe('only what is still true', () => {
     expect(kinds([row('member_dropped_out', { member_name: 'Marco' })])).toEqual([]);
   });
 
+  it('one night of a rehearsal that repeats (355): that night, while it is still so', () => {
+    const night = (answer: 'declined' | 'confirmed', day = '2026-12-29') => row(answer === 'declined' ? 'member_dropped_out' : 'event_confirmed', { kind: 'one_night', answer, occurrence_date: day, event_date: day, member_user_id: 'marco' });
+    const now = (cantNights: string[]): Present => ({ ...present({ gig: { ...base().gig, date: '2026-10-06' } }), answer: () => ({ name: 'Marco R.', status: 'confirmed', cantNights }) });
+    expect(told([night('declined')], now(['2026-12-29']))[0]).toMatchObject({ kind: 'out', name: 'Marco R.', night: '2026-12-29' });
+    expect(told([night('declined')], now([]))).toEqual([]);
+    expect(told([night('confirmed')], now([]))[0]).toMatchObject({ kind: 'in', night: '2026-12-29' });
+    expect(told([night('confirmed')], now(['2026-12-29']))).toEqual([]);
+    // Gone by.
+    expect(told([night('declined', '2026-12-15')], now(['2026-12-15']))).toEqual([]);
+    // The page above says who can't on the date it shows, not on another one.
+    const list = (shown: string) => whatChanged([night('declined')], { bandId: 'b1', now: NOW, present: now(['2026-12-29']), above: { eventIds: ['gig'], kinds: ['in', 'out'], night: shown } });
+    expect(list('2026-12-29')).toEqual([]);
+    expect(list('2026-12-22')).toHaveLength(1);
+  });
+
   it('my fee and my payout: while they are the ones I have', () => {
     expect(told([row('fee_changed', { new_fee: 250 })])[0]).toMatchObject({ kind: 'fee', amount: 250 });
     // In the gig's own currency.

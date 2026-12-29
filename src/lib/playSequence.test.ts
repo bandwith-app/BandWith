@@ -10,7 +10,7 @@ const song = { id: 'r1', bpm: 120, meter: m44 };
 
 describe('one Play (plan L4): count-in, then bar 1, then the audio', () => {
   it('always a count-in in the song\'s BPM and meter, then the playhead at bar 1 where it ends', () => {
-    const p = planPlay({ from: 'leader', song, style: 'down', now: 10_000 });
+    const p = planPlay({ from: 'leader', song, now: 10_000 });
     expect(p.countIn).toMatchObject({ on: true, songId: 'r1', bpm: 120, time: '4/4', bars: 1, pickup: 0, startAt: 10_000 + COUNTIN_LEAD_MS });
     const end = p.countIn.startAt + countInPlan(p.countIn).endAt;
     expect(p.playhead).toMatchObject({ on: true, songId: 'r1', bpm: 120, bar: 0, startAt: end });
@@ -19,21 +19,21 @@ describe('one Play (plan L4): count-in, then bar 1, then the audio', () => {
     expect(end).toBe(10_000 + COUNTIN_LEAD_MS + 2_000);
   });
 
-  it('two bars, a pickup, counting up: as the song says', () => {
-    const p = planPlay({ from: 'leader', song: { ...song, countInBars: 2, pickupBeats: 1 }, style: 'up', now: 0 });
-    expect(p.countIn).toMatchObject({ bars: 2, pickup: 1, style: 'up' });
+  it('two bars, a pickup: as the song says', () => {
+    const p = planPlay({ from: 'leader', song: { ...song, countInBars: 2, pickupBeats: 1 }, now: 0 });
+    expect(p.countIn).toMatchObject({ bars: 2, pickup: 1 });
     expect(p.playhead.startAt).toBe(p.countIn.startAt + countInPlan(p.countIn).endAt);
   });
 
   it('a song with a track: counted in too (reverses the 21 Nov choice); the track plays bar 1 on the beat', () => {
-    const p = planPlay({ from: 'leader', song: { ...song, audio: true, firstDownbeatMs: 800 }, style: 'down', now: 0 });
+    const p = planPlay({ from: 'leader', song: { ...song, audio: true, firstDownbeatMs: 800 }, now: 0 });
     expect(p.countIn.on).toBe(true);
     // Position 0 of the file plays 800 ms before bar 1.
     expect(p.audio).toEqual({ zeroAt: p.bar1At - 800 });
   });
 
   it('the count is already in the track: the app adds none, and the file plays from its start', () => {
-    const p = planPlay({ from: 'leader', song: { ...song, audio: true, backingTrack: true, countInBars: 0, firstDownbeatMs: 2_000 }, style: 'down', now: 10_000, prev: { countIn: { seq: 7 } } });
+    const p = planPlay({ from: 'leader', song: { ...song, audio: true, backingTrack: true, countInBars: 0, firstDownbeatMs: 2_000 }, now: 10_000, prev: { countIn: { seq: 7 } } });
     expect(p.countIn.on).toBe(false);
     expect(p.countIn.seq).toBeGreaterThan(7);
     expect(p.audio).toEqual({ zeroAt: 10_000 + COUNTIN_LEAD_MS });
@@ -42,33 +42,53 @@ describe('one Play (plan L4): count-in, then bar 1, then the audio', () => {
   });
 
   it('the same song played by the band alone, or with no file to count: one bar', () => {
-    for (const over of [{ audio: true }, { backingTrack: true }]) expect(planPlay({ from: 'l', song: { ...song, countInBars: 0, ...over }, style: 'down', now: 0 }).countIn).toMatchObject({ on: true, bars: 1 });
+    for (const over of [{ audio: true }, { backingTrack: true }]) expect(planPlay({ from: 'l', song: { ...song, countInBars: 0, ...over }, now: 0 }).countIn).toMatchObject({ on: true, bars: 1 });
   });
 
   it('no "first downbeat at" yet: the file starts on bar 1', () => {
-    expect(planPlay({ from: 'l', song: { ...song, audio: true }, style: 'down', now: 0 }).audio?.zeroAt).toBe(planPlay({ from: 'l', song, style: 'down', now: 0 }).bar1At);
+    expect(planPlay({ from: 'l', song: { ...song, audio: true }, now: 0 }).audio?.zeroAt).toBe(planPlay({ from: 'l', song, now: 0 }).bar1At);
   });
 
   it('a track that starts at another tempo (part T): the count-in runs at bar 1\'s, the playhead keeps the song\'s BPM', () => {
-    const p = planPlay({ from: 'leader', song: { ...song, countInBpm: 100 }, style: 'down', now: 10_000 });
+    const p = planPlay({ from: 'leader', song: { ...song, countInBpm: 100 }, now: 10_000 });
     expect(p.countIn.bpm).toBe(100);
     // 4 beats at 600 ms.
     expect(p.bar1At).toBe(10_000 + COUNTIN_LEAD_MS + 2_400);
     expect(p.playhead.bpm).toBe(120);
   });
 
+  it('somebody in the band counts: Play is the one, bar 1 is now, and the file is at its first downbeat', () => {
+    const p = planPlay({ from: 'leader', song: { ...song, audio: true, firstDownbeatMs: 800, pickupBeats: 1, fileFromTop: true }, byBand: true, now: 10_000 });
+    expect(p.countIn.on).toBe(false);
+    expect(p.playhead).toMatchObject({ on: true, bar: 0, startAt: 10_000 });
+    expect(p.bar1At).toBe(10_000);
+    expect(p.audio).toEqual({ zeroAt: 9_200 });
+    // The count is in the backing track: it plays from its start, as ever.
+    const track = { ...song, audio: true, backingTrack: true, countInBars: 0, firstDownbeatMs: 2_000 };
+    expect(planPlay({ from: 'l', song: track, byBand: true, now: 0 })).toMatchObject({ bar1At: COUNTIN_LEAD_MS + 2_000, audio: { zeroAt: COUNTIN_LEAD_MS } });
+  });
+
+  it('somebody in the band counts, and the app plays a file with a part before bar 1: Play starts the file at its top, nothing is cut', () => {
+    const p = planPlay({ from: 'l', song: { ...song, audio: true, firstDownbeatMs: 16_000, fileFromTop: true }, byBand: true, now: 10_000 });
+    expect(p.countIn.on).toBe(false);
+    expect(p.audio).toEqual({ zeroAt: 10_000 });
+    expect(p.playhead.startAt).toBe(26_000);
+    // The file is played outside the app: the band's one is all there is to go by.
+    expect(planPlay({ from: 'l', song: { ...song, audio: true, firstDownbeatMs: 16_000 }, byBand: true, now: 10_000 }).bar1At).toBe(10_000);
+  });
+
   it('no audio: nothing to play', () => {
-    expect(planPlay({ from: 'l', song, style: 'down', now: 0 }).audio).toBeNull();
+    expect(planPlay({ from: 'l', song, now: 0 }).audio).toBeNull();
   });
 
   it('the new states are newer than the ones before', () => {
-    const p = planPlay({ from: 'l', song, style: 'down', now: 0, prev: { countIn: { seq: 50 }, playhead: { seq: 70 } } });
+    const p = planPlay({ from: 'l', song, now: 0, prev: { countIn: { seq: 50 }, playhead: { seq: 70 } } });
     expect(p.countIn.seq).toBeGreaterThan(50);
     expect(p.playhead.seq).toBeGreaterThan(70);
   });
 
   it('a song with no BPM can\'t be counted in: none', () => {
-    expect(() => planPlay({ from: 'l', song: { ...song, bpm: 0 }, style: 'down', now: 0 })).toThrow();
+    expect(() => planPlay({ from: 'l', song: { ...song, bpm: 0 }, now: 0 })).toThrow();
   });
 });
 

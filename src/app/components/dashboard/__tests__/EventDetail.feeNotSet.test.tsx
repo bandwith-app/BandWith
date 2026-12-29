@@ -43,7 +43,7 @@ vi.mock('@/lib/services/eventMemberMoney', async (orig) => ({
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }) }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => null, useBand: () => ({ selectedBand: null, bands: [] }) }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({
@@ -112,6 +112,21 @@ describe('EventDetail: a gig whose fee was never set', () => {
     await page(gig('0'), false);
     expect(screen.getAllByText('No fee set').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Set the fee' })).toBeNull();
+  });
+});
+
+describe('EventDetail: the money card adds up as it reads (F2)', () => {
+  const row = (name: RegExp | string) => screen.getByText(name).parentElement;
+  it('a fee with cents: all with cents', async () => {
+    await page(gig('1999.49'));
+    expect(screen.getAllByText(/^[$€]1,999\.49$/).length).toBeGreaterThan(0);
+    expect(row(/Musician payouts/)).toHaveTextContent(/[$€]450\.00$/);
+    expect(row('Band fund')).toHaveTextContent(/[$€]1,549\.49$/);
+  });
+  it('no cents anywhere: none written', async () => {
+    await page(gig('1800'));
+    expect(row('Band fund')).toHaveTextContent(/[$€]1,350$/);
+    expect(document.body.textContent).not.toMatch(/\d\.00/);
   });
 });
 

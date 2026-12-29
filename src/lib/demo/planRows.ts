@@ -24,6 +24,7 @@ const paid = (plan: 'pro' | 'bandleader'): Row[] => [
   { plan, key: 'analytics_days', value: null },
   { plan, key: 'branding', value: null },
   { plan, key: 'bands_as_admin', value: null },
+  { plan, key: 'click_track', value: null },
 ];
 
 export const demoPlanLimits = (): Row[] => [
@@ -33,6 +34,7 @@ export const demoPlanLimits = (): Row[] => [
   { plan: 'free', key: 'analytics_days', value: LIMITS.free.chartDays },
   { plan: 'free', key: 'branding', value: 0 },
   { plan: 'free', key: 'bands_as_admin', value: LIMITS.free.bandsAsAdmin },
+  { plan: 'free', key: 'click_track', value: 0 },
   ...paid('pro'),
   ...paid('bandleader'),
 ];

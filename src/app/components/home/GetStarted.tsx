@@ -4,6 +4,8 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { listBandInvitations } from '@/lib/services/invitations';
+import { INVITES_CHANGED } from '@/lib/inviteEvents';
+import { SONG_SAVED } from '@/lib/songEdit';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 
@@ -13,9 +15,24 @@ import { useCardOpen } from '@/app/hooks/useCardOpen';
  * The next step's button is the lime one, the only one on the screen; done steps show a check.
  */
 
-/** Songs in the band, counted without loading them (null while unknown). */
-export function useBandSongCount(bandId: string | null | undefined, enabled: boolean): number | null {
+/** A count that something else on the page can change: up by one each time `event` says so. */
+function useSaid(event: string): number {
+  const [n, setN] = React.useState(0);
+  React.useEffect(() => {
+    const again = () => setN((x) => x + 1);
+    window.addEventListener(event, again);
+    return () => window.removeEventListener(event, again);
+  }, [event]);
+  return n;
+}
+
+/**
+ * Songs in the band, counted without loading them (null while unknown). `covered`: a page is over Home,
+ * where songs may be added; counted again when it goes.
+ */
+export function useBandSongCount(bandId: string | null | undefined, enabled: boolean, covered = false): number | null {
   const [count, setCount] = React.useState<number | null>(null);
+  const saved = useSaid(SONG_SAVED);
   React.useEffect(() => {
     if (!bandId || !enabled) return;
     let alive = true;
@@ -29,7 +46,7 @@ export function useBandSongCount(bandId: string | null | undefined, enabled: boo
     return () => {
       alive = false;
     };
-  }, [bandId, enabled]);
+  }, [bandId, enabled, covered, saved]);
   return enabled ? count : null;
 }
 
@@ -41,9 +58,10 @@ export interface GetStartedStep {
   waiting?: number;
 }
 
-/** Invites the band sent that wait for an answer (admins; null while unknown or not asked). */
-export function useWaitingInvites(bandId: string | null | undefined, enabled: boolean): number | null {
+/** Invites the band sent that wait for an answer (admins; null while unknown or not asked). Again as one is sent, and as Home is back. */
+export function useWaitingInvites(bandId: string | null | undefined, enabled: boolean, covered = false): number | null {
   const [count, setCount] = React.useState<number | null>(null);
+  const sent = useSaid(INVITES_CHANGED);
   React.useEffect(() => {
     if (!bandId || !enabled) return;
     let alive = true;
@@ -55,7 +73,7 @@ export function useWaitingInvites(bandId: string | null | undefined, enabled: bo
     return () => {
       alive = false;
     };
-  }, [bandId, enabled]);
+  }, [bandId, enabled, covered, sent]);
   return enabled ? count : null;
 }
 
@@ -68,7 +86,7 @@ const StepRow: React.FC<{
 }> = ({ step: s, index: i, lime, copy: c }) => {
   const card = useCardOpen(s.done ? undefined : s.onGo);
   return (
-    <li {...card} className="flex items-center gap-3 px-4 py-3 min-h-[72px]">
+    <li {...card} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 min-h-[72px]">
       <span
         aria-hidden
         className={cn(
@@ -78,7 +96,8 @@ const StepRow: React.FC<{
       >
         {s.done ? <Check className="w-5 h-5" /> : i + 1}
       </span>
-      <span className="flex-1 min-w-0 flex flex-col gap-1">
+      {/* As in Band tools: with long words the button goes under them, no word is split. */}
+      <span className="flex-1 basis-[8.5rem] min-w-0 flex flex-col gap-1">
         <span className={cn(ROW_TITLE, s.done && 'line-through opacity-60')}>{c.title}</span>
         <span className="bw-label-sm text-muted-foreground">{c.hint}</span>
       </span>
@@ -89,7 +108,7 @@ const StepRow: React.FC<{
           onClick={s.onGo}
           aria-label={`${c.action}: ${c.title}`}
           className={cn(
-            'shrink-0 min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap active:scale-[var(--press-scale,0.97)] transition-transform',
+            'ml-auto shrink-0 min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap active:scale-[var(--press-scale,0.97)] transition-transform',
             lime ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40',
           )}
         >
@@ -103,9 +122,9 @@ const StepRow: React.FC<{
 /** What a step says, on the list and on Home's right side alike. */
 export function stepCopy(s: GetStartedStep, t: ReturnType<typeof useT>): { title: string; hint: string; action: string } {
   const copy: Record<GetStartedStep['key'], { title: string; hint: string; action: string }> = {
-    songs: { title: t('Add your songs'), hint: t('Import a list or start with 5 songs'), action: t('Add songs') },
-    band: { title: t('Invite the band'), hint: t('Send the band code or an email'), action: t('Invite') },
-    date: { title: t('Add your first date'), hint: t('A gig or a rehearsal'), action: t('New gig') },
+    songs: { title: t('Add your songs'), hint: t('Import a list or add them one by one'), action: t('Add songs') },
+    band: { title: t('Invite the band'), hint: t('Send an invite to each one’s email'), action: t('Invite') },
+    date: { title: t('Add your first date'), hint: t('A gig or a rehearsal'), action: t('Add date') },
   };
   // A-6: invites already out: say so, and "Invite more" is the quiet button.
   return s.key === 'band' && !s.done && (s.waiting ?? 0) > 0
@@ -140,6 +159,39 @@ export const GetStarted: React.FC<{ steps: GetStartedStep[]; main?: boolean }> =
           return <StepRow key={s.key} step={s} index={i} lime={s.key === next} copy={c} />;
         })}
       </ol>
+    </section>
+  );
+};
+
+/**
+ * A band of one with a date already: the band is still to invite. After what waits for an answer and the gig
+ * of the day, never before. The leader can put it away (lib/inviteStep.ts). `main`: nothing else asks for the lime button.
+ */
+export const InviteStep: React.FC<{ waiting: number; main: boolean; onGo: () => void; onLater: () => void }> = ({ waiting, main, onGo, onLater }) => {
+  const t = useT();
+  const id = React.useId();
+  const c = stepCopy({ key: 'band', done: false, onGo, waiting }, t);
+  return (
+    <section className="rounded-[24px] bg-card p-5 flex flex-col gap-4" aria-labelledby={id} data-testid="invite-step">
+      <div className="flex flex-col gap-1">
+        <h2 id={id} className={ROW_TITLE}>{c.title}</h2>
+        <p className="bw-label-sm text-muted-foreground">{c.hint}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={onGo}
+          className={cn(
+            'min-h-12 px-5 rounded-full bw-label-sm active:scale-[var(--press-scale,0.97)] transition-transform',
+            main && waiting === 0 ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40',
+          )}
+        >
+          {c.action}
+        </button>
+        <button type="button" onClick={onLater} className="min-h-12 px-3 bw-label-sm text-muted-foreground underline-offset-4 hover:underline">
+          {t('Not now')}
+        </button>
+      </div>
     </section>
   );
 };

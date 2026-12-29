@@ -47,7 +47,7 @@ export const LineTimesNotes: React.FC<{ times: LineTimes; song: TimesFor; fits: 
   ].filter(Boolean);
   return (
     <div className={`flex flex-col gap-3 rounded-[16px] px-4 py-3 ${light ? 'bg-card' : 'bg-sheet-foreground/[0.08]'}`} data-line-times>
-      <p className={`bw-label-md ${ink}`}>{t('{n} lines with their times: Live lights them by itself.', { n: times.ms.length })}</p>
+      <p className={`bw-label-md ${ink}`}>{times.ms.length === 1 ? t('{n} line with its time: it lights up by itself.', { n: 1 }) : t('{n} lines with their times: they light up by themselves.', { n: times.ms.length })}</p>
       {notes.map((n) => (
         <p key={n} className={`bw-body-md ${soft}`}>
           {n}
@@ -55,7 +55,7 @@ export const LineTimesNotes: React.FC<{ times: LineTimes; song: TimesFor; fits: 
       ))}
       {!song.bpm.trim() && (
         <div className="flex flex-col gap-2">
-          <p className={`bw-body-md ${soft}`}>{t('Live counts in beats: write the song’s BPM to use the times.')}</p>
+          <p className={`bw-body-md ${soft}`}>{t('The times are counted in beats: write the song’s BPM to use them.')}</p>
           <TimesBpm value={bpm} onChange={onBpm} recording={song.recording} tone={light ? 'default' : 'sheet'} className="max-w-[260px]" />
         </div>
       )}

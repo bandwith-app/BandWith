@@ -69,7 +69,7 @@ const LivePackConsentSheetInner: React.FC<{
     <BwSheet
       open={open}
       onClose={onClose}
-      overline={t('Offline & live')}
+      overline={t('Offline & sync')}
       title={t('Have the setlist with you, even without signal.')}
       closeLabel={t('Close')}
       zIndex={160}

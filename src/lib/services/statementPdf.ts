@@ -6,9 +6,11 @@
  * Helvetica, no library, works offline. Only rows the caller may see reach
  * it (bw_member_statement: an admin any musician, a member themselves).
  */
+import { readable } from '@/lib/fileName';
 import { getLocale, intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
 import { dayIn } from '@/lib/dayName';
-import { moneyByCurrency, moneyIn, statementStatus, statementTotals, statementTotalsByCurrency, payoutDay, type PayoutMethod, type StatementRow, type StatementStatus } from '@/lib/payouts';
+import { moneyByCurrency, moneyIn, statementStatus, statementTotals, statementTotalsByCurrency, payoutDay, type FormatMoney, type PayoutMethod, type StatementRow, type StatementStatus } from '@/lib/payouts';
+import { anyCents } from '@/lib/moneyTogether';
 import { helveticaFontObject, pdfString, textOp, textWidth, toWinAnsi, wrapText } from './contracts';
 
 const PAGE_W = 595.28;
@@ -31,7 +33,7 @@ export interface StatementPdfInput {
   rows: StatementRow[];
   /** The reader's local day: unpaid gigs before it are due, later ones coming up. */
   today: string;
-  formatMoney: (n: number) => string;
+  formatMoney: FormatMoney;
   lang?: Locale;
   /** Generation date (tests pass a fixed one). */
   now?: Date;
@@ -78,7 +80,9 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
   const totals = statementTotals(input.rows, input.today);
   // Final total audit #4: totals per currency, each fee in its gig's currency.
   const byCurrency = statementTotalsByCurrency(input.rows, input.today);
-  const sum = (pick: (x: typeof totals) => number) => moneyByCurrency(byCurrency, pick, input.formatMoney, tag);
+  // F2: the fees and the totals under them, all with cents when one has some.
+  const cents = anyCents(input.rows.map((r) => r.fee));
+  const sum = (pick: (x: typeof totals) => number) => moneyByCurrency(byCurrency, pick, input.formatMoney, tag, cents);
   const kind = w(tr('PAYOUT STATEMENT'));
   const band = w((input.bandName || '').toUpperCase());
   const period = w(`${date(input.from)} – ${date(input.to)}`);
@@ -215,7 +219,7 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
       ensure(height + (at === input.rows.length - 1 ? aboutH + 12 : 0));
       text(w(date(r.date)), MARGIN, 9.5);
       nameLines.forEach((line, k) => textAt(line, MARGIN + COL_GIG, y - k * 11, 10, true));
-      right(w(Math.round((Number(r.fee) || 0) * 100) === 0 ? tr('No fee set') : moneyIn(input.formatMoney, r.currency, tag)(r.fee)), MARGIN + COL_FEE_RIGHT, 10);
+      right(w(Math.round((Number(r.fee) || 0) * 100) === 0 ? tr('No fee set') : moneyIn(input.formatMoney, r.currency, tag, cents)(r.fee)), MARGIN + COL_FEE_RIGHT, 10);
       statusLines.forEach((line, k) => textAt(line, MARGIN + COL_STATUS, y - k * 11, statusSize, strong, strong ? 0 : 0.45));
       if (status === 'paid' || status === 'sent') {
         if (r.method) text(w(methods[r.method]), MARGIN + COL_PAID, 9.5);
@@ -297,7 +301,7 @@ export const buildStatementPdfReady = async (input: StatementPdfInput): Promise<
 
 /** "Statement_Marta_C_2026.pdf" for a whole year, else with both dates. */
 export const statementFileName = (musician: string, from: string, to: string): string => {
-  const who = musician.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Musician';
+  const who = readable(musician).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Musician';
   const year = from.slice(0, 4);
   const when = from === `${year}-01-01` && to === `${year}-12-31` ? year : `${from}_${to}`;
   return `Statement_${who}_${when}.pdf`;

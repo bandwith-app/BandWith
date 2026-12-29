@@ -50,9 +50,9 @@ export function followContext(timeline: Timeline, lyrics: string | null | undefi
     return null;
   });
   let lyricOf: (number | null)[];
-  if (timeline.source === 'lyrics' && sections.length && sections.every((s) => s.lyric != null)) {
+  if (timeline.source === 'lyrics' && sections.length && sections.every((s) => s.lyric !== undefined)) {
     // The timeline says which lyric section each one sings (also in an arrangement's order).
-    lyricOf = sections.map((s) => s.lyric!);
+    lyricOf = sections.map((s) => s.lyric ?? null);
   } else if (timeline.source === 'lyrics') {
     // In order, each lyric section as many times as its "x2" says (buildTimeline's plan).
     const names = parseLyrics(lyrics).map((s) => s.name);

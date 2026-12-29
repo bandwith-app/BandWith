@@ -234,3 +234,26 @@ describe('a saved setlist over a gig’s: the keys are the ones on screen', () =
     expect(await keysIn(GIG)).toEqual([[Y, null], [X, 'F']]);
   });
 });
+
+describe('walk 3-R4: length and tempo at once, before Save', () => {
+  it('a saved setlist’s songs show them, the total counts them, and they stay after Save', async () => {
+    await db.from('songs').update({ duration_seconds: 236, bpm: 96 }).eq('id', X);
+    await db.from('songs').update({ duration_seconds: 184, bpm: 120 }).eq('id', Y);
+    await put(GIG, [[Y, null]]);
+    await put(SAVED, [[X, 'D'], [Y, null]]);
+    await openAndLoad();
+    expect(screen.getByText('3:56')).toBeTruthy();
+    expect(screen.queryByText('—')).toBeNull();
+    expect(draft.sets[0].songs.map((s) => [s.source?.duration, s.source?.bpm])).toEqual([['3:56', 96], ['3:04', 120]]);
+  });
+
+  it('a song added from the picker too', async () => {
+    await put(GIG, [[Y, null]]);
+    render(<Page songs={await asPlayed()} />);
+    act(() => draft.add(draft.sets[0].uid, [{ id: X, title: 'Hudson Line', artist: 'Ferry Road', key: 'C', duration_seconds: 236, bpm: 96 }]));
+    expect(screen.getByText('3:56')).toBeTruthy();
+    await save();
+    const shown = saved.mock.calls[0][0] as GigSetlistSong[];
+    expect(shown[1]).toMatchObject({ duration: '3:56', bpm: 96, key: 'C' });
+  });
+});

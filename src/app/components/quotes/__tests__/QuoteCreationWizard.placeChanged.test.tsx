@@ -196,3 +196,18 @@ describe('a place typed over another', () => {
     expect(screen.queryByTestId('quote-travel-changed')).toBeNull();
   });
 });
+
+// 359: New gig's "Only a possible date?" sends what was typed for the band along, for the held date.
+describe('a quote started from a possible date', () => {
+  it('hands "For the band" on with the save', async () => {
+    const onCreate = vi.fn();
+    const gigForBand = { set_count: 2, performance_minutes: 90, dress_code: 'Suits', notes: 'Ask for Nora.' };
+    render(<QuoteCreationWizard initialData={{ eventDate: '2027-06-12', gigForBand } as never} onClose={vi.fn()} onCreate={onCreate} />);
+    await screen.findByText('New quote');
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await settle();
+    await settle();
+    expect(onCreate.mock.calls.slice(-1)[0][0]).toMatchObject({ gigForBand });
+  });
+});

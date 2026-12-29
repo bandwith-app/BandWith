@@ -10,7 +10,7 @@ describe('where something is', () => {
 
   it('starts from the menu item, as it is written there', () => {
     expect(bandTabWord()).toBe(BAND_TAB_NAME);
-    expect(placeOf('offline')).toBe(`${BAND_TAB_NAME} › App settings › Offline & live`);
+    expect(placeOf('offline')).toBe(`${BAND_TAB_NAME} › App settings › Offline & sync`);
     expect(placeOf('blocked')).toBe(`${BAND_TAB_NAME} › Privacy & account › Blocked people`);
     expect(placeOf('prices')).toBe(`${BAND_TAB_NAME} › Prices & quotes`);
   });
@@ -19,6 +19,6 @@ describe('where something is', () => {
     setTabHasNoBand(true);
     expect(placeOf('privacy')).toBe('Settings › Privacy & account');
     // One word for "Settings" and "App settings": written once.
-    expect(placeOf('offline', say('it'))).toBe('Impostazioni › Offline e live');
+    expect(placeOf('offline', say('it'))).toBe('Impostazioni › Offline e sincronia');
   });
 });

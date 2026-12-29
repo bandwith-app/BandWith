@@ -1,8 +1,9 @@
 import { changeCopy } from '@/lib/offline/keptCopy';
+import { readable } from '@/lib/fileName';
 import { splitPlace } from '@/lib/contractPlace';
 import { supabase } from '../supabase';
 import { byNextNight, nextNight, NIGHT_COLUMNS, toCome, type NightRow } from '../nextNight';
-import type { GigDate } from '../contractForm';
+import { contractStateOf, type GigContractState, type GigDate } from '../contractForm';
 import { attachEventPrivate } from './eventPrivate';
 import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
 import { t, translate, dateName, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
@@ -11,8 +12,12 @@ import { planRefusal, UserError } from '@/lib/userError';
 import { RefusedError } from '@/lib/saveAction';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { channelLabel, channelNumbers, mixBadge, mixBadgeSide, mixText, type PlotItem, type StageData, type StagePlot } from '../stagePlot';
+import { placePlotText, type PlotMarkBox } from '../plotText';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from '../showSchedule';
 import { stageSizeIn, type StageUnits } from '../stageUnits';
+import { roomOf } from '../stageLayout';
+import { glyphOps } from '../pdfGlyph';
+import { INSTRUMENT_GLYPHS, instrumentIconKey } from '@/app/components/icons/instrumentGlyphs';
 import { detailOf, type MicStand } from '../inputDetails';
 import { ACC_EM, ACC_H, ACCIDENTALS, accStroke, type AccidentalChar } from '@/lib/accidentalShapes';
 import { APP_URL } from '@/lib/appUrl';
@@ -192,14 +197,13 @@ export async function createContract(input: NewContractInput & { id?: string }):
 /** Updates one row and returns it; 0 rows (RLS) is an error. */
 /**
  * Admins (contracts are admin-only): the gig's contract for Show readiness.
- * Null when there is none; signed when any contract linked to it is.
+ * Null when there is none; signed when any contract linked to it is, else where the newest stands.
  */
-export async function eventContractState(eventId: string): Promise<Result<{ signed: boolean } | null>> {
-  const { data, error } = await supabase.from('contracts').select('type, status').eq('event_id', eventId);
+export async function eventContractState(eventId: string): Promise<Result<{ signed: boolean; state: GigContractState } | null>> {
+  const { data, error } = await supabase.from('contracts').select('id, event_id, type, status, created_at, expires_at, event_date').eq('event_id', eventId);
   if (error) return { data: null, error: asError(error, t('Could not load documents.')) };
-  const docs = ((data || []) as { type: string; status: string }[]).filter((c) => c.type !== 'rider');
-  if (docs.length === 0) return { data: null, error: null };
-  return { data: { signed: docs.some((c) => c.status === 'signed') }, error: null };
+  const state = contractStateOf((data || []) as Contract[]);
+  return { data: state && { signed: state === 'signed', state }, error: null };
 }
 
 /**
@@ -677,7 +681,7 @@ export const signedCopyType = (file: Pick<File, 'name' | 'type'>): string | null
 };
 
 const fileSafeName = (name: string) =>
-  name.normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/-+/g, '-').slice(-80) || 'file';
+  readable(name).replace(/[^\w.-]+/g, '-').replace(/-+/g, '-').slice(-80) || 'file';
 
 /** Where a contract's signed copy is kept: `<band>/signed-contracts/<contract>-…`. */
 export const signedCopyFolder = (c: Pick<Contract, 'id' | 'band_id'>) => `${c.band_id}/signed-contracts/${c.id}-`;
@@ -769,7 +773,7 @@ export const formatContractDate = (value?: string | null, tag: string = 'en-US')
 };
 
 export const contractFileName = (c: Pick<Contract, 'title' | 'type'>) => {
-  const base = c.title.trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 80);
+  const base = readable(c.title).trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 80);
   return `${base || (isRider(c) ? 'Rider' : 'Contract')}.pdf`;
 };
 
@@ -1192,40 +1196,79 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       const top = y;
       const bottom = y - boxH;
       ops.push(`[4 3] 0 d 0.6 G 1 w ${n(x0)} ${n(bottom)} ${n(boxW)} ${n(boxH)} re S [] 0 d`);
-      // Desk channels next to a musician or a DI box: "1–4".
-      const badge = (it: PlotItem, cx: number, cy: number) => {
-        const ch = toWinAnsi(channelNumbers(it.id, stage.inputs));
-        if (!ch) return;
-        const w = textWidth(ch, 6.5) + 6;
-        const bx = Math.min(cx + 10, x0 + boxW - w);
-        ops.push(`1 g 0 G 0.6 w ${n(bx)} ${n(cy + 5)} ${n(w)} 9 re B`);
-        textAt(ch, bx + 3, cy + 7.3, 6.5);
+      // Monitors and the PA at their real size on this stage, never too small to see.
+      const real = (it: PlotItem): [number, number] | null => {
+        if (!plot.widthM || !plot.depthM) return null;
+        const [w, d] = roomOf(it);
+        return [Math.max(14, (w / plot.widthM) * boxW), Math.max(8, (d / plot.depthM) * boxH)];
       };
-      // The mix a wedge or IEM pack carries (plan R7): "M2". Under a wedge (the
-      // musician's caption is above it), beside an IEM pack (its caption is under it),
-      // on its outer side, clear of the lead vocal's caption (mixBadgeSide, as in the app).
-      const mixTag = (it: PlotItem, cx: number, cy: number) => {
-        const m = toWinAnsi(mixBadge(it.id, stage.monitorMixes));
-        if (!m) return;
-        const w = textWidth(m, 6.5, true) + 6;
-        const side = it.kind === 'iem';
-        const besideX = mixBadgeSide(it) === 'left' ? cx - 11 - w : cx + 11;
-        const bx = Math.min(Math.max(side ? besideX : cx - w / 2, x0), x0 + boxW - w);
-        const by = side ? cy - 4.5 : Math.max(bottom + 1, cy - 16);
-        ops.push(`1 g 0 G 0.6 w ${n(bx)} ${n(by)} ${n(w)} 9 re B`);
-        textAt(m, bx + 3, by + 2.3, 6.5, true);
+      // The words go where the app puts them (placePlotText): never one over another or over somebody's mark. It works
+      // in screen px: K makes its 16 px number box this page's 9 pt one.
+      const K = 16 / 9;
+      const riserBox = (it: PlotItem) => {
+        // To scale when both sizes are known, never past the stage's edges (as in the app).
+        const w = plot.widthM && it.widthM ? Math.min(1, it.widthM / plot.widthM) : 0.3;
+        const h = plot.depthM && it.depthM ? Math.min(1, it.depthM / plot.depthM) : 0.3;
+        return { left: Math.min(1 - w, Math.max(0, it.x - w / 2)), upper: Math.min(1 - h, Math.max(0, it.y - h / 2)), w, h };
       };
+      const markSize = (it: PlotItem): [number, number] =>
+        it.kind === 'player' ? [25, 25] : it.kind === 'speaker' ? real(it) ?? [16, 16] : it.kind === 'di' ? [22, 12] : it.kind === 'power' ? [12, 12]
+          : it.kind === 'stand' ? [8, 14] : it.kind === 'iem' ? [18, 10] : real(it) ?? [22, 10];
+      const captionText = (it: PlotItem): string => {
+        if (it.kind === 'power') return powerText(it);
+        if (it.kind === 'player') return it.label || (it.instrument ? '' : it.code ?? '');
+        return (it.kind === 'di' || it.kind === 'stand' || it.kind === 'iem' ? it.label : '') || '';
+      };
+      const sizeOfCaption = (it: PlotItem) => (it.kind === 'power' ? 6.5 : it.kind === 'stand' || it.kind === 'iem' ? 7 : 7.5);
+      const words = plot.items.map((it) => {
+        const mixed = it.kind === 'wedge' || it.kind === 'iem';
+        return {
+          it,
+          badge: toWinAnsi(mixed ? mixBadge(it.id, stage.monitorMixes) : it.kind === 'player' || it.kind === 'di' ? channelNumbers(it.id, stage.inputs) : ''),
+          caption: toWinAnsi(captionText(it)),
+          bold: mixed,
+        };
+      });
+      const marks = words.flatMap<PlotMarkBox>(({ it, badge, caption, bold }) => {
+        if (it.kind === 'riser') {
+          // Its size is a tab on its top edge: names stay off it.
+          const r = riserBox(it);
+          const tw = textWidth(toWinAnsi(riserText(it, units, tr)), 6.5, true) + 4;
+          return [{ id: `tab:${it.id}`, kind: 'stand' as const, box: { left: ((r.left + r.w / 2) * boxW - tw / 2) * K, top: (r.upper * boxH - 4) * K, width: tw * K, height: 8 * K }, area: { left: r.left * boxW * K, top: r.upper * boxH * K, width: r.w * boxW * K, height: r.h * boxH * K } }];
+        }
+        const [fw, fd] = it.kind === 'player' && plot.widthM && plot.depthM ? [(roomOf(it)[0] / plot.widthM) * boxW * K, (roomOf(it)[1] / plot.depthM) * boxH * K] : [0, 0];
+        const [w, h] = markSize(it);
+        return [{
+          id: it.id,
+          kind: it.kind,
+          box: { left: (it.x * boxW - w / 2) * K, top: (it.y * boxH - h / 2) * K, width: w * K, height: h * K },
+          area: fw ? { left: it.x * boxW * K - fw / 2, top: it.y * boxH * K - fd / 2, width: fw, height: fd } : undefined,
+          badge: badge || undefined,
+          badgeWidth: (textWidth(badge, 6.5, bold) + 6) * K,
+          side: it.kind === 'wedge' || it.kind === 'iem' ? mixBadgeSide(it) : undefined,
+          caption: caption || undefined,
+          captionWidth: textWidth(caption, sizeOfCaption(it)) * K + 2,
+        }];
+      });
+      const places = placePlotText(marks, { width: boxW * K, height: boxH * K }, { width: 7, height: 14 });
+      // The room each musician takes, gear included, under everything.
+      if (plot.widthM && plot.depthM) {
+        for (const it of plot.items.filter((i) => i.kind === 'player')) {
+          const [w, d] = roomOf(it);
+          const l = Math.max(0, it.x - w / plot.widthM / 2);
+          const r = Math.min(1, it.x + w / plot.widthM / 2);
+          const u = Math.max(0, it.y - d / plot.depthM / 2);
+          const b = Math.min(1, it.y + d / plot.depthM / 2);
+          ops.push(`0.93 g ${n(x0 + l * boxW)} ${n(top - b * boxH)} ${n((r - l) * boxW)} ${n((b - u) * boxH)} re f`);
+        }
+      }
       // Risers first: they sit under the musicians on them.
       const items = [...plot.items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser'));
       for (const it of items) {
         const cx = x0 + it.x * boxW;
         const cy = top - it.y * boxH;
         if (it.kind === 'riser') {
-          // To scale when both sizes are known, never past the stage's edges (as in the app).
-          const w = plot.widthM && it.widthM ? Math.min(1, it.widthM / plot.widthM) : 0.3;
-          const h = plot.depthM && it.depthM ? Math.min(1, it.depthM / plot.depthM) : 0.3;
-          const left = Math.min(1 - w, Math.max(0, it.x - w / 2));
-          const upper = Math.min(1 - h, Math.max(0, it.y - h / 2));
+          const { left, upper, w, h } = riserBox(it);
           const rx = x0 + left * boxW;
           const ry = top - (upper + h) * boxH;
           ops.push(`0.93 g 0.45 G 1 w ${n(rx)} ${n(ry)} ${n(w * boxW)} ${n(h * boxH)} re B`);
@@ -1237,32 +1280,45 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
           ops.push(`1 g ${n(tx - 2)} ${n(ty - 4)} ${n(tw + 4)} 8 re f`);
           textAt(cap, tx, ty - 2.3, 6.5, true, 0.35);
         } else if (it.kind === 'player') {
-          ops.push(`${it.lead ? LIME : '0 g'} ${circle(cx, cy, 15)} f`);
-          centred(it.code || '', cx, cy - 4, 10, true, it.lead ? 0 : 1);
-          if (it.label) centred(it.label, cx, cy - 27, 7.5, false, 0.4);
-          badge(it, cx, cy + 4);
+          ops.push(`${it.lead ? LIME : '0 g'} ${circle(cx, cy, 12.5)} f`);
+          // The edge says who leads on a black and white print too.
+          if (it.lead) ops.push(`0 G 1.5 w ${circle(cx, cy, 12)} S`);
+          ops.push(glyphOps(INSTRUMENT_GLYPHS[instrumentIconKey(it.instrument)], cx, cy, 16, it.lead ? 0 : 1));
         } else if (it.kind === 'speaker') {
-          ops.push(`0 g ${n(cx - 5)} ${n(cy - 15)} 10 30 re f`);
+          // The band's own PA, at its real size (as in the app).
+          const [w, h] = real(it) ?? [16, 16];
+          ops.push(`0 g ${n(cx - w / 2)} ${n(cy - h / 2)} ${n(w)} ${n(h)} re f`);
+          centred('PA', cx, cy - 2.2, 6.5, true, 1);
         } else if (it.kind === 'di') {
           diBox(cx, cy, 22, 12, 7);
-          if (it.label) centred(it.label, cx, cy - 17, 7.5, false, 0.4);
-          badge(it, cx, cy);
         } else if (it.kind === 'power') {
           ops.push(`0 g ${n(cx - 6)} ${n(cy - 6)} 12 12 re f`);
           bolt(cx, cy, 10);
-          centred(powerText(it), cx, cy - 14, 6.5, false, 0.4);
         } else if (it.kind === 'stand') {
           ops.push(`0 G 1 w ${circle(cx, cy + 2, 3)} S ${n(cx)} ${n(cy - 1)} m ${n(cx - 4)} ${n(cy - 7)} l S ${n(cx)} ${n(cy - 1)} m ${n(cx + 4)} ${n(cy - 7)} l S`);
-          if (it.label) centred(it.label, cx, cy - 15, 7, false, 0.4);
         } else if (it.kind === 'iem') {
           ops.push(`0 G 0.8 w 1 g ${n(cx - 9)} ${n(cy - 5)} 18 10 re B`);
           centred('IEM', cx, cy - 2.2, 5.5, true);
-          if (it.label) centred(it.label, cx, cy - 13, 7, false, 0.4);
-          mixTag(it, cx, cy);
         } else {
-          ops.push(`0 G 1 w ${n(cx - 11)} ${n(cy - 5)} 22 10 re S`);
-          mixTag(it, cx, cy);
+          const [w, h] = real(it) ?? [22, 10];
+          ops.push(`0 G 1 w 1 g ${n(cx - w / 2)} ${n(cy - h / 2)} ${n(w)} ${n(h)} re B`);
         }
+      }
+      // The words, over every mark; what found no place is read under the drawing, its channels beside it.
+      const unplaced: string[] = [];
+      for (const { it, badge, caption, bold } of words) {
+        const at = places.badges[it.id];
+        if (at) {
+          const [bx, by, w] = [x0 + at.left / K, top - (at.top + at.height) / K, at.width / K];
+          ops.push(`1 g 0 G 0.6 w ${n(bx)} ${n(by)} ${n(w)} ${n(at.height / K)} re B`);
+          textAt(badge, bx + 3, by + 2.3, 6.5, bold);
+        }
+        const name = places.captions[it.id];
+        if (name) centred(captionText(it), x0 + (name.left + name.width / 2) / K, top - (name.top + name.height) / K + 2, sizeOfCaption(it), false, 0.4);
+        const [noName, noBadge] = [name === null, at === null];
+        if (!noName && !noBadge) continue;
+        const what = it.kind === 'player' ? toWinAnsi(it.label || (it.instrument ? tr(it.instrument.charAt(0).toUpperCase() + it.instrument.slice(1)) : it.code ?? '')) : it.kind === 'di' ? toWinAnsi(['DI', it.label].filter(Boolean).join(' ')) : noName ? caption : toWinAnsi(it.label ?? '');
+        unplaced.push([what, noBadge ? badge : ''].filter(Boolean).join(' '));
       }
       if (mixes.length) {
         const left = x0 + boxW + 18;
@@ -1288,6 +1344,13 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       centred(tr('AUDIENCE'), x0 + boxW / 2, y, 8, false, 0.45);
       const sl = toWinAnsi(tr('SL'));
       textAt(sl, x0 + boxW - textWidth(sl, 8, true), y, 8, true, 0.45);
+      if (unplaced.length) {
+        for (const line of wrapText(unplaced.join('   \xB7   '), 8, CONTENT_W)) {
+          y -= 11;
+          ensure(11);
+          textAt(line, MARGIN, y, 8, false, 0.35);
+        }
+      }
       // What the marks mean, for whoever reads the plot first (wraps to a second line).
       y -= 22;
       const kinds = new Set(plot.items.map((i) => i.kind));
@@ -1295,7 +1358,7 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       if (plot.items.some((i) => i.kind === 'player' && !i.lead)) legend.push([tr('Musician'), (x, cy) => ops.push(`0 g ${circle(x + 6, cy, 5.5)} f`)]);
       if (plot.items.some((i) => i.kind === 'player' && i.lead)) legend.push([tr('Lead vox'), (x, cy) => ops.push(`${LIME} ${circle(x + 6, cy, 5.5)} f`)]);
       if (kinds.has('wedge')) legend.push([tr('Wedge'), (x, cy) => ops.push(`0 G 1 w ${n(x)} ${n(cy - 3)} 14 6 re S`)]);
-      if (kinds.has('speaker')) legend.push([tr('Speaker'), (x, cy) => ops.push(`0 g ${n(x + 4)} ${n(cy - 6)} 5 12 re f`)]);
+      if (kinds.has('speaker')) legend.push([tr('PA speaker'), (x, cy) => ops.push(`0 g ${n(x + 1)} ${n(cy - 5)} 11 11 re f`)]);
       if (kinds.has('di')) legend.push([tr('DI box'), (x, cy) => diBox(x + 8, cy, 16, 9, 5.5)]);
       if (kinds.has('riser')) legend.push([tr('Riser'), (x, cy) => ops.push(`0.93 g 0.45 G 1 w ${n(x)} ${n(cy - 4)} 14 8 re B`)]);
       if (kinds.has('power')) legend.push([tr('Power drop'), (x, cy) => { ops.push(`0 g ${n(x + 2)} ${n(cy - 5)} 10 10 re f`); bolt(x + 7, cy, 8); }]);

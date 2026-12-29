@@ -60,12 +60,15 @@ export interface NextUpEvent {
   deposit_amount?: number | string | null;
   deposit_paid?: boolean | null;
   not_needed?: string[] | null;
+  /** The date of its series this night was moved from. */
+  movedFrom?: string | null;
 }
 
 const Tag: React.FC<{ children: React.ReactNode; solid?: boolean }> = ({ children, solid }) => (
   <span
     className={cn(
-      'inline-flex items-center h-7 px-3 rounded-full bw-label-sm whitespace-nowrap',
+      // As tall as its words, as the band's chip beside it: "Deine Gage $300" with the phone's larger text.
+      'inline-flex items-center min-h-7 max-w-full px-3 py-1 rounded-[14px] bw-label-sm',
       solid ? 'bg-[var(--nu-fg)] text-[var(--nu-bg)]' : INK_SOFT,
     )}
   >
@@ -90,6 +93,8 @@ export const NextUpCard: React.FC<{
   onOpenReadiness?: () => void;
   /** Began the day before and still on (a show past midnight, case 85): its end time, said instead of "Today". */
   until?: string;
+  /** Past its written end and still within reach (gigTiming.runsLate): its day is yesterday's (the large date says so), Live stays. */
+  late?: boolean;
   /** People in several bands: whose event it is (a tag with the band's dot). */
   band?: BandMark;
   /**
@@ -98,7 +103,7 @@ export const NextUpCard: React.FC<{
    * their own sections there.
    */
   day?: { when: string };
-}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, feeCurrency, onOpen, onLive, onOpenReadiness, band, until, day }) => {
+}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, feeCurrency, onOpen, onLive, onOpenReadiness, band, until, late, day }) => {
   const t = useT();
   const read = eventKindOf({ event_type: event.event_type ?? undefined, status: event.status ?? undefined });
   const kind: NextUpKind = kindProp ?? (read === 'past' ? 'gig' : read);
@@ -118,7 +123,7 @@ export const NextUpCard: React.FC<{
   const soundcheck = clockLabel(event.soundcheck_time).replace(' ', '\u00a0');
   const where = day
     ? [event.venue_name, event.venue_address, event.venue_city && !(event.venue_address || '').includes(event.venue_city) ? event.venue_city : ''].filter(Boolean).join(', ')
-    : isToday && !until
+    : isToday && !until && !late
       ? [event.venue_name, event.venue_city].filter(Boolean).join(' · ')
     : [place, loadIn ? t('Load-in {time}', { time: loadIn }) : '', soundcheck ? t('Soundcheck {time}', { time: soundcheck }) : ''].filter(Boolean).join(' · ');
   const mapQuery = [event.venue_address, event.venue_name, event.venue_city].filter(Boolean).join(', ');
@@ -145,7 +150,7 @@ export const NextUpCard: React.FC<{
   const card = useCardOpen(open);
   // One large thing on the card: its day, or on the day what comes next. The same on Home's right side.
   const strong = valid;
-  const steps = strong && isToday && !until ? daySteps(event.date, { loadIn: event.load_in_time, soundcheck: event.soundcheck_time, show: event.start_time, end: event.end_time }) : [];
+  const steps = strong && isToday && !until && !late ? daySteps(event.date, { loadIn: event.load_in_time, soundcheck: event.soundcheck_time, show: event.start_time, end: event.end_time }) : [];
 
   // What comes next has every time of the day already.
   const times = day && steps.length === 0 ? dayTimes(event, isRehearsal, t) : [];
@@ -179,7 +184,7 @@ export const NextUpCard: React.FC<{
             // Facts, not buttons: words on one line.
             <Facts className="bw-label-sm">
               <span>{typeLabel}</span>
-              {until ? <span>{t('Until {time}', { time: until })}</span> : isToday ? <span>{t('Today')}</span> : statusLabel && <span>{statusLabel}</span>}
+              {until ? <span>{t('Until {time}', { time: until })}</span> : late ? null : isToday ? <span>{t('Today')}</span> : statusLabel && <span>{statusLabel}</span>}
               {band && (
                 <span data-band-chip className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
                   <BandDot color={band.color} />
@@ -190,7 +195,7 @@ export const NextUpCard: React.FC<{
           ) : (
           <div className="flex flex-wrap gap-2">
             <Tag solid>{typeLabel}</Tag>
-            {until ? <Tag>{t('Until {time}', { time: until })}</Tag> : day ? <Tag>{day.when}</Tag> : isToday ? <Tag>{t('Today')}</Tag> : statusLabel && <Tag>{statusLabel}</Tag>}
+            {until ? <Tag>{t('Until {time}', { time: until })}</Tag> : late ? null : day ? <Tag>{day.when}</Tag> : isToday ? <Tag>{t('Today')}</Tag> : statusLabel && <Tag>{statusLabel}</Tag>}
             {band && (
               <span data-band-chip className={cn('inline-flex items-center gap-1.5 min-h-7 px-3 py-1 rounded-[14px] bw-label-sm min-w-0 max-w-full', INK_SOFT)}>
                 <BandDot color={band.color} />
@@ -219,6 +224,7 @@ export const NextUpCard: React.FC<{
             <MetaLine text={where} />
           </span>
         )}
+        {event.movedFrom && <MetaLine text={t('Moved from {date}', { date: dateName(parseLocalDate(event.movedFrom), { weekday: 'short', month: 'short', day: 'numeric' }) })} />}
       </div>
 
       {times.length > 0 && (
@@ -236,7 +242,7 @@ export const NextUpCard: React.FC<{
         <div className={cn('flex flex-wrap items-center gap-y-2', steps.length > 0 ? 'gap-x-3' : 'gap-x-5')}>
           {going.length > 0 && (
             <span className="flex items-center gap-3">
-              <span className="flex -space-x-2" aria-hidden>
+              <span data-faces className="flex -space-x-2" aria-hidden>
                 {going.slice(0, 5).map((m, i) => (
                   <span key={m.userId ?? i} data-held-size style={{ '--held-size': steps.length > 0 ? '10px' : '11px' } as React.CSSProperties} className={cn(steps.length > 0 ? 'w-7 h-7 text-[10px]' : 'w-8 h-8 text-[11px]', 'rounded-full bg-white text-black border-2 border-[var(--nu-bg)] flex items-center justify-center font-semibold')}>
                     {personInitials({ full_name: m.name })}
@@ -283,7 +289,7 @@ export const NextUpCard: React.FC<{
         {liveFirst && (
           <button type="button" className={cn(btn, tight, filled, 'grow text-[14px] [.bw-large-text_&]:@max-[270px]:basis-full')} onClick={onLive}>
             <Play className="w-5 h-5" aria-hidden />
-            {t('Live')}
+            {kind === 'rehearsal' ? t('Rehearse') : t('Live')}
           </button>
         )}
         <button type="button" data-card-primary className={cn(btn, tight, liveFirst ? ghost : cn(filled, 'grow'))} onClick={open}>
@@ -345,11 +351,12 @@ export const NextUpEmpty: React.FC<{ isAdmin: boolean; onNewGig?: () => void; on
       </div>
     );
   }
+  // A member sees only the dates they are on (eventVisibility.ts): the band may well have others (2-A3).
   if (!isAdmin) {
     return (
       <div className="rounded-[24px] border-[1.5px] border-dashed border-border p-5 flex flex-col gap-1" data-testid="next-up-empty">
-        <span className={ROW_TITLE}>{t('No new dates yet')}</span>
-        <span className="bw-body-sm text-muted-foreground">{t('The band hasn’t added new dates yet. You’ll get a notification when they do.')}</span>
+        <span className={ROW_TITLE}>{t('No dates with you yet')}</span>
+        <span className="bw-body-sm text-muted-foreground">{t('An admin adds you to each lineup. You’ll get a notification when they do.')}</span>
       </div>
     );
   }

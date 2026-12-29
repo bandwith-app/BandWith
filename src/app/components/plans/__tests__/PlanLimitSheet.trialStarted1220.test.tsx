@@ -18,6 +18,7 @@ const current: Entitlements = {
   checkout: false, notice: null,
 };
 vi.mock('@/lib/usePlan', () => ({ invalidatePlan: () => Promise.resolve(current) }));
+vi.mock('@/lib/planArrival', () => ({ usePaymentOnItsWay: () => ({ payment: null, again: () => {} }) }));
 const startTrial = vi.fn(async () => ({ error: null }));
 vi.mock('@/lib/trial', () => ({ useTrialOffer: () => ({ days: 14 }), startTrial: (...a: unknown[]) => startTrial(...(a as [])) }));
 

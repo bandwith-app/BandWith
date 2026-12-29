@@ -8,7 +8,8 @@
  * "Not saved" from the offline queue).
  *
  * Fields that only make sense together are one unit: the date with its times,
- * the venue with its address, the repeat with its rule.
+ * the venue with its address, the repeat with its rule, the sets with their
+ * length, the meal with its time and place.
  */
 import { eventStartTime } from '@/lib/inviteWhen';
 import { mergeRecurrenceRule } from '@/lib/recurrenceSkips';
@@ -31,21 +32,26 @@ export interface RowClash {
   theirs: EventRow;
   /** A repeating event: its date is the first of the series, whatever date it was opened on. */
   series?: boolean;
+  /** When theirs was saved, if read. */
+  at?: string;
 }
 
 const UNITS: Record<string, readonly string[]> = {
   when: ['event_date', 'start_time', 'end_time'],
   place: ['venue_name', 'venue_address', 'venue_city'],
   repeat: ['is_recurring', 'recurrence_rule'],
+  // 359: the length is all the sets together, so one without the other says something else.
+  play: ['set_count', 'performance_minutes'],
+  meal: ['meal_included', 'meal_time', 'meal_place'],
 };
 /** A series' first date moved here and its repeat changed there (or the other way round): "after N times" counts from that date. */
 const SERIES = [...UNITS.when, ...UNITS.repeat];
 const SINGLES = [
   'title', 'event_type', 'load_in_time', 'soundcheck_time', 'indoor_outdoor', 'notes', 'estimated_guests',
-  'performance_minutes', 'dress_code', 'client_name', 'client_phone', 'client_email', 'fee', 'not_needed',
+  'dress_code', 'arrival_notes', 'on_site', 'client_name', 'client_phone', 'client_email', 'fee', 'not_needed',
 ] as const;
 /** Every field checked. `venue` is venue_name's older copy: written with it, never compared. */
-export const CHECKED_COLUMNS: readonly string[] = [...SERIES, ...UNITS.place, ...SINGLES];
+export const CHECKED_COLUMNS: readonly string[] = [...SERIES, ...UNITS.place, ...UNITS.play, ...UNITS.meal, ...SINGLES];
 
 const columnsOf = (unit: string): readonly string[] => (unit === 'series' ? SERIES : UNITS[unit] ?? [unit]);
 const unitOf = (column: string): string => Object.keys(UNITS).find((u) => UNITS[u].includes(column)) ?? column;
@@ -74,6 +80,7 @@ function valueOf(row: EventRow, column: string): string {
     case 'end_time':
     case 'load_in_time':
     case 'soundcheck_time':
+    case 'meal_time':
       return hhmm(row[column]);
     case 'is_recurring':
       return row.is_recurring ? 'yes' : '';
@@ -90,6 +97,8 @@ function valueOf(row: EventRow, column: string): string {
       return text(row.event_type).toLowerCase();
     case 'not_needed':
       return [...notNeededOf(row.not_needed)].sort().join();
+    case 'on_site':
+      return Array.isArray(row.on_site) ? row.on_site.map(text).filter(Boolean).sort().join('\n') : '';
     default:
       return text(row[column]);
   }
@@ -174,7 +183,8 @@ export function compareRow({ updates, opened }: RowEdit, current: EventRow): { w
     if ('is_recurring' in updates) write.is_recurring = updates.is_recurring;
     write.recurrence_rule = wholeRule(current.recurrence_rule, 'recurrence_rule' in updates ? updates.recurrence_rule : opened.recurrence_rule);
   }
-  return { write, clashes };
+  const at = typeof current.updated_at === 'string' ? { at: current.updated_at } : {};
+  return { write, clashes: clashes.map((c) => ({ ...c, ...at })) };
 }
 
 /**
@@ -187,7 +197,8 @@ export function movedClashes(edit: RowEdit, current: EventRow, to: string): RowC
   const mine = { event_date: to, ...pick(edit.opened, times), ...pick(edit.updates, times) };
   const theirs = { ...shown(current, times), event_date: to };
   const moved = times.some((c) => !same(c, edit.opened, current)) && times.some((c) => !same(c, mine, current));
-  return moved ? [{ unit: 'when', mine, theirs }, ...clashes] : clashes;
+  const at = typeof current.updated_at === 'string' ? { at: current.updated_at } : {};
+  return moved ? [{ unit: 'when', mine, theirs, ...at }, ...clashes] : clashes;
 }
 
 /** The stored rule with this repeat and this end; the dates deleted there stay deleted. */

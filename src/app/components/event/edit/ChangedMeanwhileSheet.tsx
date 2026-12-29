@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { notShownText } from '@/lib/notShown';
 import { AboveButton } from '@/app/components/bw/AboveButton';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -12,15 +13,20 @@ import type { RowClash } from '@/lib/eventRowChange';
 /** Both versions, to read (the "Not saved" list: the buttons under it pick one). */
 export const ClashVersions: React.FC<{ clash: RowClash }> = ({ clash }) => {
   const t = useT();
+  const texts = { mine: unitText(clash.unit, clash.mine, t), theirs: unitText(clash.unit, clash.theirs, t) };
+  // A city the address already has is left out of the place: said when it is what differs.
+  if (texts.mine === texts.theirs && clash.unit === 'place' && clash.mine.venue_city !== clash.theirs.venue_city)
+    for (const side of ['mine', 'theirs'] as const) texts[side] += ` · ${t('City')}: ${String(clash[side].venue_city ?? '')}`;
   return (
     <div className="flex flex-col gap-2 min-w-0">
       <span className="bw-label-sm">{clashLabel(clash, t)}</span>
       {(['mine', 'theirs'] as const).map((side) => (
         <p key={side} className="bw-body-sm whitespace-pre-wrap [overflow-wrap:anywhere] select-text">
           <span className="bw-label-xs opacity-70 block">{side === 'mine' ? t('Yours') : t('Theirs')}</span>
-          {unitText(clash.unit, clash[side], t)}
+          {texts[side]}
         </p>
       ))}
+      {texts.mine === texts.theirs && <p className="bw-body-sm opacity-70">{notShownText(null, clash.at, t)}</p>}
     </div>
   );
 };

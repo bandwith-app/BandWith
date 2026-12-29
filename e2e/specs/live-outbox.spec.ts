@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, liveOptions, SEED } from '../support/flows';
-import { openSetlistView } from '../support/live';
+import { openEvent, eventDetail, liveOptions, SEED, intoLive } from '../support/flows';
+import { stageName, openSetlistView } from '../support/live';
 import { openWith } from '../support/rehearsal';
 
 /**
@@ -12,7 +12,7 @@ import { openWith } from '../support/rehearsal';
  * request while the browser is offline (dev builds), like the real one.
  */
 
-const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
+const stageDialog = (app: App) => app.page.getByRole('dialog', { name: stageName(app, SEED.gigToday) });
 const waiting = (app: App, n: number) =>
   app.page.getByRole('status').filter({ hasText: n === 1 ? app.t('1 change waiting for signal') : app.t('{n} changes waiting for signal', { n }) });
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -44,7 +44,7 @@ async function stageWithoutSignal(app: App, context: import('@playwright/test').
     eventDetail(app).getByText(app.t('Offline ready · updated {time}', { time: '§' }).split('§')[0], { exact: false }).first(),
   ).toBeAttached();
   await context.setOffline(true);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
   await expect(stageDialog(app)).toBeAttached();
   await app.settle();
@@ -120,7 +120,7 @@ test.describe('Changes with no signal, as leader', () => {
       eventDetail(app).getByText(app.t('Offline ready · updated {time}', { time: '§' }).split('§')[0], { exact: false }).first(),
     ).toBeAttached();
     await context.setOffline(true);
-    await app.button('Open Live', { exact: true }).first().click();
+    await intoLive(app);
     await app.settle();
     await openSetlistView(app);
     const stage = stageDialog(app);

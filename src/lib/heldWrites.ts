@@ -12,7 +12,7 @@ import type { QueuedTasks } from './offline/eventExtras';
 import { deviceAccount } from './deviceAccount';
 import { queueLiveOp, readLiveOutbox, writeLiveOutbox, type LiveOp } from './liveOutbox';
 
-export type HeldOp = Extract<LiveOp, { kind: 'tap' | 'delete' | 'date' }>;
+export type HeldOp = Extract<LiveOp, { kind: 'tap' | 'delete' | 'date' | 'night' }>;
 type Bare<T> = T extends unknown ? Omit<T, 'token' | 'held'> : never;
 export type ToHold = Bare<HeldOp>;
 

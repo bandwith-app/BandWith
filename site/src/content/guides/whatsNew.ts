@@ -38,16 +38,27 @@ const SONGS = (scores: boolean, handoff: boolean): [string, string][] => [
   ['A key for one setlist', 'Tonight’s singer needs it lower? Change the key in that setlist only, and see how many semitones it moved.'],
   ...(scores ? [['A part for each player', 'Add a MusicXML score. Each player reads their own part, and in Live it can follow the song.'] as [string, string]] : []),
   ['PDFs and photos as the score', 'Keep the pages on the song, in the order you choose, and write on them.'],
-  ['Stage manager, redrawn', 'The setlist, the song that’s playing and the next one on one screen. You can open another song while the band plays.'],
+  ['Playback, redrawn', 'The setlist, the song that’s playing and the next one on one screen. You can open another song while the band plays.'],
   ['Quiet while you play', 'BandWith’s own notifications wait while Live is on the screen. Set up Quiet during Live and calls wait too: allow it once on Android, make a Focus on Apple phones and tablets.'],
   ...(handoff ? [['Bring a setlist from this site', 'Made one with the free setlist maker? It goes straight into your band.'] as [string, string]] : []),
 ];
-const SIGNAL = `<div class="gtx"><p class="big">Gigs, songs, setlists and the pages you’ve already seen still open.</p><p>What you change waits on your device and is sent when you’re back online. If something can’t be saved, you decide what to keep. Before you leave home, Offline & live tells you if your next 7 days are ready. Payments, invites and sending quotes or contracts still need internet.</p></div>`;
+const LATEST: [string, string][] = [
+  ['One date you can’t make', 'You can say no to one date of a weekly rehearsal and stay in for the others.'],
+  ['Words that follow the track', 'An admin adds a backing track to a song and can make the words follow it. Once an admin has said which key the file is in, the track changes key with the song.'],
+  ['The click, apart', 'With Pro, an admin can have the click on one side, apart from the track. The track as it is stays free.'],
+  ['Count-in: 1 2 3 4', 'The count is now 1 2 3 4. You come in after 4.'],
+  ['A stage plot you can draw', 'An admin puts everyone where they stand, or lets the app suggest the places.'],
+  ['The input list writes itself', 'Each musician answers “How do you plug in?” and the channels follow.'],
+  ['One band rider', 'An admin keeps the usual stage and shares it. A new gig asks for a rider and a contract by its kind.'],
+  ['How far, and when to leave', 'A member who says yes to a gig sees the distance, the time by car without traffic and when to leave. Doors and curfew show for everyone when it has them.'],
+  ['Who’s free', 'On the Calendar, with the month: who can play on which day.'],
+];
+const SIGNAL = `<div class="gtx"><p class="big">Gigs, songs, setlists and the pages you’ve already seen still open.</p><p>What you change waits on your device and is sent when you’re back online. If something can’t be saved, you decide what to keep. Before you leave home, Offline & sync tells you if your next 7 days are ready. Payments, invites and sending quotes or contracts still need internet.</p></div>`;
 
 const qa = (): [string, string][] => [
   ['What is new in BandWith 2.0?', 'BandWith 2.0 redraws the whole app around the next thing to do. Home starts with what waits for you, a gig is one page, songs open ready to play, Live has four clear buttons and Money says who owes whom. Gigs and setlists also open with no signal. The update is free.'],
   ['How do I update to BandWith 2.0?', updateV2()],
-  ['Does 2.0 cost anything?', 'No. The update is free and the Free plan keeps every tool. Pro and Bandleader, for bands that work with clients every month, start on January 1, 2027: <a href="/pricing/">the plans are here</a>.'],
+  ['Does 2.0 cost anything?', 'No. The update is free, on every plan. Pro and Bandleader, for bands that work with clients or want the click apart from the backing track, start on January 1, 2027: <a href="/pricing/">the plans are here</a>.'],
   ['Which languages is it in?', 'The app and its guide, the Academy, are in English, Italian, Spanish, French, German and Portuguese.'],
 ];
 
@@ -56,6 +67,7 @@ export const whatsNew = (scores: boolean = SCORES_LIVE, handoff: boolean = SETLI
   lead: `The whole app is redrawn, with the next thing to do in plain sight. ${whereV2()}`,
   to: ['#big', 'See what changed'],
 }) +
+  sheet('k', 'latest', 'Just added', '', tiles(LATEST)) +
   sheet('b', 'big', 'The big changes', `<span>Out on</span> <time datetime="${V2.day}" data-day data-i18n-skip>${V2.day}</time>`, big) +
   sheet('k', 'songs', 'Songs, setlists and the stage', '', tiles(SONGS(scores, handoff))) +
   sheet('l', 'signal', 'It works with no signal', '', SIGNAL.replace('&', '&amp;')) +

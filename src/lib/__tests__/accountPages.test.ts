@@ -209,6 +209,7 @@ describe('what Home shows, when the account leaves', () => {
 
 /** Stores a screen reads that hold nothing of the person: device settings, screen state, or cleared another way. */
 const NOT_PERSONAL: Record<string, string> = {
+  'src/app/components/dashboard/countBeat.ts': 'the number the count-in is at, gone on the one',
   'src/app/components/dashboard/countInRoom.tsx': 'the count-in strip on screen now: a song id and its height, gone when Live closes',
   'src/app/components/dashboard/StageFollow.tsx': 'device settings, and the frame of an open Live',
   'src/app/components/dashboard/StageMode.tsx': 'screen size',
@@ -241,6 +242,7 @@ const NOT_PERSONAL: Record<string, string> = {
   'src/lib/stageChrome.ts': 'screen state',
   'src/lib/stageSong.ts': 'the song on the open Live, gone when it closes',
   'src/lib/songPage/pagesShown.ts': 'the score drawn on screen now, gone when its view closes',
+  'src/lib/pendingInvite.ts': 'the token of the invite link opened on this device: a sign-out to use the invited address must not lose it, and no account is told what another did with it',
   'src/lib/playerDock.ts': 'the place of a mounted page and its setlist id, given back when the page closes',
   'src/lib/units.ts': 'device setting',
   'src/lib/textScale.ts': 'whether the phone’s text is enlarged: a setting of the device',

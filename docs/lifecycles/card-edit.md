@@ -6,7 +6,7 @@ An admin opens a card editor on a gig or rehearsal overview, changes it, and lea
 
 Starts as **admin**. States 10/10 and transitions 16/16 covered by 11 generated paths (13 Playwright tests).
 
-Runs for each of: hero, venue, lineup, fee, client & notes, studio cost (one per path, in turn; every one for ).
+Runs for each of: hero, venue, lineup, fee, for the band, studio cost (one per path, in turn; every one for ).
 
 ```mermaid
 stateDiagram-v2
@@ -73,10 +73,10 @@ stateDiagram-v2
 | Overview card edit: OPEN_EVENT → OPEN → CHANGE → BROWSER_BACK | phone-portrait, ipad-landscape, duo-laptop | venue |
 | Overview card edit: OPEN_EVENT → OPEN → CHANGE → CLOSE_X → DISCARD | phone-portrait | lineup |
 | Overview card edit: OPEN_EVENT → OPEN → CHANGE → CLOSE_X → KEEP_EDITING | phone-portrait | fee |
-| Overview card edit: OPEN_EVENT → OPEN → CHANGE → CLOSE_X → SAVE_CHANGES | phone-portrait | client & notes |
+| Overview card edit: OPEN_EVENT → OPEN → CHANGE → CLOSE_X → SAVE_CHANGES | phone-portrait | for the band |
 | Overview card edit: OPEN_EVENT → OPEN → CHANGE → ESCAPE | phone-portrait | studio cost |
 | Overview card edit: OPEN_EVENT → OPEN → CHANGE → SAVE | phone-portrait | hero |
 | Overview card edit: OPEN_EVENT → OPEN → CHANGE → SWITCH_CARD → DISCARD | duo-book | venue |
 | Overview card edit: OPEN_EVENT → OPEN → CHANGE → SWITCH_CARD → KEEP_EDITING | duo-book | lineup |
 | Overview card edit: OPEN_EVENT → OPEN → CHANGE → SWITCH_CARD → SAVE_CHANGES | duo-book | fee |
-| Overview card edit: OPEN_EVENT → OPEN → ESCAPE | phone-portrait | client & notes |
+| Overview card edit: OPEN_EVENT → OPEN → ESCAPE | phone-portrait | for the band |

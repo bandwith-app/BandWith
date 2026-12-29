@@ -79,3 +79,12 @@ describe('52 practicing a setlist', () => {
     expect(currentLyricsDoc()?.title).toBe('Ferry Lights');
   });
 });
+
+describe('a setlist practiced plays each song in its key there', () => {
+  it('the player and the reader are told the song and the key of its row', () => {
+    startPractice([{ ...SONGS[1], band_id: 'b', setKey: 'G' }], 0, { name: 'Rooftop set' });
+    const its = { song: expect.objectContaining({ id: 's2' }), setKey: 'G' };
+    expect(playTrack).toHaveBeenCalledWith(expect.objectContaining(its), SONGS[1].audio_url);
+    expect(currentLyricsDoc()?.played).toEqual(its);
+  });
+});

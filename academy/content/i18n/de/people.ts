@@ -76,7 +76,7 @@ const people: AreaText = {
             "Gib im Suchfeld mindestens 3 Zeichen eines Namens oder einer E-Mail-Adresse ein.",
             "Ist die Person schon auf BandWith, erscheint sie unter **Auf BandWith gefunden**. Bei mehreren Namen tippe auf den richtigen und dann unten auf **{name} einladen**.",
             "Wird niemand gefunden, gib die ganze E-Mail-Adresse ein: Aus der Taste unten wird **{email} einladen**. Solange nicht klar ist, wen du einlädst, bleibt sie blass und sagt, was fehlt.",
-            "Für jemanden, der neu bei BandWith ist, zeigt das Fenster dann den **Einladungscode**. Tippe auf **Teilen**, um Link und Code über eine beliebige App zu schicken, oder auf **Code kopieren**.",
+            "Für jemanden, der neu bei BandWith ist, zeigt das Fenster dann den **Einladungscode**. Tippe auf **Teilen**, um den Link über eine beliebige App zu schicken, oder auf **Code kopieren**.",
           ],
         },
         {
@@ -452,7 +452,7 @@ const people: AreaText = {
         },
         { type: "shot", id: "people-find-deputy", caption: "Vertretung finden als Ersatz für ein Mitglied, das abgesagt hat: jede Vertretung mit den Wegen, sie zu erreichen (In der App anfragen, WhatsApp, SMS oder E-Mail)." },
         { type: "note", tone: "tip", text: "„Gerade eben schon gesendet.“ heißt, dass du zweimal getippt hast: Dieselbe Anfrage in der App geht höchstens alle 2 Minuten raus." },
-        { type: "note", tone: "tip", text: "Noch keine Vertretungen? Das Fenster bietet **Vertretungen hinzufügen** an, das dich zur Liste bringt." },
+        { type: "note", tone: "tip", text: "Noch keine Vertretungen? Das Fenster bietet **Vertretung hinzufügen** an, ohne den Gig zu verlassen." },
       ],
     },
     {

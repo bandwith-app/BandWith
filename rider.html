@@ -88,13 +88,18 @@
   .stage { position: relative; width: 100%; margin-top: 16px; border: 1.5px dashed rgba(0,0,0,.25); border-radius: 16px; background: #fff; }
   .mark { position: absolute; transform: translate(-50%, -50%); }
   .p { width: 40px; height: 40px; border-radius: 50%; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
-  .p.lead { background: var(--lime); color: #000; }
+  /* The edge says who leads on a black and white print too, where lime is nearly white. */
+  .p.lead { background: var(--lime); color: #000; border: 2px solid #000; box-sizing: border-box; }
+  .inst { width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+  .room { position: absolute; transform: translate(-50%, -50%); border-radius: 8px; background: rgba(0,0,0,.07); }
   .cap { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 4px; white-space: nowrap; font: 500 12px/14px var(--mono); color: var(--mute); }
-  /* What the drawing has no room for, under it: the code and its name. */
+  /* What the drawing has no room for, under it: the icon and its name. */
   .under { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 8px 0 0; font: 500 14px/20px var(--mono); }
+  .under span { display: inline-flex; align-items: center; gap: 5px; }
+  .under .inst { width: 18px; height: 18px; }
   .stage .ruler { visibility: hidden; inset: 0 auto auto 0; transform: none; }
-  .w { width: 28px; height: 13px; border: 1.5px solid #000; border-radius: 5px; background: #fff; }
-  .sp { width: 14px; height: 40px; border-radius: 4px; background: #000; }
+  .w { width: 28px; height: 13px; min-width: 20px; min-height: 13px; border: 1.5px solid #000; border-radius: 5px; background: #fff; }
+  .sp { width: 28px; height: 28px; min-width: 20px; min-height: 18px; border-radius: 4px; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font: 600 12px/1 var(--sans); }
   .di { padding: 0 3px; border: 1.5px solid #000; border-radius: 3px; background: #fff; font: 600 12px/15px var(--mono); text-align: center; }
   .aud { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; text-align: center; }
   .aud abbr { text-decoration: none; font-weight: 600; color: var(--ink, #000); }
@@ -128,7 +133,7 @@
   ul.check li::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 10px; vertical-align: -1px; background: var(--mute); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5L9.5 17.5L19.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5L9.5 17.5L19.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat; }
   @media (max-width: 560px) { .cols { grid-template-columns: 1fr; } .tiles { grid-template-columns: 1fr; } .p { width: 34px; height: 34px; font-size: 13px; } }
   /* The line over the contact: seen on the black head, and on white when the browser prints no backgrounds. */
-  @media print { .p, .pw, .sp { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .contact { border-top-color: #8C8C8C; } body { background: #fff; padding: 0; } .card { break-inside: avoid; } .card:not(.ink) { background: #fff; } .noprint { display: none !important; } }
+  @media print { .p, .pw, .sp, .room { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .contact { border-top-color: #8C8C8C; } body { background: #fff; padding: 0; } .card { break-inside: avoid; } .card:not(.ink) { background: #fff; } .noprint { display: none !important; } }
 </style>
 </head>
 <body>

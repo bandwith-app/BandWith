@@ -43,11 +43,7 @@ export const SetlistPreviewCard: React.FC<{
   onMore: () => void;
   /** "1 h 20 min total", when the songs have durations. */
   totalLabel?: string;
-  /** Set flow · energy, above the songs. */
-  header?: React.ReactNode;
-  /** The day of the gig: the songs first, the flow under them. */
-  headerLast?: boolean;
-}> = ({ songs, onMore, totalLabel, header, headerLast }) => {
+}> = ({ songs, onMore, totalLabel }) => {
   const t = useT();
   const countOf = useCountOf();
   const preview = setlistPreview(songs);
@@ -56,7 +52,6 @@ export const SetlistPreviewCard: React.FC<{
 
   return (
     <div role="region" aria-label={t('Setlist preview')} className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
-      {!headerLast && header}
       {preview.sets.map((set) => {
         const rows = (
           <span className="flex flex-col gap-3 w-full">
@@ -93,7 +88,6 @@ export const SetlistPreviewCard: React.FC<{
         </button>
         {totalLabel && <span className="bw-label-xs text-muted-foreground shrink-0">{totalLabel}</span>}
       </span>
-      {headerLast && header}
     </div>
   );
 };

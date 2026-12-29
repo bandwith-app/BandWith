@@ -443,7 +443,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   };
   const notes = (
     <>
-      <p className="bw-body-sm text-muted-foreground">{t('Play the track and tap when each line starts. Live then follows the lines where they’re sung.')}</p>
+      <p className="bw-body-sm text-muted-foreground">{t('Play the track and tap when each line starts. The band’s screens then follow the lines where they’re sung.')}</p>
       {firstDownbeatMs == null && !tempo && (
         <p className="bw-body-sm text-muted-foreground">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Where the song starts first.')}</p>
       )}
@@ -561,7 +561,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   const lines = (
     <section className="flex flex-col gap-2" aria-label={t('Lyric lines')}>
       <p role="status" className="bw-label-sm text-muted-foreground">
-        {t('{done} of {total} lines', { done, total })}
+        {total === 1 ? t('{done} of {total} line', { done, total: 1 }) : t('{done} of {total} lines', { done, total })}
       </p>
       <ol className="flex flex-col">
         {order.map((o, k) => (
@@ -604,7 +604,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
       </ol>
     </section>
   );
-  const barsIntro = <p className="bw-body-sm text-muted-foreground">{t('How many bars each line lasts, from bar 1. Live then follows the lines bar by bar.')}</p>;
+  const barsIntro = <p className="bw-body-sm text-muted-foreground">{t('How many bars each line lasts, from bar 1. The screens then follow the lines bar by bar.')}</p>;
   // The number big and the unit small under it: "2" and "bars" no longer wrap
   // apart in the 64 px box (Duo shot, hub's second review of #453). The text
   // read out stays "2 bars", in every language (the number is found in it).

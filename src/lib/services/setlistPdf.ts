@@ -1,4 +1,5 @@
 import { buildTaggedPdf, recordCanvasText, type PdfTextRun } from './pdfDocument';
+import { readable } from '@/lib/fileName';
 import { formatHoursMinutes } from '@/lib/songGenres';
 import { getLocale, t } from '@/lib/i18n';
 import { drawnKey } from '@/lib/accidentalShapes';
@@ -147,7 +148,7 @@ export function generateSetlistPdf(opts: {
       ctx!.fillStyle = MUTED;
       ctx!.font = `400 26px ${MONO}`;
       ctx!.textAlign = 'right';
-      ctx!.fillText([t('{count} songs', { count: inSet.length }), setTime ? formatHoursMinutes(setTime) : ''].filter(Boolean).join(' · '), W - M, y + 44);
+      ctx!.fillText([inSet.length === 1 ? t('1 song') : t('{count} songs', { count: inSet.length }), setTime ? formatHoursMinutes(setTime) : ''].filter(Boolean).join(' · '), W - M, y + 44);
       ctx!.textAlign = 'left';
       y += 70;
     }
@@ -191,7 +192,7 @@ export function generateSetlistPdf(opts: {
   }
   finishPage();
 
-  const safe = (name || 'Setlist').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Setlist';
+  const safe = readable(name || 'Setlist').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Setlist';
   const title = [name || t('Setlist'), bandName].filter(Boolean).join(' · ');
   return {
     blob: buildTaggedPdf(pages, { title, lang: getLocale(), text: pageText }),

@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, Loader2, RotateCcw, X } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { RollNumber } from '@/app/components/strong/RollNumber';
+import { everyDateLine, oneDateLine } from '@/lib/everyDate';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { shortNight } from '@/lib/oneNight';
 import type { GivenAnswer, RowAnswer } from '@/lib/rowAnswer';
 
 /**
@@ -25,7 +27,9 @@ export const AnswerPair: React.FC<{
   onNote?: (answer: RowAnswer) => void;
   /** Home: the check answers the tap, the seconds roll. */
   strong?: boolean;
-}> = ({ ask, subject, given, onAnswer, onUndo, onNote, strong }) => {
+  /** A repeating rehearsal: one answer for all its dates, said before it and after. */
+  repeats?: boolean;
+}> = ({ ask, subject, given, onAnswer, onUndo, onNote, strong, repeats }) => {
   const t = useT();
   const undoRef = useRef<HTMLButtonElement | null>(null);
   const yesRef = useRef<HTMLButtonElement | null>(null);
@@ -53,7 +57,8 @@ export const AnswerPair: React.FC<{
   };
   const yes = ask === 'possible' ? t("I'm free") : t("I'm in");
   const said =
-    given?.answer === 'no' ? t("You said you can't") : ask === 'possible' ? t("You said you're free") : t("You said you're in");
+    given?.night ? (given.answer === 'no' ? t("You can't make {date}", { date: shortNight(given.night) }) : t("You're in on {date}", { date: shortNight(given.night) }))
+    : given?.answer === 'no' ? t("You said you can't") : ask === 'possible' ? t("You said you're free") : t("You said you're in");
   const pill = 'min-w-0 px-3 whitespace-normal leading-tight h-auto min-h-11 py-2';
 
   return (
@@ -71,6 +76,7 @@ export const AnswerPair: React.FC<{
           </>
         )}
       </p>
+      {repeats && <p className="bw-body-sm">{!given ? oneDateLine() : given.night ? t('Only this date: you’re in for the others.') : everyDateLine()}</p>}
       {!given ? (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label={subject}>
           <PillButton ref={yesRef} size="md" className={pill} aria-label={`${yes}: ${subject}`} onClick={act(() => onAnswer('yes'))}>

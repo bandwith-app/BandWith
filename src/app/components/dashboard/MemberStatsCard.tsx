@@ -20,7 +20,8 @@ import { instrumentText } from '@/lib/instruments';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 
-type Row = MemberStats & { name: string; instrument?: string; onlyMoney?: boolean };
+/** `before`: what the years before left open (F2: what is owed is never cut by a year). */
+type Row = MemberStats & { name: string; instrument?: string; onlyMoney?: boolean; before?: MemberStats };
 
 /** Someone the overview counts and the statistics do not (yet): only their gigs and money are known. */
 const NO_STATS = { is_active: true, gigs_played: 0, gigs_upcoming: 0, rehearsals: 0, declined: 0, pending: 0, earned: 0, paid: 0, sent: 0 };
@@ -72,6 +73,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
   const [reloadKey, setReloadKey] = useState(0);
   const retry = useCallback(() => setReloadKey((k) => k + 1), []);
   const [myMoneyOpen, setMyMoneyOpen] = useState(false);
+  const withTotals = !!totals;
   const me = rows?.find((r) => r.user_id === currentUserId);
 
   useEffect(() => {
@@ -79,17 +81,20 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
     setError(false);
     (async () => {
       const today = toLocalDateString(new Date());
-      const [{ data: stats, error: statsError }, { data: roster }] = await Promise.all([
+      const [{ data: stats, error: statsError }, { data: roster }, before] = await Promise.all([
         getMemberStats(bandId, `${year}-01-01`, `${year}-12-31`, today),
         getBandMembers(bandId),
+        // With the overview's totals the money comes from there.
+        withTotals ? { data: [] as MemberStats[], error: null } : getMemberStats(bandId, '2000-01-01', `${year - 1}-12-31`, today),
       ]);
       if (cancelled) return;
-      if (statsError) {
+      if (statsError || before.error) {
         // Keep what is on screen; offer a retry.
         setError(true);
         setRows((prev) => prev ?? []);
         return;
       }
+      const open = new Map(before.data.map((s) => [s.user_id, s]));
       const info = new Map((roster || []).map((m) => [m.user_id, m]));
       // Former members are not on the active roster: name them from profiles.
       const missing = stats.filter((s) => !info.has(s.user_id)).map((s) => s.user_id);
@@ -97,7 +102,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
       const profileNames = missing.length > 0 ? await lineupNames(missing) : new Map<string, string>();
       if (cancelled) return;
       const named: Row[] = stats
-        .filter((s) => s.is_active || hasActivity(s))
+        .filter((s) => s.is_active || hasActivity(s) || stillOwed(open.get(s.user_id) ?? NO_STATS) > 0)
         .map((s) => {
           const m = info.get(s.user_id);
           const name =
@@ -105,14 +110,14 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
             m?.stage_name ||
             profileNames.get(s.user_id) ||
             (s.user_id === currentUserId ? t('You') : t('Unknown musician'));
-          return { ...s, is_active: s.is_active && !!m, name, instrument: m?.instrument || undefined };
+          return { ...s, before: open.get(s.user_id), is_active: s.is_active && !!m, name, instrument: m?.instrument || undefined };
         });
       setRows(orderMemberStats(named, currentUserId));
     })();
     return () => {
       cancelled = true;
     };
-  }, [bandId, year, currentUserId, reloadKey, t]);
+  }, [bandId, year, currentUserId, reloadKey, withTotals, t]);
 
   const totalOf = new Map((totals ?? []).map((m) => [m.userId, m]));
   // The overview's musicians are there at once, and stay when the rest did not load.
@@ -150,7 +155,8 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
             <ul className="flex flex-col gap-4">
               {people.map((s, i) => {
                 const fees = totalOf.get(s.user_id);
-                const owed = stillOwed(s);
+                const owed = stillOwed(s) + stillOwed(s.before ?? NO_STATS);
+                const sent = (s.sent || 0) + (s.before?.sent || 0);
                 const facts = s.onlyMoney ? [s.gigs_played === 1 ? t('{count} gig', { count: 1 }) : t('{count} gigs', { count: s.gigs_played })] : [
                   t('{count} played', { count: s.gigs_played }),
                   t('{count} coming up', { count: s.gigs_upcoming }),
@@ -182,14 +188,14 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                         </span>
                         {fees ? (
                           <span className="bw-label-md text-right tabular-nums [overflow-wrap:anywhere]">{musicianAmount(fees)}</span>
-                        ) : s.earned > 0 && <span className="bw-label-md shrink-0 tabular-nums">{money(s.earned)}</span>}
+                        ) : s.earned > 0 && <span className="bw-label-md shrink-0 tabular-nums">{money(s.earned, 'auto')}</span>}
                       </div>
-                      {fees && <MusicianMoneyLines m={fees} />}
+                      {fees && <MusicianMoneyLines m={fees} year={year} />}
                       <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{facts.join(' · ')}</p>
-                      {((!fees && (owed > 0 || s.sent > 0)) || !s.is_active) && (
+                      {((!fees && (owed > 0 || sent > 0)) || !s.is_active) && (
                         <div className="flex flex-wrap items-center gap-2">
-                          {!fees && s.sent > 0 && <Tag>{t('{amount} not received yet', { amount: money(s.sent) })}</Tag>}
-                          {!fees && owed > 0 && <Tag>{t('{amount} owed', { amount: money(owed), ...(s.user_id !== currentUserId && { context: 'toPay' }) })}</Tag>}
+                          {!fees && sent > 0 && <Tag>{t('{amount} not received yet', { amount: money(sent, 'auto') })}</Tag>}
+                          {!fees && owed > 0 && <Tag>{t('{amount} owed', { amount: money(owed, 'auto'), ...(s.user_id !== currentUserId && { context: 'toPay' }) })}</Tag>}
                           {!s.is_active && <Tag>{t('Former member')}</Tag>}
                         </div>
                       )}
@@ -223,7 +229,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
           userId={currentUserId}
           name={me.name}
           today={toLocalDateString(new Date())}
-          formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
+          formatMoney={(n, cents) => moneyWithCents(n, getActiveSymbol(), intlLocale(), cents)}
         />
       )}
     </MoneyCard>

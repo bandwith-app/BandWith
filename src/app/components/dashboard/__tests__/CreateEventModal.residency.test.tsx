@@ -51,9 +51,9 @@ vi.mock('@/lib/wizardDrafts', async (orig) => ({
 }));
 
 vi.mock('@/app/components/residency/ResidencyForm', () => ({
-  ResidencyForm: ({ bandId, members, defaultMemberIds, onCreated, onPreview }: { bandId: string; members: { user_id: string }[]; defaultMemberIds?: string[]; onCreated: (c: unknown, lineup: string[]) => void; onPreview?: (p: unknown) => void }) => (
+  ResidencyForm: ({ bandId, members, defaultMemberIds, onCreated, onPreview, seed }: { seed?: unknown; bandId: string; members: { user_id: string }[]; defaultMemberIds?: string[]; onCreated: (c: unknown, lineup: string[]) => void; onPreview?: (p: unknown) => void }) => (
     <>
-      <button type="button" data-default-lineup={(defaultMemberIds ?? []).join(',')} onClick={() => onCreated({ series_id: 's1', event_ids: [], nights: 29, first: '2026-12-19', last: '2027-03-27' }, ['u-me', 'u-leo'])}>
+      <button type="button" data-seed={JSON.stringify(seed ?? null)} data-default-lineup={(defaultMemberIds ?? []).join(',')} onClick={() => onCreated({ series_id: 's1', event_ids: [], nights: 29, first: '2026-12-19', last: '2027-03-27' }, ['u-me', 'u-leo'])}>
         Residency form {bandId} {members.map((m) => m.user_id).join(',')}
       </button>
       <button type="button" onClick={() => onPreview?.({ venue: 'Blue Note', city: 'New York', datesLabel: '29 nights · every Fri & Sat · Dec 19 – Mar 27', startTime: '21:00', endTime: '23:30', memberIds: ['u-me', 'u-leo'] })}>
@@ -157,6 +157,16 @@ describe('gig wizard · residency entry', () => {
     } finally {
       pose.laptop = false;
     }
+  });
+
+  // Walk 7, F5.
+  it('opens with what New gig already says: venue, day, time', () => {
+    band.isAdmin = true;
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" initialDate="2099-11-14" />);
+    fireEvent.change(screen.getByPlaceholderText(/venue|Blue Note|e\.g\./i), { target: { value: 'Riverstone Hall' } });
+    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('button', { name: /^Repeats every week/ }));
+    const seed = JSON.parse(screen.getByRole('button', { name: /Residency form band-1/ }).getAttribute('data-seed')!);
+    expect(seed).toMatchObject({ venue: 'Riverstone Hall', weekdays: [6], from: '2099-11-14' });
   });
 
   it('not in the quote wizard', () => {

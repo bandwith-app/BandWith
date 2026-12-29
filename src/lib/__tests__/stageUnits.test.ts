@@ -85,3 +85,22 @@ describe('standard rider in the band units', () => {
     expect(contentInLanguage(us, 'rider', 'it')).toBe(standardTerms('rider', 'it', 'imperial'));
   });
 });
+
+// Dec 28: one rule for every member and the venue (362). The server's answer travels on the band.
+describe('the band’s units as the server says them (362)', () => {
+  it('an American band in EUR with no country reads feet, a New Zealand band in USD meters', () => {
+    expect(stageUnitsFor({ pricing_currency: 'EUR', stage_units_auto: 'imperial' })).toBe('imperial');
+    expect(stageUnitsFor({ pricing_currency: 'USD', stage_units_auto: 'metric' })).toBe('metric');
+  });
+  it('the admin’s choice still wins, then the country an admin is editing', () => {
+    expect(stageUnitsFor({ settings: { stage_units: 'metric' }, stage_units_auto: 'imperial' })).toBe('metric');
+    expect(stageUnitsFor({ country: 'US', pricing_currency: 'EUR', stage_units_auto: 'metric' })).toBe('imperial');
+  });
+  it('US territories read feet', () => {
+    for (const country of ['PR', 'VI', 'GU', 'MP', 'AS']) expect(stageUnitsFor({ country, pricing_currency: 'EUR' })).toBe('imperial');
+  });
+  it('a member and an admin of one band agree', () => {
+    const member = { pricing_currency: 'EUR', stage_units_auto: 'imperial' as const };
+    expect(stageUnitsFor(member)).toBe(stageUnitsFor({ ...member, country: 'US' }));
+  });
+});

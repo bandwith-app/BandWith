@@ -47,7 +47,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Ein Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben die **Live-Vorschau**." },
+            { devices: ["tablet"], text: "Ein Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben die **Vorschau**." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Ein Telefon mit zwei Bildschirmen nutzt die Seite des Telefons. Schließen und Zurück wandern in die Seitenleiste, wenn sie zu sehen ist." },
           ],
         },
@@ -130,7 +130,7 @@ const together: AreaText = {
           title: "Wer es erfährt",
           items: [
             "Ein neues Datum oder ein neuer Beginn fragt erneut: Wer zugesagt hat, steht wieder auf „keine Antwort“ und bekommt „Probe verschoben“ mit der Frage. Wer abgesagt hat, erfährt nur den neuen Termin.",
-            "Eine wiederkehrende Probe hat eine Antwort pro Mitglied für die ganze Serie: Die Serie verschieben (anderer Tag oder Beginn) fragt alle erneut; **Nur diesen Termin** verschieben fragt nur für diesen Termin erneut, und die Serie behält ihre Antworten.",
+            "Eine wiederkehrende Probe hat eine Antwort pro Mitglied für die ganze Serie: Die Serie verschieben (anderer Tag oder Beginn) fragt alle erneut; **Nur diesen Termin** verschieben fragt nur für diesen Termin erneut, und die Serie behält ihre Antworten. Ein Mitglied kann auch nur einen einzelnen Termin absagen ([[answer-a-rehearsal-invite]]).",
             "Ein neues Ende oder ein neuer Ort schickt den Personen in der Probe die Mitteilung „Probe aktualisiert“ und eine Push-Mitteilung.",
             "Mitglieder, die du zur Besetzung hinzufügst, bekommen die Einladung „Neue Probe“.",
           ],
@@ -156,13 +156,13 @@ const together: AreaText = {
           items: [
             "Öffne die Probe.",
             "Tippe auf **Optionen** (den …-Button oben) und dann auf **Diese Probe löschen**.",
-            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen. Vertretungen ohne Konto, die für diesen Termin gefragt waren und dazu keine E-Mail bekommen, stehen sofort in einer Liste, mit der fertigen Nachricht.",
+            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin absagen** nimmt nur den Termin heraus, den du geöffnet hast, und sagt, wer informiert wird, **Ganze Serie löschen** sagt, wie viele Termine es sind und wer informiert wird, und entfernt dann alle samt ihren Notizen. Vertretungen ohne Konto, die für diesen Termin gefragt waren und dazu keine E-Mail bekommen, stehen sofort in einer Liste, mit der fertigen Nachricht.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Das Löschen einer Probe oder einer ganzen Serie lässt sich nicht rückgängig machen. Ein einzelner gelöschter Termin kann zurückkommen: Ein Admin öffnet die Serie und tippt unter **Gelöschte Termine** neben dem Termin auf **WIEDERHERSTELLEN**. Vertretungen, die wussten, dass er ausfällt, erfahren dann, dass er doch stattfindet, oder stehen mit der fertigen Nachricht in der Liste.",
+          text: "Das Löschen einer Probe oder einer ganzen Serie lässt sich nicht rückgängig machen. Ein einzelner abgesagter Termin kann zurückkommen: Ein Admin öffnet die Serie und tippt unter **Abgesagte Termine** neben dem Termin auf **WIEDERHERSTELLEN**. Vertretungen, die wussten, dass er ausfällt, erfahren dann, dass er doch stattfindet, oder stehen mit der fertigen Nachricht in der Liste.",
         },
         {
           type: "p",
@@ -229,7 +229,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Alle Termine einer Serie gehören zur selben Probe: eine Besetzung, eine Antwort pro Mitglied, eine Setlist. Bearbeiten ändert also jeden Termin. Zwei Dinge gehen für einen einzelnen Termin: ihn löschen (**Diesen Termin löschen**, siehe [[delete-a-rehearsal]]) und ihn verschieben: Änderst du das Datum, bietet **Welche Termine verschieben?** **Nur diesen Termin** oder **Die ganze Serie** an.",
+          text: "Alle Termine einer Serie gehören zur selben Probe: eine Besetzung, eine Antwort pro Mitglied, eine Setlist. Zwei Dinge gehen für einen einzelnen Termin: ihn absagen (**Diesen Termin absagen**, siehe [[delete-a-rehearsal]]) und ihn ändern: Änderst du den Titel, das Datum, eine Uhrzeit, den Ort, die Notizen oder die Kosten, bietet **Welche Termine ändern?** **Dieser Termin** oder **Alle Termine** an. Ein einzeln geänderter Termin wird zu einer eigenen Probe. Besetzung und Songs gelten für alle Termine. Jedes Mitglied kann trotzdem einen einzelnen Termin absagen ([[answer-a-rehearsal-invite]]).",
         },
       ],
     },
@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Kommst du?** in der Leiste unten, bis du antwortest; danach **Deine Antwort** mit **Ändern** ([[answer-a-rehearsal-invite]]).",
-            "**Live** oben rechts: die Songs mit Texten, Akkorden und Taktlicht, der Admin führt ([[stage-mode]]). Am Probentag ist **Live** der große Button unten; gibt es noch keine Songs, sieht der Admin dort **Songs auswählen**.",
+            "**Proben** oben rechts: die Songs mit Texten, Akkorden und Taktlicht, der Admin leitet ([[stage-mode]]). Am Probentag ist **Proben** der große Button unten; gibt es noch keine Songs, sieht der Admin dort **Songs auswählen**.",
             "Tag, Uhrzeit und Dauer zusammen. Admins tippen darauf, um sie zu ändern. Der Ort steht unter dem Titel, mit **Route**.",
             "**Regie** unter den Songs (Admins): Ein Mitglied kann nur für diese Probe den Ton abspielen und alle Bildschirme steuern ([[stage-manager]]).",
             "**Dabei**, **Notizen** und **Aufgaben**: ein Tipp zu allen, die kommen, und ihren Antworten, zu den Notizen aus den Songs und zu dem, was vorzubereiten ist.",
@@ -258,7 +258,7 @@ const together: AreaText = {
             "**NOTIZEN FÜR DIE BAND**: das Ziel oder die Notiz zur Probe, falls es eine gibt (die Notizen pro Song stehen unter **PROBENNOTIZEN**).",
             "**AUFGABEN**: was vorzubereiten ist, wer es macht und wie viele erledigt sind. Tippe auf eine Aufgabe, um sie abzuhaken.",
             "**STUDIOKOSTEN**: der Raum, die Stunden, die Summe und **Geteilt durch {count} Zusagen**, mit dem Betrag **PRO KOPF**.",
-            "Unten: **PROBEN-CHAT** für Admins und für Mitglieder, die zugesagt haben. **Optionen** (…) hat **Zum Kalender hinzufügen**; Admins finden dort auch **Titel, Datum und Zeiten bearbeiten** und **Diese Probe löschen**, Mitglieder **Aus dieser Probe aussteigen**.",
+            "Unten: **PROBEN-CHAT** für Admins und für Mitglieder, die zugesagt haben. **Optionen** (…) hat **Zum Kalender dieses Geräts hinzufügen** und **Zu Google Kalender hinzufügen**; Admins finden dort auch **Titel, Datum und Zeiten bearbeiten** und **Diese Probe löschen**, Mitglieder **Aus dieser Probe aussteigen**.",
           ],
         },
         {
@@ -303,6 +303,7 @@ const together: AreaText = {
             "Tippe bei **Aussteigen?** auf **Bestätigen**. Die Admins der Band werden informiert.",
           ],
         },
+        { type: "p", text: "Bei einer Probe, die sich wiederholt, fragen **Ich kann nicht** und **Aus dieser Probe aussteigen** nach: **An welchen Terminen kannst du nicht?** Tippe auf **Nur am …** für diesen einen Termin: Bei den anderen bist du dabei, die Band sieht **Kann am … nicht** neben deinem Namen, und **Ich kann doch** an diesem Termin nimmt es zurück. **Alle Termine** nimmt dich aus allen heraus." },
         { type: "note", tone: "tip", text: "Nach **Ich kann nicht** oder einer Absage bleibt der Termin grau in deinem Kalender, mit **Du kannst nicht**. Kannst du doch, tippe dort auf **Ich kann doch**: Die Admins der Band werden informiert." },
         {
           type: "devices",
@@ -332,7 +333,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Die Admins der Band bekommen eine Mitteilung. Oben im **Kalender** steht der Vorschlag als **Dein Probenvorschlag** mit **Admin prüft**. Er bleibt, bis ein Admin daraus eine Umfrage macht oder ihn ablehnt, oder bis zum letzten deiner Wunschtage (7 Tage ohne Auswahl): Dann verschwindet er aus allen Listen. Konnte die Mitteilung nicht raus, sagt es die App: Tippe auf **Erneut senden**. Es entsteht nie ein zweiter Vorschlag.",
+          text: "Die Admins der Band bekommen eine Mitteilung. Im **Kalender** beim nächsten Termin steht der Vorschlag als **Dein Probenvorschlag** mit **Admin prüft**. Er bleibt, bis ein Admin daraus eine Umfrage macht oder ihn ablehnt, oder bis zum letzten deiner Wunschtage (7 Tage ohne Auswahl): Dann verschwindet er aus allen Listen. Konnte die Mitteilung nicht raus, sagt es die App: Tippe auf **Erneut senden**. Es entsteht nie ein zweiter Vorschlag.",
         },
         {
           type: "note",
@@ -363,7 +364,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Du findest den Vorschlag auf Start unter **Du bist dran**, oben im **Kalender** (**Probenvorschlag**, mit Namen) oder in seiner Mitteilung.",
+            "Du findest den Vorschlag auf Start unter **Du bist dran**, im **Kalender** beim nächsten Termin (**Probenvorschlag**, mit Namen) oder in seiner Mitteilung.",
             "Tippe auf **Zur Umfrage**. **Die Band fragen** öffnet sich mit dem Thema als Namen, der Notiz und den schon gewählten Wunschtagen.",
             "Prüfe die Tage und veröffentliche wie in [[create-a-rehearsal-poll]].",
             "Oder öffne den Vorschlag und tippe auf **Ablehnen**. Gib unter **Diesen Vorschlag ablehnen?** auf Wunsch einen Grund an und tippe auf **Ablehnen**. Wer ihn gemacht hat, erfährt es mit deinem Grund.",
@@ -400,13 +401,13 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "Die Band fragen: die angebotenen Tage und wie viele Mitglieder frei sind." },
-        { type: "p", text: "Alle, die abstimmen sollen, bekommen eine Mitteilung. Die Umfrage steht auf Start unter **Du bist dran** und oben im **Kalender**, bis ein Termin festgelegt ist." },
+        { type: "p", text: "Alle, die abstimmen sollen, bekommen eine Mitteilung. Die Umfrage steht auf Start unter **Du bist dran** und im **Kalender** beim nächsten Termin, bis ein Termin festgelegt ist." },
         { type: "p", text: "Was du bei der neuen Probe schon eingetragen hast, kommt mit: Tag, Zeiten, Ort, Leute, Songs und Raumkosten. **Zurück** führt dorthin zurück, alles ist noch da. Gehst du nach einer Änderung raus, fragt **Diese Umfrage verwerfen?** zuerst: Umfragen haben keine Entwürfe." },
         { type: "p", text: "Konnte die Mitteilung nicht raus, sagt es die App: Tippe auf **Erneut senden**. Es entsteht nie eine zweite Umfrage." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Ein Bildschirm mit vier Karten: **Session & Besetzung**, **Tage zur Abstimmung**, **Ort, Kosten & Songs** und **Abstimmungsfrist & Notiz**. **Live-Vorschau** zeigt die Tage, wie die Mitglieder abstimmen. **Schon festgelegt** listet, was von der neuen Probe kommt." },
+            { devices: ["tablet"], text: "Ein Bildschirm mit vier Karten: **Session & Besetzung**, **Tage zur Abstimmung**, **Ort, Kosten & Songs** und **Abstimmungsfrist & Notiz**. **Vorschau** zeigt die Tage, wie die Mitglieder abstimmen. **Schon festgelegt** listet, was von der neuen Probe kommt." },
           ],
         },
         { type: "note", tone: "privacy", text: "Die Zahl der Freien kommt aus allen Kalendern, aber nur die Zahl ist zu sehen, nie wer verplant ist oder warum." },
@@ -467,7 +468,7 @@ const together: AreaText = {
           type: "steps",
           title: "In der Umfrage selbst",
           items: [
-            "Tippe auf den Namen der Umfrage oder oben im **Kalender** daneben auf **Abstimmen**.",
+            "Tippe auf den Namen der Umfrage oder im **Kalender** beim nächsten Termin daneben auf **Abstimmen**.",
             "Tippe unter **Wähl die Termine, die dir passen** auf die Termine, an denen du kannst. **Antworten** zeigt, wer wofür gestimmt hat, mit **Favorit**.",
             "Tippe auf **Fertig** oder **Keiner dieser Termine**. Um es zu ändern, tippe im **Kalender** neben der Umfrage auf **Ändern**.",
           ],
@@ -515,7 +516,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne die Umfrage: oben im **Kalender** daneben auf **Festlegen** oder auf Start auf ihren Namen. Sieh unter **Antworten · Termin festlegen** nach.",
+            "Öffne die Umfrage: im **Kalender** beim nächsten Termin daneben auf **Festlegen** oder auf Start auf ihren Namen. Sieh unter **Antworten · Termin festlegen** nach.",
             "Tippe neben dem gewünschten Termin (oft dem **Favorit**) auf **Festlegen**.",
             "Prüfe den **Probenort**. Vorausgefüllt ist der Ort aus der Umfrage, sonst bleibt das Feld leer: Leer gelassen ist der Ort der Probe offen, und ihre Seite fragt später danach.",
             "Tippe auf **Probe bestätigen**. Die Zeile darunter sagt, wie viele eingeladene Mitglieder die Probe in ihren Kalender bekommen.",
@@ -593,7 +594,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Offene Umfragen stehen auf Start unter **Du bist dran**; Admins sehen dort auch die Vorschläge der Mitglieder. Dein eigener Vorschlag steht nicht auf Start, sondern oben im **Kalender**, wo alle offenen Vorschläge und Umfragen sind. Sie folgen dem Band-Filter.",
+          text: "Offene Umfragen stehen auf Start unter **Du bist dran**; Admins sehen dort auch die Vorschläge der Mitglieder. Dein eigener Vorschlag steht nicht auf Start, sondern im **Kalender** beim nächsten Termin, wo alle offenen Vorschläge und Umfragen sind. Sie folgen dem Band-Filter.",
         },
         {
           type: "roles",
@@ -949,7 +950,7 @@ const together: AreaText = {
             "Für einen Chat, den du gerade offen hast, kommt keine Push-Mitteilung. Öffnest du einen Chat, werden seine Mitteilungen als gelesen markiert.",
             "Um einen sehr aktiven Chat ruhigzustellen, öffne ihn, tippe auf **Optionen** und **Diesen Chat stummschalten**: Seine Nachrichten landen weiter in der Glocke, aber dein Telefon klingelt nicht, außer wenn dich jemand erwähnt. **Stummschaltung aufheben** schaltet den Ton wieder ein.",
             "Gehört die Mitteilung zu einer anderen deiner Bands, fragt die App zuerst, ob du die Band wechseln willst.",
-            "Schalte alle Push-Mitteilungen unter **Band › Mitteilungen** mit **Push-Mitteilungen** aus („Gig-Einladungen, Umfragen, Chatnachrichten“). Unter der Glocke bleibt jede Mitteilung erhalten: Wer eine öffnet, markiert sie als gelesen; nur **Löschen** bei einem Eintrag oder **Löschen** für die ganze Liste entfernt ihn.",
+            "Schalte alle Push-Mitteilungen unter **Band › Mitteilungen** mit **Push-Mitteilungen** aus („Gig-Einladungen, Umfragen, Chatnachrichten“). Nur die Chats? Schalte dort **Chat-Nachrichten** aus. Unter der Glocke bleibt jede Mitteilung erhalten: Wer eine öffnet, markiert sie als gelesen; nur **Löschen** bei einem Eintrag oder **Löschen** für die ganze Liste entfernt ihn.",
           ],
         },
       ],

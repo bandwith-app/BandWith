@@ -373,7 +373,7 @@ export interface KeyCheck {
 
 const NAMES_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const NAMES_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const keyName = (pc: number, minor: boolean) => {
+export const keyName = (pc: number, minor: boolean) => {
   const flats = minor ? [2, 7, 0, 5, 10, 3].includes(pc) : [5, 10, 3, 8, 1, 0].includes(pc);
   return `${(flats ? NAMES_FLAT : NAMES_SHARP)[pc]}${minor ? 'm' : ''}`;
 };

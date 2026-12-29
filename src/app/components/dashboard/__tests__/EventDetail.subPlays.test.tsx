@@ -112,8 +112,9 @@ describe('EventDetail: a sub plays for who can’t', () => {
   it('a member reads the same, and never the fee', async () => {
     subs.covers.mockResolvedValue([{ userId: 'u-3', name: 'Sam Oduya', role: 'Piano' }]);
     page({ isAdmin: false, currentUserId: 'u-2' });
-    await waitFor(() => expect(heading()).toBe('LINEUP · 3/3'));
-    expect(section()).toHaveTextContent('Sam OduyaPiano · plays for Gian FerroCONFIRMED');
+    await waitFor(() => expect(screen.getByTestId('row-lineup')).toHaveTextContent('3 of 3 going'));
+    fireEvent.click(screen.getByTestId('row-lineup'));
+    expect(await screen.findByRole('dialog', { name: /Lineup · 3/ })).toHaveTextContent('Sam OduyaPiano · plays for Gian FerroCONFIRMED');
     expect(document.body).not.toHaveTextContent('275');
     expect(subs.requests).not.toHaveBeenCalled();
   });

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { liveOptions, openEvent, SEED } from '../support/flows';
+import { liveOptions, openEvent, SEED, intoLive } from '../support/flows';
 import { holdStop } from '../support/live';
 import { ask, big, hold, member, state } from '../support/liveBand';
 
@@ -47,7 +47,7 @@ async function openWithSong(app: App) {
 /** Live on tonight's gig: it opens on the first song. */
 async function openLiveSong(app: App) {
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
 }
 

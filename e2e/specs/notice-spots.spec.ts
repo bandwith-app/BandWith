@@ -75,10 +75,10 @@ const SPOTS: Record<Exclude<SpotKind, 'readiness'>, Row[]> = {
   // A sub's own page: the one gig of the other band they were asked for.
   request: [{ name: 'asked to sub', says: /Brunch/i, notice: (i) => ({ type: 'deputy_request', data: { deputy_request_id: i.request } }) }],
   details: [{ name: 'a gig’s new time and place', says: /Glenwood|8:30|20:30/, notice: (i) => ({ type: 'event_update', data: { event_id: i.wedding, changes: ['time', 'venue'] } }) }],
-  notes: [{ name: 'new notes for the band', says: /back courtyard/, notice: (i) => ({ type: 'event_update', data: { kind: 'details', event_id: i.rooftop, details: ['notes'] } }) }],
+  notes: [{ name: 'new notes for the band', says: /Ask for the venue manager at the door/, notice: (i) => ({ type: 'event_update', data: { kind: 'details', event_id: i.rooftop, details: ['notes'] } }) }],
   sessionNotes: [{ name: 'the summary of a rehearsal', says: /slower/i, notice: (i) => ({ type: 'rehearsal_notes_added', data: { kind: 'summary', event_id: i.weekly, occurrence_date: i.weeklyDay } }) }],
   rider: [{ name: 'the venue’s answer to the rider', says: /Dana|Approved by/i, notice: (i) => ({ type: 'event_update', data: { kind: 'rider_answer', event_id: i.wedding, answer: 'ok' } }) }],
-  stage: [{ name: 'you are the stage manager', says: /stage manager/i, notice: (i) => ({ type: 'event_update', data: { kind: 'stage_manager', event_id: i.wedding } }) }],
+  stage: [{ name: 'you are the stage manager', says: /playback/i, notice: (i) => ({ type: 'event_update', data: { kind: 'stage_manager', event_id: i.wedding } }) }],
   fee: [
     { name: 'my fee changed', says: /your fee|received/i, member: true, notice: (i) => ({ type: 'fee_changed', data: { kind: 'fee_changed', event_id: i.wedding } }) },
     {

@@ -81,7 +81,7 @@ describe('EventDetail · one Options sheet (U2.2 part 2)', () => {
       <EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} onRevertQuote={vi.fn()} onEdit={vi.fn()} />,
     );
     const sheet = await openOptions();
-    expect(rows(sheet)).toEqual(['edit', 'calendar', 'share', 'revert', 'delete']);
+    expect(rows(sheet)).toEqual(['live', 'edit', 'calendar', 'calendar-google', 'share', 'revert', 'delete']);
     expect(within(sheet).getByRole('button', { name: 'Edit title, date & times' })).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: /Delete this gig/ })).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: /Close/ }));
@@ -113,20 +113,21 @@ describe('EventDetail · one Options sheet (U2.2 part 2)', () => {
     expect(onDelete.mock.calls[0][0]).toBeUndefined();
   });
 
-  it('Add to calendar opens its own sheet with the calendar buttons', async () => {
+  it('the calendar is two rows named for what they do, after Edit (walk C11)', async () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} />);
-    fireEvent.click(within(await openOptions()).getByRole('button', { name: 'Add to calendar' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Add to calendar' });
-    expect(within(sheet).getByTestId('add-to-calendar')).toBeTruthy();
+    const sheet = await openOptions();
+    expect(within(sheet).getByRole('button', { name: "Add to this device's calendar" })).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: 'Add to Google Calendar' })).toBeTruthy();
+    expect(rows(sheet).filter((k) => k?.startsWith('calendar'))).toEqual(['calendar', 'calendar-google']);
   });
 
-  it('a member on a gig: calendar and Drop out only; Drop out asks, then answers no', async () => {
+  it('a member on a gig: Live, calendar and Drop out only; Drop out asks, then answers no', async () => {
     const onDecline = vi.fn(async () => {});
     render(
       <EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={ev()} userResponse="accepted" canRespond onDecline={onDecline} onDelete={vi.fn()} onRevertQuote={vi.fn()} />,
     );
     const sheet = await openOptions();
-    expect(rows(sheet)).toEqual(['calendar', 'drop']);
+    expect(rows(sheet)).toEqual(['live', 'calendar', 'calendar-google', 'drop']);
     expect(screen.queryByRole('button', { name: 'DROP OUT' })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Drop out of this gig' }));
     const ask = await screen.findByRole('dialog', { name: 'Drop out?' });
@@ -198,12 +199,13 @@ describe('EventDetail · phone jump row in the pinned bar (U2.2 part 2)', () => 
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
   });
 
-  it('members: no Money', async () => {
+  it('members who play it: their page is short, no jump row', async () => {
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={ev()} userResponse="accepted" canRespond onDecline={vi.fn(async () => {})} />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
     scrollPage();
-    const nav = await screen.findByRole('navigation', { name: 'Gig workspace' });
-    expect(within(nav).queryByRole('button', { name: 'MONEY' })).toBeNull();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole('navigation', { name: 'Gig workspace' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'MONEY' })).toBeNull();
   });
 
   it('rehearsals have no jump row', async () => {

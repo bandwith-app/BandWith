@@ -9,6 +9,7 @@ import { RailHeaderActions, useRailAction, useRailBack, useRailHeaderSlot, useRa
 import { MARK_AT_THE_EDGE, OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
 import { SheetTitle } from '@/app/components/bw/SheetTitle';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
+import { useErrorInView } from '@/app/components/bw/useErrorInView';
 import { useWordFit, WORD_FIT_STEPS } from '@/app/components/bw/useWordFit';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useSystemBack } from '@/lib/backStack';
@@ -17,6 +18,7 @@ import { presets } from '@/styles/motion';
 import { useLeaveGuard, type LeaveGuardOptions } from '@/app/components/bw/LeaveGuard';
 import { useSheetTone } from '@/lib/onStage';
 import { watchSize } from '@/lib/watchSize';
+import { useSheetUp } from '@/lib/sheetsUp';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Screen building blocks, 1:1 with the Figma components:
@@ -730,6 +732,8 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   // returns to what opened it when it closes.
   const sheetRef = React.useRef<HTMLDivElement | null>(null);
   useFocusTrap(sheetRef, open);
+  useSheetUp(open);
+  const errorInView = useErrorInView();
 
   const sheet = (
     <AnimatePresence initial={appear}>
@@ -783,7 +787,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
               </div>
             </div>
             {/* A tab stop, so a long list without buttons scrolls by keyboard too. */}
-            <div className="flex-1 overflow-y-auto px-5 pt-3 pb-4" tabIndex={0}>
+            <div ref={errorInView} className="flex-1 overflow-y-auto scroll-pb-4 px-5 pt-3 pb-4" tabIndex={0}>
               {children}
               <AboveButtonSlot />
             </div>

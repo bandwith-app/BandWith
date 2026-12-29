@@ -28,6 +28,10 @@
   padding-left: var(--bw-rail-w) !important;
   padding-right: 0 !important;
 }
+/* "Live stopped on this screen": on the iPhone Duo open like a book its words are on the right page, not across the hinge. */
+:root[data-bw-stage-full][data-bw-two-pane]:not([data-bw-wide]) .bw-stage.bw-stage-full.bw-pane-detail[data-live-stopped] {
+  padding-left: var(--bw-pane-trailing-x) !important;
+}
 /* The pane divider would cross the live view. */
 :root[data-bw-stage-full][data-bw-two-pane] body::after {
   display: none;
@@ -62,6 +66,8 @@
   padding-left: var(--safe-left, 0px) !important;
 }
 :root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="right"] .bw-stage :is([data-v2-strip], [data-bw-clock-row]) {
+  /* The same room where the row is laid out by its page (large-text.css). */
+  --bw-live-clock-x: max(0px, calc(var(--bw-rail-w) - 1rem - var(--safe-right, 0px)));
   padding-right: max(0px, calc(var(--bw-rail-w) - 1rem - var(--safe-right, 0px)));
   margin-right: 0;
 }
@@ -95,152 +101,78 @@
   padding-right: 0;
 }
 
-/* ── Count-in (StageCountIn): a strip on top of Live ─────────────────────
-   Owner 12-22: in rehearsals and gigs as in Practice, the count never covers
-   the song. The number is read from a music stand: sized on the strip's own
-   width and the screen's height, twice as big when there is nothing to read
-   under it (data-roomy). Its height never changes with the count. */
-:is(.bw-countin, .bw-countin-ahead) {
-  --countin-num: min(25vw, 19vh, 144px);
+/* ── The count in Live's bar (StageV2, CountCell) ────────────────────────
+   As tall as the bar and no taller, at every text size: the phone's larger
+   text would push the bar up over the words. */
+.bw-count-number {
+  font-size: calc(60px / var(--bw-text-scale, 1));
+}
+.bw-count-title {
+  font-size: calc(88px / var(--bw-text-scale, 1));
+}
+/* Its place at the end of the title's row, kept all the time so nothing moves: beside the clock block, never under it. */
+.bw-count-room {
+  --bw-count-end: 0px;
+  padding-inline-end: calc(var(--bw-count-end) + 5rem) !important;
+}
+:root[data-bw-status-block]:not([data-bw-rail-edge="left"]) .bw-count-room {
+  --bw-count-end: max(0px, calc(var(--bw-display-head-x, 0px) - 12px));
+}
+.bw-count-room .bw-count-title {
+  inset-inline-end: var(--bw-count-end);
+}
+/* Larger text in a narrow bar: the number alone, the chord is on the lit line. */
+@container (max-width: 560px) {
+  .bw-large-text [data-count-aside] {
+    display: none;
+  }
+}
+
+/* ── Count-in (StageCountIn) ─────────────────────────────────────────────
+   The count is in the bar at the bottom of Live. Where that bar isn't on
+   screen it is this strip on top, as low as it can be: one row, the number
+   no taller than the button beside it. Its height never changes. */
+.bw-countin {
   container-type: inline-size;
   background: #161616;
-  border-radius: 0 0 24px 24px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
-  padding-top: calc(var(--safe-top, 0px) + 8px);
-  /* Clear of a notch, the Duo's clock block and its rail: the row's insets, the bar line runs the full width. */
+  border-radius: 0 0 20px 20px;
+  padding-top: var(--safe-top, 0px);
+  /* Clear of a notch, the Duo's clock block and its rail. */
   --countin-l: max(var(--safe-left, 0px), var(--bw-status-clear-left, 0px));
   --countin-r: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
-}
-/* A phone upright: no taller than the song's name it lies over, so the song keeps no empty room for it (Dec 26). */
-@media (max-width: 599px) and (orientation: portrait) {
-  .bw-countin-ahead,
-  .bw-countin:not([data-roomy]) {
-    --countin-num: min(20vw, 19vh, 84px);
-    padding-top: var(--safe-top, 0px);
-  }
-  .bw-countin:not([data-roomy]) .bw-countin-number,
-  .bw-countin-ahead .bw-countin-number {
-    height: calc(var(--countin-num) * 0.76);
-  }
-}
-/* A tablet or a computer on its side, the Duo as a book: the name over the song is one line, so the strip is low too,
-   or the song would start far under its name. Upright the name has its deck, as tall as the full strip. */
-@media (orientation: landscape) and (min-width: 600px) and (min-height: 480px) {
-  .bw-countin-ahead,
-  .bw-countin:not([data-roomy]) {
-    --countin-num: min(14vh, 100px);
-    padding-top: calc(var(--safe-top, 0px) + 6px);
-  }
-  .bw-countin:not([data-roomy]) .bw-countin-number,
-  .bw-countin-ahead .bw-countin-number {
-    height: calc(var(--countin-num) * 0.76);
-  }
-}
-.bw-countin[data-roomy] {
-  --countin-num: min(52vw, 38vh, 340px);
 }
 .bw-countin-row {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 4px calc(var(--countin-r) + 16px) 12px calc(var(--countin-l) + 16px);
-}
-.bw-countin-count {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: none;
-  min-width: calc(var(--countin-num) * 0.9);
+  gap: 12px;
+  min-height: 56px;
+  padding: 4px calc(var(--countin-r) + 16px) 4px calc(var(--countin-l) + 16px);
 }
 .bw-countin-number {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: calc(var(--countin-num) * 0.86);
-  font-size: var(--countin-num);
-  white-space: nowrap;
-}
-/* The eighths inside a 6/8 or 7/8 count; their row is always there. */
-.bw-countin-dots {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 10px;
-}
-.bw-countin-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.25);
-}
-.bw-countin-dot[data-on='1'] {
-  background: #fff;
+  flex: none;
+  min-width: 1.2ch;
+  font-size: 40px;
+  text-align: center;
 }
 .bw-countin-words {
-  container-type: inline-size;
   flex: 1 1 0;
   min-width: 0;
-  /* The button's height: the strip stays the same with it or without. */
-  min-height: 56px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
 }
 /* A row of the screen under the strip that would show cut in half (countInRoom, hideCut). */
 [data-count-cut] {
   visibility: hidden;
 }
-/* Longer than the number's box, the chord would grow the strip: one line, its label beside it. */
-.bw-countin-first:not([hidden]) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 10px;
-  row-gap: 2px;
-}
-.bw-countin-first > :last-child {
-  /* A long one (F#m7b5/C#) fits the room up to the button. */
-  font-size: min(calc(var(--countin-num) * 0.38), calc(100cqi / (var(--countin-chars, 1) * 0.66)));
-}
 .bw-countin-button {
   flex: none;
-  min-width: 64px;
-  min-height: 56px;
-  padding: 0 12px;
-  border-radius: 20px;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-}
-/* How far into the bar: a line along the strip's foot. */
-.bw-countin-bar {
-  position: relative;
-  height: 6px;
-  background: rgba(255, 255, 255, 0.14);
-}
-.bw-countin-bar > div {
-  height: 100%;
-  transform-origin: left;
-}
-/* Nothing to read below: the number stands alone, the words and the button under it. */
-.bw-countin[data-roomy] .bw-countin-row {
-  flex-wrap: wrap;
-  row-gap: 12px;
-}
-.bw-countin[data-roomy] .bw-countin-count {
-  flex: 1 0 100%;
-}
-/* A short screen on its side: one row, or the transport would be under it. */
-@media (orientation: landscape) and (max-height: 520px) {
-  .bw-countin[data-roomy] .bw-countin-row {
-    flex-wrap: nowrap;
-  }
-  .bw-countin[data-roomy] .bw-countin-count {
-    flex: none;
-  }
 }
 
 /* The strip and the options sheet leave the Duo rail (z 190) usable, on its
@@ -251,11 +183,11 @@
   padding-left: max(var(--safe-left, 0px), var(--bw-status-clear-left, 0px));
   padding-right: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
 }
-:root[data-bw-rail][data-bw-rail-edge="right"]:not([data-bw-stage-full]) :is(.bw-countin, .bw-countin-ahead) {
+:root[data-bw-rail][data-bw-rail-edge="right"]:not([data-bw-stage-full]) .bw-countin {
   --countin-l: 0px;
   --countin-r: var(--bw-rail-w);
 }
-:root[data-bw-rail][data-bw-rail-edge="left"]:not([data-bw-stage-full]) :is(.bw-countin, .bw-countin-ahead) {
+:root[data-bw-rail][data-bw-rail-edge="left"]:not([data-bw-stage-full]) .bw-countin {
   --countin-l: var(--bw-rail-w);
   --countin-r: 0px;
 }
@@ -273,34 +205,12 @@
 /* Two panes (iPhone Duo open or as a book, a tablet with a list beside Live):
    on the trailing pane, where the song is, never across the fold. */
 :root[data-bw-rail][data-bw-two-pane]:not([data-bw-stage-full]) .bw-countin-sheet,
-:root[data-bw-two-pane] :is(.bw-countin, .bw-countin-ahead) {
+:root[data-bw-two-pane] .bw-countin {
   left: var(--bw-pane-trailing-x, 0px);
 }
-/* Laptop pose: on the Display, whole, from the clock block's top (below the
-   offline bar while it shows, as the wedge); the Deck and the fold stay free.
-   With nothing to read (the floor wedge) it fills the Display. */
-:root[data-bw-posture="tabletop"] :is(.bw-countin, .bw-countin-ahead) {
-  /* As big as it can be with the song's first lines still under it. */
-  --countin-num: calc(var(--bw-display-h) * 0.36);
-  max-height: var(--bw-display-h);
-  padding-top: calc(var(--bw-stage-display-top, var(--safe-top, 0px)) + 8px);
-}
-:root[data-bw-posture="tabletop"] .bw-countin[data-roomy] {
-  --countin-num: calc(var(--bw-display-h) * 0.66);
-  /* In the middle of the Display: the clock block is over it, not beside it. */
-  --countin-l: 0px;
-  --countin-r: 0px;
-  height: var(--bw-display-h);
-  display: flex;
-  flex-direction: column;
-}
-:root[data-bw-posture="tabletop"] .bw-countin[data-roomy] .bw-countin-row {
-  flex: 1 1 0;
-  align-content: center;
-}
-:root[data-bw-posture="tabletop"] .bw-countin[data-roomy] .bw-countin-words {
-  align-items: center;
-  text-align: center;
+/* Laptop pose: on the Display, from the clock block's top (below the offline bar while it shows, as the wedge). */
+:root[data-bw-posture="tabletop"] .bw-countin {
+  padding-top: var(--bw-stage-display-top, var(--safe-top, 0px));
 }
 
 /* ── No signal in Stage mode (OfflineBanner) ─────────────────────────────
@@ -392,4 +302,21 @@
   padding-top: calc(var(--safe-top, 0px) + 12px);
   padding-bottom: calc(var(--safe-bottom, 0px) + 12px);
   padding-right: max(1rem, var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
+}
+
+/* A phone: while Stop says "Hold to stop" over the end of the button beside it, that one keeps its sign, in the part still seen
+   ("PAUS"). Nothing changes size. (Large text: Stop takes the room, large-text.css.) */
+@container (min-width: 300.02px) and (max-width: 439.98px) {
+  body:not(.bw-large-text) [data-with-stop]:has([data-told]) [data-main-room] > [data-state] {
+    padding-right: 100px;
+  }
+  body:not(.bw-large-text) [data-with-stop]:has([data-told]) [data-main-room] > [data-state] > [data-bar-words] {
+    display: none;
+  }
+}
+/* A wider bar in large text, short of room: the words beside it are not left cut in the middle, only their sign is. */
+@container (min-width: 440px) and (max-width: 799.98px) {
+  .bw-large-text [data-with-stop]:has([data-told]) [data-main-room] > [data-state] > [data-bar-words] {
+    visibility: hidden;
+  }
 }

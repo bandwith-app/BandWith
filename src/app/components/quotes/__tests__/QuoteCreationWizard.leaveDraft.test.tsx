@@ -111,7 +111,7 @@ describe('124: every change counts before leaving', () => {
 
     const again = await openNew();
     await openLineup();
-    expect(screen.getByLabelText('Number of sets: 3')).toBeTruthy();
+    expect(screen.getByLabelText('Number of sets: 4')).toBeTruthy();
     closeX();
     expect(again.onClose).not.toHaveBeenCalled();
     const sheet = (await screen.findByText('Save this quote as a draft?')).closest('[role="dialog"]') as HTMLElement;
@@ -121,7 +121,7 @@ describe('124: every change counts before leaving', () => {
     again.unmount();
     await openNew();
     await openLineup();
-    expect(screen.getByLabelText('Number of sets: 2')).toBeTruthy();
+    expect(screen.getByLabelText('Number of sets: 3')).toBeTruthy();
   });
 });
 

@@ -13,11 +13,11 @@ describe('instrument icons', () => {
     }
   });
 
-  it('draws the three new icons: percussion, cello (and double bass), trombone as brass', () => {
+  it('draws the three new icons: percussion, cello (and double bass), trombone', () => {
     expect(instrumentIconKey('percussion')).toBe('percussion');
     expect(instrumentIconKey('cello')).toBe('cello');
     expect(instrumentIconKey('double-bass')).toBe('cello');
-    expect(instrumentIconKey('trombone')).toBe('trumpet');
+    expect(instrumentIconKey('trombone')).toBe('trombone');
     expect(INSTRUMENT_ICONS.percussion.displayName).toBe('InstrumentPercussion');
     expect(INSTRUMENT_ICONS.cello.displayName).toBe('InstrumentCello');
   });

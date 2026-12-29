@@ -33,6 +33,7 @@ import { openMarks } from './songPage/bandMarks';
 import { currentLyricsDoc, onLyricsChange, openLyrics, type LyricsDoc } from './lyrics';
 import { practiceSongOf } from './practiceFollow';
 import type { SongView } from './songFormat';
+import { passage, passageKey } from './track/passages';
 
 /** A song row as Practice reads it (songs columns). */
 export interface PracticeSongRow {
@@ -79,8 +80,8 @@ export interface PracticeSession {
   done?: boolean;
   /** The song page shows it and plays it, not the reader. */
   page?: boolean;
-  /** On the page, its song starts by itself: `n` is new each time, `wait` when the one before has just ended. */
-  start?: { n: number; wait: boolean };
+  /** On the page, its song starts by itself: `n` is new each time, `wait` when the one before has just ended, `tap` once Play is pressed. */
+  start?: { n: number; wait: boolean; tap?: boolean };
   /** The page's Back, when it was opened from somewhere else (a gig). */
   back?: () => void;
   /** Its page was closed by hand: the setlist goes on, also after Resume, and the page stays closed. */
@@ -147,6 +148,8 @@ export function practiceDocOf(
     notes: song.notes,
     // Follow the tempo: the line and the chord follow the recording, or the song's BPM.
     practice: practiceSongOf(song),
+    // What the reader's own Play tells the player.
+    played: { song, ...(song.setKey ? { setKey: song.setKey } : {}) },
     score: song.chart_url || null,
     video: song.youtube_url || null,
     spotify: spotifyLink(song.spotify_id),
@@ -284,7 +287,7 @@ function show(
 }
 
 const playSong = (song: PracticeSongRow) =>
-  void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id }, song.audio_url!);
+  void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id, song, setKey: song.setKey }, song.audio_url!);
 
 /** The page of the setlist's song, asked for by the mini player or by Resume: the Repertoire opens it (takePracticePage). */
 export const PRACTICE_PAGE = 'bw:practice-page';
@@ -343,9 +346,9 @@ export function startPractice(
     offline?: boolean;
     /** How the page plays a recording (the song page's own Play; null: it is loaded already); default: the player. */
     play?: ((song: PracticeSongRow) => void) | null;
-    /** Shown and played by the song page; `start`: the song starts by itself, counted in. */
+    /** Shown and played by the song page; `start`: the song starts by itself, counted in ('tap': once Play is pressed there). */
     page?: boolean;
-    start?: boolean;
+    start?: boolean | 'tap';
     back?: () => void;
     gig?: boolean;
   } = {},
@@ -355,7 +358,7 @@ export function startPractice(
   failedFrom = null;
   retried = false;
   session = { songs, index: Math.max(0, Math.min(songs.length - 1, index)), name: opts.name ?? null, setlistId: opts.setlistId ?? null, view: opts.view };
-  if (opts.page) session = { ...session, page: true, back: opts.back, ...(opts.gig ? { gig: true } : {}), ...(opts.start ? { start: { n: ++starts, wait: false } } : {}) };
+  if (opts.page) session = { ...session, page: true, back: opts.back, ...(opts.gig ? { gig: true } : {}), ...(opts.start ? { start: { n: ++starts, wait: false, ...(opts.start === 'tap' ? { tap: true } : {}) } } : {}) };
   pageOpen = !!opts.page;
   pageAsked = false;
   if (session.name) listen();
@@ -370,7 +373,13 @@ export function startPractice(
  */
 export function practiceStep(delta: 1 | -1, opts: { auto?: boolean; /** The song has just ended. */ ended?: boolean } = {}): boolean {
   if (!session) return false;
-  if (opts.ended && session.page && !setlistGoesOn()) return false;
+  if (opts.ended && session.page) {
+    const { rowId, id } = session.songs[session.index];
+    const chosen = passage(passageKey(session.setlistId, rowId ?? id));
+    if (chosen === undefined && !setlistGoesOn()) return false;
+    // Stop: the next song is ready, and waits for Play.
+    if (chosen === false) opts = {};
+  }
   const reader = !session.name || readerOnSession();
   const next = songAt(session, delta, reader);
   if (next === null) {

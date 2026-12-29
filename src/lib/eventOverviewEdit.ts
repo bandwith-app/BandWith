@@ -14,11 +14,11 @@ import { readSeriesEnd, withSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
 export type EditKind = 'gig' | 'rehearsal';
 
 /** The overview cards that open an editor. */
-export type EditCard = 'event' | 'venue' | 'lineup' | 'fee' | 'cost' | 'setlist' | 'tasks' | 'notes';
+export type EditCard = 'event' | 'venue' | 'lineup' | 'fee' | 'cost' | 'setlist' | 'tasks' | 'notes' | 'band';
 
 /** The cards each kind of event shows an edit action on. */
 export const EDIT_CARDS: Record<EditKind, EditCard[]> = {
-  gig: ['event', 'venue', 'lineup', 'fee', 'setlist', 'tasks', 'notes'],
+  gig: ['event', 'venue', 'lineup', 'fee', 'setlist', 'tasks', 'band', 'notes'],
   rehearsal: ['event', 'venue', 'lineup', 'cost', 'setlist', 'tasks', 'notes'],
 };
 
@@ -48,13 +48,14 @@ export const EDIT_PAGE_FIELDS: {
   { field: 'setting', kinds: ['gig'], card: 'venue', columns: ['indoor_outdoor'] },
   { field: 'clientName', kinds: ['gig'], card: 'notes', columns: ['client_name'] },
   // Shown on the gig page after it is made, and corrected here (case 81).
-  { field: 'guests', kinds: ['gig'], card: 'notes', columns: ['estimated_guests'] },
-  { field: 'duration', kinds: ['gig'], card: 'notes', columns: ['performance_minutes'] },
-  { field: 'dressCode', kinds: ['gig'], card: 'notes', columns: ['dress_code'] },
+  { field: 'guests', kinds: ['gig'], card: 'band', columns: ['estimated_guests'] },
+  // 359: what who plays needs to know, one card.
+  { field: 'forBand', kinds: ['gig'], card: 'band', columns: ['set_count', 'performance_minutes', 'dress_code', 'meal_included', 'meal_time', 'meal_place', 'arrival_notes', 'on_site'] },
   { field: 'clientPhone', kinds: ['gig'], card: 'notes', columns: ['client_phone'] },
   { field: 'clientEmail', kinds: ['gig'], card: 'notes', columns: ['client_email'] },
-  // A rehearsal's note was set only by the iPad composer (new events): now editable too.
-  { field: 'notes', kinds: ['gig', 'rehearsal'], card: 'notes', columns: ['notes'] },
+  // A gig's notes are for the band; a rehearsal's have their own card.
+  { field: 'notes', kinds: ['gig'], card: 'band', columns: ['notes'] },
+  { field: 'notes', kinds: ['rehearsal'], card: 'notes', columns: ['notes'] },
   { field: 'lineup', kinds: ['gig', 'rehearsal'], card: 'lineup' },
   { field: 'memberFees', kinds: ['gig'], card: 'fee', columns: ['fee'] },
   { field: 'extraBandFee', kinds: ['gig'], card: 'fee', columns: ['fee'] },
@@ -98,6 +99,13 @@ export interface EditableEvent {
   performanceMinutes?: number;
   /** events.not_needed (307): checks this gig goes without. */
   notNeeded?: string[];
+  /** 359, "For the band" (lib/forBand.ts). */
+  setCount?: number;
+  mealIncluded?: boolean;
+  mealTime?: string;
+  mealPlace?: string;
+  arrivalNotes?: string;
+  onSite?: string[];
   dressCode?: string;
   clientPhone?: string;
   clientEmail?: string;
@@ -311,38 +319,19 @@ export function venueCardPatch(kind: EditKind, v: VenueCardValues): Record<strin
   };
 }
 
-/* ─── "Client & notes" / "Notes" card ─── */
+/* ─── "Client" (a gig) / "Notes" (a rehearsal) card; what the band needs is in lib/forBand.ts ─── */
 
 export interface NotesCardValues {
   clientName: string;
+  clientPhone: string;
+  clientEmail: string;
   notes: string;
-  /** Case 81: the gig's details shown on its page. A field left out is not written. */
-  guests?: string;
-  /** Performance length in minutes; empty = follows the start and end times again. */
-  minutes?: string;
-  dressCode?: string;
-  clientPhone?: string;
-  clientEmail?: string;
 }
 
-const wholeNumber = (v: string, min: number): number | null => {
-  const n = parseInt(v.trim(), 10);
-  return Number.isFinite(n) && n >= min ? n : null;
-};
-
 export function notesCardPatch(kind: EditKind, v: NotesCardValues): Record<string, unknown> {
-  const notes = v.notes.trim() ? v.notes : null;
-  if (kind !== 'gig') return { notes };
+  if (kind !== 'gig') return { notes: v.notes.trim() ? v.notes : null };
   const text = (x: string) => x.trim() || null;
-  return {
-    client_name: v.clientName.trim() || null,
-    notes,
-    ...(v.guests !== undefined ? { estimated_guests: wholeNumber(v.guests, 1) } : {}),
-    ...(v.minutes !== undefined ? { performance_minutes: wholeNumber(v.minutes, 0) } : {}),
-    ...(v.dressCode !== undefined ? { dress_code: text(v.dressCode) } : {}),
-    ...(v.clientPhone !== undefined ? { client_phone: text(v.clientPhone) } : {}),
-    ...(v.clientEmail !== undefined ? { client_email: text(v.clientEmail) } : {}),
-  };
+  return { client_name: text(v.clientName), client_phone: text(v.clientPhone), client_email: text(v.clientEmail) };
 }
 
 /* ─── Money ─── */
@@ -433,6 +422,18 @@ export function savedValue(ev: EditableEvent, column: string): unknown {
       return ev.performanceMinutes ?? null;
     case 'not_needed':
       return ev.notNeeded ?? null;
+    case 'set_count':
+      return ev.setCount ?? null;
+    case 'meal_included':
+      return ev.mealIncluded ?? null;
+    case 'meal_time':
+      return hhmm(ev.mealTime);
+    case 'meal_place':
+      return ev.mealPlace ?? null;
+    case 'arrival_notes':
+      return ev.arrivalNotes ?? null;
+    case 'on_site':
+      return ev.onSite ?? null;
     case 'dress_code':
       return ev.dressCode ?? null;
     case 'client_phone':
@@ -546,6 +547,24 @@ export function eventDataPatch(patch: Record<string, unknown>, ev: EditableEvent
         break;
       case 'not_needed':
         out.notNeeded = Array.isArray(value) ? value.map(String) : undefined;
+        break;
+      case 'set_count':
+        out.setCount = value == null ? undefined : Number(value);
+        break;
+      case 'meal_included':
+        out.mealIncluded = typeof value === 'boolean' ? value : undefined;
+        break;
+      case 'meal_time':
+        out.mealTime = str(value);
+        break;
+      case 'meal_place':
+        out.mealPlace = str(value);
+        break;
+      case 'arrival_notes':
+        out.arrivalNotes = str(value);
+        break;
+      case 'on_site':
+        out.onSite = Array.isArray(value) ? value.map(String) : undefined;
         break;
       case 'dress_code':
         out.dressCode = str(value);

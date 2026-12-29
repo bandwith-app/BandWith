@@ -447,6 +447,9 @@ export function forgetStageKeys(eventId: string) {
   forget(mine(SIGNER_PREFIX, eventId));
 }
 
+/** With no internet, this device could still meet the band's in this event's Live: the app, with the event's key on it. */
+export const stageBleReady = (eventId?: string) => !!eventId && stageBleAvailable() && !!cachedKey(eventId);
+
 /** The public key kept on this phone (no network): Stage starts with it, then asks the server. */
 export const keptVerifyKey = (eventId: string) => kept(mine(VERIFY_PREFIX, eventId), asVerify);
 

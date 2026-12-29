@@ -21,7 +21,9 @@
  * (it leaves the other currencies out the same way, bandCurrencyRows). Only
  * payments in the band's currency count toward the 1099-NEC check.
  */
-import { distanceUnitFor, irsMileageRate } from '@/lib/gigExpenses';
+import { readable } from '@/lib/fileName';
+import { bandCountry, irsMileageRate, type BandPlace } from '@/lib/gigExpenses';
+import { isAmericanTimeZone } from '@/lib/stageUnits';
 import { payoutDay, type PayoutMethod } from '@/lib/payouts';
 import { OTHER_THINGS } from '@/lib/moneyFlow';
 import { clientPayments, countsAsMusician, countsInCash, gigOtherCurrency, isBookedGig, isClosedByAdmin, isPaidOut, isSentUnconfirmed, type OverviewRows } from '@/lib/moneyOverview';
@@ -302,9 +304,14 @@ export function payoutsCsv(rows: OverviewRows, year: number, l: ExportLabels, cu
 
 // ------------------------------------------------------------------ US helpers (dated tables, never tax advice)
 
-/** The band is a US band: the country it invoices from, else its currency (as the mileage unit, plan F2). */
-export const isUsBand = (band: { pricing_currency?: string | null; country?: string | null } | null | undefined): boolean =>
-  !!band && distanceUnitFor(band) === 'mi';
+/**
+ * Who reads US tax words (IRS rate, W-9, 1099): a band whose country is US, or, with no country, whose
+ * time zone is American. Never by currency or by feet: a New Zealand band may use both.
+ */
+export const isUsBand = (band: (BandPlace & { time_zone?: string | null }) | null | undefined): boolean => {
+  const country = bandCountry(band);
+  return country ? country === 'US' : isAmericanTimeZone(band?.time_zone);
+};
 
 /**
  * Form 1099-NEC reporting threshold, $ per payee per calendar year, from
@@ -364,7 +371,7 @@ export interface YearEndPayee {
   gigs: number;
   /** Members: received (confirmed by them) in the year, by payment date, in the band's currency. */
   paid: number;
-  /** Members: fees on the year's gigs not paid yet (not sent), in the band's currency. */
+  /** Members: fees on the year's gigs already played, not paid yet (not sent), in the band's currency. */
   due: number;
   /** Members: sent in the year, not confirmed by them yet, in the band's currency. Not counted as paid (M1). */
   unconfirmed: number;
@@ -399,13 +406,15 @@ const noMoney = (): Money => ({ gigs: 0, paid: 0, due: 0, unconfirmed: 0, closed
  * Totals per musician and deputy for `year`. `w9`: payeeKey of everyone whose W-9 is on file.
  * `currency`: the band's (else the gigs'); money on a gig in another currency is kept apart, per
  * currency, and never counts toward the 1099-NEC threshold (a threshold in dollars).
+ * `today`: a gig from today on isn't owed yet (F14).
  */
-export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolean; w9?: ReadonlySet<string>; currency?: string | null }): YearEndPack {
+export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolean; w9?: ReadonlySet<string>; currency?: string | null; today?: string }): YearEndPack {
   const { year, us } = opts;
   const threshold = us ? nec1099Threshold(year) : null;
   const band = bandCode(rows, opts.currency);
   const curOf = gigCurrencies(rows, band);
   const yearGigs = new Set(rows.gigs.filter((g) => isBookedGig(g) && inYear(g.date, year)).map((g) => g.id));
+  const ahead = new Set(opts.today ? rows.gigs.filter((g) => g.date >= opts.today!).map((g) => g.id) : []);
 
   // Per payee: the band's currency, and each other one apart (in cents).
   type Row = { name: string | null; money: Map<string, Money> };
@@ -426,7 +435,7 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
     if (!yearGigs.has(p.eventId) || !countsAsMusician(p)) continue;
     const m = at(member(p.userId, p.name), p.eventId);
     m.gigs += 1;
-    if (!p.paidAt) m.due += toCents(p.fee);
+    if (!p.paidAt && p.status === 'confirmed' && !ahead.has(p.eventId)) m.due += toCents(p.fee);
   }
   // Paid in the year, by payment date: also for a gig of another year.
   for (const p of paidPayouts(rows)) if (inYear(p.day, year)) at(member(p.userId, p.name), p.eventId)[p.closed ? 'closed' : 'paid'] += toCents(p.fee);
@@ -563,6 +572,6 @@ export function yearEndCsv(pack: YearEndPack, l: ExportLabels, currency: string,
 
 /** "Velvet_Static_income_2026.csv" */
 export const exportFileName = (bandName: string, what: 'income' | 'expenses' | 'payouts' | 'year_end', year: number): string => {
-  const band = bandName.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Band';
+  const band = readable(bandName).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Band';
   return `${band}_${what}_${year}.csv`;
 };

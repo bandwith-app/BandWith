@@ -220,7 +220,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
           </span>
         </button>
       )}
-      <BwSheet open={open} onClose={() => setOpen(false)} overline={t('Offline & live')} title={t('Not saved')} closeLabel={t('Close')} zIndex={200}>
+      <BwSheet open={open} onClose={() => setOpen(false)} overline={t('Offline & sync')} title={t('Not saved')} closeLabel={t('Close')} zIndex={200}>
         <div className="flex flex-col gap-4">
           {refused.length > 0 && (
             <p className="bw-body-sm text-sheet-foreground/80">{t('These changes couldn’t be saved. Copy what you need, then remove them.')}</p>
@@ -228,7 +228,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
           {refused.map((item) => {
             // The words to copy (none for a new order or a deleted note: the label says it).
             const words =
-              item.kind === 'note' || item.kind === 'marks' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' || item.kind === 'repertoire' || item.kind === 'action' || item.kind === 'setKey' || item.kind === 'delete' || item.kind === 'date'
+              item.kind === 'note' || item.kind === 'marks' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' || item.kind === 'repertoire' || item.kind === 'action' || item.kind === 'setKey' || item.kind === 'delete' || item.kind === 'date' || item.kind === 'night'
                 ? refusedText(item, t)
                 : '';
             const what =

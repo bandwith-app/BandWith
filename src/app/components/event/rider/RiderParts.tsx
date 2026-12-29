@@ -118,6 +118,8 @@ export const InputListTable: React.FC<{ inputs: InputChannel[]; details?: InputD
   }
   return (
     <div className="flex flex-col">
+      {/* The sheet the venue gets: white paper in every theme (src/styles/paper.css), as the stage plot. */}
+      <div className="rounded-[16px] border border-border bg-white bw-paper px-3 pb-1" data-paper>
       <table className="w-full border-collapse">
         <thead>
           <tr className="bw-label-xs text-muted-foreground text-left">
@@ -154,6 +156,7 @@ export const InputListTable: React.FC<{ inputs: InputChannel[]; details?: InputD
           ))}
         </tbody>
       </table>
+      </div>
       {rows.length < inputs.length && (
         <button
           type="button"
@@ -183,7 +186,7 @@ const ChannelExtras: React.FC<{ detail: ReturnType<typeof detailOf>; t: T }> = (
 };
 
 /** Band brings (dark card, lime ticks) | Venue provides (light card). */
-export const WhoBringsWhat: React.FC<{ stage: StageData; /** Whoever can't fill it in sees only what is there. */ filled?: boolean; className?: string }> = ({ stage, filled, className }) => {
+export const WhoBringsWhat: React.FC<{ stage: StageData; /** Whoever can't fill it in sees only what is there. */ filled?: boolean; /** Inside a card already. */ bare?: boolean; className?: string }> = ({ stage, filled, bare, className }) => {
   const t = useT();
   const list = (items: string[]) =>
     items.length > 0 ? (
@@ -203,7 +206,7 @@ export const WhoBringsWhat: React.FC<{ stage: StageData; /** Whoever can't fill 
   return (
     <div className={cn('grid gap-2', sides.length > 1 && 'grid-cols-2', className)}>
       {sides.map(([title, items]) => (
-        <div key={title} className="rounded-[20px] bg-card text-card-foreground p-4 flex flex-col gap-3 min-w-0">
+        <div key={title} className={cn('flex flex-col gap-3 min-w-0', !bare && 'rounded-[20px] bg-card text-card-foreground p-4')}>
           <span className="bw-label-xs text-muted-foreground">{title}</span>
           {list(items)}
         </div>
@@ -294,7 +297,7 @@ export const RiderStageCard: React.FC<{
         <span className="flex-1 min-w-0 flex flex-col gap-1">
           <span className="bw-label-xs text-muted-foreground">{t('RIDER & STAGE')}</span>
           <span className="bw-h3 truncate">
-            {[rider ? t('Rider v{version}', { version: rider.version }) : null, inputs ? t('{count} inputs', { count: inputs }) : null]
+            {[rider ? t('Rider v{version}', { version: rider.version }) : null, inputs ? (inputs === 1 ? t('1 input') : t('{count} inputs', { count: inputs })) : null]
               .filter(Boolean)
               .join(' · ') || t('Set up the stage')}
           </span>

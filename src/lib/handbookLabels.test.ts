@@ -78,8 +78,8 @@ const EXAMPLES = new Set<string>([
   // Two or more labels named together.
   'OVERVIEW / SETLIST / RIDER & STAGE / MONEY', 'title, venue, city, client',
   // Built from pieces, or written by the server, by an invitation page or by the site.
-  "The client said yes: Confirm as gig to put it on everyone's calendar.",
-  "isn't valid any more", 'Rehearsal updated', 'Bring it to BandWith', 'Portala in BandWith', '•••', 'così',
+  "The client said yes: Confirm gig to put it on everyone's calendar.",
+  'Rehearsal updated', 'Bring it to BandWith', 'Portala in BandWith', '•••', 'così',
 ]);
 
 const labels = (html: string) =>

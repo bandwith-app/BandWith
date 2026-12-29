@@ -29,7 +29,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['the pages of a score, in order, following the song’s words or chart', 'songs', [/up to 40 pages/, /song’s words or chart are in BandWith too.*the pages follow/]],
   ['the pages and the big chords in Live', 'stage', [/A PDF or your photos.*move with the song’s words or chart/, /Big chords/]],
   ['whose turn a quote is, and a change after the yes', 'quotes-contracts', [/quotes that wait for you/, /what differs from what the client accepted/]],
-  ['the calendar opens on the week, the gig on its next step', 'calendar-gigs', [/opens on this week/, /One next step/]],
+  ['the calendar opens on the month, the gig on its next step', 'calendar-gigs', [/opens on the whole month/, /One next step/]],
   ['what a sub gets after a yes', 'privacy', [/that gig’s setlist/]],
   ['rehearsal timer and summary (#207)', 'rehearsals-polls', [/Start rehearsal/, /Pause/, /Rehearsal summary/]],
   ['rehearsal notes, mark now, write later (#209)', 'rehearsals-polls', [/\bMark\b/, /To write/]],
@@ -38,11 +38,11 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['a note on a lyric line (#225)', 'songs', [/Note for me/, /Note for the band/]],
   ['From rehearsals on the song page (#211)', 'songs', [/From rehearsals/, /Set on the song/]],
   ['music symbols in charts (#228)', 'songs', [/What each sign in a chord chart means/, /coda/i]],
-  ['stage manager (#223, #243)', 'stage', [/stage manager plays the songs/i, /Audio ready/, /Now playing/]],
+  ['Playback (#223, #243)', 'stage', [/Playback plays the songs/, /Audio ready/, /Now playing/]],
   ['full screen (#228)', 'stage', [/Full screen/]],
   ['pedals (#236)', 'stage', [/page-turner pedal/i]],
   // The new Live (live_v2, on in production): Full screen keeps the strip and the big buttons; there is no Song only.
-  ['Full screen, same screen (new Live)', 'stage', [/Full screen gives Live the whole display/, /The strip and the big buttons stay/]],
+  ['Full screen, same screen (new Live)', 'stage', [/Full screen gives the song the whole display/, /The strip and the big buttons stay/]],
   ['calendar sync for everyone (#220)', 'calendar-gigs', [/Calendar sync/, /Apple/, /Google/, /Outlook/, /Add to calendar/]],
   ['venue search finds venues by name (#222)', 'calendar-gigs', [/by name/]],
   ['pending invites (#224)', 'people', [/Invited/, /Send again/, /Cancel invite/]],
@@ -52,7 +52,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['the beat light over Bluetooth (#274)', 'stage', [/same beat light over Bluetooth/]],
   ['live without signal: say yes once (#267, #269)', 'stage', [/Say yes once/, /next 7 days/]],
   ['who is ready offline, Remind (#269)', 'stage', [/Offline: 4 of 5 members ready/, /Remind/]],
-  ['changes wait for signal (#270, #271)', 'devices', [/changes waiting for signal/, /Band › App settings › Offline & live/, /next 7 days/, /Wi-Fi only/]],
+  ['changes wait for signal (#270, #271)', 'devices', [/changes waiting for signal/, /Band › App settings › Offline & sync/, /next 7 days/, /Wi-Fi only/]],
   ['count-in (#290), over Bluetooth too (#311)', 'stage', [/tap Play/, /count-in/, /Vibrate on every beat/, /Sound in headphones/]],
   ['the song plays on every phone (new Live)', 'stage', [/chord to play now lights up on its beat/, /line being sung is tinted/, /Up next/]],
   ['the new Live screen: strip, look and come back, Options', 'stage', [/Live opens on the song/, /Tap the strip for the whole setlist/, /Back now/, /after 8 seconds/, /In Options, for rehearsals/, /Prev, Play or Following, Next/, /The leader also has Stop, held/]],
@@ -72,7 +72,7 @@ const FEATURES: [string, string, RegExp[]][] = [
  * page still names the feature (above) and links the article that has the detail.
  */
 const IN_THE_GUIDE: [string, string, string, RegExp[]][] = [
-  ['turning the stage manager on (#223)', 'stage', 'stage-manager', [/Stage manager: play audio here/]],
+  ['turning the stage manager on (#223)', 'stage', 'stage-manager', [/Playback: run the tracks from here/]],
   ['stage manager audio ahead of the gig (#246)', 'stage', 'stage-manager', [/Audio on this device/, /Download audio/, /Try again/, /3 days before a confirmed gig/]],
   ['the click over Bluetooth (#274)', 'stage', 'stage-click', [/Bluetooth/]],
   ['say yes once (#267)', 'stage', 'live-mode-offline', [/\*\*Download\*\*|From now on it downloads by itself/]],
@@ -115,9 +115,9 @@ describe('the site covers the app', () => {
   }
 
   // The old home's "one night" told these two; the new site keeps them on their feature pages.
-  it('the rehearsal notes and the stage manager are on their pages', () => {
+  it('the rehearsal notes and Playback are on their pages', () => {
     expect(text('rehearsals-polls')).toMatch(/To practice/);
-    expect(text('stage')).toMatch(/Stage manager/);
+    expect(text('stage')).toMatch(/"title":"Playback"/);
   });
 
   it('get: the data question says the app statistics are opt-in', () => {

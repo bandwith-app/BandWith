@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
+import { within, render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
 
 /**
  * Block 5, H1 (Dec 20 feedback):
@@ -52,7 +52,7 @@ vi.mock('@/lib/livePackStore', async (orig) => ({
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }) }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => null, useBand: () => ({ selectedBand: null, bands: [] }) }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({
@@ -89,6 +89,8 @@ const rehearsal: EventData = {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  // A test's own answer for the list must not stay for the next one.
+  mocks.rehearsals.mockReset();
 });
 
 describe('190: rehearsals for this gig', () => {
@@ -100,9 +102,57 @@ describe('190: rehearsals for this gig', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Add a rehearsal' })[0]);
     expect(onAddRehearsal).toHaveBeenCalledTimes(1);
   });
+
+  it('a member sees them too, without the subs asked or Add a rehearsal', async () => {
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin={false} currentUserId="u-2" onAddRehearsal={vi.fn()} />);
+    // Who plays it: the rehearsal with the rest that concerns them.
+    expect((await screen.findAllByTestId('gig-rehearsal')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Nina invited/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a rehearsal' })).toBeNull();
+  });
+
+  it('355: a rehearsal that repeats is on the next night I can make', async () => {
+    const open = vi.fn();
+    mocks.rehearsals.mockReturnValue({ rehearsals: [{ id: 'evt-w', title: 'Weekly', date: '2099-01-06', time: '19:00', subs: [] }], loading: false, error: false, reload: vi.fn() });
+    const weekly = { ...rehearsal, eventId: 'evt-w', date: '2099-01-06', is_recurring: true, recurrence_rule: { frequency: 'weekly' }, onNight: { '2099-01-06': { goingCount: 1, bookedUserIds: [], myAnswer: 'out' as const } } } as EventData;
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin={false} currentUserId="u-2" allEvents={[gig, weekly]} onOpenRehearsal={open} />);
+    const tile = await screen.findByTestId('gig-rehearsal');
+    expect(tile.textContent).toContain('Jan 13');
+    fireEvent.click(tile);
+    expect(open).toHaveBeenCalledWith('evt-w', '2099-01-13');
+  });
+
+  it('a member of a gig with none reads nothing about them', async () => {
+    mocks.rehearsals.mockReturnValue({ rehearsals: [], loading: false, error: false, reload: vi.fn() });
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin={false} currentUserId="u-2" />);
+    await screen.findAllByText('Rooftop Session');
+    expect(screen.queryByText('Rehearsals for this gig')).toBeNull();
+  });
 });
 
 describe('234: no way to the old Edit rehearsal page', () => {
+  it('third walk Q6: a row opens that rehearsal', async () => {
+    const onOpenEvent = vi.fn();
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} onOpenEvent={onOpenEvent} isAdmin currentUserId="u-1" />);
+    const rows = await screen.findAllByRole('button', { name: /invited/ });
+    fireEvent.click(rows[0]);
+    expect(onOpenEvent).toHaveBeenCalledWith(expect.any(String));
+  });
+
+  it('third walk Q3: canceling and deleting the gig name the rehearsal that stays', async () => {
+    const stays = /The rehearsal on Tue, Jan 12 stays on\. Cancel it from its page if you don’t need it\./;
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} onCancelGig={vi.fn()} onDelete={vi.fn()} isAdmin currentUserId="u-1" />);
+    const options = async (name: RegExp) => {
+      fireEvent.click((await screen.findAllByRole('button', { name: 'Options' }))[0]);
+      fireEvent.click(within(await screen.findByRole('dialog', { name: /Options/ })).getByRole('button', { name }));
+    };
+    await options(/Cancel gig/);
+    expect((await screen.findByRole('dialog', { name: 'Cancel Rooftop Session?' })).textContent).toMatch(stays);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Keep the gig' })[0]);
+    await options(/Delete/);
+    expect((await screen.findByRole('dialog', { name: 'Delete Rooftop Session?' })).textContent).toMatch(stays);
+  });
+
   it('every EDIT on a rehearsal stays on its page', async () => {
     const onEdit = vi.fn();
     render(<EventDetail event={rehearsal} onClose={vi.fn()} onEdit={onEdit} onChat={vi.fn()} isAdmin currentUserId="u-1" />);
@@ -110,5 +160,14 @@ describe('234: no way to the old Edit rehearsal page', () => {
     await waitFor(() => expect(screen.queryAllByText('Loading…')).toHaveLength(0));
     for (const b of screen.queryAllByRole('button', { name: /^EDIT|^Edit$|Assign setlist/ })) fireEvent.click(b);
     expect(onEdit).not.toHaveBeenCalled();
+  });
+});
+
+// Fourth walk, small: German read "Geteilt durch 1 Zusagen".
+describe('a studio cost with one person going', () => {
+  it('is counted in the singular', async () => {
+    render(<EventDetail event={{ ...rehearsal, price: '90' }} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin currentUserId="u-1" />);
+    expect((await screen.findAllByText('Split between 1 person going')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Split between 1 going')).toBeNull();
   });
 });

@@ -2,9 +2,15 @@
  * The rules of the stage plot, as in the app (src/lib/stagePlot.ts): what an item brings to the input list and where
  * its channels go. Used by the demo on /features/stage-plot-rider/ (ui/demos/stage-plot-rider.ts) and by the free
  * maker (ui/plotMaker/). No page, no script library: only arithmetic.
+ *
+ * Where everybody stands and how each instrument is drawn are not copied: they are the app's own files.
  */
+import { monitorSpot, spotsFor } from '../../../src/lib/stageLayout';
+import type { PlotItem } from '../../../src/lib/stageTypes';
+import { INSTRUMENT_GLYPHS, type InstrumentIconKey } from '../../../src/app/components/icons/instrumentDrawings';
+import type { DotSpec } from '../../../src/app/components/icons/geometry';
 export type Kind = 'player' | 'wedge' | 'speaker' | 'di';
-export interface Item { id: string; kind: Kind; code?: string; label?: string; x: number; y: number; lead?: boolean; instrument?: string }
+export interface Item { id: string; kind: Kind; code?: string; label?: string; x: number; y: number; lead?: boolean; instrument?: string; of?: string }
 export interface Channel { id: string; source: string; mic: string; itemId: string }
 export interface Plot { items: Item[]; inputs: Channel[] }
 
@@ -13,16 +19,34 @@ const nid = (p: string) => `${p}${++seq}`;
 
 export const PRESET_NAME: Record<string, string> = { vocals: 'Vocals', guitar: 'Guitar', bass: 'Bass', keys: 'Keys', drums: 'Drums', percussion: 'Percussion', sax: 'Sax', trumpet: 'Trumpet' };
 export const CODE: Record<string, string> = { drums: 'DR', percussion: 'PC', bass: 'BS', guitar: 'GT', keys: 'KY', vocals: 'VX', sax: 'SX', trumpet: 'TP' };
-const PRESET_SPOT: Record<string, { x: number; y: number }> = {
-  drums: { x: 0.5, y: 0.2 }, bass: { x: 0.25, y: 0.3 }, guitar: { x: 0.75, y: 0.3 },
-  keys: { x: 0.2, y: 0.66 }, vocals: { x: 0.5, y: 0.66 }, percussion: { x: 0.8, y: 0.3 },
-};
+
+/** The maker's own instruments, by the app's key: their place on stage and their drawing follow it. */
+const APP_KEY: Record<string, string> = { acoustic: 'guitar', upright: 'double-bass' };
+const DRAWING: Record<string, InstrumentIconKey> = { acoustic: 'guitar', upright: 'cello' };
+export const appKey = (key: string | undefined) => (key ? APP_KEY[key] ?? key : undefined);
+export const drawingOf = (key: string | undefined): DotSpec => INSTRUMENT_GLYPHS[(DRAWING[key ?? ''] ?? (key && key in INSTRUMENT_GLYPHS ? key : 'other')) as InstrumentIconKey];
+/** The same drawing as an SVG, in the colour of what holds it. */
+export function iconSvg(key: string | undefined): string {
+  const g = drawingOf(key);
+  const line = (d: string, w: number) => `<path d="${d}" stroke-width="${w}"/>`;
+  return `<svg class="inst" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${g.d ? line(g.d, 2) : ''}${g.bold ? line(g.bold, 2 * (g.boldScale ?? 2)) : ''}${(g.solid ?? []).map(([x, y, r]) => line(`M${x} ${y}h0`, r * 2 + 2)).join('')}</svg>`;
+}
+
+/** An item as the app's layout rules read it. */
+export const asPlotItem = (i: { id: string; kind: string; x: number; y: number; lead?: boolean; instrument?: string; sings?: boolean; of?: string }): PlotItem => ({
+  ...(i.of ? { of: i.of } : {}),
+  id: i.id, kind: (i.kind === 'amp' ? 'stand' : i.kind) as PlotItem['kind'], x: i.x, y: i.y,
+  ...(i.kind === 'player' ? { instrument: appKey(i.instrument), lead: i.lead, sings: i.sings || i.instrument === 'vocals' } : {}),
+});
+/** A musician's usual place among the others (app: spotsFor), on a stage of W × D metres. */
+export function usualSpot(items: Item[], who: Item, width = 7.3, depth = 4.9): { x: number; y: number } {
+  const players = [...items, who].filter((i) => i.kind === 'player').map(asPlotItem);
+  return spotsFor(players, width, depth).get(who.id) ?? { x: who.x, y: who.y };
+}
 
 /** A musician circle from a preset (app: presetItem). */
 export function presetItem(key: string): Item {
-  const spot = PRESET_SPOT[key] ?? { x: 0.5, y: 0.5 };
-  const label = key === 'drums' ? 'Drums · riser' : key === 'bass' ? 'Bass amp' : key === 'guitar' ? 'Guitar amp' : PRESET_NAME[key] ?? key;
-  return { id: nid('i'), kind: 'player', code: CODE[key], label, x: spot.x, y: spot.y, instrument: key };
+  return { id: nid('i'), kind: 'player', code: CODE[key], label: PRESET_NAME[key] ?? key, x: 0.5, y: 0.5, instrument: key };
 }
 /** Gear and "Other musician" from the second chip row (app: StagePlotView add). */
 export function gearItem(kind: Kind): Item {
@@ -89,17 +113,24 @@ export function insertChannels<C>(inputs: C[], added: C[], group: number, groupO
   const at = inputs.findIndex((c) => groupOf(c) > group);
   return at < 0 ? [...inputs, ...added] : [...inputs.slice(0, at), ...added, ...inputs.slice(at)];
 }
-/** Removing an item removes its channels. */
-export const removeItem = (p: Plot, id: string): Plot => ({ items: p.items.filter((i) => i.id !== id), inputs: p.inputs.filter((c) => c.itemId !== id) });
+/** The monitor a musician brings, just downstage of them (app: monitorSpot). */
+export function addMonitor(p: Plot, m: Item): Plot {
+  if (p.items.length >= 40) return p;
+  const to = monitorSpot(p.items.map(asPlotItem), asPlotItem(m), 7.3, 4.9);
+  return addItem(p, { id: nid('i'), kind: 'wedge', of: m.id, ...to });
+}
+/** Removing an item removes its channels, and a musician takes their own monitor. */
+export const removeItem = (p: Plot, id: string): Plot => ({ items: p.items.filter((i) => i.id !== id && i.of !== id), inputs: p.inputs.filter((c) => c.itemId !== id) });
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export const moveItem = (p: Plot, id: string, x: number, y: number): Plot => ({ ...p, items: p.items.map((i) => (i.id === id ? { ...i, x: clamp01(x), y: clamp01(y) } : i)) });
 
 /** Lead vocal and bass already placed, a wedge in front, a speaker each side. */
 export function initialPlot(): Plot {
   let p: Plot = { items: [], inputs: [] };
-  p = addItem(p, { ...presetItem('vocals'), label: 'Lead vox', lead: true });
-  p = addItem(p, presetItem('bass'));
-  p = addItem(p, { id: nid('i'), kind: 'wedge', x: 0.5, y: 0.9 });
+  const vox = { ...presetItem('vocals'), label: 'Lead vox', lead: true }, bass = presetItem('bass');
+  p = addItem(p, { ...vox, ...usualSpot([bass], vox) });
+  p = addItem(p, { ...bass, ...usualSpot([vox], bass) });
+  for (const m of p.items.filter((i) => i.kind === 'player')) p = addMonitor(p, m);
   p = addItem(p, { id: nid('i'), kind: 'speaker', x: 0.03, y: 0.8 });
   p = addItem(p, { id: nid('i'), kind: 'speaker', x: 0.97, y: 0.8 });
   return p;

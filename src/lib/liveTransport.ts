@@ -1,3 +1,5 @@
+import { followsNow } from '@/lib/followsNow';
+
 /**
  * Live v2 transport (plan part D, direction A): Prev · state · Next. The
  * state button is the one control that changes with the moment; this picks
@@ -18,8 +20,12 @@ export type TransportState =
   | { kind: 'back'; until: number }
   /** Member, on their own: follow again. */
   | { kind: 'follow' }
-  /** Member, no leader on the channel or linked (offline, say): waiting, Prev / Next move them. */
+  /** Member, no leader on the channel or linked: waiting, Prev / Next move them. */
   | { kind: 'alone' }
+  /** Member with no signal here, nor the leader over Bluetooth: nothing is followed until it is back (Prev / Next move them). */
+  | { kind: 'cut' }
+  /** Nobody leads, and this phone may: take the lead, for the band to follow it. */
+  | { kind: 'take' }
   /** Who leads, or the stage manager: this song counts or plays, and Stop has its own place beside. */
   | { kind: 'going'; counting: boolean }
   /** Stage manager: the recording is opening. */
@@ -53,6 +59,10 @@ export interface TransportInput {
   finished?: boolean;
   /** A leader is on the channel or linked over Bluetooth (useStageLive). Unknown: as if it were. */
   leaderHere?: boolean;
+  /** This phone has no signal, nor the leader over Bluetooth: the leader's moves don't arrive. */
+  cut?: boolean;
+  /** This phone may take the lead, and nobody has led for a while (useStageLive). */
+  leadOpen?: boolean;
 }
 
 export function transportState(s: TransportInput): TransportState {
@@ -65,9 +75,11 @@ export function transportState(s: TransportInput): TransportState {
     return s.canPlay ? { kind: 'play' } : { kind: 'leading' };
   }
   if (s.followMode === 'peeking' && s.peekUntil) return { kind: 'back', until: s.peekUntil };
+  if (s.leadOpen) return { kind: 'take' };
   const own = s.followMode ? s.followMode === 'own' : !s.following;
   if (own) return { kind: 'follow' };
-  return s.leaderHere === false ? { kind: 'alone' } : { kind: 'following' };
+  const now = followsNow({ leads: false, cut: s.cut, leaderHere: s.leaderHere });
+  return { kind: now === 'cut' ? 'cut' : now === 'waiting' ? 'alone' : 'following' };
 }
 
 export interface RegiaTransportInput {

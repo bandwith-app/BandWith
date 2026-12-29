@@ -464,7 +464,7 @@ describe('Move all lines, with two voices at once', () => {
   };
   const lit = (dialog: HTMLElement) => Array.from(dialog.querySelectorAll('[data-move-lit] > span')).map((x) => x.textContent);
 
-  it('Lit in Live now: both lines of a pair, until the next one', async () => {
+  it('Lit now: both lines of a pair, until the next one', async () => {
     sheet({ stored: { ...stored, over: [[0, ON], [2, 2]] } });
     const dialog = await open();
     await waitFor(() => expect(document.querySelector('audio')).toBeTruthy());

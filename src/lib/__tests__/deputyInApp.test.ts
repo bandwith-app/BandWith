@@ -109,6 +109,18 @@ describe('deputy link → app', () => {
     expect(open.map((g) => g.id)).toEqual(['next']);
     expect(closed.map((g) => g.id)).toEqual(['older-cancelled', 'old']);
   });
+
+  // Walk 7, F1: at 12:50 last night's gig that ran late is still the one on top.
+  it('a booked gig running late stays on top', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 21, 0, 50));
+    const { open } = sortDeputyGigs([
+      gig({ id: 'asked', event_date: '2026-11-28' }),
+      gig({ id: 'late', status: 'available', event_date: '2026-11-20', start_time: '20:30:00', end_time: '00:30:00' }),
+    ]);
+    vi.useRealTimers();
+    expect(open.map((g) => g.id)).toEqual(['late', 'asked']);
+  });
 });
 
 describe('deputy notifications', () => {

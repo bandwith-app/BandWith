@@ -4,8 +4,8 @@ import type { AreaText } from '../../types';
 export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-screen",
-    title: "L’écran du Live : bandeau, morceau et boutons",
-    summary: "Ce qu’il y a sur l’écran du Live : le bandeau en haut, le morceau, les boutons en bas, et ce qui change sur les grands écrans.",
+    title: "L’écran du morceau : bandeau, paroles et boutons",
+    summary: "Ce qu’il y a sur l’écran du morceau : le bandeau en haut, le morceau, les boutons en bas, et ce qui change sur les grands écrans.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["écran du live", "bandeau", "transport", "précédent", "suivant", "colonne", "deck", "fin de la setlist", "hors ligne"],
@@ -13,18 +13,18 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Le Live s’ouvre sur le morceau. Un bandeau en haut dit où en est le groupe dans la setlist, le morceau occupe le centre et les gros boutons sont en bas. Tout le reste est dans **Options** (voir [[live-v2-options]]).",
+        text: "Touche **Live** sur un concert (à une répétition, le bouton est **Répéter**) : l’écran s’ouvre sur le morceau. Un bandeau en haut dit où en est le groupe dans la setlist, le morceau occupe le centre et les gros boutons sont en bas. Tout le reste est dans **Options** (voir [[live-v2-options]]).",
       },
-      { type: "shot", id: "live-v2-screen", caption: "Live avant le premier morceau : le morceau avec ses lignes d’accords, le tempo du décompte à côté de la tonalité, et Play." },
+      { type: "shot", id: "live-v2-screen", caption: "Avant le premier morceau : le morceau avec ses lignes d’accords, le tempo du décompte à côté de la tonalité, et Play." },
       {
         type: "list",
         title: "Le bandeau en haut",
         items: [
           "Tout en haut, en petit, qui mène : **Tu mènes** pour l’admin, **Tu suis** et le nom du leader pour un membre. Dessous, la place du morceau dans la setlist et son titre, par exemple 04/12 Superstition. Un morceau sauté ce soir est barré.",
-          "Sous le titre, la tonalité et le BPM, puis **Suivant** et le titre du morceau suivant, ou **Dernier morceau**. Pour l’admin qui mène, le BPM est celui du décompte, par exemple « Décompte · 100 BPM ». Les morceaux sautés ce soir ne comptent pas.",
+          "Sous le titre, la tonalité et le BPM, puis **Suivant** et le titre du morceau suivant, ou **Dernier morceau**. Pour l’admin qui mène, le BPM est celui du décompte, par exemple « Décompte · 100 BPM ». Les morceaux sautés ce soir ne sont pas proposés, et chaque morceau garde son numéro.",
           "Une barre fine avec un segment par section du morceau. Pendant que le groupe joue, la section en cours est allumée.",
           "Touche le bandeau pour ouvrir la setlist. Tu continues à suivre le leader pendant que tu la lis.",
-          "À droite, il y a deux boutons ronds : **Options** et X (**Quitter Live**). Sur un écran très étroit, il n’y a qu’**Options**, avec la sortie dedans.",
+          "À droite, il y a deux boutons ronds : **Options** et X (**Quitter Live** ; à une répétition, **Quitter la répétition**). Sur un écran très étroit, il n’y a qu’**Options**, avec la sortie dedans.",
           "Sans internet, une étiquette indique **Hors ligne**, **Hors ligne · groupe via Bluetooth**, ou « Hors ligne · contenu de … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil.",
         ],
       },
@@ -44,16 +44,16 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Ensuite**, vers la fin du morceau (voir [[live-v2-up-next]]).",
           "Tes notes sur le morceau, quand elles sont activées (voir [[my-notes-and-files]]).",
-          "Quand le dernier morceau de la setlist est terminé, **Fin de la setlist** avec le nombre de morceaux joués et **Quitter Live**.",
+          "Quand le dernier morceau de la setlist est terminé, **Fin de la setlist** et **Quitter Live** (à une répétition, **Quitter la répétition**).",
         ],
       },
       {
         type: "list",
-        title: "Silence pendant le Live",
+        title: "Silence pendant que tu joues",
         items: [
-          "Tant que le Live est à l’écran, les notifications de BandWith ne s’affichent pas et ne sonnent pas : elles attendent dans Alertes avec leur nombre en rouge, et une ligne dit combien sont arrivées une fois le Live fermé. Hors du Live, c’est pareil pendant qu’un morceau, un clic ou un décompte joue.",
-          "Sur Android, touche **Autoriser** à côté de **Couper les appels et les notifications pendant le Live**, une seule fois, et active l’accès pour BandWith. Ensuite, Ne pas déranger s’active avec le Live et se désactive après : les appels et les autres apps restent muets. Sur Android 10 à 14, une app que tu laisses passer dans Ne pas déranger sonne quand même. Sur un téléphone plus ancien, un appel peut quand même s’afficher à l’écran et, si ton propre mode Ne pas déranger est déjà activé, c’est lui qui décide qui peut sonner. Les alarmes sonnent quand même. Après trois heures sans toucher l’écran, sans nouveau morceau et sans rien qui joue, les appels sonnent de nouveau jusqu’au prochain geste ou morceau.",
-          "Sur iPhone et iPad, une app ne peut pas couper les appels. Touche **Comment faire** à côté de **Couper les appels pendant le Live** : avec ces étapes, tu crées une fois un mode de concentration rien que pour BandWith, qui s’active tout seul tant que BandWith est ouvert. Laisse Notifications urgentes désactivé : sinon, les rappels et les livraisons sonnent quand même. Ton mode Ne pas déranger reste comme il est.",
+          "Tant que l’écran du morceau est ouvert, les notifications de BandWith ne s’affichent pas et ne sonnent pas : elles attendent dans Alertes avec leur nombre en rouge, et une ligne dit combien sont arrivées une fois cet écran fermé. Ailleurs dans l’app, c’est pareil pendant qu’un morceau, un clic ou un décompte joue. L’alerte de départ du téléphone est retenue aussi : si son heure passe pendant que tu joues, elle ne s’affiche pas après.",
+          "Sur Android, touche **Autoriser** à côté de **Couper les appels et les notifications quand tu joues**, une seule fois, et active l’accès pour BandWith. Ensuite, Ne pas déranger s’active quand tu joues et se désactive après : les appels et les autres apps restent muets. Sur Android 10 à 14, une app que tu laisses passer dans Ne pas déranger sonne quand même. Sur un téléphone plus ancien, un appel peut quand même s’afficher à l’écran et, si ton propre mode Ne pas déranger est déjà activé, c’est lui qui décide qui peut sonner. Les alarmes sonnent quand même. Après trois heures sans toucher l’écran, sans nouveau morceau et sans rien qui joue, les appels sonnent de nouveau jusqu’au prochain geste ou morceau.",
+          "Sur iPhone et iPad, une app ne peut pas couper les appels. Touche **Comment faire** à côté de **Couper les appels quand tu joues** : avec ces étapes, tu crées une fois un mode de concentration rien que pour BandWith, qui s’active tout seul tant que BandWith est ouvert. Laisse Notifications urgentes désactivé : sinon, les rappels et les livraisons sonnent quand même. Ton mode Ne pas déranger reste comme il est.",
           "Sur un ordinateur, active toi-même Ne pas déranger : une page web ne peut pas couper les autres programmes.",
           "La ligne s’affiche avant le premier morceau, jamais au-dessus d’un morceau commencé. Une fois fermée, elle reste dans **Groupe** › **Notifications**.",
         ],
@@ -87,8 +87,8 @@ export const liveV2Texts: AreaText['articles'] = [
   },
   {
     id: "live-v2-options",
-    title: "Options dans le Live : vues, taille du texte et outils",
-    summary: "Tout ce que contient la feuille Options de l’écran du Live, ligne par ligne.",
+    title: "Options de l’écran du morceau : vues, taille du texte et outils",
+    summary: "Tout ce que contient la feuille Options de l’écran du morceau, ligne par ligne.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["options", "gros accords", "taille du texte", "transposer", "surlignage mobile", "accord suivant", "connexion", "plein écran", "quitter le live"],
@@ -118,8 +118,8 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Pendant le morceau**", "**Répéter** et **Tap tempo** du leader, affichés pendant que le groupe joue le morceau (voir [[live-v2-lead-a-song]])."],
           ["Tes notes", "L’interrupteur et les boutons de tes notes sur ce morceau (voir [[my-notes-and-files]])."],
           ["**Régie : audio d’ici**", "Les admins, et le membre choisi comme régie pour l’événement : fait de cet appareil celui qui joue l’audio des morceaux (voir [[stage-manager]]). Une fois qu’il joue, ses commandes reviennent à l’écran."],
-          ["**Plein écran**", "Donne tout l’écran au Live. Le bandeau et les boutons restent."],
-          ["**Quitter Live**", "Ferme le Live."],
+          ["**Plein écran**", "Le morceau occupe tout l’écran. Le bandeau et les boutons restent."],
+          ["**Quitter Live**", "Ferme l’écran du morceau. À une répétition, la ligne indique **Quitter la répétition**."],
         ],
       },
     ],
@@ -152,7 +152,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Play** est là sur tout morceau avec un BPM, aussi avec une bande ou pendant que la régie joue l’audio. Le fichier de la régie démarre calé sur la mesure 1 du groupe, et au milieu tu lis **Piste + groupe** pendant que cette piste joue.",
           "Un morceau sans BPM ne peut pas avoir de décompte : le bouton indique **Tu mènes** et le groupe te suit quand même d’un morceau à l’autre. Pour ajouter le BPM, voir [[song-live-settings]].",
-          "La façon dont le groupe compte se règle dans les options du décompte (voir [[count-in]]).",
+          "Qui donne le départ, l’app ou quelqu’un du groupe, se règle dans les options du décompte (voir [[count-in]]).",
         ],
       },
       {
@@ -200,7 +200,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Quand tu ouvres Live, tu suis le leader. Personne encore ? Au milieu, tu lis **En attente du leader** et tu fais avancer ton écran toi-même. Dès que le leader est là, le morceau à l’écran change avec lui, et pendant que le groupe joue le surlignage suit la musique. Un seul interrupteur pour les deux : le bouton du milieu, **Tu suis**.",
+        text: "Quand tu ouvres l’écran du morceau, tu suis le leader. Personne encore ? Au milieu, tu lis **En attente du leader** et tu fais avancer ton écran toi-même. Dès que le leader est là, le morceau à l’écran change avec lui, et pendant que le groupe joue le surlignage suit la musique. Un seul interrupteur pour les deux : le bouton du milieu, **Tu suis**. Si ton appareil perd le réseau, il dit **Pas de réseau** et se remet à suivre tout seul dès que le réseau revient.",
       },
       {
         type: "steps",
@@ -274,7 +274,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-step-songs",
     title: "Passer à un autre morceau : boutons, balayage, pédales et Annuler",
-    summary: "Quatre façons d’aller au morceau suivant ou précédent dans le Live, et comment le leader annule un balayage.",
+    summary: "Quatre façons d’aller au morceau suivant ou précédent pendant que tu joues, et comment le leader annule un balayage.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["balayage", "pédale", "tourne-page", "morceau suivant", "morceau précédent", "annuler", "flèches", "page suivante"],
@@ -282,7 +282,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Il y a quatre façons de passer à un autre morceau dans Live. Les morceaux sautés ce soir sont ignorés.",
+        text: "Il y a quatre façons de passer à un autre morceau sur cet écran. Les morceaux sautés ce soir sont ignorés.",
       },
       {
         type: "list",
@@ -347,7 +347,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-arrangement",
     title: "Changer l’ordre dans lequel les sections d’un morceau sont jouées",
-    summary: "En tant qu’admin, règle l’ordre des sections d’un morceau pour ce soir seulement ou pour toujours, depuis Options dans le Live.",
+    summary: "En tant qu’admin, règle l’ordre des sections d’un morceau pour ce soir seulement ou pour toujours, depuis Options sur l’écran du morceau.",
     roles: ["admin"],
     kind: "task",
     keywords: ["arrangement", "ordre des sections", "version courte", "ce soir seulement", "toujours", "répéter le refrain", "sauter un couplet", "comme écrit"],
@@ -360,7 +360,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Dans le Live, va au morceau et touche **Options**.",
+          "Sur l’écran du morceau, va au morceau et touche **Options**.",
           "Touche **Arrangement**. La ligne montre l’ordre joué en ce moment.",
           "Sous **Ordre**, monte ou descends une section avec les flèches, ou enlève-la avec ×.",
           "Sous **Ajouter une section**, touche le nom d’une section pour l’ajouter à la fin de l’ordre. Touche-le encore pour la jouer une fois de plus.",
@@ -382,7 +382,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Si l’enregistrement du morceau est coupé et que ses sections sont marquées (voir [[live-v2-track-sections]]), Live suit ces sections et l’appareil du régisseur lance quand même le fichier. Un ordre à vous, ou **Comme écrit**, l’emporte sur elles : alors aucun fichier ne joue.",
+        text: "Si l’enregistrement du morceau est coupé et que ses sections sont marquées (voir [[live-v2-track-sections]]), les écrans suivent ces sections et l’appareil du régisseur lance quand même le fichier. Un ordre à vous, ou **Comme écrit**, l’emporte sur elles : alors aucun fichier ne joue.",
       },
       {
         type: "roles",
@@ -396,7 +396,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-tempo-map",
     title: "Trouver le tempo d’un enregistrement, sa mesure 1 et ses changements",
-    summary: "En tant qu’admin, laisse l’app écouter l’enregistrement du morceau : elle trouve le BPM, où est la mesure 1 et où le tempo change, pour que chaque écran le suive mesure par mesure.",
+    summary: "En tant qu’admin, fais écouter à l’app le fichier du morceau : dans Piste, elle trouve le BPM, la mesure 1 et les changements de tempo, pour que chaque écran le suive mesure par mesure.",
     roles: ["admin"],
     kind: "task",
     keywords: ["carte de tempo", "changement de tempo", "bande", "séquence", "piste de clic", "clic", "midi", "daw", "mesure 1", "premier temps fort", "ritardando"],
@@ -404,65 +404,66 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Si le morceau a un enregistrement, l’app peut l’écouter et trouver le BPM, la mesure 1 et chaque moment où ça accélère ou ralentit. La surbrillance, les accords, la lumière de tempo et le décompte suivent ensuite l’enregistrement mesure par mesure sur chaque téléphone.",
+        text: "Avec un fichier sur le morceau (son enregistrement ou une bande), l’app peut l’écouter et trouver le BPM, la mesure 1 et chaque accélération ou ralentissement. La surbrillance, les accords, la lumière du tempo et le décompte le suivent alors mesure par mesure sur chaque téléphone.",
       },
       {
         type: "steps",
         title: "Trouver le tempo",
         items: [
-          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, ouvre **Tempo et bande-son**.",
-          "Touche **Trouver le tempo**. L’app écoute sur ton appareil, même un fichier que tu viens de choisir : il faut quelques secondes, plus pour un long morceau.",
-          "Touche **Écouter** : l’enregistrement joue avec un clic. Les clics ne tombent pas sur le temps ? Touche **Moitié** ou **Double**, ou tape le tempo sur **Tap**.",
-          "Quand un enregistrement peut se compter de plusieurs façons, ou que le morceau a déjà un tempo, l’app montre entre quoi choisir, trois au plus, chacun avec son bouton pour l’entendre. **Utiliser** en prend un, **Garder** laisse ce que le morceau a : rien ne change avant cela.",
-          "Touche **Enregistrer** en haut : tout s’enregistre avec le morceau.",
+          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**. La première fois, l’app écoute le fichier sur ton appareil : quelques secondes, davantage pour un long morceau.",
+          "**Piste** s’ouvre sur **Tempo**, avec le morceau dessiné sur ses mesures. Touche **Lecture** avec **Clic** activé. Les clics tombent sur le temps ? Touche alors **En rythme**.",
+          "Ce n’est pas le cas ? Ouvre la ligne du tempo et touche **Moitié** ou **Double**, ou tape le tempo sur **Tap**. **Le rechercher** réécoute le fichier.",
+          "Quand le fichier peut se compter de plusieurs façons, tu choisis : **Utiliser** en prend une, **Garder** laisse ce qu’il y a, et chacune a son bouton pour l’écouter. Quand le morceau indique un autre BPM que le fichier, l’app demande lequel est le bon : **Tempo bande** ou **Tempo morceau**.",
+          "Avec un fichier stéréo, l’app peut ensuite proposer un clic sur un côté : **Ajouter le clic** ou **Rester en stéréo**. Touche **Enregistrer** en haut du morceau : tout est enregistré avec lui.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "Un lien YouTube, Spotify ou autre ne peut pas être écouté. Ajoute l’enregistrement comme fichier dans **Détails**, ou utilise **Tap**.",
+        text: "Un lien YouTube, Spotify ou autre ne peut pas être écouté. Ajoute le fichier dans **Détails** avec **Ajouter une bande**, ou touche **Jouer par-dessus l’enregistrement** quand le morceau en a un. Sans fichier, **Piste** s’ouvre quand même, avec **Compter le morceau en mesures** : les mesures vont au tempo du morceau.",
       },
       {
         type: "steps",
         title: "Régler la mesure 1",
         items: [
-          "Sous **Où commence le morceau**, tu vois l’enregistrement avec un 1 dessus. C’est la mesure 1 : là où finit le décompte et d’où la musique se compte.",
-          "Fais glisser le 1, ou déplace-le d’un temps à la fois avec − et +.",
-          "Touche **Écouter la mesure 1** pour l’entendre avec le clic. Pendant qu’il joue, tu peux aussi toucher **C’est le 1** juste dessus.",
+          "Dans **Tempo**, le 1 sur le dessin du morceau est la mesure 1 : là où finit le décompte et d’où l’on compte la musique. Fais-le glisser sur le premier temps.",
+          "Ou ouvre la ligne du tempo : **Mesure 1, d’un temps** et **Mesure 1, d’un poil** la déplacent avec − et +. **Écouter la mesure 1** la joue avec le clic.",
+          "Le groupe entre avant la mesure 1 ? Règle **Levée** : le nombre de temps avant la mesure 1.",
         ],
       },
       {
         type: "list",
         title: "Changements de tempo",
         items: [
-          "Sous **Changements de tempo**, chaque ligne dit à partir de quand et à quelle vitesse. **Écouter le changement** joue le premier avec le clic.",
-          "Le crayon corrige une ligne, la corbeille l’enlève, **Ajouter un changement** en ajoute une. L’app suit le morceau, mais peut ne pas entendre une fin qui ne ralentit que sur les derniers temps : ajoute ce changement à la main.",
-          "L’enregistrement a été fait avec un clic ? **Piste de clic** lit le clic seul et **Fichier MIDI** un fichier MIDI standard avec le tempo : les deux sont exacts. Exporte-les depuis le même début que l’enregistrement.",
+          "Pour en ajouter un, lance la lecture ou touche le dessin du morceau à cet endroit, puis le bouton qui ajoute un changement de tempo à cette mesure. Chaque changement a sa ligne, avec la mesure où il commence et sa vitesse. **Écouter le changement** le joue avec le clic, **Retirer** l’enlève.",
+          "L’app suit le fichier, mais peut ne pas entendre un ralentissement sur les derniers temps seulement : ajoute ce changement à la main.",
+          "Le fichier a été fait avec un clic ? Sous **Tempo exact depuis ta DAW**, **Piste de clic** lit le clic seul et **Fichier MIDI** un fichier MIDI standard avec le tempo : les deux sont exacts. Exporte-les du même projet que le fichier.",
         ],
       },
       {
         type: "list",
         title: "Bon à savoir",
         items: [
-          "Le tempo de l’enregistrement, sa mesure 1 et ses changements appartiennent à ce fichier. Si tu changes l’enregistrement du morceau, ils ne servent pas pour le nouveau : trouve-les de nouveau.",
-          "Le BPM du morceau n’est pas celui de l’enregistrement ? L’app le dit, et les paroles suivent l’enregistrement. Choisis lequel des deux utiliser.",
-          "Le décompte utilise le tempo de la mesure 1. Si l’enregistrement compte déjà tout seul, l’app le dit sous **Décompte** : **Utiliser ce décompte** n’ajoute pas de clics par-dessus.",
-          "Un morceau sans changements de tempo joue à un seul BPM. Une section avec un tempo dans son nom, par exemple « Bridge = 92 », joue à 92.",
-          "Les changements de tempo ne sont pas utilisés pour un morceau qui a son propre ordre de sections (voir [[live-v2-arrangement]]). Avec les parties du morceau marquées sur un enregistrement coupé, si (voir [[live-v2-track-sections]]).",
+          "Les mesures, la mesure 1 et les changements de tempo appartiennent à ce fichier. Mets un autre fichier sur le morceau et la ligne **Faire suivre les paroles** te demande de revérifier le tempo.",
+          "Le décompte utilise le tempo de la mesure 1. Si la bande compte déjà seule, l’app le dit sous **Décompte** : **Utiliser ce décompte** n’ajoute aucun clic par-dessus.",
+          "Un morceau sans changement de tempo se joue à un seul BPM.",
+          "Les changements de tempo ne servent pas quand le groupe joue son propre ordre de sections (voir [[live-v2-arrangement]]).",
+          "Avec Pro, l’app peut aussi jouer le clic à part, sur un côté, en rythme avec la bande. La bande telle quelle reste gratuite.",
+          "La bande change de tonalité avec le morceau une fois la sienne indiquée : dans **Son**, **Ce fichier est en**. Une bande de plus de 7 minutes ne peut pas changer de tonalité.",
         ],
       },
-      { type: "shot", id: "live-v2-bar1-found", caption: "Tempo et bande-son avec le tempo trouvé dans l’enregistrement : le BPM, la mesure 1 et où il change." },
+      { type: "shot", id: "live-v2-bar1-found", caption: "Piste, sur Tempo : le tempo trouvé dans le fichier, la mesure 1 et les boutons pour l’écouter." },
       {
         type: "note",
         tone: "privacy",
-        text: "L’enregistrement est écouté sur ton appareil. La piste de clic et le fichier MIDI que tu choisis y sont lus aussi, et ne sont pas envoyés.",
+        text: "Le fichier est écouté sur ton appareil. La piste de clic et le fichier MIDI que tu choisis y sont lus aussi et ne sont pas envoyés.",
       },
     ],
   },
   {
     id: "live-v2-ready-for-live",
-    title: "Prêt pour Live : ce qu’il faut à un morceau avant le concert",
-    summary: "Sur un morceau et sur une setlist, vois ce dont Live a besoin pour suivre chaque morceau avec le groupe et, en tant qu’admin, comment le régler.",
+    title: "Prêt à jouer : ce qu’il faut à un morceau avant le concert",
+    summary: "Sur un morceau et sur une setlist, vois ce qu’il faut aux écrans du groupe pour suivre chaque morceau et, en tant qu’admin, comment le régler.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["prêt pour live", "mesure 1", "tempo", "lignes d’accords", "durée de la piste", "points à régler", "setlist", "medley"],
@@ -470,29 +471,29 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Avant le concert, BandWith vérifie ce dont Live a besoin pour suivre chaque morceau avec le groupe. Dans le menu du morceau, la ligne **Prêt pour Live** affiche une coche, ou le nombre de points à régler. Touche-la pour voir la liste. Pour un admin, chaque correction est un bouton qui ouvre l’éditeur du morceau à cette étape.",
+        text: "Avant le concert, BandWith vérifie ce qu’il faut aux écrans du groupe pour suivre chaque morceau. Dans le menu du morceau, la ligne **Prêt à jouer** affiche une coche, ou le nombre de points à régler. Touche-la pour voir la liste. Pour un admin, chaque correction est un bouton qui ouvre l’éditeur du morceau à cette étape.",
       },
       {
         type: "table",
         head: ["Vérification", "Prêt quand", "Comment un admin le règle"],
         rows: [
-          ["**Tempo**", "Le morceau a un BPM. Sans lui, Live ne peut pas le suivre.", "« Règle le tempo : tape-le ou prends-le de l’enregistrement. » ouvre le **BPM** dans **Détails**."],
-          ["**Mesure 1**", "Le morceau n’a pas de piste, ou la mesure 1 est réglée dans sa piste (voir [[live-v2-tempo-map]]). Sans elle, la piste et les écrans peuvent être décalés du décompte.", "« Indique où est la mesure 1, dans Où commence le morceau. » ouvre **Où commence le morceau**. L’app peut la trouver dans la piste."],
-          ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles. Sans rien d’écrit, c’est une simple information : Live joue quand même la piste et la lumière du tempo, et le morceau ne compte pas parmi ceux qui ne sont pas prêts.", "Rien à régler. Pour allumer les accords dans Live, écris-les au-dessus des paroles ou en lignes, ou importe une grille d’accords."],
-          ["**Synchro des paroles**", "Synchronisées avec [[live-v2-sync-lines]], ou estimées d’après la durée du morceau (pour information). Modifier les paroles garde la synchro de chaque ligne toujours là (un mot corrigé la garde entière) ; une ligne nouvelle est à retaper : c’est à corriger, par exemple « Ligne 9 · Retape son temps ».", "« Resynchronise les paroles, dans Synchro des paroles. » ouvre **Synchro des paroles**."],
-          ["**Durée de la piste**", "La piste n’est pas beaucoup plus courte que les paroles, ou les parties du morceau qu’elle joue sont marquées (voir [[live-v2-track-sections]]). Sinon une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps.", "« Marque les parties du morceau que joue cette piste, dans Parties du morceau sur l’enregistrement. » ouvre **Parties du morceau sur l’enregistrement**."],
+          ["**Tempo**", "Le morceau a un BPM. Sans lui, les écrans ne peuvent pas le suivre.", "« Règle le tempo : tape-le ou prends-le de l’enregistrement. » ouvre le **BPM** dans **Détails**."],
+          ["**Mesure 1**", "Le morceau n’a pas de fichier par-dessus lequel jouer, ou la mesure 1 est réglée dans **Piste** (voir [[live-v2-tempo-map]]). Sans elle, la bande et les écrans peuvent être décalés de tout le décompte.", "« Règle le tempo et la mesure 1, dans Piste. » mène à **Détails**, sous **Piste** : touche **Faire suivre les paroles**."],
+          ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, seules les paroles s’affichent. Sans rien d’écrit, c’est une simple information : la piste et la lumière du tempo fonctionnent quand même, et le morceau ne compte pas parmi ceux qui ne sont pas prêts.", "Rien à régler. Pour que les accords s’allument, écris-les au-dessus des paroles ou en lignes, ou importe une grille d’accords."],
+          ["**Synchro des paroles**", "Vérifié dans **Piste** (voir [[live-v2-sync-lines]]), ou estimé d’après la durée du morceau (à titre d’information). Une ligne nouvelle ou modifiée peut demander qu’on revérifie sa place : c’est à corriger, par exemple « Ligne 9 · Retape son temps ».", "« Vérifie où entrent les paroles, dans Piste. » mène à **Faire suivre les paroles**, puis **Paroles**."],
+          ["**Durée de la piste**", "La piste n’est pas bien plus courte que les paroles, ou ses sections dans **Piste** disent ce qu’elle joue (voir [[live-v2-track-sections]]). Sinon une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps.", "« Vérifie les sections, dans Piste. » mène à **Faire suivre les paroles**, puis **Sections**."],
         ],
       },
-      { type: "shot", id: "live-v2-ready-song", caption: "Prêt pour Live sur un morceau dont la piste n’a pas encore de mesure 1 : chaque vérification, et comment un admin la règle." },
+      { type: "shot", id: "live-v2-ready-song", caption: "Prêt à jouer sur un morceau dont la piste n’a pas encore de mesure 1 : chaque vérification, et comment un admin la règle." },
       {
         type: "list",
         title: "Sur une setlist",
         items: [
-          "La setlist d’un concert ou d’une répétition affiche une ligne comme « 3 morceaux ne sont pas prêts pour Live ». Touche-la pour voir ces morceaux et ce qui manque à chacun.",
-          "Quand tous les morceaux sont prêts, la ligne indique **Tous les morceaux sont prêts pour Live**.",
+          "La setlist d’un concert ou d’une répétition affiche une ligne comme « 3 morceaux ne sont pas prêts à jouer ». Touche-la pour voir ces morceaux et ce qui manque à chacun.",
+          "Quand tous les morceaux sont prêts, la ligne indique **Tous les morceaux sont prêts à jouer**.",
         ],
       },
-      { type: "shot", id: "live-v2-ready-setlist", caption: "La setlist de ce soir : la ligne sous les morceaux dit qu’un morceau n’est pas prêt pour Live." },
+      { type: "shot", id: "live-v2-ready-setlist", caption: "La setlist de ce soir : la ligne sous les morceaux dit qu’un morceau n’est pas prêt à jouer." },
       {
         type: "note",
         tone: "tip",
@@ -502,8 +503,8 @@ export const liveV2Texts: AreaText['articles'] = [
   },
   {
     id: "live-v2-sync-lines",
-    title: "Synchro des paroles : touche là où chaque ligne commence",
-    summary: "En tant qu’admin, tape en rythme sur la piste du morceau, ou indique combien de mesures dure chaque ligne, pour que Live suive les lignes là où elles sont chantées.",
+    title: "Calage des paroles : vérifie où entre chaque ligne",
+    summary: "En tant qu’admin, regarde où tombe chaque ligne des paroles sur les mesures du morceau et corrige-la à la main ou à l’oreille, pour que les écrans suivent les mots là où ils sont chantés.",
     roles: ["admin"],
     kind: "task",
     keywords: ["synchroniser les lignes", "taper en rythme", "mesures par ligne", "temps des lignes", "paroles", "annuler", "retour 5 s", "estimées", "paroles modifiées"],
@@ -511,69 +512,67 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Tant que tu ne les synchronises pas, Live place les lignes d’après la durée du morceau. Une écoute suffit : touche quand chaque ligne commence, et Live suit les lignes là où elles sont chantées. Les sections et leurs lignes d’accords suivent aussi les lignes : un couplet long ou un refrain court jouent les mesures qu’ils ont vraiment.",
+        text: "**Piste** place chaque ligne sur les mesures, d’après les accords et les sections. Écoute une fois et corrige ce qui entre trop tôt ou trop tard : les écrans suivent ensuite les lignes là où elles sont chantées.",
       },
       {
         type: "steps",
-        title: "Ouvrir Synchro des paroles",
+        title: "Ouvrir les paroles",
         items: [
-          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, ouvre **Tempo et bande-son** : la ligne est à la fin.",
-          "Touche **Synchro des paroles**. La ligne montre ce qui est enregistré : **Estimées d’après la durée du morceau.**, **Synchronisées : tapées en écoutant la piste**, **Synchronisées : mesures par ligne** ou **Synchronisées : temps d’un fichier .lrc** (voir [[import-chords-and-lyrics]]).",
+          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**.",
+          "Touche **Paroles**. Le titre demande **Les paroles suivent ?** Un point sur un onglet signale qu’il reste quelque chose à vérifier.",
         ],
       },
       {
         type: "steps",
-        title: "Tape en rythme sur la piste",
+        title: "Écouter et déplacer une ligne",
         items: [
-          "Touche **Play**. Sur le grand bouton, tu vois la prochaine ligne à taper. Sur un appareil à double écran plié comme un ordinateur portable, les lignes sont sur la moitié du haut et les boutons sur celle du bas, sous tes mains.",
-          "Touche le bouton quand chaque ligne commence. Une ligne d’accords sans rien de chanté après, comme une intro ou un solo, se tape quand ses accords commencent ; une ligne d’accords suivie de lignes chantées commence avec elles.",
-          "Trop tôt ? **Annuler** retire le dernier tap. Perdu ? **Retour 5 s** ramène la piste en arrière et retire les lignes tapées après ce point. **Recommencer** les retire toutes.",
-          "Quand toutes les lignes sont marquées, touche **OK**, puis **Enregistrer** en haut du morceau.",
-          "Besoin d’une pause ? Ferme (X, Retour ou un toucher à côté) : il demande, par exemple, « Enregistrer 12 lignes ? ». **Enregistrer**, sous **Tu finiras plus tard**, garde tes taps sur cet appareil, et rouvrir **Synchro des paroles** reprend à la ligne suivante. **Continuer** reste, **Abandonner** les supprime.",
+          "Touche **Lecture** : chaque ligne s’allume sur sa mesure.",
+          "Une ligne arrive trop tôt ou trop tard ? Touche-la, puis déplace-la avec − et +, d’un temps ou d’une mesure à la fois. **Écouter** rejoue depuis juste avant.",
+          "Quand les lignes entrent là où elles sont chantées, touche **Elles suivent**, puis **Enregistrer** en haut du morceau.",
         ],
       },
-      { type: "shot", id: "live-v2-sync-lines", caption: "Synchro des paroles pendant que la piste joue : trois lignes tapées, la suivante sur le grand bouton." },
+      { type: "shot", id: "live-v2-sync-lines", caption: "Piste, sur Paroles : les lignes sur leurs mesures, avec les boutons pour en déplacer une et l’écouter." },
       {
         type: "steps",
-        title: "Déplacer toutes les lignes ensemble",
+        title: "Refaire une section à l’oreille",
         items: [
-          "Toutes les lignes s’allument un peu trop tôt ou trop tard ? Ouvre **Synchro des paroles** sur un morceau synchronisé avec sa piste : sous les boutons, il y a **Déplacer toutes les lignes**.",
-          "Touche **Lecture**, ou une ligne de la liste pour partir juste avant. **Allumée maintenant dans Live** montre la ligne que Live allumerait à ce moment.",
-          "Touche 0,1 s ou 0,5 s sous **Plus tôt** ou **Plus tard** jusqu’à ce que ce soit juste, puis touche **OK** et enregistre le morceau.",
+          "Touche **À l’oreille** sur une section : elle joue, et tu vois la prochaine ligne à taper.",
+          "Touche le grand bouton **Tap** quand chaque ligne commence. **Une en arrière** annule le dernier.",
+          "Après la dernière ligne de la section, le marquage s’arrête et la section rejoue pour que tu écoutes.",
         ],
       },
       {
         type: "steps",
-        title: "Sans piste : mesures par ligne",
+        title: "Toutes trop tôt ou trop tard",
         items: [
-          "Sans enregistrement, avec un que cet appareil ne peut pas lire, ou dans **Mesures par ligne**, chaque ligne a − et + pour dire combien de mesures elle dure, depuis la mesure 1. On part de l’estimation de Live.",
-          "Touche **OK** et enregistre le morceau. **Utiliser l’estimation** retire une synchro enregistrée.",
+          "Toutes les lignes entrent un poil trop tôt ou trop tard ? C’est alors la mesure 1 qui est décalée : dans **Tempo**, fais glisser le 1, ou déplace-le avec **Mesure 1, d’un poil** (voir [[live-v2-tempo-map]]).",
+          "Les lignes suivent les mesures.",
         ],
       },
       {
         type: "steps",
         title: "Deux voix en même temps",
         items: [
-          "Quand deux chanteurs se chevauchent, dans **Mesures par ligne**, active **Ensemble** entre leurs deux lignes (présent quand deux lignes voisines ont des voix différentes, indiquées dans les paroles). Les deux restent allumées jusqu’au début de la ligne suivante ou d’un solo, chacune avec ses accords.",
-          "Touche **OK** et enregistre le morceau. Le début des lignes ne change pas.",
+          "Quand deux chanteurs se chevauchent, active **Ensemble** entre leurs deux lignes (proposé quand des lignes voisines ont des voix différentes, marquées dans les paroles). Les deux restent allumées jusqu’à la ligne suivante.",
+          "Touche **Enregistrer** en haut du morceau.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "La synchro compte depuis la mesure 1 et suit les changements de tempo : si la piste a un décompte, règle d’abord la mesure 1 dans **Où commence le morceau**. Un changement de tempo ensuite ne la perd pas, ni la modification des paroles : à l’enregistrement, l’app indique « Enregistré. Synchro conservée », ou nomme les nouvelles lignes à retaper. L’étape a besoin des paroles : sans elles, elle indique « Écris d’abord les paroles. »",
+        text: "Si les paroles changent plus tard, la ligne **Faire suivre les paroles** indique **Les paroles ont changé : vérifie-les**. Un morceau sans paroles affiche **Ajoute les paroles au morceau et elles se placent ici sur les mesures.**",
       },
       {
         type: "note",
         tone: "tip",
-        text: "Un enregistrement coupé à certaines sections (voir [[live-v2-track-sections]]) ne peut pas être marqué en rythme : utilise **Mesures par ligne**. Les lignes marquées avant que ses parties soient indiquées doivent être resynchronisées.",
+        text: "Le fichier saute une partie du morceau ? Retire cette section dans **Sections** (voir [[live-v2-track-sections]]) : ses lignes sont laissées de côté, et **Remettre** les ramène.",
       },
     ],
   },
   {
     id: "live-v2-track-sections",
-    title: "Marquer les parties du morceau que joue un enregistrement coupé",
-    summary: "En admin, quand l’enregistrement d’un morceau est une version courte ou un morceau de medley, marque les parties du morceau qu’il joue pour que Live les suive et que la piste joue quand même.",
+    title: "Sections : fais-les correspondre au fichier, même coupé",
+    summary: "En tant qu’admin, vérifie que les sections correspondent au fichier du morceau mesure par mesure, et retire ce qu’une version courte ou un extrait de medley saute.",
     roles: ["admin"],
     kind: "task",
     keywords: ["sections de cette piste", "version coupée", "version courte", "medley", "piste d’accompagnement", "piste plus courte", "comme écrit"],
@@ -581,37 +580,36 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Un enregistrement qui saute des sections (une version courte, un morceau de medley) ne correspond pas au morceau tel qu’il est écrit. **Prêt pour Live** indique alors « La piste semble bien plus courte que les paroles (une version coupée ?). » Marque les sections que joue l’enregistrement, dans son ordre : Live les suit sur chaque téléphone et l’appareil du régisseur lance quand même le fichier, calé mesure par mesure.",
+        text: "Un fichier qui saute des sections (version courte, extrait de medley) ne correspond pas au morceau tel qu’il est écrit. **Prêts à jouer** dit alors « La piste semble bien plus courte que les paroles (une version coupée ?). » Dans **Piste**, sur **Sections**, indique ce que joue le fichier : les écrans le suivent sur chaque téléphone, mesure par mesure.",
       },
       {
         type: "steps",
-        title: "Marquer les parties du morceau",
+        title: "Faire correspondre les sections",
         items: [
-          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, ouvre **Tempo et bande-son** : la ligne est à la fin.",
-          "Touche **Parties du morceau sur l’enregistrement** (**Parties du morceau sur la bande-son** si le groupe joue avec une bande-son). La ligne affiche **Comme écrit** ou les sections marquées.",
-          "Sous **Ordre**, retire avec × les sections que l’enregistrement saute et déplace les autres avec les flèches dans l’ordre de l’enregistrement.",
-          "Sous **Ajouter une section**, touche le nom d’une section pour l’ajouter à la fin, par exemple un refrain que l’enregistrement rejoue.",
-          "Touche **OK**, puis **Enregistrer** en haut du morceau.",
+          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**, puis **Sections**.",
+          "Chaque section a ses mesures : − et + la raccourcissent ou l’allongent. Touche une section pour la renommer, ou la retirer avec la corbeille quand le fichier la saute.",
+          "Pour en couper une en deux, lance la lecture ou touche le dessin du morceau à cette mesure, puis le bouton qui y fait commencer une section.",
+          "Ou touche **Touche-les pendant la lecture** : le fichier joue et tu touches **Tap** quand chaque section commence. **Une en arrière** annule, **OK** garde ce que tu as marqué.",
+          "Touche **Tout correspond**, puis **Enregistrer** en haut du morceau.",
         ],
       },
-      { type: "shot", id: "live-v2-track-sections", caption: "Parties du morceau sur l’enregistrement : l’ordre joué par l’enregistrement, Ajouter une section, Comme écrit et OK." },
+      { type: "shot", id: "live-v2-track-sections", caption: "Piste, sur Sections : les sections l’une après l’autre, chacune en mesures." },
       {
         type: "list",
         title: "Bon à savoir",
         items: [
-          "La ligne apparaît pour un morceau avec un enregistrement téléversé et au moins deux sections.",
-          "Les sections sont marquées pour un enregistrement. Si tu changes l’enregistrement du morceau, elles ne servent plus jusqu’à ce que tu les marques de nouveau.",
-          "**Comme écrit** les efface : l’enregistrement joue le morceau tel qu’il est écrit.",
-          "Les changements de tempo et la mesure 1 appartiennent à l’enregistrement, ils restent donc valables.",
-          "Un ordre que le groupe fixe dans Live, ou **Comme écrit** là, l’emporte sur les sections de l’enregistrement. Alors l’appareil du régisseur ne lance aucun fichier (voir [[live-v2-arrangement]]).",
-          "Un enregistrement coupé à certaines sections ne peut pas être marqué en rythme dans **Synchro des paroles** : utilise **Mesures par ligne**.",
+          "Sous le titre, l’app indique si les mesures correspondent au fichier.",
+          "Les lignes d’une section retirée sont laissées de côté : **Paroles** dit combien, avec **Remettre**.",
+          "**Annuler**, en haut de **Piste**, annule le dernier changement.",
+          "Les sections appartiennent à un fichier. Mets un autre fichier sur le morceau et revérifie-les.",
+          "Un ordre fixé par le groupe sur l’écran du morceau, ou **Comme écrit**, l’emporte sur les sections du fichier. L’appareil de lecture ne joue alors aucun fichier (voir [[live-v2-arrangement]]).",
         ],
       },
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Marque les parties du morceau dans son éditeur, sous **Tempo et bande-son**." },
-          { role: "member", text: "Les suit dans Live. Voit si l’étape est faite, avec **Prévenir l’admin**." },
+          { role: "admin", text: "Ajuste les sections dans l’éditeur du morceau, dans **Piste**." },
+          { role: "member", text: "Les suit en jouant. Voit si l’étape est faite, avec **Prévenir l’admin**." },
         ],
       },
     ],

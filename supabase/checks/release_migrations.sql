@@ -210,7 +210,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217, 178 → 223, 221 → 223, 173 → 229, 221 → 231, 209 → 300.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217, 178 → 223, 221 → 223, 173 → 229, 221 → 231, 209 → 300, 209 → 362.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209, 217 → 218, 190 → 219, 191 → 219, 180 → 219. A row can be true out of order;
@@ -234,7 +234,7 @@ flag AS (SELECT CASE WHEN to_regclass('public.app_flags') IS NULL THEN '{}'::tex
                      ELSE xpath('//key/text()', query_to_xml('SELECT key FROM public.app_flags', true, false, ''))::text[] END AS keys),
 marker(m, f, txt) AS (VALUES
   ('209', 'bw_rider_view', '''monitor_mixes'', s.monitor_mixes,'),
-  ('209', 'bw_rider_view', 'WHEN b.settings ->> ''stage_units'' IN (''metric'', ''imperial'') THEN b.settings ->> ''stage_units'''),
+  -- (209's stage_units line is gone from bw_rider_view: 362 rewrites it, its proof is 362's own marker below)
   ('209', 'bw_trg_event_copy_band_stage', 'OR jsonb_array_length(b.monitor_mixes) > 0)'),
   -- an earlier 209 swallowed a failed copy in silence: the final one warns
   ('209', 'bw_trg_event_copy_band_stage', 'RAISE WARNING ''bw_trg_event_copy_band_stage: %'', SQLERRM;'),
@@ -664,7 +664,110 @@ marker(m, f, txt) AS (VALUES
   ('344', 'bw_344_lines', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
   -- 345 (2.0.1): the owners' own bands
   ('345', 'bw_owner_band_give', 'm.user_id = ANY (public.bw_owner_ids())'),
-  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')')
+  ('345', 'bw_trg_owner_bands', 'AND (TG_OP = ''INSERT'' OR OLD.role IS DISTINCT FROM ''admin'')'),
+  -- 346 (2.0.x): a digital score keeps what its song was when its file arrived
+  ('346', 'bw_trg_score_anchor', 'pg_column_size(NEW.form -> ''anchor'') < 262144 THEN'),
+  -- 347: plans and payments
+  ('347', 'bw_347_lines', 'public.bw_checkout_hold(p_band_id, v_uid, p_plan), CASE WHEN v_reason = ''already_paid'' THEN ''payment_arriving'' END)'),
+  ('347', 'bw_checkout_hold', 'THEN ''payment_failed_other'''),
+  ('347', 'bw_billing_alerts', 'created_at < now() - interval ''15 minutes'''),
+  ('347', 'bw_refused_until', 'CASE WHEN a.grace_until IS NOT NULL AND a.cancel_at IS NULL THEN a.grace_until'),
+  ('347', 'bw_billing_note_account', 'refunded_until = CASE WHEN p_status IN (''active'', ''trialing'', ''canceled'') THEN NULL ELSE a.refunded_until END'),
+  ('347', 'bw_billing_alerts', 'public.bw_billing_problem(o.provider, o.event_id, o.payload, o.error)'),
+  ('347', 'bw_payment_account', 'a.last_event_at < w.created_at + interval ''1 day'''),
+  ('347', 'bw_payment_proved', 'w.proved_at IS NULL AND w.settled_at IS NOT NULL'),
+  ('347', 'bw_two_payers_notices', 'a.two_told IS DISTINCT FROM a.current_period_end'),
+  ('347', 'bw_two_payers_text', 'Bitte um die Kündigung unter Tarif'),
+  -- 348: what became of an invite, and a no taken back
+  ('348', 'bw_invitation_state', 'AND NOT v_over AND v_inv.declines_undone < 3'),
+  ('348', 'bw_undecline_invitation', 'declines_undone = bi.declines_undone + 1'),
+  -- 350: who hasn't answered is reminded, and what each one said about a possible date is kept
+  ('350', 'bw_remind_unanswered', 'WHERE r.sent_at <= now() - interval ''24 hours'''),
+  ('350', 'bw_trg_event_hold_said', 'said_free = v_free, said_busy = v_busy'),
+  ('350', 'bw_lineup_waiting', 'SELECT u, coalesce(btrim(p.full_name), ''''), r.sent_at,'),
+  ('350', 'bw_trg_events_skip_notice', 'CONTINUE WHEN cardinality(v_changes) = 0; -- 350'),
+  ('350', 'bw_quote_tell_date_confirmed', 'AND public.bw_hold_hears_confirmed(v_gig, u) -- 350'),
+  ('350', 'bw_deputy_reask', 'yes_before = jsonb_build_object(''status'', r.status,'),
+  ('350', 'bw_350_lines', 'OR (r.status = ''pending'' AND r.yes_before ->> ''status'' = ''available'')) -- 350'),
+  ('350', 'bw_350_lines', 'AND NOT (v.kind = ''rehearsal'' AND EXISTS ( -- 350'),
+  ('350', 'bw_trg_event_answers_for', 'DELETE FROM event_answers_for WHERE event_id = NEW.id RETURNING day, start, moved_at INTO r;'),
+  ('350', 'bw_trg_event_answers_for', '''kept'', v_kept || v_subs, ''subs'', v_subs,'),
+  -- 351: notices that reach, one way to write a day and a time (the changed lines: redefined_functions.sql)
+  ('351', 'bw_notice_clock', 'WHERE m[1] IS NOT NULL OR m[2] IS NOT NULL),'),
+  ('351', 'bw_confirmed_push_wanted', '-- now() is the transaction''s: what this same save wrote.'),
+  ('351', 'bw_mail_lang', 'WHEN p_asked_by IS NULL THEN ''en'''),
+  ('351', 'bw_member_note_words', 'WHERE w.lang = p_lang AND x.status IS NOT NULL;'),
+  -- 352: the change of an accepted quote (the changed lines: redefined_functions.sql)
+  ('352', 'bw_quote_change_apply', 'ELSE (to_jsonb(v_old) -> w.k) IS DISTINCT FROM w.v END)'),
+  ('352', 'bw_quote_change_ask', 'EXCEPTION WHEN SQLSTATE ''BWQ30'' THEN NULL;'),
+  -- What was paid besides the deposit stays when the price changes.
+  ('352', 'bw_quote_change_close', 'balance_sent_at = CASE WHEN NOT v_price THEN l.balance_sent_at END'),
+  -- The balance's day follows the gig (the 352 of before 4-V left the old one).
+  ('352', 'bw_quote_balance_day', 'WHERE l.id = m.id AND (l.balance, l.balance_sent, l.balance_send_pending) IS DISTINCT FROM (m.draft, m.sent, m.pending)'),
+  ('352', 'bw_trg_event_balance_day', 'WHERE l.quote_id = v_quote FOR UPDATE SKIP LOCKED;'),
+  ('352', 'bw_quote_change_shown', '''gig_date'', (SELECT e.event_date'),
+  ('352', 'bw_quote_change_close', 'PERFORM public.bw_quote_balance_day(p_quote_id,'),
+  ('352', 'bw_quote_change_told', 'bm.user_id IS DISTINCT FROM p_actor'),
+  ('352', 'bw_quote_change_apply', 'title = CASE WHEN v_new.event_name IS DISTINCT FROM v_old.event_name AND btrim(e.title) = ANY ('),
+  ('352', 'bw_quote_replace', '''fee_paid_on_copy'''),
+  ('352', 'bw_quote_replace', 'v_title := coalesce(nullif(btrim(public.bw_352_title(v_first.event_name'),
+  ('352', 'bw_quote_replace', 'v_same := v_link.balance_sent_at IS NOT NULL'),
+  ('352', 'bw_quote_other_on', 'a.kind IN (''balance_requested'', ''balance_updated'')'),
+  ('352', 'bw_quote_gig_carry', 'UPDATE public.deputy_requests q SET event_id = p_to WHERE q.event_id = p_from;'),
+  ('352', 'bw_quote_replace', 'PERFORM public.bw_answers_mark_set(v_gig,'),
+  ('352', 'bw_contract_message', 'count(DISTINCT n.data ->> ''message_id'')'),
+  ('352', 'bw_contract_message', 'v_c.view_token_email <> lower(btrim(coalesce(v_c.client_email'),
+  -- 353 (walk 12-27): leaving a band (the patched line and the two trigger functions)
+  ('353', 'bw_member_statement', '-- 353: their own rows'),
+  ('353', 'bw_trg_member_left_notices', '''left_self'''),
+  ('353', 'bw_trg_member_left_owed', '''left_owed'''),
+  -- 354: a date not answered yet says so in the phone's calendar
+  ('354', 'bw_354_lines', '''answer_needed'', (e.band_id IS NOT NULL AND em.id IS NOT NULL'),
+  -- 355: a member can't make one date of a repeating rehearsal
+  ('355', 'bw_answer_night', '''kind'', ''one_night'''),
+  ('355', 'bw_trg_event_one_night', 'AND em.user_id = a.user_id AND a.answer = ''declined'''),
+  ('355', 'bw_355_lines', 'AND NOT public.bw_cant_on(p_event, em.user_id, p_day)'),
+  -- 356: one past night of a repeating rehearsal, changed on its own
+  ('356', 'bw_356_lines', 'IF p_new_date < v_today AND p_new_date <> p_date THEN -- 356'),
+  ('356', 'bw_356_lines', 'IF p_new_date = p_date THEN PERFORM public.bw_night_goes(p_event_id, v_id, p_date); END IF; -- 356'),
+  ('356', 'bw_356_lines', 'CONTINUE WHEN v_new_ev.event_date < public.bw_sub_email_today(NEW.band_id); -- 356'),
+  ('356', 'bw_356_lines', 'CONTINUE WHEN NOT v_restoring AND v_to ->> ''day'' = v_day AND NOT (v_to ? ''place'')'),
+  ('356', 'bw_356_lines', 'IF to_char(v_to_day, ''YYYY-MM-DD'') = ALL (v_days)'),
+  ('356', 'bw_night_lineup', 'WHERE k.event_id = p_series AND p_night = ANY (k.nights)'),
+  ('356', 'bw_night_goes', 'AND t.is_completed AND t.due_date <= p_night'),
+  -- 357: a moved night knows the date it took the place of
+  ('357', 'bw_357_lines', 'jsonb_build_object(''moved_from'', p_date); -- 357'),
+  ('357', 'bw_357_lines', 'AND moved_from = p_date; -- 357'),
+  ('357', 'bw_357_lines', 'IF v_shift <> 0 OR v_monthly THEN -- 357'),
+  ('357', 'bw_trg_event_moved_from_kept', 'THEN OLD.moved_from END'),
+  -- 358: the playback notice says so, in the six languages
+  ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END;'),
+  ('358', 'bw_358_lines', '''You play the audio and move everyone''''s screen.'''),
+  ('358', 'bw_358_lines', '''Du hast die Regie: '' || v_title'),
+  ('358', 'bw_358_lines', '-- 358: called off, played or a draft: nothing to run.'),
+  -- hooked on a line of code: the version at f81aa76d held on to a comment production doesn't have
+  ('358', 'bw_358_lines', 'IF v_date IS NOT NULL AND v_date < (now() AT TIME ZONE'),
+  -- 359: For the band, on a sub's link and Sub gigs
+  ('359', 'bw_359_lines', 'v_out := v_out || jsonb_build_object(''for_band'', ('),
+  -- 359: a residency's nights are made with what New gig said for the band.
+  ('359', 'bw_359_lines', 'nullif(p_series -> ''for_band'', ''null''::jsonb)'),
+  ('359', 'bw_359_lines', 'THEN nullif(ARRAY(SELECT jsonb_array_elements_text(s.for_band -> ''on_site'')), ''{}'') END'),
+  -- 359: a change for the band is told, quietly, to the lineup and the subs.
+  ('359', 'bw_trg_event_band_notice', '-- 359: a change of name, notes or anything for the band is one quiet inbox line.'),
+  ('359', 'bw_359_notice_words', '''{title}: new details for the band'''),
+  -- an earlier 359 had two writers of a sub's quiet line, and one took away what the other said
+  ('359', 'bw_359_lines', '-- 359: a new name or new notes are told by bw_trg_event_band_notice, to the subs too.'),
+  -- 361: how everyone plugs in; the notice goes with the answer
+  ('361', 'bw_set_plug_in', 'IF coalesce(p_done, true) THEN'),
+  ('361', 'bw_ask_plug_in', 'Answer in the updated BandWith app.'),
+  -- an earlier 361 left out who asks: the final notice carries it
+  ('361', 'bw_ask_plug_in', '''by_name'', v_who'),
+  -- and it took any number of instruments
+  ('361', 'bw_set_plug_in', 'RAISE EXCEPTION ''Twelve instruments at most'''),
+  -- and an admin couldn't put on the list the channels of who had chosen their own
+  ('361', 'bw_set_plug_in', 'IF v_theirs IS NOT NULL THEN RETURN ''ok''; END IF; -- 361: their answer stays theirs'),
+  -- 362 (2.1): one rule for a band's stage units; its line in the venue's two pages.
+  ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -806,7 +909,25 @@ source(m, pr) AS (VALUES
   ('342', '#814'),
   ('343', '#814'),
   ('344', '#814'),
-  ('345', '#820')
+  ('345', '#820'),
+  ('346', '#825'),
+  ('347', '#825'),
+  ('348', '#825'),
+  ('350', '#825'),
+  ('351', '#825'),
+  ('352', '#825'),
+  ('353', '#825'),
+  ('354', '#825'),
+  ('355', '#825'),
+  ('356', '#825'),
+  ('357', '#825'),
+  ('358', '#825'),
+  ('359', '#825'),
+  ('360', '#825'),
+  ('361', '#825'),
+  ('362', '#825'),
+  ('363', '#825'),
+  ('364', '#825')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1732,6 +1853,162 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_owner_band_give(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_owner_ids()'), 'EXECUTE'), true),
           'a trigger on band_members and four functions no app can call; nothing is given until the list is written'),
+  -- 346: song_scores.anchor, written by one trigger.
+  ('346', EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.song_scores') AND a.attname = 'anchor' AND NOT a.attisdropped)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.song_scores') AND tg.tgname = 'bw_score_anchor' AND tg.tgenabled <> 'D')
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_score_anchor(uuid)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_score_anchor(uuid)'), 'EXECUTE'), true),
+          'song_scores.anchor, the trigger that writes it and two functions no app can call'),
+  -- 347: the payer's own subscription, no second one by accident, and an email about what went wrong.
+  ('347', EXISTS (SELECT 1 FROM body WHERE n = 'bw_band_entitlements' AND strpos(src, '''billing'', public.bw_payer_billing(p_band_id, auth.uid())') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_checkout_offer' AND strpos(src, 'public.bw_checkout_hold(p_band_id, v_uid, p_plan)') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_plan_ending_notices' AND strpos(src, 'THEN ''founding'' ELSE r.kind END') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_plan_ending_text' AND strpos(src, '''body.founding''') > 0)
+          AND to_regclass('public.payment_waits') IS NOT NULL AND to_regclass('public.billing_alerts') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_events' AND c = 'alerted_at')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_events' AND c = 'settled_at')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_accounts' AND c = 'past_due_since')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_accounts' AND c = 'grace_until')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_accounts' AND c = 'refunded_until')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'billing_accounts' AND c = 'two_told')
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_two_payers_notices()'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_billing_apply' AND strpos(src, 'PERFORM public.bw_billing_note_account(v_acct, v_status, v_at, v_keep, p_event)') > 0)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_payment_proved(uuid, uuid, text, text, text)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.payment_waits'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.billing_alerts'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_subscriptions()'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_payment_sent(uuid, text)'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_send_counts(uuid, uuid, uuid)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_billing_states(uuid, uuid)'), 'EXECUTE'), true),
+          'three tables no app can read, three columns on billing_events and four on billing_accounts, lines in nine functions (above); three functions for the app'),
+  -- 348: what became of an invite, and a no taken back.
+  ('348', coalesce(has_function_privilege('anon', to_regprocedure('public.bw_invitation_state(uuid)'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_undecline_invitation(uuid)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.band_invitations'), 'SELECT'), true),
+          'two functions the invite''s link can call; the table of the invites still closed to the apps'),
+  -- 350: Remind, and what each one said about a possible date.
+  ('350', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.events') AND tg.tgname = 'bw_event_00_a_hold_said' AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_rehearsal_subs_changed' AND strpos(src, 'PERFORM public.bw_deputy_reask(v_moved::uuid, (') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgname = 'bw_notifications_0_said_free' AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'event_date_holds' AND c = 'said_free')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'event_date_holds' AND c = 'said_busy')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'deputy_requests' AND c = 'yes_before')
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.answer_reminders'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_remind_unanswered(text, uuid)'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_lineup_waiting(text, uuid)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_unanswered(text, uuid)'), 'EXECUTE'), true),
+          'a table no app can read, two columns on event_date_holds, one on deputy_requests, two triggers, two functions for admins'),
+  -- 351 (walk, journey I): "Gig confirmed" is pushed; days and hours in notices written one way.
+  ('351', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_notifications_confirmed_push')
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_confirmed_push_wanted(uuid, uuid, jsonb)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_notice_clock(text, text)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_dispatch_push' AND strpos(src, 'bw_confirmed_push_wanted') > 0
+                       AND strpos(src, 'CASE WHEN length(NEW.body) > 300 THEN') > 0) -- a long message rings too: not in the first 351
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_flag_payout' AND strpos(src, 'bw_i18n_short_date(v_date, l.lang)') > 0)
+          -- 2-I: not in the 351 of before.
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_member_note_words(text, jsonb, text)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_deputy_request_cancelled' AND strpos(src, '<> ''covered''') > 0),
+          'a deferred trigger on notifications, four functions no app can call, a line or two in fourteen live bodies that write notices and emails'),
+  -- 352 (walk, journey F): an accepted quote is changed with the client's yes; a quote with money recorded isn't deleted.
+  ('352', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quote_links' AND c.column_name = 'change')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.quotes') AND tg.tgname = 'bw_quote_money_kept' AND tg.tgenabled <> 'D'
+                        AND pg_get_triggerdef(tg.oid) ~* 'WHEN .*current_user' AND (SELECT p.prosecdef FROM pg_proc p WHERE p.oid = tg.tgfoid))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.events') AND tg.tgname = 'bw_event_balance_day' AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.quote_links') AND tg.tgname = 'bw_link_balance_day' AND tg.tgenabled <> 'D')
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_change_respond(text, text, text, integer, text)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_change_settle(uuid, text, integer)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_change_close(uuid, text, text, text, uuid)'), 'EXECUTE'), true)
+          AND (SELECT count(*) = 1 FROM body WHERE n = 'bw_quote_link_view' AND strpos(src, 'bw_quote_change_shown(v_link)') > 0),
+          'a column of quote_links, a trigger on quotes that reads the money as the owner, one on events and one on quote_links for the day of a balance, the answer by link, and what no app can call'),
+  -- 353 (walk 12-27): a member who leaves keeps their own pay readable; the band's questions close; the admins are told.
+  ('353', (SELECT count(*) = 2 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.band_members') AND tg.tgname IN ('bw_band_member_zz_left_notices', 'bw_band_member_zz_left_owed') AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_statement' AND strpos(src, '-- 353: their own rows') > 0)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_former_band_money()'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_my_former_band_money()'), 'EXECUTE'), true),
+          'two triggers on band_members, one line of bw_member_statement, and bw_my_former_band_money for signed-in people'),
+  -- 354 (walk, a member's): Calendar sync says which dates wait for an answer.
+  ('354', EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_calendar_feed' AND strpos(src, '''answer_needed''') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_calendar_event' AND strpos(src, '''answer_needed''') > 0)
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_member_calendar_feed(text)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_member_calendar_event(uuid, uuid)'), 'EXECUTE'), true),
+          'one line in the two live bodies behind Calendar sync'),
+  -- 355 (walk, a member's): "I can't" on one date of a repeating rehearsal.
+  ('355', coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_answer_night(uuid, date, text, text, boolean, timestamptz, jsonb, uuid, uuid)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_answer_night(uuid, date, text, text, boolean, timestamptz, jsonb, uuid, uuid)'), 'EXECUTE'), true)
+          AND coalesce(has_table_privilege('authenticated', to_regclass('public.event_night_answers'), 'SELECT'), false)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.event_night_answers'), 'INSERT, UPDATE, DELETE'), true)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_remind' AND strpos(src, 'bw_cant_on') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_calendar_feed' AND strpos(src, 'bw_rule_without_cant') > 0),
+          'a table the band reads and no app writes, one function to answer for oneself, a line in thirteen live bodies'),
+  -- 356 (walk): a past night leaves its series on its own day, and what was of it goes with it (the proof is its lines, markers above).
+  ('356', (SELECT count(*) = 2 FROM body WHERE n IN ('bw_night_lineup', 'bw_night_goes'))
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_move_rehearsal_date' AND strpos(src, 'AND p_new_date <> p_date THEN -- 356') > 0 AND strpos(src, 'bw_night_lineup(') > 0 AND strpos(src, 'bw_night_goes(') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_events_skip_notice' AND strpos(src, 'CONTINUE WHEN v_new_ev.event_date < public.bw_sub_email_today(NEW.band_id); -- 356') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_rehearsal_subs_changed' AND strpos(src, 'AND NOT (v_to ? ''place'')') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_dates_sub_email' AND strpos(src, 'IF to_char(v_to_day, ''YYYY-MM-DD'') = ALL (v_days)') > 0)
+          AND (SELECT count(*) = 2 FROM body WHERE n IN ('bw_trg_rehearsal_session_guard', 'bw_trg_rehearsal_note_guard') AND strpos(src, 'current_setting(''bw.night_goes_to'', true)') > 0)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_night_goes(uuid, uuid, date)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_night_lineup(uuid, uuid, date)'), 'EXECUTE'), true),
+          'two functions no app can call, and their lines in six live bodies'),
+  -- 357 (walk): the date a moved night took the place of: members read it, no app writes it.
+  ('357', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'events' AND c.column_name = 'moved_from')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_move_rehearsal_date' AND strpos(src, 'jsonb_build_object(''moved_from'', p_date); -- 357') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_restore_rehearsal_date' AND strpos(src, 'AND moved_from = p_date; -- 357') > 0)
+          AND EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid = to_regprocedure('public.bw_trg_events_keep_skip_dates()') AND p.prosecdef AND strpos(p.prosrc, 'IF v_shift <> 0 OR v_monthly THEN -- 357') > 0)
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'moved_from' AND g.grantee = 'authenticated' AND g.privilege_type = 'SELECT')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'moved_from' AND g.grantee = 'anon' AND g.privilege_type = 'SELECT')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_moved_from_kept' AND tg.tgrelid = to_regclass('public.events') AND tg.tgenabled = 'O'),
+          'events.moved_from, read by members and held by a trigger; lines in three live bodies'),
+  -- 358: the notice to who runs playback says so.
+  ('358', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_stage_manager_notify' AND strpos(src, 'ELSE ''You run playback for '' || v_title END; -- 358') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_stage_manager_notify' AND strpos(src, '''La regia è tua: '' || v_title') > 0),
+          'one notice, in six languages, and none for a gig called off, played or a draft'),
+  -- 359: For the band: sets, meal, parking, what is already there.
+  ('359', (SELECT count(*) = 6 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'events'
+             AND c.column_name IN ('set_count', 'meal_included', 'meal_time', 'meal_place', 'arrival_notes', 'on_site'))
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'arrival_notes' AND g.grantee = 'authenticated' AND g.privilege_type = 'SELECT')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'arrival_notes' AND g.grantee = 'anon' AND g.privilege_type = 'SELECT')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_extras' AND strpos(src, 'jsonb_build_object(''for_band'', (') > 0)
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'gig_series' AND c.column_name = 'for_band')
+          AND EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = to_regclass('public.gig_series') AND k.conname = 'gig_series_for_band_check')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_deputy_gig_changed' AND strpos(src, '-- 359: a new name or new notes are told by bw_trg_event_band_notice') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_series_add_nights' AND strpos(src, 's.for_band ->> ''dress_code''') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_details_notice' AND tg.tgrelid = to_regclass('public.events')
+                        AND tg.tgfoid = to_regprocedure('public.bw_trg_event_band_notice()')),
+          'six columns on events, read by members; one key more for a sub who said yes; a residency keeps them and makes its nights with them; a change is one quiet inbox line'),
+  -- 360: Track, a song on its bars.
+  ('360', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'songs' AND c.column_name = 'track_plan')
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'songs' AND g.column_name = 'track_plan' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'songs' AND g.column_name = 'track_plan' AND g.grantee = 'anon' AND g.privilege_type = 'SELECT')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'END IF; -- 360') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'band_marks, track_plan') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_row' AND strpos(src, 'band_marks, track_plan') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_live_pack_stale_song' AND strpos(src, '''band_marks'', ''track_plan''') > 0),
+          'songs.track_plan, read and written by signed-in users; the two copies of a song and the offline refresh name it'),
+  -- 361: the plug-in answers and the notice that asks for them.
+  ('361', to_regclass('public.band_plug_ins') IS NOT NULL AND to_regclass('public.band_plug_asks') IS NOT NULL
+          AND to_regprocedure('public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb, boolean)') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.band_members') AND tg.tgname = 'bw_band_member_zz_left_plug' AND tg.tgenabled <> 'D')
+          AND (SELECT count(*) = 2 FROM pg_trigger tg WHERE tg.tgname = 'aa_bw_personal_band' AND tg.tgrelid IN (to_regclass('public.band_plug_ins'), to_regclass('public.band_plug_asks'))),
+          'two tables, closed to a personal place, set and ask, and who leaves takes their answers'),
+  -- 362 (2.1): feet or meters, the same for members and for the venue.
+  ('362', coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_stage_units()'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_my_stage_units()'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_stage_units_of(uuid)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_rider_view' AND strpos(src, 'public.bw_stage_units_of(b.id) /* 362 */') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_contract_view' AND strpos(src, 'public.bw_stage_units_of(b.id) /* 362 */') > 0),
+          'bw_my_stage_units for signed-in users; a line in bw_rider_view and bw_contract_view'),
+  -- 363: who counts the band in.
+  ('363', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'bands' AND c.column_name = 'count_in_by' AND c.is_nullable = 'NO' AND c.column_default LIKE '''app''%')
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'count_in_by' AND g.grantee = 'authenticated' AND g.privilege_type = 'SELECT')
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'count_in_by' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'count_in_by' AND g.grantee = 'anon'),
+          'bands.count_in_by, the app unless changed; read and written by signed-in users (the admins, by RLS)'),
+  -- 364: what a new gig needs, by kind of gig, kept for the band.
+  ('364', EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'SELECT')
+          AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'anon'),
+          'bands.gig_not_needed, read and written by signed-in users (the admins, by RLS)'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

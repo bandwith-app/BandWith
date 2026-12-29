@@ -305,7 +305,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
   // Final audit 12-22 (B2, B4, B6): each function in one step, and send-email only there.
   it('release day: the second half (here none), the web app, then the last functions, then the stores; the check files are read in step 1', () => {
     const day = step(5);
-    const at = ['release-dry-run-second-half.sql', '**Second half of the database**', 'scripts/deploy-web.sh', '**Functions**: none left', 'Publish changes', '**Amici**'].map((w) => day.indexOf(w));
+    const at = ['release-dry-run-second-half.sql', '**Second half of the database**', 'scripts/deploy-web.sh', '**Functions**:', 'secrets set INVITE_PATH=/invite', 'Publish changes', '**Amici**'].map((w) => day.indexOf(w));
     expect(at.every((x) => x >= 0), String(at)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     const first = step(1);
@@ -321,7 +321,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     const half = step(1);
     for (const [n, fn] of [['325', 'owner-stats'], ['336', 'delete-account']]) {
       expect(half).toContain(`after ${n}: \`${fn}\``);
-      expect(sourceParts[1], fn).toContain(n);
+      expect([...sourceParts[0], ...sourceParts[1]], fn).toContain(n); // in already, or in this half
     }
     expect(checklist.indexOf('### Step 1 ·')).toBeLessThan(checklist.indexOf('### Step 3 · To the stores'));
     expect(step(3)).toMatch(/Managed publishing on first/);
@@ -702,8 +702,8 @@ const releaseOrder = () => sourceParts.flat();
 
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
-    // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below). 262: no function, 090's trigger re-created (its WHEN, read with pg_get_triggerdef). 330 (a line in two live bodies, read in its row) and 340 (lines in 188's live body, read in its row), 331 and 332: no function of their own.
-    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221', '247', '262', '307', '330', '331', '332', '340']);
+    // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below). 262: no function, 090's trigger re-created (its WHEN, read with pg_get_triggerdef). 360 and 330 (lines in live bodies, read in their row) and 340 (lines in 188's live body, read in its row), 331, 332, 363 and 364: no function of their own.
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221', '247', '262', '307', '330', '331', '332', '340', '360', '363', '364']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }
@@ -796,15 +796,16 @@ END $do$;`;
     const final = (fn: string) => rows.find((r) => r.fn === fn)?.final;
     expect(final('bw_deputy_feed')).toBe('182');
     // 291 (audit of #743) re-creates 182's view for a repeating rehearsal.
-    expect(final('bw_deputy_request_view')).toBe('291');
+    // 350 (walk, second round) puts "the time changed" in 291's lines, which stay.
+    expect(final('bw_deputy_request_view')).toBe('350');
     // 248's is the final one (178's hold rule plus the busy days, owner L2);
     // 195 redefines it from 095 only when the live body doesn't read
     // skip_dates yet, so after 178 it is skipped (Codex triage, 11-23: the
     // two bodies are NOT the same).
-    // 261 (Codex audit 12-17) re-creates 248's with the night before a marked day.
-    expect(final('bw_band_free_slots')).toBe('261');
-    expect(rows.find((r) => r.fn === 'bw_band_free_slots')?.replaces).toEqual(['178', '195', '248']);
-    expect(rows.find((r) => r.fn === 'bw_band_free_slots')?.mark).toContain('member_busy_days');
+    // 261 (Codex audit 12-17) re-creates 248's with the night before a marked day; 355 adds a line to it (who can't make that one date).
+    expect(final('bw_band_free_slots')).toBe('355');
+    expect(rows.find((r) => r.fn === 'bw_band_free_slots')?.replaces).toEqual(['178', '195', '248', '261']);
+    expect(rows.find((r) => r.fn === 'bw_band_free_slots' && r.final === '261')?.mark).toContain('member_busy_days');
     expect(SAME_BODY.has('bw_band_free_slots')).toBe(false);
     expect(final('bw_chat_preview')).toBe('192');
     expect(final('bw_js_left')).toBe('192');
@@ -818,8 +819,8 @@ END $do$;`;
     // 178 keeps a live 175 body (its DO block returns), so 175's must be live.
     expect(final('bw_chat_scope_ok')).toBe('175');
     expect(final('get_user_chats')).toBe('178');
-    // 342 changes one line of the page's (the deposit an admin said was less); 344 adds one after it (the gig was called off).
-    for (const [fn, m] of [['bw_quote_link_view', '344'], ['bw_quote_link_message', '187']]) expect(final(fn), fn).toBe(m);
+    // 342 changes one line of the page's (the deposit an admin said was less); 344 adds one after it (the gig was called off). 352 more (a change asked, who recorded the yes, what was paid besides the deposit; the balance's own line: a balance to ask again isn't on the page).
+    for (const [fn, m] of [['bw_quote_link_view', '352'], ['bw_quote_link_message', '187']]) expect(final(fn), fn).toBe(m);
     // 245 (point 8) re-creates 187's respond with the client's option; 261 (Codex audit 12-17) re-creates 245's two; 264 (Codex delta 12-17) 261's;
     // 266 (final audit #1) 264's, with the page's date checked; 342's line is in one of its two forms (its row in release_migrations.sql).
     expect(final('bw_quote_link_respond')).toBe('266');
@@ -832,10 +833,14 @@ END $do$;`;
     // 339 (a rehearsal that repeats) changes lines of 178's.
     expect(final('bw_live_pack_window_events')).toBe('339');
     // 341 (a notice says the next night) changes a line of each function that writes an event's day.
-    for (const fn of ['bw_trg_event_changed', 'bw_trg_server_notification_text', 'bw_trg_stage_manager_notify', 'bw_deputy_request_reply']) expect(final(fn), fn).toBe('341');
+    for (const fn of ['bw_trg_event_changed', 'bw_deputy_request_reply']) expect(final(fn), fn).toBe('341');
+    // 358 changes the English head of the playback notice, which 341 had changed a line of.
+    expect(final('bw_trg_stage_manager_notify')).toBe('358');
+    // 355 ("I can't" on one date) adds its own to the server's words.
+    expect(final('bw_trg_server_notification_text')).toBe('355');
     // 301 (b8 12-20 #286 #287) re-creates 178's with the two poll notices pushed; 308 301's with the to-dos.
-    // 337 adds the new songs.
-    expect(final('bw_trg_dispatch_push')).toBe('337');
+    // 337 adds the new songs; 351 "Gig confirmed", at the end of the save.
+    expect(final('bw_trg_dispatch_push')).toBe('351');
     expect(final('bw_trg_task_assignees_notify')).toBe('308');
     expect(final('bw_stage_key')).toBe('191');
     // 219 (the stage manager of one event) re-creates 191's and 190's.

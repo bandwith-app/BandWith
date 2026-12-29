@@ -5,12 +5,10 @@
  * picks one band or "All bands", with a line per band.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 
 const getMemberStatement = vi.fn();
-const getMemberStatementYears = vi.fn();
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
-vi.mock('@/lib/services/memberStatementYears', () => ({ getMemberStatementYears: (...a: unknown[]) => getMemberStatementYears(...a) }));
 vi.mock('@/lib/services/payouts', () => ({
   getMemberStatement: (...a: unknown[]) => getMemberStatement(...a),
   getMyPayoutPref: async () => ({ data: null, error: null, supported: true }),
@@ -42,8 +40,6 @@ beforeEach(() => {
     data: (byBand[band] ?? []).filter((r) => r.date >= from && r.date <= to),
     error: null,
   }));
-  getMemberStatementYears.mockReset();
-  getMemberStatementYears.mockImplementation(async (band: string) => ({ years: [...new Set((byBand[band] ?? []).map((r) => Number(r.date.slice(0, 4))))], error: null }));
 });
 
 describe('187: every year with gigs, and every band', () => {
@@ -51,8 +47,13 @@ describe('187: every year with gigs, and every band', () => {
     render(<MyMoneySheet {...props} />);
     const years = within(screen.getByRole('group', { name: 'Year' }));
     fireEvent.click(await years.findByRole('button', { name: '2024' }));
-    await waitFor(() => expect(getMemberStatement).toHaveBeenLastCalledWith('b1', 'me', '2024-01-01', '2024-12-31'));
+    expect(screen.getByTestId('my-money-played').textContent).toContain('$300');
     expect(await screen.findByText('Holiday show 2024')).toBeTruthy();
+  });
+
+  it('second walk H7: a band left that still owes: it opens on every band', async () => {
+    render(<MyMoneySheet {...props} bands={[bands[0], { ...bands[1], former: true, owed: true }]} />);
+    expect(await screen.findByText('Night Owls at the Bell House')).toBeTruthy();
   });
 
   it('All bands: the totals of every band, with a line per band', async () => {
@@ -61,7 +62,7 @@ describe('187: every year with gigs, and every band', () => {
     expect(pick.getAllByRole('button').map((b) => b.textContent)).toEqual(['All bands', 'Velvet Static', 'Night Owls']);
     fireEvent.click(pick.getByRole('button', { name: 'All bands' }));
     await screen.findByText('Night Owls at the Bell House');
-    expect(getMemberStatement).toHaveBeenCalledWith('b2', 'me', '2026-01-01', '2026-12-31');
+    expect(getMemberStatement).toHaveBeenCalledWith('b2', 'me', '1900-01-01', '2999-12-31');
     expect(screen.getByTestId('my-money-played').textContent).toContain('$3,300');
     const lines = screen.getAllByTestId('my-money-band-row').map((l) => l.textContent);
     expect(lines).toEqual([expect.stringContaining('Velvet Static'), expect.stringContaining('Night Owls')]);

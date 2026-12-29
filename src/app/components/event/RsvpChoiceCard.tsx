@@ -3,6 +3,7 @@ import { AboveButton } from '@/app/components/bw/AboveButton';
 import { Check } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
+import { everyDateLine, oneDateLine } from '@/lib/everyDate';
 import { useT } from '@/lib/i18n';
 import { UserError } from '@/lib/userError';
 
@@ -36,7 +37,11 @@ export const RsvpChoiceCard: React.FC<{
   sending?: string | null;
   /** Opened by a "Change" somewhere else: the two answers at once, and this when one is saved. */
   onDone?: () => void;
-}> = ({ title, current, onChoose, caption, variant = 'card', sending, onDone }) => {
+  /** A repeating rehearsal: one answer for all its dates, said before it and after. */
+  repeats?: boolean;
+  /** This date is one I can't make, in for the others; and the way back. */
+  nightOut?: { text: string; onIn?: () => void };
+}> = ({ title, current, onChoose, caption, variant = 'card', sending, onDone, repeats, nightOut }) => {
   const t = useT();
   const [busy, setBusy] = useState<RsvpStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,12 +70,26 @@ export const RsvpChoiceCard: React.FC<{
   ];
 
   const answered = options.find((o) => o.value === selected);
+  if (nightOut) {
+    return (
+      <section className="bg-card rounded-[16px] pl-5 pr-3 py-3 flex flex-col gap-1" aria-label={t('Your RSVP')}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="bw-label-sm min-w-0">{t('Your answer')}</span>
+          <span data-testid="rsvp-answer" className={sending ? 'bw-body-sm min-w-0' : 'bw-body-md font-semibold min-w-0'}>{sending ?? nightOut.text}</span>
+          <span className="flex-1" />
+          <PillButton variant="outline" size="sm" fullWidth={false} className="shrink-0" onClick={nightOut.onIn}>{t('I can make it')}</PillButton>
+        </div>
+        <p className="bw-body-sm pr-2">{t('Only this date: you’re in for the others.')}</p>
+      </section>
+    );
+  }
   if (answered && !editing && !busy && !error) {
     return (
       <section
-        className="bg-card rounded-[16px] pl-5 pr-3 py-3 flex items-center gap-3"
+        className="bg-card rounded-[16px] pl-5 pr-3 py-3 flex flex-col gap-1"
         aria-label={t('Your RSVP')}
       >
+        <div className="flex items-center gap-3">
         <span className="bw-label-sm min-w-0">{t('Your answer')}</span>
         {sending ? (
           <span className="bw-body-sm min-w-0">{sending}</span>
@@ -85,6 +104,8 @@ export const RsvpChoiceCard: React.FC<{
         <PillButton variant="outline" size="sm" fullWidth={false} className="shrink-0" onClick={() => setEditing(true)}>
           {t('Change')}
         </PillButton>
+        </div>
+        {repeats && <p className="bw-body-sm pr-2">{answered.value === 'declined' ? everyDateLine() : oneDateLine()}</p>}
       </section>
     );
   }
@@ -102,6 +123,7 @@ export const RsvpChoiceCard: React.FC<{
       {selected === 'maybe' && (
         <p className="bw-body-sm text-muted-foreground">{t('Your answer was Maybe. Can you say yes or no now?')}</p>
       )}
+      {repeats && <p className="bw-body-sm">{oneDateLine()}</p>}
       </Words>
       <div role="radiogroup" aria-label={t('Your RSVP')} className="grid grid-cols-2 gap-2">
         {options.map((o) => {

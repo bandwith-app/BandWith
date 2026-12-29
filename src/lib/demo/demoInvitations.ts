@@ -2,7 +2,8 @@
  * The invitee's side of the band invites in the demo, on the demo tables, with the server's rules
  * (Dec 20 feedback, block 5 H3: the e2e suite reads, accepts, declines and asks to join through
  * the demo): bw_preview_invitation (053), bw_my_pending_invitations (044), bw_accept_invitation
- * (113), bw_decline_invitation (044), bw_request_join_with_invite (256), and 293's bw_invite_details
+ * (113), bw_decline_invitation (044) and by token (106), bw_invitation_state and bw_undecline_invitation (348),
+ * bw_request_join_with_invite (256), and 293's bw_invite_details
  * with its two triggers (joined: instrument and name where empty; declined: the admin's notice).
  * Notices are written in English only.
  */
@@ -62,8 +63,32 @@ export function demoInvitationRpc(fn: string, args: Row, ctx: DemoInviteCtx): Re
     if (!inv || !['pending', 'accepted'].includes(String(inv.status))) return ok(null);
     return ok({ name: text(inv.invitee_name) || null, instrument: text(inv.invitee_instrument) || null });
   }
-  if (fn === 'bw_decline_invitation') {
-    const inv = invites.find((r) => r.id === args.p_invitation_id && r.status === 'pending' && String(r.email).toLowerCase() === email);
+  // 348: what became of an invite, and a no taken back.
+  if (fn === 'bw_invitation_state') {
+    const inv = byToken();
+    if (!inv) return ok({ state: 'gone' });
+    const band_name = band(inv.band_id)?.name ?? null;
+    if (active(inv.band_id).some((m) => m.user_id === ctx.me)) return ok({ state: 'member', band_name, band_id: inv.band_id });
+    const state = inv.status === 'pending' ? (lapsed(inv) ? 'expired' : 'pending') : ['accepted', 'declined', 'expired'].includes(String(inv.status)) ? inv.status : 'gone';
+    return ok({ state, band_name, can_undo: state === 'declined' && !lapsed(inv) });
+  }
+  if (fn === 'bw_undecline_invitation') {
+    const inv = byToken();
+    if (!inv || inv.status !== 'declined' || lapsed(inv)) return refuse('invite_not_found', 'P0002');
+    inv.status = 'pending';
+    const notices = ctx.table('notifications');
+    for (let i = notices.length - 1; i >= 0; i--) {
+      const d = notices[i].data as Row | null;
+      if (d?.kind === 'invite_declined' && d.invitation_id === inv.id) notices.splice(i, 1);
+    }
+    ctx.persist();
+    return ok();
+  }
+  if (fn === 'bw_decline_invitation' || fn === 'bw_decline_invitation_by_token') {
+    const inv = fn === 'bw_decline_invitation'
+      ? invites.find((r) => r.id === args.p_invitation_id && r.status === 'pending' && String(r.email).toLowerCase() === email)
+      : byToken();
+    if (fn === 'bw_decline_invitation_by_token' && (!inv || !open(inv))) return refuse('invite_not_found', 'P0002');
     if (!inv) return ok();
     inv.status = 'declined';
     const to = admins(inv.band_id).includes(String(inv.invited_by)) ? [String(inv.invited_by)] : admins(inv.band_id);

@@ -55,6 +55,13 @@ describe('contractFacts', () => {
     expect(gigChanges(gig, gig, here)).toEqual([]);
     expect(gigChanges(gig, { ...gig, email: 'olivia@example.com' }, here)).toEqual([{ what: 'email', was: 'booker@example.com', now: 'olivia@example.com' }]);
   });
+  it('the gig had no email when the text was written: a typed address is never offered for replacing', () => {
+    const was = { date: '2026-12-13', venue: 'Pier 17', client: 'Emma Parker', email: '' };
+    const now = { ...was, email: 'emma@example.com' };
+    expect(gigChanges(was, now, { ...was, email: 'manager@example.com' })).toEqual([]);
+    // Nothing typed yet: it is news.
+    expect(gigChanges(was, now, was).map((c) => c.what)).toEqual(['email']);
+  });
   describe('a client with a company', () => {
     const gig = { title: 'Year-end gala', event_date: '2026-12-13', venue_name: 'Pier 17', client_name: 'Dana Lee', client_company: 'Acme Corp', client_email: 'dana@example.com' };
     const here = (client: string) => ({ date: '2026-12-13', venue: 'Pier 17', client, email: 'dana@example.com' });

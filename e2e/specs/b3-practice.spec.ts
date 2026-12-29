@@ -255,31 +255,6 @@ test.describe('@smoke block 3 Practice', () => {
     await caseShot(app, info.project.name, '50-dropbox');
   });
 
-  test('67 a new recording: bar 1 is asked again for the new file', async ({ app }, info) => {
-    await app.page.evaluate(() => localStorage.setItem('bw-live-v2', 'on'));
-    // Another file the demo's storage has: one it doesn't have can't be opened, and the editor says that instead.
-    await serveTrack(app, '**/hudson-line-click.m4a');
-    // Bar 1 was set on the old file (the demo's tempo map is for it); the recording is replaced.
-    await app.editDb((db) => {
-      songOf(db, 'Ferry Lights').audio_url = 'sb://song-files/demo-fixtures/tempo/hudson-line-click.m4a';
-    });
-    await openRepertoire(app);
-    await openLiveSteps(app, 'Ferry Lights');
-    const start = songPage(app).locator('[data-editor-step="start"]');
-    await start.scrollIntoViewIfNeeded();
-    await expect(start.getByText(app.t('Bar 1 isn’t set'))).toBeVisible({ timeout: 20_000 });
-    // No 1 is drawn where nobody put it.
-    const one = start.getByRole('slider', { name: app.t('Bar 1 in the recording') });
-    await expect(one).toHaveCount(0);
-    await caseShot(app, info.project.name, '67');
-    await start.getByRole('button', { name: app.t('Hear the recording'), exact: true }).click();
-    // Tapped as it plays: before its first sound there is no 1 to say.
-    await expect(async () => {
-      await start.getByRole('button', { name: app.t('This is the 1'), exact: true }).click({ timeout: 2_000 });
-      await expect(one).toBeVisible({ timeout: 1_000 });
-    }).toPass({ timeout: 15_000 });
-  });
-
   test('57 To practice offline: the copy on this phone opens; a slow network shows it loading', async ({ app, context }, info) => {
     test.slow();
     await openWithFocusSongs(app, undefined, PRACTISE_NOTES);

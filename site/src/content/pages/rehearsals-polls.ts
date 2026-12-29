@@ -21,7 +21,7 @@ export const page: ChannelPage = {
     steps: [
       { title: 'Schedule it, or ask first', body: 'Tap Create, then New rehearsal. If you know the date, it’s one page: the day, the times, the room and who comes. If you don’t, tap Not sure of the day? and ask the band instead.', shot: 'shot-rehearsal-wizard', region: [0.1, 0.42], badge: 'One page' },
       { title: 'Offer a few dates', body: 'Pick the days: each one shows how many members are free. Leave out anyone who isn’t needed under Who votes. Add the room, its cost and the songs to work on, set a vote-by time and tap Publish poll.', shot: 'shot-poll-builder', region: [0.42, 0.86], badge: '5 of 5 vote' },
-      { title: 'The band votes', body: 'Everyone asked gets a push. The poll sits on Home and at the top of the Calendar. Tap each date you can make, tap it again to take it back, or None of these dates if nothing fits. Votes update live.', shot: 'calendar-month', region: [0.19, 0.56], badge: '3 of 5 answered' },
+      { title: 'The band votes', body: 'Everyone asked gets a push. The poll sits on Home and on the Calendar. Tap each date you can make, tap it again to take it back, or None of these dates if nothing fits. Votes update live.', shot: 'calendar-month', region: [0.19, 0.56], badge: '3 of 5 answered' },
       { title: 'Lock it in', body: 'In the Calendar, tap Lock in next to the poll: every date with who can make it, and the Top pick. Choose one, check the place, then tap Confirm rehearsal. The rehearsal is created and the poll closes.', shot: 'shot-poll-card', region: [0.52, 0.86], badge: 'Top pick' },
     ],
   },
@@ -53,7 +53,7 @@ export const page: ChannelPage = {
         title: 'One clock for the band',
         tag: 'Admin starts it',
         body: 'Start rehearsal, Pause timer for the break, then End. The Rehearsal summary keeps the time played and every song you went through.',
-        ui: { shot: 'music-rehearsal-live', region: [0, 0.3], alt: 'Live at a weekly rehearsal: Start rehearsal, then Mark and Notes' },
+        ui: { shot: 'music-rehearsal-live', region: [0, 0.3], alt: 'A weekly rehearsal: Start rehearsal, then Mark and Notes' },
       },
       {
         title: 'Songs to practice',
@@ -97,7 +97,7 @@ export const page: ChannelPage = {
     { id: 'vote-in-a-rehearsal-poll', title: 'Vote', line: 'Tap the dates that work, or say none of them do.' },
     { id: 'lock-in-a-poll-date', title: 'Lock in a date', line: 'Pick the winner and create the rehearsal.' },
     { id: 'create-a-rehearsal', title: 'Create a rehearsal', line: 'Schedule it directly when you know the date.' },
-    { id: 'stage-mode', title: 'Live at a rehearsal', line: 'The timer, the marks, the notes and what to practice.' },
+    { id: 'stage-mode', title: 'The song screen', line: 'The timer, the marks, the notes and what to practice.' },
     { id: 'the-rehearsal-page', title: 'The rehearsal page', line: 'Attendance, songs, to-dos and the room.' },
   ],
 };

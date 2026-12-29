@@ -83,7 +83,7 @@ describe('Quiet Live, the device', () => {
     const live = render(<Live />);
     await settle();
     expect(h.calls).toEqual(['stop', 'start']);
-    expect(row()?.textContent).toContain('This device goes quiet in Live.');
+    expect(row()?.textContent).toContain('This device goes quiet while you play.');
     live.unmount();
     await settle();
     expect(h.calls[h.calls.length - 1]).toBe('stop');
@@ -102,7 +102,7 @@ describe('Quiet Live, the device', () => {
     await settle();
     render(<Live />);
     await settle();
-    expect(row()?.textContent).toContain('Silence calls and notifications during Live');
+    expect(row()?.textContent).toContain('Silence calls and notifications while you play');
     fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
     await settle();
     expect(h.calls).toContain('settings');
@@ -111,7 +111,7 @@ describe('Quiet Live, the device', () => {
     act(() => h.change!({ ...h.native }));
     await settle();
     expect(h.calls).toEqual(['start']);
-    expect(row()?.textContent).toContain('This device goes quiet in Live.');
+    expect(row()?.textContent).toContain('This device goes quiet while you play.');
   });
 
   it('never says quiet when the system says it is not', async () => {
@@ -175,6 +175,26 @@ describe('Quiet Live, the device', () => {
     expect(document.querySelector('[data-quiet-room]')).not.toBeNull();
   });
 
+  it('closed by hand over a list with little room (the Duo like a laptop), the list has it at once; gone by itself, it stays', async () => {
+    native({ granted: false });
+    end = startQuietLive();
+    await settle();
+    const first = render(<QuietLiveRow regia={null} started={false} overList />);
+    await settle();
+    first.rerender(<QuietLiveRow regia={null} started overList />);
+    expect(document.querySelector('[data-quiet-room]')).not.toBeNull();
+    first.unmount();
+    end();
+    __resetQuietLive();
+    end = startQuietLive();
+    await settle();
+    render(<QuietLiveRow regia={null} started={false} overList />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(row()).toBeNull();
+    expect(document.querySelector('[data-quiet-room]')).toBeNull();
+  });
+
   it('Android: what it says after the settings has its room from the start', async () => {
     native({ granted: false });
     end = startQuietLive();
@@ -182,7 +202,7 @@ describe('Quiet Live, the device', () => {
     render(<Live />);
     await settle();
     const kept = Array.from(row()!.querySelectorAll('[data-room]')).map((e) => e.getAttribute('data-room'));
-    expect(kept).toEqual(expect.arrayContaining(['This device goes quiet in Live. Alarms still ring.', 'Do Not Disturb didn’t turn on: check BandWith in the settings.', 'Settings']));
+    expect(kept).toEqual(expect.arrayContaining(['This device goes quiet while you play. Alarms still ring.', 'Do Not Disturb didn’t turn on: check BandWith in the settings.', 'Settings']));
   });
 
   it('closed, it stays closed; for the stage manager into a mixer it comes back at the next Live', async () => {
@@ -249,7 +269,7 @@ describe('Quiet Live, the device', () => {
     end = startQuietLive();
     await settle();
     render(<QuietLiveSetting />);
-    fireEvent.click(screen.getByRole('button', { name: /Silence calls during Live/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Silence calls while you play/ }));
     const sheet = screen.getByRole('dialog');
     expect(sheet.querySelectorAll('ol > li')).toHaveLength(4);
     for (const w of has) expect(sheet.textContent).toContain(w);
@@ -286,7 +306,7 @@ describe('Quiet Live, the device', () => {
   it('our own notifications wait only while Live is on the screen: it doesn’t promise more', () => {
     h.platform = 'web';
     render(<QuietLiveSetting />);
-    expect(document.body.textContent).toContain('While Live is on the screen, BandWith’s own notifications wait in the inbox.');
+    expect(document.body.textContent).toContain('While you play, BandWith’s own notifications wait in the inbox.');
   });
 
   describe('a device left on Live', () => {
@@ -314,7 +334,7 @@ describe('Quiet Live, the device', () => {
       await pass(10);
       expect(on()).toEqual(['stop', 'start', 'stop', 'start']);
       expect(quietNow()).toBe('silent');
-      expect(row()?.textContent).toContain('This device goes quiet in Live.');
+      expect(row()?.textContent).toContain('This device goes quiet while you play.');
     });
 
     it('never during a set: the leader’s next song, or something that plays, counts', async () => {

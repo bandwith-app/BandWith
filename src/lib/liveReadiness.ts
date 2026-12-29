@@ -15,12 +15,16 @@
  * Copy lives with the UI (LiveReadiness.tsx): here only keys and details.
  * Admins see the fixes, members the status (decision D5). Pure.
  */
+import { keyLabel } from './ireal';
+import { playsInLive } from './track/live';
+import { LONGEST_MS } from './track/longest';
 import { bar1For } from './trackBar1';
 import { asSongChart, type SongChart } from './ireal';
 import { asLineTiming, validLineTiming } from './lineTiming';
 import { chordRow, parseLyrics, splitChords } from './lyrics';
 import { barStarts, buildTimeline } from './playhead';
 import { trackArrangementFor } from './arrangement';
+import { planPlayed } from './track/timeline';
 import { retapLineNumbers } from './lineTimingCarry';
 
 export interface ReadinessSong {
@@ -39,8 +43,13 @@ export interface ReadinessSong {
   lineTiming?: unknown;
   /** The sections the cut track plays (songs.track_arrangement, raw; for `audio` only). */
   trackArrangement?: unknown;
+  /** The song on its bars, as the Track page has it (songs.track_plan, raw; for `audio` only). */
+  trackPlan?: unknown;
   /** Its PDF or photos (songs.chart_url): Live shows the pages. */
   pages?: string | null;
+  /** The key it is played in, to see whether its track can be moved there. */
+  key?: string | null;
+  backingTrack?: boolean;
 }
 
 export type ReadinessKey = 'tempo' | 'bar1' | 'chords' | 'lines' | 'length';
@@ -58,14 +67,20 @@ export type ReadinessDetail =
   | 'nothing'
   | 'pages'
   | 'synced'
+  /** No words, so no lines to time. */
+  | 'noWords'
   | 'estimated'
+  /** Estimated with no length to go by. */
+  | 'guessed'
   | 'stale'
   | 'trackCut'
   | 'retap'
   | 'matches'
   | 'sections'
   | 'unknown'
-  | 'trackShorter';
+  | 'trackShorter'
+  /** Another key tonight, and too long to be moved there. */
+  | 'longKey';
 
 export interface ReadinessCheck {
   key: ReadinessKey;
@@ -150,13 +165,19 @@ export function liveReadiness(song: ReadinessSong): Readiness {
   // Tapped along the whole track, then its sections marked (D4): the taps don't fit the cut.
   if (timing && sections && timing.mode === 'tap') checks.push({ key: 'lines', status: 'fix', detail: 'trackCut' });
   else if (retap.length) checks.push({ key: 'lines', status: 'fix', detail: 'retap', lines: retap });
-  else if (!words || timing) checks.push({ key: 'lines', status: 'ok', detail: 'synced' });
+  else if (!words) checks.push({ key: 'lines', status: 'ok', detail: 'noWords' });
+  else if (timing) checks.push({ key: 'lines', status: 'ok', detail: 'synced' });
   // Synced, then the words changed (part 3): the sync no longer applies.
   else if (asLineTiming(song.lineTiming)) checks.push({ key: 'lines', status: 'fix', detail: 'stale' });
-  else checks.push({ key: 'lines', status: 'info', detail: 'estimated' });
+  else checks.push({ key: 'lines', status: 'info', detail: song.durationSeconds && song.durationSeconds > 0 ? 'estimated' : 'guessed' });
 
   const written = track && song.durationSeconds && song.durationSeconds > 0 ? writtenMs(song, sections) : null;
+  const moved = playsInLive({ ...song, key: song.key ?? keyLabel(song.chart?.key) }, false);
   if (!track) checks.push({ key: 'length', status: 'ok', detail: 'noTrack' });
+  // Said here, before anybody is on stage (track/mix.LONGEST_MS).
+  else if (moved?.shift && (song.durationSeconds ?? 0) * 1000 > LONGEST_MS) checks.push({ key: 'length', status: 'fix', detail: 'longKey' });
+  // Somebody listened to the track and said its sections are the song's.
+  else if (planPlayed(song.trackPlan, song.audio, song)?.file) checks.push({ key: 'length', status: 'ok', detail: 'sections' });
   else if (written == null) checks.push({ key: 'length', status: 'ok', detail: 'unknown' });
   else if (written > song.durationSeconds! * 1000 * LENGTH_TOLERANCE) checks.push({ key: 'length', status: 'fix', detail: 'trackShorter' });
   else checks.push({ key: 'length', status: 'ok', detail: sections ? 'sections' : 'matches' });
@@ -180,7 +201,10 @@ export interface SongRowLike {
   tempo_map?: unknown;
   line_timing?: unknown;
   track_arrangement?: unknown;
+  track_plan?: unknown;
   chart_url?: string | null;
+  key?: string | null;
+  backing_track?: boolean | null;
 }
 
 export const readinessOfSong = (s: SongRowLike) =>
@@ -195,7 +219,10 @@ export const readinessOfSong = (s: SongRowLike) =>
     firstDownbeatMs: bar1For(s.tempo_map, s.first_downbeat_ms ?? null, s.audio_url),
     lineTiming: s.line_timing,
     trackArrangement: s.track_arrangement,
+    trackPlan: s.track_plan,
     pages: s.chart_url,
+    key: s.key ?? undefined,
+    backingTrack: s.backing_track ?? undefined,
   });
 
 /** A setlist song as live mode loads it (livePack.LiveSong): its length is "m:ss". */
@@ -216,6 +243,8 @@ export interface LiveSongLike {
   lineTiming?: unknown;
   trackArrangement?: unknown;
   score?: string | null;
+  trackPlan?: unknown;
+  backingTrack?: boolean;
 }
 
 const seconds = (d: string | undefined) => {
@@ -235,11 +264,17 @@ export const readinessOfLiveSong = (s: LiveSongLike) =>
     firstDownbeatMs: s.firstDownbeatMs,
     lineTiming: s.lineTiming,
     trackArrangement: s.trackArrangement,
+    trackPlan: s.trackPlan,
     pages: s.score,
+    key: s.key,
+    backingTrack: s.backingTrack,
   });
 
-/** A setlist: the songs with something to fix, in setlist order. */
-export function setlistReadiness<T extends LiveSongLike>(songs: T[]): { total: number; notReady: { song: T; readiness: Readiness }[] } {
-  const notReady = songs.map((song) => ({ song, readiness: readinessOfLiveSong(song) })).filter((x) => !x.readiness.ready);
-  return { total: songs.length, notReady };
+/** No words, no chords, no score and no pages: Live has nothing to show (not a blocker, a band may play by ear). */
+export const nothingWritten = (r: Readiness): boolean => r.checks.some((c) => c.key === 'chords' && c.detail === 'nothing');
+
+/** A setlist: the songs with something to fix, and those with nothing to show (third walk Q2), in setlist order. */
+export function setlistReadiness<T extends LiveSongLike>(songs: T[]): { total: number; notReady: { song: T; readiness: Readiness }[]; unwritten: T[] } {
+  const all = songs.map((song) => ({ song, readiness: readinessOfLiveSong(song) }));
+  return { total: songs.length, notReady: all.filter((x) => !x.readiness.ready), unwritten: all.filter((x) => nothingWritten(x.readiness)).map((x) => x.song) };
 }

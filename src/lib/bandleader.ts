@@ -102,11 +102,13 @@ export function bandleaderAdvice(offer: BandleaderOffer | null | undefined): Ban
       kind: 'payer',
       text: offer.cap
         ? t('Your Bandleader plan covers {count} of {cap} bands.', { count: covered, cap: offer.cap })
-        : t('Your Bandleader plan covers {count} bands.', { count: covered }),
+        : covered === 1
+          ? t('Your Bandleader plan covers {count} band.', { count: 1 })
+          : t('Your Bandleader plan covers {count} bands.', { count: covered }),
     };
   }
   const need = offer.bands.filter((b) => b.needsPro);
-  if (need.length === 0) return { kind: 'none', text: t('None of your bands needs Pro right now. Free has every tool.') };
+  if (need.length === 0) return { kind: 'none', text: t('None of your bands needs Pro right now. Free has everything you need to play.') };
   if (need.length === 1) {
     return { kind: 'pro_cheaper', text: t('Only {band} needs Pro right now. Pro on that band costs less than Bandleader.', { band: need[0].name }) };
   }
@@ -117,6 +119,17 @@ export function bandleaderAdvice(offer: BandleaderOffer | null | undefined): Ban
       : t('{count} of your bands need Pro. Bandleader gives Pro to the bands you run, with one payment.', { count: need.length }),
   };
 }
+
+/**
+ * From Pro on one band to Bandleader (`pro_running`): Pro is canceled first, and Bandleader can be chosen from that
+ * moment (311 reads the cancel, not the end). `founder`: the reader's founding price, which goes when that Pro ends.
+ */
+export const bandleaderSteps = (founder: boolean): string[] => [
+  t('Cancel Pro where you manage it. It stays on until the end of the period you paid.'),
+  founder
+    ? t('Then choose Bandleader here, before Pro ends: your founding price stays.')
+    : t('Then choose Bandleader here. It covers this band when Pro ends.'),
+];
 
 /** One line under a band's name. */
 export function bandleaderBandLine(b: BandleaderBand, _now: Date): string {

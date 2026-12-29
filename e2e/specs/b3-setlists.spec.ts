@@ -1,8 +1,8 @@
 import path from 'node:path';
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
-import { escapeRe, eventDetail, liveControl, openEvent, SEED } from '../support/flows';
+import { escapeRe, eventDetail, liveControl, openEvent, SEED, intoLive } from '../support/flows';
 import { openLiveSteps, openRepertoire, openSong, songPage, editSongSection, saveSongSection } from '../support/songs';
-import { WEEKLY, openWithFocusSongs } from '../support/live';
+import { stageName, WEEKLY, openWithFocusSongs } from '../support/live';
 import { savedSetlistButton, showGigSetlist } from '../support/event';
 
 /**
@@ -76,73 +76,6 @@ async function seek(app: App, s: number) {
     .toBeCloseTo(s, 1);
 }
 
-const syncRow = (app: App) => app.page.locator('[data-editor-step="timing"] button').filter({ visible: true });
-const syncSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Lyrics timing'))) }).filter({ visible: true });
-const lineCount = (app: App, done: number, total: number) =>
-  app.page.getByText(app.t('{done} of {total} lines', { done, total })).filter({ visible: true });
-
-/** Ferry Lights with no line timing yet, its Lyrics timing screen open, the track ready. */
-async function openLyricsTiming(app: App) {
-  await liveV2(app);
-  await silentTrack(app);
-  await app.editDb((db) => {
-    Object.assign(db.songs.find((s) => s.title === 'Ferry Lights')!, { line_timing: null });
-  });
-  await openRepertoire(app);
-  await openLiveSteps(app, 'Ferry Lights');
-  await syncRow(app).click();
-  await app.settle();
-  await expect(syncSheet(app)).toBeVisible();
-  await trackReady(app);
-  return syncSheet(app).locator('[data-sync-tap]');
-}
-
-test('@smoke 38 closing Lyrics timing with lines tapped asks first, and opening it again picks up where I was', async ({ app }) => {
-  test.slow();
-  const tap = await openLyricsTiming(app);
-  for (const s of [1, 5, 9]) {
-    await seek(app, s);
-    await tap.click();
-  }
-  await expect(lineCount(app, 3, 8)).toBeVisible();
-  // Back (Esc here; Android Back and X do the same): the question, not a closed screen.
-  await app.page.keyboard.press('Escape');
-  const ask = app.page.getByRole('dialog', { name: app.t('Save {n} lines?', { n: 3 }) }).filter({ visible: true });
-  await expect(ask).toBeVisible();
-  await expect(ask.getByRole('button', { name: app.t('Save and finish later'), exact: true })).toBeVisible();
-  await expect(ask.getByRole('button', { name: app.t('Keep going'), exact: true })).toBeVisible();
-  await expect(ask.getByRole('button', { name: app.t('Discard'), exact: true })).toBeVisible();
-  await app.check('Lyrics timing: save 3 lines?');
-  await shot(app, '38');
-  await ask.getByRole('button', { name: app.t('Save and finish later'), exact: true }).click();
-  await app.settle();
-  await expect(syncSheet(app)).toHaveCount(0);
-  await syncRow(app).click();
-  await app.settle();
-  await expect(lineCount(app, 3, 8)).toBeVisible();
-});
-
-test('@smoke 39 a Lyrics timing done shows its step Done at once, and is saved with the song', async ({ app }) => {
-  test.slow();
-  const tap = await openLyricsTiming(app);
-  const beat92 = 60 / 92;
-  for (const s of [1, 5, 9, 13, 17, 17 + 8 * beat92, 17 + 16 * beat92, 17 + 24 * beat92]) {
-    await seek(app, s);
-    await tap.click();
-  }
-  await expect(lineCount(app, 8, 8)).toBeVisible();
-  await syncSheet(app).getByRole('button', { name: app.t('Done'), exact: true }).click();
-  await app.settle();
-  // The step's own row says it is done, and how (the list of steps with their checks is gone with Expert).
-  const row = syncRow(app);
-  await expect(row).toContainText(app.t('Synced: tapped along with the track'));
-  await row.scrollIntoViewIfNeeded();
-  await app.check('Tempo & track: lyrics timing done');
-  await shot(app, '39');
-  await saveSongSection(app);
-  await expect.poll(async () => ((await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.line_timing as { mode?: string } | null)?.mode).toBe('tap');
-});
-
 test('@smoke 40 one word changed in the lyrics: the line timing stays', async ({ app }) => {
   const before = (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.line_timing as { at: number[] };
   await openRepertoire(app);
@@ -207,9 +140,9 @@ test('@smoke 63 Back while picking the line for a note ends the picking; the lyr
     db.songs.find((s) => s.title === 'Superstition')!.lyrics = '[Verse]\n[Ebm]Neon on the corner, [Ab7]shoes across the floor';
   });
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
-  const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
+  const stage = app.page.getByRole('dialog', { name: stageName(app, SEED.gigToday) });
   await expect(stage).toBeAttached();
   // Live opens on the song; a first note is in its Options (2.0), which close for the picking.
   await expect(stage).toContainText('Neon on the corner');
@@ -227,7 +160,7 @@ test('@smoke 63 Back while picking the line for a note ends the picking; the lyr
   await shot(app, '63');
 });
 
-/** Changes the server refused, kept on this phone (Settings › Offline & live and the gig's "not saved" button). */
+/** Changes the server refused, kept on this phone (Settings › Offline & sync and the gig's "not saved" button). */
 async function withRefused(app: App, items: Record<string, unknown>[]) {
   await app.page.evaluate(([key, list]) => localStorage.setItem(key as string, JSON.stringify(list)), [`bw:live_refused:${DEMO_USER_ID}`, items] as const);
 }

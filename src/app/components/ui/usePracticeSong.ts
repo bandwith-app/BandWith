@@ -73,12 +73,13 @@ export function usePracticeSong({ songId, ps, chart: rawChart, form, lyrics, raw
       lyrics,
       timeSignature: ps.timeSignature ?? null,
       lineTiming: lineTiming ?? null,
+      ...(ps.trackPlan ? { trackPlan: ps.trackPlan } : {}),
       duration: ps.durationSeconds ?? (fileSeconds && fileSeconds > 0 ? fileSeconds : null),
     };
     // The recording plays as it is: its own order (a cut's sections), its tempo map. Without it, the band's order.
     return recording
       ? { ...base, backingTrack: true, audio, tempoMap: loaded?.tempoMap ?? null, firstDownbeatMs: downbeat, trackArrangement: trackArrangement ?? null }
-      : { ...base, arrangement: ps.arrangement ?? null };
+      : { ...base, ...(ps.trackPlan ? { audio } : {}), arrangement: ps.arrangement ?? null };
   }, [songId, ps, bpm, chart, form, lyrics, lineTiming, fileSeconds, recording, audio, loaded?.tempoMap, downbeat, trackArrangement]);
   return { followSong, chart, downbeat, tempoMap: loaded?.tempoMap ?? null };
 }

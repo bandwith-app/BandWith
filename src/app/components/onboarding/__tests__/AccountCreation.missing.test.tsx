@@ -1,7 +1,7 @@
 /** 2.0, "one system": a field left empty is said under it, as on every other page, not by the browser's own bubble. */
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 const signUp = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/AuthContext', () => ({
@@ -29,5 +29,21 @@ describe('Create account: what is missing', () => {
     fireEvent.submit(form);
     expect(document.activeElement).toBe(screen.getByPlaceholderText('you@email.com'));
     expect(signUp).not.toHaveBeenCalled();
+  });
+});
+
+describe('an address that has an account already', () => {
+  it('says so with Sign in under it, and takes the address along', async () => {
+    cleanup();
+    signUp.mockResolvedValue({ error: null, session: null, existing: true });
+    const onSignIn = vi.fn();
+    const { container } = render(<AccountCreation onBack={() => {}} onComplete={() => {}} onSignIn={onSignIn} />);
+    fireEvent.change(screen.getByPlaceholderText('Your name'), { target: { value: 'Alex Kim' } });
+    fireEvent.change(screen.getByPlaceholderText('you@email.com'), { target: { value: 'alex@example.com' } });
+    fireEvent.change(screen.getByPlaceholderText('Password'), { target: { value: 'long enough' } });
+    fireEvent.submit(container.querySelector('form')!);
+    expect(await screen.findByText('This email is already registered. Try signing in.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(onSignIn).toHaveBeenCalledWith('alex@example.com');
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -7,6 +7,7 @@ import { personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { dropUnsavedPart } from '@/lib/unsavedEventParts';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
+import { FORM_NEEDS, knownNotNeeded, neededByNewKind, rememberNotNeeded, syncGigNeeds } from '@/lib/gigNeeds';
 import { notNeededOf, type ReadinessKey } from '@/lib/readiness';
 import { setNightsNeed, upcomingNights } from '@/lib/services/nightsNeeds';
 import { dismissAppToast, showAppToast } from '@/lib/appToast';
@@ -16,6 +17,7 @@ import { settleFirst } from '@/lib/changedMeanwhile';
 import type { EditedAs } from '@/lib/services/cancelledMeanwhile';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { moveRehearsalDateOnly } from '@/lib/services/rehearsalSkip';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { rehearsalWhen, tellSubsNotEmailed } from '@/lib/rehearsalTell';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
 import type { FeeSheetSave } from '@/lib/services/eventFees';
@@ -31,6 +33,9 @@ export type NeededSaved = boolean | 'some';
  * (the toast stays), so any later tap on that check, here or on another night, takes it away.
  */
 const retries = new Map<string, { tap: number; toast?: string; running?: Promise<unknown> }>();
+
+/** What a sub of a rehearsal hears about, beside its day (291). */
+const HEARD_BY_SUBS = ['start_time', 'time', 'venue', 'venue_name', 'venue_city'];
 
 export type OverviewToast = (message: string, type: 'success' | 'error' | 'info') => void;
 
@@ -66,7 +71,7 @@ export interface OverviewEditApi {
    * were not saved.
    */
   saveNeeded: (key: ReadinessKey, needed: boolean, on?: NeededOn) => Promise<NeededSaved>;
-  /** One later date of a series to a new date, that date only (Claude #297 round 3). */
+  /** A change to one date of a series, that date only (Claude #297 round 3): a new day, or the same one with other times, place, notes. */
   moveDateOnly?: (values: { date: string; patch: Record<string, unknown>; opened: EventData; clientId?: string }) => Promise<string | null>;
 }
 
@@ -91,8 +96,10 @@ export function useOverviewEdit(opts: {
   onFieldsSaved?: (patch: Record<string, unknown>) => boolean | void;
   onToast?: OverviewToast;
   reloadMembers: () => void;
+  /** One date left its series: it is an event of its own now, and the page goes there. */
+  onDateAlone?: (eventId: string) => void;
 }): OverviewEditApi {
-  const { event, kind, currentUserId, openedAs, onPatched, onSaved, onFieldsSaved, onToast, reloadMembers } = opts;
+  const { event, kind, currentUserId, openedAs, onPatched, onSaved, onFieldsSaved, onToast, reloadMembers, onDateAlone } = opts;
   const t = useT();
   const auth = useOptionalAuth();
 
@@ -126,8 +133,11 @@ export function useOverviewEdit(opts: {
   }, [event, onPatched, reloadMembers]);
 
   const saveFields = useCallback<OverviewEditApi['saveFields']>(
-    async (patch, opened) => {
-      if (!patch) return null;
+    async (fields, opened) => {
+      if (!fields) return null;
+      // Now a wedding: its rider and contract are asked for, unless somebody chose by hand.
+      const asked = typeof fields.event_type === 'string' ? neededByNewKind(event.band_id, opened.eventType, fields.event_type, opened.notNeeded) : null;
+      const patch: Record<string, unknown> = asked ? { ...fields, not_needed: asked } : fields;
       if (!event.eventId) return t('Could not save the event. Please try again.');
       try {
         const res = await saveEventFields(event.eventId, { updates: patch, opened: openedRow(opened) }, event.title, openedAs);
@@ -157,11 +167,23 @@ export function useOverviewEdit(opts: {
   shownNow.current = event.notNeeded;
   // The last tap left some nights out but not this one: the next one goes on from there.
   const partly = useRef<Partial<Record<ReadinessKey, boolean>>>({});
+  // Skipped on this page: asking again is an Undo, not something the band uses.
+  const skipped = useRef(new Set<ReadinessKey>());
+  // The band's choices by kind, so this phone doesn't go by the app's start alone.
+  useEffect(() => {
+    if (event.band_id) void syncGigNeeds(event.band_id);
+  }, [event.band_id]);
   const saveNeeded = useCallback<OverviewEditApi['saveNeeded']>(
     (key, needed, on = 'this') => {
       const q = needs.current;
       if (!event.eventId) return Promise.resolve(false);
       const eventId = event.eventId;
+      // Added by hand: the next gig of this kind asks for it too. Skipping one is about this gig only.
+      if (!needed) skipped.current.add(key);
+      else if (!skipped.current.delete(key) && FORM_NEEDS.includes(key)) {
+        const kept = rememberNotNeeded(event.band_id, event.eventType, knownNotNeeded(event.band_id, event.eventType).filter((k) => k !== key));
+        if (kept) onToast?.(t('Your next gigs of this kind will ask for it too.'), 'info');
+      }
       if (!q.waiting) q.list = notNeededOf(event.notNeeded);
       const change = (list: string[], asked: boolean) => (asked ? list.filter((k) => k !== key) : [...list.filter((k) => k !== key), key]);
       const show = (list: string[]) => {
@@ -339,23 +361,27 @@ export function useOverviewEdit(opts: {
 
   const moveDateOnly = useCallback<NonNullable<OverviewEditApi['moveDateOnly']>>(
     async (values) => {
+      // Never kept for later: replayed, it could only be an edit of the series.
+      if (!getIsNetworkOnline()) return t('Changing one date needs a connection. Try again when you are online.');
       try {
         // The copy has the series' own fields as they are now, with only what was changed here.
         const { event_date: _d, is_recurring: _r, recurrence_rule: _u, ...updates } = values.patch;
         const edit = await settleFirst(event.eventId || '', event.title, { updates, opened: openedRow(values.opened) }, { movedTo: values.date });
         if (!edit) return t('Not saved');
-        const { error } = await moveRehearsalDateOnly(event, { date: values.date, clientId: values.clientId, fields: edit.updates });
+        const { error, eventId: alone } = await moveRehearsalDateOnly(event, { date: values.date, clientId: values.clientId, fields: edit.updates });
         if (error) return userMessage(error, t('Could not save the event. Please try again.'));
-        // 284: the subs not emailed that the date moved (291).
+        // 284: the subs not emailed that the date moved (291). On its own day a cost or a note is nothing to tell them.
         const { eventId, band_id, date } = event;
-        if (eventId && band_id && date) void tellSubsNotEmailed({ what: 'skipped', bandId: band_id, eventId, date, whenLabel: rehearsalWhen(date) });
+        const news = values.date.slice(0, 10) !== date?.slice(0, 10) || HEARD_BY_SUBS.some((k) => k in edit.updates);
+        if (eventId && band_id && date && news) void tellSubsNotEmailed({ what: 'skipped', bandId: band_id, eventId, date, whenLabel: rehearsalWhen(date) });
         done();
+        if (alone) onDateAlone?.(alone);
         return null;
       } catch (err) {
         return userMessage(err, t('Could not save the event. Please try again.'));
       }
     },
-    [event, done, t],
+    [event, done, onDateAlone, t],
   );
 
   return { saveFields, saveNeeded, saveFees, saveLineup, moveDateOnly };

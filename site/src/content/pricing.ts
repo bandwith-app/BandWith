@@ -10,7 +10,7 @@
  * plan_limits rows and Paddle's prices are what the app enforces and charges;
  * this page only describes them.
  *
- * Rules: the principle first (you pay only to work with clients); members and
+ * Rules: the principle first (free to play; you pay when you work with clients, or want the click apart); members and
  * deputies never pay; Bandleader only for a person who runs two or more bands;
  * nothing is ever deleted going back to Free; no device brand names (phone,
  * tablet, computer).
@@ -72,10 +72,10 @@ export const PLANS: Plan[] = [
     name: 'Free',
     who: 'For every band that rehearses, plays its dates and keeps its books.',
     cost: { amount: F.free.price, per: 'forever' },
-    unit: 'Every tool in the app',
+    unit: 'Everything you need to play',
     facts: [
       'Songs, lyrics, chords, setlists and rehearsals, no limit',
-      'Live, the stage manager and offline packs, complete',
+      'Live, Playback and offline packs, with your backing tracks as they are',
       'Members and subs, no limit',
       'Fees, money overview, exports and the year-end pack, complete',
       `${F.free.clientEvents} new client event a month, from quote to receipt`,
@@ -93,7 +93,8 @@ export const PLANS: Plan[] = [
     facts: [
       'Everything in Free',
       'Unlimited client events: quotes, contracts, balances, invoices and receipts',
-      'Your band’s logo, signature and colors on everything clients and venues see',
+      'Backing track on the left, click on the right',
+      'No “Made with BandWith” on what clients and venues see',
       `Up to ${F.pro_.admins} admins`,
       `${F.pro_.storage} of storage`,
       'The full history of your money charts',
@@ -121,7 +122,7 @@ export const PLANS: Plan[] = [
 /** What no plan ever limits. */
 export const NEVER_PAID: { name: string; line: string }[] = [
   { name: 'Music', line: 'Songs, lyrics, chords, imports, setlists and rehearsals.' },
-  { name: 'The stage', line: 'Live, the stage manager, the beat light, offline packs. No plan message ever shows on stage or in a rehearsal.' },
+  { name: 'The stage', line: 'Live, Playback, the beat light, offline packs. Playing a backing track as it is stays free. No plan message ever shows on stage or in a rehearsal.' },
   { name: 'People', line: 'Members and subs. The fourth sub is there the day someone is sick.' },
   { name: 'Money', line: 'Fees, who owes what, exports, the year-end pack and the W-9s. Nobody pays to see their own money.' },
   { name: 'The calendar', line: 'Gigs, availability, conflicts, polls, chat, riders and stage plots.' },
@@ -130,17 +131,19 @@ export const NEVER_PAID: { name: string; line: string }[] = [
 /** The comparison table: [row, free, pro, bandleader]. */
 export const COMPARE: [string, string, string, string][] = [
   ['Songs, setlists, rehearsals, Live', 'No limit', 'No limit', 'No limit'],
+  ['Backing track on the left, click on the right', 'No', 'Yes', 'Yes'],
   ['Members and subs', 'No limit', 'No limit', 'No limit'],
   ['Money data, exports, year-end pack', 'Complete', 'Complete', 'Complete'],
   ['Client events (quote to receipt)', `${F.free.clientEvents} new a month`, 'Unlimited', 'Unlimited, on every band'],
   ['Drafts and previews', 'No limit', 'No limit', 'No limit'],
-  ['Brand on client and venue documents', '“Made with BandWith”', 'Your logo, signature, colors', 'Each band’s own'],
+  ['Your logo, signature and colors', 'Included', 'Included', 'Included'],
+  ['“Made with BandWith” on documents', 'Yes', 'No', 'No'],
   ['Admins per band', `${F.free.admins}`, `Up to ${F.pro_.admins}`, `Up to ${F.pro_.admins}`],
   ['Storage per band', F.free.storage, F.pro_.storage, F.pro_.storage],
   ['Money charts', `Last ${F.free.chartDays} days`, 'Full history', 'Full history'],
   ['Bands', `${F.free.bandsAsAdmin} Free bands as admin`, '1', `Up to ${F.bandleader.bands}`],
   ['Support', 'Email', 'Priority email', 'Priority email'],
-  ['Free trial', '—', `${F.trialDays} days, no card`, `${F.trialDays} days, no card`],
+  ['Free trial', '—', `${F.trialDays} days, no card`, '—'],
 ];
 
 /** Founding bands (§0.4): right after the cards, on the same Monthly / Yearly switch. */
@@ -159,7 +162,7 @@ export const FOUNDING = {
 export const BILLING: string[] = [
   'Payments on the web are handled by Paddle, our reseller and Merchant of Record. In the phone and tablet apps, by the App Store or Google Play.',
   'Prices are in US dollars. Taxes, where they apply, are shown before you pay.',
-  'Cancel anytime, in one step. The plan runs to the end of the period you paid for, with a reminder 7 days before a yearly renewal.',
+  'Cancel anytime, in one step. The plan runs to the end of the period you paid for. The day it renews is always in the app, on your plan’s page.',
   'Going back to Free deletes nothing: everything stays readable and editable; only adding past a limit stops.',
 ];
 
@@ -183,6 +186,6 @@ export const PLAN_ANSWERS: QA[] = [
   },
   {
     q: 'Can I cancel a BandWith plan anytime?',
-    a: 'Yes, in one step, from the web or from the store you bought it in. The plan runs to the end of the period you paid for, then the band goes back to Free with nothing deleted. A reminder comes 7 days before a yearly renewal.',
+    a: 'Yes, in one step, from the web or from the store you bought it in. The plan runs to the end of the period you paid for, then the band goes back to Free with nothing deleted. The day it renews is always in the app, on your plan’s page.',
   },
 ];

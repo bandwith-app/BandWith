@@ -13,14 +13,14 @@ export const plansTexts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "El plan es de la banda, no de una persona. Todas las bandas empiezan en **Free**, y Free tiene todas las herramientas. **Pro** da a una banda más espacio para su trabajo con clientes. **Bandleader** da Pro a varias bandas que lleva la misma persona, con un solo pago. Cuando se puede elegir un plan, un admin ve los precios y los números exactos en **Plan**.",
+        text: "El plan es de la banda, no de una persona. Todas las bandas empiezan en **Free**: la música, el escenario, tu gente y tu dinero son gratis en todos los planes. **Pro** es para una banda que trabaja con clientes, o que quiere el clic separado de la pista. **Bandleader** da Pro a varias bandas que lleva la misma persona, con un solo pago. Cuando se puede elegir un plan, un admin ve los precios y los números exactos en **Plan**.",
       },
       {
         type: "table",
         head: ["Plan", "Para"],
         rows: [
-          ["**Free**", "Todas las bandas, con todas las herramientas y un límite en la cantidad de unas pocas cosas"],
-          ["**Pro**", "Una banda que trabaja a menudo con clientes: más eventos con clientes, admins, almacenamiento e historial en los gráficos, y sin la marca de BandWith en los documentos"],
+          ["**Free**", "Todas las bandas: todo lo que necesitas para tocar, con un límite en la cantidad de unas pocas cosas"],
+          ["**Pro**", "Una banda que trabaja a menudo con clientes, o que quiere el clic separado de la pista: más eventos con clientes, admins, almacenamiento e historial en los gráficos, y sin la marca de BandWith en los documentos"],
           ["**Bandleader**", "Una persona que lleva dos o más bandas: Pro en cada una, hasta un número de bandas"],
         ],
       },
@@ -32,6 +32,7 @@ export const plansTexts: AreaText['articles'] = [
           "**Admins**: cuántas personas llevan la banda.",
           "**Almacenamiento**: los archivos de la banda. Las notas y los archivos personales de los miembros nunca cuentan.",
           "El historial de los gráficos de **Estadísticas**.",
+          "El clic separado de la pista, en un lado: con Pro.",
           "La marca «Hecho con BandWith» en los PDF de presupuestos y setlists.",
           "Cuántas bandas Free lleva una persona como admin.",
         ],
@@ -40,7 +41,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Nunca limitado, en ningún plan",
         items: [
-          "Canciones, setlists, el Live y la cabina.",
+          "Canciones, setlists, la pantalla de la canción y la cabina, con la pista tal cual.",
           "Las setlists guardadas en el dispositivo para cuando no hay señal.",
           "Miembros y sustitutos.",
           "Ensayos, encuestas, chat, listas de tareas y equipo.",
@@ -84,14 +85,14 @@ export const plansTexts: AreaText['articles'] = [
           "Cuando aquí se puede elegir un plan: **Elige Pro para esta banda** y, para un admin de dos o más bandas, **Elige Bandleader** ([[choose-a-plan]]).",
           "Para un admin de dos o más bandas: la tarjeta **Bandleader** ([[bandleader-plan]]).",
           "Para una banda fundadora: la tarjeta **Banda fundadora** ([[founding-band]]).",
-          "Para el admin que paga: **Gestionar el pago** o **Gestionar suscripción**.",
+          "Para quien paga, sea admin o no: **Gestionar el pago** o **Gestionar suscripción**.",
         ],
       },
       {
         type: "roles",
         rows: [
           { role: "admin", text: "Todo lo anterior." },
-          { role: "member", text: "El nombre del plan y «Tu banda está en … El admin gestiona el plan: tú nunca pagas por la banda.» Sin medidores, precios ni botones. Un miembro que paga por la banda lee «Lo pagas tú.» y tiene **Gestionar suscripción**." },
+          { role: "member", text: "El nombre del plan y «Tu banda está en … El admin gestiona el plan: tú nunca pagas por la banda.» Sin medidores, precios ni botones. Un miembro que paga por la banda lee «Lo pagas tú.» y tiene **Gestionar el pago** o **Gestionar suscripción**." },
         ],
       },
       { type: "p", text: "La misma tarjeta está en la página **Banda**. Antes de que empiecen los planes, los admins también ven en Inicio una tarjeta con el día en que empiezan. Tócala para abrir el plan, o toca la cruz para ocultarla." },
@@ -118,7 +119,7 @@ export const plansTexts: AreaText['articles'] = [
           ["Eventos con clientes este mes", "**No hay sitio para un nuevo evento con un cliente este mes**. El presupuesto o el contrato se queda como borrador. Las revisiones, los reenvíos y los documentos posteriores del mismo concierto nunca vuelven a contar."],
           ["Almacenamiento", "**El almacenamiento de la banda está lleno**. Los archivos que ya hay se pueden seguir leyendo, reproduciendo y descargando; una subida nueva espera a que haya sitio."],
           ["Admins", "**No hay espacio para otro admin**. En **Miembros**, **Hacer admin** aparece atenuado, con el número de admins para los que el plan tiene sitio."],
-          ["Bandas Free que llevas", "Una banda Free por cuenta. Para llevar otra banda, pasa una de las tuyas a Pro, o deja que otra persona la cree y te invite."],
+          ["Bandas Free que llevas", "Una cuenta lleva como admin un número limitado de bandas Free. Para llevar otra, pasa una de las tuyas a Pro, o deja que otra persona la cree y te invite."],
           ["Historial de los gráficos", "**Estadísticas** muestra los últimos días que incluye el plan, con una línea que lo dice. Las exportaciones y el resumen de dinero nunca se recortan."],
         ],
       },
@@ -129,7 +130,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "La hoja nombra al admin, por ejemplo «Alex Kim, el admin, se ocupa del plan.», con un botón para escribirle, y **Cerrar**." },
         ],
       },
-      { type: "note", tone: "tip", text: "La hoja nunca se abre encima del Live ni de la cabina. Un recuento que se renueva cada mes vuelve a empezar el primer día del mes de la banda." },
+      { type: "note", tone: "tip", text: "La hoja nunca se abre encima de la pantalla de la canción ni de la cabina. Un recuento que se renueva cada mes vuelve a empezar el primer día del mes de la banda." },
     ],
   },
   {
@@ -175,7 +176,7 @@ export const plansTexts: AreaText['articles'] = [
           "En la banda que necesita el plan, abre **Banda** (la última pestaña) y toca la tarjeta **El plan de tu banda** (**Pásate a Pro** en Free).",
           "Bajo **Elige Pro para esta banda** (o **Elige Bandleader**), toca el botón mensual o el anual. Cada uno muestra su precio; en la web el anual también dice cuánto ahorras. Los impuestos, si los hay, aparecen antes de pagar. Mientras se carga el precio, los botones dicen **Mensual** y **Anual**.",
           "Paga en la ventana que se abre. El precio y los impuestos, si los hay, aparecen ahí antes de pagar.",
-          "De vuelta en la app, el plan cambia en unos instantes.",
+          "De vuelta en la app, **Pago recibido, estamos activando tu plan** se queda hasta que llega el plan, normalmente en unos instantes. Mientras tanto no hay nada que comprar y puedes salir de la página.",
         ],
       },
       {
@@ -189,10 +190,12 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Cambiar o cancelar",
         items: [
-          "El admin que paga ve **Gestionar el pago** (planes pagados en la web) o **Gestionar suscripción** (planes pagados en una tienda). Ahí puedes cambiar la tarjeta, pasar de mensual a anual o al revés, o cancelar.",
-          "Una subida, de Pro a Bandleader, empieza al momento. En una tienda, una bajada o un cambio entre mensual y anual empieza en la siguiente renovación; la tienda dice cuándo.",
+          "Quien paga ve **Gestionar el pago** (planes pagados en la web) o **Gestionar suscripción** (planes pagados en una tienda). Ahí puedes cambiar la tarjeta, pasar de mensual a anual o al revés, o cancelar.",
+          "De Pro a Bandleader: en el App Store empieza al momento. En la web y en Google Play, cancela primero Pro y luego elige Bandleader: cubre la banda cuando termina Pro.",
+          "En una tienda, una bajada o un cambio entre mensual y anual empieza en la siguiente renovación; la tienda dice cuándo.",
           "Un plan cancelado dura hasta el final del periodo pagado. Después la banda está en Free: no se borra nada.",
-          "Cuando un pago no pasa, la línea del plan lo dice y la banda conserva su plan unos días mientras actualizas la tarjeta.",
+          "Cuando un pago no pasa, quien paga lo ve arriba en Inicio y en **Plan**, con el último día para actualizar la tarjeta. La banda conserva su plan hasta ese día. Elige **Actualizar la tarjeta**: no hay nada que comprar de nuevo.",
+          "Cuando dos admins pagan por la misma banda, cada uno lee en **Plan** y en su buzón qué plan se usa. La banda solo necesita uno: hay que cancelar el otro.",
         ],
       },
       { type: "note", tone: "privacy", text: "Un solo admin paga por la banda. Los demás admins y los miembros nunca pagan, y los miembros nunca ven precios." },
@@ -217,7 +220,7 @@ export const plansTexts: AreaText['articles'] = [
         title: "La tarjeta Bandleader en Plan",
         items: [
           "Una línea que compara con lo que necesitas: cuando solo una banda necesita Pro, dice que Pro en esa banda cuesta menos.",
-          "**Bandas que diriges**: cada banda con una línea, por ejemplo **Cubierta por tu plan Bandleader.**, **En Free, en un límite de Free.**, o **En Pro, lo paga otro administrador.** con el día en que puede unirse.",
+          "**Bandas que diriges**: cada banda con una línea, por ejemplo **Cubierta por tu plan Bandleader.**, **En Free, en un límite de Free.**, o **En Pro, lo paga otro admin.** con el día en que puede unirse.",
         ],
       },
       {

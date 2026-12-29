@@ -36,6 +36,15 @@ describe('money in, out and left', () => {
     expect(flowOf()).toMatchObject({ in: 2000, out: 550, left: 1450, sent: 0, once: {}, check: [] });
   });
 
+  it('F3: each recorded payment of the year is a line, and the lines are the totals', () => {
+    const f = flowOf();
+    expect(f.moved!.map((m) => [m.type, m.date, m.amount, m.eventId])).toEqual([['expense', '2026-10-14', 550, 'wedding'], ['income', '2026-10-12', 1500, 'wedding'], ['income', '2026-09-01', 500, 'wedding']]);
+    expect(moneyFlow(make(), { year: 2027, currency: 'USD' }).moved).toEqual([]);
+    // Typed by hand too: that entry's line is enough.
+    expect(flowOf({ typed: [typed('dep', { type: 'income', amount: 500, date: '2026-09-02' })] }).moved!.filter((m) => m.typed)).toMatchObject([{ amount: 500, typed: 'dep' }]);
+    expect(flowOf({ typed: [typed('Cash for Marta', { date: '2026-10-14' })] }).moved![0]).toMatchObject({ type: 'expense', amount: 300 });
+  });
+
   it('other income and expenses typed by hand are added on their day', () => {
     const f = flowOf({ typed: [typed('shirts', { type: 'income', category: 'MERCHANDISE', amount: 140, date: '2026-10-20' }), typed('room', { category: 'STUDIO', amount: 320, date: '2026-11-12' })] });
     expect(f).toMatchObject({ in: 2140, out: 870, left: 1270 });

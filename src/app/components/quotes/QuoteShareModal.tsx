@@ -37,7 +37,9 @@ import {
 } from '@/lib/services/quotePdf';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
-import { shareTotalLine } from './QuoteShareModal.parts';
+import { shareMoneyLines, shareTotalLine } from './QuoteShareModal.parts';
+import { quoteMoneyIn } from '@/lib/quoteMoneyIn';
+import { acceptedMessage, changeMessage } from '@/lib/services/clientMessage';
 import { optionLetter } from './QuoteOptionsComparison';
 import { outdatedProposalOption, unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { currencySymbol } from '@/lib/currency';
@@ -50,7 +52,7 @@ import { useWordFit, WORD_FIT_STEPS } from '@/app/components/bw/useWordFit';
 import { RailCover } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { OnlineDepositLinks } from '@/app/components/quotes/OnlineDeposit';
-import { useT, dateName, translate, intlLocale, useLocaleReady, type Locale } from '@/lib/i18n';
+import { useT, dateName, getLocale, languageName, translate, intlLocale, useLocaleReady, type Locale } from '@/lib/i18n';
 import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { fetchBandPlan } from '@/lib/usePlan';
@@ -58,6 +60,7 @@ import { madeWithMark } from '@/lib/planText';
 import {
   buildClientQuoteSnapshot,
   clientLinkMessage,
+  type QuoteLinkRow,
   getQuoteContact,
   getQuoteEmailWait,
   getQuoteLinkState,
@@ -83,6 +86,7 @@ import {
   type QuoteLinkStatus,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
+import { quoteMarkedBy } from '@/lib/services/quoteMarkedBy';
 import { acceptedView } from '@/lib/services/acceptedVersion';
 import { apartText, type QuoteDifference } from '@/lib/services/quoteVersion';
 import { ChangedCard } from '@/app/components/contracts/ContractGets';
@@ -90,6 +94,7 @@ import { forgetSend, noteSendAsked, rememberSend } from '@/lib/unfinishedSends';
 import { useAlive } from '@/lib/useAlive';
 import { onTrialStarted, planLimitHit } from '@/lib/planLimit';
 import { notePlanUse } from '@/lib/planNudge';
+import { useClientEventNote } from '@/lib/clientEventNote';
 import { offersOptions, quoteBandSize, quoteOccasion } from '@/lib/quoteFacts';
 
 export interface QuoteShareModalProps {
@@ -109,6 +114,8 @@ export interface QuoteShareModalProps {
    * first send, a reminder, or "the quote was updated".
    */
   kind?: QuoteMessageKind;
+  /** The band's people: who recorded a yes given by phone is named on the PDF. */
+  members?: readonly { user_id: string; profile?: unknown }[];
   /** "Ask the client about the change", on an accepted quote whose price changed since: opens it with the question ready. */
   onAskClient?: (quoteId: string) => void;
   /** The client's link changed (sent, reminded, new link). */
@@ -150,6 +157,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   kind = 'sent',
   onLinkChanged,
   onAskClient,
+  members,
   autoSendEmail = false,
 }) => {
   const t = useT();
@@ -206,6 +214,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const [shareFeedback, setShareFeedback] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
   /** The client page's status as the last recorded send found it. */
   const linkStatusRef = useRef<QuoteLinkStatus | null>(null);
+  /** The link as read when the sheet opened: what their page says. */
+  const [linkRow, setLinkRow] = useState<QuoteLinkRow | null>(null);
+  const changeAsked = linkRow?.status === 'accepted' && linkRow.change?.status === 'asked' ? linkRow : null;
   // Language of the PDF and of the message the client receives.
   const clientKey = quote.clientEmail || quote.clientName;
   const [docLang, setDocLang] = useState<Locale>(() => docLanguageFor(clientKey));
@@ -226,6 +237,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   // The client's confirmation link: only for a saved quote of a real band.
   const canLink = canUpload && isUuid(quote.id);
   const travelCheck = useTravelCheck(quote.id);
+  const membersRef = useRef(members);
+  membersRef.current = members;
   const [link, setLink] = useState<{ id?: string; token: string; status: QuoteLinkStatus; revoked: boolean; version?: number } | null>(null);
   const [linkError, setLinkError] = useState(false);
   /** "Try again" after the link could not be read: read again. */
@@ -360,7 +373,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       setSettingsReady(true);
       // Paid plans §4.3: the mark when the band's plan has no branding.
       const plan = bandId ? await fetchBandPlan(bandId).catch(() => null) : null;
-      const generated = await generateQuotePdf(quoteRef.current, bandName, loadedSettings, docLang, { madeWith: madeWithMark(plan) });
+      const generated = await generateQuotePdf(quoteRef.current, bandName, loadedSettings, docLang, {
+        madeWith: madeWithMark(plan),
+        markedBy: accepted ? await quoteMarkedBy(String(base.id || ''), membersRef.current ?? []) : null,
+      });
       if (!current()) return;
       setPdfResult(generated);
       setActivePageIndex(0);
@@ -437,9 +453,15 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       }
       if (data?.link) {
         setLink({ id: data.link.id, token: data.link.token, status: data.link.status, revoked: !!data.link.revoked_at, version: data.link.version });
-        // The page and the emails speak the language the client already got.
+        // The page and the emails speak the language the client already got. A change that waits is asked in it: a pick made
+        // while the link was being read doesn't count.
+        if (data.link.status === 'accepted' && data.link.change?.status === 'asked') langPickedRef.current = false;
         if (data.link.status !== 'draft') applyLinkLang(data.link.lang);
-      } else setLink(null);
+        setLinkRow(data.link);
+      } else {
+        setLink(null);
+        setLinkRow(null);
+      }
       setLinkChecked(true);
     })();
     return () => {
@@ -602,6 +624,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
   useSystemBack(isOpen, onClose);
 
+  const clientEvent = useClientEventNote(bandId, isOpen && canLink && !sentNow && !autoSendEmail, { quoteId: isUuid(quote.id) ? String(quote.id) : null });
   if (!isOpen) return null;
 
   // Round 4: what the sheet read matches the saved quote; a send publishes first.
@@ -625,6 +648,14 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     // Round 6: the client saved now, right before the publish: another one
     // than this summary and PDF are for, nothing goes out.
     if (!(await recipientStill())) return null;
+    // A change waits for their answer: the page asks it already. Publishing the quote again would take it away.
+    if (changeAsked) {
+      const at = (await getQuoteLinkState(String(quote.id))).data?.link;
+      if (at?.change?.status === 'asked' && at.token === changeAsked.token && at.version === changeAsked.version) return { token: at.token, version: at.version, linkId: at.id };
+      if (at) setStale(true);
+      flash(at ? t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.') : t('The client page could not be updated. Try again.'), 'error');
+      return null;
+    }
     const pub = await publishQuoteLink(
       String(quote.id),
       buildClientQuoteSnapshot(quoteRef.current, docLang, settings),
@@ -721,8 +752,13 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     onLinkChanged?.();
   };
 
-  const linkMessage = (token: string) => {
+  const linkMessage = async (token: string): Promise<string> => {
+    const from = { bandName, signer: settings.signer_name };
+    if (changeAsked) return changeMessage(current(), changeAsked, from);
     const snapshot = buildClientQuoteSnapshot(quoteRef.current, docLang, settings);
+    // Accepted, on their page or by phone (the page has just gone out accepted, 352): never "accept it, decline it".
+    if (linkRow?.status === 'accepted') return acceptedMessage(current(), { ...linkRow, token }, snapshot, pdfResult?.moneyRows, docLang, from);
+    if (linkStatusRef.current === 'accepted') return acceptedMessage(current(), { token, accepted_snapshot: snapshot }, snapshot, pdfResult?.moneyRows, docLang, from);
     return clientLinkMessage(current(), {
       bandName,
       url: quoteLinkUrl(token),
@@ -786,7 +822,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
           return;
         }
         const phone = cleanPhone();
-        const text = linkMessage(p.token);
+        const text = await linkMessage(p.token);
         const url =
           channel === 'whatsapp'
             ? whatsappUrl(current().clientPhone, text, bandId)
@@ -838,7 +874,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     const attempt = { closed: false, rec: recordedRef.current };
     attemptRef.current = attempt;
     // 2.0: kept on the device until it is over: an app closed on the way finishes it at the next opening.
-    if (kind !== 'reminder') rememberSend(current(), bandId, kind);
+    if (kind !== 'reminder' && !changeAsked) rememberSend(current(), bandId, kind);
     let waits = false;
     try {
       const id = String(quote.id);
@@ -974,7 +1010,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       if (already && rec && !rec.announced) announceSent();
       recordedRef.current = null;
       const subject = tr('{band} — Quote {ref}', { band: bandName, ref: quote.quoteNumber || '' }).trim();
-      await openExternal(`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(linkMessage(p.token))}`);
+      await openExternal(`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(await linkMessage(p.token))}`);
       emailNote(t('Your mail app opened with the message and the link.'), 'ok');
       itWent();
     } finally {
@@ -1076,28 +1112,27 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       .join(', ');
 
     const amount = snap.totalLabel;
+    const rows = pdfResult?.moneyRows;
+    const cameIn = !isAccepted ? null : rows ? quoteMoneyIn(snap.total, snap.currency, snap.deposit?.amount ?? 0, rows.gig, rows.link) : undefined;
     const players = quoteBandSize(quote, settings.core_members_count);
     const lines = [
       quote.clientName ? tr('Hi {name},', { name: quote.clientName }) : tr('Hi there,'),
       ``,
-      tr('Here is the official event proposal from {band} for "{event}":', {
-        band: bandName.toUpperCase(),
-        event: quoteOccasion(quote, docLang).text,
-      }),
+      isAccepted
+        ? tr('Here is the quote you accepted from {band} for "{event}":', { band: bandName, event: quoteOccasion(quote, docLang).text })
+        : tr('Here is the official event proposal from {band} for "{event}":', {
+            band: bandName.toUpperCase(),
+            event: quoteOccasion(quote, docLang).text,
+          }),
       tr('• Quote Ref: {ref}', { ref: quote.quoteNumber || 'EVT-QUOTE' }),
       tr('• Event Date: {date}', { date: eventDateStr }),
       tr('• Location: {place}', { place: venueLocation || tr('TBD', { context: 'doc' }) }),
       players ? tr('• Lineup: {count} Musicians', { count: players }) : null,
       shareTotalLine(tr, quote, settings, amount),
-      snap.deposit
-        ? tr('• Booking Deposit ({percent}%): {amount}', {
-            percent: snap.deposit.percent,
-            amount: docMoney(snap.deposit.amount),
-          })
-        : null,
-      tr('• Valid Until: {date}', { date: validUntilStr }),
+      ...shareMoneyLines(tr, snap.deposit, cameIn, docMoney, (ymd) => dateName(parseLocalDate(ymd), { day: 'numeric', month: 'short', year: 'numeric' }, docLang)),
+      isAccepted ? null : tr('• Valid Until: {date}', { date: validUntilStr }),
       ``,
-      tr('Please let us know if you have any questions or would like to tailor the package!'),
+      isAccepted ? tr('If you have any questions, write to us.') : tr('Please let us know if you have any questions or would like to tailor the package!'),
       tr('Best regards,'),
       settings.signer_name || bandName,
     ].filter((line): line is string => line !== null);
@@ -1556,7 +1591,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
             </ChangedCard>
           )}
           {/* The language of the message, the client's page and the PDF: picked before sending. */}
-          {!sentHero && <DocLanguagePicker value={docLang} onChange={changeDocLang} />}
+          {!sentHero && !changeAsked && <DocLanguagePicker value={docLang} onChange={changeDocLang} />}
           {!sentHero && travelCheck && (
             <p role="status" data-testid="quote-travel-changed" className="bw-body-sm font-bold text-foreground">{t('Travel fee: check it, the place changed')}</p>
           )}
@@ -1567,10 +1602,19 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
               <section className="flex flex-col gap-2" aria-labelledby={sentHero ? 'send-to-client' : 'quote-send-title'}>
                 {sentHero && <h2 id="send-to-client" className="bw-label-sm text-muted-foreground pt-2">{t('Share it another way too')}</h2>}
                 {!sentHero && <p className="bw-body-sm text-muted-foreground">
-                  {firstName
+                  {changeAsked
+                    ? t('The client’s link asks for a yes or no to the change. Until they answer, the quote stays as they accepted it.')
+                    : linkRow?.status === 'accepted' || isAccepted
+                    ? t('The client’s link shows the quote they accepted, what is paid and what is left.')
+                    : firstName
                     ? t('A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.', { name: firstName })
                     : t('A personal link where the client can accept the quote, decline it or ask you questions. You get a notification for each answer.')}
                 </p>}
+                {changeAsked && changeAsked.lang !== getLocale() && (
+                  <p className="bw-body-sm text-muted-foreground" data-testid="change-language">
+                    {t('The message goes out in {language}, like the client’s page.', { language: languageName(changeAsked.lang) })}
+                  </p>
+                )}
                 {link?.revoked ? (
                   <div className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
                     <p className="bw-body-sm">{t('The link of this quote is turned off.')}</p>
@@ -1750,7 +1794,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
       {/* The one main action. The ✕ is the way out; Done only when nothing is left to send. */}
       <div data-testid="quote-send-bar" className="shrink-0 px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <div className="max-w-xl mx-auto w-full">
+        <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
+          {clientEvent && (main === 'email' || main === 'whatsapp') && (
+            <p className="bw-body-sm text-foreground text-center" data-testid="client-event-note">{clientEvent}</p>
+          )}
           {main === 'mark' ? (
             <BottomAction words={t('Mark as sent')} icon={<Check />} onClick={() => void markSent()} />
           ) : main === 'pro' ? (

@@ -1,4 +1,5 @@
 import React from 'react';
+import { DAY_GRID, dayColumn } from '@/lib/dayColumns';
 import { ArrowUpRight, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { timeTileParts } from '@/app/components/event/format';
@@ -29,11 +30,12 @@ export const SetLines: React.FC<{ songs: DisplaySong[]; sweep?: boolean }> = ({ 
   const lengthOf = (list: { size: number }[]) => list.reduce((n, s) => n + s.size, 0);
   const longest = Math.max(...rows.map(([, list]) => lengthOf(list)));
   return (
-    <span className="flex flex-col gap-1.5 w-full">
+    // With sets, their names are one column, as wide as the longest of them ("1 Std. 7 Min."): never over the numbers.
+    <span className={cn('w-full gap-y-1.5', rows.length > 1 ? 'grid grid-cols-[auto_minmax(0,1fr)] gap-x-3' : 'flex flex-col')}>
       {rows.map(([n, list]) => (
-        <span key={n} className="flex items-start gap-3 w-full">
+        <span key={n} className={rows.length > 1 ? 'contents' : 'flex items-start w-full'}>
           {rows.length > 1 && (
-            <span className="w-[46px] [.bw-large-text_&]:w-auto shrink-0 flex flex-col gap-1 whitespace-nowrap">
+            <span className="min-w-[46px] flex flex-col gap-1 whitespace-nowrap">
               <span className="bw-label-xs">{t('Set {n}', { n })}</span>
               {lengthOf(list) > 0 && <span className="bw-label-xs text-muted-foreground normal-case">{durationLabel(Math.round(lengthOf(list) / 60), t)}</span>}
             </span>
@@ -112,12 +114,12 @@ export const TimesRow: React.FC<{ times: DisplayTime[]; onEdit?: () => void; cla
   const Times = onEdit ? 'button' : 'div';
   return (
     <Times {...(onEdit ? { type: 'button' as const, onClick: onEdit, title: t('Edit date & times') } : {})} data-testid="display-times" data-times-row className={cn('w-full px-4 pt-3 pb-2.5 flex items-end gap-3 text-left', onEdit && 'cursor-pointer active:opacity-80', className)}>
-      <span className={cn('flex-1 min-w-0 flex justify-between gap-2 @max-[380px]:grid @max-[380px]:grid-cols-2 @max-[380px]:gap-y-3', beside && '@min-[760px]:grid @min-[760px]:grid-cols-2 @min-[760px]:gap-y-4')}>
+      <span className={cn('flex-1 min-w-0 flex justify-between gap-2 @max-[380px]:grid @max-[380px]:grid-cols-2 @max-[380px]:gap-y-3', times.length > 4 && cn(DAY_GRID, 'gap-y-3 @max-[380px]:grid-cols-[repeat(auto-fill,minmax(min(100%,max(30%,calc(var(--day-col)*var(--bw-text-scale,1)))),1fr))]'), beside && '@min-[760px]:grid @min-[760px]:grid-cols-2 @min-[760px]:gap-y-4')} style={times.length > 4 ? ({ '--day-col': `${dayColumn(times.flatMap((x) => [x.label, x.value]))}px` } as React.CSSProperties) : undefined}>
         {times.map((x) => {
           const [main, suffix] = timeTileParts(x.value);
           return (
             <span key={x.key} {...x.spot} className="flex flex-col gap-1.5 min-w-0">
-              <span data-time-label className="bw-label-xs text-muted-foreground truncate max-[359px]:!tracking-[-0.02em]">{x.label}</span>{' '}
+              <span data-time-label className="bw-label-xs text-muted-foreground break-words max-[359px]:!tracking-[-0.02em]">{x.label}</span>{' '}
               <span className="flex items-baseline gap-0.5 whitespace-nowrap">
                 <span className="bw-num !text-[18px]">{main}</span>{' '}
                 {suffix && <span className="bw-label-xs">{suffix}</span>}

@@ -5,6 +5,7 @@
  * Кино, 夜) can't be written with it, so that page goes in as a picture instead
  * (painted by paint.ts) and nothing turns into question marks.
  */
+import { glyphOps } from '../../../../src/lib/pdfGlyph';
 import type { Ink, Op, Page } from './paper';
 
 /** Windows-1252, 0x80–0x9F: the rest of it is Latin-1. */
@@ -23,6 +24,7 @@ const K = 0.5523;
 
 function draw(o: Op, h: number): string {
   if (o.k === 'text') return `BT /F${o.bold ? 2 : 1} ${n(o.size)} Tf ${ink(o.ink ?? [0, 0, 0])} rg 1 0 0 1 ${n(o.x)} ${n(h - o.y)} Tm ${str(o.s)} Tj ET`;
+  if (o.k === 'glyph') return glyphOps(o.spec, o.x, h - o.y, o.size, o.ink[0] / 255);
   let path: string;
   const at = (x: number, y: number) => `${n(x)} ${n(h - y)}`;
   if (o.k === 'poly') path = `${o.at.map(([x, y], i) => `${at(x, y)} ${i ? 'l' : 'm'}`).join(' ')}${o.at.length > 2 ? ' h' : ''}`;

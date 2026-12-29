@@ -119,7 +119,7 @@ describe('EventDetail in Laptop pose', () => {
     expect(document.querySelector('.bw-ed-times-hero')).toBeNull();
     expect(loadIns()).toBeLessThanOrEqual(1);
     unmount();
-    render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('evt-a', 'sl-a')} />);
+    render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={{ ...gig('evt-a', 'sl-a'), loadInTime: '17:00' }} />);
     // Another day: the big date, as on a phone, and the times once, with the setlist on the flat half.
     expect(document.querySelector('.bw-ed-hero [data-big-date], .bw-ed-hero [aria-label*="2099"]')).not.toBeNull();
     expect(document.querySelector('.bw-ed-times-hero')).toBeNull();

@@ -70,6 +70,7 @@ import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
 import { LINEUP_BY_HAND, clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markLineupOwed, markQuoteHoldFailed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
 import type { QuoteTerms } from '@/lib/contractForm';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
+import { eventContractState } from '@/lib/services/contracts';
 import type { ContractPrefill } from '@/app/views/ContractsView';
 import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
@@ -78,7 +79,7 @@ import { dateName, useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { useBeneath, usePageInFront, type PageInFrontRef } from '@/app/nav/useBeneath';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteErrorText } from '@/lib/quoteSaveError';
-import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { DeleteQuoteSheet } from '@/app/components/quotes/DeleteQuoteSheet';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { isPipelineQuote, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
@@ -122,6 +123,8 @@ interface QuotesExpandedProps {
   onOpenEvent?: (eventId: string) => void;
   /** Opens Contracts with a new contract filled from the quote. */
   onPrepareContract?: (prefill: ContractPrefill) => void;
+  /** The gig has a contract: that one opens. */
+  onOpenContract?: (eventId: string) => void;
   /** A quote to open right away (from a notification), then cleared. */
   focusQuoteId?: string | null;
   /** The last page key handed out when it was asked for (`nav.now().seq`): a gig opened since is in front of it. */
@@ -132,6 +135,8 @@ interface QuotesExpandedProps {
   pageInFrontRef?: PageInFrontRef<boolean | string>;
   /** The step the button on Home named for it: done as from its row here. */
   focusTurn?: QuoteTurn;
+  /** The quote asked for comes from a row of Home: closed, the page goes with it. */
+  focusFromHome?: boolean;
   onFocusConsumed?: () => void;
   /**
    * 08 #10: a new quote takes the app's own save path (the tentative event
@@ -212,11 +217,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   onOpenBandSettings,
   onOpenEvent,
   onPrepareContract,
+  onOpenContract,
   focusQuoteId,
   focusAskedAt,
   frontKey,
   pageInFrontRef,
   focusTurn,
+  focusFromHome,
   onFocusConsumed,
   onCreateNew,
   onGigChanged,
@@ -403,6 +410,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // editor on iPad and Duo, its Edit) goes through this one question. Review #6: the quote
   // already in the editor is no other quote: nothing to ask.
   const openQuote = (q: MockQuote) => {
+    fromHome.current = null;
     setPick((p) => ({ n: p.n + 1 }));
     if (!isCreating) {
       setFocusWhileEditing(null);
@@ -422,8 +430,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // read it; gone, say so instead of opening the list in silence.
   const checkedFocus = useRef<string | null>(null);
   const [missingFocus, setMissingFocus] = useState<{ id: string; state: 'checking' | 'deleted' | 'error' } | null>(null);
+  // The quote opened from Home, until it is closed or another one is picked.
+  const fromHome = useRef<string | null>(null);
+  const editorFromHome = useRef<string | null>(null);
   const checkMissing = useCallback(
-    async (id: string, over?: number) => {
+    async (id: string, over?: number, home?: boolean) => {
       setMissingFocus({ id, state: 'checking' });
       const { data, error } = await getQuote(id);
       const code = (error as { code?: string } | null)?.code;
@@ -438,7 +449,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           // Nor the share sheet of the quote just saved: it opens once that is closed.
           heldOver.current = over;
           setFocusWhileEditing(q);
-        } else setSelectedQuote(q);
+        } else {
+          fromHome.current = home ? q.id : null;
+          setSelectedQuote(q);
+        }
         return;
       }
       setMissingFocus({ id, state: !error || code === 'PGRST116' ? 'deleted' : 'error' });
@@ -460,18 +474,21 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       if (realQuotes.some((r) => r.id === focusQuoteId)) return;
       checkedFocus.current = focusQuoteId;
       onFocusConsumed?.();
-      void checkMissing(focusQuoteId, focusAskedAt);
+      void checkMissing(focusQuoteId, focusAskedAt, focusFromHome);
       return;
     }
     // Also when it waits beneath a gig: in front again (not of one opened since it was asked for).
     setPick((p) => ({ n: p.n + 1, over: focusAskedAt }));
+    fromHome.current = focusFromHome && !isCreating ? q.id : null;
     if (!isCreating) {
       setFocusWhileEditing(null);
       if (focusTurn?.step) takeStepRef.current?.(q, focusTurn);
       else setSelectedQuote(q);
+      // Again: a step that opens the quote passes through openQuote, which forgets it.
+      fromHome.current = focusFromHome ? q.id : null;
     } else setFocusWhileEditing(editingQuote?.id && q.id === editingQuote.id ? null : q);
     onFocusConsumed?.();
-  }, [focusQuoteId, focusAskedAt, focusTurn, quotes, onFocusConsumed, isCreating, editingQuote?.id, loading, realQuotes, checkMissing]);
+  }, [focusQuoteId, focusAskedAt, focusTurn, focusFromHome, quotes, onFocusConsumed, isCreating, editingQuote?.id, loading, realQuotes, checkMissing]);
 
   // 183: back from Pricing to the quote that opened it. A gig from a notification over
   // Pricing takes this page off screen, and Back draws it anew with no quote open: the
@@ -680,7 +697,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // accepting it confirms the gig as quoted. The quote stays saved.
         let hold: { data: string | null; error: Error | null; confirmed?: boolean; lineupError?: Error | null; gigFound?: boolean } = gigConfirmed
           ? { data: null, error: null, confirmed: true }
-          : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup, (baseline.musicians || []).map((m) => m.userId));
+          : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup, (baseline.musicians || []).map((m) => m.userId), baseline);
         // A gig whose lineup failed to go on earlier gets it with this save (the roster as saved).
         if (lineupOwed(existing.id) && !hold.error) {
           const failed = hold.data && !lineupEdit ? await putQuoteLineupOnGig(hold.data, appMusiciansToDb(saved.musicians)) : null;
@@ -737,7 +754,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // that publish): the update sheet for a quote the client already has,
         // emailing it by itself on Send to client.
         if (opts?.send) rememberSend(saved, currentBandId, saved.status === 'DRAFT' ? 'sent' : 'updated');
-        republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band').then((republished) => {
+        republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band', existing.clientName).then((republished) => {
           const { data: version, error: pubError, newRecipient } = republished;
           // Re-audit #1, round 3: the gig did not follow the quote: nothing published.
           if (pubError && isGigMismatchError(pubError)) notify(t('This quote and its gig have different dates or times. Change the date or time from the gig itself, or set the quote to the gig’s, then send it again.'), 'error');
@@ -1154,19 +1171,28 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     );
     onQuotesChanged?.();
     setSelectedQuote(null);
+    // Come from Home: the gig opens over Home, and closes back to it.
+    backHome(quote.id);
     onOpenEvent?.(data.eventId);
   };
 
-  const handlePrepareContract = async (quote: Quote) => {
-    // 12-20 review L4: a deposit already recorded on the gig (#306) is the one the contract states.
+  const handlePrepareContract = async (quote: Quote, gigId: string | null) => {
+    const eventId = quote.convertedToEventId || gigId;
+    // One is there: it opens, never a second one. Not read: Contracts looks again before it starts one.
+    if (eventId && onOpenContract && (await eventContractState(eventId)).data) {
+      setSelectedQuote(null);
+      onOpenContract(eventId);
+      return;
+    }
+    // What came in of the deposit is said beside the one agreed.
     let recorded: number | null = null;
-    if (quote.convertedToEventId) {
+    if (eventId) {
       try {
-        const { data } = await getEventPrivate([quote.convertedToEventId]);
+        const { data } = await getEventPrivate([eventId]);
         const row = data[0]?.private;
         if (row?.deposit_paid === true && Number(row.deposit_amount) > 0) recorded = depositToCount(Number(row.deposit_amount), row) || null;
       } catch {
-        /* the quote's own deposit then */
+        /* not said then */
       }
     }
     // 2.0: the contract says what the client accepted, not a change made meanwhile.
@@ -1179,7 +1205,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     }
     setSelectedQuote(null);
     onPrepareContract?.({
-      eventId: quote.convertedToEventId || null,
+      eventId,
       eventName: quote.eventName || quote.eventTitle || '',
       clientName: quote.clientName || '',
       clientCompany: quote.clientCompany || '',
@@ -1188,6 +1214,17 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       // 12-20 #165: the fee, deposit, place and cancellation the client accepted.
       fromQuote,
     });
+  };
+
+  /** The quote as it is now; `gigToo`: its gig took the change. */
+  const rereadQuote = async (id: string, gigToo: boolean) => {
+    const { data } = await getQuote(id);
+    if (data) {
+      const now = dbQuoteToAppQuote(data, services) as MockQuote;
+      replaceQuote(id, () => now);
+      if (gigToo && now.convertedToEventId) onGigChanged?.(now.convertedToEventId);
+    }
+    onQuotesChanged?.();
   };
 
   const handleEditQuote = (quote: Quote) => {
@@ -1203,6 +1240,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
 
   // 2.0: the button on a quote's row goes straight to its next step.
+  /** Closed what Home opened: the page goes with it (walk L4). */
+  const backHome = (id: string) => {
+    if (fromHome.current !== id) return;
+    fromHome.current = null;
+    editorFromHome.current = null;
+    onClose();
+  };
   const takeStep = (q: MockQuote, turn: QuoteTurn) => {
     const share = (kind: QuoteMessageKind) => {
       setSharingAutoSend(false);
@@ -1217,8 +1261,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       case 'remind':
         return share('reminder');
       case 'renew':
+        editorFromHome.current = fromHome.current;
         return handleEditQuote(q);
       case 'gig':
+        // From Home: that quote on screen while its gig is made, never the list.
+        if (fromHome.current === q.id) setSelectedQuote(q);
         return void handleCreateGig(q);
       case 'reply':
       case 'deposit':
@@ -1513,6 +1560,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   setEditingQuote(null);
                   // 12-20 case 7: Cancel on an edit goes back to that quote.
                   if (back?.id && !copyGoes) setSelectedQuote(quotes.find((q) => q.id === back.id) ?? back);
+                  // Home's button opened the editor itself: there is no quote page to go back to.
+                  if (back?.id && editorFromHome.current === back.id) {
+                    setSelectedQuote(null);
+                    backHome(back.id);
+                  }
                 }}
                 onCreate={handleCreateQuote}
                 initialData={editingQuote || undefined}
@@ -1521,6 +1573,14 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 templateTasks={newQuoteTasks}
                 onDraftTasks={setNewQuoteTasks}
                 onForgetStart={() => setNewQuoteTasks(undefined)}
+                // 352: the client is asked about the change (or had said yes already): the quote shows it.
+                onChangeAsked={(id, saved) => {
+                  const back = quotes.find((q) => q.id === id) ?? editingQuote;
+                  setIsCreating(false);
+                  setEditingQuote(null);
+                  if (back) setSelectedQuote(back as MockQuote);
+                  void rereadQuote(id, saved);
+                }}
                 // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.
                 onReloaded={(fresh) => {
                   setEditingQuote(fresh as Quote);
@@ -1572,7 +1632,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               <QuoteDetailModal
                 quote={selectedQuote}
                 start={start?.quoteId === selectedQuote.id ? start.what : undefined}
-                onClose={() => setSelectedQuote(null)}
+                onClose={() => {
+                  setSelectedQuote(null);
+                  backHome(selectedQuote.id);
+                }}
                 onEdit={handleEditQuote}
                 onSend={handleSendQuote}
                 onDuplicate={handleDuplicateQuote}
@@ -1603,11 +1666,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   onOpenEvent?.(id);
                 }}
                 onGigMoved={(eventId) => onGigChanged?.(eventId)}
-                onQuoteChanged={(q) => {
-                  void getQuote(q.id).then(({ data }) => {
-                    if (data) replaceQuote(q.id, () => dbQuoteToAppQuote(data, services) as MockQuote);
-                    onQuotesChanged?.();
-                  });
+                onQuoteChanged={(q) => void rereadQuote(q.id, true)}
+                onReplaced={(q, eventId) => {
+                  void rereadQuote(q.id, true);
+                  if (eventId) onGigChanged?.(eventId);
                 }}
                 onDepositChanged={(q, eventId, confirmed) => {
                   dropUndo(q.id);
@@ -1633,11 +1695,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           <AnimatePresence>
             {sharingQuote && (
               <QuoteShareModal
+                members={selectedBand?.members}
                 isOpen={!!sharingQuote}
                 onClose={() => {
                   setSharingQuote(null);
                   setSharingAutoSend(false);
                   setSharingKind('sent');
+                  if (!selectedQuote && !isCreating && sharingQuote.id) backHome(sharingQuote.id);
                 }}
                 quote={sharingQuote}
                 kind={sharingKind}
@@ -1653,7 +1717,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 onOpenBandSettings={onOpenBandSettings ? () => onOpenBandSettings() : undefined}
                 onSent={(id, status) => {
                   const sentAt = new Date().toISOString();
-                  setQuotes(prev => prev.map(q => (q.id === id ? { ...q, status, sentAt } : q)));
+                  // F5: the open quote too, which stays beneath after "Save & share": it went on saying "Not sent yet".
+                  setQuoteStatus(id, { status, sentAt });
                   setSharingQuote(prev => (prev && prev.id === id ? { ...prev, status, sentAt } : prev));
                   onQuotesChanged?.();
                 }}
@@ -1661,14 +1726,16 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             )}
           </AnimatePresence>
 
-          <DeleteChatSheet
-            open={!!confirmDelete}
-            title={t('Delete {label}?', { label: confirmDelete ? confirmDelete.quoteNumber || confirmDelete.eventTitle || confirmDelete.clientName || t('this quote') : '' })}
-            body={t('The quote and its tentative date in the calendar are deleted. A gig already confirmed from it stays. This can’t be undone.')}
-            confirmLabel={t('Delete quote')}
+          <DeleteQuoteSheet
+            quote={confirmDelete}
             deleting={deletingQuote}
             onCancel={() => !deletingQuote && setConfirmDelete(null)}
             onConfirm={() => void deleteConfirmed()}
+            onOpenGig={onOpenEvent ? (eventId) => {
+              setConfirmDelete(null);
+              setSelectedQuote(null);
+              onOpenEvent(eventId);
+            } : undefined}
           />
         </>,
         document.body,

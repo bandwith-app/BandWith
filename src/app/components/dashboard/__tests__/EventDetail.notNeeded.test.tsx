@@ -104,7 +104,8 @@ describe('Rider & stage on a gig that goes without', () => {
     server.stage = stage('2026-11-05T18:00:00+00:00');
     show(['rider'], false);
     await settle();
-    expect(section()).not.toBeNull();
+    // Who plays it has it as a row of "The band".
+    expect(screen.getByTestId('row-rider')).toBeTruthy();
   });
 
   it('only the band rider’s copy, made with the gig: it folds', async () => {

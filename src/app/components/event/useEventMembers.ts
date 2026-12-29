@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReload } from './useReload';
+import { useWhenSent } from '@/lib/offline/useWhenSent';
 import { supabase } from '@/lib/supabase';
 import { initialsOf, type ResolvedMember } from './parts';
 import { personName } from '@/lib/personName';
@@ -90,6 +91,8 @@ export function useEventMembers({
   // Bumped to reload the lineup (someone changed it while it's open).
   const { key: reloadKey, reload, ended } = useReload();
   const shownForRef = useRef<string | undefined>(undefined);
+  // Sent from the queue (the gig made with no signal, an answer, a lineup): the server has it only now.
+  useWhenSent(disabled ? null : eventId, reload);
   /** The lineup on screen is an old one: reading it again failed, and no read has landed since. */
   const stale = shown.lineupOld;
   /** How many times in a row the fees failed to load: only when to try again, never whether to pay. */

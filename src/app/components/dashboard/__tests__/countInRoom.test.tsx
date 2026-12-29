@@ -1,7 +1,7 @@
 import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { CountInRoomArea, hideCut, setCountInAhead, setCountInStrip, showCut } from '../countInRoom';
+import { CountInRoomArea, hideCut, setCountInStrip, showCut } from '../countInRoom';
 
 const song = (songId: string, running: boolean, light = true) => (
   <CountInRoomArea songId={songId} running={running} light={light} accent="#fff">
@@ -17,7 +17,6 @@ const stop = () => act(() => setCountInStrip(null, true));
 afterEach(() => {
   cleanup();
   setCountInStrip(null);
-  setCountInAhead(null);
 });
 
 describe('the room under the count-in strip', () => {
@@ -57,26 +56,16 @@ describe('the room under the count-in strip', () => {
   });
 
   // 2.0: nothing that starts moves what is being read.
-  it('kept before Play too (Live): the words have one place, before the count, during, after GO and after Stop', () => {
-    act(() => setCountInAhead(100));
-    const { container, rerender } = render(song('a', false));
-    const seen = [room(container)];
-    const look = () => seen.push(room(container));
-    up();
-    look();
-    rerender(song('a', true));
-    go();
-    look();
-    rerender(song('a', false));
-    look();
-    up();
-    stop();
-    look();
-    rerender(song('b', false));
-    look();
-    expect(new Set(seen)).toEqual(new Set(['112px']));
-    act(() => setCountInAhead(null));
+  it('the count in the bar (no strip): the first line is lit and nothing moves', () => {
+    const { container } = render(song('a', false));
+    act(() => setCountInStrip({ songId: 'a', bottom: 0 }));
     expect(room(container)).toBe('');
+    expect(container.querySelector('[data-count-first]')?.textContent).toBe('First');
+    // A sheet over the bar, then away: the strip comes and goes, the words stay where it put them.
+    up();
+    expect(room(container)).toBe('112px');
+    act(() => setCountInStrip({ songId: 'a', bottom: 0 }));
+    expect(room(container)).toBe('112px');
   });
 
   it('the strip over the column beside the song: no room, nothing moves', () => {

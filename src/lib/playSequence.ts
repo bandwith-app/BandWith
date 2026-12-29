@@ -1,9 +1,8 @@
 /**
- * One Play, always counted in (live v2, plan docs/plans/live-v2-and-feedback.md §L4).
+ * One Play, counted in unless somebody in the band does it (live v2, plan docs/plans/live-v2-and-feedback.md §L4).
  *
  * The leader presses Play and every phone gets, from one plan:
- * 1. the count-in in the song's BPM and meter (bars, pickup, the band's
- *    direction), also for a song with a backing track or Regia audio (the
+ * 1. the count-in in the song's BPM and meter (bars, pickup), also for a song with a backing track or Regia audio (the
  *    owner reversed the 21 Nov "no count-in with a track" on 28 Nov), unless
  *    the song says its count is already in the track (count_in_bars 0);
  * 2. the playhead, bar 1 starting where the count-in ends;
@@ -16,7 +15,7 @@
  *
  * Pure: no React, no clock.
  */
-import { COUNTIN_LEAD_MS, countInPlan, startCountIn, type CountInState, type CountInStyle } from './countIn';
+import { COUNTIN_LEAD_MS, countInPlan, startCountIn, type CountInState } from './countIn';
 import type { Meter } from './meter';
 import { barStarts, startPlayhead, type PlayheadState, type Timeline } from './playhead';
 import { nextSeq } from './stageLive';
@@ -64,7 +63,8 @@ const downbeatOf = (ms: number | null | undefined) => (typeof ms === 'number' &&
 export function planPlay(opts: {
   from: string;
   song: PlaySong;
-  style: CountInStyle;
+  /** Somebody in the band counts: Play is pressed on the one, and bar 1 is now (`now`: the press, pressMoment.ts). */
+  byBand?: boolean;
   now: number;
   prev?: { countIn?: { seq: number } | null; playhead?: { seq: number } | null };
 }): PlayPlan {
@@ -77,13 +77,20 @@ export function planPlay(opts: {
     meter: song.meter,
     bars: song.countInBars,
     pickup: song.pickupBeats,
-    style: opts.style,
     now: opts.now,
     prev: opts.prev?.countIn ?? null,
   });
   // The count is in the track: the file plays from its start, and nothing is counted over it. Resumed from the
   // middle there is no count to hear, and the band is counted in as ever (planResume).
   const inTrack = song.countInBars === 0 && !!song.audio && !!song.backingTrack;
+  // (A count in the track is the track's: it plays from its start whoever counts the other songs.)
+  if (opts.byBand && !inTrack) {
+    // Before bar 1 the file has more than a bar the band counts over: it is heard from its top, from the one.
+    const opening = song.audio && song.fileFromTop ? downbeatOf(song.firstDownbeatMs) : 0;
+    const bar1At = opts.now + (opening > countInPlan(counted).endAt + CUT_MS ? opening : 0);
+    const playhead = startPlayhead({ from: opts.from, songId: song.id, bpm: song.bpm, startAt: bar1At, prev: (opts.prev?.playhead as PlayheadState | null) ?? null });
+    return { countIn: { ...counted, on: false }, playhead, bar1At, audio: song.audio ? { zeroAt: bar1At - downbeatOf(song.firstDownbeatMs) } : null };
+  }
   // The file would have started before the leader pressed Play: its opening bars were cut (12-26).
   const cut = !inTrack && song.audio && song.fileFromTop ? downbeatOf(song.firstDownbeatMs) - countInPlan(counted).endAt - COUNTIN_LEAD_MS : 0;
   const countIn = cut > CUT_MS ? { ...counted, startAt: counted.startAt + cut + COUNTIN_LEAD_MS } : counted;
@@ -103,7 +110,8 @@ export function planResume(opts: {
   state: PlayheadState;
   timeline: Timeline;
   countInBars?: number | null;
-  style: CountInStyle;
+  /** As in planPlay: that bar is now. */
+  byBand?: boolean;
   now: number;
   prev?: { countIn?: { seq: number } | null };
 }): { countIn: CountInState; playhead: PlayheadState; startAt: number } | null {
@@ -118,13 +126,12 @@ export function planResume(opts: {
     meter: bar.meter,
     bars: opts.countInBars,
     pickup: 0,
-    style: opts.style,
     now: opts.now,
     prev: opts.prev?.countIn ?? null,
   });
-  const startAt = countIn.startAt + countInPlan(countIn).endAt;
+  const startAt = opts.byBand ? opts.now : countIn.startAt + countInPlan(countIn).endAt;
   const { paused: _paused, ...rest } = state;
-  return { countIn, playhead: { ...rest, seq: nextSeq(state.seq), from: opts.from, on: true, bar: at, startAt }, startAt };
+  return { countIn: opts.byBand ? { ...countIn, on: false } : countIn, playhead: { ...rest, seq: nextSeq(state.seq), from: opts.from, on: true, bar: at, startAt }, startAt };
 }
 
 /**

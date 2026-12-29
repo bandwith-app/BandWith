@@ -8,27 +8,28 @@
  * The quotes' rows are the Quotes list's own (lib/quoteTurn): what is the
  * band's turn there has its row here, with the same words. A quote accepted
  * comes first; members have "Date confirmed" (Close, 246).
- * What is about today, a day to come or an answer someone waits for is above
- * anything about a day gone by; among those the newest first. Old quotes don't
+ * The order is in lib/turnOrder (docs/lifecycles/home-order.md). Old quotes don't
  * fill Home: the list in Quotes keeps them, and their money the clients' row.
  * Pure: no React, no fetching, no strings (the row formats them).
  */
+import { isGigType } from '@/lib/gigKind';
+import { placeToReach } from '@/lib/placeToReach';
+import { cantOn, nextICan } from './oneNight';
 import { isQuoteExpired } from './quoteExpiry';
 import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
 import type { OwingClient } from './moneyOverview';
 import type { SubAsk } from './subHome';
 import { hasPlayed, playedFrom } from './gigTiming';
+import { HOME_STAGES, SOON_DAYS, TURN_ORDER, type HomeStage, type TurnSlot } from './turnOrder';
 import { quoteShow, quoteTurn, type QuoteSignals, type QuoteStateKey, type QuoteTurn } from './quoteTurn';
 
-export type TurnKind = 'sub' | 'untold' | 'confirmed' | 'rsvp' | 'hold' | 'out' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'owing' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'sub' | 'untold' | 'confirmed' | 'rsvp' | 'hold' | 'out' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'owing' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise' | 'plugIn';
 
 /** A quote's row goes by what waits: its gig to make, a client to answer, a client who can't answer as it is, the balance; a reminder last. */
-type QuoteSlot = 'quoteGig' | 'quoteQuestion' | 'quoteFix' | 'quoteBalance' | 'quoteRemind';
-const QUOTE_SLOT: Partial<Record<QuoteStateKey, QuoteSlot>> = { no_gig: 'quoteGig', gig_waiting: 'quoteGig', question: 'quoteQuestion', balance_due: 'quoteBalance' };
+type QuoteSlot = Extract<TurnSlot, `quote${string}`>;
+const QUOTE_SLOT: Partial<Record<QuoteStateKey, QuoteSlot>> = { no_gig: 'quoteGig', gig_waiting: 'quoteGig', question: 'quoteQuestion', balance_due: 'quoteBalance', balance_again: 'quoteBalance' };
 
-/** Order of the kinds: a band's request to a sub (the first yes gets the gig), then the answers others wait on, then money, then the rest. */
-export const TURN_ORDER: (Exclude<TurnKind, 'quote'> | QuoteSlot)[] = ['sub', 'untold', 'quoteGig', 'confirmed', 'rsvp', 'hold', 'out', 'quoteQuestion', 'quoteFix', 'received', 'notArrived', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'quoteBalance', 'owing', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quoteRemind', 'practise'];
 /** A quote about a day further back than this has no row of its own here. */
 export const QUOTE_ROW_DAYS = 60;
 /** The balances with a row of their own; the others are counted in the clients' one. */
@@ -36,7 +37,7 @@ export const BALANCE_ROWS = 3;
 /** Waits for the band alone, with no day (so does a reminder to a client whose quote never runs out): once nobody touched it for QUOTE_ROW_DAYS it is only in Quotes. */
 const LEFT_ALONE = new Set<QuoteStateKey>(['no_gig', 'gig_waiting', 'expired']);
 
-const slotOf = (i: TurnItem) => (i.kind !== 'quote' ? i.kind : i.turn.group === 'turn' ? QUOTE_SLOT[i.turn.state] ?? 'quoteFix' : 'quoteRemind');
+const slotOf = (i: TurnItem): TurnSlot => (i.kind !== 'quote' ? i.kind : i.turn.group === 'turn' ? QUOTE_SLOT[i.turn.state] ?? 'quoteFix' : 'quoteRemind');
 
 export interface TurnEvent {
   id: string;
@@ -45,10 +46,16 @@ export interface TurnEvent {
   type: 'gig' | 'rehearsal' | 'personal' | 'other';
   /** 250: a night of a residency (one row stands for all its nights). */
   seriesId?: string;
+  /** The band asking: a clash with its own dates needs no name. */
+  bandId?: string;
   /** When and where, for a row that is answered as it is (My RSVPs only). */
   start?: string | null;
   end?: string | null;
   place?: string;
+  /** One answer for all its dates. */
+  repeats?: boolean;
+  /** A gig's place as a route is asked for (lib/travel placeToReach). */
+  goTo?: string;
 }
 
 export type TurnItem =
@@ -60,7 +67,7 @@ export type TurnItem =
   | { kind: 'confirmed'; id: string; quoteId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
   // possible: a gig not confirmed yet, an admin asked if they're free (members have a hold).
   | { kind: 'rsvp'; id: string; event: TurnEvent; possible?: boolean; /** The band asking, when it isn't the one on screen. */ bandName?: string; sortKey: string }
-  | { kind: 'hold'; id: string; eventId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
+  | { kind: 'hold'; id: string; eventId: string; date: string; place: string; goTo?: string; time: string; bandName: string; sortKey: string }
   // currency: the gig's own (final total audit #4); absent: the band's.
   | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; locked?: boolean; sortKey: string; currency?: string }
   // M1: a payout sent to me, to confirm ("Received"); `reminder` once it has waited 3 days.
@@ -76,8 +83,8 @@ export type TurnItem =
   /** Admins: a repeating rehearsal whose last date is within two weeks (owner request Dec 15). */
   | { kind: 'seriesEnds'; id: string; eventId: string; title: string; lastDate: string; sortKey: string }
   | { kind: 'lineup'; id: string; event: TurnEvent; pending: string[]; sortKey: string }
-  /** Admins: who can't make a gig, with no sub yet for their place, however far off it is. */
-  | { kind: 'out'; id: string; event: TurnEvent; people: { userId: string; name: string; me: boolean }[]; sortKey: string }
+  /** Admins: who can't make a gig, with no sub yet for their place, however far off it is. `asked`: the subs still to answer; `unasked`: places nobody was asked for. */
+  | { kind: 'out'; id: string; event: TurnEvent; people: { userId: string; name: string; me: boolean; left?: boolean }[]; asked?: AskedSub[]; unasked?: number; sortKey: string }
   // 250, admins: a residency's last night is two weeks away or less: extend?
   | { kind: 'residency_end'; id: string; seriesId: string; title: string; last: string; days: number; sortKey: string }
   // Admins: a quote whose turn is the band's, or whose client is worth a reminder, as the Quotes list says it.
@@ -88,7 +95,15 @@ export type TurnItem =
   | { kind: 'todo'; id: string; event: TurnEvent; count: number; /** Every one of them: a notification finds its row. */ ids?: string[]; first: { id: string; title: string; due: string | null }; /** The first due day that has passed. */ late: string | null; /** Its day and every due day have gone by. */ over?: boolean; sortKey: string }
   // Admins: the client whose money has waited longest (as in Money), and how many more owe. One row: the rest is in Money.
   | { kind: 'owing'; id: string; client: OwingClient; /** The rest of them, each with what is due. */ others: OwingClient[]; /** Prices to settle without a row of their own. */ unsettled?: number; sortKey: string }
+  // "How do you plug in?" (361): the same question as in the inbox.
+  | { kind: 'plugIn'; id: string; noticeId: string; bandName: string; words: string; sortKey: string }
   | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
+
+/** A sub asked for a place, with no yes or no yet (`maybe`: they said they will confirm). */
+export interface AskedSub {
+  name: string;
+  maybe: boolean;
+}
 
 /** A member's place on a gig. */
 export const coveredKey = (eventId: string, userId: string) => `${eventId}:${userId}`;
@@ -118,6 +133,8 @@ export interface YourTurnInput {
     occurrence_of?: string | null;
     title?: string | null;
     event_date?: string | null;
+    /** Another band's rehearsal that repeats: when it began (lib/otherBands). */
+    first_date?: string | null;
     date?: string | null;
     event_type?: string | null;
     eventType?: string | null;
@@ -132,15 +149,17 @@ export interface YourTurnInput {
     venueName?: string | null;
     venue_city?: string | null;
     venueCity?: string | null;
+    venue_address?: string | null;
+    venueAddress?: string | null;
     start_time?: string | null;
     end_time?: string | null;
   }>;
   /** Last night's, no longer in `events`: when each ended. */
   lastNight?: YourTurnInput['events'];
-  lineups?: Record<string, { name: string; userId?: string; status?: string }[]>;
+  lineups?: Record<string, { name: string; userId?: string; status?: string; cantNights?: readonly string[] }[]>;
   /** Gigs not confirmed yet, which `events` leaves out: only the person's own answer is taken from them. */
   possible?: YourTurnInput['events'];
-  holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; time?: string }>;
+  holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; goTo?: string; time?: string }>;
   payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[]; locked?: boolean; currency?: string }>;
   /** Payouts sent and not confirmed (payoutsAwaiting): a member's own; for an admin, the musicians'. */
   awaiting?: Array<{ eventId: string; title?: string | null; date?: string | null; userId: string; fee: number; paidAt: string; overdue: boolean; currency?: string; flaggedAt?: string; name?: string }>;
@@ -171,6 +190,8 @@ export interface YourTurnInput {
   owing?: OwingClient[];
   /** Members' song suggestions still to review (admins). */
   suggestions?: number;
+  /** Unread "How do you plug in?" notices, newest first. */
+  plugAsks?: Array<{ id: string; bandId: string; words: string; bandName: string }>;
   practise?: Array<{ songId: string; title?: string | null; notes: unknown[]; lastDate: string }>;
   /** A quote accepted (246): the cards still due (shownReminders), formatted. */
   accepted?: Array<{ quoteId: string; eventId?: string | null; client?: string | null; title?: string | null; date?: string | null }>;
@@ -181,6 +202,8 @@ export interface YourTurnInput {
   confirmedEventIds?: ReadonlySet<string>;
   /** The places a sub has said yes to (coveredKey). Undefined: not read yet, so nobody is said to be missing. */
   covered?: ReadonlySet<string>;
+  /** The subs asked for a place and still to answer, by coveredKey. */
+  asked?: ReadonlyMap<string, readonly AskedSub[]>;
   /** Line-ups count as waiting when the event is within this many days (admins). */
   lineupWindowDays?: number;
 }
@@ -191,7 +214,7 @@ const typeOf = (e: YourTurnInput['events'][number]): TurnEvent['type'] => {
   const t = String(e.event_type || e.eventType || '').toLowerCase();
   if (t === 'rehearsal' || String(e.status || '').toLowerCase() === 'rehearsal') return 'rehearsal';
   if (!e.band_id) return 'personal';
-  return t === 'gig' || !t ? 'gig' : 'other';
+  return isGigType(t) ? 'gig' : 'other';
 };
 const addDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T12:00:00`);
@@ -200,9 +223,12 @@ const addDays = (iso: string, n: number) => {
 };
 const seriesOf = (e: YourTurnInput['events'][number]): string | undefined => e.series_id || e.seriesId || undefined;
 /** What an answer is given for: the start, the end and the place on the row. */
-const whenWhere = (e: YourTurnInput['events'][number]): Pick<TurnEvent, 'start' | 'end' | 'place'> => {
+const whenWhere = (e: YourTurnInput['events'][number]): Pick<TurnEvent, 'start' | 'end' | 'place' | 'goTo'> => {
   const known = (v?: string | null) => (v && v.trim().toUpperCase() !== 'TBD' ? v.trim() : '');
-  return { start: e.start_time ?? null, end: e.end_time ?? null, place: known(e.venue_name || e.venueName) || known(e.venue_city || e.venueCity) };
+  const venue = known(e.venue_name || e.venueName);
+  const city = known(e.venue_city || e.venueCity);
+  const goTo = typeOf(e) === 'gig' ? placeToReach({ venue, address: e.venue_address || e.venueAddress, city }) : '';
+  return { start: e.start_time ?? null, end: e.end_time ?? null, place: venue || city, ...(goTo ? { goTo } : {}) };
 };
 const OVER = new Set(['declined', 'rejected', 'expired', 'archived', 'cancelled']);
 /**
@@ -246,26 +272,50 @@ export function nextTurnChange(now: Date, input: Shows & Pick<YourTurnInput, 'ow
     .reduce<Date>((first, at) => (at && at > now && at < first ? at : first), midnight);
 }
 
-/** 0: today, a day to come, or somebody waiting for an answer. 1: about a day gone by. 2: for when there is time. */
-function stageOf(i: TurnItem, today: string): 0 | 1 | 2 {
+/** The stage of what isn't soon. */
+function stageOf(i: TurnItem, today: string): Exclude<HomeStage, 'soon'> {
   const past = (d: string | null | undefined) => !!d && d < today;
   switch (i.kind) {
+    case 'plugIn':
     case 'suggestions':
     case 'practise':
-      return 2;
+      return 'whenever';
     case 'quote':
-      return i.turn.step === 'remind' ? 2 : past(i.sortKey) ? 1 : 0;
+      return i.turn.step === 'remind' ? 'whenever' : past(i.sortKey) ? 'past' : 'open';
     // Money after a show. (Not the pay a person says hasn't come, or is asked about: they wait for an answer.)
     case 'payout':
     case 'unconfirmed':
     case 'owing':
-      return 1;
+      return 'past';
     case 'untold':
-      return past(i.date) ? 1 : 0;
+      return past(i.date) ? 'past' : 'open';
     case 'todo':
-      return i.over ? 1 : 0;
+      return i.over ? 'past' : 'open';
     default:
-      return 0;
+      return 'open';
+  }
+}
+
+/** The date an item is about, when it is that near: it goes first. (A payout, a balance or a song to practise is about what was played.) */
+function soonDay(i: TurnItem, today: string): string | null {
+  const last = addDays(today, SOON_DAYS);
+  const near = (d: string | null | undefined) => (d && day(d) >= today && day(d) <= last ? day(d) : null);
+  switch (i.kind) {
+    case 'sub':
+    case 'rsvp':
+    case 'lineup':
+    case 'out':
+      return near(i.event.date);
+    // Only today's: one for tomorrow doesn't go before a client waiting for an answer.
+    case 'todo':
+      return near(i.first.due) === today || near(i.event.date) === today ? today : null;
+    case 'untold':
+    case 'confirmed':
+    case 'hold':
+    case 'quote':
+      return near(i.date);
+    default:
+      return null;
   }
 }
 
@@ -313,12 +363,15 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
         if (askedSeries.has(sid)) continue;
         askedSeries.add(sid);
       }
+      // A no to its next night, and the others still to answer (355): asked on the first they can make.
+      const on = cantOn(me, eventDay(e)) ? nextICan({ date: e.first_date ?? eventDay(e), is_recurring: true, recurrence_rule: e.recurrence_rule }, me, eventDay(e)) : eventDay(e);
+      if (on === undefined) continue;
       items.push({
         kind: 'rsvp',
         id: `rsvp-${id}`,
-        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}) },
+        event: { id, title: e.title || '', date: on || null, type: typeOf(e), ...whenWhere(e), ...(e.is_recurring && e.recurrence_rule ? { repeats: true } : {}), ...(sid ? { seriesId: sid } : {}), ...(e.band_id ? { bandId: e.band_id } : {}) },
         ...(bandName ? { bandName } : {}),
-        sortKey: eventDay(e) || '9999',
+        sortKey: on || '9999',
       });
     }
   }
@@ -336,7 +389,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     const sid = seriesOf(e);
     if (sid && askedNights.has(sid)) continue;
     if (sid) askedNights.add(sid);
-    items.push({ kind: 'rsvp', id: `rsvp-${id}`, event: { id, title: e.title || '', date: d || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}) }, possible: true, ...(e.bandName ? { bandName: e.bandName } : {}), sortKey: d || '9999' });
+    items.push({ kind: 'rsvp', id: `rsvp-${id}`, event: { id, title: e.title || '', date: d || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}), ...(e.band_id ? { bandId: e.band_id } : {}) }, possible: true, ...(e.bandName ? { bandName: e.bandName } : {}), sortKey: d || '9999' });
   }
 
   // To-dos given to me: one row per event, its Required ones first (as on its page).
@@ -387,6 +440,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       eventId: h.eventId,
       date: h.date,
       place: h.place ?? '',
+      ...(h.goTo ? { goTo: h.goTo } : {}),
       time: h.time ?? '',
       bandName: h.bandName ?? '',
       sortKey: day(h.date) || '9999',
@@ -503,14 +557,15 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       const type = typeOf(e);
       if (type === 'personal' || type === 'rehearsal') continue;
       const people = (input.lineups?.[id] ?? []).flatMap((m) =>
-        m.userId && String(m.status || '').toLowerCase() === 'declined' && !input.covered!.has(coveredKey(id, m.userId)) ? [{ userId: m.userId, name: m.name, me: m.userId === userId }] : [],
+        m.userId && String(m.status || '').toLowerCase() === 'declined' && !input.covered!.has(coveredKey(id, m.userId)) ? [{ userId: m.userId, name: m.name, me: m.userId === userId, ...((m as { left?: boolean }).left ? { left: true } : {}) }] : [],
       );
       if (!people.length) continue;
       const sid = seriesOf(e);
       if (sid && inSeries.has(sid)) continue;
       if (sid) inSeries.add(sid);
       const d = eventDay(e);
-      items.push({ kind: 'out', id: `out-${id}`, event: { id, title: e.title || '', date: d || null, type, ...(sid ? { seriesId: sid } : {}), ...whenWhere(e) }, people, sortKey: d || '9999' });
+      const waiting = people.map((p) => input.asked?.get(coveredKey(id, p.userId)) ?? []);
+      items.push({ kind: 'out', id: `out-${id}`, event: { id, title: e.title || '', date: d || null, type, ...(sid ? { seriesId: sid } : {}), ...whenWhere(e) }, people, asked: waiting.flat(), unasked: waiting.filter((w) => w.length === 0).length, sortKey: d || '9999' });
     }
   }
 
@@ -521,6 +576,8 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     for (const { id, e } of upcoming) {
       const d = eventDay(e);
       if (!d || d > until || typeOf(e) === 'personal') continue;
+      // Made with no signal and still on this device: nobody has been asked yet.
+      if (id.startsWith('offline_')) continue;
       const pending = (input.lineups?.[id] ?? []).filter((m) => m.status === 'pending' && m.userId !== userId).map((m) => m.name);
       if (!pending.length) continue;
       const sid = seriesOf(e);
@@ -615,6 +672,14 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
 
   if (isAdmin && input.suggestions) items.push({ kind: 'suggestions', id: 'suggestions', count: input.suggestions, sortKey: '9999' });
 
+  // Asked more than once, one row for the band: the newest.
+  const askedBands = new Set<string>();
+  for (const a of input.plugAsks ?? []) {
+    if (askedBands.has(a.bandId)) continue;
+    askedBands.add(a.bandId);
+    items.push({ kind: 'plugIn', id: `plug-in-${a.bandId}`, noticeId: a.id, bandName: a.bandName, words: a.words, sortKey: '9999' });
+  }
+
   // Songs with open rehearsal notes for me.
   for (const g of input.practise ?? []) {
     items.push({
@@ -630,17 +695,20 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
 
   const rank = (i: TurnItem) => TURN_ORDER.indexOf(slotOf(i));
   const newest = (i: TurnItem) => i.sortKey.slice(0, 10);
+  const soon = new Map(items.map((i) => [i, soonDay(i, today)]));
+  const stage = (i: TurnItem): HomeStage => (soon.get(i) ? 'soon' : stageOf(i, today));
   items.sort((a, b) => {
-    const [x, y] = [stageOf(a, today), stageOf(b, today)];
-    if (x !== y) return x - y;
-    return (x === 1 ? newest(b).localeCompare(newest(a)) : 0) || rank(a) - rank(b) || a.sortKey.localeCompare(b.sortKey);
+    const [x, y] = [stage(a), stage(b)];
+    if (x !== y) return HOME_STAGES.indexOf(x) - HOME_STAGES.indexOf(y);
+    if (x === 'soon') return soon.get(a)!.localeCompare(soon.get(b)!) || rank(a) - rank(b) || a.sortKey.localeCompare(b.sortKey);
+    return (x === 'past' ? newest(b).localeCompare(newest(a)) : 0) || rank(a) - rank(b) || a.sortKey.localeCompare(b.sortKey);
   });
   // The clients' row, which holds the older money, is never lost below it: after the balances; first of what is past with none, or when somebody is late.
   const at = items.findIndex((i) => i.kind === 'owing');
   if (at < 0) return items;
   const [owing] = items.splice(at, 1);
-  const lastBalance = items.reduce((n, i, k) => (i.kind === 'quote' && i.turn.step === 'balance' && stageOf(i, today) === 1 ? k : n), -1);
-  const firstPast = items.findIndex((i) => stageOf(i, today) > 0);
+  const lastBalance = items.reduce((n, i, k) => (i.kind === 'quote' && i.turn.step === 'balance' && stage(i) === 'past' ? k : n), -1);
+  const firstPast = items.findIndex((i) => stage(i) === 'past' || stage(i) === 'whenever');
   const late = [longest, ...others].some((c) => c.late);
   items.splice(lastBalance >= 0 && !late ? lastBalance + 1 : firstPast < 0 ? items.length : firstPast, 0, owing);
   return items;

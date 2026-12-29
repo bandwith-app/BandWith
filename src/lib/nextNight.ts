@@ -7,7 +7,7 @@
  */
 import { toLocalDateString } from './dates';
 import { occurrenceOn, occursOn } from './recurrenceSkips';
-import { rowDay, stillOn, type UpcomingRow } from './upcomingList';
+import { notOver, rowDay, type UpcomingRow } from './upcomingList';
 
 export interface NightRow extends UpcomingRow {
   is_recurring?: boolean | null;
@@ -33,7 +33,7 @@ export function nextNight(e: NightRow, at: Date | string = new Date()): string |
   const today = toLocalDateString(now);
   const from = (day: string) => occurrenceOn({ date: first, is_recurring: e.is_recurring, recurrence_rule: e.recurrence_rule }, null, day)?.date ?? null;
   const last = from(dayBefore(now));
-  if (last && (last >= today || stillOn({ ...e, event_date: last }, now))) return last;
+  if (last && (last >= today || notOver({ ...e, event_date: last }, now))) return last;
   const next = from(today);
   return next && next >= today ? next : null;
 }

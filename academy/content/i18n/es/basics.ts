@@ -1,5 +1,4 @@
 import type { AreaText } from '../../types';
-import { DOCS_SWITCHES } from '../../switches';
 
 const basics: AreaText = {
   area: {
@@ -233,7 +232,7 @@ const basics: AreaText = {
           title: "Lo que sigue, en Inicio",
           items: [
             "**Añade tus canciones**: importa una lista o empieza con unas pocas ([[import-a-song-list]]).",
-            "**Invita a la banda**: envía el código de la banda o un email ([[invite-members]]).",
+            "**Invita a la banda**: envía una invitación al correo de cada uno ([[invite-members]]).",
             "**Añade tu primera fecha**: un concierto o un ensayo ([[create-a-gig]]).",
           ],
         },
@@ -279,19 +278,13 @@ const basics: AreaText = {
           type: "list",
           title: "En esta versión",
           items: [
-            "**Un nuevo aspecto, y primero tu siguiente paso**: Toda la app está rediseñada, con lo siguiente que hay que hacer a la vista. Inicio empieza con lo que te espera y luego muestra tu próxima fecha (consulta [[home-screen]]).",
-            "**Mis canciones, un repertorio solo tuyo**: Tus canciones y tus setlists: solo tú las ves, y siguen igual cuando cambias de banda. Trae canciones de tus bandas y sugiere las tuyas a una banda cuando estén listas (consulta [[my-songs]]).",
-            "**Abre una canción y toca**: La letra, el cuadro o la partitura, a tu tamaño y en tu tonalidad. Tocar hace la cuenta y la página sigue la canción. Lo que escribes con Mi lápiz solo lo ves tú (consulta [[read-a-song]]).",
-            "**Escribe la canción como la tocas**: Para admins: señales como Parar o Crecer, ritmos y frases cortas sobre los compases, y colores en una pantalla más grande. Una partitura puede ser de páginas PDF y fotos, en el orden que elijas (consulta [[chord-editor]]).",
-            "**Un solo Play, y todos siguen**: En Live, el admin toca Play: cada pantalla hace la cuenta y sigue la canción. Una setlist puede tener su propia tonalidad para una canción, y Tocar la setlist la repasa antes del concierto (consulta [[stage-mode]]).",
-            "**Tu banda, también sin conexión**: Los conciertos, las canciones, las setlists y las páginas que ya has visto se abren igual. Lo que cambias espera en tu dispositivo hasta que vuelves a tener conexión. Sin conexión y en vivo muestra si tus próximos 7 días están listos (consulta [[offline-mode]]).",
-            // Digital scores: listed while the docs switch is on.
-            ...(DOCS_SWITCHES.scores ? ["**Partituras, una parte para cada uno**: Cada uno lee su parte de una partitura MusicXML, y en Live puede seguir la canción (consulta [[read-a-digital-score]])."] : []),
-            "**Quién debe qué, una línea cada uno**: Para admins: Dinero muestra los clientes que te deben y los músicos a los que debes. Un pago pasa a Recibido solo cuando lo dice el músico (consulta [[analytics]]).",
-            "**Los presupuestos, según a quién le toca**: Para admins: te toca a ti, le toca al cliente o hecho, cada uno con el botón de su siguiente paso (consulta [[quotes-overview]]).",
-            "**Busca un sustituto desde el concierto**: Para admins: cuando alguien no puede, los sustitutos de la banda están a un toque de su nombre, primero los del mismo instrumento (consulta [[find-a-deputy]]).",
-            "**Trae tu setlist desde nuestra web**: ¿Hiciste una con el creador de setlists gratuito de bandwith.fun? Toca allí Llévalo a BandWith: sus canciones y la setlist pueden entrar directamente en tu banda (consulta [[build-a-setlist]]).",
-            "**Entrar es más rápido**: Quien se une a la banda confirma su correo con un código de 6 cifras, y Pegar código lo pone con un toque (consulta [[confirm-your-email]]).",
+            "**La letra sigue la pista**: Para admins: añade una pista y toca Haz que la letra siga. Di en qué tonalidad está el archivo, y la pista cambia de tonalidad con la canción. Con Pro puedes tener el clic aparte, en un lado (consulta [[song-live-settings]]).",
+            "**Una entrada como la del batería**: La cuenta ahora es 1 2 3 4. Entras después del 4. El admin que dirige elige quién da la entrada: la app o alguien de la banda (consulta [[count-in]]).",
+            "**Plano de escenario y lista de canales**: Para admins: dibuja dónde va cada uno, o toca Sugerir posiciones. Cada músico responde a ¿Cómo te conectas?, y la lista de canales se escribe sola (consulta [[input-list-for-the-engineer]]).",
+            "**Un rider de la banda, listo para compartir**: Para admins: guarda el escenario de siempre en el rider de la banda y compártelo. Un concierto nuevo pide rider y contrato según el tipo, y recuerda lo que cambias (consulta [[band-rider]]).",
+            "**Tu parte del concierto, de un vistazo**: Para miembros: cuando dices que sí a un concierto, su página dice qué tocas, tu caché y qué llevar, a qué distancia está y cuándo salir. Puertas y hora límite las ve toda la banda, si el concierto las tiene (consulta [[gig-workspace]]).",
+            "**Quién está libre, en el Calendario**: El Calendario se abre en el mes, con Quién está libre y tus próximas fechas. ¿Fuera varios días? Márcalos todos a la vez (consulta [[calendar-overview]]).",
+            "**Una fecha que no puedes**: Puedes decir que no a una sola fecha de un ensayo semanal y seguir en las demás (consulta [[answer-a-rehearsal-invite]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Las cuentas nuevas reciben en su lugar el recorrido guiado: para ellas todo es nuevo." },
@@ -335,7 +328,7 @@ const basics: AreaText = {
           items: [
             "Abre el enlace de invitación del email que te envió tu admin. O bien, en la pantalla de bienvenida, toca **Únete a una banda**, pégalo en **Código o enlace de invitación** y toca **Unirme**.",
             "Espera a que termine **Comprobando el código…**. La invitación muestra **Estás invitado**, la banda, sus miembros y sus conciertos de este año, y quién te invita y con qué rol.",
-            "Toca **Aceptar**. Para rechazarla, toca **Rechazar invitación**.",
+            "Toca **Aceptar**. Para rechazarla, toca **Rechazar invitación** y confirma; la página siguiente puede volver a abrirla.",
             "En **Únete a una banda**, regístrate con Google, con Apple o con tu email y una contraseña. Si la dirección ya tiene cuenta, escribe su contraseña: la app te hace entrar.",
             "En **Cuéntanos de ti**, revisa tu nombre (toca **Cambiar** para editarlo), elige tus instrumentos y toca **Continuar**.",
             "En **Te unes a**, toca **Unirme** seguido del nombre de la banda. La app se abre en la banda.",
@@ -555,7 +548,7 @@ const basics: AreaText = {
           type: "list",
           title: "Cómo funciona Te toca",
           items: [
-            "La etiqueta dice **Te toca · {count}**. Primero va lo que una banda te pide como sustituto, porque el primero que dice que sí se queda el concierto. Luego las respuestas que otros esperan, el dinero y el resto. Después de una respuesta, **Deshacer** se queda ahí 10 segundos.",
+            "La etiqueta dice **Te toca · {count}**. Primero va lo que es para hoy, mañana o pasado mañana. Luego lo que una banda te pide como sustituto, porque el primero que dice que sí se queda el concierto, las respuestas que otros esperan, tus tareas (las de hoy van arriba), el dinero y el resto. Después de una respuesta, **Deshacer** se queda ahí 10 segundos.",
             "Un teléfono muestra las 5 primeras líneas; toca **{count} más** para ver el resto.",
             "Cuando no hay nada esperando, Inicio dice **Estás al día** y **Ahora mismo no hay nada pendiente**.",
             "**Para practicar · Ver todo**, debajo de la lista, abre la página **Para practicar** ([[stage-mode]]).",
@@ -567,15 +560,16 @@ const basics: AreaText = {
           items: [
             "**Calendario**, junto a **Siguiente**, abre el calendario.",
             "Un toque en cualquier parte de la tarjeta **Siguiente**, o en **Abrir**, abre el evento; **Cómo llegar** abre el lugar en tu app de mapas. Un show que pasa de medianoche sigue ahí, con **Hasta las {time}**, hasta que termina.",
-            "El día del evento la tarjeta dice **Hoy** y su botón grande es **Live**, que abre el evento en el Live ([[stage-mode]]).",
+            "¿Tocas en más de una banda? Una fecha a la que dijiste que sí con otra banda, o un concierto personal, sale también aquí, con su nombre: en **Siguiente** si es hoy o mañana y va primero, si no en **Próximamente**.",
+            "El día del evento la tarjeta dice **Hoy** y su botón grande es **Live** (en un ensayo, **Ensayar**), que abre la pantalla de la canción ([[stage-mode]]).",
             "Una fila de **Próximamente** abre ese evento.",
             "En **Números**, **Conciertos** y **Ensayos** abren el calendario solo con esos. Para los admins, **Presupuestos** abre los presupuestos y **Contratado {year}** abre **Estadísticas**. Para los miembros, **Próximamente** y **Tocado {year}** abren **Mi dinero**.",
             "En **Herramientas de la banda** preparas la banda: canciones, miembros, equipo, listas y contratos. Una herramienta vacía dice para qué sirve y los admins ven **Preparar**; después, su línea muestra el número, por ejemplo 19 canciones · 1 en estudio. **Ver todo** abre todas las herramientas de la banda.",
           ],
         },
         { type: "note", tone: "privacy", text: "Los miembros nunca ven en Inicio los cachés de los demás, los totales de los presupuestos ni los ingresos de la banda. Sus tarjetas de dinero solo cuentan sus propios cachés." },
-        { type: "p", text: "¿No hay fechas a la vista? Debajo de **Siguiente**, los admins ven **No hay fechas próximas** con **Nuevo concierto** y **Nuevo presupuesto** (a los miembros se les pide que dejen libre la fecha mientras esperas al cliente); los miembros ven **Aún no hay fechas nuevas**." },
-        { type: "p", text: "Una banda nueva sin nada previsto muestra a su admin **Empezar** con tres pasos: **Añade tus canciones**, **Invita a la banda** y **Añade tu primera fecha**; toca un paso para hacerlo. Los pasos desaparecen cuando la banda tiene canciones y un segundo miembro, o una primera fecha." },
+        { type: "p", text: "¿No hay fechas a la vista? Debajo de **Siguiente**, los admins ven **No hay fechas próximas** con **Nuevo concierto** y **Nuevo presupuesto** (a los miembros se les pide que dejen libre la fecha mientras esperas al cliente); los miembros ven **Aún no hay fechas contigo**: un admin los añade a la formación de cada fecha." },
+        { type: "p", text: "Una banda nueva sin nada previsto muestra a su admin **Empezar** con tres pasos: **Añade tus canciones**, **Invita a la banda** y **Añade tu primera fecha**; toca un paso para hacerlo. Los pasos desaparecen cuando la banda tiene canciones y un segundo miembro, o una primera fecha. **Invita a la banda** sigue en Inicio hasta que entra una segunda persona; **Ahora no** lo guarda, y vuelve una sola vez, una semana después." },
         {
           type: "devices",
           rows: [
@@ -764,7 +758,7 @@ const basics: AreaText = {
             "Para admins: un gasto nuevo de un concierto, cancelar o eliminar un concierto (con **Deshacer**) y los cambios del plano de escenario y los canales.",
           ] },
         { type: "p", text: "La franja cuenta lo que está pendiente, por ejemplo **Sin conexión · 2 cambios esperando señal**: tócala para ver la lista. Cuando vuelve la conexión se envía todo y la franja dice **De nuevo en línea · enviando 2 cambios** y después **De nuevo en línea · todo al día**. Si algo no sale, dice **Aún sin enviar: 1 cambio**: toca **Enviar ahora** para probar otra vez al momento, o el texto para ver la lista. Si ya tenías conexión, esa franja aparece pasado medio minuto." },
-        { type: "p", text: "Nada se descarta sin avisarte. Si el servidor rechaza un cambio, o alguien cambió lo mismo mientras tanto, ves **No guardado** y decides tú: por ejemplo **Eliminar de todos modos** para un concierto, una canción, una setlist o una tarea que otra persona cambió, **Usar el mío** o **Quedarme con el suyo** para un gasto que corrigieron dos admins, **Reintentar** para lo que no se pudo completar. También lo encuentras en **Banda** › **Ajustes** › **Sin conexión y en vivo**." },
+        { type: "p", text: "Nada se descarta sin avisarte. Si el servidor rechaza un cambio, o alguien cambió lo mismo mientras tanto, ves **No guardado** y decides tú: por ejemplo **Eliminar de todos modos** para un concierto, una canción, una setlist o una tarea que otra persona cambió, **Usar el mío** o **Quedarme con el suyo** para un gasto que corrigieron dos admins, **Reintentar** para lo que no se pudo completar. También lo encuentras en **Banda** › **Ajustes** › **Sin conexión y sincronía**." },
         { type: "list", title: "Necesita conexión", items: [
             "Guardar un presupuesto (sin conexión queda en tu dispositivo como borrador) y enviar presupuestos, contratos y solicitudes de saldo.",
             "Pagos: marcar un caché como pagado o recibido. Cambiar o quitar un gasto ya guardado, y añadir uno a un concierto creado sin conexión.",
@@ -773,7 +767,7 @@ const basics: AreaText = {
             "Añadir un archivo a una canción.",
             "Crear una cuenta o una banda, aceptar o rechazar una invitación, entrar por primera vez en un dispositivo.",
           ] },
-        { type: "note", tone: "tip", text: "Al cerrar sesión, primero se envían los cambios pendientes, lo que puede tardar unos segundos. Si quieres estar seguro, cierra sesión cuando la franja diga que está todo al día. Para el Live, consulta [[live-mode-offline]]." },
+        { type: "note", tone: "tip", text: "Al cerrar sesión, primero se envían los cambios pendientes, lo que puede tardar unos segundos. Si quieres estar seguro, cierra sesión cuando la franja diga que está todo al día. Para tocar sin señal, consulta [[live-mode-offline]]." },
       ],
     },
     {
@@ -814,11 +808,12 @@ const basics: AreaText = {
           head: ["Sección", "Qué contiene", "Se aplica a"],
           rows: [
             ["**El plan de tu banda**", "Cuando estás en una banda, en **Tu banda**: para los admins, una tarjeta encima de las secciones que abre **Plan**; para los miembros, una línea después de **Este dispositivo** con el plan de la banda", "La banda"],
-            ["**Notificaciones**", "**Notificaciones push**, **Notificaciones por correo**, **Novedades del producto**", "Tu cuenta (todos los dispositivos)"],
+            ["**Notificaciones**", "**Notificaciones push**, **Mensajes del chat**, **Notificaciones por correo**, **Novedades del producto**", "Tu cuenta (todos los dispositivos)"],
             ["**Sincronizar calendario**", "Un enlace privado a tus eventos para **Calendario de Apple**, **Google Calendar** u Outlook ([[calendar-sync]])", "Tu cuenta (todos los dispositivos)"],
-            ["**Sin conexión y en vivo**", "**Descarga automática**, **Solo con Wi-Fi**, **Espacio usado** para las setlists guardadas para cuando no hay señal ([[offline-and-live-settings]])", "Depende: **Descarga automática** sigue a tu cuenta, el resto es de este dispositivo"],
+            ["**Sin conexión y sincronía**", "**Descarga automática**, **Solo con Wi-Fi**, **Espacio usado** para las setlists guardadas para cuando no hay señal ([[offline-and-live-settings]])", "Depende: **Descarga automática** sigue a tu cuenta, el resto es de este dispositivo"],
             ["**Apariencia**", "Tema: **Claro**, **Oscuro**, **Sistema**", "Este dispositivo"],
             ["**Unidades**", "**Kilómetros** o **Millas**", "Este dispositivo"],
+            ["**Desde dónde sales**", "La dirección desde la que la app calcula el viaje a un concierto", "Este dispositivo"],
             ["**Privacidad y cuenta**", "**Bloqueo de la app**, **Estadísticas de uso anónimas**, **Enviar informes de errores**, ocultar los detalles de los conciertos personales, **Exportar mis datos**, Términos, Política de privacidad, **Eliminar cuenta**", "Depende (consulta [[privacy-and-account-settings]])"],
             ["**iPhone Duo**", "**Postura portátil**. Solo en móviles de doble pantalla", "Este dispositivo"],
             ["**Idioma**", "**Automático** o uno de los seis idiomas", "Este dispositivo, además de tus push y tus emails"],
@@ -850,6 +845,7 @@ const basics: AreaText = {
           items: [
             "Abre **Banda** y toca **Notificaciones**.",
             "En la app del teléfono, activa o desactiva **Notificaciones push** (invitaciones a conciertos, sondeos, mensajes del chat). En la web no hay push: la página dice **Las notificaciones push llegan en la app del teléfono.**",
+            "Justo debajo, **Mensajes del chat** apaga solo las push de los chats: las invitaciones, las encuestas y los cambios siguen llegando, y también un mensaje que te menciona. El número de no leídos se queda. Para un solo chat con mucho movimiento, ábrelo y usa **Silenciar este chat**.",
             "Activa o desactiva **Notificaciones por correo** (invitaciones y miembros nuevos por email).",
             "Activa o desactiva **Novedades del producto** (lo nuevo de BandWith, unas pocas veces al año). Está desactivado mientras las notificaciones por correo lo estén. En Europa empieza desactivado: actívalo si te interesa.",
           ],
@@ -895,12 +891,13 @@ const basics: AreaText = {
             "En tu calendario, añade un calendario desde una URL (suscripción) y pega el enlace.",
           ],
         },
-        { type: "p", text: "Solo un evento: abre el concierto o el ensayo, toca **Opciones** (el botón … de arriba) y luego **Añadir al calendario**: **Añadir al calendario** (Calendario de Apple, Outlook) o **Google Calendar**. Así añades una copia: usa **Sincronizar calendario** si quieres que los cambios lleguen solos." },
+        { type: "p", text: "Solo un evento: abre el concierto o el ensayo, toca **Opciones** (el botón … de arriba) y luego **Añadir al calendario de este dispositivo** (Calendario de Apple, Outlook) o **Añadir a Google Calendar**. Así añades una copia: usa **Sincronizar calendario** si quieres que los cambios lleguen solos." },
         {
           type: "list",
           title: "Qué muestra el calendario",
           items: [
             "Los conciertos y ensayos en los que estás y que no rechazaste. Los admins ven todos los eventos de la banda, salvo los que rechazaron.",
+            "Una fecha que aún no has respondido empieza por «Falta tu respuesta:» y sale como provisional. Cambia cuando respondes y desaparece si no puedes ir.",
             "Tus conciertos personales.",
             "Los ensayos que se repiten, como evento repetido.",
             "Horarios de montaje, prueba de sonido y show, el lugar y tu rol.",
@@ -1118,7 +1115,7 @@ const basics: AreaText = {
             "Toca **Empezar** en la pantalla de bienvenida y crea tu cuenta ([[create-an-account]]).",
             "En **¿Cómo empiezas?**, toca **Crear una banda**.",
             "Escribe el **Nombre de la banda**, toca lo que tocas y luego **Crear banda** ([[create-your-band]]).",
-            "En Inicio, toca **Invita a la banda** y envía el código de la banda o un email a cada compañero ([[invite-members]]).",
+            "En Inicio, toca **Invita a la banda** y envía una invitación al correo de cada compañero ([[invite-members]]).",
             "Toca **Añade tus canciones** para importar tu lista de canciones o empezar con unas pocas ([[import-a-song-list]]).",
             "La primera vez se abre el tour guiado: recórrelo con **Siguiente**. Antes de enviar un presupuesto, pon los cachés de los músicos y las tarifas para clientes en la página **Banda**, en **Precios y presupuestos** ([[pricing-sheet]]).",
           ],
@@ -1161,15 +1158,15 @@ const basics: AreaText = {
           type: "table",
           head: ["Dispositivo", "Diseño", "Qué cambia"],
           rows: [
-            ["Móvil, en vertical", "Una pantalla cada vez, barra de pestañas abajo", "El diseño de referencia. Face ID / huella, bloqueo de la app, push y sincronización por Bluetooth en el Live funcionan."],
+            ["Móvil, en vertical", "Una pantalla cada vez, barra de pestañas abajo", "El diseño de referencia. Face ID / huella, bloqueo de la app, push y sincronización por Bluetooth en el escenario funcionan."],
             ["Móvil en horizontal", "Sigue siendo el diseño de móvil (un móvil tumbado nunca se trata como una tablet)", "La barra de pestañas se oculta mientras el teclado está abierto."],
             ["Tablet (y navegadores de escritorio)", "Diseño ancho: columna de lista (320–420 px) con el detalle al lado en horizontal, o en vertical desde 960 px de ancho", "Navegación anclada con nombres (barra a la izquierda en horizontal, abajo en vertical), hojas centradas, Crear como menú emergente, editores en una sola pantalla para conciertos, ensayos y presupuestos nuevos."],
             ["Doble pantalla, cerrado (pantalla exterior)", "Una página, con la barra lateral en la columna del sistema", "Atrás, Buscar y tu perfil están en la barra lateral."],
-            ["Doble pantalla, libro", "Dos páginas: listas a la izquierda, detalles a la derecha", "Los conciertos, ensayos y presupuestos nuevos muestran una vista previa en directo en la página izquierda."],
+            ["Doble pantalla, libro", "Dos páginas: listas a la izquierda, detalles a la derecha", "Los conciertos, ensayos y presupuestos nuevos muestran una vista previa en la página izquierda."],
             ["Doble pantalla, postura portátil", "Mitad de arriba (Display) para leer, mitad de abajo (Deck) para tocar", "Diseños especiales: escritorio de la banda, planificador, busca una fecha, monitor de suelo, mesa de presupuestos. Se puede desactivar en **Banda › Ajustes › iPhone Duo**."],
             ["Doble pantalla, abierto del todo en horizontal", "Dos páginas iguales desde 860 px de ancho", "Como el modo libro, con la barra lateral al lado."],
             ["Android", "Igual que el móvil o la tablet", "Atrás del sistema y gesto de volver, **Toca otra vez para salir**, importar contactos. Se instala desde Google Play."],
-            ["Web (app.bandwith.fun)", "Diseño de móvil en una ventana estrecha, diseño ancho desde 744 px", "Sin push, sin Face ID / huella, sin bloqueo de la app, sin sincronización por Bluetooth en el Live. Escape y el Atrás del navegador cierran capas."],
+            ["Web (app.bandwith.fun)", "Diseño de móvil en una ventana estrecha, diseño ancho desde 744 px", "Sin push, sin Face ID / huella, sin bloqueo de la app, sin sincronización por Bluetooth en el escenario. Escape y el Atrás del navegador cierran capas."],
           ],
         },
         {
@@ -1224,7 +1221,7 @@ const basics: AreaText = {
             "Las hojas se abren como tarjetas centradas sin tirador. **Crear** se abre como un menú emergente sobre su botón en vertical, junto a la barra en horizontal.",
             "La página Banda, el buzón y otros centros ocupan toda la ventana hasta que abres algo; entonces se retiran a la columna de la lista.",
             "**Miembros**, **Repertorio**, **Contratos y docs** y **Equipo** comparten un mismo diseño. En horizontal, dos columnas: a la izquierda el título, las pestañas con su número, la búsqueda, que sigue a la vista al desplazarte, la lista y, al pie, el botón solo con contorno para añadir; a la derecha lo que está abierto, con su fila marcada y su propio botón principal en lima. Hay algo abierto desde el principio. En un ordenador es igual. En vertical: las pestañas van arriba, la lista ocupa todo el ancho y lo que abres se desliza por encima desde la derecha, con la lista atenuada detrás.",
-            "Nuevo concierto, nuevo ensayo y nuevo presupuesto se abren en una sola pantalla: las mismas filas que en el teléfono, en columnas, con una vista previa en vivo al lado. Se guarda exactamente igual que en el teléfono.",
+            "Nuevo concierto, nuevo ensayo y nuevo presupuesto se abren en una sola pantalla: las mismas filas que en el teléfono, en columnas, con una vista previa al lado. Se guarda exactamente igual que en el teléfono.",
             "En una pantalla grande, de 1400 px de ancho o más, el chat de un evento tiene una tercera columna con los detalles del evento, para leerlos mientras escribes.",
             "Con un teclado físico, Escape cierra la capa de arriba. En esas listas, las flechas arriba y abajo van de fila en fila y Enter abre una.",
           ],
@@ -1246,7 +1243,7 @@ const basics: AreaText = {
           title: "La barra lateral, de arriba abajo",
           items: [
             "Las pestañas: **Inicio**, **Calendario**, **Crear** y **Chat**. Se ocultan mientras hay una página a pantalla completa abierta.",
-            "Atrás, luego las acciones de la pantalla actual (cerrar un concierto nuevo, **Nuevo chat**, Live) y luego Buscar.",
+            "Atrás, luego las acciones de la pantalla actual (cerrar un concierto nuevo, **Nuevo chat**, **Abrir Live** o **Ensayar**) y luego Buscar.",
             "Tu perfil, que abre la página Banda sobre cualquier pantalla (**Abrir perfil**).",
           ],
         },
@@ -1296,7 +1293,7 @@ const basics: AreaText = {
             ["Inicio: escritorio de la banda", "El próximo concierto como un cartel (el próximo ensayo si no hay ningún concierto confirmado)", "Te toca, como en Inicio (votos, pagos, respuestas), botones de crear, Ver estadísticas (admins), pestañas"],
             ["Calendario: planificador", "El mes con un punto por tipo de evento y los totales del mes", "La agenda del día elegido, **+ Concierto** / **+ Ensayo** (miembros: **Concierto personal** / **Proponer ensayo**), **Este día no puedo**, **Quién está libre**"],
             ["Sondeo de ensayo: busca una fecha", "Miembros × días propuestos, el mejor día resaltado, cuántos han votado", "Tus propios botones de día, y luego Cerrar (admin) o Listo (miembro)"],
-            ["Live: monitor de suelo", "La canción, con la letra y los acordes", "El acorde de ahora y el siguiente, por dónde va la banda, el mapa de las secciones, el aviso de la siguiente canción y los botones"],
+            ["Pantalla de la canción: monitor de suelo", "La canción, con la letra y los acordes", "El acorde de ahora y el siguiente, por dónde va la banda, el mapa de las secciones, el aviso de la siguiente canción y los botones"],
             ["Presupuesto: mesa de presupuestos", "El presupuesto tal como lo lee el cliente", "Líneas con selectores de cantidad, descuento, IVA y Enviar"],
             ["Rider y escenario", "El plano del escenario", "El rider y sus controles"],
             ["Evento, chat, menús", "La cabecera del evento, los mensajes, la cabecera", "Los detalles, el cuadro del mensaje, las filas"],
@@ -1349,7 +1346,7 @@ const basics: AreaText = {
           items: [
             "Instala BandWith desde **Google Play**: busca BandWith en Play Store o usa el botón de Android en bandwith.fun/get. Inicia sesión con tu cuenta: tus bandas, canciones y plan están en el servidor.",
             "Las actualizaciones llegan por Google Play, como cualquier otra app. ¿Tenías la versión anterior de la página de versiones? Ábrela una vez: te lleva a **Google Play** y, cuando la app nueva está en el teléfono y todo lo hecho en la antigua se ha enviado, **Quitar** abre el aviso de desinstalación de Android. No se pierde nada.",
-            "Cuando hay una versión más nueva en Google Play, una hoja dice **Hay una nueva versión de BandWith**, con **Actualizar** y **Más tarde**. Nunca aparece mientras el Live está abierto, y **Más tarde** la guarda hasta la siguiente versión.",
+            "Cuando hay una versión más nueva en Google Play, una hoja dice **Hay una nueva versión de BandWith**, con **Actualizar** y **Más tarde**. Nunca aparece mientras la pantalla de la canción está abierta, y **Más tarde** la guarda hasta la siguiente versión.",
             "El botón Atrás del sistema y el gesto de volver cierran primero la capa de arriba; en Inicio, **Toca otra vez para salir** y un segundo Atrás cierra la app ([[back-behaviour]]).",
             "El inicio rápido usa tu huella (o el iris, si el móvil lo tiene). El bloqueo de la app también puede recurrir al PIN o al patrón del móvil.",
             "En el paso de las invitaciones de la bienvenida, **Importar de contactos** elige a tus compañeros de la agenda.",
@@ -1375,7 +1372,7 @@ const basics: AreaText = {
           items: [
             "Notificaciones push: usa la campana de la app.",
             "Inicio rápido con Face ID / huella y bloqueo de la app.",
-            "Sincronización por Bluetooth en el Live (el Live se sigue sincronizando por internet).",
+            "Sincronización por Bluetooth en el escenario (las pantallas se siguen sincronizando por internet).",
             "Importar de contactos.",
           ],
         },

@@ -111,7 +111,7 @@ describe('#74 Remove from archive', () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} />);
     fireEvent.click(within(await openOptions()).getByRole('button', { name: /Delete this gig/ }));
     const ask = await screen.findByRole('dialog', { name: 'Delete Rooftop Session?' });
-    expect(ask.textContent).toContain('Lineup, payouts and notes go too. 2 people are told.');
+    expect(ask.textContent).toContain('Lineup, payouts and notes go too. Told: 2 musicians.');
   });
 });
 
@@ -130,7 +130,7 @@ describe('#74 past or not is the band’s clock (first review L2)', () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} />);
     fireEvent.click(screen.getAllByRole('button', { name: /options/i })[0]);
     fireEvent.click(await screen.findByRole('button', { name: /^Delete/ }));
-    expect(await screen.findByText('Lineup, payouts and notes go too. 4 people are told.')).toBeTruthy();
+    expect(await screen.findByText('Lineup, payouts and notes go too. Told: 2 musicians and 2 subs.')).toBeTruthy();
     subs.requests = [];
     subs.list = [];
   });
@@ -143,7 +143,7 @@ describe('#74 past or not is the band’s clock (first review L2)', () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev({ date: '2026-12-12' })} onDelete={vi.fn()} />);
     fireEvent.click(within(await openOptions()).getByRole('button', { name: /Remove from archive|Delete this gig/ }));
     const ask = await screen.findByRole('dialog', { name: 'Delete Rooftop Session?' });
-    await waitFor(() => expect(ask.textContent).toContain('2 people are told.'));
+    await waitFor(() => expect(ask.textContent).toContain('Told: 2 musicians.'));
   });
 });
 
@@ -157,9 +157,21 @@ describe('#75 Cancel gig', () => {
     expect(keys.indexOf('cancel')).toBeLessThan(keys.indexOf('delete'));
     // The lineup minus the admin and who said no: Nina and Sam.
     expect(row(sheet, 'cancel').textContent).toContain('Cancel gig');
-    expect(row(sheet, 'cancel').textContent).toContain('Tells 2 people. Keeps money and notes');
+    expect(row(sheet, 'cancel').textContent).toContain('Tells the lineup. Keeps money and notes');
     expect(row(sheet, 'delete').textContent).toContain('Removes everything');
     fireEvent.click(row(sheet, 'cancel'));
+    // B2: asked once, naming the gig, its date and who is told; the way out does nothing.
+    const ask = await screen.findByRole('dialog', { name: 'Cancel Rooftop Session?' });
+    expect(ask.textContent).toMatch(/Dec 12|December 12/);
+    await waitFor(() => expect(ask.textContent).toContain('Told: 2 musicians. Money and notes stay.'));
+    fireEvent.click(within(ask).getAllByRole('button', { name: 'Keep the gig' }).pop()!);
+    expect(onCancelGig).not.toHaveBeenCalled();
+    fireEvent.click(row(await openOptions(), 'cancel'));
+    fireEvent.click(await waitFor(() => {
+      const b = within(screen.getByRole('dialog', { name: 'Cancel Rooftop Session?' })).getByRole('button', { name: 'Cancel gig' });
+      expect((b as HTMLButtonElement).disabled).toBe(false);
+      return b;
+    }));
     // With the gig's context: its subs are told too (194).
     await waitFor(() => expect(onCancelGig).toHaveBeenCalledWith(expect.objectContaining({ bandId: 'band-1', eventId: ev().eventId, eventTitle: 'Rooftop Session' })));
   });
@@ -212,7 +224,11 @@ describe('re-review 2 L1: a cancelled gig is not played or covered', () => {
   };
   it('the gig as confirmed offers Live and a sub for who said no', async () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} />);
-    expect(screen.queryAllByRole('button', { name: /Open Live/ }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Live' }));
+    expect(await screen.findByRole('dialog', { name: /^Live: / })).toBeTruthy();
+    cleanup();
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} />);
     await openLineup();
     expect(screen.getByRole('button', { name: 'Find a sub' })).toBeTruthy();
   });
@@ -225,13 +241,46 @@ describe('re-review 2 L1: a cancelled gig is not played or covered', () => {
   });
 });
 
+describe('B8: Cancel and Delete count the same people', () => {
+  it('the booked subs are named apart, in both', async () => {
+    subs.requests = [{ id: 'r1', deputy_id: 'd1', event_id: ev().eventId, status: 'available', closed_reason: null, deputy_name: 'Leo', role: null, fee_offered: null }];
+    subs.list = [{ id: 'd1', name: 'Leo Park', user_id: 'u-leo', email: null, phone: null }];
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} onCancelGig={vi.fn()} />);
+    fireEvent.click(row(await openOptions(), 'cancel'));
+    const cancel = await screen.findByRole('dialog', { name: 'Cancel Rooftop Session?' });
+    await waitFor(() => expect(cancel.textContent).toContain('Told: 2 musicians and 1 sub.'));
+    fireEvent.click(within(cancel).getAllByRole('button', { name: 'Keep the gig' }).pop()!);
+    fireEvent.click(row(await openOptions(), 'delete'));
+    const del = await screen.findByRole('dialog', { name: 'Delete Rooftop Session?' });
+    await waitFor(() => expect(del.textContent).toContain('Told: 2 musicians and 1 sub.'));
+    subs.requests = [];
+    subs.list = [];
+  });
+});
+
+// Tenth walk I1: a "no" to one night changes nothing in who the server tells (bw_event_recipient_ids reads
+// the lineup row, not event_night_answers), whichever date is open and whichever is canceled.
+describe('I1: who is told of a canceled date is not counted from the night that is open', () => {
+  const rehearsal = () => ev({ eventType: 'rehearsal', status: 'REHEARSAL', title: 'Tuesday Rehearsal', date: '2099-12-30', is_recurring: true, recurrence_rule: { frequency: 'weekly' } } as Partial<EventData>);
+  it('somebody who can’t make the open date is still counted, for that date and for the series', async () => {
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={rehearsal()} onDelete={vi.fn()} onCancelSeriesDate={vi.fn()} lineupNights={[{ userId: 'u-nina', cantNights: ['2099-12-30'] }]} />);
+    fireEvent.click(within(await openOptions()).getByRole('button', { name: /Delete this rehearsal/ }));
+    const which = await screen.findByRole('dialog', { name: 'This date or all of them?' });
+    await waitFor(() => expect(which.textContent).toContain('Told: 2 musicians.'));
+    fireEvent.click(within(which).getByRole('button', { name: /Delete the whole series/ }));
+    const series = await screen.findByRole('dialog', { name: 'Delete the whole series?' });
+    await waitFor(() => expect(series.textContent).toContain('Told: 2 musicians.'));
+  });
+});
+
 describe('review L1: one person', () => {
-  it('Cancel gig says "Tells 1 person", not "1 people"', async () => {
+  it('Cancel gig says "1 musician", not "1 musicians"', async () => {
     const one = [lineup[0], lineup[1]];
     lineup.splice(0, lineup.length, ...one);
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} onCancelGig={vi.fn()} />);
     const sheet = await openOptions();
-    expect(row(sheet, 'cancel').textContent).toContain('Tells 1 person. Keeps money and notes');
-    expect(row(sheet, 'cancel').textContent).not.toContain('1 people');
+    fireEvent.click(row(sheet, 'cancel'));
+    const ask = await screen.findByRole('dialog', { name: 'Cancel Rooftop Session?' });
+    await waitFor(() => expect(ask.textContent).toContain('Told: 1 musician. Money'));
   });
 });

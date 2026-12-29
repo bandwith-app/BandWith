@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { FormTitle } from '@/app/components/bw/FormTitle';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useOnline } from '@/lib/offline/useOnline';
@@ -14,6 +15,7 @@ import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { getRehearsalAccentColor } from '@/app/components/ui/WizardAccentRail';
 import { BwSheet, Card, IconButton, NavBackButton, PillButton, PillField, Selector, Tag } from '@/app/components/bw';
 import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContainer';
+import { KeepAddress, useVenueRetype } from '@/app/components/ui/KeepAddress';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
 import { TimePicker } from '@/app/components/ui/TimePicker';
@@ -210,7 +212,7 @@ function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex p-1 gap-1 rounded-full bg-card">
+    <div role="radiogroup" aria-label={label} className={cn('p-1 gap-1 bg-card', options.length > 3 ? 'grid grid-cols-2 rounded-[22px]' : 'flex rounded-full')}>
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -1303,20 +1305,39 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     );
   };
 
+  // Walk 7, F2: another place typed doesn't keep this one's address.
+  const venuePlace = useVenueRetype({ venue: data.location, address: data.address, city: '' });
+  const typePlace = (val: string) =>
+    setData(prev => {
+      const { venue, address } = venuePlace.retype({ venue: prev.location, address: prev.address, city: '' }, val);
+      return { ...prev, location: venue, address };
+    });
+  const placeCame = (location: string, address: string) => {
+    venuePlace.came({ venue: location, address, city: '' });
+    setData(prev => ({ ...prev, location, address }));
+  };
+  const keepAddress = () => {
+    const { address } = venuePlace.keep();
+    setData(prev => ({ ...prev, address }));
+  };
+
   const renderLocationField = (placeholder: string) => (
-    <PillShell label={t('Place')} icon={<MapPin />}>
-      <VenueAutocomplete
-        value={data.location}
-        onChange={val => setData(prev => ({ ...prev, location: val }))}
-        onSelect={place => {
-          // Location = venue (or street), Address = the rest: never the same text twice.
-          const { location, address } = venueFields(place);
-          setData(prev => ({ ...prev, location, address }));
-        }}
-        placeholder={placeholder}
-        className="border-0 pb-0 h-11 text-lg font-medium normal-case tracking-normal text-foreground placeholder:text-muted-foreground/60"
-      />
-    </PillShell>
+    <div className="flex flex-col gap-2 min-w-0">
+      <PillShell label={t('Place')} icon={<MapPin />}>
+        <VenueAutocomplete
+          value={data.location}
+          onChange={typePlace}
+          onSelect={place => {
+            // Location = venue (or street), Address = the rest: never the same text twice.
+            const { location, address } = venueFields(place);
+            placeCame(location, address);
+          }}
+          placeholder={placeholder}
+          below={<KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />}
+          className="border-0 pb-0 h-11 text-lg font-medium normal-case tracking-normal text-foreground placeholder:text-muted-foreground/60"
+        />
+      </PillShell>
+    </div>
   );
 
   const renderDateTimeFields = () => (
@@ -1681,23 +1702,24 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         <FormRow label={t('Place')} testId="rehearsal-row-place" cue="type">
           <VenueAutocomplete
             value={placeSet ? data.location : ''}
-            onChange={val => setData(prev => ({ ...prev, location: val, address: '' }))}
+            onChange={typePlace}
             onSelect={place => {
               // Location = venue (or street), Address = the rest: never the same text twice.
               const { location, address } = venueFields(place);
-              setData(prev => ({ ...prev, location, address }));
+              placeCame(location, address);
             }}
             placeholder={t('Studio or address')}
             className={ROW_FIELD}
+            below={<KeepAddress offer={venuePlace.offer} onKeep={keepAddress} />}
           />
           {placeSet && data.address && <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{data.address}</p>}
           <div role="group" aria-label={t('Recent places')} className="flex flex-wrap gap-x-2 gap-y-4 pt-1 pb-2">
             {recentPlaces.filter((place) => place.name !== data.location).map((place) => (
-              <Selector key={place.name} size="sm" selected={false} onClick={() => setData(prev => ({ ...prev, location: place.name, address: place.address ?? '' }))}>
+              <Selector key={place.name} size="sm" selected={false} onClick={() => placeCame(place.name, place.address ?? '')}>
                 {place.name}
               </Selector>
             ))}
-            <Selector size="sm" selected={data.location === builtinText('TBD')} onClick={() => setData(prev => ({ ...prev, location: builtinText('TBD'), address: '' }))}>
+            <Selector size="sm" selected={data.location === builtinText('TBD')} onClick={() => placeCame(builtinText('TBD'), '')}>
               {t('Not booked yet')}
             </Selector>
           </div>
@@ -1960,7 +1982,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           onToggle={() => toggleEditSection('roster')}
           stepNumber="03"
           title={t('Band roster')}
-          summary={lineupUnread ? t('Not loaded') : t('{selected} of {total} musicians selected', { selected: selectedCount, total: totalAvailable })}
+          summary={lineupUnread ? t('Not loaded') : totalAvailable === 1 ? t('{selected} of {total} musician selected', { selected: selectedCount, total: 1 }) : t('{selected} of {total} musicians selected', { selected: selectedCount, total: totalAvailable })}
           hasWarning={lineupUnread}
         >
           {lineupUnread ? (
@@ -2217,7 +2239,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     const landscape = composerLayout.landscape;
     const preview = (
       <ComposerPreview
-        label={t('Live preview')}
+        label={t('Preview')}
         caption={t('As the band sees it')}
         className={cn('sticky top-0', landscape && 'min-h-[min(560px,calc(100dvh-140px))]')}
         footer={<div className="flex flex-col">{renderCreate()}</div>}
@@ -2349,7 +2371,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         >
           <div className="h-14 px-4 flex items-center gap-3 bw-status-clear">
             <NavBackButton pane onClick={requestClose} />
-            <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New rehearsal')}</h2>
+            <FormTitle title={t('New rehearsal')} />
             {draft && !ds?.carried && <span className="shrink-0 bw-label-sm text-muted-foreground">{t('Draft')}</span>}
           </div>
           {laptopPose && <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{React.cloneElement(rehearsalPreview, { compact: true })}</div>}

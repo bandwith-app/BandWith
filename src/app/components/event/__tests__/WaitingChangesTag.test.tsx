@@ -54,7 +54,7 @@ describe('a change that was not saved', () => {
     marks: async () => ({ error: null }), setKey: async () => ({ error: null }),
     order: async () => ({ error: null }),
     delete: async () => ({ error: null }),
-    date: async () => ({ error: null }),
+    date: async () => ({ error: null }), night: async () => ({ error: null }),
   };
 
   it('is shown, its words can be copied, and it goes when removed', async () => {
@@ -74,7 +74,7 @@ describe('a change that was not saved', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Copy' }));
     expect(writeText).toHaveBeenCalledWith('Capo 2 on the bridge');
     fireEvent.click(within(sheet).getByRole('button', { name: 'Remove' }));
-    // Removed through the list's own call: Settings › Offline & live no longer has it either.
+    // Removed through the list's own call: Settings › Offline & sync no longer has it either.
     expect(readRefusedLiveOps('u-1')).toEqual([]);
     expect(screen.queryByRole('button', { name: /wasn’t saved/ })).toBeNull();
   });

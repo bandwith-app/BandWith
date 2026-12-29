@@ -17,24 +17,16 @@ describe('Count-in options in Laptop pose', () => {
   const sheet = (over: Partial<React.ComponentProps<typeof CountInSheet>> = {}) => <CountInSheet open onClose={vi.fn()} {...over} />;
   const upright = () => document.querySelector<HTMLElement>('.bw-fold-form > :first-child')!;
 
-  it('the count as the band sees it is big on the upright half, and follows the choice under it', () => {
-    const view = render(sheet({ style: { value: 'down', set: vi.fn() } }));
+  it('the count as the band sees it is big on the upright half, the choices under it', () => {
+    render(sheet());
     expect(upright()).toHaveTextContent('Count-in');
-    expect(upright()).toHaveTextContent('4 3 2 1');
+    expect(upright()).toHaveTextContent('1 2 3 4');
     expect(upright().contains(screen.getByRole('switch', { name: /Vibrate on every beat/ }))).toBe(false);
-    view.rerender(sheet({ style: { value: 'up', set: vi.fn() } }));
-    expect(upright()).toHaveTextContent('1 2 3 4');
-  });
-
-  it('a member who can’t change it sees the band’s count too', () => {
-    render(sheet({ counts: 'up' }));
-    expect(upright()).toHaveTextContent('1 2 3 4');
-    expect(screen.queryByRole('group', { name: 'How the band counts' })).toBeNull();
   });
 
   it('every other screen: the options start right under the title', () => {
     pose.laptop = false;
-    render(sheet({ style: { value: 'down', set: vi.fn() } }));
-    expect(upright()).not.toHaveTextContent('4 3 2 1');
+    render(sheet());
+    expect(upright()).not.toHaveTextContent('1 2 3 4');
   });
 });

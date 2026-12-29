@@ -223,7 +223,7 @@ describe('balanceMessage', () => {
     expect(msg).toContain('June 12, 2027');
     expect(msg).toContain(url);
     const it = balanceMessage({ clientName: 'Giulia', event: 'Matrimonio', bandName: 'Velvet Static', amount: '2.732,80 €', dueDate: '2027-06-12', url, lang: 'it', kind: 'reminder' });
-    expect(it).toContain('Gentile Giulia,');
+    expect(it).toContain('Ciao Giulia,');
     expect(it).toContain('promemoria');
   });
 });

@@ -17,6 +17,15 @@ describe('gig expenses (plan F2)', () => {
     expect(distanceUnitFor(null)).toBe('km');
   });
 
+  it('miles for a band that reads feet, kilometers for one that reads meters (362)', () => {
+    expect(distanceUnitFor({ pricing_currency: 'EUR', stage_units_auto: 'imperial' })).toBe('mi');
+    expect(distanceUnitFor({ pricing_currency: 'USD', stage_units_auto: 'metric' })).toBe('km');
+    expect(distanceUnitFor({ pricing_currency: 'USD', settings: { stage_units: 'metric' }, country: 'US' })).toBe('km');
+    // An admin's band carries its country in the price list.
+    expect(distanceUnitFor({ pricing_currency: 'EUR', pricing_settings: { country: 'US' } })).toBe('mi');
+    expect(distanceUnitFor({ pricing_currency: 'GBP', pricing_settings: { country: 'GB' } })).toBe('km');
+  });
+
   it('the IRS business rate as of the expense date (irs.gov: 70¢ 2025, 72.5¢ to Jun 30 2026, 76¢ from Jul 1 2026)', () => {
     expect(irsMileageRate('2025-11-20')).toBe(0.7);
     expect(irsMileageRate('2026-01-01')).toBe(0.725);

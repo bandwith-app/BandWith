@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, within } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 // Every query resolves empty; the event row update and the lineup are mocked.
 vi.mock('@/lib/supabase', () => {
@@ -45,7 +45,7 @@ vi.mock('@/lib/memberCalendar', async (orig) => ({
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }) }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => null, useBand: () => ({ selectedBand: null, bands: [] }) }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({
@@ -136,16 +136,37 @@ describe('Event detail: a repeating rehearsal lists its upcoming dates', () => {
     expect(rows()).toHaveLength(16);
   });
 
+  it('357: a night moved to another day is among them, on its new day, and opens itself', () => {
+    const onOpenEvent = vi.fn();
+    const night = { ...series, id: 7, eventId: '99999999-2222-4333-8444-555555555555', date: '2099-01-22', time: '20:00', is_recurring: false, recurrence_rule: undefined, parentEventId: series.eventId, movedFrom: '2099-01-20' } as EventData;
+    show({ allEvents: [night, { ...night, id: 8, eventId: '99999999-2222-4333-8444-666666666666', date: '2099-01-27' } as EventData], onOpenEvent });
+    const all = rows().map((r) => r.textContent || '');
+    expect(all.slice(2, 5)).toEqual([expect.stringMatching(/Jan 22.*8 PM.*Moved from Tue, Jan 20/), expect.stringMatching(/Jan 27/), expect.stringMatching(/Jan 27/)]);
+    expect(all.filter((x) => /Moved from/.test(x))).toHaveLength(2); // the series' own Jan 27 is on too
+    fireEvent.click(screen.getByRole('button', { name: /^Open .*Jan 22/ }));
+    expect(onOpenEvent).toHaveBeenCalledWith(night.eventId);
+  });
+
   it('a date opens on its own', () => {
     const { onOpenSeriesDate } = show();
     fireEvent.click(screen.getByRole('button', { name: /^Open .*Jan 13/ }));
     expect(onOpenSeriesDate).toHaveBeenCalledWith('2099-01-13');
   });
 
-  it('an admin cancels one date alone', () => {
+  it('an admin cancels one date alone', async () => {
     const { onCancelSeriesDate } = show();
     fireEvent.click(screen.getByRole('button', { name: /^Options for .*Jan 27/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel this date' }));
+    // B2: asked first, with the date and who is told.
+    const ask = await screen.findByRole('dialog', { name: /^Cancel .*\?$/ });
+    expect(ask.textContent).toMatch(/January 27|Jan 27/);
+    expect(ask.textContent).toMatch(/Told: |Nobody is told/);
+    expect(onCancelSeriesDate).not.toHaveBeenCalled();
+    fireEvent.click(await waitFor(() => {
+      const b = within(ask).getByRole('button', { name: 'Cancel date' }) as HTMLButtonElement;
+      expect(b.disabled).toBe(false);
+      return b;
+    }));
     expect(onCancelSeriesDate).toHaveBeenCalledWith('2099-01-27');
   });
 
@@ -160,6 +181,25 @@ describe('Event detail: a repeating rehearsal lists its upcoming dates', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: /EDIT THE WHOLE SERIES/ }));
     expect(await screen.findByLabelText('Rehearsal date')).toBeTruthy();
+  });
+
+  // B1: the sheet said "Only this date" and rewrote every week.
+  it('Move this date, on the date open now: that date alone, with no repeat to change', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: /^Options for .*Jan 6/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move this date' }));
+    expect(await screen.findByText(/the other dates stay as they are/)).toBeTruthy();
+    expect(screen.queryByRole('radiogroup', { name: 'Repeats' })).toBeNull();
+  });
+
+  it('Move this date, on a later one: the same once that date is open', async () => {
+    const props = { onClose: vi.fn(), onToast: vi.fn(), currentUserId: 'u-1', isAdmin: true, onOpenSeriesDate: vi.fn(), onCancelSeriesDate: vi.fn() };
+    const { rerender } = render(<EventDetail event={series} {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Options for .*Jan 13/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move this date' }));
+    rerender(<EventDetail event={{ ...series, date: '2099-01-13', seriesDate: '2099-01-06' } as EventData} {...props} />);
+    expect(await screen.findByText(/the other dates stay as they are/)).toBeTruthy();
+    expect(screen.queryByRole('radiogroup', { name: 'Repeats' })).toBeNull();
   });
 
   it('a member sees the dates, without the admin choices', () => {

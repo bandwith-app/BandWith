@@ -24,6 +24,7 @@ import { isStoredSongFile, safeHttpsUrl } from './services/songFiles';
 import { filesOf, placeFiles } from './songAudio';
 import { linesPlacedAgain, type ClockRow, type LineTimes } from './lrc';
 import { linesKey, partsKey, sameTime, timeColumns, type DraftClock, type DraftLines, type DraftParts, type RecordingTime } from './songClock';
+import { planAgainst, type TrackPlan } from './track/plan';
 import { validLineTiming } from './lineTiming';
 import type { PagesDraft } from './pages/draft';
 import type { DigitalDraft } from './score/draft';
@@ -75,6 +76,8 @@ export interface SongDraft {
   /** When each line starts, and the parts the file plays, once set here. Only their file's (linesOn, partsOn). */
   lines?: DraftLines | null;
   parts?: DraftParts | null;
+  /** The song on bars (the Track page), made on the file it is played with (playedFile), or on none. */
+  plan?: TrackPlan | null;
   /** The pages of its score, once touched here (null: as the song has them). They have a table of their own (336): saved beside the song (useSongEdit). */
   pages?: PagesDraft | null;
   /** Its digital score, once touched here (null: as the song has it). Tables of its own too (320): sent after the song. */
@@ -103,6 +106,13 @@ export function frontFile(d: Pick<SongDraft, 'audio' | 'track' | 'backingTrack'>
   return { id, source: slot.file ?? id };
 }
 
+/** The file the Track page is about: the backing track, else the recording; null: none the app can read (a link isn't). */
+export function playedFile(d: Pick<SongDraft, 'audio' | 'track'>): { id: string; source: File | string } | null {
+  const slot = slotId(d.track) ? d.track : d.audio;
+  const id = slot.file || !slot.link.trim() ? slotId(slot) : null;
+  return id ? { id, source: slot.file ?? id } : null;
+}
+
 /** The tempo and bar 1 set here, while the file they were set on is still the one in front. */
 export const clockOn = (d: SongDraft): DraftClock | null => (d.clock && d.clock.on === frontFile(d)?.id ? d.clock : null);
 
@@ -117,6 +127,16 @@ export const countedWith = (d: SongDraft, time: RecordingTime | null): ClockRow 
   return { bpm: Number(d.bpm) || null, time_signature: d.timeSignature || null, chord_chart: d.chart, audio_url: on, ...(on && now ? timeColumns(now, on) : { tempo_map: null, first_downbeat_ms: null }) };
 };
 
+/** The plan goes where its file goes: from the slot it names in `from` to the same slot of `to` (uploaded, or taken back). */
+export const planOnFiles = (plan: TrackPlan | null | undefined, from: Pick<SongDraft, 'audio' | 'track'>, to: Pick<SongDraft, 'audio' | 'track'>): TrackPlan | null | undefined => {
+  const slot = plan?.file ? (['track', 'audio'] as const).find((k) => slotId(from[k]) === plan.file) : undefined;
+  return plan && slot ? { ...plan, file: slotId(to[slot]) ?? plan.file } : plan;
+};
+
+/** The plan was made on a file picked here that the draft holds no more: theirs was taken in its place. */
+export const planLost = (d: Pick<SongDraft, 'audio' | 'track' | 'plan'>): boolean =>
+  !!d.plan?.file.startsWith('file:') && ![d.audio, d.track].some((s) => slotId(s) === d.plan!.file);
+
 /**
  * The same draft with its files uploaded: what was set on a picked file is the stored one's. Its lines are counted
  * here with what was set on it, all there is. A file stored already has a tempo and a bar 1 of its own, not in the
@@ -125,14 +145,30 @@ export const countedWith = (d: SongDraft, time: RecordingTime | null): ClockRow 
 export const timesWithFiles = (picked: SongDraft, stored: SongDraft): SongDraft => {
   const [clock, lines, parts] = [clockOn(picked), linesOn(picked), partsOn(picked)];
   const on = frontFile(stored)?.id ?? null;
-  if (typeof frontFile(picked)?.source === 'string') return { ...stored, clock, lines, parts };
-  return { ...stored, clock: clock && on ? { ...clock, on } : null, lines: lines && { ...lines, on, counted: undefined, timing: (lines.counted && linesPlacedAgain(lines.timing, lines.counted, countedWith(picked, null))) ?? lines.timing }, parts: parts && on ? { ...parts, on } : null };
+  const plan = planOnFiles(picked.plan, picked, stored);
+  if (typeof frontFile(picked)?.source === 'string') return { ...stored, plan, clock, lines, parts };
+  return { ...stored, plan, clock: clock && on ? { ...clock, on } : null, lines: lines && { ...lines, on, counted: undefined, timing: (lines.counted && linesPlacedAgain(lines.timing, lines.counted, countedWith(picked, null))) ?? lines.timing }, parts: parts && on ? { ...parts, on } : null };
+};
+
+/** The draft without the files picked, each slot back as `base` has it: what can be saved with no connection. */
+export const withoutPicked = (d: SongDraft, base: SongDraft): SongDraft => {
+  const back = (s: FileSlot, was: FileSlot) => (s.file ? was : s);
+  return {
+    ...d,
+    ...timesToKeep(d),
+    audio: back(d.audio, base.audio),
+    track: back(d.track, base.track),
+    score: back(d.score, base.score),
+    ...(d.track.file && !slotValue(base.track) ? { backingTrack: base.backingTrack } : {}),
+    ...(d.plan?.file.startsWith('file:') ? { plan: base.plan } : {}),
+  };
 };
 
 /** What was set on a picked file goes with it: neither can be kept on the device. */
-export const timesToKeep = (d: SongDraft): Pick<SongDraft, 'clock' | 'lines' | 'parts'> => {
+export const timesToKeep = (d: SongDraft): Partial<Pick<SongDraft, 'clock' | 'lines' | 'parts' | 'plan'>> => {
   const keep = <T extends { on: string | null }>(x: T | null | undefined): T | null => (x && !x.on?.startsWith('file:') ? x : null);
-  return { clock: keep(d.clock), lines: keep(d.lines), parts: keep(d.parts) };
+  // Not kept: the plan is as the song has it.
+  return { clock: keep(d.clock), lines: keep(d.lines), parts: keep(d.parts), plan: d.plan?.file.startsWith('file:') ? undefined : d.plan };
 };
 
 /** A file picked and not uploaded yet: only this device's memory has it. */
@@ -172,6 +208,7 @@ export function draftOf(song: Song): SongDraft {
     clock: null,
     lines: null,
     parts: null,
+    plan: planAgainst((song as { track_plan?: unknown }).track_plan, song as object),
   };
 }
 
@@ -213,7 +250,7 @@ export const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean =>
 
 export const DRAFT_FIELDS: readonly DraftField[] = [
   'title', 'artist', 'genres', 'status', 'lyrics', 'chart', 'marks', 'key', 'bpm', 'timeSignature', 'countInBars', 'pickupBeats',
-  'backingTrack', 'durationSeconds', 'audio', 'track', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl', 'lineTimes', 'clock', 'lines', 'parts', 'pages', 'digital',
+  'backingTrack', 'durationSeconds', 'audio', 'track', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl', 'lineTimes', 'clock', 'lines', 'parts', 'plan', 'pages', 'digital',
 ];
 
 /** A field in words ("changed meanwhile", a change not saved). */
@@ -244,6 +281,7 @@ export const draftFieldLabel = (k: DraftField, t: (key: string) => string): stri
     clock: t('Tempo of the recording'),
     lines: t('Lyrics timing'),
     parts: t('Song parts'),
+    plan: t('Track'),
     pages: t('Score'),
     digital: t('Digital score'),
   })[k] ?? '';
@@ -308,7 +346,8 @@ export function draftChanges(song: Song, draft: SongDraft, chordsLabel = 'Chords
   // same notes under another label would look like a change to everyone.
   delete out.notes;
   if (!sameField('bandNotes', opened, draft) || !sameField('chordsUrl', opened, draft)) {
-    const next = joinChordsLink(draft.bandNotes, draft.chordsUrl, chordsLabel);
+    // A link pasted with words around it is kept as the link alone.
+    const next = joinChordsLink(draft.bandNotes, safeHttpsUrl(draft.chordsUrl) ?? draft.chordsUrl, chordsLabel);
     if (next !== (song.notes || '').trim()) out.notes = next || null;
   }
   if (!sameField('chart', opened, draft)) out.chord_chart = draft.chart && phrasesSigned(draft.chart);
@@ -319,6 +358,7 @@ export function draftChanges(song: Song, draft: SongDraft, chordsLabel = 'Chords
     const next = marksToStore(draft.marks ?? null, draft.lyrics, draft.chart);
     if (!sameMarks(next, asBandMarks(song.band_marks))) out.band_marks = next;
   }
+  if (!sameField('plan', opened, draft)) out.track_plan = draft.plan ?? null;
   if (draft.status !== song.status) out.status = draft.status;
   if (!sameField('spotify', opened, draft)) {
     const id = spotifyIdOf(draft.spotify);
@@ -389,6 +429,18 @@ export function keepBothNotes(mine: string, theirs: string): string {
   if (!b || a.includes(b)) return a;
   if (b.includes(a)) return b;
   return `${a}\n${b}`;
+}
+
+/** The draft after "mine", "theirs" or "keep both" (notes) for each field in question. */
+export function chosenDraft(draft: SongDraft, conflicts: DraftConflict[], theirsSong: Song, how: 'mine' | 'theirs' | 'both'): SongDraft {
+  const theirs = draftOf(theirsSong);
+  const next = { ...draft } as SongDraft;
+  for (const c of conflicts) {
+    const k = c.field;
+    if (how === 'theirs') (next as unknown as Record<string, unknown>)[k] = theirs[k];
+    else if (how === 'both' && k === 'bandNotes') next.bandNotes = keepBothNotes(draft.bandNotes, theirs.bandNotes);
+  }
+  return next;
 }
 
 // ── Structure (Expert) ──

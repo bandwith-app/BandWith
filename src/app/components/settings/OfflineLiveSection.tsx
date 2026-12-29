@@ -44,10 +44,10 @@ export async function packsSpace(packs: LivePack[]): Promise<number> {
   return bytes + (await packFilesSize(files).catch(() => 0));
 }
 
-/** The song recordings saved on this device (a song's Audio tab, a setlist), and taking them all off. */
-const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
+/** The song recordings saved on this device (a song's Files, a setlist), and taking them all off. */
+export const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
   const t = useT();
-  const [kept, setKept] = useState<{ count: number; bytes: number } | null>(null);
+  const [kept, setKept] = useState<{ count: number; bytes: number; made?: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const alive = useAlive();
@@ -80,14 +80,15 @@ const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
             !kept
               ? undefined
               : kept.count === 0
-                ? t('None yet. Save a song from its Audio tab, or all the songs of a setlist from the setlist.')
+                ? t('None yet. Save a song from its Options, under Files, or all the songs of a setlist from the setlist.')
                 : kept.count === 1
                   ? t('1 recording · {size} MB', { size })
                   : t('{n} recordings · {size} MB', { n: kept.count, size })
           }
         />
       </div>
-      {kept && kept.count > 0 &&
+      {!!kept?.made && <p className="bw-body-sm text-muted-foreground">{t('Made from your backing tracks (another key, click): {size} MB', { size: localDecimal(packSizeMb(kept.made)) })}</p>}
+      {kept && (kept.count > 0 || !!kept.made) &&
         (confirming ? (
           <div className="flex flex-col gap-2" role="group" aria-label={t('Delete all saved recordings?')}>
             <p className="bw-body-md">{t('Delete all saved recordings?')}</p>

@@ -31,20 +31,22 @@ import type { AudioOutput } from '@/lib/audioOutput';
 const useAsk = () => {
   const t = useT();
   const device = quietDevice();
-  if (device === 'android') return t('Silence calls and notifications during Live');
+  if (device === 'android') return t('Silence calls and notifications while you play');
   if (device === 'computer') return t('Turn on Do Not Disturb on this computer');
   if (device === 'device') return t('Turn on Do Not Disturb on this device');
-  return t('Silence calls during Live');
+  return t('Silence calls while you play');
 };
 /** Android 7 to 9: one Do Not Disturb for everybody, and the person's own stays. */
 const useOwnOn = () => useT()('Your own Do Not Disturb is on. The calls it allows still ring.');
 const isApple = () => ['iphone', 'ipad'].includes(quietDevice());
 
-export function QuietLiveRow({ regia, started, over = false, className }: {
+export function QuietLiveRow({ regia, started, over = false, overList = false, className }: {
   regia?: { on: boolean; output: AudioOutput | null } | null;
   started: boolean;
   /** The stage manager's full screen covers this one, with a row of its own. */
   over?: boolean;
+  /** Over a list with little room (the Duo like a laptop): closed by hand, the list has its room at once. */
+  overList?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -71,7 +73,8 @@ export function QuietLiveRow({ regia, started, over = false, className }: {
   if (!row) return room.current && room.current.song === song ? <div aria-hidden data-quiet-room className="shrink-0" style={{ height: room.current.px }} /> : null;
   const android = quietDevice() === 'android';
   const button = isApple() ? t('How') : android ? (row === 'ask' ? t('Allow') : t('Settings')) : null;
-  const quiet = `${t('This device goes quiet in Live.')} ${t('Alarms still ring.')}`;
+  const goesQuiet = t('This device goes quiet while you play.');
+  const quiet = `${goesQuiet} ${t('Alarms still ring.')}`;
   const off = t('Do Not Disturb didn’t turn on: check BandWith in the settings.');
   // Back from Android's settings it says something else: every one of its words has room from the start.
   const kept = android ? { words: [ask, off, ownOn, quiet], buttons: [t('Allow'), t('Settings')] } : null;
@@ -106,6 +109,7 @@ export function QuietLiveRow({ regia, started, over = false, className }: {
         type="button"
         onClick={() => {
           haptic.tap();
+          if (overList) room.current = null;
           closeQuietRow();
         }}
         aria-label={t('Close')}
@@ -154,7 +158,7 @@ function QuietSteps({ open, onClose }: { open: boolean; onClose: () => void }) {
     <BwSheet
       open={open}
       onClose={onClose}
-      title={t('Silence calls during Live')}
+      title={t('Silence calls while you play')}
       footer={
         <PillButton spoken={t('Done, it’s set')}
           onClick={() => {
@@ -193,7 +197,10 @@ export function useQuietSays(o: { mixer: boolean; started: boolean }): { short: 
   const ownOn = useOwnOn();
   const row = useQuietRow(o);
   if (!row) return null;
-  if (row === 'quiet') return { short: t('This device goes quiet in Live.'), full: `${t('This device goes quiet in Live.')} ${t('Alarms still ring.')}` };
+  if (row === 'quiet') {
+    const short = t('This device goes quiet while you play.');
+    return { short, full: `${short} ${t('Alarms still ring.')}` };
+  }
   const full = row === 'off' ? t('Do Not Disturb didn’t turn on: check BandWith in the settings.') : row === 'own' ? ownOn : ask;
   return { short: full, full };
 }
@@ -215,20 +222,20 @@ export function QuietLiveSetting() {
   const set = useQuietFocusSet();
   const [steps, setSteps] = React.useState(false);
   const device = quietDevice();
-  const own = t('While Live is on the screen, BandWith’s own notifications wait in the inbox.');
+  const own = t('While you play, BandWith’s own notifications wait in the inbox.');
   if (device === 'computer' || device === 'device')
     return (
       <div className={ROW}>
         <IconTile>
           <BellOff />
         </IconTile>
-        <RowText title={t('Quiet during Live')} hint={`${own} ${t('For everything else: {step}.', { step: ask })}`} />
+        <RowText title={t('Quiet while you play')} hint={`${own} ${t('For everything else: {step}.', { step: ask })}`} />
       </div>
     );
   const hint =
     device === 'android'
       ? known === 'yes'
-        ? `${t('Do Not Disturb turns on with Live and off after it.')} ${t('Alarms still ring.')}`
+        ? `${t('Do Not Disturb turns on when you play and off after.')} ${t('Alarms still ring.')}`
         : known === 'off'
           ? t('Do Not Disturb didn’t turn on: check BandWith in the settings.')
           : known === 'own'
@@ -251,7 +258,7 @@ export function QuietLiveSetting() {
         <IconTile>
           <BellOff />
         </IconTile>
-        <RowText title={device === 'android' && known === 'yes' ? t('This device goes quiet in Live.') : ask} hint={hint} />
+        <RowText title={device === 'android' && known === 'yes' ? t('This device goes quiet while you play.') : ask} hint={hint} />
         <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
       </button>
       <QuietSteps open={steps} onClose={() => setSteps(false)} />

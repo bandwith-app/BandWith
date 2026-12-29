@@ -7,7 +7,7 @@ vi.mock('@/lib/supabase', () => ({
   getSafeUser: async () => ({ data: { user: { id: 'me' } } }),
 }));
 
-import { EVENT_PRIVATE_COLUMNS, EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf, withEventPrivate } from '../eventPrivate';
+import { EVENT_MOVED_COLUMNS, EVENT_PRIVATE_COLUMNS, EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf, withEventPrivate } from '../eventPrivate';
 import { getEvents } from '../events';
 
 /** Chainable query stub: every builder method returns itself, awaiting it resolves `result`. */
@@ -40,6 +40,8 @@ const PRODUCTION_COLUMNS = [
   'series_id',
   // 307: the checks a gig goes without; every member reads it.
   'not_needed',
+  // 359: For the band; every member reads it.
+  'set_count', 'meal_included', 'meal_time', 'meal_place', 'arrival_notes', 'on_site',
   // 338: what the client paid and when, and what is kept of a gig that is off; managers only.
   'paid_amount', 'paid_on', 'paid_later_amount', 'paid_later_on', 'kept_amount',
 ];
@@ -102,7 +104,7 @@ describe('getEvents (078)', () => {
 
     expect(error).toBeNull();
     const select = q.calls.find((c: { method: string }) => c.method === 'select');
-    expect(String(select.args[0])).toBe(EVENT_PUBLIC_COLUMNS);
+    expect(String(select.args[0])).toBe(EVENT_MOVED_COLUMNS);
     expect(data?.[0]).toMatchObject({ id: 'e1', price: 3000 });
     expect(data?.[1]).not.toHaveProperty('price');
   });

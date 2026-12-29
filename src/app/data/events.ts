@@ -3,6 +3,13 @@ import { Play, Truck, Volume2, LogOut } from '@/app/components/icons';
 // Event types
 export type EventStatus = 'CONFIRMED' | 'TENTATIVE' | 'DRAFT' | 'QUOTE' | 'REHEARSAL';
 
+/** What a list of dates says of a rehearsal on one of its nights (lib/oneNight). */
+export interface OnNight {
+  goingCount: number;
+  bookedUserIds: string[];
+  myAnswer?: 'in' | 'out' | 'ask';
+}
+
 export interface EventItem {
   id: number;
   band_id?: string;
@@ -22,6 +29,8 @@ export interface EventItem {
   memberUserIds?: string[];
   /** How many of them said yes. */
   goingCount?: number;
+  /** A repeating rehearsal's nights somebody can't make (355): what is different on each (lib/oneNight). */
+  onNight?: Record<string, OnNight>;
   /** The viewer's own answer, when they are on its lineup. */
   myAnswer?: 'in' | 'out' | 'ask';
 /** The lineup without those who declined: who the date books in "Who's free" (final audit #15). */
@@ -48,6 +57,13 @@ bookedUserIds?: string[];
   performanceMinutes?: number;
   /** events.not_needed (307): checks this gig goes without. */
   notNeeded?: string[];
+  /** 359, "For the band" (lib/forBand.ts). */
+  setCount?: number;
+  mealIncluded?: boolean;
+  mealTime?: string;
+  mealPlace?: string;
+  arrivalNotes?: string;
+  onSite?: string[];
   /** events.created_at. */
   createdAt?: string;
   eventType?: string;
@@ -59,6 +75,7 @@ bookedUserIds?: string[];
   recurrence_rule?: any;
   /** A one-off made from one date of a series ("Only this date"): the series' id. */
   parentEventId?: string;
+  movedFrom?: string;
   /** Status cancelled (shown as a draft; final total audit 12-18 #8). */
   cancelled?: boolean;
   /** Set on one expanded date of a repeating event: the series id. The row

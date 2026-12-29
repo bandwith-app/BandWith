@@ -13,7 +13,7 @@ import { getLocale } from '@/lib/i18n';
 import { localizePushLabel, pushLanguage } from '@/lib/pushLabels';
 import { LIVE_PACK_REFRESH_EVENT } from '@/lib/livePack';
 import { isFlagOn } from '@/lib/appFlags';
-import { quietNow } from '@/lib/liveMode';
+import { QUIET_CHANNEL, quietNow } from '@/lib/liveMode';
 import { notePosted } from './shadeNotices';
 import { noteArrived } from '@/lib/quietLive';
 import {
@@ -407,7 +407,8 @@ export const isRemotePushConfigured = (): boolean => {
   return import.meta.env.VITE_ANDROID_PUSH === 'true';
 };
 
-export const subscribeToPush = async (userId: string): Promise<{ success: boolean; error: Error | null }> => {
+/** `ask`: the person just said yes (NotifyAsk, Settings). Without it the system's box never opens. */
+export const subscribeToPush = async (userId: string, opts?: { ask?: boolean }): Promise<{ success: boolean; error: Error | null }> => {
   if (!userId) {
     return { success: false, error: new Error('User ID required') };
   }
@@ -464,8 +465,8 @@ export const subscribeToPush = async (userId: string): Promise<{ success: boolea
   try {
     console.log('[Push] Starting subscription for user:', userId);
     
-    // Request permission
-    const permResult = await PushNotifications.requestPermissions();
+    // Never asked by itself (walk L5): the question has a line first, at a moment it matters (lib/notifyAsk).
+    const permResult = opts?.ask ? await PushNotifications.requestPermissions() : await PushNotifications.checkPermissions();
     console.log('[Push] Permission result:', permResult);
     
     if (permResult.receive !== 'granted') {
@@ -932,9 +933,6 @@ export const setupNativePushListeners = (
 ): (() => void) => {
   if (!isNative()) return () => {};
 
-  // Request local notification permissions (for foreground display)
-  LocalNotifications.requestPermissions().catch(() => {});
-
   const handles: Array<{ remove: () => Promise<void> }> = [];
   // The bridge can hand a listener back after cleanup ran (sign out while
   // it was still registering): remove it then, or the next sign-in adds a
@@ -1074,8 +1072,7 @@ export const setupNativePushListeners = (
   };
 };
 
-/** Android: notifications without sound (Quiet Live). The same id is in BwMessagingService.java. */
-export const QUIET_CHANNEL = 'bandwith_quiet';
+export { QUIET_CHANNEL };
 
 // Create notification channel for Android
 export const createNotificationChannel = async (
@@ -1114,6 +1111,12 @@ export const removePushListeners = async (): Promise<void> => {
   } catch (error) {
     console.error('[Push] Error removing listeners:', error);
   }
+};
+
+/** The system's question, after the person said yes to ours: pushes and the notices shown in the app. */
+export const askNotificationPermission = async (userId: string): Promise<void> => {
+  await subscribeToPush(userId, { ask: true });
+  await LocalNotifications.requestPermissions().catch(() => {});
 };
 
 // Legacy exports for compatibility

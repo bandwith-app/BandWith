@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
-import { exitLive as leave, liveTransport, songOnScreen } from '../support/live';
+import { openEvent, SEED, intoLive } from '../support/flows';
+import { stageName, exitLive as leave, liveTransport, songOnScreen } from '../support/live';
 
 /**
  * Daily use trial, Dec 22 (S2): Live closed at song 3 and opened again was at
@@ -8,11 +8,11 @@ import { exitLive as leave, liveTransport, songOnScreen } from '../support/live'
  * that fits every screen, and the top of the set is one tap away.
  */
 const TITLE = SEED.gigToday;
-const live = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: TITLE }) });
+const live = (app: App) => app.page.getByRole('dialog', { name: stageName(app, TITLE) });
 /** A button of Live. In Laptop pose Live's page lies under the two halves: theirs are the last ones. */
 const btn = (app: App, name: string) => app.page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true }).last();
 const openLive = async (app: App) => {
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await expect(live(app)).toBeAttached();
   await app.settle();
 };

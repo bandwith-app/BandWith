@@ -20,8 +20,8 @@
   <aside class="note tip">To keep a quote without sending it, tap <b class="ui">Save draft</b> at the top, or go back and choose <b class="ui">Save draft</b> (see <a data-ref="quote-drafts">Save a quote as a draft</a>).</aside>
   <aside class="note tip">In <b class="ui">Kind of event and details</b> you can add the client’s <b class="ui">Company</b>, <b class="ui">Indoor or outdoor</b>, <b class="ui">Special requests</b>, <b class="ui">Meals for the band</b> (<b class="ui">Included</b>, <b class="ui">Separate fee</b> with its price, or <b class="ui">Client provides</b>) and <b class="ui">Internal notes</b>, which only admins see. The <b class="ui">Country</b> is your band’s, unless you pick the venue from the search or choose another.</aside>
   <aside class="note warning">A quote gets its number from the database, so saving it needs a connection. Offline, the app says: <b class="ui">You’re offline. This quote stays on this device as a draft: save it when you’re back online to get its number.</b> It isn’t sent by itself. If the connection drops while you save, save again: it doesn’t make a second quote.</aside>
-  <div class="devnote" data-devices="tablet">On a tablet or a computer the same rows, with <b class="ui">More tools</b>, sit beside the <b class="ui">Live PDF</b> (<b class="ui">As the client sees it</b>), in the client's language. <b class="ui">Save draft</b> is at the top; under the PDF are <b class="ui">Share</b> and <b class="ui">Preview</b>.</div>
-  <div class="devnote" data-devices="duoBook">Opened like a book, the Duo shows the live quote on the other page while you fill it in.</div>
+  <div class="devnote" data-devices="tablet">On a tablet or a computer the same rows, with <b class="ui">More tools</b>, sit beside the <b class="ui">PDF</b> (<b class="ui">As the client sees it</b>), in the client's language. <b class="ui">Save draft</b> is at the top; under the PDF are <b class="ui">Share</b> and <b class="ui">Preview</b>.</div>
+  <div class="devnote" data-devices="duoBook">Opened like a book, the Duo shows the quote on the other page while you fill it in.</div>
   <div class="devnote" data-devices="duoLaptop">In laptop posture the quote preview fills the top half and the form, with its buttons, moves to the bottom half.</div>
   <div class="devnote" data-devices="duoClosed">On the closed Duo the close button sits in the side rail, under the clock.</div>
   <div class="roles">
@@ -152,7 +152,7 @@
   <p class="steps-title">Where you find it</p>
   <ul>
     <li>On the quote send screen (<b class="ui">Send to {name}</b>), above the ways to send. Changing it rebuilds the PDF in the new language.</li>
-    <li>In the iPad quote composer, under the <b class="ui">Live PDF</b>.</li>
+    <li>In the iPad quote composer, under the <b class="ui">PDF</b>.</li>
     <li>In the <b class="ui">Send to client</b> sheet of contracts and riders.</li>
   </ul>
   <p>The first time, documents start in the app's language. The language you pick is remembered for that client on this device (by email or, when there is no email, by name), so their next quote or contract opens in the same language. Nothing about it is stored on the server.</p>
@@ -179,7 +179,7 @@
   <aside class="note tip">Opening the share screen does not send anything. If the client link can't be prepared, it says <b class="ui">The client link could not be prepared. Check your connection and try again.</b> with <b class="ui">Try again</b> under it, and the PDF channels still work.</aside>
   <div class="devnote" data-devices="phone,tablet">In the phone and tablet apps, <b class="ui">Open PDF</b> opens the file in the device's own viewer: a PDF app on Android, Quick Look on iPhone and iPad. Save, share or print it from there.</div>
   <div class="devnote" data-devices="web">On a computer the button is <b class="ui">Download PDF</b> and saves the file to your computer; there is no system share sheet, so <b class="ui">Share PDF document</b> downloads it too.</div>
-  <div class="devnote" data-devices="tablet">On the tablet composer, <b class="ui">Preview</b> sits under the live PDF; its <b class="ui">Send</b> emails the link straight away (see <a data-ref="send-quote-by-email">Send a quote by email</a>).</div>
+  <div class="devnote" data-devices="tablet">On the tablet composer, <b class="ui">Preview</b> sits under the PDF; its <b class="ui">Send</b> emails the link straight away (see <a data-ref="send-quote-by-email">Send a quote by email</a>).</div>
 
   <h3 id="art-send-quote-by-email" data-roles="admin">Send a quote by email</h3>
   <p class="steps-title">From any device</p>
@@ -253,7 +253,7 @@
     <li>Under <b class="ui">Client answered by phone or in person?</b>, tap <b class="ui">Accepted</b> or <b class="ui">Declined</b>.</li>
   </ol>
   <p><b class="ui">Accepted</b> also confirms the quote's calendar event as a gig. Each step says its result: <b class="ui">Quote accepted. The gig is confirmed.</b> only when it is; if the gig could not be confirmed (its date was canceled meanwhile, for example), the quote shows the gig as <b class="ui">Not confirmed yet</b>, with <b class="ui">Try again</b>. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get <b class="ui">Quote accepted</b>, and once the gig is confirmed its lineup gets <b class="ui">Gig confirmed</b> and the other members <b class="ui">Date confirmed</b> with the day, the time and the place (never the price or the client): one notice each.</p>
-  <p>Tapped the wrong one? The message has <b class="ui">Undo</b>, and so does the quote for 10 minutes. An answered quote can't be edited (<b class="ui">To change it, undo or make a copy.</b>): <b class="ui">Make a copy</b> opens a new quote with the same details.</p>
+  <p>Tapped the wrong one? The message has <b class="ui">Undo</b>, and so does the quote for 10 minutes. To change a quote the client accepted, tap <b class="ui">Options</b> › <b class="ui">Change this quote</b>: they are asked about it first. For another event, <b class="ui">Make a copy</b> opens a new quote with the same details.</p>
   <p>These buttons appear on quotes that are <b class="ui">Sent</b>, <b class="ui">Viewed</b> or <b class="ui">Discussing</b>. On a <b class="ui">Draft</b> you sent outside the app, tap <b class="ui">Options</b>, then <b class="ui">Mark as sent</b> first: it only changes the status, it sends nothing, and <b class="ui">Undo</b> on the message that follows puts it back to draft.</p>
 
   <h2>From quote to gig, and managing quotes</h2>
@@ -347,6 +347,7 @@
   </ol>
   <p>You can edit quotes that are <b class="ui">Draft</b>, <b class="ui">Sent</b>, <b class="ui">Viewed</b> or <b class="ui">Discussing</b>. If the client already has the link, their page switches to the new version (<b class="ui">The client's page now shows version {n}.</b>). Then <b class="ui">Send the update</b> opens by itself: tap <b class="ui">Send</b>, under <b class="ui">The update</b> (the email says the quote was updated), or send it another way. If an email just went to them, it says when this one goes out and sends it by itself.</p>
   <p>If the client doesn’t know about a change yet, Home says <b class="ui">Changed, client not told</b> under <b class="ui">Your turn</b>, and the quote says what the client has and what yours says now. Tap <b class="ui">Send</b> in either place.</p>
+  <p>A quote the client accepted changes with their yes: <b class="ui">Options</b> › <b class="ui">Change this quote</b>, change what you need, then <b class="ui">Save</b>. <b class="ui">Ask</b> puts the question on the client’s page, <b class="ui">Already agreed</b> records a yes given by phone. It stays the same quote and the same gig. Until they say yes, the quote, the gig and the money received stay as they accepted them.</p>
   <p>If the client picks an option, accepts or declines while you are editing, the quote says so, for example <b class="ui">Maya Chen chose Premium while you were editing. The total is now $6,200.</b> <b class="ui">Reload the quote</b> opens it as it is now (what you changed waits on this device, under <b class="ui">Continue your changes</b>); <b class="ui">Keep editing</b> goes on with your edit, with a note that saving then keeps your version of the quote over the client’s choice. If someone in your band marked the quote accepted or declined, the notice says that instead of naming the client.</p>
   <p class="steps-title">Make a copy</p>
   <ol class="steps">
@@ -355,7 +356,7 @@
   </ol>
   <p class="steps-title">Delete</p>
   <ol class="steps">
-    <li>Open the quote and tap <b class="ui">Options</b> › <b class="ui">Delete this quote</b>. The question says what goes with it: tap <b class="ui">Delete quote</b> to confirm.</li>
+    <li>Open the quote and tap <b class="ui">Options</b> › <b class="ui">Delete this quote</b>. The question says what goes with it: tap <b class="ui">Delete quote</b> to confirm. If money is recorded on it, the quote isn’t deleted: take the payment off first, or cancel the gig.</li>
   </ol>
   <aside class="note warning">Deleting a quote cannot be undone. Its client link stops working and its tentative date leaves the calendar too. A gig already confirmed from it stays.</aside>
 
@@ -391,7 +392,7 @@
       <tr><td><b class="ui">Expired</b></td><td>Past its validity date.</td><td>After the validity date the client page stops offering accept; the quote shows <b class="ui">Expired</b> where it shows the days left.</td></tr>
     </tbody>
   </table>
-  <p>Until it is confirmed, the quote's date is a <b class="ui">Possible gig</b> in the calendar and on its page, with where its quote stands after it: <b class="ui">Quote not sent yet</b>, <b class="ui">Quote sent</b>, <b class="ui">Quote opened</b> or <b class="ui">Quote accepted</b>, for example. Its page also has a line that tells you the next step, such as <b class="ui">The client said yes: Confirm as gig to put it on everyone's calendar.</b></p>
+  <p>Until it is confirmed, the quote's date is a <b class="ui">Possible gig</b> in the calendar and on its page, with where its quote stands after it: <b class="ui">Quote not sent yet</b>, <b class="ui">Quote sent</b>, <b class="ui">Quote opened</b> or <b class="ui">Quote accepted</b>, for example. Its page also has a line that tells you the next step, such as <b class="ui">The client said yes: Confirm gig to put it on everyone's calendar.</b></p>
 
   <h2>Contracts and riders</h2>
 
@@ -424,7 +425,7 @@
     <li>Tap <b class="ui">Send</b>: the contract is saved and <b class="ui">Send to {client}</b> opens at once. If something is missing, it says so by the field.</li>
     <li>Not ready to send? Tap <b class="ui">Save for later</b>: it stays a draft.</li>
   </ol>
-  <p>From an accepted quote, <b class="ui">Prepare contract</b> goes straight to that page, filled with the gig, client, email and date, titled <b class="ui">Performance agreement · {event}</b>. <b class="ui">What the client gets · From the quote</b> shows the <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">Date</b>, <b class="ui">Venue</b> and <b class="ui">Cancellation</b> the client accepted, and <b class="ui">Notes &amp; terms</b> start from them: the quote's own deposit (the amount already recorded on the gig, if you marked it received) and cancellation, never the standard ones. With no accepted quote it uses the standard terms and says they don’t state your fee: add it before you send.</p>
+  <p>From an accepted quote, <b class="ui">Prepare contract</b> goes straight to that page, filled with the gig, client, email and date, titled <b class="ui">Performance agreement · {event}</b>. <b class="ui">What the client gets · From the quote</b> shows the <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">Date</b>, <b class="ui">Venue</b> and <b class="ui">Cancellation</b> the client accepted, and <b class="ui">Notes &amp; terms</b> start from them: the quote's own deposit (as agreed; what already came in is a line of its own, with its day) and cancellation, never the standard ones. With no accepted quote it uses the standard terms and says they don’t state your fee: add it before you send.</p>
   <p><b class="ui">What the client gets</b> stays in view above the text, even with <b class="ui">Details</b> closed: fee, date, venue and email. Whatever the text doesn’t say is marked, for example <b class="ui">Not in the text</b>. <b class="ui">Add the venue to the text</b> puts the venue in.</p>
   <p>If the gig’s date, venue, client or email changes before the contract is sent, the draft says so and lists what changed. <b class="ui">Update the draft</b> changes only that and leaves the band’s own words. If the quote’s terms aren’t in the text, the app asks before they take its place. <b class="ui">Undo</b> puts everything back; <b class="ui">Keep it as it is</b> leaves the draft alone. A contract the client already has is never rewritten: the app only says what changed.</p>
   <p>Turned down, expired, or a second document for the same gig? On the contract the gig has, tap <b class="ui">⋯</b> &gt; <b class="ui">Another contract for this gig</b>. The first one stays as it is.</p>
@@ -502,7 +503,7 @@
       <tr><td><b class="ui">Played {year}</b> (members)</td><td>Your own fees for the band’s gigs played this year, paid or not. Tap it to open <b class="ui">My money</b>.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Money flow</b> says what happened to the money this year: <b class="ui">Money in {year}</b>, <b class="ui">Money out {year}</b> and what is <b class="ui">Left</b>. Under them, <b class="ui">Recent activity</b> lists the income and expenses typed by hand. To open it, tap <b class="ui">Booked {year}</b> on Home, then <b class="ui">Open Money flow</b>; on a phone, open <b class="ui">More tools</b> and tap <b class="ui">Money flow</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) adds an entry (see <a data-ref="add-a-transaction">Record income or an expense</a>).</p>
+  <p><b class="ui">Money flow</b> says what happened to the money this year: <b class="ui">Money in {year}</b>, <b class="ui">Money out {year}</b> and what is <b class="ui">Left</b>. Under them, <b class="ui">Recent activity</b> lists what clients paid, what was sent to the musicians and the entries typed by hand, by day. Tap a gig’s line to open the gig. To open it, tap <b class="ui">Booked {year}</b> on Home, then <b class="ui">Open Money flow</b>; on a phone, open <b class="ui">More tools</b> and tap <b class="ui">Money flow</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) adds an entry (see <a data-ref="add-a-transaction">Record income or an expense</a>).</p>
   <ul>
     <li>What is on the gigs is already in: client payments, and what you sent to musicians. It goes by the day the money moved, not by the gig’s date.</li>
     <li>Money sent to a musician who hasn’t confirmed it yet is in <b class="ui">Money out</b>, and a line says how much. If the payout is undone, it comes out at once.</li>
@@ -665,7 +666,7 @@
     <li>Every file has amounts with two decimals, a currency column and one total row for each currency: money on gigs saved in another currency than the band’s is never added to the band’s total. Files open cleanly in Excel, Numbers or Google Sheets.</li>
     <li>Year-end totals: each musician’s gigs, what was paid in the year (by payment date: a gig of last year paid in January counts this year) and what is still to pay. A payment the musician has not confirmed yet is shown apart, as <b class="ui">Sent, not received yet</b>. Each sub has the fees agreed for the year’s gigs: subs are not marked paid in BandWith, and the line says so. A musician with gigs in more than one currency has a row for each currency in the file; on screen their money in another currency is listed apart: paid, still to pay and <b class="ui">Sent, not received yet</b>, each in that currency.</li>
     <li>US bands only: <b class="ui">W-9 on file</b> is a switch next to each musician and sub, to turn on once the band has their W-9 in its own files. Anyone at or over the 1099-NEC threshold for the year gets a <b class="ui">1099-NEC</b> tag, and <b class="ui">W-9 missing</b> while the switch is off. Only money in the band’s currency counts toward the 1099-NEC check: payments on gigs in another currency never do. The threshold BandWith uses is written under the list.</li>
-    <li>BandWith keeps only a yes or a no for the W-9: never the form, a tax ID or an address. A band counts as a US band by the country it invoices from, or by its currency when no country is set; other bands get the totals only.</li>
+    <li>BandWith keeps only a yes or a no for the W-9: never the form, a tax ID or an address. A band counts as a US band by the country it invoices from, or, when no country is set, by an American time zone (the currency doesn’t count); other bands get the totals only.</li>
   </ul>
   <aside class="note tip">These marks are reminders for the band’s own bookkeeping. BandWith files nothing and gives no tax advice: check with an accountant.</aside>
   <div class="roles">

@@ -105,7 +105,7 @@ describe('what stays readable on a narrow phone and on paper (Dec 27)', () => {
       expect(ink, page).toBeTruthy();
       expect(contrast(ink![1], '#FFFFFF'), page).toBeGreaterThanOrEqual(7);
     }
-    expect(HTML['rider.html']).toMatch(/@media print \{[^\n]*\.p, \.pw, \.sp \{ -webkit-print-color-adjust: exact; print-color-adjust: exact; \}/);
+    expect(HTML['rider.html']).toMatch(/@media print \{[^\n]*\.p, \.pw, \.sp(, \.room)? \{ -webkit-print-color-adjust: exact; print-color-adjust: exact; \}/);
   });
 
   it('the rider printed: the line over the contact is seen, on black and on white', () => {

@@ -64,6 +64,8 @@ vi.mock('@/app/components/band/DeputiesSection', async (orig) => {
   return { ...real, DeputiesSection: (p: React.ComponentProps<typeof real.DeputiesSection>) => (subs.off ? null : <real.DeputiesSection {...p} />) };
 });
 vi.mock('@/lib/services/deputies', async (orig) => ({ ...(await orig<object>()), listDeputies: (...a: unknown[]) => subs.list(...a) }));
+// Stands for the sections under the list, each with its own read.
+vi.mock('@/app/components/band/JoinRequestsSection', () => ({ JoinRequestsSection: () => <div data-testid="join-requests" /> }));
 vi.mock('@/app/components/band/PendingInvitesSection', () => ({ PendingInvitesSection: () => null }));
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
 
@@ -102,6 +104,15 @@ afterEach(cleanup);
 const openMarta = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Open Marta Diaz' }));
   return screen.getByRole('dialog', { name: 'Marta Diaz' });
+};
+
+// Walk H8: making an admin asks once.
+const askAdmin = async (page: HTMLElement) => {
+  fireEvent.click(within(page).getByRole('button', { name: 'Make admin' }));
+  const ask = await screen.findByRole('dialog', { name: 'Make Marta Diaz an admin?' });
+  fireEvent.click(within(ask).getByRole('button', { name: 'Make admin' }));
+  // Gone before any test turns the clock back (its closing animation runs on it).
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Make Marta Diaz an admin?' })).toBeNull());
 };
 
 describe('members list that did not load (212)', () => {
@@ -199,7 +210,7 @@ describe('member writes refused or failed (211, 219)', () => {
     updateMemberRole.mockResolvedValue({ error: new NotSavedError(NOT_ADMIN) });
     render(<BandMembersView onClose={() => {}} />);
     const page = await openMarta();
-    fireEvent.click(within(page).getByRole('button', { name: 'Make admin' }));
+    await askAdmin(page);
     const alert = await within(page).findByRole('alert');
     expect(alert.textContent).toContain(NOT_ADMIN);
     expect(within(page).getByRole('button', { name: 'Make admin' })).toBeTruthy();
@@ -214,7 +225,7 @@ describe('member writes refused or failed (211, 219)', () => {
     updateMemberRole.mockResolvedValueOnce({ error: offline() });
     render(<BandMembersView onClose={() => {}} />);
     const page = await openMarta();
-    fireEvent.click(within(page).getByRole('button', { name: 'Make admin' }));
+    await askAdmin(page);
     const alert = await within(page).findByRole('alert');
     expect(alert.textContent).toContain('Marta Diaz is still a member. Not saved.');
     await act(async () => {
@@ -472,5 +483,28 @@ describe('the layout changes while something is being written', () => {
     expect(document.activeElement).toBe(nina);
     fireEvent.keyDown(nina, { key: 'ArrowUp' });
     expect(document.activeElement).toBe(marta);
+  });
+});
+
+// Walk 3-T T1: with no signal and nothing read, the tabs said "Band 0, Admins 0" of a band of five.
+describe('the tabs of a list that was never read', () => {
+  it('have no number at all, and get theirs once it is read', async () => {
+    shell.now = 'top';
+    try {
+      getBandMembers.mockResolvedValueOnce({ data: null, error: offline() });
+      render(<BandMembersView onClose={() => {}} />);
+      const alert = await screen.findByRole('alert').catch(() => null);
+      const names = () => screen.getAllByRole('tab').map((x) => x.textContent);
+      await waitFor(() => expect(screen.queryByText(/Couldn’t load your band|No signal/)).toBeTruthy());
+      expect(names().join(' ')).not.toMatch(/\d/);
+      // The page says it once: the sections under the list wait for it (walk 4-W: "No signal" three times).
+      expect(screen.queryByTestId('join-requests')).toBeNull();
+      fireEvent.click(within(alert!).getByRole('button', { name: 'Try again' }));
+      await screen.findByRole('button', { name: 'Open Marta Diaz' });
+      expect(names().join(' ')).toMatch(/Band\D*2/);
+      expect(screen.getByTestId('join-requests')).toBeTruthy();
+    } finally {
+      shell.now = null;
+    }
   });
 });

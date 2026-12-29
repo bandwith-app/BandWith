@@ -51,7 +51,7 @@ test.describe('Audio on this device (pre-download for the stage manager)', () =>
       await detail.getByRole('tablist', { name: app.t('Gig workspace') }).getByRole('tab', { name: app.t('SETLIST'), exact: true }).click();
     }
 
-    const card = detail.getByRole('group', { name: app.t('Audio for the stage manager') });
+    const card = detail.getByRole('group', { name: app.t('Tracks for playback') });
     await card.scrollIntoViewIfNeeded();
     await expect(card).toBeVisible();
     await expect(card).toContainText(/\b0\/(\d+)(?!\d)/);
@@ -68,7 +68,7 @@ test.describe('Audio on this device (pre-download for the stage manager)', () =>
     await expect(download).toBeInViewport({ ratio: 1 });
     await download.click();
     await expect(card).toContainText(app.t('Audio on this device {ready}/{total}', { ready: total, total }), { timeout: 20_000 });
-    await expect(card).toContainText(app.t('Ready: the stage manager plays it without internet.'));
+    await expect(card).toContainText(app.t('Ready: it plays without internet.'));
     await expect(card.getByRole('button', { name: app.t('Download audio') })).toHaveCount(0);
   });
 });
@@ -88,11 +88,11 @@ test.describe('Audio on this device on a rehearsal', () => {
       ids.byTitle('Weekly rehearsal').setlist_id = ids.byTitle('Rooftop Session').setlist_id;
     });
     await openEvent(app, SEED.rehearsalTomorrow);
-    const card = eventDetail(app).getByRole('group', { name: app.t('Audio for the stage manager') });
+    const card = eventDetail(app).getByRole('group', { name: app.t('Tracks for playback') });
     await card.scrollIntoViewIfNeeded();
     await expect(card).toBeVisible();
-    await expect(card).toContainText(app.t('Download it now: at the rehearsal the stage manager plays it without internet.'));
-    await expect(card).not.toContainText(app.t('Download it now: at the gig the stage manager plays it without internet.'));
+    await expect(card).toContainText(app.t('Download it now: at the rehearsal it plays without internet.'));
+    await expect(card).not.toContainText(app.t('Download it now: at the gig it plays without internet.'));
     const box = (await card.boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(app.page.viewportSize()!.width + 1);
     if (process.env.SHOTS) await app.page.screenshot({ path: `${process.env.SHOTS}/rehearsal-audio-${test.info().project.name}.png` });
@@ -116,7 +116,7 @@ test.describe('Audio on this device as a member', () => {
       await detail.getByRole('tablist', { name: app.t('Gig workspace') }).getByRole('tab', { name: app.t('SETLIST'), exact: true }).click();
     }
     await expect(detail.getByText(app.t('SETLIST')).first()).toBeAttached();
-    await expect(detail.getByRole('group', { name: app.t('Audio for the stage manager') })).toHaveCount(0);
+    await expect(detail.getByRole('group', { name: app.t('Tracks for playback') })).toHaveCount(0);
     const card = detail.getByRole('group', { name: app.t('Audio on this device') });
     await card.scrollIntoViewIfNeeded();
     await expect(card).toContainText(app.t('Download it now: the songs play with no internet.'));

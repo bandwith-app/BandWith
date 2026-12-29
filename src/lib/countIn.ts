@@ -1,18 +1,19 @@
 /**
  * The count-in (plan live-offline-and-tempo §6): the leader taps "Count in"
- * and every phone in the band shows, at the same moment, a full-screen
- * countdown in the song's tempo and time signature, then GO on the beat the
- * band comes in.
+ * and every phone in the band counts, at the same moment, in the song's
+ * tempo and time signature, up to the beat the band comes in.
+ *
+ * Always up, as a band counts (1 2 3 4, never 4 3 2 1), and nothing is shown
+ * on the one: everybody is playing by then.
  *
  * Like the click, the leader sends one state — "the count starts at <my
  * time> T, at N BPM, in 6/8, two bars, one beat of pickup" — and every phone
  * works out the count from it with its clock offset. A phone that gets the
  * message late joins on the right beat; Stop (on: false) ends it everywhere.
  *
- *   4/4 → 4 3 2 1 GO · 3/4 → 3 2 1 GO · 6/8 → 2 1 GO (eighths as dots)
- *   7/8 (2+2+3) → 3 2 1 GO, the last beat longer · pickup 1 in 4/4 → 4 3 2 GO
- *   2 bars (slow songs): the first in half time, "2 — 1 —", then 4 3 2 1
- *   style 'up': 1 2 3 4 GO
+ *   4/4 → 1 2 3 4 · 3/4 → 1 2 3 · 6/8 → 1 2
+ *   7/8 (2+2+3) → 1 2 3, the last beat longer · pickup 1 in 4/4 → 1 2 3
+ *   2 bars (slow songs): the first in half time, "1 — 2 —", then 1 2 3 4
  *
  * Pure: no React, no clock.
  */
@@ -24,9 +25,10 @@ export const COUNTIN_EVENT = 'countin';
 
 /** The count starts this long after the leader's tap (the click uses 700 ms), so slow phones get it in time. */
 export const COUNTIN_LEAD_MS = 1500;
-/** GO stays on screen this long. */
+/** A count is over this long after the band came in. */
 export const GO_MS = 700;
 
+/** On the wire only: apps before this one could count down. Read from them, never shown; always 'up' from here. */
 export type CountInStyle = 'down' | 'up';
 
 export interface CountInState {
@@ -44,7 +46,7 @@ export interface CountInState {
   perTick?: boolean;
   /** 1 or 2 (the first in half time). */
   bars: number;
-  /** Counted beats before bar 1: GO comes that many beats early. */
+  /** Counted beats before bar 1: the band comes in that many beats early. */
   pickup: number;
   style: CountInStyle;
   /** First count, in the sender's clock (ms since epoch). */
@@ -56,8 +58,9 @@ export interface CountEvent {
   at: number;
   /** ms until the next event. */
   length: number;
-  /** "4", "3"… or GO. */
+  /** "1", "2"…; '' where the band comes in. */
   label: string;
+  /** The beat the band comes in. */
   go: boolean;
   /** Count-in bar (0-based) and its number of counts. */
   bar: number;
@@ -76,9 +79,9 @@ export interface CountEvent {
 export interface CountInPlan {
   meter: Meter;
   events: CountEvent[];
-  /** GO, from startAt. */
+  /** The band comes in, from startAt. */
   goAt: number;
-  /** Bar 1 of the song starts here (GO plus the pickup), from startAt. */
+  /** Bar 1 of the song starts here (goAt plus the pickup), from startAt. */
   endAt: number;
   /** Length of one count-in bar. */
   barMs: number;
@@ -124,7 +127,6 @@ export function startCountIn(opts: {
   meter: Meter;
   bars?: number | null;
   pickup?: number | null;
-  style?: CountInStyle | null;
   now: number;
   prev?: { seq: number } | null;
 }): CountInState {
@@ -139,7 +141,7 @@ export function startCountIn(opts: {
     groups: opts.meter.beats.some((b) => b !== opts.meter.beats[0]) ? [...opts.meter.beats] : null,
     bars: opts.bars === 2 ? 2 : 1,
     pickup: Math.max(0, Math.min(beats - 1, Math.round(opts.pickup ?? 0))),
-    style: opts.style === 'up' ? 'up' : 'down',
+    style: 'up',
     startAt: opts.now + COUNTIN_LEAD_MS,
     ...(opts.meter.perTick ? { perTick: true } : {}),
   };
@@ -220,7 +222,7 @@ export const COUNTIN_AHEAD_SLACK_MS = 500;
  * played out (never a late full countdown). 'ahead': it starts later than a
  * tap can put it.
  */
-export function countInWindow(state: Pick<CountInState, 'bpm' | 'time' | 'groups' | 'bars' | 'pickup' | 'style' | 'perTick' | 'startAt'>, leaderNow: number): 'ahead' | 'live' | 'over' {
+export function countInWindow(state: Pick<CountInState, 'bpm' | 'time' | 'groups' | 'bars' | 'pickup' | 'perTick' | 'startAt'>, leaderNow: number): 'ahead' | 'live' | 'over' {
   const t = leaderNow - state.startAt;
   if (t < -(COUNTIN_LEAD_MS + COUNTIN_AHEAD_SLACK_MS)) return 'ahead';
   const plan = countInPlan(state);
@@ -228,8 +230,8 @@ export function countInWindow(state: Pick<CountInState, 'bpm' | 'time' | 'groups
   return t >= plan.goAt + GO_MS && t >= plan.endAt ? 'over' : 'live';
 }
 
-/** Every count of the count-in, and when GO and bar 1 come. */
-export function countInPlan(state: Pick<CountInState, 'bpm' | 'time' | 'groups' | 'bars' | 'pickup' | 'style' | 'perTick'>): CountInPlan {
+/** Every count of the count-in, and when the band and bar 1 come. */
+export function countInPlan(state: Pick<CountInState, 'bpm' | 'time' | 'groups' | 'bars' | 'pickup' | 'perTick'>): CountInPlan {
   const meter = meterOf(state.time, state.groups, state.perTick);
   const tick = tickMs(meter, state.bpm);
   const barMs = meter.num * tick;
@@ -250,7 +252,7 @@ export function countInPlan(state: Pick<CountInState, 'bpm' | 'time' | 'groups' 
       events.push({
         at: b * barMs + c.start * tick,
         length: c.len * tick,
-        label: String(state.style === 'up' ? k + 1 : counts.length - k),
+        label: String(k + 1),
         go: false,
         bar: b,
         index: k,
@@ -263,7 +265,7 @@ export function countInPlan(state: Pick<CountInState, 'bpm' | 'time' | 'groups' 
     );
   }
   const endAt = bars * barMs;
-  // Pickup: GO that many counted beats before bar 1, in place of those counts.
+  // Pickup: the band comes in that many counted beats before bar 1, in place of those counts.
   const pickup = Math.max(0, Math.min(meter.beats.length - 1, state.pickup || 0));
   const pickupTicks = pickup ? meter.beats.slice(meter.beats.length - pickup).reduce((a, x) => a + x, 0) : 0;
   const goAt = endAt - pickupTicks * tick;
@@ -271,7 +273,7 @@ export function countInPlan(state: Pick<CountInState, 'bpm' | 'time' | 'groups' 
   kept.push({
     at: goAt,
     length: GO_MS,
-    label: 'GO',
+    label: '',
     go: true,
     bar: bars - 1,
     index: kept.filter((e) => e.bar === bars - 1).length,
@@ -285,7 +287,7 @@ export function countInPlan(state: Pick<CountInState, 'bpm' | 'time' | 'groups' 
 }
 
 export interface CountInPosition {
-  /** Not started yet / counting / GO on screen / over. */
+  /** Not started yet / counting / the band has come in / over. */
   stage: 'before' | 'count' | 'go' | 'done';
   /** Index in plan.events (-1 before). */
   event: number;
@@ -294,7 +296,7 @@ export interface CountInPosition {
   /** 0…1 through the whole count-in (the ring), bar by bar: [bar, progress in it]. */
   bar: number;
   barProgress: number;
-  /** ms until GO (negative after it). */
+  /** ms until the band comes in (negative after it). */
   toGo: number;
 }
 
@@ -313,7 +315,7 @@ export function countInAt(plan: CountInPlan, state: Pick<CountInState, 'startAt'
   return { stage: e.go ? 'go' : 'count', event, phase, bar, barProgress, toGo };
 }
 
-/** The headphone sound of each count (liveAudio.ts): the downbeat higher, GO the highest; a voice says the number. */
+/** The headphone sound of each count (liveAudio.ts): the downbeat higher, and one on the beat the band comes in; a voice says the number. */
 export function countInSounds(
   plan: CountInPlan,
   state: Pick<CountInState, 'seq' | 'startAt'>,

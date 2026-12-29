@@ -64,6 +64,19 @@ afterEach(() => {
 const title = () => screen.getByRole('dialog').querySelector('h2')!.textContent;
 
 describe('GuidedTour', () => {
+  it('while it waits under a page, a tap on the ringed control is not the step done', async () => {
+    const tour = (away: boolean) => <><TabBar /><GuidedTour role="admin" onClose={() => {}} away={away} /></>;
+    const { rerender } = render(tour(false));
+    await flush();
+    const first = title();
+    rerender(tour(true));
+    fireEvent.click(screen.getByRole('button', { name: 'tab home' }));
+    await flush();
+    rerender(tour(false));
+    await flush();
+    expect(title()).toBe(first);
+  });
+
   it('shows a non-modal card for the first step, with a ring on its control', async () => {
     render(<><TabBar /><GuidedTour role="admin" onClose={() => {}} /></>);
     await flush();
@@ -71,6 +84,9 @@ describe('GuidedTour', () => {
     expect(card).toHaveAttribute('aria-modal', 'false');
     expect(card).toHaveAccessibleName('Home shows what needs you');
     expect(screen.getByText('Step 1 of 5')).toBeInTheDocument();
+    // Walk 10 H3: large text on a small phone: the step's words give way, never the X (it was half off the screen).
+    expect(screen.getByText('Step 1 of 5').closest('[data-chip]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Close tour' })).toHaveClass('shrink-0');
     // Placed above the bar, not over the screen.
     expect(card).toHaveAttribute('data-tour-side', 'above');
     // Portaled to <body>, outside any hub.
@@ -129,6 +145,39 @@ describe('GuidedTour', () => {
     rerender(<><TabBar /><GuidedTour role="admin" onClose={() => {}} /></>);
     await flush();
     expect(title()).toBe('Home shows what needs you');
+  });
+
+  it.each([
+    ['an invite (its card is not modal)', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Band invite' }],
+    ['a full page, New gig on a phone', { role: 'dialog', 'aria-modal': 'true', 'data-bw-page': 'added', className: 'bw-pane-detail' }],
+    ['a page in the right column', { className: 'bw-pane-detail' }],
+  ])('waits under what the person opened or was sent to: %s', async (_what, props) => {
+    const Opened = () => (
+      <div
+        {...(props as object)}
+        ref={(el) => {
+          if (el) el.getClientRects = () => [rect(0, 0, 390, 700)] as unknown as DOMRectList;
+        }}
+      />
+    );
+    const { rerender } = render(<><TabBar /><Opened /><GuidedTour role="admin" onClose={() => {}} /></>);
+    await flush();
+    expect(screen.queryByText('Home shows what needs you')).toBeNull();
+    rerender(<><TabBar /><GuidedTour role="admin" onClose={() => {}} /></>);
+    await flush();
+    expect(screen.getByText('Home shows what needs you')).toBeInTheDocument();
+  });
+
+  it('what the app shows by itself beside a list doesn’t hold it back', async () => {
+    render(
+      <>
+        <TabBar />
+        <div className="bw-pane-detail" data-bw-beside="resting" ref={(el) => { if (el) el.getClientRects = () => [rect(500, 0, 500, 700)] as unknown as DOMRectList; }} />
+        <GuidedTour role="admin" onClose={() => {}} />
+      </>,
+    );
+    await flush();
+    expect(screen.getByText('Home shows what needs you')).toBeInTheDocument();
   });
 
   it('started while another layer is still closing: no card at all until it has gone (no flash)', async () => {

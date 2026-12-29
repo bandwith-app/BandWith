@@ -34,8 +34,11 @@ import { clientQuoteItems, type QuoteMessageKind } from '@/lib/services/quoteLin
 import { QuoteClientLink } from './QuoteClientLink';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { clockRange } from '@/lib/clock';
+import { AlsoThatDay } from '@/app/components/event/AlsoThatDay';
+import { useAlsoThatDay } from '@/app/components/event/useAlsoThatDay';
 import { quoteBandSize } from '@/lib/quoteFacts';
 import { cachedBandPricing, getBandPricing, type BandPricingSettings } from '@/lib/services/pricing';
+import { personName } from '@/lib/personName';
 import { useQuoteTaxLabel } from '@/app/components/quotes/useQuoteTaxLabel';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { useSystemBack } from '@/lib/backStack';
@@ -66,7 +69,7 @@ interface QuoteDetailModalProps {
   onOpenGig?: (quote: Quote, eventId?: string) => void;
   creatingGig?: boolean;
   /** After acceptance: a contract prefilled from the quote. */
-  onPrepareContract?: (quote: Quote) => void;
+  onPrepareContract?: (quote: Quote, gigId: string | null) => void;
   /** Feedback from the client link section. */
   notify?: (text: string, tone?: 'ok' | 'error') => void;
   /** 168: the deposit was recorded (the quote may have a gig now). */
@@ -75,6 +78,8 @@ interface QuoteDetailModalProps {
   onGigMoved?: (eventId: string) => void;
   /** The quote went back to what the client accepted: read it again. */
   onQuoteChanged?: (quote: Quote) => void;
+  /** 352: this quote took the place of the first one: one gig stays, this one or null. */
+  onReplaced?: (quote: Quote, eventId: string | null) => void;
   /** An answer is being recorded (Accepted / Declined pressed). */
   answering?: boolean;
   /**
@@ -130,6 +135,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   onDepositChanged,
   onGigMoved,
   onQuoteChanged,
+  onReplaced,
   answering,
   gigStep,
   onRetryGig,
@@ -190,7 +196,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const canEdit = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
   // 12-20 #144: why Edit is off, and the way to change it.
   // Not while the answer is still being written: the optimistic state is no answer yet.
-  const editOffLine = canEdit || answering
+  // 352: accepted, it is changed with the client's yes: same quote, same gig.
+  const canChange = quote.status === 'ACCEPTED' && !!onEdit && !answering && isUuid(quote.id);
+  const editOffLine = canEdit || canChange || answering
     ? null
     : onUndoOutcome
       ? t('To change it, undo or make a copy.')
@@ -283,11 +291,13 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
             ? t('Valid {count} day', { count: validDays })
             : t('Valid {count} days', { count: validDays });
 
+  // I2: changed and not told, the address on the quote may be one nothing went to.
+  const [notTold, setNotTold] = useState(false);
   const sentAt = quote.sentAt ? new Date(quote.sentAt) : null;
   const sentLine =
     sentAt && !isNaN(sentAt.getTime())
       ? `${
-          quote.clientEmail
+          quote.clientEmail && !notTold
             ? t('Sent to {email} on {date}', {
                 email: quote.clientEmail,
                 date: dateName(sentAt, { month: 'short', day: 'numeric' }),
@@ -313,20 +323,32 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   ].filter(Boolean) as { label: string; value: string }[];
 
 
+  /** Who in the band recorded an answer. */
+  const adminName = (id: string): string | null => {
+    const m = (selectedBand?.members ?? []).find((x) => x.user_id === id);
+    return m ? personName(m.profile) || null : null;
+  };
+
   const options: SheetAction[] = [
     ...(canEdit && onEdit ? [{ key: 'edit', label: t('Edit quote'), icon: <Edit2 />, onSelect: () => onEdit(quote) }] : []),
+    ...(canChange ? [{ key: 'change', label: t('Change this quote'), icon: <Edit2 />, onSelect: () => onEdit!(quote), hint: t('Same quote, same gig: the client is asked about the change.') }] : []),
     ...(onUndoOutcome ? [{ key: 'undo', label: t('Undo'), icon: <RotateCcw />, onSelect: onUndoOutcome, disabled: undoing }] : []),
-    ...(onDuplicate ? [{ key: 'copy', label: t('Make a copy'), icon: <Copy />, onSelect: () => onDuplicate(quote) }] : []),
+    ...(onDuplicate ? [{ key: 'copy', label: t('Make a copy'), icon: <Copy />, onSelect: () => onDuplicate(quote), ...(canChange ? { hint: t('For another event or another client.') } : {}) }] : []),
     { key: 'share', label: t('Share quote'), icon: <Share2 />, onSelect: () => openShare('sent') },
     // Only records the status: sending is the page's button.
     ...(quote.status === 'DRAFT' && onSend ? [{ key: 'sent', label: t('Mark as sent'), icon: <Check />, onSelect: () => onSend(quote), hint: t('Records it as sent; doesn’t send anything.') }] : []),
     ...(onDelete ? [{ key: 'delete', label: t('Delete this quote'), icon: <Trash2 />, onSelect: () => onDelete(quote), danger: true }] : []),
   ];
 
+  // F3: said before Send and before the yes; answered, there is nothing left to decide here.
+  const open = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
+  const alsoThatDay = useAlsoThatDay(open ? selectedBand?.id : null, quote.eventDate, quote.convertedToEventId);
+
   /** An answer given by phone or in person: recorded by the band, never the page's main button. */
   const byPhone = onSetOutcome && ['SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status) ? (
     <section className="flex flex-col gap-2">
       <span className="bw-label-sm text-muted-foreground">{t('Client answered by phone or in person?')}</span>
+      <AlsoThatDay what={alsoThatDay} testId="quote-answer-also-that-day" />
       <div className="grid grid-cols-2 gap-2">
         <PillButton variant="outline" size="md" icon={<Check className="w-4 h-4" />} disabled={answering} onClick={() => onSetOutcome(quote, 'ACCEPTED')}>
           {t('Accepted')}
@@ -511,11 +533,16 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
             {/* Online deposit (Stripe / PayPal): nothing while ONLINE_DEPOSITS_ENABLED is off */}
             {dp > 0 && <OnlineDepositLinks amount={money(depositAmount)} />}
 
+            {/* Not sent yet: read before Send. Sent, it is beside Accepted. */}
+            {quote.status === 'DRAFT' && <AlsoThatDay what={alsoThatDay} testId="quote-send-also-that-day" />}
+
             {/* The client: where it stands, the conversation, what happened (099) */}
             {isUuid(quote.id) ? (
               <QuoteClientLink
                 key={quote.id}
                 quote={quote}
+                onNotTold={setNotTold}
+                bandName={selectedBand?.name}
                 bar={bar}
                 top={laptop ? top : null}
                 startReply={start === 'reply'}
@@ -528,10 +555,13 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 // The card above already offers Try again: one button for one step.
                 gigRetryAbove={!!onRetryGig && !!gigStep && !gigStep.confirmed && !gigStep.reason}
                 hasGig={!!quote.convertedToEventId}
-                onPrepareContract={onPrepareContract ? () => onPrepareContract(quote) : undefined}
+                onPrepareContract={onPrepareContract ? (gigId) => onPrepareContract(quote, gigId) : undefined}
                 onBalance={quote.status === 'ACCEPTED' && selectedBand?.id ? () => setIsBalanceOpen(true) : undefined}
                 onDeposit={quote.status === 'ACCEPTED' && selectedBand?.id ? () => setIsDepositOpen(true) : undefined}
                 notify={notify}
+                signer={pricing?.signer_name}
+                adminName={adminName}
+                onReplaced={onReplaced ? (eventId) => onReplaced(quote, eventId) : undefined}
                 onRenew={onEdit && canEdit ? () => onEdit(quote) : undefined}
                 onCopy={onDuplicate ? () => onDuplicate(quote) : undefined}
                 answeredElsewhere={byPhone}
@@ -569,6 +599,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
       </OptionsSheet>
 
       <QuoteShareModal
+        members={selectedBand?.members}
         isOpen={isShareOpen}
         quote={quote}
         bandId={selectedBand?.id}

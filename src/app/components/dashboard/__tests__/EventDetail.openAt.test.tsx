@@ -232,7 +232,8 @@ describe('EventDetail opened from a notification', () => {
   it('fees that never loaded: no "$0", neither for a member nor in the band\'s totals', async () => {
     mocks.members = [person(1, { fee: 0, feeUnknown: true, feeNotRead: true }), person(2, { fee: 0, feeUnknown: true, feeNotRead: true })];
     const { unmount } = render(page({ isAdmin: false, currentUserId: 'u-2', userResponse: 'accepted' }));
-    expect(await screen.findByLabelText("Couldn't load this")).toBeInTheDocument();
+    // Who plays it reads it on the fee's tile.
+    await waitFor(() => expect(screen.getByTestId('tile-money')).toHaveTextContent('Your feeNot loaded'));
     expect(screen.queryByText(/^\$0/)).toBeNull();
     expect(screen.queryByLabelText(/^\$0|^TBD/)).toBeNull();
     unmount();
@@ -267,7 +268,9 @@ describe('EventDetail opened from a notification', () => {
 
   it('what changed: the tiles of the new times, nothing else', async () => {
     ask({ kind: 'details', parts: ['load-in / soundcheck'] });
-    render(page());
+    const base = page().props.event;
+    // A time nobody wrote has no tile.
+    render(page({ event: { ...base, loadInTime: '17:00', soundcheckTime: '18:00' } }));
     // Each once: no second set of tiles left out of sight in the head.
     await lit(2);
     expect(lights().map((el) => el.dataset.spotPart)).toEqual(Array(2).fill('load-in / soundcheck'));
@@ -495,7 +498,7 @@ describe('EventDetail opened from a notification', () => {
     const one = page(mine);
     rerender(React.cloneElement(one, { event: { ...one.props.event, stageManagerUserId: 'u-2' } }));
     await act(async () => read());
-    expect(await lit()).toHaveTextContent('You are the stage manager for this event');
+    expect(await lit()).toHaveTextContent('You run playback for this one');
   });
 
   it('no signal: nothing is read again, what is on the page is lit', async () => {

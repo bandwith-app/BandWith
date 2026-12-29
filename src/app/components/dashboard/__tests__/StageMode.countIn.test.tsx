@@ -5,17 +5,17 @@ import { render, screen, cleanup, fireEvent, act, within } from '@testing-librar
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
-vi.mock('@/lib/services/countInStyle', () => ({
-  getCountInStyle: vi.fn(async () => 'down'),
-  setCountInStyle: vi.fn(async () => ({ error: null })),
+vi.mock('@/lib/services/countsIn', () => ({
+  getCountsIn: vi.fn(async () => 'app'),
+  setCountsIn: vi.fn(async () => ({ error: null })),
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
-import { __resetCountInStyles, StageCountInOverlay } from '../StageCountIn';
+import { __resetCountsIn, StageCountInOverlay } from '../StageCountIn';
 import { COUNTIN_LEAD_MS, countInPlan, startCountIn, type CountInState } from '@/lib/countIn';
 import { meterOf } from '@/lib/meter';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
-import { setCountInStyle } from '@/lib/services/countInStyle';
+import { setCountsIn } from '@/lib/services/countsIn';
 import { setCountInPrefs } from '@/lib/countInPrefs';
 import { haptic } from '@/lib/haptics';
 
@@ -28,7 +28,8 @@ globalThis.ResizeObserver = class {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  __resetCountInStyles();
+  __resetCountsIn();
+  localStorage.clear();
 });
 
 const songs: StageSong[] = [
@@ -64,6 +65,21 @@ function live(over: Partial<StageLiveControls> = {}, state: CountInState | null 
 const stage = (l: StageLiveControls, extra: Partial<React.ComponentProps<typeof StageMode>> = {}) =>
   render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={l} onClose={() => {}} {...extra} />);
 
+/** Options, then its Count-in. */
+const openCountIn = () => {
+  fireEvent.click(screen.getAllByRole('button', { name: 'Options' })[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Count-in' }));
+};
+const fakeClock = () => vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] });
+/** The bar at the bottom is on screen, nothing over it (jsdom draws nothing). */
+const barInSight = () => {
+  const size = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 50, 50));
+  const at = document.elementFromPoint;
+  const top: { over: Element | null } = { over: null };
+  document.elementFromPoint = () => top.over ?? document.querySelector('[data-count-bar]') ?? document.querySelector('[data-count-stop]');
+  return Object.assign(top, { restore: () => void (size.mockRestore(), (document.elementFromPoint = at)) });
+};
+
 describe('Stage mode count-in (plan §6)', () => {
   it('the leader counts the band in: 6/8, two bars, a pickup; Follow the tempo starts at bar 1', () => {
     const { controls, countIn, playhead } = live();
@@ -72,7 +88,7 @@ describe('Stage mode count-in (plan §6)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Count in the band' }));
     const after = performance.timeOrigin + performance.now();
     const sent = countIn.set.mock.calls[0][0] as CountInState;
-    expect(sent).toMatchObject({ on: true, songId: 'r1', bpm: 120, time: '6/8', bars: 2, pickup: 1, style: 'down' });
+    expect(sent).toMatchObject({ on: true, songId: 'r1', bpm: 120, time: '6/8', bars: 2, pickup: 1, style: 'up' });
     // 1.5 s after the tap.
     expect(sent.startAt).toBeGreaterThanOrEqual(before + COUNTIN_LEAD_MS - 1);
     expect(sent.startAt).toBeLessThanOrEqual(after + COUNTIN_LEAD_MS + 1);
@@ -112,15 +128,15 @@ describe('Stage mode count-in (plan §6)', () => {
     expect(screen.queryByRole('button', { name: 'Count in the band' })).toBeNull();
   });
 
-  it('the leader sets the band’s direction in the sheet', () => {
-    stage(live().controls);
-    // Found by its name, not a second stopwatch next to Count in.
-    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
-    expect(screen.getByRole('button', { name: 'Count-in options' })).toHaveTextContent('Count-in');
-    fireEvent.click(screen.getByRole('button', { name: 'Count-in options' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Count up: 1 2 3 4' }));
-    expect(setCountInStyle).toHaveBeenCalledWith('band-1', 'up');
-    expect(screen.getByRole('button', { name: 'Count up: 1 2 3 4' }).getAttribute('aria-pressed')).toBe('true');
+  it('live v2: the leader says who counts in, for the band; this phone has its own choices', () => {
+    stage(live({ v2: true }).controls);
+    openCountIn();
+    fireEvent.click(screen.getByRole('button', { name: 'Someone in the band' }));
+    expect(setCountsIn).toHaveBeenCalledWith('band-1', 'band');
+    expect(screen.getByRole('button', { name: 'Someone in the band' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Press Play on the one: the song starts right away.')).toBeInTheDocument();
+    // Never a choice between up and down.
+    expect(screen.queryByText('4 3 2 1')).toBeNull();
     // This phone: vibration on; the speaker only once a sound is chosen.
     const vibrate = screen.getByRole('switch', { name: /Vibrate on every beat/ });
     fireEvent.click(vibrate);
@@ -148,21 +164,79 @@ describe('Stage mode count-in (plan §6)', () => {
     act(() => void vi.advanceTimersByTime(50));
     expect(screen.getByRole('dialog', { name: 'Count-in · Harbor Lights' })).toBeInTheDocument();
     act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS));
-    expect(screen.getByTestId('countin-number').textContent).toBe('4');
+    expect(screen.getByTestId('countin-number').textContent).toBe('1');
   });
 
-  it('a direction that can’t be saved (no signal) goes back and says so', async () => {
-    vi.mocked(setCountInStyle).mockResolvedValueOnce({ error: new Error('Load failed') });
-    stage(live().controls);
-    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Count-in options' }));
-    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Count up: 1 2 3 4' })));
-    expect(screen.getByRole('button', { name: 'Count down: 4 3 2 1' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('alert')).toHaveTextContent('Not saved: the band still counts the old way. Check your connection and try again.');
+  it('a choice that can’t be saved (no signal) goes back and says so', async () => {
+    vi.mocked(setCountsIn).mockResolvedValueOnce({ error: new Error('Load failed') });
+    stage(live({ v2: true }).controls);
+    openCountIn();
+    const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Someone in the band' })));
+    expect(pressed('The app')).toBe('true');
+    expect(screen.getByRole('alert')).toHaveTextContent('Not saved: the band still counts in as before. Check your connection and try again.');
     // The next try clears it.
-    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Count up: 1 2 3 4' })));
-    expect(screen.getByRole('button', { name: 'Count up: 1 2 3 4' }).getAttribute('aria-pressed')).toBe('true');
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Someone in the band' })));
+    expect(pressed('Someone in the band')).toBe('true');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('live v2, somebody in the band counts: Play starts the song at once, with no numbers', () => {
+    localStorage.setItem('bw.countin.by', JSON.stringify({ 'band-1': 'band' }));
+    const { controls, countIn, playhead } = live({ v2: true });
+    stage(controls);
+    const before = performance.timeOrigin + performance.now();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Play: the song starts at once' })[0]);
+    const after = performance.timeOrigin + performance.now();
+    expect(countIn.set.mock.calls[0][0]).toMatchObject({ on: false });
+    const head = playhead.set.mock.calls[0][0];
+    expect(head).toMatchObject({ on: true, songId: 'r1', bpm: 120 });
+    expect(head.startAt).toBeGreaterThanOrEqual(before - 1);
+    expect(head.startAt).toBeLessThanOrEqual(after + 1);
+  });
+
+  it('live v2: 1 2 3 4 in the bar at the bottom, nothing over the song and nothing on the one', () => {
+    fakeClock();
+    const bar = barInSight();
+    try {
+      const mine = startCountIn({ from: 'me', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now: performance.timeOrigin + performance.now() });
+      stage(live({ v2: true }, mine).controls);
+      expect(screen.queryByRole('dialog', { name: /Count-in/ })).toBeNull();
+      act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 20));
+      const shown: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        const num = screen.getByTestId('countin-number');
+        expect(num.closest('[data-v2-transport]')).not.toBeNull();
+        shown.push(num.textContent ?? '');
+        act(() => void vi.advanceTimersByTime(500));
+      }
+      expect(shown).toEqual(['1', '2', '3', '4']);
+      expect(screen.queryByTestId('countin-number')).toBeNull();
+      expect(document.querySelector('.bw-countin')).toBeNull();
+    } finally {
+      bar.restore();
+    }
+  });
+
+  it('live v2: whoever follows reads it in their bar too, and keeps their button; not when they put the count away', () => {
+    fakeClock();
+    const bar = barInSight();
+    try {
+      const count = () => startCountIn({ from: 'leader', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now: performance.timeOrigin + performance.now() });
+      stage(live({ v2: true, isLeader: false }, count()).controls);
+      act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 20));
+      expect(screen.getByRole('switch', { name: /Following the leader/ })).toContainElement(screen.getByTestId('countin-number'));
+      expect(screen.getByTestId('countin-number').textContent).toBe('1');
+      cleanup();
+      setCountInPrefs({ show: false });
+      stage(live({ v2: true, isLeader: false }, count()).controls);
+      act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 20));
+      expect(screen.queryByTestId('countin-number')).toBeNull();
+      expect(document.querySelector('.bw-countin')).toBeNull();
+    } finally {
+      setCountInPrefs({ show: true });
+      bar.restore();
+    }
   });
 
   it('each number carries the moment of its beat on this phone (the leader’s clock, through the offset)', () => {
@@ -176,17 +250,16 @@ describe('Stage mode count-in (plan §6)', () => {
     const beat = (i: number) => String(Math.round(state.startAt + countInPlan(state).events[i].at - 40));
     act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 20));
     const num = screen.getByTestId('countin-number');
-    expect(num.textContent).toBe('4');
+    expect(num.textContent).toBe('1');
     expect(num.dataset.at).toBe(beat(0));
     act(() => void vi.advanceTimersByTime(500));
-    expect(num.textContent).toBe('3');
+    expect(num.textContent).toBe('2');
     expect(num.dataset.at).toBe(beat(1));
     act(() => void vi.advanceTimersByTime(1500));
-    expect(num.textContent).toBe('GO');
-    expect(num.dataset.at).toBe(beat(4));
+    expect(screen.queryByTestId('countin-number')).toBeNull();
   });
 
-  it('live v2: the last beat shows the first chord, big, so everyone knows what to play on 1', () => {
+  it('live v2: the first chord is beside the count, so everyone knows what to play on 1', () => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] });
     const now = performance.timeOrigin + performance.now();
     const chart = { v: 1 as const, source: 'ireal' as const, title: 'Bb Song', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['Bb7'] }, { chords: ['F'] }] }] };
@@ -196,17 +269,12 @@ describe('Stage mode count-in (plan §6)', () => {
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={list} bandId="band-1" live={member.controls} onClose={() => {}} />);
     const first = () => document.querySelector('[data-countin-first]') as HTMLElement;
     act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 20));
-    expect(screen.getByTestId('countin-number').textContent).toBe('4');
-    expect(first().hidden).toBe(true);
-    // 4 3 2 … 1: the last beat.
-    act(() => void vi.advanceTimersByTime(1500));
     expect(screen.getByTestId('countin-number').textContent).toBe('1');
-    expect(first().hidden).toBe(false);
     expect(first()).toHaveTextContent('First chord');
     expect(first()).toHaveTextContent('B♭7');
-    // GO: the song shows it now.
-    act(() => void vi.advanceTimersByTime(500));
-    expect(first().hidden).toBe(true);
+    // On the one the song shows it.
+    act(() => void vi.advanceTimersByTime(2000));
+    expect(first()).toBeNull();
   });
 
   // CI 11-23 (live-tempo e2e, Duo profiles): the number was written only by
@@ -224,17 +292,18 @@ describe('Stage mode count-in (plan §6)', () => {
       const now = performance.timeOrigin + performance.now();
       const state = startCountIn({ from: 'leader', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now });
       render(<StageCountInOverlay state={state} offset={0} title="Harbor Lights" accent="#d4ff3a" canStop={false} onStop={() => {}} />);
-      const num = screen.getByTestId('countin-number');
+      const num = () => screen.getByTestId('countin-number');
       const beat = (i: number) => String(Math.round(state.startAt + countInPlan(state).events[i].at));
       act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 20));
       const shown: string[] = [];
-      for (let i = 0; i < 5; i++) {
-        shown.push(num.textContent ?? '');
-        expect(num.dataset.at).toBe(beat(i));
+      for (let i = 0; i < 4; i++) {
+        shown.push(num().textContent ?? '');
+        expect(num().dataset.at).toBe(beat(i));
         act(() => void vi.advanceTimersByTime(500));
       }
-      expect(shown).toEqual(['4', '3', '2', '1', 'GO']);
-      // One buzz a count, never two (the frame that comes later finds it up): the bar's first and GO harder.
+      expect(shown).toEqual(['1', '2', '3', '4']);
+      expect(screen.queryByTestId('countin-number')).toBeNull();
+      // One buzz a count, never two (the frame that comes later finds it up): the bar's first and the one harder.
       expect(haptic.medium).toHaveBeenCalledTimes(2);
       expect(haptic.tap).toHaveBeenCalledTimes(3);
     } finally {
@@ -261,22 +330,11 @@ describe('Stage mode count-in (plan §6)', () => {
     expect(z).toBeGreaterThan(165);
     expect(z).toBeLessThan(182);
     act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 20));
-    expect(screen.getByTestId('countin-number').textContent).toBe('4');
-    // Each beat pulses the strip, then fades; the song under it stays still.
-    expect(dialog).toContainElement(screen.getByTestId('countin-flash'));
-    const flash = () => Number(screen.getByTestId('countin-flash').style.opacity);
-    expect(flash()).toBeGreaterThan(0.12);
-    act(() => void vi.advanceTimersByTime(400));
-    expect(flash()).toBeLessThan(0.03);
+    expect(screen.getByTestId('countin-number').textContent).toBe('1');
     act(() => void vi.advanceTimersByTime(1000));
-    expect(screen.getByTestId('countin-number').textContent).toBe('2');
+    expect(screen.getByTestId('countin-number').textContent).toBe('3');
+    // The band is playing: nothing is left over the song.
     act(() => void vi.advanceTimersByTime(1000));
-    expect(screen.getByTestId('countin-number').textContent).toBe('GO');
-    expect(dialog.getAttribute('data-stage')).toBe('go');
-    // The band is playing: the strip lets every touch through and only fades.
-    expect(dialog.className).toContain('pointer-events-none');
-    expect(screen.queryByRole('button', { name: 'Hide on this device' })).toBeNull();
-    act(() => void vi.advanceTimersByTime(800));
     expect(screen.queryByRole('dialog', { name: /Count-in/ })).toBeNull();
     cleanup();
     // Hide on this device (member) / Stop for everyone (leader).
@@ -341,12 +399,14 @@ describe('Stage mode count-in (plan §6)', () => {
       });
     }
 
-    it('the line is no longer marked once the count is over, stopped or hidden', () => {
+    it('the line stays marked with the count hidden, and no longer once it is over', () => {
       fake();
       const member = live({ isLeader: false }, counting());
       stage(member.controls);
       expect(document.querySelector('[data-count-first]')).not.toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Hide on this device' }));
+      expect(document.querySelector('[data-count-first]')).not.toBeNull();
+      act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 2100));
       expect(document.querySelector('[data-count-first]')).toBeNull();
     });
 
@@ -363,21 +423,6 @@ describe('Stage mode count-in (plan §6)', () => {
       expect(lit()).toBeNull();
       // The strip still says which song the band counts in.
       expect(screen.getByRole('dialog', { name: 'Count-in · Harbor Lights' })).toHaveTextContent('Harbor Lights');
-    });
-
-    it('a song with no lyrics or chart: nothing to read, so the count is big; with words it is not', () => {
-      fake();
-      const list: StageSong[] = [{ id: 'r1', songId: 's1', title: 'Harbor Lights', bpm: 120 }, songs[1]];
-      render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={list} bandId="band-1" live={live({ isLeader: false }, counting()).controls} onClose={() => {}} />);
-      expect(screen.getByRole('dialog', { name: /Count-in/ }).hasAttribute('data-roomy')).toBe(true);
-      cleanup();
-      stage(live({ isLeader: false }, counting()).controls);
-      expect(screen.getByRole('dialog', { name: /Count-in/ }).hasAttribute('data-roomy')).toBe(false);
-      cleanup();
-      // A digital score alone is something to read: in Laptop pose the big count pushed it off the display for the whole song.
-      const digital = { songId: 's1', path: 'p', fileName: 'a.musicxml', players: {}, parts: [{ id: 'P1', name: 'Trumpet', bars: 8 }], form: null } as unknown as StageSong['digital'];
-      render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={[{ ...list[0], digital }, songs[1]]} bandId="band-1" live={live({ isLeader: false }, counting()).controls} onClose={() => {}} />);
-      expect(screen.getByRole('dialog', { name: /Count-in/ }).hasAttribute('data-roomy')).toBe(false);
     });
   });
 });

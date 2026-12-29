@@ -32,7 +32,7 @@ describe('the Regia cue from the shared playhead (live v2)', () => {
   });
 
   it('resumed on bar 2, counted in: silent until that bar; the same bar with no count-in of its own (Sync here, a section let go) as before', () => {
-    const countIn = startCountIn({ from: 'leader-phone', songId: 'r1', bpm: 120, meter: meterOf('4/4')!, style: 'down', now: 90_000 });
+    const countIn = startCountIn({ from: 'leader-phone', songId: 'r1', bpm: 120, meter: meterOf('4/4')!, now: 90_000 });
     const startAt = countIn.startAt + countInPlan(countIn).endAt;
     const head = { ...startPlayhead({ from: 'leader-phone', songId: 'r1', bpm: 120, startAt }), bar: 1 };
     expect(regiaCueOf(head, 250, songs, countIn)).toMatchObject({ zeroAt: startAt - 250 - 2_000 - 1_200, startAt: startAt - 250 });

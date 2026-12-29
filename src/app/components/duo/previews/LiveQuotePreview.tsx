@@ -29,7 +29,7 @@ export interface LiveQuotePreviewProps {
   timeLabel?: string | null;
   venue?: string | null;
   city?: string | null;
-  /** e.g. "Full band · 5 musicians · 2 sets of 120 min". */
+  /** e.g. "Full band · 5 musicians · 3 sets of 45 min". */
   lineup: string;
   lineupNames?: string[];
   /** Breakdown rows (lineup, extras, travel, discount, VAT). */
@@ -67,7 +67,7 @@ export const LiveQuotePreview: React.FC<LiveQuotePreviewProps> = ({
   const place = [venue?.trim(), city?.trim()].filter(Boolean).join(', ');
   return (
     <div className="flex flex-col gap-3 px-4 pt-4 pb-6" aria-live="polite">
-      <p className="bw-label-sm text-muted-foreground">{t('Live preview')}</p>
+      <p className="bw-label-sm text-muted-foreground">{t('Preview')}</p>
 
       <section
         className="rounded-[24px] p-5 flex flex-col gap-4"

@@ -1,4 +1,4 @@
-// From "Ready for Live" to the row to fix: in view and focused, also when the row is still being read.
+// From "Ready to play" to the row to fix: in view and focused, also when the row is still being read.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { landOn } from '../landOn';
 
@@ -207,7 +207,7 @@ describe('landOn', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  // From "Ready for Live": its sheet closes, the editor opens, and on a slow device both move the focus late.
+  // From "Ready to play": its sheet closes, the editor opens, and on a slow device both move the focus late.
   describe('the app moves the focus itself', () => {
     const other = () => body.querySelector<HTMLButtonElement>('[data-other]')!;
     it('while the row is still off: the row gets it all the same', async () => {

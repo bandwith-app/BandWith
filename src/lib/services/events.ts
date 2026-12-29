@@ -1,15 +1,17 @@
 import { tellPriceSaved } from '@/lib/paidAmount';
+import { noteNotifyMoment } from '@/lib/notifyAsk';
 import { chatsGone } from '@/lib/chatsGone';
 import { supabase, getSafeUser } from '../supabase';
 import type { SeriesSeen } from '@/lib/inviteWhen';
 import { bandCurrencyIfActive } from '@/lib/currency';
 import { feesByCurrency } from '@/lib/homeMoney';
 import { EVENT_MEMBER_COLUMNS, getEventMemberMoney, withMoney, readWithMoney } from './eventMemberMoney';
-import { EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf } from './eventPrivate';
+import { EVENT_MOVED_COLUMNS, EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf, withMovedFrom } from './eventPrivate';
 import { readAllPages } from './allPages';
 import { todayLocal, toLocalDateString } from '../dates';
 import { byNextNight, nextNight, NIGHT_COLUMNS, toCome } from '../nextNight';
 import { t } from '@/lib/i18n';
+import { FOR_BAND_COLUMNS } from '@/lib/forBand';
 import { errorFrom, isOfflineError, isServerUnreachable } from '@/lib/offline/networkErrors';
 import { mergeRecurrenceRule, sameCadence, sameEnd } from '../recurrenceSkips';
 
@@ -44,6 +46,13 @@ export interface Event {
   performance_minutes?: number | null;
   /** Checks this gig goes without (307); null: nobody chose. */
   not_needed?: string[] | null;
+  /** 359, "For the band": how many sets (performance_minutes is all of them), the meal, parking and entrance, what is already there. */
+  set_count?: number | null;
+  meal_included?: boolean | null;
+  meal_time?: string | null;
+  meal_place?: string | null;
+  arrival_notes?: string | null;
+  on_site?: string[] | null;
   
   // Financials
   fee?: number;
@@ -81,6 +90,8 @@ export interface Event {
   is_recurring?: boolean;
   recurrence_rule?: any;
   parent_event_id?: string;
+  /** The date of its series a moved night took the place of (357): the server's own, never sent. */
+  moved_from?: string | null;
   
   // Quote
   quote_id?: string;
@@ -162,29 +173,30 @@ export const getEvents = async (
       if (options?.toDate) q = q.lte('event_date', options.toDate);
       return q;
     };
-    const select = () => supabase.from('events').select(EVENT_PUBLIC_COLUMNS);
+    const select = (moved: boolean) => supabase.from('events').select(moved ? EVENT_MOVED_COLUMNS : EVENT_PUBLIC_COLUMNS);
     // Every page (case 88: the server stops at 1,000 rows), ordered by date and id so pages don't overlap.
-    const read = (make: () => any) =>
-      options?.limit
-        ? make().order('event_date', { ascending: true }).order('id', { ascending: true }).limit(options.limit)
-        : readAllPages<any>((from, to) => make().order('event_date', { ascending: true }).order('id', { ascending: true }).range(from, to));
+    const read = (make: (moved: boolean) => any) =>
+      withMovedFrom<any>((moved) =>
+        options?.limit
+          ? make(moved).order('event_date', { ascending: true }).order('id', { ascending: true }).limit(options.limit)
+          : readAllPages<any>((from, to) => make(moved).order('event_date', { ascending: true }).order('id', { ascending: true }).range(from, to)));
 
-    const { data, error } = await read(() => {
+    const { data, error } = await read((moved) => {
       if (bIds.length > 0 && resolvedUserId && includePersonal) {
         // Query band events alongside personal events
-        return filtered(select().or(`band_id.in.(${bIds.join(',')}),and(band_id.is.null,created_by.eq.${resolvedUserId})`));
+        return filtered(select(moved).or(`band_id.in.(${bIds.join(',')}),and(band_id.is.null,created_by.eq.${resolvedUserId})`));
       }
-      if (bIds.length > 0) return filtered(select().in('band_id', bIds));
+      if (bIds.length > 0) return filtered(select(moved).in('band_id', bIds));
       // Solo / no bands: fetch personal events
-      return filtered(select().is('band_id', null).eq('created_by', resolvedUserId));
+      return filtered(select(moved).is('band_id', null).eq('created_by', resolvedUserId));
     });
 
     if (error) {
       // Resilient fallback in case of PostgREST nested .or syntax issues
       if (bIds.length > 0 && resolvedUserId && includePersonal) {
         const [bandRes, personalRes] = await Promise.all([
-          read(() => filtered(select().in('band_id', bIds))),
-          read(() => filtered(select().is('band_id', null).eq('created_by', resolvedUserId))),
+          read((moved) => filtered(select(moved).in('band_id', bIds))),
+          read((moved) => filtered(select(moved).is('band_id', null).eq('created_by', resolvedUserId))),
         ]);
         if (bandRes.error) throw bandRes.error;
 
@@ -221,10 +233,10 @@ export const getLineupRows = async (
 
 export const getEvent = async (eventId: string): Promise<{ data: EventWithMembers | null; error: Error | null }> => {
   try {
-    const { data: publicEvent, error: eventError } = await supabase
+    const { data: publicEvent, error: eventError } = await withMovedFrom((moved) => supabase
       .from('events')
       .select(`
-        ${EVENT_PUBLIC_COLUMNS},
+        ${moved ? EVENT_MOVED_COLUMNS : EVENT_PUBLIC_COLUMNS},
         band:bands (
           id,
           name,
@@ -232,7 +244,7 @@ export const getEvent = async (eventId: string): Promise<{ data: EventWithMember
         )
       `)
       .eq('id', eventId)
-      .single();
+      .single());
 
     if (eventError) throw eventError;
     const [event] = await attachEventPrivate([publicEvent as any]);
@@ -265,26 +277,23 @@ export const getUpcomingEvents = async (
   limit: number = 10
 ): Promise<{ data: Event[] | null; error: Error | null }> => {
   try {
-    let query = supabase
-      .from('events')
-      .select(`
-        ${EVENT_PUBLIC_COLUMNS},
-        band:bands (
-          id,
-          name,
-          logo_url
-        )
-      `)
-      .or(toCome())
-      .neq('status', 'cancelled')
-      .order('event_date', { ascending: true })
-      .limit(500);
-
-    if (bandId) {
-      query = query.eq('band_id', bandId);
-    }
-
-    const { data, error } = await query;
+    const { data, error } = await withMovedFrom((moved) => {
+      const query = supabase
+        .from('events')
+        .select(`
+          ${moved ? EVENT_MOVED_COLUMNS : EVENT_PUBLIC_COLUMNS},
+          band:bands (
+            id,
+            name,
+            logo_url
+          )
+        `)
+        .or(toCome())
+        .neq('status', 'cancelled')
+        .order('event_date', { ascending: true })
+        .limit(500);
+      return bandId ? query.eq('band_id', bandId) : query;
+    });
 
     if (error) throw error;
 
@@ -342,6 +351,9 @@ export const createEvent = async (
       venue_address: eventData.venue_address || null,
       venue_city: eventData.venue_city || null,
       client_name: eventData.client_name || null,
+      // How to reach them (a quote's date on hold brings them): only what was written. Read back through
+      // bw_event_private only (081): the returned row below never asks for them.
+      ...Object.fromEntries((['client_email', 'client_phone', 'client_company'] as const).filter((c) => eventData[c]).map((c) => [c, eventData[c]])),
       fee: eventData.fee != null ? eventData.fee : 0,
       // The fee's currency: the one the caller names (a quote's date on
       // hold: the quote's), else the band's (hub 12-17: a USD band's gigs
@@ -360,6 +372,8 @@ export const createEvent = async (
       performance_minutes: eventData.performance_minutes ?? null,
       // What the gig form said it doesn't need (307). Not said: nobody chose, everything is asked.
       ...(Array.isArray(eventData.not_needed) ? { not_needed: eventData.not_needed } : {}),
+      // "For the band" (359): only what was written.
+      ...Object.fromEntries(['dress_code', ...FOR_BAND_COLUMNS].filter((c) => (eventData as any)[c] != null).map((c) => [c, (eventData as any)[c]])),
       is_recurring: eventData.is_recurring || false,
       recurrence_rule: eventData.recurrence_rule || null,
       // "Only this date" without 195 (rehearsalSkip): the copy names its series.
@@ -412,6 +426,8 @@ export const createEvent = async (
       }
     }
 
+    // A first gig or rehearsal is a moment to ask about notifications (lib/notifyAsk).
+    noteNotifyMoment();
     // Return the event with member count
     return {
       data: {
@@ -578,6 +594,7 @@ export const createPersonalGig = async (
       throw errorFrom(memberError, `Failed to save earnings tracker record: ${memberError.message}`);
     }
 
+    noteNotifyMoment();
     return { data: { ...newEvent, ...privateFieldsOf(eventPayload as any) }, error: null };
   } catch (error: any) {
     return { data: null, error };

@@ -1,12 +1,12 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, openEventOptions, eventDetail, escapeRe, SEED } from '../support/flows';
+import { cancelGig, openEvent, openEventOptions, eventDetail, escapeRe, SEED } from '../support/flows';
 import { EVENT_IDS } from '../support/event';
 import { openHubPage } from '../support/hub';
 import { shot } from '../support/b2';
 
 /**
  * Offline everywhere (Dec 24): what is done with no signal is kept on the device, says so, and is
- * sent once when the network is back; Offline & live says which of the next dates are ready.
+ * sent once when the network is back; Offline & sync says which of the next dates are ready.
  */
 const TECH = '1000025d-0000-4000-8000-000000000605';
 const composer = (app: App) => app.page.getByRole('textbox', { name: app.t('Message') });
@@ -45,7 +45,7 @@ test.describe('admin, no signal', () => {
     await openEvent(app, SEED.corporateGig);
     await online(app, false);
     const sheet = await openEventOptions(app);
-    await sheet.locator('[data-action="cancel"]').click();
+    await cancelGig(app, sheet, SEED.corporateGig);
     await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();
     expect(await status()).toBe('confirmed');
     await shot(app, 'offline-17-cancel-waits');
@@ -65,16 +65,16 @@ test.describe('admin, no signal', () => {
     await shot(app, 'offline-event-chat');
   });
 
-  test('@smoke Offline & live lists the next 7 days, and what is missing is downloaded in one tap', async ({ app }) => {
+  test('@smoke Offline & sync lists the next 7 days, and what is missing is downloaded in one tap', async ({ app }) => {
     expect((await app.readDb()).events.some((e) => e.id === EVENT_IDS.rooftop)).toBe(true);
     await openHubPage(app, 'Settings & account');
-    const section = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Offline & live'))}`) }).filter({ visible: true }).first();
+    const section = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Offline & sync'))}`) }).filter({ visible: true }).first();
     await section.scrollIntoViewIfNeeded();
     await section.click();
     const list = app.page.getByRole('region', { name: app.t('Your next 7 days') }).filter({ visible: true }).first();
     await expect(list).toContainText(SEED.gigToday);
     await expect(list).toContainText(app.t('Songs not downloaded yet'));
-    await app.check('Offline & live, next 7 days');
+    await app.check('Offline & sync, next 7 days');
     await shot(app, 'offline-04-missing');
     await list.getByRole('button', { name: app.t('Download what’s missing'), exact: true }).click();
     await expect(list).not.toContainText(app.t('Songs not downloaded yet'), { timeout: 20_000 });

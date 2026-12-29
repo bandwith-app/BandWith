@@ -1,11 +1,11 @@
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, systemBack, SEED, liveControl } from '../support/flows';
+import { openEvent, eventDetail, systemBack, SEED, liveControl, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { besideList, openHubPage, chip, pickFilter } from '../support/hub';
 import { itemForm, openAddGear } from '../support/gear';
-import { exitLive, openWithFocusSongs, openLive as openRehearsalLive, isLaptop, WEEKLY } from '../support/live';
+import { stageName, exitLive, openWithFocusSongs, openLive as openRehearsalLive, isLaptop, WEEKLY } from '../support/live';
 
 /**
  * Block 8 "Live and gear" (12-20 feedback, cases 241 242 245 264 265 266 268):
@@ -63,14 +63,14 @@ test.describe('241 · 242 · the stage manager’s audio', () => {
       });
     });
     await openEvent(app, title);
-    await visible(app.button('Open Live', { exact: true })).click();
-    const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
+    await intoLive(app);
+    const stage = app.page.getByRole('dialog', { name: stageName(app, title) });
     await expect(stage).toBeAttached();
     await app.settle();
-    await (await liveControl(app, stage, 'Stage manager: play audio here')).click();
+    await (await liveControl(app, stage, 'Playback: run the tracks from here')).click();
     // Its own full screen first: Back to Live, where its card is.
     await visible(app.page.getByRole('button', { name: app.t('Back to Live'), exact: true })).click();
-    const bar = app.page.getByRole('region', { name: app.t('Stage manager'), exact: true }).filter({ visible: true });
+    const bar = app.page.getByRole('region', { name: app.t('Playback'), exact: true }).filter({ visible: true });
     await expect(bar).toBeVisible();
     // Audio ready, then Play: the song plays to the mixer.
     await expect(bar.getByText(/Audio ready/)).toBeVisible({ timeout: 20_000 });

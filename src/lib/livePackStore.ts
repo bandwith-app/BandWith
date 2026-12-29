@@ -13,6 +13,7 @@
  * - readPack / readPackBySetlist: Stage and the event screen with no signal.
  */
 import { supabase, isDemoMode } from './supabase';
+import { sessionOver } from './usePlan';
 import { forgetPackStatus, reportPackStatus } from './livePackStatus';
 import { isFlagOn } from './appFlags';
 import { getCacheKey, getOfflineItem, listOfflineKeys, removeOfflineItem, setOfflineItem, getOfflineItemStrict } from './offline/storage';
@@ -1461,7 +1462,8 @@ export async function sweepGonePacks(
   const removed: string[] = [];
   if (!ids.length) return removed;
   try {
-    if (isDemoMode) return removed;
+    // Signed out meanwhile (or another account in): the server would refuse, and nothing of theirs is asked.
+    if (isDemoMode || sessionOver(userId)) return removed;
     const lineup = ids.filter((id) => inLineupRule(types.get(id)));
     const [ev, mine, keep] = await Promise.all([
       supabase.from('events').select('id, status, event_date, date, is_recurring').in('id', ids),
@@ -1603,6 +1605,7 @@ async function prefetchOnce({
   // off. No answer (offline, an error): the date held, or the app's list.
   const serverDates = new Map<string, string>();
   const removed = online ? await sweepGonePacks(userId, serverDates, wanted) : [];
+  if (sessionOver(userId)) return 0;
   const skip = new Set([...removed, ...goneFor(userId).keys()]);
   if (!downloads || !go()) {
     // Switched off: the packs already on this device are still brought up to

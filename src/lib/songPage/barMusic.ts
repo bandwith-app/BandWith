@@ -20,14 +20,15 @@ export function staffAt(chart: SongChart, s: number, j: number, bars: number, cl
 }
 
 /** A part's bars cut from a file, and whether they can go under this bar. */
-export function takeFrom(xml: string, partId: string, from: number, bars: number, want: Staff) {
+export function takeFrom(xml: string, partId: string, from: number, bars: number, want: Staff, moved?: number) {
   const part = scoreParts(xml).find((p) => p.id === partId);
   const own = part && partXml(xml, part.id);
   if (!part || !own) return null;
   const cut = cutBars(own, Math.min(from, part.bars - 1), bars);
   const was = staffOf(cut);
   // Two sharps on a trumpet's page is the song's C: the key it sounds in is the one to match.
-  const up = was && was.clef !== 'drums' ? fold((want.fifths - was.fifths) * 7 - (was.tr ?? 0)) : 0;
+  // The song's own score moves as far as the band plays it (move.ts), as its page draws it: never by the key labels alone.
+  const up = was && was.clef !== 'drums' ? (moved ?? fold((want.fifths - was.fifths) * 7 - (was.tr ?? 0))) : 0;
   return { name: part.name, cut, up, time: was && (was.beats !== want.beats || was.type !== want.type) ? `${was.beats}/${was.type}` : null, silent: !soundOf({ xml: cut }).length };
 }
 

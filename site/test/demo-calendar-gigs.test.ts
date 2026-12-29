@@ -43,7 +43,7 @@ describe('the site’s New gig demo', () => {
     const at = rows.map((r) => page.search(new RegExp(`(label|title)=\\{t\\('${r}'`)));
     expect(at.every((i) => i >= 0), JSON.stringify(rows.map((r, i) => [r, at[i]]))).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    for (const label of ['Add only if you need it', 'What does this gig need?', 'Who’s playing', 'Fee to be discussed (TBD)', 'Create gig', 'Recent venues', 'Everything the band usually prepares']) {
+    for (const label of ['Add only if you need it', 'What does this gig need?', 'Who’s playing', 'Fee to be discussed (TBD)', 'Create gig', 'Recent venues', 'No rider, no contract', 'The rider tells the venue what you need on stage. Your next gig of this kind starts the same way.']) {
       expect(app, label).toContain(`t('${label}')`.replace("t('Who’s playing')", 't("Who’s playing")'));
     }
   });
@@ -100,7 +100,8 @@ describe('the site’s New gig demo', () => {
     expect(need().innerHTML).toBe('Rider &amp; stage');
     need().click();
     expect(need().getAttribute('aria-pressed')).toBe('false');
-    expect(text()).toContain('Not needed: Rider & stage');
+    phone().querySelector<HTMLElement>('[data-act="need"][data-i="1"]')!.click();
+    expect(text()).toContain('No rider, no contract');
   });
 
   it.each([['it', IT], ['es', ES]] as const)('%s: every text it writes has its translation, in every state', (lang, dict) => {

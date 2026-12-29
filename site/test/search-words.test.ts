@@ -98,7 +98,7 @@ describe('first answers', () => {
       expect(count(a), `${lang} ${rel}: ${a}`).toBeLessThanOrEqual(lang === 'en' ? 60 : 68);
       expect(a, `${lang} ${rel}: names BandWith`).toContain('BandWith');
     }
-    expect(ANSWERS.stage.some((x) => /stage manager screen/.test(x.q))).toBe(true);
+    expect(ANSWERS.stage.some((x) => /Playback screen/.test(x.q))).toBe(true);
   });
 });
 

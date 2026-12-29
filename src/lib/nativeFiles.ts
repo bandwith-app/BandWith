@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { readable } from '@/lib/fileName';
 import { t } from '@/lib/i18n';
 import { isInternalAppUrl } from '@/lib/internalUrl';
 
@@ -15,7 +16,7 @@ const blobToBase64 = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob);
   });
 
-const safeName = (name: string) => name.replace(/[^\w.\- ]+/g, '_').trim() || 'document';
+const safeName = (name: string) => readable(name).replace(/[^\w.\- ]+/g, '_').trim() || 'document';
 
 const isCancel = (err: unknown) => {
   const e = err as { name?: string; message?: string } | undefined;

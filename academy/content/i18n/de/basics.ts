@@ -1,5 +1,4 @@
 import type { AreaText } from '../../types';
-import { DOCS_SWITCHES } from '../../switches';
 
 const basics: AreaText = {
   area: {
@@ -234,7 +233,7 @@ const basics: AreaText = {
           title: "Wie es auf Start weitergeht",
           items: [
             "**Füge eure Songs hinzu**: Importiere eine Liste oder fang mit ein paar Songs an ([[import-a-song-list]]).",
-            "**Lade die Band ein**: Schick den Band-Code oder eine E-Mail ([[invite-members]]).",
+            "**Lade die Band ein**: Schick jedem eine Einladung per E-Mail ([[invite-members]]).",
             "**Füge den ersten Termin hinzu**: ein Gig oder eine Probe ([[create-a-gig]]).",
           ],
         },
@@ -280,19 +279,13 @@ const basics: AreaText = {
           type: "list",
           title: "In dieser Version",
           items: [
-            "**Ein neuer Look, und zuerst dein nächster Schritt**: Die ganze App ist neu gestaltet, und was als Nächstes dran ist, siehst du sofort. Start beginnt mit dem, was auf dich wartet, und zeigt dann deinen nächsten Termin (siehe [[home-screen]]).",
-            "**Meine Songs, dein eigenes Repertoire**: Deine eigenen Songs und Setlists: Nur du siehst sie, und sie bleiben gleich, wenn du die Band wechselst. Hol Songs aus deinen Bands dazu, und schlag deine einer Band vor, wenn sie fertig sind (siehe [[my-songs]]).",
-            "**Song öffnen und losspielen**: Text, Chart oder Noten, in deiner Größe und deiner Tonart. Spielen zählt ein, und die Seite folgt dem Song. Was du mit Mein Stift schreibst, siehst nur du (siehe [[read-a-song]]).",
-            "**Schreib den Song so, wie ihr ihn spielt**: Für Admins: Zeichen wie Stopp oder Steigern, Rhythmen und kurze Phrasen über den Takten und Farben auf einem größeren Bildschirm. Noten können aus PDF-Seiten und Fotos bestehen, in deiner Reihenfolge (siehe [[chord-editor]]).",
-            "**Ein Play, und alle folgen**: In Live tippt der Admin auf Play: Jeder Bildschirm zählt ein und folgt dem Song. Eine Setlist kann für einen Song ihre eigene Tonart haben, und Setlist spielen geht sie vor dem Gig durch (siehe [[stage-mode]]).",
-            "**Deine Band, auch ohne Netz**: Gigs, Songs, Setlists und schon gesehene Seiten öffnen sich trotzdem. Was du änderst, wartet auf deinem Gerät, bis du wieder online bist. Offline & live zeigt, ob deine nächsten 7 Tage bereit sind (siehe [[offline-mode]]).",
-            // Digital scores: listed while the docs switch is on.
-            ...(DOCS_SWITCHES.scores ? ["**Noten, eine Stimme für alle**: Alle lesen ihre eigene Stimme aus MusicXML-Noten, und in Live können die Noten dem Song folgen (siehe [[read-a-digital-score]])."] : []),
-            "**Wer schuldet was, je eine Zeile**: Für Admins: Geld zeigt, welche Kunden euch noch etwas schulden und wen aus der Band ihr noch bezahlt. Erhalten steht dort erst, wenn die Person es bestätigt (siehe [[analytics]]).",
-            "**Angebote, danach, wer dran ist**: Für Admins: du bist dran, der Kunde ist dran oder erledigt, jeweils mit dem Button für den nächsten Schritt (siehe [[quotes-overview]]).",
-            "**Vertretung direkt im Gig finden**: Für Admins: Kann jemand nicht, sind die Vertretungen der Band einen Tipp neben dem Namen, dasselbe Instrument zuerst (siehe [[find-a-deputy]]).",
-            "**Bring deine Setlist von unserer Website mit**: Mit dem kostenlosen Setlist-Tool auf bandwith.fun eine erstellt? Tippe dort auf Bring it to BandWith: Songs und Setlist können direkt in deine Band (siehe [[build-a-setlist]]).",
-            "**Beitreten geht schneller**: Neue Mitglieder bestätigen ihre E-Mail mit einem 6-stelligen Code, und Code einfügen setzt ihn mit einem Tipp ein (siehe [[confirm-your-email]]).",
+            "**Der Text folgt dem Playback**: Für Admins: Füg ein Playback hinzu und tipp auf Text mitlaufen lassen. Gib an, in welcher Tonart die Datei steht, und das Playback wechselt die Tonart mit dem Song. Mit Pro kannst du den Klick getrennt auf eine Seite legen (siehe [[song-live-settings]]).",
+            "**Einzählen wie am Schlagzeug**: Gezählt wird jetzt 1 2 3 4. Du setzt nach der 4 ein. Wer als Admin leitet, wählt, wer einzählt: die App oder jemand aus der Band (siehe [[count-in]]).",
+            "**Bühnenplan und Kanalliste**: Für Admins: Zeichne, wo alle stehen, oder tipp auf Positionen vorschlagen. Alle beantworten Wie schließt du dich an?, und die Kanalliste schreibt sich selbst (siehe [[input-list-for-the-engineer]]).",
+            "**Ein Band-Rider, bereit zum Teilen**: Für Admins: Halte eure übliche Bühne im Band-Rider fest und teil ihn. Ein neuer Gig fragt je nach Art nach Rider und Vertrag und merkt sich, was du änderst (siehe [[band-rider]]).",
+            "**Dein Part beim Gig, auf einen Blick**: Für Mitglieder: Sagst du bei einem Gig zu, zeigt seine Seite, was du spielst, deine Gage und was du mitbringst, wie weit es ist und wann du losfährst. Einlass und Sperrstunde sehen alle, wenn es sie gibt (siehe [[gig-workspace]]).",
+            "**Wer Zeit hat, im Kalender**: Der Kalender öffnet mit dem Monat, dazu Wer Zeit hat und deine nächsten Termine. Mehrere Tage weg? Markier sie alle auf einmal (siehe [[calendar-overview]]).",
+            "**Ein Termin, an dem du nicht kannst**: Du kannst einen einzelnen Termin einer wöchentlichen Probe absagen und bleibst bei den anderen dabei (siehe [[answer-a-rehearsal-invite]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Neue Konten bekommen stattdessen die geführte Tour: Für sie ist alles neu." },
@@ -336,7 +329,7 @@ const basics: AreaText = {
           items: [
             "Öffne den Einladungslink in der E-Mail deines Band-Admins. Oder tippe auf dem Willkommensbildschirm auf **Tritt einer Band bei**, füge ihn bei **Einladungscode oder -link** ein und tippe auf **Beitreten**.",
             "Warte auf **Einladungscode wird geprüft…**. Die Einladung zeigt **Du bist eingeladen**, die Band, ihre Mitglieder und Gigs in diesem Jahr sowie, wer dich in welcher Rolle eingeladen hat.",
-            "Tippe auf **Annehmen**. Zum Ablehnen tippe auf **Einladung ablehnen**.",
+            "Tippe auf **Annehmen**. Zum Ablehnen tippe auf **Einladung ablehnen** und bestätige; auf der nächsten Seite kannst du sie wieder öffnen.",
             "Registriere dich bei **Tritt einer Band bei** mit Google, Apple oder deiner E-Mail und einem Passwort. Hat die Adresse schon ein Konto, gib dessen Passwort ein: Die App meldet dich an.",
             "Prüfe bei **Erzähl uns von dir** deinen Namen (mit **Ändern** passt du ihn an), wähle deine Instrumente und tippe auf **Weiter**.",
             "Tippe bei **Du trittst bei** auf **Beitreten** mit dem Namen der Band. Die App öffnet die Band.",
@@ -558,7 +551,7 @@ const basics: AreaText = {
           type: "list",
           title: "So funktioniert Du bist dran",
           items: [
-            "Die Überschrift lautet **Du bist dran · {count}**. Zuerst kommt, was eine Band dich als Vertretung fragt, denn wer zuerst zusagt, bekommt den Gig. Dann Antworten, auf die andere warten, dann Geld, dann der Rest. Nach einer Antwort bleibt **Rückgängig** 10 Sekunden lang dort.",
+            "Die Überschrift lautet **Du bist dran · {count}**. Zuerst kommt, was heute, morgen oder übermorgen betrifft. Dann, was eine Band dich als Vertretung fragt, denn wer zuerst zusagt, bekommt den Gig, dann Antworten, auf die andere warten, deine Aufgaben (die von heute stehen oben), Geld und der Rest. Nach einer Antwort bleibt **Rückgängig** 10 Sekunden lang dort.",
             "Ein Handy zeigt die ersten 5 Zeilen; tippe auf **{count} weitere**, um den Rest zu sehen.",
             "Wenn nichts wartet, zeigt Start **Du bist auf dem neuesten Stand** und **Gerade wartet nichts auf dich**.",
             "**Zum Üben · Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** ([[stage-mode]]).",
@@ -570,15 +563,16 @@ const basics: AreaText = {
           items: [
             "**Kalender** neben **Als Nächstes** öffnet den Kalender.",
             "Ein Tipp irgendwo auf die Karte **Als Nächstes** oder auf **Öffnen** öffnet den Termin; **Route** öffnet den Ort in deiner Karten-App. Eine Show über Mitternacht bleibt dort, mit **Bis {time}**, bis sie endet.",
-            "Am Tag des Termins zeigt die Karte **Heute** und ihr großer Button ist **Live**, der den Termin in Live öffnet ([[stage-mode]]).",
+            "Du spielst in mehreren Bands? Ein Termin, dem du bei einer anderen Band zugesagt hast, oder ein privater Gig steht auch hier, mit Namen: unter **Als Nächstes**, wenn er heute oder morgen ist und zuerst kommt, sonst unter **Demnächst**.",
+            "Am Tag des Termins zeigt die Karte **Heute** und ihr großer Button ist **Live** (bei einer Probe **Proben**), der den Song-Bildschirm öffnet ([[stage-mode]]).",
             "Eine Zeile unter **Demnächst** öffnet diesen Termin.",
             "Unter **Zahlen** öffnen **Gigs** und **Proben** den Kalender nur mit diesen Terminen. Für Admins öffnet **Angebote** die Angebote und **Gebucht {year}** die **Statistiken**. Für Mitglieder öffnen **Demnächst** und **Gespielt {year}** **Mein Geld**.",
             "Unter **Band-Werkzeuge** richtest du die Band ein: Songs, Mitglieder, Equipment, To-do-Listen und Verträge. Ein leeres Werkzeug sagt, wofür es da ist, und Admins sehen **Einrichten**; danach zeigt die Zeile die Anzahl, zum Beispiel 19 Songs · 1 in Arbeit. **Alle ansehen** öffnet alle Band-Werkzeuge.",
           ],
         },
         { type: "note", tone: "privacy", text: "Mitglieder sehen auf Start nie die Gagen anderer, Angebotssummen oder die Einnahmen der Band. Ihre Geld-Karten zählen nur ihre eigenen Gagen." },
-        { type: "p", text: "Keine Termine in Sicht? Unter **Als Nächstes** sehen Admins **Keine anstehenden Termine** mit **Neuer Gig** und **Neues Angebot** (die Mitglieder werden gebeten, sich den Termin freizuhalten, während du auf den Kunden wartest); Mitglieder sehen **Noch keine neuen Termine**." },
-        { type: "p", text: "Eine neue Band ohne Pläne zeigt ihrem Admin **Loslegen** mit drei Schritten: **Füge eure Songs hinzu**, **Lade die Band ein** und **Füge den ersten Termin hinzu**; tippe auf einen Schritt, um ihn zu erledigen. Die Schritte verschwinden, sobald die Band Songs und ein zweites Mitglied hat oder einen ersten Termin." },
+        { type: "p", text: "Keine Termine in Sicht? Unter **Als Nächstes** sehen Admins **Keine anstehenden Termine** mit **Neuer Gig** und **Neues Angebot** (die Mitglieder werden gebeten, sich den Termin freizuhalten, während du auf den Kunden wartest); Mitglieder sehen **Noch keine Termine mit dir**: Ein Admin nimmt sie in die Besetzung jedes Termins auf." },
+        { type: "p", text: "Eine neue Band ohne Pläne zeigt ihrem Admin **Loslegen** mit drei Schritten: **Füge eure Songs hinzu**, **Lade die Band ein** und **Füge den ersten Termin hinzu**; tippe auf einen Schritt, um ihn zu erledigen. Die Schritte verschwinden, sobald die Band Songs und ein zweites Mitglied hat oder einen ersten Termin. **Lade die Band ein** bleibt auf Start, bis eine zweite Person dabei ist; **Nicht jetzt** legt es weg, und es kommt einmal wieder, eine Woche später." },
         {
           type: "devices",
           rows: [
@@ -767,7 +761,7 @@ const basics: AreaText = {
             "Für Admins: eine neue Ausgabe eines Gigs, das Absagen oder Löschen eines Gigs (mit **Rückgängig**) und Änderungen an Bühnenplan und Kanälen.",
           ] },
         { type: "p", text: "Der Streifen zählt, was wartet, zum Beispiel **Offline · wartet auf Empfang: 2 Änderungen**: Tippe darauf, um die Liste zu sehen. Ist die Verbindung zurück, wird alles gesendet, und der Streifen sagt **Wieder online · wird gesendet: 2 Änderungen**, dann **Wieder online · alles aktuell**. Geht etwas nicht raus, steht dort **Noch nicht gesendet: 1 Änderung**: Tippe auf **Jetzt senden**, um es sofort noch einmal zu versuchen, oder auf den Text, um die Liste zu sehen. Warst du schon online, kommt dieser Streifen nach einer halben Minute." },
-        { type: "p", text: "Nichts fällt weg, ohne dass du es erfährst. Lehnt der Server eine Änderung ab oder hat inzwischen jemand anders dasselbe geändert, siehst du **Nicht gespeichert** und entscheidest: zum Beispiel **Trotzdem löschen** bei einem Gig, einem Song, einer Setlist oder einer Aufgabe, wenn jemand anders etwas geändert hat, **Meine nehmen** oder **Ihre behalten** bei einer Ausgabe, die zwei Admins korrigiert haben, **Erneut versuchen** bei allem, was nicht geklappt hat. Du findest das auch unter **Band** › **Einstellungen** › **Offline & live**." },
+        { type: "p", text: "Nichts fällt weg, ohne dass du es erfährst. Lehnt der Server eine Änderung ab oder hat inzwischen jemand anders dasselbe geändert, siehst du **Nicht gespeichert** und entscheidest: zum Beispiel **Trotzdem löschen** bei einem Gig, einem Song, einer Setlist oder einer Aufgabe, wenn jemand anders etwas geändert hat, **Meine nehmen** oder **Ihre behalten** bei einer Ausgabe, die zwei Admins korrigiert haben, **Erneut versuchen** bei allem, was nicht geklappt hat. Du findest das auch unter **Band** › **Einstellungen** › **Offline & Sync**." },
         { type: "list", title: "Braucht eine Verbindung", items: [
             "Ein Angebot speichern (offline bleibt es als Entwurf auf deinem Gerät) sowie Angebote, Verträge und Restzahlungsanfragen senden.",
             "Zahlungen: eine Gage als bezahlt oder erhalten markieren. Eine schon gespeicherte Ausgabe ändern oder entfernen und eine zu einem offline erstellten Gig hinzufügen.",
@@ -776,7 +770,7 @@ const basics: AreaText = {
             "Einem Song eine Datei hinzufügen.",
             "Ein Konto oder eine Band erstellen, eine Einladung annehmen oder ablehnen, sich zum ersten Mal auf einem Gerät anmelden.",
           ] },
-        { type: "note", tone: "tip", text: "Beim Abmelden werden wartende Änderungen zuerst gesendet, das kann ein paar Sekunden dauern. Um sicherzugehen, melde dich erst ab, wenn der Streifen sagt, dass alles aktuell ist. Zu Live siehe [[live-mode-offline]]." },
+        { type: "note", tone: "tip", text: "Beim Abmelden werden wartende Änderungen zuerst gesendet, das kann ein paar Sekunden dauern. Um sicherzugehen, melde dich erst ab, wenn der Streifen sagt, dass alles aktuell ist. Zum Spielen ohne Empfang siehe [[live-mode-offline]]." },
       ],
     },
 
@@ -819,11 +813,12 @@ const basics: AreaText = {
           head: ["Bereich", "Was drin ist", "Gilt für"],
           rows: [
             ["**Der Tarif deiner Band**", "Wenn du in einer Band bist, unter **Deine Band**: für Admins eine Karte über den Bereichen, die **Tarif** öffnet; für Mitglieder eine Zeile nach **Dieses Gerät** mit dem Tarif der Band", "Die Band"],
-            ["**Mitteilungen**", "**Push-Mitteilungen**, **E-Mail-Mitteilungen**, **Produktneuigkeiten**", "Dein Konto (alle Geräte)"],
+            ["**Mitteilungen**", "**Push-Mitteilungen**, **Chat-Nachrichten**, **E-Mail-Mitteilungen**, **Produktneuigkeiten**", "Dein Konto (alle Geräte)"],
             ["**Kalender-Sync**", "Ein privater Link zu deinen Terminen für **Apple Kalender**, **Google Kalender** oder Outlook ([[calendar-sync]])", "Dein Konto (alle Geräte)"],
-            ["**Offline & live**", "**Automatischer Download**, **Nur über WLAN**, **Belegter Speicher** für die Setlists, die für Orte ohne Empfang gespeichert sind ([[offline-and-live-settings]])", "Gemischt: **Automatischer Download** folgt deinem Konto, der Rest gilt für dieses Gerät"],
+            ["**Offline & Sync**", "**Automatischer Download**, **Nur über WLAN**, **Belegter Speicher** für die Setlists, die für Orte ohne Empfang gespeichert sind ([[offline-and-live-settings]])", "Gemischt: **Automatischer Download** folgt deinem Konto, der Rest gilt für dieses Gerät"],
             ["**Darstellung**", "Design: **Hell**, **Dunkel**, **System**", "Dieses Gerät"],
             ["**Einheiten**", "**Kilometer** oder **Meilen**", "Dieses Gerät"],
+            ["**Dein Startpunkt**", "Die Adresse, ab der die App die Fahrt zu einem Gig berechnet", "Dieses Gerät"],
             ["**Datenschutz & Konto**", "**App-Sperre**, **Anonyme Nutzungsstatistiken**, **Absturzberichte senden**, Details privater Gigs verbergen, **Meine Daten exportieren**, Nutzungsbedingungen, Datenschutzerklärung, **Konto löschen**", "Gemischt (siehe [[privacy-and-account-settings]])"],
             ["**iPhone Duo**", "**Laptop-Haltung**. Nur auf Dual-Screen-Handys", "Dieses Gerät"],
             ["**Sprache**", "**Automatisch** oder eine von sechs Sprachen", "Dieses Gerät sowie deine Push-Mitteilungen und E-Mails"],
@@ -855,6 +850,7 @@ const basics: AreaText = {
           items: [
             "Öffne **Band** und tippe auf **Mitteilungen**.",
             "Schalte in der App auf dem Handy **Push-Mitteilungen** (Gig-Einladungen, Umfragen, Chatnachrichten) ein oder aus. Im Web gibt es kein Push: Die Seite sagt **Push-Mitteilungen kommen in der App auf dem Handy.**",
+            "Direkt darunter schaltet **Chat-Nachrichten** nur das Push der Chats aus: Gig-Einladungen, Umfragen und Änderungen kommen weiter an, ebenso eine Nachricht, die dich erwähnt. Die Zahl der ungelesenen bleibt. Für einen einzelnen lebhaften Chat öffne ihn und nutze **Diesen Chat stummschalten**.",
             "Schalte **E-Mail-Mitteilungen** (Einladungen und neue Mitglieder per E-Mail) ein oder aus.",
             "Schalte **Produktneuigkeiten** (was es Neues in BandWith gibt, ein paar Mal im Jahr) ein oder aus. Solange E-Mail-Mitteilungen aus sind, ist das ebenfalls aus. In Europa ist das anfangs aus: Schalte es ein, wenn du es möchtest.",
           ],
@@ -900,12 +896,13 @@ const basics: AreaText = {
             "Füge in deinem Kalender einen Kalender per URL (Abonnement) hinzu und füge den Link ein.",
           ],
         },
-        { type: "p", text: "Nur ein Termin: Öffne den Gig oder die Probe, tippe auf **Optionen** (den …-Button oben) und dann auf **Zum Kalender hinzufügen**: **Zum Kalender hinzufügen** (Apple Kalender, Outlook) oder **Google Kalender**. Das fügt eine Kopie hinzu: Nutze **Kalender-Sync**, wenn Änderungen nachkommen sollen." },
+        { type: "p", text: "Nur ein Termin: Öffne den Gig oder die Probe, tippe auf **Optionen** (den …-Button oben) und dann auf **Zum Kalender dieses Geräts hinzufügen** (Apple Kalender, Outlook) oder **Zu Google Kalender hinzufügen**. Das fügt eine Kopie hinzu: Nutze **Kalender-Sync**, wenn Änderungen nachkommen sollen." },
         {
           type: "list",
           title: "Was der Kalender zeigt",
           items: [
             "Die Gigs und Proben, bei denen du dabei bist und die du nicht abgesagt hast. Admins sehen alle Termine der Band, außer denen, die sie abgesagt haben.",
+            "Ein Termin, auf den du noch nicht geantwortet hast, beginnt mit „Antwort nötig:“ und ist vorläufig. Er ändert sich, sobald du antwortest, und verschwindet, wenn du nicht kannst.",
             "Deine persönlichen Gigs.",
             "Wiederkehrende Proben, als wiederkehrender Termin.",
             "Aufbau-, Soundcheck- und Showzeiten, den Ort und deine Rolle.",
@@ -1127,7 +1124,7 @@ const basics: AreaText = {
             "Tippe auf dem Willkommensbildschirm auf **Loslegen** und erstelle dein Konto ([[create-an-account]]).",
             "Tippe auf **Wie fängst du an?** auf **Band erstellen**.",
             "Gib den **Bandname** ein, wähle, was du spielst, und tippe auf **Band erstellen** ([[create-your-band]]).",
-            "Tippe auf Start auf **Lade die Band ein** und schick jedem den Band-Code oder eine E-Mail ([[invite-members]]).",
+            "Tippe auf Start auf **Lade die Band ein** und schick jedem eine Einladung per E-Mail ([[invite-members]]).",
             "Tippe auf **Füge eure Songs hinzu**, um deine Songliste zu importieren oder mit ein paar anzufangen ([[import-a-song-list]]).",
             "Beim ersten Mal öffnet sich die Tour: Geh sie mit **Weiter** durch. Bevor du ein Angebot schickst, trage Musikergagen und Kundenpreise auf der Seite **Band** unter **Preise & Angebote** ein ([[pricing-sheet]]).",
           ],
@@ -1176,7 +1173,7 @@ const basics: AreaText = {
             ["Handy im Querformat", "Weiterhin das Handy-Layout (ein quer gehaltenes Handy wird nie als Tablet behandelt)", "Die Tab-Leiste verschwindet, solange die Tastatur offen ist."],
             ["Tablet (und Desktop-Browser)", "Breites Layout: Listenspalte (320–420 px) mit dem Detail daneben im Querformat, im Hochformat ab 960 px Breite", "Angedockte Navigation mit Beschriftung (Leiste links im Querformat, unten im Hochformat), zentrierte Fenster, Erstellen als Popover, Editoren auf einem Bildschirm für neue Gigs, Proben und Angebote."],
             ["Dual-Screen, zugeklappt (Außendisplay)", "Eine Seite, die seitliche Leiste in der Systemspalte", "Zurück, Suche und dein Profil sitzen in der Leiste."],
-            ["Dual-Screen, Buch", "Zwei Seiten: Listen links, Details rechts", "Neue Gigs, Proben und Angebote zeigen links eine Live-Vorschau."],
+            ["Dual-Screen, Buch", "Zwei Seiten: Listen links, Details rechts", "Neue Gigs, Proben und Angebote zeigen links eine Vorschau."],
             ["Dual-Screen, Laptop-Haltung", "Obere Hälfte (Display) zum Lesen, untere Hälfte (Deck) zum Tippen", "Eigene Layouts: Band-Pult, Planer, Termin finden, Bühnenmonitor, Angebots-Pult. Abschaltbar unter **Band › Einstellungen › iPhone Duo**."],
             ["Dual-Screen, ganz aufgeklappt im Querformat", "Zwei gleich große Seiten ab 860 px Breite", "Wie Buch, mit der Leiste daneben."],
             ["Android", "Wie Handy oder Tablet", "System-Zurück und Zurück-Geste, **Zum Beenden erneut tippen**, Kontakte-Import. Installation über Google Play."],
@@ -1235,7 +1232,7 @@ const basics: AreaText = {
             "Fenster öffnen sich als zentrierte Karten ohne Griff. **Erstellen** öffnet sich als Popover über seinem Button im Hochformat, neben der Leiste im Querformat.",
             "Die Seite Band, der Posteingang und andere Übersichten füllen das ganze Fenster, bis du etwas öffnest; dann treten sie in die Listenspalte zurück.",
             "**Mitglieder**, **Repertoire**, **Verträge & Docs** und **Equipment** haben dasselbe Layout. Im Querformat zwei Spalten: links der Titel, die Tabs mit ihren Zählern, die Suche, die beim Scrollen stehen bleibt, die Liste und am Fuß der Button nur mit Rahmen zum Hinzufügen; rechts das, was offen ist, mit markierter Zeile und eigenem Hauptbutton in Limettengrün. Etwas ist von Anfang an offen. Am Computer ist es genauso. Im Hochformat: Die Tabs stehen oben, die Liste nimmt die ganze Breite ein, und was du öffnest, schiebt sich von rechts darüber, die Liste dahinter abgedunkelt.",
-            "Neuer Gig, neue Probe und neues Angebot öffnen sich auf einem Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben eine Live-Vorschau. Gespeichert wird genau wie auf dem Handy.",
+            "Neuer Gig, neue Probe und neues Angebot öffnen sich auf einem Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben eine Vorschau. Gespeichert wird genau wie auf dem Handy.",
             "Auf einem großen Bildschirm, ab 1400 px Breite, hat ein Event-Chat eine dritte Spalte mit den Details des Termins, zum Lesen beim Schreiben.",
             "Mit einer Hardware-Tastatur schließt Escape die oberste Ebene. In diesen Listen springen die Pfeiltasten hoch und runter von Zeile zu Zeile, und Enter öffnet eine.",
           ],
@@ -1257,7 +1254,7 @@ const basics: AreaText = {
           title: "Die Leiste von oben nach unten",
           items: [
             "Die Tabs: **Start**, **Kalender**, **Erstellen** und **Chat**. Sie verschwinden, solange eine Vollbildseite offen ist.",
-            "Zurück, dann die eigenen Aktionen des aktuellen Bildschirms (Schließen eines neuen Gigs, **Neuer Chat**, Live), dann Suche.",
+            "Zurück, dann die eigenen Aktionen des aktuellen Bildschirms (Schließen eines neuen Gigs, **Neuer Chat**, **Live öffnen** oder **Proben**), dann Suche.",
             "Dein Profil, das die Seite Band über jedem Bildschirm öffnet (**Profil öffnen**).",
           ],
         },
@@ -1307,7 +1304,7 @@ const basics: AreaText = {
             ["Start: Band-Pult", "Der nächste Gig als Plakat (die nächste Probe, wenn kein Gig bestätigt ist)", "Du bist dran, wie auf Start (Abstimmungen, Auszahlungen, Zusagen), Erstellen-Buttons, Statistiken ansehen (Admins), Tabs"],
             ["Kalender: Planer", "Der Monat mit einem Punkt pro Terminart und den Zahlen des Monats", "Die Agenda des gewählten Tages, **+ Gig** / **+ Probe** (Mitglieder: **Privater Gig** / **Probe vorschlagen**), **An dem Tag kann ich nicht**, **Wer Zeit hat**"],
             ["Probenumfrage: Termin finden", "Mitglieder × mögliche Tage, der beste Tag hervorgehoben, wie viele abgestimmt haben", "Deine eigenen Tagesfelder, dann Festlegen (Admin) oder Fertig (Mitglied)"],
-            ["Live: Bühnenmonitor", "Der Song mit Text und Akkorden", "Der Akkord jetzt und der nächste, wo die Band ist, die Karte der Teile, der Hinweis auf den nächsten Song und die Buttons"],
+            ["Song-Bildschirm: Bühnenmonitor", "Der Song mit Text und Akkorden", "Der Akkord jetzt und der nächste, wo die Band ist, die Karte der Teile, der Hinweis auf den nächsten Song und die Buttons"],
             ["Angebot: Angebots-Pult", "Das Angebot, wie der Kunde es liest", "Positionen mit Mengenreglern, Rabatt, MwSt. und Senden"],
             ["Rider & Bühne", "Der Bühnenplan", "Der Rider und seine Bedienelemente"],
             ["Termin, Chat, Menüs", "Der Kopfbereich des Termins, die Nachrichten, die Kopfzeile", "Details, das Nachrichtenfeld, die Zeilen"],
@@ -1360,7 +1357,7 @@ const basics: AreaText = {
           items: [
             "Installiere BandWith über **Google Play**: Suche im Play Store nach BandWith oder nutze den Android-Button auf bandwith.fun/get. Melde dich mit deinem Konto an: Deine Bands, Songs und dein Tarif liegen auf dem Server.",
             "Updates kommen über Google Play, wie bei jeder anderen App. Du hattest die frühere Version von der Release-Seite? Öffne sie einmal: Sie führt dich zu **Google Play**, und sobald die neue App auf dem Handy ist und alles von der alten gesendet wurde, öffnet **Entfernen** die Deinstallation von Android. Nichts geht verloren.",
-            "Gibt es bei Google Play eine neuere Version, meldet ein Fenster **Eine neue Version von BandWith ist da**, mit **Aktualisieren** und **Später**. Es erscheint nie, solange Live offen ist, und **Später** legt es bis zur nächsten Version weg.",
+            "Gibt es bei Google Play eine neuere Version, meldet ein Fenster **Eine neue Version von BandWith ist da**, mit **Aktualisieren** und **Später**. Es erscheint nie, solange der Song-Bildschirm offen ist, und **Später** legt es bis zur nächsten Version weg.",
             "Die Zurück-Taste des Systems und die Zurück-Geste schließen zuerst die oberste Ebene; auf Start erscheint **Zum Beenden erneut tippen**, ein zweites Zurück schließt dann die App ([[back-behaviour]]).",
             "Die Schnellanmeldung nutzt deinen Fingerabdruck (oder die Iris, wenn das Handy das kann). Die App-Sperre kann auch auf PIN oder Muster des Handys zurückgreifen.",
             "Im Einladungsschritt der Einrichtung wählst du mit **Aus Kontakten importieren** Mitmusiker aus deinem Adressbuch.",
@@ -1386,7 +1383,7 @@ const basics: AreaText = {
           items: [
             "Push-Mitteilungen: Nutze die Glocke in der App.",
             "Schnellanmeldung per Face ID / Fingerabdruck und App-Sperre.",
-            "Bluetooth-Sync in Live (Live synchronisiert trotzdem über das Internet).",
+            "Bluetooth-Sync beim Spielen (die Bildschirme synchronisieren trotzdem über das Internet).",
             "Aus Kontakten importieren.",
           ],
         },

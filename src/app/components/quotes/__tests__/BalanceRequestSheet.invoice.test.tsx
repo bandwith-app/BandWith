@@ -157,6 +157,21 @@ describe('BalanceRequestSheet: numbered invoice (plan F5)', () => {
     expect((blob as Blob).type).toBe('application/pdf');
   });
 
+  it('F1: a deposit recorded after it went out is on the invoice, and what is left is less', async () => {
+    mocks.state.mockResolvedValue({
+      data: { link: { ...baseLink, balance: sentBalance, balance_sent: sentBalance, balance_version: 1, balance_sent_at: '2026-12-01T10:00:00Z', deposit_received_amount: 700 }, activity: [] },
+      error: null,
+    });
+    mocks.gig.mockResolvedValue({ data: { ...baseGig, deposit_paid: true, deposit_amount: 700, payment_status: 'partial' }, error: null });
+    open();
+    await screen.findByTestId('balance-invoice');
+    fireEvent.click(screen.getByRole('button', { name: 'Invoice PDF' }));
+    await waitFor(() => expect(mocks.share).toHaveBeenCalled());
+    const pdf = await new Promise<string>((done) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.readAsText(mocks.share.mock.calls[0][0] as Blob, 'latin1'); });
+    expect(pdf).toContain('Deposit received');
+    expect(pdf).toMatch(/\$4,000/);
+  });
+
   it('once paid it is a receipt with the same number', async () => {
     mocks.state.mockResolvedValue({
       data: {

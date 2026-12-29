@@ -9,6 +9,7 @@ import { render, cleanup, screen, fireEvent, act } from '@testing-library/react'
  * what happens next, and each access says what that person sees.
  */
 const band = { id: 'b1', name: 'Velvet Static' };
+const sent = vi.hoisted(() => vi.fn());
 const { found } = vi.hoisted(() => ({ found: vi.fn(async (..._a: unknown[]) => ({ data: [] as unknown[], error: null })) }));
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({
@@ -24,6 +25,7 @@ vi.mock('@/lib/BandContext', () => ({
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' }, profile: { id: 'me', full_name: 'Leo M.' } }) }));
+vi.mock('@/lib/services/invitations', async (orig) => ({ ...(await orig<object>()), inviteToBand: sent }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
@@ -94,5 +96,32 @@ describe('Invite member sheet', () => {
     expect((screen.getByRole('button', { name: 'Invite Nino Park' }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByText('Pick who to invite.')).toBeNull();
     found.mockResolvedValue({ data: [], error: null });
+  });
+
+  // People walk 12-27, A10: the way to share stood under everything, below the fold, with "Type a name or an email." on the button.
+  it('after sending, what happened is first and the one button shares it; the next name brings Invite back', async () => {
+    const share = vi.fn(async (_: { text: string }) => {});
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    sent.mockResolvedValue({ kind: 'invited', token: 'tok-9', inviteUrl: 'https://app.example.com/?invite=tok-9', emailSent: true });
+    render(<BandMembersView onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /invite member/i }));
+    const search = () => screen.getByPlaceholderText('Name or email address…');
+    fireEvent.change(search(), { target: { value: 'ana@example.com' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite ana@example.com' }));
+    const said = await screen.findByText('Invite emailed to ana@example.com. You can also share it directly.');
+    expect(said.compareDocumentPosition(search()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText('Type a name or an email.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Share invite' }));
+    await vi.waitFor(() => expect(share).toHaveBeenCalled());
+    // A2: another address only gets to ask again, so the message says which one it is for.
+    const { text } = share.mock.calls[0][0];
+    expect(text).toContain('Sign up with ana@example.com.');
+    expect(text).toContain('https://app.example.com/?invite=tok-9');
+    // Second walk, A7: with where the app is, on both stores.
+    expect(text).toMatch(/App Store: https:\/\/apps\.apple\.com\/\S+\nGoogle Play: https:\/\/play\.google\.com\/\S+$/);
+    fireEvent.change(search(), { target: { value: 'b' } });
+    expect(screen.getByRole('button', { name: 'Invite' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Share invite' })).toBeNull();
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
   });
 });

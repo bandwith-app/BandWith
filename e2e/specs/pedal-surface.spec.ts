@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { liveControl, openEvent, SEED, systemBack } from '../support/flows';
+import { liveControl, openEvent, SEED, systemBack, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { openRepertoire, openSongEditor, saveSongSection } from '../support/songs';
 import { liveTransport, PLAY, songOnScreen } from '../support/live';
@@ -66,7 +66,7 @@ async function openLiveOnPages(app: App, { v2, view = 'score' }: { v2: boolean; 
     }
   }).toPass({ timeout: 25_000 });
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
 }
 
@@ -121,7 +121,7 @@ test.describe('a pedal turns the pages that are read', () => {
 
   test('@smoke the stage manager’s full screen', async ({ app }) => {
     await openLiveOnPages(app, { v2: true });
-    await (await liveControl(app, app.page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Stage manager: play audio here')).click();
+    await (await liveControl(app, app.page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Playback: run the tracks from here')).click();
     await app.settle();
     await throughThePages(app, shownSong(app), 'the stage manager');
   });
@@ -138,7 +138,7 @@ test.describe('a pedal turns the pages that are read', () => {
     // Its pages say which song it is (the second one has none): a phone on its side has no room for the name meanwhile.
     const withPages = async () => (await pages(app)).length > 0;
     await start();
-    const count = app.page.locator('.bw-countin[data-stage]').first();
+    const count = app.page.getByTestId('countin-number').filter({ visible: true }).first();
     await expect(count).toBeVisible();
     for (const key of ['PageDown', 'ArrowRight', 'PageUp']) {
       await app.page.keyboard.press(key);
@@ -149,8 +149,12 @@ test.describe('a pedal turns the pages that are read', () => {
     }
     // The band is in: the pedal does what it does while a song plays.
     await expect(count).toHaveCount(0, { timeout: 20_000 });
-    await app.page.keyboard.press('PageDown');
-    await expect.poll(async () => ((await read(app))?.at ?? 0) > 0 || !(await withPages())).toBe(true);
+    // Pressed again if need be: the number goes on the one, the pedal wakes a few hundredths of a second after.
+    const turned = async () => ((await read(app))?.at ?? 0) > 0 || !(await withPages());
+    await expect(async () => {
+      if (!(await turned())) await app.page.keyboard.press('PageDown');
+      await expect.poll(turned, { timeout: 2000 }).toBe(true);
+    }).toPass({ timeout: 10_000 });
   };
 
   test('@smoke from Get ready to the first bar nothing moves, and the count goes on', async ({ app }) => {

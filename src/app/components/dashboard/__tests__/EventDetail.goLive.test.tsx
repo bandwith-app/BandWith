@@ -73,7 +73,7 @@ describe('EventDetail Go live', () => {
   it('opens Stage mode when Go live comes for the gig already on screen', async () => {
     const props = { onClose: vi.fn(), isAdmin: false, currentUserId: 'u-1' };
     const { rerender } = render(<EventDetail {...props} event={gig('evt-a', 'sl-a')} />);
-    await waitFor(() => expect(screen.queryAllByText('Empire State of Mind').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.queryAllByText(/\d songs?\b/).length).toBeGreaterThan(0));
     expect(stage()).toBeNull();
     rerender(<EventDetail {...props} event={gig('evt-a', 'sl-a')} startInStage />);
     await waitFor(() => expect(stage()).not.toBeNull());
@@ -91,7 +91,7 @@ describe('EventDetail from the live pack push', () => {
   it('opens the offline sheet when the push comes for the gig on screen', async () => {
     const props = { onClose: vi.fn(), isAdmin: false, currentUserId: 'u-1' };
     const { rerender } = render(<EventDetail {...props} event={gig('evt-a', 'sl-a')} />);
-    await waitFor(() => expect(screen.queryAllByText('Empire State of Mind').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.queryAllByText(/\d songs?\b/).length).toBeGreaterThan(0));
     expect(sheet()).toBeNull();
     rerender(<EventDetail {...props} event={gig('evt-a', 'sl-a')} startOnLivePack />);
     await waitFor(() => expect(sheet()).not.toBeNull());
@@ -102,7 +102,7 @@ describe('EventDetail from the live pack push', () => {
     localStorage.setItem('bw-live-pack:u-1', JSON.stringify({ auto: true, events: [], wifiOnly: false }));
     const props = { onClose: vi.fn(), isAdmin: false, currentUserId: 'u-1' };
     const { rerender } = render(<EventDetail {...props} event={gig('evt-a', 'sl-a')} />);
-    await waitFor(() => expect(screen.queryAllByText('Empire State of Mind').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.queryAllByText(/\d songs?\b/).length).toBeGreaterThan(0));
     rerender(<EventDetail {...props} event={gig('evt-a', 'sl-a')} startOnLivePack />);
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));

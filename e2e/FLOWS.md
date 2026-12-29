@@ -34,7 +34,7 @@ check (`app.check`) on each screen it reaches.
 | Lineup: untick yourself; an empty lineup never invites everyone; presets; musician fee → payouts | `event-edit` | full |
 | Setlist: load a template, remove a song | `event-edit` | full |
 | To-dos: load a list, add, rename, delete | `event-edit` | full |
-| Client & notes | `event-edit` | full |
+| For the band; Client (admins only) | `event-edit` | full |
 | Rehearsal: roster, studio cost (paid / free), focus songs, notes | `event-edit` | full |
 | Personal gig keeps its Edit button; gigs/rehearsals have none | `event-edit` | full |
 | Leaving an editor with unsaved changes asks (Cancel, ✕, Escape) | `unsaved-changes` | full |
@@ -56,6 +56,10 @@ check (`app.check`) on each screen it reaches.
 | Admin → member on the same device: cached client and price are gone (also with a slow cache) | `member-readonly` | all |
 | Member → admin on the same device: the client shows and a new contract is filled in (slow cache) | `member-readonly` | all |
 | RSVP: only I'm in / I can't, the answer sticks (rehearsal and gig) | `rsvp` | full |
+| How far a gig is, beside the answer, on Home and on its page; the start stays on the device | `travel-time` | full |
+| The gig of who plays it, days before: their tiles, when to leave, the band in one list, no large button; Live in Options | `member-gig` | all |
+| A time that changed is said on top until it is closed | `member-gig` | full |
+| On the day: Leave by, Directions and how to get in; Live from half an hour before the soundcheck | `member-gig` | all |
 | RSVP: an old "maybe" asks to choose (rehearsal and gig) | `rsvp` | full |
 | RSVP: after answering a gig invitation, the next event opened stays open | `rsvp` | full |
 | Rehearsal proposals: member proposes; admin sees "Open until", declines with a reason | `rehearsal-proposals` | full |
@@ -84,7 +88,7 @@ check (`app.check`) on each screen it reaches.
 | Stage manager (Regia): turning it on opens its full screen (Live's own parts: setlist with a Play per song, song, its views, Play in sync, Stop, Prev / Next, Options, Back to Live) fully on screen; Back to Live asks only while something plays and leaves the Regia card with the setlist usable under it | `stage-live` | all (laptop skipped: the floor wedge has no Regia) |
 | Stage manager: a row tap cues a song on the Regia only (the member stays on the song on air); Play in sync, or a row's own Play, sends the band there and plays it; Pause reaches the member; Stop only when held | `stage-live` | full |
 | Stage manager: a song off the setlist from the full screen goes in right after the current one, for everyone | `stage-live` | full |
-| Stage manager full screen: swipe / arrows / pedal cue without touching the audio, no row starts a song, number keys switch the view, Back to Live asks only while something plays, the card reopens it, turning on opens it again; the same row, title, bar and Options as Live | vitest `StageRegiaFull`, `oneStage` | unit |
+| Playback, full screen: swipe / arrows / pedal cue without touching the audio, no row starts a song, number keys switch the view, Back to Live asks only while something plays, the card reopens it, turning on opens it again; the same row, title, bar and Options as Live | vitest `StageRegiaFull`, `oneStage` | unit |
 | Stage manager for one event, given to a member (L4, 219): the admin names a member on the gig page and takes it back (saved on that event only); the member named is told, turns the stage manager on in Live like an admin and leaves with Back to Live, with no "song off the setlist"; on another gig, or not named, no row and no control | `stage-manager-member` | all (Live parts skipped on laptop: the floor wedge has no Regia) |
 | Stage manager for one event, on the server: who can be named and by whom, leads that event only (Realtime policy + Bluetooth signing key), the key changes when it is taken away or the member leaves; a gig copied or moved to another band keeps nobody who is not in the band; someone deleting their account cannot be named (180's guard) | PGlite `event_stage_manager` | unit |
 | Offline (live pack): a gig opened online shows "Offline ready"; with no network it still opens Live with its songs and "Offline · content from …" (admin and member) | `stage-offline` | all |
@@ -214,7 +218,7 @@ Every path of the XState models in `models/`; the list of paths per model is in
 | Rehearsal proposal: propose, weekly limit, withdraw, decline (with reason), Build poll → rehearsal, expiry | `xstate-lifecycles` | phone-portrait (+ wide subset) |
 | Availability poll: builder, discard, publish, fast votes, lock in, cancel, delete, invitees only | `xstate-lifecycles` | phone-portrait (+ wide subset) |
 | Overview card edit per card type: Cancel, ✕, Escape, Back, Save, switch card; member sees no edit; setlist draft | `xstate-lifecycles` | phone-portrait (+ wide subset, `@duo-book`) |
-| Quote → sent → declined / accepted → gig / contract / rider; Revert to quote; Confirm as gig + Undo | `xstate-lifecycles` | phone-portrait (+ wide subset) |
+| Quote → sent → declined / accepted → gig / contract / rider; Revert to quote; Confirm gig + Undo | `xstate-lifecycles` | phone-portrait (+ wide subset) |
 | Deputies: list, unlink, Find a deputy → Ask in the app; claim link → Deputy gigs → answers; no-band home | `xstate-lifecycles` | phone-portrait (+ wide subset) |
 | Auth links: expired (query / fragment) → new link → reset; server error → sign in; Back not to the dead link | `xstate-lifecycles` | phone-portrait (+ wide subset) |
 

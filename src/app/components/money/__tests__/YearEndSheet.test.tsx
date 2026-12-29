@@ -92,7 +92,7 @@ describe('YearEndSheet (plan F7)', () => {
     expect(mocks.rows).toHaveBeenCalledWith('band-1', '2026-01-01', '2026-12-31');
     expect(row('member:leo').textContent).toContain('$2,000.00');
     expect(row('member:marta').textContent).toContain('$250.50');
-    expect(row('member:marta').textContent).toContain('still owed $250.00');
+    expect(row('member:marta').textContent).toContain('$250.00 still owed for 2026');
     expect(row('deputy:d-dana').textContent).toContain('$220.00');
     expect(row('deputy:d-dana').textContent).toContain('BandWith does not record money sent to subs');
     expect(screen.getByTestId('year-end-paid').textContent).toBe('$2,250.50');
@@ -290,5 +290,21 @@ describe('YearEndSheet (plan F7)', () => {
     open();
     await screen.findByText('Exports arrive with the next update.');
     expect(screen.queryByTestId('export-income')).toBeNull();
+  });
+});
+
+describe('US tax words only for a US band', () => {
+  const at = (timeZone: string | null) => render(<YearEndSheet open onClose={() => {}} bandId="band-1" bandName="Velvet Static" thisYear={2026} timeZone={timeZone} />);
+  it('a New Zealand band in US dollars never reads them', async () => {
+    mocks.pricing.mockResolvedValue({ currency: 'USD' });
+    at('Pacific/Auckland');
+    await screen.findAllByTestId('year-end-row');
+    expect(document.body.textContent).not.toMatch(/1099|W-9/);
+  });
+  it('an American band in euros with no country does', async () => {
+    mocks.pricing.mockResolvedValue({ currency: 'EUR' });
+    at('America/Chicago');
+    await screen.findAllByTestId('year-end-row');
+    await waitFor(() => expect(document.body.textContent).toMatch(/1099-NEC/));
   });
 });

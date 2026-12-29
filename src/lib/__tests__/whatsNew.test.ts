@@ -24,6 +24,8 @@ import {
 
 /** The release before: flags, grouped lines and the tour's badge are checked on it. */
 const LIVE = RELEASES.find((r) => r.id === '2026-12-live-v2')!;
+/** 2.0, out since Dec 28. */
+const TWO = RELEASES.find((r) => r.id === '2027-01-app-2')!;
 /** Out since Dec 22: people closed these cards. */
 const BEFORE = RELEASES.find((r) => r.id === '2026-12-no-signal')!;
 /** 1.1.0, out since Dec 23: the last release with a "New" badge (Add song). */
@@ -39,7 +41,8 @@ describe('who gets What\'s new', () => {
   it('an account from before the release: yes; one made after it (it gets the tour): no, not even weeks later', () => {
     expect(isExistingAccount(OLD, CURRENT, NOW)).toBe(true);
     expect(isExistingAccount(FRESH, CURRENT, NOW)).toBe(false);
-    expect(isExistingAccount(FRESH, CURRENT, Date.parse('2027-02-20T12:00:00Z'))).toBe(false);
+    // Out, with its day set: not even weeks later.
+    expect(isExistingAccount(FRESH, TWO, Date.parse('2027-02-20T12:00:00Z'))).toBe(false);
     expect(isExistingAccount(null, CURRENT, NOW)).toBe(false);
   });
 
@@ -56,7 +59,7 @@ describe('who gets What\'s new', () => {
     }
     expect(itemsFor(BEFORE, { hasBand: false }).map((i) => i.id)).toEqual(['in-front']);
     // With no band, 2.0 is its new look; a release all about a band's things shows no empty card.
-    expect(itemsFor(CURRENT, { hasBand: false }).map((i) => i.id)).toEqual(['new-look']);
+    expect(itemsFor(TWO, { hasBand: false }).map((i) => i.id)).toEqual(['new-look']);
     expect(itemsFor(TODOS, { hasBand: false })).toEqual([]);
     expect(shouldShowCards({ userId: 'u6', createdAt: OLD, hasBand: false, tourRunning: false, now: NOW, release: TODOS })).toBe(false);
   });
@@ -104,18 +107,15 @@ describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
   });
 });
 
-describe('this release (2.0): the look, the song, Live, no signal, then the smaller things', () => {
-  const ON = { hasBand: true, flags: { live_v2: true, my_songs: true } };
-  it('its cards in order, at most 7; the scores only where they are on (docsScores.test.ts); no place carries "New"', () => {
-    expect(CURRENT.items.map((i) => i.id)).toEqual(['new-look', 'my-songs', 'song-ready', 'song-writing', 'one-play', 'works-offline', 'also-2-0']);
+describe('this release (2.1): the track, the count, the stage, the rider, your part, who is free', () => {
+  const ON = { hasBand: true, flags: { live_v2: true } };
+  it('its cards in order, at most 7, all the band’s; no place carries "New"', () => {
+    expect(CURRENT.items.map((i) => i.id)).toEqual(['words-follow', 'count-1234', 'stage-inputs', 'rider-ready', 'gig-day', 'whos-free', 'one-night']);
     expect(CURRENT.items.length).toBeLessThanOrEqual(MAX_CARDS);
     expect(itemsFor(CURRENT, ON)).toHaveLength(CURRENT.items.length);
-    expect(itemsFor(CURRENT, { hasBand: true, flags: { live_v2: false } }).map((i) => i.id)).not.toContain('one-play');
-    // My songs is the person's: with no band too, and nowhere while its flag is off.
-    expect(itemsFor(CURRENT, { hasBand: false, flags: { my_songs: true } }).map((i) => i.id)).toEqual(['new-look', 'my-songs']);
-    expect(itemsFor(CURRENT, { hasBand: true, flags: { live_v2: true } }).map((i) => i.id)).not.toContain('my-songs');
-    // Every line fits the card, so the Academy page and the card say the same.
-    expect(CURRENT.items[CURRENT.items.length - 1].lines!.length).toBeLessThanOrEqual(MAX_LINES);
+    expect(itemsFor(CURRENT, { hasBand: true, flags: { live_v2: false } }).map((i) => i.id)).not.toContain('count-1234');
+    expect(itemsFor(CURRENT, { hasBand: false })).toEqual([]);
+    expect(CURRENT.items.find((i) => i.id === 'count-1234')!.body).toContain('The count is now 1 2 3 4. You come in after 4.');
     const who = { userId: 'u8', createdAt: OLD, now: NOW };
     expect(badgeShown('add-song', who)).toBe(false);
     expect(badgeShown('tour', who)).toBe(false);
@@ -124,14 +124,15 @@ describe('this release (2.0): the look, the song, Live, no signal, then the smal
 
   // A card added to a release already out is never seen by who closed its cards: a new release, a new entry.
   it('a release already out keeps the cards it went out with', () => {
-    expect(RELEASES.map((r) => r.id)).toEqual(['2027-01-app-2', '2026-12-todos-gear', '2026-12-no-signal', '2026-12-live-v2']);
+    expect(RELEASES.map((r) => r.id)).toEqual(['2027-01-app-2-1', '2027-01-app-2', '2026-12-todos-gear', '2026-12-no-signal', '2026-12-live-v2']);
     expect(TODOS.items.map((i) => i.id)).toEqual(['todos', 'gear-list', 'contract-ready', 'not-needed', 'timed-lyrics', 'pause', 'home-wide']);
     expect(BEFORE.items.map((i) => i.id)).toEqual(['no-signal', 'song-editor', 'one-tap-answer', 'cancel-undo', 'subs-rehearsals', 'in-front']);
+    expect(TWO.items.map((i) => i.id)).toEqual(['new-look', 'my-songs', 'song-ready', 'song-writing', 'one-play', 'works-offline', 'also-2-0']);
     const ids = RELEASES.flatMap((r) => r.items.map((i) => i.id)).filter((id) => id !== 'practice');
     expect(new Set(ids).size, 'a card is in one release only').toBe(ids.length);
   });
 
-  it.each([TODOS, BEFORE, LIVE])('who closed the cards of $id gets these once; a new account none', (before) => {
+  it.each([TWO, TODOS, BEFORE, LIVE])('who closed the cards of $id gets these once; a new account none', (before) => {
     const who = { userId: 'u8', createdAt: OLD, hasBand: true, tourRunning: false, now: NOW };
     markCardsSeen('u8', before);
     expect(shouldShowCards(who)).toBe(true);

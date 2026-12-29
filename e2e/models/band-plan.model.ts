@@ -28,7 +28,7 @@ export const bandPlan = defineLifecycle({
       on: { SWITCH_ON: 'free' },
     },
     free: {
-      see: 'Settings → Plan: Free, "Every tool, with limits on how many." and the meters.',
+      see: 'Settings → Plan: Free, "Everything you need to play, with a few limits." and the meters.',
       source: 'PlanSection.tsx; planText.ts planLine, planUsageRows',
       on: { START_TRIAL: 'trial', SUBSCRIBE: 'pro', GRANT: 'granted' },
     },
@@ -43,7 +43,7 @@ export const bandPlan = defineLifecycle({
       on: { PAYMENT_FAILS: 'pastDue' },
     },
     pastDue: {
-      see: 'Still Pro (inside the grace days), "The last payment didn’t go through. Update the card to keep Pro."',
+      see: 'Still Pro (inside the grace days), "The last payment didn’t go through. Update the card by (the last day of grace) to keep Pro."',
       source: 'resolvePlan (past_due, grace_days); planLine',
       on: { PAYMENT_RECOVERS: 'pro', CANCELLED: 'free' },
     },

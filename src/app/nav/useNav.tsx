@@ -62,7 +62,7 @@ export interface Nav {
   /** The latest state, for handlers that run after a render (timers, listeners). */
   now: () => NavState;
   /** The back-handler depth of the page in front (see handleBackFromStack's floor). */
-  backFloor: () => number;
+  backFloor: (key?: number) => number;
   /** Runs `open` for a notification: the gig, chat or notice it opens never takes the place of the one on screen, so Back returns to it. */
   inFront: (open: () => void, opts?: { again?: boolean; own?: boolean }) => void;
   /** How many times a menu item opened a fresh section: what waited for a Back before it is gone. */
@@ -158,7 +158,9 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     if (latest.current.seq !== before.seq) floors.current.set(latest.current.seq, backDepth());
     rawDispatch(a);
   }, []);
-  const backFloor = useCallback(() => {
+  // `key`: of that page alone, whatever opened on it since.
+  const backFloor = useCallback((key?: number) => {
+    if (key != null) return floors.current.get(key) ?? 0;
     const top = topOf(latest.current);
     const keys = [top.over?.key, top.hub?.key, top.detail?.key, top.aside?.key].filter((k): k is number => typeof k === 'number');
     if (!keys.length) return 0;

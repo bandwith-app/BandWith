@@ -42,7 +42,7 @@ vi.mock('@/lib/services/eventRowSave', () => ({
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }) }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => null, useBand: () => ({ selectedBand: null, bands: [] }) }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({
@@ -207,11 +207,11 @@ describe('Member privacy and RSVP on a gig', () => {
   it("a member never sees the gig's client, even from cached admin data", async () => {
     const cached: EventData = { ...gig, clientName: 'Aurora Events', clientPhone: '+39 02 555', clientEmail: 'hi@aurora.test', dressCode: 'All black' };
     render(<EventDetail event={cached} onClose={vi.fn()} isAdmin={false} userResponse="accepted" currentUserId="u-2" />);
-    await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getByTestId('row-lineup').textContent).toMatch(/\d of \d going/));
     expect(screen.queryByText('Aurora Events')).toBeNull();
     expect(screen.queryByText('+39 02 555')).toBeNull();
     expect(screen.queryByText('hi@aurora.test')).toBeNull();
-    expect(screen.queryByText('CLIENT & NOTES')).toBeNull();
+    expect(screen.queryByTestId('gig-client-card')).toBeNull();
     // Logistics stay visible.
     expect(screen.getAllByText('All black').length).toBeGreaterThan(0);
   });
@@ -236,7 +236,7 @@ describe('Member privacy and RSVP on a gig', () => {
 
   it('a member who already answered GOING sees no Maybe prompt on a gig', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin={false} userResponse="accepted" onRespond={vi.fn()} canRespond currentUserId="u-2" />);
-    await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getByTestId('row-lineup').textContent).toMatch(/\d of \d going/));
     expect(screen.queryByText("Your answer was Maybe. Can you say yes or no now?")).toBeNull();
   });
 });

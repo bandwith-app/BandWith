@@ -28,12 +28,14 @@ vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
 const remove = vi.fn();
+/** Marta's role, and Jonah's: who else is an admin. */
+const roles = vi.hoisted(() => ({ marta: 'member', jonah: 'member' }));
 vi.mock('@/lib/services/bands', () => ({
   getBandMembers: vi.fn(async () => ({
     data: [
       { id: 'm1', user_id: 'me', band_id: 'b1', role: 'admin', is_active: true, instrument: 'Guitar', profile: { id: 'me', full_name: 'Leo M.', email: 'leo@example.com' } },
-      { id: 'm2', user_id: 'u-jonah', band_id: 'b1', role: 'member', is_active: true, instrument: 'Bass', profile: { id: 'u-jonah', full_name: 'Jonah R.', email: 'jonah@example.com' } },
-      { id: 'm3', user_id: 'u-marta', band_id: 'b1', role: 'member', is_active: true, instrument: 'Bass', profile: { id: 'u-marta', full_name: 'Marta C.', email: 'marta@example.com' } },
+      { id: 'm2', user_id: 'u-jonah', band_id: 'b1', role: roles.jonah, is_active: true, instrument: 'Bass', profile: { id: 'u-jonah', full_name: 'Jonah R.', email: 'jonah@example.com' } },
+      { id: 'm3', user_id: 'u-marta', band_id: 'b1', role: roles.marta, is_active: true, instrument: 'Bass', profile: { id: 'u-marta', full_name: 'Marta C.', email: 'marta@example.com' } },
     ],
     error: null,
   })),
@@ -60,6 +62,7 @@ globalThis.ResizeObserver = class {
 import { BandMembersView } from '../BandMembersView';
 
 beforeEach(() => {
+  Object.assign(roles, { marta: 'member', jonah: 'member' });
   remove.mockReset().mockResolvedValue({ error: null });
   gigs.mockReset().mockResolvedValue({
     data: [
@@ -76,6 +79,21 @@ const askRemove = async () => {
   fireEvent.click(await screen.findByRole('button', { name: /Remove from band/ }));
 };
 
+// Third walk P2: the only admin read that "the other admins are told".
+describe('the other admins are told only when there is one', () => {
+  const words = async (which: { marta?: string; jonah?: string }, n = 2) => {
+    Object.assign(roles, which);
+    if (n === 1) gigs.mockResolvedValue({ data: [{ eventId: 'e1', title: 'Club night', date: '2027-01-15', role: 'Bass' }], error: null });
+    render(<BandMembersView onClose={() => {}} />);
+    await askRemove();
+    return (await screen.findByText(/^Their spot opens on/)).textContent;
+  };
+  it('no other admin', async () => expect(await words({})).toBe('Their spot opens on 2 gigs: you find a sub on each.'));
+  it('no other admin, one gig', async () => expect(await words({}, 1)).toBe('Their spot opens on 1 gig: you find a sub there.'));
+  it('the only other admin is who goes', async () => expect(await words({ jonah: 'admin' })).toBe('Their spot opens on 2 gigs: you find a sub on each.'));
+  it('another admin', async () => expect(await words({ marta: 'admin' })).toBe('Their spot opens on 2 gigs: you find a sub on each, and the other admins are told.'));
+});
+
 describe('192: removing a member shows the gigs that lose them', () => {
   it('lists the gigs before Remove, then each one offers Find a sub over Members', async () => {
     const onOpenEvent = vi.fn();
@@ -86,7 +104,7 @@ describe('192: removing a member shows the gigs that lose them', () => {
     const list = await screen.findByRole('list', { name: 'Gigs that lose Jonah R.' });
     expect(within(list).getByText('Club night')).toBeTruthy();
     expect(within(list).getByText('Rooftop Session')).toBeTruthy();
-    expect(screen.getByText('Their spot opens on 2 gigs: you find a sub on each, and the other admins are told.')).toBeTruthy();
+    expect(screen.getByText('Their spot opens on 2 gigs: you find a sub on each.')).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     });

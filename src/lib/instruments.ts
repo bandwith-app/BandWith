@@ -9,10 +9,10 @@ import { t } from '@/lib/i18n';
 
 /** Canonical key → phrases that mean it (lowercase, accents removed). Longer phrases are tried first. */
 const ALIASES: Record<string, string[]> = {
-  'double-bass': ['double bass', 'upright bass', 'contrabass', 'contrabbasso', 'contrebasse', 'kontrabass', 'contrabajo', 'contrabaixo', 'standup bass', 'stand up bass'],
+  'double-bass': ['double bass', 'upright bass', 'contrabass', 'contrabbasso', 'contrebasse', 'kontrabass', 'contrabajo', 'contrabaixo', 'standup bass', 'stand up bass', 'doublebass', 'acoustic bass', 'string bass'],
   bass: ['bass guitar', 'electric bass', 'bass', 'basso', 'bassista', 'bassist', 'basse', 'bajo', 'baixo'],
   drums: ['drums', 'drum kit', 'drummer', 'batteria', 'batterista', 'batterie', 'bateria', 'schlagzeug', 'schlagzeuger', 'drum'],
-  percussion: ['percussion', 'percussions', 'percussioni', 'percussionist', 'percusion', 'percussao', 'perkussion', 'cajon', 'congas'],
+  percussion: ['percussion', 'percussions', 'percussioni', 'percussionist', 'percusion', 'percussao', 'perkussion', 'cajon', 'congas', 'conga', 'bongos', 'bongo', 'djembe', 'tambourine', 'shaker'],
   keys: ['keyboards', 'keyboard', 'keys', 'piano', 'pianist', 'pianoforte', 'pianista', 'tastiere', 'tastiera', 'synth', 'synths', 'synthesizer', 'organ', 'organo', 'hammond', 'teclados', 'teclado', 'claviers', 'clavier', 'keyboarder'],
   guitar: ['electric guitar', 'acoustic guitar', 'lead guitar', 'rhythm guitar', 'guitar', 'guitarist', 'chitarra', 'chitarrista', 'guitare', 'guitarra', 'gitarre', 'gitarrist'],
   vocals: ['lead vocals', 'backing vocals', 'vocals', 'vocal', 'vocalist', 'voice', 'singer', 'voce', 'cantante', 'chant', 'chanteur', 'chanteuse', 'voz', 'gesang', 'sanger', 'cori'],
@@ -20,6 +20,8 @@ const ALIASES: Record<string, string[]> = {
   trumpet: ['trumpet', 'tromba', 'trompette', 'trompeta', 'trompete', 'flugelhorn'],
   trombone: ['trombone', 'posaune', 'trombon'],
   violin: ['violin', 'violino', 'violon', 'violin', 'violino', 'geige', 'fiddle'],
+  // Named here so its "bass" is not read as the bass.
+  'bass-clarinet': ['bass clarinet', 'clarinetto basso', 'clarinete bajo', 'clarinette basse', 'bassklarinette'],
   cello: ['cello', 'violoncello', 'violoncelle', 'violonchelo', 'violoncelo'],
   dj: ['dj', 'deejay', 'disc jockey'],
 };

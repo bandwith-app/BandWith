@@ -20,6 +20,7 @@ import { Card } from '@/app/components/bw/Screen';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { quoteStateText, quoteTurn, signalsOf } from '@/lib/quoteTurn';
+import { earlierClient } from '@/lib/earlierClient';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { PillButton } from '@/app/components/bw/Form';
 import { NamedLabel } from '@/app/components/bw/NamedLabel';
@@ -31,6 +32,7 @@ import {
   getBalanceGig,
   getQuoteLinkState,
   quoteLinkUrl,
+  replyNoticeMessage,
   isLinkChangedError,
   recipientChangedAt,
   replyToQuoteClient,
@@ -47,8 +49,12 @@ import {
 import { isQuoteMovedError, quoteUpdateRecord, updateQuote } from '@/lib/services/quotes';
 import { acceptedDifferences, acceptedFields, canKeep, keepAccepted } from '@/lib/services/acceptedVersion';
 import { acceptedWords, askAboutChange, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
+import { balanceToAskAgain } from '@/lib/quoteBalance';
+import { PendingChange, ReplaceFirst } from '@/app/components/quotes/QuoteChange';
 import { samePlace } from '@/lib/services/acceptedQuote';
 import { updateEvent } from '@/lib/services/events';
+import { eventContractState } from '@/lib/services/contracts';
+import { contractStateText } from '@/lib/contractForm';
 import { useAlive } from '@/lib/useAlive';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
@@ -62,6 +68,8 @@ import { currencySymbol } from '@/lib/currency';
 import { paidGigOf } from '@/lib/paidAmount';
 import { clientPaidOf, isSettled, paidWords } from '@/app/components/money/clientPaid';
 import { noteQuoteGigStatus, useQuoteConfirmFailure } from '@/lib/quoteConfirmFailures';
+import { quoteOccasion } from '@/lib/quoteFacts';
+import { TellClientSheet } from './TellClientSheet';
 import { askSpot, spot, useSpotAsk, useSpotLoaded, type SpotAsk } from '@/lib/spotlight';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
@@ -78,6 +86,8 @@ export interface QuoteClientLinkProps {
   onSend: (kind: QuoteMessageKind) => void;
   /** Bumped by the parent after the send sheet changed the link. */
   refreshKey?: number;
+  /** The client has not been told what is saved: the quote's own "Sent to" line names nobody. */
+  onNotTold?: (notTold: boolean) => void;
   /** The quote's status changed on the client's side (refresh the list). */
   onStatusSeen?: (status: string, how: { opening: boolean; byClient: boolean }) => void;
   onCreateGig?: () => void;
@@ -88,12 +98,17 @@ export interface QuoteClientLinkProps {
   gigRetryAbove?: boolean;
   /** Unused since 148: the gig itself is read (confirmed or not). */
   hasGig?: boolean;
-  onPrepareContract?: () => void;
+  onPrepareContract?: (gigId: string | null) => void;
   /** Opens the final balance (saldo, migration 168). */
   onBalance?: () => void;
   /** Opens "Deposit received" (migration 168). */
   onDeposit?: () => void;
   notify?: (text: string, tone?: 'ok' | 'error') => void;
+  signer?: string | null;
+  /** F9: who in the band recorded an answer. */
+  adminName?: (userId: string) => string | null;
+  /** 352: this quote took the place of the first one the client accepted for the day. */
+  onReplaced?: (eventId: string | null) => void;
   /** 156: an expired quote goes out again with a new date (the editor offers the renewal). */
   onRenew?: () => void;
   /** 2.0: a declined quote starts again from a copy. */
@@ -110,6 +125,8 @@ export interface QuoteClientLinkProps {
   onGigStatus?: (status: string) => void;
   /** The gig was moved from here to the quote's place. */
   onGigMoved?: (eventId: string) => void;
+  /** Signs the messages to the client: there is a reply, a change is asked (352). */
+  bandName?: string | null;
   /** The quote went back to what the client accepted: it is read again. */
   onQuoteChanged?: () => void;
   /** 2.0: the quote's own parts (prices, client), between its history and the link's tools. */
@@ -196,6 +213,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   onSend,
   refreshKey = 0,
   onStatusSeen,
+  onNotTold,
   onCreateGig,
   onOpenGig,
   creatingGig,
@@ -204,6 +222,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   onBalance,
   onDeposit,
   notify,
+  signer,
+  adminName,
+  onReplaced,
   onRenew,
   onCopy,
   bar,
@@ -213,6 +234,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   onGigStatus,
   onGigMoved,
   onQuoteChanged,
+  bandName,
   children,
 }) => {
   const t = useT();
@@ -266,6 +288,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const focusReply = useRef(!!startReply);
   const [allHistory, setAllHistory] = useState(false);
   const [confirm, setConfirm] = useState<'rotate' | 'revoke' | null>(null);
+  /** "New link" asked in the fold below: its question opens there, not in the card higher up. */
+  const [askedBelow, setAskedBelow] = useState(false);
   const [copied, setCopied] = useState(false);
   const lastStatus = useRef<string | null>(null);
   // Kept in a ref so a new callback from the parent doesn't reload the state.
@@ -343,6 +367,17 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     { enabled: wantsSteps },
   );
   const reloadGig = gigLoad.reload;
+  // The gig's own contract: said as it stands, and opened. No second one from here.
+  const contractGig = gigLoad.data?.id ?? quote.convertedToEventId ?? null;
+  const contractLoad = useLoad(
+    async () => {
+      const res = await eventContractState(String(contractGig));
+      if (res.error) throw res.error;
+      return res.data?.state ?? null;
+    },
+    [contractGig, refreshKey],
+    { enabled: quote.status === 'ACCEPTED' && !!onPrepareContract && !!contractGig },
+  );
   // L-2: a read that shows the gig confirmed or played ends an old failure.
   const gigReadStatus = gigLoad.data ? gigLoad.data.status : undefined;
   const onGigStatusRef = useRef(onGigStatus);
@@ -448,6 +483,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const untold = behind?.quoteId === quote.id ? behind.untold : NO_DIFFERENCE;
   const acceptedOther = behind?.quoteId === quote.id ? behind.accepted : NO_DIFFERENCE;
   const unannounced = !announced || untold.length > 0;
+  // I2: read below, once where the quote stands is known.
+  const notTold = useRef(false);
+  useEffect(() => onNotTold?.(notTold.current));
   // The question kept as a draft has the prices of when it was written: untouched, it is written again;
   // with the person's own words in it, it stays and it is said.
   const linkLang = useLocaleReady((link?.lang ?? 'en') as Locale);
@@ -489,8 +527,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     const line = 'border-border';
     const muted = 'text-muted-foreground';
     const contract = onPrepareContract ? (
-      <PillButton variant="outline" size="md" icon={<FileSignature className="w-4 h-4" />} onClick={onPrepareContract}>
-        {t('Prepare contract')}
+      <PillButton variant="outline" size="md" icon={<FileSignature className="w-4 h-4" />} onClick={() => onPrepareContract(contractGig)}>
+        {!contractGig || contractLoad.data === null ? t('Prepare contract') : contractLoad.data ? contractStateText(contractLoad.data, t) : t('Contract')}
       </PillButton>
     ) : null;
     if (!wantsSteps) return { body: contract, act: null };
@@ -525,10 +563,12 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     const paid = gig ? clientPaidOf({ ...paidGigOf(gig as unknown as Record<string, unknown>, link?.deposit_received_amount), cancelled: gigState === 'cancelled' }) : null;
     const gigMoney = (n: number) => formatQuoteMoney(n, currencySymbol(gig?.currency || quote.currency), intlLocale());
     const balanceAsked = !!link?.balance_sent_at;
+    // They said yes to another price after it was asked: what is left is the band's to ask, before the gig too.
+    const balanceAgain = balanceToAskAgain(link) && link?.change?.status !== 'asked';
     // Before the gig a booked quote leads to its gig; the balance is asked for once it was played (or from its row).
     const gigDay = String(gig?.event_date || quote.eventDate || '').slice(0, 10);
     const gigPlayed = !onOpenGig || !gig || (!!gigDay && gigDay <= todayLocal());
-    const depositDue = !!onDeposit && depositAsked && !depositDone && gigState !== 'cancelled';
+    const depositDue = !!onDeposit && depositAsked && !depositDone && gigState !== 'cancelled' && !balanceAgain;
     // As the sheet it opens: the gig's own amount, else the quote's.
     const depositSum = Number(gig?.deposit_amount) > 0 ? Number(gig?.deposit_amount) : quoteDepositMoney(quote);
     const depositMoney = depositSum > 0 ? formatQuoteMoney(depositSum, currencySymbol((quote.currency || gig?.currency || 'EUR').toUpperCase()), intlLocale()) : '';
@@ -574,7 +614,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       rows.push({
         key: 'balance',
         label: t('Balance'),
-        value: paid ? paidWords(paid, gigMoney, t) : balancePaid ? t('Paid') : balanceAsked ? t('Asked') : t('Not asked yet'),
+        value: paid ? paidWords(paid, gigMoney, t) : balancePaid ? t('Paid') : balanceAsked ? t('Asked') : balanceAgain ? t('To ask again') : t('Not asked yet'),
         done: balancePaid && (!paid || isSettled(paid)),
         // L-5: a cancelled or missing gig has no balance to open; one paid before it was cancelled does (Undo, for money given back).
         action: (gigState === 'cancelled' && !balancePaid) || gigState === 'none' ? undefined : { label: t('Open', { context: 'verb' }), onClick: onBalance },
@@ -595,7 +635,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           : // More came in than the price is now: said before any balance is asked.
             onBalance && linkKnown && paid?.gap?.unsettled
             ? { words: t('Open balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
-            : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && gigPlayed
+            : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && (gigPlayed || balanceAgain)
             ? { words: t('Request balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
             : onBalance && linkKnown && paid?.gap?.owed && gigPlayed
             ? { words: t('Open balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
@@ -653,7 +693,11 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       case 'updated':
         return t('Quote updated · version {n}', { n: a.version ?? '' });
       case 'accepted':
-        return t('Accepted by {name}', { name: a.body || t('the client') });
+        return a.actor_id && adminName?.(a.actor_id) ? t('Marked as accepted by {name}', { name: adminName(a.actor_id)! }) : t('Accepted by {name}', { name: a.body || t('the client') });
+      case 'change_declined':
+        return a.body ? t('The client said no to the change: “{reason}”', { reason: a.body }) : t('The client said no to the change');
+      case 'change_withdrawn':
+        return t('Change taken back');
       case 'declined':
         return a.body ? t('Declined: “{reason}”', { reason: a.body }) : t('Declined');
       case 'link_rotated':
@@ -748,6 +792,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     </div>
   ) : null;
 
+  const [tellClient, setTellClient] = useState<string | null>(null);
   const sendReply = async () => {
     const body = reply.trim();
     if (!body || replying || draftOrphaned || draftReaddressed) return;
@@ -781,7 +826,13 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     // Round 4: the email of that same link (the server sends nothing if it was replaced).
     if (recipientEmail) emailed = (await sendQuoteEmail(quote.id, 'reply', on?.id)).ok;
     setReplying(false);
-    notify?.(emailed ? t('Reply sent. The client also got it by email.') : t('Reply sent. It shows on the client’s page.'));
+    if (emailed || !on?.token) notify?.(emailed ? t('Reply sent. The client also got it by email.') : t('Reply sent. It shows on the client’s page.'));
+    else {
+      // Nothing told them (B10): the message with their link, in their language.
+      const lang = link?.lang ?? 'en';
+      await loadLocale(lang).catch(() => undefined);
+      if (alive.current) setTellClient(replyNoticeMessage(quote, { bandName, url: quoteLinkUrl(on.token), lang, to: link?.recipient_name || quote.clientName }));
+    }
     void load();
   };
 
@@ -890,18 +941,26 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const linkFinal = link?.status === 'accepted' || link?.status === 'declined';
   const status = linkFinal ? link!.status : quote.status === 'ACCEPTED' ? 'accepted' : quote.status === 'DECLINED' ? 'declined' : link?.status ?? 'draft';
   const answeredInApp = !linkFinal && status !== link?.status;
+  // F9: a yes recorded in the app is said with who recorded it, never as the client's own.
+  const lastYes = status === 'accepted' ? activity.filter((a) => a.kind === 'accepted').slice(-1)[0] : undefined;
+  const markedBy = lastYes?.actor_id ? adminName?.(lastYes.actor_id) ?? null : null;
   const final = status === 'accepted' || status === 'declined';
   const turn = quoteTurn(
     { ...quote, status: status === 'accepted' ? 'ACCEPTED' : status === 'declined' ? 'DECLINED' : status === 'discussing' ? 'NEGOTIATING' : status === 'viewed' ? 'VIEWED' : quote.status },
     quote.status === 'ACCEPTED' && gigLoad.data === undefined ? { ...known, gig: 'unknown' } : known,
   );
   const tone = turn.group === 'turn' ? 'bg-accent' : turn.group === 'booked' ? 'bg-foreground' : turn.group === 'waiting' ? 'bg-accent-quote' : 'bg-muted-foreground/60';
+  // I2: the link another person was given, still the one that opens this quote.
+  const earlier = !final && link && !link.revoked_at ? earlierClient(quote.id, link.token, quote.clientName || '') : null;
+  notTold.current = !final && (!!known.changed || !!known.newClient || !!earlier);
   const stateLabel = (
     <h2 className="flex items-baseline gap-2 bw-label-sm text-muted-foreground" data-testid="quote-state">
       <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', top && tone === 'bg-accent-quote' ? 'bg-current' : tone)} />
       {quoteStateText(turn.state, t)}
     </h2>
   );
+
+  const replaceFirst = status === 'accepted' && onReplaced ? <ReplaceFirst quote={quote} notify={notify} onReplaced={onReplaced} /> : null;
 
   if (!link || link.status === 'draft') {
     // Answered outside the link (by phone, in person) or closed: nothing to
@@ -916,11 +975,13 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
             {(!top || steps) && (
               <Card className="gap-3" {...spotAt('steps', { accepted: false, declined: false })}>
                 {!top && stateLabel}
+                {markedBy && <p className="bw-body-md">{t('Marked as accepted by {name}', { name: markedBy })}</p>}
                 {steps?.body}
               </Card>
             )}
             {mainButton(steps?.act ?? again)}
           </section>
+          {replaceFirst}
           {children}
         </>
       );
@@ -969,7 +1030,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const keepInBar = steps?.act === keepAct;
 
   const act: PageAct | null = revoked && !final
-    ? { words: t('New link'), spoken: t('Create a new link'), icon: <RefreshCw className="w-4 h-4" />, onClick: () => setConfirm('rotate') }
+    ? { words: t('New link'), spoken: t('Create a new link'), icon: <RefreshCw className="w-4 h-4" />, onClick: () => { setAskedBelow(false); setConfirm('rotate'); } }
     : steps
       ? steps.act
       : status === 'declined'
@@ -1144,7 +1205,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       return (
         <>
           <p className="bw-body-md">
-            {answeredInApp
+            {markedBy
+              ? t('Marked as accepted by {name}', { name: markedBy })
+              : answeredInApp
               ? t('You marked this quote as accepted.')
               : t('Accepted by {name} on {date} · version {n}', {
                   name: link.accepted_name || t('the client'),
@@ -1215,6 +1278,24 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
 
   return (
     <>
+      {/* What waits for the client comes before what they accepted: on a phone the accepted card fills the screen. */}
+      {status === 'accepted' && !revoked && link.change?.status === 'asked' && link.accepted_snapshot && (
+        <PendingChange
+          quote={quote}
+          link={link}
+          sent={activity.some((a) => (a.kind === 'sent' || a.kind === 'resent') && a.created_at > link.change!.at)}
+          bandName={bandName || ''}
+          signer={signer}
+          notify={notify}
+          onChanged={(settled) => {
+            void load();
+            if (settled) {
+              reloadGig();
+              onQuoteChanged?.();
+            }
+          }}
+        />
+      )}
       <section className="@container flex flex-col gap-3" aria-label={t('Client confirmation')}>
         {/* The outline of a notification's spot goes around the card, in the page's ink. */}
         {upThere(
@@ -1230,6 +1311,15 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           </>,
           stands,
         )}
+        {earlier && (
+          <Card className="gap-2 items-start">
+            <p className="bw-body-md">{t('{name} still has this link, and it now shows this quote.', { name: earlier })}</p>
+            <PillButton size="md" variant="outline" fullWidth={false} data-testid="quote-earlier-new-link" onClick={() => { setAskedBelow(false); setConfirm('rotate'); }}>
+              {t('New link')}
+            </PillButton>
+            {confirm === 'rotate' && !askedBelow && confirmCard}
+          </Card>
+        )}
         {(!top || steps || (asking && writing && !revoked) || (turn.state === 'gig_apart' && !!onOpenGig)) && (
           <div className="rounded-[24px]" data-spot-around="" {...(top ? {} : stands)}>
             <Card className="gap-3">
@@ -1239,7 +1329,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               {top && settle && <div className="flex flex-col gap-1.5">{settle}</div>}
               {steps?.body}
               {top && turn.state === 'gig_apart' && onOpenGig && <OpenGigButton onClick={onOpenGig} />}
-              {status === 'accepted' && !answeredInApp && (
+              {/* Not beside "Contract signed", nor while it isn't known yet: the two contradicted each other. */}
+              {status === 'accepted' && !answeredInApp && !markedBy && !(onPrepareContract && contractGig && (contractLoad.data === undefined || contractLoad.data === 'signed')) && (
                 <p className="bw-body-sm text-muted-foreground">{t('A recorded acceptance, not a signature: formal signing stays in Contracts.')}</p>
               )}
               {asking && replyForm}
@@ -1249,6 +1340,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         {/* While a reply is being written, Send reply is the button. */}
         {!(writing && asking) && mainButton(act)}
       </section>
+
+      {replaceFirst}
 
       {revoked && confirmCard}
 
@@ -1331,7 +1424,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               {t('Remind client')}
             </PillButton>
           )}
-          <PillButton variant="outline" size="md" className={cn(revoked && 'col-span-2')} icon={<RefreshCw className="w-4 h-4" />} onClick={() => setConfirm('rotate')}>
+          <PillButton variant="outline" size="md" className={cn(revoked && 'col-span-2')} icon={<RefreshCw className="w-4 h-4" />} onClick={() => { setAskedBelow(true); setConfirm('rotate'); }}>
             {t('New link')}
           </PillButton>
           {!revoked && (
@@ -1340,8 +1433,18 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
             </PillButton>
           )}
         </div>
-        {!revoked && confirmCard}
+        {!revoked && !(earlier && confirm === 'rotate' && !askedBelow) && confirmCard}
       </FoldCard>
+      <TellClientSheet
+        open={!!tellClient}
+        onClose={() => setTellClient(null)}
+        name={recipientName}
+        phone={quote.clientPhone}
+        email={recipientEmail}
+        subject={bandName ? t('{band}: {event}', { band: bandName, event: quoteOccasion(quote, link.lang).text }) : quoteOccasion(quote, link.lang).text}
+        text={tellClient ?? ''}
+        bandId={quote.bandId}
+      />
     </>
   );
 };

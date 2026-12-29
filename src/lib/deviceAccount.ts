@@ -76,6 +76,13 @@ export function onlyAccountHere(userId: string): boolean {
   return mine;
 }
 
+/** Kept with nobody's name on it, and says something about somebody: gone with whoever leaves (leftBehind). */
+export const LAST_PICK_KEY = 'bw.places.lastPick';
+/** By client: their email, or their name. */
+export const DOC_LANGUAGE_KEY = 'bw-doc-lang-v1';
+/** What a gig was paid, over its price. */
+export const PAID_PRICE_PREFIX = 'bw-paid-price:';
+
 /** What an account has not saved yet, by key: `<prefix><user id>`, then `:` and more for a rehearsal's session. */
 export const REHEARSAL_SESSION_PREFIX = 'bw-rehearsal-session:';
 export const POLL_SONGS_PREFIX = 'bw-poll-songs-v1:';

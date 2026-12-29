@@ -102,12 +102,21 @@ const stage = (l: StageLiveControls, me = 'u-me') => {
 };
 
 describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
-  it('the thin line: where we are and what comes next; struck songs are skipped', () => {
+  it('the thin line: where we are and what comes next; struck songs are skipped and keep their number', () => {
     stage(live(null, true));
     expect(screen.getByRole('button', { name: '01/03 Canal Street. Next: Superstition. Open the setlist' })).toBeTruthy();
     cleanup();
     stage(live(null, true, new Set(['r2'])));
-    expect(screen.getByRole('button', { name: '01/02 Canal Street. Next: Valerie. Open the setlist' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '01/03 Canal Street. Next: Valerie. Open the setlist' })).toBeTruthy();
+    // The leader's tablet and the member's phone, after a skipped song: one number.
+    const at = (w: number, h: number) => {
+      cleanup();
+      size(w, h);
+      stage({ ...live(null, true, new Set(['r2'])), index: 2 });
+      return screen.getAllByRole('button', { name: /Open the setlist$/ })[0].getAttribute('aria-label');
+    };
+    expect(at(390, 844)).toMatch(/^03\/03 Valerie/);
+    expect(at(1024, 768)).toMatch(/^03\/03 Valerie/);
   });
 
   it('a tap on the line opens the setlist (following goes on)', () => {
@@ -162,6 +171,29 @@ describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
     // Not the last song: no end card when it is over.
     stage(live(playing(30_000), true));
     expect(document.querySelector('[data-v2-set-end]')).toBeNull();
+  });
+
+  // Second walk, 2-E E3: one song played of eleven, and it said "11 songs played".
+  it('"songs played" only when this phone saw every one of them played to its end', () => {
+    const two = [songs[0], { ...songs[0], id: 'r4', songId: 's4', title: 'Bay Ridge' }];
+    const skipped = new Set<string>();
+    const at = (index: number, ms: number) => (
+      <StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={two} live={{ ...live({ ...playing(ms), songId: two[index].id! }, true, skipped), index }} crew={crew} currentUserId="u-me" onClose={vi.fn()} />
+    );
+    // Straight to the last one: how many were played, nobody can say.
+    render(at(1, 30_000));
+    expect(document.querySelector('[data-v2-set-end]')).toHaveTextContent('End of the setlist');
+    expect(document.querySelector('[data-v2-set-end]')).not.toHaveTextContent('played');
+    cleanup();
+    // The first one left half way: not certain either.
+    const half = render(at(0, 6_000));
+    half.rerender(at(1, 30_000));
+    expect(document.querySelector('[data-v2-set-end]')).not.toHaveTextContent('played');
+    cleanup();
+    const all = render(at(0, 30_000));
+    all.rerender(at(1, 6_000));
+    all.rerender(at(1, 30_000));
+    expect(document.querySelector('[data-v2-set-end]')).toHaveTextContent('2 songs played');
   });
 
   it('who leads, at the end of the setlist: nothing to stop, one action; while its track still sounds, Stop first and a plain Exit Live', () => {

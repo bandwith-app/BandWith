@@ -1,8 +1,8 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, systemBack, SEED, fullScreenOf } from '../support/flows';
+import { openEvent, systemBack, SEED, fullScreenOf, intoLive } from '../support/flows';
 import { openWith } from '../support/rehearsal';
-import { openWithFocusSongs, turnLiveV2Off, WEEKLY } from '../support/live';
+import { stageName, openWithFocusSongs, turnLiveV2Off, WEEKLY } from '../support/live';
 
 /**
  * "Song only" in gig Stage mode and rehearsal Live mode: the song (lyrics,
@@ -18,7 +18,7 @@ import { openWithFocusSongs, turnLiveV2Off, WEEKLY } from '../support/live';
 const isLaptop = () => test.info().project.name === 'duo-laptop';
 
 const liveDialog = (app: App, kind: 'gig' | 'rehearsal', title: string) =>
-  app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
+  app.page.getByRole('dialog', { name: stageName(app, title) });
 
 const songOnly = (app: App, song: string) => app.page.getByRole('dialog', { name: app.t('Song only: {title}', { title: song }) });
 
@@ -41,7 +41,7 @@ async function expectOffFolds(el: Locator, what: string) {
 }
 
 async function openLiveSong(app: App, kind: 'gig' | 'rehearsal', title: string) {
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await expect(liveDialog(app, kind, title)).toBeAttached();
   await app.settle();
   if (isLaptop()) {
@@ -92,12 +92,23 @@ async function expectSongOnly(app: App, song: string, text: RegExp) {
   await expect(view.getByRole('tablist')).toHaveCount(0);
   await expect(view.getByText(song, { exact: true }).filter({ visible: true })).toHaveCount(1);
   const buttons = view.getByRole('button');
-  const names = await buttons.evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')));
+  // After a move the leader has "Moved the band to X · Undo" for 3 s (walk E2): over the controls, in a
+  // line of its own, on no words. Read in one go, it may leave at any moment.
+  const all = await buttons.evaluateAll((bs) => bs.map((b) => {
+    const words = b.closest('[role="dialog"], [role="region"]')?.querySelector('[data-song-only-body]')?.getBoundingClientRect();
+    return { name: b.getAttribute('aria-label'), undo: b.hasAttribute('data-swipe-undo'), onWords: !!words && b.getBoundingClientRect().top < words.bottom - 0.5 };
+  }));
+  for (const u of all.filter((b) => b.undo)) {
+    expect(app.role, 'only the leader moves the band').toBe('admin');
+    expect(u.name).toBe(app.t('Moved the band to {title} · Undo', { title: song }));
+    expect(u.onWords, 'the Undo covers no words').toBe(false);
+  }
+  const names = all.filter((b) => !b.undo).map((b) => b.name);
   expect(names.map((n) => (n?.startsWith(app.t('Start the beat light')) ? 'click' : n))).toEqual([
     app.t('Show everything'), app.t('Previous song'), 'click', ...(app.role === 'admin' ? [app.t('Count in the band')] : []), app.t('Next song'),
   ]);
   for (let i = 0; i < names.length; i++) {
-    const b = buttons.nth(i);
+    const b = view.locator('button:not([data-swipe-undo])').nth(i);
     await expect(b).toBeInViewport({ ratio: 1 });
     const bb = (await b.boundingBox())!;
     expect(bb.y + bb.height, 'the controls are at the bottom').toBeGreaterThan(vp.height * 0.7);
@@ -227,7 +238,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       }
       await turnLiveV2Off(app);
       await openEvent(app, title);
-      await app.button('Open Live', { exact: true }).first().click();
+      await intoLive(app);
       await expect(liveDialog(app, kind, title)).toBeAttached();
       await app.settle();
       const tabs = liveDialog(app, kind, title).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab');
@@ -240,7 +251,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       if (kind === 'gig') {
         await expect(view).not.toContainText(title);
         await expect(view).not.toContainText(/\b17:00\b|\b21:00\b|\b5 PM\b|\b9 PM\b/);
-        await expect(view).not.toContainText(new RegExp(app.t('Stage manager'), 'i'));
+        await expect(view).not.toContainText(new RegExp(app.t('Playback'), 'i'));
       }
       await app.check(`${kind} live, full screen from the setlist`);
 

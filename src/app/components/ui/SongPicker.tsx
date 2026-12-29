@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { Search, Plus, X, Link, Check } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -26,6 +27,7 @@ export interface PickedSong {
   /** The song's own key. */
   key?: string | null;
   duration_seconds?: number;
+  bpm?: number | null;
   category?: string;
   source_url?: string;
 }
@@ -158,6 +160,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       artist: song.artist || '',
       key: song.key,
       duration_seconds: song.duration_seconds,
+      bpm: song.bpm,
       category: song.category,
     };
     if (multiSelect && onRemoveSelected && selectedIds.includes(song.id)) {
@@ -180,13 +183,17 @@ export const SongPicker: React.FC<SongPickerProps> = ({
     }
   }, [multiSelect, onSelect, onClose, onRemoveSelected, selectedIds]);
 
+  // Messages keep off the sheet's songs and its button (walk D8).
+  const toastClear = useToastClear(true);
   // The songs ticked (and unticked) go to the caller; closing is the caller's.
   const commitMulti = useCallback(() => {
     if (onRemoveSelected && unselected.size > 0) onRemoveSelected(Array.from(unselected));
     if (!onSelectMultiple) return;
-    const selected = listed.filter(s => multiSelected.has(s.id)).map(s => ({
+    // The order they were ticked is the order they are played (walk D7).
+    const byId = new Map(listed.map(s => [s.id, s]));
+    const selected = Array.from(multiSelected).flatMap(id => byId.get(id) ?? []).map(s => ({
       id: s.id, title: s.title, artist: s.artist || '', key: s.key,
-      duration_seconds: s.duration_seconds, category: s.category,
+      duration_seconds: s.duration_seconds, bpm: s.bpm, category: s.category,
     }));
     onSelectMultiple(selected);
   }, [multiSelected, unselected, listed, onSelectMultiple, onRemoveSelected]);
@@ -222,6 +229,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       artist: created.artist || '',
       key: created.key,
       duration_seconds: created.duration_seconds,
+      bpm: created.bpm,
       category: created.category,
       source_url: created.youtube_url || created.audio_url || undefined,
     });
@@ -272,7 +280,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       zIndex={zIndex}
       leaveGuard={{ dirty: picked, onSave: () => { commitMulti(); clearPicked(); }, onDiscard: clearPicked }}
     >
-      <div className="flex flex-col gap-3">
+      <div ref={toastClear} className="flex flex-col gap-3">
         {(
           <>
             {/* Search (Figma Input on the dark sheet) */}

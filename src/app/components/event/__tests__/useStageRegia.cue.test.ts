@@ -388,6 +388,21 @@ describe('useStageRegia v2: the file follows the shared playhead', () => {
     expect(p.stop).toHaveBeenCalled();
   });
 
+  it.each([0, 200, 1_500])('the leader moved the band by mistake and undid it %i ms later: the file comes back in at its place', async (ms) => {
+    const { result, rerender, players } = setup();
+    act(() => result.current.turnOn());
+    const cue = cueAt(clock() - 10_000);
+    rerender({ cue });
+    const p = withSeek(players[0]);
+    await advance(0);
+    rerender({ cue: null });
+    await advance(ms);
+    rerender({ cue });
+    await advance(600);
+    expect(p.snapshot().status).toBe('playing');
+    expect(seeks(p)).toEqual([10_000, 10_000 + ms]);
+  });
+
   it('a song with no file: nothing plays, no error card', async () => {
     const { result, rerender, players } = setup();
     act(() => result.current.turnOn());

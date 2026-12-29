@@ -1,9 +1,13 @@
+import { howPlays, mustBeMade, type Playing, setPlaying } from './track/playing';
+import { playsFromSong, type PlayedSong } from './track/live';
 import { useSyncExternalStore } from 'react';
 import { transferHttpStatus } from './fileTransferError';
 import { Capacitor } from '@capacitor/core';
 import { savedAudioUrl, standInAudio } from './regiaAudio';
+import { PLAYER_DIR as CACHE_DIR } from './savedAudioEvent';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from './previousRecording';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
+import { mayBeOggOpus, needsRewrap, playableSound } from './oggOpus';
 import { t } from '@/lib/i18n';
 import { holdKeepAwake } from './keepAwake';
 import { downloadWhole } from './nativeDownload';
@@ -22,7 +26,7 @@ import { onDeviceAccountLeaves } from './deviceAccount';
  * cache, and plays the copy; the copy goes when the player stops or the next
  * song starts. On the web it can only be opened in Drive.
  *
- * A song saved on this device (its Audio tab, a gig's setlist, Stage) plays
+ * A song saved on this device (its Options, Files, a gig's setlist, Stage) plays
  * from there, with or without internet (partner, 12-11: offline the player
  * never looked at the saved copies).
  *
@@ -38,6 +42,10 @@ export interface PlayerTrack {
   lyrics?: string | null;
   /** The song's own band: it can play while another one is open. */
   bandId?: string | null;
+  /** The song itself: what says in which key its file sounds, wherever Play was tapped. */
+  song?: PlayedSong;
+  /** The key the setlist it is played from has it in, when its own. */
+  setKey?: string | null;
 }
 
 export interface PlayerState {
@@ -54,9 +62,17 @@ export interface PlayerState {
   previous?: PreviousWhy | null;
   /** The error is a link that doesn't answer: asked again, it may (retryPlayer). */
   retry?: boolean;
+  /** Another key, or the click, couldn't be made: the file as it is, only when asked for. */
+  other?: { label: string; play: () => void } | null;
+  /** Loading because the file is being made in another key, or with its click. */
+  preparing?: boolean;
+  /** The error is for lack of signal: the file isn't on this device. */
+  noSignal?: boolean;
+  /** What Play sounds changed while this one sounds (back to stereo): the next Play reads it again. */
+  otherwise?: boolean;
 }
 
-const NOTHING: PlayerState = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null, previous: null, retry: false };
+const NOTHING: PlayerState = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null, previous: null, retry: false, other: null, preparing: false, noSignal: false, otherwise: false };
 let state: PlayerState = NOTHING;
 const listeners = new Set<() => void>();
 // Practising along with the recording or a backing track: the screen stays
@@ -121,7 +137,7 @@ const SHARE_DRIVE = () =>
   t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
 const SHARE_ONEDRIVE = () =>
   t("Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
-const NOT_SAVED = () => t("No internet, and this song isn't saved on this device. Once you're back online, save it from its Audio tab.");
+const NOT_SAVED = () => t("No internet, and this song isn't saved on this device. Once you're back online, open its Options, then Files, and tap “Save on this device”.");
 const SLOW = () => t('The recording isn’t loading. The connection may be too weak.');
 const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 const WEB_DRIVE = () =>
@@ -129,7 +145,6 @@ const WEB_DRIVE = () =>
 
 // ── Native copy of a Drive file ────────────────────────────────────────────
 
-const CACHE_DIR = 'bw-player';
 /** The copy on the device of what's loaded (one at a time). */
 let copy: string | null = null;
 /** What an app closed while it played left there is gone. */
@@ -255,7 +270,7 @@ const element = (): HTMLAudioElement => {
   });
   const failed = (src: string) => {
     if (!isOnline() && /^https?:/.test(src) && !src.includes('_capacitor_file_')) {
-      set({ status: 'error', previous: null, error: NOT_SAVED() });
+      set({ status: 'error', previous: null, error: NOT_SAVED(), noSignal: true });
       return;
     }
     set({
@@ -279,8 +294,27 @@ export function primePlayer(): void {
   if (!a.getAttribute('src')) a.load();
 }
 
+/** The file being made for the song asked for: another song, or Stop, gives it up. */
+let making: AbortController | null = null;
+/** No url: it can't be made here; `long`: for its length. */
+async function mixedFor(ref: string, saved: string | null, how: Playing): Promise<{ url: string | null; long?: boolean }> {
+  const run = (making = new AbortController());
+  try {
+    const [{ mixedUrl }, { soundBytes }] = await Promise.all([import('./track/mix'), import('./tempoFinder/listen')]);
+    // With no signal there is nothing to read it from: known at once, not after a link gives up.
+    const read = () => (saved ? fetch(saved).then((r) => r.arrayBuffer()) : isOnline() ? soundBytes(ref) : Promise.reject(new Error('offline')));
+    const url = await mixedUrl(ref, read, how, run.signal);
+    if (url) return { url };
+    const { whyNot } = await import('./track/mix');
+    return { url: null, long: whyNot(ref, how) === 'long' };
+  } catch {
+    return { url: null };
+  }
+}
+
 /** Start playing a song's recording (a stored-file ref or an https link), `at` this second (Resume). */
-export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promise<void> {
+export async function playTrack(track: PlayerTrack, ref: string, at = 0, asItIs = false): Promise<void> {
+  making?.abort();
   const a = element();
   const token = ++loadToken;
   a.pause();
@@ -298,6 +332,29 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promis
   const saved = await savedAudioUrl(ref);
   if (token !== loadToken) {
     if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);
+    return;
+  }
+  // In another key, or with its click on the right (Track): made from the file on this device.
+  // The click stays on the right where the song page put it.
+  if (!asItIs && track.song) setPlaying(ref, playsFromSong(ref, track.song, track.setKey, !!howPlays(ref)?.split));
+  const how = asItIs ? null : howPlays(ref);
+  if (how && mustBeMade(how)) set({ preparing: true });
+  const made = how ? await mixedFor(ref, saved, how) : null;
+  const mixed = made?.url;
+  if (token === loadToken) set({ preparing: false });
+  // Never the file as it is by itself in another key's place: said, and offered.
+  if (how && (mixed || token !== loadToken || mustBeMade(how))) {
+    if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);
+    if (token !== loadToken) return;
+    if (mixed) return start(a, mixed, token, at);
+    // Not made because the track isn't here: that is what to say (walk 9 E2).
+    if (!saved && !isOnline()) return set({ status: 'error', error: NOT_SAVED(), noSignal: true, retry: true });
+    const key = how.shift ? (how.plan?.key ?? '') : '';
+    set({
+      status: 'error',
+      error: !key ? t('The click couldn’t be prepared.') : made?.long ? t('Longer than 7 minutes: its key can’t be changed. Use a file already in the key you play.') : t('This song couldn’t be prepared in the band’s key.'),
+      other: { label: key ? t('Play in {key}', { key }) : t('Play without the click'), play: () => void playTrack(track, ref, at, true) },
+    });
     return;
   }
   if (saved) {
@@ -381,7 +438,7 @@ function stopWaiting(token: number): void {
   a.removeAttribute('src');
   a.load();
   dropCopy();
-  set({ status: 'error', error: isOnline() ? SLOW() : NOT_SAVED(), sourceUrl: null, retry: true });
+  set({ status: 'error', error: isOnline() ? SLOW() : NOT_SAVED(), noSignal: !isOnline(), sourceUrl: null, retry: true });
 }
 
 /** Try again, after a link that didn't answer. */
@@ -391,6 +448,16 @@ export function retryPlayer(): void {
 }
 
 async function start(a: HTMLAudioElement, url: string, token: number, at: number): Promise<void> {
+  const ref = state.ref ?? '';
+  // A voice note on a device that can't play Ogg: the same sound, rewrapped here.
+  if (mayBeOggOpus(ref) && needsRewrap()) {
+    const sound = await playableSound(url, ref);
+    if (token !== loadToken) {
+      if (sound !== url) URL.revokeObjectURL(sound);
+      return;
+    }
+    if (sound !== url) url = blobUrl = sound;
+  }
   a.src = url;
   if (at > 0) {
     // Before its length is known this is where it starts; a browser that ignores it moves there once it is.
@@ -411,10 +478,21 @@ async function start(a: HTMLAudioElement, url: string, token: number, at: number
   }
 }
 
-export function togglePlay(): void {
+/** What Play sounds changed under the file that sounds: it goes on as it is, and the next Play reads it again. */
+export function changeAtNextPlay(): void {
+  if (state.track) set({ otherwise: true });
+}
+
+/** `asLoaded`: the file in the player as it is (a count ending: it was counted in for this one). */
+export function togglePlay(asLoaded?: boolean): void {
   const a = audio;
   // A recording that couldn't load has nothing to play (the error says why).
   if (!a || !state.track || state.status === 'error') return;
+  if (state.otherwise && asLoaded !== true && a.paused && state.ref) {
+    // (Ended: from the top, not at its end where it would end again at once.)
+    void playTrack(state.track, state.ref, a.ended ? 0 : a.currentTime);
+    return;
+  }
   if (held) {
     held = false;
     if (fetching) return set({ status: 'loading' });
@@ -512,8 +590,33 @@ export function onPlayerEnded(l: (trackId: string) => void): () => void {
   };
 }
 
+/** Fades the recording out, then pauses it where it is. */
+export function fadePlayer(ms = 4000): void {
+  const a = audio;
+  const token = loadToken;
+  if (!a || a.paused) return;
+  const started = performance.now();
+  const from = a.volume;
+  const step = () => {
+    const part = Math.min(1, (performance.now() - started) / ms);
+    if (token !== loadToken || a.paused) {
+      a.volume = from;
+      return;
+    }
+    a.volume = from * (1 - part) ** 2;
+    if (part < 1) {
+      window.setTimeout(step, 40);
+      return;
+    }
+    a.pause();
+    window.setTimeout(() => (a.volume = from), 60);
+  };
+  step();
+}
+
 /** Stop and close the player. */
 export function stopPlayer(): void {
+  making?.abort();
   loadToken++;
   linkOver();
   dropCopy();

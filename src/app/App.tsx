@@ -10,6 +10,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { isOpenedFileUrl, receiveChartFile } from '@/lib/chartInbox';
 import { inviteTokenFromUrl } from "@/lib/services/invitations";
 import { INVITE_EVENT } from "@/lib/inviteOpen";
+import { forgetInvite, inviteOpenings, openInvite, setInviteAside, takeLaunchInvite, useKeptInvite } from "@/lib/pendingInvite";
 import { CREATE_BAND_EVENT } from "@/lib/createBandAsk";
 import { START_PARAM, dropUrlParams } from "@/lib/authCallback";
 import { useOnboarding } from "@/lib/OnboardingContext";
@@ -43,6 +44,7 @@ const OnboardingFlow = lazyScreen(
 const DeputyHome = lazyScreen(() => import("./components/deputy/DeputyHome"));
 const AppLockScreen = lazyScreen(() => import("./components/onboarding/AppLockScreen"));
 const BandsLoadError = lazyScreen(() => import("./components/onboarding/BandsLoadError"));
+const PendingInvitesPrompt = lazyScreen(() => import("./components/notifications/PendingInvitesPrompt").then((m) => ({ default: m.PendingInvitesPrompt })));
 const InviteLinkNotice = lazyScreen(() => import("./components/notifications/InviteLinkNotice"));
 const SiteSetlistSheet = lazyScreen(() => import("./components/setlists/SiteSetlistSheet").then((m) => ({ default: m.SiteSetlistSheet })));
 
@@ -95,7 +97,7 @@ export default function App() {
   // 180: the server says this account is being deleted: the same sign-out.
   useDeletionSignOut(signOut);
   // The server writes some pushes (deputies) in the language of the app.
-  useServerLocaleSync(isAuthenticated && !isPasswordRecovery ? user?.id : null, profile?.preferred_language);
+  useServerLocaleSync(isAuthenticated && !isPasswordRecovery ? user?.id : null, profile?.preferred_language, user?.user_metadata);
   // And "today" in the device's zone (vote deadlines, date moves; Codex #297 r8).
   useServerTimezoneSync(isAuthenticated && !isPasswordRecovery ? user?.id : null, profile?.timezone);
   const {
@@ -105,6 +107,8 @@ export default function App() {
     resumeOnboarding,
     path: onboardingPath,
     joinedEarly,
+    joinedBandId,
+    joiningEarly,
     bandId: onboardingBandId,
     isComplete: onboardingDone,
   } = useOnboarding();
@@ -162,10 +166,17 @@ export default function App() {
     signedInAs.current = user?.id;
   }, [user?.id, resetOnboarding]);
 
-  // Invite link: web `/?invite=<token>`, native deep link `…://invite?invite=<token>`.
-  const [inviteToken, setInviteToken] = useState<string | null>(() =>
-    typeof window === 'undefined' ? null : inviteTokenFromUrl(window.location.href)
-  );
+  // Invite link: `/invite?invite=<token>`, `/?invite=<token>` before 2.0.3, native `…://invite?invite=<token>`. Kept on
+  // the device until it is over (pendingInvite.ts): signing up with Google or Apple loads the page again.
+  useState(() => {
+    const token = typeof window === 'undefined' ? null : inviteTokenFromUrl(window.location.href);
+    if (token) openInvite(token);
+    return null;
+  });
+  const invite = useKeptInvite();
+  // Put aside by this account: only a tap on it brings it back.
+  const inviteToken = invite && !(isAuthenticated && !!user?.id && invite.setAsideBy === user.id) ? invite.token : null;
+  const inviteOpened = inviteToken ? inviteOpenings(inviteToken) : 0;
 
   // A button in the quiet band reminder email (`/?go=gig&band=<id>`, 230):
   // kept until the app is signed in and knows the bands (AuthenticatedApp).
@@ -187,12 +198,12 @@ export default function App() {
     // Deputy reply page → "Get BandWith": keep the token until signed in.
     const deputyToken = deputyTokenFromUrl(url.href);
     if (deputyToken) savePendingDeputyToken(deputyToken);
-    if (url.searchParams.has('invite') || url.searchParams.has('deputy')) {
+    if (url.searchParams.has('invite') || url.searchParams.has('deputy') || url.pathname === '/invite') {
       url.searchParams.delete('invite');
       url.searchParams.delete('deputy');
       // An invite wins over the site's "Create your account" flag.
       url.searchParams.delete(START_PARAM);
-      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+      window.history.replaceState(window.history.state, '', (url.pathname === '/invite' ? '/' : url.pathname) + url.search + url.hash);
     }
   }, []);
 
@@ -207,7 +218,7 @@ export default function App() {
   useEffect(() => {
     const open = (e: Event) => {
       const token = (e as CustomEvent<string>).detail;
-      if (typeof token === 'string' && token) setInviteToken(token);
+      if (typeof token === 'string' && token) openInvite(token);
     };
     window.addEventListener(INVITE_EVENT, open);
     return () => window.removeEventListener(INVITE_EVENT, open);
@@ -218,7 +229,11 @@ export default function App() {
     // A MusicXML chord chart opened with the app (cold start or while running).
     void CapacitorApp.getLaunchUrl()
       .then((launch) => {
-        if (launch?.url && isOpenedFileUrl(launch.url)) void receiveChartFile(launch.url);
+        if (!launch?.url) return;
+        if (isOpenedFileUrl(launch.url)) return void receiveChartFile(launch.url);
+        // The invite that opened the app: its event can come before this screen listens.
+        const token = inviteTokenFromUrl(launch.url);
+        if (token && takeLaunchInvite(launch.url)) openInvite(token);
       })
       .catch(() => {});
     const handle = CapacitorApp.addListener('appUrlOpen', ({ url }) => {
@@ -227,7 +242,10 @@ export default function App() {
         return;
       }
       const token = inviteTokenFromUrl(url);
-      if (token) setInviteToken(token);
+      if (token) {
+        takeLaunchInvite(url);
+        openInvite(token);
+      }
       const deputyToken = deputyTokenFromUrl(url);
       if (deputyToken) savePendingDeputyToken(deputyToken);
     });
@@ -302,12 +320,34 @@ export default function App() {
     console.log("Navigating to dashboard!");
     onboardingCompletedRef.current = true;
     setShowOnboarding(false);
-    // The invite (if any) was handled by the onboarding.
-    setInviteToken(null);
+    // An invite they didn't take (it is forgotten once joined) doesn't come up again by itself.
+    setInviteAside(user?.id);
 
     // Fire refreshBands in background to avoid blocking the transition
     refreshBands().catch(e => console.error("Error refreshing bands:", e));
-  }, [refreshBands]);
+  }, [refreshBands, user?.id]);
+
+  // Said yes to an invite before signing in, with an account that has its bands (2-A1): the new one is read now that it
+  // is theirs, opens, and one line says so. A new account goes through the set-up, whose last page says it.
+  const [openingBand, setOpeningBand] = useState<string | null>(null);
+  const [joined, setJoined] = useState<string | null>(null);
+  const openJoined = useCallback(async (bandId: string) => {
+    setOpeningBand(bandId);
+    // Joining switches a solo account to member (trigger 034).
+    await refreshProfile();
+    await refreshBands();
+    await selectBand(bandId);
+  }, [refreshProfile, refreshBands, selectBand]);
+  useEffect(() => {
+    if (!joinedBandId || showOnboarding || onboardingCompletedRef.current) return;
+    resetOnboarding();
+    void openJoined(joinedBandId).catch((e) => console.error('Error opening the band joined:', e));
+  }, [joinedBandId, showOnboarding, resetOnboarding, openJoined]);
+  useEffect(() => {
+    if (!openingBand || selectedBand?.id !== openingBand) return;
+    setOpeningBand(null);
+    setJoined(selectedBand.name);
+  }, [openingBand, selectedBand?.id, selectedBand?.name]);
 
   useEffect(() => {
     // If user is NOT authenticated, ALWAYS show onboarding/sign-in
@@ -438,6 +478,22 @@ export default function App() {
     );
   }
 
+  // An invite link opened while signed in (onboarding is not shown).
+  const inviteNotice = inviteToken && !joiningEarly ? (
+    <Suspense fallback={null}>
+      <InviteLinkNotice
+        key={`${inviteToken}:${inviteOpened}`}
+        token={inviteToken}
+        opened={inviteOpened > 0}
+        onDone={() => forgetInvite(inviteToken)}
+        onLater={() => setInviteAside(user?.id)}
+        onOpenBand={(id) => void refreshBands().catch(() => {}).then(() => selectBand(id))}
+        onJoined={(id) => void openJoined(id).catch((e) => console.error('Error opening the band joined:', e))}
+        onSignOut={() => void signOut()}
+      />
+    </Suspense>
+  ) : null;
+
   // A deputy without a band: their gigs (with the claim's result), and a way to a band.
   if (
     isAuthenticated &&
@@ -462,6 +518,11 @@ export default function App() {
             void signOut();
           }}
         />
+        {/* A sub invited to a band: answered from here too, not only from the band set-up. */}
+        {inviteNotice}
+        <Suspense fallback={null}>
+          <PendingInvitesPrompt userId={user?.id} onJoined={() => void refreshBands()} />
+        </Suspense>
       </Suspense>
     );
   }
@@ -474,6 +535,7 @@ export default function App() {
         <OnboardingFlow
           onComplete={handleNavigationToDashboard}
           inviteToken={inviteToken ?? undefined}
+          inviteOpened={inviteOpened}
           deputyBand={!isAuthenticated ? deputyBand : null}
         />
       </Suspense>
@@ -492,7 +554,7 @@ export default function App() {
   // Default: show the main authenticated app
   return (
     <Suspense fallback={<BlackScreen />}>
-      <AuthenticatedApp key={screensOf.current} left={ownPlace.left} />
+      <AuthenticatedApp key={screensOf.current} left={ownPlace.left} joined={joined} onJoinedSaid={() => setJoined(null)} />
       {/* "Enable Face ID?" after a password sign-in that worked (E-17). */}
       <QuickSignInOffer />
       {/* A setlist from the website waits on this device (an invite comes first). */}
@@ -507,14 +569,7 @@ export default function App() {
           onOpenSetlist={openSiteSetlist}
         />
       )}
-      {/* An invite link opened while signed in (onboarding is not shown). */}
-      {inviteToken && (
-        <InviteLinkNotice
-          token={inviteToken}
-          onDone={() => setInviteToken(null)}
-          onSignOut={() => void signOut()}
-        />
-      )}
+      {inviteNotice}
     </Suspense>
   );
 }

@@ -7,13 +7,13 @@ import type { QuoteDifference } from '@/lib/services/quoteVersion';
 import { t, dateName, intlLocale, LANGUAGES } from '@/lib/i18n';
 import { dayIn } from '@/lib/dayName';
 import { clockRange } from '@/lib/clock';
-import { parseLocalDate } from '@/lib/dates';
+import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { nextNight, type NightRow } from '@/lib/nextNight';
 import { occursOn } from '@/lib/recurrenceSkips';
 import { currencySymbol } from '@/lib/currency';
 import { calculateDepositAmount, formatQuoteMoney, quoteDepositPercent, totalsForQuote } from '@/lib/services/quoteMath';
 import type { Quote } from '@/app/data/quotes';
-import { isRider, type Contract } from '@/lib/services/contracts';
+import { effectiveStatus, isRider, type Contract } from '@/lib/services/contracts';
 
 // ───────────────────────────── #162 the gig's fields ─────────────────────────────
 
@@ -55,9 +55,11 @@ export const contractClient = (who: Pick<GigLike, 'client_name' | 'client_compan
  * the quote: taken from there while it is still the same person. A gig made from a quote has a copy of it, which
  * stays behind when another person is typed on the gig: not theirs. Any other company of the gig wins.
  */
-export const gigWithClient = <G extends Pick<GigLike, 'client_name' | 'client_company'>>(gig: G, terms?: Pick<QuoteTerms, 'client'> | null): G => {
+export const gigWithClient = <G extends Pick<GigLike, 'client_name' | 'client_company'> & { client_email?: string | null }>(gig: G, terms?: Pick<QuoteTerms, 'client'> | null): G => {
   const quoted = terms?.client;
   const own = (gig.client_name ?? '').trim();
+  // Ninth walk F3: a gig born without the email (confirmed from a sent quote) finds it on the quote, for the same person.
+  if (quoted?.client_email && !(gig.client_email ?? '').trim() && (!own || same(own, quoted.client_name ?? ''))) gig = { ...gig, client_email: quoted.client_email };
   const company = (gig.client_company ?? '').trim();
   if (!quoted?.client_company) return gig;
   if (own && !same(own, quoted.client_name ?? '')) return company && same(company, quoted.client_company) ? { ...gig, client_company: null } : gig;
@@ -109,7 +111,7 @@ export interface QuoteTerms {
   /** The clause the text gets for it. Left out by a draft kept from before it was here. */
   cancelClause?: string;
   /** Who the quote is for. */
-  client?: Pick<GigLike, 'client_name' | 'client_company'>;
+  client?: Pick<GigLike, 'client_name' | 'client_company'> & { client_email?: string | null };
   /** The quote's price or deposit is not the one the client accepted (2.0): said before the contract leaves, never put back by itself. */
   apart?: { quoteId: string; lines: QuoteDifference[] };
   /** The contract's "Notes & terms": the quote's money and cancellation, then the standard clauses that don't touch them. */
@@ -164,20 +166,19 @@ const cancellationClause = (q: Pick<Quote, 'cancellationPolicy' | 'cancellationT
  * #165: "Prepare contract" on an accepted quote. Its fee, deposit, date,
  * times and place, and its cancellation policy, in the app's language and
  * the quote's currency, so the contract never says something else than the
- * quote the client accepted.
+ * quote the client accepted. `received`: what already came in of the deposit; it changes no term, and is a line of
+ * its own, true on the day the text is written.
  */
-export const quoteContractTerms = (q: Partial<Quote>, recordedDeposit?: number | null): QuoteTerms => {
+export const quoteContractTerms = (q: Partial<Quote>, received?: number | null): QuoteTerms => {
   const sym = currencySymbol(q.currency || 'USD');
   const money = (n: number) => formatQuoteMoney(n, sym, intlLocale());
   const hasMath = (q.subtotal || 0) > 0 || (q.lineItems?.length || 0) > 0;
   const total = hasMath ? totalsForQuote(q).total : q.total || 0;
-  // Review L4: the deposit already recorded on the gig (#306), else the
-  // quote's stored one; worked out from its percentage only when neither is there.
+  // The deposit as agreed: the quote's stored one, else worked out from its percentage.
   const asked = quoteDepositPercent(q);
   const stored = q.depositRequired !== false && asked > 0 && q.depositAmount != null && Number(q.depositAmount) > 0 ? Number(q.depositAmount) : null;
-  const recorded = recordedDeposit != null && recordedDeposit > 0 ? recordedDeposit : null;
-  const depositAmount = recorded ?? stored ?? calculateDepositAmount(total, asked);
-  const dp = recorded != null || stored != null
+  const depositAmount = stored ?? calculateDepositAmount(total, asked);
+  const dp = stored != null
     ? (total > 0 ? Math.round((depositAmount / total) * 1000) / 10 : asked)
     : asked;
   const fee = money(total);
@@ -208,10 +209,11 @@ export const quoteContractTerms = (q: Partial<Quote>, recordedDeposit?: number |
   const lines = [
     whenWhere ? t('When and where: {details}.', { details: whenWhere }) : '',
     payment,
+    received && received > 0 ? t('Received as of {date}: {amount}.', { date: fullDate(todayLocal()), amount: money(received) }) : '',
     cancel.clause,
     ...CLAUSES_BESIDE_QUOTE.map((line) => t(line)),
   ].filter(Boolean);
-  return { fee, deposit, whenWhere, cancellation: cancel.label, cancelClause: cancel.clause, client: { client_name: q.clientName ?? null, client_company: q.clientCompany ?? null }, notes: lines.join('\n\n') };
+  return { fee, deposit, whenWhere, cancellation: cancel.label, cancelClause: cancel.clause, client: { client_name: q.clientName ?? null, client_company: q.clientCompany ?? null, client_email: q.clientEmail?.trim() || null }, notes: lines.join('\n\n') };
 };
 
 // ───────────────────────────── #168 changed after sending ─────────────────────────────
@@ -232,6 +234,18 @@ export const contractOfGig = <C extends Pick<Contract, 'id' | 'event_id' | 'type
   if (!own.length) return null;
   return own.find((c) => c.status === 'signed') ?? [...own].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0];
 };
+
+/** Where the gig's contract stands. `unsigned`: it went out and ran out with no signature. */
+export type GigContractState = 'draft' | 'sent' | 'unsigned' | 'signed';
+export const contractStateOf = (list: Pick<Contract, 'id' | 'event_id' | 'type' | 'status' | 'created_at' | 'expires_at' | 'event_date'>[]): GigContractState | null => {
+  const c = list.length ? contractOfGig(list, String(list[0].event_id)) : null;
+  if (!c) return null;
+  if (c.status === 'signed' || c.status === 'draft') return c.status;
+  return effectiveStatus(c) === 'expired' ? 'unsigned' : 'sent';
+};
+/** The same words on the quote, on the gig and on Home; the button that opens it says them too. */
+export const contractStateText = (state: GigContractState | null, t: (s: string) => string): string =>
+  state === 'signed' ? t('Contract signed') : state === 'sent' ? t('Contract sent, waiting') : state === 'draft' ? t('Finish the contract') : state === 'unsigned' ? t('Contract not signed yet') : t('No contract yet');
 
 /** The gig's newest rider: a second one is a new version of it, not another document. */
 export const riderOfGig = <C extends Pick<Contract, 'event_id' | 'type' | 'created_at'>>(list: C[], eventId: string): C | null =>

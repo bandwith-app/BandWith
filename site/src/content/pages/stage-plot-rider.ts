@@ -62,7 +62,7 @@ export const page: ChannelPage = {
         title: 'A tab on a tablet',
         tag: 'Tablet',
         body: 'On a tablet, Rider & stage is a tab of the gig, next to Overview and Setlist.',
-        ui: { shot: 'gig-workspace-admin', device: 'tablet', region: [0.34, 0.74, 0.375, 0.725], alt: 'A gig on a tablet: the Overview, Setlist, Rider & stage and Money tabs above show readiness' },
+        ui: { shot: 'gig-workspace-admin', device: 'tablet', region: [0.34, 0.74, 0.375, 0.725], alt: 'A gig on a tablet: the times, the setlist and the Overview, Setlist, Rider & stage and Money tabs' },
       },
     ],
     groups: [

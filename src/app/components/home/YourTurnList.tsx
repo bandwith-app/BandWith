@@ -1,6 +1,10 @@
+import { TravelLine } from '@/app/components/travel/Travel';
+import { formatTime12 } from '@/app/components/event/format';
+import { askedAgainChanges, type AskNotice } from '@/lib/askedAgain';
+import { useTravel } from '@/lib/travel';
 import React from 'react';
 import { askSpot, spot, useSpotAsk, type SpotFocus } from '@/lib/spotlight';
-import { AlertTriangle, Calendar, ChevronRight, FileText, ListChecks, ListMusic, Lock, MessageCircle, Music, Poll, Repeat, Send, Users, Wallet } from '@/app/components/icons';
+import { AlertTriangle, Calendar, ChevronRight, FileText, ListChecks, ListMusic, Lock, MessageCircle, Mic2, Music, Poll, Repeat, Send, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -10,6 +14,7 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { holdDay } from '@/lib/dateHolds';
+import { givenFor } from '@/lib/oneNight';
 import type { TurnEvent, TurnItem } from '@/lib/yourTurn';
 import { quoteStateText, quoteStepLabel, type QuoteTurn } from '@/lib/quoteTurn';
 import type { OwingClient } from '@/lib/moneyOverview';
@@ -19,9 +24,11 @@ import { HomeLabel, ROW_TITLE } from './HomeLabel';
 import { FIND_SUB } from '@/app/components/event/EventSpots';
 import { MetaLine } from '@/app/components/ui/MetaLine';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
+import { AlsoOn } from '@/app/components/event/AlsoThatDay';
 import { AnswerPair, type AskKind } from '@/app/components/answers/AnswerPair';
 import { undoAnswer, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { clockRange } from '@/lib/clock';
+import { absentLine, hasLeft } from '@/lib/lineupAbsent';
 import { DotText } from '@/app/components/bw/DotText';
 import { FitText } from '@/app/components/bw/FitText';
 import { BigDate } from '@/app/components/strong/BigDate';
@@ -55,6 +62,8 @@ export interface YourTurnHandlers {
   /** A client late to pay (admins): the same sheet as in Money. */
   onAskClient?: (client: OwingClient) => void;
   onPractise: (songId: string, title?: string | null) => void;
+  /** "How do you plug in?": as its notification does. */
+  onPlugIn?: (noticeId: string) => void;
   /** The quote itself (admins): the same place its row in Quotes opens. */
   /** With what its button says: the same step as on the quote's row in Quotes. */
   onOpenQuote?: (quoteId: string, turn: QuoteTurn) => void;
@@ -72,6 +81,8 @@ export interface YourTurnHandlers {
   onTellAdmins?: () => void;
   /** The poll's dates to tap, on its row; null: not here, the row opens the poll. */
   renderPoll?: (pollId: string) => React.ReactNode;
+  /** The notices, for what an "Are you in?" asked again says changed (258). */
+  notices?: readonly AskNotice[];
 }
 
 const TONE_DOT: Record<ContextTone, string> = {
@@ -123,7 +134,7 @@ interface RowView {
   subject?: string;
   onAction: () => void;
   /** Answered on the row: the question's words, the event and what to do with an answer. */
-  ask?: { kind: AskKind; eventId: string; onAnswer: (a: RowAnswer) => void; onNote?: (a: RowAnswer) => void };
+  ask?: { kind: AskKind; eventId: string; onAnswer: (a: RowAnswer) => void; onNote?: (a: RowAnswer) => void; repeats?: boolean };
   /** Answered on the row in its own way (a poll's dates). */
   body?: React.ReactNode;
 }
@@ -163,15 +174,18 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         action: t('Close'),
         onAction: () => h.onAckDate?.(item.quoteId),
       };
-    case 'rsvp':
+    case 'rsvp': {
+      // Asked again because it moved: said here too, as on the gig's page.
+      const moved = item.possible || item.event.seriesId || item.event.type !== 'gig' ? [] : askedAgainChanges(h.notices, { eventId: item.event.id, date: item.event.date ?? undefined, time: item.event.start ?? undefined, is_recurring: item.event.repeats });
+      const was = moved.map((c) => (c.key === 'date' ? dateName(parseLocalDate(c.before), { weekday: 'short', month: 'short', day: 'numeric' }) : formatTime12(c.before))).join(', ');
       return {
         // A date to keep free has the calendar's icon, as in a member's row.
         icon: item.possible ? <Calendar /> : <Users />,
         // Another band's: its name, as on a possible gig.
-        kind: [item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'), item.bandName].filter(Boolean).join(' · '),
+        kind: [item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : moved.length ? t('Something changed') : t('Are you in?'), item.bandName].filter(Boolean).join(' · '),
         title: item.event.title || t('Untitled Event'),
         // Answered as it is: the day, the time and the place are on the row.
-        meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
+        meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place, was ? (moved.some((c) => c.key === 'date') ? t('Was {date}', { date: was }) : t('Was {time}', { time: was })) : ''].filter(Boolean).join(' · '),
         // Not confirmed yet: the calendar's color for it, on every row that asks.
         tone: item.possible ? 'quote' : eventTone(item.event.type),
         action: t('Answer'),
@@ -183,12 +197,14 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
               ask: {
                 kind: item.possible ? ('possible' as const) : ('booked' as const),
                 eventId: item.event.id,
+                ...(item.event.repeats ? { repeats: true } : {}),
                 onAnswer: (a: RowAnswer) => h.onAnswer!(item, a),
                 ...(h.onAnswerNote ? { onNote: (a: RowAnswer) => h.onAnswerNote!(item, a) } : {}),
               },
             }
           : {}),
       };
+    }
     case 'hold':
       return {
         icon: <Calendar />,
@@ -280,7 +296,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         kind: [t('Rehearsal poll'), item.bandName].filter(Boolean).join(' · '),
         title: item.title || t('Pick a rehearsal date'),
         meta: [
-          item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : '',
+          item.invited ? t('{answered} of {total} answered', { answered: item.voted, total: item.invited }) : '',
           item.closesAt ? t('Closes {day}', { day: weekday(item.closesAt) }) : '',
         ]
           .filter(Boolean)
@@ -296,7 +312,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         icon: <Poll />,
         kind: t('Lock in a rehearsal date'),
         title: item.title || t('Rehearsal poll'),
-        meta: item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : '',
+        meta: item.invited ? t('{answered} of {total} answered', { answered: item.voted, total: item.invited }) : '',
         tone: 'rehearsal',
         action: t('Lock in'),
         onAction: () => h.onVote(item.pollId),
@@ -359,13 +375,19 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       };
     case 'out': {
       const [one] = item.people;
+      const gone = item.people.filter(hasLeft);
+      const cant = item.people.filter((p) => !hasLeft(p));
+      const asked = item.asked ?? [];
+      const sub = asked[0]?.name.split(' ')[0];
+      const waiting = asked.length === 0 ? '' : asked.length > 1 ? t('{count} subs asked, no yes yet', { count: asked.length }) : asked[0].maybe ? t('{name} will confirm later', { name: sub }) : t('Asked {name}, no answer yet', { name: sub });
       return {
         icon: <Users />,
         title: item.event.title || t('Untitled Event'),
-        kind: item.people.length > 1 ? t("{count} can't make it", { count: item.people.length }) : one.me ? t("You can't make it") : t("{name} can't make it", { name: one.name.split(' ')[0] }),
-        meta: [shortDate(item.event.date), clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
+        kind: absentLine(gone.map((p) => p.name.split(' ')[0]), cant.length > 1 ? t("{count} can't make it", { count: cant.length }) : !cant.length ? '' : cant[0].me ? t("You can't make it") : t("{name} can't make it", { name: cant[0].name.split(' ')[0] }), t),
+        meta: [waiting, shortDate(item.event.date), clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
         tone: eventTone(item.event.type),
-        action: t('Find a sub', { context: 'button' }),
+        // Everybody's place has somebody to wait for: nothing to find, but others can still be asked there.
+        action: waiting && !item.unasked ? t('Open', { context: 'verb' }) : t('Find a sub', { context: 'button' }),
         onAction: () => openAt(item.event.id, { kind: 'lineup', id: one.userId, parts: [FIND_SUB] }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
       };
     }
@@ -386,7 +408,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return {
         icon: <Calendar />,
         title: item.title || t('Untitled Event'),
-        kind: item.days <= 0 ? t('This residency ends tonight: extend?') : t('This residency ends in {n} days: extend?', { n: item.days }),
+        kind: item.days <= 0 ? t('This residency ends tonight: extend?') : item.days === 1 ? t('This residency ends tomorrow: extend?') : t('This residency ends in {n} days: extend?', { n: item.days }),
         meta: shortDate(item.last),
         tone: 'gig',
         action: t('Extend'),
@@ -422,6 +444,16 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         onAction: () => (item.owed && !item.owed.rest && h.onAskClient ? h.onAskClient(item.owed) : h.onOpenQuote?.(item.quoteId, item.turn)),
       };
     }
+    case 'plugIn':
+      return {
+        icon: <Mic2 />,
+        kind: [t('Input list'), item.bandName].filter(Boolean).join(' · '),
+        title: t('How do you plug in?'),
+        meta: item.words,
+        tone: 'muted',
+        action: t('Answer'),
+        onAction: () => h.onPlugIn?.(item.noticeId),
+      };
     case 'practise':
       return {
         icon: <Music />,
@@ -490,6 +522,9 @@ const withoutDay = (meta: string, lead: Lead): string => (lead ? meta.split(' ·
 
 const FIRST_DAY = 56;
 
+/** Where a row that asks for an answer would take them; '' for the others. */
+const goToOf = (item: TurnItem): string => (item.kind === 'rsvp' || item.kind === 'sub' ? item.event.goTo : item.kind === 'hold' ? item.goTo : '') ?? '';
+
 /** The first thing that waits, large: its day in dots, or the money. */
 const FirstHead: React.FC<{ item: TurnItem; row: RowView; lead: Lead }> = ({ item, row, lead }) => {
   const amount = amountOf(item);
@@ -536,9 +571,20 @@ const RowHead: React.FC<{ row: RowView; lead?: Lead }> = ({ row, lead }) => (
   </>
 );
 
-const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers; calm?: boolean; /** The to-do a notification is about: its row is lit. */ lit?: string }> = ({ item, first, isAdmin, handlers, calm, lit }) => {
+/** The night a yes would take: another date of mine on it is read before the answers (walk C4). */
+const nightOf = (item: TurnItem): React.ComponentProps<typeof AlsoOn> | null =>
+  item.kind === 'hold'
+    ? { eventId: item.eventId, date: item.date, bandName: item.bandName }
+    : item.kind === 'rsvp' && !item.event.seriesId
+      ? { eventId: item.event.id, date: item.event.date, bandId: item.event.bandId, bandName: item.bandName }
+      : item.kind === 'sub'
+        ? { eventId: `sub-${item.requestId}`, date: item.event.date, bandName: item.bandName }
+        : null;
+
+const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers; calm?: boolean; /** The one row that asks where they start from. */ askStart?: boolean; /** The to-do a notification is about: its row is lit. */ lit?: string }> = ({ item, first, isAdmin, handlers, calm, askStart, lit }) => {
   const row = useRow(item, isAdmin, handlers);
   const given = useGivenAnswers();
+  const night = nightOf(item);
   // A tap anywhere on the row does what its button says (owner, 11 Dec); on a question, it opens the facts.
   const card = useCardOpen(row.onAction);
   // Large only when it has a day or an amount to be large with.
@@ -548,8 +594,11 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   // So do a quote's longer one ("Check the date") and the clients' ("Request balance"), or the state and the name go in pieces.
   const longStep = item.kind === 'owing' || (item.kind === 'payout' && isAdmin) || (item.kind === 'quote' && ['match', 'balance'].includes(item.turn.step ?? ''));
   const under = !large && longStep;
-  const meta = withoutDay(row.meta, lead);
-  const head = large ? <FirstHead item={item} row={row} lead={lead} /> : <RowHead row={{ ...row, meta: under ? '' : meta }} lead={lead} />;
+  // How far, where they are asked if they can play: with the facts, beside the place.
+  const goTo = goToOf(item);
+  const travel = useTravel(goTo);
+  const meta = [withoutDay(row.meta, lead), travel].filter(Boolean).join(' · ');
+  const head = large ? <FirstHead item={item} row={{ ...row, meta }} lead={lead} /> : <RowHead row={{ ...row, meta: under ? '' : meta }} lead={lead} />;
   if (row.ask || row.body) {
     return (
       <li {...card} className={cn('flex flex-col @min-[560px]:flex-row @min-[560px]:items-center', large ? 'p-5 gap-4' : 'px-5 pt-3 gap-3 pb-4')} data-turn={item.kind} data-state={item.kind === 'quote' ? item.turn.state : undefined}>
@@ -562,20 +611,25 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
           {head}
           {!large && <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />}
         </button>
-        <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0">
+        <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0 flex flex-col gap-2.5">
+          {night && row.ask && givenFor(given, row.ask.eventId)?.answer !== 'no' && <AlsoOn {...night} />}
           {row.ask ? (
             <AnswerPair
               strong
               ask={row.ask.kind}
               subject={row.subject ?? row.title}
-              given={given[row.ask.eventId]}
+              given={givenFor(given, row.ask.eventId)}
               onAnswer={row.ask.onAnswer}
               onUndo={() => undoAnswer(row.ask!.eventId)}
               onNote={row.ask.onNote}
+              repeats={row.ask.repeats}
             />
           ) : (
             row.body
           )}
+          {/* Under the answer, the next step: over it, it pushed the two buttons under the menu. Asked once: every other row
+              has it as soon as there is a start. */}
+          {askStart && <TravelLine askOnly to={goTo} className="text-muted-foreground -my-1" />}
         </div>
       </li>
     );
@@ -587,6 +641,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
       <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', large || under ? 'basis-full' : 'basis-[min-content]')}>
         {head}
       </span>
+      {night && <AlsoOn {...night} className={cn('basis-full', !large && 'ml-14')} />}
       {under && <MetaLine text={meta} className="flex-[1_1_calc(7rem*var(--bw-text-scale,1))] min-w-0 ml-14 bw-label-sm text-muted-foreground" />}
       <button
         type="button"
@@ -648,6 +703,8 @@ export const YourTurnList: React.FC<{
   }, [asked, items, limit]);
   const shown = all || !limit ? items : items.slice(0, limit);
   const hidden = items.length - shown.length;
+  // Answered on the row (a sub's gig and a residency are answered on their page, which asks it there).
+  const asksStart = handlers.onAnswer ? shown.findIndex((i) => i.kind !== 'sub' && !!goToOf(i) && !(i.kind === 'rsvp' && i.event.seriesId)) : -1;
   const couldNotCheck = unread && <LoadFailed compact message={t('Couldn’t check what’s waiting for you.')} noSignal={t('No signal. Anything else waiting for you shows when it’s back.')} onRetry={onRetry} />;
   if (!items.length && unread) {
     return (
@@ -678,7 +735,7 @@ export const YourTurnList: React.FC<{
       </HomeLabel>
       <ul className="@container rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
         {shown.map((item, i) => (
-          <TurnRow key={item.id} item={item} first={i === 0} isAdmin={isAdmin} handlers={handlers} calm={calm} lit={asked ? askedTodo(item, asked) : undefined} />
+          <TurnRow key={item.id} item={item} first={i === 0} isAdmin={isAdmin} handlers={handlers} calm={calm} askStart={i === asksStart} lit={asked ? askedTodo(item, asked) : undefined} />
         ))}
       </ul>
       {hidden > 0 && (

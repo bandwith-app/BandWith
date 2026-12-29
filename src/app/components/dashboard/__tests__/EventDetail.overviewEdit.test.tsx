@@ -47,7 +47,7 @@ vi.mock('@/lib/services/eventRowSave', () => ({
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }) }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => null, useBand: () => ({ selectedBand: null, bands: [] }) }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({
@@ -165,7 +165,9 @@ describe('EventDetail: one overview to edit the event', () => {
     await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
 
     const labels = editActions().map((b) => b.getAttribute('aria-label'));
-    expect(labels).toEqual(expect.arrayContaining([expect.stringMatching(/LINEUP/), 'EDIT: NOTES']));
+    expect(labels).toEqual(expect.arrayContaining([expect.stringMatching(/LINEUP/), 'EDIT: Client']));
+    // Nothing written for the band yet: only the way to fill it in.
+    expect(screen.getByRole('button', { name: 'Add sets, dress code, meal' })).toBeTruthy();
     // The hero's title & times edit is in Options (U2.2 part 2), not a header pencil.
     expect(screen.queryByRole('button', { name: 'Edit title, date & times' })).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Options' }).length).toBeGreaterThan(0);
@@ -238,7 +240,7 @@ describe('EventDetail: one overview to edit the event', () => {
 
   it('members keep the read-only overview', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} isAdmin={false} userResponse="accepted" currentUserId="u-2" />);
-    await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getByTestId('row-lineup').textContent).toMatch(/\d of \d going/));
     expect(editActions()).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'Edit title, date & times' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit venue' })).toBeNull();

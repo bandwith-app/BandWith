@@ -778,7 +778,7 @@ export const createOrPublishAdminPoll = async ({
       // still a proposal, so a second admin's stale form never deletes the
       // options members voted on (195, audit 05 #8).
       const fields = {
-        title: title.trim() || 'Rehearsal Availability Poll',
+        title: title.trim() || t('Rehearsal'),
         notes: notes?.trim() || null,
         ...(voteBy !== undefined ? { vote_by: voteBy || null } : {}),
         ...details,
@@ -856,7 +856,7 @@ export const createOrPublishAdminPoll = async ({
           band_id: bandId,
           created_by: adminId,
           creator_role: 'admin',
-          title: title.trim() || 'Rehearsal Availability Poll',
+          title: title.trim() || t('Rehearsal'),
           notes: notes?.trim() || null,
           status: 'polling',
           ...(voteBy !== undefined ? { vote_by: voteBy || null } : {}),
@@ -1158,6 +1158,16 @@ export const pollLockedInBody = (date: string, time: string | null | undefined, 
   // The English clock ("at 8 PM", 309), the day alone without a time.
   `Rehearsal locked in for ${englishWhen(date, time)} (${venue}).${repeat ? repeatNoticeText(repeat) : ''}`;
 
+/**
+ * The rehearsal a poll becomes keeps the name somebody gave the poll. The ones the app wrote by itself
+ * until 2.0.2 name the question, not the evening: they count as none.
+ */
+function rehearsalName(pollTitle?: string | null): string {
+  const title = pollTitle?.trim() ?? '';
+  const written = ['Upcoming Rehearsal Availability', t('Upcoming Rehearsal Availability'), 'Rehearsal Availability Poll', t('Rehearsal Availability Poll'), 'Rehearsal Proposal', t('Rehearsal proposal')];
+  return title && !written.includes(title) ? title : t('Rehearsal');
+}
+
 /** Who is to be told that a poll became a rehearsal, kept on the device until they are (lockedInNotice.ts). */
 export interface KeptLockedIn {
   pollId: string;
@@ -1376,7 +1386,8 @@ export const finalizePollIntoRehearsal = async ({
     // nobody is told of their own action.
     const toTell = uniqueBandMembers.map((m: any) => m.user_id as string).filter((id: string) => id !== adminId);
     const newId = newUuid();
-    const notice: KeptLockedIn = { pollId, bandId, adminId, title: poll.title?.trim() || undefined, to: toTell, repeat, newId, lineup: roster, was: poll.status || undefined };
+    const name = rehearsalName(poll.title);
+    const notice: KeptLockedIn = { pollId, bandId, adminId, title: name, to: toTell, repeat, newId, lineup: roster, was: poll.status || undefined };
     if (toTell.length > 0) {
       kept = true;
       await keepLockedInNotice(notice);
@@ -1407,7 +1418,7 @@ export const finalizePollIntoRehearsal = async ({
     const roomCost = (await getPollCosts([poll])).get(poll.id)?.room_cost ?? 0;
     const focusIds: string[] = Array.isArray(poll.focus_song_ids) ? poll.focus_song_ids.filter(Boolean) : [];
     let setlistId: string | null = null;
-    const setlistName = poll.title?.trim() ? t('{title} setlist', { title: poll.title.trim() }) : t('Rehearsal setlist');
+    const setlistName = name !== t('Rehearsal') ? t('{title} setlist', { title: name }) : t('Rehearsal setlist');
     // 119: songs the server refused are said and kept for Try again, never "confirmed!" alone.
     let songsNotSaved = 0;
     if (focusIds.length > 0) {
@@ -1428,7 +1439,7 @@ export const finalizePollIntoRehearsal = async ({
       {
         id: newId,
         band_id: bandId,
-        title: poll.title?.trim() || t('Rehearsal'),
+        title: name,
         event_type: 'rehearsal',
         status: 'confirmed',
         event_date: option.proposed_date,
@@ -1675,7 +1686,7 @@ export const getRehearsalPolls = async (
     if (optError) throw optError;
 
     // 3. Fetch votes
-    const { data: votes, error: votesError } = await supabase
+    const { data: allVotes, error: votesError } = await supabase
       .from('rehearsal_poll_votes')
       .select('*')
       .in('poll_id', pollIds);
@@ -1690,7 +1701,22 @@ export const getRehearsalPolls = async (
     if (unavailableError && !isMissingTable(unavailableError)) {
       console.warn('Failed to load "none work" answers:', unavailableError);
     }
-    const unavailable: { poll_id: string; user_id: string }[] = unavailableError ? [] : unavailableRows || [];
+    const allUnavailable: { poll_id: string; user_id: string }[] = unavailableError ? [] : unavailableRows || [];
+
+    // Active members only, like bw_is_band_member (is_active null counts as active).
+    const { data: activeRows, error: activeError } = await supabase
+      .from('band_members')
+      .select('user_id')
+      .eq('band_id', bandId)
+      .not('is_active', 'is', false);
+    // Fourth walk U1: what someone no longer in the band answered counts in no number and is not shown. Unread:
+    // all kept, as before.
+    const active = activeError || !activeRows ? null : new Set((activeRows as { user_id: string | null }[]).map((r) => r.user_id));
+    const stillIn = (id: string | null | undefined) => !active || active.has(id ?? null);
+    const totalMembers = activeRows?.length || 1;
+
+    const votes = (allVotes || []).filter((v) => stillIn(v.user_id));
+    const unavailable = allUnavailable.filter((u) => stillIn(u.user_id));
 
     // 4. Fetch profiles for creators, voters and "none work" answers
     const creatorUserIds = polls.map((p) => p.created_by).filter(Boolean);
@@ -1711,16 +1737,6 @@ export const getRehearsalPolls = async (
         });
       }
     }
-
-    // 5. Total band members count for attendance percentage: active members
-    // only, like bw_is_band_member (is_active null counts as active).
-    const { count: memberCount } = await supabase
-      .from('band_members')
-      .select('id', { count: 'exact', head: true })
-      .eq('band_id', bandId)
-      .not('is_active', 'is', false);
-
-    const totalMembers = memberCount || 1;
 
     // 5b. Room cost: the share for everyone, the total for admins (114),
     // and when voting closes as the server enforces it (195).
@@ -1764,7 +1780,7 @@ export const getRehearsalPolls = async (
         declined_all: !!userId && pollUnavailable.some((u) => u.user_id === userId),
         creator_profile: profilesMap[poll.created_by] || null,
         preferred_days: extractPreferredDays(poll.notes),
-        total_members_count: pollInvitees(poll)?.length || totalMembers,
+        total_members_count: pollInvitees(poll)?.filter(stillIn).length || totalMembers,
       };
     });
 

@@ -3,6 +3,7 @@
  * field of the old Edit page has a card, and each card writes the columns
  * the Edit page wrote, with its rules.
  */
+import { NO_FOR_BAND, forBandRow } from '@/lib/forBand';
 import { describe, it, expect } from 'vitest';
 import {
   EDIT_CARDS,
@@ -80,7 +81,7 @@ describe('field → card coverage', () => {
 
   it('only leaves out the fields the Edit page never saved', () => {
     expect(EDIT_PAGE_FIELDS.filter((f) => f.card === null).map((f) => f.field).sort()).toEqual(
-      // 81: guests and length are corrected in Client & notes now.
+      // 81: guests and length are corrected in For the band.
       ['gearChecklist', 'sessionType'].sort(),
     );
   });
@@ -89,13 +90,14 @@ describe('field → card coverage', () => {
     const gigCols = new Set([
       ...Object.keys(eventCardPatch('gig', eventCardValues(gig))),
       ...Object.keys(venueCardPatch('gig', venueCardValues('gig', gig))),
-      ...Object.keys(notesCardPatch('gig', { clientName: 'x', notes: 'y', guests: '1', minutes: '1', dressCode: 'x', clientPhone: 'x', clientEmail: 'x' })),
+      ...Object.keys(notesCardPatch('gig', { clientName: 'x', notes: 'y', clientPhone: 'x', clientEmail: 'x' })),
+      ...Object.keys(forBandRow(NO_FOR_BAND)),
       ...Object.keys(gigFeePatch({ memberFees: [1], extra: 0, tbd: true, wasTbd: false })),
     ]);
     const rehCols = new Set([
       ...Object.keys(eventCardPatch('rehearsal', eventCardValues(rehearsal))),
       ...Object.keys(venueCardPatch('rehearsal', venueCardValues('rehearsal', rehearsal))),
-      ...Object.keys(notesCardPatch('rehearsal', { clientName: '', notes: 'y' })),
+      ...Object.keys(notesCardPatch('rehearsal', { clientName: '', clientPhone: '', clientEmail: '', notes: 'y' })),
       ...Object.keys(costCardPatch({ paid: true, amount: '1' })),
     ]);
     for (const f of EDIT_PAGE_FIELDS) {
@@ -176,9 +178,10 @@ describe('venue card', () => {
 });
 
 describe('notes, fee and cost', () => {
-  it('saves client and notes on a gig, notes only on a rehearsal', () => {
-    expect(notesCardPatch('gig', { clientName: ' ', notes: ' ' })).toEqual({ client_name: null, notes: null });
-    expect(notesCardPatch('rehearsal', { clientName: 'x', notes: 'Bring the click' })).toEqual({ notes: 'Bring the click' });
+  it('saves the client on a gig, the notes on a rehearsal', () => {
+    const empty = { clientName: ' ', clientPhone: '', clientEmail: '', notes: ' ' };
+    expect(notesCardPatch('gig', empty)).toEqual({ client_name: null, client_phone: null, client_email: null });
+    expect(notesCardPatch('rehearsal', { ...empty, clientName: 'x', notes: 'Bring the click' })).toEqual({ notes: 'Bring the click' });
   });
 
   it('works out the extra band fee from the saved total', () => {

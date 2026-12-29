@@ -25,10 +25,18 @@ async function startTour(app: App, role: Role) {
         const d = JSON.parse(localStorage.getItem(k) || '{}');
         d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
         d.demo_deputy_gigs = [];
+        // Nothing of the band left behind asks first: by itself the tour waits its turn (walk L1),
+        // and 353 closes a left band's notices.
+        d.notifications = [];
+        d.rehearsal_polls = [];
         d.band_deputies = [];
         for (const p of d.profiles || []) if (p.id === me) p.user_mode = 'solo';
         localStorage.setItem(k, JSON.stringify(d));
-        localStorage.removeItem('bw-role-tour-seen:solo');
+        // No other tour seen on this device. By itself the solo one is only for somebody new, never
+        // after leaving a band (walk H12), which is how this account lost its band: so it was begun
+        // here already, and comes back where it was left.
+        for (const r of ['solo', 'admin', 'member']) localStorage.removeItem(`bw-role-tour-seen:${r}`);
+        localStorage.setItem('bw-guided-tour:solo', '{}');
       },
       { k: DB_KEY, me: DEMO_USER_ID },
     );
@@ -130,6 +138,33 @@ for (const role of ['admin', 'member', 'deputy', 'solo'] as const) {
   });
 }
 
+// The card asks for its ringed control to be tapped: doing so goes on, it never takes the tour away
+// (the tour that waits for Home lost its turn on the Calendar step, and the session had no second one).
+for (const role of ['admin', 'member'] as const) {
+  test(`@smoke the ${role} tour goes on when each ringed control is tapped`, async ({ app }) => {
+    const { page } = app;
+    await startTour(app, role);
+    const card = () => page.waitForFunction(() => !!document.querySelector('[data-guided-tour] [role="dialog"] h2'), null, { timeout: 8000 });
+    for (let i = 0; ; i++) {
+      await card();
+      await app.settle();
+      const s = await readStep(app);
+      expect(s.counter, `${role} step ${i + 1}`).toContain(`${i + 1}`);
+      if (i === Number(s.counter.match(/(\d+)\D+(\d+)/)?.[2]) - 1) break;
+      await page.mouse.click(s.anchor!.x + s.anchor!.w / 2, s.anchor!.y + s.anchor!.h / 2);
+      // What the tap opened hides the card while it is there (the create menu; the band's page on a wide
+      // screen): closed, or left for Home, the card is back at the next step.
+      await page.waitForTimeout(1200);
+      const shown = () => page.evaluate(() => !!document.querySelector('[data-guided-tour] [role="dialog"]'));
+      if (!(await shown())) await page.keyboard.press('Escape');
+      await page.waitForTimeout(800);
+      if (!(await shown())) await page.evaluate((home) => [...document.querySelectorAll<HTMLElement>('button')].filter((b) => b.getClientRects().length).find((b) => b.getAttribute('aria-label') === home || b.textContent?.trim() === home)!.click(), app.t('Home'));
+    }
+    await press(app, 'Close tour');
+    await page.waitForFunction(() => !document.querySelector('[data-guided-tour]'));
+  });
+}
+
 test('@smoke Back steps the tour back, then closes it; it comes back at the next launch', async ({ app }) => {
   await startTour(app, 'admin');
   await press(app, 'Next');
@@ -182,3 +217,78 @@ test('@smoke Settings › Show the tour again closes Settings and starts over on
   expect(s.anchor).not.toBeNull();
   expect(await app.page.evaluate(() => [...document.querySelectorAll('[aria-modal="true"], .bw-pane-hub')].filter((e) => e.getClientRects().length).length)).toBe(0);
 });
+
+test('the tour never lies over what somebody opened or was sent to', async ({ app }) => {
+  const { page } = app;
+  const card = () => page.evaluate(() => !!document.querySelector('[data-guided-tour] [role="dialog"]'));
+  // A7: an invite link opened by somebody who hasn't finished the tour.
+  await page.evaluate(() => localStorage.removeItem('bw-role-tour-seen:admin'));
+  await page.goto('/?invite=e2e00000-0000-4000-8000-00000000dead');
+  await page.waitForFunction(() => !!document.querySelector('[aria-labelledby="invite-link-title"]'), null, { timeout: 30_000 });
+  await app.settle();
+  expect(await card()).toBe(false);
+  await page.evaluate(() => document.querySelector<HTMLButtonElement>('[aria-labelledby="invite-link-title"] button')!.click());
+  await page.waitForFunction(() => !!document.querySelector('[data-guided-tour] [role="dialog"]'), null, { timeout: 30_000 });
+  // A12: a page opened while it is up.
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-tour="create"]')!.click());
+  await page.waitForFunction(() => !document.querySelector('[data-guided-tour] [role="dialog"]'), null, { timeout: 10_000 });
+});
+
+test('no beginners’ tour for somebody who was in a band', async ({ app }) => {
+  const { page } = app;
+  // The band is gone, its tour was seen here (the fixture's), the one for people with no band never was.
+  await page.evaluate(
+    ({ k, me }) => {
+      const d = JSON.parse(localStorage.getItem(k) || '{}');
+      d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
+      d.demo_deputy_gigs = [];
+      d.band_deputies = [];
+      for (const p of d.profiles || []) if (p.id === me) p.user_mode = 'solo';
+      localStorage.setItem(k, JSON.stringify(d));
+      localStorage.removeItem('bw-role-tour-seen:solo');
+    },
+    { k: DB_KEY, me: DEMO_USER_ID },
+  );
+  await page.reload();
+  await page.waitForFunction(() => !!document.querySelector('[data-tour="home"]'), null, { timeout: 30_000 });
+  await app.settle();
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => !!document.querySelector('[data-guided-tour]'))).toBe(false);
+});
+
+/** Walk 3-S3: the tour opened over Plan, Notifications and Privacy, on their buttons. */
+for (const when of ['before it came', 'once it is up'] as const) {
+  test(`@smoke a page opened ${when} is never covered by the tour, which comes back on Home`, async ({ app }) => {
+    const { page } = app;
+    const tap = (selector: string) =>
+      page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((el) => el.getClientRects().length).pop()!.click(), selector);
+    const card = () => page.evaluate(() => document.querySelector('[data-guided-tour] [role="dialog"] h2')?.previousElementSibling?.textContent ?? null);
+    await startTour(app, 'admin');
+    if (when === 'once it is up') await press(app, 'Next');
+    else {
+      await page.evaluate(() => localStorage.removeItem('bw-guided-tour:admin'));
+      await page.reload();
+      await page.waitForFunction(() => !!document.querySelector('[data-tour="settings"]'));
+    }
+    const step = await card();
+    await tap('[data-tour="settings"]');
+    await page.waitForFunction(() => !!document.querySelector('[data-testid="plan-card"]'));
+    await tap('[data-testid="plan-card"]');
+    await page.waitForTimeout(6000);
+    expect(await card(), 'over the page').toBeNull();
+    // The way home: the Home tab, after Back where the rail has only that on a page (Duo).
+    const home = () => page.evaluate(() => {
+      const el = [...document.querySelectorAll<HTMLElement>('[data-tour="home"]')].find((x) => x.getClientRects().length);
+      el?.click();
+      return !!el;
+    });
+    for (let i = 0; i < 3 && !(await home()); i++) {
+      await tap(`button[aria-label="${app.t('Back')}"], button[aria-label="${app.t('Go back')}"]`);
+      await page.waitForTimeout(1000);
+      if (await card()) break;
+    }
+    await page.waitForFunction(() => !!document.querySelector('[data-guided-tour] [role="dialog"] h2'), null, { timeout: 15_000 });
+    if (when === 'once it is up') expect(await card()).toBe(step);
+    else expect(await card()).toContain('1');
+  });
+}

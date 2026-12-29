@@ -16,7 +16,10 @@ async function openRiderStage(app: App) {
     await app.page.getByRole('tab', { name: app.t('RIDER & STAGE') }).click();
     await expect(app.page.getByRole('tab', { name: app.t('RIDER & STAGE') })).toHaveAttribute('aria-selected', 'true');
   } else {
-    await eventDetail(app).getByRole('button', { name: `${app.t('OPEN')}: ${app.t('RIDER & STAGE')}` }).click();
+    // An admin's tile, or the row in the member's list of the band.
+    const tile = eventDetail(app).getByRole('button', { name: `${app.t('OPEN')}: ${app.t('RIDER & STAGE')}` });
+    const row = eventDetail(app).getByRole('button', { name: new RegExp(`^${app.t('Rider & stage')}`) });
+    await tile.or(row).first().click();
     await expect(riderScreen(app)).toBeVisible();
   }
   await app.settle();
@@ -41,7 +44,7 @@ async function expectGigOverview(app: App, title: string) {
   await expect(riderScreen(app)).toHaveCount(0);
   await expect(eventDetail(app)).toBeVisible();
   await expect(eventDetail(app).getByText(title).first()).toBeVisible();
-  await expect(app.page.getByRole('button', { name: app.t('Open Live') })).toBeVisible();
+  await expect(app.button('Options', { exact: true }).first()).toBeVisible();
 }
 
 /** Text of the rider screen (phone) or the gig workspace (tablet). */
@@ -89,7 +92,7 @@ test.describe('Rider & stage as admin', () => {
     await expectGigOverview(app, SEED.wedding);
     const gigBack = app.button('Back', { exact: true }).last();
     await expect(gigBack).toBeInViewport();
-    await expect(app.page.getByRole('button', { name: app.t('Open Live') })).toBeInViewport();
+    await expect(app.button('Options', { exact: true }).last()).toBeInViewport();
     await app.check('gig, back from Rider & stage');
     await gigBack.click();
     await app.settle();
@@ -189,4 +192,30 @@ test.describe('a long gig page', () => {
     await app.settle();
     await expect(eventDetail(app)).toBeHidden();
   });
+});
+
+// Walk 8, C: on a phone SAVE PLOT left the page down in the input list, the saved plot out of sight.
+test('@smoke after SAVE PLOT the saved plot is on screen', async ({ app }) => {
+  await openEvent(app, SEED.wedding);
+  await openRiderStage(app);
+  await app.page.getByRole('button', { name: app.t('Edit the stage plot'), exact: true }).filter({ visible: true }).first().click();
+  const save = app.page.getByRole('button', { name: app.t('SAVE PLOT'), exact: true }).filter({ visible: true }).first();
+  await save.scrollIntoViewIfNeeded();
+  await save.click();
+  await expect(save).toHaveCount(0);
+  await app.settle();
+  await expect(app.page.getByRole('button', { name: app.t('Edit the stage plot'), exact: true }).filter({ visible: true }).first()).toBeInViewport();
+});
+
+// Walk 8, C: at 360 the stage's unit went to a line of its own, under the name.
+test('at 360 the stage size and its unit stay on one line', async ({ app }) => {
+  await app.page.setViewportSize({ width: 360, height: 740 });
+  await openEvent(app, SEED.wedding);
+  test.skip(await isWide(app), 'a phone');
+  await openRiderStage(app);
+  await app.page.getByRole('button', { name: app.t('Edit the stage plot'), exact: true }).filter({ visible: true }).first().click();
+  const depth = app.page.getByRole('textbox', { name: app.t('Stage depth ({unit})', { unit: 'ft' }), exact: true });
+  const unit = depth.locator('xpath=following-sibling::span[1]');
+  const [a, b] = [(await depth.boundingBox())!, (await unit.boundingBox())!];
+  expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThan(8);
 });

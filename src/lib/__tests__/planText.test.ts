@@ -2,8 +2,8 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
-import type { Entitlements } from '../plans';
-import { planLine, planName, planUsageRows, planNotice, noticeDate, planStart, planWillInclude, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown, firstOfMonthLabel, longDate, offerDate, chooseFrom } from '../planText';
+import type { Entitlements, PayerBilling } from '../plans';
+import { planLine, planName, planUsageRows, planNotice, noticeDate, planStart, planWillInclude, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown, firstOfMonthLabel, longDate, offerDate, chooseFrom, ownPlanLine, subscriptionLine } from '../planText';
 import { setLocalePref } from '@/lib/i18n';
 import { demoPlanLimits } from '../demo/planRows';
 
@@ -67,7 +67,7 @@ describe('plan text: the line under the name', () => {
   });
 
   it('admins: Free', () => {
-    expect(planLine(ent(), now)).toBe('Every tool, with limits on how many.');
+    expect(planLine(ent(), now)).toBe('Everything you need to play, with a few limits.');
   });
 
   it('admins: a trial counts the days left', () => {
@@ -88,6 +88,67 @@ describe('plan text: the line under the name', () => {
     expect(planLine(ent({ plan: 'pro', source: 'paddle', status: 'past_due', isPayer: true }), now)).toBe(
       'The last payment didn’t go through. Update the card to keep Pro.',
     );
+  });
+
+  // Walk 12-28, G5 and G6: a canceled plan and a refused card read like a plan that runs, with no date anywhere.
+  it('who pays reads where their own subscription stands, admin or not', () => {
+    const own = (b: Partial<PayerBilling>, over: Partial<Entitlements> = {}) =>
+      planLine(ent({ plan: 'pro', source: 'paddle', status: 'active', isPayer: true, billing: { plan: 'pro', source: 'paddle', state: 'active', until: null, renewsAt: null, holds: true, ...b }, ...over }), now);
+    expect(own({ renewsAt: '2027-01-30T12:00:00Z' })).toBe('Paid by you. Renews on January 30, 2027.');
+    expect(own({ renewsAt: '2027-01-30T12:00:00Z' }, { isAdmin: false })).toBe('Paid by you. Renews on January 30, 2027.');
+    expect(own({})).toBe('Paid by you.');
+    expect(own({ plan: 'bandleader', renewsAt: '2027-01-30T12:00:00Z' }, { plan: 'bandleader' })).toBe('Covered by your Bandleader plan. Renews on January 30, 2027.');
+    expect(own({ state: 'cancelled', until: '2027-01-20T12:00:00Z' })).toBe('Canceled. Pro until January 20, 2027, then Free: nothing is deleted.');
+    expect(own({ state: 'card_refused', until: '2027-01-08T12:00:00Z' }, { status: 'past_due' })).toBe('The last payment didn’t go through. Update the card by January 8, 2027 to keep Pro.');
+    expect(own({ state: 'unpaid', until: '2026-11-20T12:00:00Z' }, { plan: 'free', status: 'past_due' })).toBe('The last payment didn’t go through, so Pro is off. Update the card to turn it back on.');
+    expect(own({ state: 'paused' }, { plan: 'free', status: 'paused' })).toBe('Your subscription is paused. Resume it to turn Pro back on.');
+  });
+
+  it('two plans on one band: the line is the band’s, and the reader’s own is said apart', () => {
+    const e = ent({ plan: 'bandleader', source: 'paddle', status: 'active', billing: { plan: 'pro', source: 'paddle', state: 'active', until: null, renewsAt: '2027-01-30T12:00:00Z', holds: false } });
+    expect(planLine(e, now)).toBe('Covered by another admin’s Bandleader plan.');
+    expect(ownPlanLine(e)).toBe('You also pay for Pro yourself. It renews on January 30, 2027. It takes over when the other admin’s plan ends.');
+    expect(ownPlanLine(ent({ ...e, billing: { ...e.billing!, state: 'cancelled', renewsAt: null, until: '2027-01-20T12:00:00Z' } }))).toBe('Your own Pro is canceled. It ends on January 20, 2027.');
+    expect(ownPlanLine(ent({ plan: 'pro', billing: { ...e.billing!, holds: true } }))).toBeNull();
+    // Third payments review 12-28, M4: another admin's plan holds the band.
+    const over = { ...e.billing!, state: 'unpaid' as const, renewsAt: null, otherPays: true };
+    expect(ownPlanLine(ent({ ...e, billing: over }))).toBe('Another admin pays for this band now, and the last payment for your own Pro didn’t go through. Cancel yours: if your card works again, you both pay.');
+    expect(subscriptionLine(over)).toBe(ownPlanLine(ent({ ...e, billing: over })));
+    expect(ownPlanLine(ent({ ...e, billing: { ...over, state: 'paused' } }))).toBe('Another admin pays for this band now, and your own Pro is paused. Cancel yours: when it starts again, you both pay.');
+    expect(ownPlanLine(ent({ ...e, billing: { ...over, otherPays: undefined } }))).toBe('The last payment for your own Pro didn’t go through. Update the card and it goes on by itself.');
+  });
+});
+
+// Second walk 12-28.
+describe('plan text: two admins, a founding price', () => {
+  const b = (over: Partial<PayerBilling>): PayerBilling => ({ plan: 'pro', source: 'paddle', state: 'active', until: null, renewsAt: '2027-01-30T12:00:00Z', holds: true, ...over });
+  const mine = (over: Partial<PayerBilling>, e: Partial<Entitlements> = {}) => ent({ plan: 'pro', source: 'paddle', status: 'active', isPayer: over.holds !== false, billing: b(over), ...e });
+
+  it('G2: both pay: each reads whose is in use, that the other isn’t needed, and what to do', () => {
+    const behind = mine({ holds: false, otherPays: true });
+    expect(planLine(behind, now)).toBe('Paid by another admin of the band.');
+    expect(ownPlanLine(behind)).toBe('You also pay for Pro yourself. The band needs only one, and the other admin’s is in use. Cancel yours, or it renews on January 30, 2027.');
+    expect(subscriptionLine(b({ holds: false, otherPays: true }))).toBe('The band needs only one, and the other admin’s is in use. Cancel yours, or it renews on January 30, 2027.');
+    expect(ownPlanLine(mine({ holds: false, otherPays: true, renewsAt: null }))).toBe('You also pay for Pro yourself. The band needs only one, and the other admin’s is in use. Cancel yours.');
+    const inUse = mine({ otherWaits: true });
+    expect(planLine(inUse, now)).toBe('Paid by you. Renews on January 30, 2027.');
+    expect(ownPlanLine(inUse)).toBe('Another admin also pays for Pro on this band. Yours is in use and theirs isn’t needed: ask them to cancel it, in Plan.');
+  });
+  it('G2: the other one is ending, or its card was refused: mine is kept, it takes over', () => {
+    expect(ownPlanLine(mine({ holds: false }))).toBe('You also pay for Pro yourself. It renews on January 30, 2027. It takes over when the other admin’s plan ends.');
+    expect(ownPlanLine(mine({ holds: false }, { source: 'grant' }))).toBe('You also pay for Pro yourself. It renews on January 30, 2027.');
+  });
+  it('mine stops and another admin’s waits: the band doesn’t go to Free', () => {
+    expect(planLine(mine({ state: 'cancelled', until: '2027-01-20T12:00:00Z', renewsAt: null, otherWaits: true }), now)).toBe('Canceled. Pro until January 20, 2027, then another admin’s Pro goes on for this band.');
+    const refusedCard = mine({ state: 'card_refused', until: '2027-01-08T12:00:00Z', renewsAt: null, otherWaits: true }, { status: 'past_due' });
+    expect(planLine(refusedCard, now)).toContain('Cancel yours: if your card works again, you both pay.');
+    expect(ownPlanLine(refusedCard)).toBeNull();
+  });
+  it('G5: the founding price goes with the subscription', () => {
+    const line = (over: Partial<PayerBilling>) => planLine(mine({ foundingEnds: true, renewsAt: null, ...over }), now);
+    expect(line({ state: 'card_refused', until: '2027-01-08T12:00:00Z' })).toBe('The last payment didn’t go through. Update the card by January 8, 2027 to keep Pro and your founding price.');
+    expect(line({ state: 'card_refused' })).toBe('The last payment didn’t go through. Update the card to keep Pro and your founding price.');
+    expect(line({ state: 'cancelled', until: '2027-01-20T12:00:00Z' })).toBe('Canceled. Pro until January 20, 2027, then Free: nothing is deleted. The founding price ends that day too.');
   });
 });
 
@@ -165,8 +226,8 @@ describe('plan text: the launch notice', () => {
   });
 
   it('Dec 23: before the start each plan says the numbers of the pricing page', () => {
-    expect(planWillInclude('pro')).toBe('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage.');
-    expect(planWillInclude('bandleader')).toBe('Pro on up to 5 bands you run: unlimited client events, up to 3 admins and 10 GB of storage for each.');
+    expect(planWillInclude('pro')).toBe('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage, and the click apart from the backing track.');
+    expect(planWillInclude('bandleader')).toBe('Pro on up to 5 bands you run: unlimited client events, up to 3 admins and 10 GB of storage for each, and the click apart from the backing track.');
   });
 
   it('the plans page lives on the web app', () => {
@@ -198,12 +259,12 @@ describe('plan text: what a plan includes', () => {
   const free = ent({ limits: rows('free') });
 
   it('Pro: the counted limits of the pricing page', () => {
-    expect(planIncludes('pro', free)).toBe('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage.');
+    expect(planIncludes('pro', free)).toBe('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage, and the click apart from the backing track.');
   });
 
   it('Bandleader: Pro on each band, up to the server’s number of bands', () => {
     expect(planIncludes('bandleader', free, 4)).toBe(
-      'Pro on up to 4 bands you run: unlimited client events, up to 3 admins and 10 GB of storage for each.',
+      'Pro on up to 4 bands you run: unlimited client events, up to 3 admins and 10 GB of storage for each, and the click apart from the backing track.',
     );
   });
 
@@ -220,8 +281,8 @@ describe('plan text: what a plan includes', () => {
 
   // Production, 2026-12-10: plan_limits has no rows and plan_settings no bandleader_band_cap.
   it('limits not written on the server: words, no numbers, nothing "unlimited"', () => {
-    expect(planIncludes('pro', ent())).toBe('Everything in Free, plus more room for client events, admins and storage.');
-    expect(planIncludes('bandleader', ent(), null)).toBe('Pro on the bands you run, with one payment: more room for client events, admins and storage.');
+    expect(planIncludes('pro', ent())).toBe('Everything in Free, plus more room for client events, admins and storage, and the click apart from the backing track.');
+    expect(planIncludes('bandleader', ent(), null)).toBe('Pro on the bands you run, with one payment: more room for client events, admins and storage, and the click apart from the backing track.');
     expect(planIncludes('bandleader', free, null)).toBe(planIncludes('bandleader', ent(), null));
     expect(planIncludes('bandleader', ent(), 5)).toBe(planIncludes('bandleader', ent(), null));
     for (const e of [ent(), ent({ limits: { admins: null, storage_mb: null } }), null]) {

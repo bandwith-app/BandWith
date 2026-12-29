@@ -19,7 +19,7 @@ import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { outputSays, RegiaMessages, RegiaOptionsEntry, RegiaPlayPrevious, regiaReady, RegiaRowPlay, RegiaRowWhy, RegiaSheet, RegiaTryAgain, rowFailure, rowSays, silencedSays, TrackTime, type RegiaSays, useSmallCard } from './StageRegia';
-import { canStop, playForAll, regiaBusy, regiaHere, regiaNow, RegiaStop, RegiaTransport, stopAll, type RegiaSync } from './StageRegiaTransport';
+import { canStop, cueSays, playForAll, regiaBusy, regiaHere, regiaNow, RegiaStop, RegiaTransport, stopAll, type BandReach, type RegiaSync } from './StageRegiaTransport';
 import type { TransportState } from '@/lib/liveTransport';
 import { MyNotesBar } from '@/app/components/songs/PersonalLayer';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
@@ -28,7 +28,6 @@ import { useNoStrayTaps } from './useNoStrayTaps';
 import { useTextScale } from '@/lib/textScale';
 import { watchSize } from '@/lib/watchSize';
 import { QuietLiveRow } from './QuietLive';
-import { CountInAhead } from './StageCountIn';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
 import { CloseWhenPicking, StageV2Options, StageV2Strip, StageV2Transport, useSideways, useSongFacts, type OptionsSheetProps, type StripStatus, type V2View } from './StageV2';
@@ -36,6 +35,7 @@ import { SetlistRows, StageV2Rail, StageV2TitleRow, type ChordSource, type Setli
 import type { FollowTempo } from './StageFollow';
 import type { CrewMember } from './StageSetlist';
 import type { StageSong } from './StageMode';
+import { useAtRehearsal } from '@/lib/atRehearsal';
 
 /**
  * The stage manager's own screen (owner request, 12-02). Since Dec 27 it is Live itself, with its parts and in its
@@ -99,9 +99,11 @@ export interface StageRegiaFullProps {
   /** The band's song (live.index). */
   current: number;
   skipped?: ReadonlySet<string>;
-  /** "Venue · City" and the set, under "Stage manager". */
+  /** "Venue · City" and the set, under "Playback". */
   place: string | null;
+  /** With no signal: said the whole time, a song cued too. */
   offline: string | null;
+  reach?: BandReach;
   /** The view of a song: one with pages can be read on them, the next one on its words. */
   viewOf: (song: StageSong | undefined) => SongView;
   onView: (v: SongView, song: StageSong) => void;
@@ -169,6 +171,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   skipped,
   place,
   offline,
+  reach = 'all',
   viewOf,
   onView,
   bigAvailable,
@@ -196,6 +199,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   sync,
 }) => {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
   const { w, h } = useViewport();
   const { twoPane } = useRailLayout();
   const laptop = useLaptopPose();
@@ -271,8 +275,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     // (By song, not by place: one put back in the setlist may have another.)
   }, [shownRow, view, big]);
 
-  // System Back and Escape go back to Live, as the button does: asked first only while something plays.
-  const sounds = regiaHere(regia, shown, cued, sync).sounds;
+  // System Back and Escape go back to Live, as the button does: asked first only while a recording sounds here
+  // (the band in sync with no audio goes on by itself: nothing to say, 2-E E4).
+  const sounds = regia.status === 'playing' || regia.status === 'loading';
   const leave = () => {
     haptic.tap();
     if (sounds) setConfirming(true);
@@ -348,7 +353,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
             : null;
 
   const plays = regia.status === 'playing' || !!sync?.songId || !!sync?.counting;
-  const bandIs = away ? t('On your own') : plays ? t('The band is playing {title}', { title: onAirSong?.title ?? '' }) : t('The band still sees {title}', { title: onAirSong?.title ?? '' });
+  const bandIs = away ? t('On your own') : reach === 'none' ? t('No signal: the band isn’t following you') : plays ? t('The band is playing {title}', { title: onAirSong?.title ?? '' }) : t('The band still sees {title}', { title: onAirSong?.title ?? '' });
   // Where Live is, this is (the Duo as a book and a tablet with two panes: always the rail).
   const layout = laptop ? 'deck' : twoPane ? 'rail' : liveLayout({ width: w, height: h });
   // A phone at large text: no room for a sentence over the bar, which would leave no word of the song. Its first half is said over the name.
@@ -368,8 +373,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       ? { text: t('Playing in sync'), lit: true }
       : at.paused || (at.here && regia.status === 'paused')
         ? { text: t('Paused'), lit: false }
-        : { text: removed ? t('Removed from the setlist') : role ?? t('Stage manager'), lit: false };
-  const saidOffline = cued ? null : offline;
+      : { text: removed ? t('Removed from the setlist') : role ?? t('Playback'), lit: false };
   const columns = twoPane ? lyricColumns(layout, w, w / 2) : layout === 'rail' || layout === 'topDeck' ? lyricColumns('rail', w, w * (layout === 'rail' ? 0.7 : 0.62) - 32) : 1;
   const next = cued ? shownIndex : regia.nextIndex ?? undefined;
   const cueTo = (i: number) => {
@@ -481,7 +485,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       <p className={cn(small ? 'bw-h3' : 'bw-h2', 'text-white')}>{bandIs}</p>
       {!away && (
         <p className={cn(small ? 'bw-body-sm' : 'bw-body-lg', 'text-white/80')}>
-          {plays && canStop(regia, sync, true) ? t('Play in sync sends everyone here. Hold Stop to end {title}.', { title: onAirSong?.title ?? '' }) : t('Play in sync sends everyone here.')}
+          {cueSays(t, reach, plays && canStop(regia, sync, true) ? onAirSong?.title ?? '' : undefined)}
         </p>
       )}
     </div>
@@ -527,7 +531,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const inNotes = (node: React.ReactNode) => <>{notes ? withNotes!(shown, node) : node}</>;
 
   const openOptions = () => setOptionsOpen(true);
-  const reach = (d: Step) => stepOver(songs, shownIndex, d, skipped ?? new Set()) !== shownIndex;
+  const hasStep = (d: Step) => stepOver(songs, shownIndex, d, skipped ?? new Set()) !== shownIndex;
   const dock = (withOptions: boolean) => (
     <div className="flex flex-col gap-2 min-h-0 pt-1">
       {!tight && noticeLine}
@@ -538,8 +542,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       {away ? (
         <StageV2Transport
           state={away.state}
-          canPrev={reach(-1)}
-          canNext={reach(1)}
+          canPrev={hasStep(-1)}
+          canNext={hasStep(1)}
           onPrev={() => step(-1)}
           onNext={() => step(1)}
           onPlay={() => {}}
@@ -559,9 +563,10 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           songs={songs}
           index={shownIndex}
           cued={cued}
+          reach={reach}
           sync={sync}
-          canPrev={reach(-1)}
-          canNext={reach(1)}
+          canPrev={hasStep(-1)}
+          canNext={hasStep(1)}
           onPrev={() => step(-1)}
           onNext={() => step(1)}
           guard={moved}
@@ -586,11 +591,11 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       onSetlist={() => setListOpen(true)}
       onOptions={openOptions}
       onExit={leave}
-      exitBack={t('Back to Live')}
+      exitBack={atRehearsal ? t('Back to rehearsal') : t('Back to Live')}
       status={state}
       follow={follow}
       accent={accent}
-      offline={saidOffline}
+      offline={offline}
       facts={facts}
       className="bw-regia-head"
     />
@@ -598,7 +603,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   // Live's title, and on its right the way back (Live has none there: it is left once, at the end of the night).
   const titleRow = (
     <div data-regia-title className="@container bw-regia-head flex items-start gap-3 min-w-0 shrink-0">
-      <StageV2TitleRow songs={songs} index={shownIndex} leader status={state} accent={accent} offline={saidOffline} facts={facts} skipped={skipped} className="flex-1" />
+      <StageV2TitleRow songs={songs} index={shownIndex} leader status={state} accent={accent} offline={offline} facts={facts} skipped={skipped} className="flex-1" />
       <BackToLive onPress={leave} />
     </div>
   );
@@ -661,7 +666,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         viewsOut={layout !== 'strip'}
         transpose={shown.chart || /\[[A-G][^\]\s]{0,15}\]/.test(content.lyrics || '') ? { semitones: myKey, set: setMyKey, label: shownKey ? accidentals(shownKey) : null, by: shownKey && printedKey ? setShift(shownKey, printedKey) : myKey } : null}
         follow={follow}
-        exitLabel={t('Back to Live')}
+        exitLabel={atRehearsal ? t('Back to rehearsal') : t('Back to Live')}
         onExit={() => {
           setOptionsOpen(false);
           leave();
@@ -685,9 +690,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       </BwSheet>
       <ConfirmSheet
         open={confirming}
-        title={t('Back to Live?')}
-        body={t('The audio keeps playing. The stage manager card in Live brings you back here.')}
-        confirmLabel={t('Back to Live')}
+        title={atRehearsal ? t('Back to rehearsal?') : t('Back to Live?')}
+        body={t('The audio keeps playing. The Playback card brings you back here.')}
+        confirmLabel={atRehearsal ? t('Back') : t('Back to Live')}
         cancelLabel={t('Stay')}
         onConfirm={() => {
           setConfirming(false);
@@ -698,7 +703,6 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       />
       {sheetUp}
       {/* As in Live: the count has its room from the start, so Play moves no word. */}
-      {sync && !(sideways && layout !== 'deck') && !!shown.bpm && hasSomethingToRead(shown) && <CountInAhead />}
     </>
   );
 
@@ -735,7 +739,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={t('Stage manager')}
+      aria-label={t('Playback')}
       data-regia-full
       data-live-layout={layout}
       className={cn('bw-regia-full fixed inset-0 z-[126] bg-black text-white', twoPane ? 'bw-regia-full--book' : 'flex')}
@@ -791,10 +795,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 /** Out of the stage manager's screen, in words where there is room for them: beside a name on the Duo's half, the arrow alone, as on a phone (the name keeps its room). */
 const BackToLive: React.FC<{ onPress: () => void }> = ({ onPress }) => {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
+  const words = atRehearsal ? t('Back to rehearsal') : t('Back to Live');
   return (
-    <button type="button" onClick={onPress} aria-label={t('Back to Live')} className="shrink-0 min-w-11 min-h-11 flex items-center justify-center gap-2 px-4 @max-[600px]:px-0 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap" style={MONO}>
+    <button type="button" onClick={onPress} aria-label={words} className="shrink-0 min-w-11 min-h-11 flex items-center justify-center gap-2 px-4 @max-[600px]:px-0 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap" style={MONO}>
       <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden />
-      <span className="@max-[600px]:hidden">{t('Back to Live')}</span>
+      <span className="@max-[600px]:hidden">{words}</span>
     </button>
   );
 };

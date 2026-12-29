@@ -429,18 +429,18 @@ describe('Options', () => {
     await waitFor(() => expect(document.querySelector<HTMLIFrameElement>('iframe[src*="#/a/chart-symbols"]')).toBeTruthy());
   });
 
-  it('Ready for Live: something to fix is among the first rows and says how many; ready, it is in More', async () => {
+  it('Ready to play: something to fix is among the first rows and says how many; ready, it is in More', async () => {
     known();
     localStorage.setItem('bw-live-v2', 'on');
     render(<SongPage {...props({ song: { ...song, bpm: undefined } as Song })} />);
     const sheet = await options();
     expect(rows(sheet)).toEqual(['pencil', 'edit', 'live', 'notes', 'files', 'more']);
-    expect(within(sheet).getByRole('button', { name: /^Ready for Live/ }).textContent).toMatch(/things? to fix/);
+    expect(within(sheet).getByRole('button', { name: /^Ready to play/ }).textContent).toMatch(/things? to fix/);
     cleanup();
     render(<SongPage {...props({ song: { ...song, audio_url: undefined, lyrics: '## Verse\n♪ [C] [F]\nHarbor lights are\nburning low' } as Song })} />);
     const fine = await options();
     expect(rows(fine)).toEqual(['pencil', 'edit', 'notes', 'files', 'more']);
-    expect(within(more(fine)).getByRole('button', { name: /^Ready for Live/ }).textContent).toContain('Ready');
+    expect(within(more(fine)).getByRole('button', { name: /^Ready to play/ }).textContent).toContain('Ready');
   });
 
   it('the status is changed where it is read, with one button for a screen reader', async () => {

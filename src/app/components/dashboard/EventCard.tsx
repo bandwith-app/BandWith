@@ -8,6 +8,7 @@ import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { useT, dateName } from '@/lib/i18n';
 import type { DateHold } from '@/lib/dateHolds';
 import type { BandMark } from '@/lib/bandColor';
+import type { OnNight } from '@/lib/oneNight';
 
 export interface EventData {
   id: number;
@@ -27,6 +28,8 @@ export interface EventData {
   members: string[];
   /** How many of them said yes. */
   goingCount?: number;
+  /** What is different on a night somebody can't make (lib/oneNight). */
+  onNight?: Record<string, OnNight>;
   /** The viewer's own answer, when they are on its lineup (App 2.0: shown on the Calendar's dates). */
   myAnswer?: 'in' | 'out' | 'ask';
   color: string;
@@ -47,6 +50,13 @@ export interface EventData {
   performanceMinutes?: number;
   /** events.not_needed (307): checks this gig goes without. */
   notNeeded?: string[];
+  /** 359, "For the band" (lib/forBand.ts). */
+  setCount?: number;
+  mealIncluded?: boolean;
+  mealTime?: string;
+  mealPlace?: string;
+  arrivalNotes?: string;
+  onSite?: string[];
   /** events.created_at. */
   createdAt?: string;
   eventType?: string;
@@ -62,6 +72,8 @@ export interface EventData {
   seriesDate?: string;
   /** A one-off made from one date of a series ("Only this date"): the series' id (events.parent_event_id). */
   parentEventId?: string;
+  /** The series date a moved one-off replaced, when the row keeps it. */
+  movedFrom?: string;
   /** The event's status is cancelled (shown as a draft): a residency's cancelled night stays in its history only (final total audit 12-18 #8). */
   cancelled?: boolean;
   memberUserIds?: string[];
@@ -173,7 +185,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onClick }) => {
         style={{ borderTop: `1px solid ${chipBg}` }}
       >
         {event.members.length > 0 ? (
-          <span className="flex -space-x-2">
+          <span data-faces className="flex -space-x-2">
             {event.members.map((m, i) => (
               <span key={i} className="w-8 h-8 rounded-full bg-white text-black border-[1.5px] border-black/15 flex items-center justify-center bw-label-sm">
                 {m}

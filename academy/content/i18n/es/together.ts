@@ -46,7 +46,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Una pantalla: las mismas filas que en el teléfono, en columnas, con la **Vista previa en vivo** al lado." },
+            { devices: ["tablet"], text: "Una pantalla: las mismas filas que en el teléfono, en columnas, con la **Vista previa** al lado." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Un teléfono de doble pantalla usa la página del teléfono. Cerrar y Atrás pasan a la barra lateral cuando está visible." },
           ],
         },
@@ -126,7 +126,7 @@ const together: AreaText = {
           title: "A quién se avisa",
           items: [
             "Una fecha u hora de inicio nuevas vuelven a preguntar: quien dijo que sí vuelve a «sin respuesta» y recibe «Ensayo movido» con la pregunta. Quien rechazó solo recibe la nueva fecha.",
-            "Un ensayo que se repite tiene una sola respuesta por miembro para toda la serie: mover la serie (otro día u hora de inicio) vuelve a preguntar a todos; mover **Solo esta fecha** vuelve a preguntar solo para esa fecha, y la serie mantiene sus respuestas.",
+            "Un ensayo que se repite tiene una sola respuesta por miembro para toda la serie: mover la serie (otro día u hora de inicio) vuelve a preguntar a todos; mover **Solo esta fecha** vuelve a preguntar solo para esa fecha, y la serie mantiene sus respuestas. Un miembro también puede decir que no a una sola fecha ([[answer-a-rehearsal-invite]]).",
             "Una hora de fin o un lugar nuevos envían una notificación y una push «Ensayo actualizado» a las personas del ensayo.",
             "Los miembros que añades a la plantilla reciben la invitación «Nuevo ensayo».",
           ],
@@ -148,10 +148,10 @@ const together: AreaText = {
           items: [
             "Abre el ensayo.",
             "Toca **Opciones** (el botón … de arriba) y luego **Eliminar este ensayo**.",
-            "Toca **Sí, eliminar**, o **Cancelar** para conservarlo. Un ensayo que se repite pregunta en cambio qué fechas: **Eliminar esta fecha** quita solo la fecha que abriste, **Eliminar toda la serie** quita todas las fechas con sus notas. Los sustitutos sin cuenta invitados a esa fecha que no reciben un email sobre ello aparecen enseguida en una lista, con el mensaje listo para enviar.",
+            "Toca **Sí, eliminar**, o **Cancelar** para conservarlo. Un ensayo que se repite pregunta en cambio qué fechas: **Cancelar esta fecha** quita solo la fecha que abriste y dice a quién se avisa, **Eliminar toda la serie** dice cuántas fechas son y a quién se avisa, y luego las quita todas con sus notas. Los sustitutos sin cuenta invitados a esa fecha que no reciben un email sobre ello aparecen enseguida en una lista, con el mensaje listo para enviar.",
           ],
         },
-        { type: "note", tone: "warning", text: "Eliminar un ensayo o toda una serie no se puede deshacer. Una sola fecha eliminada puede volver: un admin abre la serie y toca **RESTAURAR** junto a ella, en **Fechas eliminadas**. A los sustitutos que sabían que no se hacía se les avisa entonces de que vuelve a estar en pie, o aparecen en la lista con el mensaje listo." },
+        { type: "note", tone: "warning", text: "Eliminar un ensayo o toda una serie no se puede deshacer. Una sola fecha cancelada puede volver: un admin abre la serie y toca **RESTAURAR** junto a ella, en **Fechas canceladas**. A los sustitutos que sabían que no se hacía se les avisa entonces de que vuelve a estar en pie, o aparecen en la lista con el mensaje listo." },
         { type: "p", text: "Los miembros del ensayo reciben una notificación y una push «Ensayo cancelado». Si lo abren desde una notificación antigua, ven **Ensayo cancelado** y una nota de que un admin lo ha eliminado." },
       ],
     },
@@ -201,7 +201,7 @@ const together: AreaText = {
             ["Mensual", "MENSUAL"],
           ],
         },
-        { type: "note", tone: "warning", text: "Todas las fechas de una serie comparten el mismo ensayo: una plantilla, una respuesta por miembro, una setlist. Al editarlo cambian todas las fechas. Dos cosas se pueden hacer con una sola fecha: eliminarla (**Eliminar esta fecha**, consulta [[delete-a-rehearsal]]) y moverla: al cambiar la fecha, **¿Qué fechas mover?** ofrece **Solo esta fecha** o **Toda la serie**." },
+        { type: "note", tone: "warning", text: "Todas las fechas de una serie comparten el mismo ensayo: una plantilla, una respuesta por miembro, una setlist. Dos cosas se pueden hacer con una sola fecha: cancelarla (**Cancelar esta fecha**, consulta [[delete-a-rehearsal]]) y cambiarla: al cambiar el título, la fecha, una hora, el lugar, las notas o el coste, **¿Qué fechas cambiar?** ofrece **Esta fecha** o **Todas las fechas**. Una fecha cambiada por separado pasa a ser un ensayo propio. La formación y las canciones son para todas las fechas. Aun así, cada miembro puede decir que no a una sola fecha ([[answer-a-rehearsal-invite]])." },
       ],
     },
     {
@@ -218,7 +218,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**¿Vienes?** en la barra de abajo, hasta que respondas; luego **Tu respuesta**, con **Cambiar** ([[answer-a-rehearsal-invite]]).",
-            "**Live**, arriba a la derecha: las canciones con letra, acordes y la luz del pulso, con el admin al mando ([[stage-mode]]). El día del ensayo, **Live** es el botón grande de abajo; si aún no hay canciones, el admin ve ahí **Elegir canciones**.",
+            "**Ensayar**, arriba a la derecha: las canciones con letra, acordes y la luz del pulso, con el admin al mando ([[stage-mode]]). El día del ensayo, **Ensayar** es el botón grande de abajo; si aún no hay canciones, el admin ve ahí **Elegir canciones**.",
             "El día, las horas y cuánto dura, juntos. Los admins los tocan para cambiarlos. El lugar está bajo el título, con **Cómo llegar**.",
             "**Cabina**, bajo las canciones (admins): un miembro puede poner el audio y mover la pantalla de todos solo en este ensayo ([[stage-manager]]).",
             "**Vienen**, **Notas** y **Tareas**: a un toque, quién viene y qué respondió, las notas de las canciones y lo que hay que preparar.",
@@ -226,7 +226,7 @@ const together: AreaText = {
             "**NOTAS PARA LA BANDA**: el objetivo o la nota del ensayo, si la hay (las notas por canción están en **NOTAS DEL ENSAYO**).",
             "**TAREAS**: qué preparar, quién lo hace y cuántas están hechas. Toca una tarea para marcarla.",
             "**COSTE DE SALA**: la sala, las horas, el total y **Dividido entre {count} asistentes**, con el importe **C/U**.",
-            "Abajo: **CHAT DEL ENSAYO** para los admins y para los miembros que dijeron que van. **Opciones** (…) tiene **Añadir al calendario**; los admins ven también **Editar título, fecha y horarios** y **Eliminar este ensayo**, los miembros **Retirarme de este ensayo**.",
+            "Abajo: **CHAT DEL ENSAYO** para los admins y para los miembros que dijeron que van. **Opciones** (…) tiene **Añadir al calendario de este dispositivo** y **Añadir a Google Calendar**; los admins ven también **Editar título, fecha y horarios** y **Eliminar este ensayo**, los miembros **Retirarme de este ensayo**.",
           ],
         },
         {
@@ -267,6 +267,7 @@ const together: AreaText = {
             "En **¿Te retiras?**, toca **Confirmar**. Los admins de la banda reciben un aviso.",
           ],
         },
+        { type: "p", text: "En un ensayo que se repite, **No puedo** y **Retirarme de este ensayo** preguntan **¿Qué fechas no puedes?** Toca **Solo el …** para esa fecha nada más: en las demás sigues dentro, la banda ve **No puede el …** junto a tu nombre, y **Puedo ir** en esa fecha lo deshace. **Todas las fechas** te quita de todas." },
         { type: "note", tone: "tip", text: "Después de **No puedo** o de salirte, la fecha sigue en tu Calendario, en gris, con **No puedes ir**. Si al final puedes ir, toca ahí **Puedo ir**: se avisa a los admins de la banda." },
         {
           type: "devices",
@@ -294,7 +295,7 @@ const together: AreaText = {
             "Toca **Enviar**, debajo de **A los admins de la banda**.",
           ],
         },
-        { type: "p", text: "Los admins de la banda reciben un aviso. Arriba del **Calendario** la propuesta aparece como **Tu propuesta de ensayo**, con **Espera admin**. Se queda hasta que un admin la convierte en encuesta o la rechaza, o hasta el último de tus días preferidos (7 días si no elegiste ninguno): luego sale de todas las listas. Si el aviso no pudo salir, la app lo dice: toca **Enviar de nuevo**. Nunca crea una segunda propuesta." },
+        { type: "p", text: "Los admins de la banda reciben un aviso. En el **Calendario**, junto a tu próxima fecha, la propuesta aparece como **Tu propuesta de ensayo**, con **Espera admin**. Se queda hasta que un admin la convierte en encuesta o la rechaza, o hasta el último de tus días preferidos (7 días si no elegiste ninguno): luego sale de todas las listas. Si el aviso no pudo salir, la app lo dice: toca **Enviar de nuevo**. Nunca crea una segunda propuesta." },
         { type: "note", tone: "warning", text: "Puedes enviar una propuesta cada 7 días por banda. Cuando la has usado, la pantalla muestra **Límite semanal alcanzado** y la fecha de la **Próxima propuesta disponible**. El servidor también comprueba el límite." },
         {
           type: "list",
@@ -320,7 +321,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Encuentra la propuesta en Inicio, en **Te toca**, arriba del **Calendario** (**Propuesta de ensayo**, con quien la pidió) o en su aviso.",
+            "Encuentra la propuesta en Inicio, en **Te toca**, en el **Calendario**, junto a tu próxima fecha (**Propuesta de ensayo**, con quien la pidió) o en su notificación.",
             "Toca **Crear encuesta**. **Pregunta a la banda** se abre con el tema como nombre, la nota y los días preferidos ya elegidos.",
             "Revisa los días y publica como en [[create-a-rehearsal-poll]].",
             "O abre la propuesta y toca **Rechazar**. En **¿Rechazar esta propuesta?**, añade un motivo si quieres y toca **Rechazar**. Se avisa a quien la propuso, con tu motivo.",
@@ -351,13 +352,13 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "Pregunta a la banda: los días que ofreces, con cuántos miembros están libres." },
-        { type: "p", text: "Quien debe votar recibe un aviso. La encuesta queda en Inicio, en **Te toca**, y arriba del **Calendario** hasta que se fija una fecha." },
+        { type: "p", text: "Quien debe votar recibe un aviso. La encuesta queda en Inicio, en **Te toca**, y en el **Calendario**, junto a tu próxima fecha hasta que se fija una fecha." },
         { type: "p", text: "Lo que ya habías puesto en el ensayo nuevo viene contigo: día, horas, lugar, personas, canciones y coste de la sala. **Atrás** vuelve con todo en su sitio. Si sales después de cambiar algo, **¿Descartar esta encuesta?** pregunta antes: las encuestas no tienen borradores." },
         { type: "p", text: "Si el aviso no pudo salir, la app lo dice: toca **Enviar de nuevo**. Nunca crea una segunda encuesta." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Una pantalla con cuatro tarjetas: **Sesión y plantilla**, **Días para votar**, **Lugar, coste y canciones** y **Plazo de votación y nota**. **Vista previa en vivo** muestra los días tal como votan los miembros. **Ya definido** enumera lo que viene del ensayo nuevo." },
+            { devices: ["tablet"], text: "Una pantalla con cuatro tarjetas: **Sesión y plantilla**, **Días para votar**, **Lugar, coste y canciones** y **Plazo de votación y nota**. **Vista previa** muestra los días tal como votan los miembros. **Ya definido** enumera lo que viene del ensayo nuevo." },
           ],
         },
         { type: "note", tone: "privacy", text: "Los recuentos de quién está libre salen de los calendarios de todos, pero solo se ve el número, nunca quién está ocupado ni por qué." },
@@ -408,7 +409,7 @@ const together: AreaText = {
           type: "steps",
           title: "Desde la encuesta",
           items: [
-            "Toca el nombre de la encuesta, o **Votar** a su lado, arriba del **Calendario**.",
+            "Toca el nombre de la encuesta, o **Votar** a su lado, en el **Calendario**, junto a tu próxima fecha.",
             "En **Elige las fechas que te van**, toca las fechas en las que puedes. **Respuestas** muestra quién votó qué, con la **Favorita**.",
             "Toca **Listo**, o **Ninguna de estas fechas**. Para cambiarlo, toca **Cambiar** junto a la encuesta en **Calendario**.",
           ],
@@ -446,7 +447,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre la encuesta: **Fijar** a su lado, arriba del **Calendario**, o su nombre en Inicio. Mira en **Respuestas · Fija una fecha**.",
+            "Abre la encuesta: **Fijar** a su lado, en el **Calendario**, junto a tu próxima fecha, o su nombre en Inicio. Mira en **Respuestas · Fija una fecha**.",
             "Junto a la fecha que quieras (a menudo la **Favorita**), toca **Fijar**.",
             "Revisa el **Lugar del ensayo**. Empieza con el lugar puesto en la encuesta, o vacío: si lo dejas vacío, el lugar del ensayo queda por definir y su página te lo pide más tarde.",
             "Toca **Confirmar ensayo**. La línea de debajo dice cuántos miembros invitados reciben el ensayo en su calendario.",
@@ -508,7 +509,7 @@ const together: AreaText = {
             ["Rechazada, caducada o eliminada", "Cerrada sin ensayo (una propuesta caduca después del día de **Abierta hasta el**).", "Nadie: sale de las listas."],
           ],
         },
-        { type: "p", text: "Las encuestas pendientes están en Inicio, en **Te toca**; los admins también ven ahí las propuestas de los miembros. Tu propia propuesta no está en Inicio: está arriba del **Calendario**, con todas las propuestas y encuestas abiertas. Siguen el filtro de bandas." },
+        { type: "p", text: "Las encuestas pendientes están en Inicio, en **Te toca**; los admins también ven ahí las propuestas de los miembros. Tu propia propuesta no está en Inicio: está en el **Calendario**, junto a tu próxima fecha, con todas las propuestas y encuestas abiertas. Siguen el filtro de bandas." },
         {
           type: "roles",
           rows: [
@@ -804,7 +805,7 @@ const together: AreaText = {
             "No llega ninguna push de un chat que tienes abierto en pantalla. Abrir un chat marca sus notificaciones como leídas.",
             "Para silenciar un chat muy activo, ábrelo, toca **Opciones** y **Silenciar este chat**: sus mensajes siguen llegando a la campana, pero tu teléfono no suena, salvo cuando alguien te menciona. **Activar el sonido de este chat** lo vuelve a activar.",
             "Si la notificación es de otra de tus bandas, la app te pregunta antes si quieres cambiar de banda.",
-            "Desactiva todas las push en **Banda › Notificaciones** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). La campana conserva todas las notificaciones: abrir una la marca como leída, solo **Eliminar** en una, o **Eliminar** junto a la lista, la quita.",
+            "Desactiva todas las push en **Banda › Notificaciones** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). ¿Solo los chats? Apaga allí **Mensajes del chat**. La campana conserva todas las notificaciones: abrir una la marca como leída, solo **Eliminar** en una, o **Eliminar** junto a la lista, la quita.",
           ],
         },
       ],

@@ -124,7 +124,7 @@ it.each([
   ['/src/app/components/songs/editor/useWordsBox.tsx', 'clip = null'],
   ['/src/app/views/SetlistManagerView.tsx', 'importTried.clear()'],
   ['/src/app/components/dashboard/EventDetail.tsx', 'fullPackAt.clear()'],
-  ['/src/app/components/dashboard/StageCountIn.tsx', 'styles.clear()'],
+  ['/src/app/components/dashboard/StageCountIn.tsx', 'chosen.clear()'],
   ['/src/lib/services/songSuggestions.ts', 'unkeptIds.clear()'],
   ['/src/lib/services/quickAddSong.ts', 'addingNow.clear()'],
   ['/src/lib/services/finishQuoteSend.ts', 'running = null'],

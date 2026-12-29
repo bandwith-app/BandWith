@@ -31,7 +31,8 @@ const BOTH = `${COLUMNS}, backing_track, other_audio_url, other_audio_timing`;
 
 const downbeat = (ms: unknown) => (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0 ? ms : null);
 
-export async function loadPracticeTiming(args: { songId: string; audio: string | null; userId: string | null }): Promise<PracticeTiming | null> {
+/** `onUnread`: the server didn't answer and nothing on this device says: not the same as a song with no times. */
+export async function loadPracticeTiming(args: { songId: string; audio: string | null; userId: string | null; onUnread?: () => void }): Promise<PracticeTiming | null> {
   try {
     const { data, error } = await supabase.from('songs').select(hasTwoFiles() ? BOTH : COLUMNS).eq('id', args.songId).maybeSingle();
     if (!error) {
@@ -51,7 +52,10 @@ export async function loadPracticeTiming(args: { songId: string; audio: string |
   } catch {
     // Offline: the pack below.
   }
-  if (!args.audio || !args.userId) return null;
+  if (!args.audio || !args.userId) {
+    args.onUnread?.();
+    return null;
+  }
   try {
     // The newest pack with this song and this recording says how it is now (a map removed since: none).
     const packs = [...(await listPacks(args.userId))].sort((a, b) => String(b.savedAt ?? '').localeCompare(String(a.savedAt ?? '')));
@@ -62,5 +66,6 @@ export async function loadPracticeTiming(args: { songId: string; audio: string |
   } catch {
     // Nothing readable on the device.
   }
+  args.onUnread?.();
   return null;
 }

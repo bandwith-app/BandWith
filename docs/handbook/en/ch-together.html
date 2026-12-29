@@ -24,7 +24,7 @@
   </ul>
   <p>Everyone who comes gets a notification, and the rehearsal shows up in their calendar with <b class="ui">Are you coming?</b> (<a data-ref="answer-a-rehearsal-invite">answer a rehearsal invite or drop out</a>). You are marked as going, unless you took yourself off the list: you still manage the rehearsal. The <b class="ui">Name</b> can stay empty: the rehearsal takes it from who comes.</p>
   <aside class="note tip">With no connection the rehearsal is saved on this device and sent when you are back online.</aside>
-  <div class="devnote" data-devices="tablet">One screen: the same rows as on a phone, in columns, with a <b class="ui">Live preview</b> beside them.</div>
+  <div class="devnote" data-devices="tablet">One screen: the same rows as on a phone, in columns, with a <b class="ui">Preview</b> beside them.</div>
   <div class="devnote" data-devices="duoClosed,duoBook,duoLaptop,duoLand">A dual-screen phone uses the phone’s page. Close and Back move to the side rail when the rail is shown.</div>
   <div class="roles">
     <div data-role="admin">Creates, edits and deletes rehearsals.</div>
@@ -53,15 +53,15 @@
   <p class="steps-title">Who is told</p>
   <ul>
     <li>A new date or start time asks again: everyone who said yes goes back to not answered and gets <b class="ui">Rehearsal moved</b> with the question. Who declined is only told the new date.</li>
-    <li>A repeating rehearsal has one answer per member for the whole series: moving the series (another day or start time) asks everyone again; moving <b class="ui">Only this date</b> asks again only for that date, and the series keeps its answers.</li>
+    <li>A repeating rehearsal has one answer per member for the whole series: moving the series (another day or start time) asks everyone again; moving <b class="ui">Only this date</b> asks again only for that date, and the series keeps its answers. A member can also say no to one date alone (<a data-ref="answer-a-rehearsal-invite">Answer a rehearsal invite</a>).</li>
     <li>A new end time or a new place sends a <b class="ui">Rehearsal updated</b> notification and push to the people on the rehearsal.</li>
     <li>Members you add to the roster get the <b class="ui">New Rehearsal</b> invite.</li>
   </ul>
   <aside class="note tip">Past rehearsals are edited the same way, also on a tablet. Members see the page without the pencils and without <b class="ui">EDIT</b>.</aside>
 
   <h3 id="art-delete-a-rehearsal" data-roles="admin">Delete (cancel) a rehearsal</h3>
-  <p>On the rehearsal, tap <b class="ui">Options</b> (the … button at the top), then <b class="ui">Delete this rehearsal</b>, then <b class="ui">Confirm delete</b>, or <b class="ui">Cancel</b> to keep it. A rehearsal that repeats asks which dates instead: <b class="ui">Delete this date</b> removes only the date you opened, <b class="ui">Delete the whole series</b> removes every date with its notes. Subs with no account who were asked to that date and get no email about it are listed at once, with the message ready to send.</p>
-  <aside class="note warning">Deleting a rehearsal or a whole series cannot be undone. One deleted date can come back: an admin opens the series and taps <b class="ui">RESTORE</b> next to it under <b class="ui">Deleted dates</b>. Subs who knew it was off are then told it is on again, or listed with the message ready.</aside>
+  <p>On the rehearsal, tap <b class="ui">Options</b> (the … button at the top), then <b class="ui">Delete this rehearsal</b>, then <b class="ui">Confirm delete</b>, or <b class="ui">Cancel</b> to keep it. A rehearsal that repeats asks which dates instead: <b class="ui">Cancel this date</b> takes out only the date you opened and says who is told, <b class="ui">Delete the whole series</b> says how many dates there are and who is told, then removes them all with their notes. Subs with no account who were asked to that date and get no email about it are listed at once, with the message ready to send.</p>
+  <aside class="note warning">Deleting a rehearsal or a whole series cannot be undone. One canceled date can come back: an admin opens the series and taps <b class="ui">RESTORE</b> next to it under <b class="ui">Canceled dates</b>. Subs who knew it was off are then told it is on again, or listed with the message ready.</aside>
   <p>The people on the rehearsal get a notification and a push that it is called off. If they open it from an old notification, they see <b class="ui">Rehearsal canceled</b> and a note that an admin removed it.</p>
 
   <h3 id="art-rehearsal-drafts" data-roles="admin">Save a rehearsal as a draft</h3>
@@ -86,7 +86,7 @@
       <tr><td><b class="ui">Monthly</b></td><td><b class="ui">MONTHLY</b></td></tr>
     </tbody>
   </table>
-  <aside class="note warning">All dates of a series share the same rehearsal: one roster, one answer per member, one setlist. Editing it changes every date. Two things can be done to one date alone: deleting it (<b class="ui">Delete this date</b>, see <a data-ref="delete-a-rehearsal">Delete (cancel) a rehearsal</a>) and moving it: when you change the date, <b class="ui">Move which dates?</b> offers <b class="ui">Only this date</b> or <b class="ui">The whole series</b>.</aside>
+  <aside class="note warning">All dates of a series share the same rehearsal: one roster, one answer per member, one setlist. Two things can be done to one date alone: canceling it (<b class="ui">Cancel this date</b>, see <a data-ref="delete-a-rehearsal">Delete (cancel) a rehearsal</a>) and changing it: when you change the title, the date, a time, the place, the notes or the cost, <b class="ui">Change which dates?</b> offers <b class="ui">This date</b> or <b class="ui">All dates</b>. A date changed on its own becomes a rehearsal of its own. Lineup and songs are for all dates. Each member can still say no to one date alone (<a data-ref="answer-a-rehearsal-invite">Answer a rehearsal invite</a>).</aside>
 
   <h2>The rehearsal page and answers</h2>
 
@@ -94,7 +94,7 @@
   <p>It opens from the <b class="ui">Calendar</b> or Home. From the top, it has:</p>
   <ul>
     <li><b class="ui">Are you coming?</b> in the bar at the bottom, until the answer; then <b class="ui">Your answer</b>, with <b class="ui">Change</b>.</li>
-    <li><b class="ui">Live</b>, at the top right: the songs with lyrics, chords and the beat light, the admin leading (see <a data-ref="stage-mode">live</a>). On the rehearsal day <b class="ui">Live</b> is the big button at the bottom; with no songs yet, an admin sees <b class="ui">Pick songs</b> there.</li>
+    <li><b class="ui">Rehearse</b>, at the top right: the songs with lyrics, chords and the beat light, the admin leading (see <a data-ref="stage-mode">the song screen</a>). On the rehearsal day <b class="ui">Rehearse</b> is the big button at the bottom; with no songs yet, an admin sees <b class="ui">Pick songs</b> there.</li>
     <li>The day, the hours and how long it lasts, together; admins tap them to change them. The place is under the title, with <b class="ui">Directions</b>.</li>
     <li><b class="ui">Going</b>, <b class="ui">Notes</b> and <b class="ui">To-dos</b>: one tap to who comes and what they answered, to the notes from the songs, and to what to prepare.</li>
     <li><b class="ui">Subs for this rehearsal</b>, on a rehearsal for a gig: an admin can ask the booked subs not asked yet.</li>
@@ -102,7 +102,7 @@
     <li><b class="ui">NOTES FOR THE BAND</b>, when there is one, and <b class="ui">REHEARSAL NOTES</b>, one per song.</li>
     <li><b class="ui">TO-DOS</b>: what to prepare, who does it, and how many are done; tap one to tick it.</li>
     <li><b class="ui">STUDIO COST</b>: room, hours, total and <b class="ui">Split between {count} going</b> with the amount <b class="ui">EACH</b>.</li>
-    <li>At the bottom: <b class="ui">REHEARSAL CHAT</b> for admins, and for members who said they are coming. <b class="ui">Options</b> (…) has <b class="ui">Add to calendar</b>; admins also find <b class="ui">Edit title, date &amp; times</b> and <b class="ui">Delete this rehearsal</b>, members <b class="ui">Drop out of this rehearsal</b>.</li>
+    <li>At the bottom: <b class="ui">REHEARSAL CHAT</b> for admins, and for members who said they are coming. <b class="ui">Options</b> (…) has <b class="ui">Add to this device's calendar</b> and <b class="ui">Add to Google Calendar</b>; admins also find <b class="ui">Edit title, date &amp; times</b> and <b class="ui">Delete this rehearsal</b>, members <b class="ui">Drop out of this rehearsal</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Sees everything, including <b class="ui">STUDIO COST</b>, and can edit or delete.</div>
@@ -117,6 +117,7 @@
     <li>On its page, <b class="ui">Are you coming?</b> is in the bar at the bottom, with <b class="ui">I'm in</b> and <b class="ui">I can't</b>; it says by when to answer, so the admin can confirm the room.</li>
     <li>To change it later, tap <b class="ui">Change</b> next to <b class="ui">Your answer</b> and pick again. If the app says the admins weren’t told yet, the answer is saved: tap <b class="ui">Try again</b> to send the notice.</li>
     <li>To drop out: <b class="ui">Options</b> (the … button at the top) → <b class="ui">Drop out of this rehearsal</b>; at <b class="ui">Drop out?</b>, <b class="ui">Confirm drop</b>. The band’s admins are notified.</li>
+    <li>If the rehearsal repeats, <b class="ui">I can't</b> and <b class="ui">Drop out of this rehearsal</b> ask <b class="ui">Which dates can’t you make?</b>: <b class="ui">Only …</b> is for that date alone (the member stays in for the others, and the band sees <b class="ui">Can't on …</b> next to the name; <b class="ui">I can make it</b> takes it back), <b class="ui">All dates</b> for every one.</li>
   </ol>
   <aside class="note tip">After <b class="ui">I can't</b> or dropping out, the date stays in the member's Calendar, in gray, with <b class="ui">You can't make it</b>. To come after all, tap <b class="ui">I can make it</b> there: the band's admins are told.</aside>
   <div class="devnote" data-devices="duoClosed,duoBook,duoLand">On a dual-screen phone, <b class="ui">Options</b> sits in the side rail with the other header actions.</div>
@@ -131,7 +132,7 @@
     <li>Optional: <b class="ui">Preferred days (optional)</b> and <b class="ui">Notes or songs (optional)</b>.</li>
     <li><b class="ui">Send</b>, under <b class="ui">To the band’s admins</b>.</li>
   </ol>
-  <p>The admins get a notification. At the top of the <b class="ui">Calendar</b> the proposal shows as <b class="ui">Your rehearsal proposal</b>, with <b class="ui">Pending admin</b>. It stays until an admin turns it into a poll or declines it, or until the last of the preferred days (7 days without one): then it leaves every list. If the notice couldn’t go out, the app says so: tap <b class="ui">Send it again</b>. It never makes a second proposal.</p>
+  <p>The admins get a notification. On the <b class="ui">Calendar</b>, by your next date, the proposal shows as <b class="ui">Your rehearsal proposal</b>, with <b class="ui">Pending admin</b>. It stays until an admin turns it into a poll or declines it, or until the last of the preferred days (7 days without one): then it leaves every list. If the notice couldn’t go out, the app says so: tap <b class="ui">Send it again</b>. It never makes a second proposal.</p>
   <aside class="note warning">One proposal every 7 days per band, to keep scheduling focused. Once it is used, the screen shows <b class="ui">Weekly limit reached</b> and the <b class="ui">Next available proposal</b> date. The limit is also checked by the server.</aside>
   <ul>
     <li>Without a band the member sees <b class="ui">Band required</b>, with <b class="ui">Create band</b>.</li>
@@ -144,7 +145,7 @@
 
   <h3 id="art-handle-a-rehearsal-proposal" data-roles="admin">Handle a member's rehearsal proposal</h3>
   <ol class="steps">
-    <li>The proposal is on Home under <b class="ui">Your turn</b>, at the top of the <b class="ui">Calendar</b> (<b class="ui">Rehearsal proposal</b>, with who asked), or in its notification.</li>
+    <li>The proposal is on Home under <b class="ui">Your turn</b>, on the <b class="ui">Calendar</b> by your next date (<b class="ui">Rehearsal proposal</b>, with who asked), or in its notification.</li>
     <li><b class="ui">Build poll</b> opens <b class="ui">Ask the band</b> with the topic as its name, the note and the preferred days already picked; check the days and publish as in <a data-ref="create-a-rehearsal-poll">ask the band which day</a>.</li>
     <li>Or open the proposal and tap <b class="ui">Decline</b>: in <b class="ui">Decline this proposal?</b>, add a reason if needed. The member who proposed it is told, with the reason.</li>
     <li>If nobody acts, the proposal leaves the list after the day shown in <b class="ui">Open until</b>.</li>
@@ -161,10 +162,10 @@
     <li>Tap <b class="ui">Publish poll</b>. The line above it says how many members get a notification to vote.</li>
   </ol>
   <figure class="shot" data-shot="shot-poll-builder" data-device="phone"><figcaption>Ask the band: the days to offer, with how many members are free.</figcaption></figure>
-  <p>Everyone asked to vote gets a notification. The poll sits on Home under <b class="ui">Your turn</b> and at the top of the <b class="ui">Calendar</b> until a date is locked in.</p>
+  <p>Everyone asked to vote gets a notification. The poll sits on Home under <b class="ui">Your turn</b> and on the <b class="ui">Calendar</b> by your next date until a date is locked in.</p>
   <p>What you had already set on the new rehearsal comes along: the day, the hours, the place, the people, the songs and the room cost. <b class="ui">Back</b> returns to it with everything still there. If you leave after changing something, <b class="ui">Discard this poll?</b> asks first: polls have no drafts.</p>
   <p>If the notice couldn’t go out, the app says so: tap <b class="ui">Send it again</b>. It never makes a second poll.</p>
-  <div class="devnote" data-devices="tablet">One screen with four cards: <b class="ui">Session &amp; roster</b>, <b class="ui">Days to vote on</b>, <b class="ui">Place, cost &amp; songs</b> and <b class="ui">Vote deadline &amp; note</b>. <b class="ui">Live preview</b> shows the days as members vote. <b class="ui">Already set</b> lists what came from the new rehearsal.</div>
+  <div class="devnote" data-devices="tablet">One screen with four cards: <b class="ui">Session &amp; roster</b>, <b class="ui">Days to vote on</b>, <b class="ui">Place, cost &amp; songs</b> and <b class="ui">Vote deadline &amp; note</b>. <b class="ui">Preview</b> shows the days as members vote. <b class="ui">Already set</b> lists what came from the new rehearsal.</div>
   <aside class="note privacy">The free counts come from everyone’s calendars, but only the number is shown, never who is busy or why.</aside>
 
   <h3 id="art-poll-who-votes-and-deadline" data-roles="admin,member">Who votes and the vote-by deadline</h3>
@@ -187,18 +188,18 @@
   </ol>
   <p class="steps-title">From the poll itself</p>
   <ol class="steps">
-    <li>Tap the poll’s name, or <b class="ui">Vote</b> next to it at the top of the <b class="ui">Calendar</b>.</li>
+    <li>Tap the poll’s name, or <b class="ui">Vote</b> next to it on the <b class="ui">Calendar</b> by your next date.</li>
     <li>Under <b class="ui">Select the dates that work for you</b>, tap the dates you can make. <b class="ui">Responses</b> shows who voted for what, with the <b class="ui">Top pick</b>.</li>
     <li><b class="ui">Done</b>, or <b class="ui">None of these dates</b>. To change it later, <b class="ui">Change</b> next to the poll in the <b class="ui">Calendar</b>.</li>
   </ol>
   <p><b class="ui">None of these dates</b> clears your votes and tells the admins that no date suits you; voting for a date later replaces that answer. If it can’t be sent, your votes stay as they were, with <b class="ui">Try again</b>.</p>
-  <aside class="note tip">Votes update live for everyone. With no signal your vote stays on your device (<b class="ui">Saved on this device, sent when you’re back online.</b>) and is sent when the connection is back. If the vote has closed meanwhile, it doesn’t count and the app tells you.</aside>
+  <aside class="note tip">Votes update for everyone as they happen. With no signal your vote stays on your device (<b class="ui">Saved on this device, sent when you’re back online.</b>) and is sent when the connection is back. If the vote has closed meanwhile, it doesn’t count and the app tells you.</aside>
   <figure class="shot" data-shot="shot-poll-card" data-device="phone"><figcaption>An active poll with its date pads and details.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">In Laptop pose the vote sheet puts members and days on the top screen, and your day pads with <b class="ui">Lock {day}</b> (admin) or <b class="ui">Done</b> (member) on the bottom one.</div>
 
   <h3 id="art-lock-in-a-poll-date" data-roles="admin">Lock in a date and create the rehearsal</h3>
   <ol class="steps">
-    <li>Open the poll: <b class="ui">Lock in</b> next to it at the top of the <b class="ui">Calendar</b>, or its name on Home. Look under <b class="ui">Responses · Lock in a date</b>.</li>
+    <li>Open the poll: <b class="ui">Lock in</b> next to it on the <b class="ui">Calendar</b> by your next date, or its name on Home. Look under <b class="ui">Responses · Lock in a date</b>.</li>
     <li><b class="ui">Lock in</b> next to the chosen date, often the <b class="ui">Top pick</b>.</li>
     <li>Check the <b class="ui">Rehearsal location</b>. It starts with the place set in the poll, or empty: left empty, the rehearsal's place is TBD and its page asks for it later.</li>
     <li>Tap <b class="ui">Confirm rehearsal</b>. The line under it says how many invited members get the rehearsal in their calendar.</li>
@@ -227,7 +228,7 @@
       <tr><td>Declined, expired or deleted</td><td>Closed without a rehearsal (a proposal expires after the day in <b class="ui">Open until</b>).</td><td>Nobody: it leaves the lists.</td></tr>
     </tbody>
   </table>
-  <p>Polls you still have to vote on and proposals waiting for an admin are on Home under <b class="ui">Your turn</b>. Every open proposal and poll is at the top of the <b class="ui">Calendar</b>, where they follow the band filter.</p>
+  <p>Polls you still have to vote on and proposals waiting for an admin are on Home under <b class="ui">Your turn</b>. Every open proposal and poll is on the <b class="ui">Calendar</b> by your next date, where they follow the band filter.</p>
   <div class="roles">
     <div data-role="admin">Publishes polls, turns proposals into polls, locks in dates, declines and deletes: any admin of the band, not only the one who published.</div>
     <div data-role="member">Proposes (once a week), votes, answers <b class="ui">None of these dates</b> and sees who voted for what.</div>
@@ -358,7 +359,7 @@
     <li>No push arrives for the chat open on screen; opening a chat marks its notifications as read.</li>
     <li>To quiet one busy chat, open it, tap <b class="ui">Options</b> and <b class="ui">Mute this chat</b>: its messages still reach the bell, but your phone doesn't ring, except when someone mentions you. <b class="ui">Unmute this chat</b> turns it back on.</li>
     <li>If the notification belongs to another of the user's bands, the app first asks whether to switch to that band.</li>
-    <li>All pushes are turned off in <b class="ui">Band › Notifications</b> with <b class="ui">Push notifications</b> (<b class="ui">Gig invites, polls, chat messages</b>); the bell keeps every notification: opening one marks it read, only <b class="ui">Delete</b> or <b class="ui">Clear</b> remove it.</li>
+    <li>All pushes are turned off in <b class="ui">Band › Notifications</b> with <b class="ui">Push notifications</b> (<b class="ui">Gig invites, polls, chat messages</b>). Only the chats? Turn off <b class="ui">Chat messages</b> there. The bell keeps every notification: opening one marks it read, only <b class="ui">Delete</b> or <b class="ui">Clear</b> remove it.</li>
   </ul>
 
   <h2>FAQ</h2>

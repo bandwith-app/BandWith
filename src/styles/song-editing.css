@@ -50,7 +50,10 @@
 }
 /* The editor has the window up to the app's menu; the list it was opened from waits under it. The
    class is said more than once so it wins over every column rule (index.css, tablet.css). */
-:root[data-bw-wide] .bw-pane-detail.bw-pane-detail.bw-pane-detail.bw-pane-detail[data-editor-room] {
+:root[data-bw-wide] .bw-pane-detail.bw-pane-detail.bw-pane-detail.bw-pane-detail[data-editor-room],
+/* A page opened from the editor (Track, the guide) has the same room: as a column it stood over half of the editor and
+   cut its buttons in two. */
+:root[data-bw-wide] .bw-pane-detail.bw-pane-detail.bw-pane-detail[data-editor-room] ~ .bw-pane-detail {
   left: var(--bw-nav-left, 0px) !important;
   right: 0 !important;
   bottom: 0 !important;
@@ -164,6 +167,19 @@
 .bw-words-drawn [data-empty]::after {
   content: attr(data-empty);
   opacity: 0.7;
+}
+/* A section's name in the reader's language, over the one written (which keeps its letters, unseen). */
+.bw-words-drawn [data-as] {
+  position: relative;
+  color: transparent;
+}
+.bw-words-drawn [data-as]::before {
+  content: attr(data-as);
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  color: var(--muted-fg);
 }
 /* A line of chords, C G Am F: its brackets keep their room, and are seen only while the line is written. */
 .bw-words-drawn [data-quiet] {
@@ -456,4 +472,49 @@
     flex: 1 1 0;
     min-width: 0;
   }
+}
+
+/* Four numbers on one line: less room at their sides. */
+.bw-song-editing [data-numbers] div:has(> :is(input, [data-hint-field])) { padding-inline: 8px; }
+
+[data-track] input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+[data-track] input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--fg) var(--at, 0%), var(--border) var(--at, 0%));
+}
+[data-track] input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 9999px;
+  background: var(--fg);
+}
+[data-track] input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--fg) var(--at, 0%), var(--border) var(--at, 0%));
+}
+[data-track] input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--fg);
+}
+[data-track] input[type="range"]:focus-visible {
+  outline: 2px solid var(--ring);
+  border-radius: 12px;
 }

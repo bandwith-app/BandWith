@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, intoLive } from '../support/flows';
 
 /**
  * "Simplified chords" (owner 12-16): a per-musician switch in Live's Options, off by default.
@@ -39,7 +39,7 @@ async function openLive(app: App) {
   );
   await app.open();
   await openEvent(app, SEED.gigToday);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
 }
 

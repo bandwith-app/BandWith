@@ -15,7 +15,7 @@ const LYRICS = rowThenLines.lyrics;
 const edited = LYRICS.replace('Calling everyone I know', 'Calling everyone I know\nOne more for the road');
 const carried = carryLineTiming(LYRICS, edited, timingFromBars(LYRICS, [0, 2, 2, 2, 2, 0, 2, 2], 4))!.timing;
 
-describe('Ready for Live: a line to tap again (case 40)', () => {
+describe('Ready to play: a line to tap again (case 40)', () => {
   it('the check names the line, one to fix', () => {
     const r = liveReadiness({ bpm: 120, lyrics: edited, lineTiming: carried });
     const lines = r.checks.find((c) => c.key === 'lines')!;
@@ -24,7 +24,7 @@ describe('Ready for Live: a line to tap again (case 40)', () => {
 
   it('the song page row: "Line 5 · Tap its time again"', () => {
     render(<SongReadinessRow song={{ bpm: 120, lyrics: edited, line_timing: carried }} isAdmin />);
-    fireEvent.click(screen.getByRole('button', { name: /Ready for Live/ }));
-    expect(within(screen.getByRole('dialog', { name: /Ready for Live/ })).getByText('Line 5 · Tap its time again')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Ready to play/ }));
+    expect(within(screen.getByRole('dialog', { name: /Ready to play/ })).getByText('Line 5 · Tap its time again')).toBeTruthy();
   });
 });

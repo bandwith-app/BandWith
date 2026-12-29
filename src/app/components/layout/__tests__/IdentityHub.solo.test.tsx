@@ -54,6 +54,7 @@ vi.mock('@/lib/services/pricing', () => ({
 vi.mock('@/app/components/ui/VenueAutocomplete', () => ({ VenueAutocomplete: () => null }));
 // The band's plan (owner 12-13: on the first level of the hub).
 vi.mock('@/lib/usePlan', () => ({
+  planAccount: () => null,
   usePlan: () => ({ enforced: true, plan: 'free', source: null, status: null, trialEndsAt: null, grantUntil: null, isPayer: false, isAdmin: state.isAdmin, limits: {}, usage: {}, checkout: true, notice: null }),
 }));
 

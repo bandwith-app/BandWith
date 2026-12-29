@@ -330,3 +330,24 @@ describe('Venue suggestions found after the field is left (98)', () => {
     expect(screen.getByRole('option')).toBeTruthy();
   });
 });
+
+// The page closed right after typing: the search (paid, by request) went out anyway.
+describe('Venue search when the page closes', () => {
+  it('typed and closed at once: nothing is asked for', async () => {
+    const { unmount } = render(<Harness onSelect={vi.fn()} />);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Blue Note' } });
+    unmount();
+    await new Promise((r) => setTimeout(r, 350));
+    expect(mocks.searchVenues).not.toHaveBeenCalled();
+  });
+
+  it('closed while it looks: the search is called off', async () => {
+    let signal: AbortSignal | undefined;
+    mocks.searchVenues.mockImplementation((_q: string, s: AbortSignal) => { signal = s; return new Promise(() => {}); });
+    const { unmount } = render(<Harness onSelect={vi.fn()} />);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Blue Note' } });
+    await waitFor(() => expect(mocks.searchVenues).toHaveBeenCalled());
+    unmount();
+    expect(signal?.aborted).toBe(true);
+  });
+});

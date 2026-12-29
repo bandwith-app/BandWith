@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  */
 const native = vi.hoisted(() => {
   const calls: string[] = [];
-  const state = { active: [] as string[], managementURL: null as string | null, restoreError: null as unknown };
+  const state = { active: [] as string[], managementURL: null as string | null, restoreError: null as unknown, platform: 'ios', offer: null as unknown };
   const offerings = {
     all: {
       default: {
@@ -49,9 +49,13 @@ const native = vi.hoisted(() => {
 });
 
 vi.mock('@revenuecat/purchases-capacitor', () => ({ Purchases: native.Purchases }));
+vi.mock('@capacitor/core', async (orig) => ({
+  ...(await orig<typeof import('@capacitor/core')>()),
+  Capacitor: { getPlatform: () => native.state.platform, isNativePlatform: () => true },
+}));
 vi.mock('@/lib/supabase', () => ({
   isDemoMode: false,
-  supabase: { auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) } },
+  supabase: { rpc: async () => ({ data: native.state.offer, error: null }), auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) } },
 }));
 
 import { buyInStore, fetchStorePrices, restoreInStore, storeHasNone, storeHasOne, storeManageUrl } from '../storePurchase';
@@ -67,6 +71,8 @@ describe('store purchase: the RevenueCat plugin is never awaited as a value', ()
     native.state.active = [];
     native.state.managementURL = null;
     native.state.restoreError = null;
+    native.state.platform = 'ios';
+    native.state.offer = null;
   });
 
   it('prices arrive from the store', async () => {
@@ -85,11 +91,28 @@ describe('store purchase: the RevenueCat plugin is never awaited as a value', ()
 
   it('a purchase reaches the store and finishes', async () => {
     vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
+    native.state.offer = { ok: true, plan: 'pro' };
     const done = vi.fn();
     await expect(within(buyInStore('apple', 'b1', offer, 'month', done))).resolves.toEqual({ status: 'done' });
     expect(done).toHaveBeenCalledTimes(1);
     expect(native.calls).toContain('purchasePackage');
     expect(native.calls).not.toContain('then');
+  });
+
+  // Walk 12-28, G5 and N1: the buttons may be older than a payment made on another device.
+  it('a purchase the server refuses now never reaches the store, nor one nobody could ask about', async () => {
+    vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
+    native.calls.length = 0;
+    const done = vi.fn();
+    native.state.offer = { ok: false, reason: 'payment_failed', plan: 'pro' };
+    await expect(within(buyInStore('apple', 'b1', offer, 'month', done))).resolves.toEqual({
+      status: 'error',
+      error: 'Your last payment didn’t go through. Update the card instead of buying again.',
+    });
+    native.state.offer = null;
+    await expect(within(buyInStore('apple', 'b1', offer, 'month', done))).resolves.toMatchObject({ status: 'error' });
+    expect(native.calls).not.toContain('purchasePackage');
+    expect(done).not.toHaveBeenCalled();
   });
 
   it('restore reaches the store and says what it found', async () => {
@@ -126,6 +149,7 @@ describe('store purchase: the RevenueCat plugin is never awaited as a value', ()
     vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
     await expect(within(storeManageUrl('apple'))).resolves.toBe('https://apps.apple.com/account/subscriptions');
     vi.stubEnv('VITE_REVENUECAT_ANDROID_KEY', 'goog_test');
+    native.state.platform = 'android';
     await expect(within(storeManageUrl('google'))).resolves.toBe('https://play.google.com/store/account/subscriptions');
   });
 

@@ -249,6 +249,8 @@ for (const [name, k] of Object.entries(kinds)) {
   const then = await read4();
   ok(now === then && now.length > 2000, `one-date gigs and rehearsals: page, list and calendars read exactly as before (${now.length} / ${then.length} characters)`);
   await db.exec(OLD_291 ? readFileSync(OLD_291, 'utf8') : read('supabase/migrations/291_rehearsal_subs.sql'));
+  // 291 run again takes away 350's lines (a sub asked again for a new date is still reached): 350 again after it.
+  await db.exec(read('supabase/migrations/350_answers_reminded_and_kept.sql'));
 }
 
 // ── M1. A gig cancelled or deleted takes its rehearsals along ───────────────

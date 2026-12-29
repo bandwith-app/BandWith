@@ -15,14 +15,14 @@ const IN_CONTRACT = new Set<QuoteDifference['fact']>(['price', 'deposit', 'tax',
 
 /**
  * A contract's terms from an accepted quote: what the client accepted, with the quote's own sums, and which of
- * those are not the ones they accepted. `recorded`: the deposit already received, a fact and no longer a term.
+ * those are not the ones they accepted. `received`: what came in of the deposit, said beside it.
  * Throws when what they accepted can't be read.
  */
-export async function acceptedTerms(quote: Partial<Quote>, recorded: number | null, read?: ClientVersion | null): Promise<QuoteTerms> {
+export async function acceptedTerms(quote: Partial<Quote>, received: number | null, read?: ClientVersion | null): Promise<QuoteTerms> {
   const { patch, apart } = await acceptedView(quote, read);
   // The contract doesn't list what's included, who plays or who comes.
-  const lines = apart.filter((d) => IN_CONTRACT.has(d.fact) && (d.fact !== 'deposit' || recorded == null));
-  return { ...quoteContractTerms({ ...quote, ...patch }, recorded), ...(lines.length && quote.id ? { apart: { quoteId: String(quote.id), lines } } : {}) };
+  const lines = apart.filter((d) => IN_CONTRACT.has(d.fact));
+  return { ...quoteContractTerms({ ...quote, ...patch }, received), ...(lines.length && quote.id ? { apart: { quoteId: String(quote.id), lines } } : {}) };
 }
 
 /**
@@ -36,7 +36,7 @@ export async function quoteTermsByGig(bandId: string): Promise<Record<string, Qu
   const byGig = new Map<string, (typeof data)[number]>();
   for (const q of data) if (q.converted_to_event_id && !byGig.has(q.converted_to_event_id)) byGig.set(q.converted_to_event_id, q);
   if (!byGig.size) return {};
-  // A deposit already recorded on the gig is the one the contract states; not read: the quote's own.
+  // What came in is a line beside the deposit agreed; not read: not said.
   const recorded: Record<string, number> = {};
   try {
     const { data: rows } = await getEventPrivate([...byGig.keys()]);
@@ -47,7 +47,7 @@ export async function quoteTermsByGig(bandId: string): Promise<Record<string, Qu
       if (came > 0) recorded[row.event_id] = came;
     }
   } catch {
-    /* the quotes' own deposits */
+    /* nothing is said of it */
   }
   // What the client accepted, when the quote says something else now (2.0).
   const accepted = await readAcceptedVersions([...byGig.values()].map((q) => q.id));

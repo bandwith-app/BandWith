@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('Offline & live: the next dates', () => {
+describe('Offline & sync: the next dates', () => {
   it('says which are ready and what is missing; one tap downloads only what is missing', async () => {
     render(<NearbyReady dates={dates} userId="u" />);
     expect(await screen.findByText(/Today · Ready with no signal/)).toBeTruthy();

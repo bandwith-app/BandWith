@@ -4,8 +4,8 @@ import type { AreaText } from '../../types';
 export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-screen",
-    title: "La schermata Live: striscia, brano e pulsanti",
-    summary: "Cosa c’è nella schermata Live: la striscia in alto, il brano, i pulsanti in basso, e come cambia sugli schermi larghi.",
+    title: "La schermata del brano: striscia, brano e pulsanti",
+    summary: "Cosa c’è nella schermata del brano: la striscia in alto, il brano, i pulsanti in basso, e come cambia sugli schermi larghi.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["schermata live", "striscia", "trasporto", "indietro", "avanti", "colonna", "deck", "fine della scaletta", "offline"],
@@ -13,18 +13,18 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Live si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e i pulsanti grandi stanno in basso. Tutto il resto è in **Opzioni** (vedi [[live-v2-options]]).",
+        text: "Tocca **Live** su un gig (in prova il pulsante è **In prova**) e la schermata si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e i pulsanti grandi stanno in basso. Tutto il resto è in **Opzioni** (vedi [[live-v2-options]]).",
       },
-      { type: "shot", id: "live-v2-screen", caption: "Live prima del primo brano: il brano con le sue righe di accordi, il tempo del conteggio accanto alla tonalità, e Play." },
+      { type: "shot", id: "live-v2-screen", caption: "Prima del primo brano: il brano con le sue righe di accordi, il tempo del conteggio accanto alla tonalità, e Play." },
       {
         type: "list",
         title: "La striscia in alto",
         items: [
           "In alto, in piccolo, chi guida: **Guidi tu** per l’admin, **Stai seguendo** e il nome del leader per un membro. Sotto, il posto del brano in scaletta e il titolo, per esempio 04/12 Superstition. Un brano saltato stasera è barrato.",
-          "Sotto il titolo, la tonalità e i BPM, poi **Avanti** e il titolo del brano dopo, o **Ultimo brano**. Per l’admin che guida, i BPM sono quelli del conteggio, per esempio “Conteggio · 100 BPM”. I brani saltati stasera non contano.",
+          "Sotto il titolo, la tonalità e i BPM, poi **Avanti** e il titolo del brano dopo, o **Ultimo brano**. Per l’admin che guida, i BPM sono quelli del conteggio, per esempio “Conteggio · 100 BPM”. I brani saltati stasera vengono scavalcati, e ogni brano tiene il suo numero.",
           "Una barra sottile con un pezzo per ogni sezione del brano. Mentre la band suona, la sezione in corso è accesa.",
           "Tocca la striscia per aprire la scaletta. Mentre la leggi continui a seguire il leader.",
-          "A destra ci sono due pulsanti rotondi: **Opzioni** e X (**Esci da Live**). Su uno schermo molto stretto c’è solo **Opzioni**, con l’uscita al suo interno.",
+          "A destra ci sono due pulsanti rotondi: **Opzioni** e X (**Esci da Live**; in prova, **Esci dalla prova**). Su uno schermo molto stretto c’è solo **Opzioni**, con l’uscita al suo interno.",
           "Senza internet, un’etichetta dice **Offline**, **Offline · band via Bluetooth**, oppure “Offline · contenuti di …” con l’ora in cui i brani sono stati salvati sul dispositivo.",
         ],
       },
@@ -44,16 +44,16 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Dopo**, verso la fine del brano (vedi [[live-v2-up-next]]).",
           "Le tue note sul brano, quando sono attive (vedi [[my-notes-and-files]]).",
-          "Quando l’ultimo brano della scaletta è finito, **Fine della scaletta** con il numero di brani suonati e **Esci da Live**.",
+          "Quando l’ultimo brano della scaletta è finito, **Fine della scaletta** e **Esci da Live** (in prova, **Esci dalla prova**).",
         ],
       },
       {
         type: "list",
-        title: "Silenzio durante il Live",
+        title: "Silenzio mentre suoni",
         items: [
-          "Finché il Live è sullo schermo, le notifiche di BandWith non compaiono e non suonano: aspettano in In arrivo con il numero rosso, e una riga dice quante ne sono arrivate quando chiudi il Live. Lo stesso vale fuori dal Live mentre suona un brano, un click o un conteggio.",
-          "Su Android tocca **Consenti** accanto a **Silenzia chiamate e notifiche durante il Live**, una volta sola, e attiva l’accesso per BandWith. Da lì in poi Non disturbare si attiva con il Live e si disattiva dopo: chiamate e altre app restano mute. Su Android da 10 a 14, un’app che fai passare in Non disturbare suona comunque. Su un telefono meno recente una chiamata può comunque comparire sullo schermo e, se il tuo Non disturbare è già attivo, decide lui chi può suonare. Le sveglie suonano comunque. Dopo tre ore senza un tocco, senza un nuovo brano e senza niente che suona, le chiamate suonano di nuovo fino al prossimo tocco o brano.",
-          "Su iPhone e iPad un’app non può silenziare le chiamate. Tocca **Come** accanto a **Silenzia le chiamate durante il Live**: con quei passaggi crei una volta una full immersion solo per BandWith, che si attiva da sola mentre BandWith è aperto. Lascia disattivate le Notifiche urgenti (Notifiche tempestive su iOS 27): se sono attive, promemoria e consegne suonano comunque. Il tuo Non disturbare resta com’è.",
+          "Mentre suoni, le notifiche di BandWith non compaiono e non suonano: aspettano in In arrivo con il numero rosso, e una riga dice quante ne sono arrivate quando chiudi la schermata del brano. Lo stesso vale fuori da quella schermata mentre suona un brano, un click o un conteggio. Anche l’avviso di partire del telefono resta fermo: se la sua ora passa mentre suoni, dopo non compare.",
+          "Su Android tocca **Consenti** accanto a **Silenzia chiamate e notifiche mentre suoni**, una volta sola, e attiva l’accesso per BandWith. Da lì in poi Non disturbare si attiva quando suoni e si disattiva dopo: chiamate e altre app restano mute. Su Android da 10 a 14, un’app che fai passare in Non disturbare suona comunque. Su un telefono meno recente una chiamata può comunque comparire sullo schermo e, se il tuo Non disturbare è già attivo, decide lui chi può suonare. Le sveglie suonano comunque. Dopo tre ore senza un tocco, senza un nuovo brano e senza niente che suona, le chiamate suonano di nuovo fino al prossimo tocco o brano.",
+          "Su iPhone e iPad un’app non può silenziare le chiamate. Tocca **Come** accanto a **Silenzia le chiamate mentre suoni**: con quei passaggi crei una volta una full immersion solo per BandWith, che si attiva da sola mentre BandWith è aperto. Lascia disattivate le Notifiche urgenti (Notifiche tempestive su iOS 27): se sono attive, promemoria e consegne suonano comunque. Il tuo Non disturbare resta com’è.",
           "Su un computer attiva tu Non disturbare: una pagina web non può zittire gli altri programmi.",
           "La riga compare prima del primo brano, mai sopra uno già iniziato. Se la chiudi, la ritrovi in **Band** › **Notifiche**.",
         ],
@@ -87,8 +87,8 @@ export const liveV2Texts: AreaText['articles'] = [
   },
   {
     id: "live-v2-options",
-    title: "Opzioni in Live: viste, dimensione del testo e strumenti",
-    summary: "Tutto quello che c’è nel foglio Opzioni della schermata Live, riga per riga.",
+    title: "Opzioni nella schermata del brano: viste, dimensione del testo e strumenti",
+    summary: "Tutto quello che c’è nel foglio Opzioni della schermata del brano, riga per riga.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["opzioni", "accordi grandi", "dimensione testo", "trasponi", "evidenziazione mobile", "accordo successivo", "connessione", "schermo intero", "esci dal live"],
@@ -118,8 +118,8 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Mentre suona il brano**", "**Ripeti** e **Tap tempo** del leader, mostrati mentre la band suona il brano (vedi [[live-v2-lead-a-song]])."],
           ["Le tue note", "L’interruttore e i pulsanti delle tue note su questo brano (vedi [[my-notes-and-files]])."],
           ["**Regia: audio da qui**", "Gli admin, e il membro scelto come regia per l’evento: fa di questo dispositivo quello che riproduce l’audio dei brani (vedi [[stage-manager]]). Quando riproduce, i suoi comandi tornano sullo schermo."],
-          ["**Schermo intero**", "Dà a Live tutto lo schermo. La striscia e i pulsanti restano."],
-          ["**Esci da Live**", "Chiude Live."],
+          ["**Schermo intero**", "Dà al brano tutto lo schermo. La striscia e i pulsanti restano."],
+          ["**Esci da Live**", "Chiude la schermata del brano. In prova la riga dice **Esci dalla prova**."],
         ],
       },
     ],
@@ -152,7 +152,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Play** c’è su ogni brano con un BPM, anche con una base o mentre la regia riproduce l’audio. Il file della regia parte allineato alla battuta 1 della band, e al centro leggi **Traccia + band** mentre quella traccia suona.",
           "Un brano senza BPM non può avere il conteggio: il pulsante dice **Guidi tu** e la band ti segue comunque da un brano all’altro. Per aggiungere il BPM vedi [[song-live-settings]].",
-          "Come conta la band si imposta nelle opzioni del conteggio (vedi [[count-in]]).",
+          "Chi dà l’attacco, l’app o qualcuno della band, si imposta nelle opzioni del conteggio (vedi [[count-in]]).",
         ],
       },
       {
@@ -200,7 +200,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Quando apri Live segui il leader. Non c’è ancora nessuno? Al centro leggi **In attesa del leader** e muovi il tuo schermo da solo. Quando il leader è dentro, il brano sul tuo schermo cambia con il suo, e mentre la band suona l’evidenziazione segue la musica. Un interruttore vale per tutti e due: il pulsante al centro, **Stai seguendo**.",
+        text: "Quando apri la schermata del brano segui il leader. Non c’è ancora nessuno? Al centro leggi **In attesa del leader** e muovi il tuo schermo da solo. Quando il leader è dentro, il brano sul tuo schermo cambia con il suo, e mentre la band suona l’evidenziazione segue la musica. Un interruttore vale per tutti e due: il pulsante al centro, **Stai seguendo**. Se il tuo dispositivo resta senza rete dice **Senza segnale**, e riprende a seguire da solo quando il segnale torna.",
       },
       {
         type: "steps",
@@ -274,7 +274,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-step-songs",
     title: "Passare a un altro brano: pulsanti, scorrimento, pedali e Annulla",
-    summary: "Quattro modi per andare al brano successivo o precedente in Live, e come il leader annulla uno scorrimento.",
+    summary: "Quattro modi per andare al brano successivo o precedente mentre suoni, e come il leader annulla uno scorrimento.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["scorrimento", "pedale", "voltapagine", "brano successivo", "brano precedente", "annulla", "frecce", "pagina giù"],
@@ -282,7 +282,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "In Live ci sono quattro modi per passare a un altro brano. I brani saltati stasera vengono scavalcati.",
+        text: "Mentre suoni ci sono quattro modi per passare a un altro brano. I brani saltati stasera vengono scavalcati.",
       },
       {
         type: "list",
@@ -347,7 +347,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-arrangement",
     title: "Cambiare l’ordine in cui si suonano le sezioni di un brano",
-    summary: "Da admin, imposta l’ordine delle sezioni di un brano solo per stasera o per sempre, da Opzioni in Live.",
+    summary: "Da admin, imposta l’ordine delle sezioni di un brano solo per stasera o per sempre, da Opzioni nella schermata del brano.",
     roles: ["admin"],
     kind: "task",
     keywords: ["arrangiamento", "ordine delle sezioni", "versione corta", "solo stasera", "sempre", "ripetere il ritornello", "saltare una strofa", "come scritto"],
@@ -360,7 +360,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "In Live, vai al brano e tocca **Opzioni**.",
+          "Nella schermata del brano, vai al brano e tocca **Opzioni**.",
           "Tocca **Arrangiamento**. La riga mostra l’ordine suonato adesso.",
           "Sotto **Ordine**, sposta una sezione in su o in giù con le frecce, oppure toglila con ×.",
           "Sotto **Aggiungi una sezione**, tocca il nome di una sezione per aggiungerla in fondo all’ordine. Toccalo di nuovo per suonarla un’altra volta.",
@@ -382,7 +382,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Se la registrazione del brano è tagliata e le sue sezioni sono segnate (vedi [[live-v2-track-sections]]), Live segue quelle sezioni e il dispositivo del regista fa comunque partire il file. Un ordine vostro, o **Come scritto**, vince su di esse: allora non parte nessun file.",
+        text: "Se la registrazione del brano è tagliata e le sue sezioni sono segnate (vedi [[live-v2-track-sections]]), gli schermi seguono quelle sezioni e il dispositivo del regista fa comunque partire il file. Un ordine vostro, o **Come scritto**, vince su di esse: allora non parte nessun file.",
       },
       {
         type: "roles",
@@ -396,7 +396,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-tempo-map",
     title: "Trovare il tempo di una registrazione, la battuta 1 e i cambi",
-    summary: "Da admin, fai ascoltare all’app la registrazione del brano: trova il BPM, dov’è la battuta 1 e dove il tempo cambia, così ogni schermo la segue battuta per battuta.",
+    summary: "Da admin, fai ascoltare all’app il file del brano: in Traccia trova il BPM, la battuta 1 e i cambi di tempo, così ogni schermo lo segue battuta per battuta.",
     roles: ["admin"],
     kind: "task",
     keywords: ["mappa del tempo", "cambio di tempo", "base", "sequenza", "traccia del click", "click", "midi", "daw", "battuta 1", "primo battere", "ritardando"],
@@ -404,65 +404,66 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Se il brano ha una registrazione, l’app può ascoltarla e trovare il BPM, la battuta 1 e ogni accelerazione o rallentamento. L’evidenziazione, gli accordi, la luce del tempo e il conteggio seguono poi la registrazione battuta per battuta su ogni telefono.",
+        text: "Con un file sul brano (la registrazione o una base), l’app può ascoltarlo e trovare il BPM, dov’è la battuta 1 e ogni accelerazione o rallentamento. Evidenziazione, accordi, luce del tempo e conteggio lo seguono poi battuta per battuta su ogni telefono.",
       },
       {
         type: "steps",
         title: "Trovare il tempo",
         items: [
-          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, apri **Tempo e base**.",
-          "Tocca **Trova il tempo**. L’app ascolta sul tuo dispositivo, anche un file appena scelto: ci mette pochi secondi, di più per un brano lungo.",
-          "Tocca **Ascolta**: la registrazione suona con un click. I click non cadono sul tempo? Tocca **Metà** o **Doppio**, oppure batti il tempo su **Tap**.",
-          "Quando una registrazione si può contare in più modi, o il brano ha già un tempo, l’app mostra tra cosa scegliere, al massimo tre, ognuno con il suo pulsante per sentirlo. **Usa** ne prende uno, **Tieni** lascia quello che il brano ha: prima di allora non cambia nulla.",
-          "Tocca **Salva** in alto: tutto si salva con il brano.",
+          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**. La prima volta l’app ascolta il file sul tuo dispositivo: bastano pochi secondi, di più per un brano lungo.",
+          "**Traccia** si apre su **Tempo**, con il brano disegnato sulle sue battute. Tocca **Riproduci** con **Click** attivo. I click cadono sul tempo? Allora tocca **È a tempo**.",
+          "Non ci cadono? Apri la riga del tempo e tocca **Metà** o **Doppio**, oppure batti il tempo su **Tap**. **Cercalo di nuovo** riascolta il file.",
+          "Quando il file si può contare in più modi, scegli tu: **Usa** ne prende uno, **Tieni** lascia quello che c’è, e ognuno ha il suo pulsante per ascoltarlo. Quando il brano dice un BPM diverso dal file, l’app chiede qual è quello giusto: **Tempo base** o **Tempo brano**.",
+          "Con un file in stereo l’app può poi proporre il click su un lato: **Aggiungi click** o **Resta in stereo**. Tocca **Salva** in cima al brano: tutto si salva con lui.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "Un link di YouTube, Spotify o altro non si può ascoltare. Aggiungi la registrazione come file in **Dettagli**, oppure usa **Tap**.",
+        text: "Un link di YouTube, Spotify o di altri non si può ascoltare. Aggiungi il file in **Dettagli** con **Aggiungi una base**, oppure tocca **Suona sopra la registrazione** quando il brano ne ha una. Senza file, **Traccia** si apre lo stesso, con **Conta il brano in battute**: le battute vanno al tempo del brano.",
       },
       {
         type: "steps",
         title: "Impostare la battuta 1",
         items: [
-          "Sotto **Dove parte il brano** vedi la registrazione con sopra un 1. È la battuta 1: dove finisce il conteggio e da cui si conta la musica.",
-          "Trascina l’1, o spostalo di un movimento alla volta con − e +.",
-          "Tocca **Ascolta la battuta 1** per sentirla con il click. Mentre suona puoi anche toccare **Questo è l’1** proprio lì.",
+          "In **Tempo**, l’1 sul disegno del brano è la battuta 1: dove finisce il conteggio e da dove si conta la musica. Trascinalo sul primo movimento.",
+          "Oppure apri la riga del tempo: **Battuta 1, di un movimento** e **Battuta 1, di un filo** la spostano con − e +. **Ascolta la battuta 1** la fa sentire con il click.",
+          "La band entra prima della battuta 1? Imposta **Levare**: il numero di movimenti prima della battuta 1.",
         ],
       },
       {
         type: "list",
         title: "Cambi di tempo",
         items: [
-          "Sotto **Cambi di tempo** ogni riga dice da quando e a che velocità. **Ascolta il cambio** fa sentire il primo con il click.",
-          "La matita corregge una riga, il cestino la toglie, **Aggiungi un cambio** ne aggiunge una. L’app segue il brano, ma può non sentire un rallentamento fatto solo negli ultimi movimenti: aggiungi quel cambio a mano.",
-          "La registrazione è fatta con il click? **Traccia del click** legge il click da solo e **File MIDI** un file MIDI standard con il tempo: sono tutti e due esatti. Esportali dallo stesso inizio della registrazione.",
+          "Per aggiungerne uno, riproduci o tocca il disegno del brano in quel punto, poi tocca il pulsante che aggiunge un cambio di tempo a quella battuta. Ogni cambio ha la sua riga, con la battuta da cui parte e la velocità. **Ascolta il cambio** lo fa sentire con il click, **Rimuovi** lo toglie.",
+          "L’app segue il file, ma può non sentire un rallentamento solo negli ultimi movimenti: quel cambio aggiungilo a mano.",
+          "Il file è stato fatto con un click? In **Tempo esatto dalla tua DAW**, **Traccia del click** legge il click da solo e **File MIDI** un file MIDI standard con il tempo: entrambi sono esatti. Esportali dallo stesso progetto del file.",
         ],
       },
       {
         type: "list",
         title: "Da sapere",
         items: [
-          "Il tempo della registrazione, la sua battuta 1 e i suoi cambi valgono per quel file. Se cambi la registrazione del brano non si usano per quella nuova: trovali di nuovo.",
-          "Il BPM del brano è diverso da quello della registrazione? L’app lo dice, e il testo segue la registrazione. Scegli tu quale dei due usare.",
-          "Il conteggio usa il tempo della battuta 1. Se la registrazione conta già da sola, l’app lo dice sotto **Conteggio**: **Usa quel conteggio** non ci mette sopra altri click.",
-          "Un brano senza cambi di tempo suona a un solo BPM. Una sezione che ha un tempo nel nome, per esempio “Bridge = 92”, suona a 92.",
-          "I cambi di tempo non si usano per un brano con un ordine delle sezioni suo (vedi [[live-v2-arrangement]]). Con le parti del brano segnate su una registrazione tagliata, invece, sì (vedi [[live-v2-track-sections]]).",
+          "Le battute, la battuta 1 e i cambi di tempo appartengono a quel file. Metti un altro file sul brano e la riga **Fai seguire il testo** ti chiede di ricontrollare il tempo.",
+          "Il conteggio usa il tempo della battuta 1. Se la base conta già da sola, l’app lo dice sotto **Conteggio**: **Usa quel conteggio** non ci mette sopra altri click.",
+          "Un brano senza cambi di tempo suona a un solo BPM.",
+          "I cambi di tempo non si usano mentre la band suona un proprio ordine delle sezioni (vedi [[live-v2-arrangement]]).",
+          "Con Pro, l’app può anche suonare il click a parte, su un lato, a tempo con la base. La base così com’è resta gratuita.",
+          "La base cambia tonalità con il brano una volta detta la sua: in **Audio**, **Questo file è in**. Una base più lunga di 7 minuti non può cambiare tonalità.",
         ],
       },
-      { type: "shot", id: "live-v2-bar1-found", caption: "Tempo e base con il tempo trovato nella registrazione: il BPM, la battuta 1 e dove cambia." },
+      { type: "shot", id: "live-v2-bar1-found", caption: "Traccia, su Tempo: il tempo trovato nel file, la battuta 1 e i pulsanti per ascoltarla." },
       {
         type: "note",
         tone: "privacy",
-        text: "La registrazione si ascolta sul tuo dispositivo. Anche la traccia del click e il file MIDI che scegli si leggono lì, e non vengono caricati.",
+        text: "Il file viene ascoltato sul tuo dispositivo. Anche la traccia del click e il file MIDI che scegli si leggono lì e non vengono caricati.",
       },
     ],
   },
   {
     id: "live-v2-ready-for-live",
-    title: "Pronto per Live: cosa serve a un brano prima della data",
-    summary: "Su un brano e su una scaletta, vedi cosa serve a Live per seguire ogni brano con la band e, da admin, come sistemarlo.",
+    title: "Pronto da suonare: cosa serve a un brano prima della data",
+    summary: "Su un brano e su una scaletta, vedi cosa serve agli schermi per seguire ogni brano con la band e, da admin, come sistemarlo.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["pronto per live", "battuta 1", "tempo", "righe di accordi", "durata della traccia", "cose da sistemare", "scaletta", "medley"],
@@ -470,29 +471,29 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Prima del gig, BandWith controlla ciò che serve a Live per seguire ogni brano con la band. Nel menu del brano, la riga **Pronto per Live** mostra una spunta, o quante cose ci sono da sistemare. Toccala per vedere l’elenco. Per un admin, ogni cosa da sistemare è un pulsante che apre l’editor del brano in quel punto.",
+        text: "Prima del gig, BandWith controlla ciò che serve agli schermi per seguire ogni brano con la band. Nel menu del brano, la riga **Pronto da suonare** mostra una spunta, o quante cose ci sono da sistemare. Toccala per vedere l’elenco. Per un admin, ogni cosa da sistemare è un pulsante che apre l’editor del brano in quel punto.",
       },
       {
         type: "table",
         head: ["Controllo", "Pronto quando", "Come lo sistema un admin"],
         rows: [
-          ["**Tempo**", "Il brano ha un BPM. Senza, Live non può seguirlo.", "“Imposta il tempo: battilo o prendilo dalla registrazione.” apre il **BPM** in **Dettagli**."],
-          ["**Battuta 1**", "Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi [[live-v2-tempo-map]]). Senza, traccia e schermi possono sfasare di tutto il conteggio.", "“Imposta dov’è la battuta 1, in Dove parte il brano.” apre **Dove parte il brano**. L’app può trovarla nella traccia."],
-          ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo. Senza niente di scritto è solo un’informazione: Live suona comunque la traccia e la luce del tempo, e il brano non conta tra quelli non pronti.", "Niente da sistemare. Per accendere gli accordi in Live, scrivili sopra le parole o in righe, oppure importa una griglia di accordi."],
-          ["**Tempi del testo**", "Segnate con [[live-v2-sync-lines]], oppure stimate dalla durata del brano (solo un’informazione). Modificare il testo mantiene i tempi di ogni riga che resta (una parola corretta li tiene tutti); una riga nuova va segnata di nuovo: è una cosa da sistemare, per esempio “Riga 9 · Batti di nuovo il suo tempo”.", "“Sincronizza di nuovo il testo, in Tempi del testo.” apre **Tempi del testo**."],
-          ["**Durata della traccia**", "La traccia non è molto più corta del testo, oppure le parti del brano che suona sono segnate (vedi [[live-v2-track-sections]]). Altrimenti una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo.", "“Segna le parti del brano che suona questa traccia, in Parti del brano nella registrazione.” apre **Parti del brano nella registrazione**."],
+          ["**Tempo**", "Il brano ha un BPM. Senza, gli schermi non possono seguirlo.", "“Imposta il tempo: battilo o prendilo dalla registrazione.” apre il **BPM** in **Dettagli**."],
+          ["**Battuta 1**", "Il brano non ha un file su cui suonare, oppure la battuta 1 è impostata in **Traccia** (vedi [[live-v2-tempo-map]]). Senza, la base e gli schermi possono essere sfasati di tutto il conteggio.", "“Imposta il tempo e la battuta 1, in Traccia.” porta a **Dettagli**, sotto **Traccia**: tocca **Fai seguire il testo**."],
+          ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, si vede solo il testo. Senza niente di scritto è solo un’informazione: la traccia e la luce del tempo vanno comunque, e il brano non conta tra quelli non pronti.", "Niente da sistemare. Per accendere gli accordi mentre suoni, scrivili sopra le parole o in righe, oppure importa una griglia di accordi."],
+          ["**Tempi del testo**", "Controllato in **Traccia** (vedi [[live-v2-sync-lines]]), oppure stimato dalla durata del brano (solo informazione). Una riga nuova o cambiata può richiedere di ricontrollare il suo punto: è una cosa da sistemare, per esempio “Riga 9 · Tocca di nuovo il suo tempo”.", "“Controlla dove entra il testo, in Traccia.” porta a **Fai seguire il testo**, poi **Testo**."],
+          ["**Durata della traccia**", "La traccia non è molto più corta del testo, oppure le sue sezioni in **Traccia** dicono che cosa suona (vedi [[live-v2-track-sections]]). Altrimenti una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo.", "“Controlla le sezioni, in Traccia.” porta a **Fai seguire il testo**, poi **Sezioni**."],
         ],
       },
-      { type: "shot", id: "live-v2-ready-song", caption: "Pronto per Live su un brano la cui traccia non ha ancora la battuta 1: ogni controllo, e come lo sistema un admin." },
+      { type: "shot", id: "live-v2-ready-song", caption: "Pronto da suonare su un brano la cui traccia non ha ancora la battuta 1: ogni controllo, e come lo sistema un admin." },
       {
         type: "list",
         title: "Su una scaletta",
         items: [
-          "La scaletta di una data o di una prova mostra una riga come “3 brani non sono pronti per Live”. Toccala per vedere quei brani e cosa manca a ciascuno.",
-          "Quando tutti i brani sono pronti, la riga dice **Tutti i brani sono pronti per Live**.",
+          "La scaletta di una data o di una prova mostra una riga come “3 brani non sono pronti da suonare”. Toccala per vedere quei brani e cosa manca a ciascuno.",
+          "Quando tutti i brani sono pronti, la riga dice **Tutti i brani sono pronti da suonare**.",
         ],
       },
-      { type: "shot", id: "live-v2-ready-setlist", caption: "La scaletta di stasera: la riga sotto i brani dice che un brano non è pronto per Live." },
+      { type: "shot", id: "live-v2-ready-setlist", caption: "La scaletta di stasera: la riga sotto i brani dice che un brano non è pronto da suonare." },
       {
         type: "note",
         tone: "tip",
@@ -502,8 +503,8 @@ export const liveV2Texts: AreaText['articles'] = [
   },
   {
     id: "live-v2-sync-lines",
-    title: "Tempi del testo: tocca dove inizia ogni riga",
-    summary: "Da admin, tocca a tempo sulla traccia del brano, o indica quante battute dura ogni riga, così Live segue le righe dove vengono cantate.",
+    title: "Tempi del testo: controlla dove entra ogni riga",
+    summary: "Da admin, guarda dove cade ogni riga del testo sulle battute del brano e correggila a mano o a orecchio, così gli schermi seguono le parole dove vengono cantate.",
     roles: ["admin"],
     kind: "task",
     keywords: ["sincronizza righe", "tocca a tempo", "battute per riga", "tempi delle righe", "testo", "annulla", "indietro 5 s", "stimate", "testo cambiato"],
@@ -511,69 +512,67 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Finché non le segni, Live colloca le righe in base alla durata del brano. Basta un ascolto: tocca quando inizia ogni riga e Live seguirà le righe dove vengono cantate. Anche le sezioni e le loro righe di accordi seguono le righe, così una strofa lunga o un ritornello corto suonano le battute che hanno davvero.",
+        text: "**Traccia** mette ogni riga sulle battute, a partire dagli accordi e dalle sezioni. Ascolta una volta e correggi ciò che entra presto o tardi: poi gli schermi seguono le righe dove vengono cantate.",
       },
       {
         type: "steps",
-        title: "Aprire Tempi del testo",
+        title: "Aprire il testo",
         items: [
-          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, apri **Tempo e base**: la riga è in fondo.",
-          "Tocca **Tempi del testo**. La riga mostra cosa è salvato: **Stimate dalla durata del brano.**, **Sincronizzate: segnate a tempo sulla traccia**, **Sincronizzate: battute per riga** oppure **Sincronizzate: tempi da un file .lrc** (vedi [[import-chords-and-lyrics]]).",
+          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**.",
+          "Tocca **Testo**. Il titolo chiede **Il testo segue?** Un puntino su una scheda vuol dire che lì c’è ancora qualcosa da controllare.",
         ],
       },
       {
         type: "steps",
-        title: "Tocca a tempo sulla traccia",
+        title: "Ascoltare e spostare una riga",
         items: [
-          "Tocca **Play**. Sul pulsante grande vedi la prossima riga da toccare. Su un dispositivo a doppio schermo piegato come un portatile, le righe sono nella metà in alto e i pulsanti nella metà in basso, sotto le mani.",
-          "Tocca il pulsante quando inizia ogni riga. Una riga di accordi senza nulla di cantato dopo, come un intro o un assolo, si tocca quando partono i suoi accordi; una riga con righe cantate dopo parte con loro.",
-          "Toccato troppo presto? **Annulla** toglie l’ultimo tocco. Hai perso il punto? **Indietro 5 s** riporta indietro la traccia e toglie le righe toccate dopo quel punto. **Ricomincia** le toglie tutte.",
-          "Quando tutte le righe sono segnate, tocca **Fatto**, poi **Salva** in alto nel brano.",
-          "Serve una pausa? Chiudi (X, Indietro o un tocco fuori): chiede, per esempio, “Salvare 12 righe?”. **Salva**, sotto **Finisci più tardi**, tiene i tuoi tap su questo dispositivo, e riaprendo **Tempi del testo** riprendi dalla riga successiva. **Continua** resta, **Scarta** li toglie.",
+          "Tocca **Riproduci**: ogni riga si accende sulla sua battuta.",
+          "Una riga entra presto o tardi? Toccala, poi spostala con − e +, di un movimento o di una battuta alla volta. **Ascolta** riparte da poco prima.",
+          "Quando le righe entrano dove vengono cantate, tocca **Segue**, poi **Salva** in cima al brano.",
         ],
       },
-      { type: "shot", id: "live-v2-sync-lines", caption: "Tempi del testo mentre suona la traccia: tre righe toccate, la successiva sul pulsante grande." },
+      { type: "shot", id: "live-v2-sync-lines", caption: "Traccia, su Testo: le righe sulle loro battute, con i pulsanti per spostarne una e ascoltarla." },
       {
         type: "steps",
-        title: "Spostare tutte le righe insieme",
+        title: "Rifare una sezione a orecchio",
         items: [
-          "Le righe si accendono tutte un po’ troppo presto o troppo tardi? Apri **Tempi del testo** su un brano segnato sulla sua traccia: sotto i pulsanti c’è **Sposta tutte le righe**.",
-          "Tocca **Riproduci**, o una riga dell’elenco per partire da poco prima. **Accesa ora in Live** mostra la riga che Live accenderebbe in quel momento.",
-          "Tocca 0,1 s o 0,5 s sotto **Prima** o **Più tardi** finché è giusto, poi tocca **Fatto** e salva il brano.",
+          "Tocca **A orecchio** su una sezione: parte, e vedi la prossima riga da toccare.",
+          "Tocca il grande pulsante **Tap** quando inizia ogni riga. **Una indietro** annulla l’ultimo tocco.",
+          "Dopo l’ultima riga della sezione la marcatura finisce e la sezione riparte, così puoi ascoltare.",
         ],
       },
       {
         type: "steps",
-        title: "Senza traccia: battute per riga",
+        title: "Tutte presto o tardi",
         items: [
-          "Senza registrazione, con una che questo dispositivo non riesce a riprodurre, o in **Battute per riga**, ogni riga ha − e + per dire quante battute dura, dalla battuta 1. Si parte dalla stima di Live.",
-          "Tocca **Fatto** e salva il brano. **Usa la stima** toglie i tempi salvati.",
+          "Tutte le righe entrano un filo presto o tardi? Allora è la battuta 1 a essere fuori posto: in **Tempo**, trascina l’1, oppure spostalo con **Battuta 1, di un filo** (vedi [[live-v2-tempo-map]]).",
+          "Le righe si spostano con le battute.",
         ],
       },
       {
         type: "steps",
         title: "Due voci insieme",
         items: [
-          "Quando due cantanti si sovrappongono, in **Battute per riga** attiva **Insieme** tra le loro due righe (c’è quando due righe vicine hanno voci diverse, segnate nel testo). Restano accese tutte e due finché inizia la riga dopo o un assolo, ognuna con i suoi accordi.",
-          "Tocca **Fatto** e salva il brano. L’inizio delle righe non cambia.",
+          "Quando due cantanti si sovrappongono, attiva **Insieme** tra le loro due righe (c’è quando righe vicine hanno voci diverse, segnate nel testo). Restano accese entrambe fino alla riga successiva.",
+          "Tocca **Salva** in cima al brano.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "I tempi contano dalla battuta 1 e seguono i cambi di tempo: se la traccia ha un conteggio iniziale, imposta prima la battuta 1 in **Dove parte il brano**. Un cambio di tempo in seguito non li perde, e nemmeno modificare il testo: al salvataggio l’app dice “Salvato. Tempi mantenuti”, o nomina le righe nuove da segnare di nuovo. Il passo ha bisogno del testo: senza dice “Prima scrivi il testo.”",
+        text: "Cambia le parole più avanti e la riga **Fai seguire il testo** dice **Il testo è cambiato: controllalo**. Un brano senza parole mostra **Aggiungi il testo al brano e qui si mette sulle battute.**",
       },
       {
         type: "note",
         tone: "tip",
-        text: "Una registrazione tagliata ad alcune sezioni (vedi [[live-v2-track-sections]]) non si può segnare a tempo: usa **Battute per riga**. Le righe segnate prima di segnarne le parti del brano vanno segnate di nuovo.",
+        text: "Il file salta una parte del brano? Togli quella sezione in **Sezioni** (vedi [[live-v2-track-sections]]): le sue righe restano fuori, e **Rimetti** le riporta.",
       },
     ],
   },
   {
     id: "live-v2-track-sections",
-    title: "Segna le parti del brano che suona una registrazione tagliata",
-    summary: "Da admin, quando la registrazione di un brano è una versione corta o un pezzo di medley, segna le parti del brano che suona: Live le segue e la traccia parte comunque.",
+    title: "Sezioni: farle tornare con il file, anche se è tagliato",
+    summary: "Da admin, controlla che le sezioni tornino battuta per battuta con il file del brano, e togli ciò che una versione corta o un pezzo di medley salta.",
     roles: ["admin"],
     kind: "task",
     keywords: ["sezioni di questa traccia", "versione tagliata", "versione corta", "medley", "base", "traccia più corta", "come scritto"],
@@ -581,37 +580,36 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Una registrazione che salta delle sezioni (una versione corta, un pezzo di medley) non corrisponde al brano come è scritto. **Pronto per Live** dice allora “La traccia sembra molto più corta del testo (una versione tagliata?).” Segna le sezioni che la registrazione suona, nel suo ordine: Live le segue su ogni telefono e il dispositivo del regista fa comunque partire il file, allineato battuta per battuta.",
+        text: "Un file che salta delle sezioni (una versione corta, un pezzo di medley) non corrisponde al brano come è scritto. **Pronti da suonare** dice allora “La traccia sembra molto più corta del testo (una versione tagliata?).” In **Traccia**, su **Sezioni**, di’ che cosa suona il file: gli schermi lo seguono su ogni telefono, battuta per battuta.",
       },
       {
         type: "steps",
-        title: "Segna le parti del brano",
+        title: "Far tornare le sezioni",
         items: [
-          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, apri **Tempo e base**: la riga è in fondo.",
-          "Tocca **Parti del brano nella registrazione** (**Parti del brano sulla base** se suonate con una base). La riga mostra **Come scritto** o le sezioni segnate.",
-          "In **Ordine**, togli con × le sezioni che la registrazione salta e sposta le altre con le frecce nell’ordine della registrazione.",
-          "In **Aggiungi una sezione**, tocca il nome di una sezione per aggiungerla in fondo, per esempio un ritornello che la registrazione ripete.",
-          "Tocca **Fatto**, poi **Salva** in alto nel brano.",
+          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**, poi **Sezioni**.",
+          "Ogni sezione ha le sue battute: − e + la accorciano o la allungano. Tocca una sezione per rinominarla, o per toglierla con il cestino quando il file la salta.",
+          "Per dividerne una in due, riproduci o tocca il disegno del brano a quella battuta, poi tocca il pulsante che fa iniziare lì una sezione.",
+          "Oppure tocca **Toccale mentre suona**: il file suona e tu tocchi **Tap** quando inizia ogni sezione. **Una indietro** annulla un tocco, **Fatto** tiene quello che hai segnato.",
+          "Tocca **Tornano**, poi **Salva** in cima al brano.",
         ],
       },
-      { type: "shot", id: "live-v2-track-sections", caption: "Parti del brano nella registrazione: l’ordine in cui le suona la registrazione, Aggiungi una sezione, Come scritto e Fatto." },
+      { type: "shot", id: "live-v2-track-sections", caption: "Traccia, su Sezioni: le sezioni una dopo l’altra, ognuna in battute." },
       {
         type: "list",
         title: "Buono a sapersi",
         items: [
-          "La riga c’è per un brano con una registrazione caricata e almeno due sezioni.",
-          "Le sezioni valgono per una registrazione. Se cambi la registrazione del brano non si usano finché non le segni di nuovo.",
-          "**Come scritto** le toglie: la registrazione suona il brano come è scritto.",
-          "I cambi di tempo e la battuta 1 appartengono alla registrazione, quindi restano validi.",
-          "Un ordine che la band imposta in Live, o **Come scritto** lì, vince sulle sezioni della registrazione. Allora il dispositivo del regista non fa partire nessun file (vedi [[live-v2-arrangement]]).",
-          "Una registrazione tagliata ad alcune sezioni non si può segnare a tempo in **Tempi del testo**: usa **Battute per riga**.",
+          "Sotto il titolo l’app dice se le battute tornano con il file.",
+          "Le righe di una sezione che togli restano fuori: **Testo** dice quante, con **Rimetti**.",
+          "**Annulla**, in cima a **Traccia**, annulla l’ultima modifica.",
+          "Le sezioni appartengono a un file. Metti un altro file sul brano e ricontrollale.",
+          "Un ordine che la band imposta nella schermata del brano, o **Come scritto** lì, vince sulle sezioni del file. In quel caso il dispositivo di riproduzione non suona alcun file (vedi [[live-v2-arrangement]]).",
         ],
       },
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Segna le parti del brano nell’editor del brano, in **Tempo e base**." },
-          { role: "member", text: "Le segue in Live. Vede se il passo è fatto, con **Avvisa l’admin**." },
+          { role: "admin", text: "Sistema le sezioni nell’editor del brano, in **Traccia**." },
+          { role: "member", text: "Le segue mentre suona. Vede se il passo è fatto, con **Avvisa l’admin**." },
         ],
       },
     ],

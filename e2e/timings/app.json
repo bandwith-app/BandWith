@@ -6072,7 +6072,7 @@
     "from To practice › \"We couldn’t email Noa\": the push opens the notice over To practice; Back shows the Inbox, never empty": 16.2
    }
   },
-  "live-count-strip.spec.ts": {
+  "live-count.spec.ts": {
    "android": {
     "@smoke Live as it was before (one Count in button): the same strip over the song, or on the floor wedge": 12.6,
     "@smoke Song only and full screen: the strip lies over the song’s own column": 12.8,

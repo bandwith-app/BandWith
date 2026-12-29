@@ -13,7 +13,7 @@ import { ArrowLeft, ArrowRight, Plus, X } from '@/app/components/icons';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { EventMark } from '@/app/components/bw';
 import { t, dateName } from '@/lib/i18n';
-import { personFirstName, personInitials } from '@/lib/personName';
+import { personFirstName } from '@/lib/personName';
 import { listBusyDays, type BusyDay } from '@/lib/services/busyDays';
 import { useBandFreeDays } from '@/lib/bandAvailability';
 import { freeTotals, shiftWeek, weekDays, whoIsFreeGrid, type FreeCell, type GridEvent } from '@/lib/whoIsFree';
@@ -133,6 +133,14 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
     [members, grid, currentUserId],
   );
   const range = `${dateName(day(days[0]), { month: 'short', day: 'numeric' })} – ${dateName(day(days[6]), { month: 'short', day: 'numeric' })}`;
+  /** The first name; with two of the same, the start of the last name too ("Alex R."). */
+  const nameOf = (m: WhoIsFreeMember) => {
+    if (m.userId === currentUserId) return t('You');
+    const first = personFirstName({ full_name: m.name, email: m.email });
+    const twice = members.some((o) => o.userId !== m.userId && o.userId !== currentUserId && personFirstName({ full_name: o.name, email: o.email }) === first);
+    const last = m.name?.trim().split(/\s+/).slice(1).pop();
+    return twice && last ? `${first} ${last[0].toUpperCase()}.` : first;
+  };
   // "Thu, Nov 19 · 5 free"
   const dayFreeLabel = (d: string) => {
     const n = totals[days.indexOf(d)];
@@ -162,11 +170,17 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
           <SkeletonRows look="plain" lead="circle" />
         ) : (
           <>
+            {/* What the page is for: the days are also what an admin plans from. */}
+            <p className="bw-body-sm text-sheet-foreground/85">
+              {onCreate && days[6] >= today ? t('Tap a day to plan a rehearsal or a gig.') : t('See when everyone is free.')}
+            </p>
             <div className="overflow-x-auto -mx-1 px-1">
-              <table className="w-full border-separate border-spacing-0 table-fixed min-w-[300px]">
+              <table className="w-full border-separate border-spacing-0 table-fixed min-w-[272px] [body:not(.bw-large-text)_&]:min-w-[292px]">
                 <caption className="sr-only">{t("Who's free")} · {range}</caption>
                 <colgroup>
-                  <col className="w-11" />
+                  {/* Room for a first name whole: two cut alike ("Alexa…") name nobody.
+                      In large text the seven days keep the room. */}
+                  <col className="w-16 [body:not(.bw-large-text)_&]:w-24" />
                   {days.map((d) => (
                     <col key={d} />
                   ))}
@@ -205,18 +219,11 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
                 </thead>
                 <tbody>
                   {order.map(({ m, row }) => {
-                    const person = { full_name: m.name, email: m.email };
-                    const name = m.userId === currentUserId ? t('You') : personFirstName(person);
+                    const name = nameOf(m);
                     return (
                       <tr key={m.userId}>
                         <th scope="row" className="py-1.5 pr-1 text-left font-normal">
-                          <span
-                            className="w-9 h-9 rounded-full bg-sheet-foreground/15 flex items-center justify-center bw-label-sm"
-                            title={name}
-                          >
-                            {personInitials(person)}
-                          </span>
-                          <span className="sr-only">{name}</span>
+                          <span className="block truncate bw-body-sm font-semibold" title={name}>{name}</span>
                         </th>
                         {row.cells.map((c, i) => (
                           <td key={days[i]} className="py-1.5 text-center align-middle" aria-label={`${name}, ${dateName(day(days[i]), { weekday: 'short', month: 'short', day: 'numeric' })}: ${cellLabel[shown(c, i)]()}`}>
@@ -316,7 +323,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
         )}
         <p className="bw-body-sm text-sheet-foreground/70">
           {loaded && !failed && elsewhere.some((n) => n > 0)
-            ? t('Maybe free: someone has something else that day. It counts in the total, and only they see what it is.')
+            ? t('Maybe free: someone has something else that day, and isn’t counted as free. Only they see what it is.')
             : t("Shows the days each member marked busy and the band's own dates. Other calendars only count toward the free totals.")}
         </p>
       </div>

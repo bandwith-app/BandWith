@@ -110,3 +110,14 @@ describe('Stop never moves', () => {
     expect(document.querySelector('[data-with-stop][data-paused] [data-main-room] + button:disabled')).toBe(stop());
   });
 });
+
+describe('Following, Follow and Back in one place', () => {
+  it('Follow turns into Back under the finger: the second tap of a double one is not for it', () => {
+    const onFollow = vi.fn();
+    const at = (state: TransportState) => <StageV2Transport state={state} canPrev canNext onPrev={off} onNext={off} onPlay={off} onFollow={onFollow} onStayOwn={off} accent="#D5FB46" />;
+    const { rerender } = render(at({ kind: 'follow' } as TransportState));
+    rerender(at({ kind: 'back', until: Date.now() + 10_000 } as TransportState));
+    fireEvent.click(screen.getByRole('button', { name: /Back to the band now/ }));
+    expect(onFollow).not.toHaveBeenCalled();
+  });
+});

@@ -181,7 +181,7 @@ export const HERO_UI: Record<string, HeroUi> = {
       `<div class="hs-bar hs-bar--live"><span class="hs-btn hs-btn--dim">${ico('chevron-left')}</span><span class="hs-btn hs-btn--lime">${mark(2)}${ico('play')}<b data-i18n-skip>Play</b></span><span class="hs-btn hs-btn--dim"><i></i></span><span class="hs-btn hs-btn--ink">${mark(1, 'r')}${ico('chevron-right')}</span></div>`,
     notes: notes(
       ['The leader taps Next', 'Every phone in the band moves to the same song.'],
-      ['Play counts the band in', 'The same countdown on every phone, then the song starts.'],
+      ['Play counts the band in', '1 2 3 4 on every phone, then the song starts.'],
       ['No signal, still live', 'The leader’s phone keeps the band together over Bluetooth.'],
     ),
   },
@@ -238,7 +238,7 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   devices: {
     from: 'calendar-month',
-    alt: `The calendar on a phone: ${MONTH} with the Rooftop Session, a rehearsal and Hudson Valley Wedding, the buttons One week and Who’s free, and the tab bar`,
+    alt: `The calendar on a phone: ${MONTH} with the Rooftop Session, a rehearsal and Hudson Valley Wedding, the button Who’s free, and the tab bar`,
     screen:
       `<div class="hs-head hs-head--row">${mark(1)}<div><p class="hs-m hs-dim"><i class="hs-led hs-led--red"></i>Velvet Static</p><p class="hs-t">Calendar</p></div></div>` +
       `<p class="hs-h hs-h--sm" data-month>${MONTH}</p>` +
@@ -250,7 +250,7 @@ export const HERO_UI: Record<string, HeroUi> = {
           return `<i class="hs-m${kind}">${dayOfMonth(day)}</i>`;
         }).join('') +
       `</div>` +
-      `<p class="hs-filters"><span>${ico('chevron-up')}One week</span><span>${ico('users')}Who’s free</span></p>` +
+      `<p class="hs-filters"><span>${ico('users')}Who’s free</span></p>` +
       `<p class="hs-tabbar">${mark(3)}<span>${HOME}Home</span><span class="is-on">${ico('calendar')}Calendar</span><span>${ico('message-circle')}Chat</span><span>${ico('sliders')}Band</span></p>`,
     notes: notes(
       ['One account, any screen', 'Phone, tablet or browser: the same bands, gigs and rules.'],

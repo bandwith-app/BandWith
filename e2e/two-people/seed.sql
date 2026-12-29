@@ -29,3 +29,5 @@ SELECT 'b0000000-0000-4000-8000-000000000001', t, 'The Test Pair', 'ready', 'a00
 DELETE FROM public.song_notice_queue;
 COMMIT;
 INSERT INTO public.band_features (band_id, key, enabled) VALUES ('b0000000-0000-4000-8000-000000000001', 'digital_scores', true);
+-- 2.1 (360): the track's click comes with the paid plans; production gets this row by hand with the release.
+INSERT INTO public.plan_limits (plan, key, value) VALUES ('free', 'click_track', 0) ON CONFLICT DO NOTHING;

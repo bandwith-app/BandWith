@@ -1,14 +1,15 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { MapPin } from '@/app/components/icons';
+import { MapPin, Plus } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { Segmented } from '@/app/components/composer/Composer';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
+import { KeepAddress, useVenueRetype } from '@/app/components/ui/KeepAddress';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { TimePicker } from '@/app/components/ui/TimePicker';
-import { DatePicker, toDatePickerEvents } from '@/app/components/ui/DatePicker';
+import { DatePicker, DayConflictHint, toDatePickerEvents } from '@/app/components/ui/DatePicker';
 import { cn } from '@/app/components/ui/utils';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 import type { ResolvedMember } from '@/app/components/event/parts';
@@ -24,6 +25,7 @@ import type { MemberFeeEdit } from '@/lib/services/eventFees';
 import { personInitials, personName } from '@/lib/personName';
 import { memberInstrument } from '@/lib/bandMembership';
 import { instrumentText } from '@/lib/instruments';
+import { hasLeft, leftWord } from '@/lib/lineupAbsent';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import {
   amountOf,
@@ -45,13 +47,16 @@ import {
 import type { OverviewEditApi } from './useOverviewEdit';
 import { newUuid } from '@/lib/uuid';
 import { asksLineupAgain, reaskNote } from '@/lib/dateReask';
+import { likelyTime, type SuggestedTime } from '@/lib/timeSuggest';
 import { localToday } from '@/lib/audioPrefetch';
 import { SeriesEndsField } from '@/app/components/series/SeriesEndsField';
 import { defaultSeriesEnd } from '@/lib/seriesEnds';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { differsFromAgreed, extraToMatch, feeNoteOf, withFeeNote, type AgreedAmount } from '@/lib/gigAmount';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
-import { durationLabel, windowMinutes } from '@/lib/gigDuration';
+import { windowMinutes } from '@/lib/gigDuration';
+import { forBandRow, forBandValues } from '@/lib/forBand';
+import { AREA, ForBandFields, PICKER_FIELD } from '@/app/components/event/ForBand';
 
 /**
  * The editors behind the overview's EDIT actions (one sheet per card), so a
@@ -62,11 +67,6 @@ import { durationLabel, windowMinutes } from '@/lib/gigDuration';
  * edits asks first: save them, discard them or keep editing.
  */
 
-const PICKER_FIELD =
-  'h-[52px] px-4 pb-0 gap-3 rounded-full bg-field border border-border text-foreground text-lg font-medium hover:border-foreground focus:border-2 focus:border-foreground';
-const AREA =
-  'w-full rounded-[24px] bg-field border border-border p-4 bw-body-md text-foreground placeholder:text-muted-foreground/60 resize-none focus:outline-none focus:border-2 focus:border-foreground';
-
 const Label: React.FC<{ children: React.ReactNode; htmlFor?: string; trailing?: React.ReactNode }> = ({ children, htmlFor, trailing }) => (
   <div className="flex items-center justify-between gap-2">
     <label htmlFor={htmlFor} className="bw-label-sm text-muted-foreground">
@@ -76,12 +76,17 @@ const Label: React.FC<{ children: React.ReactNode; htmlFor?: string; trailing?: 
   </div>
 );
 
+/** What a change on a repeating rehearsal is for. */
+export type EditScope = 'date' | 'series';
+
 interface SheetBase {
   open: boolean;
   onClose: () => void;
   event: EventData;
   kind: EditKind;
   api: OverviewEditApi;
+  /** Already chosen where the sheet was opened from: "Only this date" (nothing else can change then) or "Edit the whole series". */
+  scope?: EditScope | null;
 }
 
 /** Another card's pencil was tapped while this editor is open (iPhone Duo rail). */
@@ -99,13 +104,15 @@ const EditSheet: React.FC<{
   saveHint?: string | null;
   /** What Save waits for is further down the sheet: a tap on the hint goes there. */
   onSaveHint?: () => void;
+  /** A question Save waits for: in the bar with it, in sight wherever the change was made. */
+  ask?: React.ReactNode;
   saving: boolean;
   error: string | null;
   onSave: () => void;
   /** The question on leaving, e.g. "Save the lineup?" (default "Save your changes?"). */
   leaveTitle?: string;
   children: React.ReactNode;
-}> = ({ open, onClose, title, overline, dirty, canSave = true, saveHint, onSaveHint, saving, error, onSave, leaveTitle, children }) => {
+}> = ({ open, onClose, title, overline, dirty, canSave = true, saveHint, onSaveHint, ask, saving, error, onSave, leaveTitle, children }) => {
   const hintId = React.useId();
   const t = useT();
   // Leaving with edits (closing, opening another card's editor, or the tab
@@ -176,30 +183,34 @@ const EditSheet: React.FC<{
       overline={overline}
       title={title}
       footer={
-        <div className="flex flex-col gap-2">
-          {error && <FormError>{error}</FormError>}
-          <PillButton
-            variant="primary"
-            size="main"
-            onClick={onSave}
-            loading={saving}
-            disabled={!dirty || !canSave}
-            aria-describedby={saveHint && dirty && !canSave ? hintId : undefined}
-          >
-            {t('Save')}
-          </PillButton>
-          {saveHint && dirty && !canSave && (
-            /* Why Save is off: beside it at every text size. */
-            <p id={hintId} className="text-sm text-muted-foreground text-center">
-              {onSaveHint ? (
-                <button type="button" onClick={onSaveHint} className="min-h-11 px-3 text-base font-semibold text-foreground underline underline-offset-4 [overflow-wrap:anywhere]">
-                  {saveHint}
-                </button>
-              ) : (
-                saveHint
-              )}
-            </p>
-          )}
+        // A phone on its side: the question and Save share a line, or the fields would have no room.
+        <div className={cn('flex flex-col gap-2', !!ask && '[@media(max-height:480px)_and_(min-width:640px)]:flex-row [@media(max-height:480px)_and_(min-width:640px)]:items-start [@media(max-height:480px)_and_(min-width:640px)]:gap-4')}>
+          {ask && <div className="min-w-0 flex-1 empty:hidden">{ask}</div>}
+          <div className={cn('flex flex-col gap-2', !!ask && 'min-w-0 flex-1')}>
+            {error && <FormError>{error}</FormError>}
+            <PillButton
+              variant="primary"
+              size="main"
+              onClick={onSave}
+              loading={saving}
+              disabled={!dirty || !canSave}
+              aria-describedby={saveHint && dirty && !canSave ? hintId : undefined}
+            >
+              {t('Save')}
+            </PillButton>
+            {saveHint && dirty && !canSave && (
+              /* Why Save is off: beside it at every text size. */
+              <p id={hintId} className="text-sm text-muted-foreground text-center">
+                {onSaveHint ? (
+                  <button type="button" onClick={onSaveHint} className="min-h-11 px-3 text-base font-semibold text-foreground underline underline-offset-4 [overflow-wrap:anywhere]">
+                    {saveHint}
+                  </button>
+                ) : (
+                  saveHint
+                )}
+              </p>
+            )}
+          </div>
         </div>
       }
     >
@@ -282,41 +293,137 @@ const changedInCard = (opened: EventData, before: Record<string, unknown>, after
   return Object.keys(patch).length > 0 ? patch : null;
 };
 
+/**
+ * A change on a repeating rehearsal is for this date or for all of them, and nobody can tell which by
+ * looking: asked before it saves (B1: a new time from "Only this date" went to every week). Opened from
+ * "Only this date", the answer is given and can't become the series.
+ */
+function useWhichDates({ open, event, opened, kind, api, scope, to }: SheetBase & { opened: EventData; /** The day the sheet would save. */ to?: string }) {
+  const t = useT();
+  const [picked, setPicked] = useState<EditScope | null>(scope ?? null);
+  // One request id per opening: a retry of "This date" creates nothing more.
+  const request = useRef('');
+  useEffect(() => {
+    if (!open) return;
+    setPicked(scope ?? null);
+    request.current = newUuid(); // a real uuid on every browser (Codex #297 r7 M3)
+  }, [open, scope]);
+  const repeats = kind === 'rehearsal' && !!event.is_recurring && !!event.recurrence_rule;
+  // A date gone by can be changed on its own where it is (356); a new day for it is one still to come (195).
+  const day = (opened.date ?? '').slice(0, 10);
+  const newDay = (to ?? day).slice(0, 10);
+  const past = repeats && newDay !== day && newDay < localToday();
+  const only = repeats && !past && picked === 'date';
+  return {
+    repeats,
+    past,
+    /** Only this date changes: the series is never written. */
+    only,
+    picked: repeats && !(past && picked === 'date') ? picked : null,
+    pick: setPicked,
+    /** Opened for this date alone. */
+    locked: repeats && scope === 'date',
+    /** Save waits for the answer. */
+    waits: repeats && (!picked || (past && picked === 'date')),
+    hint: past && scope === 'date' ? t('This date is past, so it can’t be changed on its own.') : t('Choose which dates change to save.'),
+    save: (patch: Record<string, unknown> | null, date: string = opened.date) =>
+      !only
+        ? api.saveFields(patch, opened)
+        : api.moveDateOnly
+          ? api.moveDateOnly({ date, patch: patch ?? {}, opened, clientId: request.current })
+          : Promise.resolve(t('Could not save the event. Please try again.')),
+  };
+}
+
+const WhichDates: React.FC<{ dates: ReturnType<typeof useWhichDates>; /** Something is changed. */ changed: boolean; onPick?: (s: EditScope) => void }> = ({ dates, changed, onPick }) => {
+  const t = useT();
+  if (!dates.repeats || (!changed && !dates.locked)) return null;
+  return (
+    <div className="flex flex-col gap-2 pb-2" data-testid="which-dates">
+      {!dates.locked && (
+        <>
+          <Label>{t('Change which dates?')}</Label>
+          <Segmented<EditScope | ''>
+            label={t('Change which dates?')}
+            value={dates.picked ?? ''}
+            options={[
+              ...(dates.past ? [] : [{ value: 'date' as const, label: t('This date') }]),
+              { value: 'series', label: t('All dates') },
+            ]}
+            onChange={(s) => {
+              if (!s) return;
+              dates.pick(s);
+              onPick?.(s);
+            }}
+          />
+        </>
+      )}
+      {dates.past && (
+        <p className="bw-body-sm text-muted-foreground" role="note">
+          {t('This date is past, so it can’t be changed on its own.')}
+        </p>
+      )}
+      {dates.only && (
+        <p className="bw-body-sm text-muted-foreground" role="note">
+          {t('Only this date leaves the series as a one-off; the other dates stay as they are.')}
+        </p>
+      )}
+    </div>
+  );
+};
+
 /* ─────────────── Title, type / repeat, date and times ─────────────── */
 
 const GIG_TYPES = ['wedding', 'corporate', 'private', 'festival', 'club', 'pub', 'other'] as const;
 
-const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ open, onClose, event, kind, api, allEvents }) => {
+/** The doors and the curfew of a gig (Day of show): undefined where they can't be read or written now. */
+export interface VenueTimesEdit {
+  doors?: string;
+  curfew?: string;
+  save: (times: { doors?: string; curfew?: string }) => Promise<boolean>;
+}
+
+const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[]; venueTimes?: VenueTimesEdit }> = ({ open, onClose, event, kind, api, allEvents, scope, venueTimes }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
   const [v, setV] = useState<EventCardValues>(() => eventCardValues(event));
   const [initial, setInitial] = useState(v);
+  // Only for the gigs that have them: a button each, then its field.
+  const [venueV, setVenueV] = useState({ doors: '', curfew: '' });
+  const [venueWas, setVenueWas] = useState(venueV);
+  const [asked, setAsked] = useState<('doors' | 'curfew')[]>([]);
+  const venueDirty = !!venueTimes && (venueV.doors !== venueWas.doors || venueV.curfew !== venueWas.curfew);
+  // Gigs only: where the wheel of a time not written yet opens, and its quick buttons.
+  const likely = (field: SuggestedTime) =>
+    kind === 'gig' ? likelyTime(field, { show: v.startTime, end: v.endTime, loadIn: v.loadInTime, soundcheck: v.soundcheckTime, minutes: event.performanceMinutes }) : {};
   const opened = useOpened(open, event);
-  // A new date for one date of a series (the first one too): that date only,
-  // or the whole series (Claude #297 round 3). Asked before Save.
-  const [moveScope, setMoveScope] = useState<'date' | 'series' | null>(null);
-  // One request id per opening: a retry of "Only this date" creates nothing more.
-  const moveRequest = React.useRef('');
+  const dates = useWhichDates({ open, onClose, event, opened, kind, api, scope, to: v.date });
   useEffect(() => {
     if (!open) return;
     const now = eventCardValues(event);
     setV(now);
     setInitial(now);
-    setMoveScope(null);
-    moveRequest.current = newUuid(); // a real uuid on every browser (Codex #297 r7 M3)
-    setError(null);
+    const times = { doors: venueTimes?.doors ?? '', curfew: venueTimes?.curfew ?? '' };
+    setVenueV(times);
+    setVenueWas(times);
+    setAsked([]);
+        setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const set = (p: Partial<EventCardValues>) => setV((prev) => ({ ...prev, ...p }));
   // Only the fields the admin changed are written (urgent 12-20 #73: a title
   // edit on a gig with no start time saved 20:00 and asked the lineup again).
-  const askMove = kind === 'rehearsal' && initial.recurrence !== 'once' && v.recurrence !== 'once' && !!v.date && v.date !== initial.date;
-  const patch = JSON.stringify(v) !== JSON.stringify(initial)
-    ? changedInCard(opened, eventCardPatch(kind, initial, opened), eventCardPatch(kind, v, opened, askMove ? moveScope ?? undefined : undefined))
+  // What belongs to one date: its title, day and times. The repeat and its end belong to all of them.
+  const ofDate = v.title !== initial.title || v.date !== initial.date || v.startTime !== initial.startTime || v.endTime !== initial.endTime;
+  // Switched to "One time", the whole rehearsal is the one on screen: nothing to ask.
+  const asks = dates.repeats && v.recurrence !== 'once' && (ofDate || dates.locked);
+  const only = asks && dates.only;
+  const form: EventCardValues = only ? { ...v, recurrence: initial.recurrence, seriesEnd: initial.seriesEnd } : v;
+  const patch = JSON.stringify(form) !== JSON.stringify(initial)
+    ? changedInCard(opened, eventCardPatch(kind, initial, opened), eventCardPatch(kind, form, opened, asks ? dates.picked ?? undefined : undefined))
     : null;
-  const moveOnly = askMove && moveScope === 'date';
   // 258: a new day or start time asks the lineup's yes again (server-side): said before Save.
-  // "Only this date" too: the copy for that date asks its lineup again.
+  // "This date" too: the copy for that date asks its lineup again.
   const reask = asksLineupAgain(event, initial, v, localToday());
   const accent = kind === 'rehearsal' ? 'var(--accent-rehearsal)' : 'var(--accent-gig)';
   const overline = timeOverlineOf(t, kind, v.date);
@@ -342,28 +449,38 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
       onClose={onClose}
       overline={event.title}
       title={t('Title, date & times')}
-      dirty={!!patch || askMove}
-      canSave={!!v.title.trim() && !!v.date && (!askMove || !!moveScope)}
+      dirty={!!patch || (asks && ofDate) || venueDirty}
+      canSave={!!v.title.trim() && !!v.date && !(asks && dates.waits)}
       // Dec 20 feedback 93: Save off says why.
       saveHint={
         !v.title.trim()
           ? t('Add a title to save.')
           : !v.date
             ? t('Pick a date to save.')
-            : askMove && !moveScope
-              ? t('Choose which dates to move to save.')
+            : asks && dates.waits
+              ? dates.hint
               : null
       }
       saving={saving}
       error={error}
+      ask={
+        <WhichDates
+          dates={dates}
+          changed={asks}
+          // One date has no repeat of its own: what was changed there goes back, in sight.
+          onPick={(s) => s === 'date' && set({ recurrence: initial.recurrence, seriesEnd: initial.seriesEnd })}
+        />
+      }
       onSave={() =>
-        run(() =>
-          moveOnly
-            ? api.moveDateOnly
-              ? api.moveDateOnly({ date: v.date, patch: patch ?? {}, opened, clientId: moveRequest.current })
-              : Promise.resolve(t('Could not save the event. Please try again.'))
-            : api.saveFields(patch, opened),
-        )
+        run(async () => {
+          if (venueDirty && venueTimes) {
+            const changed = Object.fromEntries((['doors', 'curfew'] as const).filter((k) => venueV[k] !== venueWas[k]).map((k) => [k, venueV[k]]));
+            if (!(await venueTimes.save(changed))) return t('Could not save the event. Please try again.');
+            setVenueWas(venueV);
+            if (!patch) return null;
+          }
+          return only ? dates.save(patch, v.date) : api.saveFields(patch, opened);
+        })
       }
     >
       <PillField
@@ -383,7 +500,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
           </div>
         </div>
       )}
-      {kind === 'rehearsal' && (
+      {kind === 'rehearsal' && !only && !dates.locked && (
         <div className="flex flex-col gap-2">
           <Label>{t('Repeats')}</Label>
           <Segmented
@@ -393,6 +510,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
             // A one-time rehearsal made a series ends after 3 months, as a new one does.
             onChange={(r) => set({ recurrence: r, ...(v.recurrence === 'once' && r !== 'once' && v.seriesEnd.mode === 'never' && v.date ? { seriesEnd: defaultSeriesEnd(v.date, { frequency: r === 'biweekly' ? 'weekly' : r, interval: r === 'biweekly' ? 2 : 1 }) } : {}) })}
             size="sm"
+            twoRows
           />
           {v.recurrence !== 'once' && !!v.date && (() => {
             const cadence = { frequency: v.recurrence === 'biweekly' ? 'weekly' : v.recurrence, interval: v.recurrence === 'biweekly' ? 2 : 1 };
@@ -427,22 +545,9 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
           events={pickerEvents}
           availability={{ bandId: event.band_id, start: v.startTime, end: v.endTime, excludeEventId: event.eventId }}
         />
+        {/* A new day that has something already: the same words as a new gig (B3). */}
+        {v.date !== initial.date && <DayConflictHint value={v.date} events={pickerEvents} onPick={(d) => set({ date: d })} className="pt-1" />}
       </div>
-      {askMove && (
-        <div className="flex flex-col gap-2">
-          <Label>{t('Move which dates?')}</Label>
-          <Segmented<'date' | 'series' | ''>
-            label={t('Move which dates?')}
-            value={moveScope ?? ''}
-            options={[
-              { value: 'date', label: t('Only this date') },
-              { value: 'series', label: t('The whole series') },
-            ]}
-            onChange={(s) => setMoveScope(s === '' ? null : s)}
-            size="sm"
-          />
-        </div>
-      )}
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-2 min-w-0">
           <Label htmlFor="ovw-start">{t('Starts')}</Label>
@@ -451,7 +556,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
         </div>
         <div className="flex flex-col gap-2 min-w-0">
           <Label htmlFor="ovw-end">{t('Ends')}</Label>
-          <TimePicker id="ovw-end" value={v.endTime} onChange={(x) => set({ endTime: x })} accentColor={accent} align="end" textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
+          <TimePicker id="ovw-end" {...likely('end')} value={v.endTime} onChange={(x) => set({ endTime: x })} accentColor={accent} align="end" textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
         </div>
       </div>
       {reask && (
@@ -463,12 +568,39 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-2 min-w-0">
             <Label htmlFor="ovw-loadin">{t('Load-in (optional)')}</Label>
-            <TimePicker id="ovw-loadin" value={v.loadInTime} onChange={(x) => set({ loadInTime: x })} accentColor={accent} textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
+            <TimePicker id="ovw-loadin" {...likely('loadIn')} value={v.loadInTime} onChange={(x) => set({ loadInTime: x })} accentColor={accent} textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
           </div>
           <div className="flex flex-col gap-2 min-w-0">
             <Label htmlFor="ovw-soundcheck">{t('Soundcheck (optional)')}</Label>
-            <TimePicker id="ovw-soundcheck" value={v.soundcheckTime} onChange={(x) => set({ soundcheckTime: x })} accentColor={accent} align="end" textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
+            <TimePicker id="ovw-soundcheck" {...likely('soundcheck')} value={v.soundcheckTime} onChange={(x) => set({ soundcheckTime: x })} accentColor={accent} align="end" textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
           </div>
+          {venueTimes && (['doors', 'curfew'] as const).filter((k) => venueWas[k] || asked.includes(k)).map((k, i) => (
+            <div key={k} className="flex flex-col gap-2 min-w-0">
+              <Label htmlFor={`ovw-${k}`}>{k === 'doors' ? t('Doors') : t('Curfew')}</Label>
+              <TimePicker id={`ovw-${k}`} {...likely(k)} value={venueV[k]} onChange={(x) => setVenueV((s) => ({ ...s, [k]: x }))} accentColor={accent} align={i ? 'end' : 'start'} textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
+            </div>
+          ))}
+        </div>
+      )}
+      {kind === 'gig' && venueTimes && (['doors', 'curfew'] as const).some((k) => !venueWas[k] && !asked.includes(k)) && (
+        <div className="flex flex-wrap items-center gap-2" data-testid="venue-times">
+          <span className="bw-body-sm text-muted-foreground mr-1">{t('If it has them:')}</span>
+          {(['doors', 'curfew'] as const).filter((k) => !venueWas[k] && !asked.includes(k)).map((k) => (
+            <PillButton
+              key={k}
+              size="md"
+              fullWidth={false}
+              variant="outline"
+              icon={<Plus className="w-3.5 h-3.5" />}
+              onClick={() => {
+                setAsked((a) => [...a, k]);
+                // Its field takes the button's place, open to pick the time.
+                window.setTimeout(() => document.getElementById(`ovw-${k}`)?.click(), 0);
+              }}
+            >
+              {k === 'doors' ? t('Doors') : t('Curfew')}
+            </PillButton>
+          ))}
         </div>
       )}
     </EditSheet>
@@ -477,20 +609,24 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
 
 /* ─────────────── Venue ─────────────── */
 
-const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) => {
+const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scope }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
   const [v, setV] = useState<VenueCardValues>(() => venueCardValues(kind, event));
   const [initial, setInitial] = useState(v);
   const opened = useOpened(open, event);
+  // Walk 7, F2: another venue typed doesn't keep this one's address.
+  const place = useVenueRetype(v);
   useEffect(() => {
     if (!open) return;
     const now = venueCardValues(kind, event);
+    place.came(now);
     setV(now);
     setInitial(now);
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  const dates = useWhichDates({ open, onClose, event, opened, kind, api, scope });
   // Only what the admin changed (an address saved in another shape stays as it is).
   const patch = JSON.stringify(v) !== JSON.stringify(initial) ? changedInCard(opened, venueCardPatch(kind, initial), venueCardPatch(kind, v)) : null;
   return (
@@ -500,9 +636,12 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
       overline={event.title}
       title={t('Venue & location')}
       dirty={!!patch}
+      canSave={!dates.waits}
+      saveHint={dates.waits ? dates.hint : null}
       saving={saving}
       error={error}
-      onSave={() => run(() => api.saveFields(patch, opened))}
+      ask={<WhichDates dates={dates} changed={!!patch} />}
+      onSave={() => run(() => dates.save(patch))}
     >
       <div className="flex flex-col gap-2">
         <Label htmlFor="ovw-venue">{kind === 'rehearsal' ? t('Location / studio') : t('Venue / location')}</Label>
@@ -510,22 +649,31 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
           <MapPin className="w-5 h-5 absolute left-4 top-4 z-[1] pointer-events-none text-foreground" />
           <VenueAutocomplete
             inputId="ovw-venue"
+            below={
+              <KeepAddress
+                offer={place.offer}
+                onKeep={() => {
+                  const kept = place.keep();
+                  setV((prev) => ({ ...prev, ...kept }));
+                }}
+              />
+            }
             value={v.venue}
-            onChange={(val) => setV((prev) => ({ ...prev, venue: val }))}
-            onSelect={(place) => {
-              const f = venueFields(place);
-              setV((prev) =>
+            onChange={(val) => setV((prev) => ({ ...prev, ...place.retype(prev, val) }))}
+            onSelect={(picked) => {
+              const f = venueFields(picked);
+              const came =
                 kind === 'rehearsal'
-                  ? { ...prev, venue: f.location, address: f.address }
+                  ? { venue: f.location, address: f.address, city: v.city }
                   : {
-                      ...prev,
                       venue: f.location,
                       // The street is the venue itself when the pick is just an address.
-                      address: f.isNamedPlace ? place.address || '' : '',
+                      address: f.isNamedPlace ? picked.address || '' : '',
                       // A new place never keeps the previous place's city.
-                      city: place.city || '',
-                    },
-              );
+                      city: picked.city || '',
+                    };
+              place.came(came);
+              setV((prev) => ({ ...prev, ...came }));
             }}
             placeholder={kind === 'rehearsal' ? t('Venue or studio name') : t('Search venue or location...')}
             className="h-[52px] pl-12 pr-10 pb-0 rounded-full bg-field border border-border text-foreground text-lg font-medium normal-case placeholder:text-muted-foreground/60 focus:border-2 focus:border-foreground"
@@ -656,7 +804,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 
 const money = (n: number) => `${sym()}${(Math.round(n * 100) / 100).toLocaleString(intlLocale())}`;
 
-const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserId?: string; onFindSub?: (m: ResolvedMember) => void }> = ({
+const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserId?: string; onFindSub?: (m: ResolvedMember) => void; onInvite?: () => void; onAddSub?: () => void }> = ({
   open,
   onClose,
   event,
@@ -665,6 +813,8 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   lineup,
   currentUserId,
   onFindSub,
+  onInvite,
+  onAddSub,
 }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
@@ -869,6 +1019,12 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
           </div>
         </div>
       )}
+      {/* One lineup and one answer each for the whole series (339): said, never taken for this date's. */}
+      {kind === 'rehearsal' && !!event.is_recurring && !!event.recurrence_rule && (
+        <p className="bw-body-sm text-muted-foreground" role="note">
+          {t('For all dates of this rehearsal.')}
+        </p>
+      )}
       {kind === 'rehearsal' && people.length > 1 && (
         <div className="flex gap-2">
           <Selector
@@ -915,7 +1071,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
                 <span className="min-w-0 flex flex-col">
                   <span className={cn(PERSON_NAME, on ? 'text-foreground' : 'text-muted-foreground')}>{p.name}</span>
                   <span className={cn('bw-body-sm [overflow-wrap:anywhere]', cant ? 'text-destructive' : 'text-muted-foreground')}>
-                    {cant ? answerWord(answer) : [p.label, answerWord(answer)].filter(Boolean).join(' · ')}
+                    {cant ? (member && hasLeft(member) ? leftWord(t) : answerWord(answer)) : [p.label, answerWord(answer)].filter(Boolean).join(' · ')}
                   </span>
                 </span>
               </div>
@@ -931,6 +1087,17 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
           );
         })}
       </div>
+      {/* Walk H3: whoever isn't here yet. Not over unsaved ticks: they would be left behind. */}
+      {(onInvite || onAddSub) && !dirty && (
+        <div className="flex flex-wrap gap-2">
+          {onInvite && (
+            <PillButton variant="outline" size="sm" fullWidth={false} onClick={onInvite}>{t('Invite member')}</PillButton>
+          )}
+          {onAddSub && (
+            <PillButton variant="outline" size="sm" fullWidth={false} onClick={onAddSub}>{t('Add a sub')}</PillButton>
+          )}
+        </div>
+      )}
       {kind === 'gig' && (
         <div className="flex flex-col gap-2 pt-3 border-t border-border">
           {!tbd && !feesNotRead && (
@@ -1202,7 +1369,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
 
 /* ─────────────── Rehearsal studio cost ─────────────── */
 
-const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, event, api, going }) => {
+const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, event, kind, api, going, scope }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
   const opened = useOpened(open, event);
@@ -1216,6 +1383,7 @@ const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, eve
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  const dates = useWhichDates({ open, onClose, event, opened, kind, api, scope });
   const patch = changedInCard(opened, { fee: amountOf(opened.price) }, costCardPatch({ paid, amount }));
   const cost = paid ? amountOf(amount) : 0;
   const perPerson = cost / Math.max(going, 1);
@@ -1226,9 +1394,12 @@ const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, eve
       overline={event.title}
       title={t('Studio cost')}
       dirty={!!patch}
+      canSave={!dates.waits}
+      saveHint={dates.waits ? dates.hint : null}
       saving={saving}
       error={error}
-      onSave={() => run(() => api.saveFields(patch, opened))}
+      ask={<WhichDates dates={dates} changed={!!patch} />}
+      onSave={() => run(() => dates.save(patch))}
     >
       <Segmented
         label={t('Studio cost')}
@@ -1266,20 +1437,16 @@ const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, eve
   );
 };
 
-/* ─────────────── Client & notes ─────────────── */
+/* ─────────────── Client (gig), Notes (rehearsal) ─────────────── */
 
-const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) => {
+const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api, scope }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
-  // Case 81: the gig's guests, length, dress code and client contact, shown on its page, are corrected here.
   const loaded = () => ({
     clientName: event.clientName || '',
-    notes: event.notes || '',
-    guests: event.guests ? String(event.guests) : '',
-    minutes: event.performanceMinutes != null ? String(event.performanceMinutes) : '',
-    dressCode: event.dressCode || '',
     clientPhone: event.clientPhone || '',
     clientEmail: event.clientEmail || '',
+    notes: event.notes || '',
   });
   const [v, setV] = useState(loaded);
   const set = (k: keyof ReturnType<typeof loaded>) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -1291,62 +1458,78 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const opened = useOpened(open, event);
+  const dates = useWhichDates({ open, onClose, event, opened, kind, api, scope });
   // Only the columns touched are written: a stale page never puts back old values in the others.
-  const wanted = notesCardPatch(kind, kind === 'gig' ? v : { clientName: v.clientName, notes: v.notes });
-  // A stored 0 guests shows empty and stays 0 until the field is filled in.
-  if (kind === 'gig' && opened.guests === 0 && v.guests === '') delete wanted.estimated_guests;
-  const patch = changedInCard(opened, {}, wanted);
-  // Left empty, the length follows the start and end times (247), as on the gig page.
-  const timesLength = windowMinutes(event.timeSet === false ? null : event.time, event.endTime);
-  const minutes = parseInt(v.minutes, 10);
+  const patch = changedInCard(opened, {}, notesCardPatch(kind, v));
   return (
     <EditSheet
       open={open}
       onClose={onClose}
       overline={event.title}
-      title={kind === 'gig' ? t('Client & notes') : t('Notes')}
+      title={kind === 'gig' ? t('Client') : t('Notes')}
+      dirty={!!patch}
+      canSave={!dates.waits}
+      saveHint={dates.waits ? dates.hint : null}
+      saving={saving}
+      error={error}
+      ask={<WhichDates dates={dates} changed={!!patch} />}
+      onSave={() => run(() => dates.save(patch))}
+    >
+      {kind === 'gig' ? (
+        <>
+          <PillField label={t('Client / promoter')} value={v.clientName} onChange={set('clientName')} placeholder={t('e.g. Miller / Red Bull')} />
+          <PillField label={t('Client phone')} type="tel" inputMode="tel" autoComplete="off" value={v.clientPhone} onChange={set('clientPhone')} />
+          <PillField label={t('Client email')} type="email" inputMode="email" autoComplete="off" value={v.clientEmail} onChange={set('clientEmail')} />
+          <p className="bw-body-sm text-muted-foreground">{t('Only admins see this.')}</p>
+        </>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="ovw-notes">{t('Notes for the band')}</Label>
+          <textarea
+            id="ovw-notes"
+            value={v.notes}
+            onChange={set('notes')}
+            placeholder={t('Any details or notes for the band...')}
+            rows={5}
+            className={AREA}
+          />
+        </div>
+      )}
+    </EditSheet>
+  );
+};
+
+/* ─────────────── For the band ─────────────── */
+
+const ForBandSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ open, onClose, event, api, allEvents }) => {
+  const t = useT();
+  const { saving, error, setError, run } = useSaving(onClose);
+  const [v, setV] = useState(() => forBandValues(event));
+  const [initial, setInitial] = useState(v);
+  useEffect(() => {
+    if (!open) return;
+    const now = forBandValues(event);
+    setV(now);
+    setInitial(now);
+    setError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const opened = useOpened(open, event);
+  // Only what changed from the form as it opened: a length that doesn't divide by the sets, or 0 guests, stays as it is stored.
+  const patch = changedInCard(opened, forBandRow(initial), forBandRow(v));
+  const gigs = useMemo(() => (allEvents ?? []).filter((e) => e.band_id === event.band_id), [allEvents, event.band_id]);
+  return (
+    <EditSheet
+      open={open}
+      onClose={onClose}
+      overline={event.title}
+      title={t('For the band')}
       dirty={!!patch}
       saving={saving}
       error={error}
       onSave={() => run(() => api.saveFields(patch, opened))}
     >
-      {kind === 'gig' && (
-        <>
-          <PillField label={t('Client / promoter')} value={v.clientName} onChange={set('clientName')} placeholder={t('e.g. Miller / Red Bull')} />
-          <PillField label={t('Guests')} type="number" inputMode="numeric" min={0} value={v.guests} onChange={set('guests')} placeholder={t('Not set')} />
-          <PillField
-            label={t('Length')}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            step={5}
-            value={v.minutes}
-            onChange={set('minutes')}
-            placeholder={timesLength != null ? durationLabel(timesLength, t) : t('Not set')}
-            trailing={
-              Number.isFinite(minutes) && minutes >= 0 ? (
-                <span className="bw-label-sm text-muted-foreground">{t('min')} · {durationLabel(minutes, t)}</span>
-              ) : (
-                <span className="bw-label-sm text-muted-foreground">{t('min')}</span>
-              )
-            }
-          />
-          <PillField label={t('Dress code')} value={v.dressCode} onChange={set('dressCode')} />
-          <PillField label={t('Client phone')} type="tel" inputMode="tel" autoComplete="off" value={v.clientPhone} onChange={set('clientPhone')} />
-          <PillField label={t('Client email')} type="email" inputMode="email" autoComplete="off" value={v.clientEmail} onChange={set('clientEmail')} />
-        </>
-      )}
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="ovw-notes">{t('Notes for the band')}</Label>
-        <textarea
-          id="ovw-notes"
-          value={v.notes}
-          onChange={set('notes')}
-          placeholder={t('Any details or notes for the band...')}
-          rows={5}
-          className={AREA}
-        />
-      </div>
+      <ForBandFields value={v} onChange={setV} saved={initial} gigs={gigs} withGuests window={windowMinutes(event.timeSet === false ? null : event.time, event.endTime)} />
     </EditSheet>
   );
 };
@@ -1370,8 +1553,14 @@ export const OverviewEditSheets: React.FC<{
   agreed?: AgreedAmount | null;
   /** Case 80: Find a sub for someone on the lineup who can't make it (admins, upcoming gigs). */
   onFindSub?: (m: ResolvedMember) => void;
-}> = ({ card, onClose, event, kind, api, lineup, allEvents, currentUserId, switchTo, onSwitch, agreed, onFindSub }) => {
-  const base = { onClose, event, kind, api };
+  /** A repeating rehearsal's sheet opened for this date alone, or for the whole series. */
+  scope?: EditScope | null;
+  /** Walk H3: an admin's ways to add somebody not on the list yet. */
+  onInvite?: () => void;
+  onAddSub?: () => void;
+  venueTimes?: VenueTimesEdit;
+}> = ({ card, onClose, event, kind, api, lineup, allEvents, currentUserId, switchTo, onSwitch, agreed, onFindSub, scope, onInvite, onAddSub, venueTimes }) => {
+  const base = { onClose, event, kind, api, scope };
   const going = lineup.filter((m) => m.status === 'confirmed').length;
   const switchRequest = useMemo(
     () => ({ pending: !!switchTo, resolve: (go: boolean) => onSwitch?.(go) }),
@@ -1379,11 +1568,12 @@ export const OverviewEditSheets: React.FC<{
   );
   return (
     <SwitchRequest.Provider value={switchRequest}>
-      <EventFieldsSheet {...base} open={card === 'event'} allEvents={allEvents} />
+      <EventFieldsSheet {...base} open={card === 'event'} allEvents={allEvents} venueTimes={kind === 'gig' ? venueTimes : undefined} />
       <VenueSheet {...base} open={card === 'venue'} />
-      <LineupSheet {...base} open={card === 'lineup'} lineup={lineup} currentUserId={currentUserId} onFindSub={kind === 'gig' ? onFindSub : undefined} />
+      <LineupSheet {...base} open={card === 'lineup'} lineup={lineup} currentUserId={currentUserId} onFindSub={kind === 'gig' ? onFindSub : undefined} onInvite={onInvite} onAddSub={kind === 'gig' ? onAddSub : undefined} />
       {kind === 'gig' && <FeeSheet {...base} open={card === 'fee'} lineup={lineup} agreed={agreed} />}
       {kind === 'rehearsal' && <CostSheet {...base} open={card === 'cost'} going={going || lineup.length} />}
+      {kind === 'gig' && <ForBandSheet {...base} open={card === 'band'} allEvents={allEvents} />}
       <NotesSheet {...base} open={card === 'notes'} />
     </SwitchRequest.Provider>
   );

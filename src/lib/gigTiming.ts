@@ -67,6 +67,25 @@ export function isGigOver(gig: GigTimes, now: Date = new Date()): boolean {
   return now >= over;
 }
 
+/** A show runs late: Live stays within reach this long after the written end… */
+const LATE_HOURS = 3;
+/** …and with no end written, until this hour of the next morning. */
+const LATE_UNTIL_HOUR = 6;
+
+/**
+ * The gig counts as over but its band may still be on stage: nobody is locked
+ * out of Live. Only Live reads this; money, lists and the "after" steps go by
+ * isGigOver.
+ */
+export function runsLate(gig: GigTimes, now: Date = new Date()): boolean {
+  if (!isGigOver(gig, now)) return false;
+  const ends = gigEndsAt(gig.date, gig.start, gig.end);
+  if (ends) return now.getTime() < ends.getTime() + LATE_HOURS * 3_600_000;
+  const until = dayAfter(gig.date)!;
+  until.setHours(LATE_UNTIL_HOUR);
+  return now < until;
+}
+
 /**
  * From when the show has been played: nobody is asked for its money while the band may still be on stage. Over by
  * its end time (isGigOver); with no times to tell, from noon of the next day. Null without a day.

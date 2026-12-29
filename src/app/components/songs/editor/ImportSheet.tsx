@@ -16,7 +16,8 @@ import { lyricsSummary } from '@/lib/lyrics';
 import { timesFitWords } from '@/lib/lrc';
 import { classifySongFile, prepareSongFile, songFileAccept } from '@/lib/services/songFiles';
 import { normalizeLyrics, songChords } from '@/lib/songFormat';
-import { pastedLyrics, readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, type ImportedSong } from '@/lib/songImport';
+import { pastedLyrics, readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, taken, type ImportedSong } from '@/lib/songImport';
+import { ChordsReadNote } from '@/app/components/songs/ChordsReadNote';
 import { followedForm } from '@/lib/score/stage';
 import { readScoreFile, type ScoreFile } from '@/lib/services/songScores';
 import { hasPhrases, hasSigns } from '@/lib/songPage/charts';
@@ -76,6 +77,8 @@ export const ImportSheet: React.FC<{
   const names = React.useMemo(() => ({ verse: t('Verse'), chorus: t('Chorus'), bridge: t('Bridge') }), [t]);
   // Reads still running when the sheet closes are dropped.
   const session = React.useRef(0);
+  /** Closing with pasted or read words not added: the sheet asks first, as Paste lyrics does (walk L3). */
+  const [leaving, setLeaving] = React.useState<ImportedSong | null>(null);
   React.useEffect(() => {
     session.current += 1;
     if (!open) return;
@@ -85,6 +88,7 @@ export const ImportSheet: React.FC<{
     setBusy(false);
     setBpm('');
     setForum(false);
+    setLeaving(null);
     setQuery(title);
     setReceived(receivedChartName());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the title as it is when the sheet opens
@@ -176,6 +180,22 @@ export const ImportSheet: React.FC<{
   const still = on.parts && !!found?.parts && !followedForm(found.parts, { chart: on.chart && bars ? bars : chart, lyrics: on.words && lyrics ? lyrics : words });
   const lineCount = lyrics ? lyricsSummary(normalizeLyrics(lyrics)).lines : 0;
 
+  /** Close, the backdrop, a swipe, Back. */
+  const requestClose = () => {
+    if (leaving) return setLeaving(null);
+    let unused = found?.song.lyrics ? found.song : null;
+    if (!unused && !found && text.trim()) {
+      try {
+        const read = pastedLyrics(text, names, { title, artist });
+        if (read.lyrics) unused = read;
+      } catch {
+        /* nothing the sheet could have used */
+      }
+    }
+    if (unused) setLeaving(unused);
+    else onClose();
+  };
+
   const row = (k: PartKey, label: string, detail: string, has: boolean) => (
     <label key={k} data-found={k} className="flex items-center gap-3 min-h-14 px-4 py-3 rounded-[16px] bg-card text-card-foreground cursor-pointer">
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -190,7 +210,7 @@ export const ImportSheet: React.FC<{
 
   const take = () => {
     if (!found || !some || needsBpm) return;
-    const { lyrics: w, chart: c, times: ms, leftOut: _l, timesLost: _t, ...rest } = found.song;
+    const { lyrics: w, chart: c, times: ms, ...rest } = taken(found.song);
     onTake({
       song: {
         // The title, the artist, the key: only what the song lacks is filled (importPatch), and not for a file alone.
@@ -209,12 +229,12 @@ export const ImportSheet: React.FC<{
     <BwSheet
       tone="light"
       open={open}
-      onClose={onClose}
+      onClose={requestClose}
       zIndex={120}
       overline={found?.name ? <span className="normal-case [overflow-wrap:anywhere]">{found.name}</span> : mine ? t('Only you') : suggesting ? t('A suggestion for the band') : t('For the band')}
       title={found ? t('What’s inside') : what === 'chords' ? t('Import chords') : t('Import', { context: 'title' })}
       footer={
-        found ? (
+        found && !leaving ? (
           <PillButton
             spoken={suggesting ? t('Add to the suggestion') : t('Add to the song')}
             aria-disabled={!some || needsBpm || undefined}
@@ -242,19 +262,37 @@ export const ImportSheet: React.FC<{
             void readFiles(picked);
           }}
         />
-        {found ? (
+        {leaving ? (
+          <div className="flex flex-col gap-4" role="group" aria-label={t('These lyrics are not in the song yet')}>
+            <div className="flex flex-col gap-1">
+              <span className="bw-label-md">{t('These lyrics are not in the song yet')}</span>
+              <span className="bw-body-md text-muted-foreground">{hasWords ? t('These lyrics replace the ones the song has now.') : t('Use them, or close without them.')}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <PillButton variant="dark" size="md" fullWidth={false} onClick={() => onTake({ song: leaving })}>
+                {t('Use these lyrics')}
+              </PillButton>
+              <PillButton variant="ghost" size="md" fullWidth={false} className="text-foreground" onClick={() => setLeaving(null)}>
+                {t('Back')}
+              </PillButton>
+              <PillButton variant="ghost" size="md" fullWidth={false} className="text-foreground" onClick={onClose}>
+                {t('Close without them')}
+              </PillButton>
+            </div>
+          </div>
+        ) : found ? (
           <>
             {lyrics && row('words', songChords(normalizeLyrics(lyrics)).length ? t('Lyrics and chords') : t('Lyrics'), lineCount === 1 ? t('1 line') : t('{n} lines', { n: lineCount }), hasWords)}
             {times && canTime && row('times', t('Lyrics timing'), t('When each line starts'), !!timesFor.timed)}
             {times && (takeTimes || timesFor.cut) && <LineTimesNotes tone="light" times={times} song={timesFor} fits={fits && !on.words} bpm={bpm} onBpm={setBpm} />}
             {timesLost && <p className="bw-body-sm text-muted-foreground">{t('This file’s times can’t be used: only the words come in.')}</p>}
-            {bars && row('chart', t('Chart, by bars'), [t('{count} bars', { count: chartBarCount(bars) }), chartSummary(bars)].filter(Boolean).join(' · '), !!chart)}
+            {bars && row('chart', t('Chart, by bars'), [chartBarCount(bars) === 1 ? t('1 bar') : t('{count} bars', { count: chartBarCount(bars) }), chartSummary(bars)].filter(Boolean).join(' · '), !!chart)}
             <WrittenForNote chart={bars} />
             {found.score && row('score', t('Score'), mine ? t('A page to read') : t('A page for the whole band'), hasScore)}
             {found.parts && row('parts', t('Digital score'), [found.parts.parts.length === 1 ? t('1 part') : t('{n} parts', { n: found.parts.parts.length }), t('Next, who plays what')].join(' · '), !!withParts?.has)}
             {still && (
               <p role="status" className="bw-body-sm text-muted-foreground">
-                {t('In Live this score stays still: its bars aren’t the ones the song follows.')}
+                {t('This score stays still while you play: its bars aren’t the ones the song follows.')}
                 {bars && !on.chart && ` ${t('Take its chart too, and they go together.')}`}
               </p>
             )}
@@ -270,6 +308,7 @@ export const ImportSheet: React.FC<{
                 {t('Left out, not part of the words: {lines}', { lines: [...leftOut.slice(0, 6), ...(leftOut.length > 6 ? [`+${leftOut.length - 6}`] : [])].join(' · ') })}
               </p>
             )}
+            <ChordsReadNote song={found.song} onChange={(song) => setFound({ ...found, song })} />
             <PillButton variant="outline" size="md" fullWidth={false} className="self-start" onClick={() => setFound(null)}>
               {t('Choose another')}
             </PillButton>

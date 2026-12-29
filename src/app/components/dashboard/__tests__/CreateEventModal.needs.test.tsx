@@ -1,14 +1,12 @@
 /**
- * 307 (owner, Dec 22): "What does this gig need?" in New gig. It starts as the
- * band's last gig had it, what is shown is what is saved, and nothing typed is
+ * 307 (owner, Dec 22): "What does this gig need?" in New gig. It starts from
+ * the kind of gig (364), what is shown is what is saved, and nothing typed is
  * dropped without a tap.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, within, waitFor, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-const last = vi.hoisted(() => ({ keys: null as string[] | null }));
-vi.mock('@/lib/gigNeeds', async (orig) => ({ ...(await orig<typeof import('@/lib/gigNeeds')>()), lastNotNeeded: vi.fn(async () => last.keys) }));
 // Band, pricing, songs and tasks are mocks.
 
 const band = vi.hoisted(() => ({ isAdmin: true }));
@@ -91,7 +89,7 @@ vi.mock('@/app/components/event/rider/RiderStage', () => ({
   ),
 }));
 
-import { knownNotNeeded } from '@/lib/gigNeeds';
+import { knownNotNeeded, rememberNotNeeded } from '@/lib/gigNeeds';
 import { CreateEventModal } from '../CreateEventModal';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { CREATE_WIZARD_LAYOUT } from '@/lib/createWizardSteps';
@@ -123,7 +121,6 @@ afterEach(() => {
 });
 
 
-afterEach(() => void (last.keys = null));
 const needs = () => {
   // Folded on a phone's one page (2.0): a tap opens it.
   const row = screen.queryByRole('button', { name: /^What this gig needs/ });
@@ -141,51 +138,55 @@ const create = async (extra: Record<string, unknown>) => {
   const onCreate = vi.fn(async (_data: Record<string, unknown>) => true);
   open({ onCreate, ...extra });
   await act(async () => void (await Promise.resolve()));
-  const left = screen.queryAllByTestId('gig-left-out').map((e) => e.textContent)[0] ?? null;
+  const left = screen.queryAllByTestId('gig-needs-row').map((e) => e.textContent)[0] ?? null;
   fireEvent.click(screen.getAllByRole('button', { name: /^Create/ }).slice(-1)[0]);
   await waitFor(() => expect(onCreate).toHaveBeenCalled());
   return { data: onCreate.mock.calls[0][0], left };
 };
 
 describe('What does this gig need?', () => {
-  it('a band that never chose: both on, nothing said above Create', async () => {
+  it('a plain gig asks for neither; a wedding for both, unless one was tapped', () => {
     open();
+    expect([isOn('Rider & stage'), isOn('Contract')]).toEqual([false, false]);
+    const kind = (name: string) => {
+      const row = screen.queryByRole('button', { name: /^Kind of gig/ });
+      if (row?.getAttribute('aria-expanded') === 'false') fireEvent.click(row);
+      fireEvent.click(screen.getAllByRole('button', { name })[0]);
+    };
+    kind('Wedding');
     expect([isOn('Rider & stage'), isOn('Contract')]).toEqual([true, true]);
-    expect(screen.queryByTestId('gig-left-out')).toBeNull();
     fireEvent.click(chip('Contract'));
-    expect(isOn('Contract')).toBe(false);
+    kind('Festival');
+    expect([isOn('Rider & stage'), isOn('Contract')]).toEqual([true, false]);
   });
 
-  it('starts as the last gig had it, and shows it before Create; what is shown is what is saved', async () => {
-    last.keys = ['rider', 'contract'];
+  it('a club gig: neither, said on its row and saved', async () => {
     const { data, left } = await create({ draft: draftOf() });
-    expect(left).toBe('Not needed: Rider & stage, Contract');
+    expect(left).toBe('No rider, no contract');
     expect(data.notNeeded).toEqual(['rider', 'contract']);
-    // The next gig starts from it, also with no signal.
-    expect(knownNotNeeded('band-1')).toEqual(['rider', 'contract']);
   });
 
-  it('everything needed is a choice too: the next gig asks for both again', async () => {
-    last.keys = ['contract'];
-    const { data, left } = await create({ draft: draftOf({ notNeeded: [] }) });
-    expect(left).toBeNull();
-    expect(data.notNeeded).toEqual([]);
-    expect(knownNotNeeded('band-1')).toEqual([]);
+  it('what is turned on is kept for that kind', async () => {
+    const { data, left } = await create({ draft: draftOf({ needsTapped: { contract: true } }) });
+    expect(left).toBe('Contract');
+    expect(data.notNeeded).toEqual(['rider']);
+    expect(knownNotNeeded('band-1', 'club')).toEqual(['rider']);
+    expect(knownNotNeeded('band-1', 'pub')).toEqual(['rider', 'contract']);
   });
 
   it('the draft keeps it once tapped, and a reload brings it back', async () => {
     open();
     fireEvent.click(chip('Contract'));
     await waitFor(() => expect(drafts.save).toHaveBeenCalled(), { timeout: 3000 });
-    expect(lastSaved().state.notNeeded).toEqual(['contract']);
+    expect(lastSaved().state).toMatchObject({ notNeeded: ['rider'], needsTapped: { contract: true } });
     cleanup();
-    open({ draft: { ...draftOf({ notNeeded: lastSaved().state.notNeeded, step: 0 }) } });
-    expect([isOn('Rider & stage'), isOn('Contract')]).toEqual([true, false]);
+    open({ draft: { ...draftOf({ notNeeded: lastSaved().state.notNeeded, needsTapped: lastSaved().state.needsTapped, step: 0 }) } });
+    expect([isOn('Rider & stage'), isOn('Contract')]).toEqual([false, true]);
   });
 
-  it('a rider typed in the draft is never dropped by the last gig’s choice, only by a tap', async () => {
+  it('a rider typed in the draft is never dropped by the kind of gig, only by a tap', async () => {
     layout.composer = true;
-    last.keys = ['rider'];
+    rememberNotNeeded('band-1', 'club', ['rider']);
     const { data } = await create({ draft: draftOf({ riderStage: { dayOfShowContact: 'Dana Stage' } }) });
     expect(data.notNeeded).toEqual([]);
     expect(data._stage).toBeTruthy();
@@ -197,7 +198,7 @@ describe('What does this gig need?', () => {
 
   it('what the residency form was told is for its nights: a rider typed for one night stays', async () => {
     layout.composer = true;
-    last.keys = ['rider'];
+    rememberNotNeeded('band-1', 'club', ['rider']);
     const onCreate = vi.fn(async (_data: Record<string, unknown>) => true);
     open({ onCreate, draft: draftOf({ step: 0, riderStage: { dayOfShowContact: 'Dana Stage' } }) });
     await act(async () => void (await Promise.resolve()));
@@ -208,7 +209,7 @@ describe('What does this gig need?', () => {
     await waitFor(() => expect(screen.queryByTestId('residency-layer')).toBeNull());
     fireEvent.click(screen.getAllByRole('button', { name: /^Create/ }).slice(-1)[0]);
     await waitFor(() => expect(onCreate).toHaveBeenCalled());
-    expect(onCreate.mock.calls[0][0].notNeeded).toEqual(['contract']);
+    expect(onCreate.mock.calls[0][0].notNeeded).toEqual([]);
     expect(onCreate.mock.calls[0][0]._stage).toBeTruthy();
   });
 

@@ -27,6 +27,8 @@ export interface LineupPerson {
   instrument: string | null;
   status: LineupStatus;
   isViewer: boolean;
+  /** Out, and not on the band's roster any more: they left it (lineupAbsent). */
+  left?: boolean;
   /** Who plays in their place, when they can't. */
   coveredBy?: CoveredBy | null;
 }
@@ -91,6 +93,7 @@ export function lineupSoFar(input: {
       instrument,
       status: lineupStatus(row.status),
       isViewer: !!input.viewerId && row.user_id === input.viewerId,
+      ...(input.roster.size > 0 && !info && lineupStatus(row.status) === 'out' ? { left: true } : {}),
       ...coveredByOf(row, input.covers),
     });
   }

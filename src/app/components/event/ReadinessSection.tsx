@@ -4,6 +4,8 @@ import { cn } from '@/app/components/ui/utils';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { contractStateText, type GigContractState } from '@/lib/contractForm';
+import { absentLine } from '@/lib/lineupAbsent';
 import { canSkip, leftOutCount, readinessName, type Readiness, type ReadinessItem, type ReadinessKey } from '@/lib/readiness';
 import { spot, useSpotAsk } from '@/lib/spotlight';
 import { getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
@@ -14,13 +16,15 @@ import { SectionTitle, StatusWord } from './parts';
 type T = ReturnType<typeof useT>;
 
 /** One line per readiness item, worded for what is done or still open. */
-/** "Nora Lane can’t be there": who said no, by name. '' when nobody did. */
-export function lineupNo(item: ReadinessItem, t: T): string {
+function cantLine(item: ReadinessItem, t: T): string {
   if (!item.cannot?.length) return '';
   const names = item.cannot.filter(Boolean).join(', ');
   if (names && item.cannot.length > 1) return t('{names} can’t be there', { names, context: 'many' });
   return names ? t('{names} can’t be there', { names }) : t('{count} can’t be there', { count: item.cannot.length, ...(item.cannot.length === 1 && { context: 'one' }) });
 }
+
+/** "Nora Lane can’t be there": who said no or left the band, by name. '' when nobody did. */
+export const lineupNo = (item: ReadinessItem, t: T): string => absentLine(item.left ?? [], cantLine(item, t), t);
 
 export function readinessItemLabel(item: ReadinessItem, t: T): string {
   const c = item.count;
@@ -32,11 +36,11 @@ export function readinessItemLabel(item: ReadinessItem, t: T): string {
     case 'lineup': {
       const count = c && c.total > 0 ? t('Lineup · {done} of {total} confirmed', { done: c.done, total: c.total }) : null;
       const subs = (item.covers ?? []).map((c) => t('{sub} plays for {name}', c));
-      if (!item.cannot && !subs.length) return count ?? t('No musicians on the lineup yet');
+      if (!item.cannot && !item.left && !subs.length) return count ?? t('No musicians on the lineup yet');
       return [count ?? t('Lineup'), ...subs, lineupNo(item, t)].filter(Boolean).join(' · ');
     }
     case 'setlist':
-      return c && c.total > 0 ? t('Setlist · {count} songs', { count: c.total }) : t('No setlist yet');
+      return c?.total === 1 ? t('Setlist · {count} song', { count: 1 }) : c && c.total > 0 ? t('Setlist · {count} songs', { count: c.total }) : t('No setlist yet');
     case 'tasks':
       return t('To-dos · {done} of {total} done', { done: c?.done ?? 0, total: c?.total ?? 0 });
     case 'deposit':
@@ -44,6 +48,8 @@ export function readinessItemLabel(item: ReadinessItem, t: T): string {
     case 'lyrics':
       return item.done
         ? t('Lyrics & charts · every song covered')
+        : c?.total === 1
+        ? t('Lyrics & charts · {done} of {total} song', { done: c.done, total: 1 })
         : t('Lyrics & charts · {done} of {total} songs', { done: c?.done ?? 0, total: c?.total ?? 0 });
     case 'rider':
       return item.state === 'changed'
@@ -58,7 +64,7 @@ export function readinessItemLabel(item: ReadinessItem, t: T): string {
           ? t('Rider v{version} · not sent yet', { version: item.version ?? 1 })
           : t('No rider yet');
     case 'contract':
-      return item.state === 'signed' ? t('Contract signed') : item.state === 'unsigned' ? t('Contract not signed yet') : t('No contract yet');
+      return contractStateText(!item.state || item.state === 'none' ? null : (item.state as GigContractState), t);
   }
 }
 
@@ -97,7 +103,9 @@ export const ReadinessSection: React.FC<{
   openAsked?: number;
   /** That list is on the page now. */
   onAskedShown?: (el: HTMLElement | null) => void;
-}> = ({ readiness, onOpen, onNeeded, onFindSub, residencyNight, folded: oneRow, itemName, quiet, openAsked = 0, onAskedShown }) => {
+  /** What a gig of this kind starts without: left out by the app, it is added, not brought back. */
+  startsWithout?: readonly ReadinessKey[];
+}> = ({ readiness, onOpen, onNeeded, onFindSub, residencyNight, folded: oneRow, itemName, quiet, openAsked = 0, onAskedShown, startsWithout }) => {
   const t = useT();
   const [unfolded, setUnfolded] = useState(false);
   const [showSkipped, setShowSkipped] = useState(false);
@@ -134,6 +142,7 @@ export const ReadinessSection: React.FC<{
   }, [unfolded, openAsked, onAskedShown]);
   const listShown = !oneRow || unfolded;
 
+  const backWord = (key: ReadinessKey) => (startsWithout?.includes(key) ? t('Add') : t('Bring back'));
   const tapNeeded = (item: ReadinessItem, need: boolean) => {
     // Undo takes back what the tap before did, on the same nights.
     if (need && justSkipped.includes(item.key)) needed(item, true, onNights[item.key] ? 'undo' : 'this');
@@ -206,7 +215,7 @@ export const ReadinessSection: React.FC<{
         {rows.map((item, i) => {
           const skipped = isSkipped(item);
           const canAct = !!onNeeded && canSkip(item);
-          const findSub = item.key === 'lineup' && item.cannot?.length ? onFindSub : undefined;
+          const findSub = item.key === 'lineup' && (item.cannot?.length || item.left?.length) ? onFindSub : undefined;
           const open = skipped ? undefined : onOpen?.[item.key];
           const content = (
             <>
@@ -290,8 +299,8 @@ export const ReadinessSection: React.FC<{
                   <li key={item.key} {...spot('readiness', item.key)} data-spot-around data-readiness={item.key} data-state="not-needed" className="flex items-center gap-3 min-h-11">
                     <span className="flex-1 min-w-0 bw-body-md text-muted-foreground [overflow-wrap:anywhere]">{readinessName(item.key, t)}</span>
                     {onNeeded && (
-                      <button type="button" onClick={() => tapNeeded(item, true)} className={READINESS_ROW_ACTION} aria-label={`${t('Bring back')}: ${readinessName(item.key, t)}`}>
-                        {t('Bring back')}
+                      <button type="button" onClick={() => tapNeeded(item, true)} className={READINESS_ROW_ACTION} aria-label={`${backWord(item.key)}: ${readinessName(item.key, t)}`}>
+                        {backWord(item.key)}
                       </button>
                     )}
                   </li>
@@ -306,7 +315,7 @@ export const ReadinessSection: React.FC<{
           open={!!asking}
           onClose={() => setAsking(null)}
           tone="light"
-          title={asking ? `${asking.need ? t('Bring back') : t('Skip')}: ${readinessName(asking.item.key, t)}` : ''}
+          title={asking ? `${asking.need ? backWord(asking.item.key) : t('Skip')}: ${readinessName(asking.item.key, t)}` : ''}
           actions={
             asking
               ? [

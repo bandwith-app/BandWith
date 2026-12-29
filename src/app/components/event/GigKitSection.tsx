@@ -9,6 +9,7 @@
  *
  * Owner, Dec 22: whoever is on the gig ticks the kit off while loading the van (GigPackingList).
  */
+import { useWhenSent } from '@/lib/offline/useWhenSent';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Check, Loader2, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -55,7 +56,9 @@ export const GigKitSection: React.FC<{
   tile?: boolean;
   /** Played already, or canceled: what there is, not how much of it is packed. */
   over?: boolean;
-}> = ({ eventId, bandId, canEdit, day, tile, over, onKits, small, foot }) => {
+  /** The tile: what is already at the venue, in words ("PA, drum kit"). */
+  there?: string;
+}> = ({ eventId, bandId, canEdit, day, tile, over, there, onKits, small, foot }) => {
   const t = useT();
   const [data, setData] = useState<GigKits | null>(null);
   // Dec 20 feedback 263, 316: a failed read keeps the section, in the app's words.
@@ -135,6 +138,7 @@ export const GigKitSection: React.FC<{
     };
   }, [load]);
 
+  useWhenSent(eventId, load);
   const inventoryById = useMemo(() => new Map((data?.inventory ?? []).map((i) => [i.id, i])), [data]);
   const summaries = useMemo(() => {
     const m = new Map<string, KitSummary>();
@@ -212,13 +216,18 @@ export const GigKitSection: React.FC<{
     );
   }
   if (!data)
-    // Reading it: an admin always has this tile, so it keeps its place; a member's waits for a kit.
-    return !tile || (!canEdit && !loadError) ? null : (
+    // Reading it: an admin always has this tile, so it keeps its place; a member's waits for a kit. What is already
+    // at the venue came with the gig: said whatever becomes of the kit.
+    return !tile ? null : (
+      // The kit's tile and its sheet first and flat, as in the tile once read: the same elements go on.
       <>
-        <DetailTile testId="tile-kit" label={t('Gear kit')} value={loadError ? t('Not loaded') : null} warn={loadError} onOpen={() => setOpen(true)} />
-        <BwSheet portal open={open && loadError} onClose={() => setOpen(false)} title={t('Gear kit')} zIndex={110}>
-          {failed}
-        </BwSheet>
+        {(canEdit || loadError) && <DetailTile testId="tile-kit" label={t('Gear kit')} value={loadError ? t('Not loaded') : null} warn={loadError} onOpen={() => setOpen(true)} />}
+        {(canEdit || loadError) && (
+          <BwSheet portal open={open && loadError} onClose={() => setOpen(false)} title={t('Gear kit')} zIndex={110}>
+            {failed}
+          </BwSheet>
+        )}
+        {there && <DetailTile testId="tile-there" label={t('Already there')} value={there} />}
       </>
     );
   // Every day the same: "You bring" is my own gear only (an item once, whichever kit it is in); everything
@@ -314,7 +323,7 @@ export const GigKitSection: React.FC<{
     </>
   );
   if (tile) {
-    if (gigKits.length === 0 && !canEdit) return null;
+    if (gigKits.length === 0 && !canEdit) return there ? <DetailTile testId="tile-there" label={t('Already there')} value={there} /> : null;
     const name = gigKits.length === 0 || whole ? t('Gear kit') : iBring ? t('You bring') : t('The band brings');
     const counted = iBring && !whole ? mine : [...new Map(gigKits.flatMap((k) => summaries.get(k.id)?.items ?? []).map((i) => [i.id, i])).values()];
     const done = counted.filter((i) => packing.markOf(i.id).packed).length;
@@ -334,6 +343,7 @@ export const GigKitSection: React.FC<{
           testId="tile-kit"
           label={name}
           value={value}
+          sub={there ? t('There: {what}', { what: there }) : undefined}
           warn={look > 0}
           onOpen={() => (gigKits.length > 0 ? setOpen(true) : data.kits.length > 0 ? setPicking(true) : setMaking(true))}
         />
@@ -345,7 +355,14 @@ export const GigKitSection: React.FC<{
           zIndex={110}
           footer={canEdit ? <PillButton variant="outline" onClick={() => setPicking(true)}>{t('Change the kit')}</PillButton> : undefined}
         >
-          <div className="flex flex-col gap-4">{gigKits.length > 0 ? lists : <p className="bw-body-md text-muted-foreground">{t('No gear kit on this gig')}</p>}</div>
+          <div className="flex flex-col gap-4">{gigKits.length > 0 ? lists : <p className="bw-body-md text-muted-foreground">{t('No gear kit on this gig')}</p>}
+            {there && (
+              <div className="flex flex-col gap-1">
+                <span className="bw-label-sm text-muted-foreground">{t('Already there')}</span>
+                <span className="bw-body-md [overflow-wrap:anywhere]">{there}</span>
+              </div>
+            )}
+          </div>
         </BwSheet>
         {pickSheet}
         {editor}

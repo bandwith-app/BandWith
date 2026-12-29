@@ -1,10 +1,11 @@
 import React from 'react';
-import { Capacitor } from '@capacitor/core';
 import { Copy, Send, Trash2 } from '@/app/components/icons';
 import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
 import { RowMenu } from '@/app/components/bw/AnchoredMenu';
 import { PillButton } from '@/app/components/bw/Form';
 import { dateName, useT } from '@/lib/i18n';
+import { inviteMessage } from '@/lib/inviteMessage';
+import { shareText } from '@/lib/shareText';
 import {
   AlreadyInBandError,
   cancelInvitation,
@@ -29,8 +30,9 @@ const shortDate = (iso: string | null) =>
  * send the invite again, share its link or cancel it. Shows nothing when no
  * one is waiting (or before the server has the list).
  */
-export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: string; reloadKey?: number }> = ({
+export const PendingInvitesSection: React.FC<{ bandId: string; bandName?: string; inviterName?: string; reloadKey?: number }> = ({
   bandId,
+  bandName,
   inviterName,
   reloadKey = 0,
 }) => {
@@ -105,15 +107,11 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
   // from the tap: iOS refuses a copy after an await.
   const shareLink = (inv: BandInvitation) => {
     setError(null);
-    const url = inviteLink(inv.token);
-    const done = () => flash(t('Link copied'));
-    if (Capacitor.isNativePlatform()) {
-      void import('@capacitor/share').then(({ Share }) => Share.share({ title: t('BandWith invite'), text: url })).catch(() => {});
-    } else if (typeof navigator.share === 'function') {
-      navigator.share({ title: t('BandWith invite'), text: url }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(url).then(done).catch(() => setError(t('Couldn’t copy the invite link. Try again.')));
-    }
+    const text = inviteMessage({ band: bandName, email: inv.emailHidden ? null : inv.email, url: inviteLink(inv.token), code: inv.token });
+    void shareText(t('BandWith invite'), text).then((done) => {
+      if (done === 'copied') flash(t('Copied. Send it to {name}.', { name: sentence(whoOf(inv)) }));
+      if (done === 'failed') setError(t('Couldn’t copy the invite link. Try again.'));
+    });
   };
 
   // Straight from the tap: a copy after an await is refused on iOS.

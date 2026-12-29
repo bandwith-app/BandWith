@@ -6,9 +6,10 @@
  *      new date and "I can play" / "Still can't".
  * 298: an answer kept on this phone showed the invite as still to answer. It shows as sending.
  */
+import { setLocalePref } from '@/lib/i18n';
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, act, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 
 const lineup = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
@@ -105,6 +106,27 @@ describe('76: a new date after a no is answered from the notice', () => {
   });
 });
 
+// Eighth walk A5: only the time moved, and the question never said what it was.
+describe('asked again, only the time moved', () => {
+  it('the question says the old time', () => {
+    const later = { ...reask, data: { ...reask.data, event_date: '2027-01-22', event_time: '21:00', old_time: '20:00' } };
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={later} notifications={[]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} />);
+    expect(screen.getByTestId('reask-answer').textContent).toContain('Was 8 PM');
+  });
+});
+
+// Two real people, 2.1: after a yes, a moved gig's question looked like a first invitation.
+describe('asked again after a yes: the row says the day it was', () => {
+  const again = {
+    ...invite, id: 'n3', title: 'New date: Jazz Club Night',
+    data: { ...invite.data, event_date: '2027-01-15', reask: 'true', old_date: '2027-01-12', reask_day_was: '2027-01-12' },
+  };
+  it('in the list, beside the new day', () => {
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[again]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} />);
+    expect(document.querySelector('[data-inbox-row]')!.textContent).toContain('Was Tue, Jan 12');
+  });
+});
+
 describe('298: an answer waiting on this phone shows as sending', () => {
   it('the list puts it under Sending with the answer; a tap opens the answer to change, its page says it sends when online', () => {
     const onOpenRSVP = vi.fn();
@@ -139,5 +161,17 @@ describe('the answer to give is lit (owner, Dec 22)', () => {
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={info} notifications={[]} calendarEvents={[]} />);
     await new Promise((r) => setTimeout(r, 400));
     expect(lit()).toBeNull();
+  });
+});
+
+// Tenth walk J2: Spanish said "Era el 20:30", the words for a date before a time.
+describe('J2: "was" of a time alone, in Spanish', () => {
+  afterEach(() => act(async () => { await setLocalePref('en'); }));
+  it('on the notice', async () => {
+    await act(async () => { await setLocalePref('es'); });
+    const later = { ...reask, data: { ...reask.data, event_date: '2027-01-22', event_time: '21:00', old_time: '20:00' } };
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={later} notifications={[]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} />);
+    expect(screen.getByTestId('reask-answer').textContent).toContain('Antes: ');
+    expect(screen.getByTestId('reask-answer').textContent).not.toContain('Era el');
   });
 });

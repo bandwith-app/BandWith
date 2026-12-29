@@ -108,11 +108,11 @@ const OfflineReadyRowInner: React.FC<{
                 ? t('This device is full. Free up some space, then try again.')
                 : t('Couldn’t download it. Try again with internet.')
               : ready
-                ? [t('Lyrics, chords and your notes work in Live without signal.'), linksText(linkedScores(pack!.songs), t)].filter(Boolean).join(' ')
+                ? [t('Lyrics, chords and your notes work without signal.'), linksText(linkedScores(pack!.songs), t)].filter(Boolean).join(' ')
                 : online
-                  ? [t('Download lyrics, chords and your notes to use Live without signal.'), weigh].filter(Boolean).join(' ')
+                  ? [t('Download lyrics, chords and your notes to play without signal.'), weigh].filter(Boolean).join(' ')
                   : // No signal: the download needs it, so no button and no "Download" (audit 12-15 C-19).
-                    t('Connect to the internet to save it for Live.')}
+                    (t('Connect to the internet to save it on this device.'))}
           </span>
           <WaitingChangesTag userId={userId} className="mt-1" />
         </span>

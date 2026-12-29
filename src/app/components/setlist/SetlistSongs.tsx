@@ -40,7 +40,9 @@ export const SetlistSummary: React.FC<{
   said?: boolean;
   /** Who reads it can't edit: the missing lengths are only said. */
   canEdit?: boolean;
-}> = ({ drawn, strong, rows, total, said, canEdit = true }) => {
+  /** A tap on a row opens the song's page, where its length is added. */
+  opens?: boolean;
+}> = ({ drawn, strong, rows, total, said, canEdit = true, opens = true }) => {
   const t = useT();
   return (
     <>
@@ -59,7 +61,11 @@ export const SetlistSummary: React.FC<{
             ? total.missing === 1
               ? t('{count} song without a duration: the total is not exact.', { count: 1 })
               : t('{count} songs without a duration: the total is not exact.', { count: total.missing })
-            : total.missing === 1
+            : opens
+              ? total.missing === 1
+                ? t('{count} song without a duration: tap it, then Edit, for an exact total.', { count: 1 })
+                : t('{count} songs without a duration: tap one, then Edit, for an exact total.', { count: total.missing })
+              : total.missing === 1
               ? t('{count} song without a duration: add it with Edit for an exact total.', { count: 1 })
               : t('{count} songs without a duration: add it with Edit for an exact total.', { count: total.missing })}
         </p>
@@ -76,6 +82,7 @@ export function SetlistSongs<S extends SortableSong>({
   marker,
   note,
   keyAtEnd,
+  after,
   ...blocks
 }: BlocksProps<S> & {
   facts: (item: S) => SetlistRowFacts;
@@ -86,6 +93,8 @@ export function SetlistSongs<S extends SortableSong>({
   note?: (item: S) => React.ReactNode;
   /** Reading: the key at the end of its row. Editing, it is with the artist. */
   keyAtEnd?: boolean;
+  /** Reading: what comes after the song, under its key. */
+  after?: (item: S) => React.ReactNode;
 }) {
   const t = useT();
   const spokenKey = useSetKeySpoken();
@@ -101,9 +110,10 @@ export function SetlistSongs<S extends SortableSong>({
       songEnd={atEnd ? (item) => {
         const f = facts(item);
         const can = !!onKey && !!f.rowId;
-        if (!f.own && !onKey) return null;
+        const then = after?.(item);
+        if (!f.own && !onKey) return then || null;
         const tag = f.own ? <KeyTag own={f.own} inSet={played(f)!} framed={can} /> : <span aria-hidden>–</span>;
-        return can ? (
+        const its = can ? (
           <button
             type="button"
             data-set-key={f.rowId}
@@ -119,6 +129,12 @@ export function SetlistSongs<S extends SortableSong>({
         ) : (
           <span className="min-w-11 px-1 shrink-0 flex items-center justify-end bw-label-md">{tag}</span>
         );
+        return then ? (
+          <span className="flex flex-col items-end shrink-0 pb-2">
+            {its}
+            {then}
+          </span>
+        ) : its;
       } : undefined}
       renderRow={(item, { number }) => {
         const f = facts(item);

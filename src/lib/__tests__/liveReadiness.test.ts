@@ -67,6 +67,12 @@ describe('Ready for live: the checks', () => {
     expect(lyricsHash(rowThenLines.lyrics)).toBe('f0bd74e3');
   });
 
+  it('lines: a song without words has nothing to time, so it is not said to be synced', () => {
+    expect(status({ ...ready, lyrics: '', lineTiming: null }).lines).toEqual(['ok', 'noWords']);
+    expect(status({ bpm: 92 }).lines).toEqual(['ok', 'noWords']);
+    expect(liveReadiness({ bpm: 92 }).ready).toBe(true);
+  });
+
   it('track length: a track much shorter than the lyrics is a fix', () => {
     // 24 s written over a 12 s track: ×2.
     expect(status({ ...ready, durationSeconds: 12 }).length).toEqual(['fix', 'trackShorter']);

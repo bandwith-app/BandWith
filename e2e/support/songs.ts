@@ -71,13 +71,13 @@ export async function openSongOptions(app: App) {
   return app.page.getByRole('dialog').filter({ visible: true }).last();
 }
 
-/** Ready for Live, in the song page's Options: among the first rows while there is something to fix (`fix`), else in More. */
+/** Ready to play, in the song page's Options: among the first rows while there is something to fix (`fix`), else in More. */
 export async function openReadyRow(app: App, fix = true) {
   const options = await openSongOptions(app);
-  if (fix) return options.getByRole('button', { name: starts(app.t('Ready for Live')) });
+  if (fix) return options.getByRole('button', { name: starts(app.t('Ready to play')) });
   await options.getByRole('button', { name: starts(app.t('More', { context: 'song' })) }).click();
   await app.settle();
-  return app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: starts(app.t('Ready for Live')) });
+  return app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: starts(app.t('Ready to play')) });
 }
 
 /** The status is changed where it is read: its chip in Options. */
@@ -123,13 +123,21 @@ export async function openMoreTools(app: App) {
   await app.settle();
 }
 
-/** Tempo & track: time signature, count-in, the recording's own steps. */
+/** Track, in Details: the file the band plays over, the door to the song on its bars, the count-in. */
 export async function openTempo(app: App) {
-  const tempo = songEditor(app).locator('[data-editor-step="tempo"]');
-  const head = tempo.getByRole('button', { name: starts(app.t('Tempo & track')) });
-  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+  const track = songEditor(app).locator('[data-editor-step="tempo"]');
+  await track.scrollIntoViewIfNeeded();
   await app.settle();
-  return tempo;
+  return track;
+}
+
+/** The Track page of the open editor: the song's file is listened to first, when its tempo isn't known. */
+export async function openTrack(app: App) {
+  await (await openTempo(app)).getByRole('button', { name: new RegExp(`^(${app.t('Make the words follow')}|${app.t('Count the song in bars')})`) }).click();
+  const page = app.page.getByRole('dialog').filter({ has: app.page.locator('[data-track]') });
+  await expect(page).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('button[aria-busy], .animate-spin')).toHaveCount(0, { timeout: 20_000 });
+  return page;
 }
 
 /** Edit song, from the page that is open, on its Details. */
@@ -186,7 +194,7 @@ export async function saveSongSection(app: App) {
   await app.settle();
 }
 
-/** Opens a song's Tempo & track; returns a step: the tempo, the count-in fields, or a step on the recording. */
+/** Opens a song's Track box; returns a step: the tempo, the count-in fields, or a step on the recording. */
 export async function openLiveSteps(app: App, title: string) {
   const editor = await openSongEditor(app, title, 'Timing');
   // The BPM is in Details with the key: `tempo` is the whole part of the page.

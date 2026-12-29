@@ -76,7 +76,7 @@ const people: AreaText = {
             'Digite pelo menos 3 caracteres de um nome ou de um endereço de e-mail no campo de busca.',
             'Se a pessoa já está no BandWith, ela aparece em **Encontrados no BandWith**. Se houver mais de um nome, toque no dela e depois em **Convidar {name}** embaixo.',
             'Se ninguém for encontrado, digite o e-mail completo: o botão de baixo vira **Convidar {email}**. Enquanto não sabe quem convidar, ele fica apagado e diz o que falta.',
-            'Para alguém novo no BandWith, a janela mostra então o **Código de convite**. Toque em **Compartilhar** para enviar o link e o código por qualquer app, ou em **Copiar código**.',
+            'Para alguém novo no BandWith, a janela mostra então o **Código de convite**. Toque em **Compartilhar** para enviar o link por qualquer app, ou em **Copiar código**.',
           ],
         },
         {
@@ -452,7 +452,7 @@ const people: AreaText = {
         },
         { type: 'shot', id: 'people-find-deputy', caption: 'Achar substituto, no lugar de um membro que recusou: cada substituto com as formas de contato (Pedir no app, WhatsApp, SMS ou E-mail).' },
         { type: 'note', tone: 'tip', text: '“Já enviado há pouco.” quer dizer que você tocou duas vezes: o mesmo pedido no app sai no máximo uma vez a cada 2 minutos.' },
-        { type: 'note', tone: 'tip', text: 'Ainda sem substitutos? A janela oferece **Adicionar substitutos**, que leva você à lista.' },
+        { type: 'note', tone: 'tip', text: 'Ainda sem substitutos? A janela oferece **Adicionar um substituto**, sem sair do show.' },
       ],
     },
     {
@@ -847,7 +847,7 @@ const people: AreaText = {
             'A contagem no alto diz em que ponto você está, até “Todos os 13 carregados”.',
           ],
         },
-        { type: 'p', text: 'Quem toca no show e os admins da banda marcam a mesma lista e veem as marcas uns dos outros. Sem sinal, as marcas ficam no seu aparelho, com **Aguardando sinal**, e saem quando ele volta.' },
+        { type: 'p', text: 'Quem toca no show e os admins da banda marcam a mesma lista e veem as marcas uns dos outros. Sem sinal, as marcas ficam no seu dispositivo, com **Aguardando sinal**, e saem quando ele volta.' },
         {
           type: 'roles',
           rows: [

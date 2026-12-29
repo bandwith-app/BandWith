@@ -6,11 +6,12 @@ import { useBackOnline } from '@/app/hooks/useBackOnline';
 import { stageSavedByHand } from '@/lib/unsavedEventParts';
 import { getLocale, useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
+import { getBandPlugs, NO_PLUGS, withPlugs, type BandPlugs } from '@/lib/services/plugIns';
 import { starterStage, isStageEmpty, type LineupPlayer, type StageData } from '@/lib/stagePlot';
 import { bandRiderFromGig, gigFromBandRider, hasBandRider, riderChanges, type BandRider, type RiderSection } from '@/lib/bandRider';
 import { getBandStage, getBandTerms, saveBandStage } from '@/lib/services/bandStage';
 import { getEventRider, getEventStage, newRiderVersion, riderShareLink, saveEventStageChecked, type EventRider } from '@/lib/services/eventStage';
-import { buildContractPdfReady, contractFileName, createContract, fetchBandName, standardTerms, markRiderSent, type Contract } from '@/lib/services/contracts';
+import { buildContractPdfReady, contractFileName, createContract, fetchBandName, standardTerms, markRiderSent, listContracts, type Contract } from '@/lib/services/contracts';
 import { shareFile, shareLink } from '@/lib/nativeFiles';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { fetchBandPlan } from '@/lib/usePlan';
@@ -59,7 +60,11 @@ interface Options {
 export interface StageConflict {
   by: string | null;
   byName: string | null;
+  /** When theirs was saved, if the server says. */
+  at?: string | null;
   byMe: boolean;
+  /** The stage my editor opened with, to say what each side changed. */
+  from?: StageData | null;
   /** What this screen tried to save. */
   mine: StageData;
   /** What is stored now. */
@@ -74,7 +79,7 @@ export interface GigBandRider {
   available: boolean;
   /** The band has a rider with something in it. */
   exists: boolean;
-  /** What this gig's saved stage changes ("2 changes for this gig"). */
+  /** What this gig's saved stage changes ("2 differences from the band rider"). */
   changes: RiderSection[];
   /** "Save this gig's rider as the band rider". */
   saveFromGig: () => Promise<boolean>;
@@ -86,19 +91,19 @@ export interface GigBandRider {
  * members (who never ask for either here).
  */
 function useBandRiderOf(bandId: string | null | undefined, enabled: boolean) {
-  const [state, setState] = useState<{ bandId: string; rider: BandRider | null; terms: string; available: boolean } | null>(null);
+  const [state, setState] = useState<{ bandId: string; rider: BandRider | null; terms: string; available: boolean; plugs: BandPlugs['plugs'] } | null>(null);
   useEffect(() => {
     if (!bandId || !enabled) {
       setState(null);
       return;
     }
     let cancelled = false;
-    Promise.all([getBandStage(bandId), getBandTerms(bandId)])
-      .then(([r, terms]) => {
-        if (!cancelled) setState({ bandId, rider: r.data ? { ...r.data, terms: terms.data } : null, terms: terms.data, available: r.available && !r.error });
+    Promise.all([getBandStage(bandId), getBandTerms(bandId), getBandPlugs(bandId).catch(() => ({ data: NO_PLUGS }))])
+      .then(([r, terms, plugs]) => {
+        if (!cancelled) setState({ bandId, rider: r.data ? { ...r.data, terms: terms.data } : null, terms: terms.data, available: r.available && !r.error, plugs: plugs.data.plugs });
       })
       .catch(() => {
-        if (!cancelled) setState({ bandId, rider: null, terms: '', available: false });
+        if (!cancelled) setState({ bandId, rider: null, terms: '', available: false, plugs: NO_PLUGS.plugs });
       });
     return () => {
       cancelled = true;
@@ -106,7 +111,7 @@ function useBandRiderOf(bandId: string | null | undefined, enabled: boolean) {
   }, [bandId, enabled]);
   const current = state && state.bandId === bandId ? state : null;
   const set = useCallback((rider: BandRider) => setState((s) => (s ? { ...s, rider } : s)), []);
-  return { rider: current?.rider ?? null, terms: current?.terms ?? '', available: !!current?.available, loaded: !!current, set };
+  return { rider: current?.rider ?? null, terms: current?.terms ?? '', available: !!current?.available, loaded: !!current, plugs: current?.plugs ?? NO_PLUGS.plugs, set };
 }
 
 /**
@@ -122,7 +127,7 @@ export function stageStart(
   units: StageUnits,
 ): { stage: StageData | null; from: 'band' | 'lineup' } {
   if (hasBandRider(bandRider) && lineup.length > 1) return { stage: gigFromBandRider(bandRider.stage), from: 'band' };
-  return { stage: lineup.length > 0 ? starterStage(lineup, t, defaultStageSize(units)) : null, from: 'lineup' };
+  return { stage: lineup.length > 0 ? starterStage(lineup, t, defaultStageSize(units), bandRider?.stage.monitorMixes) : null, from: 'lineup' };
 }
 
 /**
@@ -139,7 +144,10 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   const keptRef = useRef<KeptStage | null>(null);
   keptRef.current = kept;
   const stage = kept ? kept.next : readStage;
-  const saved = savedThere || !!kept;
+  // Only the doors, the curfew or who to call: the gig has no stage of its own yet, and the suggestion stays.
+  // No plot at all: never laid out (the doors or the curfew made the row, even if taken off again).
+  const onlyDay = !!stage && (stage.plots?.length === 0 || Object.keys(stage.showInfo ?? {}).length > 0) && isStageEmpty(stage) && !stage.venueAgreed && !stage.monitorMixes?.length;
+  const saved = (savedThere || !!kept) && !onlyDay;
   // The server's "changed after the venue agreed" mark (300).
   const [agreedResetAt, setAgreedResetAt] = useState<string | null>(null);
   const [conflict, setConflict] = useState<(StageConflict & { revision: number | null; from: StageData | null; firstSave: boolean; agreedResetAt: string | null; refused?: string }) | null>(null);
@@ -240,20 +248,20 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
 
   // Nothing saved yet: admins start from the band rider when the band has
   // one (plan R6), else from the lineup. Shown as a suggestion until saved.
-  const lineupKey = lineup.map((p) => `${p.name}:${p.instrument ?? ''}`).join('|');
+  const lineupKey = lineup.map((p) => `${p.id ?? ''}:${p.name}:${p.instrument ?? ''}`).join('|');
   const fromBand = hasBandRider(band.rider) && lineup.length > 1;
   // The database has monitor mixes (209): the suggestion starts with an empty list, so they can be added.
   const hasMixes = stage?.monitorMixes !== undefined;
   const suggestion = useMemo(() => {
     if (!isAdmin || saved) return null;
-    const start = stageStart(band.rider, lineup, t, units);
+    const start = stageStart(band.rider, withPlugs(lineup, band.plugs), t, units);
     if (!start.stage) return null;
-    return { ...start.stage, ...(hasMixes && !start.stage.monitorMixes ? { monitorMixes: [] } : {}) };
+    return { ...start.stage, ...(hasMixes && !start.stage.monitorMixes ? { monitorMixes: [] } : {}), ...(onlyDay && stage?.showInfo ? { showInfo: stage.showInfo } : {}) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin, saved, lineupKey, units, t, band.rider, hasMixes]);
+  }, [isAdmin, saved, lineupKey, units, t, band.rider, band.plugs, hasMixes, onlyDay, stage?.showInfo]);
   // The band rider's copy is made with the gig (208), so it has the gig's own time; a stage made or
   // changed for this gig was saved later (its revision starts at 0 too, 300).
-  const edited = saved && (touched.changed || !touched.at || !eventCreatedAt || Date.parse(touched.at) !== Date.parse(eventCreatedAt));
+  const changedHere = saved && (touched.changed || !touched.at || !eventCreatedAt || Date.parse(touched.at) !== Date.parse(eventCreatedAt));
   const shown: StageData | null = saved ? stage : stage && !isStageEmpty(stage) ? stage : suggestion ?? stage;
   const isSuggestion = !saved && !!suggestion && shown === suggestion;
   // A first save starts from what the screen showed (the suggestion): only
@@ -266,6 +274,10 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     () => (saved && stage && hasBandRider(band.rider) ? riderChanges(band.rider.stage, stage) : []),
     [saved, stage, band.rider],
   );
+  // The doors and the curfew alone don't make the copy this gig's own.
+  const day = stage?.showInfo;
+  const onlyTimes = !!stage && !!(day?.doors || day?.curfew) && !day.contactName && !day.contactPhone && hasBandRider(band.rider) && changes.length === 0;
+  const edited = changedHere && !onlyTimes;
   const setBandRider = band.set;
   const bandTerms = band.terms;
   const saveFromGig = useCallback(async (): Promise<boolean> => {
@@ -380,6 +392,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         setConflict({
           by: res.by,
           byName: res.byName,
+          at: res.at,
           byMe: !!res.by && res.by === me,
           mine: next,
           theirs: res.theirs,
@@ -444,6 +457,28 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     const start = from !== undefined ? from : k.saved ? k.base : shownRef.current;
     return write(next, expected !== undefined ? expected : k.saved ? k.revision : null, start ?? null);
   }, [write]);
+  /**
+   * The doors and the curfew, from the gig's own times (not from the Rider & stage page): only
+   * those two are written, over the stage as it is now. A suggestion is not saved with them.
+   */
+  const saveVenueTimes = useCallback(async (times: { doors?: string; curfew?: string }): Promise<boolean> => {
+    if (!eventId) return false;
+    if (!keptRef.current) {
+      const now = await getEventStage(eventId).catch(() => null);
+      if (now && !now.error && now.data) known.current = { saved: now.data.saved, revision: now.data.revision ?? null, base: now.data.data };
+    }
+    const k = known.current;
+    const from = keptRef.current?.next ?? k.base ?? readStage;
+    if (!from) return false;
+    // Only the times named here: the other one may have been written by somebody else since.
+    const showInfo = { ...from.showInfo };
+    for (const key of ['doors', 'curfew'] as const) {
+      const time = times[key];
+      if (time) showInfo[key] = time;
+      else if (time !== undefined) delete showInfo[key];
+    }
+    return write({ ...from, showInfo }, k.saved ? k.revision : null, from);
+  }, [eventId, readStage, write]);
   /** The revision last stored (an editor remembers it when it opens). */
   const storedRevision = useCallback(() => (known.current.saved ? known.current.revision : null), []);
 
@@ -595,6 +630,19 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   const shareRiderPdf = useCallback(async (): Promise<void> => {
     if (!bandId) return;
     setError(null);
+    // "Requirements & notes": what the venue's link holds, the rider's own text, else the band's. Only admins read it
+    // (075): a member's PDF goes without, and the card says so.
+    let content: string | undefined;
+    if (isAdmin) {
+      const linked = rider ?? (riderRead || !eventId ? null : (await getEventRider(eventId)).data);
+      if (linked) {
+        const list = await keptRead('contracts', bandId, () => listContracts(bandId)).catch(() => null);
+        const own = list?.data?.find((c) => c.id === linked.id);
+        // Never a PDF that silently lacks them.
+        if (!own) return setError(`${t('Could not create the PDF.')} ${t('Check your connection and try again.')}`);
+        content = own.content ?? undefined;
+      } else content = bandTerms || undefined;
+    }
     const doc: Contract = {
       id: rider?.id || 'stage',
       band_id: bandId,
@@ -606,6 +654,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       event_date: eventDate || null,
       client_name: venueName || null,
       version: rider?.version,
+      content,
       created_at: new Date().toISOString(),
     };
     try {
@@ -620,17 +669,20 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       console.warn('[rider] PDF:', e);
       setError(t('Could not create the PDF.'));
     }
-  }, [bandId, eventId, eventTitle, eventDate, venueName, isAdmin, rider, shown, units, times, markSent, t]);
+  }, [bandId, eventId, eventTitle, eventDate, venueName, isAdmin, rider, riderRead, bandTerms, shown, units, times, markSent, t]);
 
   // Case 259: changed after the venue agreed, and nobody has answered since.
   const changedAfterAgreed = stageChangedAfterAgreed({ saved, agreedResetAt, venueAgreed: stage?.venueAgreed }, rider);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const plugged = useMemo(() => withPlugs(lineup, band.plugs), [lineupKey, band.plugs]);
 
   return {
     units,
     available,
     loading,
     error,
-    lineup,
+    lineup: plugged,
     stage: shown,
     saved,
     edited,
@@ -658,6 +710,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     closeConflict,
     stored,
     storedRevision,
+    saveVenueTimes,
   };
 }
 
@@ -706,6 +759,8 @@ export interface EventStageShape {
   /** The stage as last stored by the server, current between two saves of one tap. */
   stored?: () => StageData | null;
   storedRevision?: () => number | null;
+  /** The gig's times pencil: the doors and the curfew alone. */
+  saveVenueTimes?: (times: { doors?: string; curfew?: string }) => Promise<boolean>;
 }
 
 export type EventStageState = EventStageShape;
@@ -736,11 +791,11 @@ export function useDraftStage({
   // The new gig will start from the band rider (the database copies it, 208):
   // show that, not a plot from the lineup the gig would not get.
   const band = useBandRiderOf(bandId, isAdmin);
-  const lineupKey = lineup.map((p) => `${p.name}:${p.instrument ?? ''}`).join('|');
+  const lineupKey = lineup.map((p) => `${p.id ?? ''}:${p.name}:${p.instrument ?? ''}`).join('|');
   const start = useMemo(
-    () => (isAdmin ? stageStart(band.rider, lineup, t, units) : null),
+    () => (isAdmin ? stageStart(band.rider, withPlugs(lineup, band.plugs), t, units) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isAdmin, lineupKey, units, t, band.rider],
+    [isAdmin, lineupKey, units, t, band.rider, band.plugs],
   );
   const suggestion = stage ? null : (start?.stage ?? null);
   // A solo gig of a band with a rider: the database copies the band rider

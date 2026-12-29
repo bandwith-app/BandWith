@@ -43,3 +43,13 @@ export async function setting(admin: SupabaseClient, key: string): Promise<unkno
   const { data } = await admin.from("plan_settings").select("value").eq("key", key).maybeSingle();
   return data?.value ?? null;
 }
+
+/**
+ * 347: a payment function answered with an error. Counted per day; three of the same reach the owner
+ * (bw_billing_alerts). Never in the way of the answer: before 347, or with the database down, nothing.
+ */
+export async function trouble(admin: SupabaseClient, what: string): Promise<void> {
+  try {
+    await admin.rpc("bw_billing_trouble", { p_what: what });
+  } catch { /* the function's own log has it */ }
+}

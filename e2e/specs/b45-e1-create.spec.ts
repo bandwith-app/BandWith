@@ -111,7 +111,7 @@ test('@smoke 78 79 a new gig whose lineup and to-dos do not save: nobody invited
   let typedTask = false;
   const addTask = async () => {
     if (typedTask || (await isWide(app))) return;
-    const fold = app.page.getByRole('button', { name: /^To-dos & band notes/ }).filter({ visible: true }).first();
+    const fold = app.page.getByTestId('gig-todos').getByRole('button', { name: /^To-dos/ }).filter({ visible: true }).first();
     if (!(await fold.isVisible().catch(() => false))) return;
     await fold.click();
     const field = app.page.getByRole('textbox', { name: app.t('Add a to-do') }).filter({ visible: true }).first();

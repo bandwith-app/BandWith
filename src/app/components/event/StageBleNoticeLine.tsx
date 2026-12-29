@@ -35,7 +35,7 @@ export const StageBleNoticeLine: React.FC<Props> = ({ status, online, isLeader, 
   const start = hold && came ? (JSON.parse(came) as StageBleNotice) : null;
   const label = (n: StageBleNotice) => (n.action === 'turn-on' ? t('Turn on') : platform === 'ios' ? t('Open Settings') : t('Allow'));
   // The words that come and go during a song: the longer ones keep their lines.
-  const usual = isLeader ? t('No phones connected yet: ask the band to open Live') : t('Not connected: ask the leader to open Live');
+  const usual = isLeader ? t('No phones connected yet: ask the band to join') : t('Not connected: ask the leader to join');
   // A longer sentence, or a button, would push the song down: it comes with the next one (Live's own line and its Options say it meanwhile).
   const fits = (n: StageBleNotice) => !!start && n.text.length <= Math.max(usual.length, start.text.length) && (!n.action || !!start.action);
   // Bluetooth not allowed is known as Live opens, not when the signal drops: asked at once.

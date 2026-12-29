@@ -5,7 +5,7 @@
  * them only when the rule changes.
  */
 import { describe, expect, it } from 'vitest';
-import { clientPayments, limitOverviewRows, moneyOverview, parseOverviewRows, type OverviewRows } from '@/lib/moneyOverview';
+import { yearParts, clientPayments, limitOverviewRows, moneyOverview, parseOverviewRows, type OverviewRows, joinOverviewRows, OVERVIEW_SPANS } from '@/lib/moneyOverview';
 import { moneyFlow } from '@/lib/moneyFlow';
 import { gigBandFund } from '@/lib/gigExpenses';
 
@@ -186,10 +186,67 @@ describe('musicians’ year totals', () => {
     expect(o.musicians.map((m) => m.name)).toEqual(['Leo M.', 'Marta C.', 'Jonah R.']);
     expect(o.musicians[0]).toMatchObject({ userId: 'leo', gigs: 3, total: 900, paid: 600, due: 300 });
     expect(o.musicians[1]).toMatchObject({ userId: 'marta', gigs: 2, total: 450.3, paid: 200.1, due: 250.2 });
-    expect(o.musicians[2]).toMatchObject({ userId: 'jonah', gigs: 1, total: 250, paid: 0, due: 250 });
+    expect(o.musicians[2]).toMatchObject({ userId: 'jonah', gigs: 1, total: 250, paid: 0, due: 0, comingUp: 0, unanswered: 250 });
     // The members, plus the booked subs (paid outside the app, so not in this list): the Musicians tile.
     const subs = rows.deputies.reduce((n, d) => n + d.fee * 100, 0);
     expect(Math.round(o.musicians.reduce((n, m) => n + m.total * 100, 0) + subs) / 100).toBe(o.totals.musicians);
+  });
+});
+
+// F2, F14 (the walk, Dec 27): under Musicians "still owed $600" counted tonight's gig, while "Owed to you" said
+// $300; and with the new year December's unpaid gigs were gone from both.
+describe('still owed, over New Year', () => {
+  const g = (id: string, event_date: string) => ({ id, title: id, event_date, status: 'confirmed', event_type: 'gig', fee: 1000 });
+  const p = (event_id: string, fee: number, over = {}) => ({ event_id, user_id: 'leo', name: 'Leo M.', status: 'confirmed', fee, paid_at: null, paid_on: null, paid_method: null, ...over });
+  const all = parseOverviewRows({
+    gigs: [g('uptown', '2026-12-22'), g('rooftop', '2026-12-28'), g('wedding', '2027-01-02'), g('june', '2027-06-12')],
+    payouts: [p('uptown', 300), p('rooftop', 300), p('wedding', 250), p('june', 50), { ...p('uptown', 99), user_id: 'ava', status: 'pending' }],
+    deputies: [], expenses: [],
+  });
+  const leo = (today: string) => moneyOverview(all, { year: Number(today.slice(0, 4)), today }).musicians.find((m) => m.userId === 'leo');
+  it.each([
+    ['2026-12-28', { total: 600, due: 300, dueBefore: 0, comingUp: 600 }],
+    ['2026-12-31', { total: 600, due: 600, dueBefore: 0, comingUp: 300 }],
+    ['2027-01-01', { total: 300, due: 600, dueBefore: 600, comingUp: 300 }],
+    ['2027-01-10', { total: 300, due: 850, dueBefore: 600, comingUp: 50 }],
+  ])('on %s', (today, want) => expect(leo(today)).toMatchObject(want));
+  // Walk 9, G2: "2026 · $750" over "received $250 · still owed $250 · $500 coming up": next year's gigs were in it.
+  it.each(['2026-12-28', '2026-12-31', '2027-01-01', '2027-01-10', '2027-06-30'])('on %s the parts of the year add up to its total, and the band’s tiles to theirs', (today) => {
+    const year = moneyOverview(all, { year: Number(today.slice(0, 4)), today });
+    for (const m of year.musicians) {
+      const y = yearParts(m);
+      expect(m.paid + m.closed + y.sent + y.due + y.comingUp + m.unanswered).toBeCloseTo(m.total, 2);
+    }
+    expect(year.musicians.reduce((n, m) => n + m.total, 0)).toBeCloseTo(year.totals.musicians, 2);
+    expect(year.totals.collected + year.totals.toCollect).toBeCloseTo(year.totals.booked, 2);
+    expect(year.totals.booked - year.totals.musicians - year.totals.expenses).toBeCloseTo(year.totals.net, 2);
+  });
+  it.each([
+    ['2026-12-28', { sent: 0, due: 300, comingUp: 300 }, { dueBefore: 0, comingAfter: 300 }],
+    ['2027-01-01', { sent: 0, due: 0, comingUp: 300 }, { dueBefore: 600, comingAfter: 0 }],
+    ['2027-01-10', { sent: 0, due: 250, comingUp: 50 }, { dueBefore: 600, comingAfter: 0 }],
+  ])('on %s what is outside the year is on its own', (today, parts, outside) => {
+    expect(yearParts(leo(today)!)).toEqual(parts);
+    expect(leo(today)).toMatchObject(outside);
+  });
+  it('sent in December and not confirmed: in January it is of the year before', () => {
+    const sent = parseOverviewRows({ gigs: [g('uptown', '2026-12-22'), g('wedding', '2027-01-20')], payouts: [p('uptown', 300, { paid_at: '2026-12-30T10:00:00Z', paid_on: '2026-12-30', received_at: null }), p('wedding', 250)], deputies: [], expenses: [] });
+    const m = (today: string) => moneyOverview(sent, { year: Number(today.slice(0, 4)), today }).musicians[0];
+    const whole = m('2026-12-31').sent;
+    expect(m('2026-12-31').sentOther).toBe(0);
+    expect(m('2027-01-10')).toMatchObject({ total: 250, sent: whole, sentOther: whole });
+  });
+  it('nobody is owed for a gig they never said yes to', () => expect(moneyOverview(all, { year: 2026, today: '2026-12-31' }).musicians.find((m) => m.userId === 'ava')).toMatchObject({ due: 0, comingUp: 0 }));
+  it('someone with only last year’s debt is still in the list', () => {
+    const past = { ...all, gigs: all.gigs.filter((x) => x.date < '2027') };
+    expect(moneyOverview(past, { year: 2027, today: '2027-01-10' }).musicians).toMatchObject([{ userId: 'leo', gigs: 0, total: 0, due: 600, dueBefore: 600 }]);
+  });
+  it('the reads cover the years before and ahead, without a day missing, three years at most each', () => {
+    const { main, others } = OVERVIEW_SPANS(2027);
+    expect([others[0], main, others[1]]).toEqual([['2022-01-01', '2024-12-31'], ['2025-01-01', '2027-12-31'], ['2028-01-01', '2030-12-31']]);
+    for (const [a, b] of [main, ...others]) expect((Date.parse(b) - Date.parse(a)) / 86_400_000).toBeLessThanOrEqual(1100);
+    expect(joinOverviewRows([all, all]).gigs).toHaveLength(4);
+    expect(joinOverviewRows([all, all]).payouts).toHaveLength(5);
   });
 });
 

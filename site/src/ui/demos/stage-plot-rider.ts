@@ -9,11 +9,11 @@ import { dayLabel, DEMO, monthDay } from '../../content/demoDates';
  * once. The audience is at the bottom of the stage (y = 1).
  */
 
-import { addItem, freeSpot, gearItem, initialPlot, moveItem, presetItem, removeItem, PRESET_NAME, type Channel, type Item, type Kind } from '../stagePlotRules';
+import { addItem, addMonitor, freeSpot, gearItem, iconSvg, initialPlot, moveItem, presetItem, removeItem, usualSpot, PRESET_NAME, type Channel, type Item, type Kind } from '../stagePlotRules';
 export * from '../stagePlotRules';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const name = (i: Item) => (i.kind === 'player' ? i.label || 'Other musician' : i.kind === 'di' ? 'DI box' : i.kind === 'wedge' ? 'Wedge' : 'Speaker');
+const name = (i: Item) => (i.kind === 'player' ? i.label || 'Other musician' : i.kind === 'di' ? 'DI box' : i.kind === 'wedge' ? 'Wedge' : 'PA speaker');
 /** What a screen reader hears on a mark. One whole sentence per name: the dictionaries hold each one (gender and number change with the name). */
 export const dragLabel = (itemName: string) => `${itemName}. Drag, or use the arrow keys, to move it.`;
 /** Every name a mark can have: the presets, the lead vocal the plot starts with, "Other musician" and the gear. */
@@ -21,11 +21,11 @@ export const itemNames = (): string[] => [...new Set([
   'Lead vox', ...Object.keys(PRESET_NAME).map((k) => name(presetItem(k))), ...(['player', 'wedge', 'speaker', 'di'] as Kind[]).map((k) => name(gearItem(k))),
 ])];
 
-/** One mark on the plot: a circle with its code for a player, shapes for gear. */
+/** One mark on the plot: a circle with its instrument for a player, shapes for gear. */
 export function markHtml(i: Item, live: boolean, selected = false) {
   const pos = `left:${i.x * 100}%;top:${i.y * 100}%`;
   const inner = i.kind === 'player'
-    ? `<span class="spm__c${i.lead ? ' is-lead' : ''}">${esc(i.code ?? '')}</span>${i.label ? `<span class="spm__cap">${esc(i.label)}</span>` : ''}`
+    ? `<span class="spm__c${i.lead ? ' is-lead' : ''}">${iconSvg(i.instrument)}</span>${i.label ? `<span class="spm__cap">${esc(i.label)}</span>` : ''}`
     : `<span class="spm__${i.kind}">${i.kind === 'di' ? 'DI' : ''}</span>`;
   return live
     ? `<button type="button" class="spm spm--${i.kind}${selected ? ' is-sel' : ''}" style="${pos}" data-id="${i.id}" data-k="m-${i.id}" aria-pressed="${selected}" aria-label="${esc(dragLabel(name(i)))}">${inner}</button>`
@@ -75,7 +75,7 @@ export function initStagePlotRiderDemo(root: HTMLElement | null, reduce: boolean
     if (!sel) return;
     const it = p.items.find((i) => i.id === selected);
     sel.innerHTML = it
-      ? `<span class="sp__selname">${it.kind === 'player' ? `<b>${esc(it.code ?? '')}</b>` : ''}${esc(name(it))}</span><button type="button" class="sp__rm" data-sp-rm data-k="rm"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>Remove</button>`
+      ? `<span class="sp__selname">${it.kind === 'player' ? iconSvg(it.instrument) : ''}${esc(name(it))}</span><button type="button" class="sp__rm" data-sp-rm data-k="rm"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>Remove</button>`
       : `<span class="sp__hint">Drag an item to move it, or focus it and use the arrow keys. Tap it, then Remove.</span>`;
   };
 
@@ -96,9 +96,10 @@ export function initStagePlotRiderDemo(root: HTMLElement | null, reduce: boolean
 
   const place = (item: Item) => {
     const w = stage.getBoundingClientRect().width;
-    item = { ...item, ...freeSpot(p.items, item, 1.5, w ? 52 / w : 0) };
+    item = { ...item, ...freeSpot(p.items, item.kind === 'player' && item.instrument ? usualSpot(p.items, item) : item, 1.5, w ? 52 / w : 0) };
     const before = new Set(p.inputs.map((c) => c.id));
     p = addItem(p, item);
+    if (item.kind === 'player') p = addMonitor(p, item);
     const added = p.inputs.filter((c) => !before.has(c.id));
     fresh = new Set(added.map((c) => c.id));
     selected = item.id;

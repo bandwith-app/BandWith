@@ -61,6 +61,10 @@ import { useRequestId } from '@/lib/useRequestId';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { ScreenHeader } from '@/app/components/bw/Screen';
 
+/** A night called off is told to who is still on it: not who said no, who left the band, or who calls it off (263). */
+const isTold = (l: ResidencyNightRow['lineup'][number], me: string | null | undefined, inBand?: Record<string, string>) =>
+  String(l.status ?? '').toLowerCase() !== 'declined' && l.user_id !== me && (!inBand || l.user_id in inBand);
+
 export interface ResidencyScreenProps {
   seriesId: string;
   /**
@@ -150,6 +154,9 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
     await reload();
   };
 
+  const longDay = (d: string) => dateName(day(d), { weekday: 'long', month: 'long', day: 'numeric' });
+  /** Someone else hears that this night is off: a player still on it, or the sub of one. */
+  const tellsSomebody = (n: ResidencyNightRow) => n.deputies_for.length > 0 || n.lineup.some((l) => isTold(l, currentUserId, data?.names));
   const shortDay = (d: string) => dateName(day(d), { month: 'short', day: 'numeric' });
   const nightCtx = (n: ResidencyNightRow): DeputyRequestContext => ({
     bandId: data!.series.band_id, bandName: bandName || '', eventId: n.id, eventTitle: n.title || data!.series.title,
@@ -218,6 +225,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
           <p className="bw-label-md">
             {daysUntil(today, lastNight) <= 0
               ? t('This residency ends tonight: extend?')
+              : daysUntil(today, lastNight) === 1
+              ? t('This residency ends tomorrow: extend?')
               : t('This residency ends in {n} days: extend?', { n: daysUntil(today, lastNight) })}
           </p>
           <PillButton variant="dark" size="sm" fullWidth={false} onClick={() => setSheet('extend')}>
@@ -413,9 +422,9 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
         <BwSheet open onClose={() => setSheet(null)} title={t('Cancel this night?')}>
           <div className="flex flex-col gap-4">
             <p className="bw-body-md">
-              {t('{date} is canceled for everyone on its lineup, and they are told. The other nights stay as they are.', {
-                date: dateName(day(sheet.cancel.date), { weekday: 'long', month: 'long', day: 'numeric' }),
-              })}
+              {tellsSomebody(sheet.cancel)
+                ? t('{date} is canceled for everyone on its lineup, and they are told. The other nights stay as they are.', { date: longDay(sheet.cancel.date) })
+                : t('{date} is canceled. Nobody else is told. The other nights stay as they are.', { date: longDay(sheet.cancel.date) })}
             </p>
             <PillButton
               variant="danger"
@@ -734,7 +743,7 @@ const EndSheet: React.FC<{
     nights
       .filter((n) => last && n.date > last && !keptDays.has(n.date))
       .flatMap((n) => n.lineup)
-      .filter((l) => String(l.status ?? '').toLowerCase() !== 'declined' && l.user_id !== currentUserId && (!inBand || l.user_id in inBand))
+      .filter((l) => isTold(l, currentUserId, inBand))
       .map((l) => l.user_id),
   ).size;
   // Round 5: a kept night sharing its date with another comes with its time ('YYYY-MM-DD HH:MM').
@@ -815,7 +824,7 @@ const ExtendSheet: React.FC<{
         <p className="bw-body-md text-muted-foreground">{t('Same days, time and lineup, after the last night.')}</p>
         <Segmented label={t('Until')} value={mode} onChange={setMode} options={[{ value: 'count', label: t('A number of nights') }, { value: 'date', label: t('A last date') }]} />
         {mode === 'date' ? (
-          <DatePicker id="residency-extend-until" value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
+          <DatePicker id="residency-extend-until" min={lastNight} value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
         ) : (
           <PillField label={t('Number of nights')} hideLabel type="number" inputMode="numeric" min={1} max={104} value={count} onChange={(e) => setCount(e.target.value)} />
         )}

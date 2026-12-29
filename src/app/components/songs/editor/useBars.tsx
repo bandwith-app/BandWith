@@ -428,7 +428,9 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
             )}
             <div data-done-row className="flex items-center gap-3">
               <p role="status" className="flex-1 min-w-0 bw-body-sm text-muted-foreground line-clamp-3">
-                {issue ?? t('Plays {count} bars: {order}', { count: bars, order: orderOf(chart, (l) => (l ? (l.length > 2 ? sectionLabel(l, t) : l) : t('Start', { context: 'song' }))) })}
+                {issue ?? (bars === 1
+                  ? t('Plays {count} bar: {order}', { count: 1, order: orderOf(chart, (l) => (l ? (l.length > 2 ? sectionLabel(l, t) : l) : t('Start', { context: 'song' }))) })
+                  : t('Plays {count} bars: {order}', { count: bars, order: orderOf(chart, (l) => (l ? (l.length > 2 ? sectionLabel(l, t) : l) : t('Start', { context: 'song' }))) }))}
               </p>
               {done}
             </div>

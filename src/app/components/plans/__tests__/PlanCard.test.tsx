@@ -11,10 +11,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
  */
 const h = vi.hoisted(() => ({
   ent: null as null | Record<string, unknown>,
+  payment: null as null | { mine: boolean },
 }));
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent }));
+vi.mock('@/lib/planArrival', () => ({ usePaymentOnItsWay: (id: string | null) => ({ payment: id ? h.payment : null, again: () => {} }) }));
 
 import { PlanCard } from '../PlanCard';
 
@@ -36,12 +38,30 @@ const ent = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   h.ent = ent();
+  h.payment = null;
 });
 afterEach(cleanup);
 
 const card = () => screen.getByTestId('plan-card');
 
 describe('PlanCard', () => {
+  // Walk 12-28 (G3, G5): the card beside the plan's page still sold a second one.
+  it('just paid: the plan is on its way, no Upgrade', () => {
+    h.payment = { mine: true };
+    render(<PlanCard bandId="b1" bandName="Velvet Static" onOpen={vi.fn()} />);
+    expect(card()).toHaveTextContent('Payment received, turning your plan on');
+    expect(screen.queryByTestId('plan-card-upgrade')).toBeNull();
+  });
+
+  it('their own subscription is refused or paused: that one goes on, no Upgrade', () => {
+    for (const state of ['unpaid', 'paused']) {
+      h.ent = ent({ billing: { plan: 'pro', source: 'paddle', state, until: null, renewsAt: null, holds: true } });
+      render(<PlanCard bandId="b1" bandName="Velvet Static" onOpen={vi.fn()} />);
+      expect(screen.queryByTestId('plan-card-upgrade')).toBeNull();
+      cleanup();
+    }
+  });
+
   it('admin of a Free band, plans on: the plan, the band and an Upgrade call that opens the plan', () => {
     const onOpen = vi.fn();
     render(<PlanCard bandId="b1" bandName="Velvet Static" onOpen={onOpen} />);
@@ -54,7 +74,7 @@ describe('PlanCard', () => {
 
   it('owner 12-13: Upgrade sits under the text, after the line, and spans the card', () => {
     render(<PlanCard bandId="b1" bandName="Velvet Static" onOpen={vi.fn()} />);
-    const line = screen.getByText('Every tool, with limits on how many.');
+    const line = screen.getByText('Everything you need to play, with a few limits.');
     const upgrade = screen.getByTestId('plan-card-upgrade');
     expect(line.compareDocumentPosition(upgrade) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(upgrade.parentElement).toBe(card());

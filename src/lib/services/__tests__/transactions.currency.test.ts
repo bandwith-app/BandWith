@@ -23,6 +23,7 @@ vi.mock('../../supabase', () => {
       lte: () => chain,
       order: () => chain,
       limit: () => chain,
+      range: () => chain,
       then: (ok: (v: unknown) => unknown, ko?: (e: unknown) => unknown) => Promise.resolve({ data: db.transactions, error: null }).then(ok, ko),
     };
     return chain;

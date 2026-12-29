@@ -62,7 +62,7 @@ export const LiveGigPreview: React.FC<LiveGigPreviewProps> = ({
   const place = [venue?.trim(), city?.trim()].filter(Boolean).join(', ');
   return (
     <div className={bare ? 'flex flex-col gap-3' : compact ? 'flex flex-col px-4 pb-3' : 'flex flex-col gap-3 px-4 pt-4 pb-6'} aria-live="polite">
-      {!compact && !bare && <p className="bw-label-sm text-muted-foreground">{t('Live preview')}</p>}
+      {!compact && !bare && <p className="bw-label-sm text-muted-foreground">{t('Preview')}</p>}
       <section
         className={compact ? 'rounded-[20px] p-4 flex flex-col gap-1.5' : 'rounded-[24px] p-5 flex flex-col gap-3'}
         style={{ backgroundColor: accent, color: accentFg }}

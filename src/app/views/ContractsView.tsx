@@ -1,4 +1,5 @@
 import { keptRead } from '@/lib/offline/keptCopy';
+import { useFormBandName } from '@/app/components/bw/FormTitle';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -41,6 +42,8 @@ import { openSongResource } from '@/lib/services/songFiles';
 import {
   changedAfterSending,
   contractOfGig,
+  contractStateOf,
+  contractStateText,
   contractClient,
   gigFill,
   gigOnNight,
@@ -282,6 +285,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ prefill, openForEv
 
 const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, openForEvent, stageUnits = 'metric', onAskClient }) => {
   const t = useT();
+  const formBand = useFormBandName();
   const docStatusLabel = useStatusLabel();
   const riderStatusLabel = useStatusLabel(true);
   const statusLabel = (status: ContractStatus, c?: Contract | null) =>
@@ -658,14 +662,42 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     setWrittenOver(neverSent(contract) && contract.event_id ? overOrText(contract) : null);
   };
 
-  // From a gig, or from its accepted quote: straight to the document, filled with its gig and client.
+  const openOwn = (own: Contract) => {
+    setSelectedTab('All');
+    setSearchQuery('');
+    setViewingId(own.id);
+  };
+  // From a gig, or from its accepted quote: the contract it has opens. A second one is made only from there.
+  const [startFrom, setStartFrom] = useState<ContractPrefill | null>(null);
+  const settledPrefill = React.useRef<ContractPrefill | null>(null);
   useEffect(() => {
+    if (!prefill || settledPrefill.current === prefill) return;
+    setPicking(null);
+    if (loading) {
+      setPreparing(true);
+      stopPreparing.current = () => {
+        settledPrefill.current = prefill;
+        setPreparing(false);
+      };
+      return;
+    }
+    settledPrefill.current = prefill;
+    setPreparing(false);
+    const own = prefill.eventId ? contractOfGig(contracts, prefill.eventId) : null;
+    if (own) openOwn(own);
+    else setStartFrom(prefill);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening, on the documents as first read
+  }, [prefill, loading]);
+  // None yet: straight to the document, filled with its gig and client.
+  useEffect(() => {
+    const prefill = startFrom;
     if (!prefill) return;
     let alive = true;
     setPicking(null);
     const open = (terms: QuoteTerms | null, text?: string) => {
       const title = prefill.eventName ? `${t('Performance agreement')} · ${prefill.eventName}` : t('Performance agreement');
-      const fill: GigFill = { eventName: prefill.eventName, eventDate: prefill.eventDate.slice(0, 10), clientName: contractClient(gigWithClient({ client_name: prefill.clientName, client_company: prefill.clientCompany }, terms)), clientEmail: prefill.clientEmail, title };
+      const client = gigWithClient({ client_name: prefill.clientName, client_company: prefill.clientCompany, client_email: prefill.clientEmail }, terms);
+      const fill: GigFill = { eventName: prefill.eventName, eventDate: prefill.eventDate.slice(0, 10), clientName: contractClient(client), clientEmail: client.client_email || '', title };
       const at = terms ? termsAt(terms, { date: fill.eventDate }) : null;
       const own = [at?.notes, prefill.notes].filter(Boolean).join('\n\n');
       startNew(slotOfGig('contract', prefill.eventId ?? 'none'), 'contract', prefill.eventId, fill, terms, own || text);
@@ -700,7 +732,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       setPreparing(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prefill]);
+  }, [startFrom]);
 
   /** The quote's terms, asked again: they go in the text only while nothing is written there. */
   const written = React.useRef('');
@@ -1119,10 +1151,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     if (!openForEvent || loading || focusedFor.current === openForEvent) return;
     focusedFor.current = openForEvent;
     const own = contractOfGig(contracts, openForEvent);
-    if (!own) return;
-    setSelectedTab('All');
-    setSearchQuery('');
-    setViewingId(own.id);
+    if (own) openOwn(own);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [openForEvent, loading, contracts]);
 
   // #170: the linked gigs' dates, to tell when a gig moved away from its document.
@@ -2011,9 +2041,22 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as above
   }, [pickerOpen, picking, pickable]);
   /** The gig has its contract already: said, not a second one by mistake. */
-  const already = showCreateModal && !editingId && formType === 'contract' && formEventId ? contractOfGig(contracts, formEventId) : null;
+  const already = showCreateModal && !editingId && formType === 'contract' && formEventId ? contractOfGig(contracts.filter((c) => c.id !== rowId.current), formEventId) : null;
   /** Started on purpose, next to the one the gig has. */
   const another = !!draftSlot?.endsWith(AGAIN);
+  const openAlready = () =>
+    formGuard.leave(() => {
+      closeForm();
+      setPicking(null);
+      setViewingId(already!.id);
+    });
+  /** What is typed here becomes that second one: its draft moves with it. */
+  const makeAnother = () => {
+    const slot = `${slotOfGig('contract', formEventId!)}${AGAIN}`;
+    const key = draftKeyFor(slot);
+    if (draftKey && key && !readFormDraft(key)) moveFormDraft(draftKey, key);
+    setDraftSlot(slot);
+  };
   const formHeading = editingId ? (formType === 'contract' ? t('Edit contract') : t('Edit rider')) : t('Read it, then send it');
   const facts = factsOf(t, { client: formClientName, email: formClientEmail, event: formEventName, date: formEventDate, until: formValidUntil });
   const titleField = (
@@ -2252,7 +2295,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           )}
           {preparing && (
             <div className="bw-pane-detail bw-fold-form fixed inset-0 z-[100] flex flex-col bg-background text-foreground" data-bw-composer="">
-              <ScreenHeader pane onBack={() => stopPreparing.current()} overline={t('New document')} title={t('New contract')} titleSize="h1" />
+              <ScreenHeader pane onBack={() => stopPreparing.current()} overline={formBand ?? t('New document')} title={t('New contract')} titleSize="h1" />
               <SkeletonRows label={t('Loading documents')} className="m-4 w-auto" />
             </div>
           )}
@@ -2285,7 +2328,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               <ScreenHeader
                 pane
                 onBack={() => formGuard.leave(closeForm)}
-                overline={editingId ? t('Edit document') : formType === 'rider' ? t('New rider') : draftSlot === 'other' ? t('New document') : t('New contract')}
+                overline={[formBand, editingId ? t('Edit document') : formType === 'rider' ? t('New rider') : draftSlot === 'other' ? t('New document') : t('New contract')].filter(Boolean).join(' · ')}
                 title={formHeading}
                 titleSize="h1"
               />
@@ -2318,22 +2361,9 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                 <p role="status" data-testid="another-contract" className="bw-body-md">{t('Another contract for this gig. The one it has stays as it is.')}</p>
               )}
               {already && !another && (
-                <div role="status" data-testid="already-has-contract" className="rounded-[20px] bg-card p-4 flex flex-wrap items-center justify-between gap-3">
+                <div role="status" data-testid="already-has-contract" className="rounded-[20px] bg-card p-4 flex flex-col gap-1">
                   <p className="bw-body-md min-w-0">{t('This gig already has a contract.')}</p>
-                  <PillButton
-                    size="md"
-                    variant="outline"
-                    fullWidth={false}
-                    onClick={() =>
-                      formGuard.leave(() => {
-                        closeForm();
-                        setPicking(null);
-                        setViewingId(already.id);
-                      })
-                    }
-                  >
-                    {t('Open it')}
-                  </PillButton>
+                  <p className="bw-body-sm text-muted-foreground min-w-0">{contractStateText(contractStateOf([already]), t)}</p>
                 </div>
               )}
 
@@ -2402,6 +2432,15 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                         <PillButton spoken={t('Save changes')} className={WRAP} onClick={() => handleSaveContract()} loading={saving} idle={!formDirty && !persist.unsettled} icon={<FileText className="w-[18px] h-[18px]" />}>
                           {t('Save')}
                         </PillButton>
+                      ) : already && !another ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <PillButton fullWidth={false} className={cn(WRAP, 'flex-[2_1_240px]')} onClick={openAlready} icon={<FileText className="w-[18px] h-[18px]" />}>
+                            {t('Open contract')}
+                          </PillButton>
+                          <PillButton size="md" variant="ghost" fullWidth={false} className={cn(WRAP_MD, 'flex-[1_1_160px]')} onClick={makeAnother}>
+                            {t('Make another contract')}
+                          </PillButton>
+                        </div>
                       ) : (
                         // Side by side where there is room: on a low screen the document keeps the height.
                         <div className="flex flex-wrap items-center gap-2">

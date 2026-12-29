@@ -67,6 +67,9 @@ export const localizePushLabel = (subtitle: string | null | undefined, lang: Pus
 export const pushCollapseId = (type: string | null | undefined, data?: Record<string, unknown> | null): string | undefined => {
   const eventId = data?.event_id ?? data?.eventId;
   if (type === 'event_invite' && eventId) return `invite:${String(eventId)}`.slice(0, 64);
+  // "Gig confirmed" (351): a second one for the same gig takes the first one's place. A musician's "yes"
+  // has the same type and stays on its own.
+  if (type === 'event_confirmed' && String(data?.gig_confirmed) === 'true' && eventId) return `confirmed:${String(eventId)}`.slice(0, 64);
   // "Back as planned" takes the place of the question asked a moment ago (298).
   if (type === 'event_update' && data?.was_question && eventId) return `invite:${String(eventId)}`.slice(0, 64);
   // Who said no is told only where the gig is now (258): the last one replaces the others.

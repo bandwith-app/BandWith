@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useFormBandName } from '@/app/components/bw/FormTitle';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useNudge } from '@/app/components/bw/useNudge';
 import { MetaLine } from '@/app/components/ui/MetaLine';
@@ -26,6 +27,7 @@ import { cn } from '@/app/components/ui/utils';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { getEventAccentColor } from '@/app/components/ui/WizardAccentRail';
 import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContainer';
+import { KeepAddress } from '@/app/components/ui/KeepAddress';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { DatePicker } from '@/app/components/ui/DatePicker';
@@ -47,6 +49,10 @@ import type { QuoteTemplateTask } from './newQuoteHost';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
 import { editedFieldsOf, editOnTop, onlyTyped, putEditBack, same, typedByPart, type QuoteEditCopy, type QuotePart } from './quoteEditCopy';
 import { askWhenOpen } from '@/lib/askAboutChange';
+import { AlsoThatDay } from '@/app/components/event/AlsoThatDay';
+import { useAlsoThatDay } from '@/app/components/event/useAlsoThatDay';
+import { QuoteChangeSheet, type ChangeOutcome } from '@/app/components/quotes/QuoteChange';
+import { prepareQuoteChange, type PreparedChange } from '@/lib/services/quoteChange';
 import { canAskClient, type AskClient } from '@/lib/services/acceptedVersion';
 import { changedQuoteLineup, dbQuoteToAppQuote, getQuote, quoteUpdateRecord } from '@/lib/services/quotes';
 import { isTbdVenue as venueIsTbd } from '@/lib/venueTbd';
@@ -68,6 +74,7 @@ import {
 } from '@/app/data/quotes';
 import { useBand } from '@/lib/BandContext';
 import { isValidityPast } from '@/lib/quoteExpiry';
+import { moneyTogether } from '@/lib/moneyTogether';
 import { todayLocal } from '@/lib/dates';
 import {
   calculateQuoteTotals,
@@ -121,6 +128,8 @@ import { clockRange } from '@/lib/clock';
 import { useDeckActionsHeight } from '@/app/hooks/useDeckActionsHeight';
 import { clientInstrument, lineupName } from '@/lib/clientText';
 import { quoteBandSize } from '@/lib/quoteFacts';
+import { windowMinutes } from '@/lib/gigDuration';
+import { getUsualSets, SET_MINUTES, setsFit, shorterSets, startingSets, type Sets } from '@/lib/usualSets';
 import { withThisTry } from '@/lib/quoteSaveAgain';
 
 /** The last look before sending: every page of the client's PDF (it brings the PDF code, so it loads on demand). */
@@ -140,7 +149,7 @@ export interface QuoteBandMember {
 // The band's price list, opened on Travel & sound from the venue's "Change" (band HQ).
 const BandPricingModal = lazyLayer(() => import('./BandPricingModal').then(m => ({ default: m.BandPricingModal })));
 
-export const MOMENT_DURATION_OPTIONS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 180, 240];
+export const MOMENT_DURATION_OPTIONS = SET_MINUTES;
 
 /** Likely values the number pickers offer (owner, Dec 15); any other value can still be typed. */
 export const QUOTE_PICK = {
@@ -386,6 +395,8 @@ export interface QuoteCreationWizardProps {
    * the parent's own copy (the baseline its save compares with) moves to it.
    */
   onReloaded?: (quote: Partial<Quote>) => void;
+  /** 352: an accepted quote's change was asked to the client (`saved`: they had said yes already, and it is in). Without it the edit is saved as it is. */
+  onChangeAsked?: (quoteId: string, saved: boolean) => void;
   /** The client answered while the quote is open here: the quote as saved now, for the parent's list. */
   onAnswerSeen?: (quote: Quote) => void;
   /**
@@ -531,6 +542,7 @@ const QuoteWizardForm: React.FC<
   onAnswerSeen,
   onReloadQuote,
   onChangedSince,
+  onChangeAsked,
   onStartOver,
   onOpenDraft,
   freshStart,
@@ -550,6 +562,7 @@ const QuoteWizardForm: React.FC<
   // opens a new editor (keyed by the quote's id). A saved quote opens with the
   // charges it bills as stored (#295).
   const { selectedBand, refreshMembers } = useBand();
+  const formBand = useFormBandName();
   // 124: a new quote keeps what was typed on this device (reload, the app
   // closed by the phone, a screen that took over): it opens again as it was
   // left, until it is saved or discarded. Per user and band.
@@ -734,7 +747,7 @@ const QuoteWizardForm: React.FC<
   const acceptedNote =
     isEditing && String(initialData?.status || '').toUpperCase() === 'ACCEPTED' ? (
       <p className="bw-body-sm text-muted-foreground" data-testid="quote-accepted-client-note">
-        {t('This quote has been accepted: you can correct the client’s details (a typo in the name, the phone written another way, a typo in the email until you ask for the balance), but to send it to someone else, make a copy.')}
+        {t('The client accepted this quote. Change it, and they are asked about it before anything counts. For someone else, make a copy.')}
       </p>
     ) : null;
   // Ask the lineup for availability now (RSVP), before the client accepts.
@@ -824,7 +837,7 @@ const QuoteWizardForm: React.FC<
       clockRange(q.eventTimeStart, q.eventTimeEnd),
       q.venueName, q.venueAddress, q.venueCity,
       q.musicians?.map((m) => m.name).join(', '),
-      q.numberOfSets && t('{count} sets', { count: q.numberOfSets }),
+      q.numberOfSets && (q.numberOfSets === 1 ? t('{count} set', { count: 1 }) : t('{count} sets', { count: q.numberOfSets })),
       q.setDuration && t('{count} min', { count: q.setDuration }),
       ...(q.customItems ?? []).map((i) => [i.name || i.description, money(i.price ?? i.amount)].filter(Boolean).join(' ')),
       money(q.baseFee),
@@ -992,8 +1005,28 @@ const QuoteWizardForm: React.FC<
     initialData?.performanceType || 'full_band'
   );
   const [selectedPackageId, setSelectedPackageId] = useState<string>(restored?.packageId ?? '');
-  const [setDuration, setSetDuration] = useState(initialData?.setDuration || 120);
-  const [numberOfSets, setNumberOfSets] = useState(initialData?.numberOfSets || 2);
+  // F6: until someone picks them, the sets are the band's usual ones, or fit the hours. Picked, they stay, and
+  // get shorter only with a night made shorter: the client never reads more music than the night lasts.
+  const [usualSets, setUsualSets] = useState<Sets | null>(null);
+  useEffect(() => {
+    let live = true;
+    setUsualSets(null);
+    getUsualSets(currentBandId).then(s => live && setUsualSets(s)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [currentBandId]);
+  const [pickedSets, setPickedSets] = useState<Sets | null>(() =>
+    initialData?.numberOfSets && initialData.setDuration ? { count: initialData.numberOfSets, minutes: initialData.setDuration } : null
+  );
+  const nightMinutes = windowMinutes(eventTimeStart, eventTimeEnd);
+  const [openedNight] = useState(nightMinutes);
+  const { count: numberOfSets, minutes: setDuration } = !pickedSets
+    ? startingSets(usualSets, nightMinutes)
+    : nightMinutes === openedNight ? pickedSets : shorterSets(pickedSets, nightMinutes);
+  const setNumberOfSets = (count: number) => setPickedSets(shorterSets({ count, minutes: setDuration }, nightMinutes));
+  const setSetDuration = (minutes: number) => setPickedSets({ count: numberOfSets, minutes });
+  const setLengths = MOMENT_DURATION_OPTIONS.filter(minutes => setsFit({ count: numberOfSets, minutes }, nightMinutes));
   const [breakDuration] = useState(initialData?.breakDuration || 15);
 
   // 12-20 #294: a saved lineup with someone twice opens with them once.
@@ -1613,6 +1646,16 @@ const QuoteWizardForm: React.FC<
     travelPlaceRef.current = venueName;
     setTravelNote(null);
   };
+  const [droppedPlace, setDroppedPlace] = useState<{ venue: string; address: string; city: string } | null>(null);
+  // Offered while another name stands with no address of its own.
+  const keepable = droppedPlace && !venueAddress && !venueCity && venueName.trim() && venueName.trim() !== builtinText('TBD') && !samePlace(venueName, droppedPlace.venue) ? droppedPlace : null;
+  const keepAddress = () => {
+    if (!keepable) return;
+    setVenueAddress(keepable.address);
+    setVenueCity(keepable.city);
+    setDroppedPlace(null);
+    pickVenueForTravel([keepable.address, keepable.city].filter(Boolean).join(', '), venueName.trim());
+  };
   /**
    * A place typed over another (the field left, or Save and Preview pressed): the first one's address, miles and
    * fee are not this one's. The new miles are asked for; with no answer the quote says the fee is to be checked.
@@ -1628,6 +1671,8 @@ const QuoteWizardForm: React.FC<
       return false;
     }
     if (samePlace(name, before, [venueAddress, venueCity].filter(Boolean).join(' '))) return false;
+    // Walk 7, F2: offered back with one tap.
+    if (venueAddress || venueCity) setDroppedPlace({ venue: before, address: venueAddress, city: venueCity });
     setVenueAddress('');
     setVenueCity('');
     // A saved quote doesn't say who wrote its fee: one its miles don't explain (or can't yet) is the person's.
@@ -2402,6 +2447,7 @@ const QuoteWizardForm: React.FC<
       clientCompany: clientCompany.trim() || undefined,
       eventName: finalEventName,
       eventType: eventType as QuoteEventType,
+      ...(initialData?.gigForBand ? { gigForBand: initialData.gigForBand } : {}),
       // 121: no day picked, none saved (no date on hold either).
       eventDate: eventDate || undefined,
       eventTimeStart: eventTimeStart || (isEditing ? '' : '20:00'),
@@ -2649,10 +2695,12 @@ const QuoteWizardForm: React.FC<
         return false;
       }
       triedOn = now.updatedAt;
-      const r = await onCreate(quote, { ...opts, base: now, ...(asks ? { ask: true } : {}), ...(overYes ? { share: false, send: false } : {}), ...(acceptedOn ? { acceptedOn } : {}) });
+      const saveIt = () => onCreate(quote, { ...opts, base: now, ...(asks ? { ask: true } : {}), ...(overYes ? { share: false, send: false } : {}), ...(acceptedOn ? { acceptedOn } : {}) });
+      // Accepted when it was opened, or meanwhile and they chose to ask: the client's yes first (352).
+      const r = await (overAccepted && onChangeAsked && (!answered || asks) ? askFirst(quote, now, saveIt) : saveIt());
       if (r === 'moved') continue;
       if (r !== false) keptOverRef.current = seen;
-      if (asks && r !== false) askWhenOpen(String(savedQuote.id));
+      if (asks && r !== false && !onChangeAsked) askWhenOpen(String(savedQuote.id));
       return r;
     }
     showAppToast(t('This quote was changed meanwhile, and it couldn’t be read again. Nothing was saved: try again in a moment.'), 'error');
@@ -2666,6 +2714,35 @@ const QuoteWizardForm: React.FC<
   /** Nothing typed: nothing to save, nothing to ask. The question "Save your changes?" closes by itself. */
   const closeUnsaved = (): true => {
     if (!leaveSaveRef.current) setTimeout(onClose, 0);
+    return true;
+  };
+  // 352: over the client's yes nothing is saved by itself: they are asked first, and see what changes.
+  const [change, setChange] = useState<{ of: PreparedChange; choose: (outcome: ChangeOutcome) => void } | null>(null);
+  const askFirst = async (quote: Partial<Quote>, base: Partial<Quote>, saveIt: () => ReturnType<typeof onCreate>): Promise<void | boolean | 'moved'> => {
+    let of: PreparedChange | null;
+    try {
+      of = await prepareQuoteChange(base, quote, currentBandId, selectedBand?.name || '');
+    } catch {
+      showAppToast(t('What the client accepted couldn’t be read, so nothing was saved. Try again in a moment.'), 'error');
+      return false;
+    }
+    if (!of) return saveIt();
+    const prepared = of;
+    const outcome = await new Promise<ChangeOutcome>((choose) => setChange({ of: prepared, choose }));
+    setChange(null);
+    if (!outcome) return false;
+    if (outcome.how === 'moved') return 'moved';
+    showAppToast(
+      outcome.how === 'said'
+        ? t('The quote and the gig say the change now.')
+        : outcome.emailed
+          ? t('Asked by email. You get a notification when they answer.')
+          : outcome.emailed === false
+            ? t('It’s on their page, but the email didn’t go out. Send it from the quote.')
+            : t('It’s on their page. Send them the link from the quote.'),
+      outcome.how === 'asked' && outcome.emailed === false ? 'error' : 'success',
+    );
+    onChangeAsked!(String(base.id), outcome.how === 'said');
     return true;
   };
   const saveQuote = (sendImmediately: boolean, sendToClient: boolean) => {
@@ -2700,7 +2777,8 @@ const QuoteWizardForm: React.FC<
       ...(sendToClient ? { send: true } : {}),
       ...(w?.openSavedDraft ? { openSavedDraft: true } : {}),
     };
-    const first = onCreate(quoteData, opts);
+    const saveIt = () => onCreate(quoteData, opts);
+    const first = accepted && onChangeAsked && savedQuote!.updatedAt ? askFirst(quoteData, savedQuote!, saveIt) : saveIt();
     const pending = first && typeof first.then === 'function' ? first.then((r) => (r === 'moved' ? saveOnTop(quoteData, opts) : r)) : first;
     // Saved: the draft kept on the device goes (124). The parent answers false
     // when nothing was saved (the wizard stays open with everything typed).
@@ -2980,7 +3058,7 @@ const QuoteWizardForm: React.FC<
                 const isSelected =
                   selectedPackageId === pkg.id || (!selectedPackageId && performanceType === pkg.performanceType);
                 return (
-                  <Chip key={pkg.id} selected={isSelected} onClick={() => selectFlatPackage(pkg)} title={t('{count} musicians', { count: pkg.musiciansCount })}>
+                  <Chip key={pkg.id} selected={isSelected} onClick={() => selectFlatPackage(pkg)} title={pkg.musiciansCount === 1 ? t('{count} musician', { count: 1 }) : t('{count} musicians', { count: pkg.musiciansCount })}>
                     {builtinText(pkg.name)}
                     <span className="opacity-60">
                       {currencySymbol}
@@ -3361,7 +3439,6 @@ const QuoteWizardForm: React.FC<
           ? t('Off-peak rate')
           : t('Standard season')
       : null;
-  const setDurationIdx = MOMENT_DURATION_OPTIONS.indexOf(setDuration);
 
   const isTbdVenue = !venueName.trim() || venueName.trim() === builtinText('TBD') || venueName.trim().toUpperCase() === 'TBD';
   const pickTbdVenue = () => {
@@ -3383,14 +3460,17 @@ const QuoteWizardForm: React.FC<
     setVenueName(location);
     // The street is the venue itself when the pick is just an address.
     setVenueAddress(isNamedPlace ? place.address || '' : '');
-    if (place.city) setVenueCity(place.city);
+    // Walk 7, F2: no other place's city stays.
+    setVenueCity(place.city || '');
     if (place.country) setVenueCountry(place.country);
     pickVenueForTravel(place.fullAddress || place.address || place.name || place.city || '', location);
   };
   // 121: said under the date. A day gone by can be saved (a record), never sent as an offer.
   const datePassed = !isEditing && !!eventDate && eventDate < todayLocal();
+  const alsoThatDay = useAlsoThatDay(selectedBand?.id ? String(selectedBand.id) : null, eventDate, initialData?.convertedToEventId);
   const dateNotes = (
     <>
+      <AlsoThatDay what={alsoThatDay} testId="quote-also-that-day" />
       {!isEditing && holdsDate && !eventDate && (
         <span className="bw-body-sm text-muted-foreground" data-testid="quote-date-hint">
           {t('The band is told only when you pick a date.')}
@@ -3467,13 +3547,18 @@ const QuoteWizardForm: React.FC<
             if (prev != null) setSetDuration(prev);
           }}
           onInc={() => {
-            const next = MOMENT_DURATION_OPTIONS.find(m => m > setDuration);
+            const next = setLengths.find(m => m > setDuration);
             if (next != null) setSetDuration(next);
           }}
           decDisabled={setDuration <= MOMENT_DURATION_OPTIONS[0]}
-          incDisabled={setDurationIdx === MOMENT_DURATION_OPTIONS.length - 1 || setDuration >= MOMENT_DURATION_OPTIONS[MOMENT_DURATION_OPTIONS.length - 1]}
-          pick={{ options: MOMENT_DURATION_OPTIONS, onPick: setSetDuration, format: m => t('{minutes} min', { minutes: m }) }}
+          incDisabled={!setLengths.some(m => m > setDuration)}
+          pick={{ options: setLengths, onPick: setSetDuration, format: m => t('{minutes} min', { minutes: m }) }}
         />
+        {!setsFit({ count: numberOfSets, minutes: setDuration }, nightMinutes) && (
+          <p className="col-span-full bw-body-sm text-muted-foreground" data-testid="quote-sets-too-long">
+            {t('That’s more music than the gig is long: shorten the sets, or move the end.')}
+          </p>
+        )}
       </div>
   );
   const guestsField = (
@@ -3634,7 +3719,7 @@ const QuoteWizardForm: React.FC<
               .sort((a, b) => a - b)
               .map(days => (
                 <option key={days} value={days}>
-                  {days === bandValidityDays ? t('{count} days · yours', { count: days }) : t('{count} days', { count: days })}
+                  {days === 1 ? (days === bandValidityDays ? t('{count} day · yours', { count: 1 }) : t('{count} day', { count: 1 })) : days === bandValidityDays ? t('{count} days · yours', { count: days }) : t('{count} days', { count: days })}
                 </option>
               ))}
           </SelectPill>
@@ -4085,27 +4170,29 @@ const QuoteWizardForm: React.FC<
     .filter(Boolean)
     .join(' · ');
 
+  // F2: rows and total add up as they read.
+  const ledgerMoney = moneyTogether([lineupBaseAmount, setsAndExtrasAmount, travelAndProductionAmount, totals.discountAmount, noTax ? 0 : totals.vatAmount, totals.total], currencySymbol, intlLocale());
   const priceLedger = (
     <div className="flex flex-col gap-3" data-testid="quote-breakdown">
       <LedgerRow
         label={`${t('Lineup')} · ${setsWords}`}
-        value={`${currencySymbol}${Math.round(lineupBaseAmount).toLocaleString(intlLocale())}`}
+        value={ledgerMoney(lineupBaseAmount)}
       />
       <LedgerRow
         label={`${t('Sets & extras')}${customItems.length > 0 ? ` (${customItems.length})` : ''}`}
-        value={`${currencySymbol}${Math.round(setsAndExtrasAmount).toLocaleString(intlLocale())}`}
+        value={ledgerMoney(setsAndExtrasAmount)}
       />
       <LedgerRow
         label={t('Travel & production')}
-        value={travelAndProductionAmount > 0 ? `${currencySymbol}${Math.round(travelAndProductionAmount).toLocaleString(intlLocale())}` : t('Included')}
+        value={travelAndProductionAmount > 0 ? ledgerMoney(travelAndProductionAmount) : t('Included')}
       />
       {totals.discountAmount > 0 && (
-        <LedgerRow label={t('Discount')} value={`−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}`} tone="success" />
+        <LedgerRow label={t('Discount')} value={`−${ledgerMoney(totals.discountAmount)}`} tone="success" />
       )}
       {!noTax && (
         <LedgerRow
           label={tax('VAT {rate}', 'Sales tax {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` })}
-          value={formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}
+          value={ledgerMoney(totals.vatAmount)}
         />
       )}
       <hr className="border-0 h-px bg-border" />
@@ -4113,7 +4200,7 @@ const QuoteWizardForm: React.FC<
         <span className="bw-label-sm text-foreground">
           {t('Total')}{depositRequired && depositPercentage > 0 ? ` · ${t('{percent}% deposit', { percent: depositPercentage })}` : ''}
         </span>
-        <span className="bw-value-md text-foreground shrink-0">{formatQuoteMoney(totals.total, currencySymbol, intlLocale())}</span>
+        <span className="bw-value-md text-foreground shrink-0">{ledgerMoney(totals.total)}</span>
       </div>
     </div>
   );
@@ -4164,7 +4251,7 @@ const QuoteWizardForm: React.FC<
         </div>
         <FormRow label={t('Place')} testId="quote-row-place" cue="type">
           <div onBlur={settleTypedPlace}>
-            <VenueAutocomplete value={venueName} onChange={val => setVenueName(val)} onSelect={selectPlace} placeholder={t('Venue or address')} className={ROW_FIELD} />
+            <VenueAutocomplete value={venueName} onChange={val => setVenueName(val)} onSelect={selectPlace} placeholder={t('Venue or address')} className={ROW_FIELD} below={<KeepAddress offer={keepable ? keepable.address.split(',')[0].trim() || keepable.city : null} onKeep={keepAddress} />} />
           </div>
           {isTbdVenue ? (
             // The band's own recent venues (gigs and quotes, latest first), or "not known yet".
@@ -4543,12 +4630,13 @@ const QuoteWizardForm: React.FC<
     discountType, discountValue: discountInput, validityDays, depositRequired, depositPercentage,
     paymentMethods, cancellationPolicy, clientNotes, internalNotes, specialRequests, quoteDescription,
     showBankDetailsOnPdf, includeProposalSummary, quoteOptions, musicianFeesTyped,
+    ...(initialData?.gigForBand ? { gigForBand: initialData.gigForBand } : {}),
   };
   // What a new quote also settles by itself: from the band's list, the roster, the venue's route.
   const NEW_SETTLED_BY_FORM = new Set([
     'baseFee', 'musicians', 'performanceType', 'travelIncluded', 'travelFee', 'travelDistanceKm', 'travelMode',
     'soundIncluded', 'soundFee', 'productionTier', 'customItems', 'quoteOptions', 'includeProposalSummary',
-    'depositRequired', 'depositPercentage', 'validityDays',
+    'depositRequired', 'depositPercentage', 'validityDays', 'numberOfSets', 'setDuration',
   ]);
   const newBaselineRef = useRef<Record<string, string> | null>(null);
   const newLastRef = useRef<Record<string, string> | null>(null);
@@ -4782,6 +4870,14 @@ const QuoteWizardForm: React.FC<
     </BwSheet>
   );
 
+  // Over the client's yes: on every layout, or a save there waits for a question nobody sees.
+  const yesSheets = (
+    <>
+      {answeredSheet}
+      <QuoteChangeSheet change={change?.of ?? null} onDone={(outcome) => change?.choose(outcome)} />
+    </>
+  );
+
   // Review 12-20 #1: an expired quote about to reach the client.
   const renewSheet = (
     <BwSheet
@@ -4795,7 +4891,7 @@ const QuoteWizardForm: React.FC<
       portal
       footer={
         <div className="flex flex-col gap-2">
-          <PillButton spoken={t('Renew for {count} days', { count: validityDays })}
+          <PillButton spoken={validityDays === 1 ? t('Renew for {count} day', { count: 1 }) : t('Renew for {count} days', { count: validityDays })}
             onClick={() => {
               renewAnsweredRef.current = true;
               setValidityPicked(true);
@@ -4820,7 +4916,12 @@ const QuoteWizardForm: React.FC<
       }
     >
       <p className="bw-body-md text-muted-foreground">
-        {t('This quote expired on {date}. Renew it for {count} days?', {
+        {validityDays === 1
+          ? t('This quote expired on {date}. Renew it for {count} day?', {
+          date: dateName(new Date(`${validUntilDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }),
+          count: validityDays,
+        })
+          : t('This quote expired on {date}. Renew it for {count} days?', {
           date: dateName(new Date(`${validUntilDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }),
           count: validityDays,
         })}
@@ -4840,6 +4941,7 @@ const QuoteWizardForm: React.FC<
       busy={busy}
       pending={travelBusy}
       travelCheck={travelNote === 'check'}
+      alsoThatDay={alsoThatDay}
       onSend={() => {
         setSendPreviewOpen(false);
         handleCreate(true, true);
@@ -4938,7 +5040,7 @@ const QuoteWizardForm: React.FC<
         )}
         {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
         {renewSheet}
-        {answeredSheet}
+        {yesSheets}
         {guard.sheet}
       </motion.div>
     );
@@ -5090,7 +5192,7 @@ const QuoteWizardForm: React.FC<
 
     const preview = (
       <ComposerPreview
-        label={t('Live PDF')}
+        label={t('PDF')}
         caption={t('As the client sees it')}
         className={cn(landscape && 'sticky top-0 min-h-[min(720px,calc(100dvh-140px))]')}
         footer={
@@ -5162,6 +5264,7 @@ const QuoteWizardForm: React.FC<
         {pendingOverlay('screen')}
         {sendPreview}
         {renewSheet}
+        {yesSheets}
         {guard.sheet}
       </>
     );
@@ -5219,6 +5322,7 @@ const QuoteWizardForm: React.FC<
           <div ref={titleBar.row} className={cn('flex items-center gap-3 min-h-11', titleBar.below && 'flex-wrap justify-between')}>
             <NavBackButton pane onClick={requestClose} />
             <h1 data-testid="quote-wizard-title" className={cn('min-w-0 bw-h2', titleBar.below ? 'order-last basis-full' : 'flex-1 truncate')}>
+              {formBand && <span className="block bw-label-sm text-muted-foreground truncate" data-testid="form-band">{formBand}</span>}
               <span ref={titleBar.text} className="whitespace-nowrap">{t('New quote')}</span>
             </h1>
             {/* 157: Save draft on every step and screen, as on the tablet and computer. */}
@@ -5260,6 +5364,7 @@ const QuoteWizardForm: React.FC<
       {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
       {sendPreview}
       {renewSheet}
+      {yesSheets}
       {guard.sheet}
     </motion.div>
   );

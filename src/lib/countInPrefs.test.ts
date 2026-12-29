@@ -7,18 +7,21 @@ afterEach(() => {
 });
 
 describe('count-in on this device', () => {
-  it('is silent and still by default, and keeps the choices on the device', () => {
-    expect(getCountInPrefs()).toEqual({ vibrate: false, sound: 'off', speaker: false });
-    setCountInPrefs({ vibrate: true, sound: 'click' });
+  it('is seen, silent and still by default, and keeps the choices on the device', () => {
+    expect(getCountInPrefs()).toEqual({ show: true, vibrate: false, sound: 'off', speaker: false });
+    setCountInPrefs({ show: true, vibrate: true, sound: 'click' });
     __resetCountInPrefs();
-    expect(getCountInPrefs()).toEqual({ vibrate: true, sound: 'click', speaker: false });
-    expect(JSON.parse(localStorage.getItem(COUNTIN_PREFS_KEY)!)).toMatchObject({ vibrate: true });
-    expect(parseCountInPrefs('{broken')).toEqual({ vibrate: false, sound: 'off', speaker: false });
+    expect(getCountInPrefs()).toEqual({ show: true, vibrate: true, sound: 'click', speaker: false });
+    expect(JSON.parse(localStorage.getItem(COUNTIN_PREFS_KEY)!)).toMatchObject({ show: true, vibrate: true });
+    // Kept before the numbers could be put away: they show.
+    expect(parseCountInPrefs('{"vibrate":true}').show).toBe(true);
+    expect(parseCountInPrefs('{"show":false}').show).toBe(false);
+    expect(parseCountInPrefs('{broken')).toEqual({ show: true, vibrate: false, sound: 'off', speaker: false });
     expect(parseCountInPrefs('{"sound":"loud"}').sound).toBe('off');
   });
 
   it('never through the phone’s speaker unless chosen', () => {
-    const click = { vibrate: false, sound: 'click' as const, speaker: false };
+    const click = { show: true, vibrate: false, sound: 'click' as const, speaker: false };
     expect(countInAudible(click, { kind: 'wired' })).toBe(true);
     expect(countInAudible(click, { kind: 'usb' })).toBe(true);
     expect(countInAudible(click, { kind: 'speaker' })).toBe(false);

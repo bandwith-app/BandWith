@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, closeUrgentPopup, type App } from '../fixtures';
-import { openEvent } from './flows';
+import { openEvent, intoLive } from './flows';
 import { openWithFocusSongs } from './live';
 import { settle } from './settle';
 import { pressItself, tabScreenUp, type TabName } from './tabs';
@@ -39,7 +39,7 @@ export async function openLiveOn(app: App, title: string) {
   await app.page.reload();
   await app.settle();
   await openEvent(app, title);
-  await app.button('Open Live', { exact: true }).first().click();
+  await intoLive(app);
   await app.settle();
 }
 
@@ -47,9 +47,9 @@ export const transport = (page: Page) => page.locator('[data-v2-transport]').fil
 export const big = (page: Page) => transport(page).locator('[data-state]');
 export const state = (page: Page, name: string) => expect(big(page)).toHaveAttribute('data-state', name, { timeout: 15_000 });
 
-/** A member's phone in the same browser (the demo's live channel is a BroadcastChannel). */
-export async function member(app: App, title: string): Promise<Page> {
-  await app.page.evaluate((k) => {
+/** Another phone in the same browser (the demo's live channel is a BroadcastChannel): a member's, or a second admin's. */
+export async function member(app: App, title: string, role: 'member' | 'admin' = 'member'): Promise<Page> {
+  if (role === 'member') await app.page.evaluate((k) => {
     const d = JSON.parse(localStorage.getItem(k) || '{}');
     for (const m of d.band_members) if (m.user_id === '10000001-0000-4000-8000-000000000001') m.role = 'member';
     localStorage.setItem(k, JSON.stringify(d));
@@ -73,7 +73,7 @@ export async function member(app: App, title: string): Promise<Page> {
     button: (s: string, o: { exact?: boolean } = {}) => page.getByRole('button', { name: app.t(s), exact: o.exact ?? false }).filter({ visible: true }),
   } as unknown as App;
   await openEvent(other, title);
-  await other.button('Open Live', { exact: true }).first().click();
+  await intoLive(other);
   await settle(page);
   return page;
 }

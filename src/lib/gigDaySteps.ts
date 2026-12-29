@@ -22,6 +22,34 @@ export function daySteps(date: string | undefined, times: { loadIn?: string | nu
   return keys.flatMap((key, i) => (at[i] ? [{ key, time: times[key] as string, at: at[i] as Date }] : []));
 }
 
+/** One of the day's times as the gig's page lists them: with what the venue has, when somebody wrote it. */
+export type DayTime = Omit<DayStep, 'key'> & { key: DayStep['key'] | 'doors' | 'curfew' };
+
+/**
+ * The day's times with the doors and the curfew (show_info, 206) in their place. They are beside
+ * the others, never what comes next: nobody plays at the doors, and most gigs have neither.
+ */
+export function withVenueTimes(date: string | undefined, steps: DayStep[], venue: { doors?: string | null; curfew?: string | null }): DayTime[] {
+  const show = steps.find((s) => s.key === 'show')?.at;
+  const on = (time: string | null | undefined, days: number) => {
+    const at = timelineDates(date, [time])[0];
+    if (at && show) at.setFullYear(show.getFullYear(), show.getMonth(), show.getDate());
+    if (at && days) at.setDate(at.getDate() + days);
+    return at;
+  };
+  const doors = on(venue.doors, 0);
+  if (doors && show && doors > show) doors.setDate(doors.getDate() - 1);
+  let curfew = on(venue.curfew, 0);
+  if (curfew && (show ? curfew <= show : curfew.getHours() < 12)) curfew = on(venue.curfew, 1);
+  const extra: DayTime[] = [
+    ...(doors ? [{ key: 'doors' as const, time: venue.doors as string, at: doors }] : []),
+    ...(curfew ? [{ key: 'curfew' as const, time: venue.curfew as string, at: curfew }] : []),
+  ];
+  // The same minute: the doors before the show, the curfew after the end.
+  const rank = { loadIn: 0, soundcheck: 1, doors: 2, show: 3, end: 4, curfew: 5 };
+  return [...steps, ...extra].sort((a, b) => a.at.getTime() - b.at.getTime() || rank[a.key] - rank[b.key]);
+}
+
 /** Where the day is now: the next step first; on stage once the show started; over after its end. */
 export function dayMoment(steps: DayStep[], now: Date = new Date()): DayMoment | null {
   if (steps.length === 0) return null;

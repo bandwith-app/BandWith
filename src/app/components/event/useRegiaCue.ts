@@ -11,6 +11,7 @@ import { buildTimeline, type PlayheadState } from '@/lib/playhead';
 import { audioCue, countedIn } from '@/lib/playSequence';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { songTempo } from '@/lib/tempoMap';
+import { planPlayed } from '@/lib/track/timeline';
 import type { SongChart } from '@/lib/ireal';
 import type { RegiaCue } from './useStageRegia';
 
@@ -33,6 +34,8 @@ export interface CueSong {
   tempoMap?: unknown;
   /** D4: the sections the cut track plays (songs.track_arrangement, raw). */
   trackArrangement?: unknown;
+  /** songs.track_plan, raw. */
+  trackPlan?: unknown;
 }
 
 export function regiaCueOf(state: PlayheadState | null | undefined, offset: number, songs: CueSong[], countIn?: CountInState | null): RegiaCue | null {
@@ -47,6 +50,7 @@ export function regiaCueOf(state: PlayheadState | null | undefined, offset: numb
     bpm: song.bpm,
     durationSeconds: song.durationSeconds,
     lineTiming: song.lineTiming,
+    trackPlan: planPlayed(song.trackPlan, song.audio, song),
     // S3 / D4: the band's order, or the cut track's own sections (then the file plays).
     ...liveArrangement(song),
     // Part T: the track's tempo map (its bars as the file plays them), or a section's "= 92".

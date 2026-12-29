@@ -32,7 +32,7 @@ const business: AreaText = {
             "Toque em **Prévia**. A **Prévia** mostra cada página do PDF como o cliente recebe. Toque em **Enviar** para salvar o orçamento e mandar ao cliente o link dele com o PDF por e-mail, ou em **Outras formas** para salvar e escolher um canal. O orçamento recebe o número (por exemplo Q-2026-0014), veja [[share-a-quote]].",
           ],
         },
-        { type: "shot", id: "quote-wizard-review", caption: "Um orçamento novo: uma página, com o total sempre à vista. Em um tablet ou computador, uma tela com o PDF ao vivo." },
+        { type: "shot", id: "quote-wizard-review", caption: "Um orçamento novo: uma página, com o total sempre à vista. Em um tablet ou computador, uma tela com o PDF ao lado." },
         { type: "p", text: "O **Total estimado** embaixo se atualiza enquanto você escreve, e uma linha acima do botão diz o que ainda falta. Sem um **Título do evento** (em **Tipo de evento e detalhes**), o orçamento recebe o nome do tipo de evento e do cliente, por exemplo “Casamento - Emma Parker”." },
         { type: "note", tone: "tip", text: "Os campos numéricos (convidados, sets, minutos por set, distância, desconto, alíquota e músicos de cada opção) têm uma pequena seta para baixo que abre uma lista de valores comuns. Você ainda pode digitar qualquer número." },
         { type: "note", tone: "tip", text: "Para guardar um orçamento sem enviar, toque em **Salvar rascunho** no alto, ou volte e escolha **Salvar rascunho**. Veja [[quote-drafts]]." },
@@ -41,7 +41,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "web"], text: "Em um tablet ou computador, as mesmas linhas, com **Mais ferramentas**, ficam ao lado do **PDF ao vivo** (“Como o cliente vê”), no idioma do cliente. **Salvar rascunho** fica no alto; abaixo do PDF ficam **Compartilhar** e **Prévia**." },
+            { devices: ["tablet", "web"], text: "Em um tablet ou computador, as mesmas linhas, com **Mais ferramentas**, ficam ao lado do **PDF** (“Como o cliente vê”), no idioma do cliente. **Salvar rascunho** fica no alto; abaixo do PDF ficam **Compartilhar** e **Prévia**." },
             { devices: ["duoBook"], text: "Aberto como um livro, a outra página mostra o orçamento ao vivo enquanto você escreve." },
             { devices: ["duoLaptop"], text: "Na posição notebook, a prévia do orçamento ocupa a metade de cima e o formulário, com os botões, passa para a metade de baixo." },
             { devices: ["duoClosed"], text: "Com um celular de duas telas fechado, o botão de fechar fica na barra lateral, abaixo do relógio." },
@@ -195,7 +195,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Salvar rascunho** está sempre no alto, no celular, no tablet e no computador, e salva na hora." },
-        { type: "p", text: "O que você digita num novo orçamento também fica neste aparelho, até você salvar ou descartar: se o app fechar, um **Novo orçamento** simples abre de novo como você deixou, com **Continuando seu rascunho de** dia e **Recomeçar** para começar um novo do zero: o rascunho antigo não é apagado, fica esperando com os outros. Um orçamento iniciado a partir de um dia do calendário, de um cliente, de um título ou de uma lista de tarefas nunca abre num rascunho antigo nem sobrescreve nenhum: se já houver um rascunho esperando, o novo orçamento é guardado como outro rascunho. Um aviso dá o nome do rascunho esperando mais recente (o evento; se não, o cliente; se não, **Novo orçamento**) e diz **Você tem um rascunho não salvo de** dia, com **Abrir**; se houver outros, eles ficam atrás de um só botão, **Mostrar mais 2** (com o seu número) (se você digitou algo, antes pergunta se quer salvar ou descartar). O rascunho abre como você o deixou, sem o dia nem a lista de tarefas com que você tinha acabado de começar. Um rascunho começado com sua própria lista de tarefas a mantém, e salvá-lo adiciona a lista se o orçamento tiver data. **Salvar rascunho** e **Descartar** afetam só o rascunho do orçamento na tela, e **Recomeçar** não apaga nada. Sair de um orçamento com mudanças para outra tela (uma notificação, o menu, a Caixa de entrada) faz a mesma pergunta antes." },
+        { type: "p", text: "O que você digita num novo orçamento também fica neste dispositivo, até você salvar ou descartar: se o app fechar, um **Novo orçamento** simples abre de novo como você deixou, com **Continuando seu rascunho de** dia e **Recomeçar** para começar um novo do zero: o rascunho antigo não é apagado, fica esperando com os outros. Um orçamento iniciado a partir de um dia do calendário, de um cliente, de um título ou de uma lista de tarefas nunca abre num rascunho antigo nem sobrescreve nenhum: se já houver um rascunho esperando, o novo orçamento é guardado como outro rascunho. Um aviso dá o nome do rascunho esperando mais recente (o evento; se não, o cliente; se não, **Novo orçamento**) e diz **Você tem um rascunho não salvo de** dia, com **Abrir**; se houver outros, eles ficam atrás de um só botão, **Mostrar mais 2** (com o seu número) (se você digitou algo, antes pergunta se quer salvar ou descartar). O rascunho abre como você o deixou, sem o dia nem a lista de tarefas com que você tinha acabado de começar. Um rascunho começado com sua própria lista de tarefas a mantém, e salvá-lo adiciona a lista se o orçamento tiver data. **Salvar rascunho** e **Descartar** afetam só o rascunho do orçamento na tela, e **Recomeçar** não apaga nada. Sair de um orçamento com mudanças para outra tela (uma notificação, o menu, a Caixa de entrada) faz a mesma pergunta antes." },
         { type: "note", tone: "privacy", text: "Um rascunho de orçamento não é enviado ao cliente, e os membros não podem abri-lo. Um rascunho com data dá a eles só o cartão pedindo para deixar a data livre, com o dia, a hora e o local; um rascunho sem data não avisa a banda até você escolher uma. Veja [[ask-lineup-availability]]." },
       ],
     },
@@ -272,7 +272,7 @@ const business: AreaText = {
           title: "Onde encontrar",
           items: [
             "Na tela de envio do orçamento (**Enviar para {name}**), acima das formas de envio. Mudar o idioma gera o PDF de novo no novo idioma.",
-            "Na tela de criação de orçamentos do tablet, abaixo do **PDF ao vivo**.",
+            "Na tela de criação de orçamentos do tablet, abaixo do **PDF**.",
             "No painel **Enviar ao cliente** de contratos e riders.",
           ],
         },
@@ -310,9 +310,9 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["phone", "tablet"], text: "Nos apps de celular e tablet, **Abrir PDF** abre o arquivo no visualizador do aparelho: o visualizador de PDF do próprio sistema. De lá você salva, compartilha ou imprime." },
+            { devices: ["phone", "tablet"], text: "Nos apps de celular e tablet, **Abrir PDF** abre o arquivo no visualizador do dispositivo: o visualizador de PDF do próprio sistema. De lá você salva, compartilha ou imprime." },
             { devices: ["web"], text: "No computador o botão é **Baixar PDF** e salva o arquivo no computador; não há painel de compartilhamento do sistema, então **Compartilhar o PDF** também baixa o arquivo." },
-            { devices: ["tablet"], text: "Na tela de criação do tablet, **Prévia** fica abaixo do PDF ao vivo; o **Enviar** dela manda o link por e-mail na hora: veja [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Na tela de criação do tablet, **Prévia** fica abaixo do PDF; o **Enviar** dela manda o link por e-mail na hora: veja [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -445,7 +445,7 @@ const business: AreaText = {
             "Em **O cliente respondeu por telefone ou pessoalmente?**, toque em **Aceito** ou **Recusado**.",
           ],
         },
-        { type: "p", text: "**Aceito** também confirma como show o evento do orçamento no calendário. Cada passo diz o seu resultado: “Orçamento aceito. O show está confirmado.” só quando está; se o show não pôde ser confirmado (a data foi cancelada nesse meio-tempo, por exemplo), o orçamento mostra o show como **Ainda não confirmado**, com **Tentar de novo**. A página do cliente passa a mostrar o orçamento como aceito e deixa de oferecer aceitar e recusar. Você não recebe notificação, porque foi você; os outros admins recebem **Orçamento aceito** e, quando o show está confirmado, a formação dele recebe **Show confirmado** e os outros membros **Data confirmada** com o dia, o horário e o local (nunca o preço nem o cliente): um aviso por pessoa. Tocou no errado? A mensagem tem **Desfazer**, e o orçamento também, por 10 minutos, até você sair de Orçamentos. Um orçamento respondido não se edita: “Para mudar, desfaça ou faça uma cópia.” **Fazer uma cópia** abre um orçamento novo com os mesmos dados." },
+        { type: "p", text: "**Aceito** também confirma como show o evento do orçamento no calendário. Cada passo diz o seu resultado: “Orçamento aceito. O show está confirmado.” só quando está; se o show não pôde ser confirmado (a data foi cancelada nesse meio-tempo, por exemplo), o orçamento mostra o show como **Ainda não confirmado**, com **Tentar de novo**. A página do cliente passa a mostrar o orçamento como aceito e deixa de oferecer aceitar e recusar. Você não recebe notificação, porque foi você; os outros admins recebem **Orçamento aceito** e, quando o show está confirmado, a formação dele recebe **Show confirmado** e os outros membros **Data confirmada** com o dia, o horário e o local (nunca o preço nem o cliente): um aviso por pessoa. Tocou no errado? A mensagem tem **Desfazer**, e o orçamento também, por 10 minutos, até você sair de Orçamentos. Para mudar um orçamento que o cliente aceitou, toque em **Opções** › **Mudar este orçamento**: antes perguntamos a ele ([[edit-duplicate-delete-quote]]). Para outro evento, **Fazer uma cópia** abre um orçamento novo com os mesmos dados." },
         { type: "p", text: "Esses botões aparecem nos orçamentos **Enviado**, **Visualizado** ou **Em conversa**. Num **Rascunho** que você enviou fora do app, toque primeiro em **Opções** e depois em **Marcar como enviado**: só muda o status, não envia nada, e **Desfazer** na mensagem que aparece o devolve a rascunho." },
       ],
     },
@@ -623,6 +623,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Você pode editar orçamentos **Rascunho**, **Enviado**, **Visualizado** ou **Em conversa**. Se o cliente já tem o link, a página dele passa para a nova versão: “A página do cliente agora mostra a versão {n}.” Depois, **Enviar a atualização** abre sozinha: toque em **Enviar**, abaixo de **A atualização** (o email diz que o orçamento foi atualizado) ou envie de outro jeito. Se um email acabou de ir para ele, a tela diz quando este sai e envia sozinha." },
         { type: "p", text: "Se o cliente ainda não souber de uma alteração, a tela Início diz **Alterado, o cliente não sabe** em **Sua vez**, e o orçamento diz o que o cliente tem e o que o seu diz agora. Em qualquer um dos dois lugares, toque em **Enviar**." },
+        { type: "p", text: "Um orçamento aceito muda com o sim do cliente: toque em **Opções** › **Mudar este orçamento**, mude o que precisar e depois **Salvar**. O app diz o que muda e quanto custa agora: **Perguntar** põe a pergunta na página do cliente, **Já concordou** registra um sim dado por telefone. Continuam o mesmo orçamento e o mesmo show. Até ele dizer sim, o orçamento, o show e o dinheiro recebido ficam como ele aceitou." },
         { type: "p", text: "Se o cliente escolher uma opção, aceitar ou recusar enquanto você edita, o orçamento avisa, por exemplo “Maya Chen escolheu Premium enquanto você editava. Agora o total é $6,200.” **Recarregar o orçamento** abre como está agora (suas mudanças esperam neste dispositivo, em **Continuar as alterações**); **Continuar editando** segue com a sua edição, com uma nota avisando que, ao salvar, fica a sua versão do orçamento, não a escolha do cliente. Se alguém da sua banda marcou o orçamento como aceito ou recusado, o aviso diz isso em vez de citar o cliente." },
         {
           type: "steps",
@@ -634,7 +635,7 @@ const business: AreaText = {
           title: "Excluir",
           items: ["Abra o orçamento e toque em **Opções** › **Excluir este orçamento**. A pergunta diz o que vai junto: toque em **Excluir orçamento** para confirmar."],
         },
-        { type: "note", tone: "warning", text: "Não dá para desfazer a exclusão de um orçamento. O link do cliente para de funcionar e a data provisória também sai do calendário. Um show já confirmado a partir dele continua." },
+        { type: "note", tone: "warning", text: "Não dá para desfazer a exclusão de um orçamento. O link do cliente para de funcionar e a data provisória também sai do calendário. Um show já confirmado a partir dele continua. Se houver dinheiro registrado, o orçamento não é excluído: tire antes o pagamento, ou cancele o show, e o orçamento fica registrado." },
       ],
     },
     {
@@ -758,7 +759,7 @@ const business: AreaText = {
             "Ainda não quer enviar? Toque em **Salvar para depois**: ele continua como rascunho.",
           ],
         },
-        { type: "p", text: "A partir de um orçamento aceito, **Preparar contrato** leva direto a essa página, preenchida com o show, o cliente (a empresa, se houver, ou a pessoa), o e-mail e a data, com o título “Contrato de apresentação · {event}”. **O que o cliente recebe · Do orçamento** mostra o **Cachê**, o **Sinal**, a **Data**, o **Local** e o **Cancelamento** que o cliente aceitou, e as **Notas e condições** partem deles: o sinal do próprio orçamento (o valor já registrado no show, se você o marcou como recebido) e o seu cancelamento, nunca os padrão. Sem um orçamento aceito, usa os termos padrão e avisa que o seu cachê não está neles: adicione antes de enviar." },
+        { type: "p", text: "A partir de um orçamento aceito, **Preparar contrato** leva direto a essa página, preenchida com o show, o cliente (a empresa, se houver, ou a pessoa), o e-mail e a data, com o título “Contrato de apresentação · {event}”. **O que o cliente recebe · Do orçamento** mostra o **Cachê**, o **Sinal**, a **Data**, o **Local** e o **Cancelamento** que o cliente aceitou, e as **Notas e condições** partem deles: o sinal do próprio orçamento (como combinado; o que já chegou é uma linha à parte, com o seu dia) e o seu cancelamento, nunca os padrão. Sem um orçamento aceito, usa os termos padrão e avisa que o seu cachê não está neles: adicione antes de enviar." },
         { type: "p", text: "**O que o cliente recebe** fica à vista acima do texto, mesmo com **Detalhes** fechado: cachê, data, local e e-mail. O que o texto não diz é sinalizado, por exemplo **Não está no texto**. **Adicionar o local ao texto** inclui o local." },
         { type: "p", text: "Se a data, o local, o cliente ou o e-mail do show mudar antes do envio, o rascunho avisa e lista o que mudou. Toque em **Atualizar o rascunho**: só isso muda, as suas palavras ficam. Se as condições do orçamento não estiverem no texto, o app pergunta antes de colocá-las no lugar dele. **Desfazer** volta tudo ao que era; **Deixar como está** não mexe no rascunho. Um contrato que o cliente já tem nunca é reescrito: o app só diz o que mudou." },
         { type: "p", text: "Recusado, expirado, ou precisa de um segundo documento para o mesmo show? No contrato do show, toque em **⋯** > **Outro contrato para este show**. O primeiro fica como está." },
@@ -800,7 +801,7 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Exportar ou imprimir",
-          items: ["Toque no contrato e depois em **PDF** (ou em **⋯** > **Baixar PDF**; nos apps de celular e tablet o item é **Abrir PDF**). Nos apps de celular e tablet o PDF abre no visualizador do aparelho (o visualizador de PDF do próprio sistema): de lá você salva, compartilha ou imprime. No computador ele é baixado: imprima a partir do arquivo salvo."],
+          items: ["Toque no contrato e depois em **PDF** (ou em **⋯** > **Baixar PDF**; nos apps de celular e tablet o item é **Abrir PDF**). Nos apps de celular e tablet o PDF abre no visualizador do dispositivo (o visualizador de PDF do próprio sistema): de lá você salva, compartilha ou imprime. No computador ele é baixado: imprima a partir do arquivo salvo."],
         },
         {
           type: "steps",
@@ -816,7 +817,7 @@ const business: AreaText = {
           title: "Excluir",
           items: ["Toque em **⋯** > **Excluir** e confirme. “O documento é excluído para toda a banda. As cópias já enviadas ao cliente não são afetadas.”"],
         },
-        { type: "note", tone: "tip", text: "Sem sinal você ainda lê os contratos já carregados neste aparelho. Enviar precisa de conexão: **Para enviar é preciso internet: você está offline. O documento fica aqui, pronto para enviar.**" },
+        { type: "note", tone: "tip", text: "Sem sinal você ainda lê os contratos já carregados neste dispositivo. Enviar precisa de conexão: **Para enviar é preciso internet: você está offline. O documento fica aqui, pronto para enviar.**" },
         { type: "note", tone: "tip", text: "Um contrato assinado vinculado a um show conta como feito na preparação do show; veja [[show-readiness]]." },
       ],
     },
@@ -889,7 +890,7 @@ const business: AreaText = {
             ["**Tocado {year}** (membros)", "Os seus cachês dos shows da banda tocados este ano, pagos ou não. Toque para abrir **Meu dinheiro**."],
           ],
         },
-        { type: "p", text: "**Fluxo de caixa** diz o que aconteceu com o dinheiro este ano: **Entradas {year}**, **Saídas {year}** e o que **Sobra**. Embaixo, **Atividade recente** lista as entradas e despesas digitadas à mão. Para abrir, toque em **Fechado {year}** na tela Início e depois em **Abrir Fluxo de caixa**; em um celular, abra **Mais ferramentas** e toque em **Fluxo de caixa**. Toque em **+** (**Adicionar transação**) para adicionar um lançamento; veja [[add-a-transaction]]." },
+        { type: "p", text: "**Fluxo de caixa** diz o que aconteceu com o dinheiro este ano: **Entradas {year}**, **Saídas {year}** e o que **Sobra**. Embaixo, **Atividade recente** lista, por dia, o que os clientes pagaram, o que você enviou aos músicos e os lançamentos digitados à mão. Toque na linha de um show para abri-lo. Para abrir, toque em **Fechado {year}** na tela Início e depois em **Abrir Fluxo de caixa**; em um celular, abra **Mais ferramentas** e toque em **Fluxo de caixa**. Toque em **+** (**Adicionar transação**) para adicionar um lançamento; veja [[add-a-transaction]]." },
         { type: "list", title: "O que Entradas e Saídas contam", items: [
           "O que está nos shows já entra: os pagamentos dos clientes e o que você enviou aos músicos. Você não digita de novo.",
           "Vale o dia em que o dinheiro se moveu, não a data do show.",
@@ -1231,7 +1232,7 @@ const business: AreaText = {
           title: "O que são essas marcas",
           items: [
             "O BandWith guarda só um sim ou um não para o W-9: nunca o formulário, um número fiscal ou um endereço.",
-            "Uma banda conta como banda dos EUA pelo país de onde fatura, ou pela moeda quando não há país definido. As outras bandas recebem só os totais.",
+            "Uma banda conta como americana pelo país de onde fatura ou, sem país definido, por um fuso horário americano. A moeda não conta. As outras bandas veem só os totais.",
             "São lembretes para a sua própria contabilidade. O BandWith não declara nada e não dá orientação fiscal: confira com o seu contador.",
           ],
         },
@@ -1334,7 +1335,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Uma tarefa digitada e ainda não adicionada também é salva. Para mudar uma lista, toque nela (ou em **⋯** > **Editar**). Toque numa tarefa para corrigir as palavras, as pessoas ou o dia, para marcá-la como **Obrigatória** ou para removê-la com a lixeira. Mantenha uma tarefa pressionada e arraste para mudar a ordem (ou foque a alça e use as setas). Depois, toque em **Salvar**. Se nada mudou, o botão é **Escolher show**. **⋯** > **Duplicar** copia a lista." },
         { type: "note", tone: "warning", text: "**Excluir** remove a lista para toda a banda, na hora e sem perguntar. **Desfazer** a traz de volta por dez segundos. Os eventos que a usaram mantêm suas tarefas." },
-        { type: "p", text: "Fechar uma lista com mudanças não salvas pergunta antes: **Salvar esta lista?** se for nova, **Salvar as alterações?** se você estiver editando. O que você digita também fica neste aparelho até você salvar ou descartar: se o app fechar, está lá quando você abrir a lista de novo." },
+        { type: "p", text: "Fechar uma lista com mudanças não salvas pergunta antes: **Salvar esta lista?** se for nova, **Salvar as alterações?** se você estiver editando. O que você digita também fica neste dispositivo até você salvar ou descartar: se o app fechar, está lá quando você abrir a lista de novo." },
       ],
     },
     {
@@ -1446,7 +1447,7 @@ const business: AreaText = {
     { term: "Idioma do cliente", definition: "O idioma do PDF, da mensagem e da página do cliente, escolhido por cliente e lembrado no seu dispositivo.", see: "client-language" },
     { term: "Rider", definition: "Um documento técnico para o local: palco, energia, som, hospitalidade, com o mapa de palco do show quando vinculado.", see: "contract-riders" },
     { term: "Pagamento", definition: "O que a banda deve a um músico por um show que já terminou. Um admin registra o pagamento e o músico confirma com Recebido.", see: "payouts-due" },
-    { term: "Fluxo de caixa", definition: "As entradas e saídas do ano e o que sobra, com os lançamentos digitados à mão.", see: "money-on-home" },
+    { term: "Fluxo de caixa", definition: "As entradas e saídas do ano e o que sobra, com cada pagamento e despesa por trás.", see: "money-on-home" },
     { term: "Resumo do dinheiro", definition: "O fechado, o recebido, o a receber, os músicos, as despesas e o lucro previsto do ano nas Estatísticas. Só admins.", see: "money-overview" },
     { term: "Número do pedido de saldo", definition: "O número que um saldo final recebe no primeiro envio, da série da banda para o ano.", see: "invoice-and-receipt" },
     { term: "Pacote de fim de ano", definition: "Os totais do ano por músico e por substituto, na tela e em arquivo CSV, com o lembrete do W-9 para bandas dos EUA.", see: "exports-and-year-end" },

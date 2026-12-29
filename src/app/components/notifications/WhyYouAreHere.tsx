@@ -1,3 +1,4 @@
+import { LinkedText } from '@/app/components/ui/LinkedText';
 import React from 'react';
 import { Bell } from '@/app/components/icons';
 import { useOpenedNotice } from '@/lib/openedNotice';
@@ -11,7 +12,7 @@ export const WhyYouAreHere: React.FC<{ eventId?: string | null }> = ({ eventId }
       <Bell className="w-5 h-5 shrink-0" aria-hidden />
       <div className="min-w-0 flex flex-col gap-1">
         <p className="bw-label-md text-foreground [overflow-wrap:anywhere]">{notice.title}</p>
-        {notice.body && <p className="bw-body-sm text-muted-foreground whitespace-pre-line [overflow-wrap:anywhere]">{notice.body}</p>}
+        {notice.body && <p className="bw-body-sm text-muted-foreground whitespace-pre-line [overflow-wrap:anywhere]"><LinkedText text={notice.body} /></p>}
       </div>
     </section>
   );

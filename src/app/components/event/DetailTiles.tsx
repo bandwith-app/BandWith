@@ -13,34 +13,45 @@ export const DetailTile: React.FC<{
   label: string;
   /** Null: still being read. */
   value: string | null;
-  onOpen: () => void;
+  /** A word more under it. */
+  sub?: string;
+  /** None: a fact to read, with no arrow. */
+  onOpen?: () => void;
   /** Further down the page, instead of a sheet or a page of its own. */
   below?: boolean;
   /** Something is wrong or missing here. */
   warn?: boolean;
   testId?: string;
-}> = ({ label, value, onOpen, below, warn, testId }) => {
+  /** What a notification lights (`spot()`). */
+  spot?: Record<string, unknown>;
+  className?: string;
+}> = ({ label, value, sub, onOpen, below, warn, testId, spot, className }) => {
   const Arrow = below ? ChevronDown : ArrowUpRight;
+  const Box = onOpen ? 'button' : 'div';
   return (
-    <button
-      type="button"
+    <Box
+      {...spot}
+      {...(onOpen ? {
+        type: 'button' as const,
+        onClick: () => {
+          haptic.tap();
+          onOpen();
+        },
+      } : {})}
       data-testid={testId}
-      onClick={() => {
-        haptic.tap();
-        onOpen();
-      }}
-      className="@container bg-card text-card-foreground rounded-[16px] min-h-[58px] min-w-0 px-3.5 max-[359px]:px-2.5 py-2.5 flex flex-col justify-start gap-1.5 text-left cursor-pointer active:scale-[0.99] motion-reduce:active:scale-100 transition-transform"
+      className={cn("@container bg-card text-card-foreground rounded-[16px] min-h-[58px] min-w-0 px-3.5 max-[359px]:px-2.5 py-2.5 flex flex-col justify-start gap-1.5 text-left", onOpen && 'cursor-pointer active:scale-[0.99] motion-reduce:active:scale-100 transition-transform', className)}
     >
       <span className="w-full flex items-start justify-between gap-1.5 @max-[80px]:gap-0.5">
         <span className="bw-label-xs text-muted-foreground min-w-0 [overflow-wrap:anywhere] @max-[80px]:!tracking-[-0.04em]">{label}</span>
-        <Arrow className="w-3.5 h-3.5 shrink-0 -mt-0.5 text-muted-foreground in-data-strong:w-[18px] in-data-strong:h-[18px] in-data-strong:-mb-1 in-data-strong:text-foreground @max-[80px]:!w-3.5 @max-[80px]:!h-3.5" aria-hidden />
+        {onOpen && <Arrow className="w-3.5 h-3.5 shrink-0 -mt-0.5 text-muted-foreground in-data-strong:w-[18px] in-data-strong:h-[18px] in-data-strong:-mb-1 in-data-strong:text-foreground @max-[80px]:!w-3.5 @max-[80px]:!h-3.5" aria-hidden />}
       </span>
       <span className={cn('[font-family:var(--font-display)] font-bold text-[17px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere] @max-[80px]:text-[15px]')}>
         {/* What needs a look says so in words, with the mark beside it: no color of its own. */}
         {warn && <AlertCircle className="inline-block w-4 h-4 mr-1 -mt-0.5 align-middle" aria-hidden />}
         {value ?? '…'}
       </span>
-    </button>
+      {sub && <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{sub}</span>}
+    </Box>
   );
 };
 

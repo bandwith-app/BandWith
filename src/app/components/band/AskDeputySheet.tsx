@@ -1,7 +1,7 @@
 import React from 'react';
 import { StatusDot } from '@/app/components/bw/StatusDot';
 import { Capacitor } from '@capacitor/core';
-import { Bell, InstrumentIcon, Loader2, Mail, MessageCircle, MessageSquare } from '@/app/components/icons';
+import { Bell, InstrumentIcon, Loader2, Mail, MessageCircle, MessageSquare, Plus } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { PillButton, PillField } from '@/app/components/bw/Form';
 import { openExternal } from '@/lib/nativeFiles';
@@ -26,6 +26,7 @@ import {
   getDeputyRequestCurrency,
   openDeputyRequest,
   pingDeputyRequest,
+  playsPart,
   rankDeputies,
   smsUrl,
   type Deputy,
@@ -42,6 +43,7 @@ import { amountField } from '@/lib/amount';
 import { currencySymbol, getActiveCurrency, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
+import { NewSubSheet } from './NewSubSheet';
 import { TellSubButtons } from './TellSubButtons';
 
 export interface DeputyRequestContext {
@@ -100,12 +102,11 @@ export const AskDeputySheet: React.FC<{
   ctx: DeputyRequestContext;
   /** The member being replaced. */
   member: { userId?: string | null; name: string; role?: string | null; fee?: number | null } | null;
-  onManage?: () => void;
   /** Overrides how money is written (otherwise with cents, in the request's currency). */
   formatFee?: (n: number) => string;
   /** After a request is created or cancelled. */
   onRequestsChange?: () => void;
-}> = ({ open, onClose, ctx, member, onManage, formatFee, onRequestsChange }) => {
+}> = ({ open, onClose, ctx, member, formatFee, onRequestsChange }) => {
   const t = useT();
   // Re-audit #2 (final audit 12-18): a fee is written in its request's currency, the
   // gig's (what 178 stores), not the band's today. Round 3: shown beside the field
@@ -123,6 +124,7 @@ export const AskDeputySheet: React.FC<{
   const [unavailable, setUnavailable] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const [tries, setTries] = React.useState(0);
+  const [adding, setAdding] = React.useState(false);
   const [requests, setRequests] = React.useState<DeputyRequest[]>([]);
   // Case 197: until the answers are read, nobody looks "not asked" and nothing
   // can be sent (a yes at $300 was asked again at the usual fee). A read that
@@ -168,9 +170,16 @@ export const AskDeputySheet: React.FC<{
     }
   }, [ctx.eventId]);
 
+  /** After a sub is added here: the list again, with what is on screen meanwhile. */
+  const readSubs = async () => {
+    const { data, error: e } = await listDeputies(ctx.bandId);
+    if (e) setTries((n) => n + 1);
+    else setDeputies(data);
+  };
   React.useEffect(() => {
     if (!open) return;
     let alive = true;
+    setAdding(false);
     setDeputies(null);
     setFailed(false);
     setError(null);
@@ -202,6 +211,7 @@ export const AskDeputySheet: React.FC<{
   }, [open, ctx.bandId, ctx.eventId, loadRequests, tries]);
 
   const ranked = React.useMemo(() => rankDeputies(deputies || [], member?.role), [deputies, member?.role]);
+  const plays = ranked.length > 0 && playsPart(ranked[0], member?.role);
   const latest = React.useMemo(() => latestRequestByDeputy(requests), [requests]);
   const role = member?.role && !/^member$/i.test(member.role) ? member.role : null;
   // Final total audit #10: a live request for another musician's spot on this gig is
@@ -535,15 +545,13 @@ export const AskDeputySheet: React.FC<{
         ) : failed ? (
           <LoadFailed message={t('Could not load the subs.')} onRetry={() => setTries((n) => n + 1)} />
         ) : ranked.length === 0 ? (
-          <div className="flex flex-col gap-3 py-4">
-            <EmptyState>{t('No subs yet. Add them in Members, under Subs.')}</EmptyState>
-            {onManage && (
-              <PillButton variant="outline" size="md" onClick={onManage}>
-                {t('Add subs')}
-              </PillButton>
-            )}
-          </div>
+          <EmptyState actions={[{ label: t('Add a sub'), icon: <Plus className="w-4 h-4" />, onClick: () => setAdding(true) }]}>
+            {t('No subs yet. Add the players you trust for each instrument.')}
+          </EmptyState>
         ) : (
+          <>
+          {/* The right instrument is first; when nobody has it, that is said (B6). */}
+          {role && !plays && <p className="bw-body-md text-foreground">{t('No sub for {instrument} yet.', { instrument: instrumentText(role) })}</p>}
           <ul className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-2" aria-label={t('Subs')}>
             {ranked.map((d) => {
               const req = latest[d.id];
@@ -605,7 +613,8 @@ export const AskDeputySheet: React.FC<{
                   )}
                   {ready && !otherSpot && d.user_id && !noLinks && (
                     <div className="flex flex-col gap-1.5">
-                      <PillButton size="sm" variant="primary" fullWidth={false} className="self-start" disabled={!!busy} icon={<Bell className="w-4 h-4" />} onClick={() => void askInApp(d)}>
+                      {/* Asked already: the answer is theirs to give, asking once more is not what to do. */}
+                      <PillButton size="sm" variant={active && mode === 'request' ? 'outline' : 'primary'} fullWidth={false} className="self-start" disabled={!!busy} icon={<Bell className="w-4 h-4" />} onClick={() => void askInApp(d)}>
                         {inAppLabel[mode]}
                       </PillButton>
                       {sentInApp[d.id] && (
@@ -662,6 +671,10 @@ export const AskDeputySheet: React.FC<{
               );
             })}
           </ul>
+          <PillButton variant="outline" icon={<Plus className="w-5 h-5" />} onClick={() => setAdding(true)}>
+            {t('Add a sub')}
+          </PillButton>
+          </>
         )}
         {/* How asking works, after the people: they come first. */}
         {ranked.length > 0 && (
@@ -673,6 +686,7 @@ export const AskDeputySheet: React.FC<{
           </p>
         )}
       </div>
+      <NewSubSheet open={adding} bandId={ctx.bandId} bandName={ctx.bandName} instrument={role} onClose={() => setAdding(false)} onAdded={() => void readSubs()} />
       <BwSheet
         tone="light"
         open={!!confirmCancel}

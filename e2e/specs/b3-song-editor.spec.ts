@@ -255,10 +255,8 @@ test.describe('Block 3 · song page and editor', () => {
     await openRepertoire(app);
     const ed = await openSongEditor(app, 'Ferry Lights', 'Timing');
     await field(app, 'BPM').fill('133');
-    await ed.getByRole('button', { name: app.t('Time signature {time}', { time: '6/8' }), exact: true }).click();
+    await ed.getByRole('combobox', { name: app.t('Time signature') }).selectOption('6/8');
     const two = ed.getByRole('button', { name: app.t('2 bars'), exact: true });
-    // Ferry Lights has a track, and with one nothing counts in: the count is set for the band alone.
-    if (!(await two.count())) await ed.getByRole('tablist', { name: app.t('How you play it') }).getByRole('tab', { name: app.t('Band only'), exact: true }).click();
     await two.click();
     await editorPart(app, 'words');
     await editorPart(app, 'details');
@@ -312,9 +310,9 @@ test.describe('Block 3 · song page and editor', () => {
     const sheet = app.page.getByRole('dialog').filter({ visible: true }).last();
     const files = sheet.getByRole('list', { name: app.t('Files') });
     await expect(files).toContainText('hudson-line-track.m4a');
-    await expect(files).toContainText(`${app.t('Recording')} · ${app.t('Practice, Live, rehearsals')}`);
+    await expect(files).toContainText(`${app.t('Recording')} · ${app.t('Practice, rehearsals, gigs')}`);
     await expect(files).toContainText('ferry-lights-score.pdf');
-    await expect(files).toContainText(`${app.t('Score')} · ${app.t('Practice, Live, rehearsals')}`);
+    await expect(files).toContainText(`${app.t('Score')} · ${app.t('Practice, rehearsals, gigs')}`);
     await expect(files).not.toContainText(app.t('Uploaded'));
     await expect(sheet.getByRole('button', { name: app.t('Add a file'), exact: true })).toBeVisible();
     await expect(files.getByRole('button', { name: /\|/ })).toHaveCount(0);

@@ -3,11 +3,13 @@
  * rider PDF and message). It starts from the app language and can be changed
  * on the share screen; the choice is remembered per client on this device
  * (keyed by email, else name), so the next document for that client opens in
- * the same language. Nothing is stored on the server.
+ * the same language. Nothing is stored on the server; it goes with the account
+ * that leaves the device (leftBehind).
  */
+import { DOC_LANGUAGE_KEY } from '../deviceAccount';
 import { getLocale, LANGUAGES, type Locale } from './index';
 
-const KEY = 'bw-doc-lang-v1';
+const KEY = DOC_LANGUAGE_KEY;
 
 const isLocale = (v: unknown): v is Locale => LANGUAGES.some((l) => l.id === v);
 

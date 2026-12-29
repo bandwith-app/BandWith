@@ -88,7 +88,7 @@ describe('the new account gets it', () => {
     await signUp('a@example.com', 'pw-123456', { full_name: 'Ada' });
     const args = authSignUp.mock.calls[0][0] as unknown as { options: { data: Record<string, string> } };
     authSignUp.mockRestore();
-    expect(args.options.data).toEqual({ full_name: 'Ada', signup_src: 'site-hero', signup_platform: 'web' });
+    expect(args.options.data).toEqual({ full_name: 'Ada', signup_src: 'site-hero', signup_platform: 'web', language: 'en' });
   });
 
   it('Google/Apple: written once, only on a just-created account without one', async () => {

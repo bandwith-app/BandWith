@@ -1,4 +1,5 @@
 import { quoteConditionRows } from '@/lib/quoteConditions';
+import { readable } from '@/lib/fileName';
 import { Quote, QuotePackageOption } from '@/app/data/quotes';
 import { builtinText } from '@/lib/i18n/builtins';
 import { isTbdVenue } from '@/lib/venueTbd';
@@ -17,6 +18,8 @@ import {
 } from '@/lib/services/quoteMath';
 import { ONLINE_DEPOSITS_ENABLED } from './pricing';
 import { safePaymentUrl } from '@/lib/quoteBalance';
+import { quoteMoneyIn } from '@/lib/quoteMoneyIn';
+import type { QuoteMoneyRows } from './quoteMoneyRows';
 import { dateName, intlLocale, loadLocale, translate, type Locale, type TranslateVars } from '@/lib/i18n';
 import { buildTaggedPdf, recordCanvasText, type PdfDocInfo, type PdfTextRun } from './pdfDocument';
 import { BW_INK, BW_LIME, brandTheme, withAlpha } from '@/lib/quoteBrand';
@@ -33,6 +36,8 @@ export interface QuotePdfGenerationResult {
   pdfFile: File;
   pageDataUrls: string[];
   fileName: string;
+  /** An accepted quote: what its money was read as, for the message that goes with the PDF. */
+  moneyRows?: QuoteMoneyRows | null;
 }
 
 const CANVAS_W = 1654; // 200 DPI A4 width
@@ -213,6 +218,12 @@ interface SingleQuotePageParams {
   optionOverride?: QuotePackageOption;
   /** 245: the option the client chose: its lineup and instruments (the quote's totals are already its). */
   chosen?: QuotePackageOption;
+  /** Who in the band recorded the client's yes: said as theirs, never as the client's (F9). */
+  markedBy?: string | null;
+  /** What the client's money is on record as (accepted quotes). */
+  moneyRows?: QuoteMoneyRows | null;
+  asking?: boolean;
+  layout?: 'normal' | 'tight' | 'together';
   lang: Locale;
 }
 
@@ -243,8 +254,12 @@ interface Item {
 const lines = (...rows: (DetailLine | null | false | undefined)[]): DetailLine[] =>
   rows.filter((r): r is DetailLine => !!r && !!r.text && !!r.text.trim());
 
-const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
-  const { quote, bandName, settings, logoImg, signatureImg, optionOverride, lang, chosen } = params;
+const drawQuoteSheets = (params: SingleQuotePageParams): { sheets: Sheet[]; end: number } => {
+  const { quote, bandName, settings, logoImg, signatureImg, optionOverride, lang, chosen, markedBy, moneyRows, asking, layout = 'normal' } = params;
+  const tight = layout === 'tight';
+  /** A gap, smaller when the page is a few lines too long. */
+  const gapOf = (n: number) => (tight ? Math.round(n * 0.6) : n);
+  const lineOf = (n: number) => (tight ? n - 3 : n);
   const tr = trIn(lang);
   const formatMoney = moneyIn(lang);
   const sym = currencySymbol(quote.currency || settings.currency);
@@ -290,6 +305,11 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const depositPct = optionOverride ? optionOverride.depositPercentage : quoteDepositPercent(quote, settings.default_deposit_rate);
   const depositAmount = calculateDepositAmount(total, depositPct);
   const hasDeposit = quote.depositRequired !== false && depositPct > 0 && depositAmount > 0;
+  // F1: what came in, and what is still to pay. Null: nobody has accepted it yet.
+  const paid = moneyRows ? quoteMoneyIn(total, quote.currency || settings.currency, depositAmount, moneyRows.gig, moneyRows.link, !!asking) : null;
+  const accepted = !asking && (!!paid || !!markedBy);
+  const cameIn = paid && (paid.state === 'part' || paid.state === 'paid') ? paid : null;
+  const asksDeposit = hasDeposit && (!paid || paid.state === 'open');
   // A US band says "Sales tax"; everyone else keeps VAT / IVA (quoteTax.ts).
   const taxLabel = quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate, currency: quote.currency }, settings.country);
 
@@ -424,7 +444,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   startSheet();
 
   // ---- header: the band (logo or name) and its contacts; QUOTE, number and dates
-  const top = 104;
+  const top = tight ? 76 : 104;
   if (logoImg && logoImg.width > 0 && logoImg.height > 0) {
     const r = Math.min(380 / logoImg.width, 120 / logoImg.height);
     ctx!.drawImage(logoImg, M, top, logoImg.width * r, logoImg.height * r);
@@ -518,10 +538,12 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const amountSize = fitSize(ctx!, totalText, 800, 92, 44, sw);
   put(ctx!, totalText, sx, ty + 84, fnt(800, amountSize), tk.accent, 'left', sw);
   put(ctx!, taxLabel, sx, ty + 84 + amountSize + 18, fnt(400, 22), withAlpha(tk.fg, 0.75), 'left', sw);
-  if (hasDeposit) {
+  const stubLine = cameIn ? (cameIn.left > 0 ? tr('Balance {amount}', { amount: money(cameIn.left) }) : tr('Paid in full')) : '';
+  if (stubLine) put(ctx!, stubLine, sx, ty + tH - 66, fnt(600, 22), tk.fg, 'left', sw);
+  if (asksDeposit) {
     put(ctx!, `${tr('Deposit {amount}', { amount: money(depositAmount) })} · ${depositPct}%`, sx, ty + tH - 66, fnt(600, 22), tk.fg, 'left', sw);
   }
-  y = ty + tH + 40;
+  y = ty + tH + gapOf(40);
 
   // ---- who it's for, and the show
   const colW = (WIDTH - 60) / 2;
@@ -540,7 +562,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
     tr('The show'),
     [lineup, setsText, quote.venueAddress].filter(Boolean) as string[],
   );
-  y = Math.max(forEnd, showEnd) + 30;
+  y = Math.max(forEnd, showEnd) + gapOf(30);
 
   // ---- the items
   ensure(140, false);
@@ -556,7 +578,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
       wrapTextLines(ctx!, d.text, detailW - x0).forEach((t, k) => rows.push({ label: k === 0 ? d.label : undefined, text: t }));
     }
     const shown = rows.slice(0, 6);
-    const h = 32 + shown.length * 28 + 20;
+    const h = 32 + shown.length * 28 + gapOf(20);
     ensure(h, true);
     put(ctx!, String(i + 1).padStart(2, '0'), M, y + 5, fnt(500, 19, MONO), FAINT);
     put(ctx!, it.title, M + 64, y, fnt(700, 25), BW_INK, 'left', detailW);
@@ -569,11 +591,21 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
     });
     y += h;
     ctx!.fillStyle = LINE;
-    ctx!.fillRect(M, y - 12, WIDTH, 2);
+    ctx!.fillRect(M, y - gapOf(12), WIDTH, 2);
   });
 
   // ---- the totals, the total highlighted (lime, or a tint of the band's colour)
-  const rows = 3 + (hasDiscount ? 2 : 0) + (hasDeposit ? 1 : 0);
+  // What came in is taken off line by line, down to what is left.
+  const after: [string, string][] = cameIn
+    ? [
+        ...(cameIn.deposit > 0 ? ([[tr('Deposit received'), `−${money(cameIn.deposit)}`]] as [string, string][]) : []),
+        ...(cameIn.other > 0 ? ([[tr('Already paid'), `−${money(cameIn.other)}`]] as [string, string][]) : []),
+        [tr('Balance'), money(cameIn.left)],
+      ]
+    : asksDeposit
+      ? [[tr('Deposit {percent}%', { percent: depositPct }), money(depositAmount)]]
+      : [];
+  const rows = 3 + (hasDiscount ? 2 : 0) + after.length;
   ensure(rows * 36 + 100);
   y += 10;
   const tx = M + WIDTH * 0.48;
@@ -581,7 +613,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const totalRow = (label: string, value: string) => {
     put(ctx!, label, tx, y, fnt(400, 24), MUTE, 'left', tw - 260);
     put(ctx!, value, RIGHT, y, fnt(500, 24), BW_INK, 'right', 260);
-    y += 36;
+    y += lineOf(36);
   };
   totalRow(tr('Subtotal'), money(grossSubtotal));
   if (hasDiscount) {
@@ -596,26 +628,43 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   put(ctx!, tr('Total'), tx, y + 15, fnt(800, 30), BW_INK);
   put(ctx!, totalText, RIGHT, y + 15, fnt(800, 30), BW_INK, 'right');
   y += 62 + 12;
-  if (hasDeposit) totalRow(tr('Deposit {percent}%', { percent: depositPct }), money(depositAmount));
+  for (const [label, value] of after) totalRow(label, value);
 
-  // ---- the payment plan: accept → deposit → balance
-  ensure(210);
-  y += 24;
-  put(ctx!, tr('Payment plan'), M, y, fnt(800, 28), BW_INK);
-  y += 46;
-  const plan: [string, string][] = [[tr('Accept'), tr('By {date}', { date: docDate(validUntil, lang) })]];
-  if (hasDeposit) {
+  // ---- the payment plan: accept → deposit → balance, or what came in and what is left
+  const yesOn = docDay(moneyRows?.link?.responded_at);
+  const plan: [string, string][] = [
+    accepted
+      ? [tr('Accepted'), markedBy ? tr('Marked as accepted by {name}', { name: markedBy }) : yesOn ? docDate(yesOn, lang) : '']
+      : [tr('Accept'), tr('By {date}', { date: docDate(validUntil, lang) })],
+  ];
+  if (cameIn) {
+    if (cameIn.deposit > 0 && (cameIn.left > 0 || cameIn.other > 0)) plan.push([tr('Deposit received'), money(cameIn.deposit)]);
+    if (cameIn.other > 0 && cameIn.left > 0) plan.push([tr('Already paid'), money(cameIn.other)]);
+    plan.push(
+      cameIn.left > 0
+        ? [tr('Balance {amount}', { amount: money(cameIn.left) }), cameIn.dueDate ? tr('By {date}', { date: docDate(docDay(cameIn.dueDate) ?? validUntil, lang) }) : tr('Closer to the date')]
+        : [tr('Paid in full'), money(cameIn.deposit + cameIn.other)],
+    );
+  } else if (paid?.state === 'closed') {
+    // Called off, or how much came in is still to say: nothing is asked.
+  } else if (hasDeposit) {
     plan.push([tr('Deposit {amount}', { amount: money(depositAmount) }), tr('{percent}% · to confirm the date', { percent: depositPct })]);
     plan.push([tr('Balance {amount}', { amount: money(Math.max(0, total - depositAmount)) }), tr('Closer to the date')]);
   } else {
     plan.push([tr('Payment {amount}', { amount: totalText }), tr('Closer to the date')]);
   }
+  ensure(210);
+  y += gapOf(24);
+  put(ctx!, tr('Payment plan'), M, y, fnt(800, 28), BW_INK);
+  y += lineOf(46);
   const gap = 20;
   const boxW = (WIDTH - gap * (plan.length - 1)) / plan.length;
   const boxH = 112;
+  // The outlined one is where it stands now.
+  const at = !accepted ? 0 : cameIn ? plan.length - 1 : Math.min(1, plan.length - 1);
   plan.forEach(([head, note], i) => {
     const x = M + i * (boxW + gap);
-    ctx!.strokeStyle = i === 0 ? BW_INK : '#D9D6D2';
+    ctx!.strokeStyle = i === at ? BW_INK : '#D9D6D2';
     ctx!.lineWidth = 3;
     roundRect(ctx!, x, y, boxW, boxH, 20);
     ctx!.stroke();
@@ -623,33 +672,35 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
     put(ctx!, head, x + 24, y + 44, fnt(700, 25), BW_INK, 'left', boxW - 48);
     put(ctx!, note, x + 24, y + 78, fnt(400, 20), MUTE, 'left', boxW - 48);
   });
-  y += boxH + 26;
+  y += boxH + gapOf(26);
 
   // ---- how to pay: the band's bank details, its card payment link, a QR code to it
-  const bank = quote.showBankDetailsOnPdf !== false ? bankDetailRows(settings, lang) : [];
-  const cardLink = safePaymentUrl(settings.stripe_payment_link);
-  const paypal = ONLINE_DEPOSITS_ENABLED && settings.paypal_link ? settings.paypal_link : null;
+  // Nothing left to pay: none of it. A balance already asked: the ways it was asked with.
+  const asks = !paid || paid.state === 'open' || paid.state === 'part';
+  const bank = asks && paid?.bank !== false && quote.showBankDetailsOnPdf !== false ? bankDetailRows(settings, lang) : [];
+  const cardLink = asks && paid?.card !== false ? safePaymentUrl(settings.stripe_payment_link) : null;
+  const paypal = asks && ONLINE_DEPOSITS_ENABLED && settings.paypal_link ? settings.paypal_link : null;
   const payRows: [string, string][] = bank.map((r) => [r.label, r.value]);
   if (cardLink) payRows.push([tr('Card'), cardLink.replace(/^https:\/\//, '')]);
   if (paypal) payRows.push(['PayPal', paypal]);
-  if (payRows.length && quote.quoteNumber) payRows.push([tr('Reference'), hasDeposit ? `${quote.quoteNumber} · ${tr('Deposit')}` : quote.quoteNumber]);
+  if (payRows.length && quote.quoteNumber) payRows.push([tr('Reference'), cameIn ? tr('{ref} · Balance', { ref: quote.quoteNumber }) : hasDeposit ? `${quote.quoteNumber} · ${tr('Deposit')}` : quote.quoteNumber]);
   const qr = cardLink ? encodeQr(cardLink) : null;
   if (payRows.length) {
     const qrBox = qr ? 250 : 0;
-    const payH = Math.max(80 + payRows.length * 38 + 18, qr ? qrBox + 70 : 0);
+    const payH = Math.max(80 + payRows.length * lineOf(38) + 18, qr ? qrBox + 70 : 0);
     ensure(payH + 60);
     ctx!.strokeStyle = BW_INK;
     ctx!.lineWidth = 3;
     roundRect(ctx!, M, y, WIDTH, payH, 24);
     ctx!.stroke();
-    put(ctx!, hasDeposit ? tr('How to pay the deposit') : tr('How to pay'), M + 36, y + 28, fnt(800, 27), BW_INK);
+    put(ctx!, cameIn ? tr('How to pay the balance') : hasDeposit ? tr('How to pay the deposit') : tr('How to pay'), M + 36, y + 28, fnt(800, 27), BW_INK);
     let ry = y + 78;
     const vx = M + 36 + 290;
     const vw = WIDTH - 36 - 290 - (qr ? qrBox + 60 : 36);
     for (const [label, value] of payRows) {
       put(ctx!, label.toUpperCase(), M + 36, ry + 5, fnt(500, 18, MONO), MUTE, 'left', 270);
       put(ctx!, value, vx, ry, fnt(600, 24), BW_INK, 'left', vw);
-      ry += 38;
+      ry += lineOf(38);
     }
     if (qr) {
       // Whole pixels per module (crisp edges), four modules of quiet zone.
@@ -665,11 +716,12 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
       );
       put(ctx!, tr('Scan to pay by card'), qx + side / 2, qy + side + 8, fnt(600, 19), BW_INK, 'center', side + 40);
     }
-    y += payH + 18;
+    y += payH + gapOf(18);
   }
-  ensure(40);
+  // Said yes already: nothing to accept.
+  if (!accepted) ensure(40);
   ctx!.font = fnt(400, 22);
-  for (const line of wrapTextLines(ctx!, tr('To accept, open the quote link {band} sent you, or reply to them.', { band: bandName }), WIDTH)) {
+  for (const line of accepted ? [] : wrapTextLines(ctx!, tr('To accept, open the quote link {band} sent you, or reply to them.', { band: bandName }), WIDTH)) {
     put(ctx!, line, M, y, fnt(400, 21), MUTE);
     y += 28;
   }
@@ -677,12 +729,17 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   // ---- 12-20 #127: the conditions the band chose (cancellation, how to pay,
   // the hotel), the same rows as the client's page
   const conditionRows = quoteConditionRows(quote, lang, money);
+  // F7: what is left would stand alone on the next page: the conditions, the terms and the signature go there together.
+  if (layout === 'together') {
+    startSheet();
+    continuedHeader();
+  }
   if (conditionRows.length) {
     // The title with at least the first row's first lines (never alone at the bottom).
     ensure(18 + 32 + 2 * 28 + 12);
-    y += 18;
+    y += gapOf(18);
     put(ctx!, tr('Booking conditions').toUpperCase(), M, y, fnt(500, 18, MONO), MUTE);
-    y += 32;
+    y += lineOf(32);
     const condLabelW = 290;
     const condValueW = WIDTH - condLabelW;
     for (const row of conditionRows) {
@@ -695,9 +752,9 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
       valueLines.forEach((line, k) => {
         if (k > 0) ensure(28 + 12);
         put(ctx!, line, M + condLabelW, y, fnt(400, 21), BW_INK, 'left', condValueW);
-        y += 28;
+        y += lineOf(28);
       });
-      y += 12;
+      y += gapOf(12);
     }
   }
 
@@ -710,14 +767,14 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const textBlock = (label: string, body: string, max: number) => {
     if (!body.trim()) return;
     ensure(76);
-    y += 18;
+    y += gapOf(18);
     put(ctx!, label.toUpperCase(), M, y, fnt(500, 18, MONO), MUTE);
-    y += 28;
+    y += lineOf(28);
     ctx!.font = fnt(400, 20);
     for (const line of wrapTextLines(ctx!, body.trim(), WIDTH).slice(0, max)) {
       ensure(28);
       put(ctx!, line, M, y, fnt(400, 20), BW_INK);
-      y += 27;
+      y += lineOf(27);
     }
   };
   textBlock(tr('Notes'), quote.clientNotes || '', 8);
@@ -726,8 +783,8 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   // ---- the signer: their signature image when they added one, never an imitation
   const signerName = settings.signer_name || bandName;
   const sigH = signatureImg && signatureImg.width > 0 && signatureImg.height > 0 ? 120 : 0;
-  ensure(sigH + 90);
-  y += 26;
+  ensure(sigH + (tight ? 78 : 90));
+  y += gapOf(26);
   const sigX = RIGHT - 480;
   if (sigH && signatureImg) {
     const r = Math.min(360 / signatureImg.width, 110 / signatureImg.height);
@@ -739,7 +796,20 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   put(ctx!, signerName, sigX, y + 14, fnt(700, 26), BW_INK, 'left', 480);
   if (settings.signer_role) put(ctx!, settings.signer_role, sigX, y + 50, fnt(400, 22), MUTE, 'left', 480);
 
-  return sheets;
+  return { sheets, end: y };
+};
+
+/** Less than this on the last page is a leftover (the signature, a line or two of terms), not a page. */
+const LEFTOVER = 200 + 420;
+
+/** The quote's pages. A leftover comes back on the page before it, a little tighter; it doesn't fit: it takes the conditions and the terms with it. */
+const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
+  const as = drawQuoteSheets(params);
+  if (as.sheets.length < 2 || as.end > LEFTOVER) return as.sheets;
+  const tight = drawQuoteSheets({ ...params, layout: 'tight' });
+  if (tight.sheets.length < as.sheets.length) return tight.sheets;
+  const together = drawQuoteSheets({ ...params, layout: 'together' });
+  return together.sheets.length === as.sheets.length ? together.sheets : as.sheets;
 };
 
 /** Every page: a rule, the band and its tax ID, the page number, the BandWith mark (plans without branding). */
@@ -1154,10 +1224,17 @@ export async function generateQuotePdf(
   /** Language the client reads (default English, as before). */
   lang: Locale = 'en',
   /** Paid plans §4.3: the "Made with BandWith" mark (madeWithMark(plan)). */
-  opts: { madeWith?: boolean } = {},
+  opts: {
+    madeWith?: boolean;
+    markedBy?: string | null;
+    /** The client is asked about a change of what they accepted: there is a yes to give, whatever came in. */
+    asking?: boolean;
+  } = {},
 ): Promise<QuotePdfGenerationResult> {
   // Only the app language is loaded at startup; the client's may not be.
   await loadLocale(lang);
+  // F1: an accepted quote says what came in, whoever makes the paper. Read here, so that none can forget it.
+  const moneyRows = quote.id && String(quote.status || '').toUpperCase() === 'ACCEPTED' ? await (await import('./quoteMoneyRows')).readQuoteMoneyRows({ id: quote.id, convertedToEventId: quote.convertedToEventId }) : null;
   const mark = opts.madeWith ? translate(lang, 'Made with BandWith') : null;
   const [logoImg, signatureImg] = await Promise.all([
     loadImageSafe(settings.band_logo_url),
@@ -1181,7 +1258,7 @@ export async function generateQuotePdf(
   } else {
     // 245: the option the client chose names the lineup (the quote's money is already that option's).
     const chosen = chosenOption(quote);
-    sheets.push(...renderQuoteSheets({ quote, bandName, settings, logoImg, signatureImg, lang, chosen }));
+    sheets.push(...renderQuoteSheets({ quote, bandName, settings, logoImg, signatureImg, lang, chosen, markedBy: opts.markedBy, moneyRows, asking: opts.asking }));
   }
   drawFooters(sheets, bandName, settings, lang, mark);
   const pages: RenderedPage[] = sheets.map((s) => ({ dataUrl: s.canvas.toDataURL('image/jpeg', 0.94), text: s.text }));
@@ -1189,9 +1266,9 @@ export async function generateQuotePdf(
   const pageDataUrls = pages.map((p) => p.dataUrl);
   const title = [translate(lang, 'Event Quote'), quote.quoteNumber, bandName, quote.clientName].filter(Boolean).join(' · ');
   const pdfBlob = buildPdfBlobFromJpegDataUrls(pageDataUrls, { title, lang, text: pages.map((p) => p.text) });
-  const safeBand = (bandName || 'Band').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const safeClient = (quote.clientName || 'Client').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const docWord = translate(lang, 'Quote').normalize('NFD').replace(/[^a-zA-Z0-9_-]/g, '');
+  const safeBand = readable(bandName || 'Band').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeClient = readable(quote.clientName || 'Client').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const docWord = readable(translate(lang, 'Quote')).replace(/[^a-zA-Z0-9_-]/g, '');
   const fileName = `${docWord || 'Quote'}_${safeBand}_${safeClient}.pdf`;
   const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
 
@@ -1200,6 +1277,7 @@ export async function generateQuotePdf(
     pdfFile,
     pageDataUrls,
     fileName,
+    moneyRows,
   };
 }
 

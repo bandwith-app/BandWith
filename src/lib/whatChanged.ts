@@ -1,5 +1,6 @@
 import type { InboxRow } from './inboxDuplicates';
 import { notificationBandId } from './notificationRouting';
+import { cantOn, type Nightly } from './oneNight';
 
 /** A row of the bell's list, as the app has it. */
 export interface ChangeRow extends InboxRow {
@@ -10,7 +11,7 @@ export interface ChangeRow extends InboxRow {
 /** The app's own data now: what a line is checked against. Undefined: gone, or not read. */
 export interface Present {
   event: (eventId: string) => { title: string; date: string; time?: string | null; status?: string | null; setlistId?: string | null; over: boolean; currency?: string | null } | undefined;
-  answer: (eventId: string, userId: string) => { name: string; status?: string | null } | undefined;
+  answer: (eventId: string, userId: string) => ({ name: string; status?: string | null; left?: boolean } & Nightly) | undefined;
   /** The reader's own fee and payout. */
   mine: (eventId: string) => { fee?: number; paid: boolean };
   /** Someone in the band now: their name. */
@@ -29,6 +30,10 @@ export interface Change<T extends ChangeRow = ChangeRow> {
   date?: string;
   time?: string | null;
   name?: string;
+  /** `out` and `in`: only that night of a rehearsal that repeats (355). */
+  night?: string;
+  /** `out`: they left the band. */
+  left?: boolean;
   amount?: number;
   /** The amount's, when the gig has one saved; none: the band's. */
   currency?: string | null;
@@ -38,6 +43,8 @@ export interface Change<T extends ChangeRow = ChangeRow> {
 export interface ChangesAbove {
   eventIds: readonly string[];
   kinds: readonly ChangeKind[];
+  /** The date it shows: who can't on another night isn't said there. */
+  night?: string;
 }
 
 const DAYS = 7;
@@ -91,7 +98,12 @@ function changeOf(row: ChangeRow, now: Present, today: string): Omit<Change, 'ro
       if (row.type === 'event_confirmed' && d.gig_confirmed) return lower(event.status) === 'confirmed' ? { kind: 'confirmed', ...about } : null;
       const who = now.answer(eventId, String(d.member_user_id ?? ''));
       const answer = row.type === 'member_dropped_out' ? 'declined' : 'confirmed';
-      return who && lower(who.status) === answer ? { kind: answer === 'declined' ? 'out' : 'in', name: who.name, ...about } : null;
+      if (d.kind === 'one_night') {
+        const night = day(d.occurrence_date);
+        if (!who || night < today || lower(who.status) !== 'confirmed' || cantOn(who, night) !== (answer === 'declined')) return null;
+        return { kind: answer === 'declined' ? 'out' : 'in', name: who.name, night, ...about };
+      }
+      return who && lower(who.status) === answer ? { kind: answer === 'declined' ? 'out' : 'in', name: who.name, ...(answer === 'declined' && who.left ? { left: true } : {}), ...about } : null;
     }
     case 'setlist_updated':
       return text(d.setlist_id) && d.setlist_id === event.setlistId ? { kind: 'setlist', ...about } : null;
@@ -125,7 +137,7 @@ export function whatChanged<T extends ChangeRow>(
     const change = changeOf(row, present, today);
     if (!change) continue;
     // Said above already: the line before it may still be news.
-    if (above && change.eventId && above.eventIds.includes(change.eventId) && above.kinds.includes(change.kind)) continue;
+    if (above && change.eventId && above.eventIds.includes(change.eventId) && above.kinds.includes(change.kind) && (!change.night || change.night === above.night)) continue;
     const about = change.eventId ?? `${change.kind}-${change.name}`;
     if (told.has(about)) continue;
     told.add(about);

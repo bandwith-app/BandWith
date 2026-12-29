@@ -18,9 +18,16 @@ import {
   type RegiaPlayer,
   type RegiaPlayerSnapshot,
 } from '@/lib/regiaAudio';
+import { setClickRight } from '@/lib/liveAudio';
+import { liveTrackUrl, playsInLive, type LiveTrackSong } from '@/lib/track/live';
+import { usePreparer, type MixJob, type MixState } from '@/lib/track/prepare';
+import { mustBeMade, outputNow, setOutput as setTrackOutput, signOf, type Playing } from '@/lib/track/playing';
+import { useClickTrack } from '@/app/components/songs/track/useClickTrack';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from '@/lib/previousRecording';
 import { audioStart } from '@/lib/playSequence';
 import { stopPlayer } from '@/lib/audioPlayer';
+import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { currentAudioOutput, onAudioInterruption, onAudioOutputChange, outputWarning, setPlaybackSession, type AudioOutput } from '@/lib/audioOutput';
 import { replaceSetlistSongs, type SetlistExpected } from '@/lib/services/songs';
 import { overMine } from '@/lib/setlistOver';
@@ -33,7 +40,7 @@ import { useAudioDownloads, type SongAudio } from './useAudioDownloads';
 export type { SongAudio };
 
 /** A setlist song as the Regia needs it (setlist_songs row id, song id, its audio file). */
-export interface RegiaSong {
+export interface RegiaSong extends LiveTrackSong {
   id?: string;
   songId?: string;
   setNumber?: number;
@@ -72,6 +79,26 @@ const writeOn = (eventId: string | undefined, on: boolean) => {
 const nowMs = () => Date.now();
 /** The playhead's clock (stageClick nowMs): the cue is in it. */
 const clockNow = () => performance.timeOrigin + performance.now();
+
+/** A kept Play starts by itself only if its file is there this soon after the tap: later, nobody is waiting for it. */
+export const KEPT_MS = 5000;
+/** A count made elsewhere: the phone that plays joins it this far past bar 1 at most. */
+export const KEPT_JOIN_MS = 15_000;
+/** A second tap this soon is the same one (useNoStrayTaps): it calls nothing off. */
+const AGAIN_MS = 500;
+/** A Play kept until its file is made. `off`: something happened since the tap, so it won't start by itself. */
+interface Kept {
+  row: string;
+  then: 'play' | 'now' | 'toggle' | 'cue';
+  at: number;
+  /** After this moment it is let go. */
+  until: number;
+  sign: string | null;
+  output: string | null;
+  off: boolean;
+  /** How many taps asked: each one shows its line again. */
+  asks: number;
+}
 
 interface Options {
   eventId?: string;
@@ -206,9 +233,25 @@ export type RegiaError =
   | { kind: 'no-audio'; title: string }
   | { kind: 'insert' }
   /** Another admin changed the setlist meanwhile: nothing added, the list reloads, pick again. */
-  | { kind: 'changed' };
+  | { kind: 'changed' }
+  /** Its file in tonight's key, or with its click, isn't made yet: nothing plays in its place. */
+  | { kind: 'mix'; title: string };
+
+/** The song in front waits for its file, or it couldn't be made. */
+export interface RegiaMix {
+  title: string;
+  state: Exclude<MixState, 'ready' | 'later'>;
+  /** The file's own key, when the key is what changes; null: only the click. */
+  key: string | null;
+  /** The key being made, when the key is what changes. */
+  to?: string;
+}
 
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
+
+/** How long a track in another key, or with its click, is waited for: by hand, and with the band already counting. */
+const MIX_MS = 8_000;
+const MIX_COUNTED_MS = 1_500;
 
 /** What Play is asked for: `id` is the setlist's row, `songId` the song itself. */
 interface StartSong {
@@ -236,7 +279,22 @@ const letGo = (src: PlayableAudio | null) => {
  * sound together), or refused, the previous recording saved here (`why`). With none, the link has GIVE_UP_MS (`slow`).
  * A link that answers later changes nothing. Null: nobody waits for it any more (`current`).
  */
-async function loadRecording(player: RegiaPlayer, ref: string, songId: string, current: () => boolean): Promise<{ ok: boolean; local: boolean; why?: PreviousWhy; slow?: boolean } | null> {
+export async function loadRecording(player: RegiaPlayer, ref: string, songId: string, current: () => boolean, how: Playing | null, patience: number): Promise<{ ok: boolean; local: boolean; why?: PreviousWhy; slow?: boolean; mix?: boolean } | null> {
+  if (how) {
+    // Made ahead, when the setlist opens. Another key or the click not there in time: nothing plays, never the file as
+    // it is by itself. A level alone: the file as it is, never silence.
+    let late = false;
+    const making = liveTrackUrl(ref, songId, how).then((url) => {
+      if (url && (late || !current())) URL.revokeObjectURL(url);
+      return url;
+    });
+    const url = await within(making, patience);
+    late = true;
+    if (!current()) return null;
+    if (url && (await player.load(url))) return current() ? { ok: true, local: true } : null;
+    if (!current()) return null;
+    if (mustBeMade(how)) return { ok: false, local: false, mix: true };
+  }
   const asked = Date.now();
   const link = { src: null as PlayableAudio | null, ok: false, live: true };
   const coming = (async () => {
@@ -276,6 +334,9 @@ async function loadRecording(player: RegiaPlayer, ref: string, songId: string, c
 }
 
 const asIs = (id: string | null) => id;
+
+/** What a file sounds like once loaded: which one, its key, its click side. */
+const soundOf = (ref: string, how: Playing | null) => (how ? signOf(ref, how) : ref);
 
 const IDLE: RegiaPlayerSnapshot = { status: 'idle', positionMs: 0, durationMs: null };
 
@@ -340,6 +401,100 @@ export function useStageRegia({
     setLeadAsk(null);
   }, []);
   const [lostTo, setLostTo] = useState<string | null>(null);
+  /** Track left, click right: chosen on this device (Track, Sound), and only with a plan that has it. */
+  const paidClick = useClickTrack(bandId);
+  /** Drawn again after the output is changed here. */
+  const [, setOutputs] = useState(0);
+  const split = on && paidClick && outputNow() === 'split';
+  /** Songs played as their file is, because it was asked for. */
+  const [asItIsFor, setAsItIsFor] = useState<ReadonlySet<string>>(() => new Set());
+  // “Play in …” holds for this time on stage only.
+  useEffect(() => {
+    if (!open) setAsItIsFor((was) => (was.size ? new Set() : was));
+  }, [open]);
+  const howOf = useCallback((s: LiveTrackSong & { id?: string; songId?: string }) => (s.audio && !asItIsFor.has(s.songId ?? s.id ?? '') ? playsInLive(s, split) : null), [asItIsFor, split]);
+  const howRef = useRef(howOf);
+  howRef.current = howOf;
+  // The whole setlist is made ready from the song in front on, one file at a time.
+  const here = Math.max(0, songs.findIndex((s) => s.id === currentId));
+  const jobs = useMemo(
+    () =>
+      on
+        ? [...songs.slice(here), ...songs.slice(0, here)].flatMap((s): MixJob[] => {
+            const how = howOf(s);
+            return how ? [{ ref: s.audio!, songId: s.songId ?? s.id ?? null, how }] : [];
+          })
+        : [],
+    [on, songs, here, howOf],
+  );
+  const mixes = usePreparer(jobs);
+  /**
+   * A Play tapped (or counted in by who leads: `cue`) while its file is still being made: kept and said beside Play.
+   * It starts by itself only when nothing at all changed and it was quick; else it is let go and the bar says so.
+   */
+  const [kept, setKeptState] = useState<Kept | null>(null);
+  const keptRef = useRef<Kept | null>(null);
+  /** Let go: `ready` (tap Play), or `late` (the band is playing this song and its track isn't). */
+  const [over, setOver] = useState<{ row: string; why: 'ready' | 'late' } | null>(null);
+  const setKept = useCallback((next: Kept | null) => {
+    keptRef.current = next;
+    setKeptState(next);
+  }, []);
+  /** A Play, a Stop or a Pause: nothing waits and nothing is said about it any more. */
+  const forgetKept = useCallback(() => {
+    setKept(null);
+    setOver(null);
+  }, [setKept]);
+  const spoil = useCallback(() => {
+    if (keptRef.current && !keptRef.current.off) setKept({ ...keptRef.current, off: true });
+  }, [setKept]);
+  /** Somebody in the band counts (StageMode says): a kept Play never starts by itself. */
+  const byBand = useRef(false);
+  /** Where this row's file is: `ready` also when it has nothing to make. */
+  const mixOf = (row: string) => {
+    const s = songs.find((x) => x.id === row);
+    const how = on && s ? howRef.current(s) : null;
+    return !s?.audio || !how || !mustBeMade(how) ? ('ready' as const) : mixes.state({ ref: s.audio, how });
+  };
+  const mixOfRef = useRef(mixOf);
+  mixOfRef.current = mixOf;
+  /** Not made yet, and on its way (one that failed says why instead, at once). */
+  const inTheMaking = useCallback((row: string | undefined) => !!row && ['preparing', 'later'].includes(mixOfRef.current(row)), []);
+  /** Keeps a Play for `row`; `bar1`: the count made elsewhere it joins. */
+  const holdPlay = useCallback(
+    (row: string, then: Kept['then'], bar1?: number) => {
+      const s = ctx.current.songs.find((x) => x.id === row);
+      const now = clockNow();
+      setOver(null);
+      const asks = keptRef.current?.row === row ? keptRef.current.asks + 1 : 0;
+      setKept({
+        asks,
+        row,
+        then,
+        at: now,
+        until: then === 'cue' ? (bar1 ?? now) + KEPT_JOIN_MS : now + KEPT_MS,
+        sign: s?.audio ? soundOf(s.audio, howRef.current(s)) : null,
+        output: routeRef.current.now,
+        off: document.hidden || !!callRef.current || (then !== 'cue' && byBand.current),
+      });
+    },
+    [setKept],
+  );
+  /**
+   * Tapped again while it still promises to play: called off, and nothing else is touched. False: nothing to call off
+   * (nothing waits for `row`, or it wouldn't start by itself any more): the tap asks again.
+   */
+  const callOff = useCallback(
+    (row: string | undefined) => {
+      const k = keptRef.current;
+      if (!k || k.row !== row || k.off || clockNow() > k.until || !inTheMaking(row)) return false;
+      if (clockNow() - k.at >= AGAIN_MS) setKept(null);
+      return true;
+    },
+    [setKept, inTheMaking],
+  );
+  /** When bar 1 of the count being followed is. */
+  const bar1Of = (cue: RegiaCue) => cue.startAt ?? cue.zeroAt + ((ctx.current.songs.find((s) => s.id === cue.songId) as { firstDownbeatMs?: number | null } | undefined)?.firstDownbeatMs ?? 0);
   /** Someone else's Regia (what plays on the band's stage now). */
   const [remote, setRemote] = useState<{ state: RegiaState; receivedAt: number } | null>(null);
   const remoteRef = useRef(remote);
@@ -361,6 +516,17 @@ export function useStageRegia({
    * song's file under the new title (#296 round 3).
    */
   const fileRef = useRef<string | null>(null);
+  /** How the file in the player was loaded (its row, `soundOf`, the click on one side). */
+  const [sound, setSoundState] = useState<{ id: string; sign: string; split: boolean } | null>(null);
+  const soundRef = useRef(sound);
+  const holdsSound = useCallback((next: typeof sound) => {
+    soundRef.current = next;
+    setSoundState(next);
+  }, []);
+  /** A Play still on its way (its file, then its moment), and how it loads it. */
+  const startingRef = useRef<{ op: number; id: string; sign: string | null; keep: number } | null>(null);
+  /** The loaded song's file on its way in again, to sound as it is asked for now: from where it was. */
+  const swapRef = useRef<{ op: number; id: string; sign: string; at: number; was: RegiaPlayerSnapshot['status']; done: Promise<boolean> } | null>(null);
   const [error, setError] = useState<RegiaError | null>(null);
   /** A song's recording is on its way into the player: its link asked for, or its file. */
   const [opening, setOpening] = useState(false);
@@ -560,7 +726,10 @@ export function useStageRegia({
   /** The song as the band has it: silent here, it still plays. */
   const bandSnap = useCallback((s: RegiaPlayerSnapshot): RegiaPlayerSnapshot => {
     const tk = takenRef.current;
-    return tk ? { ...s, status: 'playing', positionMs: Math.max(0, Math.round(placeNow(tk))) } : s;
+    if (tk) return { ...s, status: 'playing', positionMs: Math.max(0, Math.round(placeNow(tk))) };
+    // The file is being loaded again: the song has not moved.
+    const again = swapRef.current;
+    return again && again.op === playOp.current ? { ...s, status: 'ready', positionMs: again.at } : s;
   }, [placeNow]);
 
   // ── Sending ──────────────────────────────────────────────────────────
@@ -607,8 +776,9 @@ export function useStageRegia({
     giveBack();
     setLoadedId(null);
     setOpening(false);
+    forgetKept();
     setSnap(IDLE);
-  }, [giveBack]);
+  }, [giveBack, forgetKept]);
 
   // ── Receiving ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -758,12 +928,29 @@ export function useStageRegia({
   useEffect(() => {
     const prev = lastStatus.current;
     lastStatus.current = status;
-    if (!on || prev === status) return;
+    if (!on || prev === status || swapRef.current?.op === playOp.current) return;
     if (['playing', 'paused', 'ended', 'ready'].includes(status)) publish({ on: true });
   }, [on, status, publish]);
 
   // ── Playing ──────────────────────────────────────────────────────────
-  const start = useCallback(
+  /** The recording didn't load: said on the card, and the band has the song with nothing playing. */
+  const notLoaded = useCallback((title: string, ref: string, got: { local: boolean; slow?: boolean }) => {
+    const known = audioRef.current[ref];
+    // Not on the device yet and the link can't stream (Drive on iOS): it's coming, wait.
+    const pending = !got.local && online() && (known?.state === 'queued' || known?.state === 'downloading');
+    setError({
+      kind: 'load',
+      title,
+      reason: pending
+        ? 'pending'
+        : got.slow && online()
+          ? 'slow'
+          : audioFailureFor({ online: online(), downloadReason: known?.state === 'failed' ? known.reason : undefined, local: got.local }),
+    });
+    publish({ on: true, playing: false, positionMs: 0, durationMs: null });
+  }, [publish, audioRef]);
+
+  const begin = useCallback(
     /** `at`: live v2, when position 0 of the file plays (this device's clock); absent: now, from where it is. `from`: not before then. */
     async (song: StartSong, at?: number, from?: number) => {
       const player = playerRef.current;
@@ -771,12 +958,23 @@ export function useStageRegia({
       const op = ++playOp.current;
       const current = () => playOp.current === op && playerRef.current === player;
       askedRef.current = [song, at, from];
+      const how = howRef.current(ctx.current.songs.find((x) => x.id === song.id) ?? song);
+      const sign = song.audio ? soundOf(song.audio, how) : null;
+      // Asked again while the last ask for it is on its way: its place goes with it.
+      const onWay = startingRef.current?.id === song.id && startingRef.current.op === op - 1 ? startingRef.current.keep : 0;
+      const before = player.snapshot();
+      // Loaded again only to sound otherwise: asked for by hand, it goes on from its place.
+      const stale = fileRef.current === song.id && soundRef.current?.sign !== sign;
+      const keep = stale && at == null && ['paused', 'ready', 'playing'].includes(before.status) ? before.positionMs : at == null ? onWay : 0;
+      startingRef.current = { op, id: song.id, sign, keep };
+      // This is the start: nothing else waits.
+      forgetKept();
       giveBack();
       dryRef.current = null;
       setError(null);
       setOpening(false);
       // Counted in again with only the previous recording here: the new one may have come.
-      if (fileRef.current !== song.id || ['idle', 'error'].includes(player.snapshot().status) || (at != null && standInRef.current?.id === song.id)) {
+      if (fileRef.current !== song.id || stale || ['idle', 'error'].includes(player.snapshot().status) || (at != null && standInRef.current?.id === song.id)) {
         // The card shows this song from now on (also when it can't play: the message is about it).
         loadedRef.current = { id: song.id, title: song.title };
         fileRef.current = null;
@@ -793,28 +991,32 @@ export function useStageRegia({
           return false;
         }
         setOpening(true);
-        const got = await loadRecording(player, song.audio, song.songId ?? song.id, current);
+        const got = await loadRecording(player, song.audio, song.songId ?? song.id, current, how, at != null ? MIX_COUNTED_MS : MIX_MS);
         if (!got || !current()) return false;
         setOpening(false);
         // Put back in the setlist while it loaded: on its new row.
         const row = rowRef.current(song.id)!;
+        if (got.mix) {
+          // It was said ready and its file isn't there: made again, and Play waits.
+          void mixes.check();
+          // The song before goes too: Play must not bring it back under this title.
+          await player.stop(0);
+          if (!current()) return false;
+          player.unload();
+          // Counted in by who leads before its file is made: it joins in when it is.
+          if (at != null && inTheMaking(row)) holdPlay(row, 'cue', cueRef.current ? bar1Of(cueRef.current) : at);
+          else setError({ kind: 'mix', title: song.title });
+          publish({ on: true, playing: false, positionMs: 0, durationMs: null });
+          return false;
+        }
         if (got.why && got.ok) setStandIn({ id: row, why: got.why, held: at != null });
         localRef.current = got.local;
-        if (got.ok) fileRef.current = row;
-        else {
-          const known = audioRef.current[song.audio];
-          // Not on the device yet and the link can't stream (Drive on iOS): it's coming, wait.
-          const pending = !got.local && online() && (known?.state === 'queued' || known?.state === 'downloading');
-          setError({
-            kind: 'load',
-            title: song.title,
-            reason: pending
-              ? 'pending'
-              : got.slow && online()
-                ? 'slow'
-                : audioFailureFor({ online: online(), downloadReason: known?.state === 'failed' ? known.reason : undefined, local: got.local }),
-          });
-          publish({ on: true, playing: false, positionMs: 0, durationMs: null });
+        if (got.ok) {
+          fileRef.current = row;
+          holdsSound({ id: row, sign: sign!, split: !!how?.split });
+          if (keep > 0) player.seek?.(keep);
+        } else {
+          notLoaded(song.title, song.audio, got);
           return false;
         }
       }
@@ -834,14 +1036,84 @@ export function useStageRegia({
         if (!current()) return false;
         player.seek?.(audioStart(at, clockNow(), from).seekMs);
       }
+      // The band is past its end: a file asked there would start again from the top.
+      const long = player.snapshot().durationMs;
+      if (at != null && long != null && clockNow() - at >= long) {
+        setOver({ row: rowRef.current(song.id)!, why: 'late' });
+        publish({ on: true, playing: false, positionMs: 0 });
+        return false;
+      }
+      // From here it sounds: what changes now waits for the next Play.
+      startingRef.current = null;
       const ok = await player.play();
       // The band is on its way and the sound isn't there to have: a call since the count.
       if (!ok && at != null && current()) takeSound(player, 'pause');
       if (ok && current()) callRef.current = null;
       return ok;
     },
-    [publish, giveBack, takeSound, setStandIn],
+    [publish, giveBack, takeSound, setStandIn, holdsSound, notLoaded, inTheMaking, holdPlay, forgetKept],
   );
+
+  /** `start`, and no longer on its way however it ended. */
+  const start = useCallback(
+    async (...asked: Parameters<typeof begin>) => {
+      const op = playOp.current + 1;
+      try {
+        return await begin(...asked);
+      } finally {
+        if (startingRef.current?.op === op) startingRef.current = null;
+      }
+    },
+    [begin],
+  );
+
+  /** The loaded song's file again, as it is asked for now, at its place and not playing. Asked twice: loaded once. */
+  const loadAgain = useCallback((): Promise<boolean> => {
+    const player = playerRef.current;
+    const going = swapRef.current?.op === playOp.current ? swapRef.current : null;
+    const id = going?.id ?? fileRef.current;
+    const song = ctx.current.songs.find((x) => x.id === id);
+    const audio = song?.audio;
+    if (!player || !song?.id || !audio) return Promise.resolve(false);
+    const how = howRef.current(song);
+    const sign = soundOf(audio, how);
+    if (going?.sign === sign) return going.done;
+    const was = player.snapshot();
+    const at = going ? going.at : was.status === 'ended' ? 0 : was.positionMs;
+    const op = ++playOp.current;
+    const current = () => playOp.current === op && playerRef.current === player;
+    // What the bar goes on saying meanwhile: the file as it was left.
+    const me = { op, id: song.id, sign, at, was: going ? going.was : was.status, done: Promise.resolve(false) };
+    swapRef.current = me;
+    fileRef.current = null;
+    setError(null);
+    setOpening(true);
+    me.done = (async () => {
+      const got = await loadRecording(player, audio, song.songId ?? song.id!, current, how, MIX_MS);
+      if (!got || !current()) return false;
+      setOpening(false);
+      const row = rowRef.current(song.id!)!;
+      if (!got.ok) {
+        swapRef.current = null;
+        player.unload();
+        if (got.mix) {
+          setError({ kind: 'mix', title: song.title });
+          publish({ on: true, playing: false, positionMs: 0, durationMs: null });
+        } else notLoaded(song.title, audio, got);
+        return false;
+      }
+      setStandIn(got.why ? { id: row, why: got.why } : null);
+      localRef.current = got.local;
+      if (at > 0) player.seek?.(at);
+      fileRef.current = row;
+      holdsSound({ id: row, sign, split: !!how?.split });
+      swapRef.current = null;
+      setSnap(player.snapshot());
+      publish({ on: true });
+      return true;
+    })();
+    return me.done;
+  }, [publish, setStandIn, holdsSound, notLoaded]);
 
   /** The song went on past its end while the sound was away: over here too. */
   const overThere = useCallback(async (player: RegiaPlayer) => {
@@ -899,7 +1171,8 @@ export function useStageRegia({
     }
     // It streams, and the song has come down since: from this device now.
     const here = ctx.current.songs.find((s) => s.id === tk.id);
-    if (!localRef.current && here?.id && here.audio && cachedNow.current.has(here.audio)) {
+    const otherwise = !!here?.audio && soundRef.current?.sign !== soundOf(here.audio, howRef.current(here));
+    if (here?.id && here.audio && (otherwise || (!localRef.current && cachedNow.current.has(here.audio)))) {
       fileRef.current = null;
       await start({ id: here.id, songId: here.songId, title: here.title, audio: here.audio }, clockNow() - want);
       return;
@@ -930,6 +1203,7 @@ export function useStageRegia({
     const off = onAudioInterruption((e) => {
       const tk = takenRef.current;
       if (e.state === 'began') {
+        spoil();
         if (tk) tk.ended = undefined; // another one: the last one's end says nothing now
         if (tk && comebackRef.current) endJump(tk, false);
         callRef.current ??= { output: tk ? tk.output : outputBefore() };
@@ -947,7 +1221,7 @@ export function useStageRegia({
       });
     });
     return off;
-  }, [on, takeSound, outputBefore, goesOut, sure, endJump]);
+  }, [on, takeSound, outputBefore, goesOut, sure, endJump, spoil]);
 
   // Playing: is it moving? Silent: is the song over by now?
   useEffect(() => {
@@ -1006,16 +1280,21 @@ export function useStageRegia({
   const play = useCallback(
     async (i: number, now = false) => {
       const song = ctx.current.songs[i];
-      if (!on || !song?.id) return;
+      if (!on || !song?.id || callOff(song.id)) return;
       if (!leadsRef.current) {
         askLead({ index: i, now });
         return;
       }
-      cueRef.current = null;
       ctx.current.select(i);
+      if (inTheMaking(song.id)) {
+        setError(null);
+        holdPlay(song.id, now ? 'now' : 'play');
+        return;
+      }
+      cueRef.current = null;
       await start({ id: song.id, songId: song.songId, title: song.title, audio: song.audio });
     },
-    [on, start, askLead],
+    [on, start, askLead, inTheMaking, holdPlay, callOff],
   );
 
   /** The song that didn't load, asked for again: at its place when it follows the band's playhead. */
@@ -1068,25 +1347,49 @@ export function useStageRegia({
       return;
     }
     const { songs: list, currentId: cur } = ctx.current;
+    if (callOff(cur ?? undefined)) return;
     // Standby: sound to the mixer needs the lead (Pause above never does).
     if (!leadsRef.current) {
       askLead({ index: Math.max(0, list.findIndex((x) => x.id === cur)) });
       return;
     }
+    if (inTheMaking(cur ?? undefined)) {
+      setError(null);
+      // Left paused: it goes on from there once it is made. Else it starts as any Play.
+      const midway = s === 'paused' || (s === 'ready' && player.snapshot().positionMs > 0);
+      holdPlay(cur!, loadedRef.current?.id === cur && midway ? 'toggle' : 'play');
+      return;
+    }
+    // Its file is on the way in again, or sounds otherwise than asked: that first, at its place.
+    const row = list.find((x) => x.id === cur);
+    const coming = swapRef.current?.op === playOp.current && swapRef.current.id === cur;
+    const otherwise = fileRef.current === cur && !!row?.audio && soundRef.current?.sign !== soundOf(row.audio, howRef.current(row));
+    if ((coming || otherwise) && !(await loadAgain())) return;
     // A song is loaded but the band moved on: play the current song instead.
-    if (fileRef.current && fileRef.current === cur && s !== 'idle' && s !== 'error') {
+    if (fileRef.current && fileRef.current === cur && (coming || otherwise || (s !== 'idle' && s !== 'error'))) {
       if (standInRef.current?.held) setStandIn({ ...standInRef.current, held: false });
       // The band's playhead went on while it was paused here: from where the band is.
-      if (cueRef.current?.songId === cur && standInRef.current?.id !== cur) player.seek?.(Math.max(0, clockNow() - cueRef.current.zeroAt));
+      if (cueRef.current?.songId === cur && standInRef.current?.id !== cur) {
+        const want = clockNow() - cueRef.current.zeroAt;
+        const { status: left, durationMs: long } = player.snapshot();
+        // Past its end: playing it would start it from the top, minutes late.
+        if (left !== 'ended' && long != null && want >= long) {
+          setOver({ row: cur!, why: 'late' });
+          return;
+        }
+        player.seek?.(Math.max(0, want));
+      }
+      forgetKept();
       await player.play();
       return;
     }
     const i = Math.max(0, list.findIndex((x) => x.id === cur));
     await play(i);
-  }, [on, play, askLead, setStandIn, backInSync, dropTaken, passed]);
+  }, [on, play, askLead, setStandIn, backInSync, dropTaken, passed, loadAgain, inTheMaking, holdPlay, callOff, forgetKept]);
 
   /** Pause this device's file; silent, it stays so and is paused where the band is. */
   const pause = useCallback(() => {
+    forgetKept();
     const player = playerRef.current;
     if (!player) return;
     const tk = takenRef.current;
@@ -1122,14 +1425,27 @@ export function useStageRegia({
     player.pause();
   }, [takeSound]);
 
-  const stop = useCallback(async () => {
-    // A song still loading doesn't start after Stop either.
-    playOp.current += 1;
-    setOpening(false);
-    cueRef.current = null;
-    giveBack();
-    await playerRef.current?.stop();
-  }, [giveBack]);
+  /** The file stops here; what waits for another song than `only` (a playhead that stopped) goes on waiting. */
+  const halt = useCallback(
+    async (only?: string | null) => {
+      // A song still loading doesn't start after Stop either.
+      playOp.current += 1;
+      setOpening(false);
+      if (only === undefined) forgetKept();
+      else {
+        if (keptRef.current?.row === only) setKept(null);
+        setOver((o) => (o?.row === only ? null : o));
+      }
+      cueRef.current = null;
+      giveBack();
+      await playerRef.current?.stop();
+    },
+    [giveBack, forgetKept, setKept],
+  );
+  const stop = useCallback(() => halt(), [halt]);
+  /** While the file of a playhead that stopped fades out: a kept Play waits for the silence. */
+  const fadingRef = useRef(false);
+  const [fading, setFading] = useState(false);
 
   // The song in the player has a new row: the same file, going on (before the cue on that row is read).
   useLayoutEffect(() => {
@@ -1141,10 +1457,12 @@ export function useStageRegia({
     if (takenRef.current?.id === from) takenRef.current.id = to;
     if (cueRef.current?.songId === from) cueRef.current = { ...cueRef.current, songId: to };
     if (standInRef.current?.id === from) setStandIn({ ...standInRef.current, id: to });
+    if (soundRef.current?.id === from) holdsSound({ ...soundRef.current, id: to });
     if (askedRef.current?.[0].id === from) askedRef.current = [{ ...askedRef.current[0], id: to }, askedRef.current[1], askedRef.current[2]];
     setLoadedId(to);
+    if (keptRef.current?.row === from) setKept({ ...keptRef.current, row: to });
     if (mineRef.current?.on) publish({ on: true });
-  }, [putBack, publish, setStandIn]);
+  }, [putBack, publish, setStandIn, holdsSound]);
 
   // Live v2: the file follows the shared playhead (Play counted in, Sync here, Stop).
   const cueKey = cue ? `${cue.songId}:${Math.round(cue.zeroAt)}:${cue.startAt != null ? Math.round(cue.startAt) : ''}` : null;
@@ -1155,8 +1473,16 @@ export function useStageRegia({
     const next = cueNow.current;
     const prev = cueRef.current;
     if (!next) {
-      // The playhead stopped: so does a file that was playing on it.
-      if (prev) void stop();
+      // The playhead stopped: so does a file that was playing on it. Play on another song is what stopped it, often:
+      // that one goes on waiting (a Stop pressed drops it: stop, dropKept).
+      if (prev) {
+        fadingRef.current = true;
+        setFading(true);
+        void halt(prev.songId).finally(() => {
+          fadingRef.current = false;
+          setFading(false);
+        });
+      }
       return;
     }
     // The same cue, its count-in over and gone: nothing moved.
@@ -1200,7 +1526,7 @@ export function useStageRegia({
     cueRef.current = next;
     void start({ id: song.id, songId: song.songId, title: song.title, audio: song.audio }, next.zeroAt, next.startAt);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, cueKey, start, stop, publish]);
+  }, [on, cueKey, start, halt, publish]);
 
   // Silent, and the band moves on by hand.
   useEffect(() => {
@@ -1375,13 +1701,129 @@ export function useStageRegia({
     if ('extra' in wait) return void playExtra(wait.extra);
     const i = ctx.current.songs.findIndex((s) => !!s.id && s.id === wait.row);
     if (i < 0) setError({ kind: 'changed' });
-    else if (wait.now || !startWith.current?.(i)) void play(i, wait.now);
-  }, [leads, on, play, playExtra]);
+    // (Not made yet: it waits for its file first, never a count over silence.)
+    else if (wait.now || inTheMaking(wait.row) || !startWith.current?.(i)) void play(i, wait.now);
+  }, [leads, on, play, playExtra, inTheMaking]);
+
+  // What makes a kept Play nobody's any more, seen as it happens: the app away or the phone locked, the time gone by,
+  // another output, another key or click side. (A call: the system's word, above.)
+  useEffect(() => {
+    if (!on) return;
+    const hidden = () => {
+      if (document.hidden) spoil();
+    };
+    document.addEventListener('visibilitychange', hidden);
+    window.addEventListener('pagehide', spoil);
+    const native = Capacitor.isNativePlatform() ? App.addListener('appStateChange', ({ isActive }) => !isActive && spoil()) : null;
+    return () => {
+      document.removeEventListener('visibilitychange', hidden);
+      window.removeEventListener('pagehide', spoil);
+      void native?.then((h) => h.remove());
+    };
+  }, [on, spoil]);
+  useEffect(() => {
+    if (!kept || kept.off) return;
+    const id = window.setTimeout(spoil, Math.max(0, kept.until - clockNow()) + 1);
+    return () => window.clearTimeout(id);
+  }, [kept, spoil]);
+  const keptSong = kept ? songs.find((s) => s.id === kept.row) : undefined;
+  const keptSign = keptSong?.audio ? soundOf(keptSong.audio, howOf(keptSong)) : null;
+  useEffect(() => {
+    if (kept && !kept.off && (keptSign !== kept.sign || (kept.output != null && routeRef.current.now !== kept.output))) spoil();
+  }, [kept, keptSign, output, spoil]);
+
+  // Its file is there: started once if everything is still as at the tap, else let go and said.
+  const keptMix = kept ? mixOf(kept.row) : null;
+  useEffect(() => {
+    if (!kept || keptMix === 'preparing' || keptMix === 'later' || fadingRef.current) return;
+    setKept(null);
+    // It couldn't be made: the bar says why, and nothing starts by surprise later.
+    if (keptMix !== 'ready') return;
+    const i = ctx.current.songs.findIndex((s) => s.id === kept.row);
+    if (i < 0) return;
+    const player = playerRef.current;
+    const cue = cueRef.current;
+    const asked = askedRef.current;
+    const still =
+      !kept.off && !document.hidden && !callRef.current && clockNow() <= kept.until && keptSign === kept.sign && (kept.output == null || routeRef.current.now === kept.output);
+    if (kept.then === 'cue') {
+      // Nothing at all once the band has stopped or gone on.
+      if (asked?.[0].id !== kept.row || cue?.songId !== kept.row) return;
+      if (still) void start(...asked);
+      else setOver({ row: kept.row, why: 'late' });
+      return;
+    }
+    // Another song sounds, here, on the band's playhead or on another phone: it is never cut.
+    const sounding = player?.snapshot().status === 'playing' || (!!cue && cue.songId !== kept.row) || !!remoteRef.current?.state.playing;
+    if (!still || sounding || byBand.current) setOver({ row: kept.row, why: 'ready' });
+    else if (kept.then === 'toggle') {
+      if (cue?.songId === kept.row && clockNow() - bar1Of(cue) > KEPT_JOIN_MS) setOver({ row: kept.row, why: 'late' });
+      else void toggle();
+    } else if (kept.then === 'now' || !startWith.current?.(i)) void play(i, kept.then === 'now');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when its file is there
+  }, [kept, keptMix, fading]);
+  // The band went on to another song, or another phone leads: that Play is over.
+  useEffect(() => {
+    if (keptRef.current && currentId && keptRef.current.row !== currentId) setKept(null);
+    setOver((o) => (o && currentId && o.row !== currentId ? null : o));
+  }, [currentId, setKept]);
+  useEffect(() => {
+    if (leads) return;
+    if (keptRef.current && keptRef.current.then !== 'cue') setKept(null);
+    setOver((o) => (o?.why === 'ready' ? null : o));
+  }, [leads, setKept]);
 
   const readiness: RegiaReadiness = useMemo(() => regiaReadiness(songs, cached), [songs, cached]);
   const otherRegia = remote && remote.state.on ? remote : null;
   const thereRow = otherRegia ? rowHere(otherRegia.state.songId) : null;
   const playingThere = useMemo(() => (otherRegia && thereRow !== otherRegia.state.songId ? { ...otherRegia, state: { ...otherRegia.state, songId: thereRow } } : otherRegia), [otherRegia, thereRow]);
+
+  const front: (typeof songs)[number] | undefined = (kept ? songs.find((s) => s.id === kept.row) : undefined) ?? songs.find((s) => s.id === loadedId) ?? songs[here];
+  const frontHow = on && front ? howOf(front) : null;
+  const frontJob = front && frontHow && mustBeMade(frontHow) ? { ref: front.audio!, songId: front.songId ?? front.id, how: frontHow } : null;
+  const said = frontJob ? mixes.state(frontJob) : 'ready';
+  // In front now: it is being made.
+  const frontState = said === 'later' ? 'preparing' : said;
+  const mix: RegiaMix | null = front && frontJob && frontState !== 'ready' ? { title: front.title, state: frontState, key: frontHow!.shift ? frontHow!.plan!.key : null, to: frontHow!.shift ? front.key : undefined } : null;
+  /** This song's file isn't made yet: Play waits. */
+  const waits = (i: number) => {
+    const s = songs[i];
+    const how = on && s ? howOf(s) : null;
+    return !!how && mustBeMade(how) && mixes.state({ ref: s.audio!, how }) !== 'ready';
+  };
+  // The loaded file follows what is asked for now (stereo, the setlist's key). What sounds is never cut: it changes
+  // at the next Play. A song stopped or paused, or still counted in, is loaded again at once, when its file is made.
+  const held = songs.find((s) => s.id === loadedId);
+  const wanted = on && held?.audio ? howOf(held) : null;
+  const wantedSign = on && held?.audio ? soundOf(held.audio, wanted) : null;
+  const otherwise = !!wantedSign && sound?.id === loadedId && sound.sign !== wantedSign;
+  const made = !wanted || !mustBeMade(wanted) || mixes.state({ ref: held!.audio!, how: wanted }) === 'ready';
+  useEffect(() => {
+    if (!wantedSign) return;
+    const pending = startingRef.current;
+    if (pending && pending.op === playOp.current) {
+      if (pending.id === loadedId && pending.sign !== wantedSign && askedRef.current) void start(...askedRef.current);
+      return;
+    }
+    if (takenRef.current || !made) return;
+    const flying = swapRef.current?.op === playOp.current ? swapRef.current : null;
+    if (flying ? flying.sign !== wantedSign : otherwise && (status === 'paused' || status === 'ready')) void loadAgain();
+  }, [wantedSign, otherwise, made, status, loadedId, start, loadAgain]);
+  // The click goes on the right while the song in front has its own there, or the one sounding still does.
+  const clickRight = !!(songs[here] && howOf(songs[here])?.split);
+  const clickThere = clickRight || (status === 'playing' && !!sound?.split);
+  useEffect(() => {
+    setClickRight(clickThere);
+    return () => setClickRight(false);
+  }, [clickThere]);
+
+  // Ready now: what Play said about it is over.
+  useEffect(() => {
+    if (!mix) setError((e) => (e?.kind === 'mix' ? null : e));
+  }, [!mix]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Read again with nothing asked for: silent, and the bar says what it said, so a tap is a Play, not lost.
+  const swap = swapRef.current?.op === playOp.current ? swapRef.current : null;
 
   return {
     /** This device can be the Regia (an admin in Stage mode of a band gig). */
@@ -1410,6 +1852,24 @@ export function useStageRegia({
     nextPlayable,
     error,
     tryAgain,
+    mix,
+    waits,
+    /** Not every track of this setlist fits on the device at once. */
+    tracksDontFit: on && mixes.full(),
+    /** The file as it is, for this song, because it was asked for. */
+    playAsItIs: () => {
+      const id = front?.songId ?? front?.id;
+      setError(null);
+      if (id) setAsItIsFor((was) => new Set(was).add(id));
+    },
+    retryMix: () => frontJob && mixes.retry(frontJob),
+    /** Back to stereo, from the label beside Play. Null: no click on the right here. */
+    stereo: clickRight ? () => {
+      setTrackOutput('stereo');
+      setOutputs((n) => n + 1);
+    } : null,
+    /** The song sounding was loaded otherwise: what changes at the next Play. */
+    nextPlay: otherwise && status === 'playing' && !opening ? (sound!.split && !wanted?.split ? ('stereo' as const) : ('change' as const)) : null,
     /** The song loaded plays its previous recording: why the new one doesn't. */
     previous: standIn && standIn.id === loadedId ? standIn.why : null,
     /** …and it is ready but silent: the band's count doesn't start it, `toggle` does. */
@@ -1419,7 +1879,17 @@ export function useStageRegia({
     /** The output isn't fit for a gig: the device's speaker, or Bluetooth. */
     outputWarning: outputWarning(output),
     /** The player on this device. */
-    status: opening ? ('loading' as const) : status,
+    status: swap ? (swap.was === 'paused' || swap.was === 'ended' ? swap.was : ('ready' as const)) : opening ? ('loading' as const) : status,
+    /** The row whose Play waits for its file (it starts by itself); Stop takes it back. */
+    kept: kept?.row ?? null,
+    /** It still starts by itself when its file is there. */
+    keptPlays: !!kept && !kept.off,
+    keptAsks: kept?.asks ?? 0,
+    /** Stop pressed: what waits is taken back. */
+    dropKept: forgetKept,
+    /** A kept Play let go: the song is ready and waits for a tap, or its track was too late to join the band. */
+    over: over && mixOf(over.row) === 'ready' ? { why: over.why, title: songs.find((s) => s.id === over.row)?.title ?? '', canRestart: leads } : null,
+    byBand,
     /** It plays for the band with no sound here (a call, the cable, no signal): `toggle` brings it back in its place. */
     silenced: silenced && !opening,
     /** Silent, streamed: Back in sync is under way (`going`), or the signal is too weak for it now (`weak`). */

@@ -6,6 +6,7 @@ import { useFlag } from '@/lib/appFlags';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { Toggle, useSideways } from './StageV2';
+import { useAtRehearsal } from '@/lib/atRehearsal';
 
 /**
  * Live's Options with the setlist on screen (2.0; with a song open live v2 has
@@ -28,13 +29,14 @@ export const StageOptionsSheet: React.FC<{
   accent: string;
 }> = ({ open, onClose, onCountIn, countAnyway, beat, regia, full, onExit, accent }) => {
   const t = useT();
+  const atRehearsal = useAtRehearsal();
   const countOn = useFlag('count_in');
   const row = 'w-full flex items-center justify-between gap-3 min-h-14 border-b border-white/10 text-left';
   // As in the song's Options: on its side it is the last row, not pinned over them.
   const sideways = useSideways();
   const exit = (
     <button type="button" onClick={onExit} className="w-full min-h-14 rounded-[20px] border border-white/40 text-white bw-button-sm">
-      {t('Exit Live')}
+      {atRehearsal ? t('Exit rehearsal') : t('Exit Live')}
     </button>
   );
   return (
