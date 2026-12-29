@@ -41,6 +41,12 @@ const files = async (mode: IDBTransactionMode) => {
 
 const nameOf = (account: string, sign: string) => `${account}/${sign}`;
 
+/** The files of the setlist being made ready, the song in front first: the ones played come last. */
+let wanted: string[] = [];
+export function keepRoomFor(signs: string[]): void {
+  wanted = signs;
+}
+
 /** Null: not kept, or this device keeps nothing. */
 export async function keptFile(sign: string): Promise<Blob | null> {
   const me = deviceAccount();
@@ -52,23 +58,39 @@ export async function keptFile(sign: string): Promise<Blob | null> {
   }
 }
 
-/** `account`: who it was made for; signed out since, it is not kept. The oldest go when there is too much. A device that can't keep it keeps it for this visit only (mix.ts). */
-export async function keepFile(sign: string, blob: Blob, account: string | null | undefined): Promise<void> {
-  if (!account) return;
+/**
+ * `account`: who it was made for; signed out since, it is not kept. When there is too much, what nobody wants goes
+ * first, the oldest first, then the setlist's from the furthest ahead (the songs played are there): never one wanted
+ * sooner than the new one. False: not kept, for lack of room or of a store (mix.ts keeps it for this visit only).
+ */
+export async function keepFile(sign: string, blob: Blob, account: string | null | undefined): Promise<boolean> {
+  if (!account) return false;
   const name = nameOf(account, sign);
   try {
+    const all = (await ask((await files('readonly')).getAll())) as Kept[];
+    const rank = (stored: string) => {
+      const i = wanted.findIndex((w) => nameOf(account, w) === stored);
+      return i < 0 ? Infinity : i;
+    };
+    const mine = rank(name);
+    const others = all.filter((x) => x.sign !== name);
+    let total = others.reduce((n, x) => n + x.bytes, blob.size);
+    const gone: string[] = [];
+    for (const x of others.filter((o) => rank(o.sign) > mine || rank(o.sign) === Infinity).sort((a, b) => (rank(b.sign) === rank(a.sign) ? a.at - b.at : rank(b.sign) > rank(a.sign) ? 1 : -1))) {
+      if (total <= MOST) break;
+      total -= x.bytes;
+      gone.push(x.sign);
+    }
+    if (total > MOST) return false;
     const to = await files('readwrite');
     // Asked last: a sign-out's removal comes after what is written before it.
-    if (deviceAccount() !== account) return;
+    if (deviceAccount() !== account) return false;
+    for (const x of gone) to.delete(x);
     await ask(to.put({ sign: name, blob, bytes: blob.size, at: Date.now() } satisfies Kept));
-    const all = (await ask((await files('readonly')).getAll())) as Kept[];
-    let total = 0;
-    const gone = all.sort((a, b) => b.at - a.at).filter((x) => (total += x.bytes) > MOST && x.sign !== name);
-    if (!gone.length) return;
-    const store = await files('readwrite');
-    for (const x of gone) store.delete(x.sign);
+    return true;
   } catch {
     // Full, or no store here.
+    return false;
   }
 }
 

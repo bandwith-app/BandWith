@@ -288,7 +288,9 @@ export const regiaReady = (regia: StageRegia, t: ReturnType<typeof useT>): strin
         ? t('No song in this setlist has audio')
         : readiness.missing > 0 && failed.length === 0
           ? t('Audio ready {ready}/{total} · {missing} need internet', { ready: readiness.ready, total: readiness.withAudio, missing: readiness.missing })
-          : t('Audio ready {ready}/{total}', { ready: readiness.ready, total: readiness.withAudio });
+          : regia.tracksDontFit
+            ? t('Audio ready {ready}/{total} · not all tracks fit at once', { ready: readiness.ready, total: readiness.withAudio })
+            : t('Audio ready {ready}/{total}', { ready: readiness.ready, total: readiness.withAudio });
 };
 
 interface BarProps {
@@ -718,6 +720,9 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
     ...(sounding ? [] : outWarning),
     ...(pick ? [{ alert: true, full: pick, short: pick }] : []),
     ...(silence ? [{ ...silence, row: <QuietLiveRow regia={regia} started={started} /> }] : []),
+    ...(regia.tracksDontFit
+      ? [{ full: t('This device can’t hold every track at once. The rest are made as the gig goes on: if one isn’t ready, Play waits, or you play it as it is.'), short: t('Tracks are made as the gig goes on') }]
+      : []),
     // On a small screen its row says it, and opens it.
     ...(held && !small ? [{ status: true, full: previousRecordingText(previous!, t, true), short: '' }] : []),
     ...(outputName

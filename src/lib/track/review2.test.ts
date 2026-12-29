@@ -22,7 +22,7 @@ vi.mock('./sound', () => ({
 }));
 vi.mock('@/lib/audioLength', () => ({ secondsOf: async () => m.seconds, LONG_S: 900 }));
 vi.mock('@/lib/keyChange', () => ({ KeyChangeError: class extends Error {}, pitched: async () => [new Float32Array(10)] }));
-vi.mock('./store', () => ({ keepFile: async () => {}, keptFile: async () => null }));
+vi.mock('./store', () => ({ keepRoomFor: () => {}, keepFile: async () => {}, keptFile: async () => null }));
 
 import { lyricsHash } from '@/lib/lineTiming';
 import { songMeter } from '@/lib/meter';

@@ -24,7 +24,7 @@ vi.mock('./sound', () => ({
   forgetTrack: () => {},
   musicSide: () => undefined,
 }));
-vi.mock('./store', () => ({ keptFile: async () => null, keepFile: async () => {} }));
+vi.mock('./store', () => ({ keptFile: async () => null, keepRoomFor: () => {}, keepFile: async () => {} }));
 vi.mock('@/lib/audioLength', () => ({ secondsOf: async () => 1 }));
 
 import { mixed, whyNot } from './mix';

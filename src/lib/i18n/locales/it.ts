@@ -10552,6 +10552,9 @@ const dict: Dictionary = {
   "Save without the track": "Salva senza la base",
   "Save without the file": "Salva senza il file",
   "To make the words follow, add a backing track.": "Per far seguire il testo, aggiungi una base.",
+  "Audio ready {ready}/{total} · not all tracks fit at once": "Audio pronto {ready}/{total} · le tracce non ci stanno tutte",
+  "This device can’t hold every track at once. The rest are made as the gig goes on: if one isn’t ready, Play waits, or you play it as it is.": "Su questo dispositivo non ci stanno tutte le tracce insieme. Le altre si preparano durante il gig: se una non è pronta, Play aspetta, oppure la suoni così com’è.",
+  "Tracks are made as the gig goes on": "Le tracce si preparano durante il gig",
 };
 
 export default dict;
