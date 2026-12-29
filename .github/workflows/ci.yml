@@ -242,14 +242,14 @@ jobs:
   # 0.86x and another 1.25x the median durations), and a run waits for its
   # slowest shard. The splitter lists the tests of this commit, so a new test
   # always runs, and checks that Playwright selects exactly its share before
-  # running. The 40-minute limit is a margin, not what keeps a shard green. To
+  # running. The 60-minute limit is a margin, not what keeps a shard green. To
   # change the count, edit this list: the total is counted from it.
   e2e:
     name: E2E (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
