@@ -244,17 +244,26 @@ test('@smoke the count-in in large text: the number is whole', async ({ app }) =
   await openLiveOn(app, SEED.gigToday);
   await largeText(app);
   // Read in one go while it is up: on a slow machine the count was over between finding it and measuring it.
-  // A digit is as tall as 0.73 of its size, in the middle of its box, and the box is on the screen.
+  // The number is in the bar (or in the strip on top where the bar isn't). A digit is as tall as 0.73 of its size, in the
+  // middle of its box: all of it is on the screen and inside everything around it that cuts.
   const seen = app.page.waitForFunction(() => {
-    const el = document.querySelector('.bw-countin [data-testid="countin-number"]');
-    const r = el?.getBoundingClientRect();
-    if (!el || !r?.height || !/\d/.test(el.textContent ?? '')) return null;
+    const el = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="countin-number"]'))
+      .find((x) => /\d/.test(x.textContent ?? '') && x.getBoundingClientRect().height > 0 && x.checkVisibility({ visibilityProperty: true }));
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
     const tall = parseFloat(getComputedStyle(el).fontSize) * 0.73;
-    return { over: Math.round(tall - r.height), top: Math.round((r.top + r.bottom - tall) / 2) };
+    const glyph = { top: (r.top + r.bottom - tall) / 2, bottom: (r.top + r.bottom + tall) / 2, left: r.left, right: r.right };
+    let box = { top: 0, left: 0, bottom: innerHeight, right: innerWidth };
+    for (let up = el.parentElement; up; up = up.parentElement) {
+      if (getComputedStyle(up).overflow === 'visible') continue;
+      const b = up.getBoundingClientRect();
+      box = { top: Math.max(box.top, b.top), left: Math.max(box.left, b.left), bottom: Math.min(box.bottom, b.bottom), right: Math.min(box.right, b.right) };
+    }
+    return { over: Math.round(tall - r.height), cut: Math.round(Math.max(0, box.top - glyph.top, glyph.bottom - box.bottom, box.left - glyph.left, glyph.right - box.right)) };
   }, undefined, { timeout: 30_000 });
   await big(app.page).click();
-  const { over, top } = (await (await seen).jsonValue())!;
-  expect(top).toBeGreaterThanOrEqual(0);
+  const { over, cut } = (await (await seen).jsonValue())!;
+  expect(cut, 'nothing of the number is cut').toBeLessThanOrEqual(1);
   expect(over).toBeLessThanOrEqual(1);
 });
 

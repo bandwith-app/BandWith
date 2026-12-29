@@ -149,8 +149,12 @@ test.describe('a pedal turns the pages that are read', () => {
     }
     // The band is in: the pedal does what it does while a song plays.
     await expect(count).toHaveCount(0, { timeout: 20_000 });
-    await app.page.keyboard.press('PageDown');
-    await expect.poll(async () => ((await read(app))?.at ?? 0) > 0 || !(await withPages())).toBe(true);
+    // Pressed again if need be: the number goes on the one, the pedal wakes a few hundredths of a second after.
+    const turned = async () => ((await read(app))?.at ?? 0) > 0 || !(await withPages());
+    await expect(async () => {
+      if (!(await turned())) await app.page.keyboard.press('PageDown');
+      await expect.poll(turned, { timeout: 2000 }).toBe(true);
+    }).toPass({ timeout: 10_000 });
   };
 
   test('@smoke from Get ready to the first bar nothing moves, and the count goes on', async ({ app }) => {
