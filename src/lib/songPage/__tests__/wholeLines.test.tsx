@@ -1,8 +1,18 @@
 /** Duo half folded: the chords of a line were over the fold, and the panel after it hid their words. */
 import React from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
-import { useWholeLines } from '../wholeLines';
+import { halfLineAtFoot, useWholeLines } from '../wholeLines';
+import { PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
+import { LyricsText } from '@/app/components/ui/LyricsViewer';
+
+vi.mock('@/lib/services/personalLayer', () => ({
+  addPersonalFile: vi.fn(), deletePersonalFile: vi.fn(), deletePersonalNote: vi.fn(), markMyNotesInfoSeen: vi.fn(), myNotesInfoSeen: () => true, savePersonalNote: vi.fn(),
+  usePersonalLayer: () => ({ notes: [], files: [] }),
+  useShowMyNotes: () => [false, vi.fn()] as const,
+}));
+vi.mock('@/lib/services/songFiles', () => ({ openSongResource: vi.fn(), SONG_FILE_ACCEPT: '*/*', songFileAccept: () => '*/*', prepareSongFile: vi.fn() }));
+vi.mock('@/lib/services/songSuggestions', () => ({ openSuggestChange: vi.fn() }));
 
 /** [top, bottom] of each box, on the page: scrolling moves them all. */
 type At = [number, number];
@@ -68,5 +78,50 @@ describe('the last line over the fold', () => {
     expect(ends(getByTestId('body'))).toBe(436);
     rerender(<Page on={false} />);
     expect(getByTestId('body').style.clipPath).toBe('');
+  });
+});
+
+/** The page as it is drawn: a line of words in its own holder (a long press adds a note), lines 4px apart. */
+describe('a row of chords alone, on the song page itself', () => {
+  afterEach(() => document.body.replaceChildren());
+  const words = '# Intro\n[Am] [G]\nCarry me home\n# Verse\nPaper boats';
+
+  /** The fold at 450; the lines, in order, where `at` puts them. */
+  const footWith = (...at: At[]) => {
+    const { container } = render(
+      <PersonalLayerScope song={{ id: 's1', band_id: 'b1', title: 'Paper Boats', lyrics: words }}>
+        <div data-testid="body">
+          <LyricsText lyrics={words} size={24} />
+        </div>
+      </PersonalLayerScope>,
+    );
+    const body = container.querySelector('[data-testid="body"]')!;
+    drawAt(body, [100, 450]);
+    const lines = [...body.querySelectorAll('[data-line]')];
+    expect(lines).toHaveLength(3);
+    expect(lines[0].hasAttribute('data-chord-row')).toBe(true);
+    // Words are each in a holder of their own, so the row is not their sibling.
+    expect(lines[1].parentElement!.hasAttribute('data-line-hold')).toBe(true);
+    expect(lines[1].previousElementSibling).not.toBe(lines[0]);
+    lines.forEach((line, i) => [line, ...line.querySelectorAll('*')].forEach((el) => drawAt(el, at[i])));
+    // Words with no element of their own are read from a range.
+    Range.prototype.getClientRects = function () {
+      const line = (this.startContainer as Element).closest?.('[data-line]') ?? this.startContainer.parentElement!.closest('[data-line]')!;
+      return [line.getBoundingClientRect()] as unknown as DOMRectList;
+    };
+    return halfLineAtFoot(body);
+  };
+
+  it('goes when its words straddle the fold', () => {
+    expect(footWith([420, 440], [444, 470], [500, 520])).toBe(30);
+  });
+  it('goes when its words start just under the fold', () => {
+    expect(footWith([428, 448], [452, 478], [500, 520])).toBe(22);
+  });
+  it('stays with its words over the fold', () => {
+    expect(footWith([398, 418], [422, 448], [500, 520])).toBe(0);
+  });
+  it('the last of a part waits for nothing of the next part', () => {
+    expect(footWith([380, 400], [404, 424], [452, 478])).toBe(0);
   });
 });

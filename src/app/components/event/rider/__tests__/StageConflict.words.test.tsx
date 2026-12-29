@@ -79,4 +79,14 @@ describe('the stage conflict says what differs', () => {
     expect(inputs).toContain('They differ in ways not shown here. Toni saved theirs 5m ago.');
     expect(inputs).not.toMatch(/look the same|either one/i);
   });
+
+  it('saved on my own other screen: the note names the column it stands under', () => {
+    const ch = (auto?: string) => [{ id: 'c1', source: 'Lead vocal', mic: 'SM58', kind: 'mic' as const, who: 'Ann', ...(auto ? { auto } : {}) }];
+    const conflict = { by: 'me', byName: 'Ann', byMe: true, at: new Date(Date.now() - 5 * 60_000).toISOString(), from: stage(BASE, { inputs: ch('k:0/1') }), theirs: stage(BASE, { inputs: ch() }), mine: stage(BASE, { inputs: ch('k:-') }) };
+    render(<StageConflictSheet conflict={conflict as never} busy={false} onClose={vi.fn()} onUseMine={vi.fn()} onUseTheirs={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'See both' }));
+    const text = screen.getByRole('list', { name: 'What differs' }).textContent;
+    expect(text).toContain('They differ in ways not shown here. The other screen saved it 5m ago.');
+    expect(text).not.toMatch(/theirs was saved/i);
+  });
 });

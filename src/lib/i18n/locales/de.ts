@@ -10615,6 +10615,8 @@ const dict: Dictionary = {
   "Tap Play when it’s ready.": "Tippe auf Play, sobald er bereit ist.",
   "“{title}” is already under way: its track isn’t playing.": "„{title}“ läuft schon: Der Track dazu spielt nicht.",
   "Start the song again to hear it.": "Starte den Song neu, um ihn zu hören.",
+  "The other device saved it {when}.": "Das andere Gerät hat sie {when} gespeichert.",
+  "The other screen saved it {when}.": "Der andere Bildschirm hat sie {when} gespeichert.",
 };
 
 export default dict;
