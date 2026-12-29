@@ -4,6 +4,7 @@
  * The other key is keyChange's: the click never goes through it.
  */
 import { KeyChangeError, pitched, type KeyChangeOptions } from '@/lib/keyChange';
+import { release } from '@/lib/keyChange/release';
 import { msOfTicks } from '@/lib/syncLines';
 import type { Meter } from '@/lib/meter';
 import { clockOf, ticksPerBeat, type TrackPlan } from './plan';
@@ -16,9 +17,12 @@ import { keepFile, keptFile } from './store';
 
 export { pitched };
 
-/** The click of the whole file, on its bars. */
-export function clickTrack(p: Pick<TrackPlan, 'bpm' | 'bar1' | 'segments'>, m: Meter, ms: number, rate: number): Float32Array {
-  const y = new Float32Array(Math.ceil((ms / 1000) * rate));
+/** The click of the whole file, on its bars. `part`: only those samples of it. */
+export function clickTrack(p: Pick<TrackPlan, 'bpm' | 'bar1' | 'segments'>, m: Meter, ms: number, rate: number, part?: { from: number; length: number }): Float32Array {
+  const whole = Math.ceil((ms / 1000) * rate);
+  const first = part?.from ?? 0;
+  const y = new Float32Array(part?.length ?? whole);
+  const end = Math.min(whole, first + y.length);
   const clock = clockOf(p, m);
   const perBeat = ticksPerBeat(m);
   const long = Math.round(rate * 0.035);
@@ -27,7 +31,7 @@ export function clickTrack(p: Pick<TrackPlan, 'bpm' | 'bar1' | 'segments'>, m: M
     if (!(at < ms)) break;
     const { hz, level } = (k * perBeat) % m.num === 0 ? CLICK.one : CLICK.other;
     const from = Math.round((at / 1000) * rate);
-    for (let i = 0; i < long && from + i < y.length; i++) y[from + i] = Math.sin((2 * Math.PI * hz * i) / rate) * Math.exp((-i / rate) * 130) * level;
+    for (let i = Math.max(0, first - from); i < long && from + i < end; i++) y[from + i - first] = Math.sin((2 * Math.PI * hz * i) / rate) * Math.exp((-i / rate) * 130) * level;
   }
   return y;
 }
@@ -101,30 +105,50 @@ export async function mixedUrl(ref: string, bytes: () => Promise<ArrayBuffer>, h
   return shown.url;
 }
 
+/**
+ * The WAV is written as the music comes, a part at a time: a song in full is never held twice, neither the new key's
+ * samples nor the file (on a phone that is what gets the app closed).
+ */
 export async function mixOf(sound: TrackSound, how: Playing, change?: KeyChangeOptions): Promise<Blob> {
-  const rate = sound.buffer.sampleRate;
-  const music = await pitched(sound.buffer, how.shift, musicSide(sound), change);
+  const b = sound.buffer;
+  const rate = b.sampleRate;
   const level = how.plan?.track ?? 1;
   // A file with its own click keeps it, count and all, at its own pitch: only the music changes key. As it is, on its
   // side; "Click on the right" puts it there, never the app's click over the count.
-  if (sound.click) {
-    const its = sound.buffer.getChannelData(sound.click.side === 'left' ? 0 : 1);
-    if (how.split) return wavOf([music[0], its], [level, how.plan?.click ?? 1], rate);
-    const both: Float32Array[] = sound.click.side === 'left' ? [its, music[0]] : [music[0], its];
-    return wavOf(both, sound.click.side === 'left' ? [1, level] : [level, 1], rate);
-  }
-  if (!how.split) return wavOf(music, level === 1 ? undefined : [level, level], rate);
-  const left = music[1] ? music[0].map((v, i) => (v + music[1][i]) / 2) : music[0];
-  const right = clicksIn(how) ? clickTrack(how.plan!, how.meter, sound.ms, rate) : new Float32Array(left.length);
-  return wavOf([left, right], [level, how.plan?.click ?? 1], rate);
+  const its = sound.click ? b.getChannelData(sound.click.side === 'left' ? 0 : 1) : null;
+  const wav = wavParts(b.length, rate);
+  /** `music`: the samples from `from` on, in the key played. */
+  const write = (music: Float32Array[], from: number) => {
+    for (let o = 0; o < music[0].length; o += PART) {
+      const [a, z] = music.map((c) => c.subarray(o, o + PART));
+      const at = from + o;
+      const theirs = its?.subarray(at, at + a.length);
+      if (theirs) {
+        if (how.split) wav.add(a, theirs, level, how.plan?.click ?? 1);
+        else if (sound.click!.side === 'left') wav.add(theirs, a, 1, level);
+        else wav.add(a, theirs, level, 1);
+      } else if (!how.split) wav.add(a, z ?? a, level, level);
+      else {
+        const left = z ? a.map((v, i) => (v + z[i]) / 2) : a;
+        const right = clicksIn(how) ? clickTrack(how.plan!, how.meter, sound.ms, rate, { from: at, length: a.length }) : new Float32Array(a.length);
+        wav.add(left, right, level, how.plan?.click ?? 1);
+        // Made here for this part only (with one channel, `left` is the recording's own).
+        release(right, ...(z ? [left] : []));
+      }
+    }
+  };
+  // The new key comes in pieces; no change gives the recording's own samples, whole.
+  const whole = await pitched(b, how.shift, musicSide(sound), { ...change, onPiece: write });
+  if (whole.length) write(whole, 0);
+  return wav.blob();
 }
 
-/** Two channels, 16 bit. */
-function wavOf(channels: Float32Array[], levels: [number, number] | undefined, rate: number): Blob {
-  const [a, b = channels[0]] = channels;
-  const [la, lb] = levels ?? [1, 1];
-  const n = a.length;
-  const view = new DataView(new ArrayBuffer(44 + n * 4));
+/** Samples written at a time, about 1.5 s: under 300 KB of the file. */
+const PART = 65_536;
+
+/** Two channels, 16 bit, handed to the browser part by part: it keeps them off this page's memory. */
+function wavParts(n: number, rate: number) {
+  const view = new DataView(new ArrayBuffer(44));
   const word = (at: number, text: string) => [...text].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
   word(0, 'RIFF');
   view.setUint32(4, 36 + n * 4, true);
@@ -138,11 +162,18 @@ function wavOf(channels: Float32Array[], levels: [number, number] | undefined, r
   view.setUint16(34, 16, true);
   word(36, 'data');
   view.setUint32(40, n * 4, true);
-  const out = new Int16Array(view.buffer, 44);
+  const parts: Blob[] = [new Blob([view.buffer])];
   const clip = (v: number) => Math.max(-1, Math.min(1, v)) * 32767;
-  for (let i = 0; i < n; i++) {
-    out[i * 2] = clip(a[i] * la);
-    out[i * 2 + 1] = clip((b[i] ?? 0) * lb);
-  }
-  return new Blob([view.buffer], { type: 'audio/wav' });
+  return {
+    add(a: Float32Array, b: Float32Array, la: number, lb: number) {
+      const out = new Int16Array(a.length * 2);
+      for (let i = 0; i < a.length; i++) {
+        out[i * 2] = clip(a[i] * la);
+        out[i * 2 + 1] = clip((b[i] ?? 0) * lb);
+      }
+      parts.push(new Blob([out]));
+      release(out);
+    },
+    blob: () => new Blob(parts, { type: 'audio/wav' }),
+  };
 }
