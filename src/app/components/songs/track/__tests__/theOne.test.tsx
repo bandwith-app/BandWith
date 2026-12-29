@@ -366,8 +366,8 @@ describe('two changes are never one', () => {
 });
 
 describe('a 1 a hair before a change', () => {
-  it('one tempo in the list and in the count-in', () => {
-    const p = { ...track({ bar1: 2300, segments: at([300, 120], [2300.4, 100]), marks: [2300, 2300.4] }).plan, file: 'https://x.test/a.wav', ok: { grid: true, sections: false, lyrics: false }, track: 1, click: 1, key: '' } as TrackPlan;
+  it.each([2300, 2300.4])('one tempo in the list and in the count-in (the 1 at %s)', (bar1) => {
+    const p = { ...track({ bar1, segments: at([300, 120], [2300.4, 100]), marks: [bar1, 2300.4] }).plan, file: 'https://x.test/a.wav', ok: { grid: true, sections: false, lyrics: false }, track: 1, click: 1, key: '' } as TrackPlan;
     const saved = planColumns({ audio_url: p.file, bpm: 120, time_signature: '4/4' } as never, {}, p);
     const said = firstBarBpm({ bpm: 120, tempoMap: saved.tempo_map, audio: p.file, firstDownbeatMs: saved.first_downbeat_ms as number }, { marks: true });
     expect(said).toBe(temposOf(p, meter)[0].bpm);

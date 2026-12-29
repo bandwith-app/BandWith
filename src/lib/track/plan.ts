@@ -331,11 +331,11 @@ export function shiftFor(trackKey: string, songKey: string | null | undefined): 
 // ── Saving ──
 
 /**
- * Bar 1 as the song keeps it, a whole ms. A change less than half a ms after it is the tempo from bar 1 (the list says
+ * Bar 1 as the song keeps it, a whole ms. A change on it, or less than half a ms after it, is the tempo from bar 1 (the list says
  * so): saved at or past the change, so the count-in says the same.
  */
 function savedBar1(p: Pick<TrackPlan, 'bar1' | 'segments'>): number {
-  const on = p.segments.find((s) => s.at > p.bar1 && s.at <= p.bar1 + 0.5);
+  const on = p.segments.find((s) => s.at > Math.round(p.bar1) && s.at <= p.bar1 + 0.5);
   return on ? Math.ceil(on.at) : Math.round(p.bar1);
 }
 
