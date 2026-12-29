@@ -123,8 +123,8 @@ const starts = (p: TrackPlan, m: Meter = meter) => temposOf(p, m).map((x) => Mat
 const speeds = (p: TrackPlan, m: Meter = meter) => temposOf(p, m).map((x) => Math.round(x.bpm));
 const touchEarlier = 'A touch earlier';
 const touchLater = 'A touch later';
-const startsHere = 'The file starts here. Go one beat later until it sounds right.';
-const endsThere = 'The 1 can’t go any later. Go one beat earlier until it sounds right.';
+const startsHere = 'The file starts here: the 1 can’t go any earlier.';
+const endsThere = 'The 1 can’t go any later.';
 const at = (...list: [number, number][]) => list.map(([a, bpm]) => ({ at: a, bpm }));
 
 const SHAPES: [string, Partial<TrackPlan>][] = [

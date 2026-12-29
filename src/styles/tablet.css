@@ -42,7 +42,9 @@
 /* The slide-over is the exception: full height, over the bar. Same selector
    as above plus body:has() and a doubled class, so it outweighs it (that
    rule's selector is 0,14,0; this one 0,14,1). */
-[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-bw-song-full]):not([data-keyboard-covers]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-pane-detail.bw-pane-detail {
+[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-bw-song-full]):not([data-keyboard-covers]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-pane-detail.bw-pane-detail,
+/* And a sheet over it dims it whole: its buttons at the foot stayed lit, and took the tap. */
+[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-bw-song-full]):not([data-keyboard-covers]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-rail-sheet.inset-0.inset-0 {
   bottom: 0 !important;
 }
 /* Landscape: the list column's content and every full-window layer start

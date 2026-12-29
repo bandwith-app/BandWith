@@ -10617,8 +10617,8 @@ const dict: Dictionary = {
   "A touch earlier": "Un poil plus tôt",
   "A touch later": "Un poil plus tard",
   "The app can get the tempo wrong. Press Play: the high click should fall on the first beat of each bar.": "L’appli peut se tromper de tempo. Lance la lecture : le clic aigu doit tomber sur le premier temps de chaque mesure.",
-  "The file starts here. Go one beat later until it sounds right.": "Le fichier commence ici. Va un temps plus tard jusqu’à ce que ça sonne juste.",
-  "The 1 can’t go any later. Go one beat earlier until it sounds right.": "Le 1 ne peut pas aller plus loin. Va un temps plus tôt jusqu’à ce que ça sonne juste.",
+  "The file starts here: the 1 can’t go any earlier.": "Le fichier commence ici : le 1 ne peut pas aller plus tôt.",
+  "The 1 can’t go any later.": "Le 1 ne peut pas aller plus tard.",
 };
 
 export default dict;

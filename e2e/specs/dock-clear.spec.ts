@@ -2,6 +2,7 @@ import { test, expect, DB_KEY } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { SEED, escapeRe, openEvent, openEventOptions, openMonth } from '../support/flows';
 import { openHub } from '../support/hub';
+import { openSetlist } from '../support/practice';
 
 /**
  * The floating dock (the tab bar; on the Duo the rail, laid flat along the
@@ -155,4 +156,19 @@ test('@smoke Gig Options and Share this gig: every button is clear of the dock',
   await sheet.getByRole('switch', { name: app.t('Public gig'), exact: true }).click();
   await expect(sheet.getByRole('button', { name: app.t('Copy link'), exact: true })).toBeVisible();
   expect(await covered(sheet), 'controls of Share this gig').toEqual([]);
+});
+
+test('@smoke a sheet over a setlist dims it whole: its buttons at the foot take no tap', async ({ app }) => {
+  const panel = await openSetlist(app, 'Rooftop set');
+  const play = panel.getByRole('button', { name: app.t('Play setlist'), exact: true });
+  await expect(play).toBeVisible();
+  // On the Duo a page's Options are on the rail, not in its head.
+  await app.page.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).last().click();
+  await expect(app.page.getByRole('dialog', { name: app.t('Options') })).toBeVisible();
+  await app.settle();
+  const onTop = await play.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+  });
+  expect(onTop, 'Play setlist can be pressed under the open sheet').toBe(false);
 });

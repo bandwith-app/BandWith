@@ -98,7 +98,7 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
   };
   const [early, late] = [beatTo(-1), beatTo(1)];
   const stuck =
-    early == null ? t('The file starts here. Go one beat later until it sounds right.') : late == null ? t('The 1 can’t go any later. Go one beat earlier until it sounds right.') : null;
+    early == null ? t('The file starts here: the 1 can’t go any earlier.') : late == null ? t('The 1 can’t go any later.') : null;
 
   // ── Not in time ──
   /** The 1 or the BPM: both brought into sight, the moving of the 1 first and in hand. */
