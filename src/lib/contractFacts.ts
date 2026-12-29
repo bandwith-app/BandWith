@@ -105,6 +105,8 @@ export const gigChanges = (was: GigFacts | null, now: GigFacts | null, here: Fac
       const then = k === 'client' && was.contact && norm(here.client) === norm(was.contact) ? was.contact : was[k];
       const today = now[k];
       if (then === undefined || !today || (k === 'venue' && !here.venue)) return false;
+      // The gig had no email when this was written: an address on the document was typed there, and stays.
+      if (k === 'email' && !then && here.email) return false;
       const same = k === 'venue' ? sameVenue : (a: string, b: string) => norm(a) === norm(b) || (k === 'client' && !!now.contact && norm(a) === norm(now.contact));
       return !same(then, today) && !same(here[k], today);
     })

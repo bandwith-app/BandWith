@@ -1,5 +1,5 @@
 import { chatsGone } from '@/lib/chatsGone';
-import { getEventPrivate } from '@/lib/services/eventPrivate';
+import { contactOfQuote, contactsOverGig, type Reach } from '@/lib/quoteContacts';
 import { readAllPages } from './allPages';
 import { supabase, getSafeUser } from '../supabase';
 import { onDeviceAccountLeaves } from '../deviceAccount';
@@ -1082,25 +1082,6 @@ export const lineupFromQuoteMusicians = (
   return rows;
 };
 
-type Reach = Partial<Pick<AppQuote, 'clientEmail' | 'clientPhone' | 'clientCompany'>>;
-/** Ninth walk F3: how to reach the client, kept on the gig a quote holds. Only what the quote says. */
-export const contactOfQuote = (q: Reach): { client_email?: string; client_phone?: string; client_company?: string } =>
-  Object.fromEntries(
-    Object.entries({ client_email: q.clientEmail?.trim(), client_phone: q.clientPhone?.trim(), client_company: q.clientCompany?.trim() }).filter(([, v]) => v),
-  );
-
-/** The same, over a gig there already: what was typed on the gig stays; what it had from the quote follows the quote. */
-const contactOverGig = async (eventId: string, q: Reach, before?: Reach | null) => {
-  const next: Record<string, string> = contactOfQuote(q);
-  if (!Object.keys(next).length) return next;
-  const was: Record<string, string> = contactOfQuote(before ?? {});
-  const read = await getEventPrivate([eventId]).catch(() => null);
-  // Not read: nothing of the gig's is written over.
-  if (!read || read.error) return {};
-  const own = read.data[0]?.private ?? {};
-  return Object.fromEntries(Object.entries(next).filter(([col]) => !String(own[col] ?? '').trim() || own[col] === was[col]));
-};
-
 /**
  * #293 round 3: a quote edited from Quotes keeps the tentative event that
  * holds its date in step (the event screen's own edit already did): date,
@@ -1145,7 +1126,7 @@ export const syncQuoteHoldEvent = async (
     if (!eventId) return { data: null, error: null };
 
     const currency = String(q.currency || '');
-    const contact = await contactOverGig(eventId, q, before);
+    const contacts = await contactsOverGig(eventId, quoteId, q, before);
     const { data: updated, error: upErr } = await supabase
       .from('events')
       .update({
@@ -1162,7 +1143,7 @@ export const syncQuoteHoldEvent = async (
         fee: q.total || 0,
         ...(/^[A-Za-z]{3}$/.test(currency) ? { currency: currency.toUpperCase() } : {}),
         client_name: q.clientName || null,
-        ...contact,
+        ...contacts.patch,
       })
       .eq('id', eventId)
       .eq('status', 'tentative')
@@ -1172,6 +1153,7 @@ export const syncQuoteHoldEvent = async (
     // theirs now; nothing more is changed or deleted.
     if (!Array.isArray(updated) || updated.length === 0) return { data: null, error: null, confirmed: true };
     tellPriceSaved(eventId);
+    contacts.done();
 
     if (Array.isArray(musicians)) {
       const { data: { user } } = await getSafeUser();

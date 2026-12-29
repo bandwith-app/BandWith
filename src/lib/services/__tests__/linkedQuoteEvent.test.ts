@@ -63,7 +63,8 @@ vi.mock('@/lib/supabase', () => {
     };
     return b;
   };
-  return { supabase: { from }, getSafeUser: vi.fn() };
+  const rpc = async () => ({ data: db.events.map((e) => ({ event_id: e.id, private: { client_email: e.client_email, client_phone: e.client_phone, client_company: e.client_company } })), error: null });
+  return { supabase: { from, rpc }, getSafeUser: vi.fn() };
 });
 
 import { updateLinkedQuoteEvent } from '../linkedQuoteEvent';
@@ -81,6 +82,16 @@ beforeEach(() => {
 });
 
 describe('a quote edited from its event', () => {
+  const anna = { clientEmail: 'anna@example.com', clientPhone: '212 555 0101', clientCompany: 'Cole Events' };
+  for (const status of ['tentative', 'confirmed']) {
+    it(`Anna's quote goes to Bob on a ${status} gig: nothing of Anna's stays, what was typed stays`, async () => {
+      db.events = [{ ...ev(status), client_email: 'anna@example.com', client_phone: '917 555 0199', client_company: 'Cole Events' }];
+      await updateLinkedQuoteEvent('evt-1', { ...fields, client_name: 'Bob Diaz' }, when, { quoteId: 'q1', now: { clientEmail: '' }, before: anna });
+      expect(db.events[0]).toMatchObject({ client_name: 'Bob Diaz', client_email: null, client_phone: '917 555 0199', client_company: null });
+      expect(writes).toHaveLength(1);
+    });
+  }
+
   for (const status of ['tentative', 'quoted', 'quote', null]) {
     it(`a hold (${status ?? 'no status'}) follows the quote in one write: day, times and the rest`, async () => {
       db.events = [ev(status)];

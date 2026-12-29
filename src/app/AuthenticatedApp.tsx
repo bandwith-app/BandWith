@@ -92,6 +92,7 @@ import { DeclinedDateSheet, type DeclinedDate } from "@/app/components/calendar/
 import { keptSongCounts } from "@/lib/offline/repertoire";
 import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
+import { contactOfQuote } from "@/lib/quoteContacts";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { readRefusedLiveOps, LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
 import { keyWhy } from "@/app/components/settings/RefusedLiveChanges";
@@ -277,7 +278,7 @@ import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
 import { clearLineupOwed, markHoldIfEventMissing, markLineupOwed, setQuoteHoldOwner } from "@/lib/quoteHoldFailed";
-import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, nameOldCustomLines, isLineupChangedError, isQuoteMovedError, changedQuoteLineup, confirmQuoteEventAsGig, contactOfQuote, isOpenOfferError, unconfirmQuoteEvent, revertEventToQuote, type GigConfirmUndo } from "@/lib/services/quotes";
+import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, nameOldCustomLines, isLineupChangedError, isQuoteMovedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, revertEventToQuote, type GigConfirmUndo } from "@/lib/services/quotes";
 import { revertRefusalText, revertDoneText } from '@/lib/quoteAnswer';
 import {
   holdNewQuoteDate,
@@ -4830,7 +4831,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         indoor_outdoor: merged.indoorOutdoor || null,
         fee: Number((data as any)?.total) || 0,
         client_name: merged.clientName || null,
-      }, { event_date: merged.eventDate, start_time: merged.eventTimeStart || null, end_time: merged.eventTimeEnd || null });
+      }, { event_date: merged.eventDate, start_time: merged.eventTimeStart || null, end_time: merged.eventTimeEnd || null },
+      { quoteId: editing.quote.id, now: merged, before: editing.quote });
       const saved = { ...q, ...dbQuoteToAppQuote(data as any), musicians: roster } as AppQuote;
       setEditingLinkedQuote(null);
       // 12-20 case 7: saved, its gig shows again (updated as the list catches up).
