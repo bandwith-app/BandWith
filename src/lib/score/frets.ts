@@ -50,8 +50,9 @@ const mod = (n: number) => ((n % 12) + 12) % 12;
 export function shapeFor(notes: readonly ToPlace[], by: number, neck: Neck, held: readonly Fretted[] = [], hand?: number): (Fretted | null)[] {
   const on = (n: ToPlace) => n.fret >= 0 && n.fret <= neck.frets && (!n.only || n.only.includes(n.string));
   const along = notes.map((n) => ({ string: n.string, fret: n.fret + by }));
-  // The file's own fingering, moved along the neck: what the player knows. One we wouldn't call playable is still theirs.
-  if (along.every((n, i) => on({ ...n, only: notes[i].only })) && (playable([...along, ...held], span(notes)) || !playable(notes))) return along;
+  // The file's own fingering, moved along the neck: what the player knows. Up, always, while the neck lasts. One we wouldn't
+  // call playable is still theirs.
+  if (along.every((n, i) => on({ ...n, only: notes[i].only })) && (by > 0 || playable([...along, ...held], span(notes)) || !playable(notes))) return along;
 
   const targets = notes.map((n) => pitchOf(n, neck) + by);
   const places = notes.map((n, i) =>
@@ -77,6 +78,7 @@ export function shapeFor(notes: readonly ToPlace[], by: number, neck: Neck, held
       (shape[top] ? 0 : 30) + (shape[bottom] ? 0 : 20);
     if (!best || cost < best.cost) best = { cost, shape };
   };
+  const widest = Math.max(reach(5), span(notes));
   /** Every way to put the notes from `i` on, with `out` of them left out. */
   const go = (i: number, out: number, shape: (Fretted | null)[]) => {
     if (i === notes.length) {
@@ -85,7 +87,7 @@ export function shapeFor(notes: readonly ToPlace[], by: number, neck: Neck, held
       if (!out && put.length && targets.every((t) => kept.has(mod(t))) && playable([...put, ...held], span(notes))) weigh(shape);
       return;
     }
-    for (const p of places[i]) if (!shape.some((n) => n?.string === p.string)) go(i + 1, out, [...shape, p]);
+    for (const p of places[i]) if (!shape.some((n) => n && (n.string === p.string || (n.fret && p.fret && Math.abs(n.fret - p.fret) > widest)))) go(i + 1, out, [...shape, p]);
     if (out) go(i + 1, out - 1, [...shape, null]);
   };
   for (let out = 0; out < notes.length && !best; out++) go(0, out, []);
@@ -100,8 +102,11 @@ type Note = import('opensheetmusicdisplay').Note;
 type TabNote = import('opensheetmusicdisplay').TabNote;
 type Staff = Note['ParentStaffEntry']['ParentStaff'];
 
-/** What the tab doesn't show as the file has it: chords with a note fewer, and moments with nothing (a "?" in the tab). */
-export interface TabGaps { lighter: number; none: number }
+/**
+ * What the tab doesn't show as the file has it: chords with a note fewer, and moments with nothing (a "?" in the tab).
+ * `bare`: the parts with a "?" and no staff of notes to read in its place.
+ */
+export interface TabGaps { lighter: number; none: number; bare: string[] }
 /** What stands in the tab where nothing fits. */
 export const NO_FRET = '?';
 
@@ -119,7 +124,12 @@ function together(from: TabNote): TabNote[] {
   for (const n of all) {
     for (const m of [...(n.NoteTies ?? []).flatMap((t) => t.Notes), n.NoteGlissando?.StartNote, n.NoteGlissando?.EndNote]) if (m && isTab(m) && !all.includes(m)) all.push(m);
   }
-  return all;
+  return all.some((m) => m.StringNumberTab !== from.StringNumberTab) ? [from] : all;
+}
+/** The notes a staff plays at one moment, voices together; ornaments before the note are played before it, a moment each. */
+function moments(entry: Note['ParentStaffEntry']): { notes: TabNote[]; grace: boolean }[] {
+  const voices = entry.VoiceEntries.map((v) => ({ grace: v.IsGrace, notes: v.Notes.filter(isTab) }));
+  return [...voices.filter((v) => v.grace), { grace: false, notes: voices.filter((v) => !v.grace).flatMap((v) => v.notes) }];
 }
 
 /** Whether the file shows each fret; kept, since ours hides some. */
@@ -136,13 +146,44 @@ function free(n: TabNote) {
 }
 
 /** The frets of every tab in the sheet for the key it is about to be drawn in. After `Sheet.Transpose`, before the graphic. */
-export function placeTab(sheet: Sheet, lib: Pick<Lib, 'MidiInstrument'>, frets = 24): TabGaps {
-  const gaps: TabGaps = { lighter: 0, none: 0 };
+export function placeTab(sheet: Sheet, lib: Pick<Lib, 'MidiInstrument' | 'NoteHeadShape'>, frets = 24): TabGaps {
+  const gaps = { lighter: 0, none: 0 };
+  const bare = new Set<string>();
   const known = new Map<string, (Fretted | null)[]>();
   const placed = new Map<TabNote, Fretted | null>();
+  /** The string a note should start on, for the chord it is held or slides into. */
+  const wish = new Map<TabNote, number>();
   /** By staff: what still rings, and where the hand was. */
   const rings = new Map<Staff, { until: number; at: Fretted }[]>();
   const hands = new Map<Staff, number>();
+  /** A muted string has no pitch: no key moves it. */
+  const dead = (n: TabNote) => n.Notehead?.Shape === lib.NoteHeadShape.X;
+
+  /** The chord's shape, with the strings its notes may go on: `by` what is placed, by what is wished too, or by neither. */
+  const shaped = (notes: TabNote[], by: number, neck: Neck, held: Fretted[], hand: number | undefined, bound: 'wished' | 'placed' | 'free'): (Fretted | null)[] => {
+    // Two voices on the same fret are one finger.
+    const one = new Map<string, ToPlace>();
+    const key = (n: TabNote) => `${n.StringNumberTab}:${n.FretNumber}`;
+    for (const n of notes) {
+      const at = { string: n.StringNumberTab, fret: n.FretNumber };
+      const chain = together(n).filter((m) => !dead(m));
+      let only: number[] | undefined;
+      if (chain.length > 1) {
+        const before = bound === 'free' ? undefined : (chain.map((m) => placed.get(m)?.string).find(Boolean) ?? (bound === 'wished' ? wish.get(n) : undefined));
+        const fits = neck.open.map((_, s) => s + 1).filter((s) => chain.every((m) => { const f = pitchOf({ string: m.StringNumberTab, fret: m.FretNumber }, neck) + by - neck.open[s - 1]; return f >= 0 && f <= neck.frets; }));
+        only = before ? [before] : fits.length ? fits : undefined;
+      }
+      if (only || !one.has(key(n))) one.set(key(n), { ...at, only: only ?? one.get(key(n))?.only });
+    }
+    const asked = [...one.values()];
+    const as = JSON.stringify([asked, by, neck, held, hand]);
+    const shape = known.get(as) ?? shapeFor(asked, by, neck, held, hand);
+    known.set(as, shape);
+    const keys = [...one.keys()];
+    return notes.map((n) => shape[keys.indexOf(key(n))]);
+  };
+  const missing = (shape: (Fretted | null)[]) => shape.filter((p) => !p).length;
+
   for (const measure of sheet.SourceMeasures) {
     for (const container of measure.VerticalSourceStaffEntryContainers) {
       for (const entry of container.StaffEntries) {
@@ -151,71 +192,87 @@ export function placeTab(sheet: Sheet, lib: Pick<Lib, 'MidiInstrument'>, frets =
         const own = staff.ParentInstrument;
         const by = own.MidiInstrumentId === lib.MidiInstrument.Percussion ? 0 : sheet.Transpose + own.Transpose;
         const neck = neckOf(staff, frets);
-        // Ornaments before the note are played before it: a moment each.
-        const voices = entry.VoiceEntries.map((v) => ({ v, notes: v.Notes.filter(isTab) }));
-        const main = voices.filter((x) => !x.v.IsGrace).flatMap((x) => x.notes);
-        for (const notes of [...voices.filter((x) => x.v.IsGrace).map((x) => x.notes), main]) {
-          notes.forEach(free);
-          if (!by || !neck || !notes.length || notes.some((n) => n.StringNumberTab < 1 || n.StringNumberTab > neck.open.length)) continue;
+        const inTab = (ns: TabNote[]) => !!neck && ns.every((n) => n.StringNumberTab >= 1 && n.StringNumberTab <= neck.open.length);
+        for (const { notes: all, grace } of moments(entry)) {
+          all.forEach(free);
+          if (!by || !neck || !all.length || !inTab(all)) continue;
+          const notes = all.filter((n) => !dead(n));
+          const hand = hands.get(staff);
+          // Held or sliding into a fuller chord: that chord says which string.
+          for (const n of notes) {
+            const next = together(n).filter((m) => m !== n && !placed.has(m) && !wish.has(m)).map((m) => moments(m.ParentStaffEntry).find((x) => x.notes.includes(m))!.notes.filter((x) => !dead(x)))
+              .reduce<TabNote[]>((most, x) => (x.length > most.length && inTab(x) ? x : most), notes);
+            if (next === notes) continue;
+            shaped(next, by, neck, [], hand, 'placed').forEach((p, i) => p && together(next[i]).forEach((m) => { if (!wish.has(m)) wish.set(m, p.string); }));
+          }
           const start = measure.AbsoluteTimestamp.RealValue + container.Timestamp.RealValue;
-          const ringing = notes === main ? (rings.get(staff) ?? []).filter((r) => r.until > start + 1e-6) : [];
-          const asked = notes.map((n): ToPlace => {
-            const chain = together(n);
-            const at = { string: n.StringNumberTab, fret: n.FretNumber };
-            if (chain.length < 2 || chain.some((m) => m.StringNumberTab !== n.StringNumberTab)) return at;
-            const before = chain.find((m) => placed.get(m));
-            if (before) return { ...at, only: [placed.get(before)!.string] };
-            const fits = neck.open.map((_, s) => s + 1).filter((s) => chain.every((m) => { const f = pitchOf({ string: m.StringNumberTab, fret: m.FretNumber }, neck) + by - neck.open[s - 1]; return f >= 0 && f <= neck.frets; }));
-            return fits.length ? { ...at, only: fits } : at;
-          });
-          const place = (held: Fretted[]) => {
-            const as = JSON.stringify([asked, by, neck, held, hands.get(staff)]);
-            const shape = known.get(as) ?? shapeFor(asked, by, neck, held, hands.get(staff));
-            known.set(as, shape);
-            return shape;
-          };
-          let shape = place(ringing.map((r) => r.at));
-          if (ringing.length && shape.some((p) => !p)) shape = place([]);
-          const none = shape.every((p) => !p);
-          if (none) gaps.none++;
-          else if (shape.some((p) => !p)) gaps.lighter++;
+          const ringing = grace ? [] : (rings.get(staff) ?? []).filter((r) => r.until > start + 1e-6);
+          let shape = shaped(notes, by, neck, ringing.map((r) => r.at), hand, 'wished');
+          // Not all of it: without what rings, then without the chord that follows; a string changed under a tie only for a chord that would be lost.
+          for (const bound of ['wished', 'placed', 'free'] as const) {
+            if (!missing(shape) || (bound === 'free' && missing(shape) < notes.length)) break;
+            const other = shaped(notes, by, neck, [], hand, bound);
+            if (missing(other) < missing(shape)) shape = other;
+          }
+          const none = notes.length > 0 && missing(shape) === notes.length;
+          if (none) {
+            gaps.none++;
+            if (own.Staves.every((s) => s.isTab)) bare.add(own.IdString);
+          } else if (missing(shape)) gaps.lighter++;
           const taken = new Set(shape.map((p) => p?.string));
+          /** The nearest string nobody plays: its own first. */
+          const spare = (own: number) => neck.open.map((_, s) => s + 1).filter((s) => !taken.has(s)).sort((a, b) => Math.abs(a - own) - Math.abs(b - own))[0];
           notes.forEach((n, i) => {
             const at = shape[i];
             placed.set(n, at);
             // One left out is still a note to the engraver: it stands, unseen, on a string nobody plays.
-            const string = at?.string ?? (none ? n.StringNumberTab : (neck.open.findIndex((_, s) => !taken.has(s + 1)) + 1 || n.StringNumberTab));
+            const string = at?.string ?? (none ? n.StringNumberTab : (spare(n.StringNumberTab) ?? n.StringNumberTab));
             taken.add(string);
             pin(n, 'TransposedStringNumberTab', string);
             pin(n, 'TransposedFretNumber', at?.fret ?? (none && !i ? NO_FRET : n.FretNumber));
             if (!at && !(none && !i)) n.FretVisible = false;
             else if (none) n.FretVisible = true;
           });
+          for (const n of all.filter(dead)) {
+            const string = spare(n.StringNumberTab);
+            if (!string) n.FretVisible = false;
+            taken.add(string);
+            pin(n, 'TransposedStringNumberTab', string ?? n.StringNumberTab);
+            pin(n, 'TransposedFretNumber', n.FretNumber);
+          }
           const put = shape.filter((p): p is Fretted => !!p);
           const down = pressed(put);
           if (down.length) hands.set(staff, Math.min(...down));
-          if (notes === main) rings.set(staff, [...ringing.filter((r) => !put.some((p) => p.string === r.at.string)), ...notes.flatMap((n, i) => (shape[i] ? [{ until: start + n.Length.RealValue, at: shape[i]! }] : []))]);
+          if (!grace) rings.set(staff, [...ringing.filter((r) => !put.some((p) => p.string === r.at.string)), ...notes.flatMap((n, i) => (shape[i] ? [{ until: start + n.Length.RealValue, at: shape[i]! }] : []))]);
         }
       }
     }
   }
-  return gaps;
+  return { ...gaps, bare: [...bare] };
 }
 
-/** A part written only as a tab, as notes on a staff: for a key its strings can't play. */
-export function tabAsNotes(xml: string): string {
-  // Its strings, frets and slides of the hand go with it.
-  const notes = without(xml, 'technical');
-  return putFor(notes, tagsOf(notes, 'attributes'), (a) => {
-    const clef = tagsOf(a.text, 'clef').find((c) => /<sign>\s*TAB\s*</.test(c.inner));
-    if (!clef) return without(a.text, 'staff-details');
-    const strings = Number(tagsOf(a.text, 'staff-lines')[0]?.inner ?? 6);
-    const bass = strings === 4 || strings === 5;
-    return without(putFor(a.text, tagsOf(a.text, 'clef'), (c) => (c.text === clef.text ? `${c.open}<sign>${bass ? 'F' : 'G'}</sign><line>${bass ? 4 : 2}</line><clef-octave-change>-1</clef-octave-change></clef>` : c.text)), 'staff-details');
+const isTabClef = (clef: string) => /<sign>\s*TAB\s*</.test(clef);
+/** Which staff of the part a tag is about. */
+const staffOf = (open: string) => /\snumber=["'](\d+)/.exec(open)?.[1] ?? '1';
+
+/** Parts written only as a tab, as notes on a staff: for a key their strings can't play. */
+export function tabAsNotes(xml: string, parts: readonly string[]): string {
+  return putFor(xml, tagsOf(xml, 'part'), (part) => {
+    if (!parts.includes(/\sid=["']([^"']*)/.exec(part.open)?.[1] ?? '')) return part.text;
+    // The clef of each staff, from its strings; said once, for every time the tab's own clef comes back.
+    const clefs = new Map<string, string>();
+    for (const d of tagsOf(part.inner, 'staff-details')) {
+      const octaves = tagsOf(d.inner, 'tuning-octave').map((o) => Number(o.inner));
+      const strings = Number(tagsOf(d.inner, 'staff-lines')[0]?.inner ?? octaves.length) || 6;
+      const low = octaves.length ? Math.min(...octaves) : strings < 6 ? 1 : 2;
+      // Its notes are written an octave up already, or it isn't a low instrument.
+      const asRead = low > 2 || tagsOf(part.inner, 'octave-change').some((o) => Number(o.inner) === -1);
+      const bass = low < 1 || (low === 1 && strings < 6);
+      if (!clefs.has(staffOf(d.open))) clefs.set(staffOf(d.open), `<sign>${bass ? 'F' : 'G'}</sign><line>${bass ? 4 : 2}</line>${asRead ? '' : '<clef-octave-change>-1</clef-octave-change>'}`);
+    }
+    // Its strings, frets and slides of the hand go with it.
+    const notes = without(part.inner, 'technical', 'staff-details');
+    const guitar = '<sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change>';
+    return `${part.open}${putFor(notes, tagsOf(notes, 'clef'), (c) => (isTabClef(c.inner) ? `${c.open}${clefs.get(staffOf(c.open)) ?? guitar}</clef>` : c.text))}</part>`;
   });
-}
-/** The part has a tab and no staff of notes: every clef in it is a tab's. */
-export function onlyTab(xml: string): boolean {
-  const clefs = tagsOf(xml, 'clef');
-  return clefs.length > 0 && clefs.every((c) => /<sign>\s*TAB\s*</.test(c.inner));
 }

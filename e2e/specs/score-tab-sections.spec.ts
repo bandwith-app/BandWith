@@ -57,7 +57,7 @@ test('@smoke @desktop a lower key keeps every tab chord in one hand, and section
   await expect(transpose).toContainText('−2');
   // E♭maj7 as a hand holds it; the low D isn't on the strings, and the page says so.
   await expect.poll(frets).toBe('6 5 3 3 ? 6 5 3 3');
-  await expect(pane.locator('[data-tab-says]')).toHaveText(app.t('Where the tab shows ?, the strings can’t play it in this key: read the notes.'));
+  await expect(pane.locator('[data-tab-says]')).toHaveText(app.t('The ? in the tab marks what these strings can’t play in this key: read the notes.'));
   await drawnScore(app, 'P1');
   await caseShot(app, info.project.name, 'score-tab-lower');
   await app.check('the tab in a lower key');

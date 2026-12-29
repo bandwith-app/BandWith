@@ -1,6 +1,6 @@
 // The tab in another key: whole chords in one hand, and an honest "?" where the strings can't.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { onlyTab, placeTab, playable, shapeFor, tabAsNotes, type Fretted, type Neck, type TabGaps } from '../frets';
+import { placeTab, playable, shapeFor, tabAsNotes, type Fretted, type Neck, type TabGaps } from '../frets';
 import { play, tabFile, type Bar, type Opts } from './tabFile';
 
 const GUITAR: Neck = { open: [52, 47, 43, 38, 33, 28], frets: 24 };
@@ -26,7 +26,8 @@ async function drawn(bars: Bar[], by: number | number[], opts: Opts = {}, place:
   const shapes = o.Sheet.SourceMeasures.flatMap((m) => m.VerticalSourceStaffEntryContainers.flatMap((c) => c.StaffEntries.filter((e) => e?.ParentStaff.isTab)))
     .map((e) => e.VoiceEntries.flatMap((v) => v.Notes) as import('opensheetmusicdisplay').TabNote[]).filter((ns) => ns.some((n) => !n.isRest()))
     .map((ns) => { const row = Array<string>(strings).fill('x'); ns.forEach((n) => { if (n.FretVisible) row[strings - n.DisplayedStringNumberTab] = `${n.DisplayedFretNumber}`; }); return row.join(' '); });
-  return { shapes, gaps };
+  // The voices at one moment, each its own row in the file, are one hand's.
+  return { shapes, gaps: gaps && { lighter: gaps.lighter, none: gaps.none }, bare: gaps?.bare };
 }
 const pitches = (shape: string) => shape.split(' ').flatMap((f, i) => (f === 'x' ? [] : [[28, 33, 38, 43, 47, 52][i] + Number(f)])).sort((a, b) => a - b);
 const hand = (shape: string): Fretted[] => shape.split(' ').flatMap((f, i) => (f === 'x' ? [] : [{ string: 6 - i, fret: Number(f) }]));
@@ -64,15 +65,38 @@ describe('a guitar tab in a lower key', () => {
     expect(gaps).toEqual({ lighter: 2, none: 0 });
   });
   it('says ? where the strings have no such note, never another octave', async () => {
-    expect(await drawn([play('0 x x x x x', '3 x x x x x')], -2)).toEqual({ shapes: ['? x x x x x', '1 x x x x x'], gaps: { lighter: 0, none: 1 } });
-    expect(await drawn([play('0 x x x', '1 x x x', '3 x x x', 'x 0 x x')], -2, { on: 'bass' })).toEqual({ shapes: ['? x x x', '? x x x', '1 x x x', '3 x x x'], gaps: { lighter: 0, none: 2 } });
+    expect(await drawn([play('0 x x x x x', '3 x x x x x')], -2)).toMatchObject({ shapes: ['? x x x x x', '1 x x x x x'], gaps: { lighter: 0, none: 1 } });
+    expect(await drawn([play('0 x x x', '1 x x x', '3 x x x', 'x 0 x x')], -2, { on: 'bass' })).toMatchObject({ shapes: ['? x x x', '? x x x', '1 x x x', '3 x x x'], gaps: { lighter: 0, none: 2 } });
   });
   it('a melody that runs out of a string goes on on the next', async () => {
     expect((await drawn([play('x x x x x 3', 'x x x x x 1', 'x x x x x 0', 'x x x x 3 x')], -2)).shapes).toEqual(['x x x x x 1', 'x x x x 4 x', 'x x x x 3 x', 'x x x x 1 x']);
   });
-  it('a hammer-on stays on one string', async () => {
-    const also = (_: number, k: number) => `<slur type="${k ? 'stop' : 'start'}" number="1"/><slide type="${k ? 'stop' : 'start'}" number="1"/>`;
-    expect((await drawn([play('x x x 0 x x', 'x x x 2 x x')], -2, { also })).shapes).toEqual(['x x 3 x x x', 'x x 5 x x x']);
+  it('a hammer-on and a slide stay on one string', async () => {
+    const way = (tag: string) => (_: number, k: number) => `<${tag} type="${k ? 'stop' : 'start'}" number="1"/>`;
+    const bar = [play('x x x 0 x x', 'x x x 2 x x')];
+    for (const opts of [{ how: way('hammer-on') }, { also: way('slide') }]) expect((await drawn(bar, -2, opts)).shapes).toEqual(['x x 3 x x x', 'x x 5 x x x']);
+  });
+  it('a note held or slid into a chord starts on the string that chord needs', async () => {
+    const on = (s: number, tag: string) => (_: number, k: number, string: number) => (string === s ? `<${tag} type="${k ? 'stop' : 'start'}"${tag === 'slide' ? ' number="1"' : ''}/>` : '');
+    const held = await drawn([play('x x 3 x x x', FMAJ7)], -2, { also: on(2, 'tied') });
+    expect(held).toMatchObject({ shapes: ['x 6 x x x x', 'x 6 5 3 3 x'], gaps: { lighter: 0, none: 0 } });
+    for (const [first, then, by, s, tag] of [['x x x x 2 x', 'x 0 2 0 2 0', -1, 4, 'tied'], ['x x x 2 x x', 'x 0 2 2 2 0', -2, 3, 'slide']] as const) {
+      const { shapes, gaps } = await drawn([play(first, then)], by, { also: on(s, tag) });
+      const alone = await drawn([play(then)], by);
+      expect(gaps, shapes.join(' | ')).toEqual(alone.gaps);
+      expect(pitches(shapes[1])).toEqual(pitches(alone.shapes[0]));
+    }
+  });
+  it('a muted string has no key: it stays, and counts for nothing', async () => {
+    const strum = 'm0 m0 m0 m0 m0 m0';
+    const { shapes, gaps } = await drawn([play(strum, 'm0 x x x x x'), play('m0 m0 m0 x x x', 'm0 3 2 0 1 0')], -2);
+    expect(shapes.slice(0, 3)).toEqual(['0 0 0 0 0 0', '0 x x x x x', '0 0 0 x x x']);
+    expect(shapes[3]).toBe('6 5 3 3 3 0');
+    expect(gaps).toEqual({ lighter: 0, none: 0 });
+  });
+  it('two voices on one string are one finger', async () => {
+    const bars = [play('x x x x x 0')];
+    expect((await drawn(bars, -2, { tabOnly: true, under: bars })).gaps).toEqual({ lighter: 0, none: 0 });
   });
 });
 
@@ -83,9 +107,20 @@ describe('what was right stays as it was', () => {
     expect(ours.shapes).toEqual((await drawn(bars, 2, {}, null)).shapes);
     expect(ours.gaps).toEqual({ lighter: 0, none: 0 });
   });
+  it('up, shapes with open strings and two voices too: the player’s own, however far they go', async () => {
+    const all = ['0 x 6 6 0 0', 'x 0 7 6 5 0', '0 7 9 9 0 0', '0 2 2 4 0 0', 'x x 0 7 7 7', '0 2 2 1 0 0'];
+    for (const by of [1, 2, 4]) {
+      const ours = await drawn(all.map((c) => play(c)), by);
+      expect(ours.shapes).toEqual(all.map((c) => c.split(' ').map((f) => (f === 'x' ? f : `${Number(f) + by}`)).join(' ')));
+      expect(ours.gaps).toEqual({ lighter: 0, none: 0 });
+    }
+    const [tune, bass] = [[play('x x x x x 5', 'x x x x x 7', 'x x x x x 8', 'x x x x x 10')], [play('x 0 x x x x')]];
+    const two = { tabOnly: true, under: bass };
+    expect((await drawn(tune, 2, two)).shapes).toEqual((await drawn(tune, 2, two, null)).shapes);
+  });
   it('back in its own key: the file’s own frets', async () => {
     const bars = [play(FMAJ7, G), play('0 x x x x x', E)];
-    expect(await drawn(bars, [-2, 0])).toEqual({ shapes: [FMAJ7, G, '0 x x x x x', E], gaps: { lighter: 0, none: 0 } });
+    expect(await drawn(bars, [-2, 0])).toMatchObject({ shapes: [FMAJ7, G, '0 x x x x x', E], gaps: { lighter: 0, none: 0 } });
   });
   it('a shape only the file calls playable is moved, not judged', () => {
     const wide: Fretted[] = [{ string: 5, fret: 3 }, { string: 3, fret: 10 }];
@@ -108,12 +143,26 @@ it('one hand: four frets low on the neck, a bar across the strings, four fingers
   expect(playable(hand('1 2 3 4 0 1'))).toBe(false);
 });
 
-it('a part with nothing but its tab can be written as notes', () => {
-  const tab = tabFile([play('0 x x x x x')], { tabOnly: true });
-  expect(onlyTab(tab)).toBe(true);
-  expect(onlyTab(tabFile([play('0 x x x x x')]))).toBe(false);
-  const notes = tabAsNotes(tab);
-  expect(notes).toContain('<sign>G</sign>');
-  expect(notes).not.toMatch(/TAB|<fret>|staff-details/);
-  expect(tabAsNotes(tabFile([play('0 x x x')], { tabOnly: true, on: 'bass' }))).toContain('<sign>F</sign>');
+describe('a part with nothing but its tab, as notes', () => {
+  const low = [play('0 x x x x x')];
+  it('is named when it has a ?; one with a staff of notes is not', async () => {
+    expect((await drawn(low, -2, { tabOnly: true })).bare).toEqual(['P1']);
+    expect((await drawn(low, -2)).bare).toEqual([]);
+    expect((await drawn(low, 0, { tabOnly: true })).bare).toEqual([]);
+  });
+  it('loses its strings and takes its instrument’s clef', () => {
+    const notes = tabAsNotes(tabFile(low, { tabOnly: true }), ['P1']);
+    expect(notes).toContain('<sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change>');
+    expect(notes).not.toMatch(/TAB|<fret>|staff-details/);
+  });
+  it('every time the clef comes back, and only in the parts asked for', () => {
+    const again = '<attributes><clef><sign>TAB</sign><line>5</line></clef></attributes>';
+    const bass = tabFile([play('0 x x x'), play('1 x x x')], { tabOnly: true, on: 'bass' }).replace('<measure number="2">', (m) => m + again);
+    expect(tabAsNotes(bass, ['P1']).match(/<sign>F</g)).toHaveLength(2);
+    expect(tabAsNotes(bass, ['P2'])).toBe(bass);
+  });
+  it('written an octave up in the file: read as it is', () => {
+    const up = tabFile(low, { tabOnly: true }).replace('<clef>', '<transpose><chromatic>0</chromatic><octave-change>-1</octave-change></transpose><clef>');
+    expect(tabAsNotes(up, ['P1'])).not.toContain('clef-octave-change');
+  });
 });
