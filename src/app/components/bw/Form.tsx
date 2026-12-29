@@ -362,6 +362,6 @@ export const Selector: React.FC<{
       {body}
     </button>
   ) : (
-    <span className={cls} title={tooltip}>{body}</span>
+    <span data-chip className={cls} title={tooltip}>{body}</span>
   );
 };

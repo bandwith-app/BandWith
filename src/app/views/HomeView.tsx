@@ -73,7 +73,7 @@ import { dbQuoteToAppQuote } from '@/lib/services/quotes';
 import { openSongSuggestions } from '@/lib/services/songSuggestions';
 import { NumbersLine, type HomeNumber } from '@/app/components/home/NumbersLine';
 import { PollPads } from '@/app/components/answers/PollPads';
-import { cantOn, givenFor, membersOn } from '@/lib/oneNight';
+import { beforeUndo, cantOn, givenFor, membersOn } from '@/lib/oneNight';
 import { sendAnswerNow, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { BandTools, type BandTool } from '@/app/components/home/BandTools';
 import { PillButton } from '@/app/components/bw/Form';
@@ -462,7 +462,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // A date as a sub has no page in a band of mine: Sub gigs, on that gig.
   const subDates = useMemo(() => subEvents(subGigs), [subGigs]);
   // My dates in my other bands (walk C3): with that band's name, and nothing of its money.
-  const otherDates = useMemo(() => myOtherDates(elsewhere?.events ?? [], eventMembersMap, currentUserId, toLocalDateString(new Date())), [elsewhere?.events, eventMembersMap, currentUserId]);
+  const given = useGivenAnswers();
+  /** Which date is whose: a no still to be undone moves nothing under the finger. */
+  const dateLineups = useMemo(() => eventMembersMap && beforeUndo(eventMembersMap, given, currentUserId), [eventMembersMap, given, currentUserId]);
+  const otherDates = useMemo(() => myOtherDates(elsewhere?.events ?? [], dateLineups, currentUserId, toLocalDateString(new Date())), [elsewhere?.events, dateLineups, currentUserId]);
   /** Not the band on screen: a band I play for as a sub, or another of mine. */
   const awayBand = (event: any): string | undefined => event?.sub?.band.name ?? event?.other;
   const onSelectEvent = onSelectOwn && ((id: string, date?: string) => {
@@ -544,8 +547,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   );
   /** Nor is the one night of a repeating rehearsal I can't make (355): its next one is. */
   const nightOff = useCallback(
-    (e: any) => cantOn(eventMembersMap?.[String(e.occurrence_of || e.eventId || e.id)]?.find((m) => m.userId === currentUserId), e.event_date || e.date),
-    [eventMembersMap, currentUserId],
+    (e: any) => cantOn(dateLineups?.[String(e.occurrence_of || e.eventId || e.id)]?.find((m) => m.userId === currentUserId), e.event_date || e.date),
+    [dateLineups, currentUserId],
   );
   const upcomingGigsAndRehearsals = React.useMemo(() => {
     const raw = [...(dashboardData?.upcomingEvents || []), ...subDates, ...otherDates];
@@ -768,7 +771,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const todosWaiting = useMyTodosWaiting(currentUserId, isSolo ? null : contextBand?.id);
   // 2.0: answered on the row. A poll stays while its dates are tapped, until Done.
   const [voting, setVoting] = useState<ReadonlySet<string>>(() => new Set());
-  const given = useGivenAnswers();
   const untold = useUntoldAnswers(currentUserId);
   // Admins: what a client or a member asked.
   const asksOf = isAdmin && !isSolo ? contextBand?.id ?? null : null;
@@ -851,7 +853,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         isAdmin: !!isAdmin && !isSolo,
         ...shows,
         possible: dashboardData?.possibleEvents,
-        lineups: eventMembersMap,
+        lineups: dateLineups,
         covered: subPlaces?.covered,
         asked: subPlaces?.asked,
         holds: (dateHolds || []).map((h) => ({
@@ -884,7 +886,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, now, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.lastNight, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, quoteSignals, suggestions, plugKey, owing, elsewhere, subGigs, subPlaces],
+    [dueReminders, confirmedIds, now, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.lastNight, dashboardData?.possibleEvents, turnQuotes, dateLineups, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, quoteSignals, suggestions, plugKey, owing, elsewhere, subGigs, subPlaces],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(

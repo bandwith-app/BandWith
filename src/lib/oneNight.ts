@@ -50,6 +50,17 @@ export function membersOn<T extends Nightly & { status?: string | null }>(member
   return members.some((m) => cantOn(m, day)) ? members.map((m) => (cantOn(m, day) ? { ...m, status: 'declined' } : m)) : (members as T[]);
 }
 
+/** The lineups without the noes this person can still take back: until then Home keeps each date, and the row with its Undo, where it was tapped (walk H1). */
+export function beforeUndo<T extends Nightly & { userId?: string }>(lineups: Record<string, T[]>, given: Readonly<Record<string, GivenAnswer>>, me: string | null | undefined): Record<string, T[]> {
+  const held = Object.entries(given).flatMap(([id, g]) => (g.state === 'sent' || g.answer !== 'no' ? [] : ofNightKey(id) ?? []));
+  if (!me || !held.length) return lineups;
+  const next = { ...lineups };
+  for (const { eventId, night } of held) {
+    if (next[eventId]) next[eventId] = next[eventId].map((m) => (m.userId === me && cantOn(m, night) ? { ...m, cantNights: m.cantNights!.filter((n) => n !== night) } : m));
+  }
+  return next;
+}
+
 /** A page's lineup, with who can't make that night, and for how long: it is said beside their name. */
 export const cantThatNight = <T extends { userId?: string; status: string; cantNight?: string }>(ids: readonly string[], day: string | null | undefined, lineup: T[]): T[] =>
   !day || !ids.length ? lineup : lineup.map((m) => (m.userId && ids.includes(m.userId) && m.status !== 'declined' ? { ...m, status: 'declined' as const, cantNight: dayOf(day) } : m));

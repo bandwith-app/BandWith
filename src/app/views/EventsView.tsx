@@ -1075,6 +1075,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           draft: !!ev.draftOf,
           hold: isAsked(ev),
           cancelled: isCancelledGig(ev),
+          out: isOut(ev),
           band: bandMarkOf(ev),
         });
       });
@@ -1540,6 +1541,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
               )}
               {/* Struck through, for who hears it (a day with nothing else says it in its name). */}
               {isCancelledGig(e) && d.events.some((x) => !isCancelledGig(x)) && <span className="sr-only">, {t('CANCELED')}</span>}
+              {/* Only a gray ring says it to the eye: the day's panel has the words. */}
+              {isOut(e) && !d.events.every(isOut) && <span className="sr-only">, {t("You can't make it")}</span>}
             </span>
           );
         })}

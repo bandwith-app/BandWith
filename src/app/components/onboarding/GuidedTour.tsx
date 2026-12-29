@@ -272,7 +272,8 @@ export const GuidedTour: React.FC<{
         )}
         style={{ left: place.x, top: place.y, width: place.w, maxHeight: place.h }}
       >
-        <div className="p-5 flex flex-col gap-3">
+        {/* Larger text: a little less at the sides, so Later and Next stay on one line at 320 and Next is in sight. */}
+        <div className="p-5 [.bw-large-text_&]:p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <Selector className="bg-accent text-accent-foreground">
               {t('Step {step} of {total}', { step: current + 1, total: steps.length })}
@@ -281,7 +282,7 @@ export const GuidedTour: React.FC<{
               type="button"
               onClick={close}
               aria-label={t('Close tour')}
-              className="-m-1 p-1 rounded-full active:scale-[var(--press-scale,0.97)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+              className="shrink-0 -m-1 p-1 rounded-full active:scale-[var(--press-scale,0.97)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
             >
               <span className="flex items-center justify-center w-9 h-9 rounded-full border-[1.5px] border-foreground text-foreground">
                 <X className="w-4 h-4" strokeWidth={2} />
