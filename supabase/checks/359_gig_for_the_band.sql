@@ -8,11 +8,12 @@ SELECT 'members read them, nobody signed out does',
        (SELECT bool_and(coalesce(has_column_privilege('authenticated', 'public.events', k, 'SELECT') AND NOT has_column_privilege('anon', 'public.events', k, 'SELECT'), false))
           FROM unnest(ARRAY['set_count', 'meal_included', 'meal_time', 'meal_place', 'arrival_notes', 'on_site']) k)
 UNION ALL
-SELECT 'a sub who said yes or not sure reads them, and a residency''s nights are made with them',
-       (SELECT count(*) = 3 AND bool_and(strpos(pg_get_functiondef(l.fn::regprocedure), l.now) > 0) FROM public.bw_359_lines() l)
+SELECT 'a sub who said yes or not sure reads them, a residency''s nights are made with them, and one function alone tells a sub of a change',
+       (SELECT count(*) = 4 AND bool_and(strpos(pg_get_functiondef(l.fn::regprocedure), l.now) > 0) FROM public.bw_359_lines() l)
 UNION ALL
-SELECT 'a series keeps them, out of the apps'' reach',
-       EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'gig_series' AND c.column_name = 'for_band')
+SELECT 'a series keeps them, held to a size, out of the apps'' reach',
+       EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = 'public.gig_series'::regclass AND k.conname = 'gig_series_for_band_check')
+         AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'gig_series' AND c.column_name = 'for_band')
          AND NOT has_column_privilege('authenticated', 'public.gig_series', 'for_band', 'SELECT')
 UNION ALL
 SELECT 'a change is told by 359''s own function, on the six columns, the name, the notes, the length and the dress code',

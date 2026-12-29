@@ -16,6 +16,8 @@ const ok = (cond, msg) => { if (!cond) fails++; console.log(cond ? 'ok  ' : 'FAI
 
 const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '344' });
 await db.exec(`GRANT USAGE ON SCHEMA auth, public TO authenticated, anon`);
+const { undoOf, schemaOf, schemaDiff } = await import(`file://${REPO}/supabase/tests/fixtures/undo.mjs`);
+const before = await schemaOf(db);
 const mig = readFileSync(MIG, 'utf8');
 await db.exec(mig);
 await db.exec(mig); // run twice: the same
@@ -52,5 +54,11 @@ ok(!!(await write(PRIYA, ['rider'])).error, 'a list is refused');
 ok(!!(await write(PRIYA, { x: 'a'.repeat(3000) })).error, 'more than 2000 bytes is refused');
 const checks = await q(readFileSync(`${REPO}/supabase/checks/364_gig_needs_by_kind.sql`, 'utf8').replace(/^--.*$/gm, ''));
 ok(checks.length === 3 && checks.every((c) => c.ok), `its check: every row true (${checks.filter((c) => !c.ok).map((c) => c.what).join('; ')})`);
+await db.exec(undoOf(MIG));
+await db.exec(undoOf(MIG));
+const left = schemaDiff(before, await schemaOf(db));
+ok(left.length === 0, `the undo in its header, twice: as before (${left.join('; ')})`);
+await db.exec(mig);
+ok(JSON.stringify(await read(LEO)) === '{}', 'and it goes back in');
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);

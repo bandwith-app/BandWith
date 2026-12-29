@@ -744,6 +744,7 @@ marker(m, f, txt) AS (VALUES
   ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END;'),
   ('358', 'bw_358_lines', '''You play the audio and move everyone''''s screen.'''),
   ('358', 'bw_358_lines', '''Du hast die Regie: '' || v_title'),
+  ('358', 'bw_358_lines', '-- 358: called off, played or a draft: nothing to run.'),
   -- 359: For the band, on a sub's link and Sub gigs
   ('359', 'bw_359_lines', 'v_out := v_out || jsonb_build_object(''for_band'', ('),
   -- 359: a residency's nights are made with what New gig said for the band.
@@ -752,11 +753,15 @@ marker(m, f, txt) AS (VALUES
   -- 359: a change for the band is told, quietly, to the lineup and the subs.
   ('359', 'bw_trg_event_band_notice', '-- 359: a change of name, notes or anything for the band is one quiet inbox line.'),
   ('359', 'bw_359_notice_words', '''{title}: new details for the band'''),
+  -- an earlier 359 had two writers of a sub's quiet line, and one took away what the other said
+  ('359', 'bw_359_lines', '-- 359: a new name or new notes are told by bw_trg_event_band_notice, to the subs too.'),
   -- 361: how everyone plugs in; the notice goes with the answer
   ('361', 'bw_set_plug_in', 'IF coalesce(p_done, true) THEN'),
   ('361', 'bw_ask_plug_in', 'Answer in the updated BandWith app.'),
   -- an earlier 361 left out who asks: the final notice carries it
   ('361', 'bw_ask_plug_in', '''by_name'', v_who'),
+  -- and it took any number of instruments
+  ('361', 'bw_set_plug_in', 'RAISE EXCEPTION ''Twelve instruments at most'''),
   -- 362 (2.1): one rule for a band's stage units; its line in the venue's two pages.
   ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text')
 ),
@@ -1953,7 +1958,7 @@ FROM (VALUES
   -- 358: the notice to who runs playback says so.
   ('358', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_stage_manager_notify' AND strpos(src, 'ELSE ''You run playback for '' || v_title END; -- 358') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_stage_manager_notify' AND strpos(src, '''La regia è tua: '' || v_title') > 0),
-          'the title of one notice, in six languages'),
+          'one notice, in six languages, and none for a gig called off, played or a draft'),
   -- 359: For the band: sets, meal, parking, what is already there.
   ('359', (SELECT count(*) = 6 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'events'
              AND c.column_name IN ('set_count', 'meal_included', 'meal_time', 'meal_place', 'arrival_notes', 'on_site'))
@@ -1961,6 +1966,8 @@ FROM (VALUES
           AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'events' AND g.column_name = 'arrival_notes' AND g.grantee = 'anon' AND g.privilege_type = 'SELECT')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_extras' AND strpos(src, 'jsonb_build_object(''for_band'', (') > 0)
           AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'gig_series' AND c.column_name = 'for_band')
+          AND EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = to_regclass('public.gig_series') AND k.conname = 'gig_series_for_band_check')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_deputy_gig_changed' AND strpos(src, '-- 359: a new name or new notes are told by bw_trg_event_band_notice') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_series_add_nights' AND strpos(src, 's.for_band ->> ''dress_code''') > 0)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_details_notice' AND tg.tgrelid = to_regclass('public.events')
                         AND tg.tgfoid = to_regprocedure('public.bw_trg_event_band_notice()')),
@@ -1977,8 +1984,9 @@ FROM (VALUES
   -- 361: the plug-in answers and the notice that asks for them.
   ('361', to_regclass('public.band_plug_ins') IS NOT NULL AND to_regclass('public.band_plug_asks') IS NOT NULL
           AND to_regprocedure('public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb, boolean)') IS NOT NULL
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.band_members') AND tg.tgname = 'bw_band_member_zz_left_plug' AND tg.tgenabled <> 'D'),
-          'two tables, set and ask, and who leaves takes their answers'),
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.band_members') AND tg.tgname = 'bw_band_member_zz_left_plug' AND tg.tgenabled <> 'D')
+          AND (SELECT count(*) = 2 FROM pg_trigger tg WHERE tg.tgname = 'aa_bw_personal_band' AND tg.tgrelid IN (to_regclass('public.band_plug_ins'), to_regclass('public.band_plug_asks'))),
+          'two tables, closed to a personal place, set and ask, and who leaves takes their answers'),
   -- 362 (2.1): feet or meters, the same for members and for the venue.
   ('362', coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_stage_units()'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_my_stage_units()'), 'EXECUTE'), true)

@@ -9,12 +9,14 @@
 -- The body began "In Live you play the audio": Live is the word for the real gig only, and the same notice is written
 -- for a rehearsal. It now begins "You play the audio", in the six languages.
 --
--- The six titles and six bodies of bw_trg_stage_manager_notify (257, 259; 341 patched other lines) and nothing else: the
+-- Nobody is told of a gig that is called off, already played or still a draft: there is nothing to run.
+--
+-- The six titles and six bodies of bw_trg_stage_manager_notify (257, 259; 341 patched other lines), that one line, and nothing else: the
 -- data ('kind' stays 'stage_manager': apps open the gig by it) and who is told are as they were. Notices already written
 -- keep the words they had; no app translates or compares them.
 --
--- Additive: twelve lines in one live body. No row changed. Idempotent. Needs 259 (and runs after 341). Run 259 again: run 341
--- and 358 again.
+-- Additive: thirteen lines in one live body. No row changed. Idempotent. Needs 259 (and runs after 341). Run 257 or
+-- 259 again: the whole order is in docs/release-checklist.md, step 1.
 --
 -- To take it off:
 -- @undo
@@ -57,6 +59,11 @@ RETURNS TABLE (fn text, was text, now text)
 LANGUAGE sql IMMUTABLE SET search_path TO 'public'
 AS $f$
   VALUES
+    ('public.bw_trg_stage_manager_notify()', $a$  -- 259: today where the band is.
+$a$, $b$  -- 358: called off, played or a draft: nothing to run.
+  IF lower(coalesce(NEW.status::text, '')) IN ('cancelled', 'canceled', 'completed', 'draft') THEN RETURN NEW; END IF;
+  -- 259: today where the band is.
+$b$),
     ('public.bw_trg_stage_manager_notify()', $a$'Sei lo stage manager di ' || v_title$a$, $b$'La regia è tua: ' || v_title$b$),
     ('public.bw_trg_stage_manager_notify()', $a$'Eres el stage manager de ' || v_title$a$, $b$'Llevas la cabina: ' || v_title$b$),
     ('public.bw_trg_stage_manager_notify()', $a$'Tu es le régisseur de ' || v_title$a$, $b$'Tu as la régie : ' || v_title$b$),
