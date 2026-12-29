@@ -33,13 +33,14 @@ export function halfLineAtFoot(body: Element): number {
   const lines = [...body.querySelectorAll('[data-line], [data-cell]')];
   lines.forEach((el, i) => {
     const box = el.getBoundingClientRect();
+    // A row of chords alone over its words: they are read together. Decided from the row, which may end well over the
+    // fold; its words are in a holder of their own, so the two are not siblings.
+    const next = lines[i + 1];
+    if (el.hasAttribute('data-chord-row') && box.top < bottom && next && next.closest('section') === el.closest('section') && !next.querySelector('[data-chord]') && (rowsOf(next)[0]?.bottom ?? 0) > bottom + 1) from = Math.min(from, box.top);
     if (box.bottom < bottom - 1 || box.top > bottom + 1) return;
     const cut = el.matches('[data-cell]') ? [box] : rowsOf(el);
     const row = cut.find((r) => r.top < bottom - 0.5 && r.bottom > bottom + 1);
     if (row) from = Math.min(from, row.top);
-    // A row of chords alone over its words: they are read together too.
-    const over = lines[i - 1];
-    if (cut[0] && cut[0].bottom > bottom + 1 && over?.hasAttribute('data-chord-row') && over === el.previousElementSibling && !el.querySelector('[data-chord]')) from = Math.min(from, over.getBoundingClientRect().top);
   });
   // Taller than the page: what there is of it is better than nothing.
   return from <= top + (bottom - top) / 2 ? 0 : Math.max(0, Math.ceil(bottom - from));

@@ -108,7 +108,7 @@ export const StageConflictSheet: React.FC<{
     : [];
   const when = savedAgo(c?.at, t);
   // Who saved theirs, by name; the venue and my other screen have none to say.
-  const notShown = c ? notShownText(!c.byMe && c.byName ? firstName(c.byName) : null, c.at, t) : '';
+  const notShown = c ? notShownText(c.byName ? firstName(c.byName) : null, c.at, t, c.byMe ? 'screen' : undefined) : '';
   return (
     <BwSheet
       open={!!c}

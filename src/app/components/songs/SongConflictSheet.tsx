@@ -91,7 +91,7 @@ export const SongConflictSheet: React.FC<{
                   <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{said.theirs}</span>
                 </div>
               </div>
-              {said.same && <span className="bw-body-sm opacity-70">{notShownText(mine ? null : by, conflict.theirs.updated_at, t)}</span>}
+              {said.same && <span className="bw-body-sm opacity-70">{notShownText(by, conflict.theirs.updated_at, t, mine ? 'device' : undefined)}</span>}
             </div>
             );
           })}

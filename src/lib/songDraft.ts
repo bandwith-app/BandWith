@@ -127,6 +127,16 @@ export const countedWith = (d: SongDraft, time: RecordingTime | null): ClockRow 
   return { bpm: Number(d.bpm) || null, time_signature: d.timeSignature || null, chord_chart: d.chart, audio_url: on, ...(on && now ? timeColumns(now, on) : { tempo_map: null, first_downbeat_ms: null }) };
 };
 
+/** The plan goes where its file goes: from the slot it names in `from` to the same slot of `to` (uploaded, or taken back). */
+export const planOnFiles = (plan: TrackPlan | null | undefined, from: Pick<SongDraft, 'audio' | 'track'>, to: Pick<SongDraft, 'audio' | 'track'>): TrackPlan | null | undefined => {
+  const slot = plan?.file ? (['track', 'audio'] as const).find((k) => slotId(from[k]) === plan.file) : undefined;
+  return plan && slot ? { ...plan, file: slotId(to[slot]) ?? plan.file } : plan;
+};
+
+/** The plan was made on a file picked here that the draft holds no more: theirs was taken in its place. */
+export const planLost = (d: Pick<SongDraft, 'audio' | 'track' | 'plan'>): boolean =>
+  !!d.plan?.file.startsWith('file:') && ![d.audio, d.track].some((s) => slotId(s) === d.plan!.file);
+
 /**
  * The same draft with its files uploaded: what was set on a picked file is the stored one's. Its lines are counted
  * here with what was set on it, all there is. A file stored already has a tempo and a bar 1 of its own, not in the
@@ -135,8 +145,7 @@ export const countedWith = (d: SongDraft, time: RecordingTime | null): ClockRow 
 export const timesWithFiles = (picked: SongDraft, stored: SongDraft): SongDraft => {
   const [clock, lines, parts] = [clockOn(picked), linesOn(picked), partsOn(picked)];
   const on = frontFile(stored)?.id ?? null;
-  const its = picked.plan;
-  const plan = its?.file && its.file === playedFile(picked)?.id ? { ...its, file: playedFile(stored)?.id ?? its.file } : its;
+  const plan = planOnFiles(picked.plan, picked, stored);
   if (typeof frontFile(picked)?.source === 'string') return { ...stored, plan, clock, lines, parts };
   return { ...stored, plan, clock: clock && on ? { ...clock, on } : null, lines: lines && { ...lines, on, counted: undefined, timing: (lines.counted && linesPlacedAgain(lines.timing, lines.counted, countedWith(picked, null))) ?? lines.timing }, parts: parts && on ? { ...parts, on } : null };
 };

@@ -10,9 +10,13 @@ import { SongConflictSheet } from '../SongConflictSheet';
 import { withPicked } from '@/lib/songSides';
 
 vi.mock('@/app/components/ui/VoiceParts', () => ({ useMemberNames: () => new Map([['toni', 'Toni']]) }));
-vi.mock('@/lib/songBand', () => ({ useOnlyMine: () => false }));
+const own = vi.hoisted(() => ({ only: false }));
+vi.mock('@/lib/songBand', () => ({ useOnlyMine: () => own.only }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  own.only = false;
+});
 
 const saved = () => new Date(Date.now() - 5 * 60_000).toISOString();
 const boxes = (field: string, mine: unknown, theirs: unknown, song: object = {}) => {
@@ -56,6 +60,14 @@ describe('a song conflict says what differs', () => {
   it('what can’t be said: it is not shown, with who saved theirs and when', () => {
     boxes('lyrics', 'Hold on ', 'Hold on');
     expect(screen.getByText('They differ in ways not shown here. Toni saved theirs 5m ago.')).toBeTruthy();
+  });
+
+  it('saved on my own other device: the note names the column it stands under', () => {
+    own.only = true;
+    render(<SongConflictSheet conflict={{ theirs: { updated_at: saved() }, draft: { timeSignature: '', chart: null }, conflicts: [{ field: 'lyrics', mine: 'Hold on ', theirs: 'Hold on' }], by: 'toni' } as never} onClose={vi.fn()} onResolve={vi.fn()} />);
+    expect(screen.getByText('The other device')).toBeTruthy();
+    expect(screen.getByText('They differ in ways not shown here. The other device saved it 5m ago.')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/theirs was saved/i);
   });
 
   it('a file picked here keeps its name and size in the question, though its upload was taken back', () => {
