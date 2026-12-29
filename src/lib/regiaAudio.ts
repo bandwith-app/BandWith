@@ -1228,8 +1228,6 @@ export interface RegiaPlayer {
   load(url: string): Promise<boolean>;
   /** `lead`: told to play this long before its moment (lib/trackStart): measured, and put in place. */
   play(lead?: number): Promise<boolean>;
-  /** The file in it, for a silent start beside it. */
-  source?(): string | null;
   pause(): void;
   /** Live v2: jump to a position (ms) in the loaded file (the shared playhead says where the song is). */
   seek?(ms: number): void;
@@ -1365,7 +1363,6 @@ export function createRegiaPlayer(): RegiaPlayer {
       taken = false;
       emit();
     },
-    source: () => audio.getAttribute('src'),
     seek(ms: number) {
       if (disposed || !Number.isFinite(ms)) return;
       try {

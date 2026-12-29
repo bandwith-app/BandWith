@@ -1,8 +1,13 @@
-/** The count-in on the right, where the track's click goes, for the person who runs it. */
+/**
+ * The count-in on the right, where the track's click goes, for the person who runs it. And, on Android, any count
+ * that is heard (Live's too): sent through a player, as the track is.
+ */
 import { contextTimeAt, wallNow } from '@/lib/liveAudio';
 import { playThroughSilentSwitch } from '@/lib/playbackSession';
 import { noteCount } from '@/lib/trackStatus';
 import { countedBy, leadOf, measureStart, startsLate } from '@/lib/trackStart';
+import { onAudioOutputChange } from '@/lib/audioOutput';
+import { learnStart } from '@/lib/trackLead';
 
 /** How the click sounds. */
 export const CLICK = { one: { hz: 1600, level: 0.9 }, other: { hz: 1050, level: 0.55 } } as const;
@@ -15,6 +20,16 @@ let saying: ReturnType<typeof setTimeout> | undefined;
 /** Silence before the first tick in its file, where there is time for it. */
 const HEAD_MS = 300;
 const RATE = 44100;
+/** A tick this much too close to be said on time is left out (as close as a start is left alone). */
+const CLOSE_MS = 20;
+
+export interface Tick {
+  /** From now. */
+  inMs: number;
+  hz: number;
+  level: number;
+  wave?: 'triangle';
+}
 /** In the tap on Play: a phone lets the page sound later only so. */
 export function readyCount(): void {
   countContext ??= new AudioContext();
@@ -32,14 +47,17 @@ export function stopCount(): void {
   clearTimeout(saying);
   countedBy(null);
   if (!said) return;
+  const url = said.getAttribute?.('src') ?? said.src;
   said.pause();
-  URL.revokeObjectURL(said.getAttribute?.('src') ?? said.src);
+  said.removeAttribute('src');
+  said.load();
+  URL.revokeObjectURL(url);
   said = null;
 }
 
-/** The ticks as a sound file: left silent, right the click. */
-function ticksFile(beats: { at: number; one: boolean }[], level: number): Blob {
-  const length = Math.ceil(((beats[beats.length - 1].at + 600) / 1000) * RATE);
+/** The ticks as a sound file, `ms` long: the click on the right, and on the left too where there is no track beside it. */
+function soundFile(ticks: (Omit<Tick, 'inMs'> & { at: number })[], ms: number, left = false): Blob {
+  const length = Math.ceil((ms / 1000) * RATE);
   const bytes = new ArrayBuffer(44 + length * 4);
   const v = new DataView(bytes);
   const text = (at: number, s: string) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
@@ -55,18 +73,42 @@ function ticksFile(beats: { at: number; one: boolean }[], level: number): Blob {
   v.setUint16(34, 16, true);
   text(36, 'data');
   v.setUint32(40, length * 4, true);
-  for (const { at, one } of beats) {
-    const its = one ? CLICK.one : CLICK.other;
-    const peak = Math.max(0.0005, Math.min(1, its.level * level));
+  for (const { at, hz, level, wave } of ticks) {
+    const peak = Math.max(0.0005, Math.min(1, level));
     const from = Math.round((at / 1000) * RATE);
     for (let i = 0; i < RATE * 0.05 && from + i < length; i++) {
       // As the oscillator's: down to nothing in 45 ms.
       const gain = peak * Math.pow(0.0005 / peak, Math.min(1, i / (RATE * 0.045)));
-      v.setInt16(46 + (from + i) * 4, Math.round(Math.sin((2 * Math.PI * its.hz * i) / RATE) * gain * 32767), true);
+      const sine = Math.sin((2 * Math.PI * hz * i) / RATE);
+      const value = Math.round((wave === 'triangle' ? (2 / Math.PI) * Math.asin(sine) : sine) * gain * 32767);
+      if (left) v.setInt16(44 + (from + i) * 4, value, true);
+      v.setInt16(46 + (from + i) * 4, value, true);
     }
   }
   // (`bytes` beside it: jsdom's Blob can't be read back at once.)
   return Object.assign(new Blob([bytes], { type: 'audio/wav' }), { bytes });
+}
+
+/** Android, before anybody counts: what a start takes on this output, from a file with nothing in it. */
+let learning: Promise<void> | null = null;
+function learn(): Promise<void> {
+  learning ??= (async () => {
+    const url = URL.createObjectURL(soundFile([], 2000));
+    try {
+      await learnStart(url);
+    } finally {
+      URL.revokeObjectURL(url);
+      learning = null;
+    }
+  })();
+  return learning;
+}
+/** While a screen that plays or counts is up: each output is learnt once, as it is met. */
+export function learnStarts(): () => void {
+  if (!startsLate()) return () => {};
+  void learn();
+  // After trackLead has taken the new output.
+  return onAudioOutputChange(() => void Promise.resolve().then(learn));
 }
 
 /**
@@ -74,17 +116,22 @@ function ticksFile(beats: { at: number; one: boolean }[], level: number): Blob {
  * to one it adds to both: Web Audio there is heard later than it says (Samsung, 12-29: 63 ms after the track).
  * How late this count really is goes to the track's start, which goes with it.
  */
-function sayAsFile(beats: { inMs: number; one: boolean }[], level: number, otherwise: () => void): void {
+export function sayTicks(ticks: Tick[], left: boolean, otherwise: () => void): void {
+  stopCount();
   const lead = leadOf() ?? 0;
-  const first = beats[0].inMs;
+  const due = ticks.filter((t) => t.inMs >= lead - CLOSE_MS);
+  if (!due.length) return;
+  const first = due[0].inMs;
   const head = Math.max(0, Math.min(HEAD_MS, first - lead));
   const firstAt = performance.now() + first;
+  const file = due.map(({ inMs, ...t }) => ({ ...t, at: head + inMs - first }));
   const el = new Audio();
   el.preload = 'auto';
-  el.src = URL.createObjectURL(ticksFile(beats.map((b) => ({ at: head + b.inMs - first, one: b.one })), level));
+  el.src = URL.createObjectURL(soundFile(file, file[file.length - 1].at + 600, left));
   said = el;
-  countedBy(
-    new Promise<number>((resolve) => {
+  countedBy({
+    lead,
+    shift: new Promise<number>((resolve) => {
       saying = setTimeout(() => {
         const measured = measureStart(el);
         const told = performance.now();
@@ -102,7 +149,7 @@ function sayAsFile(beats: { inMs: number; one: boolean }[], level: number, other
         );
       }, Math.max(0, first - head - lead));
     }),
-  );
+  });
 }
 
 /** Heard on the right, where the click goes. `inMs`: from now. */
@@ -112,7 +159,13 @@ export function countRight(beats: { inMs: number; one: boolean }[], level: numbe
   const due = beats.filter((b) => b.inMs >= 0);
   if (!due.length) return;
   const from = performance.now();
-  if (startsLate()) return sayAsFile(due, level, () => onContext(due.map((b) => ({ ...b, inMs: b.inMs - (performance.now() - from) })), level));
+  if (startsLate()) {
+    const ticks = due.map(({ inMs, one }) => {
+      const its = one ? CLICK.one : CLICK.other;
+      return { inMs, hz: its.hz, level: its.level * level };
+    });
+    return sayTicks(ticks, false, () => onContext(due.map((b) => ({ ...b, inMs: b.inMs - (performance.now() - from) })), level));
+  }
   onContext(due, level);
 }
 function onContext(beats: { inMs: number; one: boolean }[], level: number): void {

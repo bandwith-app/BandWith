@@ -121,6 +121,8 @@ export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 # every APK built from here on is the farewell one: it covers the app with
 # "BandWith is now on Google Play" and then offers to remove itself
 # (src/lib/apkFarewell.ts). The Play build (release-play.sh) never sets it.
+# The status line (src/lib/trackStatus.ts) is for try-outs: a public build never has it.
+unset VITE_TRACK_STATUS
 VITE_APK_FAREWELL=1 npx vite build >/dev/null
 npx vite build --config academy/vite.config.ts >/dev/null
 npx cap sync android >/dev/null

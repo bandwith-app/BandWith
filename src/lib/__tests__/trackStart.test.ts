@@ -1,7 +1,7 @@
 // The start of a recording on Android: measured, remembered for the output, and put in place with no jump.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { followStartOutput, startLead } from '../trackLead';
-import { leadOf, measureStart, nudge, remember, settle, startsKnown, startsOn } from '../trackStart';
+import { followStartOutput, learnStart, startLead } from '../trackLead';
+import { countedBy, leadOf, measureStart, nudge, remember, settle, startsKnown, startsOn } from '../trackStart';
 
 const route = vi.hoisted(() => ({ now: { kind: 'speaker', name: '' }, change: null as ((o: { kind: string; name: string }) => void) | null }));
 vi.mock('../audioOutput', () => ({
@@ -80,7 +80,7 @@ describe('the start of a recording', () => {
   // Never before the one: a single slow start (a cold file) is not trusted as far as it says.
   it('trusts a long lead only when two starts say so', () => {
     remember(600, 'speaker:');
-    expect(leadOf('speaker:')).toBeLessThanOrEqual(250);
+    expect(leadOf('speaker:')).toBeLessThanOrEqual(100);
     remember(50, 'speaker:');
     expect(leadOf('speaker:')).toBe(50);
     remember(320, 'usb:');
@@ -120,7 +120,7 @@ describe('the start of a recording', () => {
     void settle(el, 0, measured);
     el.dispatchEvent(new Event('waiting'));
     await vi.advanceTimersByTimeAsync(600);
-    expect(leadOf('speaker:')).toBeCloseTo(150, -1);
+    expect(leadOf('speaker:')).toBe(100);
     expect(startsKnown('speaker:')).toBe(1);
   });
 
@@ -137,16 +137,21 @@ describe('the start of a recording', () => {
     expect(startsKnown('speaker:')).toBe(0);
   });
 
-  // Samsung, 12-29: 208 ms. One heard start is enough for the next, and a silent one (quicker) doesn't pull it down.
-  it('leads the second Play by the first one heard, whatever a silent start said', async () => {
-    startsOn('speaker:');
-    fakeAudio(30);
-    await startLead('blob:x', 5000);
-    await run(slow(208));
-    expect(leadOf('speaker:')).toBeCloseTo(208, -1);
-    await startLead('blob:x', 5000);
-    expect(leadOf('speaker:')).toBeCloseTo(208, -1);
-    vi.unstubAllGlobals();
+  it('does not let a quicker silent start pull down what two heard ones say', () => {
+    for (const ms of [208, 212]) remember(ms, 'speaker:');
+    remember(30, 'speaker:|quiet');
+    expect(leadOf('speaker:')).toBe(208);
+  });
+
+  // One heard start alone: kept when the silent ones are near it, left out when it was a cold one.
+  it('takes one heard start only as far as the silent ones bear it out', () => {
+    remember(208, 'speaker:');
+    expect(leadOf('speaker:')).toBe(100);
+    for (const ms of [150, 160]) remember(ms, 'speaker:|quiet');
+    expect(leadOf('speaker:')).toBe(208);
+    remember(350, 'usb:');
+    for (const ms of [30, 35]) remember(ms, 'usb:|quiet');
+    expect(leadOf('usb:')).toBe(30);
   });
 
   it('puts right a start as far off as the longest lead', () => {
@@ -194,23 +199,47 @@ describe('the start of a recording', () => {
   });
 });
 
-// Never measured on this output, with a count to wait through: a silent start of the same file first.
-describe('the first counted Play on Android', () => {
-  it('tries the file silently, and leads by what that took', async () => {
-    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15)');
-    const made = fakeAudio(120);
-    const lead = startLead('blob:x', 3000);
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(await lead).toBeCloseTo(120, -1);
-    // Twice: one start alone says too little.
-    expect(made).toHaveLength(2);
-    expect(made.every((el) => el.muted && el.paused)).toBe(true);
-    // Measured now: no second try; with little time and nothing measured, none either.
-    expect(await startLead('blob:x', 3000)).toBeCloseTo(120, -1);
-    localStorage.clear();
-    expect(await startLead('blob:x', 200)).toBe(0);
-    expect(made).toHaveLength(2);
+// Before anybody presses anything.
+describe('what a start takes, learnt as a screen opens', () => {
+  beforeEach(() => void vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15)'));
+  afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+  const learn = async () => {
+    const done = learnStart('blob:x');
+    await vi.advanceTimersByTimeAsync(4000);
+    await done;
+  };
+
+  it('two starts heard as any sound is (not muted), once for each output', async () => {
+    const made = fakeAudio(120);
+    await learn();
+    expect(made).toHaveLength(2);
+    expect(made.every((el) => !el.muted && el.paused)).toBe(true);
+    expect(await startLead()).toBeCloseTo(120, -1);
+    await learn();
+    expect(made).toHaveLength(2);
+    route.now = { kind: 'bluetooth', name: 'Buds' };
+    await learn();
+    expect(made).toHaveLength(4);
+    route.now = { kind: 'speaker', name: '' };
+  });
+
+  it('keeps what it learnt apart from what was heard', async () => {
+    startsOn('speaker:');
+    remember(208);
+    fakeAudio(150);
+    await learn();
+    expect(leadOf()).toBe(208);
+  });
+
+  it('a count being said lends its lead to the track, whatever was learnt since', async () => {
+    countedBy({ lead: 0, shift: Promise.resolve(0) });
+    fakeAudio(120);
+    await learn();
+    expect(await startLead()).toBe(0);
+    countedBy(null);
+    expect(await startLead()).toBeCloseTo(120, -1);
   });
 });

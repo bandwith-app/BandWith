@@ -16,7 +16,10 @@ import { clickForSong } from '@/lib/stageClick';
 import { startPlayhead, stopPlayhead, type PlayheadState, type Timeline } from '@/lib/playhead';
 import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn, type CountInState } from '@/lib/countIn';
 import { countInAudible, setCountInPrefs, useCountInPrefs } from '@/lib/countInPrefs';
-import { startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
+import { CLICK, clickIsRight, startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
+import { learnStarts, sayTicks, stopCount } from '@/lib/track/countRight';
+import { followStartOutput } from '@/lib/trackLead';
+import { startsLate } from '@/lib/trackStart';
 import { currentAudioOutput, onAudioOutputChange, type AudioOutput } from '@/lib/audioOutput';
 import { getCountsIn, setCountsIn, type CountsIn } from '@/lib/services/countsIn';
 import { useFlag } from '@/lib/appFlags';
@@ -216,6 +219,14 @@ export function useCountInUi(opts: {
 }) {
   const { countIn, click, playhead, song, isLeader, regiaPlaying, regiaOn = false, byBand = false, v2 = false } = opts;
   usePressMoment(byBand && isLeader);
+  // Android, a count with its sound: what a start takes here is learnt before one is due.
+  const prefs = useCountInPrefs();
+  const output = useAudioOutput();
+  const audible = countInAudible(prefs, output);
+  React.useEffect(followStartOutput, []);
+  React.useEffect(() => {
+    return audible ? learnStarts() : undefined;
+  }, [audible]);
   // The kill switch (app_flags count_in, docs/flags.md): off, no Count in and nothing counting.
   const flagOn = useFlag('count_in');
   const state = (flagOn && countIn?.state) || null;
@@ -423,14 +434,35 @@ const CountInOverlay: React.FC<{
     if (state.on) stopMusicForGood();
   }, [state.on, state.seq]);
 
-  // The count in headphones, on the shared clock.
+  // The count in headphones, on the shared clock. On Android it is a file, which can't be moved once it plays: made
+  // again only when the leader's clock is found to be this different.
+  const fileOffset = React.useRef(offset);
+  if (Math.abs(offset - fileOffset.current) > 20) fileOffset.current = offset;
+  const madeFor = startsLate() ? fileOffset.current : 0;
   React.useEffect(() => {
     if (!state.on || !audible) return;
     const sounds = countInSounds(plan, state, 0, { voice: null });
-    return startAudioScheduler((from, to) =>
-      sounds.map((s) => ({ ...s, at: s.at - offsetRef.current })).filter((s) => s.at >= from - 5 && s.at <= to),
+    const onContext = () =>
+      startAudioScheduler((from, to) =>
+        sounds.map((s) => ({ ...s, at: s.at - offsetRef.current })).filter((s) => s.at >= from - 5 && s.at <= to),
+      );
+    if (!startsLate()) return onContext();
+    let off: (() => void) | undefined;
+    const now = wallNow();
+    sayTicks(
+      sounds.map((s) => {
+        const its = CLICK[s.sound.kind === 'bar' ? 'bar' : 'beat'];
+        return { inMs: s.at - madeFor - now, hz: its.hz, level: its.gain, wave: 'triangle' };
+      }),
+      // Both sides, unless the track is beside it on this phone.
+      !clickIsRight(),
+      () => (off = onContext()),
     );
-  }, [plan, state, audible]);
+    return () => {
+      off?.();
+      stopCount();
+    };
+  }, [plan, state, audible, madeFor]);
 
   // On the one the band plays: nothing left to read.
   const counts = state.on && (phase === 'before' || phase === 'count') && typeof document !== 'undefined';

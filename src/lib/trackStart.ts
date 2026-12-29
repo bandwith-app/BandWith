@@ -21,8 +21,8 @@ const READ_MS = 200;
 const CLOSE_MS = 20;
 /** Further off than this isn't a start: left to the stall's own way back. */
 const FAR_MS = MAX_LEAD_MS;
-/** One start alone is trusted only this far: a cold one can take far longer than the next. A Samsung takes 208. */
-const ALONE_MS = 250;
+/** One start alone is trusted only this far: a cold one can take far longer than the next. */
+const ALONE_MS = 100;
 /** Told to play further into the file than this: its seek is in what was measured. */
 const FROM_TOP_S = 0.5;
 /** How much faster or slower: not heard as such. */
@@ -50,23 +50,29 @@ const timesOf = (key: string): number[] => {
   const last = read()[key];
   return Array.isArray(last) ? last : [];
 };
-/** Silent starts are kept apart: they stand in only until a Play has been heard here. */
+/** Starts of a file with nothing in it, kept apart from the Plays that were heard. */
 const quiet = (key: string) => `${key}|quiet`;
-const knownOn = (key: string): number[] => {
-  const heard = timesOf(key);
-  return heard.length ? heard : timesOf(quiet(key));
-};
+/** A heard start this far over the silent ones is a cold one. */
+const COLD_MS = 60;
+
 /** How many starts are known on this output. */
-export const startsKnown = (key = output): number => knownOn(key).length;
+export const startsKnown = (key = output): number => timesOf(key).length || timesOf(quiet(key)).length;
+/** Too little known to lead a Play by. */
+export const needsStarts = (): boolean => timesOf(output).length < 2 && timesOf(quiet(output)).length < 2;
 
 /**
- * The shortest of the last three: a little late is put right as it goes, early is never heard. Never measured: null.
- * Measured once: not far.
+ * The shortest of the last three heard: a little late is put right as it goes, early is never heard. One heard start
+ * alone is not believed far: with silent ones beside it, only if it isn't far over them. Nothing known: null.
  */
 export const leadOf = (key = output): number | null => {
-  const last = knownOn(key);
-  if (!last.length) return null;
-  return Math.max(0, Math.min(last.length > 1 ? MAX_LEAD_MS : ALONE_MS, ...last));
+  const heard = timesOf(key);
+  const silent = timesOf(quiet(key));
+  const shortest = (times: number[]) => Math.max(0, Math.min(times.length > 1 ? MAX_LEAD_MS : ALONE_MS, ...times));
+  if (heard.length > 1 || (heard.length && !silent.length)) return shortest(heard);
+  if (!silent.length) return null;
+  const least = Math.min(...silent);
+  if (!heard.length) return shortest(silent);
+  return Math.max(0, Math.min(MAX_LEAD_MS, heard[0] > least + COLD_MS ? least : heard[0]));
 };
 
 export function remember(lag: number, key = output): void {
@@ -152,11 +158,13 @@ export function nudge(el: HTMLMediaElement, ms: number): void {
   nudged.set(el, end);
 }
 
-/** A silent start of the same file, on an element of its own: nothing of the player's moves, nothing is heard. */
+/**
+ * A start of `src`, a file with nothing in it, on an element of its own, played as anything heard is (a muted one
+ * can start sooner than that): nothing of the player's moves.
+ */
 export async function rehearse(src: string, within: number): Promise<void> {
   const on = output;
   const el = new Audio();
-  el.muted = true;
   el.preload = 'auto';
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -186,11 +194,15 @@ export async function rehearse(src: string, within: number): Promise<void> {
   }
 }
 
-/** The next start's ticks come this much after their moment (lib/track/countRight): the file goes with them. */
-let counted: Promise<number> | null = null;
-export const countedBy = (shift: Promise<number> | null) => {
-  counted = shift;
+/**
+ * A count that is being said (lib/track/countRight): the lead it was told by, which its track takes too, and how much
+ * after their moment its ticks come.
+ */
+let counted: { lead: number; shift: Promise<number> } | null = null;
+export const countedBy = (count: { lead: number; shift: Promise<number> } | null) => {
+  counted = count;
 };
+export const countLead = (): number | null => counted?.lead ?? null;
 
 /**
  * Play, told `lead` ms before its moment: measured as it starts, remembered, and put in place. `measured`: from
@@ -198,12 +210,13 @@ export const countedBy = (shift: Promise<number> | null) => {
  */
 export async function settle(el: HTMLMediaElement, lead: number, measured: () => Promise<Start | null>): Promise<void> {
   const on = output;
-  const beside = counted;
+  const beside = counted?.shift;
   counted = null;
   const got = await measured();
   if (!got) return;
   if (import.meta.env.VITE_TRACK_STATUS === '1') noteMeasured(el, got.ms, got.usual);
   // Not of this output if the sound moved meanwhile.
   if (got.usual && on === output) remember(got.ms, on);
-  nudge(el, got.ms - lead - (beside ? await beside : 0));
+  // A count that comes late takes the file with it; an early one never does: the file stays with our clock.
+  nudge(el, got.ms - lead - Math.max(0, beside ? await beside : 0));
 }

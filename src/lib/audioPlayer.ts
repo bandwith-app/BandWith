@@ -557,9 +557,6 @@ export function playerClock(): { trackId: string; position: number; playing: boo
   };
 }
 
-/** The file in the player, for a silent start beside it (lib/trackStart). */
-export const playerSource = (): string | null => audio?.getAttribute('src') ?? null;
-
 export function seekTo(seconds: number): void {
   if (audio && Number.isFinite(seconds)) audio.currentTime = Math.max(0, seconds);
 }

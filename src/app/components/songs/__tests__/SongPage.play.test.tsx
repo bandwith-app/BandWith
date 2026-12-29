@@ -111,7 +111,6 @@ vi.mock('@/lib/audioPlayer', async () => {
     usePlayer: () => useSyncExternalStore(sub, audio.get, audio.get),
     usePlayerStatus: () => useSyncExternalStore(sub, () => audio.get().status),
     playerState: audio.get,
-    playerSource: () => null,
     onPlayerChange: sub,
     onPlayerEnded: (l: (id: string) => void) => {
       audio.ended.add(l);

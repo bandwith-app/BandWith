@@ -5,7 +5,7 @@ import { StageClickFrame } from '@/app/components/dashboard/StageClick';
 import { useFollowTempo, type FollowTempo, type StageFollowPlayhead } from '@/app/components/dashboard/StageFollow';
 import { usePracticeSong } from '@/app/components/ui/usePracticeSong';
 import { useFlag } from '@/lib/appFlags';
-import { holdPlayer, onPlayerChange, onPlayerEnded, pausePlayer, playerClock, playerSource, playerState, playTrack, primePlayer, rewindPlayer, seekTo, stopPlayer, togglePlay } from '@/lib/audioPlayer';
+import { holdPlayer, onPlayerChange, onPlayerEnded, pausePlayer, playerClock, playerState, playTrack, primePlayer, rewindPlayer, seekTo, stopPlayer, togglePlay } from '@/lib/audioPlayer';
 import { countInPlan, type CountInState } from '@/lib/countIn';
 import { barForCell, barForLine, barForSection } from '@/lib/followTempo';
 import { haptic } from '@/lib/haptics';
@@ -24,7 +24,7 @@ import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stage
 import { nextSeq } from '@/lib/stageLive';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { firstBarBpm, saidBpm } from '@/lib/tempoMap';
-import { countRight, readyCount, stopCount } from '@/lib/track/countRight';
+import { countRight, learnStarts, readyCount, stopCount } from '@/lib/track/countRight';
 import { followStartOutput, startLead } from '@/lib/trackLead';
 import { setTrackClock } from '@/lib/trackStatus';
 import { lazyScreen } from '@/app/components/ui/lazyLayer';
@@ -451,6 +451,8 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     light(startAt, bar);
   };
   React.useEffect(followStartOutput, []);
+  // Android, a page with a file: what a start takes here is learnt before anybody presses Play.
+  React.useEffect(() => (fileMode && !outsideMode ? learnStarts() : undefined), [fileMode, outsideMode]);
   // Stopped any other way (the phone's own controls, another song, the page left): the count stops too.
   React.useEffect(() => stopCount, [song.id]);
   React.useEffect(() => {
@@ -504,7 +506,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       if (run.fileAt != null) a = window.setTimeout(go, Math.max(0, run.fileAt - (lead ?? 0) - nowMs()));
     };
     if (run.fileAt != null && startsLate()) {
-      void startLead(playerSource(), run.fileAt - now).then((ms) => {
+      void startLead().then((ms) => {
         if (over) return;
         lead = ms;
         arm();

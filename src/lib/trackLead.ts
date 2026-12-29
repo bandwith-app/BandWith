@@ -1,13 +1,12 @@
 /**
  * Before a counted-in Play on Android: how much earlier the file is told to play on the output in use (trackStart).
- * Never measured there, and with time to spare: a silent start of the same file first, so the first Play is in time too.
+ * What isn't known of an output is learnt as soon as a screen that plays opens, before anybody presses anything.
  */
 import { currentAudioOutput, onAudioOutputChange, type AudioOutput } from './audioOutput';
 import { noteKnown } from './trackStatus';
-import { leadOf, MAX_LEAD_MS, rehearse, startsKnown, startsLate, startsOn } from './trackStart';
+import { countLead, leadOf, needsStarts, rehearse, startsKnown, startsLate, startsOn } from './trackStart';
 
-/** A first Play with this long to wait tries silent starts first. */
-const REHEARSE_MS = 1400;
+const LEARN_MS = 1500;
 
 const take = (o: AudioOutput | null) => startsOn(o ? `${o.kind}:${o.name}` : 'default');
 const lookNow = async () => take(await currentAudioOutput().catch(() => null));
@@ -19,13 +18,16 @@ export function followStartOutput(): () => void {
   return onAudioOutputChange(take);
 }
 
-/** How much before its moment the file is told to play. `waitMs`: how long there is until that moment. */
-export async function startLead(src: string | null, waitMs: number): Promise<number> {
+/** Two starts of `src`, a file with nothing in it, on an output where too little is known. */
+export async function learnStart(src: string): Promise<void> {
+  await lookNow();
+  for (let i = 0; i < 2 && needsStarts(); i++) await rehearse(src, LEARN_MS);
+}
+
+/** How much before its moment the file is told to play: with a count being said, what the count was told by. */
+export async function startLead(): Promise<number> {
   if (!startsLate()) return 0;
   await lookNow();
   if (import.meta.env.VITE_TRACK_STATUS === '1') noteKnown(startsKnown());
-  // Two starts before a long lead is believed (leadOf), in whatever time there is.
-  const until = performance.now() + waitMs - MAX_LEAD_MS;
-  for (let i = startsKnown(); i < 2 && src && waitMs >= REHEARSE_MS && performance.now() < until; i++) await rehearse(src, until - performance.now());
-  return leadOf() ?? 0;
+  return countLead() ?? leadOf() ?? 0;
 }

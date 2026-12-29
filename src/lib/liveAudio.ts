@@ -119,6 +119,7 @@ let right: StereoPannerNode | null = null;
 export const setClickRight = (on: boolean) => {
   onRight = on;
 };
+export const clickIsRight = () => onRight;
 function outOf(c: AudioContext): AudioNode {
   if (!onRight || typeof c.createStereoPanner !== 'function') return c.destination;
   if (right?.context !== c) {
@@ -129,7 +130,7 @@ function outOf(c: AudioContext): AudioNode {
   return right;
 }
 
-const CLICK = { bar: { hz: 1760, gain: 0.9 }, beat: { hz: 1175, gain: 0.65 }, tick: { hz: 880, gain: 0.25 } } as const;
+export const CLICK = { bar: { hz: 1760, gain: 0.9 }, beat: { hz: 1175, gain: 0.65 }, tick: { hz: 880, gain: 0.25 } } as const;
 
 export function playClick(c: AudioContext, when: number, kind: 'bar' | 'beat' | 'tick') {
   const { hz, gain } = CLICK[kind];

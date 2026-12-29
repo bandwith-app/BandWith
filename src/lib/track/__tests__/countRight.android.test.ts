@@ -123,7 +123,7 @@ async function play() {
   const bar1 = performance.now() + COUNT_LEAD + BEATS * BEAT;
   const fileAt = bar1 - DOWNBEAT;
   countRight(Array.from({ length: BEATS }, (_, i) => ({ inMs: COUNT_LEAD + i * BEAT, one: i === 0 })), 1);
-  const lead = await startLead('blob:track', fileAt - performance.now());
+  const lead = await startLead();
   const track = element(START);
   await vi.advanceTimersByTimeAsync(fileAt - lead - performance.now());
   const measured = measureStart(track);
