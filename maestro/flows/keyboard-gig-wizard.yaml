@@ -24,16 +24,18 @@ tags: [ios, android, keyboard]
     centerElement: true
     timeout: 60000
 - tapOn: "(?i)client( |$).*"
+# Android by its label: once the accessibility tree has caught up, Maestro reads the field from there, without the
+# placeholder (Dec 29). A tap on the label puts the cursor in the field.
 - scrollUntilVisible:
-    element: "e.g. Sarah Miller or Brooklyn Bowl"
+    element: "${maestro.platform == 'android' ? '(?i)client / promoter' : 'e.g. Sarah Miller or Brooklyn Bowl'}"
     centerElement: true
     timeout: 30000
 - extendedWaitUntil:
-    visible: "e.g. Sarah Miller or Brooklyn Bowl"
+    visible: "${maestro.platform == 'android' ? '(?i)client / promoter' : 'e.g. Sarah Miller or Brooklyn Bowl'}"
     timeout: 10000
 - runFlow:
     file: ../subflows/type-and-check.yaml
     env:
-      FIELD: "e.g. Sarah Miller or Brooklyn Bowl"
+      FIELD: "${maestro.platform == 'android' ? '(?i)client / promoter' : 'e.g. Sarah Miller or Brooklyn Bowl'}"
       TEXT: "Keyboard Night"
       SHOT: keyboard-gig-wizard-01-client
