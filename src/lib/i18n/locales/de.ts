@@ -10589,7 +10589,7 @@ const dict: Dictionary = {
   "Plays {count} bar: {order}": "{count} Takt gespielt: {order}",
   "The same bars come back. With repeat signs it’s {short} bar, not {long}.": "Dieselben Takte kommen wieder. Mit Wiederholungszeichen ist es {short} Takt statt {long}.",
   "{bars} bar of 4/4. Left out: {before} s before, {after} s after.": "{bars} Takt im 4/4. Ausgelassen: {before} s davor, {after} s danach.",
-  "Tap|line": "Tap",
+  "Tap|line": "Tippen",
   "{played} of {total} song played": "{played} von {total} Song gespielt",
   "{selected} of {total} musician selected": "{selected} von {total} Musikern ausgewählt",
   "{done} of {total} line": "{done} von {total} Zeile",

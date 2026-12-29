@@ -10590,7 +10590,7 @@ const dict: Dictionary = {
   "Plays {count} bar: {order}": "Si suona {count} battuta: {order}",
   "The same bars come back. With repeat signs it’s {short} bar, not {long}.": "Le stesse battute ritornano. Con i ritornelli è {short} battuta, non {long}.",
   "{bars} bar of 4/4. Left out: {before} s before, {after} s after.": "{bars} battuta in 4/4. Esclusi: {before} s prima, {after} s dopo.",
-  "Tap|line": "Tap",
+  "Tap|line": "Tocca",
   "{played} of {total} song played": "{played} su {total} brano suonato",
   "{selected} of {total} musician selected": "{selected} su {total} musicista selezionato",
   "{done} of {total} line": "{done} su {total} riga",

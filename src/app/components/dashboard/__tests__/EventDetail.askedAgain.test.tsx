@@ -93,3 +93,13 @@ describe('J2: "was" of a time alone, in Spanish', () => {
     expect(screen.getByTestId('answer-was').textContent).not.toContain('Era el');
   });
 });
+
+// Tenth walk J4: a rehearsal with no place read "TBD · 2 h" in its studio cost: the placeholder taken as the room's name.
+describe('J4: the studio cost of a rehearsal with no place', () => {
+  it('says Room', () => {
+    const rehearsal = { ...gig, status: 'REHEARSAL', title: 'Run-through', location: 'TBD', time: '19:00', endTime: '21:00', price: '0' } as unknown as EventData;
+    render(<EventDetail {...base} isAdmin event={rehearsal} />);
+    expect(document.body.textContent).toContain('Room · 2 h');
+    expect(document.body.textContent).not.toContain('TBD · 2 h');
+  });
+});

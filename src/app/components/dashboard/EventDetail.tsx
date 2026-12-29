@@ -3191,7 +3191,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const inChat = isAdmin || (userResponse === 'accepted' && !outsideLineup);
 
   // ─── Rehearsal studio cost ───
-  const roomLabel = shortPlace(event.venueName || event.location) || '';
+  // "TBD" stands for no place: it is not the room's name.
+  const roomLabel = shortPlace(event.venueName || event.location).replace(/^TBD$/i, '');
   const rehearsalLasts = windowMinutes(event.time, event.endTime);
   const goingCount = confirmedExact;
   // Admins see it (and set it) on a free rehearsal too.
