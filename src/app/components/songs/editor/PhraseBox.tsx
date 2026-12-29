@@ -18,6 +18,7 @@ import { Dot, Glyph, Key, KEYS, RestSign, sound } from './musicKeys';
 import { TakeSheet } from './TakeSheet';
 import { songFileTooLarge } from '@/lib/songImport';
 import { pickerAccept } from '@/lib/filePick';
+import { playThroughSilentSwitch } from '@/lib/playbackSession';
 
 const LENGTH_NAMES: Record<number, string> = { 48: 'Whole', 24: 'Half', 12: 'Quarter', 6: 'Eighth', 3: 'Sixteenth' };
 /** The same in the middle of a sentence. */
@@ -84,6 +85,7 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, scoreShi
   const play = () => {
     if (stop.current) return halt();
     if (!ph) return;
+    playThroughSilentSwitch();
     const sp = 60 / (bpm || chart.bpm || 100), list = soundOf(ph).map((n) => ({ ...n, t: n.t * sp, d: n.d * sp })), off = sound(list, low), t0 = performance.now(), end = (total(staff) / QUARTER) * sp;
     const id = setInterval(() => { const x = (performance.now() - t0) / 1000 - 0.06; if (x >= end) halt(); else setNow(Math.max(0, (x / sp) * QUARTER)); }, 50);
     stop.current = () => { clearInterval(id); off(); };

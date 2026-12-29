@@ -16,6 +16,7 @@ import { downloadWhole } from './nativeDownload';
 import { holdSound } from './liveMode';
 import { onDeviceAccountLeaves } from './deviceAccount';
 import { forgetTakenOff, isTakenOff, playerForTakenOff } from './takenOffFiles';
+import { playThroughSilentSwitch } from './playbackSession';
 
 /**
  * One in-app audio player for song recordings (stored files and https links,
@@ -493,6 +494,7 @@ async function start(a: HTMLAudioElement, url: string, token: number, at: number
   }
   fetching = false;
   if (held) return;
+  playThroughSilentSwitch();
   try {
     await a.play();
   } catch (err) {
@@ -531,6 +533,7 @@ export function togglePlay(asLoaded?: boolean, lead?: number): void {
   // Counted in on Android: told to play `lead` ms before its moment (lib/trackStart).
   const measured = lead == null ? null : measureStart(a);
   // Refused: paused. Its file can't play: the error stays. Another song or recording since: not its answer.
+  playThroughSilentSwitch();
   void a.play()?.then(
     () => void (measured && token === loadToken && settle(a, lead!, measured)),
     () => token === loadToken && take === takes && state.status !== 'error' && set({ status: 'paused' }),
