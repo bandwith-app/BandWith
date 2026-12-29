@@ -1,0 +1,284 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+
+const cachedMock = vi.fn();
+const downloadMock = vi.fn();
+const playableMock = vi.fn();
+vi.mock('@/lib/regiaAudio', async () => ({
+  audioFailureFor: (await vi.importActual<typeof import('@/lib/regiaAudio')>('@/lib/regiaAudio')).audioFailureFor,
+  audioSession: () => () => true,
+  cachedAudio: (...a: unknown[]) => cachedMock(...a),
+  downloadAudio: (...a: unknown[]) => downloadMock(...a),
+  playableUrl: (...a: unknown[]) => playableMock(...a),
+  createRegiaPlayer: () => {
+    throw new Error('the real player is never used in tests');
+  },
+}));
+const saveMock = vi.fn();
+vi.mock('@/lib/services/songs', () => ({
+  replaceSetlistSongs: (...a: unknown[]) => saveMock(...a),
+}));
+const outputMock = vi.fn();
+const playbackMock = vi.fn();
+let outputChange: ((o: { kind: string; name: string }) => void) | null = null;
+vi.mock('@/lib/audioOutput', async () => {
+  const real = await vi.importActual<typeof import('@/lib/audioOutput')>('@/lib/audioOutput');
+  return {
+    ...real,
+    currentAudioOutput: () => outputMock(),
+    setPlaybackSession: (on: boolean) => playbackMock(on),
+    onAudioOutputChange: (fn: typeof outputChange) => {
+      outputChange = fn;
+      return () => {
+        outputChange = null;
+      };
+    },
+  };
+});
+const stopPlayerMock = vi.fn();
+const madeMock = vi.fn();
+let made: 'ready' | 'preparing' = 'ready';
+vi.mock('@/lib/track/live', async (original) => ({
+  ...(await original<typeof import('@/lib/track/live')>()),
+  liveTrackUrl: (...a: unknown[]) => madeMock(...a),
+  // Split: the click on the right. A song's "key" here is how many semitones tonight moves it.
+  playsInLive: (s: { key?: string }, split: boolean) => (split || s.key ? { plan: { key: 'C', ok: { grid: false }, click: 0, track: 1 }, shift: Number(s.key ?? 0), split, meter: { time: '4/4' } } : null),
+}));
+vi.mock('@/lib/track/prepare', () => ({ usePreparer: () => ({ state: () => made, retry: () => {} }) }));
+vi.mock('@/app/components/songs/track/useClickTrack', () => ({ useClickTrack: () => true }));
+vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'admin-1' }));
+vi.mock('@/lib/audioPlayer', () => ({ stopPlayer: () => stopPlayerMock() }));
+
+import { useStageRegia, type RegiaCue, type RegiaSong } from '../useStageRegia';
+import type { StageRegiaBridge } from '../useStageLive';
+import type { RegiaPlayer, RegiaPlayerSnapshot } from '@/lib/regiaAudio';
+import type { RegiaState } from '@/lib/stageRegia';
+
+/** A player that plays at once and remembers what it was asked. */
+function fakePlayer() {
+  let snap: RegiaPlayerSnapshot = { status: 'idle', positionMs: 0, durationMs: null };
+  const subs = new Set<() => void>();
+  const set = (p: Partial<RegiaPlayerSnapshot>) => {
+    snap = { ...snap, ...p };
+    subs.forEach((f) => f());
+  };
+  const player: RegiaPlayer & { loaded: string[]; disposed: boolean; set: typeof set } = {
+    loaded: [],
+    disposed: false,
+    set,
+    load: vi.fn(async (url: string) => {
+      player.loaded.push(url);
+      set({ status: 'ready', positionMs: 0, durationMs: 180_000 });
+      return true;
+    }),
+    play: vi.fn(async () => {
+      set({ status: 'playing' });
+      return true;
+    }),
+    pause: vi.fn(() => set({ status: 'paused' })),
+    stop: vi.fn(async () => set({ status: 'ready', positionMs: 0 })),
+    unload: vi.fn(() => set({ status: 'idle', positionMs: 0, durationMs: null })),
+    snapshot: () => snap,
+    subscribe: (f) => {
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    dispose: vi.fn(() => {
+      player.disposed = true;
+    }),
+  };
+  return player;
+}
+
+const SONGS: RegiaSong[] = [
+  { id: 'r1', songId: 's1', setNumber: 1, title: 'Volare', audio: 'sb://song-files/b/audio/1.mp3' },
+  { id: 'r2', songId: 's2', setNumber: 1, title: 'Azzurro', audio: 'sb://song-files/b/audio/2.mp3' },
+  { id: 'r3', songId: 's3', setNumber: 2, title: 'Senza audio' },
+];
+
+const setup = (over: Partial<Parameters<typeof useStageRegia>[0]> = {}) => {
+  const bridge: { current: StageRegiaBridge } = { current: {} };
+  const send = vi.fn();
+  const select = vi.fn();
+  const jumpTo = vi.fn();
+  const players: ReturnType<typeof fakePlayer>[] = [];
+  const createPlayer = vi.fn(() => {
+    const p = fakePlayer();
+    players.push(p);
+    return p;
+  });
+  const hook = renderHook((p: Partial<Parameters<typeof useStageRegia>[0]>) =>
+    useStageRegia({
+      eventId: 'gig-1',
+      setlistId: 'list-1',
+      open: true,
+      isAdmin: true,
+      myName: 'Anna',
+      clientId: 'me',
+      send,
+      bridge,
+      songs: SONGS,
+      currentId: 'r1',
+      select,
+      jumpTo,
+      createPlayer,
+      ...over,
+      ...p,
+    }),
+  { initialProps: {} });
+  return { ...hook, bridge, send, select, jumpTo, createPlayer, players };
+};
+
+const remote = (over: Partial<RegiaState> = {}): RegiaState => ({
+  seq: Number.MAX_SAFE_INTEGER - 10,
+  from: 'other',
+  on: true,
+  name: 'Marco',
+  songId: 'r2',
+  title: 'Azzurro',
+  playing: true,
+  positionMs: 12_000,
+  durationMs: 200_000,
+  ...over,
+});
+
+beforeEach(() => {
+  localStorage.clear();
+  cachedMock.mockReset().mockResolvedValue(new Set());
+  downloadMock.mockReset().mockResolvedValue({ ok: true });
+  playableMock.mockReset().mockImplementation(async (ref: string) => ({ url: `local:${ref}`, local: true }));
+  saveMock.mockReset();
+  stopPlayerMock.mockReset();
+  outputMock.mockReset().mockResolvedValue({ kind: 'usb', name: 'USB-C to 3.5mm' });
+  playbackMock.mockReset().mockResolvedValue(undefined);
+  outputChange = null;
+});
+
+
+// The file in the player is how it was asked for when it was loaded. A change (stereo, the setlist's key) reaches it:
+// never cutting what sounds, at once when it doesn't.
+const settle = () => act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); });
+const withSeek = (p: ReturnType<typeof fakePlayer>) => Object.assign(p, { seek: vi.fn((ms: number) => p.set({ positionMs: ms })) });
+const FILE = 'local:sb://song-files/b/audio/1.mp3';
+
+async function playing(over: Parameters<typeof setup>[0] = {}) {
+  const h = setup(over);
+  act(() => h.result.current.turnOn());
+  const p = withSeek(h.players[0]);
+  await act(() => h.result.current.play(0));
+  await settle();
+  return { ...h, p };
+}
+const tapStereo = async (h: { result: { current: ReturnType<typeof useStageRegia> } }) => {
+  act(() => h.result.current.stereo!());
+  await settle();
+};
+
+describe('useStageRegia: the loaded file follows the output and the key', () => {
+  beforeEach(() => {
+    made = 'ready';
+    madeMock.mockReset().mockImplementation(async (ref: string, _id: string, how: { shift: number; split: boolean }) => `made:${how.shift}:${how.split ? 'right' : 'stereo'}:${ref}`);
+    localStorage.setItem('bw-track-output', 'split');
+  });
+
+  it('stereo while it sounds: nothing is cut, it says so; Pause reloads at the place, Play goes on in stereo', async () => {
+    const h = await playing();
+    act(() => h.p.set({ positionMs: 42_000 }));
+    await tapStereo(h);
+    expect(h.p.loaded).toHaveLength(1);
+    expect(h.result.current.status).toBe('playing');
+    expect(h.result.current.nextPlay).toBe('stereo');
+    h.send.mockClear();
+    await act(() => h.result.current.toggle());
+    await settle();
+    expect(h.p.loaded).toEqual([expect.stringContaining('right'), FILE]);
+    expect(h.p.snapshot().positionMs).toBe(42_000);
+    expect(h.result.current.nextPlay).toBeNull();
+    // Whoever follows never sees it at the top.
+    expect(h.send.mock.calls.map(([s]) => [s.playing, s.positionMs])).toEqual(expect.arrayContaining([[false, 42_000]]));
+    expect(h.send.mock.calls.every(([s]) => s.positionMs === 42_000)).toBe(true);
+    await act(() => h.result.current.toggle());
+    expect(h.p.loaded).toHaveLength(2);
+    expect(h.result.current.status).toBe('playing');
+  });
+
+  it('paused: it reloads at once, keeping the place', async () => {
+    const h = await playing();
+    await act(() => h.result.current.toggle());
+    act(() => h.p.set({ positionMs: 7_000 }));
+    await tapStereo(h);
+    expect(h.p.loaded).toEqual([expect.stringContaining('right'), FILE]);
+    expect(h.p.snapshot()).toMatchObject({ status: 'ready', positionMs: 7_000 });
+    expect(h.p.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('stopped: reloads at once, at the top; Play then loads nothing more', async () => {
+    const h = await playing();
+    await act(() => h.result.current.stop());
+    await tapStereo(h);
+    await act(() => h.result.current.play(0));
+    expect(h.p.loaded).toEqual([expect.stringContaining('right'), FILE]);
+  });
+
+  it('the setlist key of the loaded song changed: the new one, once it is made', async () => {
+    localStorage.clear();
+    const h = await playing();
+    await act(() => h.result.current.toggle());
+    made = 'preparing';
+    const moved = SONGS.map((s) => (s.id === 'r1' ? { ...s, key: '-2' } : s));
+    h.rerender({ songs: moved });
+    await settle();
+    expect(h.p.loaded).toEqual([FILE]);
+    made = 'ready';
+    h.rerender({ songs: [...moved] });
+    await settle();
+    expect(h.p.loaded).toEqual([FILE, expect.stringContaining('made:-2')]);
+  });
+
+  it('Play while the new file is on its way waits for it: one load, and it starts at the place', async () => {
+    const h = await playing();
+    await act(() => h.result.current.toggle());
+    act(() => h.p.set({ positionMs: 9_000 }));
+    let arrive!: (url: { url: string; local: boolean }) => void;
+    playableMock.mockImplementationOnce(() => new Promise((r) => { arrive = r; }));
+    await tapStereo(h);
+    let done!: Promise<void>;
+    act(() => { done = h.result.current.toggle(); });
+    await act(async () => { arrive({ url: FILE, local: true }); await done; });
+    expect(h.p.loaded).toEqual([expect.stringContaining('right'), FILE]);
+    expect(h.p.snapshot()).toMatchObject({ status: 'playing', positionMs: 9_000 });
+  });
+
+  it('a later change wins over one still loading', async () => {
+    const h = await playing();
+    await act(() => h.result.current.toggle());
+    let arrive!: (url: { url: string; local: boolean }) => void;
+    playableMock.mockImplementationOnce(() => new Promise((r) => { arrive = r; }));
+    await tapStereo(h);
+    h.rerender({ songs: SONGS.map((s) => (s.id === 'r1' ? { ...s, key: '3' } : s)) });
+    await settle();
+    await act(async () => { arrive({ url: FILE, local: true }); });
+    await settle();
+    expect(h.p.loaded[h.p.loaded.length - 1]).toContain('made:3:stereo');
+    expect(h.p.loaded).toHaveLength(2);
+  });
+
+  it('stereo during the count-in: the song starts in stereo, on the same moment', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
+    try {
+      const h = setup();
+      act(() => h.result.current.turnOn());
+      const zero = performance.timeOrigin + performance.now() + 3_000;
+      h.rerender({ cue: { songId: 'r1', zeroAt: zero, leaderZeroAt: zero, clock: 'c' } });
+      const p = withSeek(h.players[0]);
+      await act(() => vi.advanceTimersByTimeAsync(500));
+      act(() => h.result.current.stereo!());
+      await act(() => vi.advanceTimersByTimeAsync(3_000));
+      expect(p.loaded).toEqual([expect.stringContaining('right'), FILE]);
+      expect(p.play).toHaveBeenCalledTimes(1);
+      expect(h.result.current.status).toBe('playing');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

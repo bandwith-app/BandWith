@@ -131,4 +131,15 @@ describe('gig gear section', () => {
       expect(tile.textContent).not.toContain('needs a look');
     }
   });
+
+  // Review of 2.1, 6: what is already at the venue came with the gig; the kit not being read takes nothing from it.
+  it('a member reads "Already there" while the kit is read, and when it can’t be', async () => {
+    let answer!: (v: unknown) => void;
+    svc.load.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+    render(<GigKitSection eventId="e9" bandId="b1" canEdit={false} tile there="PA, parking" />);
+    expect((await screen.findByTestId('tile-there')).textContent).toContain('PA, parking');
+    answer({ data: null, error: { message: 'boom', code: '500' } });
+    expect((await screen.findByTestId('tile-kit')).textContent).toContain('Not loaded');
+    expect(screen.getByTestId('tile-there').textContent).toContain('PA, parking');
+  });
 });
