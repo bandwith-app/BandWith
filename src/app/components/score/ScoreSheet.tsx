@@ -2,6 +2,8 @@ import React from 'react';
 import { useT } from '@/lib/i18n';
 import type { ScoreForm } from '@/lib/score/parts';
 import { namedChords, teachChords } from '@/lib/score/labels';
+import { onlyTab, placeTab, tabAsNotes, type TabGaps } from '@/lib/score/frets';
+import { renderWithRests } from '@/lib/score/rests';
 import { BarsDrawnContext } from '@/lib/songPage/drawnCell';
 import { cn } from '@/app/components/ui/utils';
 
@@ -207,6 +209,11 @@ export const ScoreSheet: React.FC<{
   const root = React.useRef<HTMLDivElement | null>(null);
   const host = React.useRef<HTMLDivElement | null>(null);
   const osmd = React.useRef<Osmd | null>(null);
+  const engraver = React.useRef<Awaited<ReturnType<typeof loadEngraver>> | null>(null);
+  /** The tab in this key: what it leaves out, or the key in which its notes stand in its place. */
+  const [gaps, setGaps] = React.useState<TabGaps | null>(null);
+  const [noTab, setNoTab] = React.useState<{ xml: string; by: number } | null>(null);
+  const asNotes = noTab?.xml === xml && noTab.by === semitones;
   const [loaded, setLoaded] = React.useState<string | null>(null);
   const [failed, setFailed] = React.useState<'file' | 'engraver' | null>(null);
   const [boxes, setBoxes] = React.useState<Box[]>([]);
@@ -293,11 +300,12 @@ export const ScoreSheet: React.FC<{
           rules.MaximumLyricsElongationFactor = 5;
           rules.ChordSymbolTextHeight = 2.4;
         }
-        const text = namedChords(xml);
+        const text = namedChords(asNotes ? tabAsNotes(xml) : xml);
         teachChords(lib, rules);
         await o.load(text);
         if (!live) return;
         osmd.current = o;
+        engraver.current = lib;
         setLoaded(xml);
       } catch {
         if (live) setFailed('file');
@@ -308,18 +316,26 @@ export const ScoreSheet: React.FC<{
       osmd.current = null;
       el.replaceChildren();
     };
-  }, [xml, names, page]);
+  }, [xml, names, page, asNotes]);
 
   // Drawn again only when something it depends on changed.
   React.useEffect(() => {
     const o = osmd.current;
-    if (!o || loaded !== xml || !look.width) return;
+    const lib = engraver.current;
+    if (!o || !lib || loaded !== xml || !look.width) return;
     try {
       o.setOptions(inkOptions(page ? 'currentColor' : look.ink || '#000'));
       o.Zoom = zoom;
       o.Sheet.Transpose = semitones;
+      const left = placeTab(o.Sheet, lib, o.EngravingRules.TabTransposeMaxFret);
+      // Nothing but a tab, and a key its strings can't play: its notes.
+      if (left.none && onlyTab(xml)) {
+        setNoTab({ xml, by: semitones });
+        return;
+      }
+      setGaps(left);
       o.updateGraphic();
-      o.render();
+      renderWithRests(o);
       host.current?.querySelectorAll('svg').forEach((svg) => svg.setAttribute('aria-hidden', 'true'));
       if (wantsNotes && host.current) setNotes(measureNotes(o, host.current));
       setBoxes(host.current ? roomyBoxes(measureBoxes(o), drawnIn(host.current)) : measureBoxes(o));
@@ -344,7 +360,14 @@ export const ScoreSheet: React.FC<{
   }, [boxes, cells, barsDrawn]);
 
   const ready = boxes.length > 0 && !failed;
+  /** What the tab can't say in this key, said over it. */
+  const said = !ready ? [] : asNotes ? [t('The strings can’t play this in this key: here are the notes instead of the tab.')] : [
+    ...(gaps?.lighter ? [t('Some chords don’t fit the strings in this key: the tab leaves out notes they have twice.')] : []),
+    ...(gaps?.none ? [t('Where the tab shows ?, the strings can’t play it in this key: read the notes.')] : []),
+  ];
   return (
+    <>
+    {said.length > 0 && <p data-tab-says className={cn('bw-body-sm', muted)}>{said.join(' ')}</p>}
     <div ref={root} data-score-sheet={failed ? 'error' : ready ? 'ready' : 'loading'} className={cn('relative w-full min-w-0', className)}>
       <div ref={host} role="img" aria-label={label} className={cn('relative w-full overflow-hidden', !ready && 'invisible h-0')} />
       {boxes.map((b) => (
@@ -369,5 +392,6 @@ export const ScoreSheet: React.FC<{
         </p>
       )}
     </div>
+    </>
   );
 };

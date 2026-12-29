@@ -1,0 +1,58 @@
+// The score as it is drawn: a tab in another key, and what the page says about it.
+import React from 'react';
+import { afterEach, beforeAll, expect, it } from 'vitest';
+import { cleanup, render, waitFor } from '@testing-library/react';
+import { ScoreSheet } from '../ScoreSheet';
+import { play, rest, tabFile } from '@/lib/score/__tests__/tabFile';
+
+beforeAll(() => {
+  HTMLCanvasElement.prototype.getContext = (() => ({ font: '', measureText: (t: string) => ({ width: t.length * 8 }) })) as never;
+  (SVGElement.prototype as unknown as { getBBox: () => object }).getBBox = function (this: SVGElement) { return { x: 0, y: 0, width: (this.textContent ?? '').length * 8, height: 12 }; };
+  for (const w of ['clientWidth', 'offsetWidth']) Object.defineProperty(HTMLElement.prototype, w, { configurable: true, get: () => 800 });
+});
+afterEach(cleanup);
+
+const G = '3 2 0 0 0 3', FMAJ7 = 'x x 3 2 1 0';
+async function sheet(xml: string, by: number) {
+  const ui = (semitones: number) => <ScoreSheet xml={xml} label="Porch Light, Electric Guitar" size={24} semitones={semitones} />;
+  const { container, rerender } = render(ui(by));
+  const ready = () => waitFor(() => expect(container.querySelector('[data-score-sheet=ready]')).toBeTruthy(), { timeout: 10_000 });
+  await ready();
+  return {
+    says: () => container.querySelector('[data-tab-says]')?.textContent ?? '',
+    texts: () => [...container.querySelectorAll('svg text')].map((e) => e.textContent),
+    to: async (n: number) => { rerender(ui(n)); await ready(); },
+    box: container,
+  };
+}
+
+it('two semitones down: chords whole, nothing to say; and back', async () => {
+  const s = await sheet(tabFile([play(FMAJ7)]), -2);
+  expect(s.texts()).toEqual(expect.arrayContaining(['6', '5', '3']));
+  expect(s.says()).toBe('');
+  await s.to(0);
+  expect(s.texts()).toEqual(expect.arrayContaining(['3', '2', '1', '0']));
+});
+it('a note left out and a note the strings don’t have are said over the score, in that key only', async () => {
+  const s = await sheet(tabFile([play(G, '0 x x x x x')]), -2);
+  expect(s.texts()).toContain('?');
+  expect(s.says()).toBe('Some chords don’t fit the strings in this key: the tab leaves out notes they have twice. Where the tab shows ?, the strings can’t play it in this key: read the notes.');
+  await s.to(2);
+  expect(s.says()).toBe('');
+  expect(s.texts()).not.toContain('?');
+});
+it('nothing but a tab: its notes, in the key its strings can’t play', async () => {
+  const s = await sheet(tabFile([play('0 x x x x x', G)], { tabOnly: true }), -2);
+  await waitFor(() => expect(s.says()).toBe('The strings can’t play this in this key: here are the notes instead of the tab.'));
+  await waitFor(() => expect(s.box.querySelectorAll('.vf-notehead').length).toBeGreaterThan(3));
+  expect(s.texts()).not.toContain('?');
+  await s.to(0);
+  await waitFor(() => expect(s.texts()).toEqual(expect.arrayContaining(['0', '3', '2'])));
+  expect(s.says()).toBe('');
+});
+it('the long rests are as wide as their names on the page too', async () => {
+  const names = ['Verse 1', 'Pre-Chorus 1', 'Chorus 1', 'Bridge'];
+  const s = await sheet(tabFile([...names.flatMap((n) => rest(8, n)), play(FMAJ7)]), 0);
+  const wide = names.map((_, i) => parseFloat(s.box.querySelector<HTMLElement>(`[data-measure="${i * 8}"]`)!.style.width));
+  expect(wide[1]).toBeGreaterThan(wide[2]);
+});
