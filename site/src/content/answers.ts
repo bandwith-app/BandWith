@@ -223,7 +223,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'How does the band count in a song?',
-      a: 'In BandWith the leader taps Play and every phone shows the same countdown, then GO. Stop ends it on every phone: held while the song plays, a tap during the count-in. In a rehearsal, Pause keeps the place. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online; in a browser it needs the internet.',
+      a: 'In BandWith the leader taps Play and every phone counts 1 2 3 4 on the same beat. You come in after 4. Stop ends it on every phone: held while the song plays, a tap during the count-in. In a rehearsal, Pause keeps the place. Each player can add vibration or a click in headphones. If your drummer counts, press Play on the one and the song starts right away. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online; in a browser it needs the internet.',
     },
     {
       q: 'How do I stop calls and notifications during a gig?',

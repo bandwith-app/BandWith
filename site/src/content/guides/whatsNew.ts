@@ -42,6 +42,16 @@ const SONGS = (scores: boolean, handoff: boolean): [string, string][] => [
   ['Quiet while you play', 'BandWith’s own notifications wait while Live is on the screen. Set up Quiet during Live and calls wait too: allow it once on Android, make a Focus on Apple phones and tablets.'],
   ...(handoff ? [['Bring a setlist from this site', 'Made one with the free setlist maker? It goes straight into your band.'] as [string, string]] : []),
 ];
+const LATEST: [string, string][] = [
+  ['Words that follow the track', 'Add a backing track to a song and the words follow it. Change the song’s key and the track changes with it.'],
+  ['The click, apart', 'With Pro, the click plays on one side, apart from the track. The track as it is stays free.'],
+  ['Count-in: 1 2 3 4', 'The count is now 1 2 3 4. You come in after 4.'],
+  ['A stage plot you can draw', 'Put everyone where they stand, or let the app suggest the places.'],
+  ['The input list writes itself', 'Each musician answers “How do you plug in?” and the channels follow.'],
+  ['One band rider', 'Keep your usual stage and share it. A new gig asks for a rider and a contract by its kind.'],
+  ['How far, and when to leave', 'A gig says the distance, the time by car without traffic and when to leave. Doors and curfew show when it has them.'],
+  ['Who’s free', 'On the Calendar, with the month: who can play on which day.'],
+];
 const SIGNAL = `<div class="gtx"><p class="big">Gigs, songs, setlists and the pages you’ve already seen still open.</p><p>What you change waits on your device and is sent when you’re back online. If something can’t be saved, you decide what to keep. Before you leave home, Offline & live tells you if your next 7 days are ready. Payments, invites and sending quotes or contracts still need internet.</p></div>`;
 
 const qa = (): [string, string][] => [
@@ -56,6 +66,7 @@ export const whatsNew = (scores: boolean = SCORES_LIVE, handoff: boolean = SETLI
   lead: `The whole app is redrawn, with the next thing to do in plain sight. ${whereV2()}`,
   to: ['#big', 'See what changed'],
 }) +
+  sheet('k', 'latest', 'Just added', '', tiles(LATEST)) +
   sheet('b', 'big', 'The big changes', `<span>Out on</span> <time datetime="${V2.day}" data-day data-i18n-skip>${V2.day}</time>`, big) +
   sheet('k', 'songs', 'Songs, setlists and the stage', '', tiles(SONGS(scores, handoff))) +
   sheet('l', 'signal', 'It works with no signal', '', SIGNAL.replace('&', '&amp;')) +

@@ -1,5 +1,4 @@
 import type { AreaText } from '../../types';
-import { DOCS_SWITCHES } from '../../switches';
 
 const basics: AreaText = {
   area: {
@@ -280,19 +279,12 @@ const basics: AreaText = {
           type: "list",
           title: "In dieser Version",
           items: [
-            "**Ein neuer Look, und zuerst dein nächster Schritt**: Die ganze App ist neu gestaltet, und was als Nächstes dran ist, siehst du sofort. Start beginnt mit dem, was auf dich wartet, und zeigt dann deinen nächsten Termin (siehe [[home-screen]]).",
-            "**Meine Songs, dein eigenes Repertoire**: Deine eigenen Songs und Setlists: Nur du siehst sie, und sie bleiben gleich, wenn du die Band wechselst. Hol Songs aus deinen Bands dazu, und schlag deine einer Band vor, wenn sie fertig sind (siehe [[my-songs]]).",
-            "**Song öffnen und losspielen**: Text, Chart oder Noten, in deiner Größe und deiner Tonart. Spielen zählt ein, und die Seite folgt dem Song. Was du mit Mein Stift schreibst, siehst nur du (siehe [[read-a-song]]).",
-            "**Schreib den Song so, wie ihr ihn spielt**: Für Admins: Zeichen wie Stopp oder Steigern, Rhythmen und kurze Phrasen über den Takten und Farben auf einem größeren Bildschirm. Noten können aus PDF-Seiten und Fotos bestehen, in deiner Reihenfolge (siehe [[chord-editor]]).",
-            "**Ein Play, und alle folgen**: Der Admin tippt auf Play: Jeder Bildschirm zählt ein und folgt dem Song. Eine Setlist kann für einen Song ihre eigene Tonart haben, und Setlist spielen geht sie vor dem Gig durch (siehe [[stage-mode]]).",
-            "**Deine Band, auch ohne Netz**: Gigs, Songs, Setlists und schon gesehene Seiten öffnen sich trotzdem. Was du änderst, wartet auf deinem Gerät, bis du wieder online bist. Offline & Sync zeigt, ob deine nächsten 7 Tage bereit sind (siehe [[offline-mode]]).",
-            // Digital scores: listed while the docs switch is on.
-            ...(DOCS_SWITCHES.scores ? ["**Noten, eine Stimme für alle**: Alle lesen ihre eigene Stimme aus MusicXML-Noten, und beim Spielen können die Noten dem Song folgen (siehe [[read-a-digital-score]])."] : []),
-            "**Wer schuldet was, je eine Zeile**: Für Admins: Geld zeigt, welche Kunden euch noch etwas schulden und wen aus der Band ihr noch bezahlt. Erhalten steht dort erst, wenn die Person es bestätigt (siehe [[analytics]]).",
-            "**Angebote, danach, wer dran ist**: Für Admins: du bist dran, der Kunde ist dran oder erledigt, jeweils mit dem Button für den nächsten Schritt (siehe [[quotes-overview]]).",
-            "**Vertretung direkt im Gig finden**: Für Admins: Kann jemand nicht, sind die Vertretungen der Band einen Tipp neben dem Namen, dasselbe Instrument zuerst (siehe [[find-a-deputy]]).",
-            "**Bring deine Setlist von unserer Website mit**: Mit dem kostenlosen Setlist-Tool auf bandwith.fun eine erstellt? Tippe dort auf Bring it to BandWith: Songs und Setlist können direkt in deine Band (siehe [[build-a-setlist]]).",
-            "**Beitreten geht schneller**: Neue Mitglieder bestätigen ihre E-Mail mit einem 6-stelligen Code, und Code einfügen setzt ihn mit einem Tipp ein (siehe [[confirm-your-email]]).",
+            "**Der Text folgt dem Playback**: Für Admins: Füg ein Playback hinzu und tipp auf Text mitlaufen lassen. Änderst du die Tonart des Songs, ändert sich das Playback mit. Mit Pro läuft der Klick getrennt, auf einer Seite (siehe [[song-live-settings]]).",
+            "**Einzählen wie am Schlagzeug**: Gezählt wird jetzt 1 2 3 4. Du setzt nach der 4 ein. Der Admin, der führt, wählt, wer einzählt: die App oder jemand aus der Band (siehe [[count-in]]).",
+            "**Bühnenplan und Kanalliste**: Für Admins: Zeichne, wo alle stehen, oder tipp auf Positionen vorschlagen. Jeder beantwortet Wie schließt du dich an?, und die Kanalliste schreibt sich selbst (siehe [[input-list-for-the-engineer]]).",
+            "**Ein Band-Rider, bereit zum Teilen**: Für Admins: Halte eure übliche Bühne im Band-Rider fest und teil ihn. Ein neuer Gig fragt je nach Art nach Rider und Vertrag und merkt sich, was du änderst (siehe [[band-rider]]).",
+            "**Dein Teil vom Gig, auf einen Blick**: Spielst du bei einem Gig, zeigt seine Seite, was du spielst, deine Gage und was du mitbringst, wie weit es ist und wann du losfährst. Einlass und Sperrstunde stehen da, wenn es sie gibt (siehe [[gig-workspace]]).",
+            "**Wer Zeit hat, im Kalender**: Der Kalender öffnet mit dem Monat, darunter Wer Zeit hat und deine nächsten Termine. Mehrere Tage weg? Markier sie alle auf einmal (siehe [[calendar-overview]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Neue Konten bekommen stattdessen die geführte Tour: Für sie ist alles neu." },

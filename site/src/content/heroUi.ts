@@ -181,7 +181,7 @@ export const HERO_UI: Record<string, HeroUi> = {
       `<div class="hs-bar hs-bar--live"><span class="hs-btn hs-btn--dim">${ico('chevron-left')}</span><span class="hs-btn hs-btn--lime">${mark(2)}${ico('play')}<b data-i18n-skip>Play</b></span><span class="hs-btn hs-btn--dim"><i></i></span><span class="hs-btn hs-btn--ink">${mark(1, 'r')}${ico('chevron-right')}</span></div>`,
     notes: notes(
       ['The leader taps Next', 'Every phone in the band moves to the same song.'],
-      ['Play counts the band in', 'The same countdown on every phone, then the song starts.'],
+      ['Play counts the band in', '1 2 3 4 on every phone, then the song starts.'],
       ['No signal, still live', 'The leader’s phone keeps the band together over Bluetooth.'],
     ),
   },

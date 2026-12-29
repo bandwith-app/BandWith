@@ -1,5 +1,4 @@
 import type { AreaText } from '../../types';
-import { DOCS_SWITCHES } from '../../switches';
 
 const basics: AreaText = {
   area: {
@@ -280,19 +279,12 @@ const basics: AreaText = {
           type: "list",
           title: "In questa versione",
           items: [
-            "**Un nuovo aspetto, e prima il prossimo passo**: Tutta l’app è ridisegnata, con la prossima cosa da fare sempre in vista. La Home parte da quello che aspetta te, poi mostra la tua prossima data (vedi [[home-screen]]).",
-            "**I miei brani, un repertorio tutto tuo**: I tuoi brani e le tue scalette: li vedi solo tu, e restano gli stessi quando cambi band. Porta i brani dalle tue band, e suggerisci i tuoi a una band quando sono pronti (vedi [[my-songs]]).",
-            "**Apri un brano e suona**: Il testo, la griglia o lo spartito, nella tua dimensione e nella tua tonalità. Suona fa il conteggio e la pagina segue il brano. Quello che scrivi con La mia matita lo vedi solo tu (vedi [[read-a-song]]).",
-            "**Scrivi il brano come lo suonate**: Per gli admin: segni come Stop o Cresci, ritmi e brevi frasi sopra le battute, e i colori su uno schermo più grande. Uno spartito può essere fatto di pagine PDF e foto, nell’ordine che scegli (vedi [[chord-editor]]).",
-            "**Un solo Play, e tutti seguono**: Mentre suoni, l’admin tocca Play: ogni schermo fa il conteggio e segue il brano. Una scaletta può avere la sua tonalità per un brano, e Suona la scaletta la ripassa prima del gig (vedi [[stage-mode]]).",
-            "**La tua band, anche senza rete**: Gig, brani, scalette e le pagine che hai già visto si aprono lo stesso. Quello che cambi aspetta sul dispositivo finché torni online. Offline e sincronia dice se i tuoi prossimi 7 giorni sono pronti (vedi [[offline-mode]]).",
-            // Digital scores: listed while the docs switch is on.
-            ...(DOCS_SWITCHES.scores ? ["**Spartiti, una parte per ognuno**: Ognuno legge la sua parte di uno spartito MusicXML, e può seguire il brano mentre suoni (vedi [[read-a-digital-score]])."] : []),
-            "**Chi deve cosa, una riga ciascuno**: Per gli admin: Soldi elenca i clienti che ti devono pagare e i musicisti da pagare. Un pagamento diventa Ricevuto solo quando lo dice il musicista (vedi [[analytics]]).",
-            "**I preventivi, per chi deve muoversi**: Per gli admin: tocca a te, tocca al cliente o fatto, ognuno con il pulsante del prossimo passo (vedi [[quotes-overview]]).",
-            "**Trova un sostituto dal gig**: Per gli admin: quando qualcuno non può, i sostituti della band sono a un tocco dal suo nome, prima quelli con lo stesso strumento (vedi [[find-a-deputy]]).",
-            "**Porta la tua scaletta dal nostro sito**: Ne hai fatta una con il crea scalette gratuito di bandwith.fun? Lì tocca Portala in BandWith: brani e scaletta possono entrare subito nella tua band (vedi [[build-a-setlist]]).",
-            "**Entrare è più veloce**: Chi entra nella band conferma l’email con un codice di 6 cifre, e Incolla codice lo inserisce con un tocco (vedi [[confirm-your-email]]).",
+            "**Il testo segue la base**: Per gli admin: aggiungi una base e tocca Fai seguire il testo. Cambi la tonalità del brano e la base la segue. Con Pro il click suona a parte, su un lato (vedi [[song-live-settings]]).",
+            "**Un attacco come quello del batterista**: Ora il conteggio è 1 2 3 4. Entri dopo il 4. L’admin che guida sceglie chi dà l’attacco: l’app o qualcuno della band (vedi [[count-in]]).",
+            "**Pianta palco e input list**: Per gli admin: disegna dove sta ognuno, o tocca Suggerisci posizioni. Ogni musicista risponde a Come ti colleghi?, e l’input list si scrive da sola (vedi [[input-list-for-the-engineer]]).",
+            "**Un rider della band, pronto da mandare**: Per gli admin: tieni il solito palco nel rider della band e condividilo. Un nuovo gig chiede rider e contratto secondo il tipo, e ricorda cosa cambi (vedi [[band-rider]]).",
+            "**La tua parte del gig, a colpo d’occhio**: Se suoni in un gig, la sua pagina dice cosa suoni, il compenso e cosa portare, quanto è lontano e quando partire. Porte e fine tassativa compaiono se il gig li ha (vedi [[gig-workspace]]).",
+            "**Chi è libero, nel Calendario**: Il Calendario si apre sul mese, con Chi è libero e le tue prossime date sotto. Non ci sei per più giorni? Segnali tutti insieme (vedi [[calendar-overview]]).",
           ],
         },
         { type: "note", tone: "tip", text: "I nuovi account ricevono invece il tour guidato: per loro è tutto nuovo." },

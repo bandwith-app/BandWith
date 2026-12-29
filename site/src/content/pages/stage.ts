@@ -73,7 +73,7 @@ export const page: ChannelPage = {
       {
         label: 'Keeping time',
         items: [
-          { title: 'Count-in, your way', line: 'One or two bars in the song’s own meter, then GO. Add Vibrate on every beat or Sound in headphones.' },
+          { title: 'Count-in, your way', line: 'One or two bars in the song’s own meter, or your drummer counts. Add Vibrate on every beat or Sound in headphones.' },
           { title: 'A beat you see', line: 'In Options, for rehearsals: the beat light, a glow on the edge of the screen at the song’s BPM, never a sound.' },
         ],
       },
@@ -105,7 +105,7 @@ export const page: ChannelPage = {
     { id: 'live-v2-follow-the-leader', title: 'Follow the leader', line: 'Look at another song, and come back.' },
     { id: 'live-v2-options', title: 'Options on the song screen', line: 'Views, text size, transpose and the tools.' },
     { id: 'stage-click', title: 'Use the beat light', line: 'A visual metronome in time across the band.' },
-    { id: 'count-in', title: 'Count the band in', line: 'A countdown on every phone before the song.' },
+    { id: 'count-in', title: 'Count the band in', line: '1 2 3 4 on every phone before the song.' },
     { id: 'live-mode-offline', title: 'Without signal', line: 'Say yes once: your next gigs stay on the phone.' },
     { id: 'offline-members-ready', title: 'Who is ready', line: 'See who has the setlist offline, and remind the rest.' },
     { id: 'stage-bluetooth-sync', title: 'Without internet', line: 'Bluetooth sync, and what to do before the gig.' },
