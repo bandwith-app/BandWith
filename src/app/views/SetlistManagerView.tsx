@@ -3572,10 +3572,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           waiting={loading}
           // Two columns: the suggestions are the detail too (12-20 case 2). Elsewhere they cover the hub on their
           // own (z-74) and must not get the hub's scrim over them.
-          detailOpen={(addOnPage && showAddSong) || !!editingSetlistId || (viewMode === 'songs' && !!openSong) || (hubShell === 'rail' && !!suggestionsScreen)}
+          // A song opened in its setlist (from a gig), or still being read, is beside the list too.
+          detailOpen={(addOnPage && showAddSong) || !!editingSetlistId || !!setPage || !!waitingFor || (viewMode === 'songs' && !!openSong) || (hubShell === 'rail' && !!suggestionsScreen)}
           onCloseDetail={() => {
             if (addOnPage && showAddSong) runGuarded(() => setShowAddSong(false));
             else if (hubShell === 'rail' && suggestionsScreen) closeSongSuggestions();
+            else if (setPage || waitingFor) closeSongPage();
             else if (openSongId) setOpenSongId(null);
             else requestCloseSetlistEditor();
           }}
