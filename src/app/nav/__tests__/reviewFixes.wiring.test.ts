@@ -117,8 +117,8 @@ describe('review 2', () => {
 
   it('M1: Back closes a page over another before sheets beneath it', () => {
     const chain = block(app, 'backChainRef.current = (mode, asked = false) => {', '// 2. Modals');
-    expect(chain.indexOf('if (top.over && !onTop) {')).toBeGreaterThan(-1);
-    expect(chain.indexOf('if (top.over && !onTop) {')).toBeLessThan(chain.indexOf('// 1. Transient'));
+    expect(chain.indexOf('if (!onTop && closePageOnTop(nav))')).toBeGreaterThan(-1);
+    expect(chain.indexOf('if (!onTop && closePageOnTop(nav))')).toBeLessThan(chain.indexOf('// 1. Transient'));
   });
 
   it('M3: a gig asked for by id that can’t open stops the wait', () => {

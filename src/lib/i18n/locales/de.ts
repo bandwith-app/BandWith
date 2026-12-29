@@ -7045,7 +7045,6 @@ const dict: Dictionary = {
   "Remove lyrics": "Songtext entfernen",
   "Preview lyrics": "Songtext-Vorschau",
   "Recordings": "Aufnahmen",
-  "None yet. Save a song from its Audio tab, or all the songs of a setlist from the setlist.": "Noch keine. Speichere einen Song in seinem Tab Audio oder alle Songs einer Setlist in der Setlist.",
   "1 recording · {size} MB": "1 Aufnahme · {size} MB",
   "{n} recordings · {size} MB": "{n} Aufnahmen · {size} MB",
   "Made from your backing tracks (another key, click): {size} MB": "Aus euren Playbacks erstellt (andere Tonart, Klick): {size} MB",
@@ -7059,7 +7058,6 @@ const dict: Dictionary = {
   "Downloading · {pct}%": "Wird geladen · {pct} %",
   "Save it to play it with no internet.": "Speichere ihn, um ihn ohne Internet abzuspielen.",
   "Save on this device": "Auf dem Gerät speichern",
-  "No internet, and this song isn't saved on this device. Once you're back online, save it from its Audio tab.": "Kein Internet, und dieser Song ist nicht auf diesem Gerät gespeichert. Speichere ihn in seinem Tab Audio, sobald du wieder online bist.",
   "Add songs to {set}": "Songs zu {set} hinzufügen",
   "{set} options": "Optionen für {set}",
   "Move set up": "Set nach oben",
@@ -10568,6 +10566,9 @@ const dict: Dictionary = {
   "Audio ready {ready}/{total} · not all tracks fit at once": "Audio bereit {ready}/{total} · nicht alle Tracks passen",
   "This device can’t hold every track at once. The rest are made as the gig goes on: if one isn’t ready, Play waits, or you play it as it is.": "Dieses Gerät kann nicht alle Tracks gleichzeitig halten. Die übrigen entstehen während des Gigs: Ist einer nicht fertig, wartet Play, oder du spielst ihn so, wie er ist.",
   "Tracks are made as the gig goes on": "Tracks entstehen während des Gigs",
+  "No internet, and this song isn't saved on this device. Once you're back online, open its Options, then Files, and tap “Save on this device”.": "Kein Internet, und dieser Song ist nicht auf diesem Gerät gespeichert. Sobald du wieder online bist, öffne seine Optionen, dann Dateien, und tippe auf „Auf dem Gerät speichern“.",
+  "None yet. Save a song from its Options, under Files, or all the songs of a setlist from the setlist.": "Noch keine. Speichere einen Song über seine Optionen, unter Dateien, oder alle Songs einer Setlist in der Setlist.",
+  "No internet, and this song isn’t saved on this device: the setlist goes on without its sound.": "Kein Internet, und dieser Song ist nicht auf diesem Gerät gespeichert: Die Setlist läuft ohne seinen Ton weiter.",
 };
 
 export default dict;

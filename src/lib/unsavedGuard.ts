@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useIsPresent } from 'motion/react';
+import { takeBackMark } from '@/lib/backStack';
 
 /**
  * Leaving a form with something typed in it (Dec 20 feedback, cases 19-24,
@@ -22,9 +23,12 @@ import { useIsPresent } from 'motion/react';
 export type Guard = (proceed: () => void, cancel: () => void) => boolean;
 
 const guards = new Set<Guard>();
+/** When each guard's screen opened (backStack's marks): which page it is on. */
+const marks = new WeakMap<Guard, number>();
 
 /** Adds a guard; returns the function that removes it. */
-export function registerUnsavedGuard(guard: Guard): () => void {
+export function registerUnsavedGuard(guard: Guard, mark: number = takeBackMark()): () => void {
+  marks.set(guard, mark);
   guards.add(guard);
   return () => {
     guards.delete(guard);
@@ -44,9 +48,12 @@ export function hasUnsavedChanges(): boolean {
  * the same Set in both calls. A form already answered in this move is not asked
  * again: it is still there while it fades out, and the question would leave with
  * it, and the move with the question.
+ *
+ * `floor`: only the screens opened since that mark are asked: the move closes the page in front, and
+ * what is beneath it stays as it is.
  */
-export function runGuarded(action: () => void, onCancel?: () => void, answered?: Set<Guard>): void {
-  runFrom([...guards].reverse(), 0, action, onCancel ?? (() => {}), answered);
+export function runGuarded(action: () => void, onCancel?: () => void, answered?: Set<Guard>, floor = 0): void {
+  runFrom([...guards].reverse().filter((g) => (marks.get(g) ?? 0) >= floor), 0, action, onCancel ?? (() => {}), answered);
 }
 
 /**
@@ -115,11 +122,13 @@ export function useUnsavedGuard(dirty: boolean, ask: (proceed: () => void, cance
   const askRef = useRef(ask);
   askRef.current = ask;
   const present = useIsPresent();
+  // When the form opened, not when it was first typed in.
+  const [mark] = useState(takeBackMark);
   useEffect(() => {
     if (!dirty || !present) return;
     return registerUnsavedGuard((proceed, cancel) => {
       askRef.current(proceed, cancel);
       return true;
-    });
-  }, [dirty, present]);
+    }, mark);
+  }, [dirty, present, mark]);
 }
