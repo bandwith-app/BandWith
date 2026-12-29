@@ -561,7 +561,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   const lines = (
     <section className="flex flex-col gap-2" aria-label={t('Lyric lines')}>
       <p role="status" className="bw-label-sm text-muted-foreground">
-        {t('{done} of {total} lines', { done, total })}
+        {total === 1 ? t('{done} of {total} line', { done, total: 1 }) : t('{done} of {total} lines', { done, total })}
       </p>
       <ol className="flex flex-col">
         {order.map((o, k) => (

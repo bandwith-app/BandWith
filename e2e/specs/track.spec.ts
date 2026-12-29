@@ -347,6 +347,29 @@ for (const lang of ['de', 'fr'] as const)
     });
   });
 
+for (const [lang, width] of [['en', 390], ['en', 372], ['de', 360], ['de', 344]] as const)
+  test.describe(`Sections in ${lang} at ${width}`, () => {
+    test.use({ lang });
+    test('the count, its two buttons and the bin stay on one line', async ({ app }) => {
+      await serveTrack(app);
+      await app.page.setViewportSize({ width, height: 780 });
+      await edit(app, 'Ferry Lights');
+      const track = await openTrack(app);
+      await track.locator('[data-step="sections"]').click();
+      const rows = track.locator('[data-section]');
+      await rows.first().getByRole('button').first().click();
+      await app.settle();
+      // The count, the minus before it, the plus and the bin after it: one middle line in every row.
+      const lines = await rows.evaluateAll((all) => all.map((li) => {
+        const count = li.querySelector('span.text-center')!;
+        const its = [count.previousElementSibling!, count];
+        for (let n = count.nextElementSibling; n; n = n.nextElementSibling) its.push(n);
+        return new Set(its.map((el) => Math.round((el.getBoundingClientRect().top + el.getBoundingClientRect().bottom) / 2))).size;
+      }));
+      expect(lines).toEqual(lines.map(() => 1));
+    });
+  });
+
 test.describe('as a member', () => {
   test.use({ role: 'member' });
   test('no Track box on the song page', async ({ app }) => {

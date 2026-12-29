@@ -97,7 +97,7 @@ export const IrealImportField: React.FC<{
             <span className="bw-label-sm text-muted-foreground">{t('Chord chart')}</span>
             <span className={LIST_TITLE}>{chart.title}</span>
             <span className="bw-body-sm text-muted-foreground">
-              {[chartSummary(chart), t('{count} bars', { count: chartBarCount(chart) }), sections].filter(Boolean).join(' · ')}
+              {[chartSummary(chart), chartBarCount(chart) === 1 ? t('1 bar') : t('{count} bars', { count: chartBarCount(chart) }), sections].filter(Boolean).join(' · ')}
             </span>
             <span className="bw-body-sm text-muted-foreground truncate">{chartSource(chart, t)}</span>
             <WrittenForNote chart={chart} />

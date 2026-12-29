@@ -142,25 +142,28 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
               ) : (
                 <button type="button" onClick={() => track.pick(k)} className="flex-1 min-w-[8rem] min-h-11 text-left bw-body-lg font-medium break-words">{name}</button>
               )}
-              <IconButton label={t('{section}: one bar less', { section: name })} icon={<Minus />} size="sm" disabled={s.bars < 2} onClick={() => edit(k, { bars: s.bars - 1 })} />
-              <span className="min-w-16 text-center bw-body-md tabular-nums">{bars(s.bars)}</span>
-              <IconButton label={t('{section}: one bar more', { section: name })} icon={<Plus />} size="sm" onClick={() => edit(k, { bars: s.bars + 1 })} />
-              {on && plan.sections.length > 1 && (
-                <IconButton
-                  label={t('Remove {name}', { name })}
-                  icon={<Trash2 />}
-                  size="sm"
-                  className="border-transparent"
-                  onClick={() => {
-                    // A cut version: its lines are not in this file. Back with Undo, or from Lyrics.
-                    const gone = [...(plan.skip ?? []), ...s.lines.map((l) => l.i)].sort((a, b) => a - b);
-                    // The file doesn't play it: what comes after is earlier in it, and is looked at again.
-                    if (plan.ok.lyrics && k < plan.sections.length - 1) setLost(true);
-                    track.put({ sections: plan.sections.filter((_, i) => i !== k), ...(gone.length ? { skip: gone } : {}), ...(k < plan.sections.length - 1 ? { tapped: undefined, ok: { ...plan.ok, lyrics: false } } : {}) });
-                    track.setSel(Math.max(0, k - 1));
-                  }}
-                />
-              )}
+              {/* The count and what changes it go to a second line together, never the plus or the bin alone. */}
+              <span data-bars-of className="flex items-center gap-1">
+                <IconButton label={t('{section}: one bar less', { section: name })} icon={<Minus />} size="sm" disabled={s.bars < 2} onClick={() => edit(k, { bars: s.bars - 1 })} />
+                <span className="min-w-16 text-center bw-body-md tabular-nums">{bars(s.bars)}</span>
+                <IconButton label={t('{section}: one bar more', { section: name })} icon={<Plus />} size="sm" onClick={() => edit(k, { bars: s.bars + 1 })} />
+                {on && plan.sections.length > 1 && (
+                  <IconButton
+                    label={t('Remove {name}', { name })}
+                    icon={<Trash2 />}
+                    size="sm"
+                    className="border-transparent"
+                    onClick={() => {
+                      // A cut version: its lines are not in this file. Back with Undo, or from Lyrics.
+                      const gone = [...(plan.skip ?? []), ...s.lines.map((l) => l.i)].sort((a, b) => a - b);
+                      // The file doesn't play it: what comes after is earlier in it, and is looked at again.
+                      if (plan.ok.lyrics && k < plan.sections.length - 1) setLost(true);
+                      track.put({ sections: plan.sections.filter((_, i) => i !== k), ...(gone.length ? { skip: gone } : {}), ...(k < plan.sections.length - 1 ? { tapped: undefined, ok: { ...plan.ok, lyrics: false } } : {}) });
+                      track.setSel(Math.max(0, k - 1));
+                    }}
+                  />
+                )}
+              </span>
             </li>
           );
         })}

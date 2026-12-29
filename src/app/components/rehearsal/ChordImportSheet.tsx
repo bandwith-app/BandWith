@@ -290,7 +290,7 @@ export const ChordImportSheet: React.FC<{
               )}
               {preview.chart && (
                 <span className="bw-body-sm text-muted-foreground">
-                  {[t('Chord chart'), chartSummary(preview.chart), t('{count} bars', { count: chartBarCount(preview.chart) })].filter(Boolean).join(' · ')}
+                  {[t('Chord chart'), chartSummary(preview.chart), chartBarCount(preview.chart) === 1 ? t('1 bar') : t('{count} bars', { count: chartBarCount(preview.chart) })].filter(Boolean).join(' · ')}
                 </span>
               )}
               <WrittenForNote chart={preview.chart} />

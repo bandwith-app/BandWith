@@ -30,11 +30,12 @@ export const SetLines: React.FC<{ songs: DisplaySong[]; sweep?: boolean }> = ({ 
   const lengthOf = (list: { size: number }[]) => list.reduce((n, s) => n + s.size, 0);
   const longest = Math.max(...rows.map(([, list]) => lengthOf(list)));
   return (
-    <span className="flex flex-col gap-1.5 w-full">
+    // With sets, their names are one column, as wide as the longest of them ("1 Std. 7 Min."): never over the numbers.
+    <span className={cn('w-full gap-y-1.5', rows.length > 1 ? 'grid grid-cols-[auto_minmax(0,1fr)] gap-x-3' : 'flex flex-col')}>
       {rows.map(([n, list]) => (
-        <span key={n} className="flex items-start gap-3 w-full">
+        <span key={n} className={rows.length > 1 ? 'contents' : 'flex items-start w-full'}>
           {rows.length > 1 && (
-            <span className="w-[46px] [.bw-large-text_&]:w-auto shrink-0 flex flex-col gap-1 whitespace-nowrap">
+            <span className="min-w-[46px] flex flex-col gap-1 whitespace-nowrap">
               <span className="bw-label-xs">{t('Set {n}', { n })}</span>
               {lengthOf(list) > 0 && <span className="bw-label-xs text-muted-foreground normal-case">{durationLabel(Math.round(lengthOf(list) / 60), t)}</span>}
             </span>
