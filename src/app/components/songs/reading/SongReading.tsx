@@ -46,6 +46,7 @@ import type { Song } from '@/lib/services/songs';
 import type { LineTiming } from '@/lib/lineTiming';
 import { prefersFlats, semitoneLabel, transposeKey } from '@/lib/transpose';
 import { useFit } from '@/lib/songPage/useFit';
+import { useWholeLines } from '@/lib/songPage/wholeLines';
 import { wordChords } from '@/lib/songPage/score';
 import { hasRoad } from '@/lib/songPage/play';
 import { hasPhrases } from '@/lib/songPage/charts';
@@ -293,6 +294,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       r.style.removeProperty('--song-head');
     };
   }, [laptop]);
+  useWholeLines(body, laptop, `${song.id}|${read.view}|${shownSize}|${p.written.semitones}`);
   const room = useMenuRoom(root, body, over, away);
   useHeadRoom(root, over);
   // Picking a line for a note: the song is all there.

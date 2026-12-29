@@ -108,3 +108,34 @@ test('@laptop the song page keeps its words and controls off the fold', async ({
   }
   await app.check('song editor in Laptop pose');
 });
+
+/** Chords drawn over the fold whose words are not, whole. */
+const chordsAlone = (app: App) =>
+  songPage(app).locator('[data-song-body]').evaluate((body) => {
+    const cut = Number(/inset\(0(?:px)? 0(?:px)? ([\d.]+)px/.exec(getComputedStyle(body).clipPath)?.[1] ?? 0);
+    const end = body.getBoundingClientRect().bottom - cut;
+    return [...body.querySelectorAll('[data-line] [data-chord]')]
+      .filter((c) => {
+        const chord = c.querySelector('.bw-chord')!.getBoundingClientRect();
+        const words = c.querySelector('.bw-chord-word')?.getBoundingClientRect();
+        return !!words && chord.top + 2 < end && words.bottom > end + 1.5;
+      })
+      .map((c) => c.textContent);
+  });
+
+test('@laptop a line’s chords are never over the fold without their words', async ({ app }) => {
+  await openRepertoire(app);
+  await openSong(app, 'Paper Boats');
+  const chords = songPage(app).getByRole('button', { name: app.t('Chords'), exact: true }).first();
+  if ((await chords.getAttribute('aria-pressed')) !== 'true') await chords.click();
+  const body = songPage(app).locator('[data-song-body]');
+  await expect(body.locator('[data-chord]').first()).toBeVisible();
+  await app.settle();
+  expect(await chordsAlone(app), 'as it opens').toEqual([]);
+  await app.check('song page in Laptop pose, with its chords');
+  for (const y of [15, 30, 45, 60, 90, 140]) {
+    await body.evaluate((el, top) => el.scrollTo({ top }), y);
+    await app.settle();
+    expect(await chordsAlone(app), `scrolled ${y}px`).toEqual([]);
+  }
+});

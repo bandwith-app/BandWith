@@ -50,7 +50,10 @@
 }
 /* The editor has the window up to the app's menu; the list it was opened from waits under it. The
    class is said more than once so it wins over every column rule (index.css, tablet.css). */
-:root[data-bw-wide] .bw-pane-detail.bw-pane-detail.bw-pane-detail.bw-pane-detail[data-editor-room] {
+:root[data-bw-wide] .bw-pane-detail.bw-pane-detail.bw-pane-detail.bw-pane-detail[data-editor-room],
+/* A page opened from the editor (Track, the guide) has the same room: as a column it stood over half of the editor and
+   cut its buttons in two. */
+:root[data-bw-wide] .bw-pane-detail.bw-pane-detail.bw-pane-detail[data-editor-room] ~ .bw-pane-detail {
   left: var(--bw-nav-left, 0px) !important;
   right: 0 !important;
   bottom: 0 !important;

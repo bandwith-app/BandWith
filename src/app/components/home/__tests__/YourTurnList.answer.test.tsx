@@ -7,6 +7,7 @@ vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
 
+import { setDeviceAccount } from '@/lib/deviceAccount';
 import { giveAnswer, resetRowAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { resetDeferredDeletes } from '@/lib/deferredDelete';
 import { yourTurn, type TurnItem } from '@/lib/yourTurn';
@@ -36,6 +37,15 @@ describe('Your turn: answered on the row', () => {
     fireEvent.click(row.getByRole('button', { name: /^I'm free: Jazz Club Night/ }));
     expect(handlers.onOpenEvent).not.toHaveBeenCalled();
     expect(row.getByText("You said you're free")).toBeTruthy();
+  });
+
+  // Seen in the pictures of 2.1: over them it pushed the two answers under the phone's menu.
+  it('how far it is, is asked under the two answers, not over them', () => {
+    setDeviceAccount('me');
+    render(<YourTurnList items={[{ ...rsvp, event: { ...event, goTo: 'Blue Lantern, New York' } } as TurnItem]} isAdmin={false} handlers={{ onAnswer: vi.fn() } as unknown as YourTurnHandlers} />);
+    const line = screen.getByRole('button', { name: 'How far is it?' });
+    for (const b of [/^I'm free/, /^I can't/]) expect(screen.getByRole('button', { name: b }).compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    setDeviceAccount(null);
   });
 
   it('Undo: nothing was sent, and it asks again', async () => {
