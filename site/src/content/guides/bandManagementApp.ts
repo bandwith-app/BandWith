@@ -7,7 +7,7 @@ import { esc, hero, nextPage, questions, screen, sheet } from './parts';
 type Job = [title: string, text: string, slug: string, shot: string, part: [number, number], alt: string];
 const JOBS: Job[] = [
   ['Keep one calendar', 'Gigs, rehearsals and quotes sit on the same calendar. Each player marks the days they can’t make, so you know who’s free before you answer a client. It also feeds Apple, Google or Outlook calendars.',
-    'calendar-gigs', 'calendar-month', [0.125, 0.698], 'A band’s week in BandWith, with the dates coming up: a gig, a rehearsal and a personal day in different colors'],
+    'calendar-gigs', 'calendar-month', [0.105, 0.775], 'A band’s week in BandWith, with the dates coming up: a gig, a rehearsal and a personal day in different colors'],
   ['Get everyone in the room', 'Send a poll with a few dates. See who can make each one and lock in the best. The rehearsal lands on everyone’s calendar, with the songs to practice and the room’s cost split between you.',
     'rehearsals-polls', 'shot-poll-card', [0.14, 0.72], 'A rehearsal poll in BandWith: three dates, who can make each one, and a button to lock one in'],
   ['Play from the same songs', 'Lyrics, chords, keys and tempos live in one repertoire. Drag songs into sets and see how long each set runs. On stage, Live keeps every phone on the song you’re playing.',
