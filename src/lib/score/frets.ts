@@ -120,11 +120,12 @@ const isTab = (n: Note): n is TabNote => 'FretNumber' in n && Number.isFinite((n
 
 /** The notes that share a string with this one: its ties, slides, hammer-ons and pull-offs. */
 function together(from: TabNote): TabNote[] {
-  const all = [from];
+  const all = new Set([from]);
+  // A set grows as it is read: every note once, however long the chain.
   for (const n of all) {
-    for (const m of [...(n.NoteTies ?? []).flatMap((t) => t.Notes), n.NoteGlissando?.StartNote, n.NoteGlissando?.EndNote]) if (m && isTab(m) && !all.includes(m)) all.push(m);
+    for (const m of [...(n.NoteTies ?? []).flatMap((t) => t.Notes), n.NoteGlissando?.StartNote, n.NoteGlissando?.EndNote]) if (m && isTab(m)) all.add(m);
   }
-  return all.some((m) => m.StringNumberTab !== from.StringNumberTab) ? [from] : all;
+  return [...all];
 }
 /** The notes a staff plays at one moment, voices together; ornaments before the note are played before it, a moment each. */
 function moments(entry: Note['ParentStaffEntry']): { notes: TabNote[]; grace: boolean }[] {
@@ -158,6 +159,23 @@ export function placeTab(sheet: Sheet, lib: Pick<Lib, 'MidiInstrument' | 'NoteHe
   const hands = new Map<Staff, number>();
   /** A muted string has no pitch: no key moves it. */
   const dead = (n: TabNote) => n.Notehead?.Shape === lib.NoteHeadShape.X;
+  /** Each chain is followed once, for all its notes: a run of hammer-ons can be hundreds long. */
+  const chains = new Map<TabNote, { notes: TabNote[]; fits?: number[] }>();
+  const chainOf = (n: TabNote) => {
+    if (!chains.has(n)) {
+      const all = together(n);
+      const one = all.every((m) => m.StringNumberTab === n.StringNumberTab);
+      const whole = { notes: all.filter((m) => !dead(m)) };
+      for (const m of all) chains.set(m, one ? whole : { notes: [m] });
+    }
+    return chains.get(n)!;
+  };
+  /** What is played with a note, itself included; the muted strings aside. */
+  const chords = new Map<TabNote, TabNote[]>();
+  const chordOf = (n: TabNote) => {
+    if (!chords.has(n)) for (const { notes } of moments(n.ParentStaffEntry)) { const live = notes.filter((m) => !dead(m)); notes.forEach((m) => chords.set(m, live)); }
+    return chords.get(n)!;
+  };
 
   /** The chord's shape, with the strings its notes may go on: `by` what is placed, by what is wished too, or by neither. */
   const shaped = (notes: TabNote[], by: number, neck: Neck, held: Fretted[], hand: number | undefined, bound: 'wished' | 'placed' | 'free'): (Fretted | null)[] => {
@@ -166,11 +184,11 @@ export function placeTab(sheet: Sheet, lib: Pick<Lib, 'MidiInstrument' | 'NoteHe
     const key = (n: TabNote) => `${n.StringNumberTab}:${n.FretNumber}`;
     for (const n of notes) {
       const at = { string: n.StringNumberTab, fret: n.FretNumber };
-      const chain = together(n).filter((m) => !dead(m));
+      const chain = chainOf(n);
       let only: number[] | undefined;
-      if (chain.length > 1) {
-        const before = bound === 'free' ? undefined : (chain.map((m) => placed.get(m)?.string).find(Boolean) ?? (bound === 'wished' ? wish.get(n) : undefined));
-        const fits = neck.open.map((_, s) => s + 1).filter((s) => chain.every((m) => { const f = pitchOf({ string: m.StringNumberTab, fret: m.FretNumber }, neck) + by - neck.open[s - 1]; return f >= 0 && f <= neck.frets; }));
+      if (chain.notes.length > 1) {
+        const before = bound === 'free' ? undefined : (placed.get(chain.notes.find((m) => placed.get(m)) ?? n)?.string ?? (bound === 'wished' ? wish.get(n) : undefined));
+        const fits = (chain.fits ??= neck.open.map((_, s) => s + 1).filter((s) => chain.notes.every((m) => { const f = pitchOf({ string: m.StringNumberTab, fret: m.FretNumber }, neck) + by - neck.open[s - 1]; return f >= 0 && f <= neck.frets; })));
         only = before ? [before] : fits.length ? fits : undefined;
       }
       if (only || !one.has(key(n))) one.set(key(n), { ...at, only: only ?? one.get(key(n))?.only });
@@ -200,10 +218,13 @@ export function placeTab(sheet: Sheet, lib: Pick<Lib, 'MidiInstrument' | 'NoteHe
           const hand = hands.get(staff);
           // Held or sliding into a fuller chord: that chord says which string.
           for (const n of notes) {
-            const next = together(n).filter((m) => m !== n && !placed.has(m) && !wish.has(m)).map((m) => moments(m.ParentStaffEntry).find((x) => x.notes.includes(m))!.notes.filter((x) => !dead(x)))
-              .reduce<TabNote[]>((most, x) => (x.length > most.length && inTab(x) ? x : most), notes);
+            const next = chainOf(n).notes.reduce<TabNote[]>((most, m) => {
+              if (m === n || placed.has(m) || wish.has(m)) return most;
+              const chord = chordOf(m);
+              return chord.length > most.length && inTab(chord) ? chord : most;
+            }, notes);
             if (next === notes) continue;
-            shaped(next, by, neck, [], hand, 'placed').forEach((p, i) => p && together(next[i]).forEach((m) => { if (!wish.has(m)) wish.set(m, p.string); }));
+            shaped(next, by, neck, [], hand, 'placed').forEach((p, i) => p && chainOf(next[i]).notes.forEach((m) => { if (!wish.has(m)) wish.set(m, p.string); }));
           }
           const start = measure.AbsoluteTimestamp.RealValue + container.Timestamp.RealValue;
           const ringing = grace ? [] : (rings.get(staff) ?? []).filter((r) => r.until > start + 1e-6);

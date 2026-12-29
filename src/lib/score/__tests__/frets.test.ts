@@ -76,6 +76,16 @@ describe('a guitar tab in a lower key', () => {
     const bar = [play('x x x 0 x x', 'x x x 2 x x')];
     for (const opts of [{ how: way('hammer-on') }, { also: way('slide') }]) expect((await drawn(bar, -2, opts)).shapes).toEqual(['x x 3 x x x', 'x x 5 x x x']);
   });
+  it('a run of hundreds of hammer-ons is followed once, not once per note', async () => {
+    const way = (tag: string) => (bar: number, k: number) => `${bar || k ? `<${tag} type="stop"/>` : ''}<${tag} type="start"/>`;
+    const run = Array.from({ length: 25 }, () => play(...Array.from({ length: 16 }, (_, i) => (i % 2 ? 'x x x 2 x x' : 'x x x 0 x x'))));
+    let took = 0;
+    const timed: typeof placeTab = (...a) => { const from = performance.now(); const gaps = placeTab(...a); took = performance.now() - from; return gaps; };
+    const { shapes } = await drawn(run, -2, { how: way('hammer-on') }, timed);
+    expect(new Set(shapes)).toEqual(new Set(['x x 3 x x x', 'x x 5 x x x']));
+    // It was 14 s; a slow machine is given room.
+    expect(took).toBeLessThan(1500);
+  });
   it('a note held or slid into a chord starts on the string that chord needs', async () => {
     const on = (s: number, tag: string) => (_: number, k: number, string: number) => (string === s ? `<${tag} type="${k ? 'stop' : 'start'}"${tag === 'slide' ? ' number="1"' : ''}/>` : '');
     const held = await drawn([play('x x 3 x x x', FMAJ7)], -2, { also: on(2, 'tied') });
