@@ -103,6 +103,48 @@ describe('somebody in the band counts', () => {
     await waitFor(() => expect(screen.getAllByRole('button', { name: PLAY }).length).toBeGreaterThan(0));
   });
 
+  it('already in Live: read again when the sheet opens, when the lead changes and when the leader changes it (walk 8, C2)', async () => {
+    const said = () => screen.queryAllByRole('button', { name: PLAY }).length > 0;
+    for (const change of ['sheet', 'lead', 'leader'] as const) {
+      vi.mocked(getCountsIn).mockResolvedValue('app');
+      const { controls } = live({ isLeader: change !== 'sheet', leaderId: 'a', countsInSaid: 0 });
+      const { rerender } = render(page(controls));
+      await act(async () => {});
+      vi.mocked(getCountsIn).mockResolvedValue('band');
+      vi.mocked(getCountsIn).mockClear();
+      if (change === 'sheet') openCountIn();
+      else rerender(page({ ...controls, ...(change === 'lead' ? { leaderId: 'b' } : { countsInSaid: 1 }) }));
+      await act(async () => {});
+      expect(getCountsIn, change).toHaveBeenCalled();
+      if (change === 'sheet') expect(within(screen.getByRole('region', { name: 'For the whole band' })).getByText('Someone in the band')).toBeInTheDocument();
+      else expect(said(), change).toBe(true);
+      cleanup();
+      __resetCountsIn();
+      localStorage.clear();
+    }
+  });
+
+  it('never read in the middle of a count; after it, it is', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+    const count = startCountIn({ from: 'leader', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now: wall() });
+    const { controls } = live({ isLeader: false, countsInSaid: 0 }, count);
+    const { rerender } = render(page(controls));
+    await act(async () => {});
+    vi.mocked(getCountsIn).mockClear();
+    rerender(page({ ...controls, countsInSaid: 1 }));
+    expect(getCountsIn).not.toHaveBeenCalled();
+    await act(async () => void vi.advanceTimersByTime(10_000));
+    expect(getCountsIn).toHaveBeenCalled();
+  });
+
+  it('a change that is saved is told to the phones in Live', async () => {
+    const tell = vi.fn();
+    render(page(live({ tellCountsIn: tell }).controls));
+    openCountIn();
+    fireEvent.click(screen.getByRole('button', { name: 'Someone in the band' }));
+    await waitFor(() => expect(tell).toHaveBeenCalledTimes(1));
+  });
+
   it('who leads and isn’t an admin, and whoever follows, read who counts; only an admin who leads has the choice', () => {
     byBand();
     vi.mocked(getCountsIn).mockResolvedValue('band');

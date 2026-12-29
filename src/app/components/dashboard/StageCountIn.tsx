@@ -93,6 +93,7 @@ const chosenErrors = new Set<string>();
 const chosenListeners = new Set<() => void>();
 /** Changed here since: what was asked before is out of date. */
 let changes = 0;
+const saving = new Set<string>();
 onDeviceAccountLeaves(() => {
   chosen.clear();
   chosenErrors.clear();
@@ -103,31 +104,55 @@ onDeviceAccountLeaves(() => {
   }
 });
 
+/** Asks the band's choice and takes it; the returned function drops the answer. */
+function readCountsIn(bandId: string): () => void {
+  let live = true;
+  const before = changes;
+  void getCountsIn(bandId).then((by) => {
+    // Chosen on this phone and still on its way: that is the newer one.
+    if (!live || !by || before !== changes || saving.has(bandId) || chosen.get(bandId) === by) return;
+    chosen.set(bandId, by);
+    keep(bandId, by);
+    chosenListeners.forEach((l) => l());
+  });
+  return () => {
+    live = false;
+  };
+}
+
+/**
+ * In Live already: asked again when `when` changes (the sheet opens, the lead changes, the leader says it changed),
+ * never in the middle of a count (after it).
+ */
+export function useCountsInAgain(bandId: string | undefined, when: string, counting: boolean): void {
+  const seen = React.useRef(when);
+  const due = React.useRef(false);
+  React.useEffect(() => {
+    if (seen.current !== when) due.current = true;
+    seen.current = when;
+    if (!bandId || counting || !due.current) return;
+    due.current = false;
+    const drop = readCountsIn(bandId);
+    return () => {
+      // A count started before the answer: asked again after it.
+      drop();
+      due.current = true;
+    };
+  }, [bandId, when, counting]);
+}
+
 /**
  * Who counts the band in (bands.count_in_by), (admins) a way to change it,
  * and whether the last change failed to save: then the old choice is back,
  * as every other phone still has it.
  */
-export function useBandCountsIn(bandId: string | undefined): [CountsIn, (by: CountsIn) => void, boolean] {
+export function useBandCountsIn(bandId: string | undefined, onSaved?: () => void): [CountsIn, (by: CountsIn) => void, boolean] {
   const [, bump] = React.useReducer((n: number) => n + 1, 0);
   React.useEffect(() => {
     chosenListeners.add(bump);
     return () => void chosenListeners.delete(bump);
   }, []);
-  React.useEffect(() => {
-    if (!bandId) return;
-    let live = true;
-    const before = changes;
-    void getCountsIn(bandId).then((by) => {
-      if (!live || !by || before !== changes || chosen.get(bandId) === by) return;
-      chosen.set(bandId, by);
-      keep(bandId, by);
-      chosenListeners.forEach((l) => l());
-    });
-    return () => {
-      live = false;
-    };
-  }, [bandId]);
+  React.useEffect(() => (bandId ? readCountsIn(bandId) : undefined), [bandId]);
   const now = (id: string): CountsIn => chosen.get(id) ?? (readKept()[id] === 'band' ? 'band' : 'app');
   const set = React.useCallback(
     (by: CountsIn) => {
@@ -141,15 +166,18 @@ export function useBandCountsIn(bandId: string | undefined): [CountsIn, (by: Cou
       put(by);
       chosenErrors.delete(bandId);
       chosenListeners.forEach((l) => l());
+      saving.add(bandId);
       void holding({ kind: 'tap', key: `countIn:${bandId}`, type: 'countIn', payload: { bandId, by } }, () => setCountsIn(bandId, by)).then(({ error }) => {
         changes++;
-        if (!error || chosen.get(bandId) !== by) return;
+        saving.delete(bandId);
+        if (!error) return onSaved?.();
+        if (chosen.get(bandId) !== by) return;
         put(before);
         chosenErrors.add(bandId);
         chosenListeners.forEach((l) => l());
       });
     },
-    [bandId],
+    [bandId, onSaved],
   );
   return [bandId ? now(bandId) : 'app', set, !!bandId && chosenErrors.has(bandId)];
 }
@@ -158,6 +186,7 @@ export function useBandCountsIn(bandId: string | undefined): [CountsIn, (by: Cou
 export const __resetCountsIn = () => {
   chosen.clear();
   chosenErrors.clear();
+  saving.clear();
 };
 
 /**
