@@ -55,7 +55,8 @@ const mine = (who, src) => ({ id: `m.${who.slice(-8)}.guitar.${src}`, source: sr
 
 ok((await set(LEO, SAM, 'guitar', ['amp'])) === 'ok' && (await plug(SAM, 'guitar')).set_by === 'admin', 'an admin answers for who hasn’t');
 ok((await set(SAM, SAM, 'guitar', ['stereo'])) === 'ok' && (await plug(SAM, 'guitar')).set_by === 'self', 'they change it themselves');
-ok((await set(LEO, SAM, 'guitar', ['amp'])) === 'theirs' && (await plug(SAM, 'guitar')).picks[0] === 'stereo', 'then the admin can’t');
+ok((await set(LEO, SAM, 'guitar', ['amp'])) === 'theirs' && (await plug(SAM, 'guitar')).picks[0] === 'stereo', 'then the admin can’t choose another for them');
+ok((await set(LEO, SAM, 'guitar', ['stereo'])) === 'ok' && (await plug(SAM, 'guitar')).set_by === 'self', 'the same one is no other choice: still theirs');
 ok((await set(SAM, MARTA, 'drums', ['one'])) === '42501', 'a member can’t answer for someone else');
 ok((await set(STRANGER, STRANGER, 'drums', ['one'])) === '42501' && (await set(LEO, STRANGER, 'drums', ['one'])) === '42501', 'nobody outside the band');
 ok((await set(null, SAM, 'guitar', ['amp'])) === '42501', 'nobody signed out');
@@ -83,7 +84,20 @@ ok((await set(SAM, SAM, 'guitar', ['amp'], n.seen, [kick, ...Array.from({ length
 ok((await set(SAM, SAM, 'guitar', ['amp'], n.seen, [kick, amp], { hand1: { notes: 'port' }, [amp.id]: { notes: 'x'.repeat(9000) } })) === '42501', 'nor huge notes of their own');
 ok((await set(SAM, SAM, 'guitar', ['amp'], n.seen, [kick, amp], { hand1: { notes: 'port' }, ...Object.fromEntries(Array.from({ length: 17 }, (_, i) => [mine(SAM, `y${i}`).id, {}])) })) === '42501', 'nor endless ones');
 ok((await set(LEO, MARTA, 'drums', ['one'], n.seen, [{ ...kick, mic: 'D6' }, amp], {})) === 'ok', 'an admin writes the whole list');
-ok((await as(SAM, `UPDATE band_stage SET inputs='[]'`)).length === 0 && (await stage()).inputs.length === 2, 'band_stage is still the admins’');
+
+// "Add to the list": Sam chose, and Sam's channels aren't on the band's list.
+const row = async () => JSON.stringify((await db.query('SELECT picks, set_by, updated_at::text FROM band_plug_ins WHERE user_id=$1 AND instrument=$2', [SAM, 'guitar'])).rows[0]);
+await as(LEO, `UPDATE band_stage SET inputs = $1, input_details = '{}'`, [JSON.stringify([kick])]);
+s = await stage();
+const sams = await row();
+ok((await set(LEO, SAM, 'guitar', ['stereo'], s.seen, [kick, left, right], {})) === 'ok' && (await stage()).inputs.length === 3, 'an admin puts the channels of their own choice on the list');
+ok((await row()) === sams, 'and the answer stays theirs, as they left it');
+n = await stage();
+ok((await set(LEO, SAM, 'guitar', ['stereo'], s.seen, [kick], {})) === 'stale' && (await stage()).inputs.length === 3, 'never over a newer list');
+ok((await set(LEO, SAM, 'guitar', ['amp'], n.seen, [kick, amp], {})) === 'theirs' && (await stage()).inputs.length === 3 && (await row()) === sams, 'another choice than theirs: nor the list, nor the answer');
+await set(SAM, SAM, 'percussion', ['cajon', 'bongos']);
+ok((await set(LEO, SAM, 'percussion', ['bongos', 'cajon'])) === 'ok' && (await set(LEO, SAM, 'percussion', ['cajon'])) === 'theirs' && (await plug(SAM, 'percussion')).set_by === 'self', 'several at once: the same ones in any order, not some of them');
+ok((await as(SAM, `UPDATE band_stage SET inputs='[]'`)).length === 0 && (await stage()).inputs.length === 3, 'band_stage is still the admins’');
 
 ok((await ask(SAM, MARTA)) === '42501' && (await ask(LEO, STRANGER)) === '42501' && (await ask(LEO, LEO)) === '42501', 'only an admin asks, and a member');
 ok((await ask(LEO, SAM)) === 'ok' && (await ask(LEO, SAM)) === 'recent', 'once a day');
