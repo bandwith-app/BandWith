@@ -745,6 +745,8 @@ marker(m, f, txt) AS (VALUES
   ('358', 'bw_358_lines', '''You play the audio and move everyone''''s screen.'''),
   ('358', 'bw_358_lines', '''Du hast die Regie: '' || v_title'),
   ('358', 'bw_358_lines', '-- 358: called off, played or a draft: nothing to run.'),
+  -- hooked on a line of code: the version at f81aa76d held on to a comment production doesn't have
+  ('358', 'bw_358_lines', 'IF v_date IS NOT NULL AND v_date < (now() AT TIME ZONE'),
   -- 359: For the band, on a sub's link and Sub gigs
   ('359', 'bw_359_lines', 'v_out := v_out || jsonb_build_object(''for_band'', ('),
   -- 359: a residency's nights are made with what New gig said for the band.
