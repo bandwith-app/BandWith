@@ -32,7 +32,7 @@ describe('Home: "Your turn" asks it too', () => {
   const items = () =>
     yourTurn({
       today: '2026-12-28', userId: 'u1', isAdmin: true, events: [],
-      holds: [{ eventId: 'h1', date: '2027-01-11', myAnswer: null }],
+      holds: [{ eventId: 'h1', date: '2027-01-11', startTime: null, endTime: null, bandId: null, myAnswer: null }],
       payouts: [{ eventId: 'p1', title: 'Gala', date: '2026-12-01', total: 100, payouts: [{}] }],
       suggestions: 1,
       plugAsks: [ask],

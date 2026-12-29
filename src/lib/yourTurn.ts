@@ -20,7 +20,8 @@ import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
 import type { OwingClient } from './moneyOverview';
 import type { SubAsk } from './subHome';
-import { hasPlayed, isGigOver, playedAt } from './gigTiming';
+import { hasPlayed, isGigOver, overAt, playedAt } from './gigTiming';
+import { toLocalDateString } from './dates';
 import { isPollOver, isVoteClosedByServer, pollDatesLeft } from './pollDates';
 import { HOME_STAGES, SOON_DAYS, TURN_ORDER, type HomeStage, type TurnSlot } from './turnOrder';
 import { quoteShow, quoteTurn, type QuoteSignals, type QuoteStateKey, type QuoteTurn } from './quoteTurn';
@@ -160,7 +161,7 @@ export interface YourTurnInput {
   lineups?: Record<string, { name: string; userId?: string; status?: string; cantNights?: readonly string[] }[]>;
   /** Gigs not confirmed yet, which `events` leaves out: only the person's own answer is taken from them. */
   possible?: YourTurnInput['events'];
-  holds?: Array<{ eventId: string; date: string; startTime?: string | null; endTime?: string | null; bandId?: string; myAnswer: string | null; bandName?: string; place?: string; goTo?: string; time?: string }>;
+  holds?: Array<{ eventId: string; date: string; /** Its hours and whose it is, always: without them it left the list while its night was on. */ startTime: string | null; endTime: string | null; bandId: string | null; myAnswer: string | null; bandName?: string; place?: string; goTo?: string; time?: string }>;
   payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[]; locked?: boolean; currency?: string }>;
   /** Payouts sent and not confirmed (payoutsAwaiting): a member's own; for an admin, the musicians'. */
   awaiting?: Array<{ eventId: string; title?: string | null; date?: string | null; userId: string; fee: number; paidAt: string; overdue: boolean; currency?: string; flaggedAt?: string; name?: string }>;
@@ -211,9 +212,10 @@ export interface YourTurnInput {
 
 const day = (raw?: string | null) => (raw ? String(raw).slice(0, 10) : '');
 const eventDay = (e: YourTurnInput['events'][number]) => day(e.event_date || e.date);
+const timesOf = (e: YourTurnInput['events'][number]) => ({ date: eventDay(e), start: e.start_time, end: e.end_time, band: e.band_id });
 /** Its day is gone, and it isn't still on (past midnight, or on its band's clock). */
 const gone = (e: YourTurnInput['events'][number], today: string, now: Date) =>
-  !!eventDay(e) && eventDay(e) < today && isGigOver({ date: eventDay(e), start: e.start_time, end: e.end_time, band: e.band_id }, now);
+  !!eventDay(e) && eventDay(e) < today && isGigOver(timesOf(e), now);
 const typeOf = (e: YourTurnInput['events'][number]): TurnEvent['type'] => {
   const t = String(e.event_type || e.eventType || '').toLowerCase();
   if (t === 'rehearsal' || String(e.status || '').toLowerCase() === 'rehearsal') return 'rehearsal';
@@ -268,11 +270,14 @@ export function mayStillPlay(c: OwingClient, input: Shows & Pick<YourTurnInput, 
   return c.state === 'collect' && !!input.now && !hasPlayed(owingShow(c, input), input.now);
 }
 
-/** When the list, read at `now`, changes by itself next: a show with money to ask is over, a poll's vote closes, or the day is over. */
-export function nextTurnChange(now: Date, input: Shows & Pick<YourTurnInput, 'owing' | 'quotes' | 'polls' | 'elsewhere'>): Date {
+/** When the list, read at `now`, changes by itself next: a show with money to ask or an answer to give is over (at the band's midnight too), a poll's vote closes, or the day is over. */
+export function nextTurnChange(now: Date, input: Shows & Pick<YourTurnInput, 'owing' | 'quotes' | 'polls' | 'elsewhere' | 'possible' | 'holds'>): Date {
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const today = toLocalDateString(now);
   return [...(input.owing ?? []).map((c) => owingShow(c, input)), ...(input.quotes ?? []).map((q) => quoteShow(q, input.quoteSignals?.[q.id]))]
     .map((show) => playedAt(show, now))
+    .concat([...input.events, ...(input.possible ?? []), ...(input.elsewhere?.events ?? []), ...(input.elsewhere?.possible ?? [])].filter((e) => eventDay(e) <= today).map((e) => overAt(timesOf(e), now)))
+    .concat((input.holds ?? []).map((h) => overAt({ date: h.date, start: h.startTime, end: h.endTime, band: h.bandId }, now)))
     // Closed from the moment after its deadline.
     .concat([...(input.polls ?? []), ...(input.elsewhere?.polls ?? [])].map((p) => (p.status === 'polling' && p.vote_deadline ? new Date(+new Date(p.vote_deadline) + 1) : null)))
     .reduce<Date>((first, at) => (at && at > now && at < first ? at : first), midnight);
@@ -344,7 +349,8 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
 
   // No answer yet before a change to confirm, the nearest first.
   for (const s of input.subs ?? []) {
-    if (s.event.date && s.event.date < today) continue;
+    // Another band's, whose clock isn't known here: past midnight a show is on until its own end (Sub gigs has it a day longer).
+    if (s.event.date && s.event.date < today && isGigOver({ date: s.event.date, start: s.event.start, end: s.event.end, band: null }, now)) continue;
     items.push({ kind: 'sub', id: `sub-${s.requestId}`, ...s, sortKey: `${s.changed ? 1 : 0}${s.event.date ?? '9999'}` });
   }
 

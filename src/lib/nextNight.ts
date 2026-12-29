@@ -7,7 +7,7 @@
  */
 import { toLocalDateString } from './dates';
 import { occurrenceOn, occursOn } from './recurrenceSkips';
-import { notOver, rowDay, type UpcomingRow } from './upcomingList';
+import { notOver, rowDay, stillOn, type UpcomingRow } from './upcomingList';
 
 export interface NightRow extends UpcomingRow {
   is_recurring?: boolean | null;
@@ -19,8 +19,11 @@ export const NIGHT_COLUMNS = 'band_id, event_date, start_time, end_time, is_recu
 
 /** A day alone ("2027-01-09") is that day at noon. */
 const asNow = (at: Date | string): Date => (typeof at === 'string' ? new Date(`${at.slice(0, 10)}T12:00:00`) : at);
-/** From here on: a night still on past midnight is yesterday's. */
-export const dayBefore = (d: Date) => toLocalDateString(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
+/** Last night's day. */
+const dayBefore = (d: Date) => toLocalDateString(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
+
+/** From here on: a night still on past midnight is yesterday's and, with a phone 22 hours or more ahead of the band, one of two days ago. */
+export const earliestOn = (d: Date) => toLocalDateString(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 2));
 
 /**
  * The night an event counts on: its own, or the next of its repeats still on (a night called off is left
@@ -32,22 +35,26 @@ export function nextNight(e: NightRow, at: Date | string = new Date()): string |
   const now = asNow(at);
   const today = toLocalDateString(now);
   const from = (day: string) => occurrenceOn({ date: first, is_recurring: e.is_recurring, recurrence_rule: e.recurrence_rule }, null, day)?.date ?? null;
-  const last = from(dayBefore(now));
-  if (last && (last >= today || notOver({ ...e, event_date: last }, now))) return last;
+  for (const since of [earliestOn(now), dayBefore(now)]) {
+    const last = from(since);
+    if (last && (last >= today || notOver({ ...e, event_date: last }, now))) return last;
+  }
   const next = from(today);
   return next && next >= today ? next : null;
 }
 
-/** What played last night, on that night: what repeats too, whose own date is its first. */
+/** What played last night, on that night: what repeats too, whose own date is its first. And one of the night before still on (earliestOn). */
 export function lastNights<T extends NightRow>(rows: T[], at: Date | string = new Date()): T[] {
-  const night = dayBefore(asNow(at));
-  return rows
-    .filter((e) => occursOn({ date: rowDay(e), is_recurring: e.is_recurring, recurrence_rule: e.recurrence_rule }, night))
-    .map((e) => (rowDay(e) === night ? e : { ...e, event_date: night }));
+  const now = asNow(at);
+  const on = (night: string) =>
+    rows
+      .filter((e) => occursOn({ date: rowDay(e), is_recurring: e.is_recurring, recurrence_rule: e.recurrence_rule }, night))
+      .map((e) => (rowDay(e) === night ? e : { ...e, event_date: night }));
+  return [...on(dayBefore(now)), ...on(earliestOn(now)).filter((e) => stillOn(e, now))];
 }
 
 /** For `.or()` on events: every row nextNight may keep (those with no day yet left out). */
-export const toCome = (at: Date | string = new Date()): string => `event_date.gte.${dayBefore(asNow(at))},is_recurring.eq.true`;
+export const toCome = (at: Date | string = new Date()): string => `event_date.gte.${earliestOn(asNow(at))},is_recurring.eq.true`;
 
 /** The rows still to come, each with its `night`, soonest first. */
 export function byNextNight<T extends NightRow>(rows: T[], at: Date | string = new Date()): (T & { night: string })[] {

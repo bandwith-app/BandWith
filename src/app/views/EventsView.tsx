@@ -705,7 +705,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
     for (const e of saidNoTo) {
       const key = String(e.eventId || e.id);
       const next = (e as any).is_recurring ? (occurrenceOn(e as any, null, todayStr) as EventData | null) : e;
-      if (!next || seen.has(key) || (normalizeDateStr(next.date) || '') < todayStr) continue;
+      const day = next && normalizeDateStr(next.date);
+      if (!next || !day || seen.has(key) || (day < todayStr && isOver(next))) continue;
       if (![e.title, e.location, e.venueName, e.venueAddress, e.venueCity].some((v) => (v || '').toLowerCase().includes(query))) continue;
       seen.add(key);
       saidNo.add(next);

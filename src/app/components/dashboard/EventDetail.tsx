@@ -2119,7 +2119,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Third walk Q3: the coming rehearsals tied to this gig stay on when it is canceled or deleted, and are named.
   const nowDay = new Date();
   const fromDay = `${nowDay.getFullYear()}-${String(nowDay.getMonth() + 1).padStart(2, '0')}-${String(nowDay.getDate()).padStart(2, '0')}`;
-  const staying = showGigRehearsals ? gigRehearsals.filter((r) => r.date >= fromDay).map((r) => formatRehearsalDay(r.date)) : [];
+  const staying = showGigRehearsals ? gigRehearsals.filter((r) => r.date >= fromDay || !isGigOver({ date: r.date, start: r.time, end: r.end, band: event.band_id })).map((r) => formatRehearsalDay(r.date)) : [];
   const stayingLine =
     staying.length === 0 ? '' : staying.length === 1
       ? t('The rehearsal on {day} stays on. Cancel it from its page if you don’t need it.', { day: staying[0] })
@@ -3437,7 +3437,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const hasBandCard = bandRest.length > 0 || !!event.notes?.trim();
   // One that repeats: on the next night I can make.
   const myRehearsals = gigRehearsals.flatMap((r) => { const date = myNight(allEvents?.find((e) => e.eventId === r.id), r.date); return date ? [{ ...r, date }] : []; });
-  const toRehearse = memberGig ? myRehearsals.filter((r) => (dayView ? r.date === todayYmd : r.date >= todayYmd)) : [];
+  const toRehearse = memberGig ? myRehearsals.filter((r) => (dayView ? r.date === todayYmd : r.date >= todayYmd || !isGigOver({ date: r.date, start: r.time, end: r.end, band: event.band_id }))) : [];
   const evening = (gigSteps.find((s) => s.key === 'show')?.at.getHours() ?? 0) >= 17;
   const feeTile = myFeeNotRead ? t('Not loaded') : feeShownValue;
   const memberTiles = memberGig ? (
@@ -4637,7 +4637,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {activeMembers.length > 0 && !isPersonalGig ? (activeMembers.length === 1 ? t('1 MEMBER') : t('{count} MEMBERS', { count: activeMembers.length })) : t('ARCHIVED')}
           </span>
         </div>
-      ) : personalNoPlace || cancelledDate || isGigOver({ date: event.date, band: event.band_id }) ? null : (
+      ) : personalNoPlace || cancelledDate || isGigOver({ date: event.date, start: null, end: null, band: event.band_id }) ? null : (
         // Not on a day gone by: after midnight it would call a show still on "Past event".
         <WeatherWidget
           eventDate={event.date}

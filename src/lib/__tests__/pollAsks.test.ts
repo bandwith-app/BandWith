@@ -21,6 +21,7 @@ vi.mock('@/lib/supabase', () => {
 });
 
 import { pollPrompt, pollStillAsks, settledPollNoticeIds } from '../pollAsks';
+import { setBandZones } from '../gigTiming';
 
 afterEach(() => { srv.tables = {}; });
 
@@ -69,6 +70,36 @@ describe('pollPrompt, before the pop-up at the start', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     srv.tables = tables;
     expect(await pollPrompt('rehearsal_poll', 'p1', 'me')).toBe('ask');
+  });
+});
+
+// Review of walk 11, 5: a notice was marked as read by the phone's date, with the vote still open on the band's.
+describe('the last date has passed on this phone only', () => {
+  const ymd = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const passed = (n: number, more: Partial<RehearsalPoll> = {}) => poll({ band_id: 'b1', options: [{ id: 'o1', proposed_date: ymd(n), has_voted: false }] as never, ...more });
+  const rows = [{ id: 'n2', type: 'rehearsal_poll', read: false, data: { poll_id: 'p1' } }];
+  afterEach(() => setBandZones([]));
+
+  it('the bands not loaded yet: not read; days later, or voted, it is', () => {
+    expect(settledPollNoticeIds(rows, 'p1', passed(-1), 'me')).toEqual([]);
+    expect(settledPollNoticeIds(rows, 'p1', passed(-3), 'me')).toEqual(['n2']);
+    expect(settledPollNoticeIds(rows, 'p1', passed(-1, { options: [{ id: 'o1', proposed_date: ymd(-1), has_voted: true }] as never }), 'me')).toEqual(['n2']);
+    expect(settledPollNoticeIds(rows, 'p1', passed(-1, { status: 'confirmed' }), 'me')).toEqual(['n2']);
+  });
+  it('the band known: by its clock', () => {
+    setBandZones([{ id: 'b1', time_zone: null }]);
+    expect(settledPollNoticeIds(rows, 'p1', passed(-1), 'me')).toEqual(['n2']);
+  });
+  it('the pop-up neither asks nor closes it', async () => {
+    srv.tables = {
+      rehearsal_polls: { data: Object.assign([{ id: 'p1', band_id: 'b1', status: 'polling' }], { id: 'p1', band_id: 'b1' }), error: null },
+      band_members: { data: Object.assign([], { role: 'member' }), error: null },
+      rehearsal_poll_options: { data: [{ id: 'o1', poll_id: 'p1', proposed_date: ymd(-1), start_time: '19:00' }], error: null },
+    };
+    expect(await pollPrompt('rehearsal_poll', 'p1', 'me')).toBe('waiting');
+    // The app marks as read only what is settled, and opens only what asks.
+    const live = appSource.slice(appSource.indexOf('onNewRehearsalPoll: (notif) => {'), appSource.indexOf('const [clearedNoticeIds'));
+    expect(live).toMatch(/prompt === 'ask'\) setLiveAsk\(notif\)/);
   });
 });
 

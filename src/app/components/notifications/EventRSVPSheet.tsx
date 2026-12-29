@@ -28,7 +28,7 @@ import { cn } from '@/app/components/ui/utils';
 import { formatDayShort, formatTime12 } from '@/app/components/event/format';
 import { inviteFeeCurrency, inviteFeeToShow } from '@/lib/inviteFee';
 import { inviteWhen, isResidencyInvite, type InviteWhen } from '@/lib/inviteWhen';
-import { isGigOver } from '@/lib/gigTiming';
+import { isSurelyOver } from '@/lib/gigTiming';
 import { residencyInviteAnswer } from '@/lib/residency';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useSystemBack } from '@/lib/backStack';
@@ -204,7 +204,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
    */
   const nightOver = (at: InviteWhen, end: string | null | undefined, read: boolean): boolean =>
     !isResidencyInvite(data) && !at.series?.repeats && !!at.date && (at.source === 'event' || (at.source === 'notification' && read))
-    && isGigOver({ date: at.date, start: at.time, end, band: askingBand });
+    && isSurelyOver({ date: at.date, start: at.time, end, band: askingBand });
   const over = nightOver(when, matchedEvent ? matchedEvent.endTime : fetched?.endTime, readDone || !needsFetch);
   const eventDate = when.date;
   const eventTime = when.time;

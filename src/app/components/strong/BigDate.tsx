@@ -5,7 +5,7 @@ import { cn } from '@/app/components/ui/utils';
 import { dateName, useT } from '@/lib/i18n';
 import { parseLocalDate, showsYear } from '@/lib/dates';
 import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
-import { gigNow } from '@/lib/gigTiming';
+import { gigNow, type GigTimes } from '@/lib/gigTiming';
 
 /** The words end where the number does: the line's own room over and under capital letters, taken away; the second keeps its own, or at the phone's largest text the two touch. */
 const WORD = '!leading-[0.9] [margin-block:-0.09em_-0.1em] [&:nth-child(2)]:mt-[0.04em]';
@@ -20,7 +20,7 @@ export const BigDate: React.FC<{
   /** Only the weekday and the month beside it: how far off it is, is said elsewhere or not at all. */
   plain?: boolean;
   /** A gig's own times and band: how far off it is goes by its clock (gigNow). */
-  of?: { start?: string | null; end?: string | null; band?: string | null };
+  of?: Pick<GigTimes, 'start' | 'end' | 'band'>;
   className?: string;
 }> = ({ date, size = 124, label, plain, of, className }) => {
   const t = useT();

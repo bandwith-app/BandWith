@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getCacheKey, getOfflineItem, setOfflineItem } from '@/lib/offline/storage';
 import { LIVE_OUTBOX_EVENT } from '@/lib/liveOutbox';
-import { dayBefore } from '@/lib/nextNight';
+import { earliestOn } from '@/lib/nextNight';
 import { ofNightKey, withMine, type NightRow } from '@/lib/oneNight';
 import { useGivenAnswers } from '@/lib/rowAnswer';
 import { listNightAnswers, NIGHTS_CHANGED, waitingNights } from '@/lib/services/nightAnswers';
@@ -36,7 +36,7 @@ export function useNights(userId: string | undefined, events: readonly Repeating
   useEffect(() => {
     if (!userId || !ids) return;
     let current = true;
-    void listNightAnswers(ids.split(','), dayBefore(new Date())).then(({ data }) => {
+    void listNightAnswers(ids.split(','), earliestOn(new Date())).then(({ data }) => {
       if (!current || !data) return;
       setRows(data);
       setOfflineItem(cacheKey, data).catch(() => {});

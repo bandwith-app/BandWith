@@ -5,7 +5,7 @@ import { residencyErrorText } from '@/lib/residency';
 import { markAsRead } from './notifications';
 import { answerWaits, sendOrQueueRsvp, type RsvpMeta } from '@/lib/offline/rsvpQueue';
 import { eventStartTime, isResidencyInvite, type InviteWhen } from '@/lib/inviteWhen';
-import { isGigOver } from '@/lib/gigTiming';
+import { isGigOver, isSurelyOver } from '@/lib/gigTiming';
 import { UserError } from '@/lib/userError';
 
 /** The answer was not saved; the message is translated and safe to show. */
@@ -136,7 +136,11 @@ export const invitePrompt = async (
   return over === 'notice' ? 'waiting' : 'ask';
 };
 
-/** The invitation's night is over, by the event as it is now or, that not readable, by the notice's copy. Never a repeating one's or a residency's. */
+/**
+ * The invitation's night is over by the event as it is now ('event'); 'notice' when that isn't certain, so it is
+ * neither asked nor closed: only the notice's copy says so, or the band's zone isn't known yet (at the start the
+ * bands may not be loaded). Never a repeating one's or a residency's.
+ */
 const inviteOver = async (eventId: string, notice?: Parameters<typeof invitePrompt>[2]): Promise<'event' | 'notice' | null> => {
   if (isResidencyInvite(notice?.data)) return null;
   const { data: row, error } = await supabase
@@ -145,9 +149,12 @@ const inviteOver = async (eventId: string, notice?: Parameters<typeof inviteProm
     .eq('id', eventId)
     .maybeSingle();
   const day = row?.event_date || row?.date;
-  if (!error && day) return !row.is_recurring && isGigOver({ date: day, start: eventStartTime(row), end: row.end_time, band: row.band_id }) ? 'event' : null;
+  if (!error && day) {
+    const night = { date: day, start: eventStartTime(row), end: row.end_time, band: row.band_id };
+    return row.is_recurring || !isGigOver(night) ? null : isSurelyOver(night) ? 'event' : 'notice';
+  }
   const told = notice?.data;
   const date = typeof told?.event_date === 'string' ? told.event_date.slice(0, 10) : '';
   const start = typeof told?.event_time === 'string' ? told.event_time : null;
-  return error && date && isGigOver({ date, start, band: notice?.band_id }) ? 'notice' : null;
+  return error && date && isGigOver({ date, start, end: null, band: notice?.band_id }) ? 'notice' : null;
 };

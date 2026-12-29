@@ -338,7 +338,7 @@ import { askWhenOpen } from '@/lib/askAboutChange';
 import { PaidPriceHost } from '@/app/components/money/PaidPriceSheet';
 import { UNDO_MS, scheduleDelete } from "@/lib/deferredDelete";
 import { named } from "@/lib/deleteImpact";
-import { dayBefore, lastNights, nextNight, NIGHT_COLUMNS, type NightRow } from "@/lib/nextNight";
+import { earliestOn, lastNights, nextNight, NIGHT_COLUMNS, type NightRow } from "@/lib/nextNight";
 import { todoTargets } from "@/lib/todoTargets";
 import { clockRange } from "@/lib/clock";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
@@ -363,7 +363,7 @@ import { usePushNotifications } from "@/app/hooks/usePushNotifications";
 import { startQuietLive } from "@/lib/quietLive";
 import { useTypingFocus } from "@/lib/focusTrap";
 import { repeatDates } from '@/lib/recurrence';
-import { onePerEvent, stillOn } from '@/lib/upcomingList';
+import { isOver, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { conflictNoticeBody } from '@/lib/noticeText';
 import { MapsChooserHost } from '@/app/components/ui/MapsLink';
 import { PlanLimitSheet } from '@/app/components/plans/PlanLimitSheet';
@@ -1262,7 +1262,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       }
       void pollPrompt(notif.type, pollId, user.id).then((prompt) => {
         if (prompt === 'settled') markRowsReadRef.current([notif.id]);
-        else setLiveAsk(notif);
+        else if (prompt === 'ask') setLiveAsk(notif);
       });
     },
   });
@@ -1351,7 +1351,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
 
     // Look for unread rehearsal poll
     const unreadPoll = realNotifications.find(
-      (n) => !n.read && (n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal') && !askedOnHome.current.has(n.id) && !openedThisVisit.current.has(n.id)
+      (n) => !n.read && (n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal') && !answerWaitingInvites.current.has(n.id) && !askedOnHome.current.has(n.id) && !openedThisVisit.current.has(n.id)
     );
     if (unreadPoll) {
       hasPromptedInitialNotifs.current = true;
@@ -1362,6 +1362,12 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       }
       // Voted meanwhile, locked in, declined or expired: read, and the next one is looked for, as with invites.
       void pollPrompt(unreadPoll.type, pollId, user.id).then((prompt) => {
+        if (prompt === 'waiting') {
+          answerWaitingInvites.current.add(unreadPoll.id);
+          hasPromptedInitialNotifs.current = false;
+          setRealNotifications((prev) => [...prev]);
+          return;
+        }
         if (prompt === 'ask') {
           if (!openedThisVisit.current.has(unreadPoll.id)) {
             setLaunchAsk(unreadPoll);
@@ -2682,23 +2688,23 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         openHome();
         openInviteNotice(d.bandId);
       } else if (d.screen === "bandMembers") {
+        // One column: the list asked for over somebody's page is a step of its own (the page would cover it).
+        const person = !nav.twoPane.current && hasLeftOpen(nav, "members", ["person"]);
         closeLayersFor("view");
         if (person) {
           nav.openHub("members", undefined, { step: true });
           window.dispatchEvent(new Event(MEMBERS_LIST));
         } else setShowBandMembers(true);
       } else if (d.screen === "repertoire") {
+        // With a song or a setlist open there: a step of its own, and Back returns to it.
+        const page = hasLeftOpen(nav, "repertoire", ["page", "set"]);
         closeLayersFor("view");
         if (page) nav.openHub("repertoire", undefined, { step: true });
         else setShowSetlistManager(true);
         // Its list, not the song or setlist left open there. One asked for: the Repertoire opens it (useSpotAsk),
-        // One column: the list asked for over somebody's page is a step of its own (the page would cover it).
-        const person = !nav.twoPane.current && hasLeftOpen(nav, "members", ["person"]);
         // or has it already (openSongAt): already loaded, it takes the song before this line runs.
         if (!d.focus && !d.song) window.dispatchEvent(new Event(REPERTOIRE_LIST));
       } else if (d.screen === "newGig") {
-        // With a song or a setlist open there: a step of its own, and Back returns to it.
-        const page = hasLeftOpen(nav, "repertoire", ["page", "set"]);
         // "Add a gig" in the quiet band reminder email (230): the new gig form.
         if (isAdminRef.current) {
           closeLayersFor("view");
@@ -3573,7 +3579,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         if (freq) {
           const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
           const maxCount = rule.count || 24;
-          repeatDates(normDate, rule, until, maxCount, dayBefore(now)).forEach((cursor) => {
+          repeatDates(normDate, rule, until, maxCount, earliestOn(now)).forEach((cursor) => {
             const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
             if ((occDate >= todayStr || stillOn({ ...e, event_date: occDate, date: occDate }, now)) && occDate !== normDate && !isSkippedOccurrence(e, occDate)) {
               rehearsals.push({
@@ -5464,13 +5470,13 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     restore: (saved, then) =>
       runGuarded(() => {
         closeFrontsRef.current();
+        forgetLeft(saved as NavState);
         nav.restore(saved as NavState);
         then();
       }),
   });
   useMusicCovered(
     isCreateEventOpen || !!editingLinkedQuote || showCreateBand || showPersonalGigModal || showProposeRehearsalModal || showRehearsalPollModal || !!bandFiles,
-        forgetLeft(saved as NavState);
     // The availability poll is on one screen on a tablet, as a new gig is.
     formTakesAll({ open: isCreateEventOpen, editing: !!editingEventData, type: createEventType, wide: wideLayout }) || (showRehearsalPollModal && wideLayout),
   );
@@ -7274,7 +7280,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   );
   const quotesElsewhere = useQuotesOf(possibleElsewhere.map((e) => e.quote_id));
   const askedElsewhere = useMemo<OtherBands>(() => ({
-    events: otherBandEvents((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), realBand?.id, bandLookup, toLocalDateString(new Date())),
+    events: otherBandEvents((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), realBand?.id, bandLookup, new Date()),
     polls: Object.entries(otherPollBands).flatMap(([id, band]) => (otherPolls[id] && bandLookup[band] ? [{ ...otherPolls[id]!, bandName: bandLookup[band], admin: isAdminOfNoticeBand(band) }] : [])),
     possible: quotesElsewhere ? possibleGigs(possibleElsewhere, quotesElsewhere, toLocalDateString(new Date())) : [],
   }), [possibleElsewhere, quotesElsewhere, isAdminOfNoticeBand, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, bandLookup, otherPollBands, otherPolls]);
@@ -7297,7 +7303,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     const upcomingQuoteEvents = bandEvents.filter(e => {
       const s = (e.status || '').toLowerCase();
       const d = getNormDate(e.event_date);
-      return (s === 'tentative' || s === 'quoted' || s === 'quote') && (!d || d >= todayStr);
+      return (s === 'tentative' || s === 'quoted' || s === 'quote') && (!d || d >= todayStr || !isOver(e as NightRow, now));
     });
 
     // Upcoming confirmed gigs or rehearsals (strictly excluding quotes/drafts/tentative/cancelled)
@@ -7328,7 +7334,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         if (freq) {
           const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
           const maxCount = rule.count || 24;
-          for (const cursor of repeatDates(d, rule, until, maxCount, dayBefore(now))) {
+          for (const cursor of repeatDates(d, rule, until, maxCount, earliestOn(now))) {
             const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
             if ((occDate >= todayStr || stillOn({ ...e, event_date: occDate, date: occDate }, now)) && occDate !== d && !isSkippedOccurrence(e as any, occDate)) {
               liveUpcomingEvents.push({
@@ -7527,13 +7533,13 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           onOpenIdentity={openIdentity} onOpenNotifications={handleOpenNotifications} unreadCount={isNotificationsOpen ? 0 : unreadCount} isHidden={isHeaderHidden}
           isScrolled={isHeaderScrolled}
           isSolo={isSolo}
+          pageBeside={twoPane && !!nav.top.detail && nav.top.detail.id !== 'chat'}
           display={activeTab === 'Chat' && chatTabShown ? <FirstChat chats={filteredChats} /> : undefined}
         />
 
         {/* The home keeps one key across band switches: keyed by band, a switch
             ran the old home's exit while the band context re-rendered it, and
             with slow answers that exit never finished ("wait" then never
-          pageBeside={twoPane && !!nav.top.detail && nav.top.detail.id !== 'chat'}
             mounted the new band's home: an empty screen). HomeView re-keys its
             own content per band, so the new band still animates in. */}
         {!isMenuOpen && (activeTab === "Home" || activeTab === "More") && aboveHome}

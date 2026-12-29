@@ -88,7 +88,7 @@ import { personName } from '@/lib/personName';
 import { clockLabel } from '@/lib/clock';
 import { subAsks, subEvents, subRequestOf } from '@/lib/subHome';
 import type { DeputyGig } from '@/lib/services/deputies';
-import { dayBefore, nextNight } from '@/lib/nextNight';
+import { earliestOn, nextNight } from '@/lib/nextNight';
 import { byFirstCall, endsAfterMidnightNow, firstCall, isToday, onePerEvent, rowTimes, stillOn } from '@/lib/upcomingList';
 import { gigNow, runsLate } from '@/lib/gigTiming';
 import { collapseResidencyNights } from '@/lib/residency';
@@ -613,7 +613,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         const freq = (rule.freq || rule.frequency || e.recurrence || 'weekly').toLowerCase();
         const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
         const maxCount = rule.count || 24;
-        for (const cursor of repeatDates(d, { ...rule, frequency: freq }, until, maxCount, dayBefore(now))) {
+        for (const cursor of repeatDates(d, { ...rule, frequency: freq }, until, maxCount, earliestOn(now))) {
           const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
           if ((occDate >= todayStr || stillOn({ ...e, event_date: occDate, date: occDate }, now)) && occDate !== d && !isSkippedOccurrence(e, occDate)) {
             expandedList.push({
@@ -758,6 +758,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       loadIn: gig.load_in_time || gig.loadInTime || null,
       soundcheck: gig.soundcheck_time || gig.soundcheckTime || null,
       start: gig.start_time || gig.time || null,
+      end: gig.end_time || gig.endTime || null,
       // As a sub: whose gig it is. Their line-up isn't mine to read, nor is my pay the gig's fee.
       lineup: gig.sub ? [gig.sub.band.name] : gig.other ? [gig.other] : lineup,
       fee: !gig.sub && !gig.other && Number.isFinite(fee) && fee > 0 ? fee : null,
@@ -828,7 +829,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // The day's Live comes at its minute (liveTime below); with nothing on today, an hour is enough.
   const onToday = upcomingGigsAndRehearsals[0] ? String((upcomingGigsAndRehearsals[0] as any).event_date || (upcomingGigsAndRehearsals[0] as any).date || '').slice(0, 10) <= toLocalDateString(new Date()) : false;
   const minute = useNowUntil((at) => new Date(at.getTime() + (onToday ? 30_000 : 3_600_000)));
-  const now = useNowUntil((at) => nextTurnChange(at, { ...shows, owing, quotes: turnQuotes, polls: activePolls, elsewhere: elsewhere ?? undefined }));
+  const now = useNowUntil((at) => nextTurnChange(at, { ...shows, owing, quotes: turnQuotes, polls: activePolls, elsewhere: elsewhere ?? undefined, possible: dashboardData?.possibleEvents, holds: dateHolds ?? undefined }));
   const todayIso = toLocalDateString(now);
   const moneyDay = useRef(todayIso);
   useEffect(() => {
@@ -860,6 +861,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
         holds: (dateHolds || []).map((h) => ({
           eventId: h.eventId,
           date: h.date,
+          startTime: h.startTime,
+          endTime: h.endTime,
+          bandId: h.bandId,
           myAnswer: h.myAnswer,
           bandName: h.bandName,
           place: holdPlace(h),

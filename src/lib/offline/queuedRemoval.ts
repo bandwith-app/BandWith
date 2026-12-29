@@ -4,7 +4,7 @@
  * The notification ids are fixed, so a second run adds nothing.
  */
 import { supabase } from '@/lib/supabase';
-import { todayLocal } from '@/lib/dates';
+import { isSurelyOver } from '@/lib/gigTiming';
 import { notifyEventMembersRemoved } from '@/lib/services/notifications';
 import { newLocalId } from '@/lib/sessionUser';
 
@@ -27,11 +27,11 @@ export const newQueuedRemoval = (removal: Omit<QueuedRemoval, 'noticeId' | 'ids'
 
 export async function sendQueuedRemoval(eventId: string, removal: QueuedRemoval): Promise<void> {
   if (removal.ids.length === 0) return;
-  const { data: row, error } = await supabase.from('events').select('title, event_date, is_recurring').eq('id', eventId).maybeSingle();
+  const { data: row, error } = await supabase.from('events').select('title, band_id, event_date, start_time, end_time, is_recurring').eq('id', eventId).maybeSingle();
   if (error) throw error;
   if (!row) return;
-  const ev = row as { title?: string | null; event_date: string; is_recurring?: boolean | null };
-  if (!ev.is_recurring && ev.event_date < todayLocal()) return;
+  const ev = row as { title?: string | null; band_id?: string | null; event_date: string; start_time?: string | null; end_time?: string | null; is_recurring?: boolean | null };
+  if (!ev.is_recurring && isSurelyOver({ date: ev.event_date, start: ev.start_time, end: ev.end_time, band: ev.band_id ?? removal.bandId })) return;
   const { data, error: lineupError } = await supabase.from('event_members').select('user_id').eq('event_id', eventId);
   if (lineupError) throw lineupError;
   // Put back since, or never taken off.

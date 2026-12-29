@@ -82,7 +82,7 @@ describe('yourTurn', () => {
     expect(yourTurn(base({ ...waiting, today: '2026-12-20', now: new Date('2026-12-20T12:00:00') }))).toEqual([]);
     expect(yourTurn(base({ ...waiting, possible: [{ ...jazz, status: 'cancelled' }] }))).toEqual([]);
     // Asked as a possible gig already (a member): once.
-    expect(yourTurn(base({ ...waiting, holds: [{ eventId: 'e4', date: '2026-12-12', myAnswer: null }] })).map((i) => i.kind)).toEqual(['hold']);
+    expect(yourTurn(base({ ...waiting, holds: [{ eventId: 'e4', date: '2026-12-12', startTime: null, endTime: null, bandId: null, myAnswer: null }] })).map((i) => i.kind)).toEqual(['hold']);
   });
 
   it('a residency not confirmed yet asks once, by its first night', () => {
@@ -118,7 +118,7 @@ describe('yourTurn', () => {
             { name: 'Marcus', userId: 'u2', status: 'pending' },
           ],
         },
-        holds: [{ eventId: 'h1', date: '2026-12-20', myAnswer: null }],
+        holds: [{ eventId: 'h1', date: '2026-12-20', startTime: null, endTime: null, bandId: null, myAnswer: null }],
         payouts: [{ eventId: 'p1', title: 'Fall Fest', date: '2026-11-21', total: 1800, payouts: [1, 2, 3, 4] }],
         polls: [
           { id: 'poll1', title: 'Pick a date', status: 'polling', options: [{ has_voted: false, votes: [{ user_id: 'u2' }] }], total_members_count: 5 },
@@ -143,7 +143,7 @@ describe('yourTurn', () => {
     const items = yourTurn(base({
       events: [gig('far', '2026-12-05'), gig('tomorrow', '2026-11-29', { event_type: 'rehearsal' }), gig('today', '2026-11-28'), gig('two', '2026-11-30')],
       lineups: { far: me('pending'), tomorrow: me('confirmed'), today: me('confirmed'), two: me('pending') },
-      holds: [{ eventId: 'h1', date: '2026-12-01', myAnswer: null }],
+      holds: [{ eventId: 'h1', date: '2026-12-01', startTime: null, endTime: null, bandId: null, myAnswer: null }],
       todos: [{ id: 't1', event_id: 'far', title: 'Rent the van', due_date: '2026-11-29', event: { title: 'Gig far', date: '2026-12-05', type: 'gig', status: 'confirmed' } }],
     }));
     // Today's and tomorrow's line-up before an answer about next week. Three days away, or a to-do not due today: as the kinds go.
@@ -181,7 +181,7 @@ describe('yourTurn', () => {
       base({
         events: [gig('past', '2026-11-01'), gig('off', '2026-12-01', { status: 'cancelled' })],
         lineups: { past: [{ name: 'Me', userId: ME, status: 'pending' }], off: [{ name: 'Me', userId: ME, status: 'pending' }] },
-        holds: [{ eventId: 'h1', date: '2026-12-20', myAnswer: 'free' }],
+        holds: [{ eventId: 'h1', date: '2026-12-20', startTime: null, endTime: null, bandId: null, myAnswer: 'free' }],
         polls: [{ id: 'p', status: 'polling', options: [{ has_voted: true }] }],
       }),
     );
@@ -600,7 +600,7 @@ describe('to-dos given to me (owner, Dec 22)', () => {
         e1: [{ name: 'Me', userId: ME, status: 'pending' }],
         e2: [{ name: 'Marcus', userId: 'u2', status: 'pending' }],
       },
-      holds: [{ eventId: 'h1', date: '2026-12-20', myAnswer: null }],
+      holds: [{ eventId: 'h1', date: '2026-12-20', startTime: null, endTime: null, bandId: null, myAnswer: null }],
       polls: [{ id: 'p1', status: 'polling', options: [{ has_voted: false }] }, { id: 'p2', status: 'proposed', created_by: 'u3' }],
       payouts: [{ eventId: 'p1', date: '2026-11-21', total: 100, payouts: [1] }],
       practise: [{ songId: 's1', title: 'Valerie', notes: [1], lastDate: '2026-11-24' }],
