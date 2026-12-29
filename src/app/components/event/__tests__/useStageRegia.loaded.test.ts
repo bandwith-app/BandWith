@@ -375,14 +375,57 @@ describe('useStageRegia: the file taken off while its start is under way', () =>
     expect(h.result.current.error).toBeNull();
   });
 
-  it.each(['removed', 'replaced'])('%s, and the playhead set again before bar 1: the file counted in still sounds', async (how) => {
+  // A new count takes the song's file as it is now; only the start already counted keeps the one it began with.
+  const again = (cue: RegiaCue) => ({ ...cue, zeroAt: cue.zeroAt + 1_000, leaderZeroAt: cue.zeroAt + 1_000 });
+
+  it('counted again with the new file on this device: the new one', async () => {
+    cachedMock.mockResolvedValue(new Set([NEW]));
     const h = await counted();
-    h.rerender({ cue: h.cue, songs: changed(how) });
+    h.rerender({ cue: h.cue, songs: changed('replaced') });
     await at(100);
-    h.rerender({ cue: { ...h.cue, zeroAt: h.cue.zeroAt + 1_000, leaderZeroAt: h.cue.zeroAt + 1_000 }, songs: changed(how) });
+    h.rerender({ cue: again(h.cue), songs: changed('replaced') });
     await at(5_000);
+    expect(h.p.loaded).toEqual([FILE, `local:${NEW}`]);
     expect(h.result.current.status).toBe('playing');
+  });
+
+  it('counted again before the new file is on this device: the one loaded sounds', async () => {
+    downloadMock.mockImplementation(() => new Promise(() => {}));
+    const h = await counted();
+    h.rerender({ cue: h.cue, songs: changed('replaced') });
+    await at(100);
+    h.rerender({ cue: again(h.cue), songs: changed('replaced') });
+    await at(5_000);
     expect(h.p.loaded).toEqual([FILE]);
+    expect(h.result.current.status).toBe('playing');
+  });
+
+  it('counted again while the old one is still loading: the new one is asked for', async () => {
+    const h = setup();
+    act(() => h.result.current.turnOn());
+    const load = h.players[0].load;
+    // The old file never comes down.
+    h.players[0].load = vi.fn(async (...a: Parameters<typeof load>) => (a[0] === FILE ? new Promise<boolean>(() => {}) : load(...a)));
+    const zero = performance.timeOrigin + performance.now() + 3_000;
+    const cue = { songId: 'r1', zeroAt: zero, leaderZeroAt: zero, clock: 'c' };
+    h.rerender({ cue });
+    withSeek(h.players[0]);
+    await at(100);
+    h.rerender({ cue, songs: changed('replaced') });
+    await at(100);
+    h.rerender({ cue: again(cue), songs: changed('replaced') });
+    await at(5_000);
+    expect(h.players[0].loaded).toEqual([`local:${NEW}`]);
+    expect(h.result.current.status).toBe('playing');
+  });
+
+  it('counted again after the file was removed: the band has its count alone', async () => {
+    const h = await counted();
+    h.rerender({ cue: h.cue, songs: changed('removed') });
+    await at(100);
+    h.rerender({ cue: again(h.cue), songs: changed('removed') });
+    await at(5_000);
+    expect(h.p.play).not.toHaveBeenCalled();
   });
 
   it.each(['removed', 'replaced'])('%s while the file is still loading after Play: it sounds', async (how) => {

@@ -4,12 +4,17 @@ import { songFilesChanged } from './takenOffFiles';
 
 type Row = { id: string; updated_at?: string | null };
 
-/** `a` was saved before `b`: an answer older than what is here. Unknown when either says nothing. */
-const savedBefore = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && Date.parse(a) < Date.parse(b);
+/**
+ * A time the server gave (…+00:00). One stamped by this phone (a song made with no signal, …Z) says nothing:
+ * its clock may be ahead.
+ */
+const fromServer = (at: string | null | undefined): at is string => !!at && /\+00(:?00)?$/.test(at);
+/** `a` was saved before `b`: an answer older than what is here. Unknown unless the server dated both. */
+const savedBefore = (a: string | null | undefined, b: string | null | undefined) => fromServer(a) && fromServer(b) && Date.parse(a) < Date.parse(b);
 
-/** Rows just read, except where the one shown was saved since: newer wins. */
-export function keepNewer<T extends Row>(shown: readonly T[], got: T[]): T[] {
-  const here = new Map(shown.map((x) => [x.id, x]));
+/** Rows just read, except where the one shown was saved since: newer wins. A kept copy's row (`copy`) never does. */
+export function keepNewer<T extends Row>(shown: readonly T[], got: T[], copy?: ReadonlySet<unknown>): T[] {
+  const here = new Map(shown.filter((x) => !copy?.has(x)).map((x) => [x.id, x]));
   return got.map((x) => {
     const mine = here.get(x.id);
     return mine && savedBefore(x.updated_at, mine.updated_at) ? mine : x;

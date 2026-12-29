@@ -84,6 +84,12 @@ describe('the file that sounds is taken off its song', () => {
     expect(playerState().track).toBeNull();
   });
 
+  it('a time stamped by the phone is not compared: the server’s row counts', async () => {
+    const read = await listen([{ ...song, updated_at: '2099-01-01T10:00:00.000Z' }, other] as Songs);
+    read([{ ...song, audio_url: 'new.mp3', updated_at: '2026-03-01T10:00:00.000000+00:00' }, other] as Songs);
+    expect(playerState().track).toBeNull();
+  });
+
   it('a track added, another song changed, another band on screen: it goes on', async () => {
     const read = await listen();
     read([{ ...song, audio_url: 'track.mp3', other_audio_url: 'take.mp3' }, { ...other, audio_url: 'x.mp3' }]);
