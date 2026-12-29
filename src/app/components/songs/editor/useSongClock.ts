@@ -27,6 +27,9 @@ export interface SongClock {
   hearable: boolean;
   /** What the song has is read (nothing to read: true). */
   ready: boolean;
+  /** It didn't come: what the song has of its times isn't known. */
+  unread: boolean;
+  reread: () => void;
   /** The times the song has stored, as read. */
   row: StoredTimes;
   time: RecordingTime;
@@ -72,18 +75,20 @@ export function useSongClock(edit: Pick<SongEdit, 'draft' | 'setDraft' | 'loaded
   const storedOn = on && typeof front?.source === 'string' && isStoredSongFile(on) ? on : null;
   // Bars per line are kept also by a song with no file.
   const reads = !isNew && (!!storedOn || !on);
-  const [read, setRead] = React.useState<{ key: string; row: StoredTimes } | null>(null);
+  const [read, setRead] = React.useState<{ key: string; row: StoredTimes; unread: boolean } | null>(null);
+  const [again, setAgain] = React.useState(0);
   const key = `${loaded.id}:${loaded.updated_at ?? ''}:${storedOn ?? ''}`;
   React.useEffect(() => {
     if (!reads) return;
     let live = true;
-    void loadPracticeTiming({ songId: loaded.id, audio: storedOn, userId: null }).then((r) => {
-      if (live) setRead({ key, row: r ? { tempo_map: r.tempoMap, first_downbeat_ms: r.firstDownbeatMs ?? null, line_timing: r.lineTiming, track_arrangement: r.trackArrangement } : {} });
+    let unread = false;
+    void loadPracticeTiming({ songId: loaded.id, audio: storedOn, userId: null, onUnread: () => (unread = true) }).then((r) => {
+      if (live) setRead({ key, unread, row: r ? { tempo_map: r.tempoMap, first_downbeat_ms: r.firstDownbeatMs ?? null, line_timing: r.lineTiming, track_arrangement: r.trackArrangement } : {} });
     });
     return () => {
       live = false;
     };
-  }, [key, reads]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, reads, again]); // eslint-disable-line react-hooks/exhaustive-deps
   const row = React.useMemo<StoredTimes>(() => (reads && read?.key === key ? read.row : {}), [reads, read, key]);
   /** Someone else's change to it meanwhile is asked about; another file's is not this one's. */
   const mine = !isNew && storedOn === (loaded.audio_url || null);
@@ -139,6 +144,11 @@ export function useSongClock(edit: Pick<SongEdit, 'draft' | 'setDraft' | 'loaded
     source: front?.source ?? null,
     hearable: !!front && (typeof front.source !== 'string' || !!storedOn),
     ready: !reads || read?.key === key,
+    unread: reads && read?.key === key && read.unread,
+    reread: () => {
+      setRead(null);
+      setAgain((n) => n + 1);
+    },
     row,
     time,
     setTime,
