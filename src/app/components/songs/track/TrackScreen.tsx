@@ -134,7 +134,7 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
 };
 
 /** Marking by ear: what a tap says, and what is done with all of them. */
-function useMarking(track: Track) {
+export function useMarking(track: Track) {
   const { ear, plan, starts, num, perBeat } = track;
   const tickNow = () => ticksOfMs(track.deckNow(), clockOf(plan, track.meter));
   const endSections = (at: number[], names: string[]) => {

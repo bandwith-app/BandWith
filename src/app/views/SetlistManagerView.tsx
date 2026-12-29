@@ -960,12 +960,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     return true;
   };
 
-  const handlePlaySong = async (song: Song, fromList = false) => {
+  const handlePlaySong = async (song: Song, fromList = false, setKey?: string | null) => {
     // A recording (uploaded file, Drive or any audio link) plays in the app's
     // mini player; only Spotify / YouTube open outside.
     if (song.audio_url) {
       if (fromList) playsFrom('songs', 'repertoire');
-      void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id }, song.audio_url);
+      void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id, song, setKey: setKey ?? (song as { setKey?: string | null }).setKey }, song.audio_url);
       return;
     }
     const opened = await openSongResource([
@@ -2804,7 +2804,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         openAt={songOpenAt}
         onSpotDone={(lit) => (lit ? setSongSpot(null) : dropSongSpot())}
         spot={songSpot ? { id: songSpot.ask.id, fields: songSpot.ask.parts, n: songSpot.ask.at, ready: !!songSpot.ready } : null}
-        onPlay={(x) => void handlePlaySong(x)}
+        onPlay={(x, setKey) => void handlePlaySong(x, false, setKey)}
         onOpenChart={(x) => void handleOpenChart(x)}
         onSaved={(x) => {
           setSongs((prev) => prev.map((s) => (s.id === x.id ? { ...s, ...x } : s)));

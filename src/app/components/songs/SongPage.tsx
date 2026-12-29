@@ -87,8 +87,9 @@ import { usePersonalLayer } from '@/lib/services/personalLayer';
 import { usePlaceName } from '@/app/components/songs/reading/SongPlayParts';
 import { useSongPlay } from '@/app/components/songs/reading/useSongPlay';
 import { useClickTrack } from '@/app/components/songs/track/useClickTrack';
-import { meterFor, planAgainst, shiftFor } from '@/lib/track/plan';
+import { planAgainst } from '@/lib/track/plan';
 import { outputNow, setOutput, setPlaying } from '@/lib/track/playing';
+import { playsFromSong } from '@/lib/track/live';
 import { useSayOnScreen } from '@/lib/songPage/onScreen';
 import { useSetlistStart } from '@/app/components/songs/reading/useSetlistStart';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
@@ -148,7 +149,7 @@ export interface SongPageProps {
   beside?: boolean;
   resting?: boolean;
   onClose: () => void;
-  onPlay: (song: Song) => void;
+  onPlay: (song: Song, setKey?: string | null) => void;
   onOpenChart: (song: Song) => void;
   /** @deprecated the Editor edits the song now; kept for callers still passing it. */
   onEdit?: (song: Song) => void;
@@ -420,7 +421,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     setOutput('stereo');
     setOutputs((n) => n + 1);
   };
-  const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !writing, onEnd: setlist?.ended, goesOn: !!setlist?.goesOn, split, onStereo });
+  const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !writing, onEnd: setlist?.ended, goesOn: !!setlist?.goesOn, split, onStereo, setKey: setlist?.key });
   // Closing the editor finds the list there again.
   React.useEffect(() => {
     if (editing) setSongFull(false);
@@ -448,14 +449,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const setKeyMoved = ownKey && setShift(setlist?.key, ownKey) ? playedKeyOf(setlist!.key, ownKey) : null;
   // The track sounds in the key the band plays: the setlist's, else the song's.
   const trackRef = heard.audio_url;
-  const trackKey = setKeyMoved ?? ownKey;
   React.useEffect(() => {
     if (!trackRef) return;
-    const its = trackPlan?.file === trackRef ? trackPlan : null;
-    const meter = meterFor({ timeSignature: heard.time_signature, chart: heard.chord_chart });
-    if (setPlaying(trackRef, its || split ? { plan: its, shift: its && heard.backing_track ? shiftFor(its.key, trackKey) : 0, meter, split } : null)) stopPlayer();
+    // The same answer every other Play gets (track/live.playsFromSong).
+    if (setPlaying(trackRef, playsFromSong(trackRef, { ...heard, key: ownKey }, setlist?.key, split))) stopPlayer();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- what is heard of the song
-  }, [trackRef, JSON.stringify(trackPlan), trackKey, split, heard.backing_track]);
+  }, [trackRef, JSON.stringify(trackPlan), ownKey, setlist?.key, split, heard.backing_track]);
   const { mine: semitones, setMine: setSemitones, semitones: written } = useKeyInSet(song.id, setKeyMoved ?? ownKey, ownKey);
   const songKey = setKeyMoved ?? ownKey;
   // Live-ready songs (§4): with the new Live (bar 1, the lit chord and the tempo map are its own).
@@ -607,7 +606,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     .join(' · ');
 
   /* Practice: the song full screen in the reader, its recording playing (practiceSession.ts, block 3). */
-  const practice = () => startPractice([heard], 0, { view: shownView ?? undefined, chart, play: isThisTrack && (player.ref ?? heard.audio_url) === heard.audio_url ? null : () => onPlay(heard) });
+  const practice = () => startPractice([heard], 0, { view: shownView ?? undefined, chart, play: isThisTrack && (player.ref ?? heard.audio_url) === heard.audio_url ? null : () => onPlay(heard, setlist?.key) });
 
   const fixLive = (key: ReadinessKey) => {
     const step = LIVE_STEP_OF_CHECK[key];
@@ -762,7 +761,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
               setFilesOpen(false);
               play.playFile(audios.length > 1 ? role : undefined);
             } else if (isThisTrack && (player.ref ?? heard.audio_url) === ref && player.status !== 'error') togglePlay();
-            else onPlay(songWith(heard, role));
+            else onPlay(songWith(heard, role), setlist?.key);
           },
         },
       };

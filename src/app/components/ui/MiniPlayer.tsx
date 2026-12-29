@@ -208,12 +208,12 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
                   </span>
                 ) : setlist ? (
                   <span className="bw-body-sm text-sheet-foreground/70 truncate" data-testid="mini-player-place">
-                    {tr('{n} of {total} · {name}', { n: setlist.index + 1, total: setlist.songs.length, name: setlist.name! })}
+                    {p.preparing ? tr('Preparing…') : tr('{n} of {total} · {name}', { n: setlist.index + 1, total: setlist.songs.length, name: setlist.name! })}
                   </span>
                 ) : (
                   <span className="bw-body-sm text-sheet-foreground/70 truncate">
                     {busy
-                      ? tr('Loading…')
+                      ? p.preparing ? tr('Preparing…') : tr('Loading…')
                       : [song.artist, p.duration ? `${clock(p.position)} / ${clock(p.duration)}` : null].filter(Boolean).join(' · ')}
                   </span>
                 )}
@@ -246,7 +246,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
                 {sides && <IconButton label={tr('Next song')} variant="sheet" size="sm" icon={<SkipForward />} disabled={!sides.next} onClick={() => step(1)} />}
                 {docked && p.status === 'error' && p.sourceUrl ? playButton : !silent && stopButton}
                 {!docked && <span className="flex-1 min-w-0 bw-label-sm text-right tabular-nums truncate text-sheet-foreground/70">
-                  {silent ? (silent.audio_url ? null : tr('No recording')) : p.status === 'error' ? null : busy ? tr('Loading…') : time}
+                  {silent ? (silent.audio_url ? null : tr('No recording')) : p.status === 'error' ? null : busy ? (p.preparing ? tr('Preparing…') : tr('Loading…')) : time}
                 </span>}
               </div>
             )}
@@ -255,6 +255,11 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
           {again && !docked && (
             <PillButton size="md" variant="white" fullWidth={false} className="self-start" onClick={retryPlayer}>
               {tr('Try again')}
+            </PillButton>
+          )}
+          {p.status === 'error' && p.other && (
+            <PillButton size="md" variant="white" fullWidth={false} className="self-start" onClick={p.other.play}>
+              {p.other.label}
             </PillButton>
           )}
           <PreviousRecording why={p.previous} song={p.track} className="text-sheet-foreground/80" />

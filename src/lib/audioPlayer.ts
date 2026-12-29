@@ -1,4 +1,5 @@
-import { howPlays, mustBeMade, type Playing } from './track/playing';
+import { howPlays, mustBeMade, type Playing, setPlaying } from './track/playing';
+import { playsFromSong, type PlayedSong } from './track/live';
 import { useSyncExternalStore } from 'react';
 import { transferHttpStatus } from './fileTransferError';
 import { Capacitor } from '@capacitor/core';
@@ -41,6 +42,10 @@ export interface PlayerTrack {
   lyrics?: string | null;
   /** The song's own band: it can play while another one is open. */
   bandId?: string | null;
+  /** The song itself: what says in which key its file sounds, wherever Play was tapped. */
+  song?: PlayedSong;
+  /** The key the setlist it is played from has it in, when its own. */
+  setKey?: string | null;
 }
 
 export interface PlayerState {
@@ -59,9 +64,11 @@ export interface PlayerState {
   retry?: boolean;
   /** Another key, or the click, couldn't be made: the file as it is, only when asked for. */
   other?: { label: string; play: () => void } | null;
+  /** Loading because the file is being made in another key, or with its click. */
+  preparing?: boolean;
 }
 
-const NOTHING: PlayerState = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null, previous: null, retry: false, other: null };
+const NOTHING: PlayerState = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null, previous: null, retry: false, other: null, preparing: false };
 let state: PlayerState = NOTHING;
 const listeners = new Set<() => void>();
 // Practising along with the recording or a backing track: the screen stays
@@ -319,8 +326,12 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0, asItIs 
     return;
   }
   // In another key, or with its click on the right (Track): made from the file on this device.
+  // The click stays on the right where the song page put it.
+  if (!asItIs && track.song) setPlaying(ref, playsFromSong(ref, track.song, track.setKey, !!howPlays(ref)?.split));
   const how = asItIs ? null : howPlays(ref);
+  if (how && mustBeMade(how)) set({ preparing: true });
   const mixed = how && (await mixedFor(ref, saved, how));
+  if (token === loadToken) set({ preparing: false });
   // Never the file as it is by itself in another key's place: said, and offered.
   if (how && (mixed || token !== loadToken || mustBeMade(how))) {
     if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);

@@ -65,6 +65,11 @@ const audio = vi.hoisted(() => {
   };
 });
 const playPracticeSong = vi.hoisted(() => vi.fn(() => true));
+const splitTold = vi.hoisted(() => [] as (boolean | undefined)[]);
+vi.mock('../reading/useSongPlay', async (orig) => {
+  const real = await orig<typeof import('../reading/useSongPlay')>();
+  return { ...real, useSongPlay: (args: Parameters<typeof real.useSongPlay>[0]) => (splitTold.push(args.split), real.useSongPlay(args)) };
+});
 vi.mock('@/lib/practiceSession', async (orig) => ({ ...(await orig<typeof import('@/lib/practiceSession')>()), playPracticeSong }));
 vi.mock('@/lib/audioPlayer', async () => {
   const { useSyncExternalStore } = await import('react');
@@ -1540,5 +1545,16 @@ describe('opened from a setlist', () => {
     tap(within(page()).getByRole('button', { name: 'My setup' }));
     fireEvent.click(screen.getByRole('switch', { name: 'Next song starts by itself' }));
     expect(setlist.setGoesOn).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('track left, click right: only on a tempo somebody confirmed', () => {
+  const at = (grid: boolean) => ({ ...song, audio_url: 'sb://song-files/b/t.wav', backing_track: true, track_plan: { v: 1, file: 'sb://song-files/b/t.wav', bpm: 96, segments: [], bar1: 0, from: 'ear', key: '', track: 1, click: 1, sections: [{ name: 'Verse', bars: 8, lines: [] }], ok: { grid, sections: true, lyrics: true } } }) as unknown as Song;
+  // What the page tells its own Play: the count goes to the right, and the stereo button shows, only then.
+  it.each([true, false])('confirmed %s', (grid) => {
+    localStorage.setItem('bw-track-output', 'split');
+    show({ song: at(grid), isAdmin: true });
+    expect(splitTold.at(-1)).toBe(grid);
+    localStorage.removeItem('bw-track-output');
   });
 });

@@ -160,6 +160,8 @@ export interface SongPlayArgs {
   /** The track goes left and its click right, for the person who runs it: the count is heard on the right. */
   split?: boolean;
   onStereo?: () => void;
+  /** The key of the setlist the page was opened from. */
+  setKey?: string | null;
 }
 
 /** Away for longer than this, nothing starts by itself when the page is seen again. */
@@ -173,7 +175,7 @@ export const AWAY_MS = 5 * 60_000;
  * What is on screen is what is happening: with a file, the audio itself says whether it plays (a
  * call or another app that takes it leaves the page paused on that bar).
  */
-export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, goesOn = false, split = false, onStereo }: SongPlayArgs): SongPlay {
+export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, goesOn = false, split = false, onStereo, setKey }: SongPlayArgs): SongPlay {
   const online = useOnline();
   const own = React.useMemo(() => sourcesOf(song), [song]);
   const [picked, setPicked] = React.useState<PlaySource | null>(null);
@@ -402,7 +404,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       }
       // In the tap itself: a phone lets the page start the sound later, after the count, only so.
       primePlayer();
-      void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id }, file, s);
+      void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id, song: sounding, setKey }, file, s);
       holdPlayer();
       setAsk({ bar, at: nowMs() });
       return;

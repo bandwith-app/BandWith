@@ -25,7 +25,7 @@ vi.mock('@/lib/audioPlayer', async (orig) => ({ ...(await orig<typeof import('@/
 
 const songs = [
   { id: 's1', band_id: 'band-1', title: 'Superstition', artist: 'Stevie Wonder', duration_seconds: 245, status: 'ready', genre: null },
-  { id: 's2', band_id: 'band-1', title: 'Ferry Lights', artist: 'Hudson Line', duration_seconds: 192, status: 'ready', genre: null },
+  { id: 's2', band_id: 'band-1', title: 'Ferry Lights', artist: 'Hudson Line', duration_seconds: 192, status: 'ready', genre: null, audio_url: 'sb://song-files/band-1/ferry.m4a' },
   { id: 's3', band_id: 'band-1', title: 'Valerie', artist: 'The Zutons', duration_seconds: 263, status: 'ready', genre: null },
 ];
 vi.mock('@/lib/services/songs', () => ({
@@ -62,6 +62,7 @@ vi.mock('@/app/components/songs/QuickAddSong', async (orig) => ({
   },
 }));
 
+import { playTrack } from '@/lib/audioPlayer';
 import { SetlistManagerView } from '../SetlistManagerView';
 import { getSetlist, getSongs } from '@/lib/services/songs';
 
@@ -200,5 +201,13 @@ describe('an import that ends after the band was changed', () => {
       band.id = 'band-1';
       vi.mocked(getSongs).mockResolvedValue({ data: songs, error: null } as never);
     }
+  });
+});
+
+describe('Play on a song of the list', () => {
+  it('tells the player the song, so it sounds in its key', async () => {
+    render(<SetlistManagerView onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Play Ferry Lights' }));
+    expect(vi.mocked(playTrack)).toHaveBeenCalledWith(expect.objectContaining({ id: 's2', song: expect.objectContaining({ audio_url: 'sb://song-files/band-1/ferry.m4a' }) }), 'sb://song-files/band-1/ferry.m4a');
   });
 });

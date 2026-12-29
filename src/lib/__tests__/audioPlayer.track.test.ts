@@ -9,7 +9,7 @@ vi.mock('../tempoFinder/listen', () => ({ soundBytes: async () => new ArrayBuffe
 
 import { renderHook } from '@testing-library/react';
 import { playTrack, stopPlayer, usePlayer } from '../audioPlayer';
-import { setPlaying } from '../track/playing';
+import { howPlays, setPlaying } from '../track/playing';
 
 const REF = 'sb://song-files/base.mp3';
 beforeEach(() => {
@@ -34,5 +34,48 @@ describe('a file in another key that can’t be made', () => {
     player().other!.play();
     await vi.waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalled());
     expect(player().status).not.toBe('error');
+  });
+});
+
+// The key comes with the song, whoever taps Play (a setlist row, a practice list, a suggestion, Resume).
+describe('a song played from anywhere sounds in the key of its song page', () => {
+  const FILE = 'sb://song-files/row.mp3';
+  const plan = { v: 1, file: FILE, bpm: 120, segments: [], bar1: 0, from: 'audio', ok: { grid: false, sections: false, lyrics: false }, sections: [{ name: 'Verse', bars: 4, lines: [] }], key: 'A', track: 1, click: 1 };
+  const song = { audio_url: FILE, backing_track: true, track_plan: plan, key: 'B' };
+  const tapped = { id: 's2', title: 'Ferry Lights', song };
+  const player = () => renderHook(() => usePlayer()).result.current;
+  afterEach(() => setPlaying(FILE, null));
+
+  it('its own key: never the file as it is by itself', async () => {
+    await playTrack(tapped, FILE);
+    expect(howPlays(FILE)?.shift).toBe(2);
+    expect(player()).toMatchObject({ status: 'error', other: { label: 'Play in A' } });
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  });
+  it('the setlist’s key, when the row has one', async () => {
+    await playTrack({ ...tapped, setKey: 'G' }, FILE);
+    expect(howPlays(FILE)?.shift).toBe(-2);
+  });
+  it('again later, with nothing left in memory of the page (Resume)', async () => {
+    await playTrack(tapped, FILE);
+    const held = player().track!;
+    stopPlayer();
+    setPlaying(FILE, null);
+    await playTrack(held, FILE, 30);
+    expect(howPlays(FILE)?.shift).toBe(2);
+  });
+  it('a recording never changes key', async () => {
+    await playTrack({ ...tapped, song: { ...song, backing_track: false } }, FILE);
+    expect(howPlays(FILE)).toBeNull();
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+  });
+  it('says “Preparing” while the file is made', async () => {
+    let done!: (url: string) => void;
+    m.make.mockImplementationOnce(() => new Promise<string>((r) => (done = r)));
+    const playing = playTrack(tapped, FILE);
+    await vi.waitFor(() => expect(player()).toMatchObject({ status: 'loading', preparing: true }));
+    done('blob:made');
+    await playing;
+    expect(player().preparing).toBeFalsy();
   });
 });
