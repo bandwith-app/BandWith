@@ -1,8 +1,8 @@
 // The tab in another key: whole chords in one hand, and an honest "?" where the strings can't.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { placeTab, playable, shapeFor, tabAsNotes, type Fretted, type Neck, type TabGaps } from '../frets';
+import { placeTab, playable, shapeFor, tabWithNotes, type Fretted, type Neck, type TabGaps } from '../frets';
 import { renderWithRests } from '../rests';
-import { play, tabFile, type Bar, type Opts } from './tabFile';
+import { play, rest, tabFile, type Bar, type Opts } from './tabFile';
 
 const GUITAR: Neck = { open: [52, 47, 43, 38, 33, 28], frets: 24 };
 type Lib = typeof import('opensheetmusicdisplay');
@@ -209,26 +209,76 @@ it('one hand: four frets low on the neck, a bar across the strings, four fingers
   expect(playable(hand('1 2 3 4 0 1'))).toBe(false);
 });
 
-describe('a part with nothing but its tab, as notes', () => {
+describe('a part with nothing but its tab: its notes over it', () => {
   const low = [play('0 x x x x x')];
   it('is named when it has a ?; one with a staff of notes is not', async () => {
     expect((await drawn(low, -2, { tabOnly: true })).bare).toEqual(['P1']);
     expect((await drawn(low, -2)).bare).toEqual([]);
     expect((await drawn(low, 0, { tabOnly: true })).bare).toEqual([]);
   });
-  it('loses its strings and takes its instrument’s clef', () => {
-    const notes = tabAsNotes(tabFile(low, { tabOnly: true }), ['P1']);
-    expect(notes).toContain('<sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change>');
-    expect(notes).not.toMatch(/TAB|<fret>|staff-details/);
+  it('the same tab as alone, bar by bar, and over it the same notes at the same time: chords, two voices, rests', async () => {
+    const bars = [play(FMAJ7, '0 x x x x x'), ...rest(1, 'Bridge'), play(G, DM7), play('x x x x 1 0')];
+    const under = [play('x 0 x x x x'), play('x x 2 x x x', 'x x 0 x x x'), { shapes: null }, play('0 x x x x x')];
+    for (const opts of [{ tabOnly: true }, { tabOnly: true, under }] as Opts[]) for (const by of [-3, -1, 0, 2]) {
+      const alone = await drawn(bars, by, opts);
+      const o = new lib.OpenSheetMusicDisplay(document.createElement('div'), { backend: 'svg', autoResize: false });
+      o.TransposeCalculator = new lib.TransposeCalculator();
+      await o.load(tabWithNotes(tabFile(bars, opts), ['P1']));
+      o.Sheet.Transpose = by;
+      const gaps = placeTab(o.Sheet, lib, 24, ['P1']);
+      o.updateGraphic();
+      expect(gaps).toEqual({ ...alone.gaps, bare: alone.bare });
+      const staves = o.Sheet.Instruments[0].Staves;
+      expect(staves.map((s) => s.isTab)).toEqual([false, true]);
+      const at = (tab: boolean) => o.Sheet.SourceMeasures.map((m) => m.VerticalSourceStaffEntryContainers.flatMap((c) => c.StaffEntries.filter((e) => e?.ParentStaff.isTab === tab).flatMap((e) => e.VoiceEntries.flatMap((v) => v.Notes.map((n) => `${c.Timestamp.RealValue} ${n.isRest() ? 'rest' : n.halfTone} ${n.Length.RealValue}`)))).sort());
+      expect(at(false)).toEqual(at(true));
+      expect(at(true).flat().filter((n) => !n.includes('rest'))).toHaveLength([...bars, ...(opts.under ?? [])].flatMap((b) => b.shapes ?? []).join(' ').split(' ').filter((f) => f !== 'x').length);
+    }
+  });
+  it('its notes take the instrument’s clef, and no strings', () => {
+    const both = tabWithNotes(tabFile(low, { tabOnly: true }), ['P1']);
+    expect(both).toContain('<clef number="1"><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef><clef number="2"><sign>TAB</sign>');
+    expect(both).toContain('<staff-details number="2">');
+    expect(both.match(/<fret>/g)).toHaveLength(1);
   });
   it('every time the clef comes back, and only in the parts asked for', () => {
     const again = '<attributes><clef><sign>TAB</sign><line>5</line></clef></attributes>';
     const bass = tabFile([play('0 x x x'), play('1 x x x')], { tabOnly: true, on: 'bass' }).replace('<measure number="2">', (m) => m + again);
-    expect(tabAsNotes(bass, ['P1']).match(/<sign>F</g)).toHaveLength(2);
-    expect(tabAsNotes(bass, ['P2'])).toBe(bass);
+    expect(tabWithNotes(bass, ['P1']).match(/<sign>F</g)).toHaveLength(2);
+    expect(tabWithNotes(bass, ['P2'])).toBe(bass);
   });
   it('written an octave up in the file: read as it is', () => {
     const up = tabFile(low, { tabOnly: true }).replace('<clef>', '<transpose><chromatic>0</chromatic><octave-change>-1</octave-change></transpose><clef>');
-    expect(tabAsNotes(up, ['P1'])).not.toContain('clef-octave-change');
+    expect(tabWithNotes(up, ['P1'])).not.toContain('clef-octave-change');
+  });
+});
+it('a damaged file’s string number, thirty million, holds nothing up', async () => {
+  for (const edit of [(x: string) => x.replace('<string>4</string>', '<string>30000000</string>'), (x: string) => x.replace('<staff-tuning line="1">', '<staff-tuning line="30000000">')]) {
+    const o = new lib.OpenSheetMusicDisplay(document.createElement('div'), { backend: 'svg', autoResize: false });
+    await o.load(edit(tabFile([play(FMAJ7), play(AM)])));
+    o.Sheet.Transpose = -2;
+    const from = performance.now();
+    placeTab(o.Sheet, lib);
+    expect(performance.now() - from).toBeLessThan(300);
+  }
+});
+describe('a banjo’s short string', () => {
+  const banjo: Neck = { open: [62, 59, 55, 50, 67], frets: 22, short: 5 };
+  it('is played open, or past its first five frets: never where it isn’t', () => {
+    for (let by = -5; by <= 7; by++) for (const shape of [[{ string: 5, fret: 0 }], [{ string: 5, fret: 0 }, { string: 1, fret: 0 }], [{ string: 1, fret: 5 }], [{ string: 1, fret: 7 }, { string: 2, fret: 8 }], [{ string: 5, fret: 7 }]]) {
+      for (const p of shapeFor(shape, by, banjo)) if (p?.string === 5) expect(p.fret === 0 || p.fret > 5, `${JSON.stringify(shape)} by ${by}`).toBe(true);
+    }
+  });
+  it('its open note goes on another string, its fretted one stays', () => {
+    for (const by of [-2, 2]) {
+      const [p] = shapeFor([{ string: 5, fret: 0 }], by, banjo);
+      expect(p!.string).toBeLessThan(5);
+      expect(banjo.open[p!.string - 1] + p!.fret).toBe(67 + by);
+    }
+    expect(shapeFor([{ string: 5, fret: 9 }], -2, banjo)).toEqual([{ string: 5, fret: 7 }]);
+  });
+  it('is known from the file’s tuning', async () => {
+    const { shapes } = await drawn([play('0 x x x x'), play('0 0 0 0 0')], 2, { tabOnly: true, open: [67, 50, 55, 59, 62] });
+    expect(shapes.map((s) => s.split(' ')[1])).toEqual(['x', 'x']);
   });
 });

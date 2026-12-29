@@ -8950,7 +8950,6 @@ const dict: Dictionary = {
   "Notes in {key}, as in the file": "Notes en {key}, comme dans le fichier",
   "Some chords don’t fit the strings in this key: the tab leaves out doubled notes.": "Dans cette tonalité, certains accords ne tiennent pas sur les cordes : la tablature enlève les notes qu’ils ont en double.",
   "The ? in the tab marks what these strings can’t play in this key: read the notes.": "Là où la tablature affiche ?, les cordes ne le permettent pas dans cette tonalité : lis les notes.",
-  "This part can’t be played on these strings in this key: here are the notes instead of the tab.": "Les cordes ne le permettent pas dans cette tonalité : voici les notes à la place de la tablature.",
   "Notes in concert {key}": "Notes réelles en {key}",
   "Notes in concert {key}, as in the file": "Notes réelles en {key}, comme dans le fichier",
   "Pages in {key}": "Pages en {key}",

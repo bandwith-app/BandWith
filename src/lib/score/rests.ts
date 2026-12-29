@@ -47,53 +47,71 @@ type Mark = { getCategory: () => string; section: string; x: number; minBottomY?
 type Stave = { x: number; getModifiers: () => Mark[]; getModifierXShift: (i: number) => number };
 type Measure = NonNullable<Osmd['GraphicSheet']['MeasureList'][number][number]>;
 type Line = Measure['ParentStaffLine'];
-/** A name's frame: how high it is, how far over the staff it stands with nothing under it, and the air over what is there. */
-const FRAME = { height: 1.7, free: -1.665, air: 0.5 };
-/** A name over a rest: where it stands on its line, in units, and the lowest its frame may come. */
-interface Name { m: Measure; mark: Mark; left: number; right: number; long: boolean; bottom: number }
+/** A name's frame: how high it is, the air over what is there, and how far over the staff it stands with nothing under it: a rest's, clear of the count, and a bar of notes', as the engraver has it. */
+const FRAME = { height: 1.7, air: 0.5, rest: -1.665, notes: -0.465 };
+/** A name on its line, in units: where it stands, and the lowest its frame may come. */
+interface Name { mark: Mark; by: number; left: number; right: number; kind: 'long' | 'rest' | 'notes'; bottom: number }
+
+const touch = (a: Name, b: Name, air: number) => a.left < b.right + air && b.left < a.right + air && Math.abs(a.bottom - b.bottom) < FRAME.height + air;
 
 const isLong = (m: Measure) => (m.parentSourceMeasure?.multipleRestMeasures ?? 0) > 1;
 const isRest = (m: Measure) => m.staffEntries.every((e) => e.graphicalVoiceEntries.every((v) => v.notes.every((n) => n.sourceNote.isRest())));
 
 /**
- * The names over a line's rests: inside the line, clear of the bars' counts, the long ones on one level, and with room
- * kept for them over the staff. The engraver guesses how wide a name is, and keeps no room for one it thinks meets nothing.
+ * The names of a line, one over a rest among them: inside the line, clear of the bars' counts, the long rests' on one level,
+ * none over another, and with room kept for them over the staff. The engraver guesses how wide a name is, and keeps no
+ * room for one it thinks meets nothing. `before`: what stands over each line, the names aside.
  */
 function level(osmd: Osmd, before: Map<Line, number[]>): void {
   const rules = osmd.EngravingRules;
   const lines = new Map<Line, Name[]>();
-  for (const staves of osmd.GraphicSheet.MeasureList) {
-    for (const m of staves) {
-      const line = m?.ParentStaffLine;
-      const stave = (m as unknown as { getVFStave?: () => Stave } | undefined)?.getVFStave?.();
-      const mark = stave?.getModifiers().find((x) => x.getCategory() === 'stavesection');
-      if (!line || !stave || !mark || !(isLong(m) || isRest(m))) continue;
-      const start = m.PositionAndShape.AbsolutePosition.x;
-      const wide = frameOf(rules, mark.section);
-      let left = start + (stave.getModifierXShift(0) + mark.x - stave.x) / PX;
-      const end = line.PositionAndShape.AbsolutePosition.x + line.PositionAndShape.Size.width;
-      const over = Math.min(left + wide - end, left - line.PositionAndShape.AbsolutePosition.x);
-      if (over > 0) {
-        mark.x -= over * PX;
-        left -= over;
-      }
-      const long = isLong(m);
-      // What it stands over, the names aside: under the frame, and a long rest's count, wherever it is.
-      const from = long ? Math.min(left, start) : left;
-      const to = long ? Math.max(left + wide, start + m.PositionAndShape.Size.width) : left + wide;
-      const sky = (before.get(line) ?? []).slice(Math.max(0, Math.floor(from * rules.SamplingUnit)), Math.ceil(to * rules.SamplingUnit) + 1);
-      const bottom = Math.min(FRAME.free, Math.min(0, ...sky) - FRAME.air);
-      lines.set(line, [...(lines.get(line) ?? []), { m, mark, left, right: left + wide, long, bottom }]);
-    }
+  for (const m of osmd.GraphicSheet.MeasureList.flat()) {
+    const line = m?.ParentStaffLine;
+    const stave = (m as unknown as { getVFStave?: () => Stave } | undefined)?.getVFStave?.();
+    const mark = stave?.getModifiers().find((x) => x.getCategory() === 'stavesection');
+    if (!line || !stave || !mark) continue;
+    const kind = isLong(m) ? 'long' : isRest(m) ? 'rest' : 'notes';
+    const start = m.PositionAndShape.AbsolutePosition.x;
+    const from = line.PositionAndShape.AbsolutePosition.x;
+    const wide = frameOf(rules, mark.section);
+    const at = start + (stave.getModifierXShift(0) + mark.x - stave.x) / PX;
+    const left = Math.max(Math.min(at, from), Math.min(at, from + line.PositionAndShape.Size.width - wide));
+    const right = left + wide;
+    // What it stands over: what is under the frame, and a long rest's count, wherever it is.
+    const [a, z] = kind === 'long' ? [Math.min(left, start), Math.max(right, start + m.PositionAndShape.Size.width)] : [left, right];
+    const sky = Math.min(0, ...(before.get(line) ?? []).slice(Math.max(0, Math.floor(a * rules.SamplingUnit)), Math.ceil(z * rules.SamplingUnit) + 1));
+    // Moved back, it may stand over the clef and the key, which the engraver doesn't count: as high as a rest's.
+    const bottom = Math.min(kind === 'notes' && left === at ? FRAME.notes : FRAME.rest, sky < 0 ? sky - FRAME.air : 0);
+    lines.set(line, [...(lines.get(line) ?? []), { mark, by: left - at, left, right, kind, bottom }]);
   }
+  const first = osmd.GraphicSheet.MeasureList.flat().find((m) => m?.ParentStaffLine)?.ParentStaffLine;
   lines.forEach((names, line) => {
-    const top = Math.min(...names.filter((n) => n.long).map((n) => n.bottom));
-    for (const n of names) if (n.long) n.bottom = top;
-    // One bar's name moved into the line may meet the name before it: over it.
-    for (const n of names) if (!n.long) for (const o of names) if (o !== n && o.left < n.right && n.left < o.right && Math.abs(o.bottom - n.bottom) < FRAME.height) n.bottom = o.bottom - FRAME.height - FRAME.air;
-    for (const n of names) {
+    const sky = line.SkyBottomLineCalculator;
+    const keep = (n: Name) => sky.updateSkyLineInRange(n.left, n.right, n.bottom - FRAME.height);
+    // Over bars of notes alone the engraver's own places stay, unless a name leaves the page, or lies on another or on what is under it.
+    const placed = names.map((n) => ({ ...n, bottom: n.mark.minBottomY === undefined ? FRAME.notes : n.mark.minBottomY / PX }));
+    if (names.every((n, i) => n.kind === 'notes' && !n.by && n.bottom + FRAME.air > placed[i].bottom - 0.01) && !placed.some((n, i) => placed.slice(i + 1).some((o) => touch(n, o, 0)))) {
+      // The first line's are cut at the top of the page when nothing else there is as high.
+      if (line === first) placed.forEach(keep);
+      return;
+    }
+    const longs = names.filter((n) => n.kind === 'long');
+    const others = names.filter((n) => n.kind !== 'long');
+    const top = Math.min(...longs.map((n) => n.bottom));
+    const put: Name[] = [];
+    // One at a time, the long rests' first: each as low as it may stand, over every name it would touch. It only goes up, so it ends.
+    for (const n of [...longs, ...others]) {
+      if (n.kind === 'long') n.bottom = top;
+      const under = () => put.find((o) => touch(n, o, 0.1));
+      for (let o = under(); o; o = under()) n.bottom = o.bottom - FRAME.height - FRAME.air;
+      put.push(n);
+    }
+    // The room the engraver kept for where it had them goes.
+    before.get(line)?.forEach((y, i) => { sky.SkyLine[i] = y; });
+    for (const n of put) {
+      n.mark.x += n.by * PX;
       n.mark.minBottomY = n.bottom * PX;
-      line.SkyBottomLineCalculator.updateSkyLineInRange(n.left, n.right, n.bottom - FRAME.height);
+      keep(n);
     }
   });
 }
@@ -102,7 +120,6 @@ function level(osmd: Osmd, before: Map<Line, number[]>): void {
 export function renderWithRests(osmd: Osmd): void {
   const rules = osmd.EngravingRules;
   const widths = restWidths(osmd);
-  if (!widths.size) return osmd.render();
   let now = PLAIN;
   osmd.GraphicSheet.MeasureList.forEach((staves, i) => {
     for (const m of staves) {

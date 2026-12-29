@@ -2,7 +2,7 @@
 import { beforeAll, expect, it } from 'vitest';
 import { renderWithRests, restWidths } from '../rests';
 import { dress, link } from '@/lib/songPage/score';
-import { play, rest, tabFile } from './tabFile';
+import { play, rest, tabFile, type Bar } from './tabFile';
 
 type Lib = typeof import('opensheetmusicdisplay');
 type Osmd = import('opensheetmusicdisplay').OpenSheetMusicDisplay;
@@ -20,13 +20,15 @@ beforeAll(async () => {
 const NAMES = ['Verse 1', 'Pre-Chorus 1', 'Chorus 1', 'Verse 2', 'Pre-Chorus 2', 'Chorus 2', 'Bridge', 'Solo', 'Chorus 3', 'Outro'];
 const FILE = tabFile([play('x 0 2 2 1 0'), ...NAMES.flatMap((n, i) => rest(i % 3 === 1 ? 4 : 8, n)), play('x 0 2 2 1 0')]);
 
-async function drawn(width: number, render: (o: Osmd) => void, file = FILE) {
+async function drawn(width: number, render: (o: Osmd) => void, file = FILE, by = 0) {
   const page = document.createElement('div');
   Object.defineProperty(page, 'clientWidth', { value: width });
   Object.defineProperty(page, 'offsetWidth', { value: width });
   document.body.append(page);
   const o = new lib.OpenSheetMusicDisplay(page, { backend: 'svg', autoResize: false, drawingParameters: 'compact', autoGenerateMultipleRestMeasuresFromRestMeasures: true });
+  o.TransposeCalculator = new lib.TransposeCalculator();
   await o.load(file);
+  o.Sheet.Transpose = by;
   o.updateGraphic();
   render(o);
   /** Each name: its line, where it starts and ends, how far it was pushed up, and its rest. */
@@ -87,13 +89,33 @@ it('a name alone on the first line is all on the page, over its count', async ()
     });
   }
 });
-it('the name of a one-bar rest at the end of a line stays on the page', async () => {
-  const split = (n: number, name: string) => tabFile([...Array.from({ length: n }, () => play('x 0 2 2 1 0', 'x 0 2 2 1 0')), ...rest(4, 'Verse 1'), ...rest(1, name), play('x 0 2 2 1 0'), ...rest(4, 'Outro')]);
-  for (let width = 330; width <= 800; width += 30) for (const n of [0, 1, 2]) {
-    const { frames } = await drawn(width, renderWithRests, split(n, 'The Long Bridge'));
+const A = play('x 0 2 2 1 0');
+/** A whole note in a bar with this name over it: far narrower than the name. */
+const short = (mark: string): Bar => ({ shapes: ['x x 2 x x x'], mark });
+const LINES: Record<string, Bar[]> = {
+  'a bar of notes before a long rest': [A, A, short('Turnaround into verse'), ...rest(8, 'Verse 1'), A],
+  'bars of notes and rests in turn': [A, short('Bridge (half time)'), ...rest(6, 'Verse 2'), short('Last Chorus x2'), ...rest(4, 'Verse 3'), short('Guitar Solo B'), ...rest(4, 'Outro'), A],
+  'one-bar rests in a row, then a long one': [A, ...rest(1, 'Pre-Chorus 1'), ...rest(1, 'Pre-Chorus 2'), ...rest(1, 'Pre-Chorus 3'), ...rest(2, 'Chorus'), A],
+  'six one-bar rests and no long one': [A, ...['Pre-Chorus 1', 'Pre-Chorus 2', 'Pre-Chorus 3', 'Turnaround', 'The Long Bridge', 'Tag'].flatMap((n) => rest(1, n)), A],
+  'bars of notes in a row, then a rest': [short('Turnaround into verse'), short('Guitar Solo B'), short('Last Chorus x2'), ...rest(4, 'Verse 1'), short('Bridge (half time)')],
+  'one-bar rests at the end of a line': [A, A, ...rest(4, 'Verse 1'), ...rest(1, 'The Long Bridge'), A, A, ...rest(1, 'The Long Bridge'), A, ...rest(4, 'Outro')],
+};
+it.each(Object.entries(LINES))('every pair of names apart, all of them on the page: %s', async (_, bars) => {
+  const count = bars.filter((b) => b.mark).length;
+  for (const width of [320, 330, 360, 390, 450, 600, 700, 820, 1180]) for (const by of [0, 3]) {
+    const { frames } = await drawn(width, renderWithRests, tabFile(bars), by);
+    expect(frames).toHaveLength(count);
     frames.forEach((f, i) => {
-      expect(f.right, `${width}, ${n}`).toBeLessThanOrEqual(width);
-      frames.slice(i + 1).forEach((g) => expect(f.right <= g.left || g.right <= f.left || f.bottom <= g.top || g.bottom <= f.top, `${width}, ${n}: names apart`).toBe(true));
+      expect(f.top, `top at ${width}`).toBeGreaterThanOrEqual(1);
+      expect(f.left, `left at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(f.right, `right at ${width}`).toBeLessThanOrEqual(width);
+      frames.slice(i + 1).forEach((g, k) => expect(f.right <= g.left || g.right <= f.left || f.bottom <= g.top || g.bottom <= f.top, `names ${i} and ${i + 1 + k} at ${width}`).toBe(true));
     });
   }
 }, 30_000);
+it('names over bars of notes alone, right as they are, stay the engraver’s own', async () => {
+  const file = tabFile([A, { ...A, mark: 'Verse' }, { ...A, mark: 'Bridge' }, A, { ...A, mark: 'Tag' }]);
+  const own = await drawn(390, (o) => o.render(), file);
+  expect(own.frames).toHaveLength(3);
+  expect((await drawn(390, renderWithRests, file)).frames).toEqual(own.frames);
+});
