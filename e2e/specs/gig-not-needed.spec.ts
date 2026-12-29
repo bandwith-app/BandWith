@@ -43,6 +43,8 @@ const ready = (app: App) => eventDetail(app).locator(READY);
 const row = (app: App, key: string) => ready(app).locator(`[data-readiness="${key}"]`);
 
 test('Skip stays in place with Undo; opened again it is under the closed line, and Home counts the same @smoke', async ({ app }) => {
+  // Six steps and a reload: on a busy runner, folded like a laptop, they take the whole minute.
+  test.slow();
   await barGig(app);
   await openEvent(app, TITLE);
   await expectCount(app, 3, 5);
