@@ -1900,7 +1900,6 @@ const music: AreaModule = {
             "On the song's page, tap **Edit song**. In **Details**, set the **BPM** (**Tap** takes it from you) and the **Time**: 4/4, 3/4, 6/8, or one of the others: 2/4, 5/4, 9/8, 12/8, 5/8 and 7/8.",
             "Playing over a file on stage? Under **Track**, tap **Add a backing track**: it sits beside the song's recording, which stays for practice. With **Play over it** on, **Play** starts the track. Or tap **Play over the recording**.",
             "Tap **Make the words follow**: **Track** opens, where you check the tempo and bar 1, the sections and where each line comes in. A song with no file gets its bars at its tempo.",
-            "Does the band come in before bar 1? Set **Pickup** on **Tempo**: the number of beats before bar 1.",
             "Under **Count-in**, pick **1 bar** or **2 bars**, or **Already in the track** when the backing track counts in by itself. Two bars suit slow songs: the first bar counts in half time.",
             "Tap **Save** at the top: everything here is saved with the song.",
           ],
@@ -1961,7 +1960,6 @@ const music: AreaModule = {
           title: "How it counts",
           items: [
             "With **2 bars** set on the song, the first bar counts in half time and the second in time.",
-            "A song that starts before beat 1 counts up to its first note. With **First note on beat 4** you read 1 2 3 and come in on 4.",
             "If somebody in the band counts out loud, the leader opens the count-in options and picks **Someone in the band** under **Who counts in**. Then press **Play** on the one: the song starts right away on every phone, with no numbers. **The app** goes back to 1 2 3 4. **Press on the one** is written over the bar as a reminder.",
             "As the count ends, the song starts from bar 1 on every phone (after **Resume**, from the bar where it was paused) and the highlight moves with the band (see [[follow-the-tempo]]). If the beat light is running, it goes on in time. The count-in never starts the beat light by itself.",
           ],

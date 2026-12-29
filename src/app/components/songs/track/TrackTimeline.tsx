@@ -123,7 +123,7 @@ export const TrackTimeline: React.FC<{ track: Track }> = ({ track }) => {
             <button
               type="button"
               data-one
-              aria-label={t('Bar 1. The arrow keys move it')}
+              aria-label={t('The 1. The arrow keys move it')}
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
                 const by = e.key === 'ArrowRight' ? 10 : e.key === 'ArrowLeft' ? -10 : 0;

@@ -36,8 +36,6 @@ export const LiveTempoFields: React.FC<{
   const beatsOf = (ts: string) => meterOf(ts).beats.length;
   const beatsInBar = beatsOf(shown);
   const pickup = Math.min(value.pickupBeats, beatsInBar - 1);
-  // The beat the band comes in on: 1 is bar 1; 4 in 4/4 is one beat early.
-  const startBeat = pickup > 0 ? beatsInBar - pickup + 1 : 1;
   const step = 'h-9 w-9 rounded-full border border-border flex items-center justify-center disabled:opacity-40';
   const times = Array.from(new Set<string>([...COMMON_TIMES, shown]));
   // What the BPM counts, where it can differ (meter.ts): with no time
@@ -93,14 +91,18 @@ export const LiveTempoFields: React.FC<{
           ))}
         </div>
         {value.countInBars === 2 && <p className="bw-body-sm text-muted-foreground">{t('For slow songs: the first bar counts in half time.')}</p>}
-        <div className="flex items-center gap-3 pt-1" role="group" aria-label={t('Where the song starts')}>
-          <button type="button" className={step} disabled={pickup >= beatsInBar - 1} onClick={() => set({ pickupBeats: pickup + 1 })} aria-label={t('One beat earlier')}>
+        {/* The same words as in Track: how early the band comes in, not where bar 1 is. */}
+        <div className="flex items-center gap-3 pt-1" role="group" aria-label={t('Pickup')}>
+          <button type="button" className={step} disabled={pickup <= 0} onClick={() => set({ pickupBeats: pickup - 1 })} aria-label={t('One beat less')}>
             <Minus className="w-4 h-4" />
           </button>
-          <span className="bw-body-sm flex-1" aria-live="polite">
-            {t('First note on beat {n}', { n: startBeat })}
+          <span className="flex-1 flex flex-col">
+            <span className="bw-label-sm text-muted-foreground" aria-hidden>{t('Pickup')}</span>
+            <span className="bw-body-sm" aria-live="polite">
+              {!pickup ? t('The band comes in on the 1') : pickup === 1 ? t('The band comes in 1 beat before the 1') : t('The band comes in {n} beats before the 1', { n: pickup })}
+            </span>
           </span>
-          <button type="button" className={step} disabled={pickup <= 0} onClick={() => set({ pickupBeats: pickup - 1 })} aria-label={t('One beat later')}>
+          <button type="button" className={step} disabled={pickup >= beatsInBar - 1} onClick={() => set({ pickupBeats: pickup + 1 })} aria-label={t('One beat more')}>
             <Plus className="w-4 h-4" />
           </button>
         </div>
