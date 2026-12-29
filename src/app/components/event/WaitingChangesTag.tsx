@@ -228,7 +228,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
           {refused.map((item) => {
             // The words to copy (none for a new order or a deleted note: the label says it).
             const words =
-              item.kind === 'note' || item.kind === 'marks' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' || item.kind === 'repertoire' || item.kind === 'action' || item.kind === 'setKey' || item.kind === 'delete' || item.kind === 'date'
+              item.kind === 'note' || item.kind === 'marks' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' || item.kind === 'repertoire' || item.kind === 'action' || item.kind === 'setKey' || item.kind === 'delete' || item.kind === 'date' || item.kind === 'night'
                 ? refusedText(item, t)
                 : '';
             const what =

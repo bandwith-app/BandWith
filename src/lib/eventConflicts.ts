@@ -20,6 +20,8 @@ export interface CalendarEventLike {
   recurrence_rule?: unknown;
   /** My own answer: a date I said no to is not on my day. */
   myAnswer?: string;
+  /** A night of one that repeats I can't make isn't either. */
+  onNight?: Record<string, { myAnswer?: string }>;
   /** None: a personal gig. */
   band_id?: string | null;
   band_name?: string;
@@ -54,7 +56,7 @@ export function findEventConflicts<T extends CalendarEventLike>(
   const date = target.date ? String(target.date).slice(0, 10) : '';
   if (!date || !calendarEvents?.length) return [];
   return calendarEvents.flatMap((e) => {
-    if (isSameCalendarEvent(e, target.eventId) || !e.date || e.myAnswer === 'out') return [];
+    if (isSameCalendarEvent(e, target.eventId) || !e.date || e.myAnswer === 'out' || e.onNight?.[date]?.myAnswer === 'out') return [];
     if (INACTIVE_STATUSES.has(String(e.status || '').toLowerCase())) return [];
     if (String(e.date).slice(0, 10) === date) return occursOn(e, date) ? [e] : [];
     return e.is_recurring && occursOn(e, date) ? [{ ...e, date }] : [];

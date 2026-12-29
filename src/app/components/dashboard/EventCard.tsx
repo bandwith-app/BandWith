@@ -8,6 +8,7 @@ import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { useT, dateName } from '@/lib/i18n';
 import type { DateHold } from '@/lib/dateHolds';
 import type { BandMark } from '@/lib/bandColor';
+import type { OnNight } from '@/lib/oneNight';
 
 export interface EventData {
   id: number;
@@ -27,6 +28,8 @@ export interface EventData {
   members: string[];
   /** How many of them said yes. */
   goingCount?: number;
+  /** What is different on a night somebody can't make (lib/oneNight). */
+  onNight?: Record<string, OnNight>;
   /** The viewer's own answer, when they are on its lineup (App 2.0: shown on the Calendar's dates). */
   myAnswer?: 'in' | 'out' | 'ask';
   color: string;

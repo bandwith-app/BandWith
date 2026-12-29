@@ -30,6 +30,7 @@ import { cn } from '@/app/components/ui/utils';
 import { declinedRowsOf } from '@/lib/declinedDates';
 import { useGivenAnswers } from '@/lib/rowAnswer';
 import { normalizeDateStr, pastPage } from '@/lib/pastSeries';
+import { itemOnNight } from '@/lib/oneNight';
 import { collapseSeries, mayOpen, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
 import { endsAfterMidnightNow } from '@/lib/upcomingList';
 import { lastNights } from '@/lib/nextNight';
@@ -691,7 +692,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         // the first date, unless that was deleted (Codex / Claude #297).
         const next = (e as any).is_recurring ? (occurrenceOn(e as any, null, todayStr) as EventData | null) : e;
         const live = next ?? (isSkippedOccurrence(e as any, e.date) ? null : e);
-        if (live) matches.push(live);
+        if (live) matches.push(itemOnNight(live));
       }
     });
 
@@ -746,7 +747,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     // rehearsal with no end made 24 identical cards). lib/series.
     const upcoming: SeriesEntry<EventData>[] = [
       ...lastNight,
-      ...collapseSeries(shownEvents, todayStr, undefined, [...rawEvents, ...saidNoTo, ...everyNight]),
+      ...collapseSeries(shownEvents, todayStr, undefined, [...rawEvents, ...saidNoTo, ...everyNight]).map((e) => itemOnNight(e)),
     ];
 
     // Upcoming sorted ascending (soonest first)
@@ -938,10 +939,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
       const occDate = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
       if (isSkippedOccurrence(ev as any, occDate)) return;
       const evForDay: EventData = {
-        ...ev,
+        ...itemOnNight(ev, occDate),
         date: occDate,
         id: (ev.date === occDate ? ev.id : `${ev.id}-occ-${occDate}`) as any,
-        seriesRepeat: nextOf.has(ev) && occDate !== normalizeDateStr(ev.date) && occDate !== nextOf.get(ev),
+        // One I can't make (355) is drawn like them: it isn't a day of mine.
+        seriesRepeat: ev.onNight?.[occDate]?.myAnswer === 'out' || (nextOf.has(ev) && occDate !== normalizeDateStr(ev.date) && occDate !== nextOf.get(ev)),
       };
       if (!map[key].some(e => e.eventId === ev.eventId || e.id === evForDay.id)) {
         map[key].push(evForDay);
@@ -1328,7 +1330,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
         domId={domId}
         series={!!event.seriesNext}
         kind={kind}
-        neutral={cancelled || !!event.subOf?.asked || (badge === 'DRAFT' && !draftOf)}
+        // A date I can't make is gray, as one I said no to for good.
+        neutral={cancelled || event.myAnswer === 'out' || !!event.subOf?.asked || (badge === 'DRAFT' && !draftOf)}
         draft={!!draftOf}
         typeLabel={typeLabel}
         title={event.title}

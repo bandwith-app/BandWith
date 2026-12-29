@@ -1,4 +1,5 @@
 import React from 'react';
+import { cantNightText } from '@/lib/oneNight';
 import type { PayoutMethod } from '@/lib/payouts';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { ArrowUpRight, Pencil } from '@/app/components/icons';
@@ -96,6 +97,8 @@ export interface ResolvedMember {
   role: string;
   fee: number;
   status: 'confirmed' | 'pending' | 'declined' | 'maybe';
+  /** They can't make this one night of a rehearsal that repeats, in for the others (355). */
+  cantNight?: string;
   /** A sub plays in their place: only while they can't. */
   coveredBy?: CoveredBy | null;
   /** event_members.paid_at (057). undefined when the column is not available. */
@@ -177,8 +180,8 @@ export const MemberRow: React.FC<{
     : availability
       ? { ...base, label: AVAILABILITY_LABEL[member.status] || base.label }
       : base;
-  const faded = member.status === 'declined' && !sub;
-  const declined = faded && !member.leftBand;
+  const faded = member.status === 'declined' && !sub && !member.cantNight;
+  const declined = member.status === 'declined' && !sub && !member.leftBand;
   return (
     <span className={cn('flex items-center gap-3 flex-1 min-w-0 w-full', className)} {...(spotted && member.userId ? { ...spot('lineup', member.userId), 'data-spot-around': '' } : {})}>
       <span
@@ -203,7 +206,7 @@ export const MemberRow: React.FC<{
             className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}
           >
             <StatusDot tone={status.dot} />
-            {shownLabel[status.label] ?? status.label}
+            {member.cantNight && !sub ? cantNightText(member.cantNight) : shownLabel[status.label] ?? status.label}
           </span>
         )}
       </span>
