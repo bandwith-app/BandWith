@@ -184,3 +184,32 @@ describe('upright, the list behind a paper being made or edited is dimmed, as Re
     expect(pressed).not.toHaveBeenCalled();
   });
 });
+
+// Walk 11, L4: a rider of a gig already played was "Expired" under Your turn, with a Resend that wrote to the venue.
+describe.each([['a phone', null], ['two columns', 'rail' as const]])('a rider whose gig has been played, on %s', (_name, now) => {
+  const rider = (over: Record<string, unknown>) => doc('r', 'Rooftop rider', { type: 'rider', event_date: '2026-10-10', client_email: 'venue@example.com', ...over });
+  beforeEach(() => void (shell.now = now));
+  afterEach(() => void (shell.now = null));
+
+  it.each([['sent', { status: 'sent', sent_at: '2026-10-01T10:00:00Z' }], ['never sent', {}]])('%s: done, not expired, nothing to send', async (_what, over) => {
+    docs = [rider(over)];
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    expect(titles(await screen.findByTestId('docs-done'))).toEqual(['Rooftop rider']);
+    expect(screen.queryByTestId('docs-turn')).toBeNull();
+    expect(screen.queryByText(/Expired/)).toBeNull();
+    if (!now) fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Rooftop rider' }));
+    await waitFor(() => expect(screen.getByTestId('doc-actions')).toBeTruthy());
+    expect(screen.queryAllByRole('button', { name: /^(Send|Resend)/ })).toEqual([]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Actions for Rooftop rider/ })[0]);
+    await screen.findByRole('button', { name: /^(Open PDF|Download PDF)/ });
+    expect(screen.queryAllByRole('button', { name: /^(Send|Resend)/ })).toEqual([]);
+  });
+
+  it('for a gig ahead it is sent and sent again as before; a contract of a past gig is still my turn', async () => {
+    docs = [rider({ event_date: '2099-10-10', status: 'sent', sent_at: '2026-10-01T10:00:00Z' }), doc('c', 'Gala agreement', { status: 'sent', sent_at: '2026-10-01T10:00:00Z', event_date: '2026-10-10' })];
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    expect(titles(await screen.findByTestId('docs-done'))).toEqual(['Rooftop rider']);
+    expect(titles(screen.getByTestId('docs-turn'))).toEqual(['Gala agreement']);
+    expect(screen.getAllByText(/Expired/).length).toBeGreaterThan(0);
+  });
+});

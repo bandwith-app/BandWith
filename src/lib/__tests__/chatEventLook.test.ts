@@ -87,3 +87,17 @@ describe('a cancelled gig’s chat', () => {
     }
   });
 });
+
+// Walk 11: at 12:30 AM the tile of the gig still on turned gray.
+describe('a show past midnight', () => {
+  const show = { event_type: 'gig', event_date: '2026-11-27', start_time: '22:00', end_time: '01:30' };
+  it('is not past until it ends', () => {
+    expect(chatEventLook(show, new Date(2026, 10, 28, 0, 30))).toMatchObject({ date: '2026-11-27', past: false });
+    expect(chatEventLook(show, new Date(2026, 10, 28, 1, 30)).past).toBe(true);
+  });
+  it('what repeats: last night’s while it is on, then the next', () => {
+    const weekly = { ...show, event_date: '2026-11-13', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } };
+    expect(chatEventLook(weekly, new Date(2026, 10, 28, 0, 30)).date).toBe('2026-11-27');
+    expect(chatEventLook(weekly, new Date(2026, 10, 28, 2, 0)).date).toBe('2026-12-04');
+  });
+});

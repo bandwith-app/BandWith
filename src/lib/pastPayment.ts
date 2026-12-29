@@ -40,7 +40,11 @@ export function pastPayState(
   ownPaid: Record<string, boolean>,
 ): PastPayState | null {
   if (!isBillableEvent(e)) return null;
-  if (manages) return { kind: 'client', paid: paidInFull({ ...e, fee: feeOf(e.price) }) };
+  if (manages) {
+    const paid = paidInFull({ ...e, fee: feeOf(e.price) });
+    // No fee, nothing to pay: never "Client unpaid".
+    return paid || feeOf(e.price) > 0 ? { kind: 'client', paid } : null;
+  }
   if (!e.eventId || ownPaid[e.eventId] === undefined) return null;
   return { kind: 'own', paid: ownPaid[e.eventId] };
 }
@@ -145,7 +149,7 @@ export function pastYearMoney(
       fee = cents(feeOf(e.price));
       const deposit = e.depositPaid ? cents(e.depositReceivedAmount ?? e.depositAmount) : 0;
       got = inHandCents({ ...e, fee: fee / 100 }, deposit);
-      if (!e.cancelled && String(e.paymentStatus ?? '').toLowerCase() !== 'paid') got = Math.min(fee, got + cents(e.otherReceivedAmount));
+      if (!e.cancelled && String(e.paymentStatus ?? '').toLowerCase() !== 'paid') got += Math.max(0, Math.min(cents(e.otherReceivedAmount), fee - got)); // the overview's rule (otherCents): what is in hand is never cut to the price
     } else {
       // My money lists no cancelled gig: neither does this.
       if (e.cancelled || !e.eventId || opts.ownFee[e.eventId] == null) continue;

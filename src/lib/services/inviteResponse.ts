@@ -4,7 +4,8 @@ import { answerResidencyInvite } from './residency';
 import { residencyErrorText } from '@/lib/residency';
 import { markAsRead } from './notifications';
 import { answerWaits, sendOrQueueRsvp, type RsvpMeta } from '@/lib/offline/rsvpQueue';
-import type { InviteWhen } from '@/lib/inviteWhen';
+import { eventStartTime, isResidencyInvite, type InviteWhen } from '@/lib/inviteWhen';
+import { isGigOver } from '@/lib/gigTiming';
 import { UserError } from '@/lib/userError';
 
 /** The answer was not saved; the message is translated and safe to show. */
@@ -119,10 +120,34 @@ export const inviteSettled = (status: string | null | undefined): boolean =>
 
 /**
  * Whether the invite pop-up asks (case 298): 'waiting', an answer for it is kept on this phone and
- * not sent yet (after the app is reopened too); 'settled', answered on the server or no longer on
- * the event; 'ask' otherwise, when the status can't be read too.
+ * not sent yet (after the app is reopened too); 'settled', answered on the server, no longer on
+ * the event, or its night is over; 'ask' otherwise, when the status can't be read too. The event
+ * not readable either (no signal), `notice` says the day: passed, it isn't asked, nor closed
+ * ('waiting'), since the gig may have moved.
  */
-export const invitePrompt = async (eventId: string, userId: string): Promise<'waiting' | 'settled' | 'ask'> => {
+export const invitePrompt = async (
+  eventId: string,
+  userId: string,
+  notice?: { band_id?: string | null; data?: Record<string, unknown> | null } | null,
+): Promise<'waiting' | 'settled' | 'ask'> => {
   if (await answerWaits(eventId)) return 'waiting';
-  return inviteSettled(await getOwnInviteStatus(eventId, userId)) ? 'settled' : 'ask';
+  const [status, over] = await Promise.all([getOwnInviteStatus(eventId, userId), inviteOver(eventId, notice)]);
+  if (inviteSettled(status) || over === 'event') return 'settled';
+  return over === 'notice' ? 'waiting' : 'ask';
+};
+
+/** The invitation's night is over, by the event as it is now or, that not readable, by the notice's copy. Never a repeating one's or a residency's. */
+const inviteOver = async (eventId: string, notice?: Parameters<typeof invitePrompt>[2]): Promise<'event' | 'notice' | null> => {
+  if (isResidencyInvite(notice?.data)) return null;
+  const { data: row, error } = await supabase
+    .from('events')
+    .select('band_id, event_date, date, start_time, time, end_time, is_recurring')
+    .eq('id', eventId)
+    .maybeSingle();
+  const day = row?.event_date || row?.date;
+  if (!error && day) return !row.is_recurring && isGigOver({ date: day, start: eventStartTime(row), end: row.end_time, band: row.band_id }) ? 'event' : null;
+  const told = notice?.data;
+  const date = typeof told?.event_date === 'string' ? told.event_date.slice(0, 10) : '';
+  const start = typeof told?.event_time === 'string' ? told.event_time : null;
+  return error && date && isGigOver({ date, start, band: notice?.band_id }) ? 'notice' : null;
 };

@@ -68,7 +68,7 @@ export const ChatEventContextPane: React.FC<{
           {statusLabel && <span>{statusLabel}</span>}
         </Facts>
         {/* As on the gig's page: first the day, then its name. */}
-        {context.day && <BigDate date={context.day} size={84} />}
+        {context.day && <BigDate date={context.day} size={84} of={{ start: d.start, end: d.end, band: d.bandId }} />}
         <h2 className={cn('bw-display !leading-[0.95] [overflow-wrap:anywhere]', context.cancelled && 'line-through')}>{context.title || t('Event')}</h2>
         {(d.venue || d.address) && (
           <div className="flex flex-col gap-1 min-w-0">

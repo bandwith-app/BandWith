@@ -315,7 +315,7 @@ const gigs: AreaText = {
           title: "Horários",
           items: [
             "**Começa** e **Termina** delimitam o show. Um horário de término anterior ao de início indica que o show passa da meia-noite: das 21:00 às 02:00 é um único show que termina na manhã seguinte.",
-            "Um show continua entre os próximos até o dia dele acabar ou, se passar da meia-noite, até terminar de fato: na tela Início, na lista do Calendário e na página dele. O arquivo de eventos passados segue a data.",
+            "Um show continua entre os próximos até o dia dele acabar ou, se passar da meia-noite, até terminar de fato: na tela Início, na lista do Calendário e na página dele. Se a banda está em outro fuso horário, o dia dela só acaba quando acabou lá também.",
             "**Montagem (opcional)** e **Passagem (opcional)** são horários de chegada. Eles aparecem no show como **Montagem** e **Passagem**, e como **Passagem de som** no cartão da tela Início do membro e no Live. Nada é inventado: um horário que ninguém definiu aparece como **A def.**.",
             "Um horário ainda não preenchido abre perto do provável, a partir da hora do show, com quatro horários rápidos em volta: confira antes de salvar.",
           ],
@@ -1667,7 +1667,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "Um show salvo em outra moeda que não a da banda nunca entra nesses números: uma linha abaixo mostra o que entrou e o que ainda falta receber em cada outra moeda." },
-        { type: "p", text: "Um show vira passado quando o dia dele acaba. Este arquivo segue a data: um show que termina depois da meia-noite continua entre os próximos na tela Início, na lista do Calendário e na página dele até terminar de fato." },
+        { type: "p", text: "Um show vira passado quando o dia dele acaba ou, depois da meia-noite, quando ele termina de fato: até lá está na tela Início, na lista do Calendário e na página dele, não aqui. Um show sem cachê nunca diz **Não pago pelo cliente**." },
       ],
     },
     {
@@ -1797,7 +1797,7 @@ const gigs: AreaText = {
     { q: "Por que não consigo criar um show?", a: "Só os admins da banda criam shows. Como membro, você pode registrar um show pessoal ou propor um ensaio em **Criar**.", roles: ["member"] },
     { q: "Os membros veem quanto a banda recebe?", a: "Não. Os membros veem só o próprio cachê. O cachê da banda, o cliente, o sinal e os cachês dos outros músicos nunca chegam ao app deles.", roles: ["admin", "member"] },
     { q: "Por que um show sumiu do meu calendário?", a: "Um admin tirou você da formação ou excluiu o show. Um show que volta a ser orçamento também sai dos calendários dos membros. Um show que você recusou não some: ele fica na lista em cinza, com **Você não pode ir**. Se ele for cancelado depois do seu não, também sai.", roles: ["member"] },
-    { q: "Meu show termina às 2h. Ele vai aparecer como passado à meia-noite?", a: "Não. Um show com horário de término anterior ao de início passa da meia-noite e continua entre os próximos na tela Início, na lista do Calendário e na página dele até terminar. Só o arquivo de eventos passados segue a data." },
+    { q: "Meu show termina às 2h. Ele vai aparecer como passado à meia-noite?", a: "Não. Um show com horário de término anterior ao de início passa da meia-noite e continua entre os próximos na tela Início, na lista do Calendário e na página dele até terminar. Só então ele entra no arquivo de eventos passados." },
     { q: "Como confirmo a data antes de combinar o cachê?", a: "Em um show novo, toque em **Quem toca** e ative **Cachê a definir**. O show fica confirmado e os convites dizem que o cachê é a combinar. Defina os cachês depois com o lápis no cartão do cachê (**Editar cachê**).", roles: ["admin"] },
     { q: "Dá para duplicar um show?", a: "Por enquanto, não. Crie um novo show e carregue a mesma setlist em **Começar de uma setlist salva** e as mesmas tarefas de uma lista, em **Ou use uma lista**. Para guardar as tarefas do primeiro show como lista, toque em **Salvar como lista** na página dele.", roles: ["admin"] },
     { q: "Como eu cancelo um show?", a: "Abra o show, toque em **Opções**, depois em **Cancelar show**, e confirme. A formação é avisada, e o show mantém o dinheiro e as notas; **Desfazer** ou **Retomar o show** traz ele de volta. De volta em uma nova data, todos são consultados de novo. **Excluir este show**, por outro lado, remove o show com tudo. Se ele estiver voltando para negociação, use **Voltar a orçamento** (também em **Opções**).", roles: ["admin"] },

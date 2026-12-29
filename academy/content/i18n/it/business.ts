@@ -862,7 +862,7 @@ const business: AreaText = {
             ["**Inviato**", "Condiviso con il cliente. La scheda dice, per esempio, “Inviato il 10 nov · non ancora aperto”. Finché il cliente non lo apre, il pulsante principale è **Reinvia**; poi diventa **Segna come firmato**."],
             ["**Visualizzato**", "Il cliente ha aperto il link del contratto. Solo per i contratti: un rider resta su **Inviato**. La scheda dice “Visualizzato il 14 nov · non ancora firmato”."],
             ["**Segnato come firmato**", "Hai toccato **Segna come firmato**: è una nota della band, non una firma fatta dal cliente in BandWith. Definitivo: si può vedere, scaricare o eliminare, non modificare. La scheda dice “Segnato come firmato il 20 nov · manca la copia firmata”, oppure “copia firmata salvata”."],
-            ["**Scaduto**", "Compare quando la data **Valido fino al** è passata, oppure quando è passata la data dell’evento mentre il documento non era ancora firmato. Il documento non cambia; cambia solo come viene mostrato. La scheda dice “Scaduto · mai firmato”."],
+            ["**Scaduto**", "Compare quando la data **Valido fino al** è passata, oppure quando è passata la data dell’evento mentre il documento non era ancora firmato. Il documento non cambia; cambia solo come viene mostrato. La scheda dice “Scaduto · mai firmato”. Un rider di un gig già suonato non scade mai: è sotto **Fatto**, senza più niente da inviare."],
           ],
         },
         { type: "p", text: "**Modificato dopo l’invio**: un contratto che hai modificato dopo averlo inviato. Il cliente ha ancora la versione inviata prima: tocca **Invia di nuovo**. Il PDF del cliente non mostra mai lo stato, solo la data in cui è stato creato." },

@@ -870,7 +870,7 @@ const business: AreaModule = {
             ['**Sent**', 'Shared with the client. The card says, for example, “Sent Nov 10 · not opened yet”. Until the client opens it, the main button is **Resend**; after that, **Mark as signed**.'],
             ['**Viewed**', 'The client opened the contract’s link. Contracts only: a rider stays on **Sent**. The card says “Viewed Nov 14 · not signed yet”.'],
             ['**Marked as signed**', 'You tapped **Mark as signed**: it is the band\'s own note, not a signature the client made in BandWith. Final: it can be viewed, downloaded or deleted, not edited. The card says “Marked as signed Nov 20 · no signed copy yet”, or “signed copy saved”.'],
-            ['**Expired**', 'Shown when the **Valid until** date has passed, or the event date has passed while it was still unsigned. Nothing is changed in the document; it is only how it is shown. The card says “Expired · never signed”.'],
+            ['**Expired**', 'Shown when the **Valid until** date has passed, or the event date has passed while it was still unsigned. Nothing is changed in the document; it is only how it is shown. The card says “Expired · never signed”. A rider whose gig has been played never expires: it is under **Done**, with nothing left to send.'],
           ],
         },
         { type: 'p', text: '**Changed since you sent it**: a contract you edited after sending it. The client still has the version sent before: tap **Send again**. The client\'s PDF never shows the status, only the date it was made.' },

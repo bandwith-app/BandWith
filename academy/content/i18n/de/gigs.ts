@@ -315,7 +315,7 @@ const gigs: AreaText = {
           title: "Zeiten",
           items: [
             "**Beginnt** und **Endet** rahmen die Show ein. Liegt das Ende vor dem Beginn, geht die Show über Mitternacht: 21:00 bis 02:00 ist ein Gig, der am nächsten Morgen endet.",
-            "Ein Gig bleibt anstehend, bis sein Tag vorbei ist, oder bei Shows über Mitternacht, bis die Show wirklich endet: auf Start, in der Liste im Kalender und auf seiner eigenen Seite. Das Archiv vergangener Termine richtet sich nach dem Datum.",
+            "Ein Gig bleibt anstehend, bis sein Tag vorbei ist, oder bei Shows über Mitternacht, bis die Show wirklich endet: auf Start, in der Liste im Kalender und auf seiner eigenen Seite. Ist die Band in einer anderen Zeitzone, ist ihr Tag erst vorbei, wenn er auch dort vorbei ist.",
             "**Load-in (optional)** und **Soundcheck (optional)** sind Treffzeiten. Sie erscheinen im Gig als **Load-in** und **Soundcheck**, auf der Startkarte der Mitglieder und in Live. Nichts wird erfunden: Eine Zeit, die niemand festgelegt hat, zeigt **Offen**.",
             "Eine noch nicht eingetragene Zeit öffnet sich nahe der wahrscheinlichen, ausgehend von der Show, mit vier Schnellzeiten darum: Prüf sie vor dem Speichern.",
           ],
@@ -1662,7 +1662,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "Ein Gig, der in einer anderen Währung als der der Band gespeichert ist, wird nie zu diesen Zahlen addiert: Eine Zeile darunter zeigt, was in jeder anderen Währung eingegangen und noch offen ist." },
-        { type: "p", text: "Ein Gig wird zu einem vergangenen, wenn sein Tag vorbei ist. Dieses Archiv richtet sich nach dem Datum: Eine Show, die nach Mitternacht endet, bleibt auf Start, in der Liste im Kalender und auf ihrer eigenen Seite anstehend, bis sie wirklich endet." },
+        { type: "p", text: "Ein Gig wird zu einem vergangenen, wenn sein Tag vorbei ist oder, nach Mitternacht, wenn die Show wirklich endet: Bis dahin steht er auf Start, in der Liste im Kalender und auf seiner eigenen Seite, nicht hier. Bei einem Gig ohne Gage steht nie **Vom Kunden nicht bezahlt**." },
       ],
     },
     {
@@ -1792,7 +1792,7 @@ const gigs: AreaText = {
     { q: "Warum kann ich keinen Gig erstellen?", a: "Nur Band-Admins erstellen Gigs. Als Mitglied kannst du über **Erstellen** einen privaten Gig eintragen oder eine Probe vorschlagen.", roles: ["member"] },
     { q: "Sehen Mitglieder, was die Band bekommt?", a: "Nein. Mitglieder sehen nur ihre eigene Gage. Band-Gage, Kunde, Anzahlung und die Gagen anderer Musiker erreichen ihre App nie.", roles: ["admin", "member"] },
     { q: "Warum ist ein Gig aus meinem Kalender verschwunden?", a: "Ein Admin hat dich aus der Besetzung genommen oder den Gig gelöscht. Auch ein Gig, der wieder zum Angebot wird, verschwindet aus den Kalendern der Mitglieder. Ein Gig, den du abgelehnt hast, verschwindet nicht: Er bleibt grau in der Liste, mit **Du kannst nicht**. Wird er nach deiner Absage abgesagt, geht auch er.", roles: ["member"] },
-    { q: "Meine Show endet um 2 Uhr nachts. Wird sie um Mitternacht als vergangen angezeigt?", a: "Nein. Ein Gig, dessen Endzeit vor dem Beginn liegt, geht über Mitternacht und bleibt auf Start, in der Liste im Kalender und auf seiner eigenen Seite anstehend, bis die Show endet. Nur das Archiv vergangener Termine richtet sich nach dem Datum." },
+    { q: "Meine Show endet um 2 Uhr nachts. Wird sie um Mitternacht als vergangen angezeigt?", a: "Nein. Ein Gig, dessen Endzeit vor dem Beginn liegt, geht über Mitternacht und bleibt auf Start, in der Liste im Kalender und auf seiner eigenen Seite anstehend, bis die Show endet. Erst dann kommt er ins Archiv vergangener Termine." },
     { q: "Wie bestätige ich das Datum, bevor die Gage feststeht?", a: "Tippe bei einem neuen Gig auf **Wer spielt** und schalte **Gage noch offen** ein. Der Gig ist bestätigt, und die Einladungen sagen, dass die Gage noch besprochen wird. Die Gagen trägst du später mit dem Stift auf der Gagenkarte ein (**Gage bearbeiten**).", roles: ["admin"] },
     { q: "Kann ich einen Gig duplizieren?", a: "Im Moment nicht. Erstelle einen neuen Gig und lade dieselbe Setlist über **Mit einer gespeicherten Setlist starten** und dieselben Aufgaben aus einer Liste, unter **Oder eine Liste verwenden**. Um die Aufgaben des ersten Gigs als Liste zu behalten, tippe auf seiner Seite auf **Als Liste speichern**.", roles: ["admin"] },
     { q: "Wie sage ich einen Gig ab?", a: "Öffne den Gig, tippe auf **Optionen**, dann auf **Gig absagen**, und bestätige. Die Besetzung wird informiert, und der Gig behält Geld und Notizen; **Rückgängig** oder **Gig wieder ansetzen** setzt ihn wieder an. Wird er an einem neuen Termin wieder angesetzt, werden alle erneut gefragt. **Diesen Gig löschen** entfernt ihn dagegen mit allem. Geht er zurück in die Verhandlung, nutze **Zurück zum Angebot** (auch in **Optionen**).", roles: ["admin"] },

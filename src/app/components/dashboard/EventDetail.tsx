@@ -177,7 +177,7 @@ import { GigTodos } from '@/app/components/tasks/GigTodos';
 import { useGigRehearsals } from '@/lib/services/rehearsalSubs';
 import { RehearsalSubsSection } from '@/app/components/rehearsal/RehearsalSubsSection';
 import { bandTaskPeople, mergeTaskPeople } from '@/app/components/tasks/people';
-import { isGigOver, runsLate, isLiveDay, wallClockIn } from '@/lib/gigTiming';
+import { gigNow, isGigOver, runsLate, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
 import { hasSomethingToRead } from '@/lib/songFormat';
 import { computeReadiness, notNeededOf, riderReadinessInput } from '@/lib/readiness';
@@ -1285,11 +1285,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // Times of this gig on its day; `time` is a 19:00 default when none was set.
   const gigTimes = useMemo(
-    () => ({ date: event.date, start: event.timeSet === false ? undefined : event.time, end: event.endTime }),
-    [event.date, event.timeSet, event.time, event.endTime],
+    () => ({ date: event.date, start: event.timeSet === false ? undefined : event.time, end: event.endTime, band: event.band_id }),
+    [event.date, event.timeSet, event.time, event.endTime, event.band_id],
   );
-  // Past once its day is over, or once a show that runs past midnight ends.
-  const isPast = useMemo(() => isGigOver(gigTimes), [gigTimes]);
+  // Past once its day is over, or once a show that runs past midnight ends, here and on the band's clock.
+  const isPast = isGigOver(gigTimes);
   // First review L2: the delete question says who is told, and the server decides
   // "past" on the band's clock (290). Read when it is asked; unread: this device's.
   const [bandZone, setBandZone] = useState<{ bandId: string; zone: string | null } | null>(null);
@@ -1304,7 +1304,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       current = false;
     };
   }, [ask, event.band_id]);
-  const isPastForBand = bandZone && bandZone.bandId === event.band_id ? isGigOver(gigTimes, wallClockIn(bandZone.zone)) : isPast;
+  const isPastForBand = bandZone && bandZone.bandId === event.band_id ? isGigOver({ ...gigTimes, band: null }, wallClockIn(bandZone.zone)) : isPast;
 
   // "Share this gig" (226): a band's confirmed gig still to come. Admins
   // always; members once an admin made it public, so their link is read on
@@ -1979,7 +1979,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const trip = useTrip(memberGig || rehearsalTrip ? placeAsked : '', gigSteps, isRehearsal, otherFirst, memberGig ? riderStage.stage?.showInfo?.doors : undefined);
   const [tripOpen, setTripOpen] = useState(false);
   // Its day goes by with the page open: what comes next is looked at every half minute.
-  const dayNow = useNowUntil((at) => new Date(at.getTime() + ((memberGig || isRehearsal) && isGigDay ? 30_000 : 3_600_000)));
+  const dayNow = gigNow(gigTimes, useNowUntil((at) => new Date(at.getTime() + ((memberGig || isRehearsal) && isGigDay ? 30_000 : 3_600_000))));
   const hour = (v?: string | null) => (v ? v.slice(0, 5) : '');
   const { changes: gigChanged, gotIt: gigChangesRead } = useGigChanges(
     event.eventId,
@@ -4533,7 +4533,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       {chip(primaryChip)}
       {/* On the day "You're in" says it: a gig still open to be called off has its own chip. */}
       {statusChips.filter((tag) => !(dayView && answerInHero && tag === t('CONFIRMED'))).map((tag, i) => chip(tag, `s-${i}`))}
-      {isPast && !late
+      {/* Only what was on: not one called off, a possible gig or a draft. */}
+      {isPast && !late && !gigCancelled && !cancelledDate && (isRehearsal || eventType === 'gig') && !event.subOf?.asked
         ? chip(
             <>
               <Check className="w-3 h-3" />
@@ -4634,7 +4635,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {activeMembers.length > 0 && !isPersonalGig ? (activeMembers.length === 1 ? t('1 MEMBER') : t('{count} MEMBERS', { count: activeMembers.length })) : t('ARCHIVED')}
           </span>
         </div>
-      ) : personalNoPlace || cancelledDate || isGigOver({ date: event.date }) ? null : (
+      ) : personalNoPlace || cancelledDate || isGigOver({ date: event.date, band: event.band_id }) ? null : (
         // Not on a day gone by: after midnight it would call a show still on "Past event".
         <WeatherWidget
           eventDate={event.date}
@@ -4879,7 +4880,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 // Wide enough, the day stands beside the name and the place.
                 <div className="flex flex-col gap-3 @min-[720px]:flex-row @min-[720px]:gap-8">
                   <div {...spot('details', null, 'date')} data-spot-around className="@min-[720px]:w-[270px] @min-[720px]:shrink-0">
-                    <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={100} />
+                    <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={100} of={gigTimes} />
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col gap-3">
                     <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongTitle} maxLines={2} wholeWords expandable className="bw-display" />
@@ -5001,6 +5002,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   onEditVenue={canEditOverview ? () => openEdit('venue') : isPersonalGig ? onEdit : undefined}
                   leave={memberGig && !there && trip.leave ? { at: trip.leave.at, step: trip.leave.step, how: tripHow(trip, t), onOpen: () => setTripOpen(true) } : null}
                   noDirections={primary?.kind === 'directions'}
+                  clock={(at) => gigNow(gigTimes, at)}
                 />
               )}
               {there && memberSetlist}

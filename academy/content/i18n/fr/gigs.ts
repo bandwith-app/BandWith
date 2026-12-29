@@ -315,7 +315,7 @@ const gigs: AreaText = {
           title: "Horaires",
           items: [
             "**Début** et **Fin** encadrent le concert. Une heure de fin plus tôt que le début signifie que le concert dépasse minuit : de 21:00 à 02:00, c’est un seul concert qui finit le lendemain matin.",
-            "Un concert reste à venir jusqu’à la fin de sa journée ou, après minuit, jusqu’à la vraie fin du concert : sur l’accueil, dans la liste du calendrier et sur sa propre page. Les archives des événements suivent la date.",
+            "Un concert reste à venir jusqu’à la fin de sa journée ou, après minuit, jusqu’à la vraie fin du concert : sur l’accueil, dans la liste du calendrier et sur sa propre page. Si le groupe est dans un autre fuseau horaire, sa journée n’est terminée que lorsqu’elle l’est aussi là-bas.",
             "**Arrivée (facult.)** et **Balance (facult.)** sont des heures de rendez-vous. Elles apparaissent sur le concert comme **Arrivée** et **Balance**, sur la carte d’accueil du membre et dans le Live. Rien n’est inventé : une heure que personne n’a fixée indique **À déf.**.",
             "Une heure pas encore écrite s’ouvre près de l’heure probable, d’après celle du show, avec quatre heures rapides autour : vérifie-la avant d’enregistrer.",
           ],
@@ -1667,7 +1667,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "Un concert enregistré dans une autre devise que celle du groupe n’est jamais ajouté à ces chiffres : une ligne en dessous indique ce qui est encaissé et ce qui reste à encaisser dans chaque autre devise." },
-        { type: "p", text: "Un concert devient passé quand sa journée est terminée. Ces archives suivent la date : un concert qui finit après minuit reste à venir sur l’accueil, dans la liste du calendrier et sur sa propre page jusqu’à sa vraie fin." },
+        { type: "p", text: "Un concert devient passé quand sa journée est terminée ou, après minuit, quand il finit vraiment : d’ici là il est sur l’accueil, dans la liste du calendrier et sur sa propre page, pas ici. Un concert sans cachet n’affiche jamais **Non payé par le client**." },
       ],
     },
     {
@@ -1797,7 +1797,7 @@ const gigs: AreaText = {
     { q: "Pourquoi je ne peux pas créer de concert ?", a: "Seuls les admins du groupe créent des concerts. En tant que membre, tu peux noter un concert perso ou proposer une répétition depuis **Créer**.", roles: ["member"] },
     { q: "Les membres voient-ils combien le groupe est payé ?", a: "Non. Les membres ne voient que leur propre cachet. Le cachet du groupe, le client, l’acompte et les cachets des autres musiciens n’arrivent jamais dans leur app.", roles: ["admin", "member"] },
     { q: "Pourquoi un concert a disparu de mon calendrier ?", a: "Un admin t’a retiré de la formation ou a supprimé le concert. Un concert redevenu devis quitte aussi les calendriers des membres. Un concert que tu as refusé ne disparaît pas : il reste dans la liste en gris, avec **Tu ne viens pas**. S’il est annulé après ton refus, il s’en va aussi.", roles: ["member"] },
-    { q: "Mon concert finit à 2 h. Va-t-il passer dans les concerts passés à minuit ?", a: "Non. Un concert dont l’heure de fin est plus tôt que le début dépasse minuit et reste à venir sur l’accueil, dans la liste du calendrier et sur sa propre page jusqu’à la fin du concert. Seules les archives des événements suivent la date." },
+    { q: "Mon concert finit à 2 h. Va-t-il passer dans les concerts passés à minuit ?", a: "Non. Un concert dont l’heure de fin est plus tôt que le début dépasse minuit et reste à venir sur l’accueil, dans la liste du calendrier et sur sa propre page jusqu’à la fin du concert. Il n’entre dans les archives des événements qu’à ce moment-là." },
     { q: "Comment confirmer la date avant d’avoir fixé le cachet ?", a: "Dans un nouveau concert, touche **Qui joue** et active **Cachet à définir**. Le concert est confirmé et les invitations disent que le cachet est à discuter. Fixe les cachets plus tard avec le crayon de la carte du cachet (**Modifier le cachet**).", roles: ["admin"] },
     { q: "Puis-je dupliquer un concert ?", a: "Pas pour l’instant. Crée un nouveau concert et charge la même setlist depuis **Partir d'une setlist enregistrée** et les mêmes tâches depuis une liste, sous **Ou utilise une liste**. Pour garder les tâches du premier concert comme liste, touche **Enregistrer comme liste** sur sa page.", roles: ["admin"] },
     { q: "Comment annuler un concert ?", a: "Ouvre le concert, touche **Options**, puis **Annuler le concert**, et confirme. La formation est prévenue, et le concert garde son argent et ses notes ; **Annuler** ou **Rétablir le concert** le remet au programme. Rétabli à une nouvelle date, tout le monde est de nouveau sollicité. **Supprimer ce concert**, au contraire, le retire avec tout. S’il repart en négociation, utilise **Repasser en devis** (aussi dans **Options**).", roles: ["admin"] },

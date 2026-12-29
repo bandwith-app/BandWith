@@ -859,7 +859,7 @@ const business: AreaText = {
             ["**Enviado**", "Compartido con el cliente. La tarjeta dice, por ejemplo, «Enviado el 10 nov · aún sin abrir». Hasta que el cliente lo abra, el botón principal es **Reenviar**; después, **Marcar como firmado**."],
             ["**Visto**", "El cliente abrió el enlace del contrato. Solo en contratos: un rider se queda en **Enviado**. La tarjeta dice «Visto el 14 nov · aún sin firmar»."],
             ["**Marcado como firmado**", "Has tocado **Marcar como firmado**: es una nota de la banda, no una firma hecha por el cliente en BandWith. Definitivo: se puede ver, descargar o eliminar, pero no editar. La tarjeta dice «Marcado como firmado el 20 nov · falta la copia firmada», o «copia firmada guardada»."],
-            ["**Caducado**", "Aparece cuando ha pasado la fecha **Válido hasta**, o cuando ha pasado la fecha del evento sin que estuviera firmado. No cambia nada en el documento; es solo cómo se muestra. La tarjeta dice «Caducado · nunca firmado»."],
+            ["**Caducado**", "Aparece cuando ha pasado la fecha **Válido hasta**, o cuando ha pasado la fecha del evento sin que estuviera firmado. No cambia nada en el documento; es solo cómo se muestra. La tarjeta dice «Caducado · nunca firmado». Un rider de un concierto ya tocado no caduca nunca: está en **Listo**, sin nada más que enviar."],
           ],
         },
         { type: "p", text: "**Modificado desde que lo enviaste**: un contrato que cambiaste después de enviarlo. El cliente todavía tiene la versión enviada antes: toca **Enviar de nuevo**. El PDF del cliente nunca muestra el estado, solo la fecha en que se hizo." },

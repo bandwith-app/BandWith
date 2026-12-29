@@ -89,8 +89,8 @@ import { clockLabel } from '@/lib/clock';
 import { subAsks, subEvents, subRequestOf } from '@/lib/subHome';
 import type { DeputyGig } from '@/lib/services/deputies';
 import { dayBefore, nextNight } from '@/lib/nextNight';
-import { byFirstCall, endsAfterMidnightNow, firstCall, onePerEvent, rowTimes, stillOn } from '@/lib/upcomingList';
-import { runsLate } from '@/lib/gigTiming';
+import { byFirstCall, endsAfterMidnightNow, firstCall, isToday, onePerEvent, rowTimes, stillOn } from '@/lib/upcomingList';
+import { gigNow, runsLate } from '@/lib/gigTiming';
 import { collapseResidencyNights } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
 import { homeFirst, myOtherDates, type OtherBands } from '@/lib/otherBands';
@@ -752,6 +752,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       kind: isRehearsal(gig) ? 'rehearsal' : !gig.band_id ? 'personal' : 'gig',
       title: gig.title || t('Untitled Event'),
       date: String(gig.event_date || gig.date).slice(0, 10),
+      band: gig.band_id ?? null,
       venue: gig.venue_name || gig.venueName || (typeof gig.location === 'string' && gig.location !== 'TBD' ? gig.location : null) || null,
       city: gig.venue_city || gig.venueCity || null,
       loadIn: gig.load_in_time || gig.loadInTime || null,
@@ -1197,12 +1198,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const nextId: string | undefined = nextEvent ? String(nextEvent.eventId || nextEvent.id) : undefined;
   const nextDate: string | undefined = nextEvent ? String(nextEvent.event_date || nextEvent.date || '').slice(0, 10) || undefined : undefined;
   // 85: began yesterday and still on (a show past midnight): today's, with Live, until its end.
-  const onPastMidnight = !!nextEvent && endsAfterMidnightNow(nextEvent);
+  // One of a band behind this phone's clock is simply today's.
+  const todayThere = !!nextEvent && isToday(nextEvent);
+  const onPastMidnight = !!nextEvent && !todayThere && endsAfterMidnightNow(nextEvent);
   // Past its written end, the band maybe still on: Live stays, and nothing says "until".
   const late = !!nextEvent && runsLate(rowTimes(nextEvent));
   // Not my band's page and tools: my own answer and fee only, as a personal gig.
   const nextIsMine = !!nextEvent && (!!awayBand(nextEvent) || upcomingKind(nextEvent) === 'personal');
-  const nextIsToday = nextDate === todayIso || onPastMidnight;
+  const nextIsToday = nextDate === todayIso || todayThere || onPastMidnight;
   // A-9: the next date is today and it isn't a rehearsal.
   const gigDay = !!nextEvent && nextIsToday && !isRehearsalEvent(nextEvent);
   // Live (Rehearse) on Home follows the event's own page: everybody has Live all the day of a gig (the leader may
@@ -1210,7 +1213,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const nextSteps = nextEvent && nextIsToday
     ? daySteps(nextDate, { loadIn: nextEvent.load_in_time || nextEvent.loadInTime, soundcheck: nextEvent.soundcheck_time || nextEvent.soundcheckTime, show: nextEvent.start_time || nextEvent.time, end: nextEvent.end_time || nextEvent.endTime })
     : [];
-  const liveTime = !!nextEvent && nextIsToday && (late || !isRehearsalEvent(nextEvent) || rehearsingNow(nextSteps, minute));
+  const liveTime = !!nextEvent && nextIsToday && (late || !isRehearsalEvent(nextEvent) || rehearsingNow(nextSteps, gigNow(rowTimes(nextEvent), minute)));
   const nextFee = !nextEvent ? undefined : upcomingKind(nextEvent) === 'personal' ? personalFeeFor(nextEvent) : myFeeFor(nextEvent);
   const openNext = () => (onSelectEvent && nextId ? onSelectEvent(nextId, nextEvent.event_date || nextEvent.date || undefined) : onViewChange?.('Events'));
   const nextUpSection = (
@@ -1231,7 +1234,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           lineup={eventMembersMap ? membersOn(eventMembersMap[String(nextEvent.occurrence_of || nextId)] ?? [], nextDate) : undefined}
           myFee={nextFee}
           feeCurrency={feeCurrency(nextEvent)}
-          day={day && { when: relativeDays(daysFromToday(nextDate)) ?? t('TBD') }}
+          day={day && { when: relativeDays(daysFromToday(nextDate, nextEvent ? gigNow(rowTimes(nextEvent)) : undefined)) ?? t('TBD') }}
           onOpen={openNext}
           onOpenReadiness={() => {
             openNext();

@@ -1245,13 +1245,22 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         return;
       }
       // Case 298: answered on this phone and waiting to be sent: not asked again.
-      void invitePrompt(eventId, user.id).then((prompt) => {
+      void invitePrompt(eventId, user.id, notif).then((prompt) => {
         if (prompt === 'settled') markRowsReadRef.current([notif.id]);
         else if (prompt === 'ask') setLiveAsk(notif);
       });
     },
     onNewRehearsalPoll: (notif) => {
-      setLiveAsk(notif);
+      // Nothing left to vote (every date passed, voted, locked in): read, no pop-up.
+      const pollId = notif.data?.poll_id as string | undefined;
+      if (!pollId || !user?.id) {
+        setLiveAsk(notif);
+        return;
+      }
+      void pollPrompt(notif.type, pollId, user.id).then((prompt) => {
+        if (prompt === 'settled') markRowsReadRef.current([notif.id]);
+        else setLiveAsk(notif);
+      });
     },
   });
 
@@ -1313,9 +1322,9 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       }
       // Answered meanwhile (from the gig, a push, another device): mark it read
       // and look again, instead of asking to CONFIRM an answer already given.
-      void invitePrompt(eventId, user.id).then((prompt) => {
+      void invitePrompt(eventId, user.id, unreadInvite).then((prompt) => {
         if (prompt === 'waiting') {
-          // Not read yet (not sent yet): look for the next one.
+          // Not read yet (not sent yet, or its day passed and no signal to check): look for the next one.
           answerWaitingInvites.current.add(unreadInvite.id);
           hasPromptedInitialNotifs.current = false;
           setRealNotifications((prev) => [...prev]);
@@ -3673,7 +3682,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         // Open tasks due by next week, with their event to keep this band's upcoming gigs only.
         supabase
           .from('rehearsal_tasks')
-          .select(`due_date, events!inner(band_id, ${NIGHT_COLUMNS})`)
+          .select(`due_date, events!inner(${NIGHT_COLUMNS})`)
           .eq('is_completed', false)
           .not('due_date', 'is', null)
           .lte('due_date', addDaysLocal(today, 7)),

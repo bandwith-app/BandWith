@@ -2,7 +2,7 @@ import React from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { useT, intlLocale, dateName } from '@/lib/i18n';
 import { changedAfterSending } from '@/lib/contractForm';
-import { effectiveStatus, formatContractDate, isRider, type Contract } from '@/lib/services/contracts';
+import { effectiveStatus, formatContractDate, isRider, riderDone, type Contract } from '@/lib/services/contracts';
 
 /** Dec 22: where a document stands, in words, and the document itself as the client reads it. */
 
@@ -21,7 +21,7 @@ export const statusWords = (c: Contract, today: string, t: T): string => {
   const rider = isRider(c);
   switch (effectiveStatus(c, today)) {
     case 'draft':
-      return t('Not sent yet');
+      return riderDone(c, today) ? t('This date has passed') : t('Not sent yet');
     case 'signed': {
       const on = day(c.signed_at);
       // The band's own word: BandWith doesn't collect the client's signature.
@@ -45,7 +45,7 @@ export const statusWords = (c: Contract, today: string, t: T): string => {
 /** The one thing to do next with it (the lime button), or nothing. */
 export type NextStep = 'send' | 'sign' | 'attach' | 'edit' | null;
 export const nextStep = (c: Contract, today: string): NextStep => {
-  if (isRider(c)) return c.status === 'signed' ? null : 'send';
+  if (isRider(c)) return c.status === 'signed' || riderDone(c, today) ? null : 'send';
   const s = effectiveStatus(c, today);
   if (s === 'signed') return c.file_url ? null : 'attach';
   if (s === 'expired') return 'edit';

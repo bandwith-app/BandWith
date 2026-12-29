@@ -25,6 +25,7 @@ import { rehearsalCadence } from '@/app/components/event/format';
 import { clockLabel } from '@/lib/clock';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
 import { normalizeDateStr, pastPage, type PastSeries } from '@/lib/pastSeries';
+import { isOver } from '@/lib/upcomingList';
 
 interface PastEventsViewProps {
   onClose: () => void;
@@ -89,7 +90,8 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   const rawPastEvents = useMemo(() => {
     return allEvents.filter((e) => {
       const norm = normalizeDateStr(e.date);
-      if (!norm || norm >= todayStr) return false;
+      // Still on, past midnight or on its band's clock: not past, and nobody owes for it yet.
+      if (!norm || norm >= todayStr || !isOver({ ...e, date: norm })) return false;
       // A night taken out of its series is its own row (U2), as on the Calendar.
       if (isSkippedOccurrence(e, norm)) return false;
       if (!isAdmin && ((e.status as string) === 'QUOTE' || (e.status as string) === 'QUOTED' || e.eventType === 'quote')) return false;
@@ -154,7 +156,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   const [nightsOf, setNightsOf] = useState<PastSeries<EventData> | null>(null);
   const listed = useMemo(() => {
     if (activePayFilter !== 'All') return filteredEvents.map((event) => ({ event, series: null as PastSeries<EventData> | null }));
-    const { singles, series } = pastPage(allEvents, isAdmin, todayStr);
+    const { singles, series } = pastPage(allEvents, isAdmin, todayStr, new Date());
     return [...singles.map((event) => ({ event, series: null as PastSeries<EventData> | null })), ...series.map((s) => ({ event: s.nights[0], series: s }))]
       .sort((a, b) => b.event.date.localeCompare(a.event.date));
   }, [activePayFilter, filteredEvents, allEvents, isAdmin, todayStr]);
